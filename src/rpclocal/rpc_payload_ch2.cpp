@@ -515,7 +515,7 @@ static bool DeliverExplodeAsteroidMine(const CServerExplodeAsteroidMinePacket& p
 // ===========================================================================
 static bool MarshalSetMissionObjectiveState(CServerSetMissionObjectiveStatePacket& packet,
                                             const unsigned int* args, unsigned int argCount) {
-    // The byte index widens to a dword; payload+0x0a is not touched.
+    // The byte index widens to a dword.
     const ServerMissionObjectiveStateInfo* info =
         reinterpret_cast<const ServerMissionObjectiveStateInfo*>(args[1]);
     PayloadServerSetMissionObjectiveState* wire =
@@ -993,8 +993,6 @@ static bool DeliverSetCargo(const CServerSetCargoPacket& packet, IClient* client
 //   args[3] -> payload+0x04 as a single byte.
 static bool MarshalRemoteObjectCargoUpdate(CServerRemoteObjectCargoUpdatePacket& packet,
                                            const unsigned int* args, unsigned int argCount) {
-    // The three pad bytes at +0x25 are written neither here nor by the constructor
-    // (FUN_06d9ece0).
     packet.m_Flag = (unsigned char)(args[3] & 0xff);
     packet.m_ObjectID = args[1];
     // all is false only here: keeps the items whose m_Equipped byte is clear.
@@ -1151,7 +1149,7 @@ static bool DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
 static bool MarshalSetMusic(CServerSetMusicPacket& packet, const unsigned int* args,
                             unsigned int argCount) {
     // fade arrives as its argument slot's bits and travels as such (retail FLD/FSTP would
-    // quiet an sNaN). Pad bytes untouched.
+    // quiet an sNaN).
     PayloadServerSetMusic* wire = &packet.m_Wire;
     wire->spaceMusic = args[1];
     wire->dangerMusic = args[2];
@@ -1443,9 +1441,6 @@ static bool MarshalCreateLoot(CServerCreateLootPacket& packet, const unsigned in
     packet.InitLootList();                                                // the packet ctor's dummy
     wire->ownerID = source->ownerID;
     wire->kind = (unsigned char)(source->kind & 0xff);
-    wire->Pad_0x05[0] = 0;
-    wire->Pad_0x05[1] = 0;
-    wire->Pad_0x05[2] = 0;
 
     const unsigned int count = source->count;                             // a byte, +0x10
     if (count == 0) {
@@ -1461,7 +1456,6 @@ static bool MarshalCreateLoot(CServerCreateLootPacket& packet, const unsigned in
         out.contentsNickname = in.m_ContentsNickname;                              // record +0x04
         out.contentsHitPtsBits = BitCast<unsigned int>(in.m_ContentsHitPts);               // record +0x08
         out.units = (unsigned short)(in.m_Units & 0xffff);             // record +0x0c, a word
-        out.Pad_0x0e = 0;
         out.containerNickname = in.m_ContainerNickname;                             // record +0x10
         out.hitPtsBits = BitCast<unsigned int>(in.m_HitPts);                       // record +0x14
         out.nameOverride = in.m_NameOverride;                                  // record +0x18
@@ -1477,8 +1471,6 @@ static bool MarshalCreateLoot(CServerCreateLootPacket& packet, const unsigned in
         out.orientZBits = BitCast<unsigned int>(in.m_Orientation.z);                // record +0x34
         out.markedBy = in.m_MarkedBy;                                     // record +0x46
         out.temporary = in.m_Temporary;                                    // record +0x45
-        out.Pad_0x46[0] = 0;
-        out.Pad_0x46[1] = 0;
         packet.PushBackLoot(out);                                         // FUN_06d93160
     }
     return true;
@@ -2096,9 +2088,6 @@ static bool MarshalSetMissionObjectives(CServerSetMissionObjectivesPacket& packe
             record->textBuffer = nullptr;
         }
         record->state = (unsigned char)(source->entries[i].state & 0xff);
-        record->Pad_0x01[0] = 0;
-        record->Pad_0x01[1] = 0;
-        record->Pad_0x01[2] = 0;
         record->textBuffer = RPCFlattenFmtStr(source->entries[i].text, record->textSize);
         // FUN_06d8fc10 pushes and bumps packet+0x38 and packet+0x44 together.
         live->objectives.PushBack(record);
@@ -2227,7 +2216,6 @@ static bool DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client
 // ===========================================================================
 static bool MarshalObjectCargoUpdate(CServerObjectCargoUpdatePacket& packet,
                                      const unsigned int* args, unsigned int argCount) {
-    // The pad +0x11..+0x13 is written neither here nor by the constructor FUN_06d9ee70.
     const EquipDesc* source = reinterpret_cast<const EquipDesc*>(args[2]);
     PayloadServerObjectCargoUpdate* wire = &packet.m_Wire;
     wire->objectID = args[1];
@@ -2382,10 +2370,9 @@ static bool MarshalCreateSolar(CServerCreateSolarPacket& packet,
     RPCCreateObjectHeaderWrite(&wire->header, *source);
     wire->destructible = source->m_Destructible;
     wire->markedBy = source->m_MarkedBy;                    // src+0xa8
-    // The name block +0x80..+0x8c keeps the constructor's zeroes (FUN_06d9e630); the pad
-    // at +0x7e and affiliation / attitude (+0x90 / +0x94) are not seeded, so in single
-    // player they ship uninitialised, in retail and here (the receiver reads them only when
-    // !SinglePlayer()).
+    // The name block +0x80..+0x8c keeps the constructor's zeroes (FUN_06d9e630);
+    // affiliation / attitude (+0x90 / +0x94) are not seeded, so in single player they ship
+    // uninitialised, in retail and here (the receiver reads them only when !SinglePlayer()).
     if (SinglePlayer()) {
         return true;
     }
@@ -2453,8 +2440,7 @@ static bool MarshalCreateShip(CServerCreateShipPacket& packet, const unsigned in
     wire->groupID = (unsigned short)(source->m_GroupID & 0xffff);
     wire->markedBy = source->m_MarkedBy;                    // src+0xa8
     // The name block, display name and affiliation / attitude (+0xa8..+0xc4) keep the
-    // constructor's zeroes (FUN_06d9cc60); the pads +0x7d, +0xa3, +0xa6 and +0xc9 are
-    // seeded by nobody, in retail or here.
+    // constructor's zeroes (FUN_06d9cc60).
     if (SinglePlayer()) {
         return true;
     }
@@ -2585,9 +2571,6 @@ struct CharacterInfoLocalList {
 
     CharacterInfoLocalList() {
         list.m_Allocator = 0;          // retail stores an uninitialised stack byte here
-        list.Pad_0x01[0] = 0;
-        list.Pad_0x01[1] = 0;
-        list.Pad_0x01[2] = 0;
         RPCCharacterInfoWireNode* dummy = static_cast<RPCCharacterInfoWireNode*>(
             ::operator new(sizeof(RPCCharacterInfoWireNode)));
         dummy->next = dummy;

@@ -1207,12 +1207,9 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
                 ::operator new(sizeof(RPCMissionObjectiveRecord), std::nothrow));
                                                                       // 06d900c0 PUSH 0xc
         // The null test skips only the zeroing; the reads below store through the result
-        // either way. Bytes 0..3 are uninitialised heap in retail; zeroed here.
+        // either way. The state byte is uninitialised heap in retail; zeroed here.
         if (record != nullptr) {
             record->state = 0;
-            record->Pad_0x01[0] = 0;
-            record->Pad_0x01[1] = 0;
-            record->Pad_0x01[2] = 0;
             record->textSize = 0;
             record->textBuffer = nullptr;
         }

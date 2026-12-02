@@ -1255,7 +1255,6 @@ struct RPCServerLootRecord {
     unsigned int contentsNickname;  // +0x04 desc +0x04; a small id (u16) on the wire
     float contentsHitPts;           // +0x08 desc +0x08
     unsigned short units;           // +0x0c desc +0x0c, low word
-    unsigned short Pad0e;           // +0x0e
     unsigned int containerNickname; // +0x10 desc +0x10; a small id (u16) on the wire
     float hitPts;                   // +0x14 desc +0x14
     unsigned int nameOverride;      // +0x18 desc +0x18
@@ -1264,7 +1263,6 @@ struct RPCServerLootRecord {
     Quaternion orientation;         // +0x34 desc +0x28, x and y swapped by the sender
     unsigned char markedBy;        // +0x44 desc +0x46
     unsigned char temporary;       // +0x45 desc +0x45
-    unsigned char Pad46[2];         // +0x46
 };
 static_assert(sizeof(RPCServerLootRecord) == 0x48, "CREATELOOT list record 0x48");
 

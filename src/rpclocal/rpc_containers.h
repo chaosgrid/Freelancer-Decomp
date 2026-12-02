@@ -139,7 +139,6 @@ struct RPCCollisionGroupDescMirror;
 
 struct RPCCollisionGroupList {
     unsigned char m_Allocator;        // +0x00  VC6 allocator<T>: one byte, never read back
-    unsigned char Pad_0x01[3];      // +0x01
     RPCCollisionGroupNode* m_Head;   // +0x04  dummy node; next == prev == itself when empty
     unsigned int m_Size;              // +0x08
 
@@ -183,7 +182,6 @@ struct RPCEquipWireRecord {
     // (sender 06d89d72, receiver 06d848fa); every other user zeroes or copies it.
     unsigned char mission;       // +0x0f  EquipDesc::bMission
     unsigned short hardpointSize;   // +0x10  strlen + 1, or 0 for internal equipment
-    unsigned char Pad_0x12[2];      // +0x12
     char* hardpoint;                // +0x14  owned by the record
 };
 
@@ -203,7 +201,6 @@ static_assert(sizeof(RPCEquipWireNode) == 0x0c,
 // The header of the equipment list. Same 0x0c shape as the collision-group one.
 struct RPCEquipWireListHeader {
     unsigned char allocator;        // +0x00
-    unsigned char Pad_0x01[3];      // +0x01
     RPCEquipWireNode* head;        // +0x04
     unsigned int size;              // +0x08
 };
@@ -617,7 +614,6 @@ struct PayloadServerCreateSolar {
     RPCCreateObjectWire header;    // retail +0x00 .. +0x7b; the tail follows at sizeof
     unsigned char destructible;       // +0x7c <- src+0xad
     unsigned char markedBy;       // +0x7d <- src+0xa8
-    unsigned char Pad_0x7e[2];      // +0x7e
     unsigned int nameASize;         // +0x80
     void* nameABuffer;              // +0x84
     unsigned int nameBSize;         // +0x88
@@ -652,7 +648,6 @@ struct PayloadServerCreateSolar {
 struct PayloadServerCreateShip {
     RPCCreateObjectWire header;    // retail +0x00 .. +0x7b; the tail follows at sizeof
     unsigned char usingTradelane;       // +0x7c <- src+0xdc
-    unsigned char Pad_0x7d[3];      // +0x7d
     unsigned int velXBits;        // +0x80 <- src+0xb8
     float velY;               // +0x84 <- src+0xbc
     float velZ;               // +0x88 <- src+0xc0
@@ -668,9 +663,7 @@ struct PayloadServerCreateShip {
     unsigned int ownerPlayer;        // +0x9c <- src+0xac
     unsigned short groupNameID;      // +0xa0 <- LOW WORD of src+0xb0
     unsigned char reputationRank;       // +0xa2 <- LOW BYTE of src+0xb4
-    unsigned char Pad_0xa3;         // +0xa3
     unsigned short groupID;      // +0xa4 <- LOW WORD of src+0xd8
-    unsigned char Pad_0xa6[2];      // +0xa6
     unsigned int nameASize;         // +0xa8
     void* nameABuffer;              // +0xac
     unsigned int nameBSize;         // +0xb0
@@ -680,7 +673,6 @@ struct PayloadServerCreateShip {
     unsigned int affiliation;       // +0xc0
     float attitude;                 // +0xc4
     unsigned char markedBy;       // +0xc8 <- src+0xa8
-    unsigned char Pad_0xc9[3];      // +0xc9
 };
 // Retail's payload is 0xcc (operator new(0xec)); the port's is sizeof(RPCCreateObjectWire)
 // + 0x50, the tail offsets being asserted relative to sizeof(RPCCreateObjectWire) in rpc_wire_createobject.cpp.
@@ -800,7 +792,6 @@ struct RPCCharacterInfoWireNode {
 };
 struct RPCCharacterInfoWireList {
     unsigned char m_Allocator;                // +0x00
-    unsigned char Pad_0x01[3];              // +0x01
     RPCCharacterInfoWireNode* m_Head;        // +0x04
     unsigned int m_Size;                      // +0x08
 

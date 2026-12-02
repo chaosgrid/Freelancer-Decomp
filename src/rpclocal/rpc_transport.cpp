@@ -86,7 +86,6 @@ struct RPCEmbeddedListNode {
 // node sizes 0x0c, 0x10, 0x14 and 0x50 alike.
 struct RPCEmbeddedListHeader {
     unsigned char allocator;        // +0x00
-    unsigned char Pad_0x01[3];      // +0x01
     RPCEmbeddedListNode* head;     // +0x04  the sentinel node
     unsigned int size;              // +0x08
 };

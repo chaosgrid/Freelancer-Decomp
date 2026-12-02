@@ -851,8 +851,6 @@ bool CRPCEquipListPacket::GetEquipList(RPCMarshalStream& stream) {
         item->equipped = 0;
         item->mission = 0;
         item->hardpointSize = 0;
-        item->Pad_0x12[0] = 0;
-        item->Pad_0x12[1] = 0;
         item->hardpoint = nullptr;
 
         unsigned int scratch = 0;

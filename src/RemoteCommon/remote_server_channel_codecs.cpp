@@ -1942,7 +1942,6 @@ unsigned int CServerCreateLootPacket::Decode(const unsigned char* buffer,
         fresh.contentsNickname = 0;
         fresh.contentsHitPts = 0.0f;
         fresh.units = 0;
-        fresh.Pad0e = 0;
         fresh.containerNickname = 0;
         fresh.hitPts = 0.0f;
         fresh.nameOverride = 0;
@@ -1954,8 +1953,6 @@ unsigned int CServerCreateLootPacket::Decode(const unsigned char* buffer,
         fresh.orientation.z = 0.0f;
         fresh.markedBy = 0;
         fresh.temporary = 0;
-        fresh.Pad46[0] = 0;
-        fresh.Pad46[1] = 0;
         m_Loot.push_back(fresh);
         RPCServerLootRecord& record = m_Loot.back();
         if (!stream.Get(&record.lootID, 4)) return m_MarshalError;

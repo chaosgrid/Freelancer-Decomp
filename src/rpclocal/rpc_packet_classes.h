@@ -2563,7 +2563,6 @@ public:
                         unsigned int* outLength) override;   // 06d8f970
     // The rest of PayloadServerRemoteObjectCargoUpdate; its +0x00 is equipHandle.
     unsigned char m_Flag;          // +0x24  always 1 from Server.dll, never read by the receiver
-    unsigned char Pad_0x25[3];   // +0x25
     unsigned int m_ObjectID;       // +0x28  the ship whose cargo is synced
 };
 static_assert(sizeof(CServerRemoteObjectCargoUpdatePacket) == 0x2c, "FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE is operator new(0x2c)");

@@ -102,11 +102,8 @@ RPCEquipWireListHeader* RPCEquipWireHandle::BuildList() {
                                                              std::nothrow));
     if (header != nullptr) {
         // +0x00 is the list's (empty) allocator object: retail copies one byte of an
-        // allocator temporary that holds no value. +0x01..+0x03 are never written.
+        // allocator temporary that holds no value.
         header->allocator = 0;
-        header->Pad_0x01[0] = 0;
-        header->Pad_0x01[1] = 0;
-        header->Pad_0x01[2] = 0;
         RPCEquipWireNode* dummy =
             static_cast<RPCEquipWireNode*>(::operator new(sizeof(RPCEquipWireNode),
                                                            std::nothrow));
@@ -467,9 +464,6 @@ void RPCCollisionGroupList::Init() {
     dummy->id = 0;   // the dummy's value is never read
     dummy->healthBits = 0;
     m_Allocator = 0;
-    Pad_0x01[0] = 0;
-    Pad_0x01[1] = 0;
-    Pad_0x01[2] = 0;
     m_Head = dummy;
     m_Size = 0;
 }
@@ -514,9 +508,6 @@ void CServerCreateLootPacket::InitLootList() {
         value[i] = 0;   // the dummy's value is never read
     }
     list->allocator = 0;
-    list->Pad_0x01[0] = 0;
-    list->Pad_0x01[1] = 0;
-    list->Pad_0x01[2] = 0;
     list->head = dummy;
     list->size = 0;
 }
@@ -963,9 +954,6 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
     wire->baseCostume = nullptr;
     wire->equipment.m_List = nullptr;
     wire->collisionGroups.m_Allocator = 0;
-    wire->collisionGroups.Pad_0x01[0] = 0;
-    wire->collisionGroups.Pad_0x01[1] = 0;
-    wire->collisionGroups.Pad_0x01[2] = 0;
     wire->collisionGroups.m_Head = nullptr;
     wire->collisionGroups.m_Size = 0;
     // 06d899c1: the record constructor builds the std::list at +0x268 (the dummy node).

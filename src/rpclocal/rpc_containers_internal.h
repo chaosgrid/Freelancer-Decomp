@@ -20,8 +20,6 @@ static void RPCContainerInitRecord(RPCEquipWireRecord* record) {
     record->equipped = 0;
     record->mission = 0;
     record->hardpointSize = 0;
-    record->Pad_0x12[0] = 0;
-    record->Pad_0x12[1] = 0;
     record->hardpoint = nullptr;
 }
 

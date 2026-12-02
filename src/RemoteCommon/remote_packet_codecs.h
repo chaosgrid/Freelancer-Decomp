@@ -1041,7 +1041,6 @@ public:
     wchar_t m_AccountName[256];
     wchar_t m_Password[256]; // TODO: semantic identity of the second login string.
     unsigned char m_CreateFlag;
-    unsigned char m_Padding[3];
 };
 
 class CFireWeaponPacket : public CDAPacket {
@@ -1116,7 +1115,6 @@ public:
     }
     unsigned int m_ObjectID;
     unsigned char m_Active;
-    unsigned char m_Padding;
     unsigned short m_EquipID;
 };
 

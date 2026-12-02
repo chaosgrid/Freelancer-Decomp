@@ -1499,11 +1499,11 @@ unsigned int CClientLoginPacket::Encode(unsigned char** bufferHolder,
 unsigned int CClientLoginPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength) {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    // Native clears exactly 0x402 bytes, including m_CreateFlag and one pad byte.
+    // Clears the two strings and m_CreateFlag (the original also clears the alignment byte
+    // after it).
     std::memset(m_AccountName, 0, sizeof(m_AccountName));
     std::memset(m_Password, 0, sizeof(m_Password));
     m_CreateFlag = 0;
-    m_Padding[0] = 0;
     if (!stream.Get(&m_CreateFlag, 1)) return m_MarshalError;
     unsigned char accountLength;
     unsigned char passwordLength;
