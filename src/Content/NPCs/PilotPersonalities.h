@@ -9,8 +9,8 @@
 
 #pragma once
 
-#include "common_id.h"
-#include "common_pubai.h"
+#include "Common/FLIDMaker.h"
+#include "Common/PubAI.h"
 
 class INIReader;
 

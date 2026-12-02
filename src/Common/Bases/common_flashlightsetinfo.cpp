@@ -5,13 +5,13 @@
 //
 // Retail: Common.dll, Common\RoomData.cpp (06273bb0..06274120).
 
-#include "common_goods.h"
-#include "common_csys.h"  // Csys, Csys_interpolate, Acquire3DMathEngine
-#include "common_misc.h"  // malloc_strfree
-#include "x86math.h"      // CI3DMathEngine::MulTransform
-#include "DALib.h"        // DALib::g_Engine
-#include "dacom.h"        // FDUMP
-#include "Core/common_dacom_stricmp.h"
+#include "Common/Goods.h"
+#include "Common/Csys.h"  // Csys, Csys_interpolate, Acquire3DMathEngine
+#include "Common/CmnMisc.h"  // malloc_strfree
+#include "X86Math/X86Math.h"      // CI3DMathEngine::MulTransform
+#include "DALib/DALib.h"        // DALib::g_Engine
+#include "DACOM/DACOM.h"        // FDUMP
+#include "DACOM/CallDacomStricmp.h"
 
 #include <cstring>
 

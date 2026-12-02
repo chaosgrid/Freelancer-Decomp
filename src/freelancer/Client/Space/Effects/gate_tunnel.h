@@ -22,10 +22,10 @@
 // port holds ours, so the class is not byte-compatible with retail past +0xc8 and nothing may
 // address it by raw offset. Offsets below are retail's, for tracing.
 
-#include "common_csys.h"
-#include "common_id.h"
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
 #include "Common/Graphics/texture_shapes.h" // TextureRef
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <vector>
 

@@ -17,11 +17,11 @@
 #include "Interface/win3d_renderables.h"     // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
 #include "Interface/win_factory.h"
 
-#include "DALib.h"                 // DALib::g_TextureLib
-#include "server_pub.h"         // IChatServer
-#include "dacom.h"                 // FDUMP, DACOM_CRC::GetCRC32
-#include "render/shading.h"        // ITextureLibrary2
-#include "string_ids.h"
+#include "DALib/DALib.h"                 // DALib::g_TextureLib
+#include "Server/Pub.h"         // IChatServer
+#include "DACOM/DACOM.h"                 // FDUMP, DACOM_CRC::GetCRC32
+#include "Shading/Shading.h"        // ITextureLibrary2
+#include "Resources/StringIDs.h"
 
 #include <string.h>
 

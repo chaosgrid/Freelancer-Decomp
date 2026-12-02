@@ -12,12 +12,12 @@
 #include "RandomMissions/RandomMission.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "Universe/SystemInfo.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "server_pub.h"
-#include "server_controller.h"
-#include "common_misc.h" // SinglePlayer
-#include "common_text.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Server/Controller.h"
+#include "Common/CmnMisc.h" // SinglePlayer
+#include "Common/Text.h"
 
 #include <cstddef>
 #include <cstdio>

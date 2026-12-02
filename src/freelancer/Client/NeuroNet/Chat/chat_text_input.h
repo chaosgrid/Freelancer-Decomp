@@ -25,8 +25,8 @@
 
 #include "Interface/rich_text_win.h"
 
-#include "server_types.h"
-#include "common_text.h"
+#include "Server/IServerTypes.h"
+#include "Common/Text.h"
 
 #include <string>
 

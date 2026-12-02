@@ -4,7 +4,7 @@
 // Retail: freelancer.exe, Client\nn\NN_Preferences.cpp, class NN_Preferences.
 
 #include "NeuroNet/nn_preferences.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "GameFlow/gameflow.h"              // ResetGameflowRoomLetterbox (FUN_00558d60)
 #include "Core/globals.h"               // GetClientFrameTimeCapped, g_Display, g_Client, SetRenderModeWithFallback
@@ -34,15 +34,15 @@
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"
 
-#include "common_csys.h"           // RotateMatrix
-#include "common_ini.h"            // INI_Reader
-#include "server_pub.h"         // IServer::ReqDifficultyScale (slot 87)
-#include "common_misc.h"           // SinglePlayer
-#include "dacom.h"                 // FDUMP
-#include "DALib.h"
-#include "engine/engbase.h"
-#include "soundmanager.h"          // ISoundSource
-#include "string_ids.h"
+#include "Common/Csys.h"           // RotateMatrix
+#include "Common/INIReader.h"            // INI_Reader
+#include "Server/Pub.h"         // IServer::ReqDifficultyScale (slot 87)
+#include "Common/CmnMisc.h"           // SinglePlayer
+#include "DACOM/DACOM.h"                 // FDUMP
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "SoundManager/SoundManager.h"          // ISoundSource
+#include "Resources/StringIDs.h"
 
 #include <algorithm>
 #include <math.h>

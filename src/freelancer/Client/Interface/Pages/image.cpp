@@ -14,11 +14,11 @@
 #include "Common/Graphics/screen_quad_state.h"    // ScreenQuadDrawBigImageTile (FUN_00404720)
 #include "Interface/win3d_immediate.h"     // Win3DSetOrtho2D (FUN_004225e0)
 
-#include "DALib.h"
-#include "dacom.h"
-#include "readfile.h"
-#include "ximage.h"
-#include "render/IRenderPipeline.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "ReadFile/ReadFile.h"
+#include "XImage/XImage.h"
+#include "Render/IRenderPipeline.h"
 
 #include <windows.h>
 

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "../include/server_pub.h"
+#include "Server/Pub.h"
 
 struct PlayerData;
 struct CEqObj;

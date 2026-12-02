@@ -7,8 +7,8 @@
 
 #pragma once
 
-#include "common_id.h"
-#include "x86math.h"
+#include "Common/FLIDMaker.h"
+#include "X86Math/X86Math.h"
 
 #include <map>
 #include <vector>

@@ -26,7 +26,7 @@
 // button); a row click closes it and hands the row's space object to the nav map
 // (FUN_004a2aa0).
 
-#include "common_text.h" // RenderDisplayList
+#include "Common/Text.h" // RenderDisplayList
 #include "Interface/event_handler.h"
 #include "Interface/wincontrol_base.h"
 

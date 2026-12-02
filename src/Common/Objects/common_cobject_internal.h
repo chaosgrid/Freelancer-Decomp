@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "common_cobject.h"
+#include "Common/Object.h"
 
 struct IObjDB;
 

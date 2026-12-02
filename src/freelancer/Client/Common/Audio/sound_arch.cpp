@@ -7,29 +7,29 @@
 // Retail: freelancer.exe, Client\cmn\SoundArch.cpp and Client\cmn\Sound.cpp.
 
 #include "Common/Audio/sound_arch.h"
-#include "bit_cast.h"
-#include "text_or_empty.h"
+#include "Port/BitCast.h"
+#include "Port/TextOrEmpty.h"
 
 #include "Core/perf_options.h"
 
 #include "Space/Effects/client_equip_fx.h" // EquipFXListNode / FClientEquip (CliThrusterSound, FUN_0052f110)
 #include "Space/client_gameobj.h"  // CClientEquippedObj (CliThrusterSound +0x30)
-#include "common_cequip.h"   // CEquip / CEThruster
-#include "common_cobject.h"  // CObject / CSimple::OwnerPlayer
-#include "common_csys.h"
-#include "common_goods.h"    // ThrusterEquipConsts
+#include "Common/Equip.h"   // CEquip / CEThruster
+#include "Common/Object.h"  // CObject / CSimple::OwnerPlayer
+#include "Common/Csys.h"
+#include "Common/Goods.h"    // ThrusterEquipConsts
 #include "Space/player_spawn.h"    // GetPlayerConnectionID (DAT_00673344), GetPlayerCharacterID
 #include "Space/Cameras/space_camera.h"    // IsFirstPersonCameraCurrent (FUN_0054bc80)
-#include "common_id.h"
-#include "common_ini.h"
-#include "dacom.h"
-#include "readfile.h"
-#include "DALib.h"
-#include "soundmanager.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
+#include "ReadFile/ReadFile.h"
+#include "DALib/DALib.h"
+#include "SoundManager/SoundManager.h"
 #include "Common/Audio/sound_config.h"
-#include "soundstreamer.h"
-#include "x86math.h"
-#include "common_misc.h"
+#include "SoundStreamer/SoundStreamer.h"
+#include "X86Math/X86Math.h"
+#include "Common/CmnMisc.h"
 #include "Core/game_options.h"   // GetGameOption (FUN_005792b0)
 #include "Common/Audio/sound_archetype.h"
 

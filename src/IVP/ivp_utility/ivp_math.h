@@ -11,7 +11,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "x87_trig.h"
+#include "Math/X87Trig.h"
 
 struct IVP_U_Matrix3;
 struct IVP_U_Matrix;

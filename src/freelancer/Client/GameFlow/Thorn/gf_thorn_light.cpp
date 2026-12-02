@@ -8,11 +8,11 @@
 
 #include "GameFlow/Thorn/gf_thorn_light.h"
 
-#include "dacom.h"
-#include "DALib.h"
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
 #include "Common/Graphics/engine_light.h"
 #include "GameFlow/Thorn/gf_script.h"
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <cstdint>

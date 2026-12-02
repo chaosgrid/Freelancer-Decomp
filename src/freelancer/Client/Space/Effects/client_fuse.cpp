@@ -11,14 +11,14 @@
 #include "Space/Effects/client_explosion.h" // Action_Explode::Create (FUN_005361e0)
 #include "Space/client_gameobj.h"   // CClientGameobj, ExplosionArchAddRef / Release
 #include "Space/client_objdb.h"     // ClientObjDB_GetKindHead (FUN_00540fc0)
-#include "common_goods.h"     // FindHardpoint_OS / _PS / HardpointToWorld / HardpointInfo
-#include "common_physys.h"    // PhySys::LinearImpulse
+#include "Common/Goods.h"     // FindHardpoint_OS / _PS / HardpointToWorld / HardpointInfo
+#include "Common/PhySys.h"    // PhySys::LinearImpulse
 #include "Space/Effects/particle_effect.h"  // CliCreateEffectOneShot / CliCreateEffectWorldOneShot(On)
 #include "Common/Graphics/vis_effect_arch.h"  // FindEffectArch / EffectArch::AddRef / EffectArch::Release
-#include "common_ini.h"
-#include "DALib.h"
-#include "engine/engbase.h"   // IEngine::GetInstanceTransform (vt+0xa0)
-#include "x86math.h"          // CI3DMathEngine
+#include "Common/INIReader.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"   // IEngine::GetInstanceTransform (vt+0xa0)
+#include "X86Math/X86Math.h"          // CI3DMathEngine
 
 #include <algorithm>
 #include <cmath>

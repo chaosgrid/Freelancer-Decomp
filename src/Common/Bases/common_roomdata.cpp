@@ -6,22 +6,22 @@
 //
 // Retail: Common.dll, Common\RoomData.cpp.
 
-#include "common_goods.h"
+#include "Common/Goods.h"
 #include "Archetypes/common_goods_internal.h" // PATH_CHARS, MallocCopy
-#include "bit_cast.h"
-#include "msvcrt_compat.h"         // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/BitCast.h"
+#include "Port/MsvcrtCompat.h"         // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Core/msvcrt_atof.h"      // MsvcrtAtof
-#include "thorn_iface.h"
-#include "common_fuses.h"   // PetalInterfaceDatabase::get_category (prop categories)
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_misc.h"    // SUBOBJ_ID_NONE, GetFileSysPath
-#include "common_newchar.h" // RtcSlider::validate_setting (RoomData priority tokens)
-#include "DALib.h"
-#include "dacom.h"
-#include "Core/common_dacom_stricmp.h"
+#include "Thorn/Thorn.h"
+#include "Common/Fuse.h"   // PetalInterfaceDatabase::get_category (prop categories)
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE, GetFileSysPath
+#include "Common/NewCharDB.h" // RtcSlider::validate_setting (RoomData priority tokens)
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/CallDacomStricmp.h"
 #include <d3d9types.h>   // D3DLIGHT_DIRECTIONAL (the light blob embeds a D3DLIGHT8)
-#include "x86math.h"        // CI3DMathEngine::TransformMatrix (RoomData set_script lights)
+#include "X86Math/X86Math.h"        // CI3DMathEngine::TransformMatrix (RoomData set_script lights)
 
 #include <cmath>
 #include <cstring>

@@ -8,11 +8,11 @@
 
 #pragma once
 
-#include "../../../include/common_exports.h"
+#include "Common/Exports.h"
 #include "../common_behavior.h"  // Behavior
-#include "../../../include/common_pubai.h"       // pub::AI::DirectiveGotoOp
-#include "../../../include/common_aisteer.h"   // ICRSplineSegment
-#include "../../../include/common_goods.h"     // BaseWatcher
+#include "Common/PubAI.h"       // pub::AI::DirectiveGotoOp
+#include "Common/AISteer.h"   // ICRSplineSegment
+#include "Common/Goods.h"     // BaseWatcher
 #include "../Ideas/common_idea.h"      // MoveIdea, FaceIdea, SplineMoveIdea
 
 #include <cstddef>

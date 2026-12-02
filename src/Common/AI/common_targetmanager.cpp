@@ -6,18 +6,18 @@
 //
 // Retail: Common.dll, class TargetManager (062ed570..062eec50).
 
-#include "common_iface.h"         // TargetManager, IBehaviorManager, IObjRW, ObjInspectOf
-#include "common_systemmanager.h" // SystemManager
-#include "common_aisteer.h"       // AITarget, ClampedDot3, AITarget::GetCachedRange, GetIfacePositionOrZero
-#include "AI/common_aisteer_internal.h" // CmnAiSteer::InlineFastLength (retail's inlined x87 fast length)
-#include "bit_cast.h"  // BitCast
+#include "Common/IObjInspectImpl.h"         // TargetManager, IBehaviorManager, IObjRW, ObjInspectOf
+#include "Common/SystemManager.h" // SystemManager
+#include "Common/AISteer.h"       // AITarget, ClampedDot3, AITarget::GetCachedRange, GetIfacePositionOrZero
+#include "AISteerInternal.h" // CmnAiSteer::InlineFastLength (retail's inlined x87 fast length)
+#include "Port/BitCast.h"  // BitCast
 #include "AI/common_aitargetlist.h"  // SystemManagerTimerTable::BuildAITargetList / GetAITargetList / SystemManagerTimerTable::ResetAITargetList
-#include "common_pathfind.h"      // PathfindManager user-zone probes (FUN_062ddcd0 / FUN_062db830)
-#include "common_cobject.h"       // CShip::get_targeted_enemy_count / get_formation_followers
-#include "common_cobjdb.h"        // IObjDB -- TargetManager::GetScanResponse's FindByID call
-#include "common_misc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
-#include "common_universe.h"      // Universe::ISystem::Slot08, Geometry::Sphere
-#include "optional_fixes.h"       // FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
+#include "Common/PathfindManager.h"      // PathfindManager user-zone probes (FUN_062ddcd0 / FUN_062db830)
+#include "Common/Object.h"       // CShip::get_targeted_enemy_count / get_formation_followers
+#include "Common/IObjDB.h"        // IObjDB -- TargetManager::GetScanResponse's FindByID call
+#include "Common/CmnMisc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
+#include "Common/Universe.h"      // Universe::ISystem::Slot08, Geometry::Sphere
+#include "Port/OptionalFixes.h"       // FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
 
 #include <cstdlib>
 #include <cstring>

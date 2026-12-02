@@ -12,15 +12,15 @@
 // FUN_0627d680, Add(int) FUN_0627d8a0, Rem(int) FUN_0627dc80, Update FUN_0627dda0, Count
 // FUN_0627e480; the PlaybackId tree's insert (returns pair<iterator,bool>) is FUN_0627eae0.
 
-#include "common_cobject.h"
-#include "common_csys.h"  // Acquire3DMathEngine
-#include "common_physys.h"  // IVP_Controller_Golem (through ivp_controller.h), PhySys::GetCurrentTime
+#include "Common/Object.h"
+#include "Common/Csys.h"  // Acquire3DMathEngine
+#include "Common/PhySys.h"  // IVP_Controller_Golem (through ivp_controller.h), PhySys::GetCurrentTime
 #include "ivp_physics/ivp_core.h"  // ::IVP_Time, GetCurrentTime's return type
-#include "common_animdb.h"
-#include "dacom.h"
-#include "x86math.h"  // CI3DMathEngine::MatrixToQuaternion, Quaternion, Matrix
+#include "Common/AnimDB.h"
+#include "DACOM/DACOM.h"
+#include "X86Math/X86Math.h"  // CI3DMathEngine::MatrixToQuaternion, Quaternion, Matrix
 
-#include <DALib.h>
+#include "DALib/DALib.h"
 
 #include <algorithm>
 #include <list>

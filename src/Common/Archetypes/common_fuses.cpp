@@ -6,12 +6,12 @@
 //
 // Retail: Common.dll, the Fuse classes.
 
-#include "common_fuses.h"
+#include "Common/Fuse.h"
 
-#include "common_ini.h"
-#include "common_misc.h" // GetFileSysPath
-#include "DALib.h"
-#include "Core/common_dacom_stricmp.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h" // GetFileSysPath
+#include "DALib/DALib.h"
+#include "DACOM/CallDacomStricmp.h"
 
 #include <algorithm>
 #include <cstdlib>

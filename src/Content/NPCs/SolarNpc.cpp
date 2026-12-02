@@ -9,10 +9,10 @@
 #include "Universe/SystemInfo.h"           // CSystemInfo::SystemId
 #include "Core/ContentStaticIds.h"     // TU24's 16 static-init thunks 06ed5390-06ed5570
 #include "Core/ContentInternal.h"     // ID_VALUE_MASK
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_newchar.h"       // pub::m_StateGraph::get_state_graph
-#include "server_pub.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/NewCharDB.h"       // pub::m_StateGraph::get_state_graph
+#include "Server/Pub.h"
 
 // FUN_06ed5590. "base" only takes the first one; read_comm_ini_data runs before "pilot" and
 // "behavior".

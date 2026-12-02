@@ -5,11 +5,11 @@
 // Retail: flmaterials.dll, Src\FLMaterials\FLMaterials.cpp and g_WireMaterial2.cpp.
 
 #include "flmaterials.h"
-#include "bit_cast.h"
-#include "engine/engbase.h" // IEngine
-#include "readfile.h"
-#include "render/shading.h" // ITextureLibrary2, IMaterialLibrary, IMatAnimLibrary, IImaInstance
-#include "x86math.h"        // CI3DMathEngine
+#include "Port/BitCast.h"
+#include "EngBase/EngBase.h" // IEngine
+#include "ReadFile/ReadFile.h"
+#include "Shading/Shading.h" // ITextureLibrary2, IMaterialLibrary, IMatAnimLibrary, IImaInstance
+#include "X86Math/X86Math.h"        // CI3DMathEngine
 
 #include <cctype>
 #include <cstdarg>

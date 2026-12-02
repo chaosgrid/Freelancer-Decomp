@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 
 // RoomControl holds one at +0x4c (FUN_00449260 / FUN_004496b0) and Gf::ObjectProp holds one at
 // +0x4c (FUN_00445f40); the mesh loader FUN_0041c540 fills it from the .cmp's own file system.

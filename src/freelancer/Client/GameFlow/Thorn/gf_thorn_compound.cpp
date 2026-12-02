@@ -6,10 +6,10 @@
 
 #include "GameFlow/Thorn/gf_thorn_compound.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 #include "GameFlow/Thorn/gf_script.h"
 #include "GameFlow/room_control.h"
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <cstddef>
 #include <cstdint>

@@ -7,7 +7,7 @@
 
 #include "Core/client_state.h"
 
-#include "common_ini.h"
+#include "Common/INIReader.h"
 #include "Interface/loading_screen.h"
 #include "Core/dataconfig_progress.h"
 #include "Core/globals.h"
@@ -37,11 +37,11 @@
 #include "Common/Audio/sound_config.h"           // SetClientAudioMode (FUN_00428030)
 #include "Interface/win3d.h"                  // Win3DFindByName (FUN_0059da10)
 
-#include "common_universe.h"        // Universe::get_base_id
+#include "Common/Universe.h"        // Universe::get_base_id
 
-#include "server_pub.h"          // IServer (CharacterSkipAutosave)
-#include "server_types.h"    // CHARACTER_ID
-#include "dacom.h"                  // FDUMP
+#include "Server/Pub.h"          // IServer (CharacterSkipAutosave)
+#include "Server/IServerTypes.h"    // CHARACTER_ID
+#include "DACOM/DACOM.h"                  // FDUMP
 
 #include <stdarg.h>
 #include <stddef.h>

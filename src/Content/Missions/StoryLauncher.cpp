@@ -7,9 +7,9 @@
 #include "Core/ContentInternal.h"  // OpenContentDataINI (FUN_06f24280), g_ContentModule
 #include "Core/ContentStaticIds.h" // TU16 static IDs 06ea6d50..06ea6f30
 #include "NPCs/NpcArchetypes.h"         // NpcCharacterDesc, LoadNpcCharacterDesc, g_SpecificNpcs (DAT_06fd081c)
-#include "common_id.h"
-#include "common_ini.h"
-#include "server_controller.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Server/Controller.h"
 
 #include <new>
 #include <utility>

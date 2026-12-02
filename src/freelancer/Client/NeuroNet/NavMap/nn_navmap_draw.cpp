@@ -38,18 +38,18 @@
 #include "Interface/win3d_render.h"           // Win3DApplyCamera (FUN_00422950)
 #include "Interface/win3d_renderables.h"      // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
 #include "Interface/wire_controls.h"          // WireControlsJoinColumn (FUN_005a4b50)
-#include "x86math.h"                // Transform, Matrix, Vector, CI3DMathEngine
-#include "common_cobject.h"         // CShip::get_target
-#include "common_csys.h"            // Acquire3DMathEngine (FUN_005b73e0), Transform
-#include "common_iface.h"           // IObjRW
-#include "common_reputation.h"      // Reputation::Vibe::GetGroupFeelingsTowards
-#include "common_misc.h"            // SinglePlayer
-#include "common_universe.h"
-#include "DALib.h"                  // DALib::g_Engine / g_Pipeline
-#include "dacom.h"                  // FDUMP
-#include "engine/engbase.h"         // IEngine
+#include "X86Math/X86Math.h"                // Transform, Matrix, Vector, CI3DMathEngine
+#include "Common/Object.h"         // CShip::get_target
+#include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0), Transform
+#include "Common/IObjInspectImpl.h"           // IObjRW
+#include "Common/Reputation.h"      // Reputation::Vibe::GetGroupFeelingsTowards
+#include "Common/CmnMisc.h"            // SinglePlayer
+#include "Common/Universe.h"
+#include "DALib/DALib.h"                  // DALib::g_Engine / g_Pipeline
+#include "DACOM/DACOM.h"                  // FDUMP
+#include "EngBase/EngBase.h"         // IEngine
 #include "Common/Fonts/font.h"                   // IFont
-#include "render/IRenderPipeline.h"
+#include "Render/IRenderPipeline.h"
 
 #include <math.h>
 #include <stdint.h>

@@ -10,11 +10,11 @@
 //
 // Retail: Common.dll.
 
-#include "common_goods.h"
+#include "Common/Goods.h"
 #include "Archetypes/common_goods_internal.h" // AssignCostume
-#include "common_cobject.h"        // CObject (CBase)
-#include "common_id.h"
-#include "common_misc.h"           // malloc_strcpy / malloc_wstrcpy and their frees
+#include "Common/Object.h"        // CObject (CBase)
+#include "Common/FLIDMaker.h"
+#include "Common/CmnMisc.h"           // malloc_strcpy / malloc_wstrcpy and their frees
 
 #include <cstdint>
 #include <cstdlib>

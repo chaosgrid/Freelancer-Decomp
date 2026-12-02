@@ -4,28 +4,28 @@
 //
 // Retail: Server.dll, class PlayerData.
 
-#include "../include/common_pubai.h"
-#include "../include/server_pub.h"          // Players (PlayerDB::operator[])
-#include "../include/server_playerdata.h"
-#include "../include/server_savefile.h"        // FLS1, account paths, last saved path
-#include "../include/common_net.h"             // IsMPServer
-#include "../include/common_universe.h"
-#include "../include/common_archetype.h"
-#include "../include/common_cobject.h"         // SubObjectID::EquipIdMaker
-#include "../include/common_goods.h"           // Loadout::ReadEquipLine / ReadCargoLine
-#include "../include/common_ini.h"             // INI_Reader, StringAlloc, RefreshLoadingProgress
-#include "../include/common_misc.h"            // HexToWide, safe_strcpy
-#include "../include/common_id.h"              // CreateID, MakeLocationID, ID_String
-#include "../include/common_csys.h"            // EulerMatrix
-#include "../include/common_reputation.h"      // Reputation::*, CostumeDescriptions
-#include "../include/common_text.h"            // FmtStr
-#include "../include/common_newchar.h"         // NewChar::TheDB
-#include "../include/server_types.h"    // SCreateCharacterInfo
-#include "../include/dacom.h"                  // FDUMP
-#include "../include/rpc_iclient.h"            // IClient slots 91 / 92 / 97 / 98
-#include "../include/msvcrt_compat.h"          // MsvcrtAtoi (retail MSVCRT.DLL atoi wraps)
+#include "Common/PubAI.h"
+#include "Server/Pub.h"          // Players (PlayerDB::operator[])
+#include "Server/PlayerData.h"
+#include "SaveGame.h"        // FLS1, account paths, last saved path
+#include "Common/Net.h"             // IsMPServer
+#include "Common/Universe.h"
+#include "Common/Archetype.h"
+#include "Common/Object.h"         // SubObjectID::EquipIdMaker
+#include "Common/Goods.h"           // Loadout::ReadEquipLine / ReadCargoLine
+#include "Common/INIReader.h"             // INI_Reader, StringAlloc, RefreshLoadingProgress
+#include "Common/CmnMisc.h"            // HexToWide, safe_strcpy
+#include "Common/FLIDMaker.h"              // CreateID, MakeLocationID, ID_String
+#include "Common/Csys.h"            // EulerMatrix
+#include "Common/Reputation.h"      // Reputation::*, CostumeDescriptions
+#include "Common/Text.h"            // FmtStr
+#include "Common/NewCharDB.h"         // NewChar::TheDB
+#include "Server/IServerTypes.h"    // SCreateCharacterInfo
+#include "DACOM/DACOM.h"                  // FDUMP
+#include "RPC/IClient.h"            // IClient slots 91 / 92 / 97 / 98
+#include "Port/MsvcrtCompat.h"          // MsvcrtAtoi (retail MSVCRT.DLL atoi wraps)
 #include "server_internal.h"
-#include "../include/string_ids.h"
+#include "Resources/StringIDs.h"
 
 #include <windows.h>
 #include <cstdint>

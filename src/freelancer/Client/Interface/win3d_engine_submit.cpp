@@ -6,16 +6,16 @@
 
 #include "Interface/win3d_engine_submit.h"
 
-#include "common_csys.h"
-#include "DALib.h"
-#include "dacom.h"
+#include "Common/Csys.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#include "render/IFLAppearance.h"
-#include "render/IMaterial.h"
-#include "render/IRenderPipeline.h"
-#include "render/rendcomp.h"
-#include "x86math.h"
+#include "Render/IFLAppearance.h"
+#include "Render/IMaterial.h"
+#include "Render/IRenderPipeline.h"
+#include "RendComp/RendComp.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdarg>

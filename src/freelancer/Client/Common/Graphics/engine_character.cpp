@@ -8,15 +8,15 @@
 #include "Common/Graphics/engine_character.h"
 
 #include "GameFlow/character_info.h" // GetCharacterInfoDB (FUN_004356c0), AcquireScriptByName (FUN_00434e90)
-#include "common_goods.h"
-#include "common_ini.h"
+#include "Common/Goods.h"
+#include "Common/INIReader.h"
 #include "Common/misc_util.h"
 
-#include "DALib.h"
-#include "dacom.h"
-#include "engine/engbase.h"
-#include "readfile.h" // IFileSystem : IComponentFactory (DALib::g_Data into DeformLODDesc)
-#include "bit_cast.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
+#include "ReadFile/ReadFile.h" // IFileSystem : IComponentFactory (DALib::g_Data into DeformLODDesc)
+#include "Port/BitCast.h"
 
 #include <stdint.h>
 #include <string.h>

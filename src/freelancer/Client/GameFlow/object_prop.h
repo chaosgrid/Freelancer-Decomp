@@ -6,9 +6,9 @@
 
 #pragma once
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "GameFlow/anim_script_set.h"
-#include "common_csys.h"
+#include "Common/Csys.h"
 #include "Space/Effects/flash_light.h"
 #include "GameFlow/room_control.h"
 

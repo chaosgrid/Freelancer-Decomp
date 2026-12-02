@@ -10,10 +10,10 @@
 // Retail: Thorn.dll, LuaScriptParser.cpp.
 
 #include "Thorn.h"
-#include "readfile.h"
+#include "ReadFile/ReadFile.h"
 #include "ThornScene.h"
-#include "text_or_empty.h"
-#include "bit_cast.h"
+#include "Port/TextOrEmpty.h"
+#include "Port/BitCast.h"
 
 #include <cstdio>
 #include <cstring>

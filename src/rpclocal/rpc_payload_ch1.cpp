@@ -9,9 +9,9 @@
 
 #include "rpc_payloads.h"
 #include "rpc_packet_classes.h"
-#include "rpc_iclient.h"
+#include "RPC/IClient.h"
 #include "rpc_containers.h"
-#include "common_goods.h"
+#include "Common/Goods.h"
 
 #include <new>
 

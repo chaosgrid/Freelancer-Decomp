@@ -11,8 +11,8 @@
 #include "RichEditText.h"
 #include "StarSystemList.h"     // GetSystemName
 #include "FLServer.h"
-#include "server_iserverimpl.h" // Server, g_pSystemChatHook
-#include "common_text.h"        // StyleNode, TextNode, BinaryRDLWriter
+#include "Server/IServerImpl.h" // Server, g_pSystemChatHook
+#include "Common/Text.h"        // StyleNode, TextNode, BinaryRDLWriter
 
 #include <map>
 

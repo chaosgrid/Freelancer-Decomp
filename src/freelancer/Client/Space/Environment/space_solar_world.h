@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "common_ini.h"
+#include "Common/INIReader.h"
 
 // FUN_00548a20 -- a system INI [Object] section becomes a CSolar in the client IObjDB.
 // Runs during the connect, before any BeginScene.

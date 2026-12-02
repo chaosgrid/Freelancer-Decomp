@@ -10,9 +10,9 @@
 #include "Core/ContentStaticIds.h"
 #include "NPCs/NpcArchetypes.h"           // ParseSpaceCostume
 #include "RandomMissions/RandomMissionGen.h"   // FindVoiceProperties, VoiceProperties
-#include "common_ini.h"
-#include "server_pub.h"
-#include "server_controller.h"   // pub::SetTimer, pub::Controller::TimerExpired
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Server/Controller.h"   // pub::SetTimer, pub::Controller::TimerExpired
 
 #include <algorithm>
 #include <cstdlib>

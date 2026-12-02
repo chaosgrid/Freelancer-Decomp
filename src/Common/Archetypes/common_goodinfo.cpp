@@ -8,15 +8,15 @@
 //
 // Retail: Common.dll, Common\GoodList.cpp.
 
-#include "common_goods.h"
+#include "Common/Goods.h"
 #include "Archetypes/common_goods_internal.h" // PATH_CHARS
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_misc.h"   // GetFileSysPath
-#include "server_pub.h" // OWNERLIST_CARGODESC_EXPORTS
-#include "DALib.h"
-#include "dacom.h"
-#include "Core/common_dacom_stricmp.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"   // GetFileSysPath
+#include "Server/Pub.h" // OWNERLIST_CARGODESC_EXPORTS
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/CallDacomStricmp.h"
 
 #include <cstdlib>
 #include <cstring>

@@ -27,14 +27,14 @@
 #include "Encounters/RandomEncounters.h"   // TU31 CRandEncParams / CRandEncPopulator and their factories
 #include "Universe/SystemConnections.h"  // TU41 FUN_06f2a240 / FUN_06f2a190 / FUN_06f29c10
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_misc.h"        // SUBOBJ_ID_NONE
-#include "common_newchar.h"     // pub::m_StateGraph::get_state_graph
-#include "server_pub.h"
-#include "server_controller.h"
-#include "msvcrt_compat.h"
-#include "server_cobject.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"        // SUBOBJ_ID_NONE
+#include "Common/NewCharDB.h"     // pub::m_StateGraph::get_state_graph
+#include "Server/Pub.h"
+#include "Server/Controller.h"
+#include "Port/MsvcrtCompat.h"
+#include "Server/SpaceObjInfo.h"
 
 #include <algorithm>
 #include <cmath>

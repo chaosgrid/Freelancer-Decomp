@@ -13,11 +13,11 @@
 #include "NPCs/NpcShip.h"            // CContentNpcShip : CContentShipBase (Cnd_InTradelane)
 #include "NPCs/ShipBase.h"       // CContentShipBase::HasField120
 #include "Bases/RtcScripts.h"
-#include "common_id.h"
-#include "common_iface.h"
-#include "common_ini.h"
-#include "server_pub.h"
-#include "server_gameobject.h"       // SubObjDamageEvent (controller message 0xd)
+#include "Common/FLIDMaker.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Server/GameObjectEvents.h"       // SubObjDamageEvent (controller message 0xd)
 
 #include <cmath>
 #include <cstdlib>

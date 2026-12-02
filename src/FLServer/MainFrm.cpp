@@ -12,9 +12,9 @@
 #include "FLServer.h"           // g_App
 #include "ServerControl.h"      // LoadStringChecked
 
-#include "remoteclient.h"       // GetNumClients, GetClientStats, ClientStats
-#include "common_ini.h"         // INI_Reader
-#include "dacom.h"              // FDUMP
+#include "RemoteClient/RemoteClient.h"       // GetNumClients, GetClientStats, ClientStats
+#include "Common/INIReader.h"         // INI_Reader
+#include "DACOM/DACOM.h"              // FDUMP
 
 #include <mmsystem.h>
 #include <sys/timeb.h>

@@ -11,7 +11,7 @@
 
 #pragma once
 
-#include "common_goods.h"
+#include "Common/Goods.h"
 
 #include <string>
 #include <vector>

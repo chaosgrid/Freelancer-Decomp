@@ -28,11 +28,11 @@
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"     // RichTextWireButtonControl
 
-#include "common_cobject.h"
-#include "common_iface.h"
-#include "server_pub.h"
-#include "dacom.h"
-#include "string_ids.h"
+#include "Common/Object.h"
+#include "Common/IObjInspectImpl.h"
+#include "Server/Pub.h"
+#include "DACOM/DACOM.h"
+#include "Resources/StringIDs.h"
 
 #include <ctime>
 

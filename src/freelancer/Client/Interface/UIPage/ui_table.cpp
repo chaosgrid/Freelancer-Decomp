@@ -10,9 +10,9 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win_factory.h"
 
-#include "DALib.h"
-#include "common_csys.h"
-#include "x86math.h"
+#include "DALib/DALib.h"
+#include "Common/Csys.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 

@@ -5,11 +5,11 @@
 
 #include "GameFlow/Thorn/gf_thorn_deformable.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 #include "GameFlow/character_info.h"      // GetCharacterInfoDB
-#include "common_goods.h"        // HardpointSummary, HardpointInfo
-#include "common_id.h"           // CreateID
-#include "common_misc.h"         // malloc_strfree
+#include "Common/Goods.h"        // HardpointSummary, HardpointInfo
+#include "Common/FLIDMaker.h"           // CreateID
+#include "Common/CmnMisc.h"         // malloc_strfree
 #include "GameFlow/gf_character_object.h"
 #include "GameFlow/Thorn/gf_script.h"
 

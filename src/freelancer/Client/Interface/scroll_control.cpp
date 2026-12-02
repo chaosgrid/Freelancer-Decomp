@@ -4,7 +4,7 @@
 // Retail: freelancer.exe, class ScrollControl.
 
 #include "Interface/scroll_control.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include "Core/game_options.h"      // GetGameOption (FUN_005792b0)
 #include "Core/globals.h"           // GetClientElapsedTime (FUN_0042d660)
@@ -19,11 +19,11 @@
 #include "Interface/win3d_immediate.h"   // Win3DDisable (FUN_00421ed0)
 #include "Interface/win_factory.h"
 
-#include "common_csys.h"       // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_ini.h"
-#include "DALib.h"
-#include "engine/engbase.h"
-#include "x86math.h"
+#include "Common/Csys.h"       // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/INIReader.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <stdlib.h>

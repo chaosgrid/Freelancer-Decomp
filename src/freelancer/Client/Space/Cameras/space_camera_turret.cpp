@@ -9,17 +9,17 @@
 
 #include "Space/Cameras/space_camera_first.h"   // g_FirstPersonMathEngine (DAT_00675220)
 
-#include "common_cobject.h"
-#include "common_csys.h"          // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_iface.h"         // IObjRW
-#include "common_ini.h"
-#include "dacom.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"          // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/IObjInspectImpl.h"         // IObjRW
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
 #include "Core/globals.h"              // GetClientFrameTimeCapped (FUN_0042d680), G_RenderSurface*
 #include "Interface/event_handler.h" // HUDCommandRecord (FUN_00576240)
 #include "Space/HUD/hud_target.h"           // HUDIsMousePickBlocked (FUN_0045a740)
 #include "Common/mouse.h"        // GetClientMouseButtons, GetClientSoftwareCursor
 #include "Space/player_behavior.h"      // IsMouseFlightLocked (FUN_004c7c80)
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <cstddef>
 #include <math.h>

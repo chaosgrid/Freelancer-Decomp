@@ -4,10 +4,10 @@
 // Retail: Deformable2.dll.
 
 #include "Deformable2.h"
-#include "render/slots.h"
+#include "Render/Slots.h"
 #include "EyeMaterial.h"     // RegisterEyeMaterialFactory (FUN_065fdfd0)
-#include "common_misc.h"   // ICamera (GetViewTransform +0x40, ClassifySphere +0x3C)
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Render/ICamera.h"   // ICamera (GetViewTransform +0x40, ClassifySphere +0x3C)
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include <cstddef>
 #include <cstdarg>

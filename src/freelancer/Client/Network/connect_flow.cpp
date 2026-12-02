@@ -7,18 +7,18 @@
 #include "Network/connect_flow.h"
 
 #include "NeuroNet/Chat/chat_init.h"      // ChatResetForConnect (FUN_0046b2b0)
-#include "common_ini.h"     // RefreshLoadingProgress
-#include "server_pub.h"  // IServer
-#include "common_misc.h"    // SinglePlayer
+#include "Common/INIReader.h"     // RefreshLoadingProgress
+#include "Server/Pub.h"  // IServer
+#include "Common/CmnMisc.h"    // SinglePlayer
 #include "NeuroNet/Missions/best_path.h"              // g_BestPaths -- DAT_0067294c
 #include "Core/player_state.h" // the player-state lists (DAT_00672960 / DAT_0067296c / ...)
-#include "common_goods.h"           // EquipDescList
+#include "Common/Goods.h"           // EquipDescList
 #include "NeuroNet/Missions/nn_story_star.h"          // StoryStarReset (FUN_004b9bb0), StoryStarSetRankUp (FUN_004b9b20)
 #include "Network/login_mgr.h"
 #include "NeuroNet/Dialogs/nn_error.h"       // NNErrorRunModal (FUN_00473cb0)
 #include "Space/player_spawn.h"   // GetPlayerConnectionID (DAT_00673344)
 #include "Network/server_connect.h"
-#include "string_ids.h"
+#include "Resources/StringIDs.h"
 
 #include <list>
 

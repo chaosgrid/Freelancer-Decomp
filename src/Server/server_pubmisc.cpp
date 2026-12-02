@@ -4,34 +4,34 @@
 //
 // Retail: Server.dll.
 
-#include "../include/server_pub.h"
-#include "../include/common_id.h"
-#include "../include/common_goods.h"
-#include "../include/common_universe.h"
-#include "../include/common_archetype.h"
-#include "../include/common_reputation.h"
-#include "../include/common_cobjdb.h"
-#include "../include/common_csys.h"
-#include "../include/common_cobject.h"
-#include "../include/server_playerdata.h"
-#include "../include/server_exports.h"
-#include "../include/server_basedb.h"
-#include "../include/common_physys.h"
-#include "../include/server_gameobject.h"
-#include "../include/server_sysdb.h"
-#include "../include/common_misc.h"
-#include "../include/DALib.h"            // DALib::g_Engine (pub::FindHardpoint releases the archetype handle)
-#include "../include/readfile.h"         // IFileSystem::GetFileSysPath (+0x84, pub::BuildBaseReader)
-#include "../include/rpc_iclient.h"
-#include "../include/common_casteroid.h"
+#include "Server/Pub.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Goods.h"
+#include "Common/Universe.h"
+#include "Common/Archetype.h"
+#include "Common/Reputation.h"
+#include "Common/IObjDB.h"
+#include "Common/Csys.h"
+#include "Common/Object.h"
+#include "Server/PlayerData.h"
+#include "Server/Exports.h"
+#include "gf/BaseDB.h"
+#include "Common/PhySys.h"
+#include "Space/SrvGameObject.h"
+#include "Server/StarSystem.h"
+#include "Common/CmnMisc.h"
+#include "DALib/DALib.h"            // DALib::g_Engine (pub::FindHardpoint releases the archetype handle)
+#include "ReadFile/ReadFile.h"         // IFileSystem::GetFileSysPath (+0x84, pub::BuildBaseReader)
+#include "RPC/IClient.h"
+#include "Common/AsteroidSystem.h"
 #include "server_internal.h"
 #include <windows.h>
 #include <new>
 #include <cstring>
 #include <cstdlib>     // rand, wcstombs
-#include "../include/server_iserverimpl.h"   // IServerImpl, Server
-#include "../include/common_ini.h"
-#include "../include/server_controller.h"
+#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include "Common/INIReader.h"
+#include "Server/Controller.h"
 
 static unsigned int g_TimerCount = 0;            // DAT_06d9046c
 

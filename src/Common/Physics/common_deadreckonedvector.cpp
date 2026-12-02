@@ -5,7 +5,7 @@
 //
 // Retail: Common.dll, class CDeadReckonedVector.
 
-#include "common_cobject.h"
+#include "Common/Object.h"
 
 #include <cmath>
 

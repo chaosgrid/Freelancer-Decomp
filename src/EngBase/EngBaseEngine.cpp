@@ -4,11 +4,11 @@
 //
 // Retail: EngBase.dll, Src\EngBase\Engine\engine.cpp.
 
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 #include "EngBase.h"
-#include "bit_cast.h"
-#include "readfile.h"
-#include "text_or_empty.h"
+#include "Port/BitCast.h"
+#include "ReadFile/ReadFile.h"
+#include "Port/TextOrEmpty.h"
 
 #include <cmath>
 #include <cstdarg>

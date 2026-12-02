@@ -11,11 +11,11 @@
 #include "Interface/win3d_engine_submit.h"
 
 #include "Core/client_state.h"
-#include "common_id.h"
+#include "Common/FLIDMaker.h"
 #include "Core/globals.h"
-#include "DALib.h"
-#include "soundstreamer.h"
-#include "dacom.h"
+#include "DALib/DALib.h"
+#include "SoundStreamer/SoundStreamer.h"
+#include "DACOM/DACOM.h"
 #include "Space/Cameras/space_camera.h"
 
 #include <io.h>

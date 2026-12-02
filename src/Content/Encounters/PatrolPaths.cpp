@@ -10,7 +10,7 @@
 
 #include "Core/ContentInternal.h"    // SubtractVectors (FUN_06eeaee0)
 #include "Universe/SystemInfo.h"
-#include "server_pub.h"
+#include "Server/Pub.h"
 
 namespace
 {

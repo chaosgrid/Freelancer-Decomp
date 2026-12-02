@@ -8,7 +8,7 @@
 #include "GunMemory.h"
 #include "GunNetAllocator.h"
 #include "GunNetClient.h"
-#include "dplay8_min.h"
+#include "SDK/DPlay8Min.h"
 
 #include <cstring>
 

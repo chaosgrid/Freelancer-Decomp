@@ -13,9 +13,9 @@
 // Conversations 1 (06ee2000), 2 (06ee6e60), 3 (06ee8880), 5 (06ee4cd0), 6..0x10 (06ee2c20),
 // 0x11..0x18 (06ee55f0) and 0x19 (06ee7b00); see QueueConversation.
 
-#include "common_ini.h"    // Vector
-#include "server_controller.h" // pub::Controller::Message
-#include "common_tstring.h" // TString
+#include "Common/INIReader.h"    // Vector
+#include "Server/Controller.h" // pub::Controller::Message
+#include "Common/FixedString.h" // TString
 
 #include <list>
 #include <map>

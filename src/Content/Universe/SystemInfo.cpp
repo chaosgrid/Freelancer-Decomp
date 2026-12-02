@@ -19,10 +19,10 @@
 #include "SpaceSupport/SpacePop.h"
 #include "Encounters/RandomEncounters.h"   // CRandEncTLParams, CreateRandEncParamsByType (TU31 FUN_06efb8e0)
 #include "Core/ContentRef.h"          // RefHandle (FUN_06f28e10)
-#include "common_ini.h"
-#include "server_pub.h"
-#include "server_cobject.h"     // pub::SpaceObj::Destroy, DESTROY_VANISH
-#include "bit_cast.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::Destroy, DESTROY_VANISH
+#include "Port/BitCast.h"
 
 #include <algorithm>
 #include <cmath>

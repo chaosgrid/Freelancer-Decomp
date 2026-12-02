@@ -5,11 +5,11 @@
 //
 // Retail: Common.dll, Common\FLIDMaker.cpp.
 
-#include "common_id.h"
-#include "server_types.h"
+#include "Common/FLIDMaker.h"
+#include "Server/IServerTypes.h"
 
-#include "dacom.h"
-#include "Core/common_dacom_stricmp.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/CallDacomStricmp.h"
 
 #include <new>
 #include <stdio.h>

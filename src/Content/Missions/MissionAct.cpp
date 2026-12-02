@@ -22,15 +22,15 @@
 #include "Encounters/RandomEncounters.h"   // CRandEncPopulator::Reset (Act_EnableEnc)
 #include "RandomMissions/RandomMissionGen.h"
 #include "Universe/SystemInfo.h"
-#include "common_goods.h"   // AmbientScriptDescription
-#include "common_id.h"
-#include "common_iface.h"
-#include "common_ini.h"
-#include "common_misc.h"    // SUBOBJ_ID_NONE
-#include "server_pub.h"
-#include "server_controller.h"
-#include "common_text.h"
-#include "bit_cast.h"
+#include "Common/Goods.h"   // AmbientScriptDescription
+#include "Common/FLIDMaker.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE
+#include "Server/Pub.h"
+#include "Server/Controller.h"
+#include "Common/Text.h"
+#include "Port/BitCast.h"
 
 #include <cmath>
 #include <cstdarg>

@@ -7,15 +7,15 @@
 
 #include "AI/Behaviors/common_lootbehavior.h"
 
-#include "bit_cast.h"  // BitCast
-#include "common_aisteer.h"        // AITarget
-#include "common_archetype.h"      // Archetype::Ship::m_HoldSize, Archetype::Root::get_class_type
-#include "common_cequip.h"         // ScanList
-#include "common_cobject.h"        // CObject, CShip, CLoot, CEqObj::get_behavior_interface
-#include "common_iface.h"          // IObjInspect, IObjAffect, IObjRW, IBehaviorManager, EquipmentVal
-#include "common_misc.h"           // SUBOBJ_ID_NONE
-#include "common_systemmanager.h"  // SystemManager -- what m_SysMgr points at
-#include "optional_fixes.h"        // FL_FIX_NPC_LOOT_SCAN
+#include "Port/BitCast.h"  // BitCast
+#include "Common/AISteer.h"        // AITarget
+#include "Common/Archetype.h"      // Archetype::Ship::m_HoldSize, Archetype::Root::get_class_type
+#include "Common/Equip.h"         // ScanList
+#include "Common/Object.h"        // CObject, CShip, CLoot, CEqObj::get_behavior_interface
+#include "Common/IObjInspectImpl.h"          // IObjInspect, IObjAffect, IObjRW, IBehaviorManager, EquipmentVal
+#include "Common/CmnMisc.h"           // SUBOBJ_ID_NONE
+#include "Common/SystemManager.h"  // SystemManager -- what m_SysMgr points at
+#include "Port/OptionalFixes.h"        // FL_FIX_NPC_LOOT_SCAN
 
 #include <cstring>
 

@@ -233,7 +233,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\content.h">
+    <ClInclude Include="..\include\Content\Content.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="Core\ContentInternal.h">

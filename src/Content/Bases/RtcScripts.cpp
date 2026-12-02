@@ -8,9 +8,9 @@
 #include "Core/ContentInternal.h"    // OpenContentDataINI (FUN_06f24280)
 #include "Core/ContentStaticIds.h"   // TU23's 16 static-init thunks 06ed4220-06ed4400
 #include "NPCs/NpcArchetypes.h"           // g_SpecificNpcs (DAT_06fd081c)
-#include "common_id.h"          // CreateID
-#include "common_ini.h"         // INI_Reader
-#include "server_pub.h"      // pub::GetBaseID, pub::GF::*
+#include "Common/FLIDMaker.h"          // CreateID
+#include "Common/INIReader.h"         // INI_Reader
+#include "Server/Pub.h"      // pub::GetBaseID, pub::GF::*
 
 #include <cstring>
 #include <stdlib.h>

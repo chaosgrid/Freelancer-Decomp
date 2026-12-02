@@ -11,10 +11,10 @@
 #include "RandomMissions/RandomMissionDB.h"
 #include "RandomMissions/RandomMissionInternal.h"   // AppendUnique
 #include "Core/ContentInternal.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "server_pub.h"
-#include "string_ids.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Resources/StringIDs.h"
 
 #include <algorithm>
 #include <cmath>

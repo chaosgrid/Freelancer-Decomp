@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "common_archetype.h" // CacheString
-#include "common_universe.h"
+#include "Common/Archetype.h" // CacheString
+#include "Common/Universe.h"
 
 struct ICamera;
 

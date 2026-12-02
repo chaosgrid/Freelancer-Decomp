@@ -8,18 +8,18 @@
 //
 // Retail: Common.dll, class SystemManager.
 
-#include "common_systemmanager.h"
+#include "Common/SystemManager.h"
 #include "AI/common_systemmanager_internal.h" // CmnSysMgr:: -- IsWatcherLive / WatchedObject
-#include "common_aisteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
+#include "Common/AISteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
 #include "AI/common_behavior.h"
-#include "common_misc.h"      // SUBOBJ_ID_NONE
-#include "common_iface.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
-#include "common_pathfind.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
+#include "Common/CmnMisc.h"      // SUBOBJ_ID_NONE
+#include "Common/IObjInspectImpl.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
+#include "Common/PathfindManager.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
 #include "AI/common_aitargetlist.h" // ClearAITargetVector, SystemManagerTimerTable::BuildAITargetList (ScanGunGroupTargets)
-#include "common_cobject.h"    // CEqObj::m_EquipManager / get_behavior_interface (ScanGunGroupTargets)
-#include "common_cequip.h"     // CELauncher::cast / GetBarrelPosWS (ScanGunGroupTargets)
-#include "common_cobjdb.h"     // IObjDB::FindByID (SystemManagerTimerTable::AppendTimerListEntry)
-#include "dacom.h"             // DACOM_API
+#include "Common/Object.h"    // CEqObj::m_EquipManager / get_behavior_interface (ScanGunGroupTargets)
+#include "Common/Equip.h"     // CELauncher::cast / GetBarrelPosWS (ScanGunGroupTargets)
+#include "Common/IObjDB.h"     // IObjDB::FindByID (SystemManagerTimerTable::AppendTimerListEntry)
+#include "DACOM/DACOM.h"             // DACOM_API
 
 #include <cmath>
 #include <cstring>

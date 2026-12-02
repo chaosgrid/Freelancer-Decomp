@@ -9,10 +9,10 @@
 #include "Core/dataconfig_progress.h"
 
 #include "Space/client_debris.h" // LoadDebrisArchFile (FUN_00530d20)
-#include "common_ini.h"
-#include "common_misc.h" // GetFileSysPath
-#include "dacom.h"
-#include "DALib.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h" // GetFileSysPath
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
 #include "Core/globals.h"
 #include "Common/Fonts/font_imp.h"
 #include "Common/Graphics/graph_library.h"

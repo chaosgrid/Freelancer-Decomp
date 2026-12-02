@@ -6,10 +6,10 @@
 #include "Network/connect_handshake.h"
 
 #include "Core/client_frame_tick.h"    // BeginClientRenderFrame / EndClientRenderFrame
-#include "server_pub.h"        // IServer
-#include "dplay8_min.h"           // DPNERR_INVALIDPASSWORD, DPNERR_SESSIONFULL
-#include "common_misc.h"          // SinglePlayer
-#include "common_timing.h"        // Timing::read
+#include "Server/Pub.h"        // IServer
+#include "SDK/DPlay8Min.h"           // DPNERR_INVALIDPASSWORD, DPNERR_SESSIONFULL
+#include "Common/CmnMisc.h"          // SinglePlayer
+#include "Common/Timing.h"        // Timing::read
 #include "Core/globals.h"              // PumpMessages, GetClientFrameTimeCapped
 #include "Interface/event_handler.h" // HUDPostCommand (FUN_005763b0)
 #include "Network/login_mgr.h"
@@ -18,7 +18,7 @@
 #include "NeuroNet/Dialogs/nn_blocking_dialog.h"   // FUN_00474520 / FUN_00474590
 #include "NeuroNet/Dialogs/nn_network_operation.h" // FUN_00473ad0 / FUN_00473b60 / FUN_00473be0
 #include "Interface/win3d.h"                // Win3DUpdateAll / Win3DDrawAll
-#include "string_ids.h"
+#include "Resources/StringIDs.h"
 
 // Retail .data:0067ea50 -- the DirectPlay connect HRESULT HandleConnectError records; zeroed
 // and polled by WaitForServerResponse.

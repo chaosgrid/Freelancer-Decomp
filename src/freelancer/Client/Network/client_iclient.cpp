@@ -7,22 +7,22 @@
 //
 // Retail: freelancer.exe, IClientImpl (00437510..00437b30, 005a5a60..005a64f0, 005a81f0..005a8240).
 
-#include "freelancer_client.h"
+#include "Freelancer/IClientImpl.h"
 
 #include "NeuroNet/Missions/best_path.h"                // objective map slots 71 / 72 / 73 (DAT_0067294c)
 #include "Core/player_state.h"   // player-state setters (FUN_004c3e20 ..)
 #include "NeuroNet/Chat/chat_init.h"                // ChatDispatchIncoming (FUN_0046a150), FUN_0046b500/0046b520
 #include "Space/client_gameobj.h"           // CClientGameobj / CClientShipGameobj
 #include "Space/client_objdb.h"             // ClientObjDB_FindObject (FUN_005416c0)
-#include "common_cobject.h"           // CEqObj
-#include "common_goods.h"             // EquipDescList, the mirror property classes
-#include "common_iface.h"             // ScriptBehavior
-#include "common_id.h"                // MakeId
-#include "common_net.h"               // MarshalBuffer
-#include "common_reputation.h"        // Reputation::Vibe
-#include "server_pub.h"            // IServer (DAT_0067ecd0)
-#include "common_misc.h"              // SinglePlayer
-#include "dacom.h"
+#include "Common/Object.h"           // CEqObj
+#include "Common/Goods.h"             // EquipDescList, the mirror property classes
+#include "Common/IObjInspectImpl.h"             // ScriptBehavior
+#include "Common/FLIDMaker.h"                // MakeId
+#include "Common/Net.h"               // MarshalBuffer
+#include "Common/Reputation.h"        // Reputation::Vibe
+#include "Server/Pub.h"            // IServer (DAT_0067ecd0)
+#include "Common/CmnMisc.h"              // SinglePlayer
+#include "DACOM/DACOM.h"
 #include "Space/HUD/hud_target.h"               // g_TradeRequested (DAT_00674b00)
 #include "Network/login_mgr.h"                // CLoginMgr g_LoginMgr (DAT_0067e7b8)
 #include "GameFlow/location_controller.h"       // LocationController setters (FUN_0043a5a0 ..)
@@ -33,10 +33,10 @@
 #include "NeuroNet/Economy/nn_trade.h"                 // g_NNTrade (DAT_006724b4)
 #include "Space/player_behavior.h"          // SetTarget/StatusWindowNotification (FUN_004c83a0/b0)
 #include "Space/player_spawn.h"             // player ids (DAT_00673344 / DAT_00673378)
-#include "rpc_iclient_args.h"         // ServerSetReputationInfo (slot 66)
+#include "RPC/IClientArgs.h"         // ServerSetReputationInfo (slot 66)
 #include "Network/server_connect.h"           // GetLocalServerInterface (DAT_0067ecd0)
 #include "Interface/win_factory.h"              // WinFactoryCreate (FUN_0059db20)
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include <list>
 #include <map>

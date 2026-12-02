@@ -8,18 +8,19 @@
 
 #include "AI/common_behavior.h"
 #include "AI/common_behavior_internal.h" // CmnBehavior:: follower helpers (common_behavior.cpp)
-#include "common_aisteer.h"
-#include "common_systemmanager.h" // SystemManager -- m_SysMgr's real type
-#include "common_misc.h" // SinglePlayer() -- evaluate()'s multiplayer group test
-#include "common_cobject.h" // CShip::m_IsPlayer / GroupId
-#include "common_csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine (UpdateFollowerSteering/GetRotatedOffset)
-#include "common_iface.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
-#include "x86math.h"      // CI3DMathEngine::TransformMatrix (+0x2c), Vector, Matrix
-#include "common_pathfind.h"
+#include "Common/AISteer.h"
+#include "Common/SystemManager.h" // SystemManager -- m_SysMgr's real type
+#include "Common/CmnMisc.h" // SinglePlayer() -- evaluate()'s multiplayer group test
+#include "Common/Object.h" // CShip::m_IsPlayer / GroupId
+#include "Common/Csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine (UpdateFollowerSteering/GetRotatedOffset)
+#include "Common/IObjInspectImpl.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
+#include "X86Math/X86Math.h"      // CI3DMathEngine::TransformMatrix (+0x2c), Vector, Matrix
+#include "Common/PathfindManager.h"
 
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 using CmnBehavior::ShipOrNull;
 

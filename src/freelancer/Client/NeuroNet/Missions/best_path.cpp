@@ -8,18 +8,18 @@
 #include "Core/player_state.h" // GetPlayerStarSystemIDRetail (FUN_004c4830 -> DAT_00673354)
 #include "Space/client_gameobj.h"         // CClientGameobj
 #include "Space/client_objdb.h"           // ClientObjDB_GetKindHead / ClientObjDB_FindEqObjByVibeID
-#include "common_cobject.h"         // CObject, CEqObj::DockingBaseId
-#include "common_goods.h"           // BaseWatcher
-#include "common_iface.h"           // IObjRW, ObjRwFromWatchable
-#include "server_pub.h"          // NNObjectiveState
-#include "common_universe.h"        // Universe::get_base
-#include "dacom.h"                  // FDUMP
-#include "bit_cast.h"
+#include "Common/Object.h"         // CObject, CEqObj::DockingBaseId
+#include "Common/Goods.h"           // BaseWatcher
+#include "Common/IObjInspectImpl.h"           // IObjRW, ObjRwFromWatchable
+#include "Server/Pub.h"          // NNObjectiveState
+#include "Common/Universe.h"        // Universe::get_base
+#include "DACOM/DACOM.h"                  // FDUMP
+#include "Port/BitCast.h"
 #include "Space/HUD/hud_contact_list.h"       // g_HUDContactListRefreshRequested (DAT_0067494c)
 #include "NeuroNet/NavMap/nn_navmap.h"              // g_NavMapRouteChanged (DAT_006720c9)
 #include "NeuroNet/Missions/nn_story_star.h"          // StoryStarReset / StoryStarAddHistory / StoryStarPushPending
 #include "Space/player_spawn.h"           // GetPlayerWaypointCountRetail / ResetPlayerWaypointsRetail
-#include "rpc_iclient_args.h"       // the slot 71 / 72 / 73 argument records
+#include "RPC/IClientArgs.h"       // the slot 71 / 72 / 73 argument records
 
 #include <cstring>
 #include <utility>

@@ -8,13 +8,13 @@
 #include "Core/player_state.h" // GetPlayerVisitFlagsRetail / SetPlayerVisitFlagsRetail (FUN_004c4da0 / FUN_004c4e00)
 #include "Core/globals.h"                // CopyBoundedString (FUN_00417c50)
 
-#include "common_id.h"         // CreateID
-#include "common_ini.h"        // INI_Reader
-#include "common_reputation.h" // Reputation::get_id / get_name
-#include "common_misc.h"       // GetFileSysPath
-#include "common_text.h"       // FmtStr
-#include "common_tstring.h"    // TString<16>
-#include "common_universe.h"   // Universe::get_system / get_base / get_zone
+#include "Common/FLIDMaker.h"         // CreateID
+#include "Common/INIReader.h"        // INI_Reader
+#include "Common/Reputation.h" // Reputation::get_id / get_name
+#include "Common/CmnMisc.h"       // GetFileSysPath
+#include "Common/Text.h"       // FmtStr
+#include "Common/FixedString.h"    // TString<16>
+#include "Common/Universe.h"   // Universe::get_system / get_base / get_zone
 
 #include <stdint.h>
 

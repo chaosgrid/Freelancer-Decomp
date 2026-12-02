@@ -6,15 +6,15 @@
 //
 // Retail: Server.dll, classes ServerFuse, ServerFuseDB and the ServerFuseAction subclasses.
 
-#include "../include/server_fuse.h"
+#include "ServerFuse.h"
 
-#include "../include/common_ini.h"
-#include "../include/common_cequip.h"      // CEquipTraverser, CExternalEquip (DestroyHardpoint)
-#include "../include/common_goods.h"       // FindHardpoint_PS / HardpointToWorld (ImpulseAction)
-#include "../include/server_gameobject.h"  // EqObj / GameObject slots every Trigger calls
-#include "../include/server_sysdb.h"       // StarSystem::FindObject (FUN_06d0c8d0)
-#include "../include/server_createinfo.h"  // Server_Acquire3DMathEngine (FUN_06d5ff70)
-#include "../include/x86math.h"            // CI3DMathEngine::Rotate (TumbleAction)
+#include "Common/INIReader.h"
+#include "Common/Equip.h"      // CEquipTraverser, CExternalEquip (DestroyHardpoint)
+#include "Common/Goods.h"       // FindHardpoint_PS / HardpointToWorld (ImpulseAction)
+#include "Space/SrvGameObject.h"  // EqObj / GameObject slots every Trigger calls
+#include "Server/StarSystem.h"       // StarSystem::FindObject (FUN_06d0c8d0)
+#include "Server/CreateInfo.h"  // Server_Acquire3DMathEngine (FUN_06d5ff70)
+#include "X86Math/X86Math.h"            // CI3DMathEngine::Rotate (TumbleAction)
 
 #include <cstdlib> // rand (retail: MSVCRT.DLL::rand)
 #include <cstring> // _stricmp (retail: DACOM.DLL::stricmp)

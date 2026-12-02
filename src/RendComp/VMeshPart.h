@@ -6,8 +6,8 @@
 #pragma once
 
 #include "RendComp.h"
-#include "common_misc.h"
-#include "render/shading.h"
+#include "Render/ICamera.h"
+#include "Shading/Shading.h"
 
 class CFVMeshPart;
 

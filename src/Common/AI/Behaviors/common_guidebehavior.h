@@ -7,10 +7,10 @@
 
 #pragma once
 
-#include "../../../include/common_exports.h"
+#include "Common/Exports.h"
 #include "../common_behavior.h"  // Behavior
-#include "../../../include/common_goods.h"     // BaseWatcher, Watchable
-#include "../../../include/common_pubai.h"       // pub::AI::DirectiveGotoOp, pub::AI::DirectiveFollowOp, pub::AI::DirectiveGuideOp
+#include "Common/Goods.h"     // BaseWatcher, Watchable
+#include "Common/PubAI.h"       // pub::AI::DirectiveGotoOp, pub::AI::DirectiveFollowOp, pub::AI::DirectiveGuideOp
 
 #include <cstddef>
 

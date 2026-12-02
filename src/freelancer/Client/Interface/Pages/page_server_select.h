@@ -21,7 +21,7 @@
 // Member offsets are retail's (MasterWin is +0x00..+0x8b). The port's MasterWin has no retail
 // byte layout (see page_options.h), so the members keep only the order.
 
-#include "common_text.h"   // RenderDisplayList, TextRenderContext::Image
+#include "Common/Text.h"   // RenderDisplayList, TextRenderContext::Image
 #include "Network/login_mgr.h"     // ServerInfo
 #include "Interface/server_filter.h"
 #include "Interface/UIPage/ui_fast_table.h" // CUIFastTableRefCounter, UIFastTableEdges

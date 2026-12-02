@@ -6,15 +6,15 @@
 //
 // Retail: Server.dll, classes Guided and Bullet (06cf3ce0..06cf4ecf).
 
-#include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"       // StarSystem::explode / MunitionCollision / FindObject
-#include "../../include/server_createinfo.h"  // Server_Acquire3DMathEngine (FUN_06d5ff70)
-#include "../../include/x86math.h"            // CI3DMathEngine::TransformMatrix
-#include "../../include/common_misc.h"        // SUBOBJ_ID_ROOT, DamageList
-#include "../../include/common_id.h"          // ID_String::IsEmpty
-#include "../../include/common_csys.h"        // Matrix, Transform (get_transform)
-#include "../../include/DALib.h"              // DALib::g_Engine (create, IEngine +0x6c)
-#include "../../include/ivp/ivp_controller.h" // IVP_Event_Sim::delta_time
+#include "SrvGameObject.h"
+#include "Server/StarSystem.h"       // StarSystem::explode / MunitionCollision / FindObject
+#include "Server/CreateInfo.h"  // Server_Acquire3DMathEngine (FUN_06d5ff70)
+#include "X86Math/X86Math.h"            // CI3DMathEngine::TransformMatrix
+#include "Common/CmnMisc.h"        // SUBOBJ_ID_ROOT, DamageList
+#include "Common/FLIDMaker.h"          // ID_String::IsEmpty
+#include "Common/Csys.h"        // Matrix, Transform (get_transform)
+#include "DALib/DALib.h"              // DALib::g_Engine (create, IEngine +0x6c)
+#include "IVP/ivp_controller.h" // IVP_Event_Sim::delta_time
 
 #include <cmath>
 #include <cstdio>

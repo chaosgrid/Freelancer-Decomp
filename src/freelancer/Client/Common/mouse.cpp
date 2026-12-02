@@ -19,12 +19,12 @@
 #include "Common/Graphics/texture_shapes.h"
 #include "Interface/win3d_immediate.h"
 
-#include "DALib.h"
-#include "common_ini.h"
-#include "common_tstring.h"
-#include "dacom.h"
-#include "readfile.h"
-#include "render/IRenderPipeline.h"
+#include "DALib/DALib.h"
+#include "Common/INIReader.h"
+#include "Common/FixedString.h"
+#include "DACOM/DACOM.h"
+#include "ReadFile/ReadFile.h"
+#include "Render/IRenderPipeline.h"
 
 #include <windows.h>
 

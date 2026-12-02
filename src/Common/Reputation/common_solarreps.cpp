@@ -7,14 +7,14 @@
 //
 // Retail: Common.dll.
 
-#include "common_cobjdb.h"
+#include "Common/IObjDB.h"
 
-#include "common_archetype.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_reputation.h"
-#include "common_text.h"
-#include "common_universe.h"
+#include "Common/Archetype.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/Reputation.h"
+#include "Common/Text.h"
+#include "Common/Universe.h"
 
 #include <cstring>
 

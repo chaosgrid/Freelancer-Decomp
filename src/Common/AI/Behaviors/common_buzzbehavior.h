@@ -8,11 +8,11 @@
 
 #pragma once
 
-#include "../../../include/common_exports.h"
+#include "Common/Exports.h"
 #include "../common_behavior.h"  // Behavior
 #include "../Ideas/common_idea.h"      // MoveIdea, FaceIdea, AfterburnerIdea, DodgeIdea, BreakAwayIdea
-#include "../../../include/common_iface.h"     // IObjRW, IObjInspect, ObjInspectOf, ObjRwFromWatchable
-#include "../../../include/common_aisteer.h"   // AITarget + the three intercept probes Update() calls
+#include "Common/IObjInspectImpl.h"     // IObjRW, IObjInspect, ObjInspectOf, ObjRwFromWatchable
+#include "Common/AISteer.h"   // AITarget + the three intercept probes Update() calls
 
 #include <cstddef>
 

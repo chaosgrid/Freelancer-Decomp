@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "common_text.h"
+#include "Common/Text.h"
 
 namespace CmnText
 {

@@ -13,7 +13,7 @@
 #include "ivp_controller.h"                    // IVP_Event_Sim
 #include "ivp_calc_next_psi_solver.h"
 #include "../ivp_collision/ivp_listmanager_topology.h" // FUN_0635a1e0 / FUN_06358c50 / FUN_06355c10
-#include "x87_trig.h"
+#include "Math/X87Trig.h"
 #include <cmath>
 #include <cstdint>
 #include "../ivp_utility/ivp_signed_byte.h" // IVP_SignedLowByte

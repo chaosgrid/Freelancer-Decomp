@@ -26,7 +26,7 @@
 #include "Space/HUD/hud_element_list.h"
 #include "Interface/wincontrol_base.h"
 
-#include "common_goods.h"   // BaseWatcher
+#include "Common/Goods.h"   // BaseWatcher
 
 #include <list>
 #include <stdint.h>

@@ -18,7 +18,7 @@
 // refreshed by FUN_00555f60 from the Character's bounding sphere. Both are CCharacterObject /
 // CCharacterHotspot in gf_character_object.h.
 
-#include "common_text.h" // Rect
+#include "Common/Text.h" // Rect
 
 #include <list>
 

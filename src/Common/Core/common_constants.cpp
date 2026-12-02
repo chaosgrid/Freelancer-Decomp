@@ -5,14 +5,14 @@
 //
 // Retail: Common.dll, Common\Constants.cpp.
 
-#include "common_goods.h"
+#include "Common/Goods.h"
 #include "Archetypes/common_goods_internal.h" // PATH_CHARS
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_misc.h"   // GetFileSysPath
-#include "common_physys.h" // PhySys constants (DEFAULT_LINEAR_DAMPING, etc.)
-#include "DALib.h"
-#include "dacom.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"   // GetFileSysPath
+#include "Common/PhySys.h" // PhySys constants (DEFAULT_LINEAR_DAMPING, etc.)
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 
 #include <cstring>
 

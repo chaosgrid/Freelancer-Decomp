@@ -6,13 +6,13 @@
 //
 // Retail: Common.dll, Common\CharDescrip.cpp.
 
-#include "common_reputation.h"
+#include "Common/Reputation.h"
 #include "Reputation/common_reputation_internal.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-#include "common_ini.h"
-#include "common_misc.h"
-#include "dacom.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +22,7 @@
 #include <cstring>
 #include <new>
 
-#include "x87_trig.h" // X87Tan (DetailSwitchTable::adjust_distance FPTAN)
+#include "Math/X87Trig.h" // X87Tan (DetailSwitchTable::adjust_distance FPTAN)
 
 namespace
 {

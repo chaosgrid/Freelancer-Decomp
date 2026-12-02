@@ -13,7 +13,7 @@
 #pragma once
 
 #include "LsSettings.h"
-#include "dplay8_min.h"
+#include "SDK/DPlay8Min.h"
 
 #include <map>
 #include <set>

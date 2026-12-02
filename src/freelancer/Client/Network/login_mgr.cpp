@@ -6,13 +6,13 @@
 // Retail: freelancer.exe, Client\LoginMgr.cpp.
 
 #include "Network/login_mgr.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi/MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi/MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Core/player_state.h" // ApplyCharacterSelectEquipFields (FUN_005ab250), IsCharacterInfoPlayable
-#include "common_ini.h"
-#include "common_misc.h"   // ParseGUID
-#include "server_pub.h" // IServer
-#include "dacom.h"         // FDUMP
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"   // ParseGUID
+#include "Server/Pub.h" // IServer
+#include "DACOM/DACOM.h"         // FDUMP
 #include "Core/globals.h"       // g_Client.packedVersion (DAT_0067ecb8)
 #include "Core/perf_options.h"  // GetPerfOptionSlot (FUN_005b3510)
 #include "Space/player_spawn.h"  // DAT_00673344

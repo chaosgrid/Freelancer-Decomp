@@ -32,13 +32,13 @@
 // FUN_00434e90, filled by FUN_004354e0 / FUN_004355e0) and plays it with IDeformable slot 7.
 
 #include "Common/Graphics/client_mesh_load.h"   // CClientMeshHolder
-#include "common_reputation.h"  // Costume
-#include "server_types.h" // CommResult
+#include "Common/Reputation.h"  // Costume
+#include "Server/IServerTypes.h" // CommResult
 #include "Space/HUD/hud_element_list.h"   // HUDItem
 #include "Space/Cameras/space_camera_game.h"  // CGameCamera
 #include "Common/Graphics/texture_shapes.h"     // TextureRef
 #include "Interface/win3d.h"
-#include "x86math.h"            // Matrix, Vector, Transform
+#include "X86Math/X86Math.h"            // Matrix, Vector, Transform
 
 #include <stddef.h>
 #include <vector>

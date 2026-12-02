@@ -5,9 +5,9 @@
 //
 // Retail: Common.dll.
 
-#include "common_cobject.h"
+#include "Common/Object.h"
 
-#include "common_physys.h"
+#include "Common/PhySys.h"
 
 #include <string.h>
 

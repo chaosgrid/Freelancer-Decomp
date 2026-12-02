@@ -8,11 +8,11 @@
 // Retail: Common.dll, class LargeShipBehavior.
 
 #include "AI/Behaviors/common_largeshipbehavior.h"
-#include "common_aisteer.h"        // AITarget, AITarget::GetCachedRange, RaySphereIntersect
+#include "Common/AISteer.h"        // AITarget, AITarget::GetCachedRange, RaySphereIntersect
 #include "AI/common_aitargetlist.h"   // SystemManagerTimerTable::BuildAITargetList / GetAITargetList (FUN_062e7580)
-#include "common_systemmanager.h"  // SystemManager, AITargetVector
-#include "common_ini.h"            // Vec3Assign (FUN_0628b030)
-#include "AI/common_aisteer_internal.h" // CmnAiSteer::InlineFastLength
+#include "Common/SystemManager.h"  // SystemManager, AITargetVector
+#include "Common/INIReader.h"            // Vec3Assign (FUN_0628b030)
+#include "AI/AISteerInternal.h" // CmnAiSteer::InlineFastLength
 
 #include <cmath>  // sqrtf, for the two places retail uses a real FSQRT rather than the bit-hack
 

@@ -10,7 +10,7 @@
 #pragma once
 
 #include "remote_packet_codecs.h"
-#include "../include/common_misc.h"
+#include "Common/CmnMisc.h"
 #include <cstring>
 #include <iostream>
 #include <list>
@@ -41,7 +41,7 @@ void RPCServerExpand127(unsigned char encoded, float* value);
 // base part of the destructor (RS 06bf0c79..06bf0d36): the DamageList, the collision
 // list, the equipment handle (06bdc790), then the costume's id array.
 #include "remote_equipment_codecs.h" // RPCServerEquipHandle (+0x70)
-#include "../include/common_archetype.h"    // CollisionGroupDesc (+0x74)
+#include "Common/Archetype.h"    // CollisionGroupDesc (+0x74)
 
 struct CEqObjCreateInfo;
 
@@ -630,7 +630,7 @@ public:
     unsigned int m_Kind;            // +0x28  BaseHint::Kind
 };
 
-#include "../include/rpc_iclient_args.h" // PayloadServerSetDirective (0x4e)
+#include "RPC/IClientArgs.h" // PayloadServerSetDirective (0x4e)
 
 // 0x4e FLPACKET_SERVER_SETDIRECTIVE. RC 06b4ac60 / ctor 06b4aca0 / deleting dtor
 // 06b4ad70, RS 06be5780 / 06be57c0 / 06be5890. Carries one PayloadServerSetDirective at
@@ -684,7 +684,7 @@ public:
     unsigned char m_AlreadyPresent;     // +0x2c
 };
 
-#include "../include/common_archetype.h" // CollisionGroupDesc (0x48)
+#include "Common/Archetype.h" // CollisionGroupDesc (0x48)
 
 // 0x48 FLPACKET_SERVER_SETCOLLISIONGROUPS. RC 06b4ca50 / ctor 06b4ca90 / deleting
 // dtor 06b4cb10 (body 06b4cb30), RS 06be7650 / 06be7690 / 06be7710. Holds a
@@ -706,7 +706,7 @@ public:
     std::list<CollisionGroupDesc> m_Groups; // +0x20
 };
 
-#include "../include/common_reputation.h" // Costume (0x4f)
+#include "Common/Reputation.h" // Costume (0x4f)
 
 // The accessory slots of a Costume; every receiver copies a costume into one of these.
 constexpr unsigned int RPC_COSTUME_ACCESSORY_SLOTS =
@@ -840,7 +840,7 @@ public:
 // addresses; comments name the RC address first, then RS.
 // Constructors write exactly the payload fields the native constructors write.
 
-#include "../include/common_reputation.h" // Reputation::Relation (0x29, 0x2b)
+#include "Common/Reputation.h" // Reputation::Relation (0x29, 0x2b)
 
 struct EquipDescVector;
 
@@ -1422,7 +1422,7 @@ public:
 // ===== SERVER 0x01..0x1f part 2 =====
 // 0x03 CHARACTERINFO sits here because its wire record holds an RPCServerEquipHandle by
 // value.
-#include "../include/common_archetype.h" // CollisionGroupDesc
+#include "Common/Archetype.h" // CollisionGroupDesc
 
 // The id block a wire record points to: operator new(0x18), four dwords, a count and
 // an operator new(count * 4) array. Built from a Costume by the sender (RC 06b355f8 /

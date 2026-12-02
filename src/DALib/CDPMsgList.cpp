@@ -5,7 +5,7 @@
 //
 // Retail: DALib.dll, class CDPMsgList.
 
-#include "dalib_net.h"
+#include "DALib/Net.h"
 
 // Retail DALib.dll.c CDPMsgList::CDPMsgList(void) @ 0x41f0.
 CDPMsgList::CDPMsgList()

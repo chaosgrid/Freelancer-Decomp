@@ -7,14 +7,14 @@
 #include "rpc_payloads.h"
 #include "rpc_packet_classes.h"
 #include "rpc_containers.h"
-#include "server_pub.h"
+#include "Server/Pub.h"
 // EquipDesc and its setters (retail imports .rdata:06db3004, 06db3070..06db308c), used by
 // the two PLAYER_TRADE equipment sub-types.
-#include "common_goods.h"
+#include "Common/Goods.h"
 // CollisionGroupDesc's complete definition, for ch3 0x36 REQCOLLISIONGROUPS: retail passes
 // the payload's own list to IServer+0x6c, the port builds a real
 // std::list<CollisionGroupDesc>.
-#include "common_cobject.h"
+#include "Common/Object.h"
 
 #include <cstring>
 #include <list>

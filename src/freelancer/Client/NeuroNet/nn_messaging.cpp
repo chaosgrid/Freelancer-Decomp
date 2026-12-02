@@ -11,9 +11,9 @@
 #include "Space/Environment/star_sys.h"         // StarSysHasVoiceMessage (FUN_00553660), StarSysPreloadVoiceMessage
 #include "Common/Audio/voice_profiles.h"   // LookupClientVoice (FUN_00430ab0), CVoiceProfile, CVoiceMsg
 
-#include "common_id.h"        // CreateID
-#include "dacom.h"            // FDUMP
-#include "soundmanager.h"     // ISoundSource
+#include "Common/FLIDMaker.h"        // CreateID
+#include "DACOM/DACOM.h"            // FDUMP
+#include "SoundManager/SoundManager.h"     // ISoundSource
 
 #include <list>
 

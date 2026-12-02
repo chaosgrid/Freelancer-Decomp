@@ -3,7 +3,7 @@
 //
 // Retail: Common.dll.
 
-#include "common_cobject.h"
+#include "Common/Object.h"
 
 // ============================================================================
 // SubObjectID implementation

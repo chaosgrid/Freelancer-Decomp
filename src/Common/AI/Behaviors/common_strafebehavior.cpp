@@ -8,18 +8,18 @@
 
 #include "AI/Behaviors/common_strafebehavior.h"
 
-#include "common_csys.h"           // Transform, Matrix, Acquire3DMathEngine
-#include "common_iface.h"          // IObjInspect, IObjRW, ObjRwFromWatchable, ObjInspectOf
-#include "common_systemmanager.h"  // SystemManager -- what m_SysMgr actually points at
-#include "common_misc.h"           // random_sphere_constrained_2
+#include "Common/Csys.h"           // Transform, Matrix, Acquire3DMathEngine
+#include "Common/IObjInspectImpl.h"          // IObjInspect, IObjRW, ObjRwFromWatchable, ObjInspectOf
+#include "Common/SystemManager.h"  // SystemManager -- what m_SysMgr actually points at
+#include "Common/CmnMisc.h"           // random_sphere_constrained_2
 #include "AI/common_behavior.h"       // Behavior_GetIfaceMaxScalarAttribute and friends
-#include "common_aisteer.h"        // GetIfacePositionOrZero, GetObjectTypeOrZero, AITarget,
+#include "Common/AISteer.h"        // GetIfacePositionOrZero, GetObjectTypeOrZero, AITarget,
                                    // BearingAngleToIface
-#include "common_cobjdb.h"         // IObjDB::GetZoneDB
-#include "common_universe.h"       // Universe::ISystem::GetId
-#include "common_physys.h"         // PhySys::FindRayCollisions
-#include "x86math.h"               // CI3DMathEngine::TransformXform
-#include "AI/common_aisteer_internal.h" // CmnAiSteer::InlineFastLength
+#include "Common/IObjDB.h"         // IObjDB::GetZoneDB
+#include "Common/Universe.h"       // Universe::ISystem::GetId
+#include "Common/PhySys.h"         // PhySys::FindRayCollisions
+#include "X86Math/X86Math.h"               // CI3DMathEngine::TransformXform
+#include "AI/AISteerInternal.h" // CmnAiSteer::InlineFastLength
 
 #include <cmath>
 

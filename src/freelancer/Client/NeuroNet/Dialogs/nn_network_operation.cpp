@@ -14,7 +14,7 @@
 #include "Interface/win3d.h"
 #include "Interface/win3d_renderables.h"  // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
 #include "Interface/win_factory.h"
-#include "string_ids.h"
+#include "Resources/StringIDs.h"
 
 // Retail DAT_0066dbc8 -- WINFACTORY<NN_NetworkOperation> static (LAB_00472120 -> FUN_00474600;
 // Create FUN_00474670; atexit LAB_00472140 -> FUN_00579380).

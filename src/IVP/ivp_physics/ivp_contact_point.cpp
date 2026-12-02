@@ -13,7 +13,7 @@
 #include "ivp_impact.h"            // FUN_06358c00 (06359380)
 #include "../ivp_collision/ivp_compact_ledge_solver.h" // give_world_coords_AT (FUN_0635bda0), IVP_U_Point::calc_cross_product (06359d10)
 #include "../ivp_collision/ivp_listmanager_topology.h" // IVP_Contact_Point::ResolveSideMaterials (FUN_06358bb0)
-#include "x87_trig.h"
+#include "Math/X87Trig.h"
 #include <cmath>
 #include <cstring>
 #include <vector>

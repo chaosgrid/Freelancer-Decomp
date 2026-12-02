@@ -10,19 +10,19 @@
 #include <windows.h>
 #define RPCLOCAL_EXPORTS
 #define REMOTESERVER_INSTANCE_DEFINITION
-#include "../include/rpc_iserver.h"
+#include "RPC/IServerImpl.h"
 #undef REMOTESERVER_INSTANCE_DEFINITION
-#include "../include/server_pub.h"
-#include "../include/rpc_iclient.h"
-#include "../include/freelancer_client.h"
-#include "../include/common_misc.h" // SinglePlayer
+#include "Server/Pub.h"
+#include "RPC/IClient.h"
+#include "Freelancer/IClientImpl.h"
+#include "Common/CmnMisc.h" // SinglePlayer
 // CollisionGroupDesc's complete definition (server packet 0x48, IClient::SendServerSetCollisionGroups).
-#include "../include/common_archetype.h"
-#include "../include/dalib_net.h"
-#include "../include/rpc_packet.h"
+#include "Common/Archetype.h"
+#include "DALib/Net.h"
+#include "RPC/Packet.h"
 #include "../RemoteCommon/remote_packet_codecs.h"
 #include "../RemoteCommon/remote_server_channel_codecs.h" // Canonical hardpoint dictionary builder.
-#include "../include/msvcrt_compat.h"
+#include "Port/MsvcrtCompat.h"
 #include "RemoteServer_serverchannel_private.h"
 
 #include <list>
@@ -30,7 +30,7 @@
 #include <cstdlib>
 #include <cwchar>
 
-#include "../include/rpc_iclient_args.h"
+#include "RPC/IClientArgs.h"
 
 namespace
 {

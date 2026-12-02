@@ -5,8 +5,8 @@
 #include "NeuroNet/Dialogs/nn_error.h"
 
 #include "Core/client_frame_tick.h"  // BeginClientRenderFrame / EndClientRenderFrame
-#include "common_misc.h"        // WaitForClientRunPermission / GiveServerRunPermission
-#include "server_pub.h"      // IServer
+#include "Common/CmnMisc.h"        // WaitForClientRunPermission / GiveServerRunPermission
+#include "Server/Pub.h"      // IServer
 #include "Common/Fonts/font_string.h"        // FontString (+0x28 m_LayoutGen, +0x30 m_MultiLine)
 #include "Core/globals.h"            // PumpMessages, GetClientFrameTimeCapped, timing pause
 #include "Interface/event_handler.h"
@@ -18,7 +18,7 @@
 #include "Interface/win3d_renderables.h"  // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"
-#include "string_ids.h"
+#include "Resources/StringIDs.h"
 
 #include <stdlib.h>
 #include <windows.h>

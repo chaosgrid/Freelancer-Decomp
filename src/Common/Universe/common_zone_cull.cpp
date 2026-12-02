@@ -8,7 +8,7 @@
 
 #include "Universe/common_zone_internal.h"
 
-#include "x87_trig.h" // retail's inline FSIN / FCOS / FPTAN (CullQuatFromAxisAngle, FrustumCull)
+#include "Math/X87Trig.h" // retail's inline FSIN / FCOS / FPTAN (CullQuatFromAxisAngle, FrustumCull)
 
 namespace
 {

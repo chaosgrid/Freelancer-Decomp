@@ -57,8 +57,8 @@
 #include "Interface/list_box.h"
 #include "Interface/wincontrol_base.h"
 
-#include "server_types.h" // CHARACTER_ID
-#include "server_characterset.h" // CharacterSet::CharacterInfo
+#include "Server/IServerTypes.h" // CHARACTER_ID
+#include "Server/CharacterSet.h" // CharacterSet::CharacterInfo
 
 #include <stddef.h>
 

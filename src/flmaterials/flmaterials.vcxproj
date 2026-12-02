@@ -38,7 +38,7 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -47,10 +47,10 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="flmaterials.h" />
-    <ClInclude Include="..\include\dacom.h" />
-    <ClInclude Include="..\include\render\IMaterial.h" />
-    <ClInclude Include="..\include\render\IFLAppearance.h" />
-    <ClInclude Include="..\include\render\RenderPipeline.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\Render\IMaterial.h" />
+    <ClInclude Include="..\include\Render\IFLAppearance.h" />
+    <ClInclude Include="..\include\Render\RenderPipeline.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="flmaterials.cpp" />

@@ -18,7 +18,7 @@
 #include "Interface/UIPage/ui_page_desc.h"
 #include "Interface/wincontrol_base.h"
 
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <map>
 #include <string>

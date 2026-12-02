@@ -3,11 +3,11 @@
 //
 // Retail: EngBase.dll, Src\EngBase\Anim\Anim.cpp.
 
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 #include "EngBase.h"
-#include "bit_cast.h"
-#include "text_or_empty.h"
-#include "readfile.h"
+#include "Port/BitCast.h"
+#include "Port/TextOrEmpty.h"
+#include "ReadFile/ReadFile.h"
 
 #include <cmath>
 #include <cstdarg>

@@ -6,15 +6,15 @@
 // Retail: freelancer.exe, class Thorn_Scene.
 
 #include "GameFlow/Thorn/gf_thorn_scene.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
-#include "DALib.h"
-#include "common_newchar.h"
+#include "DALib/DALib.h"
+#include "Common/NewCharDB.h"
 #include "Common/Graphics/engine_light.h"
 #include "Core/game_options.h"
 #include "Interface/win3d_immediate.h"
-#include "render/IRenderPipeline.h"
-#include "soundmanager.h"
+#include "Render/IRenderPipeline.h"
+#include "SoundManager/SoundManager.h"
 
 #include <math.h>
 #include <string.h>

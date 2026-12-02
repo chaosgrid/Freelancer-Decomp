@@ -29,7 +29,7 @@
 
 #include "Interface/wincontrol_base.h"
 
-#include "common_text.h"
+#include "Common/Text.h"
 
 #include <stddef.h>
 #include <stdint.h>

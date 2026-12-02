@@ -28,8 +28,8 @@
 #include "RandomMissions/RandomMissionOffer.h" // CRmConversationBase (FUN_06ee9140's argument)
 #include "Universe/SystemInfo.h"         // FindSystemInfo (FUN_06f75f30), CSystemInfo, SendSpaceComm
 #include "Comms/Voices.h"             // FindVoiceLineDuration (FUN_06f67780)
-#include "server_pub.h"
-#include "server_controller.h"   // pub::SetTimer, pub::Controller
+#include "Server/Pub.h"
+#include "Server/Controller.h"   // pub::SetTimer, pub::Controller
 
 #include <algorithm>
 #include <cmath>

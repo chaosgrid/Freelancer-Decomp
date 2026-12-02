@@ -11,10 +11,10 @@
 
 #pragma once
 
-#include "render/d3d8_min.h"
-#include "dacom.h"
-#include "luaprofile.h"
-#include "render/IRenderPipeline.h"
+#include "SDK/D3D8Min.h"
+#include "DACOM/DACOM.h"
+#include "LuaProfile/LuaProfile.h"
+#include "Render/IRenderPipeline.h"
 #include "Rp9D3d8Types.h"
 
 #include <stddef.h>

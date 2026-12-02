@@ -11,13 +11,13 @@
 
 #include "GameFlow/Thorn/gf_script_internal.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 #include "GameFlow/character_info.h"
-#include "common_goods.h" // ThornScriptLoad / ThornScriptDestroy
-#include "common_ini.h"   // RefreshLoadingProgress
-#include "common_misc.h"  // malloc_strcpy / malloc_strfree, SpaceflightLocationID
-#include "server_pub.h" // IServer::RTCDone / MissionResponse
-#include "dacom.h"
+#include "Common/Goods.h" // ThornScriptLoad / ThornScriptDestroy
+#include "Common/INIReader.h"   // RefreshLoadingProgress
+#include "Common/CmnMisc.h"  // malloc_strcpy / malloc_strfree, SpaceflightLocationID
+#include "Server/Pub.h" // IServer::RTCDone / MissionResponse
+#include "DACOM/DACOM.h"
 #include "Common/Graphics/fade_to_black.h"
 #include "GameFlow/gameflow.h"
 #include "GameFlow/gf_character_object.h" // CCharacterObject (slot 3, deleting dtor)
@@ -41,10 +41,10 @@
 #include "GameFlow/room_control.h"
 #include "Common/Audio/sound_archetype.h"
 #include "Common/Audio/sound_config.h"
-#include "soundmanager.h"
+#include "SoundManager/SoundManager.h"
 #include "Space/space_letterbox.h"
-#include "thorn_iface.h"
-#include "text_or_empty.h"
+#include "Thorn/Thorn.h"
+#include "Port/TextOrEmpty.h"
 
 #include <math.h>
 #include <string.h>

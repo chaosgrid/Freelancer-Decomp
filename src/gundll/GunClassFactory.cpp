@@ -6,7 +6,7 @@
 
 #include "GunConnection.h"
 #include "GunMemory.h"
-#include "gun_api.h"
+#include "GunDll/GunDll.h"
 
 // 0x10050040: {&CLSID 0x1005006c, 0x10001560, "GUN 2.0 API Object" 0x10050058, "Both" 0x10050050}.
 const GunClassEntry g_GunClasses[1] = {

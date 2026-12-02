@@ -9,9 +9,9 @@
 
 #pragma once
 
-#include "common_ini.h"
-#include "server_controller.h" // pub::Controller::Message (Matches)
-#include "common_tstring.h"
+#include "Common/INIReader.h"
+#include "Server/Controller.h" // pub::Controller::Message (Matches)
+#include "Common/FixedString.h"
 
 #include <cstdio>
 #include <list>

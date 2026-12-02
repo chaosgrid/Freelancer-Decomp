@@ -20,9 +20,9 @@
 #include "RandomMissions/RandomMissionDB.h"      // GetShipMissionProperties
 #include "Universe/SystemInfo.h"
 #include "Core/ContentStaticIds.h"     // TU43's 16 static-init thunks 06f33300-06f334e0
-#include "common_newchar.h"       // pub::StateGraph::get_state_graph
-#include "server_pub.h"
-#include "server_controller.h"
+#include "Common/NewCharDB.h"       // pub::StateGraph::get_state_graph
+#include "Server/Pub.h"
+#include "Server/Controller.h"
 
 #include <cstring>
 

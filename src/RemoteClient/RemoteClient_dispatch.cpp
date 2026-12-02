@@ -6,13 +6,13 @@
 
 #include <windows.h>
 #include "ClientImpl.h"
-#include "rpc_packet.h"
+#include "RPC/Packet.h"
 #include "../RemoteCommon/remote_packet_codecs.h"
-#include "dacom.h"
-#include "server_types.h"
-#include "server_pub.h"
-#include "common_goods.h"
-#include "bit_cast.h"
+#include "DACOM/DACOM.h"
+#include "Server/IServerTypes.h"
+#include "Server/Pub.h"
+#include "Common/Goods.h"
+#include "Port/BitCast.h"
 
 static LoginInfo g_StaticLoginInfo = {};
 static CreateCharacterInfo g_StaticCreateCharacterInfo = {};

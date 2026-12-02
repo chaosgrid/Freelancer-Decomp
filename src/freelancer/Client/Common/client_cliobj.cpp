@@ -8,18 +8,18 @@
 
 #include "Common/client_cliobj.h"
 
-#include "common_goods.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_misc.h"
-#include "dacom.h"
-#include "dacom_iids.h"
-#include "DALib.h"
-#include "engine/engbase.h"
+#include "Common/Goods.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/IIDs.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "Core/perf_options.h"      // GetPerfOptionSlot (FUN_005b3510)
-#include "readfile.h"          // IFileSystem (the inline "FileSystem" instance in FUN_0041aa50)
-#include "render/rendcomp.h"
-#include "render/shading.h"
+#include "ReadFile/ReadFile.h"          // IFileSystem (the inline "FileSystem" instance in FUN_0041aa50)
+#include "RendComp/RendComp.h"
+#include "Shading/Shading.h"
 #include "Common/Graphics/vis_effect_arch.h"
 
 #include <cstddef>

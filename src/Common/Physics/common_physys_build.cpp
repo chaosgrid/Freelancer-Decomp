@@ -7,7 +7,7 @@
 // Retail: Common.dll, Common\physys.cpp and Common\PhyObj.cpp.
 
 #include "Physics/common_physys_internal.h"
-#include "text_or_empty.h"
+#include "Port/TextOrEmpty.h"
 
 using namespace CmnPhySys;
 

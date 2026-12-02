@@ -7,8 +7,8 @@
 
 #pragma once
 
-#include "common_goods.h"
-#include "x86math.h"
+#include "Common/Goods.h"
+#include "X86Math/X86Math.h"
 
 #include <cstddef>
 

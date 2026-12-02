@@ -6,12 +6,12 @@
 #include "GameFlow/Thorn/gf_thorn_psys.h"
 
 #include "Common/Graphics/alchemy_float_forward.h"
-#include "alchemy.h"
-#include "common_ini.h" // StringAlloc
-#include "dacom.h"
+#include "Alchemy/Alchemy.h"
+#include "Common/INIReader.h" // StringAlloc
+#include "DACOM/DACOM.h"
 #include "GameFlow/gf_object_ship.h"
 #include "Common/Graphics/vis_effect_arch.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include <cstdint>
 #include <cstring>

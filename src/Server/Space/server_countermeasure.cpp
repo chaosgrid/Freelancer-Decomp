@@ -5,12 +5,12 @@
 //
 // Retail: Server.dll, class CounterMeasure.
 
-#include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"   // StarSystem::explode / FindObject
-#include "../../include/common_misc.h"    // SUBOBJ_ID_NONE, DamageList
-#include "../../include/common_id.h"      // ID_String::IsEmpty
-#include "../../include/common_physys.h"  // PhySys::FindSphereCollisions
-#include "../../include/DALib.h"          // DALib::g_Engine (CounterMeasure::create, IEngine +0x6c)
+#include "SrvGameObject.h"
+#include "Server/StarSystem.h"   // StarSystem::explode / FindObject
+#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE, DamageList
+#include "Common/FLIDMaker.h"      // ID_String::IsEmpty
+#include "Common/PhySys.h"  // PhySys::FindSphereCollisions
+#include "DALib/DALib.h"          // DALib::g_Engine (CounterMeasure::create, IEngine +0x6c)
 
 #include <cstdlib>   // rand
 

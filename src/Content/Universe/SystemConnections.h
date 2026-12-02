@@ -11,8 +11,8 @@
 
 #pragma once
 
-#include "common_ini.h"     // Vector, INI_Reader
-#include "server_pub.h"  // ConnectionType
+#include "Common/INIReader.h"     // Vector, INI_Reader
+#include "Server/Pub.h"  // ConnectionType
 
 #include <list>
 #include <map>

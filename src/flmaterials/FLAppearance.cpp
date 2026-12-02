@@ -5,12 +5,12 @@
 // Retail: flmaterials.dll, Src\FLMaterials\FLMaterials.cpp.
 
 #include "flmaterials.h"
-#include "render/slots.h"
-#include "common_misc.h" // ICamera
-#include "engine/engbase.h" // IEngine
-#include "render/rendcomp.h" // IRenderer2
-#include "render/shading.h"  // IMaterialLibrary, ITextureLibrary2
-#include "x86math.h"         // CI3DMathEngine
+#include "Render/Slots.h"
+#include "Render/ICamera.h" // ICamera
+#include "EngBase/EngBase.h" // IEngine
+#include "RendComp/RendComp.h" // IRenderer2
+#include "Shading/Shading.h"  // IMaterialLibrary, ITextureLibrary2
+#include "X86Math/X86Math.h"         // CI3DMathEngine
 
 #include <cmath>
 #include <cstddef>

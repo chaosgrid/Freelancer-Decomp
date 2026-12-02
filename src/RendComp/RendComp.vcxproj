@@ -43,7 +43,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -55,8 +55,8 @@
     <ClInclude Include="TriMesh.h" />
     <ClInclude Include="RenderPlugin.h" />
     <ClInclude Include="VMeshPart.h" />
-    <ClInclude Include="..\include\render\rendcomp.h" />
-    <ClInclude Include="..\include\dacom.h" />
+    <ClInclude Include="..\include\RendComp\RendComp.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="RendComp.cpp" />

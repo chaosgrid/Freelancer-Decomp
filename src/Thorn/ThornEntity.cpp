@@ -8,9 +8,9 @@
 // Retail: Thorn.dll, the entity class of Src\THORN\Thorn.cpp.
 
 #include "ThornScene.h"
-#include "readfile.h"
+#include "ReadFile/ReadFile.h"
 #include "ThornControlCalls.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include <cmath>
 #include <cstdarg>

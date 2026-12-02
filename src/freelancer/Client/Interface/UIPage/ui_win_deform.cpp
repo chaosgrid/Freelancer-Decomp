@@ -14,11 +14,11 @@
 #include "Interface/win3d_render.h"
 #include "Interface/win_factory.h"
 
-#include "DALib.h"
-#include "common_reputation.h"
-#include "dacom.h"
-#include "engine/engbase.h"
-#include "x86math.h"
+#include "DALib/DALib.h"
+#include "Common/Reputation.h"
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
 
 #include <stdio.h>
 #include <string.h>

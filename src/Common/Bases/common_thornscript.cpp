@@ -6,16 +6,16 @@
 //
 // Retail: Common.dll, Common\ThornScript.cpp.
 
-#include "common_thornscript.h"
-#include "msvcrt_compat.h"         // MsvcrtAtoi
+#include "Common/ThornScript.h"
+#include "Port/MsvcrtCompat.h"         // MsvcrtAtoi
 #include "Core/msvcrt_atof.h"      // MsvcrtAtof
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_misc.h"
-#include "DALib.h"
-#include "dacom.h"
-#include "Core/common_dacom_stricmp.h"
-#include "x86math.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/CallDacomStricmp.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstring>

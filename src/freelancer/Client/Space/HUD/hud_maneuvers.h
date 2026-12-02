@@ -30,9 +30,9 @@
 #include "Space/HUD/hud_element_list.h"
 #include "Interface/wincontrol_base.h"
 
-#include "common_goods.h"   // BaseWatcher
-#include "common_iface.h"   // IObjAffect::RequestCB
-#include "common_tstring.h"
+#include "Common/Goods.h"   // BaseWatcher
+#include "Common/IObjInspectImpl.h"   // IObjAffect::RequestCB
+#include "Common/FixedString.h"
 
 #include <vector>
 

@@ -38,7 +38,7 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -47,8 +47,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\dacom.h" />
-    <ClInclude Include="..\include\dacom_factory.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="system.cpp" />

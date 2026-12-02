@@ -34,16 +34,16 @@
 #include "Interface/win3d_render.h"
 #include "Interface/win3d_renderables.h"
 
-#include "DALib.h"
-#include "alchemy.h"
-#include "common_animdb.h"
-#include "common_physys.h"
-#include "common_misc.h"   // SinglePlayer
-#include "common_timing.h" // Timing::UpdateGlobalTime
-#include "dacom.h"
-#include "render/IRenderPipeline.h"
-#include "render/shading.h"
-#include "string_ids.h"
+#include "DALib/DALib.h"
+#include "Alchemy/Alchemy.h"
+#include "Common/AnimDB.h"
+#include "Common/PhySys.h"
+#include "Common/CmnMisc.h"   // SinglePlayer
+#include "Common/Timing.h" // Timing::UpdateGlobalTime
+#include "DACOM/DACOM.h"
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
+#include "Resources/StringIDs.h"
 
 #include <float.h>
 #include <stdio.h>

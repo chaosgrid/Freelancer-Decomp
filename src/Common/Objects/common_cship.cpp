@@ -5,28 +5,30 @@
 //
 // Retail: Common.dll, Common\CShip.cpp.
 
-#include "common_cobject.h"
+#include "Common/Object.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDBSystemID
-#include "bit_cast.h"  // BitCast
-#include "x86math.h"
-#include "x87_trig.h"   // retail's inline FSIN / FCOS (CShip::generate_follow_offset)
+#include "Port/BitCast.h"  // BitCast
+#include "X86Math/X86Math.h"
+#include "Math/X87Trig.h"   // retail's inline FSIN / FCOS (CShip::generate_follow_offset)
 
-#include "common_cobjdb.h"
-#include "common_goods.h"
-#include "common_physys.h"
-#include "common_spatial.h" // ISpatialPartition, SpatialQueryResult (CShip::update)
-#include "common_net.h"
-#include "common_animdb.h"  // AnimDB::Add/Rem (common_animdb.cpp)
-#include "common_iface.h"
-#include "common_universe.h"
+#include "Common/IObjDB.h"
+#include "Common/Goods.h"
+#include "Common/PhySys.h"
+#include "Common/Spatial.h" // ISpatialPartition, SpatialQueryResult (CShip::update)
+#include "Common/Net.h"
+#include "Common/AnimDB.h"  // AnimDB::Add/Rem (common_animdb.cpp)
+#include "Common/IObjInspectImpl.h"
+#include "Common/Universe.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 
 #include <cmath>
 #include <cstdint>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "LaneAction.h"
+#include "LaunchAction.h"
 
 using CmnCobject::GetObjectDBSystemID;
 using CmnCobject::RotateWorldToObjectSpace;

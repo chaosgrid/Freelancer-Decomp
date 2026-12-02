@@ -10,8 +10,8 @@
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentStaticIds.h"   // static-init thunks
-#include "common_id.h"
-#include "common_ini.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
 
 #include <cstdlib>
 #include <utility>

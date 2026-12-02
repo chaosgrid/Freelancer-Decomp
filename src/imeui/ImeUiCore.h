@@ -16,7 +16,7 @@
 #include <windows.h>
 #include <imm.h>
 
-#include "imeui.h" // _IMEUI_APPEARANCE (single declaration)
+#include "IMEUI/IMEUI.h" // _IMEUI_APPEARANCE (single declaration)
 
 #define MAX_CANDLIST 10
 #define MAX_COMPSTRING_SIZE 256

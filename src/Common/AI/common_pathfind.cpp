@@ -7,19 +7,19 @@
 //
 // Retail: Common.dll, class PathfindManager.
 
-#include "common_pathfind.h"
+#include "Common/PathfindManager.h"
 #include "Core/common_geometry_internal.h" // ClampPointToBoxSurface, MathTransposeTransformVia3DMathEngine
-#include "common_aisteer.h"
+#include "Common/AISteer.h"
 #include "AI/common_behavior.h"      // GetIfacePositionOrZero
-#include "common_cequip.h"        // IObject::THRUST_EQUIP_ENGINE (PathfindManager ctor)
-#include "common_cobjdb.h"        // IObjDB::GetZoneDB (PathfindManager::SetObjectDB, FUN_062db7c0)
-#include "common_csys.h"          // Acquire3DMathEngine, Matrix
-#include "common_iface.h"         // IBehaviorManager, IObjRW, ObjRwFromWatchable
-#include "common_misc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
-#include "common_systemmanager.h" // SystemManager (Owner->Sys)
-#include "common_universe.h"      // Universe::ISystem::GetSphereProperties (PathfindManager::Update's zone probe), GetId
-#include "x86math.h"              // CI3DMathEngine::TransposeTransform (vtable +0x38)
-#include "AI/common_aisteer_internal.h" // CmnAiSteer::PathfindOwnerObject
+#include "Common/Equip.h"        // IObject::THRUST_EQUIP_ENGINE (PathfindManager ctor)
+#include "Common/IObjDB.h"        // IObjDB::GetZoneDB (PathfindManager::SetObjectDB, FUN_062db7c0)
+#include "Common/Csys.h"          // Acquire3DMathEngine, Matrix
+#include "Common/IObjInspectImpl.h"         // IBehaviorManager, IObjRW, ObjRwFromWatchable
+#include "Common/CmnMisc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
+#include "Common/SystemManager.h" // SystemManager (Owner->Sys)
+#include "Common/Universe.h"      // Universe::ISystem::GetSphereProperties (PathfindManager::Update's zone probe), GetId
+#include "X86Math/X86Math.h"              // CI3DMathEngine::TransposeTransform (vtable +0x38)
+#include "AISteerInternal.h" // CmnAiSteer::PathfindOwnerObject
 
 #include <cmath>
 #include <cstdlib>

@@ -28,7 +28,7 @@
 //   tex_shape   = <texture+shape>   lower_right = u, v   (each +1)
 //   dim         = x,y,w,h[,ul,lr]   dim = x,y,w,h,ulu,ulv,lru,lrv
 
-#include "common_tstring.h"
+#include "Common/FixedString.h"
 
 #include <map>
 #include <stddef.h>

@@ -20,10 +20,10 @@
 #include "RandomMissions/RandomMissionObject.h"    // CRandomMissionObject
 #include "Core/ContentRef.h"              // RefHandle
 #include "Universe/SystemInfo.h"             // CSystemInfo::SystemId
-#include "common_misc.h"            // SMM_TIMEOUT
-#include "server_pub.h"
-#include "server_cobject.h"         // pub::SpaceObj::GetHealth
-#include "server_gameobject.h"      // SubObjDamageEvent (controller message 0xd)
+#include "Common/CmnMisc.h"            // SMM_TIMEOUT
+#include "Server/Pub.h"
+#include "Server/SpaceObjInfo.h"         // pub::SpaceObj::GetHealth
+#include "Server/GameObjectEvents.h"      // SubObjDamageEvent (controller message 0xd)
 
 #include <cstring>
 

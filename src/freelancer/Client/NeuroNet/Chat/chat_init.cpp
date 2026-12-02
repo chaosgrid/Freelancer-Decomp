@@ -19,12 +19,12 @@
 #include "Interface/win_factory.h"
 #include "Interface/win3d.h"
 
-#include "common_archetype.h"          // Archetype::Ship (Root +0x14 ids_name)
-#include "common_reputation.h"
-#include "common_misc.h"              // SinglePlayer
-#include "common_universe.h"           // Universe::get_system / get_base, Archetype::GetShip
-#include "dacom.h"
-#include "string_ids.h"
+#include "Common/Archetype.h"          // Archetype::Ship (Root +0x14 ids_name)
+#include "Common/Reputation.h"
+#include "Common/CmnMisc.h"              // SinglePlayer
+#include "Common/Universe.h"           // Universe::get_system / get_base, Archetype::GetShip
+#include "DACOM/DACOM.h"
+#include "Resources/StringIDs.h"
 
 #include <ctime>
 #include <string>

@@ -10,7 +10,7 @@
 
 #include "Space/client_gameobj_internal.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 #include "Space/Effects/cli_launcher.h"   // GameobjEffectListStorage::Clear / CliEquipFirePacket / fire-host ports
 #include "Common/client_cliobj.h"       // Archetype::CliShipBayDoorSound (CliShip +0x54 / +0x58, retail +0x58 / +0x5c)
 #include "Space/client_debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
@@ -18,18 +18,18 @@
 #include "Space/Effects/client_explosion.h"    // Action_Explode (FUN_005361e0)
 #include "Space/Effects/client_fuse.h"         // FuseBurnNode
 #include "Space/client_objdb.h"        // GetClientObjDB (DAT_00678a2c)
-#include "common_csys.h"         // Transform (the launch camera's Csys)
-#include "common_id.h"           // CreateID
-#include "common_ini.h"          // INI_Reader (Solar ReadINI, FUN_005485c0)
-#include "common_newchar.h"      // pub::m_StateGraph::get_state_graph
-#include "server_pub.h"       // IServer (DAT_0067ecd0)
-#include "server_cobject.h"      // DestroyType
-#include "common_misc.h"         // SinglePlayer, GetFileSysPath (Common exports)
-#include "dacom.h"               // FDUMP
-#include "common_goods.h"        // FindHardpoint_PS / HardpointInfo
-#include "common_physys.h"       // Collision::CalcCollisionDamage
+#include "Common/Csys.h"         // Transform (the launch camera's Csys)
+#include "Common/FLIDMaker.h"           // CreateID
+#include "Common/INIReader.h"          // INI_Reader (Solar ReadINI, FUN_005485c0)
+#include "Common/NewCharDB.h"      // pub::m_StateGraph::get_state_graph
+#include "Server/Pub.h"       // IServer (DAT_0067ecd0)
+#include "Server/SpaceObjInfo.h"      // DestroyType
+#include "Common/CmnMisc.h"         // SinglePlayer, GetFileSysPath (Common exports)
+#include "DACOM/DACOM.h"               // FDUMP
+#include "Common/Goods.h"        // FindHardpoint_PS / HardpointInfo
+#include "Common/PhySys.h"       // Collision::CalcCollisionDamage
 #include "Space/Effects/effect_type_info.h"    // EffectTypeWithinPerf (FUN_004fd570)
-#include "engine/engbase.h"
+#include "EngBase/EngBase.h"
 #include "Common/Graphics/fade_to_black.h"       // SetFadeImmediate (FUN_00412070)
 #include "Common/Graphics/engine_light.h"        // CGameLight, m_EngineLight setters (FUN_00544230)
 #include "Core/game_options.h"        // GetGameOption (FUN_005792b0)
@@ -43,7 +43,7 @@
 #include "Space/Effects/jump_effect.h"         // JumpShipEffect (Ship +0x188, dtor FUN_00503a80)
 #include "Space/Effects/gate_tunnel.h"         // CGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
 #include "Common/Graphics/part_cache.h"          // CopyTransform12 (FUN_00406880)
-#include "render/IFLAppearance.h" // FUN_005462d0 / 00546380 / 00546400
+#include "Render/IFLAppearance.h" // FUN_005462d0 / 00546380 / 00546400
 #include "Space/HUD/hud_waypoint.h"        // GetHUDWaypoint (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
 #include "Common/mouse.h"       // GetClientMouseCursorDrawFlag (FUN_0041dd90)
 #include "NeuroNet/Controls/nn_ui_pulse.h"         // g_NNPaletteViolet (DAT_00679b80)
@@ -52,9 +52,9 @@
 #include "Space/Effects/particle_effect.h"     // CParticleEffect, CParticleEffect::Kill / Release
 #include "Space/player_behavior.h"     // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/player_spawn.h"        // GetPlayerCharacterID (DAT_00673378), GetPlayerConnectionID
-#include "render/rendcomp.h"     // IRenderer2 (Guided slot 112's extents / centre)
+#include "RendComp/RendComp.h"     // IRenderer2 (Guided slot 112's extents / centre)
 #include "Network/server_connect.h"      // GetLocalServerInterface (DAT_0067ecd0)
-#include "soundmanager.h"        // ISoundSource
+#include "SoundManager/SoundManager.h"        // ISoundSource
 #include "Space/Cameras/space_camera.h"        // SetDockingCameraTransform / RequestSpaceCameraMode
 #include "Space/space_scene_obj_draw.h" // CClientGameobj::PickLOD (FUN_00539820)
 #include "Space/space_app.h"         // SetPendingLandBase (FUN_00548ef0)

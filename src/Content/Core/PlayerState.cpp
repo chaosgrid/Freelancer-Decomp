@@ -13,10 +13,10 @@
 #include "Bases/BaseDB.h"
 #include "Core/ContentInternal.h"      // GetContentGameTime
 #include "Universe/SystemInfo.h"
-#include "common_id.h"
-#include "common_newchar.h"       // pub::m_StateGraph::get_state_graph
-#include "server_pub.h"
-#include "server_controller.h"
+#include "Common/FLIDMaker.h"
+#include "Common/NewCharDB.h"       // pub::m_StateGraph::get_state_graph
+#include "Server/Pub.h"
+#include "Server/Controller.h"
 
 #include <algorithm>
 #include <memory>

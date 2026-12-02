@@ -12,10 +12,10 @@
 #include "Bases/BaseDB.h"
 #include "RandomMissions/RandomMissionLoot.h"   // the TU62 killable solar and critical loot tables
 #include "Core/ContentRef.h"   // CContentRefObject: the ref-counted base, vtable 06fb43f8
-#include "common_id.h"
-#include "server_controller.h" // pub::Controller::Message (Accept)
-#include "common_tstring.h"
-#include "x86math.h"            // Transform
+#include "Common/FLIDMaker.h"
+#include "Server/Controller.h" // pub::Controller::Message (Accept)
+#include "Common/FixedString.h"
+#include "X86Math/X86Math.h"            // Transform
 
 #include <cstdio>
 #include <cstdlib>

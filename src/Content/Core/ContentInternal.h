@@ -10,10 +10,10 @@
 
 #pragma once
 
-#include "content.h"
-#include "common_archetype.h"   // ObjectType (OBJECT_TYPE bits)
-#include "common_iface.h"       // BehaviorTypeID, TERMINAL_TYPE (TERM_*)
-#include "x86math.h"
+#include "Content/Content.h"
+#include "Common/Archetype.h"   // ObjectType (OBJECT_TYPE bits)
+#include "Common/IObjInspectImpl.h"       // BehaviorTypeID, TERMINAL_TYPE (TERM_*)
+#include "X86Math/X86Math.h"
 
 #include <cstdio>
 #include <windows.h>

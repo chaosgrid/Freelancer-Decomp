@@ -5,8 +5,8 @@
 //
 // Retail: Common.dll, class MPCritSec.
 
-#include "common_net.h"
-#include "common_misc.h" // g_SinglePlayer
+#include "Common/Net.h"
+#include "Common/CmnMisc.h" // g_SinglePlayer
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>

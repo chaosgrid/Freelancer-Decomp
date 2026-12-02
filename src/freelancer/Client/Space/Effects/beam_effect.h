@@ -9,7 +9,7 @@
 #pragma once
 
 #include "Space/Effects/effect_base.h"
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <cstddef>
 

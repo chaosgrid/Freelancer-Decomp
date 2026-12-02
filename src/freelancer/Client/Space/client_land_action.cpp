@@ -7,8 +7,8 @@
 #include "Space/client_land_action.h"
 
 #include "Space/client_gameobj.h"
-#include "common_archetype.h"   // Archetype::EqObj::m_DockingCamera
-#include "common_cobject.h"     // CEqObj, CShip
+#include "Common/Archetype.h"   // Archetype::EqObj::m_DockingCamera
+#include "Common/Object.h"     // CEqObj, CShip
 #include "Space/Effects/jump_effect.h"        // JumpShipEffect (the Ship's +0x188)
 #include "Space/space_app.h"        // SetPendingLandBase (FUN_00548ef0)
 #include "Space/player_behavior.h"    // GetPlayerObjRW (FUN_0054baf0)

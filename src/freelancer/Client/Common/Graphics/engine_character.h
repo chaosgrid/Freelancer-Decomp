@@ -21,12 +21,12 @@
 
 #include "Common/client_cliobj.h"
 #include "Common/Graphics/client_mesh_load.h"
-#include "common_reputation.h"
-#include "common_tstring.h"
+#include "Common/Reputation.h"
+#include "Common/FixedString.h"
 // DeformPartDesc / DeformLODDesc (IDeformable::Create's table) come from engine/engbase.h,
 // which must be reached through DALib.h (it declares IEngine2 before engbase.h does).
-#include "DALib.h"
-#include "x86math.h"
+#include "DALib/DALib.h"
+#include "X86Math/X86Math.h"
 
 #include <list>
 

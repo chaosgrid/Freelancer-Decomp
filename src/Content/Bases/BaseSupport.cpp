@@ -20,11 +20,11 @@
 #include "Bases/LootProps.h"          // BuildMissionVendorOffers / ClearMissionVendorOffers (TU35)
 #include "Bases/BasePop.h"                // BasePopHasPlayer (FUN_06eb3390)
 #include "RandomMissions/RandomMission.h"      // CRandomMissionLoader::CanAccept / Release
-#include "common_ini.h"
-#include "server_pub.h"
-#include "server_controller.h"
-#include "common_text.h"        // FmtStr
-#include "common_tstring.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Server/Controller.h"
+#include "Common/Text.h"        // FmtStr
+#include "Common/FixedString.h"
 
 #include <algorithm>
 #include <cstring>

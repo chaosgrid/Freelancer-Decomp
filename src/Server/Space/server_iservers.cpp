@@ -7,23 +7,23 @@
 //
 // Retail: Server.dll, class IServerImpl.
 
-#include "../../include/server_pub.h"
-#include "../../include/server_iserverimpl.h"   // IServerImpl, Server
-#include "../../include/server_gameobject.h"
-#include "../../include/common_tradeoffer.h" // CPlayerTradeOffer
-#include "../../include/common_id.h"
-#include "../../include/common_ini.h"
-#include "../../include/common_goods.h"
-#include "../../include/common_universe.h"
-#include "../../include/server_playerdata.h"
-#include "../../include/server_controller.h"
-#include "../../include/server_sysdb.h"
-#include "../../include/server_basedb.h"
-#include "../../include/rpc_iclient.h"
-#include "../../include/rpc_iclient_args.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
-#include "../../include/common_physys.h"
-#include "../../include/server_createinfo.h" // CShipCreateRequest, Server_Acquire3DMathEngine (PlayerLaunch)
-#include "../../include/x86math.h"           // CI3DMathEngine (PlayerLaunch)
+#include "Server/Pub.h"
+#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include "SrvGameObject.h"
+#include "Common/PlayerTradeOffer.h" // CPlayerTradeOffer
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/Goods.h"
+#include "Common/Universe.h"
+#include "Server/PlayerData.h"
+#include "Server/Controller.h"
+#include "Server/StarSystem.h"
+#include "../gf/BaseDB.h"
+#include "RPC/IClient.h"
+#include "RPC/IClientArgs.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
+#include "Common/PhySys.h"
+#include "Server/CreateInfo.h" // CShipCreateRequest, Server_Acquire3DMathEngine (PlayerLaunch)
+#include "X86Math/X86Math.h"           // CI3DMathEngine (PlayerLaunch)
 #include "../server_internal.h"
 #include <windows.h>
 #include <vector>

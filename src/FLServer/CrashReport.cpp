@@ -9,8 +9,8 @@
 
 #include "CrashReport.h"
 
-#include "dalib_net.h"           // CDPServer::CrashCleanup
-#include "common_errorhandler.h" // ErrorHandler::deactivate
+#include "DALib/Net.h"           // CDPServer::CrashCleanup
+#include "Common/ErrorHandler.h" // ErrorHandler::deactivate
 
 #include <windows.h>
 #include <string.h>

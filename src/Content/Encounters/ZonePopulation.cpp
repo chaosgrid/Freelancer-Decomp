@@ -19,9 +19,9 @@
 #include "RandomMissions/RandomMissionDB.h"
 #include "RandomMissions/RandomMissionGen.h"
 #include "Universe/SystemInfo.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "server_pub.h"      // pub::SinglePlayer
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"      // pub::SinglePlayer
 
 #include <cstdlib>
 #include <utility>

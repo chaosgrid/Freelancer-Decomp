@@ -8,20 +8,21 @@
 // Retail: Common.dll, class DockBehavior.
 
 #include "AI/Behaviors/common_dockbehavior.h"
-#include "common_misc.h"   // SinglePlayer() -- UpdateApproachTail()'s case 0xb calls it
-#include "common_systemmanager.h"  // SystemManagerGunGroupManager::SetShieldActive -- FUN_062e9a60
+#include "Common/CmnMisc.h"   // SinglePlayer() -- UpdateApproachTail()'s case 0xb calls it
+#include "Common/SystemManager.h"  // SystemManagerGunGroupManager::SetShieldActive -- FUN_062e9a60
 #include "AI/Behaviors/common_gotobehavior.h"   // ComputeFormationFollowerEnvelope / ProximityWatcher::ComputeSpeedCap
-#include "common_aisteer.h"        // FindObjectDockingAtBase (FUN_062e7400) -- CheckClearanceProgress
-#include "common_csys.h"           // Transform, Acquire3DMathEngine -- SetContext's hpmount offset
-#include "x86math.h"               // CI3DMathEngine::TransposeTransform, Vector, Matrix
-#include "common_cobject.h"        // CObject, CShip::request_exit_tradelane -- Disengage
-#include "server_pub.h"         // DOCK_HOST_RESPONSE
-#include "bit_cast.h"
+#include "Common/AISteer.h"        // FindObjectDockingAtBase (FUN_062e7400) -- CheckClearanceProgress
+#include "Common/Csys.h"           // Transform, Acquire3DMathEngine -- SetContext's hpmount offset
+#include "X86Math/X86Math.h"               // CI3DMathEngine::TransposeTransform, Vector, Matrix
+#include "Common/Object.h"        // CObject, CShip::request_exit_tradelane -- Disengage
+#include "Server/Pub.h"         // DOCK_HOST_RESPONSE
+#include "Port/BitCast.h"
 
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>   // rand -- EnterState(2)'s spread
 #include <cstring>
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // Retail pushes float parameters to the MoveIdea/FaceIdea setters as raw dword
 // bit patterns (`PUSH 0x3eb2b8c3`), so the call sites below reinterpret rather

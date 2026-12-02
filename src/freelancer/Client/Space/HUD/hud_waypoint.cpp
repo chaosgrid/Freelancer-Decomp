@@ -19,16 +19,16 @@
 #include "Space/player_spawn.h"           // the player waypoint list, GetPlayerConnectionID
 #include "Space/Environment/star_sphere.h"            // Win3DIdentityRotation3X3 (FUN_004215b0)
 
-#include "common_archetype.h"
-#include "common_cobject.h"
-#include "common_iface.h"
-#include "common_id.h"              // CreateID
-#include "common_misc.h"            // SUBOBJ_ID_NONE
-#include "common_reputation.h"      // Reputation::Vibe
-#include "common_text.h"            // FmtStr
-#include "common_universe.h"        // Archetype::GetSolarID
+#include "Common/Archetype.h"
+#include "Common/Object.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/FLIDMaker.h"              // CreateID
+#include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE
+#include "Common/Reputation.h"      // Reputation::Vibe
+#include "Common/Text.h"            // FmtStr
+#include "Common/Universe.h"        // Archetype::GetSolarID
 
-#include "dacom.h"                  // FDUMP
+#include "DACOM/DACOM.h"                  // FDUMP
 
 #include <math.h>
 #include <stdio.h>

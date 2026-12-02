@@ -10,9 +10,9 @@
 #include "Space/Environment/cli_asteroid.h"
 #include "Space/Effects/client_explosion.h"   // Action_Explode (FUN_005361e0)
 #include "Space/client_objdb.h"       // ClientObjDB_RegisterGameobj (FUN_00540c30)
-#include "server_pub.h"      // IServer::SPBadLandsObjCollision (slot 54)
-#include "common_misc.h"        // SinglePlayer
-#include "dacom.h"              // FDUMP
+#include "Server/Pub.h"      // IServer::SPBadLandsObjCollision (slot 54)
+#include "Common/CmnMisc.h"        // SinglePlayer
+#include "DACOM/DACOM.h"              // FDUMP
 #include "Space/player_spawn.h"       // GetPlayerConnectionID (DAT_00673344)
 #include "Network/server_connect.h"     // GetLocalServerInterface (DAT_0067ecd0)
 

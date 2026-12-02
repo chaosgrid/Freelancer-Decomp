@@ -5,13 +5,13 @@
 
 #include "Interface/button_mover.h"
 
-#include "common_csys.h"
+#include "Common/Csys.h"
 #include "Core/globals.h"
 #include "Interface/wincontrol_base.h"
 
-#include "DALib.h"
-#include "engine/engbase.h"
-#include "x86math.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 

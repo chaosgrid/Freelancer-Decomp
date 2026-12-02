@@ -5,8 +5,8 @@
 //
 // Retail: Common.dll, class pub::AI::BaseOp and its subclasses.
 
-#include "common_directiveops.h"
-#include "common_iface.h" // BehaviorTypes::get_behavior_id
+#include "Common/DirectiveOps.h"
+#include "Common/IObjInspectImpl.h" // BehaviorTypes::get_behavior_id
 #include <windows.h> // OutputDebugStringA
 #include <cstdio>    // snprintf
 #include <cstring>   // memcpy

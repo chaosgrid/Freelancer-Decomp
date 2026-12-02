@@ -14,9 +14,9 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_renderables.h"   // IMEFocusDrawPass
 
-#include "DALib.h"
-#include "dacom.h"
-#include "render/IRenderPipeline.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "Render/IRenderPipeline.h"
 
 #include <cstring>
 #include <new>

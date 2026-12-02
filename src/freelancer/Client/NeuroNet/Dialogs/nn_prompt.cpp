@@ -6,9 +6,9 @@
 #include "NeuroNet/Dialogs/nn_prompt.h"
 
 #include "Core/client_state.h"       // CallClientStateUpdateSlot (DAT_0067ecac vftable[14])
-#include "common_misc.h"        // WaitForClientRunPermission / GiveServerRunPermission
-#include "server_pub.h"      // IServer
-#include "common_text.h"        // RenderDisplayList, StyleNode, JustifyNode
+#include "Common/CmnMisc.h"        // WaitForClientRunPermission / GiveServerRunPermission
+#include "Server/Pub.h"      // IServer
+#include "Common/Text.h"        // RenderDisplayList, StyleNode, JustifyNode
 #include "Core/globals.h"            // PumpMessages, UpdateClientTiming, GetClientFrameTimeCapped
 #include "Common/Fonts/ids_rdl.h"            // LoadIDsIntoRdl (FUN_0057da40), RdlAppendNode
 #include "Common/mouse.h"      // MouseSetCursor (FUN_0041dde0)
@@ -21,7 +21,7 @@
 #include "Interface/wire_controls.h"
 #include "NeuroNet/Chat/chat_init.h"        // ChatTextStyle
 #include "NeuroNet/Controls/nn_button_control.h"
-#include "string_ids.h"
+#include "Resources/StringIDs.h"
 
 #include <wchar.h>
 #include <windows.h>

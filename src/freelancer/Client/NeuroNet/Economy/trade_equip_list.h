@@ -29,8 +29,8 @@
 
 #include "Interface/wincontrol_base.h"
 
-#include "common_archetype.h"
-#include "common_goods.h"
+#include "Common/Archetype.h"
+#include "Common/Goods.h"
 
 #include <stddef.h>
 #include <vector>

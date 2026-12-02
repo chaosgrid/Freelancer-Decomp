@@ -17,15 +17,15 @@
 #include "Interface/win3d_render.h"         // Win3DApplyCamera (FUN_00422950)
 #include "Interface/win_factory.h"
 
-#include "common_csys.h"          // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_ini.h"           // INI_Reader
-#include "x86math.h"
+#include "Common/Csys.h"          // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/INIReader.h"           // INI_Reader
+#include "X86Math/X86Math.h"
 
-#include "DALib.h"
-#include "engine/engbase.h"
-#include "render/IRenderPipeline.h"
-#include "render/rendcomp.h"
-#include "bit_cast.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "Render/IRenderPipeline.h"
+#include "RendComp/RendComp.h"
+#include "Port/BitCast.h"
 
 #include <math.h>
 #include <string.h>

@@ -30,17 +30,17 @@
 #include "Interface/tooltip_hover.h"          // ToolTipHoverInfo, NNToolTipFeedHover (FUN_004be370)
 #include "Interface/win3d.h"                  // Win3DGetCamera (DAT_0067dbf8)
 
-#include "common_cequip.h"
-#include "common_cobject.h"
-#include "common_csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_iface.h"           // IObjRW, IObjInspectImpl, ObjRwFromWatchable
-#include "common_misc.h"            // SUBOBJ_ID_NONE, ICamera
-#include "common_reputation.h"      // Reputation::Vibe::GetAffiliation / GetName, get_short_name
-#include "common_universe.h"        // Universe::get_system
+#include "Common/Equip.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/IObjInspectImpl.h"           // IObjRW, IObjInspectImpl, ObjRwFromWatchable
+#include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE, ICamera
+#include "Common/Reputation.h"      // Reputation::Vibe::GetAffiliation / GetName, get_short_name
+#include "Common/Universe.h"        // Universe::get_system
 
-#include "DALib.h"
-#include "engine/engbase.h"
-#include "string_ids.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <stdlib.h>

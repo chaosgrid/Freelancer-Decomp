@@ -10,11 +10,11 @@
 
 #pragma once
 
-#include "../../include/common_exports.h"
-#include "../../include/common_ini.h"    // Vector
-#include "../../include/common_goods.h"  // BaseWatcher
-#include "../../include/common_iface.h"  // IBehaviorManager
-#include "../../include/common_pubai.h"    // pub::AI::DirectiveGotoOp
+#include "Common/Exports.h"
+#include "Common/INIReader.h"    // Vector
+#include "Common/Goods.h"  // BaseWatcher
+#include "Common/IObjInspectImpl.h"  // IBehaviorManager
+#include "Common/PubAI.h"    // pub::AI::DirectiveGotoOp
 #include "Ideas/common_idea.h"   // FaceIdea, MoveIdea -- FormationBehavior's own real embedded sub-objects
 
 #include <cstddef>

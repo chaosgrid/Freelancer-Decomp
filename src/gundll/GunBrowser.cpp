@@ -10,8 +10,8 @@
 #include "GunConnection.h"
 
 #include "GunMessages.h"
-#include "gun_protocol.h"
-#include "text_or_empty.h"
+#include "GunDll/Protocol.h"
+#include "Port/TextOrEmpty.h"
 
 // 0x10006bc0 (never called by the game).
 long __stdcall CGunConnection::RequestViewList(unsigned long cx)

@@ -9,9 +9,9 @@
 
 #pragma once
 
-#include "common_ini.h"       // Vector
-#include "common_csys.h"      // Matrix
-#include "common_tstring.h"   // TString
+#include "Common/INIReader.h"       // Vector
+#include "Common/Csys.h"      // Matrix
+#include "Common/FixedString.h"   // TString
 
 #include <vector>
 

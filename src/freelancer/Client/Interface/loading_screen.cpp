@@ -17,9 +17,9 @@
 #include "Interface/win3d_render.h"        // ClearWin3DBuffers
 #include "Interface/win3d_renderables.h"   // UIOverlayPrepPipeline
 
-#include "common_ini.h"
-#include "common_timing.h"       // Timing
-#include "string_ids.h"
+#include "Common/INIReader.h"
+#include "Common/Timing.h"       // Timing
+#include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <stddef.h>

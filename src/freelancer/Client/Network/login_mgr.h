@@ -24,9 +24,9 @@
 // containers, so no member below sits at its retail byte offset. The +0xNN in each comment is
 // the retail offset every listing reads, kept so each access can be matched to its address.
 
-#include "common_newchar.h"      // NewCharFaction (Factions, +0x1d8)
-#include "dalib_net.h"
-#include "server_characterset.h" // CharacterSet::CharacterInfo, OwnerList<T>
+#include "Common/NewCharDB.h"      // NewCharFaction (Factions, +0x1d8)
+#include "DALib/Net.h"
+#include "Server/CharacterSet.h" // CharacterSet::CharacterInfo, OwnerList<T>
 
 #include <map>
 #include <string>

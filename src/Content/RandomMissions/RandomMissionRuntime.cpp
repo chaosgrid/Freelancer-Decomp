@@ -14,10 +14,10 @@
 #include "RandomMissions/RandomMissionGen.h"       // GetRmZoneAtPosition
 #include "RandomMissions/RandomMissionOffer.h"
 #include "Universe/SystemInfo.h"             // CSystemInfo::SystemId
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_net.h"
-#include "server_pub.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/Net.h"
+#include "Server/Pub.h"
 
 #include <string.h>
 

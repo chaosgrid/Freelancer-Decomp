@@ -5,7 +5,7 @@
 
 #include "Interface/UIPage/ui_scroll.h"
 
-#include "common_csys.h"
+#include "Common/Csys.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
 #include "Space/HUD/hud_target.h"
@@ -17,9 +17,9 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win_factory.h"
 
-#include "dacom.h"
-#include "DALib.h"
-#include "x86math.h"
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
+#include "X86Math/X86Math.h"
 
 #include <string.h>
 

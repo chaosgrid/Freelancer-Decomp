@@ -26,7 +26,7 @@
 #include "Space/player_behavior.h"        // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/player_spawn.h"           // GetPlayerConnectionID (DAT_00673344)
 #include "Interface/rich_text_win.h"
-#include "server_pub.h"             // PopUpButton
+#include "Server/Pub.h"             // PopUpButton
 #include "Space/Environment/star_sys.h"               // GetAttitudeClass (FUN_0045a490)
 #include "Interface/win3d.h"
 #include "Interface/win_factory.h"
@@ -35,11 +35,11 @@
 #include "NeuroNet/Controls/nn_button_control.h"
 #include "NeuroNet/Controls/nn_text_control.h"
 
-#include "common_cobject.h"         // CObject::m_ObjectClass
-#include "common_goods.h"           // Arch2Good / Good2Arch, EquipDesc, CBase
-#include "common_iface.h"           // IObjRW, IObjAffect::slot_38
-#include "server_pub.h"          // IServer::PopUpDialog (slot 74)
-#include "string_ids.h"
+#include "Common/Object.h"         // CObject::m_ObjectClass
+#include "Common/Goods.h"           // Arch2Good / Good2Arch, EquipDesc, CBase
+#include "Common/IObjInspectImpl.h"           // IObjRW, IObjAffect::slot_38
+#include "Server/Pub.h"          // IServer::PopUpDialog (slot 74)
+#include "Resources/StringIDs.h"
 
 #include <list>
 #include <stdint.h>

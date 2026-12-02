@@ -10,7 +10,7 @@
 #include "ivp_anomaly_manager.h"
 #include "ivp_ov_element.h"
 
-#include "x87_trig.h"
+#include "Math/X87Trig.h"
 
 #include <cmath>
 #include <cstdint>

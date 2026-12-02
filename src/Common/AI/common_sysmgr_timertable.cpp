@@ -7,22 +7,22 @@
 //
 // Retail: Common.dll (062e6af0..062e8970).
 
-#include "common_systemmanager.h"
+#include "Common/SystemManager.h"
 #include "AI/common_behavior.h" // SystemManagerTimerTable::MissileWithinReaction00/04/08 declarations
-#include "common_iface.h"   // IObjRW, IObjInspect::get_id
-#include "common_cobjdb.h"  // IObjDB::FindByID
-#include "common_aisteer.h" // SustainedThresholdTimer
-#include "common_misc.h"
-#include "common_cobject.h"
-#include "dacom.h"
-#include "AI/common_aisteer_internal.h" // CmnAiSteer helpers
-#include "x86math.h"
-#include "common_csys.h"
-#include "common_physys.h"
-#include "common_cequip.h"
-#include "common_pathfind.h"
-#include "common_spatial.h"
-#include "x87_trig.h"
+#include "Common/IObjInspectImpl.h"   // IObjRW, IObjInspect::get_id
+#include "Common/IObjDB.h"  // IObjDB::FindByID
+#include "Common/AISteer.h" // SustainedThresholdTimer
+#include "Common/CmnMisc.h"
+#include "Common/Object.h"
+#include "DACOM/DACOM.h"
+#include "AISteerInternal.h" // CmnAiSteer helpers
+#include "X86Math/X86Math.h"
+#include "Common/Csys.h"
+#include "Common/PhySys.h"
+#include "Common/Equip.h"
+#include "Common/PathfindManager.h"
+#include "Common/Spatial.h"
+#include "Math/X87Trig.h"
 
 #include <cmath>
 #include <cstring>

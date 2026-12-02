@@ -6,16 +6,11 @@
 
 #define RPCLOCAL_EXPORTS
 #include <windows.h>
-#include "../include/rpc_iserver.h"
-#define GetChatClientInterface NetworkGetChatClientInterface
-#define GetChatServerInterface NetworkGetChatServerInterface
-#include "../include/network.h"
-#undef GetChatClientInterface
-#undef GetChatServerInterface
-#include "../include/rpc_packet.h"
+#include "RPC/IServerImpl.h"
+#include "RPC/Packet.h"
 #include "../RemoteCommon/remote_packet_codecs.h"
 #include "../RemoteCommon/remote_server_channel_codecs.h"
-#include "../include/common_goods.h"
+#include "Common/Goods.h"
 #include <string.h>
 #include <cwchar>
 #include <new>

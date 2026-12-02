@@ -5,12 +5,12 @@
 
 #include "GameFlow/room_camera.h"
 
-#include "common_csys.h"
-#include "common_text.h"
-#include "dacom.h"
+#include "Common/Csys.h"
+#include "Common/Text.h"
+#include "DACOM/DACOM.h"
 #include "Core/globals.h"
 #include "Core/widescreen.h"   // port-only (Hor+)
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <stddef.h>

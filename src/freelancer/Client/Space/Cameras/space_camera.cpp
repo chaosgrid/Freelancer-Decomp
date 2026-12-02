@@ -29,11 +29,11 @@
 #include "Space/Environment/star_sys.h"        // StarSysGetFogColor (FUN_005552e0)
 #include "Core/widescreen.h"      // port-only (Hor+)
 
-#include "dacom.h"
-#include "common_csys.h"     // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_iface.h"    // IObjRW (NotifyCinematicView)
-#include "server_pub.h"   // IServer::SPRequestInvincibility (DAT_0067ecd0 slot 57)
-#include "x86math.h"         // CI3DMathEngine::InverseTransform (slot 0x3c)
+#include "DACOM/DACOM.h"
+#include "Common/Csys.h"     // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/IObjInspectImpl.h"    // IObjRW (NotifyCinematicView)
+#include "Server/Pub.h"   // IServer::SPRequestInvincibility (DAT_0067ecd0 slot 57)
+#include "X86Math/X86Math.h"         // CI3DMathEngine::InverseTransform (slot 0x3c)
 
 #include <math.h>
 #include <stdlib.h>

@@ -9,9 +9,9 @@
 
 #pragma once
 
-#include "dacom.h"
-#include "thorn_iface.h"
-#include "x86math.h"
+#include "DACOM/DACOM.h"
+#include "Thorn/Thorn.h"
+#include "X86Math/X86Math.h"
 
 static const char* const g_NameScriptEngine = "IScriptEngine";
 static const char* const g_Name3DMathEngine = "3DMathEngine";

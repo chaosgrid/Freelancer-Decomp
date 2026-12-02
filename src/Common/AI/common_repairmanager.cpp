@@ -6,17 +6,17 @@
 //
 // Retail: Common.dll, class RepairManager.
 
-#include "common_systemmanager.h"
-#include "common_aisteer.h"
+#include "Common/SystemManager.h"
+#include "Common/AISteer.h"
 #include "AI/common_behavior.h"
-#include "common_misc.h"      // SUBOBJ_ID_NONE
-#include "common_iface.h"     // IObjInspect, ObjRwFromWatchable
-#include "common_pathfind.h"
+#include "Common/CmnMisc.h"      // SUBOBJ_ID_NONE
+#include "Common/IObjInspectImpl.h"     // IObjInspect, ObjRwFromWatchable
+#include "Common/PathfindManager.h"
 #include "AI/common_aitargetlist.h"
-#include "common_cobject.h"    // CEqObj::get_behavior_interface
-#include "common_cequip.h"
-#include "common_cobjdb.h"
-#include "dacom.h"             // DACOM_API
+#include "Common/Object.h"    // CEqObj::get_behavior_interface
+#include "Common/Equip.h"
+#include "Common/IObjDB.h"
+#include "DACOM/DACOM.h"             // DACOM_API
 
 #include <cmath>
 #include <cstring>

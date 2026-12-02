@@ -7,8 +7,8 @@
 
 #include "Core/ContentInternal.h"
 
-#include "common_ini.h"
-#include "dacom.h" // FDUMP
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h" // FDUMP
 
 #include <stdlib.h>
 #include <windows.h>

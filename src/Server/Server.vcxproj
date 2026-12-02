@@ -55,11 +55,14 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\server_pub.h" />
-    <ClInclude Include="..\include\server_types.h" />
-    <ClInclude Include="..\include\server_savefile.h" />
-    <ClInclude Include="..\include\server_fuse.h" />
+    <ClInclude Include="..\include\Server\Pub.h" />
+    <ClInclude Include="..\include\Server\IServerTypes.h" />
+    <ClInclude Include="SaveGame.h" />
+    <ClInclude Include="..\include\Server\ISave.h" />
+    <ClInclude Include="ServerFuse.h" />
     <ClInclude Include="server_internal.h" />
+    <ClInclude Include="Space\SrvGameObject.h" />
+    <ClInclude Include="gf\BaseDB.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="server_iserverimpl.cpp" />

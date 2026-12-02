@@ -7,9 +7,9 @@
 
 #pragma once
 
-#include "../../../include/common_exports.h"
+#include "Common/Exports.h"
 #include "../common_behavior.h"  // Behavior
-#include "../../../include/common_goods.h"     // BaseWatcher
+#include "Common/Goods.h"     // BaseWatcher
 #include "../Ideas/common_idea.h"      // MatchThrottle2Idea, FaceIdea, MoveIdea, AfterburnerIdea
 
 #include <cstddef>

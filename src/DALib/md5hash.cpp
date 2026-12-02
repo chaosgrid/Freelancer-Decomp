@@ -3,7 +3,7 @@
 //
 // Retail: DALib.dll, class MD5Hash.
 
-#include "md5hash.h"
+#include "DALib/MD5Hash.h"
 
 #include <stdio.h>
 #include <string.h>

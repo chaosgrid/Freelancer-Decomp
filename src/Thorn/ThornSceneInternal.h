@@ -9,7 +9,7 @@
 #pragma once
 
 #include "ThornScene.h"
-#include "readfile.h"
+#include "ReadFile/ReadFile.h"
 #include "ThornControlCalls.h"
 
 #include <cmath>

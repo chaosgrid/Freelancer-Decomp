@@ -8,12 +8,12 @@
 
 // Retail imports COMMON.DLL EquipDesc::is_internal (.rdata:06db30d8) and ::make_internal
 // (.rdata:06db3070) and uses them as the hardpoint gate on both sides of the wire.
-#include "common_goods.h"
+#include "Common/Goods.h"
 // The CREATESHIP / CREATESOLAR codec's other COMMON imports (IAT slots from the call bytes):
 // [06db3108] Archetype::LargeIDToSmallID, [06db3000] SmallIDToLargeID, [06db3110]
 // GetArchMaxHitPts, [06db305c] SinglePlayer, and the data import [06db3100] SUBOBJ_ID_NONE
 // (the slot holds the ADDRESS of the ushort).
-#include "common_misc.h"
+#include "Common/CmnMisc.h"
 #include "rpc_packet_classes.h"
 
 #include <cstddef>

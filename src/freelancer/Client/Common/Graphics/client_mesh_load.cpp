@@ -7,16 +7,16 @@
 
 #include "Common/Graphics/client_mesh_load.h"
 
-#include "DALib.h"
-#include "common_archetype.h"
-#include "common_cobject.h" // CompoundInstanceAnalyze
-#include "common_csys.h"    // Acquire3DMathEngine (FUN_005b73e0)
-#include "x86math.h"        // CI3DMathEngine::TransformXform
-#include "dacom.h"
-#include "readfile.h" // IFileSystem
-#include "engine/engbase.h"
-#include "render/rendcomp.h" // IRenderer2
-#include "render/RenderPipeline.h"
+#include "DALib/DALib.h"
+#include "Common/Archetype.h"
+#include "Common/Object.h" // CompoundInstanceAnalyze
+#include "Common/Csys.h"    // Acquire3DMathEngine (FUN_005b73e0)
+#include "X86Math/X86Math.h"        // CI3DMathEngine::TransformXform
+#include "DACOM/DACOM.h"
+#include "ReadFile/ReadFile.h" // IFileSystem
+#include "EngBase/EngBase.h"
+#include "RendComp/RendComp.h" // IRenderer2
+#include "Render/RenderPipeline.h"
 
 #include <cstdio>
 #include <cstdarg>

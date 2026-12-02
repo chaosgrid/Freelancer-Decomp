@@ -11,8 +11,8 @@
 // Retail: dacom.dll.
 
 #include "dacom_internal.h"
-#include "luaprofile.h"
-#include "msvcrt_compat.h"
+#include "LuaProfile/LuaProfile.h"
+#include "Port/MsvcrtCompat.h"
 
 #include <cctype>
 #include <cstdarg>

@@ -11,10 +11,10 @@
 
 // COMMON.DLL imports used here: [06db3108] Archetype::LargeIDToSmallID,
 // [06db3000] Archetype::SmallIDToLargeID, [06db305c] SinglePlayer.
-#include "common_goods.h"
-#include "common_misc.h" // SinglePlayer
+#include "Common/Goods.h"
+#include "Common/CmnMisc.h" // SinglePlayer
 #include "rpc_packet_classes.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include <cstdlib>
 #include <cstring>

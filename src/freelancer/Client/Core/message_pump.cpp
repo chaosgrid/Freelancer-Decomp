@@ -7,7 +7,7 @@
 #include "Common/mouse.h"
 #include "Interface/keymap.h" // KeyMapRouteInputMessage (FUN_00577850)
 
-#include "imeui.h"
+#include "IMEUI/IMEUI.h"
 
 #include <windows.h>
 

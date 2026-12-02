@@ -4,24 +4,24 @@
 //
 // Retail: Common.dll, class CEScanner.
 
-#include "common_cequip.h"
-#include "x86math.h"
+#include "Common/Equip.h"
+#include "X86Math/X86Math.h"
 
-#include "common_animdb.h"
+#include "Common/AnimDB.h"
 
-#include "common_cobject.h"
-#include "common_cobjdb.h"   // IObjDB::GetBucket / GetNext (ScanList::add_in_range)
-#include "common_csys.h"
-#include "common_fuses.h"
-#include "common_iface.h"
-#include "common_ini.h"
-#include "common_misc.h"
-#include "common_physys.h"
-#include "common_spatial.h"  // ISpatialPartition (ScanList::add_in_range bucket query)
-#include "common_timing.h"
-#include "common_universe.h"
-#include "DALib.h"
-#include "dacom.h"
+#include "Common/Object.h"
+#include "Common/IObjDB.h"   // IObjDB::GetBucket / GetNext (ScanList::add_in_range)
+#include "Common/Csys.h"
+#include "Common/Fuse.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/PhySys.h"
+#include "Common/Spatial.h"  // ISpatialPartition (ScanList::add_in_range bucket query)
+#include "Common/Timing.h"
+#include "Common/Universe.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
 #include "ivp_physics/ivp_controller.h"
 

@@ -14,8 +14,8 @@
 #include "ServerConfigDlg.h"
 #include "FLServer.h"           // g_App, ServerControl
 #include "RichEditText.h"
-#include "msvcrt_compat.h"      // MsvcrtAtoi
-#include "server_playerdb.h"    // Players
+#include "Port/MsvcrtCompat.h"      // MsvcrtAtoi
+#include "Server/PlayerDB.h"    // Players
 
 namespace
 {

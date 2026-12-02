@@ -7,11 +7,11 @@
 
 #include "Space/HUD/hud_element_list.h"
 
-#include "common_cequip.h"
-#include "common_cobject.h"
-#include "common_csys.h"
-#include "common_iface.h"
-#include "common_ini.h"
+#include "Common/Equip.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/INIReader.h"
 #include "Common/Fonts/font_string.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
@@ -25,12 +25,12 @@
 #include "Interface/tooltip_hover.h"
 #include "Interface/win3d.h"
 
-#include "DALib.h"
-#include "dacom.h"
-#include "engine/engbase.h"
-#include "render/rendcomp.h"
-#include "render/shading.h"
-#include "x86math.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
+#include "RendComp/RendComp.h"
+#include "Shading/Shading.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <string.h>

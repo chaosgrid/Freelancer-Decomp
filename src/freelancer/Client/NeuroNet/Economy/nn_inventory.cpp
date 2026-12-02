@@ -48,19 +48,19 @@
 #include "NeuroNet/Controls/nn_static_control.h"
 #include "NeuroNet/Controls/nn_text_control.h"
 
-#include "DALib.h"
-#include "render/IRenderPipeline.h"
-#include "render/rendcomp.h"
+#include "DALib/DALib.h"
+#include "Render/IRenderPipeline.h"
+#include "RendComp/RendComp.h"
 
-#include "common_archetype.h"
-#include "common_goods.h"
-#include "common_id.h"              // CreateID
-#include "common_iface.h"           // IObjRW / IObjAffect
-#include "server_pub.h"          // IServer
-#include "common_text.h"            // RenderDisplayList, StyleNode
-#include "common_ini.h"             // StringAlloc
-#include "common_misc.h"            // SUBOBJ_ID_NONE
-#include "string_ids.h"
+#include "Common/Archetype.h"
+#include "Common/Goods.h"
+#include "Common/FLIDMaker.h"              // CreateID
+#include "Common/IObjInspectImpl.h"           // IObjRW / IObjAffect
+#include "Server/Pub.h"          // IServer
+#include "Common/Text.h"            // RenderDisplayList, StyleNode
+#include "Common/INIReader.h"             // StringAlloc
+#include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE
+#include "Resources/StringIDs.h"
 
 #include <windows.h>
 

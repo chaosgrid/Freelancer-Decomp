@@ -10,7 +10,7 @@
 #pragma once
 
 #include <map>
-#include "server_playerdb.h" // CiWString
+#include "Server/PlayerDB.h" // CiWString
 #include "IFLListBox.h"      // the 10-slot base at offset 0 (MFC-free, see that header)
 
 // Retail: ctor .text:0040fad0, dtor 0040fe50, vtables .rdata:0041dbd8 (IFLListBox part, at

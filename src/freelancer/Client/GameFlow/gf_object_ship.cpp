@@ -16,19 +16,19 @@
 #include "Common/misc_util.h"              // MiscUtilLoadEngineInstance (FUN_0041c540)
 #include "Common/Graphics/vis_effect_arch.h"        // FindEffectArch (FUN_0040f080)
 
-#include "DALib.h"
-#include "alchemy.h"
-#include "common_archetype.h"
-#include "common_cobject.h"   // CompoundInstanceList
-#include "common_goods.h"
-#include "common_ini.h"       // StringAlloc
-#include "common_misc.h"      // malloc_strcpy / malloc_strfree
-#include "common_newchar.h"   // RtcSlider
-#include "dacom.h"
-#include "engine/engbase.h"
-#include "soundmanager.h"
-#include "x86math.h"
-#include "bit_cast.h"
+#include "DALib/DALib.h"
+#include "Alchemy/Alchemy.h"
+#include "Common/Archetype.h"
+#include "Common/Object.h"   // CompoundInstanceList
+#include "Common/Goods.h"
+#include "Common/INIReader.h"       // StringAlloc
+#include "Common/CmnMisc.h"      // malloc_strcpy / malloc_strfree
+#include "Common/NewCharDB.h"   // RtcSlider
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
+#include "SoundManager/SoundManager.h"
+#include "X86Math/X86Math.h"
+#include "Port/BitCast.h"
 
 #include <list>
 #include <stdarg.h>

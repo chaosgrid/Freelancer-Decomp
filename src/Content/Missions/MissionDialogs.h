@@ -12,7 +12,7 @@
 #pragma once
 
 #include "NPCs/NpcBase.h"            // SpaceObjPendingComm (the +0x6c part of a line)
-#include "common_tstring.h"
+#include "Common/FixedString.h"
 
 #include <cstring>
 #include <map>

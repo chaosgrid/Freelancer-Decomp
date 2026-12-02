@@ -9,13 +9,13 @@
 #pragma once
 
 #include "Core/ContentPlayerState.h"
-#include "common_csys.h"
-#include "common_goods.h"     // EquipDescVector (Act_SetShipAndLoadout)
-#include "common_ini.h"
-#include "common_reputation.h" // Costume
-#include "server_pub.h"
-#include "common_tstring.h"
-#include "x86math.h"
+#include "Common/Csys.h"
+#include "Common/Goods.h"     // EquipDescVector (Act_SetShipAndLoadout)
+#include "Common/INIReader.h"
+#include "Common/Reputation.h" // Costume
+#include "Server/Pub.h"
+#include "Common/FixedString.h"
+#include "X86Math/X86Math.h"
 
 #include <list>
 #include <vector>

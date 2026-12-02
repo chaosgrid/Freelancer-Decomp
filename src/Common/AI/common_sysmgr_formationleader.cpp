@@ -7,9 +7,9 @@
 //
 // Retail: Common.dll, class FormationLeaderState (062ebbc0..062ecd30).
 
-#include "common_systemmanager.h"
-#include "common_cobject.h"  // CEqObj::get_behavior_interface (SyncFormationLeader)
-#include "common_iface.h"    // IObjRW, IBehaviorManager, ObjInspectOf, ObjRwFromWatchable, ObjAffectOf
+#include "Common/SystemManager.h"
+#include "Common/Object.h"  // CEqObj::get_behavior_interface (SyncFormationLeader)
+#include "Common/IObjInspectImpl.h"    // IObjRW, IBehaviorManager, ObjInspectOf, ObjRwFromWatchable, ObjAffectOf
 #include "AI/common_behavior_internal.h" // CmnBehavior::OwnerIsPlayer (gates A / B)
 
 using CmnBehavior::OwnerIsPlayer;

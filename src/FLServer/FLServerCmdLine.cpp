@@ -9,7 +9,7 @@
 #include "FLServerCmdLine.h"
 #include "FLServer.h"        // g_App, ServerControl
 #include "FLServerView.h"    // ServerLogf, ErrorCode
-#include "msvcrt_compat.h"   // MsvcrtAtoi
+#include "Port/MsvcrtCompat.h"   // MsvcrtAtoi
 
 #include <cstdio>
 #include <ctime>

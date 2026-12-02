@@ -7,37 +7,37 @@
 
 #include "Space/Environment/cli_asteroid_dynamic.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 #include "Space/Environment/cli_asteroid_med.h"       // CliAsteroidSlot1BcBody (LAB_005250f0)
 #include "Space/Effects/cli_launcher.h"      // GameobjEffectListStorage::Remove (FUN_004fcef0)
 #include "Common/client_cliobj.h"          // CliDynamicAsteroidHasParticleEffect / ...ParticleEffect
 #include "Space/Effects/client_explosion.h"       // Action_Explode (FUN_005361e0)
 #include "Space/client_objdb.h"           // ClientObjDB_RegisterGameobj (FUN_00540c30)
-#include "common_archetype.h"
-#include "common_misc.h"            // random_on_unit_sphere, ICamera, SUBOBJ_ID_NONE
-#include "common_physys.h"
-#include "server_pub.h"          // IServer::MineAsteroid (slot 62)
-#include "common_universe.h"        // Archetype::GetDynamicAsteroidID
-#include "dacom.h"                  // FDUMP
-#include "dacom_iids.h"
-#include "engine/engbase.h"         // IEngine::QueryEngineComponent
+#include "Common/Archetype.h"
+#include "Common/CmnMisc.h"            // random_on_unit_sphere, ICamera, SUBOBJ_ID_NONE
+#include "Common/PhySys.h"
+#include "Server/Pub.h"          // IServer::MineAsteroid (slot 62)
+#include "Common/Universe.h"        // Archetype::GetDynamicAsteroidID
+#include "DACOM/DACOM.h"                  // FDUMP
+#include "DACOM/IIDs.h"
+#include "EngBase/EngBase.h"         // IEngine::QueryEngineComponent
 #include "Common/Graphics/engine_light.h"           // CGameLight, CGameLight::Release (FUN_00537ad0)
 #include "Core/game_options.h"           // GetGameOption (FUN_005792b0)
 #include "Space/Effects/particle_effect.h"        // CParticleEffect, CliCreateEffectOneShot (FUN_00503070)
 #include "Space/player_behavior.h"        // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/player_spawn.h"           // GetPlayerCharacterID / GetPlayerConnectionID
-#include "render/IMaterial.h"
-#include "render/IRenderPipeline.h"
-#include "render/mesh_iface.h"      // IMesh
-#include "render/rendcomp.h"        // IRenderableMesh, IRenderer2
-#include "render/slots.h"          // Render::PipelineState
+#include "Render/IMaterial.h"
+#include "Render/IRenderPipeline.h"
+#include "Render/IMesh.h"      // IMesh
+#include "RendComp/RendComp.h"        // IRenderableMesh, IRenderer2
+#include "Render/Slots.h"          // Render::PipelineState
 #include "Network/server_connect.h"         // GetLocalServerInterface (DAT_0067ecd0)
-#include "soundmanager.h"           // ISoundSource
+#include "SoundManager/SoundManager.h"           // ISoundSource
 #include "Space/Cameras/space_camera.h"           // AsCamera
 #include "Space/space_scene_obj_draw.h"   // GameobjEffectList::Sweep (FUN_004fd040)
 #include "Space/Environment/star_sys.h"               // StarSysGetActiveSystemID (FUN_00554e90)
 #include "Common/Graphics/vis_effect_arch.h"        // FindEffectArch (FUN_0040f080)
-#include "x86math.h"                // CI3DMathEngine::MulTransform, Transform
+#include "X86Math/X86Math.h"                // CI3DMathEngine::MulTransform, Transform
 
 #include <cstdint>
 #include <cstdlib>

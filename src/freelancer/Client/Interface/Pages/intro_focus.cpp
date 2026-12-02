@@ -12,7 +12,7 @@
 #include "NeuroNet/Chat/chat_init.h"    // ChatShowMsgWin (FUN_0046a4a0)
 #include "NeuroNet/Chat/chat_msg_win.h" // ChatCreateMsgWin (FUN_0046b580)
 #include "Network/connect_flow.h" // PreConnectReset (FUN_004c4a80)
-#include "dacom.h" // FDUMP
+#include "DACOM/DACOM.h" // FDUMP
 #include "Core/dataconfig_progress.h" // GetIntroConfigState (drawScripts, DAT_00614a9c)
 #include "Common/Graphics/fade_to_black.h" // SetFadeImmediate / SetFadeTarget (FUN_00412070 / FUN_00412050)
 #include "Common/Fonts/font_imp.h"
@@ -50,9 +50,9 @@
 #include "Interface/win_factory.h"
 #include "Interface/wincontrol_base.h"
 
-#include "common_net.h" // CPlayerAccount (cases 2 and 4)
-#include "common_misc.h" // SinglePlayer, SetMultiPlayer, GetFullFilename
-#include "string_ids.h"
+#include "Common/Net.h" // CPlayerAccount (cases 2 and 4)
+#include "Common/CmnMisc.h" // SinglePlayer, SetMultiPlayer, GetFullFilename
+#include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <process.h>

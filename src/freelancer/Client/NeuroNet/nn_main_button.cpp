@@ -27,13 +27,13 @@
 #include "Interface/win3d.h"               // Win3DFindByName, CWin3D::Reparent, CWin3D::DeleteTree, Win3DDrawChildrenOf
 #include "Interface/win_factory.h"         // WINFACTORY, WinFactoryCreate (FUN_0059db20)
 
-#include "DALib.h"
-#include "common_csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
-#include "server_pub.h"       // IServer
-#include "common_misc.h"         // SinglePlayer
-#include "engine/engbase.h"
-#include "x86math.h"
-#include "string_ids.h"
+#include "DALib/DALib.h"
+#include "Common/Csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
+#include "Server/Pub.h"       // IServer
+#include "Common/CmnMisc.h"         // SinglePlayer
+#include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
+#include "Resources/StringIDs.h"
 
 #include <string.h>
 #include <windows.h>

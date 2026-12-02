@@ -5,8 +5,8 @@
 //
 // Retail: Common.dll.
 
-#include "common_net.h"
-#include "common_misc.h" // SMM_CHANGE_STATE (SMMChangeState's message-type id)
+#include "Common/Net.h"
+#include "Common/CmnMisc.h" // SMM_CHANGE_STATE (SMMChangeState's message-type id)
 
 #include <cstdlib>
 #include <cstring>

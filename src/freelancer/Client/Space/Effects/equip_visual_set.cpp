@@ -9,11 +9,11 @@
 
 #include "Common/misc_util.h"        // MiscUtilLoadEngineInstance (FUN_0041c540)
 
-#include "DALib.h"
-#include "dacom.h"
-#include "engine/engbase.h"
-#include "common_archetype.h"
-#include "common_goods.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
+#include "Common/Archetype.h"
+#include "Common/Goods.h"
 
 #include <stdint.h>
 #include <string.h>

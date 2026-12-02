@@ -13,7 +13,7 @@
 #include "ivp_listmanager_topology.h" // declarations of the functions defined here (FUN_06355c10, FUN_063562d0)
 #include "../ivp_utility/ivp_core_trap.h" // IVP_CoreTrap (retail's `MOV dword ptr [0],0`)
 #include "../ivp_utility/ivp_signed_byte.h" // IVP_SignedLowByte (insert_exact_mindist)
-#include "../../include/common_physys.h"
+#include "Common/PhySys.h"
 #include "ivp_ledge_sweep_solver.h" // the collision-time estimator dispatch layer and its drivers
 #include "ivp_mindist_create.h" // IVP_Create_Exact_Mindists (FUN_0634e0b0), called by SpawnOrDeferChild (06362c70)
 #include "../ivp_physics/ivp_phantom.h" // IVP_Controller_Phantom (06350310 / 06350350)

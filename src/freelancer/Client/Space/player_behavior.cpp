@@ -9,9 +9,9 @@
 
 #include "Space/player_spawn.h"
 
-#include "common_cequip.h"
-#include "common_cobject.h"
-#include "common_iface.h"
+#include "Common/Equip.h"
+#include "Common/Object.h"
+#include "Common/IObjInspectImpl.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
 #include "Space/HUD/hud_status_core.h" // HUDStatusIsTurretView / HUDStatusIsRearView (retail +0x5b9 / +0x5ba)

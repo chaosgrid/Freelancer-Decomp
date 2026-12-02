@@ -7,7 +7,7 @@
 
 #include "NeuroNet/Chat/chat_init.h"         // ChatAppendRdlCopy (the FUN_0046c800 / FUN_005754b0 clone loop)
 #include "Network/connect_flow.h"      // ConnectToServer (FUN_005a8770)
-#include "dacom.h"             // FDUMP
+#include "DACOM/DACOM.h"             // FDUMP
 #include "Common/Fonts/font_imp.h"          // FindMenuFontImp (FUN_004177b0)
 #include "Core/globals.h"           // g_Client (DAT_0067ecb8), g_Display, GetClientFrameTimeCapped
 #include "Common/Fonts/ids_rdl.h"           // LoadIDsIntoRdl, RdlAppendNode, RdlClear, RdlRemoveLastParagraph
@@ -31,8 +31,8 @@
 #include "Interface/win_factory.h"       // WinFactoryCreate (FUN_0059db20)
 #include "Interface/Pages/intro_focus.h"
 
-#include "common_text.h"
-#include "string_ids.h"
+#include "Common/Text.h"
+#include "Resources/StringIDs.h"
 
 #include <stdint.h>
 #include <stdlib.h>

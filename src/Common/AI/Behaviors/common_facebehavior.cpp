@@ -5,17 +5,18 @@
 //
 // Retail: Common.dll, class FaceBehavior.
 
-#include "common_facebehavior.h"
-#include "common_pathfind.h" // PathfindManager (IBehaviorManager+0x0C)
+#include "FaceBehavior.h"
+#include "Common/PathfindManager.h" // PathfindManager (IBehaviorManager+0x0C)
 
-#include "common_systemmanager.h"  // SystemManager, ThrustManager::CheckSteeringGate (FUN_062e92e0)
-#include "common_aisteer.h"        // BearingAngleToIface, GetInterceptClearanceOfIface,
+#include "Common/SystemManager.h"  // SystemManager, ThrustManager::CheckSteeringGate (FUN_062e92e0)
+#include "Common/AISteer.h"        // BearingAngleToIface, GetInterceptClearanceOfIface,
                                    // BuildPerpendicularFrame, BuildOrientationBasis
-#include "common_iface.h"          // IObjInspect, ObjInspectOf
-#include "common_pubai.h"            // pub::AI::Personality::EngineKillUseStruct
+#include "Common/IObjInspectImpl.h"          // IObjInspect, ObjInspectOf
+#include "Common/PubAI.h"            // pub::AI::Personality::EngineKillUseStruct
 #include "AI/common_aitargetlist.h"   // SystemManagerTimerTable::FindClosestHostileTarget
 
 #include <cstdint>
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // FUN_062e74a0 is SystemManagerTimerTable::FindVerifiedObject.
 

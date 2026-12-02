@@ -5,7 +5,7 @@
 // Retail: Common.dll, class DelayBehavior.
 
 #include "AI/Behaviors/common_delaybehavior.h"
-#include "common_pathfind.h" // PathfindManager (IBehaviorManager+0x0C)
+#include "Common/PathfindManager.h" // PathfindManager (IBehaviorManager+0x0C)
 
 // DelayBehavior; layout notes are in common_delaybehavior.h.
 

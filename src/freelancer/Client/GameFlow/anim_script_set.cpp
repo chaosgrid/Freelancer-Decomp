@@ -5,9 +5,9 @@
 
 #include "GameFlow/anim_script_set.h"
 
-#include "DALib.h"
-#include "common_misc.h"
-#include "engine/engbase.h"
+#include "DALib/DALib.h"
+#include "Common/CmnMisc.h"
+#include "EngBase/EngBase.h"
 
 #include <new>
 #include <string.h>

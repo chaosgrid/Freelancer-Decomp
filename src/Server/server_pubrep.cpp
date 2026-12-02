@@ -3,33 +3,33 @@
 //
 // Retail: Server.dll, namespace pub::Reputation.
 
-#include "../include/server_pub.h"
-#include "../include/common_pathfind.h" // PathfindManager (pub::AI::SubmitState)
-#include "../include/common_id.h"
-#include "../include/common_goods.h"
-#include "../include/common_universe.h"
-#include "../include/common_archetype.h"
-#include "../include/common_reputation.h"
-#include "../include/common_iface.h"
-#include "../include/common_cobjdb.h"
-#include "../include/common_csys.h"
-#include "../include/common_cobject.h"
-#include "../include/server_playerdata.h"
-#include "../include/server_exports.h"
-#include "../include/server_basedb.h"
-#include "../include/server_cobject.h"
-#include "../include/common_physys.h"
-#include "../include/server_gameobject.h"
-#include "../include/server_sysdb.h"
-#include "../include/common_misc.h"
-#include "../include/common_net.h"      // IsMPServer (AdjustCash's gate)
-#include "../include/common_newchar.h"   // RtcSlider::get_slider (pub::GF::GetRtcPerformanceSlider)
-#include "../include/x86math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
-#include "../include/server_createinfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
-#include "../include/rpc_iclient.h"
-#include "../include/rpc_iclient_args.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
-#include "../include/server_savefile.h"   // SaveGame_Writer / ISave / Server_FLS1Transform
-#include "../include/common_casteroid.h"
+#include "Server/Pub.h"
+#include "Common/PathfindManager.h" // PathfindManager (pub::AI::SubmitState)
+#include "Common/FLIDMaker.h"
+#include "Common/Goods.h"
+#include "Common/Universe.h"
+#include "Common/Archetype.h"
+#include "Common/Reputation.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/IObjDB.h"
+#include "Common/Csys.h"
+#include "Common/Object.h"
+#include "Server/PlayerData.h"
+#include "Server/Exports.h"
+#include "gf/BaseDB.h"
+#include "Server/SpaceObjInfo.h"
+#include "Common/PhySys.h"
+#include "Space/SrvGameObject.h"
+#include "Server/StarSystem.h"
+#include "Common/CmnMisc.h"
+#include "Common/Net.h"      // IsMPServer (AdjustCash's gate)
+#include "Common/NewCharDB.h"   // RtcSlider::get_slider (pub::GF::GetRtcPerformanceSlider)
+#include "X86Math/X86Math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
+#include "Server/CreateInfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
+#include "RPC/IClient.h"
+#include "RPC/IClientArgs.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
+#include "SaveGame.h"   // SaveGame_Writer / ISave / Server_FLS1Transform
+#include "Common/AsteroidSystem.h"
 #include "server_internal.h"
 #include <windows.h>
 #include <cstdint>

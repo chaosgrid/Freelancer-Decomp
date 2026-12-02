@@ -15,8 +15,8 @@
 //   DAT_00673548 -- HUD_Steer::Render's lazily acquired 3DMathEngine (FUN_005b73e0)
 
 #include "Common/Graphics/client_mesh_load.h"
-#include "common_goods.h"  // BaseWatcher
-#include "common_tstring.h"
+#include "Common/Goods.h"  // BaseWatcher
+#include "Common/FixedString.h"
 #include "Interface/event_handler.h" // EUserCmd
 
 class INIReader;

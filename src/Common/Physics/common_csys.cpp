@@ -6,12 +6,12 @@
 //
 // Retail: Common.dll, class Csys.
 
-#include "common_csys.h"
-#include "x86math.h" // CI3DMathEngine
+#include "Common/Csys.h"
+#include "X86Math/X86Math.h" // CI3DMathEngine
 
-#include "DALib.h"   // DALib::g_Engine, for DALib_Engine_get_csys
-#include "dacom.h"   // DACOM_Acquire, AGGDESC
-#include "x87_trig.h" // retail's inline FSIN / FCOS (EulerMatrix, RotateMatrix)
+#include "DALib/DALib.h"   // DALib::g_Engine, for DALib_Engine_get_csys
+#include "DACOM/DACOM.h"   // DACOM_Acquire, AGGDESC
+#include "Math/X87Trig.h" // retail's inline FSIN / FCOS (EulerMatrix, RotateMatrix)
 
 #include <math.h>
 #include <stdlib.h>  // abs(int) -- retail truncates the dot product through it

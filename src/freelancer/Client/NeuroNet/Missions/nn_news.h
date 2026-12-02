@@ -30,7 +30,7 @@
 #include "Common/Graphics/swapped_material.h"
 #include "Interface/wincontrol_base.h"
 
-#include "common_id.h" // ID_String
+#include "Common/FLIDMaker.h" // ID_String
 
 #include <stddef.h>
 #include <stdint.h>

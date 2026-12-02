@@ -5,9 +5,9 @@
 // Retail: Shading.dll, Src\Shading\Materials\g_MaterialBatcher.cpp.
 
 #include "MaterialBatcher.h"
-#include "bit_cast.h"
-#include "render/slots.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/BitCast.h"
+#include "Render/Slots.h"
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include <algorithm>
 #include <cmath>

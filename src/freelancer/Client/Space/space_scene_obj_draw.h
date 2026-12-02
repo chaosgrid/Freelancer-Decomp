@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 
 struct CSpaceCamera;
 struct CHUDCamera;

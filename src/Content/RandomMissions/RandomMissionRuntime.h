@@ -11,9 +11,9 @@
 #pragma once
 
 #include "RandomMissions/RandomMissionDB.h"
-#include "common_ini.h"                 // Vector
-#include "common_net.h"
-#include "common_text.h"
+#include "Common/INIReader.h"                 // Vector
+#include "Common/Net.h"
+#include "Common/Text.h"
 
 #include <vector>
 

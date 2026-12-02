@@ -25,12 +25,12 @@
 #include "Space/Cameras/space_camera_game.h" // CGameCamera: the first/third/turret cameras
 #include "Space/space_scene_obj_draw.h" // the field controller DAT_00675244 / 0067524c / 00675248
 
-#include "DALib.h"
-#include "common_cobject.h"
-#include "common_csys.h"          // Acquire3DMathEngine (FUN_005b73e0)
-#include "dacom.h"
-#include "soundmanager.h"
-#include "bit_cast.h"
+#include "DALib/DALib.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"          // Acquire3DMathEngine (FUN_005b73e0)
+#include "DACOM/DACOM.h"
+#include "SoundManager/SoundManager.h"
+#include "Port/BitCast.h"
 
 #include <cmath>
 #include <cstdint>

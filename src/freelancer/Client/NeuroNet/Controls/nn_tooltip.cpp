@@ -21,8 +21,8 @@
 #include "Interface/win3d.h"              // Win3DGetMouseRay / Win3DTransformByMatrix
 #include "Interface/win3d_engine_submit.h"
 
-#include "common_csys.h"        // Acquire3DMathEngine (FUN_005b73e0)
-#include "x86math.h"            // CI3DMathEngine, Vector, Matrix
+#include "Common/Csys.h"        // Acquire3DMathEngine (FUN_005b73e0)
+#include "X86Math/X86Math.h"            // CI3DMathEngine, Vector, Matrix
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_renderables.h"
 

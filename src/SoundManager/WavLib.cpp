@@ -8,7 +8,7 @@
 // Retail: g_SoundManager.dll, Src\WavLib\wavlib.cpp.
 
 #include "SoundManagerInternal.h"
-#include "readfile.h"
+#include "ReadFile/ReadFile.h"
 
 #include <cstdlib>
 #include <cstring>

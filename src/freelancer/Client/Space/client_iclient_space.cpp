@@ -10,8 +10,8 @@
 //
 // Retail: freelancer.exe, Client\space\IClientS.cpp (.text 0x0053aaa0..0x0053e4a0).
 
-#include "freelancer_client.h"
-#include "bit_cast.h"
+#include "Freelancer/IClientImpl.h"
+#include "Port/BitCast.h"
 
 #include "Core/player_state.h"   // player equip / collision / health setters (0x004c4xxx)
 #include "Space/Effects/cli_launcher.h"        // CCliLauncherFX::FireDirect (the dropper tails, slots 49..51)
@@ -19,22 +19,22 @@
 #include "Space/Effects/client_equip_fx.h"          // CClientGameobj::FindEquipFX / CliTractorEquipFXDropLoot (slot 64)
 #include "Space/client_gameobj.h"           // CClientGameobj family
 #include "Space/client_objdb.h"             // ClientObjDB_FindObject (FUN_005416c0)
-#include "common_archetype.h"
-#include "common_cequip.h"            // CEquip, CECargo
-#include "common_cobject.h"           // CObject / CSimple / CEqObj / CShip / CLoot
-#include "common_csys.h"              // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_goods.h"             // EquipDescList / EquipDescVector / Loadout
-#include "common_iface.h"             // IBehaviorManager, IDirectiveInfo, BehaviorManagerEvent
-#include "server_cobject.h"            // DestroyType
-#include "common_misc.h"              // DamageList, SUBOBJ_ID_NONE / SUBOBJ_ID_ROOT
-#include "common_physys.h"            // PhySys::AnyActive / RCSet / RCEnd
-#include "common_pubai.h"               // pub::AI::Directive*Op (slot 100)
-#include "common_reputation.h"        // Reputation::set / Vibe::SetAffiliation / SetRank
-#include "server_types.h"      // XFireWeaponInfo .. XJettisonCargo
-#include "common_text.h"              // FmtStr (slot 47)
-#include "common_tstring.h"           // TString<16> (slot 82)
-#include "common_universe.h"  // Universe::get_base (SendServerLand)
-#include "dacom.h"                    // FDUMP
+#include "Common/Archetype.h"
+#include "Common/Equip.h"            // CEquip, CECargo
+#include "Common/Object.h"           // CObject / CSimple / CEqObj / CShip / CLoot
+#include "Common/Csys.h"              // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Goods.h"             // EquipDescList / EquipDescVector / Loadout
+#include "Common/IObjInspectImpl.h"             // IBehaviorManager, IDirectiveInfo, BehaviorManagerEvent
+#include "Server/SpaceObjInfo.h"            // DestroyType
+#include "Common/CmnMisc.h"              // DamageList, SUBOBJ_ID_NONE / SUBOBJ_ID_ROOT
+#include "Common/PhySys.h"            // PhySys::AnyActive / RCSet / RCEnd
+#include "Common/PubAI.h"               // pub::AI::Directive*Op (slot 100)
+#include "Common/Reputation.h"        // Reputation::set / Vibe::SetAffiliation / SetRank
+#include "Server/IServerTypes.h"      // XFireWeaponInfo .. XJettisonCargo
+#include "Common/Text.h"              // FmtStr (slot 47)
+#include "Common/FixedString.h"           // TString<16> (slot 82)
+#include "Common/Universe.h"  // Universe::get_base (SendServerLand)
+#include "DACOM/DACOM.h"                    // FDUMP
 #include "Core/game_options.h"             // AssignGameSessionFlags (FUN_004c8190)
 #include "Space/HUD/hud_comm.h"                 // ClientSendComm / HUDCommPreloadCostume
 #include "Space/HUD/hud_waypoint.h"             // slot 46
@@ -52,14 +52,14 @@
 #include "NeuroNet/Missions/nn_story_star.h"            // StoryStarLoadHistory (slot 97), StoryStarSetRankUp (117)
 #include "Space/player_behavior.h"          // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/player_spawn.h"             // IsPlayerShipID, player ids, waypoints
-#include "rpc_iclient_args.h"         // the slot argument structs shared with Server / rpclocal
-#include "server_createinfo.h"        // CEqObjCreateInfo (slots 46 / 47)
-#include "server_sysdb.h"             // MineExplosion (SendServerExplodeAsteroidMine)
+#include "RPC/IClientArgs.h"         // the slot argument structs shared with Server / rpclocal
+#include "Server/CreateInfo.h"        // CEqObjCreateInfo (slots 46 / 47)
+#include "Server/StarSystem.h"             // MineExplosion (SendServerExplodeAsteroidMine)
 #include "Space/Cameras/space_camera.h"             // SetupSpaceScriptCamera / RequestSpaceCameraMode
 #include "Space/space_app.h"                // SpaceAppArmDeathCamera / SetStaticCameraTransform
 #include "Space/Environment/star_sys.h"                 // StarSysSetMusicOverride / StarSysClearMusicOverride
 #include "Space/Effects/tradelane_fx.h"             // the trade-lane receivers (slots 6, 7, 56)
-#include "x86math.h"                  // CI3DMathEngine
+#include "X86Math/X86Math.h"                  // CI3DMathEngine
 
 #include <list>
 #include <stdint.h>

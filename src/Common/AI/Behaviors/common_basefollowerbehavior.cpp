@@ -11,19 +11,20 @@
 #include "AI/common_behavior.h"
 #include "AI/Behaviors/common_gotobehavior.h"   // GotoKind
 #include "AI/common_behavior_internal.h" // CmnBehavior:: follower helpers (common_behavior.cpp)
-#include "common_aisteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
-#include "common_systemmanager.h" // SystemManager -- BaseFollowerBehavior::m_SysMgr's real type
-#include "common_misc.h" // SinglePlayer() -- OnUpdate's multiplayer group test
-#include "common_cobject.h" // CShip::m_IsPlayer / GroupId
-#include "common_csys.h"  // Matrix, Transform
-#include "common_iface.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
-#include "x86math.h"      // Vector, Matrix
-#include "common_pathfind.h" // PathfindManager
+#include "Common/AISteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
+#include "Common/SystemManager.h" // SystemManager -- BaseFollowerBehavior::m_SysMgr's real type
+#include "Common/CmnMisc.h" // SinglePlayer() -- OnUpdate's multiplayer group test
+#include "Common/Object.h" // CShip::m_IsPlayer / GroupId
+#include "Common/Csys.h"  // Matrix, Transform
+#include "Common/IObjInspectImpl.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
+#include "X86Math/X86Math.h"      // Vector, Matrix
+#include "Common/PathfindManager.h" // PathfindManager
 #include "AI/Behaviors/common_dockbehavior.h" // DockBehavior::SetDestPointOffset (FUN_062c50c0)
 
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 using CmnBehavior::OwnerIsPlayer;
 using CmnBehavior::ShipOrNull;

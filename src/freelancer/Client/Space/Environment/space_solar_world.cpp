@@ -12,11 +12,11 @@
 #include "Space/client_gameobj.h"
 #include "Space/client_objdb.h"
 
-#include "common_archetype.h"
-#include "common_cobject.h"
-#include "DALib.h"
-#include "engine/engbase.h"
-#include "render/rendcomp.h"
+#include "Common/Archetype.h"
+#include "Common/Object.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "RendComp/RendComp.h"
 
 #include <cstdarg>
 #include <cstdint>

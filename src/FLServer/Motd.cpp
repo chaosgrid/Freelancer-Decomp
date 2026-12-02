@@ -8,7 +8,7 @@
 #include <string.h>
 #include <wchar.h>
 
-#include "server_playerdb.h"   // PlayerDB, Players
+#include "Server/PlayerDB.h"   // PlayerDB, Players
 #include "Motd.h"
 
 std::wstring g_Motd;

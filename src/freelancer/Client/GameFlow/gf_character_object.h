@@ -21,8 +21,8 @@
 // The fields keep their retail offsets in comments; the port's RoomObject base is retail's size
 // only in iterator-debug builds, and nothing reads a character by raw offset.
 
-#include "common_csys.h"
-#include "common_goods.h" // CharacterProperties, HardpointSummary, CharPlaceInfo
+#include "Common/Csys.h"
+#include "Common/Goods.h" // CharacterProperties, HardpointSummary, CharPlaceInfo
 #include "GameFlow/gf_hotspot.h"
 #include "GameFlow/room_control.h"
 

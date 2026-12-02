@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "math3d.h"
+#include "Math/Math3D.h"
 
 // The pause/resume pair every NeuroNet modal dialog (NN_Exit, NN_NetworkOperation, NN_Error,
 // BlockingDialog) brackets itself with. NN_Prompt does not: neither its ctor (FUN_00474a30), dtor

@@ -22,12 +22,12 @@
 #include "Interface/win3d_renderables.h"
 #include "Interface/wincontrol_base.h"
 
-#include "common_csys.h"
-#include "DALib.h"
-#include "readfile.h"
-#include "render/IRenderPipeline.h"
-#include "render/shading.h"
-#include "x86math.h"
+#include "Common/Csys.h"
+#include "DALib/DALib.h"
+#include "ReadFile/ReadFile.h"
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <stdint.h>

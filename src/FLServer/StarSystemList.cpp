@@ -10,9 +10,9 @@
 #include "StarSystemList.h"
 #include "IFLListBox.h"
 #include "ResourceStrings.h"
-#include "server_sysdb.h"     // SysDB::SysMap
-#include "server_playerdb.h"  // Players
-#include "common_universe.h"  // Universe::get_system / GetFirstSystem / GetNextSystem
+#include "Server/StarSystem.h"     // SysDB::SysMap
+#include "Server/PlayerDB.h"  // Players
+#include "Common/Universe.h"  // Universe::get_system / GetFirstSystem / GetNextSystem
 
 #include <cwchar>
 

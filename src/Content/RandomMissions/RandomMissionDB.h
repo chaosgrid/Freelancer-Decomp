@@ -12,7 +12,7 @@
 #pragma once
 
 #include "RandomMissions/RandomMissionLoot.h"   // TU49 bonus loot
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <list>
 #include <map>

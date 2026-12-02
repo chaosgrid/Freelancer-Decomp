@@ -8,8 +8,8 @@
 #pragma once
 
 #include "Bases/BaseDB.h"             // BarMissionOfferData
-#include "common_archetype.h"   // CacheString
-#include "common_goods.h"       // NewsBroadcastDescription
+#include "Common/Archetype.h"   // CacheString
+#include "Common/Goods.h"       // NewsBroadcastDescription
 
 #include <list>
 #include <map>

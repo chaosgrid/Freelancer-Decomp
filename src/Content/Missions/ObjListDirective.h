@@ -12,7 +12,7 @@
 #pragma once
 
 #include "Core/ContentRef.h"   // CContentRefObject (the ref-counted base 06fb43f8)
-#include "common_tstring.h"
+#include "Common/FixedString.h"
 
 #include <cstdio>
 #include <list>

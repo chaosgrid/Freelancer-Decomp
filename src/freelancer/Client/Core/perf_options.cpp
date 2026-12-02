@@ -11,23 +11,23 @@
 #include "Space/Environment/cli_asteroid.h"
 #include "Space/Environment/nebula.h"
 #include "Common/client_cliobj.h"
-#include "common_archetype.h"
-#include "common_ini.h"
-#include "common_newchar.h"
-#include "common_misc.h"   // GetUserDataPath
-#include "common_timing.h" // Timing::GetMachineSpeed
-#include "dacom.h"
-#include "DALib.h"
+#include "Common/Archetype.h"
+#include "Common/INIReader.h"
+#include "Common/NewCharDB.h"
+#include "Common/CmnMisc.h"   // GetUserDataPath
+#include "Common/Timing.h" // Timing::GetMachineSpeed
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
 #include "Core/globals.h" // ApplyGammaRampOption / ApplyDitherControlOption / ApplyMipFilterControlOption
 #include "Space/HUD/hud_target.h"       // HUDShipOfObjRw (FUN_00543320 chain)
 #include "Space/player_behavior.h"  // GetPlayerObjRW (FUN_0054baf0)
-#include "common_cobject.h"   // CShip / CEqObj::get_behavior_interface
-#include "common_iface.h"     // IBehaviorManager::set_turn_sensitivity
+#include "Common/Object.h"   // CShip / CEqObj::get_behavior_interface
+#include "Common/IObjInspectImpl.h"     // IBehaviorManager::set_turn_sensitivity
 #include "Common/mouse.h"
 #include "Common/Audio/sound_arch.h"
-#include "render/IRenderPipeline.h"
-#include "render/slots.h"          // Render::PipelineState
-#include "render/shading.h"
+#include "Render/IRenderPipeline.h"
+#include "Render/Slots.h"          // Render::PipelineState
+#include "Shading/Shading.h"
 #include "Space/Environment/space_solar_world.h"
 #include "Space/Environment/star_sphere.h"
 #include "Space/Environment/star_sys.h"

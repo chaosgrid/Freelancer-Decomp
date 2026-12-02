@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "common_cequip.h" // INotify, CEquip, Archetype::Explosion
+#include "Common/Equip.h" // INotify, CEquip, Archetype::Explosion
 
 class CClientGameobj;
 struct ClientCollisionRecord; // client_gameobj.h

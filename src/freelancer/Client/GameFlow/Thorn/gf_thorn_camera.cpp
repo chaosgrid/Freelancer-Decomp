@@ -7,7 +7,7 @@
 
 #include "GameFlow/Thorn/gf_thorn_camera.h"
 
-#include "dacom.h"
+#include "DACOM/DACOM.h"
 #include "GameFlow/room_camera.h"
 
 #include <stddef.h>

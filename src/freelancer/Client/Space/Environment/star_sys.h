@@ -25,7 +25,7 @@
 // The VC6 std::list globals are modern std::lists here (no retail ABI); the static
 // constructor / atexit destructor pairs retail emits for them are the lists' own ctors/dtors.
 
-#include "common_archetype.h" // CacheString
+#include "Common/Archetype.h" // CacheString
 #include "Common/Graphics/client_mesh_load.h" // CClientMeshHolder
 
 #include <list>

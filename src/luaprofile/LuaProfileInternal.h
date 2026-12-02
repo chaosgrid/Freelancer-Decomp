@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "luaprofile.h"
+#include "LuaProfile/LuaProfile.h"
 
 static const unsigned long LUA_OBJECT_SIZE = 0x28;
 static const unsigned long AGG_DESC_SIZE = 0x14;

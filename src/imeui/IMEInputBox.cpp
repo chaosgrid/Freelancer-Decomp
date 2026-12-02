@@ -5,7 +5,7 @@
 //
 // Retail: imeui.dll, class IMEInputBox.
 
-#include "imeui.h"
+#include "IMEUI/IMEUI.h"
 #include "CImeUiFont.h"
 #include "ImeUiCore.h"
 

@@ -8,28 +8,28 @@
 // Retail: freelancer.exe, TexturePanels / PlanetaryRings::PlanetRing (0050a040..0050bfa0).
 
 #include "Space/Environment/texture_panels.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 #include "Space/Environment/asteroid_billboard.h" // BillboardVertexCursor ({pointer, stride}, dtor FUN_00552b20)
-#include "common_csys.h"
-#include "common_ini.h"
-#include "common_misc.h"
-#include "common_universe.h"
+#include "Common/Csys.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/Universe.h"
 #include "Space/Effects/effect_vertex_batch.h" // EffectVertexBatch::Destroy (FUN_0046e9c0), the atexit LAB_0050a020
 #include "Common/Graphics/engine_light.h"
 #include "Common/Graphics/part_cache.h"    // FvfTexcoordBlockBytes (FUN_004061a0)
 #include "Core/perf_options.h"
 #include "Common/Graphics/pixel_format.h"  // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
-#include "render/RenderPipeline.h"
-#include "render/IRenderPipeline.h"
-#include "render/shading.h"
+#include "Render/RenderPipeline.h"
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
 #include "Space/Cameras/space_camera.h"            // CSpaceCamera::m_Cut
 #include "Space/Environment/star_sphere.h"
 #include "Space/Environment/star_sys.h"
 #include "Interface/win3d_immediate.h"
-#include "x86math.h"
-#include "string_ids.h"
+#include "X86Math/X86Math.h"
+#include "Resources/StringIDs.h"
 
 #include <cmath>
 #include <cstddef>

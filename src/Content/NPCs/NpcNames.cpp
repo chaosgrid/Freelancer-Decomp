@@ -10,7 +10,7 @@
 #include "NPCs/FactionProps.h"
 #include "Core/ContentInternal.h"     // ObjectType
 #include "NPCs/NpcArchetypes.h"            // MsnNpc, the name value readers
-#include "server_pub.h"       // pub::Reputation, pub::GetType, pub::GetShipArchSTRID
+#include "Server/Pub.h"       // pub::Reputation, pub::GetType, pub::GetShipArchSTRID
 
 #include <cstdint>
 

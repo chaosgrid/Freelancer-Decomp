@@ -7,7 +7,7 @@
 // Retail: Common.dll, Common\physys.cpp and Common\PhyObj.cpp.
 
 #include "Physics/common_physys_internal.h"
-#include "bit_cast.h"  // BitCast
+#include "Port/BitCast.h"  // BitCast
 #include "ivp_utility/ivp_core_trap.h"      // IVP_CoreTrap -- retail's `MOV [0],0`
 
 using namespace CmnPhySys;

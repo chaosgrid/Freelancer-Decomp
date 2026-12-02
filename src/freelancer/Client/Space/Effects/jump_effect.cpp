@@ -9,18 +9,18 @@
 
 #include "Space/Effects/cli_launcher.h" // CliEffectCompanionArmStop / Clear, GameobjEffectListStorage::Remove
 #include "Space/client_gameobj.h"
-#include "common_cobject.h"    // CObject / CSolar
-#include "common_goods.h"      // FindHardpoint_PS / HardpointToWorld / HardpointInfo
-#include "common_ini.h"        // INI_Reader, StringAlloc
-#include "common_misc.h"       // GetFileSysPath
+#include "Common/Object.h"    // CObject / CSolar
+#include "Common/Goods.h"      // FindHardpoint_PS / HardpointToWorld / HardpointInfo
+#include "Common/INIReader.h"        // INI_Reader, StringAlloc
+#include "Common/CmnMisc.h"       // GetFileSysPath
 #include "Space/Effects/gate_tunnel.h"
 #include "Core/globals.h"           // g_Display (DAT_00679bc0), [Data] m_JumpEffect at +0x770
 #include "Space/Effects/particle_effect.h"   // the effect factories, FUN_00503f40 / FUN_00503070 / FUN_004f7d20
 #include "Space/player_behavior.h"   // GetPlayerObjRW (FUN_0054baf0)
 #include "Common/Graphics/vis_effect_arch.h"   // FindEffectArch (FUN_0040f080)
 
-#include "dacom.h" // FDUMP
-#include "soundmanager.h"      // ISoundSource::SetPose
+#include "DACOM/DACOM.h" // FDUMP
+#include "SoundManager/SoundManager.h"      // ISoundSource::SetPose
 
 #include <list>
 #include <new>

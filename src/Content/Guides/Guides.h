@@ -13,9 +13,9 @@
 #pragma once
 
 #include "Core/ContentRef.h" // CContentRefObject (the ref-counted base 06fb43f8), RefHandle
-#include "common_pubai.h"       // pub::AI::ContentCallback flee enums, Vector
-#include "server_controller.h" // pub::Controller::Message (HandleEvent)
-#include "common_tstring.h"   // TString
+#include "Common/PubAI.h"       // pub::AI::ContentCallback flee enums, Vector
+#include "Server/Controller.h" // pub::Controller::Message (HandleEvent)
+#include "Common/FixedString.h"   // TString
 
 #include <list>
 #include <vector>

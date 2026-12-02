@@ -8,11 +8,11 @@
 
 #pragma once
 
-#include "dacom.h"
-#include "dacom_factory.h"   // CDacomComponentFactory
-#include "soundmanager.h"
-#include "luaprofile.h"
-#include "audio/dsound8.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
+#include "SoundManager/SoundManager.h"
+#include "LuaProfile/LuaProfile.h"
+#include "SDK/DSound8.h"
 #include <mmreg.h>
 #include <aviriff.h>
 #include <stddef.h>

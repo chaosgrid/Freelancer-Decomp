@@ -4,7 +4,7 @@
 // Retail: alchemy.dll, Src\Alchemy\g_FXNodeLibrary.cpp.
 
 #include "alchemy_nodelibrary.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "alchemy_common.h"
 #include "alchemy_genericfx.h"

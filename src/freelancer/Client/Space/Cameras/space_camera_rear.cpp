@@ -8,12 +8,12 @@
 
 #include "Space/Cameras/space_camera_first.h"  // g_FirstPersonMathEngine (DAT_00675220, shared Cockpit.cpp cache)
 
-#include "common_cobject.h"
-#include "common_csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_iface.h"        // IObjRW (thiscall getters)
-#include "common_ini.h"
-#include "dacom.h"
-#include "x86math.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/IObjInspectImpl.h"        // IObjRW (thiscall getters)
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <string.h>

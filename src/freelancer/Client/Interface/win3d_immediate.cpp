@@ -12,14 +12,14 @@
 #include "Common/Graphics/engine_light.h"
 #include "Interface/win3d.h"
 
-#include "common_misc.h"
-#include "DALib.h"
-#include "dacom.h"
+#include "Common/CmnMisc.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 #include "Core/globals.h"
-#include "render/IRenderPipeline.h"
-#include "render/shading.h"
-#include "render/slots.h"      // Render::PipelineState
-#include "x86math.h"
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
+#include "Render/Slots.h"      // Render::PipelineState
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <string.h>

@@ -10,15 +10,15 @@
 #include "Core/game_options.h"
 #include "Common/misc_util.h"
 
-#include "DALib.h"
-#include "common_archetype.h"
-#include "common_fuses.h"
-#include "common_goods.h"
-#include "common_id.h"
-#include "common_newchar.h"
-#include "common_universe.h"
-#include "dacom.h"
-#include "engine/engbase.h"
+#include "DALib/DALib.h"
+#include "Common/Archetype.h"
+#include "Common/Fuse.h"
+#include "Common/Goods.h"
+#include "Common/FLIDMaker.h"
+#include "Common/NewCharDB.h"
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
 
 #include <stdint.h>
 #include <string.h>

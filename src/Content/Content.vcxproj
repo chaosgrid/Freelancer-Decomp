@@ -70,7 +70,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\content.h" />
+    <ClInclude Include="..\include\Content\Content.h" />
     <ClInclude Include="Core\ContentInternal.h" />
     <ClInclude Include="Core\ContentMessageRouter.h" />
     <ClInclude Include="Core\ContentPlayerState.h" />

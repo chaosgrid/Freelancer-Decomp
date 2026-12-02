@@ -7,8 +7,8 @@
 //
 // Retail: Common.dll, class ScriptBehavior.
 
-#include "common_iface.h"
-#include "common_misc.h" // malloc_strcpy / malloc_strfree -- ScriptBehavior string slots
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h" // malloc_strcpy / malloc_strfree -- ScriptBehavior string slots
 
 #include <cstring>
 

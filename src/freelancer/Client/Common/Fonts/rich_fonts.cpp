@@ -5,9 +5,9 @@
 
 #include "Common/Fonts/rich_fonts.h"
 
-#include "common_ini.h"
-#include "common_misc.h" // GetFileSysPath
-#include "common_text.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h" // GetFileSysPath
+#include "Common/Text.h"
 #include "Core/globals.h"                   // CopyBoundedString (FUN_00417c50)
 #include "Common/Fonts/ids_rdl.h"                   // RdlAppendNode
 

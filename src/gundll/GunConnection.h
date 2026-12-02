@@ -16,7 +16,7 @@
 #pragma once
 
 #include "GunNetQueue.h"
-#include "gun_api.h"
+#include "GunDll/GunDll.h"
 
 #include <windows.h>
 

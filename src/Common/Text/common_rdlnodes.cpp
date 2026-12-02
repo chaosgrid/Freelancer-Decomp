@@ -6,9 +6,9 @@
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 
-#include "common_text.h"
+#include "Common/Text.h"
 #include "Text/common_text_internal.h"
-#include "dacom.h"
+#include "DACOM/DACOM.h"
 
 #include <cstdio>
 #include <cstdlib>

@@ -11,7 +11,7 @@
 // Before anything that could instantiate std::vector<unsigned short>: Common.dll exports that
 // instantiation (extern template in common_fuses.h); CliShipFireWeapons' shot-id vector must
 // import it, not define its members here (LNK2005 against Common.lib otherwise).
-#include "common_fuses.h"
+#include "Common/Fuse.h"
 
 #include "Space/client_gameobj.h"
 #include "Space/client_objdb.h"
@@ -32,17 +32,17 @@
 #include "Core/player_state.h" // FUN_004c45d0 / FUN_004c4320 -- launcher ammo
 #include "Common/Graphics/vis_effect_arch.h"
 
-#include "DALib.h"
-#include "dacom.h"
-#include "common_archetype.h"
-#include "common_csys.h"
-#include "common_iface.h"
-#include "common_misc.h"
-#include "common_animdb.h"
-#include "server_pub.h"        // IServer (DAT_0067ecd0) -- CliShipActivateEquip
-#include "server_types.h"
-#include "engine/engbase.h"
-#include "soundmanager.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "Common/Archetype.h"
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h"
+#include "Common/AnimDB.h"
+#include "Server/Pub.h"        // IServer (DAT_0067ecd0) -- CliShipActivateEquip
+#include "Server/IServerTypes.h"
+#include "EngBase/EngBase.h"
+#include "SoundManager/SoundManager.h"
 
 #include <cfloat>
 #include <cmath>

@@ -8,11 +8,11 @@
 #include "Core/main_command_handler.h"
 #include "Interface/event_handler.h"
 
-#include "DALib.h"
-#include "common_misc.h" // GetScreenShotPath
-#include "dacom.h"
+#include "DALib/DALib.h"
+#include "Common/CmnMisc.h" // GetScreenShotPath
+#include "DACOM/DACOM.h"
 #include "NeuroNet/nn_pause.h"              // NNPauseOpen (FUN_004a75c0)
-#include "render/IRenderPipeline.h"
+#include "Render/IRenderPipeline.h"
 
 #include <io.h>
 #include <stdio.h>

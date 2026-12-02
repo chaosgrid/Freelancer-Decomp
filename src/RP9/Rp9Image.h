@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "render/d3d8_min.h"
+#include "SDK/D3D8Min.h"
 
 const char* Rp9HrToString(HRESULT hr);
 

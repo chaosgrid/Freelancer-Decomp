@@ -15,11 +15,11 @@
 #include "RandomMissions/RandomMissionDB.h"           // ReleaseRmDestSystems (TU47 FUN_06f4d650)
 #include "SpaceSupport/SpaceSupport.h"              // TestExclusionSpheres (TU53 FUN_06f616e0)
 #include "Universe/SystemInfo.h"                // CSystemInfo, SystemZone, ZonePopulation
-#include "server_pub.h"             // pub::SinglePlayer
-#include "server_controller.h"
-#include "server_gameobject.h"             // SystemEnterEvent (controller message 0x3b)
-#include "x86math.h"
-#include "bit_cast.h"
+#include "Server/Pub.h"             // pub::SinglePlayer
+#include "Server/Controller.h"
+#include "Server/GameObjectEvents.h"             // SystemEnterEvent (controller message 0x3b)
+#include "X86Math/X86Math.h"
+#include "Port/BitCast.h"
 
 #include <algorithm>
 #include <cctype>

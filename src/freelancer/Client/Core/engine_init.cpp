@@ -12,17 +12,17 @@
 #include "Interface/win_factory.h"   // WinFactoryCreate (FUN_0059db20)
 #include "GameFlow/character_info.h"
 #include "Interface/client_ime_focus.h"
-#include "DALib.h"
-#include "movie.h"
-#include "alchemy.h"
+#include "DALib/DALib.h"
+#include "Movie/Movie.h"
+#include "Alchemy/Alchemy.h"
 #include "Common/client_cliobj.h"
-#include "common_csys.h" // Acquire3DMathEngine (this module's own copy, defined below)
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_async.h"      // Async::Startup
-#include "common_dataconfig.h" // DataConfig::startup, DataConfig::ProgressCB
-#include "common_timing.h"     // Timing::init
-#include "dacom.h"
+#include "Common/Csys.h" // Acquire3DMathEngine (this module's own copy, defined below)
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/Async.h"      // Async::Startup
+#include "Common/DataConfig.h" // DataConfig::startup, DataConfig::ProgressCB
+#include "Common/Timing.h"     // Timing::init
+#include "DACOM/DACOM.h"
 #include "Core/dataconfig_progress.h"
 #include "Common/Fonts/font_atlas.h"
 #include "Common/Fonts/font_string.h"   // HUDWideText, HUDWideText::Reserve / HUDWideText::Free
@@ -30,7 +30,7 @@
 #include "Core/client_state.h"  // GetIntroFocusState (FUN_00575430)
 #include "Space/space_app.h"   // GetSpaceState (FUN_0054bd30)
 #include "Common/Fonts/ids_strings.h"
-#include "imeui.h"
+#include "IMEUI/IMEUI.h"
 #include "Common/mouse.h"
 #include "Core/client_frame_tick.h" // BeginClientRenderFrame / EndClientRenderScene / Present...
 #include "Interface/Pages/image.h"
@@ -40,7 +40,7 @@
 #include "Interface/keymap.h" // KeyMapRouteInputMessage (FUN_00577850)
 #include "Interface/ui_sounds.h"
 #include "NeuroNet/Chat/chat_init.h"
-#include "common_text.h"
+#include "Common/Text.h"
 #include "Common/Graphics/texture_shapes.h"
 #include "GameFlow/location_controller.h"
 #include "Interface/mission_briefing.h"
@@ -49,8 +49,8 @@
 #include "Space/Cameras/space_camera.h"
 #include "Interface/win3d.h"                // Win3DStartupManager (FUN_0059d5a0)
 #include "Interface/win3d_engine_submit.h"
-#include "render/IRenderPipeline.h"
-#include "string_ids.h"
+#include "Render/IRenderPipeline.h"
+#include "Resources/StringIDs.h"
 
 #include <float.h>
 #include <stdarg.h>

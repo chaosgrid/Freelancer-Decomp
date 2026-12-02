@@ -7,18 +7,19 @@
 // Retail: Common.dll, class MatchThrottle2Idea.
 
 #include "AI/Ideas/common_idea.h"
-#include "bit_cast.h"  // BitCast
-#include "common_aisteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
+#include "Port/BitCast.h"  // BitCast
+#include "Common/AISteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
 #include "AI/common_behavior.h"  // Behavior_GetProjectedThrottle / D8, Behavior_GetTimeToAccelerate / ...
-#include "common_cequip.h"    // ThrustEquipType (IObjInspect::get_speed's 2nd argument)
-#include "common_csys.h"      // Matrix / Transform
-#include "common_iface.h"     // IObjInspect / IObjRW / IBehaviorManager / ObjRwFromWatchable
-#include "common_pathfind.h"  // PathfindManager (IBehaviorManager::Pathfind)
-#include "common_systemmanager.h" // SystemManager / ThrustManager (BaseIdea::Handle)
-#include "x86math.h"          // CI3DMathEngine::TransformMatrix
+#include "Common/Equip.h"    // ThrustEquipType (IObjInspect::get_speed's 2nd argument)
+#include "Common/Csys.h"      // Matrix / Transform
+#include "Common/IObjInspectImpl.h"     // IObjInspect / IObjRW / IBehaviorManager / ObjRwFromWatchable
+#include "Common/PathfindManager.h"  // PathfindManager (IBehaviorManager::Pathfind)
+#include "Common/SystemManager.h" // SystemManager / ThrustManager (BaseIdea::Handle)
+#include "X86Math/X86Math.h"          // CI3DMathEngine::TransformMatrix
 
 #include <cmath>
 #include <cstring>
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // ----------------------------------------------------------------------------
 // MatchThrottle2Idea. Handle is the SystemManager, Context the IBehaviorManager,

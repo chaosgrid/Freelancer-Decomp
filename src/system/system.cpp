@@ -7,10 +7,10 @@
 //
 // Retail: system.dll, Src\System\SysContainer.cpp.
 
-#include "dacom.h"
-#include "dacom_factory.h"   // CDacomComponentFactory
-#include "luaprofile.h"
-#include "system.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
+#include "LuaProfile/LuaProfile.h"
+#include "System/System.h"
 
 #include <new>
 #include <stdarg.h>

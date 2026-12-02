@@ -15,7 +15,7 @@
 
 #pragma once
 
-#include "gun_api.h"
+#include "GunDll/GunDll.h"
 
 #include <windows.h>
 

@@ -7,14 +7,14 @@
 //
 // Retail: Common.dll, Common\CmnMisc.cpp.
 
-#include "common_misc.h"
-#include "x86math.h" // CI3DMathEngine
-#include "common_reputation.h" // Reputation::Vibe::FreeDynamic (CleanUpDatabases)
-#include "readfile.h"      // IFileSystem, FileSystemDesc (DAEngine_create_filesystem)
-#include "DALib.h"         // DALib::g_Data for filesystem ops
-#include "dacom.h"         // FDUMP
-#include "x87_trig.h"      // retail's inline FSIN / FCOS / FPTAN / FPATAN (random_*, get_projected_bounding_sphere)
-#include "Core/common_dacom_stricmp.h"
+#include "Common/CmnMisc.h"
+#include "X86Math/X86Math.h" // CI3DMathEngine
+#include "Common/Reputation.h" // Reputation::Vibe::FreeDynamic (CleanUpDatabases)
+#include "ReadFile/ReadFile.h"      // IFileSystem, FileSystemDesc (DAEngine_create_filesystem)
+#include "DALib/DALib.h"         // DALib::g_Data for filesystem ops
+#include "DACOM/DACOM.h"         // FDUMP
+#include "Math/X87Trig.h"      // retail's inline FSIN / FCOS / FPTAN / FPATAN (random_*, get_projected_bounding_sphere)
+#include "DACOM/CallDacomStricmp.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -29,11 +29,12 @@
 #endif
 #include <windows.h>
 #include <shlobj.h>          // SHGetFolderPathA (GetUserLocalDataPath / GetUserDataPath / GetScreenShotPath)
-#include "common_csys.h"
-#include "common_universe.h"
-#include "common_id.h"       // ID_String -- the four globals below are really ID_String
-#include "common_net.h"      // StateMachineMessage::GenerateUniqueMessageType (SMM_* ids)
-#include "common_text.h"     // ViewRect (Left/Top/Right/Bottom) for get_projected_bounding_box
+#include "Common/Csys.h"
+#include "Common/Universe.h"
+#include "Common/FLIDMaker.h"       // ID_String -- the four globals below are really ID_String
+#include "Common/Net.h"      // StateMachineMessage::GenerateUniqueMessageType (SMM_* ids)
+#include "Common/Text.h"     // ViewRect (Left/Top/Right/Bottom) for get_projected_bounding_box
+#include "Common/Constants.h"  // the tuning globals defined here
 
 // ============================================================================
 // Math utilities

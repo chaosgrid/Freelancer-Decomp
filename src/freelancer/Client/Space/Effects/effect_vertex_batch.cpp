@@ -7,13 +7,13 @@
 
 #include "Space/Effects/effect_vertex_batch.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 #include "Space/Effects/beam_effect.h"
-#include "common_csys.h"
-#include "common_misc.h"   // ICamera (EffectVertexBatchFlush, vt+0x40)
-#include "render/shading.h"
+#include "Common/Csys.h"
+#include "Common/CmnMisc.h"   // ICamera (EffectVertexBatchFlush, vt+0x40)
+#include "Shading/Shading.h"
 #include "Common/Graphics/texture_shapes.h"
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <cstdint>
 #include <cstring>

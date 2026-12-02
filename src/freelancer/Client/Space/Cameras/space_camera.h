@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "common_misc.h"
+#include "Common/CmnMisc.h"
 
 struct CSpaceCamera;
 struct CGameCamera;

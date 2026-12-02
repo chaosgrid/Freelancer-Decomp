@@ -16,9 +16,9 @@
 #include "Encounters/PatrolPaths.h"          // PatrolPath
 #include "SpaceSupport/SpacePaths.h"           // Register/UnregisterGuidedShip, IsSameShipOrFormation, ...
 #include "Universe/SystemInfo.h"
-#include "common_goods.h"         // EquipDesc, EquipDescVector
-#include "server_pub.h"
-#include "server_cobject.h"       // pub::SpaceObj::EQInfo, ActivateEquipment
+#include "Common/Goods.h"         // EquipDesc, EquipDescVector
+#include "Server/Pub.h"
+#include "Server/SpaceObjInfo.h"       // pub::SpaceObj::EQInfo, ActivateEquipment
 
 #include <algorithm>
 #include <cmath>

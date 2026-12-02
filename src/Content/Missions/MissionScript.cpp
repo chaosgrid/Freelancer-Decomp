@@ -24,13 +24,13 @@
 #include "RandomMissions/RandomMissionDB.h"
 #include "Bases/RtcScripts.h"
 #include "Universe/SystemInfo.h"
-#include "common_goods.h"
-#include "common_id.h"
-#include "common_iface.h"
-#include "common_ini.h"
-#include "server_pub.h"
-#include "server_controller.h"
-#include "server_gameobject.h"       // FLootAcquiredEvent (controller message 0x18)
+#include "Common/Goods.h"
+#include "Common/FLIDMaker.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Server/Controller.h"
+#include "Server/GameObjectEvents.h"       // FLootAcquiredEvent (controller message 0x18)
 
 #include <cmath>
 #include <cstddef>

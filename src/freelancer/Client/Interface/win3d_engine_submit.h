@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "Common/Graphics/client_mesh_load.h"
 #include "Space/Cameras/space_camera.h"
 

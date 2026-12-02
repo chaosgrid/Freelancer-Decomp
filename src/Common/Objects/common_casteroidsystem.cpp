@@ -7,17 +7,17 @@
 //
 // Retail: Common.dll, Common\CAsteroidSystem.cpp.
 
-#include "common_casteroid.h"
-#include "common_ini.h"
-#include "common_id.h"
-#include "common_archetype.h"
-#include "dacom.h"
-#include "common_iface.h" // IObjInspect
-#include "common_cobjdb.h"   // IObjDB::GetNext / GetZoneDB
-#include "common_universe.h" // Universe::ISystem (CmnAsteroid::Update)
-#include "common_csys.h"     // Acquire3DMathEngine (CAsteroidCube::init)
-#include "x86math.h"         // CI3DMathEngine::TransformMatrix / MulMatrix
-#include "x87_trig.h"        // retail's inline FSIN / FCOS (compute_cube_orientation)
+#include "Common/AsteroidSystem.h"
+#include "Common/INIReader.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Archetype.h"
+#include "DACOM/DACOM.h"
+#include "Common/IObjInspectImpl.h" // IObjInspect
+#include "Common/IObjDB.h"   // IObjDB::GetNext / GetZoneDB
+#include "Common/Universe.h" // Universe::ISystem (CmnAsteroid::Update)
+#include "Common/Csys.h"     // Acquire3DMathEngine (CAsteroidCube::init)
+#include "X86Math/X86Math.h"         // CI3DMathEngine::TransformMatrix / MulMatrix
+#include "Math/X87Trig.h"        // retail's inline FSIN / FCOS (compute_cube_orientation)
 
 #include <cmath>
 #include <cstdlib>

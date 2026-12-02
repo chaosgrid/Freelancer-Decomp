@@ -35,10 +35,10 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"
 
-#include "common_newchar.h"         // RtcSlider
-#include "common_misc.h"            // SinglePlayer
-#include "dacom.h"                  // FDUMP
-#include "DALib.h"                  // DALib::g_Engine (IEngine::ReleaseHandle)
+#include "Common/NewCharDB.h"         // RtcSlider
+#include "Common/CmnMisc.h"            // SinglePlayer
+#include "DACOM/DACOM.h"                  // FDUMP
+#include "DALib/DALib.h"                  // DALib::g_Engine (IEngine::ReleaseHandle)
 
 #include <math.h>
 #include <stddef.h>

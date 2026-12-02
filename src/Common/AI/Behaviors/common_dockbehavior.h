@@ -7,13 +7,13 @@
 
 #pragma once
 
-#include "../../../include/common_exports.h"
+#include "Common/Exports.h"
 #include "../common_behavior.h"  // Behavior
-#include "../../../include/common_iface.h"     // IObjAffect::RequestCB
-#include "../../../include/common_pubai.h"       // pub::AI::DirectiveDockOp, pub::AI::DirectiveGotoOp
-#include "../../../include/common_aisteer.h"   // ICRSplineSegment
-#include "../../../include/common_goods.h"     // BaseWatcher
-#include "../../../include/common_csys.h"      // Matrix (LookMatrixYup output, see Orient3d8 below)
+#include "Common/IObjInspectImpl.h"     // IObjAffect::RequestCB
+#include "Common/PubAI.h"       // pub::AI::DirectiveDockOp, pub::AI::DirectiveGotoOp
+#include "Common/AISteer.h"   // ICRSplineSegment
+#include "Common/Goods.h"     // BaseWatcher
+#include "Common/Csys.h"      // Matrix (LookMatrixYup output, see Orient3d8 below)
 #include "../Ideas/common_idea.h"      // MoveIdea, FaceIdea -- real classes behind Move/B (see below)
 #include "common_gotobehavior.h" // ProximityWatcher
 

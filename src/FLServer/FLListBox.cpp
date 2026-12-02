@@ -7,7 +7,7 @@
 
 #include "StdAfx.h"
 #include "FLListBox.h"
-#include "common_misc.h" // HexToWide / WideToHex
+#include "Common/CmnMisc.h" // HexToWide / WideToHex
 
 // .text:0040fad0 — four 12-point "Arial Unicode MS" fonts (regular, bold, bold italic, italic,
 // created in that order).

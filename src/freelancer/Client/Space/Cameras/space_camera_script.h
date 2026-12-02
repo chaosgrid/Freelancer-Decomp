@@ -21,7 +21,7 @@
 
 #include "Space/Cameras/space_camera_game.h"
 
-#include "thorn_controls.h"
+#include "Thorn/Controls.h"
 
 #include <stddef.h>
 

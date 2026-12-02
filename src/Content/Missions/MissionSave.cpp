@@ -29,9 +29,9 @@
 #include "Missions/ObjListDirective.h"
 #include "Encounters/RandomEncounters.h"
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
-#include "common_ini.h"
-#include "server_pub.h"
-#include "server_cobject.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Server/SpaceObjInfo.h"
 
 #include <algorithm>
 #include <cstdio>

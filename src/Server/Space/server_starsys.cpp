@@ -5,25 +5,25 @@
 //
 // Retail: Server.dll, class StarSystem.
 
-#include "../../include/server_pub.h"
-#include "../../include/common_net.h"
-#include "../../include/common_physys.h"
-#include "../../include/ivp/ivp_real_object.h" // IVP_Real_Object +0x1c/+0xa4 (StarSystem_MPCollisionFilter)
-#include "../../include/common_cequip.h" // TractorArm
-#include "../../include/common_casteroid.h" // CmnAsteroid::CAsteroidSystem (SrvAsteroidSystem AddRef/Release/get_sys_id)
-#include "../../include/common_id.h"
-#include "../../include/server_playerdata.h"
-#include "../../include/common_ini.h"
-#include "../../include/common_misc.h"
-#include "../../include/common_universe.h"
-#include "../../include/common_reputation.h"
-#include "../../include/server_sysdb.h"
-#include "../../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "../../include/common_cobjdb.h"  // IObjDB::GetZoneDB (SrvAsteroid_UpdateSystem, FUN_06d03480)
-#include "../../include/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
-#include "../../include/server_createinfo.h"
-#include "../../include/rpc_iclient.h"
-#include "../../include/rpc_iclient_args.h" // ServerSetReputationInfo / PayloadServerActivateObject (AddPlayer MP walk)
+#include "Server/Pub.h"
+#include "Common/Net.h"
+#include "Common/PhySys.h"
+#include "IVP/ivp_real_object.h" // IVP_Real_Object +0x1c/+0xa4 (StarSystem_MPCollisionFilter)
+#include "Common/Equip.h" // TractorArm
+#include "Common/AsteroidSystem.h" // CmnAsteroid::CAsteroidSystem (SrvAsteroidSystem AddRef/Release/get_sys_id)
+#include "Common/FLIDMaker.h"
+#include "Server/PlayerData.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/Universe.h"
+#include "Common/Reputation.h"
+#include "Server/StarSystem.h"
+#include "SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
+#include "Common/IObjDB.h"  // IObjDB::GetZoneDB (SrvAsteroid_UpdateSystem, FUN_06d03480)
+#include "DALib/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
+#include "Server/CreateInfo.h"
+#include "RPC/IClient.h"
+#include "RPC/IClientArgs.h" // ServerSetReputationInfo / PayloadServerActivateObject (AddPlayer MP walk)
 #include "../server_internal.h"
 #include <windows.h>
 #include <cstdlib>
@@ -37,9 +37,9 @@
 #include <new>          // placement new: Observer is constructed into a raw
                         // player-list node, as std::list's _Construct does
 #include <algorithm>
-#include "../../include/server_iserverimpl.h"   // IServerImpl, Server
-#include "../../include/server_controller.h"
-#include "../../include/common_animdb.h"     // AnimDB::Update (FUN_06d10320)
+#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include "Server/Controller.h"
+#include "Common/AnimDB.h"     // AnimDB::Update (FUN_06d10320)
 
 // LAB_06d06a40 -- SrvTractor's vtable slot 0 (.rdata:06d65544).
 void CSrvTractor::Notify(Event code, void* param)

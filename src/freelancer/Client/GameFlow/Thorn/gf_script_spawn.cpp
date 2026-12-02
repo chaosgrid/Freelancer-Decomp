@@ -6,14 +6,14 @@
 // Retail: freelancer.exe, Client\Gf\Script.cpp.
 
 #include "GameFlow/Thorn/gf_script.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-#include "common_csys.h"
-#include "common_fuses.h"   // PetalInterfaceDatabase::get_category
-#include "common_goods.h"   // ThornGetUser*, ThornGetRenderType, RoomData, SetpointProperties
-#include "common_misc.h"    // malloc_strcpy
-#include "common_newchar.h" // RtcSlider::is_enabled
-#include "dacom.h"
+#include "Common/Csys.h"
+#include "Common/Fuse.h"   // PetalInterfaceDatabase::get_category
+#include "Common/Goods.h"   // ThornGetUser*, ThornGetRenderType, RoomData, SetpointProperties
+#include "Common/CmnMisc.h"    // malloc_strcpy
+#include "Common/NewCharDB.h" // RtcSlider::is_enabled
+#include "DACOM/DACOM.h"
 #include "GameFlow/gf_character_object.h"
 #include "GameFlow/gf_object_ship.h"
 #include "GameFlow/Thorn/gf_thorn_camera.h"
@@ -28,8 +28,8 @@
 #include "NeuroNet/nn_arrival_text.h"
 #include "GameFlow/object_prop.h"
 #include "GameFlow/room_control.h"
-#include "thorn_iface.h"
-#include "text_or_empty.h"
+#include "Thorn/Thorn.h"
+#include "Port/TextOrEmpty.h"
 
 #include <stdint.h>
 #include <stdlib.h>

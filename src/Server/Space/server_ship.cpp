@@ -5,19 +5,19 @@
 //
 // Retail: Server.dll, class Ship.
 
-#include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
-#include "../../include/common_misc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
-#include "../../include/dacom.h"          // FDUMP (Ship::AllocateEquipID)
-#include "../../include/common_goods.h"   // FindHardpoint / JETTISONED_CARGO_VELOCITY / EquipDesc (Ship::TickJettison)
-#include "../../include/common_id.h"      // CFLIDMaker (Ship::TickJettison)
-#include "../../include/common_universe.h" // Universe::IZone (CSimple::m_CurrentZone)
+#include "SrvGameObject.h"
+#include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
+#include "DACOM/DACOM.h"          // FDUMP (Ship::AllocateEquipID)
+#include "Common/Goods.h"   // FindHardpoint / JETTISONED_CARGO_VELOCITY / EquipDesc (Ship::TickJettison)
+#include "Common/FLIDMaker.h"      // CFLIDMaker (Ship::TickJettison)
+#include "Common/Universe.h" // Universe::IZone (CSimple::m_CurrentZone)
 #include <cmath>
 #include <windows.h>
 #include <cstdlib>   // rand (Ship::TickJettison / ComputeJettisonLaunch)
-#include "../../include/rpc_iclient.h"   // IClient (Ship::RequestReturned / set_formation_*)
-#include "../../include/common_ini.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
-#include "../../include/server_pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
+#include "RPC/IClient.h"   // IClient (Ship::RequestReturned / set_formation_*)
+#include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
+#include "Server/Pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
 #include "../server_internal.h"
 
 // ---------------------------------------------------------------------------

@@ -15,8 +15,8 @@
 // innards).
 
 #include "Space/client_gameobj.h"
-#include "common_archetype.h"
-#include "common_id.h"
+#include "Common/Archetype.h"
+#include "Common/FLIDMaker.h"
 
 class INIReader;
 

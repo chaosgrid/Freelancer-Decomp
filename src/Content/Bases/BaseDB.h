@@ -10,9 +10,9 @@
 
 #pragma once
 
-#include "common_ini.h"      // Vector
-#include "common_net.h"      // CommReferrable
-#include "common_tstring.h"  // TString
+#include "Common/INIReader.h"      // Vector
+#include "Common/Net.h"      // CommReferrable
+#include "Common/FixedString.h"  // TString
 #include "Core/ContentRef.h" // CContentRefObject (vtable 06fb43f8)
 #include "NPCs/NpcArchetypes.h"        // NpcCharacterDesc
 

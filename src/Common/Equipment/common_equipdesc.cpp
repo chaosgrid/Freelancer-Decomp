@@ -9,10 +9,10 @@
 //
 // Retail: Common.dll.
 
-#include "common_goods.h"
-#include "common_ini.h"  // StringAlloc
-#include "common_misc.h" // SUBOBJ_ID_NONE
-#include "Core/common_dacom_stricmp.h"
+#include "Common/Goods.h"
+#include "Common/INIReader.h"  // StringAlloc
+#include "Common/CmnMisc.h" // SUBOBJ_ID_NONE
+#include "DACOM/CallDacomStricmp.h"
 
 #include <cstddef>
 #include <list>

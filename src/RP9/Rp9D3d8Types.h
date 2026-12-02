@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "render/d3d8_min.h"
+#include "SDK/D3D8Min.h"
 
 #include <stddef.h>
 

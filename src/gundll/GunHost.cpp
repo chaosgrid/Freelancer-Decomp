@@ -19,7 +19,7 @@
 #include "GunMessages.h"
 #include "GunNetQueue.h"
 #include "GunXmlParser.h"
-#include "gun_protocol.h"
+#include "GunDll/Protocol.h"
 
 #include <new>
 

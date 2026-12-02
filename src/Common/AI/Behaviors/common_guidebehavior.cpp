@@ -8,16 +8,17 @@
 
 #include "AI/Behaviors/common_guidebehavior.h"
 #include "AI/Behaviors/common_gotobehavior.h"   // GotoKind
-#include "common_pathfind.h" // PathfindManager (IBehaviorManager+0x0C)
-#include "common_systemmanager.h" // SystemManager::Targeting / ExternalIface
+#include "Common/PathfindManager.h" // PathfindManager (IBehaviorManager+0x0C)
+#include "Common/SystemManager.h" // SystemManager::Targeting / ExternalIface
 
 // ClampedDot3 (FUN_062e1630), GetIfacePositionOrZero (FUN_062e60e0),
 // GetInterceptClearanceOfIface (FUN_062e4bb0), GetSignedRadialClearanceToPoint (FUN_062e4ea0).
-#include "common_aisteer.h"
+#include "Common/AISteer.h"
 
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // FUN_062cf230. Embedded ops: m_GotoOp at +0x68, m_FollowOp at +0xd8 (common_pubai.h).
 CGuideBehavior::CGuideBehavior(int inTypeID)

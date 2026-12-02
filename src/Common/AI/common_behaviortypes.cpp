@@ -6,7 +6,7 @@
 //
 // Retail: Common.dll, class BehaviorTypes.
 
-#include "common_iface.h"
+#include "Common/IObjInspectImpl.h"
 #include "AI/common_behavior.h" // class Behavior; also FormationBehavior, the id-10 registry entry
 
 // The twenty concrete behavior classes the id 0..20 registry entries construct. BehaviorTypes'
@@ -18,7 +18,7 @@
 #include "AI/Behaviors/common_dockbehavior.h"
 #include "AI/Behaviors/common_drasticevadebehavior.h"
 #include "AI/Behaviors/common_evadebehavior.h"
-#include "common_facebehavior.h"
+#include "Behaviors/FaceBehavior.h"
 #include "AI/Behaviors/common_fleebehavior.h"
 #include "AI/Behaviors/common_followbehavior.h"
 #include "AI/Behaviors/common_freeflightbehavior.h"
@@ -32,7 +32,7 @@
 #include "AI/Behaviors/common_nullbehavior.h"
 #include "AI/Behaviors/common_strafebehavior.h"
 #include "AI/Behaviors/common_trailbehavior.h"
-#include "Core/common_dacom_stricmp.h"
+#include "DACOM/CallDacomStricmp.h"
 
 #include <cstring>
 #include <new>

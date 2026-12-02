@@ -6,14 +6,14 @@
 
 #include "NeuroNet/NavMap/nn_navmap.h"
 #include "Core/player_state.h" // GetPlayerStarSystemIDRetail (FUN_004c4830)
-#include "DALib.h"                  // DALib::g_Engine
-#include "engine/engbase.h"         // IEngine
+#include "DALib/DALib.h"                  // DALib::g_Engine
+#include "EngBase/EngBase.h"         // IEngine
 #include "Interface/ui_sounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
 #include "Interface/rich_text_win.h"          // RichTextWin : WinControl
 #include "Interface/UIPage/ui_scroll.h"              // CUIScroll : WinControl
 #include "Interface/win3d.h"                  // WIN3D_VISIBLE
-#include "common_universe.h"
-#include "x86math.h"                // Transform
+#include "Common/Universe.h"
+#include "X86Math/X86Math.h"                // Transform
 
 #include <string.h>
 

@@ -20,7 +20,7 @@ class IChatClient;
 // CRPCRefObject, CDAPacket, PacketFactoryFn, the factory / registry return codes,
 // PacketTypeInfo and CPacketFactory are shared with remoteserver.dll (its
 // IServerImpl allocates packets the same way) and live in src/include/rpc_packet.h.
-#include "rpc_packet.h"
+#include "RPC/Packet.h"
 
 // See docs/re/rpclocal.md. Retail rpclocal.dll is a bidirectional proxy, not a wrapper:
 //   * freelancer.exe asks it for IServer  -> IServerImpl serializes each call into a

@@ -22,8 +22,8 @@
 
 #include "Space/Cameras/space_camera.h"
 
-#include "common_goods.h"
-#include "common_id.h"
+#include "Common/Goods.h"
+#include "Common/FLIDMaker.h"
 
 #include <stddef.h>
 #include <stdint.h>

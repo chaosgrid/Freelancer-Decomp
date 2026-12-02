@@ -9,11 +9,11 @@
 
 #include "Common/client_cliobj.h"
 #include "Space/player_spawn.h"
-#include "common_archetype.h"
-#include "common_cobject.h"
-#include "common_iface.h"  // IObjInspectImpl
-#include "common_misc.h" // GetFileSysPath
-#include "dacom.h"
+#include "Common/Archetype.h"
+#include "Common/Object.h"
+#include "Common/IObjInspectImpl.h"  // IObjInspectImpl
+#include "Common/CmnMisc.h" // GetFileSysPath
+#include "DACOM/DACOM.h"
 #include "Space/HUD/hud_element_list.h"
 #include "Space/Cameras/space_camera.h"
 

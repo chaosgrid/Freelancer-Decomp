@@ -6,11 +6,11 @@
 //
 // Retail: Common.dll (062e4350..062e6200, 062e6a80, 062e7400).
 
-#include "common_aisteer.h"
-#include "AI/common_aisteer_internal.h"
-#include "x86math.h"
-#include "common_csys.h"          // Acquire3DMathEngine, Matrix, Transform
-#include "common_cobjdb.h"        // IObjDB::GetNext (FindObjectDockingAtBase)
+#include "Common/AISteer.h"
+#include "AISteerInternal.h"
+#include "X86Math/X86Math.h"
+#include "Common/Csys.h"          // Acquire3DMathEngine, Matrix, Transform
+#include "Common/IObjDB.h"        // IObjDB::GetNext (FindObjectDockingAtBase)
 
 #include <cmath>
 

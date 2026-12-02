@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "math3d.h" // Vector (SpaceCommand::targetPos)
+#include "Math/Math3D.h" // Vector (SpaceCommand::targetPos)
 
 // Event::Handler is the single canonical command receiver.
 class CEventHandler;

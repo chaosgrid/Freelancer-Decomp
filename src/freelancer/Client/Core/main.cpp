@@ -7,21 +7,21 @@
 // Retail: freelancer.exe, Client\main.cpp.
 
 #include "Common/client_cliobj.h"     // FlushMaterialCache (FUN_0041b150)
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Core/client_frame_tick.h"
 #include "Interface/client_ime_focus.h" // ReleaseClientIMEFocus (FUN_005641d0)
 #include "Core/client_state.h"
 #include "Core/developer_switches.h" // LoadDeveloperSwitches (port-only)
 #include "Network/intro_connect.h"
 
-#include "common_ini.h"
-#include "common_id.h"
-#include "common_reputation.h"
-#include "common_async.h"        // Async::Shutdown
-#include "common_dataconfig.h"   // DataConfig::shutdown
-#include "common_errorhandler.h" // ErrorHandler::activate / deactivate / new_log
-#include "common_misc.h"         // GetUserLocalDataPath
-#include "common_text.h"
+#include "Common/INIReader.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Reputation.h"
+#include "Common/Async.h"        // Async::Shutdown
+#include "Common/DataConfig.h"   // DataConfig::shutdown
+#include "Common/ErrorHandler.h" // ErrorHandler::activate / deactivate / new_log
+#include "Common/CmnMisc.h"         // GetUserLocalDataPath
+#include "Common/Text.h"
 #include "GameFlow/character_info.h"   // ShutdownCharacterInfo (FUN_00435500)
 #include "NeuroNet/Chat/chat_init.h"        // ChatShutdown (FUN_00469b30)
 #include "Space/client_debris.h"    // ShutdownDebrisArchDB (FUN_00530fa0)
@@ -32,9 +32,9 @@
 #include "GameFlow/gameflow.h"
 #include "Core/globals.h"
 #include "Common/Graphics/graph_library.h"
-#include "dacom.h"
-#include "DALib.h"
-#include "dalib_net.h"
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
+#include "DALib/Net.h"
 #include "Common/Fonts/ids_strings.h"
 #include "Interface/loading_screen.h"   // LoadingScreenShutdown (FUN_005791c0)
 #include "Interface/keymap.h"
@@ -53,7 +53,7 @@
 #include "Common/Graphics/texture_shapes.h"   // ClearEffectShapesFiles (FUN_004f73b0)
 #include "Interface/UIPage/ui_scroll.h"
 #include "Common/Audio/voice_profiles.h"
-#include "string_ids.h"
+#include "Resources/StringIDs.h"
 
 #include <ctype.h>
 #include <float.h>

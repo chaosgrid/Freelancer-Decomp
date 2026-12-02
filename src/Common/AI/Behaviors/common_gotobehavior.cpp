@@ -8,15 +8,16 @@
 // Retail: Common.dll, class GotoBehavior.
 
 #include "AI/Behaviors/common_gotobehavior.h"
-#include "common_iface.h"   // IObjInspect / IObjRW, ObjInspectOf, ObjRwFromWatchable
-#include "common_csys.h"          // Transform, Matrix, Acquire3DMathEngine
-#include "common_systemmanager.h" // SystemManager: CachedPhysicalCenter/Radius, Flags1578, ExternalIface
-#include "x86math.h"              // CI3DMathEngine::TransformMatrix, Vector, Matrix
-#include "common_pathfind.h"      // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
+#include "Common/IObjInspectImpl.h"   // IObjInspect / IObjRW, ObjInspectOf, ObjRwFromWatchable
+#include "Common/Csys.h"          // Transform, Matrix, Acquire3DMathEngine
+#include "Common/SystemManager.h" // SystemManager: CachedPhysicalCenter/Radius, Flags1578, ExternalIface
+#include "X86Math/X86Math.h"              // CI3DMathEngine::TransformMatrix, Vector, Matrix
+#include "Common/PathfindManager.h"      // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
 
 #include <cmath>
 #include <cstdint>
 #include <cstring> // std::memcpy -- the m_GotoOp copy in OnApplyDirective (LAB_062fe670)
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // FUN_062fd620. Behavior's ctor FUN_062d2020 runs first. The sub-ideas are FUN_062d4e60 (MoveIdea), FUN_062d6750 (FaceIdea) and
 // FUN_062d9bf0 (SplineMoveIdea); m_Watcher370 opens the FUN_062c29b0 POD.

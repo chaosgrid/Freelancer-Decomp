@@ -14,7 +14,7 @@
 
 #include "Space/Environment/cli_asteroid.h"
 #include "Space/client_gameobj.h"
-#include "common_id.h"
+#include "Common/FLIDMaker.h"
 
 struct CSpaceCamera;
 

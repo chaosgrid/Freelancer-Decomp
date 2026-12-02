@@ -5,11 +5,11 @@
 //
 // Retail: Common.dll, Common\WeaponModDB.cpp.
 
-#include "common_weaponmoddb.h"
+#include "Common/WeaponModDB.h"
 
-#include "common_ini.h"
-#include "common_id.h" // CreateID
-#include "DALib.h"
+#include "Common/INIReader.h"
+#include "Common/FLIDMaker.h" // CreateID
+#include "DALib/DALib.h"
 
 #include <algorithm>
 #include <cstdlib>

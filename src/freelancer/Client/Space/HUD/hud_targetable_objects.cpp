@@ -6,12 +6,12 @@
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp.
 
 #include "Space/HUD/hud_targetable_objects.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include "NeuroNet/Missions/best_path.h"        // BestPathGetWaypointCount / BestPathGetWaypoint / resolvers
 #include "Interface/cargo_bar_control.h" // ToolTipHoverInit
-#include "common_archetype.h" // Archetype::Munition
-#include "dalib_net.h"        // CDPClient::GetPingDelay
+#include "Common/Archetype.h" // Archetype::Munition
+#include "DALib/Net.h"        // CDPClient::GetPingDelay
 #include "Core/game_options.h"     // GetGameOption (FUN_005792b0)
 #include "Interface/ui_sounds.h"     // PlayOrRewindUISoundSlot (FUN_005645c0)
 #include "NeuroNet/nn_messaging.h"     // NNVoiceEnqueue (FUN_00489e80)
@@ -21,17 +21,17 @@
 #include "Space/client_gameobj.h"   // CClientGameobj::IsDead (player slot +0x158)
 #include "Common/Graphics/client_mesh_load.h"
 #include "Space/client_objdb.h"     // GetClientObjDB (DAT_00678a2c)
-#include "common_id.h"        // CreateID
-#include "common_universe.h"  // Universe::ISystem
-#include "dacom.h"            // FDUMP
-#include "DALib.h"            // DALib::g_Pipeline
+#include "Common/FLIDMaker.h"        // CreateID
+#include "Common/Universe.h"  // Universe::ISystem
+#include "DACOM/DACOM.h"            // FDUMP
+#include "DALib/DALib.h"            // DALib::g_Pipeline
 #include "Common/Graphics/engine_light.h"     // EngineLightClearRegisteredList (FUN_004101e0)
-#include "common_cequip.h"
-#include "common_csys.h"      // Acquire3DMathEngine
-#include "common_iface.h"     // IObjRW, IObjInspect, ObjRwFromWatchable
-#include "common_misc.h"      // ICamera, SUBOBJ_ID_NONE, SUBOBJ_ID_ROOT
-#include "common_physys.h"    // PhySys::FindRayCollisions, PhySys::RayHit
-#include "common_reputation.h" // Reputation::Vibe::GetAffiliation, Reputation::get_short_name
+#include "Common/Equip.h"
+#include "Common/Csys.h"      // Acquire3DMathEngine
+#include "Common/IObjInspectImpl.h"     // IObjRW, IObjInspect, ObjRwFromWatchable
+#include "Common/CmnMisc.h"      // ICamera, SUBOBJ_ID_NONE, SUBOBJ_ID_ROOT
+#include "Common/PhySys.h"    // PhySys::FindRayCollisions, PhySys::RayHit
+#include "Common/Reputation.h" // Reputation::Vibe::GetAffiliation, Reputation::get_short_name
 #include "Common/Fonts/font_imp.h"         // FindMenuFontImp (FUN_004177b0)
 #include "Core/globals.h"          // g_RenderSurfaceWidth / g_RenderSurfaceHeight
 #include "Core/widescreen.h"   // port-only (widescreen)
@@ -57,8 +57,8 @@
 #include "Interface/win3d_immediate.h"  // Win3DEnable / Win3DDisable / Win3DSetBlendFunc
 #include "Interface/win3d_render.h"     // Win3DApplyCamera (FUN_00422950)
 #include "Interface/win3d_renderables.h" // Win3DImmedDrawLine (FUN_005a2940)
-#include "x86math.h"
-#include "string_ids.h"
+#include "X86Math/X86Math.h"
+#include "Resources/StringIDs.h"
 
 #include <cfloat>
 #include <cmath>

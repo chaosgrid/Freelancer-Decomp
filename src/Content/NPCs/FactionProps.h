@@ -9,8 +9,8 @@
 
 #pragma once
 
-#include "common_net.h"         // CommReferrable
-#include "common_reputation.h"  // Costume
+#include "Common/Net.h"         // CommReferrable
+#include "Common/Reputation.h"  // Costume
 
 #include <list>
 #include <map>

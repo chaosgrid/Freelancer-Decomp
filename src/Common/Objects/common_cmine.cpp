@@ -2,10 +2,10 @@
 //
 // Retail: Common.dll.
 
-#include "common_cobject.h"
+#include "Common/Object.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDBSystemID
 
-#include "common_physys.h"
+#include "Common/PhySys.h"
 
 #include <stdio.h>
 #include <stdlib.h>

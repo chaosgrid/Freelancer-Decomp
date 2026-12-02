@@ -8,7 +8,7 @@
 // Retail: Common.dll, Common\physys.cpp.
 
 #include "Physics/common_physys_internal.h"
-#include "x87_trig.h"     // X87SinF / X87CosF (PhySys_UpdateJointedChildren)
+#include "Math/X87Trig.h"     // X87SinF / X87CosF (PhySys_UpdateJointedChildren)
 
 using namespace CmnPhySys;
 

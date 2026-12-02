@@ -16,9 +16,9 @@
 #include "Space/player_spawn.h"            // GetPlayerWaypointCountRetail / GetPlayerWaypointRetail
 #include "Interface/rich_text_win.h"
 #include "Interface/UIPage/ui_scroll.h"
-#include "common_text.h"             // FmtStr, RenderDisplayList, StyleNode
-#include "common_universe.h"
-#include "string_ids.h"
+#include "Common/Text.h"             // FmtStr, RenderDisplayList, StyleNode
+#include "Common/Universe.h"
+#include "Resources/StringIDs.h"
 
 #include <stdint.h>
 #include <stdio.h>

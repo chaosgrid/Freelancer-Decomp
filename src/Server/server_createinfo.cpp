@@ -7,16 +7,16 @@
 //
 // Retail: Server.dll.
 
-#include "../include/server_createinfo.h"
+#include "Server/CreateInfo.h"
 
-#include "../include/common_archetype.h"
-#include "../include/common_cequip.h"
-#include "../include/common_csys.h"       // Matrix
-#include "../include/dacom.h"             // DACOM_Acquire, ICOManager, AGGDESC (FUN_06d5ff70)
-#include "../include/common_iface.h"      // IObjRW
-#include "../include/common_misc.h"       // DamageList, SUBOBJ_ID_NONE
-#include "../include/common_reputation.h" // Reputation::Vibe::GetRank
-#include "../include/x86math.h"           // CI3DMathEngine::MatrixToQuaternion
+#include "Common/Archetype.h"
+#include "Common/Equip.h"
+#include "Common/Csys.h"       // Matrix
+#include "DACOM/DACOM.h"             // DACOM_Acquire, ICOManager, AGGDESC (FUN_06d5ff70)
+#include "Common/IObjInspectImpl.h"      // IObjRW
+#include "Common/CmnMisc.h"       // DamageList, SUBOBJ_ID_NONE
+#include "Common/Reputation.h" // Reputation::Vibe::GetRank
+#include "X86Math/X86Math.h"           // CI3DMathEngine::MatrixToQuaternion
 
 // Ghidra loses the register-held quaternion dwords in FUN_06d07690 (`unaff_EBX` /
 // `unaff_ESI` are the math engine's out-parameter); trust the disassembly.

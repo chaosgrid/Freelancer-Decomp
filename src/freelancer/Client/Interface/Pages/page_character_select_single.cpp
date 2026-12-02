@@ -23,12 +23,12 @@
 #include "Interface/Pages/intro_focus.h"
 #include "NeuroNet/Chat/chat_init.h"        // EChatTextStyle
 
-#include "common_archetype.h"  // Archetype::GetShip
-#include "common_misc.h"       // filetime_to_wstring
-#include "common_text.h"
-#include "common_tstring.h"    // TString<32> (FUN_00420750)
-#include "common_universe.h"   // Universe::get_system
-#include "string_ids.h"
+#include "Common/Archetype.h"  // Archetype::GetShip
+#include "Common/CmnMisc.h"       // filetime_to_wstring
+#include "Common/Text.h"
+#include "Common/FixedString.h"    // TString<32> (FUN_00420750)
+#include "Common/Universe.h"   // Universe::get_system
+#include "Resources/StringIDs.h"
 
 #include <stdint.h>            // intptr_t
 #include <stdlib.h>            // free

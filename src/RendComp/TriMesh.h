@@ -5,9 +5,9 @@
 
 #pragma once
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "RendComp.h"
-#include "render/shading.h" // IMaterialLibrary (archetype +0x21C)
+#include "Shading/Shading.h" // IMaterialLibrary (archetype +0x21C)
 
 #include <cstddef>
 #include <vector>

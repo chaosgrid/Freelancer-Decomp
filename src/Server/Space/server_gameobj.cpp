@@ -7,19 +7,19 @@
 //
 // Retail: Server.dll, class GameObject.
 
-#include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
-#include "../../include/common_misc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
-#include "../../include/common_cequip.h"  // CEquipTraverser / CEquip (GetDamageList)
-#include "../../include/server_createinfo.h" // Server_Acquire3DMathEngine (DAT_06d8d71c)
-#include "../../include/x86math.h"          // CI3DMathEngine::MatrixToQuaternion
-#include "../../include/common_physys.h"   // PhySys::RCBegin/RCEnd, Collision::CalcCollisionDamage
+#include "SrvGameObject.h"
+#include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
+#include "Common/Equip.h"  // CEquipTraverser / CEquip (GetDamageList)
+#include "Server/CreateInfo.h" // Server_Acquire3DMathEngine (DAT_06d8d71c)
+#include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
+#include "Common/PhySys.h"   // PhySys::RCBegin/RCEnd, Collision::CalcCollisionDamage
 #include <cmath>
 #include <windows.h>
-#include "../../include/rpc_iclient.h"   // IClient (Ship::RequestReturned / set_formation_*)
-#include "../../include/DALib.h"         // DALib::g_Engine (Ship::create / Solar::create, IEngine +0x6c)
-#include "../../include/common_ini.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
-#include "../../include/server_pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
+#include "RPC/IClient.h"   // IClient (Ship::RequestReturned / set_formation_*)
+#include "DALib/DALib.h"         // DALib::g_Engine (Ship::create / Solar::create, IEngine +0x6c)
+#include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
+#include "Server/Pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
 #include "../server_internal.h"
 
 // ---------------------------------------------------------------------------

@@ -9,9 +9,9 @@
 
 #pragma once
 
-#include "common_archetype.h"
-#include "common_goods.h"
-#include "server_characterset.h"
+#include "Common/Archetype.h"
+#include "Common/Goods.h"
+#include "Server/CharacterSet.h"
 
 #include <list>
 

@@ -10,10 +10,10 @@
 #include "rpc_payloads.h"
 // EquipDesc / EquipDescList. Retail imports EquipDesc::EquipDesc (.rdata:06db3004), the
 // accessors and std::list<EquipDesc>::_Buynode (06db30ac) by name.
-#include "common_goods.h"
+#include "Common/Goods.h"
 // The CREATESHIP / CREATESOLAR source record, shared with Server.dll and freelancer.exe.
-#include "server_createinfo.h"
-#include "server_characterset.h"   // CharacterSet::CharacterInfo (ch2 0x03)
+#include "Server/CreateInfo.h"
+#include "Server/CharacterSet.h"   // CharacterSet::CharacterInfo (ch2 0x03)
 
 #include <list>
 #include <new>

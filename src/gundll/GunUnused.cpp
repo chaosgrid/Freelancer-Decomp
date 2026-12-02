@@ -11,7 +11,7 @@
 #include "GunConnection.h"
 #include "GunMessageFields.h"
 
-#include "gun_protocol.h"
+#include "GunDll/Protocol.h"
 
 // 0x10002bb0: E_POINTER for a null first argument (0x10002bb9). The original then returns E_FAIL
 // while a request runs (+0x98, 0x10002bde); only a started request sets that flag (0x10002bfa),

@@ -27,13 +27,13 @@
 #include "RandomMissions/RandomMissionObject.h"    // CRandomMissionObject
 #include "SpaceSupport/SpacePaths.h"             // BuildNNPath
 #include "Universe/SystemInfo.h"             // CSystemInfo, FindSystemInfo
-#include "common_csys.h"            // Transform (pub::SpaceObj::GetEmptyPos)
-#include "common_misc.h"            // SUBOBJ_ID_NONE
-#include "common_newchar.h"         // pub::m_StateGraph::get_state_graph
-#include "common_pubai.h"             // SetZoneBehaviorParams, SetPersonalityParams
-#include "server_pub.h"
-#include "server_cobject.h"         // SolarInfo, LootInfo, CreateSolar, CreateLoot
-#include "string_ids.h"
+#include "Common/Csys.h"            // Transform (pub::SpaceObj::GetEmptyPos)
+#include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE
+#include "Common/NewCharDB.h"         // pub::m_StateGraph::get_state_graph
+#include "Common/PubAI.h"             // SetZoneBehaviorParams, SetPersonalityParams
+#include "Server/Pub.h"
+#include "Server/SpaceObjInfo.h"         // SolarInfo, LootInfo, CreateSolar, CreateLoot
+#include "Resources/StringIDs.h"
 
 #include <cstdlib>
 #include <cstring>

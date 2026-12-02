@@ -3,7 +3,7 @@
 //
 // Retail: alchemy.dll.
 
-#include "dacom.h"
+#include "DACOM/DACOM.h"
 
 #include "alchemy_types.h"
 #include "alchemy_common.h"

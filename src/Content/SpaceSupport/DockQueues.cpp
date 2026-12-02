@@ -18,12 +18,12 @@
 #include "Missions/MissionObject.h"       // MissionDirectiveList (the ref-owning list of BreakFormationAtDock)
 #include "NPCs/NpcShip.h"             // CContentNpcShipParams (g_DockLaunchQueues), CContentNpcShip
 #include "Universe/SystemInfo.h"
-#include "common_id.h"           // CreateID
-#include "common_newchar.h"      // pub::m_StateGraph::get_state_graph
-#include "server_pub.h"
-#include "server_controller.h"   // pub::Controller::_SendMessage
-#include "server_cobject.h"      // EQInfo, TerminalInfo, ActivateEquipment, GetTerminalInfo
-#include "bit_cast.h"
+#include "Common/FLIDMaker.h"           // CreateID
+#include "Common/NewCharDB.h"      // pub::m_StateGraph::get_state_graph
+#include "Server/Pub.h"
+#include "Server/Controller.h"   // pub::Controller::_SendMessage
+#include "Server/SpaceObjInfo.h"      // EQInfo, TerminalInfo, ActivateEquipment, GetTerminalInfo
+#include "Port/BitCast.h"
 
 #include <algorithm>
 #include <cfloat>

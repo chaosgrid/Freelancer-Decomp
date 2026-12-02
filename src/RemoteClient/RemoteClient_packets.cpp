@@ -3,11 +3,11 @@
 //
 // Retail: RemoteClient.dll.
 
-#include "rpc_packet.h"
+#include "RPC/Packet.h"
 #include "../RemoteCommon/remote_packet_codecs.h"
 #include "../RemoteCommon/remote_server_channel_codecs.h"
-#include "common_misc.h" // SinglePlayer
-#include "text_or_empty.h"
+#include "Common/CmnMisc.h" // SinglePlayer
+#include "Port/TextOrEmpty.h"
 #include <map>
 #include <string>
 #include <vector>

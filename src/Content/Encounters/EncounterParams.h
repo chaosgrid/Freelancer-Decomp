@@ -9,8 +9,8 @@
 
 #pragma once
 
-#include "common_id.h"                  // ID_String
-#include "common_weighted_vector.h"     // weighted_vector<unsigned int>
+#include "Common/FLIDMaker.h"                  // ID_String
+#include "Common/WeightedVector.h"     // weighted_vector<unsigned int>
 
 #include <list>
 #include <vector>

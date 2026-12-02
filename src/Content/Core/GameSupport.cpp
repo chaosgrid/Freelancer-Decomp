@@ -20,9 +20,9 @@
 #include "SpaceSupport/SpaceSupport.h"       // BuildBestPathLegs (FUN_06f5e910)
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemConnections.h"  // InitSystemPathTables (TU41)
-#include "common_ini.h"
-#include "server_pub.h"
-#include "server_controller.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Server/Controller.h"
 
 #include "RandomMissions/RandomMissionDB.h"   // GetShipMissionProperties (TU51)
 

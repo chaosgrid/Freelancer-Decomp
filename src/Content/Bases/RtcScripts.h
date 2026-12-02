@@ -9,7 +9,7 @@
 #pragma once
 
 #include "Bases/BaseDB.h"          // RTCScriptRole
-#include "common_tstring.h"  // TString
+#include "Common/FixedString.h"  // TString
 
 #include <vector>
 

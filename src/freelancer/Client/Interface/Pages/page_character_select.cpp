@@ -26,8 +26,8 @@
 #include "Interface/win3d_immediate.h"   // Win3DVec3Add (FUN_00423b30)
 #include "Interface/Pages/intro_focus.h"
 
-#include "common_text.h"
-#include "string_ids.h"
+#include "Common/Text.h"
+#include "Resources/StringIDs.h"
 
 #include <stdint.h>            // uintptr_t
 #include <stdlib.h>            // qsort

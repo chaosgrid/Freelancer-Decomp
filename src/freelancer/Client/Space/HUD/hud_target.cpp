@@ -42,19 +42,19 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"           // Win3DApplyCamera (FUN_00422950)
 
-#include "common_cequip.h"
-#include "common_cobject.h"
-#include "common_csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_goods.h"           // FindHardpoint_OS, HardpointInfo, EquipDescVector
-#include "common_id.h"              // CreateID
-#include "common_iface.h"
-#include "common_misc.h"            // SUBOBJ_ID_NONE, ICamera
-#include "server_pub.h"          // IServer
-#include "common_text.h"            // StyleNode
+#include "Common/Equip.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Goods.h"           // FindHardpoint_OS, HardpointInfo, EquipDescVector
+#include "Common/FLIDMaker.h"              // CreateID
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE, ICamera
+#include "Server/Pub.h"          // IServer
+#include "Common/Text.h"            // StyleNode
 
-#include "DALib.h"
-#include "engine/engbase.h"
-#include "string_ids.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <stdint.h>

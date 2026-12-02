@@ -9,8 +9,8 @@
 
 #pragma once
 
-#include "common_net.h"
-#include "server_controller.h"
+#include "Common/Net.h"
+#include "Server/Controller.h"
 
 #include <list>
 

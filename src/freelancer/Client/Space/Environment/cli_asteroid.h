@@ -12,13 +12,13 @@
 //   +0xFC  AsteroidBand 0x84 (FUN_0054c580 / [Band] FUN_0054c630)
 //   +0x19C AsteroidBillboardBlock ([AsteroidBillboards] FUN_0054dbe0 / 00550000 / 0054fee0)
 
-#include "common_casteroid.h"
-#include "common_ini.h"
-#include "common_universe.h"
-#include "render/IRenderPipeline.h"  // RpVertexSrcDesc
+#include "Common/AsteroidSystem.h"
+#include "Common/INIReader.h"
+#include "Common/Universe.h"
+#include "Render/IRenderPipeline.h"  // RpVertexSrcDesc
 #include "Common/Graphics/texture_shapes.h"
 #include "Common/client_cliobj.h" // Archetype::CliVc6Vector
-#include "color_rgb.h"
+#include "../../Common/ColorRGB.h"
 
 #include <cstddef>
 #include <map>

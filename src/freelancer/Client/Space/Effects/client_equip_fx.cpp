@@ -8,7 +8,7 @@
 // Retail: freelancer.exe, Client\Space\EquippedObj.cpp, CliThruster.cpp, FlashLight.cpp.
 
 #include "Space/Effects/client_equip_fx.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include "Space/Effects/cli_launcher.h"
 #include "Space/Effects/cli_tractor_beam.h" // CliTractorBeamCreate / CCliTractorBeam::Init (FUN_0052fa10)
@@ -16,32 +16,32 @@
 #include "Space/Effects/effect_type_info.h" // EFT_FLASHLIGHT
 #include "Common/Graphics/engine_light.h"
 #include "Space/Effects/particle_effect.h"
-#include "DALib.h"
-#include "engine/engbase.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "Common/Audio/sound_arch.h"
 #include "Core/player_state.h"
 #include "Common/client_cliobj.h" // CliTradeLaneAddEffectRef / CliTradeLaneReleaseEffectRef
 #include "Space/client_gameobj.h"
 #include "Space/client_objdb.h"
-#include "common_animdb.h" // AnimDB::Add (LAB_00516ea0)
-#include "common_archetype.h"
-#include "common_cequip.h"
-#include "common_cobject.h"
-#include "common_csys.h"
+#include "Common/AnimDB.h" // AnimDB::Add (LAB_00516ea0)
+#include "Common/Archetype.h"
+#include "Common/Equip.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"
 #include "Space/Effects/client_fuse.h"
-#include "common_goods.h"
+#include "Common/Goods.h"
 #include "GameFlow/gf_object_ship.h" // ShipTransposeRotate (FUN_00447be0)
-#include "common_misc.h"  // SinglePlayer
+#include "Common/CmnMisc.h"  // SinglePlayer
 #include "Core/game_options.h"
 #include "NeuroNet/nn_messaging.h" // NNVoiceEnqueue (FUN_00489e80) -- engine notify 0xa
 #include "Space/player_behavior.h" // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/player_spawn.h"
-#include "render/IFLAppearance.h" // RemoveAppearanceInstanceValue (FUN_00532170)
-#include "render/IRenderPipeline.h"
-#include "render/shading.h"
+#include "Render/IFLAppearance.h" // RemoveAppearanceInstanceValue (FUN_00532170)
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
 #include "Common/Graphics/screen_quad_state.h"
 #include "Space/Cameras/space_camera.h"
-#include "soundmanager.h"
+#include "SoundManager/SoundManager.h"
 #include "Common/Graphics/texture_shapes.h"
 #include "Common/Graphics/vis_effect_arch.h"
 
@@ -55,7 +55,7 @@
 #include <new>
 #include <vector>
 #include <windows.h>
-#include "color_rgb.h"
+#include "../../Common/ColorRGB.h"
 
 namespace
 {

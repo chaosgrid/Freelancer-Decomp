@@ -14,7 +14,7 @@
 // FUN_00551500 on them.
 
 #include "Space/Environment/nebula.h"
-#include "common_universe.h"
+#include "Common/Universe.h"
 #include "Common/Graphics/texture_shapes.h"
 
 #include <cstddef>

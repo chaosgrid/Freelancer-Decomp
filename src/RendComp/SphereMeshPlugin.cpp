@@ -7,12 +7,12 @@
 // Retail: RendComp.dll, Src\RendComp\g_SphereMesh\SphereMeshArchetype.cpp.
 
 #include "RendComp.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 #include "RenderPlugin.h"
 #include "TriMesh.h"         // the g_TriMesh archetype (CTriMeshArch)
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
-#include "common_misc.h"     // ICamera (the sphere draw reads the camera)
-#include "render/shading.h" // IMaterialLibrary, ShadingPropertyValue (the sphere archetype)
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Render/ICamera.h"     // ICamera (the sphere draw reads the camera)
+#include "Shading/Shading.h" // IMaterialLibrary, ShadingPropertyValue (the sphere archetype)
 
 #include <cmath>
 #include <cstddef>

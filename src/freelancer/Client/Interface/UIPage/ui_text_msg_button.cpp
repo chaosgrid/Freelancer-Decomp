@@ -14,10 +14,10 @@
 #include "Interface/win_factory.h"
 #include "NeuroNet/Chat/chat_init.h"        // EChatTextStyle
 
-#include "DALib.h"
-#include "common_csys.h"
-#include "engine/engbase.h"
-#include "x86math.h"
+#include "DALib/DALib.h"
+#include "Common/Csys.h"
+#include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
 
 #include <string.h>
 

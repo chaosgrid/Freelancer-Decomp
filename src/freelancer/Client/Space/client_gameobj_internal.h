@@ -6,8 +6,8 @@
 
 #include "Space/client_gameobj.h"
 
-#include "common_cobject.h"
-#include "server_pub.h"       // IServer (DAT_0067ecd0)
+#include "Common/Object.h"
+#include "Server/Pub.h"       // IServer (DAT_0067ecd0)
 #include "Network/server_connect.h"      // GetLocalServerInterface (DAT_0067ecd0)
 
 namespace

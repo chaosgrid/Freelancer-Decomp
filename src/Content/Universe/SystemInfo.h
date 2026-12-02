@@ -9,11 +9,11 @@
 
 #pragma once
 
-#include "common_net.h"     // CommReferrable
-#include "common_id.h"      // ID_String
-#include "common_ini.h"     // Vector
-#include "server_pub.h"  // pub::System::ZoneEnumerator
-#include "x86math.h"        // Matrix
+#include "Common/Net.h"     // CommReferrable
+#include "Common/FLIDMaker.h"      // ID_String
+#include "Common/INIReader.h"     // Vector
+#include "Server/Pub.h"  // pub::System::ZoneEnumerator
+#include "X86Math/X86Math.h"        // Matrix
 #include "Encounters/PatrolPaths.h"    // PatrolPath (CSystemInfo +0x50)
 #include "NPCs/SolarNpc.h"      // CSolarNpc (CSystemInfo +0x88)
 #include "Encounters/EncounterParams.h" // ZoneEncounter (zone +0x38), EncounterParameters (+0x120)

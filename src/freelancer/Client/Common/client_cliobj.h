@@ -12,8 +12,8 @@
 
 #pragma once
 
-#include "common_cliobj.h"
-#include "color_rgb.h"
+#include "Common/ICliObjFactory.h"
+#include "ColorRGB.h"
 
 #include <cstddef>
 

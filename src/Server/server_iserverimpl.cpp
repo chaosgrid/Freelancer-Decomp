@@ -8,28 +8,28 @@
 //
 // Retail: Server.dll, class IServerImpl.
 
-#include "../include/server_pub.h"
-#include "../include/server_iserverimpl.h"   // IServerImpl, Server
-#include "../include/server_gameobject.h"
-#include "../include/common_dataconfig.h" // DataConfig::startup / shutdown
-#include "../include/common_timing.h" // Timing::Delta
-#include "../include/common_id.h"
-#include "../include/common_ini.h"
-#include "../include/common_goods.h"
-#include "../include/common_universe.h"
-#include "../include/server_playerdata.h"
-#include "../include/server_characterset.h" // CharacterSet (CharacterInfoReq)
-#include "../include/common_misc.h"      // safe_strcpy (CharacterSelect key)
-#include "../include/server_controller.h"
-#include "../include/server_sysdb.h"
-#include "../include/server_basedb.h"
-#include "../include/rpc_iclient.h"
-#include "../include/rpc_iclient_args.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
-#include "../include/DALib.h"           // DALib::g_Data (FUN_06d44ca0)
-#include "../include/readfile.h"        // IFileSystem::GetFileSysPath (+0x84)
-#include "../include/common_physys.h"
-#include "../include/common_casteroid.h"   // CmnAsteroid::Update
-#include "../include/common_animdb.h"     // AnimDB::Update (FUN_06d10320)
+#include "Server/Pub.h"
+#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include "Space/SrvGameObject.h"
+#include "Common/DataConfig.h" // DataConfig::startup / shutdown
+#include "Common/Timing.h" // Timing::Delta
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/Goods.h"
+#include "Common/Universe.h"
+#include "Server/PlayerData.h"
+#include "Server/CharacterSet.h" // CharacterSet (CharacterInfoReq)
+#include "Common/CmnMisc.h"      // safe_strcpy (CharacterSelect key)
+#include "Server/Controller.h"
+#include "Server/StarSystem.h"
+#include "gf/BaseDB.h"
+#include "RPC/IClient.h"
+#include "RPC/IClientArgs.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
+#include "DALib/DALib.h"           // DALib::g_Data (FUN_06d44ca0)
+#include "ReadFile/ReadFile.h"        // IFileSystem::GetFileSysPath (+0x84)
+#include "Common/PhySys.h"
+#include "Common/AsteroidSystem.h"   // CmnAsteroid::Update
+#include "Common/AnimDB.h"     // AnimDB::Update (FUN_06d10320)
 #include "server_internal.h"
 #include <windows.h>
 #include <mmsystem.h>

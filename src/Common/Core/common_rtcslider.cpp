@@ -7,10 +7,10 @@
 //
 // Retail: Common.dll, Common\RtcSlider.cpp.
 
-#include "common_newchar.h"
+#include "Common/NewCharDB.h"
 
-#include "common_ini.h"
-#include "fdump_severity.h"
+#include "Common/INIReader.h"
+#include "DACOM/FdumpSeverity.h"
 
 #include <map>
 

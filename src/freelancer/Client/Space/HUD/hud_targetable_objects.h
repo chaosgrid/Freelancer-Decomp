@@ -27,9 +27,9 @@
 #include "Space/HUD/hud_element_list.h"
 #include "Interface/wincontrol_base.h"
 
-#include "common_cequip.h"   // CEScanner
-#include "common_cobject.h"  // CObject, CSimple, CShip, Vector
-#include "common_goods.h"    // BaseWatcher
+#include "Common/Equip.h"   // CEScanner
+#include "Common/Object.h"  // CObject, CSimple, CShip, Vector
+#include "Common/Goods.h"    // BaseWatcher
 
 #include <list>
 #include <map>

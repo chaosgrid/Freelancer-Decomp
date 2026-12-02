@@ -4,12 +4,12 @@
 // Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
 #include "alchemy_effectlibrary.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "alchemy_common.h"
 #include "alchemy_effectarchetype.h"
 #include "alchemy_effectobject.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include <cstdio>
 #include <cstdlib>

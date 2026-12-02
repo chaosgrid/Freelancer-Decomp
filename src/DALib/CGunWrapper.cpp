@@ -6,7 +6,7 @@
 //
 // Retail: DALib.dll, class CGunWrapper.
 
-#include "dalib_net.h"
+#include "DALib/Net.h"
 
 #include <list>
 #include <stdlib.h>

@@ -4,14 +4,14 @@
 //
 // Retail: rpclocal.dll, class IServerImpl.
 
-#include "server_pub.h"
+#include "Server/Pub.h"
 #include "rpc_transport.h"      // CDAPacket, the registry and the queues
 #include "rpc_payloads.h"       // g_RealServer / g_RealChatServer, read by RPCDispatchToServer
 #include "rpc_packet_classes.h" // the channel-1 classes the IServer-direction marshallers fill
-#include "rpc_iclient.h"        // the real 126-slot IClient / IChatClient
-#include "rpc_iserver.h"        // IServerImpl, g_Server, Get*Interface -- the exported ABI
-#include "common_misc.h"       // GiveServerRunPermission / WaitForClientRunPermission
-#include "bit_cast.h"
+#include "RPC/IClient.h"        // the real 126-slot IClient / IChatClient
+#include "RPC/IServerImpl.h"        // IServerImpl, g_Server, Get*Interface -- the exported ABI
+#include "Common/CmnMisc.h"       // GiveServerRunPermission / WaitForClientRunPermission
+#include "Port/BitCast.h"
 #include <windows.h>
 #include <cstring>
 #include <cstdio>

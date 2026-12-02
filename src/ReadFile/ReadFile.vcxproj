@@ -43,8 +43,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\readfile.h" />
-    <ClInclude Include="..\include\dacom.h" />
+    <ClInclude Include="..\include\ReadFile\ReadFile.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="dacom_stricmp.cpp" />

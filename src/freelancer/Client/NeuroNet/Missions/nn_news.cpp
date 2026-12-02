@@ -38,16 +38,16 @@
 #include "NeuroNet/Controls/nn_button_control.h"
 #include "NeuroNet/Controls/nn_static_control.h"
 
-#include "DALib.h"
-#include "common_goods.h"           // NewsBroadcastProperties, GoodList::find_by_id
-#include "common_id.h"              // CreateID, ID_String
-#include "common_misc.h"            // malloc_strcpy, malloc_strfree
-#include "common_text.h"            // FmtStr, RenderDisplayList, StyleNode
-#include "dacom.h"                  // FDUMP
+#include "DALib/DALib.h"
+#include "Common/Goods.h"           // NewsBroadcastProperties, GoodList::find_by_id
+#include "Common/FLIDMaker.h"              // CreateID, ID_String
+#include "Common/CmnMisc.h"            // malloc_strcpy, malloc_strfree
+#include "Common/Text.h"            // FmtStr, RenderDisplayList, StyleNode
+#include "DACOM/DACOM.h"                  // FDUMP
 #include "Common/Fonts/font.h"                   // IFont::GetCharWidths (slot 10)
-#include "render/shading.h"         // IMaterialLibrary::DeleteGroup
-#include "string_ids.h"
-#include "bit_cast.h"
+#include "Shading/Shading.h"         // IMaterialLibrary::DeleteGroup
+#include "Resources/StringIDs.h"
+#include "Port/BitCast.h"
 
 #include <list>
 #include <math.h>

@@ -43,9 +43,12 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\dacom.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
     <ClInclude Include="alchemy_types.h" />
-    <ClInclude Include="..\include\alchemy.h" />
+    <ClInclude Include="AlDrawContext.h" />
+    <ClInclude Include="AppearancePool.h" />
+    <ClInclude Include="NodePropertySet.h" />
+    <ClInclude Include="..\include\Alchemy\Alchemy.h" />
     <ClInclude Include="alchemy_common.h" />
     <ClInclude Include="alchemy_math.h" />
     <ClInclude Include="alchemy_alchemy.h" />

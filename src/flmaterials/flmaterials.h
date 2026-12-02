@@ -7,13 +7,13 @@
 
 #pragma once
 
-#include "dacom.h"
-#include "render/IBatchedMaterial.h"
-#include "render/IMaterial.h"
-#include "render/IFLAppearance.h"
-#include "render/RenderPipeline.h"
-#include "render/mesh_iface.h"
-#include "render/shading.h"
+#include "DACOM/DACOM.h"
+#include "Render/IBatchedMaterial.h"
+#include "Render/IMaterial.h"
+#include "Render/IFLAppearance.h"
+#include "Render/RenderPipeline.h"
+#include "Render/IMesh.h"
+#include "Shading/Shading.h"
 
 struct IEngine;
 

@@ -7,13 +7,13 @@
 //
 // Retail: Common.dll, Common\Reputation.cpp.
 
-#include "common_reputation.h"
+#include "Common/Reputation.h"
 #include "Reputation/common_reputation_internal.h"
 
-#include "common_ini.h"
-#include "common_misc.h"
-#include "common_net.h"
-#include "dacom.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/Net.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cmath>

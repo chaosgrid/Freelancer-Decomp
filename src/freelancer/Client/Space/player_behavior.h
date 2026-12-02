@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "common_strafedir.h"
+#include "Common/StrafeDir.h"
 
 // FUN_0054baf0: the player's IObjRW, i.e. the watchable at DAT_00679744 minus eight, or null.
 struct IObjRW;

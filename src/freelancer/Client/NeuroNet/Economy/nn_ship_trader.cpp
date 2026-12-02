@@ -30,11 +30,11 @@
 #include "NeuroNet/Controls/nn_button_control.h"
 #include "NeuroNet/Controls/nn_static_control.h"
 
-#include "common_archetype.h"
-#include "common_goods.h"
-#include "common_misc.h"            // SinglePlayer
-#include "common_text.h"            // RenderDisplayList, StyleNode
-#include "string_ids.h"
+#include "Common/Archetype.h"
+#include "Common/Goods.h"
+#include "Common/CmnMisc.h"            // SinglePlayer
+#include "Common/Text.h"            // RenderDisplayList, StyleNode
+#include "Resources/StringIDs.h"
 
 #include <list>
 #include <stdio.h>

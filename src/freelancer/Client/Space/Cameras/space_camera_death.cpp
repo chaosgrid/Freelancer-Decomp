@@ -6,7 +6,7 @@
 
 #include "Space/Cameras/space_camera_death.h"
 
-#include "common_iface.h"   // IObjInspect -- the watched object's thiscall getters
+#include "Common/IObjInspectImpl.h"   // IObjInspect -- the watched object's thiscall getters
 
 #include <math.h>
 #include <stdlib.h>

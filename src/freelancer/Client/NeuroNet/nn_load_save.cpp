@@ -24,12 +24,12 @@
 #include "Interface/win3d_renderables.h"     // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
 #include "Interface/win_factory.h"
 
-#include "common_archetype.h"      // Archetype::GetShip
-#include "common_misc.h"           // filetime_to_wstring
-#include "server_pub.h"         // IServer::SaveGame
-#include "common_universe.h"       // Universe::get_system
-#include "dacom.h"                 // FDUMP
-#include "string_ids.h"
+#include "Common/Archetype.h"      // Archetype::GetShip
+#include "Common/CmnMisc.h"           // filetime_to_wstring
+#include "Server/Pub.h"         // IServer::SaveGame
+#include "Common/Universe.h"       // Universe::get_system
+#include "DACOM/DACOM.h"                 // FDUMP
+#include "Resources/StringIDs.h"
 
 #include <stdio.h>
 #include <stdlib.h>

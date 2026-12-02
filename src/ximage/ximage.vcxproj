@@ -43,7 +43,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -52,11 +52,10 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\dacom.h" />
-    <ClInclude Include="..\include\dacom_factory.h" />
-    <ClInclude Include="..\include\render\factory_names.h" />
-    <ClInclude Include="..\include\render\render.h" />
-    <ClInclude Include="..\include\render\slots.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
+    <ClInclude Include="..\include\Render\FactoryNames.h" />
+    <ClInclude Include="..\include\Render\Slots.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ximage.cpp" />

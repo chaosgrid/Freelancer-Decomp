@@ -34,17 +34,17 @@
 #include "Interface/win3d.h"                  // Win3DFindByName (FUN_0059da10), CWin3D::DeleteTree (FUN_0043d2a0)
 #include "Interface/win_factory.h"            // WINFACTORY, WinFactoryCreate (FUN_0059db20)
 
-#include "DALib.h"
-#include "common_archetype.h"       // Archetype::GetEquipment
-#include "common_csys.h"            // Csys, Acquire3DMathEngine (FUN_005b73e0)
-#include "common_goods.h"           // RoomData, RoomButtonInfo, BaseData, EquipDesc
-#include "common_id.h"              // CreateID, MakeLocationID
-#include "common_ini.h"             // INI_Reader
-#include "common_misc.h"            // GetFileSysPath
-#include "dacom.h"                  // FDUMP
-#include "engine/engbase.h"
-#include "x86math.h"
-#include "string_ids.h"
+#include "DALib/DALib.h"
+#include "Common/Archetype.h"       // Archetype::GetEquipment
+#include "Common/Csys.h"            // Csys, Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Goods.h"           // RoomData, RoomButtonInfo, BaseData, EquipDesc
+#include "Common/FLIDMaker.h"              // CreateID, MakeLocationID
+#include "Common/INIReader.h"             // INI_Reader
+#include "Common/CmnMisc.h"            // GetFileSysPath
+#include "DACOM/DACOM.h"                  // FDUMP
+#include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
+#include "Resources/StringIDs.h"
 
 #include <stdio.h>
 #include <string.h>

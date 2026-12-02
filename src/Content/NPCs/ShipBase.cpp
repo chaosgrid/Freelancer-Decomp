@@ -12,7 +12,7 @@
 #include "RandomMissions/RandomMissionDB.h"   // FindShipClass (TU51 FUN_06f58080)
 #include "Core/ContentStaticIds.h"  // TU50's 16 static-init thunks 06f56f50-06f57130
 #include "Core/ContentInternal.h"     // ID_VALUE_MASK
-#include "server_pub.h"
+#include "Server/Pub.h"
 
 // FUN_06f571a0. Retail does not write +0x164 (see ShipBase.h).
 CContentShipBase::CContentShipBase(CContentShipParams const* params)

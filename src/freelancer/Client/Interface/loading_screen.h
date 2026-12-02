@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "common_ini.h" // ILoadingScreen
+#include "Common/INIReader.h" // ILoadingScreen
 #include "Interface/wincontrol_base.h"
 
 struct CUIImage;

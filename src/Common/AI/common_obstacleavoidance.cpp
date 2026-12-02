@@ -5,21 +5,21 @@
 //
 // Retail: Common.dll.
 
-#include "common_aisteer.h"
-#include "AI/common_aisteer_internal.h"
-#include "bit_cast.h"  // BitCast
-#include "x86math.h"
-#include "common_csys.h"          // Acquire3DMathEngine, Matrix
-#include "common_physys.h"        // PhySys::FindRayCollisions, RayHit, Quaternion
-#include "common_misc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
-#include "common_cequip.h"
-#include "common_cobject.h"       // CObject::CLASS_SHIP, CShip
+#include "Common/AISteer.h"
+#include "AISteerInternal.h"
+#include "Port/BitCast.h"  // BitCast
+#include "X86Math/X86Math.h"
+#include "Common/Csys.h"          // Acquire3DMathEngine, Matrix
+#include "Common/PhySys.h"        // PhySys::FindRayCollisions, RayHit, Quaternion
+#include "Common/CmnMisc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
+#include "Common/Equip.h"
+#include "Common/Object.h"       // CObject::CLASS_SHIP, CShip
 #include "AI/common_behavior.h"      // Behavior_* helpers
-#include "common_systemmanager.h" // SystemManager, SystemManagerTimerTable
-#include "common_pathfind.h"      // PathfindManager (embeds ObstacleAvoidance at +0x268)
-#include "common_cobjdb.h"        // IObjDB
-#include "common_spatial.h"       // ISpatialPartition, SpatialQueryResult (ClassifyShipObstaclePhase)
-#include "x87_trig.h"             // retail's inline FSIN / FCOS
+#include "Common/SystemManager.h" // SystemManager, SystemManagerTimerTable
+#include "Common/PathfindManager.h"      // PathfindManager (embeds ObstacleAvoidance at +0x268)
+#include "Common/IObjDB.h"        // IObjDB
+#include "Common/Spatial.h"       // ISpatialPartition, SpatialQueryResult (ClassifyShipObstaclePhase)
+#include "Math/X87Trig.h"             // retail's inline FSIN / FCOS
 
 #include <cmath>
 #include <cstdint>

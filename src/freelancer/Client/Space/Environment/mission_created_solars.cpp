@@ -6,9 +6,9 @@
 
 #include "Space/Environment/mission_created_solars.h"
 
-#include "common_id.h"    // CreateID
-#include "common_ini.h"   // INI_Reader
-#include "common_misc.h"  // GetFileSysPath
+#include "Common/FLIDMaker.h"    // CreateID
+#include "Common/INIReader.h"   // INI_Reader
+#include "Common/CmnMisc.h"  // GetFileSysPath
 
 std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
 unsigned char g_MissionCreatedSolarsLoaded = 0;

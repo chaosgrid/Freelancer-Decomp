@@ -14,8 +14,8 @@
 // Slots other than 91, 104, 107, 108 and the new 111 are GameObject's (vtable 005de7ec).
 
 #include "Space/client_gameobj.h"
-#include "common_casteroid.h"
-#include "common_csys.h" // Matrix, Vector
+#include "Common/AsteroidSystem.h"
+#include "Common/Csys.h" // Matrix, Vector
 
 #include <map>
 

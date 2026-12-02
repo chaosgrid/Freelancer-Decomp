@@ -16,7 +16,7 @@
 // loop-closing and quad-splitting modes (flags +0x58 bits 0..2).
 
 #include "Space/Environment/cli_asteroid.h"
-#include "render/IRenderPipeline.h"
+#include "Render/IRenderPipeline.h"
 
 struct CSpaceCamera;
 struct IVertexBufferManager;

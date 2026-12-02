@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "common_text.h"
+#include "Common/Text.h"
 
 // OutRdl receives one AppendTextMaybeXmlRdl (FUN_0057e2c0) per finished line.
 // bEmitLabels / bEmitValues match retail param_3 / param_4 (caller splits label vs value columns).

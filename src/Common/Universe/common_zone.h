@@ -18,7 +18,7 @@
 // Retail keeps the zone's data on ZONE; the port keeps it on IZone (see the comment on
 // IZone), so ZONE adds no members of its own. Bodies: src/Common/common_zone.cpp.
 
-#include "../../include/common_universe.h"
+#include "Common/Universe.h"
 
 struct CZone : Universe::IZone  // retail: ZONE
 {

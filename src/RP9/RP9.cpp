@@ -10,12 +10,12 @@
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp.
 
 #include "RP9.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 #include "Mgsdb.h"
-#include "readfile.h"
-#include "render/slots.h"
-#include "x86math.h"
-#include "msvcrt_compat.h"
+#include "ReadFile/ReadFile.h"
+#include "Render/Slots.h"
+#include "X86Math/X86Math.h"
+#include "Port/MsvcrtCompat.h"
 
 #include <cmath>
 #include <cstdarg>

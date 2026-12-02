@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "common_ini.h" // For Vector
+#include "Common/INIReader.h" // For Vector
 #include <cstdint>
 #include "../ivp_utility/ivp_math.h"
 #include "../ivp_utility/ivp_u_vector.h"

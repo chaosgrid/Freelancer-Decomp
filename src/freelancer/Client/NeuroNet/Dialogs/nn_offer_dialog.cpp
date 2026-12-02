@@ -18,8 +18,8 @@
 #include "NeuroNet/Controls/nn_button_control.h"
 #include "NeuroNet/Controls/nn_text_control.h"
 
-#include "common_text.h"     // FmtStr, RenderDisplayList, StyleNode
-#include "string_ids.h"
+#include "Common/Text.h"     // FmtStr, RenderDisplayList, StyleNode
+#include "Resources/StringIDs.h"
 
 #include <stdint.h>
 #include <wchar.h>

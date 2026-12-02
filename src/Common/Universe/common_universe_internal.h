@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include "common_universe.h"
-#include "common_misc.h" // Geometry::Sphere
-#include "common_net.h"  // CommReferrable (CSystem's second base)
+#include "Common/Universe.h"
+#include "Common/CmnMisc.h" // Geometry::Sphere
+#include "Common/Net.h"  // CommReferrable (CSystem's second base)
 
 #include <list>
 #include <vector>

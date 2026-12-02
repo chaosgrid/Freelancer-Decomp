@@ -7,36 +7,36 @@
 
 #include "Space/Environment/star_sphere.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 #include "Space/Environment/cli_asteroid.h"
 #include "Space/Environment/nebula.h"
 #include "Space/client_objdb.h"
-#include "common_cobject.h"
-#include "common_csys.h"
-#include "common_iface.h" // IObjRW::is_using_tradelane (FUN_00511b90)
-#include "common_ini.h"
-#include "common_misc.h" // ICamera
-#include "common_physys.h"
-#include "common_universe.h"
-#include "dacom.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h" // IObjRW::is_using_tradelane (FUN_00511b90)
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h" // ICamera
+#include "Common/PhySys.h"
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
 #include "Common/Graphics/engine_light.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
 #include "Space/HUD/hud_widescreen.h"   // port-only (widescreen)
 #include "Common/Graphics/pixel_format.h" // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "Space/player_behavior.h"
-#include "render/IRenderPipeline.h"
-#include "render/RenderPipeline.h"
-#include "render/shading.h"
-#include "render/slots.h"      // Render::PipelineState
+#include "Render/IRenderPipeline.h"
+#include "Render/RenderPipeline.h"
+#include "Shading/Shading.h"
+#include "Render/Slots.h"      // Render::PipelineState
 #include "Space/Cameras/space_camera.h"
 #include "Space/space_scene_obj_draw.h"
 #include "Space/Environment/star_sys.h"
 #include "Common/Graphics/texture_shapes.h"
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"
-#include "x86math.h"
-#include "optional_fixes.h" // FL_FIX_STAR_ZONE_FADE_KEYS
+#include "X86Math/X86Math.h"
+#include "Port/OptionalFixes.h" // FL_FIX_STAR_ZONE_FADE_KEYS
 
 #include <algorithm>
 #include <cmath>

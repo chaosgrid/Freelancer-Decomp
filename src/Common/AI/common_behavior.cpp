@@ -8,14 +8,14 @@
 
 #include "AI/common_behavior.h"
 #include "AI/common_behavior_internal.h" // CmnBehavior:: -- the shared follower helpers defined here
-#include "common_aisteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
-#include "common_systemmanager.h" // SystemManager -- BaseFollowerBehavior::m_SysMgr's real type
-#include "common_cobject.h" // CObject::m_ObjectClass, CShip -- CmnBehavior::ShipOrNull
-#include "common_misc.h" // FastInvSqrt
-#include "common_csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine
-#include "common_iface.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
-#include "x86math.h"      // CI3DMathEngine::TransformMatrix (+0x2c), Vector, Matrix
-#include "common_pathfind.h" // PathfindManager -- Behavior::OnDisengage / Behavior::SetAvoidanceAllowed
+#include "Common/AISteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
+#include "Common/SystemManager.h" // SystemManager -- BaseFollowerBehavior::m_SysMgr's real type
+#include "Common/Object.h" // CObject::m_ObjectClass, CShip -- CmnBehavior::ShipOrNull
+#include "Common/CmnMisc.h" // FastInvSqrt
+#include "Common/Csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine
+#include "Common/IObjInspectImpl.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
+#include "X86Math/X86Math.h"      // CI3DMathEngine::TransformMatrix (+0x2c), Vector, Matrix
+#include "Common/PathfindManager.h" // PathfindManager -- Behavior::OnDisengage / Behavior::SetAvoidanceAllowed
 
 #include <cmath>
 #include <cstdint>

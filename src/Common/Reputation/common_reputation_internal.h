@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "common_reputation.h"
-#include "Core/common_dacom_stricmp.h"
+#include "Common/Reputation.h"
+#include "DACOM/CallDacomStricmp.h"
 
 #include <map>
 #include <vector>

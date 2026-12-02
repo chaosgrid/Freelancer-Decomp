@@ -14,10 +14,10 @@
 //
 // Slots a retail class does not override fall through to the Common.dll FuseAction bodies.
 
-#include "common_archetype.h" // CacheString
+#include "Common/Archetype.h" // CacheString
 #include "Space/Effects/effect_base.h" // EffectCompanion
-#include "common_csys.h"      // Matrix
-#include "common_fuses.h"
+#include "Common/Csys.h"      // Matrix
+#include "Common/Fuse.h"
 
 #include <map>
 #include <vector>

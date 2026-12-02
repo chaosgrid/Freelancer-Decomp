@@ -45,10 +45,10 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="SoundManagerInternal.h" />
-    <ClInclude Include="..\include\soundmanager.h" />
-    <ClInclude Include="..\include\audio\dsound8.h" />
-    <ClInclude Include="..\include\dacom.h" />
-    <ClInclude Include="..\include\dacom_factory.h" />
+    <ClInclude Include="..\include\SoundManager\SoundManager.h" />
+    <ClInclude Include="..\include\SDK\DSound8.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="SoundManager.cpp" />

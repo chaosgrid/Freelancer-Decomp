@@ -38,7 +38,7 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_WINDOWS;_USRDLL;RPCLOCAL_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level3</WarningLevel>
       <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</MultiProcessorCompilation>
@@ -56,8 +56,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\rpc_iserver.h" />
-    <ClInclude Include="..\include\rpc_iclient.h" />
+    <ClInclude Include="..\include\RPC\IServerImpl.h" />
+    <ClInclude Include="..\include\RPC\IClient.h" />
     <ClInclude Include="rpc_transport.h" />
     <ClInclude Include="rpc_payloads.h" />
     <ClInclude Include="rpc_containers.h" />

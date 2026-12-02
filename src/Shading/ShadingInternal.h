@@ -7,12 +7,12 @@
 
 #pragma once
 
-#include "dacom.h"
-#include "render/IRenderPipeline.h"
-#include "x86math.h"
-#include "luaprofile.h"
-#include "render/shading.h"
-#include "readfile.h"
+#include "DACOM/DACOM.h"
+#include "Render/IRenderPipeline.h"
+#include "X86Math/X86Math.h"
+#include "LuaProfile/LuaProfile.h"
+#include "Shading/Shading.h"
+#include "ReadFile/ReadFile.h"
 
 #include <cstddef>
 #include <cstdio>

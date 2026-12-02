@@ -13,8 +13,8 @@
 #include "Core/ContentPlayerState.h"     // CContentPlayerState, CContentPlayerShip
 #include "NPCs/NpcBase.h"                // CContentSpaceObj::GetPosition
 #include "Universe/SystemInfo.h"             // CSystemInfo::SystemId
-#include "common_misc.h"            // SMM_TIMEOUT
-#include "common_net.h"
+#include "Common/CmnMisc.h"            // SMM_TIMEOUT
+#include "Common/Net.h"
 
 #include <algorithm>
 

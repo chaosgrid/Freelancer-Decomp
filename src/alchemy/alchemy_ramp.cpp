@@ -8,8 +8,8 @@
 #include "alchemy_common.h"
 #include "alchemy_appearances.h"
 #include "alchemy_math.h"
-#include "bit_cast.h"
-#include "optional_fixes.h"  // FL_FIX_FX_COLOR_RAMP_WEIGHT, FL_FIX_FX_ANIMATED_TRANSFORM_KEYS
+#include "Port/BitCast.h"
+#include "Port/OptionalFixes.h"  // FL_FIX_FX_COLOR_RAMP_WEIGHT, FL_FIX_FX_ANIMATED_TRANSFORM_KEYS
 
 #include <intrin.h>
 #include <xmmintrin.h>

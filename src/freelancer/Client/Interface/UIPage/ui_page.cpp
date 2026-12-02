@@ -14,8 +14,8 @@
 #include "Interface/win_factory.h"
 #include "Space/Environment/star_sphere.h"   // Win3DBindModelview (FUN_00422690)
 
-#include "common_csys.h"
-#include "bit_cast.h"
+#include "Common/Csys.h"
+#include "Port/BitCast.h"
 
 #include <math.h>
 #include <string.h>

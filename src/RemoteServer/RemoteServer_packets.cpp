@@ -4,12 +4,12 @@
 //
 // Retail: RemoteServer.dll.
 
-#include "rpc_packet.h"
+#include "RPC/Packet.h"
 #include "../RemoteCommon/remote_packet_codecs.h"
 #include "../RemoteCommon/remote_server_channel_codecs.h"
 #include <map>
-#include "common_ini.h"
-#include "common_physys.h"
+#include "Common/INIReader.h"
+#include "Common/PhySys.h"
 
 int RegisterCommonPackets(CPacketFactory* packetFactory) {
     return RPCRegisterCommonPackets(packetFactory);

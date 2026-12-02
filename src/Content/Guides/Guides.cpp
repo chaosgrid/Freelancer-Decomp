@@ -18,9 +18,9 @@
 #include "Universe/SystemInfo.h"
 #include "Core/ContentStaticIds.h"     // TU37's 16 static-init thunks 06f05d00-06f05ee0
 #include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
-#include "common_id.h"            // CreateID
-#include "common_ini.h"
-#include "server_pub.h"        // pub::GetNicknameId, pub::SpaceObj, pub::Zone
+#include "Common/FLIDMaker.h"            // CreateID
+#include "Common/INIReader.h"
+#include "Server/Pub.h"        // pub::GetNicknameId, pub::SpaceObj, pub::Zone
 
 #include <cmath>
 #include <cstdint>

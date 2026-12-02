@@ -42,16 +42,16 @@
 #include "Interface/win3d.h"                  // CWin3D::Reparent (FUN_0059dd00), CWin3D::DeleteTree (FUN_0043d2a0)
 #include "Interface/win_factory.h"
 
-#include "common_archetype.h"       // Archetype::GetEquipment / GetShip
-#include "common_cobject.h"         // CObject, CSimple, CEqObj, CShip, CLoot
-#include "common_goods.h"           // GoodList, GoodInfo, BaseDataList_get, Good2Arch
-#include "common_iface.h"           // IObjRW, IObjInspectImpl
-#include "common_id.h"              // CreateID
-#include "common_reputation.h"      // Reputation::Vibe::GetAffiliation / GetInfocard,
+#include "Common/Archetype.h"       // Archetype::GetEquipment / GetShip
+#include "Common/Object.h"         // CObject, CSimple, CEqObj, CShip, CLoot
+#include "Common/Goods.h"           // GoodList, GoodInfo, BaseDataList_get, Good2Arch
+#include "Common/IObjInspectImpl.h"           // IObjRW, IObjInspectImpl
+#include "Common/FLIDMaker.h"              // CreateID
+#include "Common/Reputation.h"      // Reputation::Vibe::GetAffiliation / GetInfocard,
                                     // Reputation::get_info_card
-#include "common_text.h"            // RenderDisplayList, StyleNode
-#include "common_universe.h"        // Universe::get_system, ISystem, IZone, SystemObject
-#include "string_ids.h"
+#include "Common/Text.h"            // RenderDisplayList, StyleNode
+#include "Common/Universe.h"        // Universe::get_system, ISystem, IZone, SystemObject
+#include "Resources/StringIDs.h"
 
 #include <list>
 #include <stdio.h>

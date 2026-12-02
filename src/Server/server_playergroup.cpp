@@ -2,19 +2,19 @@
 //
 // Retail: Server.dll, class CPlayerGroup.
 
-#include "../include/server_pub.h"
-#include "../include/common_net.h"
-#include "../include/common_physys.h"
-#include "../include/server_playerdata.h"
-#include "../include/server_savefile.h" // Server_AccountDirName / Server_GetAccountsRoot (FUN_06d49f60)
-#include "../include/common_ini.h"
-#include "../include/common_misc.h"
-#include "../include/server_sysdb.h"
-#include "../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "../include/server_basedb.h"
-#include "../include/rpc_iclient.h"
-#include "../include/rpc_iclient_args.h" // ServerSetReputationInfo / PayloadServerActivateObject (AddPlayer MP walk)
-#include "../include/md5hash.h"      // MD5HASH_API: Server exports its implicit members like retail
+#include "Server/Pub.h"
+#include "Common/Net.h"
+#include "Common/PhySys.h"
+#include "Server/PlayerData.h"
+#include "SaveGame.h" // Server_AccountDirName / Server_GetAccountsRoot (FUN_06d49f60)
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Server/StarSystem.h"
+#include "Space/SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
+#include "gf/BaseDB.h"
+#include "RPC/IClient.h"
+#include "RPC/IClientArgs.h" // ServerSetReputationInfo / PayloadServerActivateObject (AddPlayer MP walk)
+#include "DALib/MD5Hash.h"      // MD5HASH_API: Server exports its implicit members like retail
 #include "server_internal.h"
 #include <windows.h>
 #include <cstdlib>

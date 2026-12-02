@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "../../../include/common_exports.h"
+#include "Common/Exports.h"
 #include "../common_behavior.h"  // Behavior
-#include "../../../include/common_ini.h"       // Vector
+#include "Common/INIReader.h"       // Vector
 
 #include <cstddef>
 

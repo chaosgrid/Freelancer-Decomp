@@ -16,15 +16,15 @@
 #include "Space/HUD/hud_waypoint.h"    // HUDWaypointOnPlayerWaypointsCleared (FUN_004f4cd0)
 #include "Interface/loading_screen.h"  // LoadingScreenStart (FUN_00579290)
 #include "Common/Graphics/engine_light.h"
-#include "common_archetype.h"
-#include "common_cobject.h"
-#include "common_goods.h"    // BaseWatcher, EquipDescVector
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_reputation.h"
-#include "server_pub.h"   // IServer (DAT_0067ecd0)
-#include "common_misc.h"     // SinglePlayer
-#include "common_universe.h"
+#include "Common/Archetype.h"
+#include "Common/Object.h"
+#include "Common/Goods.h"    // BaseWatcher, EquipDescVector
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/Reputation.h"
+#include "Server/Pub.h"   // IServer (DAT_0067ecd0)
+#include "Common/CmnMisc.h"     // SinglePlayer
+#include "Common/Universe.h"
 #include "Space/Effects/gate_tunnel.h"     // GateTunnelINILoad (FUN_004fe1c0)
 #include "Network/login_mgr.h"       // g_Server (DAT_0067ecd0)
 #include "Core/globals.h"         // g_Display.m_GateTunnels (DAT_0067a22c)

@@ -8,10 +8,10 @@
 
 #include "Common/Audio/sound_config.h"
 
-#include "common_ini.h"
-#include "dacom.h"
-#include "DALib.h"
-#include "soundmanager.h"
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
+#include "SoundManager/SoundManager.h"
 
 #include <math.h>
 #include <string.h>

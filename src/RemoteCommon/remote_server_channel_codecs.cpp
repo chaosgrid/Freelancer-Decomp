@@ -4,10 +4,10 @@
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
 #include "remote_server_channel_codecs.h"
-#include "common_goods.h" // EquipDesc, EquipDescVector, StringAlloc (0x24/0x25)
-#include "common_text.h"
-#include "common_net.h" // IsMPServer (0x29 Encode)
-#include "server_createinfo.h" // CEqObjCreateInfo (fill / read)
+#include "Common/Goods.h" // EquipDesc, EquipDescVector, StringAlloc (0x24/0x25)
+#include "Common/Text.h"
+#include "Common/Net.h" // IsMPServer (0x29 Encode)
+#include "Server/CreateInfo.h" // CEqObjCreateInfo (fill / read)
 #include <cstdlib>
 #include <cwchar>
 #include <map>

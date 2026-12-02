@@ -13,8 +13,8 @@
 #include "NPCs/NpcShip.h"            // CContentNpcShipParams (TU43)
 #include "NPCs/NpcArchetypes.h"           // NpcShipArch, g_NpcShipArchs, FindNpcShipArch (TU42)
 #include "RandomMissions/RandomMissionDB.h"    // FindShipClass, g_RmShipMissionProperties (TU51)
-#include "server_pub.h"      // pub::Reputation::GetReputation, pub::GetCargoHoldSize
-#include "server_cobject.h"     // pub::SpaceObj::CargoDesc
+#include "Server/Pub.h"      // pub::Reputation::GetReputation, pub::GetCargoHoldSize
+#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::CargoDesc
 
 #include <cstdlib>
 

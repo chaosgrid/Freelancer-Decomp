@@ -7,14 +7,14 @@
 
 #include "Common/Audio/voice_profiles.h"
 
-#include "common_ini.h"
-#include "common_misc.h" // GetFileSysPath, File
-#include "dacom.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h" // GetFileSysPath, File
+#include "DACOM/DACOM.h"
 #include "Core/globals.h"
-#include "readfile.h"
-#include "DALib.h"
-#include "common_reputation.h"
-#include "common_universe.h"
+#include "ReadFile/ReadFile.h"
+#include "DALib/DALib.h"
+#include "Common/Reputation.h"
+#include "Common/Universe.h"
 #include "Common/Audio/sound_arch.h"
 #include "GameFlow/location_controller.h"
 

@@ -20,9 +20,9 @@
 #include "SpaceSupport/SpacePop.h"           // g_SpacePopControllerID
 #include "RandomMissions/RandomMissionDB.h"      // GetShipMissionProperties
 #include "Universe/SystemInfo.h"
-#include "common_newchar.h"       // pub::m_StateGraph::get_state_graph
-#include "server_pub.h"
-#include "server_controller.h"
+#include "Common/NewCharDB.h"       // pub::m_StateGraph::get_state_graph
+#include "Server/Pub.h"
+#include "Server/Controller.h"
 
 #include <cstring>
 

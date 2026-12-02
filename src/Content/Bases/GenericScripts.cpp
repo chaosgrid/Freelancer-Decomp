@@ -15,10 +15,10 @@
 #include "Core/ContentPlayerState.h"  // FindContentPlayerState, CContentPlayerState
 #include "RandomMissions/RandomMission.h"       // CRandomMissionLoader::CanAccept, CRandomMissionData
 #include "RandomMissions/RandomMissionDB.h"     // g_RmRankDifficulties
-#include "common_iface.h"      // CharacterBehaviorDescription
-#include "common_ini.h"
-#include "server_pub.h"
-#include "common_text.h"         // FmtStr
+#include "Common/IObjInspectImpl.h"      // CharacterBehaviorDescription
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Common/Text.h"         // FmtStr
 
 #include <cstdlib>
 #include <cstring>

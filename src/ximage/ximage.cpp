@@ -6,12 +6,13 @@
 //
 // Retail: ximage.dll, Src\ximage\bigimage.cpp.
 
-#include "dacom.h"
-#include "dacom_factory.h"   // CDacomComponentFactory
-#include "ximage.h"
-#include "render/render.h"
-#include "render/IRenderPipeline.h"
-#include "render/shading.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
+#include "XImage/XImage.h"
+#include "Render/FactoryNames.h"
+#include "Render/Slots.h"
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
 
 #include <cstddef>
 #include <cstdint>

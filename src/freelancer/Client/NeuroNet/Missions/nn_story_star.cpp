@@ -5,7 +5,7 @@
 
 #include "NeuroNet/Missions/nn_story_star.h"
 
-#include "server_pub.h"                 // MissionMessageType
+#include "Server/Pub.h"                 // MissionMessageType
 
 #include "NeuroNet/Missions/best_path.h"            // g_BestPaths (DAT_00672950), BestPathGetWaypoint(Count)
 #include "Core/client_state.h"         // QueueLoadGameCharacter (FUN_005b2c70)
@@ -39,13 +39,13 @@
 #include "NeuroNet/Chat/chat_init.h"        // ChatTextStyle
 #include "NeuroNet/Controls/nn_button_control.h"
 
-#include "common_goods.h"         // GoodList::find_by_id
-#include "common_reputation.h"    // Reputation::get_name, Reputation::Vibe::GetName
-#include "server_pub.h"        // IServer::SetMissionLog (slot 76)
-#include "common_misc.h"          // SinglePlayer
-#include "common_universe.h"      // Universe::get_system / get_base / get_zone
-#include "dacom.h"                // FDUMP
-#include "string_ids.h"
+#include "Common/Goods.h"         // GoodList::find_by_id
+#include "Common/Reputation.h"    // Reputation::get_name, Reputation::Vibe::GetName
+#include "Server/Pub.h"        // IServer::SetMissionLog (slot 76)
+#include "Common/CmnMisc.h"          // SinglePlayer
+#include "Common/Universe.h"      // Universe::get_system / get_base / get_zone
+#include "DACOM/DACOM.h"                // FDUMP
+#include "Resources/StringIDs.h"
 
 #include <stdint.h>
 #include <string.h>

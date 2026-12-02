@@ -12,7 +12,7 @@
 #include "GunMessages.h"
 #include "GunNetAllocator.h"
 #include "GunNetEndpoint.h"
-#include "gun_protocol.h"
+#include "GunDll/Protocol.h"
 
 #include <new>
 

@@ -16,7 +16,7 @@
 //   +0x20 FUN_0052fbb0  scalar deleting destructor (FUN_004f8dd0, FUN_004f79c0(this, 0x84))
 
 #include "Space/Effects/effect_base.h"
-#include "color_rgb.h"
+#include "../../Common/ColorRGB.h"
 
 struct CClientEquip;
 struct TexShape;

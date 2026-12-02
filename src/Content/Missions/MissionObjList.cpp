@@ -14,10 +14,10 @@
 #include "Universe/SystemInfo.h"
 #include "Core/ContentStaticIds.h"     // TU40's 16 static-init thunks 06f24670-06f24850
 #include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
-#include "common_facebehavior.h"   // FACE_KIND_OBJECT / FACE_KIND_POINT
-#include "common_ini.h"
-#include "server_pub.h"
-#include "bit_cast.h"
+#include "Common/DirectiveOps.h"   // FACE_KIND_OBJECT / FACE_KIND_POINT
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Port/BitCast.h"
 
 #include <cstring>
 

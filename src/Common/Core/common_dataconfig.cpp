@@ -5,17 +5,17 @@
 //
 // Retail: Common.dll, Common\DataConfig.cpp.
 
-#include "common_dataconfig.h"
-#include "common_archetype.h"  // Archetype::Load* / Free / FreeExplosions
-#include "common_fuses.h"      // FuseDB, PetalDB_*, WeaponModDB_*
-#include "common_goods.h"      // ReadConstants, Loadout, GoodList_*, BaseDataList_*
-#include "common_ini.h"        // INI_Reader
-#include "common_misc.h"       // GetFileSysPath
-#include "common_newchar.h"    // NewChar::TheDB, RtcSlider, pub::m_StateGraph
-#include "common_reputation.h" // Reputation::Startup / Shutdown, costume descriptions
-#include "common_universe.h"   // Universe::Startup / Shutdown
-#include "DALib.h"             // DALib::g_Data
-#include "dacom.h"             // FDUMP
+#include "Common/DataConfig.h"
+#include "Common/Archetype.h"  // Archetype::Load* / Free / FreeExplosions
+#include "Common/Fuse.h"      // FuseDB, PetalDB_*, WeaponModDB_*
+#include "Common/Goods.h"      // ReadConstants, Loadout, GoodList_*, BaseDataList_*
+#include "Common/INIReader.h"        // INI_Reader
+#include "Common/CmnMisc.h"       // GetFileSysPath
+#include "Common/NewCharDB.h"    // NewChar::TheDB, RtcSlider, pub::m_StateGraph
+#include "Common/Reputation.h" // Reputation::Startup / Shutdown, costume descriptions
+#include "Common/Universe.h"   // Universe::Startup / Shutdown
+#include "DALib/DALib.h"             // DALib::g_Data
+#include "DACOM/DACOM.h"             // FDUMP
 
 namespace
 {

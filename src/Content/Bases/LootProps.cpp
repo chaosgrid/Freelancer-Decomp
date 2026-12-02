@@ -13,11 +13,11 @@
 #include "RandomMissions/RandomMission.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId
-#include "common_goods.h"       // MissionVendorOfferDescription
-#include "common_ini.h"
-#include "server_pub.h"      // pub::GF::MissionVendorOffer*, ReportWhyMissionVendorEmpty
-#include "common_text.h"        // FmtStr
-#include "common_weighted_vector.h" // weighted_vector<unsigned int> (vendor candidates)
+#include "Common/Goods.h"       // MissionVendorOfferDescription
+#include "Common/INIReader.h"
+#include "Server/Pub.h"      // pub::GF::MissionVendorOffer*, ReportWhyMissionVendorEmpty
+#include "Common/Text.h"        // FmtStr
+#include "Common/WeightedVector.h" // weighted_vector<unsigned int> (vendor candidates)
 
 #include <cstdlib>
 #include <cstring>

@@ -10,7 +10,7 @@
 #include "AreYouSureDlg.h"
 #include "RichEditText.h"
 #include "FLServer.h"
-#include "server_playerdb.h"
+#include "Server/PlayerDB.h"
 
 // .text:00409200 — Account is not written.
 CEditAccountDlg::CEditAccountDlg(CWnd* parent)

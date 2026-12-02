@@ -9,8 +9,8 @@
 #pragma once
 
 #include "Core/ContentPlayerState.h"   // CContentPlayerStateBase
-#include "common_reputation.h"     // NO_AFFILIATION
-#include "common_text.h"          // FmtStr
+#include "Common/Reputation.h"     // NO_AFFILIATION
+#include "Common/Text.h"          // FmtStr
 
 struct MsnNpc;                   // NpcArchetypes.h
 

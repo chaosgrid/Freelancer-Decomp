@@ -10,7 +10,7 @@
 #include "rpc_transport.h"
 #include "rpc_containers.h"
 #include "rpc_payloads.h"
-#include "common_misc.h"        // SUBOBJ_ID_NONE, the default of three word fields
+#include "Common/CmnMisc.h"        // SUBOBJ_ID_NONE, the default of three word fields
 
 #include <cfloat>        // FLT_MAX, FIREWEAPON's target-position seed
 #include <cstddef>       // offsetof

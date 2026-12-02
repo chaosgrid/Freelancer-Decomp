@@ -8,8 +8,8 @@
 // Retail: RendComp.dll, Src\RendComp\RenderMgr.cpp.
 
 #include "RendComp.h"
-#include "bit_cast.h"
-#include "common_misc.h" // ICamera (RenderInstance reads the camera)
+#include "Port/BitCast.h"
+#include "Render/ICamera.h" // ICamera (RenderInstance reads the camera)
 
 #include <cmath>
 #include <cstddef>

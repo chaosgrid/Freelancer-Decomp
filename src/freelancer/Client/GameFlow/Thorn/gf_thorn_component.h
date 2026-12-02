@@ -15,10 +15,10 @@
 // CONSTRUCTION. The Gf script spawn FUN_0044ed90 and its factories FUN_0044d630..FUN_0044e3c0
 // (gf_script_spawn.cpp) new the concrete class per entity type.
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
-#include "common_csys.h"
-#include "thorn_controls.h"
-#include "thorn_iface.h"
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "Common/Csys.h"
+#include "Thorn/Controls.h"
+#include "Thorn/Thorn.h"
 
 #include <cstdint>
 

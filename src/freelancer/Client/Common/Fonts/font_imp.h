@@ -11,7 +11,7 @@
 // The font list is DAT_0061651c, filled by FUN_00417800 and searched by FUN_004177b0; the layout
 // generation is DAT_006105b0.
 
-#include "common_tstring.h"
+#include "Common/FixedString.h"
 #include "Common/Fonts/font.h"
 
 #include <windows.h>

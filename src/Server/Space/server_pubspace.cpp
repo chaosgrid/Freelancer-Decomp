@@ -4,28 +4,28 @@
 //
 // Retail: Server.dll.
 
-#include "../../include/server_pub.h"
-#include "../../include/common_id.h"
-#include "../../include/common_goods.h"
-#include "../../include/common_universe.h"
-#include "../../include/common_archetype.h"
-#include "../../include/common_reputation.h"
-#include "../../include/common_iface.h"
-#include "../../include/common_cobjdb.h"
-#include "../../include/common_csys.h"
-#include "../../include/common_cobject.h"
-#include "../../include/server_playerdata.h"
-#include "../../include/server_exports.h"
-#include "../../include/server_cobject.h"
-#include "../../include/common_physys.h"
-#include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"
-#include "../../include/common_misc.h"
-#include "../../include/x86math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
-#include "../../include/server_createinfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
-#include "../../include/rpc_iclient.h"
-#include "../../include/rpc_iclient_args.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
-#include "../../include/common_casteroid.h"
+#include "Server/Pub.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Goods.h"
+#include "Common/Universe.h"
+#include "Common/Archetype.h"
+#include "Common/Reputation.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/IObjDB.h"
+#include "Common/Csys.h"
+#include "Common/Object.h"
+#include "Server/PlayerData.h"
+#include "Server/Exports.h"
+#include "Server/SpaceObjInfo.h"
+#include "Common/PhySys.h"
+#include "SrvGameObject.h"
+#include "Server/StarSystem.h"
+#include "Common/CmnMisc.h"
+#include "X86Math/X86Math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
+#include "Server/CreateInfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
+#include "RPC/IClient.h"
+#include "RPC/IClientArgs.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
+#include "Common/AsteroidSystem.h"
 #include "../server_internal.h"
 #include <windows.h>
 #include <cmath>

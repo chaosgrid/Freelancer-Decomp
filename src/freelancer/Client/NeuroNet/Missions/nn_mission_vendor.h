@@ -32,7 +32,7 @@
 #include "Common/Graphics/swapped_material.h"
 #include "Interface/wincontrol_base.h"
 
-#include "common_text.h" // FmtStr
+#include "Common/Text.h" // FmtStr
 
 #include <stddef.h>
 #include <stdint.h>

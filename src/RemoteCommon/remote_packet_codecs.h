@@ -9,12 +9,12 @@
 
 #pragma once
 
-#include "../include/rpc_packet.h"
+#include "RPC/Packet.h"
 #include "remote_equipment_codecs.h" // One shared owning equipment handle and packet base.
-#include "../include/common_archetype.h" // Canonical CollisionGroupDesc.
-#include "../include/common_ini.h" // Vector; packet fields use native C++ containers.
-#include "../include/common_physys.h" // Quaternion; shared Common math type.
-#include "../include/server_types.h" // CHARACTER_ID has one canonical declaration.
+#include "Common/Archetype.h" // Canonical CollisionGroupDesc.
+#include "Common/INIReader.h" // Vector; packet fields use native C++ containers.
+#include "Common/PhySys.h" // Quaternion; shared Common math type.
+#include "Server/IServerTypes.h" // CHARACTER_ID has one canonical declaration.
 #include <cstring>
 #include <intrin.h> // __movsd/__movsb: native REP MOVS encode block copies.
 #include <new>

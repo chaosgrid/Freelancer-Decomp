@@ -8,17 +8,17 @@
 
 #include "Common/Graphics/engine_light.h"
 
-#include "common_csys.h"
-#include "common_ini.h"
-#include "common_misc.h"
+#include "Common/Csys.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
 #include "Core/game_options.h"
-#include "render/slots.h"          // Render::PipelineState
-#include "DALib.h"
-#include "dacom.h"
+#include "Render/Slots.h"          // Render::PipelineState
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 #include "Core/globals.h"
 #include "GameFlow/room_camera.h" // LightsCameraMath (DAT_006799bc)
-#include "thorn_iface.h"          // ThornLightProps
-#include "x86math.h"
+#include "Thorn/Thorn.h"          // ThornLightProps
+#include "X86Math/X86Math.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -28,7 +28,7 @@
 #include <map>
 #include <new>
 #include <windows.h>
-#include "color_rgb.h"
+#include "../ColorRGB.h"
 
 namespace
 {

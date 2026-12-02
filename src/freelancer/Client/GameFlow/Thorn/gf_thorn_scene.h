@@ -23,9 +23,9 @@
 // (its RTTI and vtable live in freelancer.exe) and must not be confused with thorn.dll's own
 // scene, FThornScene (src/Thorn/ThornScene.h) -- nothing crosses between the two.
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "GameFlow/Thorn/gf_thorn_component.h"
-#include "color_rgb.h"
+#include "../../Common/ColorRGB.h"
 
 // FUN_00556f20(r, g, b) (cdecl, three floats by value): the scene ambient. With the LIGHTING
 // game option off it is full white; otherwise each channel is floor(c * 255 + 0.5) truncated to

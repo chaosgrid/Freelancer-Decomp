@@ -7,19 +7,19 @@
 //
 // Retail: Common.dll, Common\CEqObj.cpp.
 
-#include "common_cobject.h"
-#include "x86math.h"
+#include "Common/Object.h"
+#include "X86Math/X86Math.h"
 
-#include "common_cobjdb.h"
-#include "common_goods.h"
-#include "common_physys.h"
-#include "common_animdb.h"  // AnimDB::Add/Rem (common_animdb.cpp)
-#include "common_iface.h"
-#include "common_universe.h"
-#include "common_misc.h"    // DamageList, DamageEntry
+#include "Common/IObjDB.h"
+#include "Common/Goods.h"
+#include "Common/PhySys.h"
+#include "Common/AnimDB.h"  // AnimDB::Add/Rem (common_animdb.cpp)
+#include "Common/IObjInspectImpl.h"
+#include "Common/Universe.h"
+#include "Common/CmnMisc.h"    // DamageList, DamageEntry
 
-#include "DALib.h"
-#include "x87_trig.h"       // retail's inline FSIN / FCOS (CEqObj::launch_pos)
+#include "DALib/DALib.h"
+#include "Math/X87Trig.h"       // retail's inline FSIN / FCOS (CEqObj::launch_pos)
 
 #include <cmath>
 #include <list>

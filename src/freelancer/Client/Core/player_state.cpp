@@ -6,14 +6,14 @@
 
 #include "Core/player_state.h"
 
-#include "server_characterset.h"
-#include "common_id.h"
-#include "common_newchar.h"
-#include "common_reputation.h" // Reputation::Vibe::SetClientID
-#include "server_pub.h"     // IServer::SetVisitedState
-#include "common_misc.h"       // SinglePlayer
-#include "common_universe.h"
-#include "dacom.h"       // FDUMP
+#include "Server/CharacterSet.h"
+#include "Common/FLIDMaker.h"
+#include "Common/NewCharDB.h"
+#include "Common/Reputation.h" // Reputation::Vibe::SetClientID
+#include "Server/Pub.h"     // IServer::SetVisitedState
+#include "Common/CmnMisc.h"       // SinglePlayer
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"       // FDUMP
 #include "GameFlow/gf_object_ship.h" // GFObjectShip (FUN_00446be0) and its equipment entry points
 #include "Core/globals.h"       // SeedClientAccumulatedTime (DAT_0067ecd8)
 #include "Network/login_mgr.h"   // g_LoginMgr (DAT_0067e7b8)

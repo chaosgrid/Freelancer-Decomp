@@ -7,9 +7,9 @@
 // Retail: freelancer.exe, Client\space\Gamecam.cpp (scene draw) and Gameobj.cpp (object draw).
 
 #include "Space/space_scene_obj_draw.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
-#include "alchemy.h"
+#include "Alchemy/Alchemy.h"
 #include "Space/Effects/beam_effect.h"
 #include "Space/client_gameobj.h"
 #include "Common/client_cliobj.h" // CliObjGetArchLODGlobals (FUN_004022d0), CliObjEnvmapMaterial
@@ -18,11 +18,11 @@
 #include "Space/Effects/cli_launcher.h" // EffectCompanion::Clear (FUN_00502d90)
 #include "Space/Effects/client_equip_fx.h"   // RemoveAppearanceInstanceValue (FUN_00532170)
 #include "Space/client_objdb.h"
-#include "common_archetype.h"
-#include "common_cobject.h"
-#include "common_iface.h"
-#include "common_misc.h"
-#include "common_universe.h"
+#include "Common/Archetype.h"
+#include "Common/Object.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h"
+#include "Common/Universe.h"
 #include "Space/Effects/effect_base.h"
 #include "Space/Effects/effect_vertex_batch.h"
 #include "Common/Graphics/engine_light.h"
@@ -46,17 +46,17 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"
 
-#include "DALib.h"
-#include "dacom.h"
-#include "dacom_iids.h"
-#include "engine/engbase.h"
-#include "common_csys.h"
-#include "x86math.h"
-#include "render/IFLAppearance.h"
-#include "render/rendcomp.h"
-#include "render/IRenderPipeline.h"
-#include "render/shading.h"
-#include "soundmanager.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/IIDs.h"
+#include "EngBase/EngBase.h"
+#include "Common/Csys.h"
+#include "X86Math/X86Math.h"
+#include "Render/IFLAppearance.h"
+#include "RendComp/RendComp.h"
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
+#include "SoundManager/SoundManager.h"
 
 #include <cmath>
 #include <cstdarg>

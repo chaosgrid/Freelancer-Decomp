@@ -14,8 +14,8 @@
 #include "Core/ContentRef.h"       // CContentRefObject
 #include "RandomMissions/RandomMissionGen.h"
 #include "RandomMissions/RandomMissionOffer.h"     // CRmOffer (the +0x7c offers, RmRef<CRmOffer>)
-#include "server_controller.h"
-#include "common_text.h"
+#include "Server/Controller.h"
+#include "Common/Text.h"
 
 #include <cstdio>
 #include <list>

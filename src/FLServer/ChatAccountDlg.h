@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "server_playerdb.h" // CiWString
+#include "Server/PlayerDB.h" // CiWString
 
 // Retail: ctor .text:00413fd0 (0x130 bytes), dtor 004140a0, scalar deleting dtor 00414080,
 // vtable .rdata:0041e2e0, message map 0041e2d8 (entries 0041e290); the window map is

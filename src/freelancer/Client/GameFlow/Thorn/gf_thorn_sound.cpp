@@ -5,11 +5,11 @@
 // Retail: freelancer.exe, Client\Gf\ScriptSound.cpp.
 
 #include "GameFlow/Thorn/gf_thorn_sound.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-#include "common_id.h"   // CreateID
-#include "common_misc.h" // malloc_strcpy / malloc_strfree
-#include "dacom.h"
+#include "Common/FLIDMaker.h"   // CreateID
+#include "Common/CmnMisc.h" // malloc_strcpy / malloc_strfree
+#include "DACOM/DACOM.h"
 #include "GameFlow/gf_character_object.h" // CCharacterObject::ResolveBgcsContextToken (FUN_00445720)
 #include "GameFlow/gf_object_ship.h"
 #include "GameFlow/Thorn/gf_script.h"
@@ -17,7 +17,7 @@
 #include "Common/Audio/sound_arch.h"
 #include "Common/Audio/sound_archetype.h"
 #include "Common/Audio/sound_config.h"
-#include "soundmanager.h"
+#include "SoundManager/SoundManager.h"
 #include "Common/Audio/voice_profiles.h"
 
 

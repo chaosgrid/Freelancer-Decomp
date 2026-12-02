@@ -7,7 +7,7 @@
 //
 // Retail: DALib.dll, class CDPServer.
 
-#include "dalib_net.h"
+#include "DALib/Net.h"
 
 #include <list>
 

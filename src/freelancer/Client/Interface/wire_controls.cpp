@@ -21,10 +21,10 @@
 #include "Interface/win3d_renderables.h"   // Win3DImmedBatchFlushAll / Win3DImmedBatchReset
 #include "Interface/win_factory.h"
 
-#include "common_csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_id.h"           // CreateID
-#include "common_text.h"
-#include "x86math.h"
+#include "Common/Csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/FLIDMaker.h"           // CreateID
+#include "Common/Text.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <string.h>

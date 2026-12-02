@@ -16,14 +16,14 @@
 #include "Space/Cameras/space_camera_first.h"      // g_FirstPersonMathEngine (DAT_00675220)
 #include "Interface/win3d.h"                   // Win3DTransformByMatrix (FUN_00423b90)
 
-#include "common_archetype.h"        // Archetype::Root::Companion (+0x04)
-#include "common_cobject.h"          // CObject::get_archetype
-#include "common_csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_goods.h"            // FindHardpoint_PS, HardpointInfo
-#include "common_iface.h"            // GetBehaviorManager, IBehaviorManager
-#include "common_ini.h"
-#include "dacom.h"
-#include "x86math.h"
+#include "Common/Archetype.h"        // Archetype::Root::Companion (+0x04)
+#include "Common/Object.h"          // CObject::get_archetype
+#include "Common/Csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Goods.h"            // FindHardpoint_PS, HardpointInfo
+#include "Common/IObjInspectImpl.h"            // GetBehaviorManager, IBehaviorManager
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <string.h>

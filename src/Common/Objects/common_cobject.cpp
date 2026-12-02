@@ -7,19 +7,19 @@
 //
 // Retail: Common.dll, Common\CObject.cpp.
 
-#include "common_cobject.h"
+#include "Common/Object.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject helpers defined below
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
-#include "common_cobjdb.h"   // IObjDB::GetZoneDB
-#include "common_goods.h"
-#include "common_physys.h"
-#include "common_iface.h"
-#include "common_universe.h" // Universe::ISystem (CmnCobject::GetObjectDBSystemID)
-#include "common_misc.h"     // Heap (CObject::operator new/delete pools)
+#include "Common/IObjDB.h"   // IObjDB::GetZoneDB
+#include "Common/Goods.h"
+#include "Common/PhySys.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/Universe.h" // Universe::ISystem (CmnCobject::GetObjectDBSystemID)
+#include "Common/CmnMisc.h"     // Heap (CObject::operator new/delete pools)
 
-#include "DALib.h"
-#include "dacom.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 
 #include <cstdint>
 #include <list>

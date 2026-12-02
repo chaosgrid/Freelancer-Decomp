@@ -5,8 +5,8 @@
 //
 // Retail: Common.dll, class pub::AI::Personality.
 
-#include "common_personality.h"
-#include "common_iface.h" // BehaviorTypes::get_behavior_id
+#include "Common/Personality.h"
+#include "Common/IObjInspectImpl.h" // BehaviorTypes::get_behavior_id
 #include <windows.h> // OutputDebugStringA
 #include <cstdio>    // snprintf
 #include <cstring>   // memcpy

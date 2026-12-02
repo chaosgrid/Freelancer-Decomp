@@ -21,11 +21,11 @@
 #include "Core/ContentRef.h"           // RefHandle (FUN_06f28e10)
 #include "Bases/RtcScripts.h"          // CharacterEncounter (TU23)
 #include "Universe/SystemInfo.h"          // FindSystemInfo
-#include "common_iface.h"        // CharacterBehaviorDescription
-#include "common_goods.h"        // CharacterDescription
-#include "common_id.h"
-#include "common_ini.h"
-#include "server_pub.h"
+#include "Common/IObjInspectImpl.h"        // CharacterBehaviorDescription
+#include "Common/Goods.h"        // CharacterDescription
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
 
 #include <cstdint>
 #include <cstdlib>

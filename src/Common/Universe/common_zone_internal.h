@@ -9,15 +9,15 @@
 #pragma once
 
 #include "Universe/common_zone.h"
-#include "common_archetype.h" // CacheString
+#include "Common/Archetype.h" // CacheString
 
-#include "common_csys.h"  // Acquire3DMathEngine (FUN_06391cf0)
-#include "common_misc.h"  // Geometry::Frustum / Sphere, FrustumCull, SphereCull
+#include "Common/Csys.h"  // Acquire3DMathEngine (FUN_06391cf0)
+#include "Common/CmnMisc.h"  // Geometry::Frustum / Sphere, FrustumCull, SphereCull
 #include "Core/common_geometry_internal.h" // MathTransposeTransformVia3DMathEngine, ClampPointToBoxSurface
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
-#include "DALib.h"
-#include "dacom.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 
 #include <math.h>
 #include <stdlib.h>

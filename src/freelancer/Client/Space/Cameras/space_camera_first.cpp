@@ -7,14 +7,14 @@
 
 #include "Space/Cameras/space_camera_first.h"
 
-#include "DALib.h"
-#include "common_cobject.h"   // CompoundInstanceAnalyze
-#include "common_csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_goods.h"     // FindHardpoint_PS, HardpointInfo
-#include "common_iface.h"     // IObjRW / IObjInspect (thiscall getters)
-#include "common_ini.h"
-#include "dacom.h"
-#include "engine/engbase.h"
+#include "DALib/DALib.h"
+#include "Common/Object.h"   // CompoundInstanceAnalyze
+#include "Common/Csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Goods.h"     // FindHardpoint_PS, HardpointInfo
+#include "Common/IObjInspectImpl.h"     // IObjRW / IObjInspect (thiscall getters)
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
 #include "Space/client_gameobj.h"   // CClientShipGameobj (+0x158 / +0x188, slot 0x18c)
 #include "Common/Graphics/engine_light.h"     // EngineLightClearRegisteredList / EngineLightSetAmbientRGBBytes
 #include "Core/game_options.h"     // GetGameOption (FUN_005792b0)
@@ -25,7 +25,7 @@
 #include "Core/perf_options.h"     // FindPerfOption (FUN_005b36b0)
 #include "Space/space_scene_obj_draw.h" // CGameCamera::DrawScene (FUN_0051c200), FUN_0051c970 / FUN_0051c9e0
 #include "Interface/win3d_render.h"     // ClearWin3DBuffers (FUN_004215e0)
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <cstddef>
 

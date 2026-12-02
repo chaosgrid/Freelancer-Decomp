@@ -13,7 +13,7 @@
 
 #include "NPCs/NpcBase.h"
 #include "Missions/ObjListDirective.h"   // CObjListDirective, MissionDirectiveList (+0x158)
-#include "common_pubai.h"   // pub::AI::BaseOp
+#include "Common/PubAI.h"   // pub::AI::BaseOp
 
 #include <list>
 #include <utility>

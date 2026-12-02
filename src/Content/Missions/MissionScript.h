@@ -9,10 +9,10 @@
 
 #pragma once
 
-#include "content.h"
+#include "Content/Content.h"
 #include "Missions/MissionObject.h"
-#include "common_reputation.h"  // Costume
-#include "x86math.h"
+#include "Common/Reputation.h"  // Costume
+#include "X86Math/X86Math.h"
 
 #include <cstdio>
 #include <list>

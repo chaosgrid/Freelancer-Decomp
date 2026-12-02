@@ -7,9 +7,9 @@
 // Retail: freelancer.exe, DisplaySettings and the command-line overrides.
 
 #include "Core/globals.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
-#include "common_ini.h"
-#include "dacom.h"
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
 #include "Core/game_options.h"
 
 #include <ctype.h>

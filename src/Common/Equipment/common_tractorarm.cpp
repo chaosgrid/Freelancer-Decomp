@@ -4,9 +4,9 @@
 //
 // Retail: Common.dll, class TractorArm (CETractor).
 
-#include "common_cequip.h"
-#include "common_cobject.h" // CLoot, CSimple::m_SelfWatchable
-#include "common_archetype.h" // Archetype::Tractor (m_ReachSpeed)
+#include "Common/Equip.h"
+#include "Common/Object.h" // CLoot, CSimple::m_SelfWatchable
+#include "Common/Archetype.h" // Archetype::Tractor (m_ReachSpeed)
 
 #include <cmath>
 #include <cstddef>

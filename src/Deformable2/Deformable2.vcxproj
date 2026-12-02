@@ -50,7 +50,7 @@
   <ItemGroup>
     <ClInclude Include="Deformable2.h" />
     <ClInclude Include="EyeMaterial.h" />
-    <ClInclude Include="..\include\dacom.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Deformable.cpp" />

@@ -11,7 +11,7 @@
 #include "ErrorDlg.h"
 #include "FLServer.h"           // LockServer / UnlockServer
 #include "RichEditText.h"
-#include "server_playerdb.h"    // Players, CiWString
+#include "Server/PlayerDB.h"    // Players, CiWString
 
 // .text:00406fb0
 CCreateAccountDlg::CCreateAccountDlg(CWnd* parent)

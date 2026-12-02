@@ -8,7 +8,7 @@
 // Retail: Common.dll, class PhysicalSystem.
 
 #include "Physics/common_physys_internal.h"
-#include "bit_cast.h"  // BitCast
+#include "Port/BitCast.h"  // BitCast
 
 using namespace CmnPhySys;
 

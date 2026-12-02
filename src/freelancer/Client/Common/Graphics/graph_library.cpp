@@ -7,8 +7,8 @@
 
 #include "Common/Graphics/graph_library.h"
 
-#include "common_ini.h"
-#include "dacom.h"
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
 #include "Core/globals.h"
 
 #include <windows.h>

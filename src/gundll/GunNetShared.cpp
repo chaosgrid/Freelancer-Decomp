@@ -11,8 +11,8 @@
 #include "GunNetClient.h"
 #include "GunNetEndpoint.h"
 #include "GunNetQueue.h"
-#include "dplay8_min.h"
-#include "gun_api.h"
+#include "SDK/DPlay8Min.h"
+#include "GunDll/GunDll.h"
 
 #include <mmsystem.h>
 

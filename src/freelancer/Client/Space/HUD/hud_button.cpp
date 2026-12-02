@@ -8,10 +8,10 @@
 #include "Space/HUD/hud_button.h"
 
 #include "Space/cockpit_load.h"
-#include "common_csys.h"
-#include "common_ini.h"
-#include "common_misc.h"
-#include "common_text.h"
+#include "Common/Csys.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/Text.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
 #include "Interface/event_handler.h"
@@ -20,8 +20,8 @@
 #include "Interface/win3d_engine_submit.h"
 #include "Interface/win3d_immediate.h"
 
-#include "DALib.h"
-#include "engine/engbase.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 
 #include <string.h>
 

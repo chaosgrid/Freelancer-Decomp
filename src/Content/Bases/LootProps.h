@@ -10,7 +10,7 @@
 
 // Both loaders are called from the TU32 game-table loader FUN_06efe300 (GameTables.cpp).
 
-#include "common_id.h"
+#include "Common/FLIDMaker.h"
 
 #include <vector>
 

@@ -9,7 +9,7 @@
 // vftable slots not overridden here stay IMEInputBox's / CInputBox's; slot 0 is FUN_00564260
 // (scalar deleting dtor).
 
-#include "imeui.h"
+#include "IMEUI/IMEUI.h"
 
 class CFontStringChild;
 class CRichTextEditWin;

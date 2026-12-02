@@ -22,8 +22,8 @@
 #include "Interface/win3d_render.h"           // ClearWin3DBuffersToColor
 #include "Interface/win_factory.h"            // WinFactoryCreate
 
-#include "common_universe.h"        // Universe::get_system
-#include "dacom.h"                  // FDUMP
+#include "Common/Universe.h"        // Universe::get_system
+#include "DACOM/DACOM.h"                  // FDUMP
 
 #include <windows.h>
 

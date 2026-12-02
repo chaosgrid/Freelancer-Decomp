@@ -22,7 +22,7 @@
 // (WinControl, CNNButtonControl, CNNStaticControl, CNNTextControl) each set the shift of the object
 // they handle, so owners that walk their children themselves still get it right.
 
-#include "math3d.h"
+#include "Math/Math3D.h"
 
 struct CWin3D;
 

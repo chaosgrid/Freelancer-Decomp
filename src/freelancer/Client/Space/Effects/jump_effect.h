@@ -10,9 +10,9 @@
 
 #pragma once
 
-#include "common_csys.h"
-#include "common_id.h"
-#include "common_archetype.h" // CacheString
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Archetype.h" // CacheString
 #include "Space/Effects/effect_base.h" // EffectCompanion
 
 #include <cstddef>

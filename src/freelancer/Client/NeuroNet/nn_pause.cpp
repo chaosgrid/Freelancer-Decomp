@@ -26,9 +26,9 @@
 #include "Interface/win3d_renderables.h"     // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
 #include "Interface/win_factory.h"
 
-#include "common_misc.h"           // SinglePlayer
-#include "dacom.h"                 // FDUMP
-#include "string_ids.h"
+#include "Common/CmnMisc.h"           // SinglePlayer
+#include "DACOM/DACOM.h"                 // FDUMP
+#include "Resources/StringIDs.h"
 
 #include <stdio.h>
 #include <windows.h>

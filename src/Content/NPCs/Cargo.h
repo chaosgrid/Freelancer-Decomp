@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "common_weighted_vector.h"     // weighted_vector<unsigned int>
+#include "Common/WeightedVector.h"     // weighted_vector<unsigned int>
 
 #include <list>
 #include <vector>

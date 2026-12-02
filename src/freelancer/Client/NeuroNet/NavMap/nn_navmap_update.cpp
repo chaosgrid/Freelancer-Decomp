@@ -22,15 +22,15 @@
 #include "Space/Cameras/space_camera.h"           // CSpaceCamera, AsCamera, FUN_0040f8c0 / FUN_0040fb80
 #include "Interface/tooltip_hover.h"
 #include "Interface/win3d.h"                  // Win3DGetMouseRay / Win3DGetCamera / FUN_00423b90
-#include "x86math.h"                // Transform, Vector, Matrix, CI3DMathEngine
-#include "common_csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_misc.h"            // Geometry::Sphere
-#include "common_reputation.h"      // Reputation::Vibe::GetAffiliation / GetName
-#include "server_pub.h"          // IServer
-#include "common_text.h"            // FmtStr
-#include "common_universe.h"
-#include "DALib.h"                  // DALib::g_Engine / g_Data
-#include "engine/engbase.h"         // IEngine
+#include "X86Math/X86Math.h"                // Transform, Vector, Matrix, CI3DMathEngine
+#include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/CmnMisc.h"            // Geometry::Sphere
+#include "Common/Reputation.h"      // Reputation::Vibe::GetAffiliation / GetName
+#include "Server/Pub.h"          // IServer
+#include "Common/Text.h"            // FmtStr
+#include "Common/Universe.h"
+#include "DALib/DALib.h"                  // DALib::g_Engine / g_Data
+#include "EngBase/EngBase.h"         // IEngine
 
 #include <io.h>                     // _access
 #include <math.h>

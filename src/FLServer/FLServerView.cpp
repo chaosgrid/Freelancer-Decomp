@@ -12,7 +12,7 @@
 #include "FLServerDoc.h"
 #include "FLServer.h"
 
-#include "dacom.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cstdarg>

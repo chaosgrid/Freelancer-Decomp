@@ -7,20 +7,20 @@
 //
 // Retail: Common.dll (062e6a20, 062e8400, 062ea050..062ebb10).
 
-#include "common_aisteer.h"
-#include "AI/common_aisteer_internal.h"
+#include "Common/AISteer.h"
+#include "AISteerInternal.h"
 #include "AI/common_systemmanager_internal.h" // CmnSysMgr::IsWatcherLive / WatchedObject
-#include "x86math.h"
-#include "common_csys.h"          // Acquire3DMathEngine, Matrix
-#include "common_physys.h"        // PhySys::FindRayCollisions, RayHit
-#include "common_misc.h"          // RandomVector, SUBOBJ_ID_NONE
-#include "common_cequip.h"        // CELauncher::cast/GetBarrelPosWS, CEquipManager::FindByID
-#include "common_cobject.h"       // CShip, CEqObj::get_behavior_interface
-#include "common_systemmanager.h" // SystemManager, SystemManagerGunGroupManager
-#include "common_cobjdb.h"        // IObjDB::GetZoneDB
-#include "common_universe.h"      // Universe::ISystem
+#include "X86Math/X86Math.h"
+#include "Common/Csys.h"          // Acquire3DMathEngine, Matrix
+#include "Common/PhySys.h"        // PhySys::FindRayCollisions, RayHit
+#include "Common/CmnMisc.h"          // RandomVector, SUBOBJ_ID_NONE
+#include "Common/Equip.h"        // CELauncher::cast/GetBarrelPosWS, CEquipManager::FindByID
+#include "Common/Object.h"       // CShip, CEqObj::get_behavior_interface
+#include "Common/SystemManager.h" // SystemManager, SystemManagerGunGroupManager
+#include "Common/IObjDB.h"        // IObjDB::GetZoneDB
+#include "Common/Universe.h"      // Universe::ISystem
 #include "AI/common_aitargetlist.h"  // SystemManagerTimerTable::BuildAITargetList (HasTargetInForwardArc)
-#include "x87_trig.h"             // X87Tan (062eabf0 FPTAN)
+#include "Math/X87Trig.h"             // X87Tan (062eabf0 FPTAN)
 
 #include <cmath>
 #include <cstdlib>

@@ -31,14 +31,14 @@
 #include "SpaceSupport/SpacePaths.h"         // BuildNNPath (FUN_06f5ea40)
 #include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "server_pub.h"
-#include "server_controller.h"
-#include "common_csys.h"        // Transform, Matrix (pub::SpaceObj::GetEmptyPos / GetLocation)
-#include "server_cobject.h"     // pub::SpaceObj::IsPosEmpty / GetEmptyPos
-#include "string_ids.h"
-#include "bit_cast.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Server/Controller.h"
+#include "Common/Csys.h"        // Transform, Matrix (pub::SpaceObj::GetEmptyPos / GetLocation)
+#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::IsPosEmpty / GetEmptyPos
+#include "Resources/StringIDs.h"
+#include "Port/BitCast.h"
 
 #include <algorithm>
 #include <cmath>

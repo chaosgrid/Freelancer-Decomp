@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, Client\Space\SpaceTerrainRenderComp.cpp.
 
 #include "Space/Environment/asteroid_billboard.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include "Common/Graphics/engine_light.h"
 #include "Core/game_options.h"
@@ -15,17 +15,17 @@
 #include "Space/space_scene_obj_draw.h"
 #include "Common/Graphics/texture_shapes.h"
 
-#include "DALib.h"
-#include "common_ini.h"
-#include "common_misc.h"
-#include "common_net.h"
-#include "common_universe.h"
-#include "dacom.h"
-#include "render/IRenderPipeline.h"
+#include "DALib/DALib.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/Net.h"
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
+#include "Render/IRenderPipeline.h"
 
 #include <math.h>
 #include <string.h>
-#include "color_rgb.h"
+#include "../../Common/ColorRGB.h"
 
 namespace
 {

@@ -9,8 +9,8 @@
 
 #pragma once
 
-#include "common_id.h"      // ID_String
-#include "common_ini.h"     // Vector
+#include "Common/FLIDMaker.h"      // ID_String
+#include "Common/INIReader.h"     // Vector
 
 #include <map>
 #include <vector>

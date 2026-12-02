@@ -25,7 +25,7 @@
 #include "Interface/event_handler.h"
 #include "NeuroNet/Economy/nn_inventory.h"
 
-#include "common_goods.h"
+#include "Common/Goods.h"
 
 class CNNScanner : public CNNInventory, public CEventHandler
 {

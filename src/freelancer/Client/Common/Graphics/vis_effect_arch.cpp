@@ -7,16 +7,16 @@
 
 #include "Common/Graphics/vis_effect_arch.h"
 
-#include "alchemy.h"
+#include "Alchemy/Alchemy.h"
 #include "Common/client_cliobj.h" // Archetype::ResolveMaterialEntry (FUN_0041aa50) / ReleaseMaterialEntrySlot (FUN_0041b030)
-#include "common_id.h"
-#include "common_ini.h"
-#include "dacom.h"
-#include "DALib.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
 #include "Space/Effects/effect_type_info.h"
 #include "Common/Audio/sound_arch.h"
-#include "readfile.h"
-#include "text_or_empty.h"
+#include "ReadFile/ReadFile.h"
+#include "Port/TextOrEmpty.h"
 
 #include <map>
 #include <stdarg.h>

@@ -26,13 +26,13 @@
 #include "Interface/win3d_immediate.h"      // Win3DVec3Add (FUN_00423b30)
 #include "Interface/Pages/intro_focus.h"
 
-#include "common_id.h"            // CreateID, ID_String
-#include "common_newchar.h"       // NewChar::TheDB, NewCharPackage, NewCharPilot
-#include "server_types.h"  // SCreateCharacterInfo
-#include "common_text.h"
-#include "common_universe.h"      // Archetype::GetShipID
-#include "dacom.h"                // FDUMP
-#include "string_ids.h"
+#include "Common/FLIDMaker.h"            // CreateID, ID_String
+#include "Common/NewCharDB.h"       // NewChar::TheDB, NewCharPackage, NewCharPilot
+#include "Server/IServerTypes.h"  // SCreateCharacterInfo
+#include "Common/Text.h"
+#include "Common/Universe.h"      // Archetype::GetShipID
+#include "DACOM/DACOM.h"                // FDUMP
+#include "Resources/StringIDs.h"
 
 #include <stdint.h>               // uintptr_t
 #include <string.h>

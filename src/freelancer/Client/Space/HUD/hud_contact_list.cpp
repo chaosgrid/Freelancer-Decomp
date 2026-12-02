@@ -37,20 +37,20 @@
 #include "Space/space_letterbox.h"         // IsLetterboxVisible (FUN_0041a3e0)
 #include "Interface/UIPage/ui_scroll.h"
 #include "Interface/win3d.h"                   // Win3DGetCamera, Win3DTransformByMatrix
-#include "x86math.h"                 // Vector, Matrix, CI3DMathEngine
+#include "X86Math/X86Math.h"                 // Vector, Matrix, CI3DMathEngine
 
-#include "common_archetype.h"
-#include "common_cequip.h"
-#include "common_cobject.h"
-#include "common_csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_iface.h"
-#include "common_misc.h"             // Geometry::Sphere, SUBOBJ_ID_NONE
-#include "common_reputation.h"
-#include "common_text.h"             // FmtStr
-#include "common_universe.h"         // Universe::get_system, SpatialFill
+#include "Common/Archetype.h"
+#include "Common/Equip.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h"             // Geometry::Sphere, SUBOBJ_ID_NONE
+#include "Common/Reputation.h"
+#include "Common/Text.h"             // FmtStr
+#include "Common/Universe.h"         // Universe::get_system, SpatialFill
 
-#include "dacom.h"                   // FDUMP
-#include "string_ids.h"
+#include "DACOM/DACOM.h"                   // FDUMP
+#include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <stddef.h>

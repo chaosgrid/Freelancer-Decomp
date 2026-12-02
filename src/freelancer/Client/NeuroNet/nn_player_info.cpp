@@ -34,18 +34,18 @@
 #include "NeuroNet/Controls/nn_static_control.h"
 #include "NeuroNet/Controls/nn_text_control.h"
 
-#include "DALib.h"
-#include "render/IRenderPipeline.h"
-#include "render/rendcomp.h"
+#include "DALib/DALib.h"
+#include "Render/IRenderPipeline.h"
+#include "RendComp/RendComp.h"
 
-#include "common_archetype.h"       // Archetype::GetShip
-#include "common_reputation.h"      // Reputation::get_id / get_name / get_info_card /
+#include "Common/Archetype.h"       // Archetype::GetShip
+#include "Common/Reputation.h"      // Reputation::get_id / get_name / get_info_card /
                                     // IsStoryFaction, Reputation::Vibe::GetAffiliation
-#include "server_pub.h"          // IServer::RequestPlayerStats
-#include "common_misc.h"            // SinglePlayer
-#include "common_text.h"            // RenderDisplayList, StyleNode
-#include "common_tstring.h"         // TString
-#include "string_ids.h"
+#include "Server/Pub.h"          // IServer::RequestPlayerStats
+#include "Common/CmnMisc.h"            // SinglePlayer
+#include "Common/Text.h"            // RenderDisplayList, StyleNode
+#include "Common/FixedString.h"         // TString
+#include "Resources/StringIDs.h"
 
 #include <stdio.h>
 #include <string.h>

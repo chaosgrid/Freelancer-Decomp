@@ -5,7 +5,7 @@
 #include "GunXmlWriter.h"
 
 #include "GunMemory.h"
-#include "gun_protocol.h"
+#include "GunDll/Protocol.h"
 
 #include <stdarg.h>
 #include <stdio.h>

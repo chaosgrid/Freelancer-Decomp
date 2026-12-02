@@ -11,8 +11,8 @@
 #include "Core/client_state.h"
 #include "Network/login_mgr.h"
 
-#include "common_misc.h" // SinglePlayer
-#include "dacom.h" // FDUMP
+#include "Common/CmnMisc.h" // SinglePlayer
+#include "DACOM/DACOM.h" // FDUMP
 
 #include <string.h>
 #include <windows.h>

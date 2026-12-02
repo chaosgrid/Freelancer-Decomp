@@ -7,12 +7,12 @@
 //
 // Retail: DALib.dll, class DALib.
 
-#include "DALib.h"
-#include "dacom.h"
-#include "alchemy.h"
-#include "soundmanager.h"
-#include "soundstreamer.h"
-#include "system.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "Alchemy/Alchemy.h"
+#include "SoundManager/SoundManager.h"
+#include "SoundStreamer/SoundStreamer.h"
+#include "System/System.h"
 
 #include <io.h>
 #include <stdarg.h>

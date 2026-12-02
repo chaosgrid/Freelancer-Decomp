@@ -8,13 +8,13 @@
 //
 // Retail: Common.dll, Common\Ini.cpp and Common\Parse.cpp.
 
-#include "common_ini.h"
+#include "Common/INIReader.h"
 #include "Core/msvcrt_atof.h"
 
-#include "DALib.h"
-#include "dacom.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail's MSVCRT.DLL atoi wraps, the UCRT saturates
-#include "Core/common_dacom_stricmp.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail's MSVCRT.DLL atoi wraps, the UCRT saturates
+#include "DACOM/CallDacomStricmp.h"
 
 #include <ctype.h>
 #include <stdio.h>

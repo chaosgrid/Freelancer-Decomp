@@ -18,9 +18,9 @@
 #include "Interface/Pages/intro_focus.h"
 #include "NeuroNet/Chat/chat_init.h"        // EChatTextStyle
 
-#include "common_net.h"       // CPlayerAccount
-#include "common_text.h"
-#include "string_ids.h"
+#include "Common/Net.h"       // CPlayerAccount
+#include "Common/Text.h"
+#include "Resources/StringIDs.h"
 
 #include <stdint.h>
 #include <stdlib.h>

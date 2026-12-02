@@ -5,11 +5,11 @@
 //
 // Retail: Common.dll, class MarshalBuffer.
 
-#include "common_net.h"
-#include "common_text.h"  // FmtStr -- complete type for put_FmtStr / get_FmtStr
-#include "common_goods.h" // EquipDescList, GoodDescList, GoodDesc
-#include "common_ini.h"   // StringAlloc -- get_EquipDescList's hardpoint names
-#include "bit_cast.h"
+#include "Common/Net.h"
+#include "Common/Text.h"  // FmtStr -- complete type for put_FmtStr / get_FmtStr
+#include "Common/Goods.h" // EquipDescList, GoodDescList, GoodDesc
+#include "Common/INIReader.h"   // StringAlloc -- get_EquipDescList's hardpoint names
+#include "Port/BitCast.h"
 
 #include <cstdint>
 #include <cstdlib>

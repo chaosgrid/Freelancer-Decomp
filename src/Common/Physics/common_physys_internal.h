@@ -9,23 +9,23 @@
 #pragma once
 
 
-#include "common_physys.h"
+#include "Common/PhySys.h"
 
-#include "common_archetype.h"
-#include "common_cobject.h"
-#include "common_cobjdb.h"
-#include "common_id.h"
-#include "common_universe.h"
-#include "common_net.h"
-#include "common_phyarch.h"
-#include "common_misc.h"
-#include "server_pub.h"
-#include "common_csys.h"  // Acquire3DMathEngine
+#include "Common/Archetype.h"
+#include "Common/Object.h"
+#include "Common/IObjDB.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Universe.h"
+#include "Common/Net.h"
+#include "Common/PhyArch.h"
+#include "Common/CmnMisc.h"
+#include "Server/Pub.h"
+#include "Common/Csys.h"  // Acquire3DMathEngine
 
-#include "dacom.h"
-#include "DALib.h"    // DALib::g_Engine (the instance-id helpers below)
-#include "engine/engbase.h"
-#include "x86math.h"  // Quaternion, Matrix
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"    // DALib::g_Engine (the instance-id helpers below)
+#include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"  // Quaternion, Matrix
 #include "ivp_collision/ivp_collision.h"
 #include "ivp_physics/ivp_core.h"
 #include "ivp_physics/ivp_real_object.h"

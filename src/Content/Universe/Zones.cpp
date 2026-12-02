@@ -9,8 +9,8 @@
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentStaticIds.h"   // TU64 static-init thunks
-#include "common_ini.h"
-#include "server_pub.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
 
 #include <cstring>
 

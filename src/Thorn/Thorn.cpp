@@ -9,10 +9,10 @@
 // Retail: Thorn.dll.
 
 #include "Thorn.h"
-#include "bit_cast.h"
-#include "text_or_empty.h"
-#include "dacom_factory.h"   // CDacomComponentFactory
-#include "readfile.h"
+#include "Port/BitCast.h"
+#include "Port/TextOrEmpty.h"
+#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
+#include "ReadFile/ReadFile.h"
 #include "ThornScene.h"
 
 #include <cstdio>

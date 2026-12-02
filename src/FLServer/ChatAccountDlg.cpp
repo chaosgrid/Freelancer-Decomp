@@ -10,9 +10,9 @@
 #include "ChatRdl.h"
 #include "RichEditText.h"
 #include "FLServer.h"
-#include "server_playerdb.h"
-#include "server_iserverimpl.h" // Server, g_pPrivateChatHook
-#include "common_text.h"        // StyleNode, TextNode, BinaryRDLWriter
+#include "Server/PlayerDB.h"
+#include "Server/IServerImpl.h" // Server, g_pPrivateChatHook
+#include "Common/Text.h"        // StyleNode, TextNode, BinaryRDLWriter
 
 #include <map>
 

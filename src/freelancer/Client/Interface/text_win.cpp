@@ -5,7 +5,7 @@
 
 #include "Interface/text_win.h"
 
-#include "common_misc.h"
+#include "Common/CmnMisc.h"
 #include "Common/Fonts/font_atlas.h"
 #include "Common/Fonts/font_imp.h"
 #include "Core/game_options.h"

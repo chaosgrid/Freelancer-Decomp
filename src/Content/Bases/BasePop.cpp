@@ -13,8 +13,8 @@
 #include "Bases/GenericScripts.h"            // StartBarCharacterScript (TU34 FUN_06f00b60)
 #include "RandomMissions/RandomMissionDB.h"           // ReleaseRmDestSystems (TU47 FUN_06f4d650)
 #include "Universe/SystemInfo.h"                // PickByWeight
-#include "server_pub.h"             // pub::GF
-#include "server_controller.h"
+#include "Server/Pub.h"             // pub::GF
+#include "Server/Controller.h"
 
 #include <algorithm>
 #include <cctype>

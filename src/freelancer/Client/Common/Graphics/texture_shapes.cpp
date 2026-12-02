@@ -9,14 +9,14 @@
 
 #include "Common/Graphics/fl_fx_mesh.h"      // FLFXMeshFactoryCreate (FUN_004f67e0), DAT_00674cdc
 
-#include "alchemy.h"         // IFxRuntime::BindMeshFactory
-#include "common_ini.h"
-#include "dacom.h"
+#include "Alchemy/Alchemy.h"         // IFxRuntime::BindMeshFactory
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
 #include "Core/globals.h"
-#include "readfile.h"
-#include "DALib.h"
-#include "render/IRenderPipeline.h"
-#include "render/shading.h"
+#include "ReadFile/ReadFile.h"
+#include "DALib/DALib.h"
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
 
 #include <windows.h>
 

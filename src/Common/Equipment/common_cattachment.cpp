@@ -7,15 +7,15 @@
 //
 // Retail: Common.dll.
 
-#include "common_cequip.h"
-#include "x86math.h"
+#include "Common/Equip.h"
+#include "X86Math/X86Math.h"
 
-#include "common_cobject.h"
-#include "common_csys.h"     // Acquire3DMathEngine
-#include "common_ini.h"
-#include "common_physys.h"
-#include "DALib.h"
-#include "dacom.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"     // Acquire3DMathEngine
+#include "Common/INIReader.h"
+#include "Common/PhySys.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 
 #include <stdlib.h>
 #include "Equipment/common_cequip_internal.h"

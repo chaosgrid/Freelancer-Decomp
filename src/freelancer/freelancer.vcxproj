@@ -38,7 +38,7 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)Client;$(ProjectDir)..\include;$(ProjectDir)..\Content;$(ProjectDir)..\imeui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Client;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <!-- FREELANCER_EXPORTS selects the declarations freelancer.exe exports itself
            (retail FreeLancer.exe carries a 69-name export table, no .def): see the
            export macros in src/include/rpc_iclient.h and src/include/common_exports.h. -->
@@ -120,6 +120,7 @@
     <ClInclude Include="Client\Interface\UIPage\ui_win_deform.h" />
     <ClInclude Include="Client\Interface\UIPage\ui_ship_view_control.h" />
     <ClInclude Include="Client\Common\vc6_sort.h" />
+    <ClInclude Include="Client\Common\ColorRGB.h" />
     <ClInclude Include="Client\Interface\UIPage\ui_win_object.h" />
     <ClInclude Include="Client\Interface\UIPage\ui_table.h" />
     <ClInclude Include="Client\Interface\UIPage\ui_fast_table.h" />
@@ -135,6 +136,7 @@
     <ClInclude Include="Client\Common\Fonts\font_imp.h" />
     <ClInclude Include="Client\Common\Fonts\font_string.h" />
     <ClInclude Include="Client\Common\Fonts\ids_strings.h" />
+    <ClInclude Include="Client\Common\Fonts\MsvcrtNumericFormat.h" />
     <ClInclude Include="Client\NeuroNet\Economy\dealer_equip_stats.h" />
     <ClInclude Include="Client\Space\player_behavior.h" />
     <ClInclude Include="Client\Space\player_spawn.h" />

@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "math3d.h"
-#include "color_rgb.h"
+#include "Math/Math3D.h"
+#include "../Common/ColorRGB.h"
 
 // This is the layer the client draws all its flat geometry through: the fade quad, and anything
 // else that would have been a glBegin/glVertex/glEnd block. Vertices are accumulated into two

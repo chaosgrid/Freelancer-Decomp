@@ -24,17 +24,17 @@
 #include "Interface/win3d_engine_submit.h"     // Win3DRayHitsAABBHalfExtents (FUN_005a1130)
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"
-#include "x86math.h"                 // Transform, CI3DMathEngine
-#include "common_csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_id.h"               // CreateID
-#include "server_pub.h"           // IServer
-#include "common_misc.h"             // SinglePlayer, GetFileSysPath
-#include "common_universe.h"
-#include "dacom.h"
-#include "DALib.h"                   // DALib::g_Engine / g_Pipeline / g_Data
-#include "engine/engbase.h"          // IEngine
-#include "render/IRenderPipeline.h" // IRPVertexBuffer / IRPIndexBuffer / IRPDraw
-#include "string_ids.h"
+#include "X86Math/X86Math.h"                 // Transform, CI3DMathEngine
+#include "Common/Csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/FLIDMaker.h"               // CreateID
+#include "Server/Pub.h"           // IServer
+#include "Common/CmnMisc.h"             // SinglePlayer, GetFileSysPath
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"                   // DALib::g_Engine / g_Pipeline / g_Data
+#include "EngBase/EngBase.h"          // IEngine
+#include "Render/IRenderPipeline.h" // IRPVertexBuffer / IRPIndexBuffer / IRPDraw
+#include "Resources/StringIDs.h"
 
 #include <io.h>                      // _access
 #include <stdio.h>

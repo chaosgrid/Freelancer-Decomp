@@ -35,22 +35,22 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"     // Win3DApplyCamera (FUN_00422950)
 
-#include "common_cobject.h"   // CObject, CSimple, CShip
-#include "common_csys.h"      // EulerMatrix, Matrix
-#include "common_goods.h"     // COMM_* / WALLA_* / CHATTER_*, BaseWatcher, CBase
-#include "common_id.h"        // CreateID
-#include "common_iface.h"     // IObjRW, IObjInspectImpl, ObjRwFromWatchable
-#include "common_ini.h"       // INI_Reader, Vector
-#include "common_misc.h"      // ICamera
-#include "server_pub.h"    // IServer (g_Server, CommComplete)
-#include "soundmanager.h"     // ISoundSource
+#include "Common/Object.h"   // CObject, CSimple, CShip
+#include "Common/Csys.h"      // EulerMatrix, Matrix
+#include "Common/Goods.h"     // COMM_* / WALLA_* / CHATTER_*, BaseWatcher, CBase
+#include "Common/FLIDMaker.h"        // CreateID
+#include "Common/IObjInspectImpl.h"     // IObjRW, IObjInspectImpl, ObjRwFromWatchable
+#include "Common/INIReader.h"       // INI_Reader, Vector
+#include "Common/CmnMisc.h"      // ICamera
+#include "Server/Pub.h"    // IServer (g_Server, CommComplete)
+#include "SoundManager/SoundManager.h"     // ISoundSource
 
-#include "DALib.h"
-#include "dacom.h"
-#include "engine/engbase.h"
-#include "render/IRenderPipeline.h"
-#include "render/shading.h"
-#include "bit_cast.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
+#include "Port/BitCast.h"
 
 #include <math.h>
 #include <stdint.h>

@@ -5,9 +5,9 @@
 // Retail: freelancer.exe, Client\gf\RoomControl.cpp.
 
 #include "GameFlow/room_control.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
-#include "alchemy.h"
+#include "Alchemy/Alchemy.h"
 #include "GameFlow/anim_script_set.h"
 #include "Core/player_state.h" // GetPlayerShipArchetypeIDRetail / GetPlayerEquipDescListRetail
 #include "NeuroNet/Economy/client_base_market.h"     // ClientMarket, GetClientLocationBaseMarket (FUN_0043a510)
@@ -36,22 +36,22 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"
 
-#include "DALib.h"
-#include "common_archetype.h"   // Archetype::GetShip
-#include "common_csys.h"
-#include "x86math.h"            // CI3DMathEngine (the room camera move's quaternions)
-#include "common_goods.h"
-#include "common_id.h"          // MakeLocationID (FUN_0043a4f0's callee)
-#include "common_iface.h"
-#include "common_misc.h"
-#include "common_newchar.h"
-#include "server_pub.h"      // IServer
-#include "dacom.h"
-#include "engine/engbase.h"
-#include "render/IFLAppearance.h"
-#include "render/IRenderPipeline.h"
-#include "render/rendcomp.h"
-#include "render/shading.h"
+#include "DALib/DALib.h"
+#include "Common/Archetype.h"   // Archetype::GetShip
+#include "Common/Csys.h"
+#include "X86Math/X86Math.h"            // CI3DMathEngine (the room camera move's quaternions)
+#include "Common/Goods.h"
+#include "Common/FLIDMaker.h"          // MakeLocationID (FUN_0043a4f0's callee)
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h"
+#include "Common/NewCharDB.h"
+#include "Server/Pub.h"      // IServer
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
+#include "Render/IFLAppearance.h"
+#include "Render/IRenderPipeline.h"
+#include "RendComp/RendComp.h"
+#include "Shading/Shading.h"
 
 #include <list>
 #include <math.h>

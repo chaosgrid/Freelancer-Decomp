@@ -6,7 +6,7 @@
 //
 // Retail: Common.dll.
 
-#include "common_ini.h"
+#include "Common/INIReader.h"
 
 #include <stdlib.h>
 #include <string.h>

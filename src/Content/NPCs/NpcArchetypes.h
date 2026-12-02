@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "common_id.h"
-#include "common_reputation.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Reputation.h"
 
 #include <map>
 #include <vector>

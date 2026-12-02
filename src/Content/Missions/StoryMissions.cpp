@@ -16,11 +16,11 @@
 #include "Bases/BaseDB.h"
 #include "Core/ContentPlayerState.h"
 #include "Missions/MissionScript.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "server_pub.h"
-#include "server_controller.h"
-#include "server_cobject.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Server/Controller.h"
+#include "Server/SpaceObjInfo.h"
 
 #include <cstddef>
 #include <cstdio>

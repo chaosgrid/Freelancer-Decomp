@@ -13,10 +13,10 @@
 #include "SpaceSupport/SpacePop.h"           // g_SpacePopAttackClamp (DAT_06fd1c78)
 #include "SpaceSupport/SpacePaths.h"           // FastLength (the 0x5f3759df length)
 #include "Universe/SystemInfo.h"           // CSystemInfo (TU58), GetSystemInfos, FindSystemInfo
-#include "common_ini.h"           // Vector
-#include "server_pub.h"
-#include "server_controller.h"
-#include "server_gameobject.h"    // SubObjDamageEvent
+#include "Common/INIReader.h"           // Vector
+#include "Server/Pub.h"
+#include "Server/Controller.h"
+#include "Server/GameObjectEvents.h"    // SubObjDamageEvent
 
 #include <algorithm>
 #include <cmath>

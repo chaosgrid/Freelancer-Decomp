@@ -5,10 +5,10 @@
 // Retail: RendComp.dll.
 
 #include "RendComp.h"
-#include "readfile.h"
-#include "render/shading.h"
-#include "x86math.h"
-#include "common_misc.h" // ICamera::GetViewTransform (+0x40), read by PipelineApplySubmit
+#include "ReadFile/ReadFile.h"
+#include "Shading/Shading.h"
+#include "X86Math/X86Math.h"
+#include "Render/ICamera.h" // ICamera::GetViewTransform (+0x40), read by PipelineApplySubmit
 
 #include <cstdio>
 #include <cstring>

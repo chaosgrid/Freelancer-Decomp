@@ -21,7 +21,7 @@
 #include <map>
 #include <string>
 
-#include "common_id.h"
+#include "Common/FLIDMaker.h"
 #include "Common/Audio/sound_archetype.h"
 
 struct CVoiceProfile;

@@ -7,8 +7,8 @@
 #pragma comment(lib, "winmm.lib")  // For timeGetTime() (also used by common_physys.cpp)
 #pragma comment(lib, "rpcrt4.lib") // For UuidCreate() in SeedMachineHash
 
-#include "common_net.h"
-#include "md5hash.h" // CMD5Hash for CPlayerAccount
+#include "Common/Net.h"
+#include "DALib/MD5Hash.h" // CMD5Hash for CPlayerAccount
 
 #include <windows.h>
 #include <mmsystem.h> // timeGetTime -- SeedMachineHash

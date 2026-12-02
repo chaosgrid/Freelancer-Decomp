@@ -11,19 +11,19 @@
 
 #pragma once
 
-#include "content.h"
+#include "Content/Content.h"
 #include "Guides/Guides.h"             // ContentGuideHandle (mission ship slot +0x68)
 #include "NPCs/NpcShip.h"           // CContentNpcShip (TU43): the mission's NPC ships
 #include "NPCs/NpcArchetypes.h"           // NpcShipArchMap (TU42): the mission's npc_ship_file table
 #include "Missions/ObjListDirective.h"   // MissionDirectiveList (ref-owning directive list)
 #include "Encounters/RandomEncounters.h"   // RandEncShipChoice (TU31): the +0x8c record's ship choices
 #include "Core/ContentRef.h"          // RefHandle ([MsnRandEnc] Params / Populator)
-#include "server_cobject.h"     // pub::SpaceObj::LootInfo ([MsnLoot] record)
-#include "common_id.h"
-#include "server_pub.h"
-#include "common_text.h"
-#include "common_tstring.h"
-#include "x86math.h"
+#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::LootInfo ([MsnLoot] record)
+#include "Common/FLIDMaker.h"
+#include "Server/Pub.h"
+#include "Common/Text.h"
+#include "Common/FixedString.h"
+#include "X86Math/X86Math.h"
 
 #include <cstdio>
 #include <list>

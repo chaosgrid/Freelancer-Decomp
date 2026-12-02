@@ -6,9 +6,9 @@
 
 #include "Deformable2.h"
 #include "EyeMaterial.h"
-#include "common_misc.h"
-#include "msvcrt_compat.h"
-#include "bit_cast.h"
+#include "Render/ICamera.h"
+#include "Port/MsvcrtCompat.h"
+#include "Port/BitCast.h"
 
 #include <cstddef>
 #include <cstdarg>

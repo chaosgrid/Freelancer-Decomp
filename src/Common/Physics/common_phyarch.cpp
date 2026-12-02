@@ -6,13 +6,13 @@
 //
 // Retail: Common.dll, Common\PhyArch.cpp.
 
-#include "common_phyarch.h"
+#include "Common/PhyArch.h"
 
-#include "common_ini.h"
-#include "DALib.h"
-#include "dacom.h"
-#include "readfile.h"
-#include "Core/common_dacom_stricmp.h"
+#include "Common/INIReader.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "ReadFile/ReadFile.h"
+#include "DACOM/CallDacomStricmp.h"
 
 #include <map>
 #include <new>

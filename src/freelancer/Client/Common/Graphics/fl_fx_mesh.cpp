@@ -10,12 +10,12 @@
 #include "Common/client_cliobj.h"     // Archetype::ReleaseMaterialEntrySlot (FUN_0041b030)
 #include "Common/Graphics/client_mesh_load.h"  // CMeshHolder (retail ObjectHandle) and its FUN_00420xxx helpers
 
-#include "alchemy.h"           // IFxMesh, IFxMeshFactory
-#include "common_archetype.h"  // Archetype::Load
-#include "DALib.h"
-#include "dacom.h"
-#include "engine/engbase.h"
-#include "render/IRenderPipeline.h"
+#include "Alchemy/Alchemy.h"           // IFxMesh, IFxMeshFactory
+#include "Common/Archetype.h"  // Archetype::Load
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
+#include "Render/IRenderPipeline.h"
 
 #include <cstdarg>
 #include <cstddef>

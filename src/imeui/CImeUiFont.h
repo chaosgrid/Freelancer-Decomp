@@ -7,7 +7,7 @@
 // Retail: imeui.dll, class CImeUiFont.
 
 #pragma once
-#include "imeui.h"
+#include "IMEUI/IMEUI.h"
 
 BOOL IMEUI_GetTextExtent(HDC dc, const wchar_t* text, int count, SIZE* size);
 

@@ -4,15 +4,15 @@
 // Retail: freelancer.exe, Client\Interface\KeyMap.cpp.
 
 #include "Interface/keymap.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-#include "common_ini.h"
-#include "common_misc.h" // GetFileSysPath, GetUserDataPath
-#include "dacom.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h" // GetFileSysPath, GetUserDataPath
+#include "DACOM/DACOM.h"
 #include "Interface/event_handler.h"
 #include "Common/Fonts/ids_strings.h"
 #include "Common/mouse.h" // GetClientMouseButtons (DAT_00616850)
-#include "string_ids.h"
+#include "Resources/StringIDs.h"
 
 #include <stdarg.h>
 #include <stdio.h>

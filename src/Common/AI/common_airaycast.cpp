@@ -5,12 +5,12 @@
 //
 // Retail: Common.dll (062df830..062e1c90).
 
-#include "common_aisteer.h"
-#include "AI/common_aisteer_internal.h"
-#include "bit_cast.h"  // BitCast
-#include "common_csys.h"          // Matrix, Transform, MatrixColumn0/1/2, Acquire3DMathEngine
-#include "common_misc.h"          // FastInvSqrt
-#include "x86math.h"              // CI3DMathEngine::TransformXform
+#include "Common/AISteer.h"
+#include "AISteerInternal.h"
+#include "Port/BitCast.h"  // BitCast
+#include "Common/Csys.h"          // Matrix, Transform, MatrixColumn0/1/2, Acquire3DMathEngine
+#include "Common/CmnMisc.h"          // FastInvSqrt
+#include "X86Math/X86Math.h"              // CI3DMathEngine::TransformXform
 
 #include <cmath>
 #include <cstring>

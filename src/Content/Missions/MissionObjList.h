@@ -18,8 +18,8 @@
 // them at 0 so no member is indeterminate.
 
 #include "Missions/ObjListDirective.h"
-#include "common_pubai.h"       // pub::AI ops
-#include "common_tstring.h"   // TString
+#include "Common/PubAI.h"       // pub::AI ops
+#include "Common/FixedString.h"   // TString
 
 #include <list>
 #include <vector>

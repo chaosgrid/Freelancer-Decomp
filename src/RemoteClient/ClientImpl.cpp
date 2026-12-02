@@ -8,14 +8,14 @@
 
 #include <windows.h>
 #include "ClientImpl.h"
-#include "../include/server_types.h"
-#include "common_text.h"
-#include "common_goods.h"
-#include "rpc_iclient_args.h"
+#include "Server/IServerTypes.h"
+#include "Common/Text.h"
+#include "Common/Goods.h"
+#include "RPC/IClientArgs.h"
 #include <windows.h>
 
-#include "../include/rpc_packet.h"
-#include "dalib_net.h"
+#include "RPC/Packet.h"
+#include "DALib/Net.h"
 #include "../RemoteCommon/remote_packet_codecs.h"
 
 CClientImpl g_Client;

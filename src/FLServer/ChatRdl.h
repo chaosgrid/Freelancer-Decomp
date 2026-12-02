@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "common_text.h"
+#include "Common/Text.h"
 
 // The RenderDisplayList header expands one std::list<holder> insert that all three chat send
 // handlers (.text:00414260, 00416760, 004182f0) call: .text:004149a0 (cell link) with the value

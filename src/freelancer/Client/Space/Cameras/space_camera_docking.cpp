@@ -13,8 +13,8 @@
 #include "Space/Cameras/space_camera.h"
 #include "Space/space_letterbox.h"
 
-#include "common_csys.h"
-#include "common_iface.h"   // IObjInspect -- the ship's thiscall getters
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"   // IObjInspect -- the ship's thiscall getters
 
 #include <string.h>
 

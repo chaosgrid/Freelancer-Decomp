@@ -25,20 +25,20 @@
 #include "Network/server_connect.h"         // GetLocalServerInterface (DAT_0067ecd0)
 #include "Interface/win3d_renderables.h"
 
-#include "common_misc.h"
+#include "Common/CmnMisc.h"
 
-#include "DALib.h"
-#include "render/rendcomp.h"
-#include "common_archetype.h"
+#include "DALib/DALib.h"
+#include "RendComp/RendComp.h"
+#include "Common/Archetype.h"
 #include "Common/Graphics/client_mesh_load.h"
-#include "common_csys.h"
-#include "common_goods.h"
-#include "common_id.h"
-#include "common_iface.h"           // ScriptBehavior (the room state's +0x18 bucket)
-#include "common_ini.h"
-#include "server_pub.h"          // IServer
-#include "common_universe.h"
-#include "dacom.h"
+#include "Common/Csys.h"
+#include "Common/Goods.h"
+#include "Common/FLIDMaker.h"
+#include "Common/IObjInspectImpl.h"           // ScriptBehavior (the room state's +0x18 bucket)
+#include "Common/INIReader.h"
+#include "Server/Pub.h"          // IServer
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
 
 #include <list>
 #include <map>

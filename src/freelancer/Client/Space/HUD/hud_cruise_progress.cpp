@@ -6,10 +6,10 @@
 
 #include "Space/HUD/hud_cruise_progress.h"
 
-#include "common_archetype.h"
-#include "common_cequip.h"
-#include "common_cobject.h"
-#include "common_iface.h"
+#include "Common/Archetype.h"
+#include "Common/Equip.h"
+#include "Common/Object.h"
+#include "Common/IObjInspectImpl.h"
 #include "Core/game_options.h"
 #include "Common/Fonts/ids_strings.h"
 #include "Common/mouse.h"
@@ -17,7 +17,7 @@
 #include "NeuroNet/Controls/nn_ui_pulse.h"
 #include "Space/player_behavior.h"
 #include "Space/space_letterbox.h"
-#include "string_ids.h"
+#include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <stdint.h>

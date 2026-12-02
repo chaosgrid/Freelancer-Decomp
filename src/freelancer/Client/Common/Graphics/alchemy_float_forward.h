@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "alchemy.h"
+#include "Alchemy/Alchemy.h"
 
 // Private client forwarding boundary; the value stays in its original float object.
 void ForwardAlchemyEffectFloat(IFxEffect* effect,

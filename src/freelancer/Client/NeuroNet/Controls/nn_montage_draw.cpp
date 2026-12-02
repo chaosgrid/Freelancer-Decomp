@@ -7,12 +7,12 @@
 
 #include "Common/Graphics/screen_quad_state.h"
 
-#include "DALib.h"
-#include "common_ini.h"
-#include "common_misc.h"   // GetFileSysPath
-#include "dacom.h"
-#include "render/IRenderPipeline.h"
-#include "render/shading.h"      // ITextureLibrary2 (DALib::g_TextureLib slot 22)
+#include "DALib/DALib.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"   // GetFileSysPath
+#include "DACOM/DACOM.h"
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"      // ITextureLibrary2 (DALib::g_TextureLib slot 22)
 #include "Space/Cameras/space_camera.h"        // AsCamera
 #include "Interface/win3d.h"               // Win3DGetCamera (DAT_0067dbf8)
 

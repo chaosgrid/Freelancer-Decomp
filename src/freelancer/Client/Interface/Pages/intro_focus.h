@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "server_types.h" // CHARACTER_ID
+#include "Server/IServerTypes.h" // CHARACTER_ID
 #include "Interface/Pages/image.h"
 
 #include <windows.h>

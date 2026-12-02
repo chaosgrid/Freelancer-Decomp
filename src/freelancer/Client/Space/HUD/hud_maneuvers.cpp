@@ -7,12 +7,12 @@
 
 #include "Space/HUD/hud_maneuvers.h"
 
-#include "common_cobject.h"
-#include "common_facebehavior.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_pubai.h"
-#include "server_pub.h"
+#include "Common/Object.h"
+#include "Common/DirectiveOps.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/PubAI.h"
+#include "Server/Pub.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
 #include "Interface/event_handler.h"
@@ -35,10 +35,10 @@
 #include "Interface/win3d.h"
 #include "Interface/win3d_engine_submit.h"
 
-#include "DALib.h"
-#include "dacom.h"
-#include "engine/engbase.h"
-#include "string_ids.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
+#include "Resources/StringIDs.h"
 
 #include <stdint.h>
 #include <stdio.h>

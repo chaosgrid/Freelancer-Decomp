@@ -4,10 +4,10 @@
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
 #include "remote_packet_codecs.h"
-#include "common_misc.h" // SinglePlayer selects retail's two FIREWEAPON formats.
-#include "common_net.h" // PLAYER_TRADE counts its trailer by IsMPServer direction.
-#include "common_text.h" // Canonical FmtStr::Val size calculation.
-#include "bit_cast.h"
+#include "Common/CmnMisc.h" // SinglePlayer selects retail's two FIREWEAPON formats.
+#include "Common/Net.h" // PLAYER_TRADE counts its trailer by IsMPServer direction.
+#include "Common/Text.h" // Canonical FmtStr::Val size calculation.
+#include "Port/BitCast.h"
 
 #include <cfloat>
 #include <cmath>

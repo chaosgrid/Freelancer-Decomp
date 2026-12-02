@@ -9,7 +9,7 @@
 #include "Interface/UIPage/ui_page_desc.h"
 #include "Interface/win_factory.h"
 
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 namespace
 {

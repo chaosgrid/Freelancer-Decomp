@@ -7,14 +7,14 @@
 //
 // Retail: Common.dll, Common\Reputation.cpp.
 
-#include "common_reputation.h"
+#include "Common/Reputation.h"
 #include "Reputation/common_reputation_internal.h"
 
-#include "common_ini.h"
-#include "common_misc.h"
-#include "common_net.h"
-#include "server_savefile.h"  // ISave (declared once, Server implements it)
-#include "dacom.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/Net.h"
+#include "Server/ISave.h"  // ISave (declared once, Server implements it)
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cmath>

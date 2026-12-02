@@ -9,11 +9,11 @@
 //
 // Retail: Common.dll, Common\StringCache.cpp.
 
-#include "common_ini.h"
-#include "common_archetype.h" // CacheString (clear lives with the StringCache pool)
+#include "Common/INIReader.h"
+#include "Common/Archetype.h" // CacheString (clear lives with the StringCache pool)
 
-#include "dacom.h"
-#include "Core/common_dacom_stricmp.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/CallDacomStricmp.h"
 
 #include <stdio.h>
 #include <string.h>

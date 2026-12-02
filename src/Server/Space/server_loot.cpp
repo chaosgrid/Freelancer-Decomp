@@ -5,12 +5,12 @@
 //
 // Retail: Server.dll, Server\Space\Loot.cpp (06cf24c0..06cf2c03).
 
-#include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"   // StarSystem::explode / FindObject, StarSystem::DamageObject
-#include "../../include/common_misc.h"    // LOOT_UNSEEN_*, SUBOBJ_ID_ROOT / SUBOBJ_ID_POWER
-#include "../../include/common_id.h"      // ID_String::IsEmpty / get_string
-#include "../../include/dacom.h"          // FDUMP
-#include "../../include/DALib.h"          // DALib::g_Engine (Loot::create, IEngine +0x6c)
+#include "SrvGameObject.h"
+#include "Server/StarSystem.h"   // StarSystem::explode / FindObject, StarSystem::DamageObject
+#include "Common/CmnMisc.h"    // LOOT_UNSEEN_*, SUBOBJ_ID_ROOT / SUBOBJ_ID_POWER
+#include "Common/FLIDMaker.h"      // ID_String::IsEmpty / get_string
+#include "DACOM/DACOM.h"          // FDUMP
+#include "DALib/DALib.h"          // DALib::g_Engine (Loot::create, IEngine +0x6c)
 
 #include <cstdlib>
 #include <list>

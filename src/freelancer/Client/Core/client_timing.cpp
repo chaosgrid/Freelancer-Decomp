@@ -7,9 +7,9 @@
 // Retail: freelancer.exe, the frame timer.
 
 #include "Core/globals.h"
-#include "common_misc.h"   // SinglePlayer
-#include "common_timing.h" // Timing::Delta
-#include "dalib_net.h"
+#include "Common/CmnMisc.h"   // SinglePlayer
+#include "Common/Timing.h" // Timing::Delta
+#include "DALib/Net.h"
 #include "Common/Audio/sound_arch.h" // PauseAllClientSounds / ResumePausedClientSounds (FUN_00428550 / 80)
 
 #include <windows.h>

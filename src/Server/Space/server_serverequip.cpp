@@ -7,15 +7,15 @@
 //
 // Retail: Server.dll, class ServerEquip and subclasses.
 
-#include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
-#include "../../include/common_misc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
-#include "../../include/server_createinfo.h" // Server_Acquire3DMathEngine (DAT_06d8d71c)
-#include "../../include/x86math.h"          // CI3DMathEngine::MatrixToQuaternion
+#include "SrvGameObject.h"
+#include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
+#include "Server/CreateInfo.h" // Server_Acquire3DMathEngine (DAT_06d8d71c)
+#include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
 #include <cmath>
 #include <windows.h>
-#include "../../include/common_ini.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
-#include "../../include/server_pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
+#include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
+#include "Server/Pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
 
 // ---------------------------------------------------------------------------
 // ServerEquip family -- .text:06ced2d0 .. .text:06cee2e5

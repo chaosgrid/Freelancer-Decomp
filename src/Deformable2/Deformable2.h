@@ -9,15 +9,15 @@
 
 #pragma once
 
-#include "dacom.h"
-#include "readfile.h"
-#include "x86math.h"
-#include "luaprofile.h"
-#include "engine/engbase.h"
-#include "render/IRenderPipeline.h"
-#include "render/IMaterial.h"
-#include "render/rendcomp.h"
-#include "render/shading.h"
+#include "DACOM/DACOM.h"
+#include "ReadFile/ReadFile.h"
+#include "X86Math/X86Math.h"
+#include "LuaProfile/LuaProfile.h"
+#include "EngBase/EngBase.h"
+#include "Render/IRenderPipeline.h"
+#include "Render/IMaterial.h"
+#include "RendComp/RendComp.h"
+#include "Shading/Shading.h"
 #include <cstddef>
 
 // Unversioned aliases in .data -- retail accepts both the

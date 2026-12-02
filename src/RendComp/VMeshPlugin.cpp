@@ -6,10 +6,10 @@
 // Retail: RendComp.dll, the VMesh render plugin.
 
 #include "VMeshPart.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 #include "RendComp.h"
-#include "common_misc.h"
-#include "render/shading.h"
+#include "Render/ICamera.h"
+#include "Shading/Shading.h"
 
 #include <cstdint>
 #include <cstdio>

@@ -6,11 +6,12 @@
 
 #pragma once
 
-#include "common_ini.h"     // Vector
-#include "common_goods.h"   // BaseWatcher
-#include "common_iface.h"   // IObjInspect, IObjRW, ObjRwFromWatchable
-#include "common_aisteer.h" // GetInterceptClearanceOfIface
-#include "bit_cast.h"       // BitCast: float constants given by their bit pattern
+#include "Common/INIReader.h"     // Vector
+#include "Common/Goods.h"   // BaseWatcher
+#include "Common/IObjInspectImpl.h"   // IObjInspect, IObjRW, ObjRwFromWatchable
+#include "Common/AISteer.h" // GetInterceptClearanceOfIface
+#include "Port/BitCast.h"       // BitCast: float constants given by their bit pattern
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 namespace CmnIdea
 {

@@ -7,13 +7,13 @@
 // Retail: Common.dll, Common\Archetype.cpp (LoadSimples through Free and the map teardowns,
 // 062f1000..062fbe10; LoadExplosion and FreeExplosions, 0630bd60..0630c080).
 
-#include "common_archetype.h"
+#include "Common/Archetype.h"
 #include "Archetypes/common_archetype_internal.h" // g_ArchetypeSource
-#include "common_cliobj.h" // Archetype::ICliObjFactory
-#include "common_id.h"     // ID_String, CreateID
-#include "common_ini.h"    // INI_Reader
-#include "common_misc.h"   // SinglePlayer, SUBOBJ_ID_NONE
-#include "dacom.h"         // FDUMP
+#include "Common/ICliObjFactory.h" // Archetype::ICliObjFactory
+#include "Common/FLIDMaker.h"     // ID_String, CreateID
+#include "Common/INIReader.h"    // INI_Reader
+#include "Common/CmnMisc.h"   // SinglePlayer, SUBOBJ_ID_NONE
+#include "DACOM/DACOM.h"         // FDUMP
 
 #include <map>
 #include <utility>

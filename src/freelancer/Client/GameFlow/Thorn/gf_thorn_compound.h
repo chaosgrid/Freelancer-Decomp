@@ -10,8 +10,8 @@
 //
 // Built by GFScript::SpawnCompound (FUN_0044dd80 -> FUN_0044e430, gf_script_spawn.cpp).
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
-#include "common_goods.h" // HardpointSummary
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "Common/Goods.h" // HardpointSummary
 #include "GameFlow/Thorn/gf_thorn_component.h"
 
 struct CRoomObject;

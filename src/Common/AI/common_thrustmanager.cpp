@@ -5,26 +5,27 @@
 //
 // Retail: Common.dll, class ThrustManager.
 
-#include "common_systemmanager.h"
-#include "bit_cast.h"  // BitCast
-#include "common_aisteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
+#include "Common/SystemManager.h"
+#include "Port/BitCast.h"  // BitCast
+#include "Common/AISteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
 #include "AI/common_behavior.h"  // Behavior_GetTransform (FUN_062e61f0)
-#include "common_csys.h"      // Transform, Acquire3DMathEngine
-#include "x86math.h"          // CI3DMathEngine::TransposeTransform / TransformMatrix, Vector, Matrix
-#include "common_misc.h"      // SUBOBJ_ID_NONE
-#include "common_iface.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
-#include "common_pathfind.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
+#include "Common/Csys.h"      // Transform, Acquire3DMathEngine
+#include "X86Math/X86Math.h"          // CI3DMathEngine::TransposeTransform / TransformMatrix, Vector, Matrix
+#include "Common/CmnMisc.h"      // SUBOBJ_ID_NONE
+#include "Common/IObjInspectImpl.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
+#include "Common/PathfindManager.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
 #include "AI/common_aitargetlist.h" // ClearAITargetVector, SystemManagerTimerTable::BuildAITargetList (ScanGunGroupTargets)
-#include "common_cobject.h"    // CEqObj::m_EquipManager / get_behavior_interface (ScanGunGroupTargets)
-#include "common_cequip.h"     // CELauncher::cast / GetBarrelPosWS (ScanGunGroupTargets)
-#include "common_cobjdb.h"     // IObjDB::FindByID (SystemManagerTimerTable::AppendTimerListEntry)
-#include "dacom.h"             // DACOM_API
+#include "Common/Object.h"    // CEqObj::m_EquipManager / get_behavior_interface (ScanGunGroupTargets)
+#include "Common/Equip.h"     // CELauncher::cast / GetBarrelPosWS (ScanGunGroupTargets)
+#include "Common/IObjDB.h"     // IObjDB::FindByID (SystemManagerTimerTable::AppendTimerListEntry)
+#include "DACOM/DACOM.h"             // DACOM_API
 
 #include <cmath>
 #include <cstring>
 #include <cstdlib>
 #include <cstdint>
 #include <new>
+#include "AISteerInternal.h"  // the free AI geometry functions
 
 // ============================================================================
 // ThrustManager -- SystemManager+0x18. See common_systemmanager.h for the

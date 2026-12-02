@@ -51,13 +51,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="Thorn.h" />
-    <ClInclude Include="..\include\thorn_iface.h" />
+    <ClInclude Include="..\include\Thorn\Thorn.h" />
     <ClInclude Include="ThornScene.h" />
     <ClInclude Include="ThornSceneInternal.h" />
     <ClInclude Include="ThornControlCalls.h" />
     <ClInclude Include="SplineMath.h" />
-    <ClInclude Include="..\include\dacom.h" />
-    <ClInclude Include="..\include\dacom_factory.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
     <ClInclude Include="lua32\include\lua.h" />
     <ClInclude Include="lua32\include\lualib.h" />
     <ClInclude Include="lua32\include\luadebug.h" />

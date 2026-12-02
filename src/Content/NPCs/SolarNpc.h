@@ -9,8 +9,8 @@
 
 #include "NPCs/NpcBase.h"
 #include "Core/ContentPlayerState.h"   // CContentPlayerStateBase
-#include "common_net.h"           // CommReferrable
-#include "common_pubai.h"           // pub::AI::Personality, pub::AI::ContentCallback
+#include "Common/Net.h"           // CommReferrable
+#include "Common/PubAI.h"           // pub::AI::Personality, pub::AI::ContentCallback
 
 class INIReader;
 

@@ -10,11 +10,11 @@
 
 #include "rpc_transport.h"
 #include "rpc_payloads.h"
-#include "rpc_iclient.h"
-#include "rpc_iclient_args.h"
-#include "server_types.h"
-#include "common_reputation.h"  // Costume, by value in SendServerSendComm
-#include "bit_cast.h"
+#include "RPC/IClient.h"
+#include "RPC/IClientArgs.h"
+#include "Server/IServerTypes.h"
+#include "Common/Reputation.h"  // Costume, by value in SendServerSendComm
+#include "Port/BitCast.h"
 
 #include <cstdint>
 #include <cstring>

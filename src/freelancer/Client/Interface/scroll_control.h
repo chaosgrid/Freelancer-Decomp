@@ -24,7 +24,7 @@
 #include "Interface/wincontrol_base.h"
 
 #include "Common/Graphics/client_mesh_load.h"
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <stddef.h>
 #include <stdint.h>

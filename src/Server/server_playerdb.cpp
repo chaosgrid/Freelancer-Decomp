@@ -6,23 +6,23 @@
 //
 // Retail: Server.dll, classes PlayerDB and PlayerData.
 
-#include "../include/server_pub.h"
-#include "../include/common_net.h"
-#include "../include/common_physys.h"
-#include "../include/common_id.h"
-#include "../include/server_playerdata.h"
-#include "../include/server_savefile.h" // Server_AccountDirName / Server_GetAccountsRoot (FUN_06d49f60)
-#include "../include/common_ini.h"
-#include "../include/common_misc.h"
-#include "../include/common_universe.h"
-#include "../include/common_reputation.h"
-#include "../include/server_sysdb.h"
-#include "../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "../include/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
-#include "../include/readfile.h"       // IFileSystem::GetFileSysPath (+0x84), create_restart_file
-#include "../include/server_characterset.h" // CharacterSet (FUN_06d499c0)
-#include "../include/server_basedb.h"
-#include "../include/rpc_iclient.h"
+#include "Server/Pub.h"
+#include "Common/Net.h"
+#include "Common/PhySys.h"
+#include "Common/FLIDMaker.h"
+#include "Server/PlayerData.h"
+#include "SaveGame.h" // Server_AccountDirName / Server_GetAccountsRoot (FUN_06d49f60)
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/Universe.h"
+#include "Common/Reputation.h"
+#include "Server/StarSystem.h"
+#include "Space/SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
+#include "DALib/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
+#include "ReadFile/ReadFile.h"       // IFileSystem::GetFileSysPath (+0x84), create_restart_file
+#include "Server/CharacterSet.h" // CharacterSet (FUN_06d499c0)
+#include "gf/BaseDB.h"
+#include "RPC/IClient.h"
 #include "server_internal.h"
 #include <windows.h>
 #include <mmsystem.h>
@@ -39,9 +39,9 @@
 #include <io.h>
 #include <direct.h>
 #include <wchar.h>
-#include "../include/server_iserverimpl.h"   // IServerImpl, Server
-#include "../include/server_cobject.h"
-#include "../include/server_controller.h"
+#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include "Server/SpaceObjInfo.h"
+#include "Server/Controller.h"
 #include <cstddef>
 
 namespace GlobalReputation = ::Reputation;

@@ -7,8 +7,8 @@
 
 #include "Interface/cargo_bar_control.h" // ToolTipHoverSetCaption
 #include "Core/client_state.h"
-#include "common_ini.h"
-#include "common_misc.h" // GetFileSysPath
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h" // GetFileSysPath
 #include "Common/Fonts/font_atlas.h"
 #include "Common/Fonts/font_imp.h"
 #include "Common/Fonts/font_string.h"

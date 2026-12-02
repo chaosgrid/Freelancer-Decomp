@@ -3,20 +3,20 @@
 //
 // Retail: Server.dll, Server\Space\SrvAsteroid.cpp.
 
-#include "../../include/server_pub.h"
-#include "../../include/common_net.h"
-#include "../../include/common_physys.h"
-#include "../../include/common_casteroid.h" // CmnAsteroid::CAsteroidSystem (SrvAsteroidSystem AddRef/Release/get_sys_id)
-#include "../../include/server_playerdata.h"
-#include "../../include/common_ini.h"
-#include "../../include/common_misc.h"
-#include "../../include/common_universe.h"
-#include "../../include/common_reputation.h"
-#include "../../include/server_sysdb.h"
-#include "../../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "../../include/common_cobjdb.h"  // IObjDB::GetZoneDB (SrvAsteroid_UpdateSystem, FUN_06d03480)
-#include "../../include/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
-#include "../../include/rpc_iclient.h"
+#include "Server/Pub.h"
+#include "Common/Net.h"
+#include "Common/PhySys.h"
+#include "Common/AsteroidSystem.h" // CmnAsteroid::CAsteroidSystem (SrvAsteroidSystem AddRef/Release/get_sys_id)
+#include "Server/PlayerData.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/Universe.h"
+#include "Common/Reputation.h"
+#include "Server/StarSystem.h"
+#include "SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
+#include "Common/IObjDB.h"  // IObjDB::GetZoneDB (SrvAsteroid_UpdateSystem, FUN_06d03480)
+#include "DALib/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
+#include "RPC/IClient.h"
 #include "../server_internal.h"
 #include <windows.h>
 #include <cstring>

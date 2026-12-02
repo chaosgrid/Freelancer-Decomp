@@ -45,9 +45,9 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="SoundStreamerInternal.h" />
-    <ClInclude Include="..\include\soundstreamer.h" />
-    <ClInclude Include="..\include\audio\dsound8.h" />
-    <ClInclude Include="..\include\dacom.h" />
+    <ClInclude Include="..\include\SoundStreamer\SoundStreamer.h" />
+    <ClInclude Include="..\include\SDK\DSound8.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="SoundStreamer.cpp" />

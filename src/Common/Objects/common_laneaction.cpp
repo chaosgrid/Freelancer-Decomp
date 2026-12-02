@@ -5,23 +5,24 @@
 //
 // Retail: Common.dll, class LaneAction.
 
-#include "common_cequip.h"
-#include "bit_cast.h"  // BitCast
-#include "x86math.h"
+#include "Common/Equip.h"
+#include "Port/BitCast.h"  // BitCast
+#include "X86Math/X86Math.h"
 
-#include "common_cobject.h"
-#include "common_cobjdb.h"   // IObjDB::FindByID (the ring hop)
-#include "common_csys.h"     // Acquire3DMathEngine, MatrixSetIdentity
-#include "common_iface.h"    // IObjRW / IObjInspect / IObjAffect
-#include "common_ini.h"
-#include "common_misc.h"     // SinglePlayer
-#include "common_physys.h"
-#include "common_universe.h"
+#include "Common/Object.h"
+#include "Common/IObjDB.h"   // IObjDB::FindByID (the ring hop)
+#include "Common/Csys.h"     // Acquire3DMathEngine, MatrixSetIdentity
+#include "Common/IObjInspectImpl.h"    // IObjRW / IObjInspect / IObjAffect
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"     // SinglePlayer
+#include "Common/PhySys.h"
+#include "Common/Universe.h"
 #include "ivp_physics/ivp_controller.h"  // IVP_Event_Sim (do_simulation_controller)
-#include "x87_trig.h"        // retail's inline FSIN / FCOS (BuildRingTransform)
+#include "Math/X87Trig.h"        // retail's inline FSIN / FCOS (BuildRingTransform)
 
 #include <math.h>
 #include <string.h>
+#include "LaneAction.h"
 
 namespace
 {

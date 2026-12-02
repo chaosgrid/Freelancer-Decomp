@@ -7,9 +7,9 @@
 
 #include "Space/HUD/hud_damage_indicator.h"
 
-#include "common_csys.h"
-#include "common_iface.h"
-#include "common_ini.h"
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/INIReader.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
 #include "Common/mouse.h"
@@ -17,11 +17,11 @@
 #include "Space/player_behavior.h"
 #include "Interface/win3d.h"
 
-#include "DALib.h"
-#include "dacom.h"
-#include "engine/engbase.h"
-#include "render/rendcomp.h"
-#include "x86math.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
+#include "RendComp/RendComp.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <string.h>

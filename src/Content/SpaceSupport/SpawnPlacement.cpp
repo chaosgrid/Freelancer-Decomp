@@ -24,10 +24,10 @@
 #include "SpaceSupport/SpacePop.h"             // SpawnRequest, SpacePopExclusionSphere, SpacePopGetSolarDetection
 #include "SpaceSupport/SpacePaths.h"             // IsSegmentClear (FUN_06f60e10)
 #include "Universe/SystemInfo.h"             // CSystemInfo, SystemZone, TradeLaneRing, DistanceSquaredToSegment
-#include "common_misc.h"            // random_inside_cylinder
-#include "server_pub.h"
-#include "x86math.h"                // Vector, Matrix
-#include "bit_cast.h"
+#include "Common/CmnMisc.h"            // random_inside_cylinder
+#include "Server/Pub.h"
+#include "X86Math/X86Math.h"                // Vector, Matrix
+#include "Port/BitCast.h"
 
 #include <algorithm>
 #include <cmath>

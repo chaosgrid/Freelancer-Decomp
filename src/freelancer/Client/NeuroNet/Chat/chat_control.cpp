@@ -18,7 +18,7 @@
 #include "Interface/UIPage/ui_page_desc.h"          // UIPayloadTable
 #include "Interface/win3d.h"                 // CWin3D::Reparent (FUN_0059dd00), Win3DFindByName (FUN_0059da10)
 #include "Interface/win_factory.h"
-#include "string_ids.h"
+#include "Resources/StringIDs.h"
 
 #include <stdlib.h>
 #include <wchar.h>

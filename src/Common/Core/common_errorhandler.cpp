@@ -6,11 +6,11 @@
 //
 // Retail: Common.dll (0630ab90..0630b6e0).
 
-#include "common_errorhandler.h"
-#include "common_ini.h"  // INI_Reader (activate)
-#include "common_misc.h" // File (the log node's embedded file)
-#include "dacom.h"       // FDUMP
-#include "Core/common_dacom_stricmp.h"
+#include "Common/ErrorHandler.h"
+#include "Common/INIReader.h"  // INI_Reader (activate)
+#include "Common/CmnMisc.h" // File (the log node's embedded file)
+#include "DACOM/DACOM.h"       // FDUMP
+#include "DACOM/CallDacomStricmp.h"
 
 #include <cstdarg>
 #include <cstddef>

@@ -37,10 +37,10 @@
 #include "Interface/win3d.h"         // CWin3D::DeleteTree (FUN_0043d2a0)
 #include "Interface/win_factory.h"   // WinFactoryCreate (FUN_0059db20)
 
-#include "common_goods.h"  // BaseData::get_base_id
-#include "common_id.h"     // CreateID, MakeLocationID
-#include "common_universe.h"
-#include "string_ids.h"
+#include "Common/Goods.h"  // BaseData::get_base_id
+#include "Common/FLIDMaker.h"     // CreateID, MakeLocationID
+#include "Common/Universe.h"
+#include "Resources/StringIDs.h"
 
 #include <stdio.h>
 #include <wchar.h>

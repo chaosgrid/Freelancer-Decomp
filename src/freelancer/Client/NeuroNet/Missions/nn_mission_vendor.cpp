@@ -28,13 +28,13 @@
 #include "NeuroNet/Controls/nn_static_control.h"
 #include "NeuroNet/Controls/nn_text_control.h"
 
-#include "DALib.h"
-#include "common_goods.h"           // MissionVendorProperties, MissionVendorAcceptance
-#include "server_pub.h"          // IServer::MissionResponse
-#include "common_text.h"            // FmtStr, RenderDisplayList, StyleNode
-#include "dacom.h"                  // FDUMP
-#include "render/shading.h"         // IMaterialLibrary::DeleteGroup
-#include "string_ids.h"
+#include "DALib/DALib.h"
+#include "Common/Goods.h"           // MissionVendorProperties, MissionVendorAcceptance
+#include "Server/Pub.h"          // IServer::MissionResponse
+#include "Common/Text.h"            // FmtStr, RenderDisplayList, StyleNode
+#include "DACOM/DACOM.h"                  // FDUMP
+#include "Shading/Shading.h"         // IMaterialLibrary::DeleteGroup
+#include "Resources/StringIDs.h"
 
 #include <new>
 #include <stdio.h>

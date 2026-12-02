@@ -13,9 +13,9 @@
 #include "Core/main_command_handler.h"   // SetClientQuitRequested (DAT_0067ecbd)
 #include "NeuroNet/nn_arrival_text.h"        // NNArrivalTextShowSystemNow (FUN_0045b490)
 #include "Space/HUD/hud_target.h"             // HUDIsMousePickBlocked (FUN_0045a740)
-#include "common_misc.h"            // Geometry::Sphere, SinglePlayer, GetFileSysPath, GetFullFilename
-#include "common_universe.h"        // ISpatialPartition, SpatialFill
-#include "dacom.h"                  // FDUMP
+#include "Common/CmnMisc.h"            // Geometry::Sphere, SinglePlayer, GetFileSysPath, GetFullFilename
+#include "Common/Universe.h"        // ISpatialPartition, SpatialFill
+#include "DACOM/DACOM.h"                  // FDUMP
 #include "Core/player_state.h" // FUN_004c4a30 / FUN_004c4a60
 #include "Space/Effects/client_equip_fx.h"
 #include "Core/client_frame_tick.h"      // FUN_00424f30 / FUN_00425080 / FUN_00425140, FUN_0041b2e0
@@ -53,17 +53,17 @@
 #include "Space/Effects/tradelane_fx.h"
 #include "Interface/win3d.h"                  // Win3DDrawAll (FUN_0059e300)
 #include "Interface/win3d_renderables.h"
-#include "common_animdb.h"
-#include "common_archetype.h"  // Archetype::GetShip (SpaceApp::Init)
-#include "common_iface.h"
-#include "common_physys.h"
-#include "DALib.h"
+#include "Common/AnimDB.h"
+#include "Common/Archetype.h"  // Archetype::GetShip (SpaceApp::Init)
+#include "Common/IObjInspectImpl.h"
+#include "Common/PhySys.h"
+#include "DALib/DALib.h"
 #include "Core/globals.h"
-#include "render/IRenderPipeline.h"
+#include "Render/IRenderPipeline.h"
 #include "Interface/win3d_render.h"
-#include "common_cobject.h"
-#include "common_ini.h"     // RefreshLoadingProgress
-#include "server_pub.h"  // IServer (DAT_0067ecd0)
+#include "Common/Object.h"
+#include "Common/INIReader.h"     // RefreshLoadingProgress
+#include "Server/Pub.h"  // IServer (DAT_0067ecd0)
 #include "Network/server_connect.h" // GetLocalServerInterface
 
 #include <stdarg.h>

@@ -17,13 +17,13 @@
 #include "Common/Graphics/vis_effect_arch.h"       // EffectArch::m_EffectType
 #include "Common/Graphics/texture_shapes.h"        // g_EffectShapeDB (DAT_00674f24)
 
-#include "DALib.h"
-#include "common_iface.h"          // IObjRW (the Watchable at +8)
-#include "alchemy.h"               // IFxMeshFactory (Release)
-#include "common_cobject.h"        // CObject::get_velocity (vt+0x54)
-#include "common_csys.h"           // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_misc.h"
-#include "engine/engbase.h"
+#include "DALib/DALib.h"
+#include "Common/IObjInspectImpl.h"          // IObjRW (the Watchable at +8)
+#include "Alchemy/Alchemy.h"               // IFxMeshFactory (Release)
+#include "Common/Object.h"        // CObject::get_velocity (vt+0x54)
+#include "Common/Csys.h"           // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/CmnMisc.h"
+#include "EngBase/EngBase.h"
 
 #include <cstdint>
 #include <cstdlib>

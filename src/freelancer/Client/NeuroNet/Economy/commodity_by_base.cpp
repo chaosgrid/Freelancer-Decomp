@@ -29,12 +29,12 @@
 #include "Interface/win3d.h"                  // Win3DFindByName, CWin3D::DeleteTree, Win3DGetCamera
 #include "Interface/win_factory.h"
 
-#include "common_archetype.h"
-#include "common_csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_goods.h"
-#include "common_universe.h"
-#include "x86math.h"
-#include "string_ids.h"
+#include "Common/Archetype.h"
+#include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Goods.h"
+#include "Common/Universe.h"
+#include "X86Math/X86Math.h"
+#include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <stdio.h>

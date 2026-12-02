@@ -17,16 +17,16 @@
 #include "Interface/win_factory.h"
 
 #include "Common/client_cliobj.h"
-#include "common_archetype.h"
-#include "common_csys.h"       // Acquire3DMathEngine
-#include "common_goods.h"
-#include "common_ini.h"
-#include "dacom.h"
-#include "DALib.h"
-#include "engine/engbase.h"
-#include "render/IRenderPipeline.h"
-#include "render/rendcomp.h"
-#include "x86math.h"
+#include "Common/Archetype.h"
+#include "Common/Csys.h"       // Acquire3DMathEngine
+#include "Common/Goods.h"
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "Render/IRenderPipeline.h"
+#include "RendComp/RendComp.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <string.h>

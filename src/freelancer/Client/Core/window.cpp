@@ -7,15 +7,15 @@
 // Retail: freelancer.exe, the RenderMgr window code.
 
 #include "Core/globals.h"
-#include "imeui.h"
+#include "IMEUI/IMEUI.h"
 #include "Common/mouse.h"
 #include "NeuroNet/Dialogs/nn_error.h"
 #include "NeuroNet/Dialogs/nn_exit.h"
 #include "NeuroNet/Dialogs/nn_network_operation.h"
 
-#include "DALib.h"
-#include "common_misc.h" // SinglePlayer
-#include "render/IRenderPipeline.h"
+#include "DALib/DALib.h"
+#include "Common/CmnMisc.h" // SinglePlayer
+#include "Render/IRenderPipeline.h"
 
 #include <windows.h>
 

@@ -11,16 +11,16 @@
 //
 // Base +0x00..+0x2C = FUN_005593d0 RoomObject, registered in DAT_00679a10.
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "Interface/event_handler.h"
 #include "GameFlow/anim_script_set.h"
 #include "NeuroNet/Economy/client_base_market.h" // ClientMarket
-#include "common_goods.h"           // ShipPlaceInfo
-#include "math3d.h"                 // Quaternion
+#include "Common/Goods.h"           // ShipPlaceInfo
+#include "Math/Math3D.h"                 // Quaternion
 #include <list>
 #include <stdint.h>
 #include <vector>
-#include "color_rgb.h"
+#include "../Common/ColorRGB.h"
 
 struct ICamera;
 class RoomData;

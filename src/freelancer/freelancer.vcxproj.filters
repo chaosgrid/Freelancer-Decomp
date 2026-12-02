@@ -971,6 +971,9 @@
     <ClInclude Include="Client\Common\vc6_sort.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Common\ColorRGB.h">
+      <Filter>Common</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Interface\UIPage\ui_win_object.h">
       <Filter>Interface\UIPage</Filter>
     </ClInclude>
@@ -1014,6 +1017,9 @@
       <Filter>Common\Fonts</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Fonts\ids_strings.h">
+      <Filter>Common\Fonts</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Fonts\MsvcrtNumericFormat.h">
       <Filter>Common\Fonts</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\Economy\dealer_equip_stats.h">

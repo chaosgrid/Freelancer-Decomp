@@ -12,9 +12,9 @@
 #include "Interface/Pages/intro_focus.h"
 #include "NeuroNet/Dialogs/nn_prompt.h"    // NNPromptRunYesNo, NNPromptRunChoice
 
-#include "common_errorhandler.h" // ErrorHandler::log_last_error, SEVERITY_LEVEL_WARNING
-#include "common_text.h"  // RenderDisplayList
-#include "string_ids.h"
+#include "Common/ErrorHandler.h" // ErrorHandler::log_last_error, SEVERITY_LEVEL_WARNING
+#include "Common/Text.h"  // RenderDisplayList
+#include "Resources/StringIDs.h"
 
 #include <mmsystem.h>
 #include <string.h>

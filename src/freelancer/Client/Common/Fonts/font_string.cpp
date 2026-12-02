@@ -6,8 +6,8 @@
 // Retail: freelancer.exe, Client\cmn\Font.cpp.
 
 #include "Common/Fonts/font_string.h"
-#include "bit_cast.h"
-#include "msvcrt_numeric_format.h"
+#include "Port/BitCast.h"
+#include "MsvcrtNumericFormat.h"
 
 #include "Common/Fonts/font_atlas.h"
 #include "Common/Fonts/font_imp.h"
@@ -15,7 +15,7 @@
 #include "Core/globals.h"
 #include "Common/Graphics/screen_quad_state.h"
 #include "Interface/win3d_engine_submit.h" // GetWin3DSceneCamera (DAT_0067dbf8)
-#include "text_or_empty.h"
+#include "Port/TextOrEmpty.h"
 
 #include <cmath>
 #include <cstdarg>

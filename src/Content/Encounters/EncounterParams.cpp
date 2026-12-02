@@ -20,11 +20,11 @@
 #include "SpaceSupport/SpacePop.h"         // SpawnRequest, SpacePopClampBlockAttitudes (TU52)
 #include "SpaceSupport/SpaceSupport.h"       // PlaceSpawnFormation (TU53 FUN_06f65f10)
 #include "Universe/SystemInfo.h"
-#include "common_ini.h"
-#include "server_pub.h"
-#include "common_tstring.h"
-#include "x86math.h"            // Transform
-#include "bit_cast.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Common/FixedString.h"
+#include "X86Math/X86Math.h"            // Transform
+#include "Port/BitCast.h"
 
 #include <cstdio>
 #include <cstdlib>

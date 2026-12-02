@@ -29,22 +29,22 @@
 #include "Space/Effects/tradelane_fx.h"
 #include "Common/Audio/voice_profiles.h"
 
-#include "DALib.h"
-#include "common_casteroid.h"
-#include "common_cequip.h"
-#include "common_cobject.h"
-#include "common_id.h"
-#include "common_iface.h"
-#include "common_ini.h"
-#include "common_misc.h"
-#include "common_physys.h"
-#include "ivp/ivp_real_object.h" // IVP_Real_Object::client_data (+0xa4), the collision filter
-#include "common_universe.h"
-#include "dacom.h"
-#include "dacom_iids.h"
-#include "engine/engbase.h"
-#include "render/IFLAppearance.h"
-#include "soundmanager.h"
+#include "DALib/DALib.h"
+#include "Common/AsteroidSystem.h"
+#include "Common/Equip.h"
+#include "Common/Object.h"
+#include "Common/FLIDMaker.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/PhySys.h"
+#include "IVP/ivp_real_object.h" // IVP_Real_Object::client_data (+0xa4), the collision filter
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/IIDs.h"
+#include "EngBase/EngBase.h"
+#include "Render/IFLAppearance.h"
+#include "SoundManager/SoundManager.h"
 
 #include <cstring>
 #include <list>

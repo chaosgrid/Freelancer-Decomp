@@ -12,9 +12,9 @@
 #pragma once
 
 #include <cstddef>
-#include "color_rgb.h"
+#include "../../Common/ColorRGB.h"
 
-#include "math3d.h"
+#include "Math/Math3D.h"
 
 struct ICamera;
 

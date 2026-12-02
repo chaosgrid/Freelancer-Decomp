@@ -29,9 +29,9 @@
 // Field offsets are retail's, in comments; the port's layout is not ABI (retail's VC6 lists and
 // FmtStr pairs are held as current-STL members).
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
-#include "common_csys.h"
-#include "common_text.h" // FmtStr
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "Common/Csys.h"
+#include "Common/Text.h" // FmtStr
 #include "Interface/event_handler.h"
 
 #include <list>

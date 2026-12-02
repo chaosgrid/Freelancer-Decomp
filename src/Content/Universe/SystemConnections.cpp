@@ -9,9 +9,9 @@
 #include "Core/ContentPlayerState.h" // IsContentGateLocked (TU53 FUN_06f6ce90)
 #include "Core/ContentStaticIds.h"   // TU41's 16 static-init thunks
 #include "Universe/SystemInfo.h"         // g_SystemInfos, FindSystemInfo
-#include "server_pub.h"  // pub::System::EnumerateConnections, ConnectionEnumerator
-#include "common_tstring.h"     // TString
-#include "readfile.h"           // IFileSystem (pub::GetDataPath)
+#include "Server/Pub.h"  // pub::System::EnumerateConnections, ConnectionEnumerator
+#include "Common/FixedString.h"     // TString
+#include "ReadFile/ReadFile.h"           // IFileSystem (pub::GetDataPath)
 
 #include <cstdio>
 #include <stdlib.h>

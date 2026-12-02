@@ -34,7 +34,7 @@
 
 #include <stddef.h>
 
-#include "math3d.h"
+#include "Math/Math3D.h"
 
 struct CWin3D;
 class CWinControl;

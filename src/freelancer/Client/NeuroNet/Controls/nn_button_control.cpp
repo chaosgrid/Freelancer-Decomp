@@ -23,12 +23,12 @@
 #include "Interface/win3d_immediate.h"      // Win3DDisable (FUN_00421ed0)
 #include "Interface/win_factory.h"
 
-#include "common_csys.h"          // RotateMatrix, Acquire3DMathEngine (FUN_005b73e0)
-#include "common_id.h"            // CreateID
-#include "common_ini.h"           // INI_Reader
-#include "x86math.h"
+#include "Common/Csys.h"          // RotateMatrix, Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/FLIDMaker.h"            // CreateID
+#include "Common/INIReader.h"           // INI_Reader
+#include "X86Math/X86Math.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 
 #include <math.h>
 #include <string.h>

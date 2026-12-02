@@ -46,8 +46,8 @@
 #include "Interface/rich_text_win.h"
 #include "Interface/tooltip_hover.h"
 
-#include "common_text.h"
-#include "x86math.h"
+#include "Common/Text.h"
+#include "X86Math/X86Math.h"
 
 #include <vector>
 

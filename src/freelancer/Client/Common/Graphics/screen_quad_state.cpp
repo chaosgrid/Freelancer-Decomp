@@ -6,16 +6,16 @@
 // Retail: freelancer.exe, the screen-quad cluster (00402d30..004032a0).
 
 #include "Common/Graphics/screen_quad_state.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
-#include "common_csys.h"
-#include "DALib.h"
-#include "dacom.h"            // DACOM_CRC::GetCRC32
+#include "Common/Csys.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"            // DACOM_CRC::GetCRC32
 #include "Core/globals.h"          // g_RenderSurfaceWidth / g_RenderSurfaceHeight (DAT_00610850 / 854)
-#include "render/IRenderPipeline.h"
+#include "Render/IRenderPipeline.h"
 #include "Space/Cameras/space_camera.h"
 #include "Interface/win3d_immediate.h"  // Win3DPushProjection / Win3DSetOrtho2D / Win3DPopProjection
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdarg>

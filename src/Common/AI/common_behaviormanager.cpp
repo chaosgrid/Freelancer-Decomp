@@ -7,27 +7,28 @@
 //
 // Retail: Common.dll, Common\Ai\IBehaviorManager.cpp.
 
-#include "common_iface.h"
-#include "bit_cast.h"  // BitCast
+#include "Common/IObjInspectImpl.h"
+#include "Port/BitCast.h"  // BitCast
 #include "AI/common_behavior.h" // class Behavior -- what m_BehaviorDispatchTable holds
 #include "AI/Behaviors/common_dockbehavior.h" // DockBehavior -- m_BehaviorDispatchTable[7] (get_docking_port)
 
-#include "common_aisteer.h" // IsWithinInterceptRangeOfIface -- UpdateBehaviorTick real-body pass
-#include "common_cobjdb.h"
-#include "common_csys.h"   // Acquire3DMathEngine, MatrixColumn2 (update_current_behavior_direction)
-#include "x86math.h"       // CI3DMathEngine::TransposeTransform, Vector, Matrix
-#include "common_goods.h"
+#include "Common/AISteer.h" // IsWithinInterceptRangeOfIface -- UpdateBehaviorTick real-body pass
+#include "Common/IObjDB.h"
+#include "Common/Csys.h"   // Acquire3DMathEngine, MatrixColumn2 (update_current_behavior_direction)
+#include "X86Math/X86Math.h"       // CI3DMathEngine::TransposeTransform, Vector, Matrix
+#include "Common/Goods.h"
 #include "AI/common_aitargetlist.h" // GetAITargetList / SystemManagerTimerTable::GetClosestTrailingShipDistance --
                                   // the SystemManager+0x34 AI target list that
                                   // get_closest_trailing_ship tail-calls into
 
-#include "common_misc.h" // SinglePlayer() -- UpdateBehaviorTick's docking-target probe
-#include "common_newchar.h"
-#include "common_pubai.h"
-#include "common_pathfind.h" // PathfindManager -- IBehaviorManager+0x0C
-#include "server_types.h" // XSetManeuver -- OnEvent case 2's payload
-#include "common_universe.h"
-#include "dacom.h"
+#include "Common/CmnMisc.h" // SinglePlayer() -- UpdateBehaviorTick's docking-target probe
+#include "Common/NewCharDB.h"
+#include "Common/PubAI.h"
+#include "Common/PathfindManager.h" // PathfindManager -- IBehaviorManager+0x0C
+#include "Server/IServerTypes.h" // XSetManeuver -- OnEvent case 2's payload
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
+#include "AISteerInternal.h"  // the free AI geometry functions
 
 namespace
 {

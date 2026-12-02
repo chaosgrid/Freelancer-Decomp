@@ -8,13 +8,13 @@
 
 #pragma once
 
-#include "render/rendcomp.h"
-#include "render/slots.h"
-#include "engine/engbase.h"
-#include "render/IRenderPipeline.h"
-#include "render/shading.h"
-#include "readfile.h"
-#include "x86math.h"
+#include "RendComp/RendComp.h"
+#include "Render/Slots.h"
+#include "EngBase/EngBase.h"
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
+#include "ReadFile/ReadFile.h"
+#include "X86Math/X86Math.h"
 
 #include <cstddef>
 #include <vector>
@@ -154,10 +154,6 @@ struct FLODSet
     FLODEntry* Pick(float distance);
 };
 
-             // FUN_06c31f30
-   // FUN_06c31eb0
-    // FUN_06c32040
-
 struct VmeshGroup;
 
 // VMeshData, 0x38 bytes: operator new(0x38) + ctor FUN_06c2df60 in FUN_06c2dd20.
@@ -217,8 +213,6 @@ struct VmeshGroup
     // FUN_06c2d3b0. Defined in VMeshLibrary.cpp.
     int Remove(VmeshData* data);
 
-                               // FUN_06c2dff0
-                           // FUN_06c2d4a0
     int EnsureIB(unsigned long baseVertex);
 };
 
@@ -269,9 +263,6 @@ Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* poin
 // VMeshData layer (src/RendComp/VMeshData.cpp).
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);   // FUN_06c2dd20
 VmeshData* VMeshDataFind(const VmeshKey* key);                  // FUN_06c2e720
- // FUN_06c2d5a0
-                     // FUN_06c2d480
-                     // FUN_06c2d490
 
 // DAT_06c37ce0 triples {channelId, fvfTestMask, elemByteSize}, filled lazily by the first
 // channel query (flag DAT_06c37d70).

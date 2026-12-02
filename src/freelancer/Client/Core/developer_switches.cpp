@@ -9,8 +9,8 @@
 #include "Core/globals.h"
 #include "Interface/UIPage/ui_page.h" // g_UIPageLayoutFrames (DAT_0067dbc4)
 
-#include "common_ini.h"
-#include "dacom.h" // FDUMP
+#include "Common/INIReader.h"
+#include "DACOM/DACOM.h" // FDUMP
 
 #include <string.h>
 

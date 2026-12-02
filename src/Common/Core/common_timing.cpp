@@ -6,8 +6,8 @@
 //
 // Retail: Common.dll, Common\CTiming.cpp (06307f20..063089d0).
 
-#include "common_timing.h"
-#include "dacom.h" // FDUMP
+#include "Common/Timing.h"
+#include "DACOM/DACOM.h" // FDUMP
 
 #include <cmath>
 #include <cstddef>

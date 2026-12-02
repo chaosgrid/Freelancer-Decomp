@@ -8,8 +8,8 @@
 #include "Network/login_mgr.h"    // g_Server (DAT_0067ecd0)
 #include "Space/player_spawn.h" // GetPlayerConnectionID (DAT_00673344)
 
-#include "common_goods.h"
-#include "server_pub.h" // IServer::GFGoodBuy / GFGoodSell, SGFGoodBuyInfo / SGFGoodSellInfo
+#include "Common/Goods.h"
+#include "Server/Pub.h" // IServer::GFGoodBuy / GFGoodSell, SGFGoodBuyInfo / SGFGoodSellInfo
 
 #include <stdlib.h>
 

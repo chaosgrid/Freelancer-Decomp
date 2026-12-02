@@ -13,7 +13,7 @@
 #include "Space/Cameras/space_camera.h"
 #include "Core/widescreen.h"   // port-only (Hor+)
 
-#include "common_text.h"
+#include "Common/Text.h"
 
 #include <math.h>
 

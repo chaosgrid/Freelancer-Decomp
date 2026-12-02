@@ -19,10 +19,10 @@
 #include "Common/Graphics/texture_shapes.h"
 #include "Common/Graphics/vis_effect_arch.h"
 
-#include "DALib.h"
-#include "dacom.h"
-#include "common_csys.h"
-#include "engine/engbase.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "Common/Csys.h"
+#include "EngBase/EngBase.h"
 #include "Space/Cameras/space_camera.h"
 
 #include <cmath>

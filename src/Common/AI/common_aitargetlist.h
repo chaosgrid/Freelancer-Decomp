@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include "../../include/common_exports.h"
-#include "../../include/common_aisteer.h"        // AITarget (the 0x88-byte AI-target cache record)
-#include "../../include/common_iface.h"          // IObjInspect
-#include "../../include/common_systemmanager.h"  // SystemManagerTimerTable / AITargetVector -- this
+#include "Common/Exports.h"
+#include "Common/AISteer.h"        // AITarget (the 0x88-byte AI-target cache record)
+#include "Common/IObjInspectImpl.h"          // IObjInspect
+#include "Common/SystemManager.h"  // SystemManagerTimerTable / AITargetVector -- this
                                    // cluster's container IS that struct (see below).
                                    // common_systemmanager.h stays independent of THIS
                                    // header, so the dependency runs one way only.

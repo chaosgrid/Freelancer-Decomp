@@ -6,13 +6,13 @@
 
 #include "GameFlow/character_info.h"
 
-#include "DALib.h"              // DALib::g_Anim
-#include "common_id.h"          // CreateID
-#include "common_reputation.h"  // CostumeDescriptions, GetCostumeDescriptions
-#include "common_misc.h"        // DAEngine_create_filesystem / DAEngine_release_filesystem
-#include "dacom.h"              // FDUMP
-#include "engine/engbase.h"     // IAnimation2
-#include "readfile.h"           // IFileSystem
+#include "DALib/DALib.h"              // DALib::g_Anim
+#include "Common/FLIDMaker.h"          // CreateID
+#include "Common/Reputation.h"  // CostumeDescriptions, GetCostumeDescriptions
+#include "Common/CmnMisc.h"        // DAEngine_create_filesystem / DAEngine_release_filesystem
+#include "DACOM/DACOM.h"              // FDUMP
+#include "EngBase/EngBase.h"     // IAnimation2
+#include "ReadFile/ReadFile.h"           // IFileSystem
 
 #include <cstdint>
 #include <string.h>

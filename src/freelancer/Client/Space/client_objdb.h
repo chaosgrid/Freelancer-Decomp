@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "common_cobjdb.h"
-#include "common_iface.h"
-#include "common_cobject.h"
+#include "Common/IObjDB.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/Object.h"
 
 #include <cstddef>
 #include <list>

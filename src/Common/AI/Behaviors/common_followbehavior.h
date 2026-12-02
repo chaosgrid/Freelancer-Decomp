@@ -7,10 +7,10 @@
 
 #pragma once
 
-#include "../../../include/common_exports.h"
+#include "Common/Exports.h"
 #include "../common_behavior.h"  // Behavior, BaseFollowerBehavior
-#include "../../../include/common_goods.h"     // BaseWatcher
-#include "../../../include/common_ini.h"       // Vector
+#include "Common/Goods.h"     // BaseWatcher
+#include "Common/INIReader.h"       // Vector
 #include "../Ideas/common_idea.h"      // MatchThrottle2Idea, FaceIdea, MoveIdea
 
 #include <cstddef>

@@ -4,7 +4,7 @@
 //
 // Retail: imeui.dll, class CCaret.
 
-#include "imeui.h"
+#include "IMEUI/IMEUI.h"
 #include "ImeUiCore.h"
 #include <cstring>
 

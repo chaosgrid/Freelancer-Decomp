@@ -7,23 +7,23 @@
 //
 // Retail: Common.dll; CStrafeEngine is Common\CStrafeEngine.cpp.
 
-#include "common_cequip.h"
-#include "x86math.h"
+#include "Common/Equip.h"
+#include "X86Math/X86Math.h"
 
-#include "common_animdb.h"  // AnimDB::Add/Rem (common_animdb.cpp)
+#include "Common/AnimDB.h"  // AnimDB::Add/Rem (common_animdb.cpp)
 
-#include "common_cobject.h"
-#include "common_csys.h"     // Acquire3DMathEngine (MatrixToQuaternionViaMathEngine)
-#include "common_fuses.h"    // WeaponModDBGetShieldMod (CEShield::GetWeaponModifier)
-#include "common_iface.h"    // EquipStatus, EquipStatusFlag* (CEquip::GetStatus)
-#include "common_ini.h"
-#include "common_misc.h"     // ComputeExplosiveImpulses (CAttachedEquip::Disconnect)
-#include "common_physys.h"
-#include "common_spatial.h"  // ISpatialPartition (ScanList::add_in_range bucket query)
-#include "common_timing.h"   // Timing::GetGlobalTime (CEShieldGenerator / CEShield)
-#include "common_universe.h"
-#include "DALib.h"
-#include "dacom.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"     // Acquire3DMathEngine (MatrixToQuaternionViaMathEngine)
+#include "Common/Fuse.h"    // WeaponModDBGetShieldMod (CEShield::GetWeaponModifier)
+#include "Common/IObjInspectImpl.h"    // EquipStatus, EquipStatusFlag* (CEquip::GetStatus)
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"     // ComputeExplosiveImpulses (CAttachedEquip::Disconnect)
+#include "Common/PhySys.h"
+#include "Common/Spatial.h"  // ISpatialPartition (ScanList::add_in_range bucket query)
+#include "Common/Timing.h"   // Timing::GetGlobalTime (CEShieldGenerator / CEShield)
+#include "Common/Universe.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
 #include "ivp_physics/ivp_controller.h"  // IVP_Event_Sim (do_simulation_controller)
 

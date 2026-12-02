@@ -12,7 +12,7 @@
 
 #pragma once
 
-#include "common_id.h"
+#include "Common/FLIDMaker.h"
 
 static unsigned int const ID_ANY = CreateID("any");
 static unsigned int const ID_HOUSE_FIGHTERS = CreateID("house_fighters");

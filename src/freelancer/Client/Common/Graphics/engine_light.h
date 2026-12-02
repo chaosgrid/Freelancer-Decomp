@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "math3d.h"
-#include "color_rgb.h"
+#include "Math/Math3D.h"
+#include "../ColorRGB.h"
 
 // Retail allocates it with `operator new(200)` in FUN_00556fd0 and drives it through
 // FUN_00410ca0 (ctor), FUN_00411120 (set the D3DLIGHT8), FUN_00410ef0 (set position),
@@ -24,7 +24,7 @@
 // ambient_curve / atten_curve / color_curve name them, GraphLibraryFind (FUN_00419760)
 // AddRefs the one it returns, and the light Releases (slot 9) the old one before overwriting.
 #include "Common/Graphics/graph_library.h"
-#include "common_metalist.h"
+#include "Common/MetaList.h"
 
 struct ICamera;
 struct ThornLightProps;

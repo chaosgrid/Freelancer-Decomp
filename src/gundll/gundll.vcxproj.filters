@@ -21,10 +21,10 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\gun_api.h">
+    <ClInclude Include="..\include\GunDll\GunDll.h">
       <Filter>Interface</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\gun_protocol.h">
+    <ClInclude Include="..\include\GunDll\Protocol.h">
       <Filter>Interface</Filter>
     </ClInclude>
     <ClInclude Include="GunAttributes.h">
@@ -87,7 +87,7 @@
     <ClInclude Include="GunNetShared.h">
       <Filter>Transport</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\dplay8_min.h">
+    <ClInclude Include="..\include\SDK\DPlay8Min.h">
       <Filter>Transport</Filter>
     </ClInclude>
   </ItemGroup>

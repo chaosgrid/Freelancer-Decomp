@@ -3,19 +3,19 @@
 //
 // Retail: Common.dll, Common\Archetype.cpp.
 
-#include "common_archetype.h"
+#include "Common/Archetype.h"
 #include "Archetypes/common_archetype_internal.h"
 
-#include "common_cobject.h" // CollisionGroupDesc (get_undamaged_collision_group_list)
-#include "common_fuses.h"
-#include "common_iface.h"  // TERMINAL_TYPE (the docking_sphere type table)
-#include "common_ini.h"
-#include "common_misc.h"
-#include "common_phyarch.h"
-#include "common_universe.h"
-#include "DALib.h"
-#include "dacom.h"
-#include "readfile.h"
+#include "Common/Object.h" // CollisionGroupDesc (get_undamaged_collision_group_list)
+#include "Common/Fuse.h"
+#include "Common/IObjInspectImpl.h"  // TERMINAL_TYPE (the docking_sphere type table)
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/PhyArch.h"
+#include "Common/Universe.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "ReadFile/ReadFile.h"
 
 #include <cstddef>
 #include <list>

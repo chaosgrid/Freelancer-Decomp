@@ -46,9 +46,9 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\dacom.h" />
-    <ClInclude Include="..\include\dacom_factory.h" />
-    <ClInclude Include="..\include\render\shading.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
+    <ClInclude Include="..\include\Shading\Shading.h" />
     <ClInclude Include="ShadingInternal.h" />
     <ClInclude Include="Material.h" />
     <ClInclude Include="MaterialLibrary.h" />

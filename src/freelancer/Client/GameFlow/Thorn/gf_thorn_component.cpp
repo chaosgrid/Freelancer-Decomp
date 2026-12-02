@@ -6,9 +6,9 @@
 
 #include "GameFlow/Thorn/gf_thorn_component.h"
 
-#include "DALib.h"
-#include "common_goods.h"   // HardpointSummary
-#include "common_misc.h"    // malloc_strcpy / malloc_strfree
+#include "DALib/DALib.h"
+#include "Common/Goods.h"   // HardpointSummary
+#include "Common/CmnMisc.h"    // malloc_strcpy / malloc_strfree
 #include "GameFlow/Thorn/gf_script.h"
 
 #include <cstdint>

@@ -33,15 +33,15 @@
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"          // WireStaticControl::m_SoundSlot (+0x380)
 
-#include "common_archetype.h"       // Archetype::Gun / Munition (the equipment sort)
-#include "common_goods.h"           // Good2Arch / Arch2Good / GoodList
-#include "common_ini.h"             // StringAlloc
-#include "common_reputation.h"
-#include "server_pub.h"
-#include "common_misc.h"            // SinglePlayer
-#include "common_tstring.h"
-#include "common_universe.h"
-#include "string_ids.h"
+#include "Common/Archetype.h"       // Archetype::Gun / Munition (the equipment sort)
+#include "Common/Goods.h"           // Good2Arch / Arch2Good / GoodList
+#include "Common/INIReader.h"             // StringAlloc
+#include "Common/Reputation.h"
+#include "Server/Pub.h"
+#include "Common/CmnMisc.h"            // SinglePlayer
+#include "Common/FixedString.h"
+#include "Common/Universe.h"
+#include "Resources/StringIDs.h"
 
 #include <climits>
 #include <list>

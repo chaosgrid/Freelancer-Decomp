@@ -28,14 +28,14 @@
 #include "Space/player_spawn.h"            // the player's waypoints, RequestBestPathRetail
 #include "Interface/rich_text_win.h"
 #include "Interface/UIPage/ui_scroll.h"
-#include "common_cobject.h"          // CObject::beam_object
-#include "common_iface.h"            // IObjRW, IObjInspectImpl
-#include "common_id.h"               // CreateID
-#include "common_misc.h"             // SUBOBJ_ID_NONE
-#include "server_pub.h"           // IServer
-#include "common_text.h"             // FmtStr, RenderDisplayList, StyleNode
-#include "common_universe.h"
-#include "dacom.h"                   // FDUMP
+#include "Common/Object.h"          // CObject::beam_object
+#include "Common/IObjInspectImpl.h"            // IObjRW, IObjInspectImpl
+#include "Common/FLIDMaker.h"               // CreateID
+#include "Common/CmnMisc.h"             // SUBOBJ_ID_NONE
+#include "Server/Pub.h"           // IServer
+#include "Common/Text.h"             // FmtStr, RenderDisplayList, StyleNode
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"                   // FDUMP
 
 #include <stdint.h>
 #include <string.h>

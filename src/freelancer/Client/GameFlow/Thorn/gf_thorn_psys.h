@@ -12,8 +12,8 @@
 // A Thorn_PlayerEnginePsys (operator new(0x70) in FUN_0044e3c0, ctor FUN_004540c0, identity
 // vtable 0x005cde3c) drives the Gf ObjectShip's engine effects instead ("PlayerShipEngines").
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
-#include "common_csys.h"
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "Common/Csys.h"
 #include "GameFlow/Thorn/gf_thorn_component.h"
 #include "Space/Effects/lights_camera.h"
 

@@ -8,7 +8,7 @@
 #pragma once
 
 #include <windows.h>          // DWORD_PTR, COLORREF
-#include "server_playerdb.h"  // CiWString
+#include "Server/PlayerDB.h"  // CiWString
 
 // Pure vtable .rdata:0041dcd8.
 class IFLListBox

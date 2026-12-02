@@ -7,8 +7,8 @@
 
 #include "VMeshPart.h"
 #include "RendComp.h"
-#include "common_misc.h"
-#include "render/shading.h"
+#include "Render/ICamera.h"
+#include "Shading/Shading.h"
 
 #include <cstdint>
 #include <cstdio>

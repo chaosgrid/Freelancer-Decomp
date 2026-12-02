@@ -7,10 +7,10 @@
 
 #include "Common/Graphics/swapped_material.h"
 
-#include "DALib.h"
-#include "common_misc.h"   // malloc_strcpy / malloc_strfree, DAEngine_create_filesystem / DAEngine_release_filesystem
-#include "dacom.h"         // FDUMP, DACOM_CRC::GetCRC32
-#include "render/shading.h" // IMaterialLibrary, ITextureLibrary2, ShadingPropertyRecord
+#include "DALib/DALib.h"
+#include "Common/CmnMisc.h"   // malloc_strcpy / malloc_strfree, DAEngine_create_filesystem / DAEngine_release_filesystem
+#include "DACOM/DACOM.h"         // FDUMP, DACOM_CRC::GetCRC32
+#include "Shading/Shading.h" // IMaterialLibrary, ITextureLibrary2, ShadingPropertyRecord
 
 #include <string.h>
 

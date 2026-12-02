@@ -11,7 +11,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\dplay8_min.h">
+    <ClInclude Include="..\include\SDK\DPlay8Min.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="LsCrypto.h">

@@ -12,9 +12,9 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win_factory.h"
 
-#include "common_csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_ini.h"
-#include "x86math.h"
+#include "Common/Csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/INIReader.h"
+#include "X86Math/X86Math.h"
 
 #include <stdio.h>
 #include <stdlib.h>

@@ -7,23 +7,23 @@
 // Retail: freelancer.exe, Client\cmn\MiscUtil.cpp.
 
 #include "Common/misc_util.h"
-#include "msvcrt_compat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "GameFlow/anim_script_set.h"
 
-#include "DALib.h"
-#include "common_archetype.h"
-#include "common_csys.h" // Acquire3DMathEngine
-#include "common_goods.h"
-#include "common_misc.h"
-#include "common_reputation.h"
-#include "common_universe.h"
-#include "dacom.h"
-#include "engine/engbase.h"
+#include "DALib/DALib.h"
+#include "Common/Archetype.h"
+#include "Common/Csys.h" // Acquire3DMathEngine
+#include "Common/Goods.h"
+#include "Common/CmnMisc.h"
+#include "Common/Reputation.h"
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
+#include "EngBase/EngBase.h"
 #include "Common/Fonts/ids_strings.h"
-#include "render/shading.h" // ITextureLibrary2 (FUN_0041c7e0 / FUN_0041c830)
-#include "x86math.h"
-#include "string_ids.h"
+#include "Shading/Shading.h" // ITextureLibrary2 (FUN_0041c7e0 / FUN_0041c830)
+#include "X86Math/X86Math.h"
+#include "Resources/StringIDs.h"
 
 #include <stdint.h>
 #include <stdlib.h>

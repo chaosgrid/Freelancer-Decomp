@@ -6,12 +6,12 @@
 //
 // Retail: Common.dll (062e1f40..062e37e0).
 
-#include "common_aisteer.h"
-#include "AI/common_aisteer_internal.h"
-#include "x86math.h"
-#include "common_csys.h"          // Acquire3DMathEngine, Matrix
-#include "common_systemmanager.h" // SystemManager::ExternalIface
-#include "x87_trig.h"             // retail's inline FSIN / FCOS
+#include "Common/AISteer.h"
+#include "AISteerInternal.h"
+#include "X86Math/X86Math.h"
+#include "Common/Csys.h"          // Acquire3DMathEngine, Matrix
+#include "Common/SystemManager.h" // SystemManager::ExternalIface
+#include "Math/X87Trig.h"             // retail's inline FSIN / FCOS
 
 #include <cmath>
 #include <cstdlib>

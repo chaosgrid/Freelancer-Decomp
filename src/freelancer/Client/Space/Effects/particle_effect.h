@@ -8,10 +8,10 @@
 #include "Space/Effects/beam_effect.h"
 #include "Space/Effects/effect_base.h" // CEffectBase (CCameraParticles head)
 #include "Common/Graphics/vis_effect_arch.h"
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
-#include "alchemy.h"
-#include "common_goods.h"
+#include "Alchemy/Alchemy.h"
+#include "Common/Goods.h"
 
 #include <cstddef>
 

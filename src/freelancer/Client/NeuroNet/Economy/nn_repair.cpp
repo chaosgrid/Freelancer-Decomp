@@ -33,11 +33,11 @@
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"          // WireControlsJoinColumn (FUN_005a4b50)
 
-#include "common_archetype.h"
-#include "common_goods.h"           // EquipDesc, EquipDescList, GoodInfo, BaseData, Arch2Good
-#include "common_id.h"              // CreateID
-#include "string_ids.h"
-#include "bit_cast.h"
+#include "Common/Archetype.h"
+#include "Common/Goods.h"           // EquipDesc, EquipDescList, GoodInfo, BaseData, Arch2Good
+#include "Common/FLIDMaker.h"              // CreateID
+#include "Resources/StringIDs.h"
+#include "Port/BitCast.h"
 
 #include <list>
 #include <stdio.h>

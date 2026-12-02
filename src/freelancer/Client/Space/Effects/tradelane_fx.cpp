@@ -6,20 +6,20 @@
 // Retail: freelancer.exe, Client\Space\tradelane.cpp (0x005135b0..0x00516ae3).
 
 #include "Space/Effects/tradelane_fx.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include "Space/Effects/cli_launcher.h"
 #include "Space/Effects/client_equip_fx.h"
 #include "Common/client_cliobj.h"
 #include "Space/client_objdb.h"
-#include "common_cequip.h"
-#include "common_cobject.h"
-#include "common_csys.h"
-#include "common_id.h"
-#include "common_iface.h"
-#include "server_types.h"
-#include "common_misc.h" // SinglePlayer
-#include "dacom.h"
+#include "Common/Equip.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
+#include "Common/IObjInspectImpl.h"
+#include "Server/IServerTypes.h"
+#include "Common/CmnMisc.h" // SinglePlayer
+#include "DACOM/DACOM.h"
 #include "Space/HUD/hud_target.h"
 #include "NeuroNet/nn_arrival_text.h"
 #include "Space/Effects/particle_effect.h"

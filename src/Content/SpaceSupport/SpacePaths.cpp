@@ -15,9 +15,9 @@
 #include "SpaceSupport/SpacePop.h"           // SpacePopGetSolarDetection (FUN_06f5a7e0)
 #include "SpaceSupport/SpaceSupport.h"         // g_SpaceSupportGuidedShips
 #include "Universe/SystemInfo.h"
-#include "server_pub.h"
-#include "x86math.h"
-#include "bit_cast.h"
+#include "Server/Pub.h"
+#include "X86Math/X86Math.h"
+#include "Port/BitCast.h"
 
 #include <cmath>
 #include <cstdint>

@@ -6,9 +6,9 @@
 //
 // Retail: Common.dll.
 
-#include "common_spatial.h"
-#include "common_misc.h" // Geometry::Sphere / Geometry::Frustum
-#include "Core/common_dacom_stricmp.h"
+#include "Common/Spatial.h"
+#include "Common/CmnMisc.h" // Geometry::Sphere / Geometry::Frustum
+#include "DACOM/CallDacomStricmp.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -16,7 +16,7 @@
 #include <list>
 #include <vector>
 
-#include "x87_trig.h" // X87Tan (BspPartition::QueryFrustum's FPTAN)
+#include "Math/X87Trig.h" // X87Tan (BspPartition::QueryFrustum's FPTAN)
 
 // Floating point: retail evaluates on the x87 stack with 53-bit precision control. A value that
 // stays on the stack is kept as double here; a value retail stores with FSTP float is rounded to

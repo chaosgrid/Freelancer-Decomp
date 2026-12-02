@@ -55,8 +55,8 @@
 #include "Interface/tooltip_hover.h"
 #include "Interface/wincontrol_base.h"
 
-#include "common_text.h"
-#include "ximage.h"
+#include "Common/Text.h"
+#include "XImage/XImage.h"
 
 #include <set>
 #include <stddef.h>

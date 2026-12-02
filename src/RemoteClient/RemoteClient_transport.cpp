@@ -11,15 +11,15 @@
 // Retail: RemoteClient.dll.
 
 #include "ClientImpl.h"
-#include "remoteclient.h"
-#include "dalib_net.h"
-#include "server_pub.h"
-#include "server_iserverimpl.h"
-#include "rpc_packet.h"
-#include "common_ini.h"                 // StringCacheSetSource
+#include "RemoteClient/RemoteClient.h"
+#include "DALib/Net.h"
+#include "Server/Pub.h"
+#include "Server/IServerImpl.h"
+#include "RPC/Packet.h"
+#include "Common/INIReader.h"                 // StringCacheSetSource
 #include "../RemoteCommon/remote_packet_codecs.h"
 #include "../RemoteCommon/remote_server_channel_codecs.h"
-#include "msvcrt_compat.h"
+#include "Port/MsvcrtCompat.h"
 
 #include <cstdarg>
 #include <cstdio>

@@ -36,18 +36,18 @@
 #include "Interface/win3d_renderables.h"      // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
 #include "Interface/win_factory.h"
 
-#include "DALib.h"
-#include "dacom.h"
-#include "render/IRenderPipeline.h"
-#include "render/rendcomp.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "Render/IRenderPipeline.h"
+#include "RendComp/RendComp.h"
 
-#include "common_archetype.h"
-#include "common_cobject.h"         // CShip
-#include "common_goods.h"
-#include "common_id.h"              // CreateID
-#include "server_pub.h"          // IServer
-#include "common_text.h"            // RenderDisplayList, StyleNode
-#include "string_ids.h"
+#include "Common/Archetype.h"
+#include "Common/Object.h"         // CShip
+#include "Common/Goods.h"
+#include "Common/FLIDMaker.h"              // CreateID
+#include "Server/Pub.h"          // IServer
+#include "Common/Text.h"            // RenderDisplayList, StyleNode
+#include "Resources/StringIDs.h"
 
 #include <stdio.h>
 #include <string.h>

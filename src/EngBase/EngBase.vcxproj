@@ -47,8 +47,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="EngBase.h" />
+    <ClInclude Include="EngineObject.h" />
+    <ClInclude Include="AnimationObject.h" />
+    <ClInclude Include="TypedChannel.h" />
+    <ClInclude Include="HardpointObject.h" />
+    <ClInclude Include="ChannelArch.h" />
     <ClInclude Include="EngBaseInternal.h" />
-    <ClInclude Include="..\include\dacom.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="EngBase.cpp" />

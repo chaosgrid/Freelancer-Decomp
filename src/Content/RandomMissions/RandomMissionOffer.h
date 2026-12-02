@@ -18,10 +18,10 @@
 #include "NPCs/NpcNames.h"               // NpcNameParams
 #include "NPCs/NpcArchetypes.h"               // MsnNpc
 #include "RandomMissions/RandomMissionRuntime.h"   // CRmParamText
-#include "common_id.h"
-#include "common_net.h"             // MessageHandler
-#include "common_text.h"
-#include "x86math.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Net.h"             // MessageHandler
+#include "Common/Text.h"
+#include "X86Math/X86Math.h"
 
 #include <list>
 #include <map>

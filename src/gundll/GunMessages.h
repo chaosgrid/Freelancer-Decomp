@@ -15,7 +15,7 @@
 
 #include "GunMessageFields.h"
 #include "GunMessageTable.h"
-#include "gun_api.h"
+#include "GunDll/GunDll.h"
 
 #include <windows.h>
 

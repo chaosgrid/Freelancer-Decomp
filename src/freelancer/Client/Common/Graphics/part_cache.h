@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
-#include "x86math.h"
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "X86Math/X86Math.h"
 
 #include <cstddef>
 #include <map>

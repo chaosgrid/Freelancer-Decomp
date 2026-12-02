@@ -19,8 +19,8 @@
 // Gf ObjectShip's engine sound; a Thorn_SoundReference (operator new(0x70) in FUN_0044e1f0,
 // ctor FUN_00457a80) forwards to a Thorn_Sound another script created.
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
-#include "common_csys.h"
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "Common/Csys.h"
 #include "GameFlow/Thorn/gf_thorn_component.h"
 
 struct CCharacterObject;

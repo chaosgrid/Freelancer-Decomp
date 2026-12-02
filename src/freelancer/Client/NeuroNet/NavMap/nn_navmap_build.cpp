@@ -7,9 +7,9 @@
 #include "Core/player_state.h" // GetPlayerStarSystemIDRetail, GetPlayerVisitFlagsRetail
 #include "Common/client_cliobj.h"          // Archetype::CliSolarShapeName (companion +0x60)
 #include "NeuroNet/Controls/nn_ui_pulse.h"            // g_NNPaletteAmber
-#include "common_archetype.h"       // Archetype::GetSolar, Solar
-#include "common_id.h"              // CreateID
-#include "common_universe.h"
+#include "Common/Archetype.h"       // Archetype::GetSolar, Solar
+#include "Common/FLIDMaker.h"              // CreateID
+#include "Common/Universe.h"
 
 #include <math.h>
 #include <stdio.h>

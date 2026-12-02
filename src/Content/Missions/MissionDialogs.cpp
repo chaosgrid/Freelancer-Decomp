@@ -8,8 +8,8 @@
 #include "Core/ContentInternal.h"     // ID_VALUE_MASK
 #include "Core/ContentPlayerState.h" // FindContentPlayerState (FUN_06f49b00), ...ByShip (FUN_06f49bc0)
 #include "Universe/SystemInfo.h"         // CSystemInfo (TU58), FindSystemInfo (FUN_06f75f30)
-#include "common_ini.h"
-#include "server_pub.h"      // pub::GetSystemID, pub::GetNicknameId
+#include "Common/INIReader.h"
+#include "Server/Pub.h"      // pub::GetSystemID, pub::GetNicknameId
 
 #include <memory>
 #include <utility>

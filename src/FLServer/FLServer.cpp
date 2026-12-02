@@ -26,17 +26,17 @@
 #include "ResourceStrings.h"    // AddResourceDll, LoadIDsString
 #include "CrashReport.h"        // InstallCrashHandler
 
-#include "dalib_core.h"         // DALib::Startup / OpenData / CloseData / Shutdown, g_CriticalWarningFn
-#include "dalib_net.h"          // CGunWrapper, IGunHost
-#include "dacom.h"              // DACOM_GetDllVersion
-#include "remoteclient.h"       // SetRemoteClient*, GetRemoteClientPort, SetServerLogFunction
-#include "server_iserverimpl.h" // Server
-#include "server_playerdb.h"    // Players
-#include "common_ini.h"         // INI_Reader, ILoadingScreen, RegisterLoadingScreen
-#include "common_misc.h"        // ParseGUID, WaitForServerRunPermission, GiveClientRunPermission
-#include "common_net.h"         // SetIsMPServer
-#include "common_timing.h"      // Timing
-#include "string_ids.h"
+#include "DALib/Core.h"         // DALib::Startup / OpenData / CloseData / Shutdown, g_CriticalWarningFn
+#include "DALib/Net.h"          // CGunWrapper, IGunHost
+#include "DACOM/DACOM.h"              // DACOM_GetDllVersion
+#include "RemoteClient/RemoteClient.h"       // SetRemoteClient*, GetRemoteClientPort, SetServerLogFunction
+#include "Server/IServerImpl.h" // Server
+#include "Server/PlayerDB.h"    // Players
+#include "Common/INIReader.h"         // INI_Reader, ILoadingScreen, RegisterLoadingScreen
+#include "Common/CmnMisc.h"        // ParseGUID, WaitForServerRunPermission, GiveClientRunPermission
+#include "Common/Net.h"         // SetIsMPServer
+#include "Common/Timing.h"      // Timing
+#include "Resources/StringIDs.h"
 
 #include <afxpriv.h>             // WM_INITIALUPDATE
 #include <float.h>

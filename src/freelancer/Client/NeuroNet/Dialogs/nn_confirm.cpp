@@ -15,8 +15,8 @@
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"
 
-#include "dacom.h"              // FDUMP
-#include "string_ids.h"
+#include "DACOM/DACOM.h"              // FDUMP
+#include "Resources/StringIDs.h"
 
 #include <stdio.h>
 #include <wchar.h>

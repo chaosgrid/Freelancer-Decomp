@@ -5,7 +5,7 @@
 //
 // Retail: Common.dll, class CPlayerTradeOffer.
 
-#include "common_tradeoffer.h"
+#include "Common/PlayerTradeOffer.h"
 
 // Retail 0x0631d620 onwards, plus ICF-shared accessors.
 

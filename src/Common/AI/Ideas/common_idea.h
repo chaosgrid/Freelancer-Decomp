@@ -10,10 +10,10 @@
 
 #pragma once
 
-#include "../../../include/common_exports.h"
-#include "../../../include/common_csys.h"      // Matrix (FaceIdea::SetBasis's 9-dword REP MOVSD source)
-#include "../../../include/common_goods.h"     // BaseWatcher
-#include "../../../include/common_ini.h"       // Vector (MoveIdea::Position / MoveIdea::Direction)
+#include "Common/Exports.h"
+#include "Common/Csys.h"      // Matrix (FaceIdea::SetBasis's 9-dword REP MOVSD source)
+#include "Common/Goods.h"     // BaseWatcher
+#include "Common/INIReader.h"       // Vector (MoveIdea::Position / MoveIdea::Direction)
 
 #include <cstddef>
 

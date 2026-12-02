@@ -9,8 +9,8 @@
 // Retail: SoundStreamer.dll, Src\SoundStreamer\SoundStreamer.cpp and NewStream.cpp.
 
 #include "SoundStreamerInternal.h"
-#include "readfile.h"
-#include "text_or_empty.h"
+#include "ReadFile/ReadFile.h"
+#include "Port/TextOrEmpty.h"
 
 #include <cstdarg>
 #include <cstdio>

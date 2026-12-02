@@ -7,9 +7,9 @@
 // Src\ALIL\ImpFxDrawContext.cpp.
 
 #include "alchemy_common.h"
-#include "bit_cast.h"
-#include "common_misc.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/BitCast.h"
+#include "Render/ICamera.h"
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 // CGenericFXObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
 // included here rather than in alchemy_common.h to avoid an include cycle.

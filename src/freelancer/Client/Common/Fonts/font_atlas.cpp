@@ -12,9 +12,9 @@
 #include "Common/Fonts/font_string.h"
 #include "Common/Graphics/pixel_format.h"
 
-#include "DALib.h"
-#include "dacom.h"
-#include "render/IRenderPipeline.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "Render/IRenderPipeline.h"
 
 #include <cstddef>
 #include <cstdlib>

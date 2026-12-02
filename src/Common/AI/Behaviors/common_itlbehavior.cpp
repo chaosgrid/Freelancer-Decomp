@@ -7,8 +7,8 @@
 // Retail: Common.dll, class InstantTradeLaneBehavior.
 
 #include "AI/Behaviors/common_itlbehavior.h"
-#include "common_cobject.h"  // CObject::m_ObjectClass, CShip::request_exit_tradelane
-#include "common_systemmanager.h"  // SystemManager::Thrust -- TurnOff
+#include "Common/Object.h"  // CObject::m_ObjectClass, CShip::request_exit_tradelane
+#include "Common/SystemManager.h"  // SystemManager::Thrust -- TurnOff
 
 // FUN_062cee50. Behavior's ctor FUN_062d2020 runs first. Deviation: retail then installs the
 // two vtables and writes nothing else; the port zero-initialises every field.

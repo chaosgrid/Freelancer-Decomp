@@ -10,7 +10,7 @@
 #include "ChoosePlayerDlg.h"
 #include "ChatAccountDlg.h"
 #include "FLServer.h"          // LockServer / UnlockServer
-#include "server_playerdb.h"   // Players, CAccount, CiWString
+#include "Server/PlayerDB.h"   // Players, CAccount, CiWString
 
 namespace
 {

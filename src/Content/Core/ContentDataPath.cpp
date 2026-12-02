@@ -5,9 +5,9 @@
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentStaticIds.h" // TU39 static IDs 06f24080..06f24260
-#include "common_ini.h"
-#include "server_pub.h"
-#include "readfile.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "ReadFile/ReadFile.h"
 
 #include <cmath>
 #include <stdlib.h>

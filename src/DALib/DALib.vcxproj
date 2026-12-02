@@ -50,10 +50,10 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\DALib.h" />
-    <ClInclude Include="..\include\dacom.h" />
-    <ClInclude Include="..\include\md5hash.h" />
-    <ClInclude Include="..\include\dalib_net.h" />
+    <ClInclude Include="..\include\DALib\DALib.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DALib\MD5Hash.h" />
+    <ClInclude Include="..\include\DALib\Net.h" />
     <ClInclude Include="CDPNetCodec.h" />
   </ItemGroup>
   <ItemGroup>

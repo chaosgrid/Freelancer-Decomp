@@ -28,7 +28,7 @@
 
 #include "Interface/wincontrol_base.h"
 
-#include "common_goods.h"
+#include "Common/Goods.h"
 
 #include <stddef.h>
 #include <stdint.h>

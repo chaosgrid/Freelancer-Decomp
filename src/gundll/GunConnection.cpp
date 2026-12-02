@@ -17,7 +17,7 @@
 #include "GunNetGlue.h"
 #include "GunNetQueue.h"
 #include "GunText.h"
-#include "gun_protocol.h"
+#include "GunDll/Protocol.h"
 
 #include <malloc.h>
 #include <new>

@@ -7,10 +7,10 @@
 //
 // Retail: Common.dll, Common\ExclusionZoneMgr.cpp.
 
-#include "common_net.h"
-#include "common_id.h" // CreateID for NebulaExclusionZone::set_zone_shell_name
+#include "Common/Net.h"
+#include "Common/FLIDMaker.h" // CreateID for NebulaExclusionZone::set_zone_shell_name
 
-#include "dacom.h"
+#include "DACOM/DACOM.h"
 
 #include <cmath>
 #include <cstdlib>

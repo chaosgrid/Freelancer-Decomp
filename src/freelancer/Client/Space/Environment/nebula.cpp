@@ -6,17 +6,17 @@
 // Retail: freelancer.exe, Client\Space\Nebula.cpp.
 
 #include "Space/Environment/nebula.h"
-#include "bit_cast.h"
-#include "color_rgb.h"
+#include "Port/BitCast.h"
+#include "../../Common/ColorRGB.h"
 
 #include "Space/Effects/cli_launcher.h" // CliEffectCompanionArmStop / EffectCompanion::Clear (+0xe4)
 #include "Common/Graphics/client_mesh_load.h"
-#include "common_csys.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_misc.h"
-#include "common_net.h"
-#include "common_universe.h"
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "Common/Net.h"
+#include "Common/Universe.h"
 #include "Space/Effects/effect_base.h"    // CEffectBase (the effect at Nebula +0xec)
 #include "Common/Graphics/engine_light.h"
 #include "Common/Graphics/pixel_format.h"   // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
@@ -27,13 +27,13 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"
 
-#include "DALib.h"
-#include "engine/engbase.h"
-#include "render/IRenderPipeline.h"
-#include "render/rendcomp.h"
-#include "render/shading.h"
-#include "render/slots.h"      // Render::DeviceAbility
-#include "x86math.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "Render/IRenderPipeline.h"
+#include "RendComp/RendComp.h"
+#include "Shading/Shading.h"
+#include "Render/Slots.h"      // Render::DeviceAbility
+#include "X86Math/X86Math.h"
 
 #include <list>
 #include <map>

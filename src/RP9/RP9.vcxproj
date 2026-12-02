@@ -43,7 +43,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>RP_DIRECT3D9;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
@@ -57,10 +57,10 @@
     <ClInclude Include="Rp9Image.h" />
     <ClInclude Include="Rp9D3d8Types.h" />
     <ClInclude Include="Mgsdb.h" />
-    <ClInclude Include="..\include\dacom.h" />
-    <ClInclude Include="..\include\render\IRenderPipeline.h" />
-    <ClInclude Include="..\include\luaprofile.h" />
-    <ClInclude Include="..\include\render\d3d8_min.h" />
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\Render\IRenderPipeline.h" />
+    <ClInclude Include="..\include\LuaProfile\LuaProfile.h" />
+    <ClInclude Include="..\include\SDK\D3D8Min.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="RP9.cpp" />

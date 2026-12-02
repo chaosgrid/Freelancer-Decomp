@@ -7,7 +7,7 @@
 // Retail: Thorn.dll, the event class of Src\THORN\Thorn.cpp.
 
 #include "ThornScene.h"
-#include "readfile.h"
+#include "ReadFile/ReadFile.h"
 #include "ThornControlCalls.h"
 
 #include <cmath>
@@ -25,7 +25,7 @@
 #include <windows.h>
 
 #include "ThornSceneInternal.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 namespace
 {

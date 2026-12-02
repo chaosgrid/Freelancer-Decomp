@@ -26,11 +26,11 @@
 #include "RandomMissions/RandomMissionDB.h"
 #include "SpaceSupport/SpaceSupport.h"   // SetLeaderGuideTargets (TU53 FUN_06f63cc0)
 #include "Universe/SystemInfo.h"     // CSystemInfo, SystemZone
-#include "common_csys.h"    // Matrix (pub::SpaceObj::GetLocation)
-#include "common_ini.h"
-#include "server_pub.h"
-#include "common_weighted_vector.h"
-#include "msvcrt_compat.h"
+#include "Common/Csys.h"    // Matrix (pub::SpaceObj::GetLocation)
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Common/WeightedVector.h"
+#include "Port/MsvcrtCompat.h"
 
 #include <algorithm>
 #include <cmath>

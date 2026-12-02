@@ -6,7 +6,7 @@
 // Retail: Common.dll, class CruiseBehavior.
 
 #include "AI/Behaviors/common_cruisebehavior.h"
-#include "common_systemmanager.h"  // SystemManager::Thrust -- ThrustManager::engage_cruise
+#include "Common/SystemManager.h"  // SystemManager::Thrust -- ThrustManager::engage_cruise
 
 // CruiseBehavior; layout notes are in common_cruisebehavior.h.
 

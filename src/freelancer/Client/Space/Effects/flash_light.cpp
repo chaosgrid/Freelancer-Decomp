@@ -6,7 +6,7 @@
 // Retail: freelancer.exe, Client\supt\LightsCamera.cpp (neighbourhood).
 
 #include "Space/Effects/flash_light.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include "Common/Graphics/engine_light.h"   // ScaleVec3 (FUN_00411d60)
 #include "Core/game_options.h"
@@ -14,11 +14,11 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"   // Win3DApplyCamera (FUN_00422950)
 
-#include "common_goods.h"
-#include "common_misc.h"    // ICamera
-#include "DALib.h"
-#include "dacom.h"          // DACOM_CRC::GetCRC32
-#include "render/shading.h" // ITextureLibrary2
+#include "Common/Goods.h"
+#include "Common/CmnMisc.h"    // ICamera
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"          // DACOM_CRC::GetCRC32
+#include "Shading/Shading.h" // ITextureLibrary2
 
 #include <math.h>
 #include <stdarg.h>
@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
-#include "color_rgb.h"
+#include "../../Common/ColorRGB.h"
 
 // DAT_006799c0 / DAT_006799c4 -- the "bulb" and "shine" textures of fx\efx.txm, the
 // ITextureLibrary2 records slot 12 hands out. Written by FUN_00557550 / FUN_005575e0, read by

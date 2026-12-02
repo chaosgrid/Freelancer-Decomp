@@ -11,7 +11,7 @@
 #pragma once
 
 #include "Thorn.h"
-#include "thorn_controls.h"
+#include "Thorn/Controls.h"
 #include <list>
 #include <map>
 #include <memory>

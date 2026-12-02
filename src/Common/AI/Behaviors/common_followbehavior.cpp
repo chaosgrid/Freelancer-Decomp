@@ -7,15 +7,16 @@
 // Retail: Common.dll, class FollowBehavior.
 
 #include "AI/Behaviors/common_followbehavior.h"
-#include "common_iface.h" // IObjInspect / IObjAffect / ObjRwFromWatchable
-#include "common_aisteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface,
+#include "Common/IObjInspectImpl.h" // IObjInspect / IObjAffect / ObjRwFromWatchable
+#include "Common/AISteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface,
                              // GetInterceptClearanceOfIface, GetIfaceVectorMagnitude,
                              // GetObjectTypeOrZero, SetFollowLeader
-#include "common_systemmanager.h" // SystemManager::m_FormationLeaders (m_SysMgr+0x1364)
-#include "common_csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine
-#include "x86math.h"      // CI3DMathEngine::TransformMatrix (vtable +0x2c), Vector, Matrix
+#include "Common/SystemManager.h" // SystemManager::m_FormationLeaders (m_SysMgr+0x1364)
+#include "Common/Csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine
+#include "X86Math/X86Math.h"      // CI3DMathEngine::TransformMatrix (vtable +0x2c), Vector, Matrix
 
 #include <cmath>
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // FUN_062ccaf0.
 CFollowBehavior::CFollowBehavior(int inTypeID)

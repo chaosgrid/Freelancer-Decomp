@@ -9,9 +9,9 @@
 #include "Common/Fonts/ids_strings.h"
 #include "NeuroNet/Controls/nn_text_scratch.h"
 
-#include "common_archetype.h"
-#include "common_goods.h"
-#include "string_ids.h"
+#include "Common/Archetype.h"
+#include "Common/Goods.h"
+#include "Resources/StringIDs.h"
 
 #include <cstdio>
 #include <cstring>

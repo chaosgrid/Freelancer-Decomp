@@ -3,16 +3,16 @@
 //
 // Retail: Server.dll.
 
-#include "../include/server_pub.h"
-#include "../include/common_goods.h"
-#include "../include/common_universe.h"
-#include "../include/common_archetype.h"
-#include "../include/common_cobject.h"
-#include "../include/server_exports.h"
-#include "../include/server_cobject.h"
-#include "../include/server_gameobject.h"
-#include "../include/server_sysdb.h"
-#include "../include/rpc_iclient.h"
+#include "Server/Pub.h"
+#include "Common/Goods.h"
+#include "Common/Universe.h"
+#include "Common/Archetype.h"
+#include "Common/Object.h"
+#include "Server/Exports.h"
+#include "Server/SpaceObjInfo.h"
+#include "Space/SrvGameObject.h"
+#include "Server/StarSystem.h"
+#include "RPC/IClient.h"
 #include "server_internal.h"
 #include <windows.h>
 #include <new>

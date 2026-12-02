@@ -7,22 +7,22 @@
 
 #include "Space/Effects/client_explosion.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 #include "Common/client_cliobj.h"         // Archetype::HookUpInstanceTreeMaterials (FUN_00425480)
 #include "Space/client_debris.h"         // DebrisArch, the Debris gameobj factories
 #include "Space/client_gameobj.h"
 #include "Space/client_objdb.h"          // ClientObjDB_GetKindHead (FUN_00540fc0)
-#include "common_misc.h"           // random_on_unit_sphere / random_inside_sphere
-#include "common_physys.h"
-#include "common_universe.h"       // Archetype::GetSimpleID / GetSimple
-#include "dacom.h"                 // FDUMP
-#include "engine/engbase.h"
+#include "Common/CmnMisc.h"           // random_on_unit_sphere / random_inside_sphere
+#include "Common/PhySys.h"
+#include "Common/Universe.h"       // Archetype::GetSimpleID / GetSimple
+#include "DACOM/DACOM.h"                 // FDUMP
+#include "EngBase/EngBase.h"
 #include "Space/HUD/hud_damage_indicator.h"  // GetHUDDamageIndicator (DAT_00674a10), FUN_004d6f00
 #include "Space/Effects/particle_effect.h"       // CliCreateEffectWorldOneShot (FUN_00503f40)
 #include "Space/player_behavior.h"       // GetPlayerObjRW (FUN_0054baf0)
 #include "Space/Environment/star_sys.h"              // StarSysGetActiveSystemID (FUN_00554e90)
 #include "Common/Graphics/vis_effect_arch.h"       // FindEffectArch (FUN_0040f080)
-#include "x86math.h"               // Transform
+#include "X86Math/X86Math.h"               // Transform
 
 #include <cmath>
 #include <cstdlib>

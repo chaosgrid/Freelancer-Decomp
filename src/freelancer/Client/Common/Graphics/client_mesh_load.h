@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include <cstddef>
 #include "Common/client_cliobj.h"
 

@@ -10,8 +10,8 @@
 #include "ChatRdl.h"
 #include "RichEditText.h"
 #include "FLServer.h"
-#include "server_iserverimpl.h" // Server, g_pUniverseChatHook
-#include "common_text.h"        // StyleNode, TextNode, BinaryRDLWriter
+#include "Server/IServerImpl.h" // Server, g_pUniverseChatHook
+#include "Common/Text.h"        // StyleNode, TextNode, BinaryRDLWriter
 
 namespace
 {

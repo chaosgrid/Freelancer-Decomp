@@ -5,7 +5,7 @@
 // Retail: alchemy.dll, Src\ALIL\ImpFxNode.cpp, ImpFxTexInfo.cpp and ImpFxAppearance.cpp.
 
 #include "alchemy_genericfx.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include "alchemy_common.h"
 #include "alchemy_ramp.h"

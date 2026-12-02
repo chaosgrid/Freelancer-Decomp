@@ -22,7 +22,7 @@
 //   inherited), 11 FUN_004e7980 Update, 13 FUN_004e7890 Draw, 42 FUN_004e7950 SetProperty.
 // ButtonMover-face override: 0 FUN_004e79b0.
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "Interface/button_mover.h"
 #include "Interface/event_handler.h"
 #include "Common/Fonts/font_string.h"   // HUDWideText
@@ -31,9 +31,9 @@
 #include "Space/Cameras/space_camera_game.h"
 #include "Interface/wincontrol_base.h"
 
-#include "common_goods.h"  // BaseWatcher
-#include "common_text.h"   // RenderDisplayList
-#include "x86math.h"
+#include "Common/Goods.h"  // BaseWatcher
+#include "Common/Text.h"   // RenderDisplayList
+#include "X86Math/X86Math.h"
 
 #include <map>
 #include <string>

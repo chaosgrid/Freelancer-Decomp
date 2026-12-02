@@ -6,12 +6,12 @@
 #pragma once
 
 #include "rpc_transport.h"
-#include "server_types.h"
+#include "Server/IServerTypes.h"
 // FmtStr::flatten / unflatten / ~FmtStr / Val::get_flattened_size are COMMON.DLL imports in
 // retail (.rdata:06db3008, 06db3094, 06db30dc, 06db30e0).
-#include "common_text.h"
-#include "rpc_iclient_args.h"   // ServerSetReputationInfo, Reputation::Relation
-#include "common_misc.h"        // DamageList, the DAMAGEOBJECT payload member
+#include "Common/Text.h"
+#include "RPC/IClientArgs.h"   // ServerSetReputationInfo, Reputation::Relation
+#include "Common/CmnMisc.h"        // DamageList, the DAMAGEOBJECT payload member
 
 #include <cstddef>
 #include <new>

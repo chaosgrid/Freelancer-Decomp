@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "common_ini.h" // Vector
+#include "Common/INIReader.h" // Vector
 
 struct CShip;
 struct CWatchable;

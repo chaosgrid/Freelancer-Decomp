@@ -5,15 +5,15 @@
 //
 // Retail: Common.dll, Common\CAsteroidSystem.cpp (062a3270..062a6100).
 
-#include "common_casteroid.h"
-#include "common_ini.h"
-#include "common_id.h"
-#include "common_archetype.h"
-#include "dacom.h"
-#include "common_iface.h" // IObjInspect
-#include "common_cobjdb.h"
-#include "common_universe.h" // Universe::get_zone / get_non_const_zone
-#include "x87_trig.h"        // retail's inline FSIN / FCOS (CAsteroidField::load)
+#include "Common/AsteroidSystem.h"
+#include "Common/INIReader.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Archetype.h"
+#include "DACOM/DACOM.h"
+#include "Common/IObjInspectImpl.h" // IObjInspect
+#include "Common/IObjDB.h"
+#include "Common/Universe.h" // Universe::get_zone / get_non_const_zone
+#include "Math/X87Trig.h"        // retail's inline FSIN / FCOS (CAsteroidField::load)
 
 #include <cmath>
 #include <cstdlib>

@@ -10,7 +10,7 @@
 #include "MaterialLibrary.h"
 #include "ShadingInternal.h"
 #include "TextureLibrary.h"
-#include "dacom_factory.h"   // CDacomComponentFactory
+#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
 
 namespace
 {

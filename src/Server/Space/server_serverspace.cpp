@@ -4,26 +4,26 @@
 //
 // Retail: Server.dll.
 
-#include "../../include/server_pub.h"
-#include "../../include/common_net.h"
-#include "../../include/common_physys.h"
-#include "../../include/common_id.h"
-#include "../../include/server_playerdata.h"
-#include "../../include/common_ini.h"
-#include "../../include/common_misc.h"
-#include "../../include/x86math.h" // CI3DMathEngine
-#include "../../include/common_universe.h"
-#include "../../include/server_sysdb.h"
-#include "../../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "../../include/server_createinfo.h"
-#include "../../include/rpc_iclient.h"
+#include "Server/Pub.h"
+#include "Common/Net.h"
+#include "Common/PhySys.h"
+#include "Common/FLIDMaker.h"
+#include "Server/PlayerData.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "X86Math/X86Math.h" // CI3DMathEngine
+#include "Common/Universe.h"
+#include "Server/StarSystem.h"
+#include "SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
+#include "Server/CreateInfo.h"
+#include "RPC/IClient.h"
 #include "../server_internal.h"
 #include <windows.h>
 #include <cmath>
 #include <list>
-#include "../../include/server_iserverimpl.h"   // IServerImpl, Server
-#include "../../include/server_controller.h"
-#include "../../include/server_fuse.h"     // ServerFuseDB (FUN_06cfd4b0 / FUN_06cfd3a0)
+#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include "Server/Controller.h"
+#include "../ServerFuse.h"     // ServerFuseDB (FUN_06cfd4b0 / FUN_06cfd3a0)
 
 // FUN_06cfffd0 (cdecl), called only from IServerImpl::Startup. SysDB_Initialize never reads
 // the argument retail pushes; FUN_06cfd4b0 is the fuse DB load.

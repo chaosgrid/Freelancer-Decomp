@@ -13,10 +13,10 @@
 
 #include "NPCs/ShipBase.h"
 #include "Guides/Guides.h"             // GuideDescHandle (the +0xfc member)
-#include "common_id.h"          // ID_String
-#include "common_pubai.h"         // pub::AI::ContentCallback, pub::AI::Personality
-#include "common_reputation.h"  // Costume
-#include "server_cobject.h"     // pub::SpaceObj::CargoDesc
+#include "Common/FLIDMaker.h"          // ID_String
+#include "Common/PubAI.h"         // pub::AI::ContentCallback, pub::AI::Personality
+#include "Common/Reputation.h"  // Costume
+#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::CargoDesc
 
 #include <list>
 #include <vector>

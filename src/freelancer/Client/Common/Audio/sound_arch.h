@@ -10,8 +10,8 @@
 
 #pragma once
 
-#include "dacom.h"
-#include "math3d.h"
+#include "DACOM/DACOM.h"
+#include "Math/Math3D.h"
 #include "Common/Audio/sound_archetype.h"
 
 struct ICamera;

@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "../../../include/common_exports.h"
+#include "Common/Exports.h"
 #include "../common_behavior.h" // Behavior
 #include "../Ideas/common_idea.h"     // MoveIdea, FaceIdea, AfterburnerIdea (embedded sub-objects)
 

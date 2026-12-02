@@ -18,7 +18,7 @@
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"
 
-#include "common_text.h"        // FmtStr
+#include "Common/Text.h"        // FmtStr
 
 #include <stdio.h>
 #include <windows.h>

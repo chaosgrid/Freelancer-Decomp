@@ -4,13 +4,13 @@
 //
 // Retail: Common.dll, Common\Loadouts.cpp.
 
-#include "common_goods.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Common/Goods.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Core/msvcrt_atof.h"
-#include "dacom.h"
-#include "Core/common_dacom_stricmp.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/CallDacomStricmp.h"
 
 #include <map>
 #include <vector>

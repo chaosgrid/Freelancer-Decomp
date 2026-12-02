@@ -3,11 +3,11 @@
 //
 // Retail: Common.dll.
 
-#include "common_cobject.h"
+#include "Common/Object.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject::CopyMatrix9
 
-#include "DALib.h"
-#include "dacom.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 
 #include <string.h>
 

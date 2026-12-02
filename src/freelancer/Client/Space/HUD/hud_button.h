@@ -32,7 +32,7 @@
 
 #include "Space/HUD/hud_element_list.h"
 #include "Interface/win_object.h"
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <stddef.h>
 

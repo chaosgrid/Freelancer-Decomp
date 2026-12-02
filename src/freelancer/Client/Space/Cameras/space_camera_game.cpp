@@ -11,13 +11,13 @@
 #include "Space/Effects/cli_launcher.h"  // CliEquipFirePacket, CClientEquippedObj::ShipHandleEquipUpdate (FUN_00544d70)
 #include "Space/client_gameobj.h"     // CClientGameobj::m_ManagerKind (+0x1c)
 #include "Space/client_objdb.h"       // GetClientObjDB, ClientObjDB_GetKindHead (FUN_00540fc0)
-#include "common_misc.h"        // Geometry::Sphere
-#include "common_reputation.h"  // Reputation::Vibe::GetAffiliation
-#include "common_universe.h"    // Universe::get_system, ISpatialPartition, SpatialFill
+#include "Common/CmnMisc.h"        // Geometry::Sphere
+#include "Common/Reputation.h"  // Reputation::Vibe::GetAffiliation
+#include "Common/Universe.h"    // Universe::get_system, ISpatialPartition, SpatialFill
 #include "Space/cockpit_load.h"       // SetCockpitResourceStringLoading (FUN_004c7290)
-#include "common_cequip.h"      // CEGun, CEquipTraverser
-#include "common_cobject.h"     // CEqObj
-#include "common_iface.h"       // IObjRW
+#include "Common/Equip.h"      // CEGun, CEquipTraverser
+#include "Common/Object.h"     // CEqObj
+#include "Common/IObjInspectImpl.h"       // IObjRW
 #include "Core/game_options.h"
 #include "Core/globals.h"            // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Interface/event_handler.h"

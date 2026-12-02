@@ -8,18 +8,18 @@
 #include "Space/client_objdb.h"
 
 #include "Space/client_gameobj.h"
-#include "common_archetype.h"
-#include "common_cequip.h"    // CEShield (FUN_0052fe60)
-#include "common_csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
-#include "common_misc.h"      // ICamera, Geometry::Sphere
-#include "common_physys.h"    // GenerateCollisions / GetCollisions (FUN_0052fc20)
-#include "server_pub.h"
-#include "common_universe.h"
+#include "Common/Archetype.h"
+#include "Common/Equip.h"    // CEShield (FUN_0052fe60)
+#include "Common/Csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/CmnMisc.h"      // ICamera, Geometry::Sphere
+#include "Common/PhySys.h"    // GenerateCollisions / GetCollisions (FUN_0052fc20)
+#include "Server/Pub.h"
+#include "Common/Universe.h"
 #include "Common/Audio/sound_arch.h"  // GetClientSoundListenerObject (FUN_0040f130)
 #include "Space/player_spawn.h"     // GetPlayerConnectionID (DAT_00673344)
 #include "Network/server_connect.h"   // GetLocalServerInterface (DAT_0067ecd0)
 #include "Space/Environment/star_sys.h"
-#include "x86math.h"          // CI3DMathEngine::MatrixToQuaternion
+#include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
 
 #include <cstdarg>
 #include <cstddef>

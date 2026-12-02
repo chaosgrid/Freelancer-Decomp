@@ -10,14 +10,14 @@
 //
 // Retail: Common.dll.
 
-#include "common_goods.h"
-#include "common_cobject.h"
-#include "common_misc.h"
-#include "x86math.h"
+#include "Common/Goods.h"
+#include "Common/Object.h"
+#include "Common/CmnMisc.h"
+#include "X86Math/X86Math.h"
 
-#include "DALib.h"
-#include "dacom.h"
-#include "Core/common_dacom_stricmp.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "DACOM/CallDacomStricmp.h"
 
 #include <cstring>
 #include <new>

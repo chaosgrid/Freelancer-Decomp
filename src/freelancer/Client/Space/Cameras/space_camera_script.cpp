@@ -11,14 +11,14 @@
 #include "Space/Cameras/space_camera.h"
 #include "Space/space_letterbox.h"
 
-#include "DALib.h"
-#include "common_exports.h"
-#include "common_csys.h"   // Acquire3DMathEngine (FUN_005b73e0, engine_init.cpp)
-#include "common_iface.h"  // IObjInspect -- the watched object's thiscall getters
-#include "common_misc.h"   // GetFullFilename
-#include "dacom.h"
-#include "thorn_iface.h"
-#include "x86math.h"
+#include "DALib/DALib.h"
+#include "Common/Exports.h"
+#include "Common/Csys.h"   // Acquire3DMathEngine (FUN_005b73e0, engine_init.cpp)
+#include "Common/IObjInspectImpl.h"  // IObjInspect -- the watched object's thiscall getters
+#include "Common/CmnMisc.h"   // GetFullFilename
+#include "DACOM/DACOM.h"
+#include "Thorn/Thorn.h"
+#include "X86Math/X86Math.h"
 
 #include <new>
 #include <stdlib.h>

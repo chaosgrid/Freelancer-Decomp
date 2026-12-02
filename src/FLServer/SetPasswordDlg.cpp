@@ -7,7 +7,7 @@
 #include "OperationCompleteDlg.h"
 #include "RichEditText.h"
 #include "FLServer.h"
-#include "server_playerdb.h"
+#include "Server/PlayerDB.h"
 
 // .text:00415af0
 CSetPasswordDlg::CSetPasswordDlg(CWnd* parent)

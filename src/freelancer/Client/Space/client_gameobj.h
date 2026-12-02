@@ -8,16 +8,16 @@
 #pragma once
 
 #include "Common/Graphics/client_mesh_load.h" // CMeshHolder (Ship +0x108, FUN_00420d40)
-#include "common_archetype.h"
+#include "Common/Archetype.h"
 #include "Space/Effects/effect_base.h" // EffectCompanion / EffectListNode
-#include "common_csys.h" // Transform (Ship +0x118)
-#include "common_cequip.h" // ActionDB, INotify
-#include "common_cobject.h"
-#include "common_iface.h"
-#include "common_misc.h" // DamageList
-#include "common_tstring.h" // TString (Solar +0xe8)
+#include "Common/Csys.h" // Transform (Ship +0x118)
+#include "Common/Equip.h" // ActionDB, INotify
+#include "Common/Object.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h" // DamageList
+#include "Common/FixedString.h" // TString (Solar +0xe8)
 #include "Common/Fonts/font_string.h" // FontString (GameObject +0x48)
-#include "color_rgb.h"
+#include "../Common/ColorRGB.h"
 
 #include <cstddef>
 #include <cstdint>

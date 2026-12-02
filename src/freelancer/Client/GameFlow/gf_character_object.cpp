@@ -26,18 +26,18 @@
 #include "Core/widescreen.h"      // port-only (Hor+)
 #include "Interface/win3d.h"
 
-#include "DALib.h"
-#include "common_cobject.h"    // CompoundInstanceFindFirstName
-#include "common_iface.h"      // ScriptBehavior
-#include "common_ini.h"        // StringAlloc, RefreshLoadingProgress
-#include "common_misc.h"       // malloc_strcpy / malloc_strfree / malloc_wstrcpy / get_projected_bounding_sphere
-#include "common_newchar.h"    // RtcSlider
-#include "common_reputation.h" // CostumeDescriptions, DetailSwitchTable
-#include "server_pub.h"     // IServer
-#include "common_universe.h"   // Universe::get_base (FUN_00445720)
-#include "dacom.h"             // FDUMP, DACOM_CRC
-#include "engine/engbase.h"
-#include "x86math.h"
+#include "DALib/DALib.h"
+#include "Common/Object.h"    // CompoundInstanceFindFirstName
+#include "Common/IObjInspectImpl.h"      // ScriptBehavior
+#include "Common/INIReader.h"        // StringAlloc, RefreshLoadingProgress
+#include "Common/CmnMisc.h"       // malloc_strcpy / malloc_strfree / malloc_wstrcpy / get_projected_bounding_sphere
+#include "Common/NewCharDB.h"    // RtcSlider
+#include "Common/Reputation.h" // CostumeDescriptions, DetailSwitchTable
+#include "Server/Pub.h"     // IServer
+#include "Common/Universe.h"   // Universe::get_base (FUN_00445720)
+#include "DACOM/DACOM.h"             // FDUMP, DACOM_CRC
+#include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdint>

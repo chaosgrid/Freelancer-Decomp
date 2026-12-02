@@ -4,8 +4,8 @@
 
 #include "NeuroNet/Economy/infocard_map.h"
 
-#include "common_ini.h"   // INI_Reader
-#include "common_misc.h"  // GetFileSysPath
+#include "Common/INIReader.h"   // INI_Reader
+#include "Common/CmnMisc.h"  // GetFileSysPath
 
 InfocardMap* g_InfocardMap = nullptr; // DAT_0066d320
 

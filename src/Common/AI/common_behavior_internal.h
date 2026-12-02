@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "common_systemmanager.h" // SystemManager, IObjRW, CObject
+#include "Common/SystemManager.h" // SystemManager, IObjRW, CObject
 
 struct CShip; // common_cobject.h
 

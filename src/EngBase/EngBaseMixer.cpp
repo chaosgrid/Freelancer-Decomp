@@ -3,7 +3,7 @@
 //
 // Retail: EngBase.dll, Src\EngBase\Anim\AnimComponent.cpp.
 
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 #include "EngBase.h"
 
 #include <cmath>

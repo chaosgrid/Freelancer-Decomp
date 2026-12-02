@@ -5,8 +5,8 @@
 
 #pragma once
 
-#include "thorn_controls.h"
-#include "thorn_iface.h"
+#include "Thorn/Controls.h"
+#include "Thorn/Thorn.h"
 
 // Retail 06f493a1: publish the captured four-word packet through slot 3.
 void ThornSetReverbProperties(IReverbControl* control,

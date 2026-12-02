@@ -18,8 +18,8 @@
 // instantiation, ICF-shared across the five types where the bodies match. The
 // NewsBroadcastProperties bucket's own bodies are FUN_0043c310 / FUN_0043c330 / FUN_0043c3f0.
 
-#include "common_metalist.h"
-#include "dacom.h" // FDUMP
+#include "Common/MetaList.h"
+#include "DACOM/DACOM.h" // FDUMP
 
 template <class T>
 struct MirrorPropertyBucket

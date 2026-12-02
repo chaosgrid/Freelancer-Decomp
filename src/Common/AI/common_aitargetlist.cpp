@@ -10,11 +10,11 @@
 
 #include "AI/common_aitargetlist.h"
 
-#include "common_aisteer.h"
-#include "common_systemmanager.h"   // SystemManager (Watcher at +0x08, owner AITarget at +0x14FC)
-#include "common_misc.h"
-#include "AI/common_aisteer_internal.h" // CmnAiSteer::InlineFastLength
-#include "common_net.h"             // Watchable
+#include "Common/AISteer.h"
+#include "Common/SystemManager.h"   // SystemManager (Watcher at +0x08, owner AITarget at +0x14FC)
+#include "Common/CmnMisc.h"
+#include "AISteerInternal.h" // CmnAiSteer::InlineFastLength
+#include "Common/Net.h"             // Watchable
 
 #include <cfloat>
 #include <cstring>

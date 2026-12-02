@@ -9,7 +9,7 @@
 // Retail: luaprofile.dll.
 
 #include "LuaProfileInternal.h"
-#include "dacom_factory.h"   // CDacomComponentFactory
+#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
 
 #include <new>
 #include <stddef.h>

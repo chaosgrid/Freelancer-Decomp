@@ -6,11 +6,11 @@
 //
 // Retail: EngBase.dll, the typed channel classes.
 
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 #include "EngBase.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 #include "EngBaseInternal.h"
-#include "readfile.h"
+#include "ReadFile/ReadFile.h"
 
 #include <cmath>
 #include <cstdarg>

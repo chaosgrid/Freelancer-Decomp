@@ -3,24 +3,24 @@
 //
 // Retail: Server.dll.
 
-#include "../../include/server_pub.h"
-#include "../../include/common_id.h"
-#include "../../include/common_goods.h"
-#include "../../include/common_universe.h"
-#include "../../include/common_archetype.h"
-#include "../../include/common_reputation.h"
-#include "../../include/common_iface.h"
-#include "../../include/common_cobjdb.h"
-#include "../../include/server_playerdata.h"
-#include "../../include/server_exports.h"
-#include "../../include/server_basedb.h"
-#include "../../include/common_physys.h"
-#include "../../include/server_sysdb.h"
-#include "../../include/common_misc.h"
-#include "../../include/common_net.h"      // IsMPServer (AdjustCash's gate)
-#include "../../include/common_newchar.h"   // RtcSlider::get_slider (pub::GF::GetRtcPerformanceSlider)
-#include "../../include/rpc_iclient.h"
-#include "../../include/common_casteroid.h"
+#include "Server/Pub.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Goods.h"
+#include "Common/Universe.h"
+#include "Common/Archetype.h"
+#include "Common/Reputation.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/IObjDB.h"
+#include "Server/PlayerData.h"
+#include "Server/Exports.h"
+#include "BaseDB.h"
+#include "Common/PhySys.h"
+#include "Server/StarSystem.h"
+#include "Common/CmnMisc.h"
+#include "Common/Net.h"      // IsMPServer (AdjustCash's gate)
+#include "Common/NewCharDB.h"   // RtcSlider::get_slider (pub::GF::GetRtcPerformanceSlider)
+#include "RPC/IClient.h"
+#include "Common/AsteroidSystem.h"
 #include "../server_internal.h"
 #include <windows.h>
 #include <cstring>     // std::memcpy (SpaceObj::Create EquipIdMaker seed)

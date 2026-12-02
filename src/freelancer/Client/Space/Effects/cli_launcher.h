@@ -13,12 +13,12 @@
 #include "Space/Effects/effect_base.h"       // EffectCompanion
 #include "Space/Effects/client_equip_fx.h" // CClientEquip
 #include "Common/Graphics/vis_effect_arch.h"
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
-#include "common_cequip.h"
-#include "common_csys.h"
-#include "common_cobject.h"
-#include "common_id.h"
+#include "Common/Equip.h"
+#include "Common/Csys.h"
+#include "Common/Object.h"
+#include "Common/FLIDMaker.h"
 #include "Common/Graphics/engine_light.h"
 
 #include <cstddef>

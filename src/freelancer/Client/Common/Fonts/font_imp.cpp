@@ -7,9 +7,9 @@
 
 #include "Common/Fonts/font_imp.h"
 
-#include "common_ini.h"
-#include "common_misc.h" // GetFileSysPath
-#include "dacom.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h" // GetFileSysPath
+#include "DACOM/DACOM.h"
 #include "Common/Fonts/font_atlas.h"
 #include "Common/Fonts/font_string.h"
 #include "Core/globals.h"

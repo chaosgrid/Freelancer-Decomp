@@ -7,13 +7,14 @@
 // Retail: Common.dll, class BuzzBehavior.
 
 #include "AI/Behaviors/common_buzzbehavior.h"
-#include "common_misc.h"  // RandomVector
-#include "common_aisteer.h"  // AITarget + IsTargetCoAlignedAndAhead / GetInterceptClearance /
+#include "Common/CmnMisc.h"  // RandomVector
+#include "Common/AISteer.h"  // AITarget + IsTargetCoAlignedAndAhead / GetInterceptClearance /
                               // IsWithinInterceptRange -- Update()'s three intercept probes.
-#include "common_csys.h"   // Matrix / Transform -- FetchNavCandidateBasis's real result type
-#include "common_iface.h"  // IObjInspect -- what SysMgr[+0x14fc][+0x84] actually is
+#include "Common/Csys.h"   // Matrix / Transform -- FetchNavCandidateBasis's real result type
+#include "Common/IObjInspectImpl.h"  // IObjInspect -- what SysMgr[+0x14fc][+0x84] actually is
 
 #include <cstdlib>  // rand()
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // BuzzBehavior; layout and RTTI notes are in common_buzzbehavior.h. Update() has no Ghidra
 // decompilation and is read off the raw listing.

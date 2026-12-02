@@ -8,7 +8,7 @@
 #include "GameFlow/gameflow.h"     // ClearHoveredHotspotIf (FUN_00558de0)
 #include "GameFlow/room_control.h" // FRoomObject slots 10..12
 
-#include "dacom.h"        // FDUMP
+#include "DACOM/DACOM.h"        // FDUMP
 
 namespace
 {

@@ -34,7 +34,7 @@
 #include "Space/Cameras/space_camera.h"
 #include "Common/Graphics/texture_shapes.h"
 #include "Interface/wincontrol_base.h"
-#include "common_tstring.h"
+#include "Common/FixedString.h"
 
 #include <list>
 #include <stddef.h>

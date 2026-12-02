@@ -7,9 +7,9 @@
 
 #include "Space/Effects/lights_camera.h"
 
-#include "DALib.h"
-#include "alchemy.h"
-#include "dacom.h"
+#include "DALib/DALib.h"
+#include "Alchemy/Alchemy.h"
+#include "DACOM/DACOM.h"
 #include "Core/game_options.h"
 #include "Common/misc_util.h"
 #include "Common/Graphics/vis_effect_arch.h"

@@ -6,13 +6,13 @@
 // Retail: freelancer.exe, the IDS string helpers.
 
 #include "Common/Fonts/ids_strings.h"
-#include "msvcrt_compat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-#include "common_text.h"
-#include "dacom.h"
+#include "Common/Text.h"
+#include "DACOM/DACOM.h"
 #include "Core/globals.h"
 #include "Common/misc_util.h" // FormatGroupedNumber (FUN_004779a0)
-#include "string_ids.h"
+#include "Resources/StringIDs.h"
 
 #include <stdarg.h>
 #include <stdio.h>

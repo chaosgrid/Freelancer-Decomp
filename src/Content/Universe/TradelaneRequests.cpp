@@ -10,7 +10,7 @@
 #include "SpaceSupport/DockQueues.h"           // CGcsDockGrantedEvent (vtable 06fbbd70)
 #include "Comms/Gcs.h"                  // g_GcsConversations (DAT_06fd1c08)
 #include "Universe/SystemInfo.h"           // FindSystemInfo (FUN_06f75f30)
-#include "server_pub.h"        // pub::SpaceObj::GetType / Activate / LaneResponse
+#include "Server/Pub.h"        // pub::SpaceObj::GetType / Activate / LaneResponse
 
 #include <cstdint>
 

@@ -23,7 +23,7 @@
 // 4 proceed, 5 the target has no terminal (or, from FUN_06f6d820, the ship is unknown).
 
 #include "Comms/Gcs.h"               // CGcsObjectEvent
-#include "server_pub.h"           // DOCK_HOST_RESPONSE
+#include "Server/Pub.h"           // DOCK_HOST_RESPONSE
 
 #include <list>
 #include <map>

@@ -14,12 +14,12 @@
 #include "Space/Environment/star_sphere.h"
 #include "Common/Graphics/vis_effect_arch.h"
 
-#include "common_csys.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_misc.h"
-#include "dacom.h"
-#include "x86math.h"
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
+#include "X86Math/X86Math.h"
 
 namespace
 {

@@ -7,14 +7,14 @@
 //
 // Retail: x86math.dll.
 
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstddef>
 #include <cstring>
 #include <new>
 
-int CallDacomStricmp(const char* left, const char* right);
+#include "DACOM/CallDacomStricmp.h"
 
 namespace
 {

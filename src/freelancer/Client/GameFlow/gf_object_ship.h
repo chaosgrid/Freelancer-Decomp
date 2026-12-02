@@ -13,8 +13,8 @@
 // LAB_00447500, 8 LAB_00447570, 9 LAB_004475b0, 10..12 the shared no-op
 // (IDPMsgHandler::OnReceive).
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
-#include "common_csys.h"
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "Common/Csys.h"
 #include "Space/Effects/equip_visual_set.h"
 #include "Space/Effects/lights_camera.h"
 #include "GameFlow/room_control.h"

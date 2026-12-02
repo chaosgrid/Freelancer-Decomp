@@ -3,17 +3,17 @@
 //
 // Retail: Common.dll, Common\CSimple.cpp.
 
-#include "common_cobject.h"
+#include "Common/Object.h"
 #include "Objects/common_cobject_internal.h" // CmnCobject::CopyMatrix9
-#include "x86math.h"
+#include "X86Math/X86Math.h"
 
-#include "common_cobjdb.h"
-#include "common_physys.h"
-#include "common_net.h"     // IsMPServer
-#include "server_pub.h"  // CRemotePhysicsController
-#include "common_universe.h"
+#include "Common/IObjDB.h"
+#include "Common/PhySys.h"
+#include "Common/Net.h"     // IsMPServer
+#include "Server/Pub.h"  // CRemotePhysicsController
+#include "Common/Universe.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 
 using CmnCobject::CopyMatrix9;
 

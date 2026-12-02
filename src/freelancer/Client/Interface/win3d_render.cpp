@@ -6,12 +6,12 @@
 #include "Interface/win3d_render.h"
 #include "Interface/win3d_immediate.h"
 
-#include "DALib.h"
+#include "DALib/DALib.h"
 #include "Core/globals.h"
-#include "render/IRenderPipeline.h"
-#include "render/slots.h"          // Render::PipelineState
+#include "Render/IRenderPipeline.h"
+#include "Render/Slots.h"          // Render::PipelineState
 #include "Space/space_app.h"
-#include "common_misc.h"
+#include "Common/CmnMisc.h"
 
 #include <string.h>
 

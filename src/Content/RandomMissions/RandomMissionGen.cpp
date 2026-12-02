@@ -22,11 +22,11 @@
 #include "RandomMissions/RandomMission.h"      // RmRef overloads for the offer
 #include "RandomMissions/RandomMissionOffer.h"
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (GetRmZoneAtPosition)
-#include "common_ini.h"
-#include "common_misc.h"        // random_inside_ring (FUN_06f9c100)
-#include "server_pub.h"
-#include "common_weighted_vector.h"
-#include "msvcrt_compat.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"        // random_inside_ring (FUN_06f9c100)
+#include "Server/Pub.h"
+#include "Common/WeightedVector.h"
+#include "Port/MsvcrtCompat.h"
 
 #include <algorithm>
 #include <cmath>

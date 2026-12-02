@@ -12,10 +12,10 @@
 #include "Network/login_mgr.h"            // g_Server (DAT_0067ecd0)
 #include "Space/player_spawn.h"         // GetPlayerConnectionID (DAT_00673344)
 
-#include "common_cequip.h"
-#include "common_cobject.h"
-#include "common_iface.h"
-#include "server_pub.h"
+#include "Common/Equip.h"
+#include "Common/Object.h"
+#include "Common/IObjInspectImpl.h"
+#include "Server/Pub.h"
 
 #include <cstdio>
 #include <cstring>

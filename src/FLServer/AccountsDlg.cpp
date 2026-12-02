@@ -10,7 +10,7 @@
 #include "AreYouSureDlg.h"
 #include "EditAccountDlg.h"
 #include "FLServer.h"
-#include "server_playerdb.h"
+#include "Server/PlayerDB.h"
 
 namespace
 {

@@ -30,7 +30,7 @@
 #include "Interface/UIPage/ui_fast_table.h"
 #include "Interface/wincontrol_base.h"
 
-#include "common_text.h"
+#include "Common/Text.h"
 
 class CMsgWin;
 class CRichTextWin;

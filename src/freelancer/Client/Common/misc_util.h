@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
-#include "common_text.h"
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "Common/Text.h"
 #include "Common/client_cliobj.h"
 
 #include <vector>

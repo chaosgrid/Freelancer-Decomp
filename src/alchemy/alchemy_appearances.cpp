@@ -8,9 +8,9 @@
 #include "alchemy_common.h"
 #include "alchemy_math.h"
 #include "alchemy_ramp.h"
-#include "bit_cast.h"
-#include "common_misc.h"
-#include "render/shading.h"
+#include "Port/BitCast.h"
+#include "Render/ICamera.h"
+#include "Shading/Shading.h"
 
 #include <cmath>
 #include <cstdint>
@@ -2046,7 +2046,7 @@ namespace AlchemyImpl
         const bool parallel = deltaX * deltaX <= epsilon &&
             (double)six[4] * six[4] <= epsilon &&
             (double)six[5] * six[5] <= epsilon;
-        Vector* const axis = &reinterpret_cast<PooledPerpParticle*>(m_InstanceListTail)->axis;
+        Vector* const axis = &static_cast<PooledPerpParticle*>(m_InstanceListTail)->axis;
         if (parallel)
         {
             *axis = {0.0f, 0.0f, 1.0f};
@@ -2180,7 +2180,7 @@ namespace AlchemyImpl
             if (unroundedHalfSize <= tinyLength || alpha <= tinyLength)
                 continue;
 
-            Vector* const axis = &reinterpret_cast<PooledPerpParticle*>(particle)->axis;
+            Vector* const axis = &static_cast<PooledPerpParticle*>(particle)->axis;
             Vector velocity;
             velocity = particle->vel;
             Vector previousAxis;
@@ -3001,7 +3001,7 @@ namespace AlchemyImpl
         }
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
 
-        float* lastViewPos = &reinterpret_cast<PooledDustParticle*>(m_InstanceListTail)->lastViewPos.x;
+        float* lastViewPos = &static_cast<PooledDustParticle*>(m_InstanceListTail)->lastViewPos.x;
         CameraSpacePoint(&m_ViewXform, six, lastViewPos);
         return GR_OK;
     }
@@ -3120,7 +3120,7 @@ namespace AlchemyImpl
             const float& v1 = frameBlock[4];
             for (; particle != nullptr; particle = particle->next)
             {
-                float* lastView = &reinterpret_cast<PooledDustParticle*>(particle)->lastViewPos.x;
+                float* lastView = &static_cast<PooledDustParticle*>(particle)->lastViewPos.x;
                 float c[3];
                 Shared3DMath()->TransformXform(*reinterpret_cast<Vector*>(c),
                     m_ViewXform,
@@ -3354,7 +3354,7 @@ namespace AlchemyImpl
             particle->age = age;
             particle->duration = duration;
             particle->invDuration = 1.0f / duration;
-            reinterpret_cast<PooledBeamParticle*>(particle)->Field_0x30 = nullptr;
+            static_cast<PooledBeamParticle*>(particle)->Field_0x30 = nullptr;
             ++m_LiveInstanceCount;
         }
         PrependParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
@@ -4343,7 +4343,7 @@ namespace AlchemyImpl
             particle->appearance = this;
             particle->duration = duration;
             particle->age = age;
-            PooledMeshParticle* const meshParticle = reinterpret_cast<PooledMeshParticle*>(particle);
+            PooledMeshParticle* const meshParticle = static_cast<PooledMeshParticle*>(particle);
             AssignComPtr(reinterpret_cast<IDAComponent**>(&meshParticle->mesh), localMesh);
             particle->invDuration = 1.0f / particle->duration;
         }
@@ -4404,7 +4404,7 @@ namespace AlchemyImpl
                 particle->pos.x += step[0];
                 particle->pos.y += step[1];
                 particle->pos.z += step[2];
-                IFxMesh* const particleMesh = reinterpret_cast<PooledMeshParticle*>(particle)->mesh;
+                IFxMesh* const particleMesh = static_cast<PooledMeshParticle*>(particle)->mesh;
                 particleMesh->Update(reinterpret_cast<void*>((std::uintptr_t)dtBits));
                 particle = particle->next;
             }
@@ -4440,7 +4440,7 @@ namespace AlchemyImpl
         PooledParticle* item = m_InstanceListHead;
         while (item != nullptr)
         {
-            IFxMesh* const mesh = reinterpret_cast<PooledMeshParticle*>(item)->mesh;
+            IFxMesh* const mesh = static_cast<PooledMeshParticle*>(item)->mesh;
             if (mesh != nullptr)
             {
                 CI3DMathEngine* const math = Acquire3DMath();
@@ -4491,7 +4491,7 @@ namespace AlchemyImpl
         PooledParticle* item = m_InstanceListHead;
         while (item != nullptr)
         {
-            IFxMesh* const mesh = reinterpret_cast<PooledMeshParticle*>(item)->mesh;
+            IFxMesh* const mesh = static_cast<PooledMeshParticle*>(item)->mesh;
             mesh->Render(reinterpret_cast<void*>((std::uintptr_t)g_DrawCookie));
             item = item->next;
         }

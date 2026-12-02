@@ -4,11 +4,11 @@
 // Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp.
 
 #include "alchemy_alchemy.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "alchemy_common.h"
 #include "alchemy_genericfx.h"
-#include "bit_cast.h"
+#include "Port/BitCast.h"
 
 #include <cstdio>
 #include <cstdlib>

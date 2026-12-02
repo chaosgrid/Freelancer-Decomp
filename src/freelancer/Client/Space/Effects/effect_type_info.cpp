@@ -8,9 +8,9 @@
 
 #include "Space/Effects/effect_type_info.h"
 
-#include "common_ini.h"
-#include "common_misc.h" // ICamera
-#include "dacom.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h" // ICamera
+#include "DACOM/DACOM.h"
 #include "Core/perf_options.h" // GetPerfGenericEffectPerf (DAT_006129c8)
 
 #include <string.h>

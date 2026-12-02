@@ -10,7 +10,7 @@
 #include "GunText.h"
 #include "GunXmlParser.h"
 #include "GunXmlWriter.h"
-#include "gun_protocol.h"
+#include "GunDll/Protocol.h"
 
 #include <stdio.h>
 #include <string.h>

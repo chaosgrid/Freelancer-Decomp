@@ -8,12 +8,12 @@
 //
 // Retail: Server.dll, Server\FLChatServer.cpp.
 
-#include "../include/server_pub.h"
-#include "../include/server_playerdata.h"
-#include "../include/common_text.h"
-#include "../include/common_net.h"          // IsMPServer
-#include "../include/server_sysdb.h"
-#include "../include/rpc_iclient.h"
+#include "Server/Pub.h"
+#include "Server/PlayerData.h"
+#include "Common/Text.h"
+#include "Common/Net.h"          // IsMPServer
+#include "Server/StarSystem.h"
+#include "RPC/IClient.h"
 #include "server_internal.h"
 #include <windows.h>
 #include <cstring>
@@ -24,11 +24,11 @@
 #include <set>
 #include <string>
 #include <vector>
-#include "../include/server_iserverimpl.h"   // IServerImpl, Server
-#include "../include/server_gameobject.h"
-#include "../include/server_chat.h"
-#include "../include/common_goods.h"
-#include "../include/server_basedb.h"
+#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include "Space/SrvGameObject.h"
+#include "Server/FLChatServer.h"
+#include "Common/Goods.h"
+#include "gf/BaseDB.h"
 #include <cstdarg>
 #include <cstdlib>
 

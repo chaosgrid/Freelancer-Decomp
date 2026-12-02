@@ -7,7 +7,7 @@
 //
 // Retail: imeui.dll, class IMEFocus.
 
-#include "imeui.h"
+#include "IMEUI/IMEUI.h"
 #include "CImeUiFont.h"
 #include "ImeUiCore.h"
 #include <ctfutb.h>

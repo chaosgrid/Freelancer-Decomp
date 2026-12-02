@@ -7,13 +7,13 @@
 //
 // Retail: freelancer.exe, the exports of Client.
 
-#include "freelancer_client.h"
+#include "Freelancer/IClientImpl.h"
 // CMD5Hash: nothing in this file calls it. Retail FreeLancer.exe compiled md5hash.h with the
 // class dllexport and so exports its own copy constructor (ord 13, 00564910), operator= (ord 24,
 // 00564970), GetStatePtr (ord 47, 004d9980) and ??_7 (ord 34, .rdata:005e2668); including the
 // header here emits them (MD5HASH_API = dllexport under FREELANCER_EXPORTS). Every other member
 // resolves to DALib.lib's import thunks.
-#include "md5hash.h"
+#include "DALib/MD5Hash.h"
 
 // IClient special members — same trivial bodies Server/rpclocal define for their
 // own link of this abstract base (exe does not import Server's copies).

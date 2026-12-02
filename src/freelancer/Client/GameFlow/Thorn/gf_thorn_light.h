@@ -15,8 +15,8 @@
 // 0x005cd734) looks up a created light of the same name in the running scripts (FUN_00456790)
 // and forwards to it.
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
-#include "common_csys.h"
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "Common/Csys.h"
 #include "GameFlow/Thorn/gf_thorn_component.h"
 
 struct GFLightWrapper;

@@ -26,14 +26,14 @@
 #include "RandomMissions/RandomMissionDB.h"    // GetShipMissionProperties (TU51 FUN_06f587d0)
 #include "Universe/SystemInfo.h"
 #include "Universe/TradelaneRequests.h"  // HandleTradelaneRequest / Release (TU55, msgs 0x14 / 0x15)
-#include "common_goods.h"       // EquipDesc
-#include "common_iface.h"       // BEHAVIOR_FORMATION
-#include "common_ini.h"
-#include "server_pub.h"
-#include "server_controller.h"
-#include "server_cobject.h"     // pub::SpaceObj::Destroy, DestroyType
-#include "server_gameobject.h"  // ObjectDestroyedEvent, SubObjDamageEvent, EquipLootEvent
-#include "bit_cast.h"
+#include "Common/Goods.h"       // EquipDesc
+#include "Common/IObjInspectImpl.h"       // BEHAVIOR_FORMATION
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Server/Controller.h"
+#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::Destroy, DestroyType
+#include "Server/GameObjectEvents.h"  // ObjectDestroyedEvent, SubObjDamageEvent, EquipLootEvent
+#include "Port/BitCast.h"
 
 #include <cmath>
 #include <cstdint>

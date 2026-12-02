@@ -12,8 +12,8 @@
 #include "Bases/BaseDB.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStageNames.h"
-#include "common_ini.h"
-#include "server_pub.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
 
 #include <cstdint>
 #include <cstring>

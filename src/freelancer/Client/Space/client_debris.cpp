@@ -8,16 +8,16 @@
 
 #include "Space/Effects/client_explosion.h"   // Action_Explode (FUN_005361e0)
 #include "Space/client_objdb.h"       // ClientObjDB_RegisterGameobj (FUN_00540c30)
-#include "common_csys.h"        // LookMatrix, Acquire3DMathEngine
-#include "common_ini.h"         // INI_Reader
-#include "common_physys.h"
-#include "common_universe.h"    // Archetype::GetExplosion
-#include "dacom.h"              // FDUMP
+#include "Common/Csys.h"        // LookMatrix, Acquire3DMathEngine
+#include "Common/INIReader.h"         // INI_Reader
+#include "Common/PhySys.h"
+#include "Common/Universe.h"    // Archetype::GetExplosion
+#include "DACOM/DACOM.h"              // FDUMP
 #include "GameFlow/gf_object_ship.h"     // ShipTransposeRotate (FUN_00447be0)
 #include "Space/Effects/particle_effect.h"    // CliCreateEffectOneShot (FUN_00503070)
 #include "Space/Environment/star_sys.h"           // StarSysGetActiveSystemID / StarSysFindNebula
 #include "Common/Graphics/vis_effect_arch.h"    // FindEffectArch (FUN_0040f080)
-#include "x86math.h"            // CI3DMathEngine, Transform
+#include "X86Math/X86Math.h"            // CI3DMathEngine, Transform
 
 #include <cfloat>
 #include <cstdint>

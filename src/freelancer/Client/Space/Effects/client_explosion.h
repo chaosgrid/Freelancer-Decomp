@@ -13,9 +13,9 @@
 // ExplosionArchAddRef / ExplosionArchRelease (FUN_00536100 / FUN_00536170, the same file) live
 // in client_gameobj.cpp.
 
-#include "common_archetype.h"
-#include "common_cequip.h" // IAction
-#include "common_csys.h"   // Vector
+#include "Common/Archetype.h"
+#include "Common/Equip.h" // IAction
+#include "Common/Csys.h"   // Vector
 
 #include <vector>
 

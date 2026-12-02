@@ -7,7 +7,7 @@
 #include "Interface/wincontrol_base.h"
 #include "Space/HUD/hud_widescreen.h"   // port-only (widescreen)
 
-#include "common_ini.h"
+#include "Common/INIReader.h"
 #include "Core/game_options.h"
 #include "NeuroNet/Controls/nn_tooltip.h"
 #include "NeuroNet/Controls/nn_ui_pulse.h"
@@ -15,8 +15,8 @@
 #include "Interface/win3d_immediate.h"
 #include "Interface/win_factory.h"
 
-#include "DALib.h"
-#include "dacom.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 
 #include <string.h>
 

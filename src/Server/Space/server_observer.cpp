@@ -4,21 +4,21 @@
 //
 // Retail: Server.dll, class Observer.
 
-#include "../../include/server_pub.h"
-#include "../../include/server_playerdata.h"
-#include "../../include/common_misc.h"       // DamageList / DamageEntry, SUBOBJ_ID_NONE
-#include "../../include/common_physys.h"     // Quaternion
-#include "../../include/common_csys.h"       // Matrix
-#include "../../include/x86math.h"           // CI3DMathEngine::MatrixToQuaternion
-#include "../../include/common_cobject.h"
-#include "../../include/common_cequip.h"
-#include "../../include/common_archetype.h"
-#include "../../include/server_createinfo.h"
-#include "../../include/server_gameobject.h"
-#include "../../include/server_sysdb.h"
-#include "../../include/rpc_iclient.h"
-#include "../../include/rpc_iclient_args.h"
-#include "../../include/server_types.h"   // XSetTarget (IClient::SendCommonSetTarget)
+#include "Server/Pub.h"
+#include "Server/PlayerData.h"
+#include "Common/CmnMisc.h"       // DamageList / DamageEntry, SUBOBJ_ID_NONE
+#include "Common/PhySys.h"     // Quaternion
+#include "Common/Csys.h"       // Matrix
+#include "X86Math/X86Math.h"           // CI3DMathEngine::MatrixToQuaternion
+#include "Common/Object.h"
+#include "Common/Equip.h"
+#include "Common/Archetype.h"
+#include "Server/CreateInfo.h"
+#include "SrvGameObject.h"
+#include "Server/StarSystem.h"
+#include "RPC/IClient.h"
+#include "RPC/IClientArgs.h"
+#include "Server/IServerTypes.h"   // XSetTarget (IClient::SendCommonSetTarget)
 #include "../server_internal.h"
 
 #include <cstdlib>

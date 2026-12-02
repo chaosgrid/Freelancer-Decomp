@@ -8,7 +8,7 @@
 //
 // Retail: ReadFile.dll.
 
-#include "readfile.h"
+#include "ReadFile/ReadFile.h"
 
 #include <cctype>
 #include <cstdarg>
@@ -21,8 +21,7 @@
 #include <new>
 #include <vector>
 
-// dacom_stricmp.cpp: DACOM.DLL!stricmp, the import the retail UTF walker lookups call.
-int CallDacomStricmp(const char* left, const char* right);
+#include "DACOM/CallDacomStricmp.h" // DACOM.DLL!stricmp, the import the retail UTF walker lookups call
 
 namespace
 {

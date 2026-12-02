@@ -13,11 +13,11 @@
 #include "Interface/win3d_immediate.h"   // Win3DDrawFuzzyLine (FUN_00423be0), state setters
 #include "Interface/win3d_render.h"      // Win3DApplyCamera (FUN_00422950)
 
-#include "common_cequip.h"     // CETractor, CEquip::IsFunctioning
-#include "common_archetype.h"  // Archetype::Tractor::m_MaxLength (+0x70)
-#include "common_cobject.h"    // CLoot
-#include "common_csys.h"       // LookMatrixYup, Acquire3DMathEngine (FUN_005b73e0)
-#include "x86math.h"
+#include "Common/Equip.h"     // CETractor, CEquip::IsFunctioning
+#include "Common/Archetype.h"  // Archetype::Tractor::m_MaxLength (+0x70)
+#include "Common/Object.h"    // CLoot
+#include "Common/Csys.h"       // LookMatrixYup, Acquire3DMathEngine (FUN_005b73e0)
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdlib>

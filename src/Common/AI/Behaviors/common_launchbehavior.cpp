@@ -11,18 +11,19 @@
 #include <cmath>
 #include <cstring>
 
-#include "common_systemmanager.h"
-#include "common_iface.h"
+#include "Common/SystemManager.h"
+#include "Common/IObjInspectImpl.h"
 
 // DAT_063fc538 caches FUN_06391cf0, the DACOM_Acquire("3DMathEngine") ported as
 // Acquire3DMathEngine().
-#include "common_csys.h"   // Transform / Matrix / Acquire3DMathEngine
-#include "x86math.h"       // CI3DMathEngine::TransposeTransform, Vector, Matrix
-#include "x87_trig.h"      // retail's inline FSIN / FCOS (RotateBasisRowsXZ)
-#include "common_ini.h"    // VecNormalize3 (FUN_062e1680) -- StartLaunchSequence
-#include "common_aisteer.h" // ClampedDot3 (FUN_062e1630), GetObjectTypeOrZero (FUN_062e6200)
-#include "common_cobjdb.h"  // IObjDB::GetZoneDB -- FetchSystemID
-#include "common_universe.h" // Universe::ISystem::GetId -- FetchSystemID
+#include "Common/Csys.h"   // Transform / Matrix / Acquire3DMathEngine
+#include "X86Math/X86Math.h"       // CI3DMathEngine::TransposeTransform, Vector, Matrix
+#include "Math/X87Trig.h"      // retail's inline FSIN / FCOS (RotateBasisRowsXZ)
+#include "Common/INIReader.h"    // VecNormalize3 (FUN_062e1680) -- StartLaunchSequence
+#include "Common/AISteer.h" // ClampedDot3 (FUN_062e1630), GetObjectTypeOrZero (FUN_062e6200)
+#include "Common/IObjDB.h"  // IObjDB::GetZoneDB -- FetchSystemID
+#include "Common/Universe.h" // Universe::ISystem::GetId -- FetchSystemID
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // FUN_062ce320: rotates the (x, z) pair of each row of a 3x3 basis by Angle, in place, using
 // the original x for z'. Products and sums stay unrounded; each result is stored as float.

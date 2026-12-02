@@ -11,7 +11,7 @@
 // 0x005cda7c) forwards to a created marker of the same name in a running script; the spawn
 // FUN_0044d810 finds it (FUN_00456790) and writes it into +0x6c.
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "GameFlow/Thorn/gf_thorn_component.h"
 
 struct CThornMarker : CThornComponent

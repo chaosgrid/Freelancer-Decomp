@@ -7,21 +7,22 @@
 
 #include "AI/Behaviors/common_trailbehavior.h"
 
-#include "bit_cast.h"  // BitCast
-#include "common_aisteer.h"        // AITarget, GetIfaceVectorMagnitude, GetIfacePositionOrZero,
+#include "Port/BitCast.h"  // BitCast
+#include "Common/AISteer.h"        // AITarget, GetIfaceVectorMagnitude, GetIfacePositionOrZero,
                                    // ClampedDot3, BearingAngleToIface, IsAlignedAndOutsideHeadingCone,
                                    // GetInterceptClearanceOfIface, GetObjectTypeOrZero
-#include "common_csys.h"           // Transform, Acquire3DMathEngine
-#include "common_iface.h"          // IObjInspect, IObjRW, IBehaviorManager, ObjInspectOf, ObjRwFromWatchable
-#include "common_misc.h"           // PlayerTrailAvailable
-#include "common_pubai.h"            // pub::AI::ContentCallback, TrailUseStruct
-#include "common_systemmanager.h"  // SystemManager -- what m_SysMgr points at
-#include "x86math.h"               // CI3DMathEngine::TransformMatrix (+0x2c)
+#include "Common/Csys.h"           // Transform, Acquire3DMathEngine
+#include "Common/IObjInspectImpl.h"          // IObjInspect, IObjRW, IBehaviorManager, ObjInspectOf, ObjRwFromWatchable
+#include "Common/CmnMisc.h"           // PlayerTrailAvailable
+#include "Common/PubAI.h"            // pub::AI::ContentCallback, TrailUseStruct
+#include "Common/SystemManager.h"  // SystemManager -- what m_SysMgr points at
+#include "X86Math/X86Math.h"               // CI3DMathEngine::TransformMatrix (+0x2c)
 
 #include <cmath>
 #include <cstring>
 
-#include "x87_trig.h" // X87CosF (retail FCOS in the ctor and OnEngage)
+#include "Math/X87Trig.h" // X87CosF (retail FCOS in the ctor and OnEngage)
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 namespace
 {

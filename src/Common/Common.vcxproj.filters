@@ -683,22 +683,22 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\common_exports.h">
+    <ClInclude Include="..\include\Common\Exports.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_tradeoffer.h">
+    <ClInclude Include="..\include\Common\PlayerTradeOffer.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_timing.h">
+    <ClInclude Include="..\include\Common\Timing.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_async.h">
+    <ClInclude Include="..\include\Common\Async.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_errorhandler.h">
+    <ClInclude Include="..\include\Common\ErrorHandler.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_dataconfig.h">
+    <ClInclude Include="..\include\Common\DataConfig.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="Core\common_geometry_internal.h">
@@ -719,7 +719,7 @@
     <ClInclude Include="Text\common_text_internal.h">
       <Filter>Text</Filter>
     </ClInclude>
-    <ClInclude Include="AI\common_aisteer_internal.h">
+    <ClInclude Include="AI\AISteerInternal.h">
       <Filter>AI</Filter>
     </ClInclude>
     <ClInclude Include="AI\Ideas\common_idea_internal.h">
@@ -740,19 +740,37 @@
     <ClInclude Include="Physics\common_physys_internal.h">
       <Filter>Physics</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_id.h">
+    <ClInclude Include="..\include\Common\FLIDMaker.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_ini.h">
+    <ClInclude Include="..\include\Common\INIReader.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_archetype.h">
+    <ClInclude Include="..\include\Common\VectorOps.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_universe.h">
+    <ClInclude Include="..\include\Common\StringCache.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_spatial.h">
+    <ClInclude Include="..\include\Common\Archetype.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\EqObjArchetype.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\EquipmentArchetype.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\AsteroidArchetype.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\Explosion.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\Universe.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\Spatial.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="Universe\common_zone.h">
@@ -761,157 +779,217 @@
     <ClInclude Include="Universe\common_zone_internal.h">
       <Filter>Universe</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_goods.h">
+    <ClInclude Include="..\include\Common\Goods.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_thornscript.h">
+    <ClInclude Include="..\include\Common\ThornScript.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_hardpoint.h">
+    <ClInclude Include="..\include\Common\Hardpoint.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_strafedir.h">
+    <ClInclude Include="..\include\Common\StrafeDir.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\optional_fixes.h">
+    <ClInclude Include="..\include\Port\OptionalFixes.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_roomdata.h">
+    <ClInclude Include="..\include\Common\RoomData.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_baseproperties.h">
+    <ClInclude Include="..\include\Common\BaseProperties.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_equipdesc.h">
+    <ClInclude Include="..\include\Common\EquipDesc.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_goodinfo.h">
+    <ClInclude Include="..\include\Common\GoodList.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_basedata.h">
+    <ClInclude Include="..\include\Common\BaseData.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_loadout.h">
+    <ClInclude Include="..\include\Common\Loadout.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_constants.h">
+    <ClInclude Include="..\include\Common\Constants.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_reputation.h">
+    <ClInclude Include="..\include\Common\Reputation.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_fuses.h">
+    <ClInclude Include="..\include\Common\Costume.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_petaldb.h">
+    <ClInclude Include="..\include\Common\Fuse.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_weaponmoddb.h">
+    <ClInclude Include="..\include\Common\PetalInterfaceDatabase.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_newchar.h">
+    <ClInclude Include="..\include\Common\WeaponModDB.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_rtcslider.h">
+    <ClInclude Include="..\include\Common\NewCharDB.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_pubstategraph.h">
+    <ClInclude Include="..\include\Common\RtcSlider.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_cliobj.h">
+    <ClInclude Include="..\include\Common\PubStateGraph.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_csys.h">
+    <ClInclude Include="..\include\Common\ICliObjFactory.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_physys.h">
+    <ClInclude Include="..\include\Common\Csys.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_remotephysics.h">
+    <ClInclude Include="..\include\Common\PhySys.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_cobject.h">
+    <ClInclude Include="..\include\Common\RemotePhysics.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_deadreckonedvector.h">
+    <ClInclude Include="..\include\Common\Object.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_carchgroup.h">
+    <ClInclude Include="..\include\Common\Simple.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_hierarchy.h">
+    <ClInclude Include="..\include\Common\Projectile.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_cheapset.h">
+    <ClInclude Include="..\include\Common\Loot.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_casteroid.h">
+    <ClInclude Include="..\include\Common\Asteroid.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_phyarch.h">
+    <ClInclude Include="..\include\Common\EqObj.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_cequip.h">
+    <ClInclude Include="..\include\Common\Ship.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_actions.h">
+    <ClInclude Include="..\include\Common\Solar.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_text.h">
+    <ClInclude Include="..\include\Common\DeadReckonedVector.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_net.h">
+    <ClInclude Include="..\include\Common\ArchGroupManager.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_watchable.h">
+    <ClInclude Include="..\include\Common\Hierarchy.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_marshalbuffer.h">
+    <ClInclude Include="..\include\Common\CheapSet.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_statemachine.h">
+    <ClInclude Include="..\include\Common\AsteroidSystem.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_playeraccount.h">
+    <ClInclude Include="..\include\Common\PhyArch.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_exclusionzone.h">
+    <ClInclude Include="..\include\Common\Equip.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_iface.h">
+    <ClInclude Include="..\include\Common\EngineEquip.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_objinspect.h">
+    <ClInclude Include="..\include\Common\ELauncher.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_targetmanager.h">
+    <ClInclude Include="..\include\Common\EShield.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_behaviormanager.h">
+    <ClInclude Include="..\include\Common\UtilityEquip.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_scriptbehavior.h">
+    <ClInclude Include="..\include\Common\Steering.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_systemmanager.h">
+    <ClInclude Include="..\include\Common\ActionDB.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_repairmanager.h">
+    <ClInclude Include="Objects\LaneAction.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Objects\LaunchAction.h">
+      <Filter>Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\Text.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_pubai.h">
+    <ClInclude Include="..\include\Common\RichText.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_pubtypes.h">
+    <ClInclude Include="..\include\Common\FmtStr.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_personality.h">
+    <ClInclude Include="..\include\Common\TextRenderContext.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_directiveops.h">
+    <ClInclude Include="..\include\Common\RenderDisplayList.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_aisteer.h">
+    <ClInclude Include="..\include\Common\Net.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\Watchable.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\MarshalBuffer.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\StateMachine.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\PlayerAccount.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\ExclusionZoneMgr.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\IObjInspectImpl.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\IObjInspect.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\TargetManager.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\IBehaviorManager.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\ScriptBehavior.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\SystemManager.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\RepairManager.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\PubAI.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\PubTypes.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\Personality.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\DirectiveOps.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\AISteer.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\ICRSplineSegment.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="AI\common_aitargetlist.h">
@@ -920,7 +998,22 @@
     <ClInclude Include="AI\Ideas\common_idea.h">
       <Filter>AI\Ideas</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_misc.h">
+    <ClInclude Include="..\include\Common\CmnMisc.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\Geometry.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\File.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\Heap.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\DamageList.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Render\ICamera.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="AI\common_behavior.h">
@@ -977,8 +1070,8 @@
     <ClInclude Include="AI\Behaviors\common_freeflightbehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\common_facebehavior.h">
-      <Filter>Public Headers</Filter>
+    <ClInclude Include="AI\Behaviors\FaceBehavior.h">
+      <Filter>AI\Behaviors</Filter>
     </ClInclude>
     <ClInclude Include="AI\Behaviors\common_guidebehavior.h">
       <Filter>AI\Behaviors</Filter>
@@ -1154,8 +1247,8 @@
     <ClInclude Include="..\IVP\ivp_utility\ivp_u_vector.h">
       <Filter>IVP\ivp_utility</Filter>
     </ClInclude>
-    <ClInclude Include="Core\common_dacom_stricmp.h">
-      <Filter>Core</Filter>
+    <ClInclude Include="..\include\DACOM\CallDacomStricmp.h">
+      <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="Core\msvcrt_atof.h">
       <Filter>Core</Filter>

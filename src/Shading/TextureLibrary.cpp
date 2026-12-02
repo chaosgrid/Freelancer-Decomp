@@ -6,8 +6,8 @@
 // Retail: Shading.dll, Src\Shading\g_TextureLibrary\g_TextureLibrary.cpp.
 
 #include "TextureLibrary.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
-#include "render/slots.h"
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Render/Slots.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -15,7 +15,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
-#include "render/d3d8_min.h"
+#include "SDK/D3D8Min.h"
 
 namespace
 {

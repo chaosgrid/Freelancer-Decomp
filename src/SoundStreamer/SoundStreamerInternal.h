@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "dacom.h"
-#include "soundstreamer.h"
-#include "audio/dsound8.h"
+#include "DACOM/DACOM.h"
+#include "SoundStreamer/SoundStreamer.h"
+#include "SDK/DSound8.h"
 #include <mmreg.h>
 #include <msacm.h>
 #include <aviriff.h>

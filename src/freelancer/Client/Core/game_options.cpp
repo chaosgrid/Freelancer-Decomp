@@ -11,7 +11,7 @@
 #include "Network/login_mgr.h"    // g_Server (DAT_0067ecd0)
 #include "Space/player_spawn.h" // GetPlayerConnectionID (DAT_00673344)
 
-#include "server_pub.h" // IServer::SetInterfaceState (slot 77)
+#include "Server/Pub.h" // IServer::SetInterfaceState (slot 77)
 
 #include <cstring>
 

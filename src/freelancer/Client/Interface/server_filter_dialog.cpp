@@ -4,7 +4,7 @@
 // Retail: freelancer.exe, class ServerFilterDialog.
 
 #include "Interface/server_filter_dialog.h"
-#include "msvcrt_compat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Core/client_state.h"     // CallClientStateUpdateSlot
 #include "Core/globals.h"          // PumpMessages, GetClientFrameTimeCapped
@@ -18,8 +18,8 @@
 #include "NeuroNet/Chat/chat_init.h"        // EChatTextStyle
 #include "NeuroNet/Controls/nn_button_control.h"
 
-#include "common_text.h"
-#include "string_ids.h"
+#include "Common/Text.h"
+#include "Resources/StringIDs.h"
 
 #include <stdio.h>
 #include <stdlib.h>

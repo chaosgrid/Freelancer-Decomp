@@ -14,7 +14,7 @@
 #include <vector>
 #include <fstream>
 
-#include "server_types.h"   // SStartupInfo
+#include "Server/IServerTypes.h"   // SStartupInfo
 
 // Retail: at CFLServerApp+0xcc, ctor .text:00401440, dtor .text:00401730. No RTTI or string
 // names the class.

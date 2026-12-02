@@ -7,17 +7,17 @@
 
 #include "Common/Graphics/part_cache.h"
 
-#include "DALib.h"
-#include "common_csys.h"
-#include "common_misc.h"               // ICamera
-#include "dacom.h"
-#include "dacom_iids.h"
-#include "engine/engbase.h"
-#include "render/IRenderPipeline.h"  // IVertexBufferManager
-#include "render/mesh_iface.h"
-#include "render/rendcomp.h"
-#include "render/slots.h"          // Render::PipelineState
-#include "x86math.h"
+#include "DALib/DALib.h"
+#include "Common/Csys.h"
+#include "Common/CmnMisc.h"               // ICamera
+#include "DACOM/DACOM.h"
+#include "DACOM/IIDs.h"
+#include "EngBase/EngBase.h"
+#include "Render/IRenderPipeline.h"  // IVertexBufferManager
+#include "Render/IMesh.h"
+#include "RendComp/RendComp.h"
+#include "Render/Slots.h"          // Render::PipelineState
+#include "X86Math/X86Math.h"
 
 #include <cstdint>
 #include <cstring>

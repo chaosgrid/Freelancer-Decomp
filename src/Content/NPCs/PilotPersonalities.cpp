@@ -9,7 +9,7 @@
 #include "NPCs/PilotPersonalities.h"
 
 #include "Core/ContentStaticIds.h"
-#include "common_ini.h"
+#include "Common/INIReader.h"
 
 #include <cstdlib>
 #include <cstring>

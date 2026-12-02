@@ -149,6 +149,7 @@ int VmeshGroup::EnsureVB()
     return g_VertexBuffer->SelectVB(m_VertexBuffer);
 }
 
+// FUN_06c2d5a0 (ECX = group).
 int VmeshGroup::EnsureIB(unsigned long baseVertex)
 {
     int result = g_IndexBuffer->SelectIB(m_IndexBuffer, baseVertex, 0, 0);

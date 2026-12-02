@@ -9,12 +9,12 @@
 #include "Network/server_connect.h"
 
 #include "NeuroNet/Chat/chat_init.h"          // ChatResetForDisconnect (FUN_0046b170)
-#include "common_ini.h"         // RefreshLoadingProgress
-#include "server_pub.h"      // IServer
-#include "server_types.h" // SStartupInfo
-#include "common_misc.h"        // SinglePlayer, SetMultiPlayer, CleanUpDatabases
+#include "Common/INIReader.h"         // RefreshLoadingProgress
+#include "Server/Pub.h"      // IServer
+#include "Server/IServerTypes.h" // SStartupInfo
+#include "Common/CmnMisc.h"        // SinglePlayer, SetMultiPlayer, CleanUpDatabases
 #include "Network/connect_flow.h"      // TeardownConnectLists (FUN_004c4bc0)
-#include "dacom.h"              // FDUMP
+#include "DACOM/DACOM.h"              // FDUMP
 #include "Core/globals.h"            // ShouldSkipLocalServerTick (FUN_0042d740)
 #include "Network/login_mgr.h"
 #include "Interface/Pages/intro_focus.h"   // MenuNavGetIntroModeRequest (DAT_0067c200)

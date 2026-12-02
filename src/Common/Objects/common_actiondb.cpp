@@ -6,7 +6,7 @@
 //
 // Retail: Common.dll.
 
-#include "common_cequip.h" // IAction, ActionDB
+#include "Common/Equip.h" // IAction, ActionDB
 
 #include <cstdlib>
 #include <cstring>

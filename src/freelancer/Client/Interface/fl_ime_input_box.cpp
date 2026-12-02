@@ -12,7 +12,7 @@
 #include "Interface/rich_text_win.h"      // RichTextEditWin::SetText
 #include "Common/Graphics/screen_quad_state.h"  // ScreenQuadFlush (FUN_00403ea0)
 
-#include "DALib.h"              // DALib::g_Pipeline
+#include "DALib/DALib.h"              // DALib::g_Pipeline
 
 CFLIMEInputBox::CFLIMEInputBox(CRichTextEditWin* inOwner)
     // FUN_00564280.

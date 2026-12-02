@@ -5,7 +5,7 @@
 #include "GunText.h"
 
 #include "GunMemory.h"
-#include "gun_protocol.h"
+#include "GunDll/Protocol.h"
 
 #include <string.h>
 #include <wchar.h>

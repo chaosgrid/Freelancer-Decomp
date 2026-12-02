@@ -7,17 +7,17 @@
 #include "rpc_payloads.h"
 #include "rpc_packet_classes.h"
 #include "rpc_containers.h"
-#include "rpc_iclient.h"
+#include "RPC/IClient.h"
 // ch2 0x4d LOADHINT goes through COMMON.DLL CostumeHint::{Serialize,UnSerialize,CleanUp}.
-#include "common_goods.h"
+#include "Common/Goods.h"
 // CollisionGroupDesc (ch2 0x48 SETCOLLISIONGROUPS).
-#include "common_archetype.h"
+#include "Common/Archetype.h"
 // ch2 0x04/0x42 use the COMMON.DLL reputation imports (.rdata:06db3050..06db30ec, 06db305c);
 // SinglePlayer comes from common_misc.h.
-#include "common_misc.h"
+#include "Common/CmnMisc.h"
 // MineExplosion (IClient::SendServerExplodeAsteroidMine).
-#include "server_sysdb.h"
-#include "bit_cast.h"
+#include "RPC/IClientArgs.h"
+#include "Port/BitCast.h"
 
 #include <cstdlib>
 #include <cstring>

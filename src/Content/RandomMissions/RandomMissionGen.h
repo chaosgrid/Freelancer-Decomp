@@ -13,8 +13,8 @@
 
 #include "RandomMissions/RandomMissionDB.h"        // RmRef (FUN_06f9e770's by-value offer holder)
 #include "RandomMissions/RandomMissionRuntime.h"
-#include "common_id.h"
-#include "server_pub.h"
+#include "Common/FLIDMaker.h"
+#include "Server/Pub.h"
 
 #include <cstdio>
 #include <list>

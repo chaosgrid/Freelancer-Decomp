@@ -5,22 +5,22 @@
 //
 // Retail: Common.dll, Common\Systems.cpp.
 
-#include "common_universe.h"
+#include "Common/Universe.h"
 #include "Universe/common_universe_internal.h"
 
-#include "common_archetype.h"
-#include "common_cobjdb.h"
-#include "common_csys.h"
-#include "common_id.h"
-#include "common_ini.h"
-#include "common_misc.h" // Geometry::Sphere / Frustum, SphereCull
-#include "common_net.h"  // CommReferrable (CSystem's second base)
-#include "common_reputation.h" // Reputation::Vibe static store (FreeStatic / Begin / EndStaticLoad)
+#include "Common/Archetype.h"
+#include "Common/IObjDB.h"
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h" // Geometry::Sphere / Frustum, SphereCull
+#include "Common/Net.h"  // CommReferrable (CSystem's second base)
+#include "Common/Reputation.h" // Reputation::Vibe static store (FreeStatic / Begin / EndStaticLoad)
 #include "Universe/common_zone.h"   // ZONE, the concrete IZone
 
-#include "DALib.h"
-#include "dacom.h"
-#include "readfile.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
+#include "ReadFile/ReadFile.h"
 
 #include <list>
 #include <map>

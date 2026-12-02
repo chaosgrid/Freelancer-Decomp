@@ -5,7 +5,7 @@
 //
 // Retail: DALib.dll, class CDPClientProxy.
 
-#include "dalib_net.h"
+#include "DALib/Net.h"
 #include "CDPNetCodec.h"
 
 namespace

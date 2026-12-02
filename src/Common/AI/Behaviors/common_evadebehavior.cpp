@@ -8,18 +8,19 @@
 
 #include "AI/Behaviors/common_evadebehavior.h"
 
-#include "common_aisteer.h"        // IsPointOutsideHeadingCone, IsWithinInterceptRangeOfIface,
+#include "Common/AISteer.h"        // IsPointOutsideHeadingCone, IsWithinInterceptRangeOfIface,
                                    // GetIfaceVectorMagnitude
-#include "common_csys.h"           // Transform
-#include "common_iface.h"          // IObjInspect, IObjRW, ObjInspectOf, ObjRwFromWatchable
+#include "Common/Csys.h"           // Transform
+#include "Common/IObjInspectImpl.h"          // IObjInspect, IObjRW, ObjInspectOf, ObjRwFromWatchable
 #include "AI/common_aitargetlist.h"   // SystemManagerTimerTable::FindClosestHostileTarget
-#include "common_systemmanager.h"  // SystemManager -- what m_SysMgr points at
+#include "Common/SystemManager.h"  // SystemManager -- what m_SysMgr points at
 
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 
-#include "x87_trig.h" // X87CosF (OnEngage's FCOS)
+#include "Math/X87Trig.h" // X87CosF (OnEngage's FCOS)
+#include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // EvadeBehavior; see common_evadebehavior.h. FUN_062e74a0 is
 // SystemManagerTimerTable::FindVerifiedObject.

@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "../include/rpc_packet.h"
+#include "RPC/Packet.h"
 #include <list>
 
 class RPCWireStream;

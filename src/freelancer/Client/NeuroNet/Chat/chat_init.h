@@ -26,8 +26,8 @@
 // or channel number and whose byte 2 says "channel" (1) or "player" (0). Every comparison in
 // the listing is a full dword CMP, so the port compares CHAT_ID::Id.
 
-#include "server_types.h"
-#include "common_text.h"
+#include "Server/IServerTypes.h"
+#include "Common/Text.h"
 
 #include <functional>
 #include <list>

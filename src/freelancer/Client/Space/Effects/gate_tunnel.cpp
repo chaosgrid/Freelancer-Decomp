@@ -7,24 +7,24 @@
 #include "Space/Effects/gate_tunnel.h"
 
 #include "Space/client_gameobj.h"  // CClientShipGameobj::GetObject
-#include "common_cobject.h"  // CObject::beam_object (vt+0x7c)
-#include "common_ini.h"
+#include "Common/Object.h"  // CObject::beam_object (vt+0x7c)
+#include "Common/INIReader.h"
 #include "Common/Graphics/engine_light.h"
 #include "Space/HUD/hud_target.h"      // HUDTransformPoint (FUN_004e7090)
 #include "Space/Cameras/space_camera.h"    // AsCamera
 #include "Interface/win3d_immediate.h"
 #include "Interface/win3d_render.h"    // Win3DApplyCamera (FUN_00422950)
 
-#include "DALib.h"
-#include "dacom.h" // FDUMP
-#include "render/IRenderPipeline.h"
-#include "render/shading.h" // ITextureLibrary2
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h" // FDUMP
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h" // ITextureLibrary2
 
 #include <cmath>
 #include <cstdlib>
 #include <new>
-#include "color_rgb.h"
-#include "optional_fixes.h" // FL_FIX_GATE_TUNNEL_BLUE
+#include "../../Common/ColorRGB.h"
+#include "Port/OptionalFixes.h" // FL_FIX_GATE_TUNNEL_BLUE
 
 namespace
 {

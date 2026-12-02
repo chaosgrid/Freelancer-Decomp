@@ -5,7 +5,7 @@
 //
 // Retail: Server.dll, classes SaveGame and SaveGame_Writer.
 
-#include "../include/server_savefile.h"
+#include "SaveGame.h"
 
 #include <windows.h>
 #include <cstring>

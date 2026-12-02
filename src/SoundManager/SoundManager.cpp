@@ -9,9 +9,9 @@
 // Retail: g_SoundManager.dll, Src\g_SoundManager\SoundMan.cpp.
 
 #include "SoundManagerInternal.h"
-#include "bit_cast.h"
-#include "msvcrt_compat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
-#include "readfile.h"
+#include "Port/BitCast.h"
+#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "ReadFile/ReadFile.h"
 
 #include <cctype>
 #include <cstdarg>

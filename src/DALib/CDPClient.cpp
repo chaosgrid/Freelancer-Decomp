@@ -11,9 +11,9 @@
 // DEFINE_GUID macros.
 #define INITGUID
 
-#include "dalib_net.h"
+#include "DALib/Net.h"
 #include "CDPNetCodec.h"
-#include "text_or_empty.h"
+#include "Port/TextOrEmpty.h"
 
 // .data:065ca120, seeded with timeGetTime() at DLL load by the static initializer LAB_065c19c0.
 unsigned long CDPClient::s_LastMsgReceivedTime = timeGetTime();

@@ -6,35 +6,35 @@
 //
 // Retail: Server.dll, class EqObj.
 
-#include "../../include/server_gameobject.h"
-#include "../../include/server_chat.h"
-#include "../../include/common_timing.h"  // Timing::read
-#include "../../include/server_sysdb.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
-#include "../../include/common_misc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
-#include "../../include/common_cequip.h"  // CEquipTraverser / CEquip (GetDamageList)
-#include "../../include/common_goods.h"   // FindHardpoint / JETTISONED_CARGO_VELOCITY / EquipDesc (Ship::TickJettison)
+#include "SrvGameObject.h"
+#include "Server/FLChatServer.h"
+#include "Common/Timing.h"  // Timing::read
+#include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
+#include "Common/Equip.h"  // CEquipTraverser / CEquip (GetDamageList)
+#include "Common/Goods.h"   // FindHardpoint / JETTISONED_CARGO_VELOCITY / EquipDesc (Ship::TickJettison)
 #include <cmath>
 #include <windows.h>
-#include "../../include/common_ini.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
-#include "../../include/server_pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
-#include "../../include/server_playerdata.h"  // PlayerData::ShouldQueueVisit / PlayerData::QueueVisit
-#include "../../include/server_types.h"     // ServerStats (EqObj::destroy)
-#include "../../include/rpc_iclient_args.h"        // ServerBurnFuseInfo (EqObj::LightFuse)
+#include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
+#include "Server/Pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
+#include "Server/PlayerData.h"  // PlayerData::ShouldQueueVisit / PlayerData::QueueVisit
+#include "Server/IServerTypes.h"     // ServerStats (EqObj::destroy)
+#include "RPC/IClientArgs.h"        // ServerBurnFuseInfo (EqObj::LightFuse)
 #include <map>                                  // ServerFuseDB::Get (EqObj::LightFuse)
 #include <cstring>
-#include "../../include/server_pub.h"
-#include "../../include/common_physys.h"
-#include "../../include/common_id.h"
-#include "../../include/server_playerdata.h"
-#include "../../include/common_ini.h"
-#include "../../include/common_misc.h"
-#include "../../include/x86math.h" // CI3DMathEngine
-#include "../../include/common_universe.h"
-#include "../../include/server_sysdb.h"
-#include "../../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "../../include/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
-#include "../../include/server_createinfo.h"
-#include "../../include/rpc_iclient.h"
+#include "Server/Pub.h"
+#include "Common/PhySys.h"
+#include "Common/FLIDMaker.h"
+#include "Server/PlayerData.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "X86Math/X86Math.h" // CI3DMathEngine
+#include "Common/Universe.h"
+#include "Server/StarSystem.h"
+#include "SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
+#include "DALib/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
+#include "Server/CreateInfo.h"
+#include "RPC/IClient.h"
 #include <cstdlib>
 #include <cstring>
 #include <vector>

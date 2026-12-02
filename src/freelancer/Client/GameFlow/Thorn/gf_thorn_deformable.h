@@ -12,7 +12,7 @@
 // the room's character (FUN_00449cd0 / FUN_00449d50), the sequence's, or a new one from the
 // character factory FUN_00435b80 (gf_character_object.h).
 
-#include "engine/engine_instance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "GameFlow/Thorn/gf_thorn_component.h"
 
 struct CCharacterObject;

@@ -6,10 +6,10 @@
 
 #pragma once
 
-#include "common_cequip.h"
-#include "common_cobject.h"   // CEqObj
-#include "DALib.h"            // DALib::g_Engine, EngineJointBlock
-#include "Core/common_dacom_stricmp.h"
+#include "Common/Equip.h"
+#include "Common/Object.h"   // CEqObj
+#include "DALib/DALib.h"            // DALib::g_Engine, EngineJointBlock
+#include "DACOM/CallDacomStricmp.h"
 
 namespace CmnCequip
 {
