@@ -347,7 +347,7 @@ namespace AlchemyImpl
 
         // Every fill writes into its OWN class's draw context (basic DAT_062579dc, rect
         // DAT_06257b40, perp DAT_06257aec, oriented DAT_06257a74, dust DAT_0625797c, beam
-        // DAT_0625792c). The beam calls FUN_06208aa0 (AlSubmitVertex; StoreBeamRawVertex
+        // DAT_0625792c). The beam calls FUN_06208aa0 (AlDrawContext::SubmitVertex; StoreBeamRawVertex
         // here) / FUN_06208b00 / FUN_06208b50 (the index helpers below) with ECX = its context;
         // the other classes inline the same stores against their context's globals.
 
@@ -357,7 +357,7 @@ namespace AlchemyImpl
         void StoreQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
                               unsigned short i2, unsigned short i3)
         {
-            AlSubmitQuadIndices(context, i3, i2, i1, i0);
+            context.SubmitQuadIndices(i3, i2, i1, i0);
         }
 
         // Triangle indices: (I2,I1,I0), skipped when IndexCount + 2 > requested; +0xc += 1 --
@@ -365,19 +365,19 @@ namespace AlchemyImpl
         void StoreTriangleIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
                                   unsigned short i2)
         {
-            AlSubmitTriangleIndices(context, i2, i1, i0);
+            context.SubmitTriangleIndices(i2, i1, i0);
         }
 
         // FUN_06208b00 / the beam's inline triangle stores: indices (A, B, C) in that order.
         void StoreBeamTriangle(unsigned short a, unsigned short b, unsigned short c)
         {
-            AlSubmitTriangleIndices(g_BeamDrawContext, a, b, c);
+            g_BeamDrawContext.SubmitTriangleIndices(a, b, c);
         }
 
         // FUN_06208b50 on the beam context: indices (A, B, C, C, B, D).
         void StoreBeamQuad(unsigned short a, unsigned short b, unsigned short c, unsigned short d)
         {
-            AlSubmitQuadIndices(g_BeamDrawContext, a, b, c, d);
+            g_BeamDrawContext.SubmitQuadIndices(a, b, c, d);
         }
     } // namespace
 
@@ -978,7 +978,7 @@ namespace AlchemyImpl
         unsigned long indexCount = 0;
         GetQueuedVertCount(&vertCount);
         GetQueuedIndexCount(&indexCount);
-        if (!AlDrawContextBegin(g_BasicDrawContext, 4, vertCount, indexCount))
+        if (!g_BasicDrawContext.Begin(4, vertCount, indexCount))
             return GR_OK;
 
         ++g_DrawCounters[3];
@@ -996,14 +996,14 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXBasicAppearance::BeginBatchedDraw(unsigned long verts,
                                                            unsigned long indices)
     {
-        return AlDrawContextBegin(g_BasicDrawContext, 4, verts, indices) ? GR_OK : GR_GENERIC;
+        return g_BasicDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
     // FUN_062193b0 (outer +0xA0): blend from the set's m_BlendInfo (desc+0x68/+0x6c),
     // texture from node+0xbc, identity modelview, FUN_06241180 draw.
     Genresult DACOM_API CFXBasicAppearance::EndBatchedDraw()
     {
-        if (AlDrawContextEnd(g_BasicDrawContext) == 0)
+        if (g_BasicDrawContext.End() == 0)
             return GR_OK;
         ++g_DrawCounters[1];
 
@@ -1022,7 +1022,7 @@ namespace AlchemyImpl
         };
         g_RenderPipeline->SetModelview(&identityXform);
 
-        AlDrawContextDraw(g_BasicDrawContext);
+        g_BasicDrawContext.Draw();
         return GR_OK;
     }
 
@@ -1571,7 +1571,7 @@ namespace AlchemyImpl
         unsigned long indexCount = 0;
         GetQueuedVertCount(&vertCount);
         GetQueuedIndexCount(&indexCount);
-        if (!AlDrawContextBegin(g_RectDrawContext, 4, vertCount, indexCount))
+        if (!g_RectDrawContext.Begin(4, vertCount, indexCount))
             return GR_OK;
 
         FillGeometry();
@@ -1584,14 +1584,14 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXRectAppearance::BeginBatchedDraw(unsigned long verts,
                                                           unsigned long indices)
     {
-        return AlDrawContextBegin(g_RectDrawContext, 4, verts, indices) ? GR_OK : GR_GENERIC;
+        return g_RectDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
     // FUN_0623b1a0 (outer +0xA0): the perp body FUN_06235a60 on context DAT_06257b40 (math
     // engine cache DAT_06257b8c).
     Genresult DACOM_API CFXRectAppearance::EndBatchedDraw()
     {
-        if (AlDrawContextEnd(g_RectDrawContext) == 0)
+        if (g_RectDrawContext.End() == 0)
             return GR_OK;
         ++g_DrawCounters[1];
 
@@ -1606,7 +1606,7 @@ namespace AlchemyImpl
         ComposeTransform(&viewWorld, GetDrawCameraTransform(), m_NodeWorldXform);
         CallRenderPipelineSetTransform(g_RenderPipeline, &viewWorld);
 
-        AlDrawContextDraw(g_RectDrawContext);
+        g_RectDrawContext.Draw();
         return GR_OK;
     }
 
@@ -2076,7 +2076,7 @@ namespace AlchemyImpl
         unsigned long indexCount = 0;
         GetQueuedVertCount(&vertCount);
         GetQueuedIndexCount(&indexCount);
-        if (!AlDrawContextBegin(g_PerpDrawContext, 4, vertCount, indexCount))
+        if (!g_PerpDrawContext.Begin(4, vertCount, indexCount))
             return GR_OK;
 
         FillGeometry();
@@ -2090,14 +2090,14 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXPerpAppearance::BeginBatchedDraw(unsigned long verts,
                                                           unsigned long indices)
     {
-        return AlDrawContextBegin(g_PerpDrawContext, 4, verts, indices) ? GR_OK : GR_GENERIC;
+        return g_PerpDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
     // FUN_06235a60 (outer +0xA0): the fill wrote node-local vertices, so the modelview is
     // camera * node. The immediate draw FUN_06233170 runs the same sequence inline.
     Genresult DACOM_API CFXPerpAppearance::EndBatchedDraw()
     {
-        if (AlDrawContextEnd(g_PerpDrawContext) == 0)
+        if (g_PerpDrawContext.End() == 0)
             return GR_OK;
         ++g_DrawCounters[1];
 
@@ -2116,7 +2116,7 @@ namespace AlchemyImpl
         modelview = viewWorld;
         g_RenderPipeline->SetModelview(&modelview);
 
-        AlDrawContextDraw(g_PerpDrawContext);
+        g_PerpDrawContext.Draw();
         return GR_OK;
     }
 
@@ -2583,7 +2583,7 @@ namespace AlchemyImpl
         unsigned long indexCount = 0;
         GetQueuedVertCount(&vertCount);
         GetQueuedIndexCount(&indexCount);
-        if (!AlDrawContextBegin(g_OrientedDrawContext, 4, vertCount, indexCount))
+        if (!g_OrientedDrawContext.Begin(4, vertCount, indexCount))
             return GR_OK;
         const bool cameraFade = (m_Descriptor->m_Flags & APP_FLAG_ORIENTED_VIEWING_ANGLE_FADE) != 0;
         Transform inverseNode;
@@ -2813,7 +2813,7 @@ namespace AlchemyImpl
             }
             StoreQuadIndices(g_OrientedDrawContext, indices[0], indices[1], indices[2], indices[3]);
         }
-        if (AlDrawContextEnd(g_OrientedDrawContext) == 0)
+        if (g_OrientedDrawContext.End() == 0)
             return GR_OK;
         ++g_DrawCounters[1];
         g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->m_BlendInfo[0]);
@@ -2824,7 +2824,7 @@ namespace AlchemyImpl
         Transform viewWorld;
         ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
         g_RenderPipeline->SetModelview(&viewWorld);
-        AlDrawContextDraw(g_OrientedDrawContext);
+        g_OrientedDrawContext.Draw();
         return GR_OK;
     }
     #pragma float_control(pop)
@@ -2988,7 +2988,7 @@ namespace AlchemyImpl
         if (g_PoolDust.freeCount == 0)
             EvictOldestListParticle(&g_PoolDust);
 
-        PooledParticle* particle = static_cast<PooledParticle*>(AllocPoolItem(&g_PoolDust));
+        PooledParticle* particle = static_cast<PooledParticle*>(g_PoolDust.AllocItem());
         if (particle != nullptr)
         {
             particle->pos = {six[0], six[1], six[2]};
@@ -3097,7 +3097,7 @@ namespace AlchemyImpl
                     ((double)JERK_HIGH - JERK_LOW)) * fade));
         }
 
-        if (AlDrawContextBegin(g_DustDrawContext, 4, vertCount, indexCount))
+        if (g_DustDrawContext.Begin(4, vertCount, indexCount))
         {
             float frameBlock[5];
             std::memcpy(frameBlock, m_Texture.m_Frame, sizeof(frameBlock));
@@ -3289,7 +3289,7 @@ namespace AlchemyImpl
                 std::memcpy(lastView, c, sizeof(c));
             }
 
-            if (AlDrawContextEnd(g_DustDrawContext) != 0)
+            if (g_DustDrawContext.End() != 0)
             {
                 ++g_DrawCounters[1];
                 CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)m_Descriptor->m_BlendInfo[0]);
@@ -3300,7 +3300,7 @@ namespace AlchemyImpl
                 FillIdentity3X3(&identity.rotation);
                 identity.translation = {0.0f, 0.0f, 0.0f};
                 CallRenderPipelineSetTransform(g_RenderPipeline, &identity);
-                AlDrawContextDraw(g_DustDrawContext);
+                g_DustDrawContext.Draw();
             }
         }
 
@@ -3345,7 +3345,7 @@ namespace AlchemyImpl
             EvictOldestListParticle(&g_PoolBeam);
 
         PooledParticle* const particle =
-            static_cast<PooledParticle*>(AllocPoolItem(&g_PoolBeam));
+            static_cast<PooledParticle*>(g_PoolBeam.AllocItem());
         if (particle != nullptr)
         {
             particle->pos = {six[0], six[1], six[2]};
@@ -3553,16 +3553,16 @@ namespace AlchemyImpl
         unsigned long indexCount = 0;
         GetQueuedVertCount(&vertCount);
         GetQueuedIndexCount(&indexCount);
-        if (!AlDrawContextBegin(g_BeamDrawContext, 4, vertCount, indexCount))
+        if (!g_BeamDrawContext.Begin(4, vertCount, indexCount))
             return GR_OK;
 
         FillRibbon();
 
-        if (AlDrawContextEnd(g_BeamDrawContext) == 0)
+        if (g_BeamDrawContext.End() == 0)
             return GR_OK;
         ++g_DrawCounters[1];
         ApplyDrawState();
-        AlDrawContextDraw(g_BeamDrawContext);
+        g_BeamDrawContext.Draw();
         return GR_OK;
     }
 
@@ -3570,17 +3570,17 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLBeamAppearance::BeginBatchedDraw(unsigned long verts,
                                                            unsigned long indices)
     {
-        return AlDrawContextBegin(g_BeamDrawContext, 4, verts, indices) ? GR_OK : GR_GENERIC;
+        return g_BeamDrawContext.Begin(4, verts, indices) ? GR_OK : GR_GENERIC;
     }
 
     // LAB_062069e0 (node vtable +0x50, outer +0xA0).
     Genresult DACOM_API CFLBeamAppearance::EndBatchedDraw()
     {
-        if (AlDrawContextEnd(g_BeamDrawContext) == 0)
+        if (g_BeamDrawContext.End() == 0)
             return GR_OK;
         ++g_DrawCounters[1];
         ApplyDrawState();
-        AlDrawContextDraw(g_BeamDrawContext);
+        g_BeamDrawContext.Draw();
         return GR_OK;
     }
 
@@ -4255,7 +4255,7 @@ namespace AlchemyImpl
                                                   float duration)
     {
         // A full mesh pool (DAT_06257a58 == 0) first gives up its oldest particle through
-        // its owner (FUN_06224fd0 -> FUN_062257f0; the mesh cleanup is FreePoolItem's mesh
+        // its owner (FUN_06224fd0 -> FUN_062257f0; the mesh cleanup is ReleaseAppearancePoolItem's mesh
         // branch).
         if (g_PoolMesh.freeCount == 0)
         {
@@ -4333,7 +4333,7 @@ namespace AlchemyImpl
         if (localMesh != nullptr)
             localMesh->AddRef();
 
-        PooledParticle* const particle = static_cast<PooledParticle*>(AllocPoolItem(&g_PoolMesh));
+        PooledParticle* const particle = static_cast<PooledParticle*>(g_PoolMesh.AllocItem());
         if (particle != nullptr)
         {
             // The caller's Six (not the transformed copy); the mesh through FUN_062257b0
@@ -4943,7 +4943,7 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 
     // FUN_062306e0 (the list, &next, record): FUN_062308c0 unlinks and yields the next
-    // record, FUN_06230600's teardown runs on +0x6c/+0x70 (FreePoolItem's particle branch)
+    // record, FUN_06230600's teardown runs on +0x6c/+0x70 (ReleaseAppearancePoolItem's particle branch)
     // and FUN_0623ecf0 returns the record to [list+8] = g_PoolParticle.
     PooledParticle* CFXParticleAppearance::EraseRecord(PooledParticle* record)
     {
@@ -4990,7 +4990,7 @@ namespace AlchemyImpl
             std::memcpy(capturedSix, six, sizeof(capturedSix));
 
             ParticleAppRecord* const record =
-                static_cast<ParticleAppRecord*>(AllocPoolItem(&g_PoolParticle));
+                static_cast<ParticleAppRecord*>(g_PoolParticle.AllocItem());
             if (record != nullptr)
             {
                 // FUN_06231d30.

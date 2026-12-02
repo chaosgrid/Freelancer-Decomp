@@ -153,40 +153,10 @@ struct ThornSceneFogSnapshot
 static_assert(sizeof(ThornSceneFogSnapshot) == 15 * sizeof(unsigned int), "packed scene snapshot");
 static_assert(offsetof(ThornSceneFogSnapshot, fog) == 7 * sizeof(unsigned int), "packed fog offset");
 
-    // FUN_06f431d0(blob, mask): copy 15 dwords, mirror words 5/6 through the
-    // optional output pointers, and push the colour to the light control on
-    // mask bit 1.
-    void ApplySceneBlob(CThornEntity* entity, const void* blob15, unsigned char mask)
-;
-
     int LightColorToInteger(const float* value)
 ;
 
     void ApplyEntityLightRuntimeProps(CThornEntity* entity, const ThornLightProps* props)
 ;
 
-    // FUN_06f409a0: m_GeoControl GetPosition, then the inline parent inverse and
-    // TransformXform through the DAT_06f61e20 math engine.
-    void GetRetailRelativePosition(CThornEntity* entity, Vector* position)
-;
-
-    // FUN_06f40b30: m_GeoControl GetOrientation, then the inline parent inverse
-    // and MulMatrix through DAT_06f61e20. Retail still computes the inverse
-    // translation although only the rotation is used. The Genresult is not tested.
-    void GetRetailRelativeOrientation(CThornEntity* entity, Matrix* orientation)
-;
-
-    // FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.
-    void ApplyAudioProps(CThornEntity* entity, const float* props8)
-;
-
-    void ApplyCameraProps(CThornEntity* entity, const float* fovNearFarAspect)
-;
-
-    // FUN_06f41660: erase the first link to Other.
-    unsigned char RemoveMonitorLink(CThornEntity* self, CThornEntity* other)
-;
-
-    unsigned char UnbindMonitorChildren(CThornEntity* self)
-;
 

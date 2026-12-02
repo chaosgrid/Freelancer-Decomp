@@ -323,28 +323,29 @@ namespace
     struct PersistPointTree
     {
         std::map<unsigned int, Vector> entries;
-    };
 
-    // FUN_06f36460: initialize the two retail sentinel nodes and size=0.
-    void ThornPersistTreeInit(PersistPointTree& tree)
-    {
-        tree.entries.clear();
-    }
+        // FUN_06f36460 (thiscall): the two retail sentinel nodes and size = 0; the map's own
+        // constructor.
+        PersistPointTree() = default;
+        // FUN_06f35e40 (thiscall, RET 8).
+        bool Insert(unsigned int key, const Vector& point, Vector*& outPoint);
+        // FUN_06f35cc0 (thiscall, RET 4).
+        bool Begin(Vector*& outPoint);
+    };
 
     // FUN_06f35e40 with the retail tree in unique-key mode (local_14 == 0).
     // The returned node is the existing value for a duplicate key, otherwise
     // the newly inserted value; insertion is ordered by the uint key.
-    bool ThornPersistTreeInsert(PersistPointTree& tree, unsigned int key,
-                                const Vector& point, Vector*& outPoint)
+    bool PersistPointTree::Insert(unsigned int key, const Vector& point, Vector*& outPoint)
     {
-        std::map<unsigned int, Vector>::iterator found = tree.entries.lower_bound(key);
-        if (found != tree.entries.end() && found->first == key)
+        std::map<unsigned int, Vector>::iterator found = entries.lower_bound(key);
+        if (found != entries.end() && found->first == key)
         {
             outPoint = &found->second;
             return false;
         }
         std::pair<std::map<unsigned int, Vector>::iterator, bool> result =
-            tree.entries.insert(std::make_pair(key, point));
+            entries.insert(std::make_pair(key, point));
         if (!result.second)
         {
             outPoint = &result.first->second;
@@ -355,10 +356,10 @@ namespace
     }
 
     // FUN_06f35cc0: return the first in-order node (retail head->next).
-    bool ThornPersistTreeBegin(PersistPointTree& tree, Vector*& outPoint)
+    bool PersistPointTree::Begin(Vector*& outPoint)
     {
-        std::map<unsigned int, Vector>::iterator found = tree.entries.begin();
-        if (found == tree.entries.end())
+        std::map<unsigned int, Vector>::iterator found = entries.begin();
+        if (found == entries.end())
         {
             outPoint = nullptr;
             return false;
@@ -1404,7 +1405,6 @@ namespace
                 return GR_GENERIC;
 
             PersistPointTree tree;
-            ThornPersistTreeInit(tree);
             std::optional<std::vector<Quaternion>> parsedQuats;
             if (m_Orientation)
                 parsedQuats.emplace();
@@ -1426,7 +1426,7 @@ namespace
                     continue;
                 }
                 Vector* storedPoint = nullptr;
-                ThornPersistTreeInsert(tree, pointIndex, point, storedPoint);
+                tree.Insert(pointIndex, point, storedPoint);
                 std::memcpy(storedPoint, &point, sizeof(point));
                 if (readQuaternions)
                 {
@@ -1457,7 +1457,7 @@ namespace
             // FUN_06f35cc0 + repeated FUN_06f35e40 lookups: enumerate the
             // ordered tree by keys 0..count-1, matching retail's packed array.
             Vector* firstPoint = nullptr;
-            ThornPersistTreeBegin(tree, firstPoint);
+            tree.Begin(firstPoint);
             unsigned int written = 0;
             for (std::map<unsigned int, Vector>::const_iterator it = tree.entries.begin();
                  it != tree.entries.end(); ++it)

@@ -426,33 +426,31 @@ namespace AlchemyImpl
             *tail = node;
     }
 
-    void ResetAppearancePoolLists(AppearancePool* pool)
+    void AppearancePool::ResetLists()
     {
-        pool->freeCount = 0;
-        pool->usedHead = nullptr;
-        pool->usedTail = nullptr;
-        pool->freeHead = nullptr;
-        pool->freeTail = nullptr;
+        freeCount = 0;
+        usedHead = nullptr;
+        usedTail = nullptr;
+        freeHead = nullptr;
+        freeTail = nullptr;
     }
 
     void ReleaseComPtr(IDAComponent** slot);
 
-    void FreeAppearancePool(AppearancePool* pool)
+    void AppearancePool::Free()
     {
-        if (pool == nullptr)
-            return;
         // FUN_0623eb40 (and the same prologue of FUN_0623ebc0): unlink every node of the
         // used (+0x14/+0x18) and free (+0x1c/+0x20) chains, free the item and node buffers,
         // zero the counters. No COM release of any live item -- the per-item teardown
         // (IFxMesh slot 7, the particle record's child effects) belongs to the erasers.
         // On the perp/dust pools +0x30 is a float triple, not a COM pointer.
-        ::operator delete(pool->items);
-        ::operator delete(pool->freeNodes);
-        pool->items = nullptr;
-        pool->freeNodes = nullptr;
-        pool->stride = 0;
-        pool->capacity = 0;
-        ResetAppearancePoolLists(pool);
+        ::operator delete(items);
+        ::operator delete(freeNodes);
+        items = nullptr;
+        freeNodes = nullptr;
+        stride = 0;
+        capacity = 0;
+        ResetLists();
     }
 
     AppearancePool* PoolForAppearanceFactory(const char* factory)
@@ -478,8 +476,6 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    void* AllocPoolItem(AppearancePool* pool);
-    void FreePoolItem(AppearancePool* pool, void* item);
 
     // FUN_062257b0 thiscall RET 4: *slot = value; if value: AddRef (+4). No QI,
     // no Release of the previous pointer (listing 062257b0–062257c6).
@@ -513,13 +509,13 @@ namespace AlchemyImpl
                                                   index * pool->stride);
     }
 
-    // FUN_0620be90 / FUN_06215f40: AllocPoolItem + 6 floats + 1/duration. Not poolSize loop.
+    // FUN_0620be90 / FUN_06215f40: AppearancePool::AllocItem + 6 floats + 1/duration. Not poolSize loop.
     void* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const float* six, float age,
                           float duration)
     {
         if (pool == nullptr || six == nullptr || duration == 0.0f)
             return nullptr;
-        unsigned char* item = static_cast<unsigned char*>(AllocPoolItem(pool));
+        unsigned char* item = static_cast<unsigned char*>(pool->AllocItem());
         if (item == nullptr)
             return nullptr;
         PooledParticle* particle = reinterpret_cast<PooledParticle*>(item);
@@ -727,35 +723,35 @@ namespace AlchemyImpl
         return &out;
     }
 
-    void* AllocPoolItem(AppearancePool* pool)
+    void* AppearancePool::AllocItem()
     {
         // FUN_0623ec90. Retail XREF only from emit-one (FUN_0620be90 / FUN_06211440 /
         // FUN_06215f40 / FUN_06234ab0 / FUN_0623a2e0): copy 6 floats + lifetime.
         // Not IAlchemy::Initialize / BeginDraw / IFxEffect+0x48. No poolSize one-shot.
-        if (pool->freeHead == nullptr)
+        if (freeHead == nullptr)
             return nullptr;
-        PoolLink* node = pool->freeHead;
-        pool->freeCount -= 1;
-        UnlinkPoolNode(&pool->freeHead, &pool->freeTail, node);
-        AppendPoolNode(&pool->usedHead, &pool->usedTail, node);
+        PoolLink* node = freeHead;
+        freeCount -= 1;
+        UnlinkPoolNode(&freeHead, &freeTail, node);
+        AppendPoolNode(&usedHead, &usedTail, node);
         const unsigned long linkOffset = (unsigned long)(
             reinterpret_cast<std::uintptr_t>(node) -
-            reinterpret_cast<std::uintptr_t>(pool->freeNodes));
-        const unsigned long itemOffset = (linkOffset >> 3) * pool->stride;
-        return reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(pool->items) +
+            reinterpret_cast<std::uintptr_t>(freeNodes));
+        const unsigned long itemOffset = (linkOffset >> 3) * stride;
+        return reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(items) +
                                        itemOffset);
     }
 
-    void FreePoolItem(AppearancePool* pool, void* item)
+    void AppearancePool::FreeItem(void* item)
     {
         const unsigned long offset = (unsigned long)(
             reinterpret_cast<std::uintptr_t>(item) -
-            reinterpret_cast<std::uintptr_t>(pool->items));
-        const unsigned long index = offset / pool->stride;
-        PoolLink* const node = &pool->freeNodes[index];
-        UnlinkPoolNode(&pool->usedHead, &pool->usedTail, node);
-        AppendPoolNode(&pool->freeHead, &pool->freeTail, node);
-        ++pool->freeCount;
+            reinterpret_cast<std::uintptr_t>(items));
+        const unsigned long index = offset / stride;
+        PoolLink* const node = &freeNodes[index];
+        UnlinkPoolNode(&usedHead, &usedTail, node);
+        AppendPoolNode(&freeHead, &freeTail, node);
+        ++freeCount;
     }
 
     template <typename ComponentType> struct PoolComponentSlotOwner
@@ -810,7 +806,7 @@ namespace AlchemyImpl
             deathOwner.Release();
             lifeOwner.Release();
         }
-        FreePoolItem(pool, item);
+        pool->FreeItem(item);
     }
 
 
@@ -854,14 +850,14 @@ namespace AlchemyImpl
 
     void FreeAllAppearancePools()
     {
-        FreeAppearancePool(&g_PoolOriented);
-        FreeAppearancePool(&g_PoolMesh);
-        FreeAppearancePool(&g_PoolRect);
-        FreeAppearancePool(&g_PoolPerp);
-        FreeAppearancePool(&g_PoolParticle);
-        FreeAppearancePool(&g_PoolBasic);
-        FreeAppearancePool(&g_PoolDust);
-        FreeAppearancePool(&g_PoolBeam);
+        g_PoolOriented.Free();
+        g_PoolMesh.Free();
+        g_PoolRect.Free();
+        g_PoolPerp.Free();
+        g_PoolParticle.Free();
+        g_PoolBasic.Free();
+        g_PoolDust.Free();
+        g_PoolBeam.Free();
     }
 
     static unsigned long MaxSignedDword(unsigned long left, unsigned long right)
@@ -975,59 +971,58 @@ namespace AlchemyImpl
     //   (u16 count at +4, zero-extended) > [+0x18] (signed JG) -> return (u16)[+0x18], nothing
     //   written; else the 6 dwords go to [+0x10], [+0x10] += 0x18, [+4] += 1, return the count
     //   before the increment. No null test on the write pointer.
-    unsigned short AlSubmitVertex(AlDrawContext& context, float x, float y, float z,
-                                  unsigned long diffuse, float u, float v)
+    unsigned short AlDrawContext::SubmitVertex(float x, float y, float z, unsigned long diffuse,
+                                               float u, float v)
     {
-        const long count = context.vertCount;
-        if (count > (long)context.requestedVerts)
-            return (unsigned short)context.requestedVerts;
-        AlchemyVertex* const vert = context.lockedVerts;
+        const long count = vertCount;
+        if (count > (long)requestedVerts)
+            return (unsigned short)requestedVerts;
+        AlchemyVertex* const vert = lockedVerts;
         vert->x = x;
         vert->y = y;
         vert->z = z;
         vert->diffuse = diffuse;
         vert->u = u;
         vert->v = v;
-        context.lockedVerts = vert + 1;
-        context.vertCount = (unsigned short)(count + 1);
+        lockedVerts = vert + 1;
+        vertCount = (unsigned short)(count + 1);
         return (unsigned short)count;
     }
 
     // FUN_06208b50 (thiscall, RET 0x10), 0x06208b50..0x06208bb2: (u16 [+6]) + 5 > [+0x1c]
     // (signed JG) -> nothing; else indices I0, I1, I2, I2, I1, I3 at [+0x14], [+6] += 6,
     // [+0xc] += 2, [+0x14] += 12.
-    void AlSubmitQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
-                             unsigned short i2, unsigned short i3)
+    void AlDrawContext::SubmitQuadIndices(unsigned short i0, unsigned short i1, unsigned short i2,
+                                          unsigned short i3)
     {
-        if ((long)context.indexCount + 5 > (long)context.requestedIndices)
+        if ((long)indexCount + 5 > (long)requestedIndices)
             return;
-        unsigned short* const index = context.lockedIndices;
+        unsigned short* const index = lockedIndices;
         index[0] = i0;
         index[1] = i1;
         index[2] = i2;
         index[3] = i2;
         index[4] = i1;
         index[5] = i3;
-        context.indexCount = (unsigned short)(context.indexCount + 6);
-        context.primCount = (unsigned short)(context.primCount + 2);
-        context.lockedIndices = index + 6;
+        indexCount = (unsigned short)(indexCount + 6);
+        primCount = (unsigned short)(primCount + 2);
+        lockedIndices = index + 6;
     }
 
     // FUN_06208b00 (thiscall, RET 0xc), 0x06208b00..0x06208b45: (u16 [+6]) + 2 > [+0x1c]
     // (signed JG) -> nothing; else indices I0, I1, I2 at [+0x14], [+6] += 3, [+0xc] += 1,
     // [+0x14] += 6.
-    void AlSubmitTriangleIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
-                                 unsigned short i2)
+    void AlDrawContext::SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2)
     {
-        if ((long)context.indexCount + 2 > (long)context.requestedIndices)
+        if ((long)indexCount + 2 > (long)requestedIndices)
             return;
-        unsigned short* const index = context.lockedIndices;
+        unsigned short* const index = lockedIndices;
         index[0] = i0;
         index[1] = i1;
         index[2] = i2;
-        context.indexCount = (unsigned short)(context.indexCount + 3);
-        context.primCount = (unsigned short)(context.primCount + 1);
-        context.lockedIndices = index + 3;
+        indexCount = (unsigned short)(indexCount + 3);
+        primCount = (unsigned short)(primCount + 1);
+        lockedIndices = index + 3;
     }
 
     // FUN_0623f590. Scalar SSE intrinsics preserve each MULSS/ADDSS store
@@ -1121,43 +1116,42 @@ namespace AlchemyImpl
     //   IB vt+0x1c Lock(-1, &[+0x24], &[+0x14], indices) -- both always called;
     //   true (AL = 1) only when both results are >= 0, else false.
     // Both overflow returns leave the counters and the locked pointers as they were.
-    bool AlDrawContextBegin(AlDrawContext& context, unsigned long prim, unsigned long vertCount,
-                            unsigned long indexCount)
+    bool AlDrawContext::Begin(unsigned long primitive, unsigned long verts, unsigned long indices)
     {
-        context.requestedVerts = vertCount;
-        context.requestedIndices = indexCount;
-        if ((long)g_DrawMaxVertices < (long)vertCount)
+        requestedVerts = verts;
+        requestedIndices = indices;
+        if ((long)g_DrawMaxVertices < (long)verts)
         {
             char message[256];
-            _snprintf(message, sizeof(message), g_MsgMaxVerticesExceeded, vertCount,
+            _snprintf(message, sizeof(message), g_MsgMaxVerticesExceeded, verts,
                       g_DrawMaxVertices);
             message[sizeof(message) - 1] = '\0';
             FdumpDrawContextError(0x76, message);
             return false;
         }
-        if ((long)g_DrawMaxIndices < (long)indexCount)
+        if ((long)g_DrawMaxIndices < (long)indices)
         {
             char message[256];
-            _snprintf(message, sizeof(message), g_MsgMaxIndicesExceeded, indexCount,
+            _snprintf(message, sizeof(message), g_MsgMaxIndicesExceeded, indices,
                       g_DrawMaxIndices);
             message[sizeof(message) - 1] = '\0';
             FdumpDrawContextError(0x7D, message);
             return false;
         }
 
-        context.inBegin = 1;
+        inBegin = 1;
         g_DrawVBHandle = g_InitializedAlchemy->GetVertexBufferHandle();
-        context.prim = prim;
-        context.indexCount = 0;
-        context.vertCount = 0;
-        context.vbOffset = 0;
-        context.ibOffset = 0;
+        prim = primitive;
+        indexCount = 0;
+        vertCount = 0;
+        vbOffset = 0;
+        ibOffset = 0;
         const Genresult vbLock = g_RpVertexBuffer->LockVB(
-            g_DrawVBHandle, &context.vbOffset, reinterpret_cast<void**>(&context.lockedVerts), vertCount);
+            g_DrawVBHandle, &vbOffset, reinterpret_cast<void**>(&lockedVerts), verts);
         const Genresult ibLock =
             g_RpIndexBuffer
                 ->LockIB(reinterpret_cast<void*>((unsigned int)(-1)),
-                         &context.ibOffset, reinterpret_cast<void**>(&context.lockedIndices), indexCount);
+                         &ibOffset, reinterpret_cast<void**>(&lockedIndices), indices);
         return vbLock >= 0 && ibLock >= 0;
     }
 
@@ -1167,27 +1161,27 @@ namespace AlchemyImpl
     //   requested verts < [+4] -> FDUMP 0xa9, [+6] = 0;
     //   requested indices < [+6] -> FDUMP 0xb1, [+6] = 0 (signed JGE both);
     //   [+8] = 0; return [+6].
-    unsigned long AlDrawContextEnd(AlDrawContext& context)
+    unsigned long AlDrawContext::End()
     {
-        if (context.inBegin == 0)
+        if (inBegin == 0)
         {
             FdumpDrawContextError(0x9E, g_MsgEndBeforeBegin);
             return 0;
         }
         CallUnlockVB(g_RpVertexBuffer, g_DrawVBHandle);
         CallUnlockIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)));
-        if ((long)context.requestedVerts < (long)context.vertCount)
+        if ((long)requestedVerts < (long)vertCount)
         {
             FdumpDrawContextError(0xA9, g_MsgMoreVerts);
-            context.indexCount = 0;
+            indexCount = 0;
         }
-        if ((long)context.requestedIndices < (long)context.indexCount)
+        if ((long)requestedIndices < (long)indexCount)
         {
             FdumpDrawContextError(0xB1, g_MsgMoreIndices);
-            context.indexCount = 0;
+            indexCount = 0;
         }
-        context.inBegin = 0;
-        return context.indexCount;
+        inBegin = 0;
+        return indexCount;
     }
 
     // FUN_06241180 (thiscall):
@@ -1196,9 +1190,9 @@ namespace AlchemyImpl
     //   IB vt+0x24 Select(-1, [+0x20], 0, 0) < 0 -> return 0 (the VB offset is the base
     //     vertex index);
     //   Draw vt+0xc DrawIndexedPrimitive([+0], 0, [+4], [+0x24], [+6]); return 0.
-    Genresult AlDrawContextDraw(AlDrawContext& context)
+    Genresult AlDrawContext::Draw()
     {
-        if (context.inBegin != 0)
+        if (inBegin != 0)
         {
             FdumpDrawContextError(0xC2, g_MsgEndBeforeDraw);
             return GR_GENERIC;
@@ -1206,10 +1200,10 @@ namespace AlchemyImpl
         if (CallSelectVB(g_RpVertexBuffer, g_DrawVBHandle) < 0)
             return GR_OK;
         if (CallSelectIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)),
-                         context.vbOffset) < 0)
+                         vbOffset) < 0)
             return GR_OK;
-        CallDrawIndexed(g_RpDraw, context.prim, 0, context.vertCount, context.ibOffset,
-                        context.indexCount);
+        CallDrawIndexed(g_RpDraw, prim, 0, vertCount, ibOffset,
+                        indexCount);
         return GR_OK;
     }
 

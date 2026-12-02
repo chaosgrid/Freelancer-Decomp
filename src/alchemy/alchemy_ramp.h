@@ -295,7 +295,8 @@ namespace AlchemyImpl
 
     // FxAnimatedSingle (vtable 0x0624bca0; interface and object layout in alchemy_types.h,
     // IFxAnimatedSingle). Every body below is ported from its own slot; the key track's
-    // helpers (FUN_06246550 .. FUN_06246950) are private statics.
+    // methods (FUN_06246550 .. FUN_062469f0) are Track's, the segment evaluator
+    // (FUN_06246950) is a private static.
     class CFXAnimatedSingle final : public IFxAnimatedSingle
     {
     public:
@@ -316,6 +317,11 @@ namespace AlchemyImpl
         {
             unsigned long loopType;
             std::vector<Key> keys;
+
+            int InsertKey(const Key& key);                 // 06246780 (thiscall, RET 4)
+            int SetKeyTime(int index, float newTime);      // 06246660 (thiscall, RET 8)
+            void ComputeSlopes(unsigned long mode);        // 06246550 (thiscall, RET 4)
+            double Eval(float time);                       // 062469f0 (thiscall, RET 4)
         };
 
         // 06209ad0 / 06243390 / 06227cbd (inline): Weight 1.0f, no track, RefCount 1.
@@ -349,11 +355,6 @@ namespace AlchemyImpl
         // FUN_06243280: allocate the track on the first AddKey.
         void EnsureTrack();
 
-        // The track's own thiscall helpers.
-        static int InsertTrackKey(Track* track, const Key& key);              // 06246780
-        static int SetTrackKeyTime(Track* track, int index, float newTime);    // 06246660
-        static void ComputeTrackSlopes(Track* track, unsigned long mode);      // 06246550
-        static double EvalTrack(Track* track, float time);                     // 062469f0
         static double EvalSegment(const Key* a, const Key* b, float time);    // 06246950
 
         float m_Weight;              // +0x04

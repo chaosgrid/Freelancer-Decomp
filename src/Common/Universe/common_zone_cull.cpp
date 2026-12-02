@@ -26,13 +26,6 @@ namespace
     // iteration.
     int g_FrustumCapSteps = 5;
 
-    // The plane FUN_0632f8b0 builds: unit normal, then the offset along it.
-    struct CullPlane
-    {
-        Vector normal; // +0x00
-        float d;       // +0x0c
-    };
-
     // FUN_062e0480 / FUN_062e04a0 / FUN_062d3af0: column 0 / 1 / 2 of the frustum matrix.
     Vector FrustumColumn(Geometry::Frustum const& frustum, int column)
     {
@@ -46,23 +39,27 @@ namespace
         return MakeVector(-v.x, -v.y, -v.z);
     }
 
-    // FUN_0632f8b0 (thiscall). D is computed from the unrounded normalised components. No guard:
-    // a zero normal gives inf * 0, as in retail.
-    void CullPlaneSet(CullPlane& plane, Vector const& point, Vector const& n)
-    {
-        plane.normal = n;
-        double const inverse = 1.0 / sqrt(((double)plane.normal.x * plane.normal.x +
-                                           (double)(plane.normal.y) * plane.normal.y) +
-                                          (double)(plane.normal.z) * plane.normal.z);
-        double const NX = inverse * plane.normal.x;
-        plane.normal.x = (float)(NX);
-        double const NY = inverse * plane.normal.y;
-        plane.normal.y = (float)(NY);
-        double const NZ = inverse * plane.normal.z;
-        plane.normal.z = (float)(NZ);
-        plane.d = (float)((NZ * point.z + NY * point.y) + NX * point.x);
-    }
+}
 
+// FUN_0632f8b0 (thiscall). D is computed from the unrounded normalised components. No guard:
+// a zero normal gives inf * 0, as in retail.
+void CullPlane::Set(Vector const& point, Vector const& n)
+{
+    normal = n;
+    double const inverse = 1.0 / sqrt(((double)normal.x * normal.x +
+                                       (double)(normal.y) * normal.y) +
+                                      (double)(normal.z) * normal.z);
+    double const NX = inverse * normal.x;
+    normal.x = (float)(NX);
+    double const NY = inverse * normal.y;
+    normal.y = (float)(NY);
+    double const NZ = inverse * normal.z;
+    normal.z = (float)(NZ);
+    d = (float)((NZ * point.z + NY * point.y) + NX * point.x);
+}
+
+namespace
+{
     // FUN_0633d150 (thiscall).
     void CullQuatFromAxisAngle(Quaternion& quat, Vector const& axis, float angle)
     {
@@ -188,11 +185,11 @@ namespace
         }
 
         CullPlane plane;
-        CullPlaneSet(plane, point, normal);
+        plane.Set(point, normal);
         return plane;
     }
 
-    // The result of EllipsoidPlaneSide, and the side a sphere is classified on in
+    // The result of ZoneEllipsoid::PlaneSide, and the side a sphere is classified on in
     // FrustumCullsSphere.
     enum PlaneSide
     {
@@ -200,32 +197,36 @@ namespace
         PLANE_SIDE_FRONT = 1,
         PLANE_SIDE_BEHIND = 2,
     };
-    // FUN_0633cb50 (thiscall on the ellipsoid): which side of Plane the ellipsoid lies -- 0 when
-    // it straddles (or unordered), 2 behind, 1 in front. The transpose is built with
-    // FUN_06284f70.
-    int EllipsoidPlaneSide(ZoneEllipsoid const& ellipsoid, CullPlane const& plane)
+}
+
+// FUN_0633cb50 (thiscall on the ellipsoid): which side of Plane the ellipsoid lies -- 0 when
+// it straddles (or unordered), 2 behind, 1 in front. The transpose is built with
+// FUN_06284f70.
+int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
+{
+    Matrix transposed;
+    for (int row = 0; row < 3; ++row)
     {
-        Matrix transposed;
-        for (int row = 0; row < 3; ++row)
-        {
-            for (int column = 0; column < 3; ++column)
-                transposed.e[row][column] = ellipsoid.scaled.e[column][row];
-        }
-        Vector const spread = EngineTransformMatrix(transposed, plane.normal);
-
-        double const dist = (((double)(ellipsoid.pos.y) * plane.normal.y +
-                              (double)(ellipsoid.pos.z) * plane.normal.z) +
-                             (double)plane.normal.x * ellipsoid.pos.x) - plane.d;
-        double const extent = ((double)(spread.z) * plane.normal.z +
-                               (double)(spread.x) * plane.normal.x) +
-                              (double)(spread.y) * plane.normal.y;
-        if (!(extent <= dist * dist))
-            return PLANE_SIDE_STRADDLE;
-        if (dist < 0.0f)
-            return PLANE_SIDE_BEHIND;
-        return PLANE_SIDE_FRONT;
+        for (int column = 0; column < 3; ++column)
+            transposed.e[row][column] = scaled.e[column][row];
     }
+    Vector const spread = EngineTransformMatrix(transposed, plane.normal);
 
+    double const dist = (((double)(pos.y) * plane.normal.y +
+                          (double)(pos.z) * plane.normal.z) +
+                         (double)plane.normal.x * pos.x) - plane.d;
+    double const extent = ((double)(spread.z) * plane.normal.z +
+                           (double)(spread.x) * plane.normal.x) +
+                          (double)(spread.y) * plane.normal.y;
+    if (!(extent <= dist * dist))
+        return PLANE_SIDE_STRADDLE;
+    if (dist < 0.0f)
+        return PLANE_SIDE_BEHIND;
+    return PLANE_SIDE_FRONT;
+}
+
+namespace
+{
     // FUN_0633d1e0 (cdecl): true when the sphere lies wholly on the outer side of one of the six
     // sides. The sides are built as FUN_0633cc20 builds them, except that cases 2 / 3 / 5 turn
     // the normal with FUN_0633d5d0 (case 4 keeps FUN_0633d150 + FUN_0633d040). Retail keeps the
@@ -278,7 +279,7 @@ namespace
             }
 
             CullPlane plane;
-            CullPlaneSet(plane, point, normal);
+            plane.Set(point, normal);
 
             double const dist = (((double)plane.normal.x * sphere.center.x +
                                   (double)(plane.normal.z) * sphere.center.z) +
@@ -295,89 +296,93 @@ namespace
         return false;
     }
 
-    // FUN_0633daa0 (thiscall on a frame whose Dim holds half extents): signed squared distance
-    // from Point to the box surface, negative inside. Inside on all three axes, the axis with
-    // the largest excess is snapped to the surface. The z coordinate stays on the stack.
-    double BoxSignedDistanceSq(ZoneFrame const& frame, Vector const& point)
+}
+
+// FUN_0633daa0 (thiscall on a frame whose Dim holds half extents): signed squared distance
+// from Point to the box surface, negative inside. Inside on all three axes, the axis with
+// the largest excess is snapped to the surface. The z coordinate stays on the stack.
+double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
+{
+    Vector const delta = MakeVector(point.x - xform.translation.x, point.y - xform.translation.y, point.z - xform.translation.z);
+    Vector const local = EngineTransposeTransform(xform.rotation, delta);
+
+    bool outside = false;
+    float closestX = local.x;
+    float closestY = local.y;
+    double closestZ = local.z;
+
+    double const rawX = fabs((double)local.x) - dim[0];
+    float const excessX = (float)(rawX);
+    if (rawX >= 0.0)
     {
-        Vector const delta = MakeVector(point.x - frame.xform.translation.x, point.y - frame.xform.translation.y, point.z - frame.xform.translation.z);
-        Vector const local = EngineTransposeTransform(frame.xform.rotation, delta);
+        closestX = (float)(copysign((double)(dim[0]), (double)local.x));
+        outside = true;
+    }
 
-        bool outside = false;
-        float closestX = local.x;
-        float closestY = local.y;
-        double closestZ = local.z;
+    double const rawY = fabs((double)local.y) - dim[1];
+    float const excessY = (float)(rawY);
+    if (rawY >= 0.0)
+    {
+        closestY = (float)(copysign((double)(dim[1]), (double)local.y));
+        outside = true;
+    }
 
-        double const rawX = fabs((double)local.x) - frame.dim[0];
-        float const excessX = (float)(rawX);
-        if (rawX >= 0.0)
+    double const rawZ = fabs((double)local.z) - dim[2];
+    float const excessZ = (float)(rawZ);
+    if (rawZ >= 0.0)
+    {
+        closestZ = copysign((double)dim[2], (double)local.z);
+        outside = true;
+    }
+    else if (!outside)
+    {
+        if (excessX >= excessY)
         {
-            closestX = (float)(copysign((double)(frame.dim[0]), (double)local.x));
-            outside = true;
-        }
-
-        double const rawY = fabs((double)local.y) - frame.dim[1];
-        float const excessY = (float)(rawY);
-        if (rawY >= 0.0)
-        {
-            closestY = (float)(copysign((double)(frame.dim[1]), (double)local.y));
-            outside = true;
-        }
-
-        double const rawZ = fabs((double)local.z) - frame.dim[2];
-        float const excessZ = (float)(rawZ);
-        if (rawZ >= 0.0)
-        {
-            closestZ = copysign((double)frame.dim[2], (double)local.z);
-            outside = true;
-        }
-        else if (!outside)
-        {
-            if (excessX >= excessY)
-            {
-                if (excessX >= excessZ)
-                    closestX = (float)(copysign((double)(frame.dim[0]), (double)local.x));
-                else
-                    closestZ = copysign((double)frame.dim[2], (double)local.z);
-            }
+            if (excessX >= excessZ)
+                closestX = (float)(copysign((double)(dim[0]), (double)local.x));
             else
-            {
-                if (excessY >= excessZ)
-                    closestY = (float)(copysign((double)(frame.dim[1]), (double)local.y));
-                else
-                    closestZ = copysign((double)frame.dim[2], (double)local.z);
-            }
+                closestZ = copysign((double)dim[2], (double)local.z);
         }
-
-        float const DX = (float)((double)local.x - closestX);
-        float const DY = (float)((double)local.y - closestY);
-        double const DZ = (double)local.z - closestZ;
-        double value = ((DZ * DZ) + (double)(DY) * DY) + (double)(DX) * DX;
-        if (!outside)
-            value = -value;
-        return value;
+        else
+        {
+            if (excessY >= excessZ)
+                closestY = (float)(copysign((double)(dim[1]), (double)local.y));
+            else
+                closestZ = copysign((double)dim[2], (double)local.z);
+        }
     }
 
-    // FUN_0633dd10 (thiscall on the ellipsoid): Point's distance outside the surface. dy is
-    // rounded to float, dx / dz are not. Within 1e-4 of the centre the result is -(smallest
-    // radius).
-    double EllipsoidSignedDistance(ZoneEllipsoid const& ellipsoid, Vector const& point)
-    {
-        double const DX = (double)(point.x) - ellipsoid.pos.x;
-        float const DY = (float)((double)(point.y) - ellipsoid.pos.y);
-        double const DZ = (double)(point.z) - ellipsoid.pos.z;
-        double const length = sqrt((DX * DX + DZ * DZ) + (double)(DY) * DY);
-        float const lengthF = (float)length;
-        if (length < 1.0e-4)
-            return -EllipsoidMinRadius(ellipsoid);
+    float const DX = (float)((double)local.x - closestX);
+    float const DY = (float)((double)local.y - closestY);
+    double const DZ = (double)local.z - closestZ;
+    double value = ((DZ * DZ) + (double)(DY) * DY) + (double)(DX) * DX;
+    if (!outside)
+        value = -value;
+    return value;
+}
 
-        double const inverse = 1.0 / lengthF;
-        Vector const dir = MakeVector((float)(DX * inverse), (float)(DY * inverse),
-                                      (float)(DZ * inverse));
-        Vector const local = EngineTransposeTransform(ellipsoid.orientation, dir);
-        return lengthF - EllipsoidRadiusAlong(ellipsoid, local);
-    }
+// FUN_0633dd10 (thiscall on the ellipsoid): Point's distance outside the surface. dy is
+// rounded to float, dx / dz are not. Within 1e-4 of the centre the result is -(smallest
+// radius).
+double ZoneEllipsoid::SignedDistance(Vector const& point) const
+{
+    double const DX = (double)(point.x) - pos.x;
+    float const DY = (float)((double)(point.y) - pos.y);
+    double const DZ = (double)(point.z) - pos.z;
+    double const length = sqrt((DX * DX + DZ * DZ) + (double)(DY) * DY);
+    float const lengthF = (float)length;
+    if (length < 1.0e-4)
+        return -MinRadius();
 
+    double const inverse = 1.0 / lengthF;
+    Vector const dir = MakeVector((float)(DX * inverse), (float)(DY * inverse),
+                                  (float)(DZ * inverse));
+    Vector const local = EngineTransposeTransform(orientation, dir);
+    return lengthF - RadiusAlong(local);
+}
+
+namespace
+{
     // The ellipsoid FrustumCull and SphereCull build from a zone.
     ZoneEllipsoid CullEllipsoid(Universe::IZone const& zone)
     {
@@ -386,7 +391,7 @@ namespace
         Transform const& xform = zone.GetTransform();
         ellipsoid.orientation = xform.rotation;
         ellipsoid.pos = xform.translation;
-        EllipsoidSetRadii(ellipsoid, size);
+        ellipsoid.SetRadii(size);
         return ellipsoid;
     }
 
@@ -400,8 +405,8 @@ namespace
         float const negCos = -X87CosF(angle);
         Vector const dir = horizontal ? MakeVector(sin, 0.0f, negCos) : MakeVector(0.0f, sin, negCos);
         CullPlane plane;
-        CullPlaneSet(plane, center, dir);
-        return EllipsoidPlaneSide(ellipsoid, plane) == PLANE_SIDE_FRONT;
+        plane.Set(center, dir);
+        return ellipsoid.PlaneSide(plane) == PLANE_SIDE_FRONT;
     }
 }
 
@@ -430,7 +435,7 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
     for (unsigned index = 0; index < 6; ++index)
     {
         CullPlane const plane = FrustumPlane(frustum, index);
-        sides[index] = EllipsoidPlaneSide(ellipsoid, plane);
+        sides[index] = ellipsoid.PlaneSide(plane);
         if (sides[index] == PLANE_SIDE_BEHIND)
             return true;
     }
@@ -510,7 +515,7 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
     if (zone->GetShape() == Universe::ZONE_SHAPE_ELLIPSOID)
     {
         ZoneEllipsoid const ellipsoid = CullEllipsoid(*zone);
-        return !(EllipsoidSignedDistance(ellipsoid, sphere.center) < radius);
+        return !(ellipsoid.SignedDistance(sphere.center) < radius);
     }
 
     if (zone->GetShape() == Universe::ZONE_SHAPE_BOX)
@@ -524,7 +529,7 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
         frame.dim[0] = half.x;
         frame.dim[1] = half.y;
         frame.dim[2] = half.z;
-        return !(BoxSignedDistanceSq(frame, sphere.center) < radius * radius);
+        return !(frame.BoxSignedDistanceSq(sphere.center) < radius * radius);
     }
 
     if (zone->GetShape() == Universe::ZONE_SHAPE_CYLINDER)

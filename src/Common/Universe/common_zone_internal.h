@@ -53,16 +53,87 @@ struct ZoneFrame
 {
     Transform xform;    // +0x00
     float dim[3];       // +0x30
+
+    // FUN_0633daa0 (thiscall, the frame's dim holding half extents): signed squared distance
+    // from Point to the box surface, negative inside (common_zone_cull.cpp).
+    double BoxSignedDistanceSq(Vector const& point) const;
 };
 static_assert(sizeof(ZoneFrame) == 0x3c, "FZoneFrame is 0x3c bytes");
 
-// The ellipsoid object FUN_06339f20 / FUN_06339fb0 / FUN_0633dc90 work on.
+// The plane FUN_0632f8b0 builds: unit normal, then the offset along it.
+struct CullPlane
+{
+    Vector normal; // +0x00
+    float d;       // +0x0c
+
+    // FUN_0632f8b0 (thiscall): the plane through Point with normal N (common_zone_cull.cpp).
+    void Set(Vector const& point, Vector const& n);
+};
+
+// The ellipsoid object FUN_06339f20 / FUN_06339fb0 / FUN_0633dc90 / FUN_0633cb50 /
+// FUN_0633dd10 work on (thiscall).
 struct ZoneEllipsoid
 {
     Matrix orientation; // +0x00
     Vector pos;         // +0x24
     float radius[3];    // +0x30
     Matrix scaled;      // +0x3c
+
+    // FUN_06339f20. Each column of the matrix copy is scaled by that axis's squared radius
+    // (r*r kept on the x87 stack).
+    void SetRadii(Vector const& radii)
+    {
+        scaled = orientation;
+        radius[0] = radii.x;
+        radius[1] = radii.y;
+        radius[2] = radii.z;
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            double const square = (double)(radius[axis]) * radius[axis];
+            for (int row = 0; row < 3; ++row)
+                scaled.e[row][axis] = (float)(square * scaled.e[row][axis]);
+        }
+    }
+
+    // FUN_06339fb0: the smallest radius.
+    float MinRadius() const
+    {
+        float const r0 = radius[0];
+        float const r1 = radius[1];
+        float const r2 = radius[2];
+        if (r0 < r1)
+        {
+            if (r0 < r2)
+                return r0;
+            return r2;
+        }
+        if (r1 < r2)
+            return r1;
+        return r2;
+    }
+
+    // FUN_0633dc90: the ellipsoid's radius along a unit local direction. 1e-4 is the double
+    // .rdata:0639c2b8.
+    double RadiusAlong(Vector const& dir) const
+    {
+        double const a = (double)(radius[0]) * radius[0];
+        double const b = (double)(radius[1]) * radius[1];
+        double const c = (double)(radius[2]) * radius[2];
+        double const x = dir.x;
+        double const y = dir.y;
+        double const z = dir.z;
+        double const sum = ((((x * x) * c) * b) + (((z * z) * b) * a)) + (((y * y) * c) * a);
+        double const product = (a * (c * b)) * sum;
+        if (!(product > 1.0e-4))
+            return 0.0;
+        return sqrt(product) / sum;
+    }
+
+    // FUN_0633cb50: which side of Plane the ellipsoid lies (common_zone_cull.cpp).
+    int PlaneSide(CullPlane const& plane) const;
+
+    // FUN_0633dd10: Point's distance outside the surface (common_zone_cull.cpp).
+    double SignedDistance(Vector const& point) const;
 };
 static_assert(sizeof(ZoneEllipsoid) == 0x60, "FZoneEllipsoid is 0x60 bytes");
 
@@ -159,7 +230,7 @@ inline Vector MathTransposeTransform(Matrix const& m, Vector const& src)
 // FUN_062dba00 on a frame whose Dim holds the half extents.
 inline bool ClampToBoxSurface(ZoneFrame& frame, Vector const& src, Vector& dst)
 {
-    return ClampPointToBoxSurface(reinterpret_cast<OrientedBoxDesc const*>(&frame), &src, &dst);
+    return reinterpret_cast<OrientedBoxDesc const*>(&frame)->ClampPointToBoxSurface(&src, &dst);
 }
 
 // The frame every shape builds from the zone (its 12 dwords at +0x0c); retail's identity
@@ -178,57 +249,6 @@ inline ZoneFrame GetZoneFrame(Universe::IZone const& zone)
 inline void ZoneTypeNotSupported(int line)
 {
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_SystemsSource, line, g_ZoneTypeNotSupported);
-}
-
-// FUN_06339f20 (thiscall). Each column of the matrix copy is scaled by that axis's squared
-// radius (r*r kept on the x87 stack).
-inline void EllipsoidSetRadii(ZoneEllipsoid& ellipsoid, Vector const& radii)
-{
-    ellipsoid.scaled = ellipsoid.orientation;
-    ellipsoid.radius[0] = radii.x;
-    ellipsoid.radius[1] = radii.y;
-    ellipsoid.radius[2] = radii.z;
-    for (int axis = 0; axis < 3; ++axis)
-    {
-        double const square = (double)(ellipsoid.radius[axis]) * ellipsoid.radius[axis];
-        for (int row = 0; row < 3; ++row)
-            ellipsoid.scaled.e[row][axis] =
-                (float)(square * ellipsoid.scaled.e[row][axis]);
-    }
-}
-
-// FUN_06339fb0 (thiscall): the smallest radius.
-inline float EllipsoidMinRadius(ZoneEllipsoid const& ellipsoid)
-{
-    float const r0 = ellipsoid.radius[0];
-    float const r1 = ellipsoid.radius[1];
-    float const r2 = ellipsoid.radius[2];
-    if (r0 < r1)
-    {
-        if (r0 < r2)
-            return r0;
-        return r2;
-    }
-    if (r1 < r2)
-        return r1;
-    return r2;
-}
-
-// FUN_0633dc90 (thiscall): the ellipsoid's radius along a unit local direction. 1e-4 is the
-// double .rdata:0639c2b8.
-inline double EllipsoidRadiusAlong(ZoneEllipsoid const& ellipsoid, Vector const& dir)
-{
-    double const a = (double)(ellipsoid.radius[0]) * ellipsoid.radius[0];
-    double const b = (double)(ellipsoid.radius[1]) * ellipsoid.radius[1];
-    double const c = (double)(ellipsoid.radius[2]) * ellipsoid.radius[2];
-    double const x = dir.x;
-    double const y = dir.y;
-    double const z = dir.z;
-    double const sum = ((((x * x) * c) * b) + (((z * z) * b) * a)) + (((y * y) * c) * a);
-    double const product = (a * (c * b)) * sum;
-    if (!(product > 1.0e-4))
-        return 0.0;
-    return sqrt(product) / sum;
 }
 
 // The ring's surface scale along a unit tube direction W, inlined in slots +0x44 and +0x48.

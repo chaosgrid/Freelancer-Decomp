@@ -333,7 +333,7 @@ CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc, ThornScene* ow
     }
     else if (type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_MONITOR)
     {
-        ApplyCameraProps(this, &m_Snap.fovh);
+        ApplyCameraProps(&m_Snap.fovh);
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
@@ -350,13 +350,13 @@ CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc, ThornScene* ow
     }
     else if (type == THORN_ENTITY_SOUND)
     {
-        ApplyAudioProps(this, m_Snap.audio);
+        ApplyAudioProps(m_Snap.audio);
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
     else if (type == THORN_ENTITY_SCENE || type == THORN_ENTITY_SUB_SCENE)
     {
-        ApplySceneBlob(this, m_Snap.sceneBlob, 0xFF);
+        ApplySceneBlob(m_Snap.sceneBlob, 0xFF);
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
@@ -547,7 +547,7 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
             word = snapIn->sceneBlob[index];
             m_Snap.sceneBlob[index] = word;
         }
-        ApplySceneBlob(this, m_Snap.sceneBlob, 0xFF);
+        ApplySceneBlob(m_Snap.sceneBlob, 0xFF);
     }
 
     if (m_DescriptorOwnerType == THORN_ENTITY_SOUND)
@@ -589,7 +589,7 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
         return;
 
     // The input flags/type/tail are read only after the unlink.
-    UnbindMonitorChildren(this);
+    UnbindMonitorChildren();
     if ((snapIn->flags & THORN_ENTITY_FLAG_REFERENCE) != 0 || snapIn->type != THORN_ENTITY_CAMERA)
         return;
 
@@ -608,13 +608,13 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
 
 Vector* CThornEntity::InnerGetPos()
 {
-    GetRetailRelativePosition(this, &m_Snap.pos);
+    GetRetailRelativePosition(&m_Snap.pos);
     return &m_Snap.pos;
 }
 
 Matrix* CThornEntity::InnerGetOrient()
 {
-    GetRetailRelativeOrientation(this, &m_Snap.orient);
+    GetRetailRelativeOrientation(&m_Snap.orient);
     return &m_Snap.orient;
 }
 
@@ -735,7 +735,7 @@ void CThornEntity::InnerUnbindControls()
     else if (type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_MONITOR)
     {
         // FUN_06f417e0: child unlink, +0xe4, +0x10, +0x14, +0xe8.
-        UnbindMonitorChildren(this);
+        UnbindMonitorChildren();
         ReleaseControl(m_CameraControl);
         ReleaseControl(m_GeoControl);
         ReleaseControl(m_UserEventControl);

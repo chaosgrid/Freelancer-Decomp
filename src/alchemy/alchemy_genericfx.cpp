@@ -473,7 +473,7 @@ namespace AlchemyImpl
         }
         // FUN_06219070: the first action is to erase the particle list at +0xd8/+0xdc
         // (FUN_062184c0), fetching each node's next pointer before FUN_06217ae0 unlinks it,
-        // drops the live count and frees it to the pool (FUN_0623ecf0 = FreePoolItem).
+        // drops the live count and frees it to the pool (FUN_0623ecf0 = AppearancePool::FreeItem).
         // Particles that aged out earlier were already freed by IntegratePool and are no
         // longer on the list.
         if (m_InstanceListHead != nullptr)
@@ -1156,7 +1156,7 @@ namespace AlchemyImpl
             ReleaseAppearancePoolItem(pool, oldest);
         }
 
-        PooledParticle* particle = static_cast<PooledParticle*>(AllocPoolItem(pool));
+        PooledParticle* particle = static_cast<PooledParticle*>(pool->AllocItem());
         if (particle != nullptr)
         {
             InitializeListParticle(*particle, this, six, age, duration);

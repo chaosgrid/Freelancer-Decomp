@@ -28,8 +28,35 @@ struct ProximityWatcher
     float nearDistance;     // +0x08 near threshold. Ctor zeroes as a raw dword.
     float farDistance;      // +0x0c far threshold. Ctor zeroes as a raw dword.
     float cruiseSpeedRatio; // +0x10 cruise multiplier. Not ctor-zeroed.
-    unsigned zoneFlags;     // +0x14 ProxWatcherZone bits, recomputed by ProxWatcherRecomputeZoneFlags (FUN_062c2af0)
+    unsigned zoneFlags;     // +0x14 ProxWatcherZone bits, recomputed by ProximityWatcher::RecomputeZoneFlags (FUN_062c2af0)
     unsigned savedFlags18;  // +0x18 previous-tick snapshot of ZoneFlags
+
+    // FUN_062c29f0 (RET 0x14). Re-arms the watcher:
+    // +0x08 = Near, +0x0c = Far, watch Target (Target+8, deduplicated), clear +0x14/+0x18; then,
+    // when something is watched, +0x10 = CruiseRatio if it is > 0.0, else own ship's
+    // get_speed(1.0f, cruise) / Target's get_speed(1.0f, engine), clamped up to 1.0f.
+    // `sysMgr` is the SystemManager whose +0x08 Watcher names the own ship. GotoBehavior's
+    // OnApplyDirective calls it; DockBehavior::OnApplyDirective inlines the same sequence.
+    void Init(SystemManager* sysMgr, void* target, float nearValue, float farValue, float cruiseRatio);
+
+    // FUN_062c2af0. Recomputes the +0x14 zone flags for this tick. `sysMgr` is the Behavior
+    // family's SysMgr; retail only ever uses `SysMgr + 0x14FC`, the AI steering element
+    // common_aisteer.h's GetSignedRadialClearanceToPoint / GetInterceptClearanceOfIface operate
+    // on. `refPoint` is the world point the zones are measured against (GotoBehavior passes
+    // its m_ActiveTargetPos).
+    void RecomputeZoneFlags(SystemManager* sysMgr, Vector const& refPoint);
+
+    // FUN_062c2c70. Returns a speed cap: the lesser of the zone-derived speed and the owner's
+    // own IObjInspect::get_speed(SelectorValue-or-1.0f, Selector). `ownerContext` is the
+    // Behavior family's OwnerContext, `sysMgr` its SysMgr. Retail returns 0.0f when nothing is
+    // watched. The result is left unrounded in ST0 (DockBehavior::AdvancePreamble FCOMPs it
+    // directly at .text:062c489d), hence double.
+    double ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sysMgr, int selector, float selectorValue);
+
+    // FUN_062c2d90. Compares this tick's +0x14 flags against the +0x18 snapshot and, on one of
+    // three recognised transitions, raises notification code 1/2/3 through the behavior
+    // manager's own dispatcher (FUN_062d2a10). Does nothing otherwise.
+    void NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager* behaviorMgr, Vector const& refPoint);
 };
 static_assert(offsetof(ProximityWatcher, nearDistance) == 0x08, "FProximityWatcher::NearDistance offset");
 static_assert(offsetof(ProximityWatcher, farDistance) == 0x0c, "FProximityWatcher::FarDistance offset");
@@ -154,7 +181,7 @@ public:
                                    // threshold.
     float m_ProxFarDistance;         // +0x37c. Struct +0x0c. Zeroed by the shared ctor; far
                                    // threshold.
-    float m_ProxCruiseSpeedRatio;    // +0x380. Struct +0x10. Written by ProxWatcherInit
+    float m_ProxCruiseSpeedRatio;    // +0x380. Struct +0x10. Written by ProximityWatcher::Init
                                    // (FUN_062c29f0); not zeroed by the shared ctor.
     unsigned m_ProxZoneFlags;        // +0x384. Struct +0x14: ProxWatcherZone bits recomputed by FUN_062c2af0;
                                    // PROX_ZONE_NEAR gates arrival
@@ -230,52 +257,14 @@ static_assert(offsetof(CGotoBehavior, m_SavedFlags388) == 0x388, "CGotoBehavior:
 static_assert(offsetof(CGotoBehavior, m_GotoOp) == 0x38c, "CGotoBehavior::GotoOp offset");
 static_assert(sizeof(CGotoBehavior) == 0x3fc, "CGotoBehavior size == retail operator_new(0x3fc)");
 
-// ============================================================================
-// The shared 0x1c-byte proximity watcher's methods (ProximityWatcher), called on both
-// GotoBehavior+0x370 and DockBehavior+0x450.
-// TODO: make these member functions.
-// ============================================================================
-
-// The proximity watcher's zone flags (struct +0x14, ProximityWatcher::ZoneFlags; +0x18 holds
-// last tick's copy), set by ProxWatcherRecomputeZoneFlags (FUN_062c2af0).
+// The proximity watcher's zone flags (struct +0x14, ProximityWatcher::zoneFlags; +0x18 holds
+// last tick's copy), set by ProximityWatcher::RecomputeZoneFlags (FUN_062c2af0).
 enum ProxWatcherZone
 {
     PROX_ZONE_OVERLAP = 0x1,   // the intercept clearance of the reference point exceeds its distance to the watched object
     PROX_ZONE_NEAR = 0x2,      // intercept clearance within the near limit (minus the 50.0f hysteresis band)
     PROX_ZONE_FAR = 0x4,       // intercept clearance within the far limit; its entry / exit raise tether events 2 / 3
 };
-
-// FUN_062c29f0 (RET 0x14). Re-arms the watcher:
-// +0x08 = Near, +0x0c = Far, watch Target (Target+8, deduplicated), clear +0x14/+0x18; then,
-// when something is watched, +0x10 = CruiseRatio if it is > 0.0, else own ship's
-// get_speed(1.0f, cruise) / Target's get_speed(1.0f, engine), clamped up to 1.0f.
-// `SysMgr` is the SystemManager whose +0x08 Watcher names the own ship. GotoBehavior's
-// OnApplyDirective calls it; DockBehavior::OnApplyDirective inlines the same sequence.
-void ProxWatcherInit(ProximityWatcher* watcher, SystemManager* sysMgr, void* target, float nearValue, float farValue,
-                     float cruiseRatio);
-
-// FUN_062c2af0. Recomputes the +0x14 zone flags for this tick. `SysMgr` is the Behavior
-// family's SysMgr; retail only ever uses `SysMgr + 0x14FC`, the
-// AI steering element common_aisteer.h's GetSignedRadialClearanceToPoint /
-// GetInterceptClearanceOfIface operate on. `RefPoint` is the world point the
-// zones are measured against (GotoBehavior passes &this->m_ActiveTargetPos).
-void ProxWatcherRecomputeZoneFlags(ProximityWatcher* watcher, SystemManager* sysMgr, Vector const& refPoint);
-
-// FUN_062c2c70. Returns a
-// speed cap: the lesser of the zone-derived speed and the owner's own
-// IObjInspect::get_speed(SelectorValue-or-1.0f, Selector). `OwnerContext` is
-// the Behavior family's OwnerContext, `SysMgr` its SysMgr.
-// Retail returns 0.0f when nothing is watched. The result is left unrounded in ST0
-// (DockBehavior::AdvancePreamble FCOMPs it directly at .text:062c489d), hence double.
-double ProxWatcherComputeSpeedCap(ProximityWatcher* watcher, IObjRW* ownerContext, SystemManager* sysMgr,
-                                  int selector, float selectorValue);
-
-// FUN_062c2d90. Compares
-// this tick's +0x14 flags against the +0x18 snapshot and, on one of three
-// recognised transitions, raises notification code 1/2/3 through the behavior
-// manager's own dispatcher (FUN_062d2a10). Does nothing otherwise.
-void ProxWatcherNotifyZoneChange(ProximityWatcher* watcher, SystemManager* sysMgr, IBehaviorManager* behaviorMgr,
-                                            Vector const& refPoint);
 
 // ============================================================================
 // The formation-follower envelope, filled by FUN_062ebf50 (RET 4):

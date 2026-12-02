@@ -158,6 +158,26 @@ public:
 
     // FUN_06f423d0: refresh the live audio payload, then copy all eight words out.
     void CaptureAudioProps(float* out8);
+    // FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.
+    void ApplyAudioProps(const float* props8);
+    // FUN_06f41540: the camera runtime words, the camera control, then every monitor link.
+    void ApplyCameraProps(const float* fovNearFarAspect);
+    // FUN_06f43140(mask): IFogControl from packed +0x138.
+    void ApplySceneFog(unsigned char mask);
+    // FUN_06f431d0(blob, mask): copy 15 dwords, mirror words 5/6, light colour on mask bit 1.
+    void ApplySceneBlob(const void* blob15, unsigned char mask);
+    // FUN_06f43560: the runtime particle-system sparam, then the control.
+    void ApplyPsysSparam(const float* value);
+    // FUN_06f409a0: position relative to the parent Csys.
+    void GetRetailRelativePosition(Vector* position);
+    // FUN_06f40b30: orientation relative to the parent Csys.
+    void GetRetailRelativeOrientation(Matrix* orientation);
+    // FUN_06f415f0: append Other unless already linked; returns 1 if added.
+    unsigned char AddMonitorLink(CThornEntity* other);
+    // FUN_06f41660: erase the first link to Other.
+    unsigned char RemoveMonitorLink(CThornEntity* other);
+    // FUN_06f416b0: remove this entity from every linked entity, then the links.
+    unsigned char UnbindMonitorChildren();
 
     // FUN_06f42210: SOUND defaults (ain/aout = 0x168) before the descriptor
     // payload is applied.

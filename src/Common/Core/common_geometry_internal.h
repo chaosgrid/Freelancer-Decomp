@@ -22,10 +22,10 @@ struct OrientedBoxDesc
 {
     Transform frame;      // +0x00 orientation, +0x24 centre
     float halfExtent[3];  // +0x30
+
+    // FUN_062dba00 (thiscall, RET 8): Dst = Src snapped onto the box surface; returns whether
+    // Src was outside (common_pathfind.cpp).
+    bool ClampPointToBoxSurface(Vector const* src, Vector* dst) const;
 };
 static_assert(offsetof(OrientedBoxDesc, halfExtent) == 0x30, "OrientedBoxDesc::HalfExtent offset");
 static_assert(sizeof(OrientedBoxDesc) == 0x3c, "OrientedBoxDesc size");
-
-// FUN_062dba00 (__thiscall on Box in retail): Dst = Src snapped onto the box surface; returns
-// whether Src was outside.
-bool ClampPointToBoxSurface(OrientedBoxDesc const* box, Vector const* src, Vector* dst);

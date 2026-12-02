@@ -1,4 +1,4 @@
-﻿// The ErrorHandler: the backend of the FDUMP logging hook, writing each message to named log
+// The ErrorHandler: the backend of the FDUMP logging hook, writing each message to named log
 // channels (files, or the virtual "$Text" and "$Window" sinks).
 //
 // activate installs the hook and creates channels from the ini file's [Error] entries;
@@ -39,65 +39,82 @@ namespace
         bool window;      // +0x12  "$Window" virtual sink
         ::File file;       // +0x14  the exported File class (common_misc.h);
                            //        File.Handle is node +0x94
+
+        // FUN_0630b0d0: default-reset a freshly allocated node.
+        void ResetDefaults();
+
+        // FUN_0630b0f0: (re)configure the node's name/routing.
+        void Configure(char const* name, int id, int limit, bool flagText, bool flagWindow);
+
+        // Recomputes and returns the cached "effectively active" flag (inline in retail).
+        bool RefreshActive();
+
+        // FUN_0630b220: closes the file before the member File is destroyed.
+        ~LogEntry();
     };
     static_assert(sizeof(LogEntry) == 0xA0, "ErrorHandler LogEntry sizeof 0xA0");
 
-    // FUN_0630b0d0: default-reset a freshly allocated node.
-    void LogEntryResetDefaults(LogEntry* e)
+    // FUN_0630b0d0
+    void LogEntry::ResetDefaults()
     {
-        e->logID = -1;
-        e->severityLimit = 100;
-        e->active = false;
-        e->text = false;
-        e->window = false;
-        e->enabled = true;
+        logID = -1;
+        severityLimit = 100;
+        active = false;
+        text = false;
+        window = false;
+        enabled = true;
     }
 
-    // FUN_0630b0f0: (re)configure a node's name/routing. Name[0]=='$' selects a virtual sink
-    // (DACOM stricmp) instead of opening a real file ("wb"). Deviation: retail copies Name into
-    // the 0x80-byte buffer with an unbounded loop; the port stops at the buffer.
-    void LogEntryConfigure(LogEntry* e, char const* name, int logID, int severityLimit,
-                            bool flagText, bool flagWindow)
+    // FUN_0630b0f0. Name[0]=='$' selects a virtual sink (DACOM stricmp) instead of opening a
+    // real file ("wb"). Deviation: retail copies Name into the 0x80-byte buffer with an
+    // unbounded loop; the port stops at the buffer.
+    void LogEntry::Configure(char const* name, int id, int limit, bool flagText,
+                             bool flagWindow)
     {
-        e->logID = logID;
-        e->severityLimit = severityLimit;
-        e->text = flagText;
-        e->window = flagWindow;
-        e->file.Close();
+        logID = id;
+        severityLimit = limit;
+        text = flagText;
+        window = flagWindow;
+        file.Close();
         if (name != nullptr)
         {
             if (name[0] == '$')
             {
                 if (CallDacomStricmp(name, "$Text") == 0)
-                    e->text = true;
+                    text = true;
                 else if (CallDacomStricmp(name, "$Window") == 0)
-                    e->window = true;
+                    window = true;
             }
             else
             {
-                if (e->file.m_Handle != nullptr)
-                    e->file.Close();
+                if (file.m_Handle != nullptr)
+                    file.Close();
                 if (name[0] != '\0')
                 {
-                    e->file.Close();
+                    file.Close();
                     size_t index = 0;
-                    for (; index < sizeof(e->file.m_Name) - 1 && name[index] != '\0'; ++index)
-                        e->file.m_Name[index] = name[index];
-                    e->file.m_Name[index] = '\0';
-                    e->file.m_Handle = fopen(e->file.m_Name, "wb");
-                    if (e->file.m_Handle != nullptr)
-                        e->file.GetInfo();
+                    for (; index < sizeof(file.m_Name) - 1 && name[index] != '\0'; ++index)
+                        file.m_Name[index] = name[index];
+                    file.m_Name[index] = '\0';
+                    file.m_Handle = fopen(file.m_Name, "wb");
+                    if (file.m_Handle != nullptr)
+                        file.GetInfo();
                 }
             }
         }
-        e->active = e->enabled && (e->text || e->window || e->file.m_Handle != nullptr);
+        active = enabled && (text || window || file.m_Handle != nullptr);
     }
 
-    // FUN_0630b220, the node destructor, plus operator delete at both call sites.
-    void LogEntryDestroy(LogEntry* e)
+    // FUN_0630b220. The callers delete the node (operator delete after the destructor).
+    LogEntry::~LogEntry()
     {
-        e->file.Close();
-        delete e;
+        file.Close();
+    }
+
+    bool LogEntry::RefreshActive()
+    {
+        active = enabled && (text || window || file.m_Handle != nullptr);
+        return active;
     }
 
     LogEntry* g_ErrorLogListHead = nullptr;  // DAT_063fcf28
@@ -118,13 +135,6 @@ namespace
 
     int(__cdecl* g_ErrorAssertHandler)(char const*, char const*, bool) =
         &AssertHandlerDefault;  // PTR_LAB_063ed214
-
-    // Recomputes and returns a node's cached "effectively active" flag.
-    bool LogEntryRefreshActive(LogEntry* e)
-    {
-        e->active = e->enabled && (e->text || e->window || e->file.m_Handle != nullptr);
-        return e->active;
-    }
 }
 
 namespace ErrorHandler
@@ -135,12 +145,12 @@ namespace ErrorHandler
         // port's throws, so there is no null branch.
         LogEntry* e = new LogEntry;
         e->next = nullptr;
-        LogEntryResetDefaults(e);
-        LogEntryConfigure(e, name, logID, severityLimit, text, window);
+        e->ResetDefaults();
+        e->Configure(name, logID, severityLimit, text, window);
 
-        if (!LogEntryRefreshActive(e))
+        if (!e->RefreshActive())
         {
-            LogEntryDestroy(e);
+            delete e;
             return nullptr;
         }
 
@@ -174,7 +184,7 @@ namespace ErrorHandler
             if (logID == -1 || e->logID == logID)
             {
                 e->enabled = true;
-                LogEntryRefreshActive(e);
+                e->RefreshActive();
             }
         }
     }
@@ -198,7 +208,7 @@ namespace ErrorHandler
         for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
         {
             if (e->logID == logID)
-                return LogEntryRefreshActive(e);
+                return e->RefreshActive();
         }
         return false;
     }
@@ -217,7 +227,7 @@ namespace ErrorHandler
         {
             if (logID != -1 && e->logID != logID)
                 continue;
-            if (!LogEntryRefreshActive(e))
+            if (!e->RefreshActive())
                 continue;
 
             if (buffer[0] == '\0')
@@ -267,7 +277,7 @@ namespace ErrorHandler
         while (e != nullptr)
         {
             LogEntry* nextEntry = e->next;
-            LogEntryDestroy(e);
+            delete e;
             e = nextEntry;
         }
         g_ErrorLogListHead = nullptr;

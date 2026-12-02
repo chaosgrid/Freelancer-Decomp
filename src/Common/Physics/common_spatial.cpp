@@ -242,35 +242,35 @@ namespace
     {
         unsigned counts[3];  // +0x00 on, beyond, behind
         SpatialPlane plane; // +0x0c
+
+        // FUN_06330020 (thiscall, args plane, entries, count).
+        void ClassifyEntries(SpatialPlane const& splitPlane, SpatialEntry const* entries, int count)
+        {
+            plane = splitPlane;
+            counts[2] = 0;
+            counts[1] = 0;
+            counts[0] = 0;
+            for (int index = 0; index < count; ++index)
+            {
+                ++counts[ClassifyYXZ(plane, entries[index])];
+            }
+        }
+
+        // FUN_06330d90 (thiscall, args plane, vector). The vector's bounds are read again on
+        // every pass.
+        void ClassifyVector(SpatialPlane const& splitPlane, std::vector<SpatialEntry> const& entries)
+        {
+            plane = splitPlane;
+            counts[2] = 0;
+            counts[1] = 0;
+            counts[0] = 0;
+            for (size_t index = 0; index < entries.size(); ++index)
+            {
+                ++counts[plane.Classify(entries[index].position, entries[index].radius)];
+            }
+        }
     };
     static_assert(sizeof(SpatialSplit) == 0x1c, "FSpatialSplit size is 0x1c");
-
-    // FUN_06330020 (thiscall on the split, args plane, entries, count).
-    void ClassifyEntries(SpatialSplit& out, SpatialPlane const& plane, SpatialEntry const* entries, int count)
-    {
-        out.plane = plane;
-        out.counts[2] = 0;
-        out.counts[1] = 0;
-        out.counts[0] = 0;
-        for (int index = 0; index < count; ++index)
-        {
-            ++out.counts[ClassifyYXZ(out.plane, entries[index])];
-        }
-    }
-
-    // FUN_06330d90 (thiscall on the split, args plane, vector). The vector's bounds are read
-    // again on every pass.
-    void ClassifyVector(SpatialSplit& out, SpatialPlane const& plane, std::vector<SpatialEntry> const& entries)
-    {
-        out.plane = plane;
-        out.counts[2] = 0;
-        out.counts[1] = 0;
-        out.counts[0] = 0;
-        for (size_t index = 0; index < entries.size(); ++index)
-        {
-            ++out.counts[out.plane.Classify(entries[index].position, entries[index].radius)];
-        }
-    }
 
     // FUN_0632f480 (thiscall on the plane, args entries, count): start from the centroid plane
     // of the entries, then try the plane of every ordered pair (i < j) and keep the best split.
@@ -1086,7 +1086,7 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
             // A full leaf: centroid plane first, then every edge plane over pairs (i < j).
             node->m_Plane.ComputeCentroidSplit(node->m_Slots, 8);
             SpatialSplit best;
-            ClassifyEntries(best, node->m_Plane, node->m_Slots, 8);
+            best.ClassifyEntries(node->m_Plane, node->m_Slots, 8);
             unsigned bestScore = ScoreCounts(best.counts);
             if (bestScore != 0)
             {
@@ -1099,7 +1099,7 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
                             continue;
                         }
                         SpatialSplit candidate;
-                        ClassifyEntries(candidate, node->m_Plane, node->m_Slots, 8);
+                        candidate.ClassifyEntries(node->m_Plane, node->m_Slots, 8);
                         unsigned const score = ScoreCounts(candidate.counts);
                         if (score >= bestScore)
                             continue;
@@ -1315,7 +1315,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
         SpatialPlane candidate;
         candidate.Build(centroid, delta);
         SpatialSplit split;
-        ClassifyVector(split, candidate, entries);
+        split.ClassifyVector(candidate, entries);
         int const score = (int)ScoreCounts(split.counts);
         if (score >= bestScore) // signed (JGE)
             continue;

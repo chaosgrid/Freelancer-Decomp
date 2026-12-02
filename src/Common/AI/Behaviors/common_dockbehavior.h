@@ -362,7 +362,7 @@ public:
     // +0x46c (ends +0x470): the approach speed cap. EnterState() sets it on entry to
     // DAT_0639f47c (1000.0f, "no limit", .text:062c3d76), then 10.0f (case 6, 062c4213) or
     // DAT_063ebdb8 (18.0f, 062c4270 / 062c4333 / 062c4486). AdvancePreamble (062c47fc)
-    // min-clamps it against FormationFollowerEnvelope::Speed and ProxWatcherComputeSpeedCap
+    // min-clamps it against FormationFollowerEnvelope::Speed and ProximityWatcher::ComputeSpeedCap
     // and feeds it to MoveIdea/SplineMoveIdea::SetThrottleScale.
     float m_MaxApproachSpeed46c;
 };

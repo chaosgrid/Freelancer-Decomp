@@ -244,7 +244,7 @@ namespace AlchemyImpl
         // transform.
         __declspec(noinline) void IntegrateRecord(PooledParticle* record, const float& dt);
         // FUN_062306e0 on the node's list: unlink, tear the record down (FUN_06230600,
-        // inside FreePoolItem) and give it back to the pool. Returns the next record.
+        // inside ReleaseAppearancePoolItem) and give it back to the pool. Returns the next record.
         PooledParticle* EraseRecord(PooledParticle* record);
     };
 

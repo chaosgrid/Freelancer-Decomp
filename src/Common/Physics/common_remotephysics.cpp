@@ -132,7 +132,6 @@ void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& v
     (void)angVel;
 
     FLControllerGolemParms parms;
-    FLControllerGolemParmsInit(parms);
 
     // Retail copies a stack IVP_U_Point as four dwords, so parms+0x1c gets an unwritten slot.
     // Nothing reads it; the port keeps the 0.0f default.

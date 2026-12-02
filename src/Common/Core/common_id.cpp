@@ -29,9 +29,41 @@ struct FlidCRCState
     unsigned char useTablePath;
     unsigned char pad[2];
     unsigned int runningCRC;
+
+    // FUN_0630d330 (thiscall, RET 4): feeds one byte into runningCRC.
+    void UpdateCRC(unsigned char byte);
 };
 
 static_assert(sizeof(FlidCRCState) == 0x41c, "CFLIDMaker CRC state must be 0x41c");
+
+// FUN_0630d330
+void FlidCRCState::UpdateCRC(unsigned char byte)
+{
+    if (reflectIn != 0)
+    {
+        if (useTablePath != 0)
+        {
+            unsigned int crc = runningCRC;
+            runningCRC = table[(crc & 0xFF) ^ byte] ^ (crc >> 8);
+            return;
+        }
+        unsigned int shift = crcWidth - 8;
+        runningCRC =
+            ((unsigned int)byte << shift) ^
+            table[runningCRC & 0xFF] ^
+            (runningCRC >> 8);
+        return;
+    }
+
+    unsigned int crc = runningCRC;
+    unsigned int shift = crcWidth - 8;
+    if (useTablePath != 0)
+    {
+        runningCRC = table[((crc >> shift) & 0xFF) ^ byte] ^ (crc << 8);
+        return;
+    }
+    runningCRC = table[(crc >> shift) & 0xFF] ^ (crc << 8) ^ byte;
+}
 
 FLIDMaker* FLIDMaker::s_TheMaker = nullptr;
 
@@ -106,35 +138,6 @@ namespace
                 text[index] = (char)(charValue + 32);
             index += 1;
         }
-    }
-
-    void UpdateCRC(FlidCRCState* state, unsigned char byte)
-    {
-        // FUN_0630d330, thiscall on the CRC state.
-        if (state->reflectIn != 0)
-        {
-            if (state->useTablePath != 0)
-            {
-                unsigned int crc = state->runningCRC;
-                state->runningCRC = state->table[(crc & 0xFF) ^ byte] ^ (crc >> 8);
-                return;
-            }
-            unsigned int shift = state->crcWidth - 8;
-            state->runningCRC =
-                ((unsigned int)byte << shift) ^
-                state->table[state->runningCRC & 0xFF] ^
-                (state->runningCRC >> 8);
-            return;
-        }
-
-        unsigned int crc = state->runningCRC;
-        unsigned int shift = state->crcWidth - 8;
-        if (state->useTablePath != 0)
-        {
-            state->runningCRC = state->table[((crc >> shift) & 0xFF) ^ byte] ^ (crc << 8);
-            return;
-        }
-        state->runningCRC = state->table[(crc >> shift) & 0xFF] ^ (crc << 8) ^ byte;
     }
 
     unsigned int FinalizeStaticID(FlidCRCState* state)
@@ -282,7 +285,7 @@ unsigned int FLIDMaker::CreateStaticID(char const* name)
     char const* ptr = local;
     while (remain > 0)
     {
-        UpdateCRC(m_CRCState, (unsigned char)*ptr);
+        m_CRCState->UpdateCRC((unsigned char)*ptr);
         ptr += 1;
         remain -= 1;
     }

@@ -88,20 +88,20 @@ CGotoBehavior::~CGotoBehavior()
 // ============================================================================
 
 // FUN_062c29f0. Only caller is GotoBehavior::OnApplyDirective.
-void ProxWatcherInit(ProximityWatcher* watcher, SystemManager* sysMgr, void* target, float nearValue, float farValue,
-                     float cruiseRatio)
+void ProximityWatcher::Init(SystemManager* sysMgr, void* target, float nearValue, float farValue,
+                            float cruiseRatio)
 {
-    BaseWatcher* const w = &watcher->watcher;
-    watcher->nearDistance = nearValue;
-    watcher->farDistance = farValue;
+    BaseWatcher* const w = &watcher;
+    nearDistance = nearValue;
+    farDistance = farValue;
     IObjRW* const targetObj = static_cast<IObjRW*>(target);
     w->Set(targetObj != nullptr ? static_cast<CWatchable const*>(targetObj) : nullptr);
-    watcher->zoneFlags = 0;
-    watcher->savedFlags18 = 0;
+    zoneFlags = 0;
+    savedFlags18 = 0;
     IObjRW* const watched = WatchedObject(*w);
     if (watched == nullptr)
         return;
-    float* const ratio = &watcher->cruiseSpeedRatio;
+    float* const ratio = &cruiseSpeedRatio;
     // DAT_0639c430 = 0.0 (double); NaN takes the speed quotient.
     if (cruiseRatio > 0.0)
     {
@@ -124,17 +124,14 @@ void ProxWatcherInit(ProximityWatcher* watcher, SystemManager* sysMgr, void* tar
 }
 
 // FUN_062c2af0.
-void ProxWatcherRecomputeZoneFlags(ProximityWatcher* watcher, SystemManager* sysMgr, Vector const& refPoint)
+void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& refPoint)
 {
-    IObjRW* const obj = WatchedObject(watcher->watcher);
+    IObjRW* const obj = WatchedObject(watcher);
     if (obj == nullptr)
         return;
 
-    unsigned* const zoneFlags = &watcher->zoneFlags;
-    unsigned* const savedFlags = &watcher->savedFlags18;
-
     // Snapshot last tick's zones; the hysteresis bands below OR it back in.
-    *savedFlags = *zoneFlags;
+    savedFlags18 = zoneFlags;
 
     Vector const& pos = obj->GetPosition();
     float const dx = pos.x - refPoint.x;
@@ -147,29 +144,29 @@ void ProxWatcherRecomputeZoneFlags(ProximityWatcher* watcher, SystemManager* sys
 
     // (z*z + x*x) + y*y of the float differences, square-rooted unrounded; unordered
     // leaves bit 1 clear.
-    *zoneFlags = 0;
+    zoneFlags = 0;
     double const distance = std::sqrt(((double)dz * dz + (double)dx * dx) +
                                       (double)dy * dy);
     if (radialClearance > distance)
-        *zoneFlags = PROX_ZONE_OVERLAP;
+        zoneFlags = PROX_ZONE_OVERLAP;
 
     // Retail re-reads the watcher before each of the next two calls and re-guards neither.
-    IObjRW* const clearanceObj = WatchedObject(watcher->watcher);
+    IObjRW* const clearanceObj = WatchedObject(watcher);
     // Rounded to float (stored into the RefPoint argument's home slot).
     float const interceptClearance = (float)GetInterceptClearanceOfIface(steerElem, clearanceObj); // FUN_062e4bb0
 
-    IObjRW* const cruiseObj = WatchedObject(watcher->watcher);
+    IObjRW* const cruiseObj = WatchedObject(watcher);
     bool cruiseActive = false;
     cruiseObj->IsCruiseActive(cruiseActive);
 
     // The limits are re-derived on the x87 stack for each compare and never stored.
-    float const cruiseScale = watcher->cruiseSpeedRatio;
+    float const cruiseScale = cruiseSpeedRatio;
     double const nearLimit = cruiseActive
-        ? (double)watcher->nearDistance * cruiseScale
-        : (double)watcher->nearDistance;
+        ? (double)nearDistance * cruiseScale
+        : (double)nearDistance;
     double const farLimit = cruiseActive
-        ? (double)watcher->farDistance * cruiseScale
-        : (double)watcher->farDistance;
+        ? (double)farDistance * cruiseScale
+        : (double)farDistance;
 
     // DAT_0639e6d4 = 50.0f, the half-width of the hysteresis band around each limit.
     double const hysteresisBand = 50.0;
@@ -178,25 +175,25 @@ void ProxWatcherRecomputeZoneFlags(ProximityWatcher* watcher, SystemManager* sys
     // Greater or unordered skips each test. Inside the band the previous tick's zone bits
     // are OR'd back in.
     if (clearance <= nearLimit - hysteresisBand)
-        *zoneFlags |= PROX_ZONE_NEAR;
+        zoneFlags |= PROX_ZONE_NEAR;
     else if (clearance <= nearLimit + hysteresisBand)
-        *zoneFlags |= *savedFlags;
+        zoneFlags |= savedFlags18;
 
     // Same on the far limit, but retail returns right after setting bit 0x4.
     if (clearance <= farLimit - hysteresisBand)
     {
-        *zoneFlags |= PROX_ZONE_FAR;
+        zoneFlags |= PROX_ZONE_FAR;
         return;
     }
     if (clearance <= farLimit + hysteresisBand)
-        *zoneFlags |= *savedFlags;
+        zoneFlags |= savedFlags18;
 }
 
 // FUN_062c2c70.
-double ProxWatcherComputeSpeedCap(ProximityWatcher* watcher, IObjRW* ownerContext, SystemManager* sysMgr,
-                                  int selector, float selectorValue)
+double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sysMgr, int selector,
+                                         float selectorValue)
 {
-    IObjRW* const obj = WatchedObject(watcher->watcher);
+    IObjRW* const obj = WatchedObject(watcher);
     if (obj == nullptr)
         return 0.0f;
 
@@ -208,25 +205,25 @@ double ProxWatcherComputeSpeedCap(ProximityWatcher* watcher, IObjRW* ownerContex
     float const ownerSpeed =
         Behavior_GetSpeed(ownerContext, queryValue, thrustType); // FUN_062e5af0
 
-    unsigned const zoneFlags = watcher->zoneFlags;
+    unsigned const flags = zoneFlags;
     double zoneSpeed;
-    if ((zoneFlags & (PROX_ZONE_OVERLAP | PROX_ZONE_NEAR)) != 0)
+    if ((flags & (PROX_ZONE_OVERLAP | PROX_ZONE_NEAR)) != 0)
     {
         // Retail has two identical arms (one re-reads the watcher, one passes a null
         // receiver); collapsed, since Behavior_GetSpeed returns 0.0f on null.
         zoneSpeed = Behavior_GetSpeed(
-            WatchedObject(watcher->watcher), 1.0f, thrustType);
+            WatchedObject(watcher), 1.0f, thrustType);
     }
-    else if ((zoneFlags & PROX_ZONE_FAR) == 0)
+    else if ((flags & PROX_ZONE_FAR) == 0)
     {
         zoneSpeed = 0.0f;
     }
     else
     {
         // Linear blend of the clearance across the two thresholds, unscaled here (unlike
-        // ProxWatcherRecomputeZoneFlags, which cruise-scales them). Only Blend is rounded.
-        float const nearThreshold = watcher->nearDistance;
-        float const farThreshold = watcher->farDistance;
+        // RecomputeZoneFlags, which cruise-scales them). Only Blend is rounded.
+        float const nearThreshold = nearDistance;
+        float const farThreshold = farDistance;
         AITarget* const steerElem = &sysMgr->m_SelfTarget;
         double const clearance = GetInterceptClearanceOfIface(steerElem, obj); // FUN_062e4bb0
         float const blend = (float)(
@@ -235,7 +232,7 @@ double ProxWatcherComputeSpeedCap(ProximityWatcher* watcher, IObjRW* ownerContex
         // Retail really multiplies by Blend twice (a square), unrounded until the caller's
         // store.
         float const fullSpeed = Behavior_GetSpeed(
-            WatchedObject(watcher->watcher), 1.0f, thrustType);
+            WatchedObject(watcher), 1.0f, thrustType);
         zoneSpeed = ((double)fullSpeed * blend) * blend;
 
         // DAT_0639e884 = 10.0f; unordered keeps the value.
@@ -248,24 +245,24 @@ double ProxWatcherComputeSpeedCap(ProximityWatcher* watcher, IObjRW* ownerContex
 }
 
 // FUN_062c2d90.
-void ProxWatcherNotifyZoneChange(ProximityWatcher* watcher, SystemManager* sysMgr, IBehaviorManager* behaviorMgr,
-                                 Vector const& refPoint)
+void ProximityWatcher::NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager* behaviorMgr,
+                                        Vector const& refPoint)
 {
-    IObjRW* const obj = WatchedObject(watcher->watcher);
+    IObjRW* const obj = WatchedObject(watcher);
     if (obj == nullptr)
         return;
 
     // Three recognised transitions between last tick's snapshot (+0x18) and this tick's
     // zones (+0x14); anything else returns without notifying.
-    unsigned const saved = watcher->savedFlags18;
-    unsigned const zoneFlags = watcher->zoneFlags;
+    unsigned const saved = savedFlags18;
+    unsigned const current = zoneFlags;
 
     int code;
-    if ((saved & PROX_ZONE_FAR) != 0 && (saved & PROX_ZONE_NEAR) == 0 && (zoneFlags & PROX_ZONE_NEAR) != 0)
+    if ((saved & PROX_ZONE_FAR) != 0 && (saved & PROX_ZONE_NEAR) == 0 && (current & PROX_ZONE_NEAR) != 0)
         code = pub::AI::CContentCallback::TETHER_ENTER_NEAR;
-    else if ((saved & PROX_ZONE_FAR) == 0 && (zoneFlags & PROX_ZONE_FAR) != 0)
+    else if ((saved & PROX_ZONE_FAR) == 0 && (current & PROX_ZONE_FAR) != 0)
         code = pub::AI::CContentCallback::TETHER_ENTER_FAR;
-    else if ((saved & PROX_ZONE_FAR) != 0 && (zoneFlags & PROX_ZONE_FAR) == 0)
+    else if ((saved & PROX_ZONE_FAR) != 0 && (current & PROX_ZONE_FAR) == 0)
         code = pub::AI::CContentCallback::TETHER_EXIT_FAR;
     else
         return;
@@ -863,8 +860,8 @@ int CGotoBehavior::Update()
 
     // The proximity watcher at +0x370.
     ProximityWatcher* const proxWatcher = reinterpret_cast<ProximityWatcher*>(&m_Watcher370);
-    ProxWatcherRecomputeZoneFlags(proxWatcher, m_SysMgr, m_ActiveTargetPos);
-    ProxWatcherNotifyZoneChange(proxWatcher, m_SysMgr, m_BehaviorMgr, m_ActiveTargetPos);
+    proxWatcher->RecomputeZoneFlags(m_SysMgr, m_ActiveTargetPos);
+    proxWatcher->NotifyZoneChange(m_SysMgr, m_BehaviorMgr, m_ActiveTargetPos);
 
     if (m_GotoKind == GOTO_KIND_SPLINE)
     {
@@ -876,7 +873,7 @@ int CGotoBehavior::Update()
         {
             // Clearance is reused for the speed cap.
             clearance = static_cast<float>(
-                ProxWatcherComputeSpeedCap(proxWatcher, m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, m_MaxThrottle));
+                proxWatcher->ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, m_MaxThrottle));
             if (Behavior_GetSpeed(owner, throttle, THRUST_EQUIP_ENGINE) > clearance)
                 m_SplineMove.SetThrottleScale(clearance);
         }
@@ -993,8 +990,7 @@ int CGotoBehavior::Update()
         // is cruise only while both we and the watched object cruise.
         if (GotoWatchedObject(m_Watcher370) != nullptr)
         {
-            clearance = static_cast<float>(ProxWatcherComputeSpeedCap(
-                proxWatcher, m_OwnerContext, m_SysMgr, m_Cruising != 0 ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle));
+            clearance = static_cast<float>(proxWatcher->ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising != 0 ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle));
             ThrustEquipType const queryType =
                 (m_Cruising != 0 && targetCruise != 0) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
             if (Behavior_GetSpeed(owner, throttle, queryType) > clearance)
@@ -1152,7 +1148,7 @@ bool CGotoBehavior::OnApplyDirective(void* directiveOp)
         proxFar = op.m_TetherFarRange;
         proxRatio = *reinterpret_cast<float const*>(&op.m_TetherCruiseRatio);
     }
-    ProxWatcherInit(reinterpret_cast<ProximityWatcher*>(&m_Watcher370), m_SysMgr, proxTarget,
+    reinterpret_cast<ProximityWatcher*>(&m_Watcher370)->Init(m_SysMgr, proxTarget,
                     proxNear, proxFar, proxRatio);                  // FUN_062c29f0
 
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);

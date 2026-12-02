@@ -145,6 +145,8 @@ namespace AlchemyImpl
         void ClearNodeList();
         // FUN_06202070: shared submit walk used by SubmitNode/SubmitChildNodes.
         void SubmitNodeChain(IDAComponent* node);
+        // FUN_06201810 (thiscall, RET 8; used by UpdateNodes): A is the first argument.
+        void WalkNodeChainFlagDispatch(void* a, IDAComponent* node);
 
         CInnerUnknown m_Inner;
         IDAComponent* m_Controller;

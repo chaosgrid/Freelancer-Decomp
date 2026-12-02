@@ -1604,19 +1604,19 @@ namespace AlchemyImpl
         key.time = time;
         key.inSlope = value[1];
         key.outSlope = value[2];
-        return InsertTrackKey(m_Track, key);
+        return m_Track->InsertKey(key);
     }
 
     // FUN_06246780: the insertion index is the first key with NewTime <= key time
     // (unordered keeps scanning), so a new key lands before keys of the same time. The
     // rest is the VC6 vector insert-one (grow to size + max(size, 1)).
-    int CFXAnimatedSingle::InsertTrackKey(Track* track, const Key& key)
+    int CFXAnimatedSingle::Track::InsertKey(const Key& key)
     {
-        const int count = (int)track->keys.size();
+        const int count = (int)keys.size();
         int index = 0;
-        while (index < count && !(key.time <= track->keys[index].time))
+        while (index < count && !(key.time <= keys[index].time))
             ++index;
-        track->keys.insert(track->keys.begin() + index, key);
+        keys.insert(keys.begin() + index, key);
         return index;
     }
 
@@ -1632,7 +1632,7 @@ namespace AlchemyImpl
     {
         if (m_Track == nullptr)
             return m_Weight;
-        return EvalTrack(m_Track, time);
+        return m_Track->Eval(time);
     }
 
     // 06243100: no bounds check.
@@ -1669,7 +1669,7 @@ namespace AlchemyImpl
     {
         if (m_Track == nullptr)
             return GR_GENERIC;
-        *outNewIndex = SetTrackKeyTime(m_Track, index, time);
+        *outNewIndex = m_Track->SetKeyTime(index, time);
         return GR_OK;
     }
 
@@ -1711,7 +1711,7 @@ namespace AlchemyImpl
     {
         if (m_Track == nullptr)
             return GR_GENERIC;
-        ComputeTrackSlopes(m_Track, mode);
+        m_Track->ComputeSlopes(mode);
         return GR_OK;
     }
 
@@ -1725,35 +1725,35 @@ namespace AlchemyImpl
     // FUN_06246660: the scan continues while NewTime < key or unordered. A stop right
     // after Index updates the time in place; otherwise the key is erased and re-inserted
     // as in FUN_06246780 (insert FUN_06246d50). No bounds check.
-    int CFXAnimatedSingle::SetTrackKeyTime(Track* track, int index, float newTime)
+    int CFXAnimatedSingle::Track::SetKeyTime(int index, float newTime)
     {
-        const int count = (int)track->keys.size();
+        const int count = (int)keys.size();
         int scan = 0;
         while (scan < count)
         {
-            if (newTime >= track->keys[scan].time && scan != index)
+            if (newTime >= keys[scan].time && scan != index)
                 break;
             ++scan;
         }
         if (scan == index + 1)
         {
-            track->keys.data()[index].time = newTime;
+            keys.data()[index].time = newTime;
             return index;
         }
 
-        const Key old = track->keys.data()[index];
+        const Key old = keys.data()[index];
         Key moved;
         moved.value = old.value;
         moved.time = newTime;
         moved.inSlope = old.inSlope;
         moved.outSlope = old.outSlope;
-        track->keys.erase(track->keys.begin() + index);
+        keys.erase(keys.begin() + index);
 
-        const int remaining = (int)track->keys.size();
+        const int remaining = (int)keys.size();
         int insert = 0;
-        while (insert < remaining && !(newTime <= track->keys[insert].time))
+        while (insert < remaining && !(newTime <= keys[insert].time))
             ++insert;
-        track->keys.insert(track->keys.begin() + insert, moved);
+        keys.insert(keys.begin() + insert, moved);
         return insert;
     }
 
@@ -1766,15 +1766,15 @@ namespace AlchemyImpl
     //   5: Prev.Value <= Cur.Value (or unordered) -> as 3, greater -> as 2.
     //   6: Prev.Value >= Cur.Value (or unordered) -> as 3, less -> as 2.
     //   Other modes leave the pair alone.
-    void CFXAnimatedSingle::ComputeTrackSlopes(Track* track, unsigned long mode)
+    void CFXAnimatedSingle::Track::ComputeSlopes(unsigned long mode)
     {
-        track->loopType = 0;
-        const int count = (int)track->keys.size();
+        loopType = 0;
+        const int count = (int)keys.size();
         int curIndex = 1;
         while (curIndex < count)
         {
-            Key& prev = track->keys[curIndex - 1];
-            Key& cur = track->keys[curIndex];
+            Key& prev = keys[curIndex - 1];
+            Key& cur = keys[curIndex];
             float dt = cur.time - prev.time;
             const float dv = cur.value - prev.value;
             if (dt < 0.0001f)
@@ -1866,18 +1866,18 @@ namespace AlchemyImpl
     //   and begin[-1], as retail does. Rel = T - T0 is kept on the stack for fmod
     //   (_CIfmod) but rounded to float for Q. The lookup guesses
     //   ftol((T - T0) / Span * Last) and steps from there.
-    double CFXAnimatedSingle::EvalTrack(Track* track, float time)
+    double CFXAnimatedSingle::Track::Eval(float time)
     {
-        const int count = (int)track->keys.size();
-        const Key* const begin = track->keys.data();
-        const unsigned long loopType = track->loopType;
+        const int count = (int)keys.size();
+        const Key* const begin = keys.data();
+        const unsigned long loop = loopType;
         if (count == 1)
         {
             if (time == begin[0].time)
                 return begin[0].value;
-            if (time < begin[0].time && (loopType & LOOP_BEFORE_LINEAR) == 0)
+            if (time < begin[0].time && (loop & LOOP_BEFORE_LINEAR) == 0)
                 return begin[0].value;
-            if (time > begin[0].time && (loopType & LOOP_AFTER_LINEAR) == 0)
+            if (time > begin[0].time && (loop & LOOP_AFTER_LINEAR) == 0)
                 return begin[0].value;
         }
 
@@ -1892,7 +1892,7 @@ namespace AlchemyImpl
 
         if (time < t0)
         {
-            const unsigned long mode = loopType & LOOP_BEFORE_MASK;
+            const unsigned long mode = loop & LOOP_BEFORE_MASK;
             if (mode == 0)
                 return v0;
             const double rel = static_cast<double>(time) - t0;
@@ -1925,7 +1925,7 @@ namespace AlchemyImpl
         }
         else if (time > tl)
         {
-            const unsigned long mode = loopType & LOOP_AFTER_MASK;
+            const unsigned long mode = loop & LOOP_AFTER_MASK;
             if (mode == 0)
                 return vl;
             const double rel = static_cast<double>(time) - t0;

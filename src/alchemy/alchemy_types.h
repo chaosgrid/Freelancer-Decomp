@@ -88,6 +88,15 @@ namespace AlchemyImpl
         PoolLink* usedTail;
         PoolLink* freeHead;
         PoolLink* freeTail;
+
+        // FUN_0623ec90 (thiscall): takes a node off the free chain, returns its item or null.
+        void* AllocItem();
+        // FUN_0623ecf0 (thiscall, RET 4): gives the item's node back to the free chain.
+        void FreeItem(void* item);
+        // FUN_0623eb40 (thiscall): frees the item and node buffers and zeroes the pool.
+        void Free();
+        // The counters and chain heads zeroed (inline in retail).
+        void ResetLists();
     };
 
     struct IGenericFx;
@@ -134,6 +143,19 @@ namespace AlchemyImpl
         unsigned long requestedIndices; // +0x1c
         unsigned int vbOffset;       // +0x20
         unsigned int ibOffset;       // +0x24
+
+        // FUN_06240f50 (thiscall, RET 0xc).
+        bool Begin(unsigned long primitive, unsigned long verts, unsigned long indices);
+        // FUN_06241070 (thiscall).
+        unsigned long End();
+        // FUN_06241180 (thiscall).
+        Genresult Draw();
+        // FUN_06208aa0 (thiscall, RET 0x18).
+        unsigned short SubmitVertex(float x, float y, float z, unsigned long diffuse, float u, float v);
+        // FUN_06208b50 (thiscall, RET 0x10).
+        void SubmitQuadIndices(unsigned short i0, unsigned short i1, unsigned short i2, unsigned short i3);
+        // FUN_06208b00 (thiscall, RET 0xc).
+        void SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2);
     };
 
     struct AlchemyVertex
@@ -155,7 +177,7 @@ namespace AlchemyImpl
     // +0x6c / +0x70 the record's life and death child EFFECTS (IFxEffect from
     // IFxEffectLibrary::CreateEffect, keyed by ParticleApp_LifeName / m_DeathName). The
     // spawn FUN_0622f6a0 (CFXParticleAppearance::SpawnParticle) builds them; the record
-    // teardown FUN_06230600 (FreePoolItem's g_PoolParticle branch) calls IFxEffect
+    // teardown FUN_06230600 (ReleaseAppearancePoolItem's g_PoolParticle branch) calls IFxEffect
     // slot 13(7) on each and releases them.
     struct PooledParticle
     {
@@ -1034,7 +1056,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API CreateKeyValue(IDAComponent** out) = 0;           // +0x48 06208450
     };
 
-    // FxAnimatedSingle track LoopType (CFXAnimatedSingle::EvalTrack): the low nibble is the
+    // FxAnimatedSingle track LoopType (CFXAnimatedSingle::Track::Eval): the low nibble is the
     // behaviour before the first key, the high nibble the behaviour after the last one.
     // Repeat wraps the time, RepeatOffset also adds the first-to-last value difference per
     // wrap, Oscillate mirrors every other wrap, Linear extends the end slope; 0 holds the

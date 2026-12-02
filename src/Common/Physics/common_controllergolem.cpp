@@ -36,25 +36,25 @@ using namespace CmnPhySys;
 // too).
 
 // FUN_06342c40 + FUN_06343020: the two-stage default constructor of the tuning struct.
-void CmnPhySys::FLControllerGolemParmsInit(FLControllerGolemParms& parms)
+FLControllerGolemParms::FLControllerGolemParms()
 {
     // FUN_06342c40 zeroes nine dwords first, then sets the non-zero defaults.
-    parms.ForceFactor = 0.8f;
-    parms.DampFactor = 1.0f;
-    parms.TorqueFactor = 0.8f;
-    parms.AngularDampFactor = 1.0f;
-    parms.MaxTranslationForce[0] = 1.0e6f;
-    parms.MaxTranslationForce[1] = 1.0e6f;
-    parms.MaxTranslationForce[2] = 1.0e6f;
-    parms.Field_0x1c = 0.0f;
-    parms.MaxTorque = 1.0e6f;
+    ForceFactor = 0.8f;
+    DampFactor = 1.0f;
+    TorqueFactor = 0.8f;
+    AngularDampFactor = 1.0f;
+    MaxTranslationForce[0] = 1.0e6f;
+    MaxTranslationForce[1] = 1.0e6f;
+    MaxTranslationForce[2] = 1.0e6f;
+    Field_0x1c = 0.0f;
+    MaxTorque = 1.0e6f;
 
     // FUN_06343020
-    parms.maxDeltaPosition = 10.0f;
-    parms.deltaOrientation = 1.5707964f;
-    parms.Field_0x2c = 10.0f;
-    parms.Field_0x30 = 1.0e20f;
-    parms.Field_0x34 = 5.0f;
+    maxDeltaPosition = 10.0f;
+    deltaOrientation = 1.5707964f;
+    Field_0x2c = 10.0f;
+    Field_0x30 = 1.0e20f;
+    Field_0x34 = 5.0f;
 }
 
 // IVP_Event_Sim, the context every controller's slot 4 receives (built by FUN_063499c0,
@@ -653,7 +653,6 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
 
         // Default-construct the tuning struct, then overwrite it from the GOLEM_* globals.
         FLControllerGolemParms golemParms;
-        FLControllerGolemParmsInit(golemParms);
 
         golemParms.ForceFactor = PhySys::g_GolemForceFactor;
         golemParms.DampFactor = PhySys::g_GolemDampFactor;

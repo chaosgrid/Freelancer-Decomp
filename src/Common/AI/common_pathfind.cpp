@@ -550,15 +550,15 @@ void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector 
     *out = scratch;
 }
 
-// FUN_062dba00, thiscall (Box, Src, Dst), RET 8. Box is the 0x3C-byte block at UserZone+0x24
+// FUN_062dba00, thiscall (Src, Dst), RET 8. The box is the 0x3C-byte block at UserZone+0x24
 // (half extents at Box+0x30). Each axis with |Src| - HalfExtent >= 0 (equality included) is
 // clamped to the face and latches "outside". A point strictly inside still has its nearest
 // face axis (largest overshoot; ties resolve as in the chain below) snapped onto the surface,
 // but returns false. So the result means "the input was outside", while Dst always lies on
 // the surface; both callers rely on that. Also called by the zone box shape (common_zone.cpp).
-bool ClampPointToBoxSurface(OrientedBoxDesc const* box, Vector const* src, Vector* dst)
+bool OrientedBoxDesc::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 {
-    float const* const halfExtent = box->halfExtent;
+    float const* const extent = halfExtent;
     float const* const in = reinterpret_cast<float const*>(src);
     float* const outAxis = reinterpret_cast<float*>(dst);
 
@@ -567,10 +567,10 @@ bool ClampPointToBoxSurface(OrientedBoxDesc const* box, Vector const* src, Vecto
 
     for (int axis = 0; axis < 3; ++axis)
     {
-        overshoot[axis] = std::fabs(in[axis]) - halfExtent[axis];
+        overshoot[axis] = std::fabs(in[axis]) - extent[axis];
         if (overshoot[axis] >= 0.0f)
         {
-            outAxis[axis] = (float)_copysign(halfExtent[axis], in[axis]);
+            outAxis[axis] = (float)_copysign(extent[axis], in[axis]);
             wasOutside = true;
         }
         else
@@ -592,7 +592,7 @@ bool ClampPointToBoxSurface(OrientedBoxDesc const* box, Vector const* src, Vecto
     {
         nearestAxis = 1;
     }
-    outAxis[nearestAxis] = (float)_copysign(halfExtent[nearestAxis], in[nearestAxis]);
+    outAxis[nearestAxis] = (float)_copysign(extent[nearestAxis], in[nearestAxis]);
 
     return wasOutside;
 }
@@ -644,7 +644,7 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
         MathTransposeTransformVia3DMathEngine(&local, &m_Zone.boxRotation, &delta);
 
         Vector clamped;
-        bool const wasOutside = ClampPointToBoxSurface(box, &local, &clamped);
+        bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);
 
         // The differences are rounded to float; the sum of squares stays unrounded.
         float const dx = local.x - clamped.x;
@@ -763,7 +763,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         MathTransposeTransformVia3DMathEngine(&local, &m_Zone.boxRotation, &delta);
 
         Vector clamped;
-        bool const wasOutside = ClampPointToBoxSurface(box, &local, &clamped);
+        bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);
 
         // Negated when the point was inside.
         float const dx = local.x - clamped.x;

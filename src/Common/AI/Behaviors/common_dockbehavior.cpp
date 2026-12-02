@@ -10,7 +10,7 @@
 #include "AI/Behaviors/common_dockbehavior.h"
 #include "common_misc.h"   // SinglePlayer() -- UpdateApproachTail()'s case 0xb calls it
 #include "common_systemmanager.h"  // SystemManagerGunGroupManager::SetShieldActive -- FUN_062e9a60
-#include "AI/Behaviors/common_gotobehavior.h"   // ComputeFormationFollowerEnvelope / ProxWatcherComputeSpeedCap
+#include "AI/Behaviors/common_gotobehavior.h"   // ComputeFormationFollowerEnvelope / ProximityWatcher::ComputeSpeedCap
 #include "common_aisteer.h"        // FindObjectDockingAtBase (FUN_062e7400) -- CheckClearanceProgress
 #include "common_csys.h"           // Transform, Acquire3DMathEngine -- SetContext's hpmount offset
 #include "x86math.h"               // CI3DMathEngine::TransposeTransform, Vector, Matrix
@@ -178,11 +178,9 @@ int CDockBehavior::Update()
 
     // The target's position is re-read for each call.
     ProximityWatcher* const proxWatcher = &m_ProxWatcher450;
-    ProxWatcherRecomputeZoneFlags(
-        proxWatcher, m_SysMgr,
+    proxWatcher->RecomputeZoneFlags(m_SysMgr,
         WatchedObject(m_Watcher324)->GetPosition());
-    ProxWatcherNotifyZoneChange(
-        proxWatcher, m_SysMgr, m_BehaviorMgr,
+    proxWatcher->NotifyZoneChange(m_SysMgr, m_BehaviorMgr,
         WatchedObject(m_Watcher324)->GetPosition());
 
     return UpdateApproachTail();   // FUN_062c4900
@@ -1318,11 +1316,11 @@ bool CDockBehavior::CheckCanProceed()
 //       AngularCap = min(AngularCap, Envelope.angularSpeed);
 //   }
 //   if (ObjRwFromWatchable(m_ProxWatcher450) != null)
-//       LinearCap = min(LinearCap, ProxWatcherComputeSpeedCap(...));
+//       LinearCap = min(LinearCap, ProximityWatcher::ComputeSpeedCap(...));
 //   Move/C get LinearCap, Face (the FaceIdea) AngularCap.
 //
 // The min-clamps keep the incumbent only when it is strictly less (unordered takes the new
-// value). Retail calls ProxWatcherComputeSpeedCap twice with identical arguments (MSVC's
+// value). Retail calls ProximityWatcher::ComputeSpeedCap twice with identical arguments (MSVC's
 // min() with an ST0 return that FCOMP pops): the compare uses the unrounded first result, the
 // store the rounded second, and only a strictly greater cap skips the store.
 void CDockBehavior::AdvancePreamble()
@@ -1349,12 +1347,10 @@ void CDockBehavior::AdvancePreamble()
 
     if (WatchedObject(m_ProxWatcher450.watcher) != nullptr)
     {
-        if (!(ProxWatcherComputeSpeedCap(&m_ProxWatcher450,
-                                         m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, 1.0f) >
+        if (!(m_ProxWatcher450.ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, 1.0f) >
               (double)linearCap))
         {
-            linearCap = (float)ProxWatcherComputeSpeedCap(
-                &m_ProxWatcher450, m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, 1.0f);
+            linearCap = (float)m_ProxWatcher450.ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, 1.0f);
         }
     }
 

@@ -94,35 +94,35 @@ namespace AlchemyImpl
                 node = fx->GetNextSibling();
             }
         }
-
-        // FUN_06201810 (used by UpdateNodes): per node, vt+0x14(A) then GetNodeFlags.
-        // Flag bit0 calls this Alchemy's SubmitNode(node) (vt+0x5C on the Alchemy, not
-        // on A); A carries the dt float bits.
-        void WalkNodeChainFlagDispatch(CAlchemy* alchemy, IDAComponent* node, void* a)
-        {
-            while (node != nullptr)
-            {
-                IDAComponent* next = CallGetNextSibling(node);
-                // +0x14 per-node update (A carries the dt float bits), then
-                // +0x20 GetNodeFlags: retail stores the whole node+4 dword.
-                float dt = BitCast<float>(a);
-                AsFXNode(node)->UpdateNode(dt);
-                unsigned long flag = 0;
-                AsFXNode(node)->GetNodeFlags(&flag);
-                if ((flag & 1) != 0)
-                {
-                    alchemy->SubmitNode(node);
-                }
-                else
-                {
-                    IDAComponent* child = CallGetFirstChild(node);
-                    if (child != nullptr)
-                        WalkNodeChainFlagDispatch(alchemy, child, a);
-                }
-                node = next;
-            }
-        }
     } // namespace
+
+    // FUN_06201810 (used by UpdateNodes): per node, vt+0x14(A) then GetNodeFlags.
+    // Flag bit0 calls this Alchemy's SubmitNode(node) (vt+0x5C on the Alchemy, not
+    // on A); A carries the dt float bits.
+    void CAlchemy::WalkNodeChainFlagDispatch(void* a, IDAComponent* node)
+    {
+        while (node != nullptr)
+        {
+            IDAComponent* next = CallGetNextSibling(node);
+            // +0x14 per-node update (A carries the dt float bits), then
+            // +0x20 GetNodeFlags: retail stores the whole node+4 dword.
+            float dt = BitCast<float>(a);
+            AsFXNode(node)->UpdateNode(dt);
+            unsigned long flag = 0;
+            AsFXNode(node)->GetNodeFlags(&flag);
+            if ((flag & 1) != 0)
+            {
+                SubmitNode(node);
+            }
+            else
+            {
+                IDAComponent* child = CallGetFirstChild(node);
+                if (child != nullptr)
+                    WalkNodeChainFlagDispatch(a, child);
+            }
+            node = next;
+        }
+    }
 
     // FUN_0623f450. BeginDraw calls it (0x06201b5e) after saving its six render
     // states and before the counter reset; EndDraw restores those six but not the
@@ -406,7 +406,7 @@ namespace AlchemyImpl
         }
         IDAComponent* child = CallGetFirstChild(startNode);
         if (child != nullptr)
-            WalkNodeChainFlagDispatch(this, child, a);
+            WalkNodeChainFlagDispatch(a, child);
         return GR_OK;
     }
 

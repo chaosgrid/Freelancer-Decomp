@@ -403,23 +403,23 @@ CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no R
     // FUN_06f431d0(blob, mask): copy 15 dwords, mirror words 5/6 through the
     // optional output pointers, and push the colour to the light control on
     // mask bit 1.
-    void ApplySceneBlob(CThornEntity* entity, const void* blob15, unsigned char mask)
+    void CThornEntity::ApplySceneBlob(const void* blob15, unsigned char mask)
     {
         const unsigned char* source = static_cast<const unsigned char*>(blob15);
         for (int index = 0; index < 15; ++index)
         {
             unsigned int word;
             std::memcpy(&word, source + index * sizeof(word), sizeof(word));
-            entity->m_LiveSceneBlob[index] = word;
+            m_LiveSceneBlob[index] = word;
         }
-        if (entity->m_UpAxisSink != nullptr)
-            *entity->m_UpAxisSink = entity->m_LiveSceneBlob[5];
-        if (entity->m_FrontAxisSink != nullptr)
-            *entity->m_FrontAxisSink = entity->m_LiveSceneBlob[6];
-        if (entity->m_LightControl != nullptr && (mask & 1) != 0)
+        if (m_UpAxisSink != nullptr)
+            *m_UpAxisSink = m_LiveSceneBlob[5];
+        if (m_FrontAxisSink != nullptr)
+            *m_FrontAxisSink = m_LiveSceneBlob[6];
+        if (m_LightControl != nullptr && (mask & 1) != 0)
         {
             // +0x104 is ILightControl (from its QI); slot 3 reads RGB words 0..2.
-            entity->m_LightControl->SetColor(reinterpret_cast<int*>(entity->m_LiveSceneBlob));
+            m_LightControl->SetColor(reinterpret_cast<int*>(m_LiveSceneBlob));
         }
     }
 
@@ -473,15 +473,15 @@ CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no R
 
     // FUN_06f409a0: m_GeoControl GetPosition, then the inline parent inverse and
     // TransformXform through the DAT_06f61e20 math engine.
-    void GetRetailRelativePosition(CThornEntity* entity, Vector* position)
+    void CThornEntity::GetRetailRelativePosition(Vector* position)
     {
-        if (entity->m_GeoControl == nullptr)
+        if (m_GeoControl == nullptr)
             return;
-        entity->m_GeoControl->GetPosition(position);
-        if (entity->m_ParentCsys == nullptr)
+        m_GeoControl->GetPosition(position);
+        if (m_ParentCsys == nullptr)
             return;
 
-        const ThornCsys* parent = entity->m_ParentCsys;
+        const ThornCsys* parent = m_ParentCsys;
         Transform inv;
         InvertEventParentCsys(&inv, parent, EventInverseNegateOrder::POSITION);
         CI3DMathEngine* math = AcquireSceneEventMathEngine();
@@ -493,15 +493,15 @@ CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no R
     // FUN_06f40b30: m_GeoControl GetOrientation, then the inline parent inverse
     // and MulMatrix through DAT_06f61e20. Retail still computes the inverse
     // translation although only the rotation is used. The Genresult is not tested.
-    void GetRetailRelativeOrientation(CThornEntity* entity, Matrix* orientation)
+    void CThornEntity::GetRetailRelativeOrientation(Matrix* orientation)
     {
-        if (entity->m_GeoControl == nullptr)
+        if (m_GeoControl == nullptr)
             return;
-        entity->m_GeoControl->GetOrientation(orientation);
-        if (entity->m_ParentCsys == nullptr)
+        m_GeoControl->GetOrientation(orientation);
+        if (m_ParentCsys == nullptr)
             return;
 
-        const ThornCsys* parent = entity->m_ParentCsys;
+        const ThornCsys* parent = m_ParentCsys;
         Transform inv;
         InvertEventParentCsys(&inv, parent, EventInverseNegateOrder::ORIENTATION);
         CI3DMathEngine* math = AcquireSceneEventMathEngine();
@@ -511,54 +511,55 @@ CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no R
     }
 
     // FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.
-    void ApplyAudioProps(CThornEntity* entity, const float* props8)
+    void CThornEntity::ApplyAudioProps(const float* props8)
     {
         // The control is read before the copy.
-        ISoundControl* control = entity->m_SoundControl;
-        CopyPoseWordsForward(entity->m_Audio, props8, 8);
+        ISoundControl* control = m_SoundControl;
+        CopyPoseWordsForward(m_Audio, props8, 8);
         if (control != nullptr)
-            control->SetAudioProps(entity->m_Audio, -1);
+            control->SetAudioProps(m_Audio, -1);
     }
 
-    void ApplyCameraProps(CThornEntity* entity, const float* fovNearFarAspect)
+    // FUN_06f41540 (thiscall, RET 4).
+    void CThornEntity::ApplyCameraProps(const float* fovNearFarAspect)
     {
         // Raw writes in near/far/fov/aspect order (as retail), before the SETs.
         const int storeOrder[4] = {1, 2, 0, 3};
         for (int index = 0; index < 4; ++index)
         {
             const int field = storeOrder[index];
-            BitCopy(entity->m_CameraRuntimeProps[field], fovNearFarAspect[field]);
+            BitCopy(m_CameraRuntimeProps[field], fovNearFarAspect[field]);
         }
-        if (entity->m_CameraControl != nullptr)
+        if (m_CameraControl != nullptr)
         {
             // Every argument and receiver is reread after the preceding callback.
-            entity->m_CameraControl->SetFov(&entity->m_CameraRuntimeProps[0]);
-            entity->m_CameraControl->SetAspect(&entity->m_CameraRuntimeProps[3]);
-            entity->m_CameraControl->SetNear(&entity->m_CameraRuntimeProps[1]);
-            entity->m_CameraControl->SetFar(&entity->m_CameraRuntimeProps[2]);
+            m_CameraControl->SetFov(&m_CameraRuntimeProps[0]);
+            m_CameraControl->SetAspect(&m_CameraRuntimeProps[3]);
+            m_CameraControl->SetNear(&m_CameraRuntimeProps[1]);
+            m_CameraControl->SetFar(&m_CameraRuntimeProps[2]);
         }
-        if (entity->m_Snap.type == THORN_ENTITY_MONITOR)
+        if (m_Snap.type == THORN_ENTITY_MONITOR)
             return;
 
-        ThornMonitorLinkNode* node = entity->m_MonitorLinks.m_Sentinel->next;
-        while (node != entity->m_MonitorLinks.m_Sentinel)
+        ThornMonitorLinkNode* node = m_MonitorLinks.m_Sentinel->next;
+        while (node != m_MonitorLinks.m_Sentinel)
         {
-            ApplyCameraProps(node->entity, entity->m_CameraRuntimeProps);
+            node->entity->ApplyCameraProps(m_CameraRuntimeProps);
             // Next is read after the child callback, not before.
             node = node->next;
         }
     }
 
     // FUN_06f41660: erase the first link to Other.
-    unsigned char RemoveMonitorLink(CThornEntity* self, CThornEntity* other)
+    unsigned char CThornEntity::RemoveMonitorLink(CThornEntity* other)
     {
-        ThornMonitorLinkNode* sentinel = self->m_MonitorLinks.m_Sentinel;
+        ThornMonitorLinkNode* sentinel = m_MonitorLinks.m_Sentinel;
         ThornMonitorLinkNode* node = sentinel->next;
         while (node != sentinel)
         {
             if (node->entity == other)
             {
-                self->m_MonitorLinks.Erase(node);
+                m_MonitorLinks.Erase(node);
                 return 1;
             }
             node = node->next;
@@ -566,18 +567,19 @@ CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no R
         return 0;
     }
 
-    unsigned char UnbindMonitorChildren(CThornEntity* self)
+    // FUN_06f416b0 (thiscall).
+    unsigned char CThornEntity::UnbindMonitorChildren()
     {
-        ThornMonitorLinkNode* node = self->m_MonitorLinks.m_Sentinel->next;
-        while (node != self->m_MonitorLinks.m_Sentinel)
+        ThornMonitorLinkNode* node = m_MonitorLinks.m_Sentinel->next;
+        while (node != m_MonitorLinks.m_Sentinel)
         {
-            RemoveMonitorLink(node->entity, self);
+            node->entity->RemoveMonitorLink(this);
             // Next is read after the reciprocal removal. Retail continues at SavedNext->Next
             // (06f416ef), so it skips every other link (wrapping through the sentinel); the port
             // continues at SavedNext and unbinds every link. A self-link frees Node in the
             // reciprocal removal, in retail as here.
             ThornMonitorLinkNode* savedNext = node->next;
-            self->m_MonitorLinks.Erase(node);
+            m_MonitorLinks.Erase(node);
             node = savedNext;
         }
         return 1; // Also for an empty list.

@@ -133,6 +133,10 @@ struct FLControllerGolemParms : public IVP_Controller_Motion_Parms
     float Field_0x2c;              // +0x2c  default 10.0f; only copied to IVP_Controller_Golem+0xc4 (never read there)
     float Field_0x30;              // +0x30  default 1e20f; only copied to IVP_Controller_Golem+0xc8 (never read there)
     float Field_0x34;              // +0x34  default 5.0f; only copied to IVP_Controller_Golem+0xcc (never read there)
+
+    // FUN_06342c40 + FUN_06343020: the base and the derived default constructor
+    // (common_controllergolem.cpp).
+    FLControllerGolemParms();
 };
 
 static_assert(sizeof(FLControllerGolemParms) == 0x38, "FLControllerGolemParms 0x38");
@@ -198,8 +202,6 @@ namespace CmnPhySys
     void PhySys_OrientationToIvpQuat(Matrix const& orientation, IVP_U_Quat& out);
     // FUN_06345450 on an old body pointer (common_physys_build.cpp).
     void PhySys_DeleteBody(IVP_Real_Object* body);
-    // FUN_06342c40 + FUN_06343020, the tuning struct's defaults (common_controllergolem.cpp).
-    void FLControllerGolemParmsInit(FLControllerGolemParms& parms);
     // FUN_0628be60: Dst = A + B * Scale (common_phantom.cpp).
     void PhySys_Vec3AddMul(Vector& dst, Vector const& a, Vector const& b, float scale);
     // FUN_0628b740 / FUN_0628b6e0: a phantom handle's position (common_phantom.cpp).

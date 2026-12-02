@@ -203,8 +203,6 @@ namespace AlchemyImpl
     void UnlinkParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
     void AppendParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
     void PrependParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
-    void ResetAppearancePoolLists(AppearancePool* pool);
-    void FreeAppearancePool(AppearancePool* pool);
     AppearancePool* PoolForAppearanceFactory(const char* factory);
 
     // ---- COM-pointer helpers ----------------------------------------------
@@ -255,8 +253,6 @@ namespace AlchemyImpl
     // alchemy_genericfx.h). Retail composes the animated tail as Mul(world, Local)
     // (0x062402dd).
 
-    void* AllocPoolItem(AppearancePool* pool);
-    void FreePoolItem(AppearancePool* pool, void* item);
     void ReleaseAppearancePoolItem(AppearancePool* pool, void* item);
     void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride);
     void FreeAllAppearancePools();
@@ -273,16 +269,6 @@ namespace AlchemyImpl
                               unsigned int numVerts, unsigned int startIndex, unsigned int count);
     // FUN_06208640: Out = CI3DMathEngine::MulTransform(A, B), 12-float transforms.
     void ComposeTransform(Transform* out, const Transform* a, const Transform& b);
-    unsigned short AlSubmitVertex(AlDrawContext& context, float x, float y, float z,
-                                  unsigned long diffuse, float u, float v);
-    void AlSubmitQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
-                             unsigned short i2, unsigned short i3);
-    void AlSubmitTriangleIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
-                                 unsigned short i2);
-    bool AlDrawContextBegin(AlDrawContext& context, unsigned long prim, unsigned long vertCount,
-                            unsigned long indexCount);
-    unsigned long AlDrawContextEnd(AlDrawContext& context);
-    Genresult AlDrawContextDraw(AlDrawContext& context);
     void ClearBatchLists();
     Genresult EnqueueAppearanceToList(unsigned long listIndex, IDAComponent* appearance);
     void FlushAppearanceBatches();
