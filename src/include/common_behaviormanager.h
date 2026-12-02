@@ -384,7 +384,7 @@ public:
                            pub::AI::CContentCallback::FollowStatusType status, float distance);
 
     // FUN_062d2a10, `RET 0x10`. NotifyFollowEvent's twin for behaviours 2 and 7,
-    // through slot 1 tether_object_event. Caller: ProxWatcherNotifyZoneChange (062c2e28).
+    // through slot 1 tether_object_event. Caller: ProximityWatcher::NotifyZoneChange (062c2e28).
     bool NotifyTetherEvent(Uint objectID1, Uint objectID2,
                            pub::AI::CContentCallback::TetherStatusType status, Vector const& position);
 

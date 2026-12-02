@@ -20,16 +20,16 @@
 // The 0x1c-byte proximity watcher that FUN_062c29b0 builds and FUN_062c29f0 / FUN_062c2af0 /
 // FUN_062c2c70 / FUN_062c2d90 operate on (ECX = GotoBehavior+0x370, DockBehavior+0x450). A
 // BaseWatcher (ctor zeroes it, dtor clears it) followed by two distances, a speed ratio and
-// two flag dwords. The near/far thresholds are multiplied by cruiseSpeedRatio exactly while
+// two flag dwords. The near/far thresholds are multiplied by m_CruiseSpeedRatio exactly while
 // the watched object reports IObjInspect::is_cruise_active.
 struct ProximityWatcher
 {
-    BaseWatcher watcher;    // +0x00 (Watchable* + chain link)
-    float nearDistance;     // +0x08 near threshold. Ctor zeroes as a raw dword.
-    float farDistance;      // +0x0c far threshold. Ctor zeroes as a raw dword.
-    float cruiseSpeedRatio; // +0x10 cruise multiplier. Not ctor-zeroed.
-    unsigned zoneFlags;     // +0x14 ProxWatcherZone bits, recomputed by ProximityWatcher::RecomputeZoneFlags (FUN_062c2af0)
-    unsigned savedFlags18;  // +0x18 previous-tick snapshot of ZoneFlags
+    BaseWatcher m_Watcher;    // +0x00 (Watchable* + chain link)
+    float m_NearDistance;     // +0x08 near threshold. Ctor zeroes as a raw dword.
+    float m_FarDistance;      // +0x0c far threshold. Ctor zeroes as a raw dword.
+    float m_CruiseSpeedRatio; // +0x10 cruise multiplier. Not ctor-zeroed.
+    unsigned m_ZoneFlags;     // +0x14 ProxWatcherZone bits, recomputed by ProximityWatcher::RecomputeZoneFlags (FUN_062c2af0)
+    unsigned m_SavedFlags18;  // +0x18 previous-tick snapshot of ZoneFlags
 
     // FUN_062c29f0 (RET 0x14). Re-arms the watcher:
     // +0x08 = Near, +0x0c = Far, watch Target (Target+8, deduplicated), clear +0x14/+0x18; then,
@@ -58,11 +58,11 @@ struct ProximityWatcher
     // manager's own dispatcher (FUN_062d2a10). Does nothing otherwise.
     void NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager* behaviorMgr, Vector const& refPoint);
 };
-static_assert(offsetof(ProximityWatcher, nearDistance) == 0x08, "FProximityWatcher::NearDistance offset");
-static_assert(offsetof(ProximityWatcher, farDistance) == 0x0c, "FProximityWatcher::FarDistance offset");
-static_assert(offsetof(ProximityWatcher, cruiseSpeedRatio) == 0x10, "FProximityWatcher::CruiseSpeedRatio offset");
-static_assert(offsetof(ProximityWatcher, zoneFlags) == 0x14, "FProximityWatcher::ZoneFlags offset");
-static_assert(offsetof(ProximityWatcher, savedFlags18) == 0x18, "FProximityWatcher::SavedFlags18 offset");
+static_assert(offsetof(ProximityWatcher, m_NearDistance) == 0x08, "FProximityWatcher::NearDistance offset");
+static_assert(offsetof(ProximityWatcher, m_FarDistance) == 0x0c, "FProximityWatcher::FarDistance offset");
+static_assert(offsetof(ProximityWatcher, m_CruiseSpeedRatio) == 0x10, "FProximityWatcher::CruiseSpeedRatio offset");
+static_assert(offsetof(ProximityWatcher, m_ZoneFlags) == 0x14, "FProximityWatcher::ZoneFlags offset");
+static_assert(offsetof(ProximityWatcher, m_SavedFlags18) == 0x18, "FProximityWatcher::SavedFlags18 offset");
 static_assert(sizeof(ProximityWatcher) == 0x1c, "FProximityWatcher size");
 
 // ============================================================================
@@ -257,7 +257,7 @@ static_assert(offsetof(CGotoBehavior, m_SavedFlags388) == 0x388, "CGotoBehavior:
 static_assert(offsetof(CGotoBehavior, m_GotoOp) == 0x38c, "CGotoBehavior::GotoOp offset");
 static_assert(sizeof(CGotoBehavior) == 0x3fc, "CGotoBehavior size == retail operator_new(0x3fc)");
 
-// The proximity watcher's zone flags (struct +0x14, ProximityWatcher::zoneFlags; +0x18 holds
+// The proximity watcher's zone flags (struct +0x14, ProximityWatcher::m_ZoneFlags; +0x18 holds
 // last tick's copy), set by ProximityWatcher::RecomputeZoneFlags (FUN_062c2af0).
 enum ProxWatcherZone
 {

@@ -45,17 +45,17 @@ namespace
 // a zero normal gives inf * 0, as in retail.
 void CullPlane::Set(Vector const& point, Vector const& n)
 {
-    normal = n;
-    double const inverse = 1.0 / sqrt(((double)normal.x * normal.x +
-                                       (double)(normal.y) * normal.y) +
-                                      (double)(normal.z) * normal.z);
-    double const NX = inverse * normal.x;
-    normal.x = (float)(NX);
-    double const NY = inverse * normal.y;
-    normal.y = (float)(NY);
-    double const NZ = inverse * normal.z;
-    normal.z = (float)(NZ);
-    d = (float)((NZ * point.z + NY * point.y) + NX * point.x);
+    m_Normal = n;
+    double const inverse = 1.0 / sqrt(((double)m_Normal.x * m_Normal.x +
+                                       (double)(m_Normal.y) * m_Normal.y) +
+                                      (double)(m_Normal.z) * m_Normal.z);
+    double const NX = inverse * m_Normal.x;
+    m_Normal.x = (float)(NX);
+    double const NY = inverse * m_Normal.y;
+    m_Normal.y = (float)(NY);
+    double const NZ = inverse * m_Normal.z;
+    m_Normal.z = (float)(NZ);
+    m_D = (float)((NZ * point.z + NY * point.y) + NX * point.x);
 }
 
 namespace
@@ -208,16 +208,16 @@ int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
     for (int row = 0; row < 3; ++row)
     {
         for (int column = 0; column < 3; ++column)
-            transposed.e[row][column] = scaled.e[column][row];
+            transposed.e[row][column] = m_Scaled.e[column][row];
     }
-    Vector const spread = EngineTransformMatrix(transposed, plane.normal);
+    Vector const spread = EngineTransformMatrix(transposed, plane.m_Normal);
 
-    double const dist = (((double)(pos.y) * plane.normal.y +
-                          (double)(pos.z) * plane.normal.z) +
-                         (double)plane.normal.x * pos.x) - plane.d;
-    double const extent = ((double)(spread.z) * plane.normal.z +
-                           (double)(spread.x) * plane.normal.x) +
-                          (double)(spread.y) * plane.normal.y;
+    double const dist = (((double)(m_Pos.y) * plane.m_Normal.y +
+                          (double)(m_Pos.z) * plane.m_Normal.z) +
+                         (double)plane.m_Normal.x * m_Pos.x) - plane.m_D;
+    double const extent = ((double)(spread.z) * plane.m_Normal.z +
+                           (double)(spread.x) * plane.m_Normal.x) +
+                          (double)(spread.y) * plane.m_Normal.y;
     if (!(extent <= dist * dist))
         return PLANE_SIDE_STRADDLE;
     if (dist < 0.0f)
@@ -281,9 +281,9 @@ namespace
             CullPlane plane;
             plane.Set(point, normal);
 
-            double const dist = (((double)plane.normal.x * sphere.center.x +
-                                  (double)(plane.normal.z) * sphere.center.z) +
-                                 (double)(plane.normal.y) * sphere.center.y) - plane.d;
+            double const dist = (((double)plane.m_Normal.x * sphere.center.x +
+                                  (double)(plane.m_Normal.z) * sphere.center.z) +
+                                 (double)(plane.m_Normal.y) * sphere.center.y) - plane.m_D;
             double const radius = sphere.radius;
             int side = PLANE_SIDE_STRADDLE;
             if (dist > radius)
@@ -303,35 +303,35 @@ namespace
 // the largest excess is snapped to the surface. The z coordinate stays on the stack.
 double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
 {
-    Vector const delta = MakeVector(point.x - xform.translation.x, point.y - xform.translation.y, point.z - xform.translation.z);
-    Vector const local = EngineTransposeTransform(xform.rotation, delta);
+    Vector const delta = MakeVector(point.x - m_Xform.translation.x, point.y - m_Xform.translation.y, point.z - m_Xform.translation.z);
+    Vector const local = EngineTransposeTransform(m_Xform.rotation, delta);
 
     bool outside = false;
     float closestX = local.x;
     float closestY = local.y;
     double closestZ = local.z;
 
-    double const rawX = fabs((double)local.x) - dim[0];
+    double const rawX = fabs((double)local.x) - m_Dim[0];
     float const excessX = (float)(rawX);
     if (rawX >= 0.0)
     {
-        closestX = (float)(copysign((double)(dim[0]), (double)local.x));
+        closestX = (float)(copysign((double)(m_Dim[0]), (double)local.x));
         outside = true;
     }
 
-    double const rawY = fabs((double)local.y) - dim[1];
+    double const rawY = fabs((double)local.y) - m_Dim[1];
     float const excessY = (float)(rawY);
     if (rawY >= 0.0)
     {
-        closestY = (float)(copysign((double)(dim[1]), (double)local.y));
+        closestY = (float)(copysign((double)(m_Dim[1]), (double)local.y));
         outside = true;
     }
 
-    double const rawZ = fabs((double)local.z) - dim[2];
+    double const rawZ = fabs((double)local.z) - m_Dim[2];
     float const excessZ = (float)(rawZ);
     if (rawZ >= 0.0)
     {
-        closestZ = copysign((double)dim[2], (double)local.z);
+        closestZ = copysign((double)m_Dim[2], (double)local.z);
         outside = true;
     }
     else if (!outside)
@@ -339,16 +339,16 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
         if (excessX >= excessY)
         {
             if (excessX >= excessZ)
-                closestX = (float)(copysign((double)(dim[0]), (double)local.x));
+                closestX = (float)(copysign((double)(m_Dim[0]), (double)local.x));
             else
-                closestZ = copysign((double)dim[2], (double)local.z);
+                closestZ = copysign((double)m_Dim[2], (double)local.z);
         }
         else
         {
             if (excessY >= excessZ)
-                closestY = (float)(copysign((double)(dim[1]), (double)local.y));
+                closestY = (float)(copysign((double)(m_Dim[1]), (double)local.y));
             else
-                closestZ = copysign((double)dim[2], (double)local.z);
+                closestZ = copysign((double)m_Dim[2], (double)local.z);
         }
     }
 
@@ -366,9 +366,9 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
 // radius).
 double ZoneEllipsoid::SignedDistance(Vector const& point) const
 {
-    double const DX = (double)(point.x) - pos.x;
-    float const DY = (float)((double)(point.y) - pos.y);
-    double const DZ = (double)(point.z) - pos.z;
+    double const DX = (double)(point.x) - m_Pos.x;
+    float const DY = (float)((double)(point.y) - m_Pos.y);
+    double const DZ = (double)(point.z) - m_Pos.z;
     double const length = sqrt((DX * DX + DZ * DZ) + (double)(DY) * DY);
     float const lengthF = (float)length;
     if (length < 1.0e-4)
@@ -377,7 +377,7 @@ double ZoneEllipsoid::SignedDistance(Vector const& point) const
     double const inverse = 1.0 / lengthF;
     Vector const dir = MakeVector((float)(DX * inverse), (float)(DY * inverse),
                                   (float)(DZ * inverse));
-    Vector const local = EngineTransposeTransform(orientation, dir);
+    Vector const local = EngineTransposeTransform(m_Orientation, dir);
     return lengthF - RadiusAlong(local);
 }
 
@@ -389,8 +389,8 @@ namespace
         ZoneEllipsoid ellipsoid;
         Vector const size = zone.GetSize();
         Transform const& xform = zone.GetTransform();
-        ellipsoid.orientation = xform.rotation;
-        ellipsoid.pos = xform.translation;
+        ellipsoid.m_Orientation = xform.rotation;
+        ellipsoid.m_Pos = xform.translation;
         ellipsoid.SetRadii(size);
         return ellipsoid;
     }
@@ -524,11 +524,11 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
         Vector const half = MakeVector(size.x * CULL_HALF, size.y * CULL_HALF, size.z * CULL_HALF);
         Transform const& xform = zone->GetTransform();
         ZoneFrame frame;
-        frame.xform.rotation = xform.rotation;
-        frame.xform.translation = xform.translation;
-        frame.dim[0] = half.x;
-        frame.dim[1] = half.y;
-        frame.dim[2] = half.z;
+        frame.m_Xform.rotation = xform.rotation;
+        frame.m_Xform.translation = xform.translation;
+        frame.m_Dim[0] = half.x;
+        frame.m_Dim[1] = half.y;
+        frame.m_Dim[2] = half.z;
         return !(frame.BoxSignedDistanceSq(sphere.center) < radius * radius);
     }
 
@@ -541,13 +541,13 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
         float const dimY = (float)((double)(zone->GetSize().y) * 0.5);
         Transform const& xform = zone->GetTransform();
         ZoneFrame frame;
-        frame.xform.rotation = xform.rotation;
-        frame.xform.translation = xform.translation;
-        frame.dim[0] = dimX;
-        frame.dim[1] = dimY;
-        frame.dim[2] = dimZ;
-        Vector const delta = Vec3Sub(sphere.center, frame.xform.translation);
-        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+        frame.m_Xform.rotation = xform.rotation;
+        frame.m_Xform.translation = xform.translation;
+        frame.m_Dim[0] = dimX;
+        frame.m_Dim[1] = dimY;
+        frame.m_Dim[2] = dimZ;
+        Vector const delta = Vec3Sub(sphere.center, frame.m_Xform.translation);
+        Vector const local = MathTransposeTransform(frame.m_Xform.rotation, delta);
         Vector clamped;
         bool const outside = ClampToBoxSurface(frame, local, clamped);
         Vector const diff = Vec3Sub(local, clamped);

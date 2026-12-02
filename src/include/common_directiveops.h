@@ -53,7 +53,7 @@ static_assert(sizeof(CBaseOp) == 0x0C, "CBaseOp size");
 // parsers and Server's SubmitDirective.
 //
 // "Tether" fields: an optional object the ship keeps company with. Its id is watched by the
-// behaviour's 0x1c-byte proximity watcher (ProxWatcherInit, FUN_062c29f0), which caps the
+// behaviour's 0x1c-byte proximity watcher (ProximityWatcher::Init, FUN_062c29f0), which caps the
 // speed by the near / far ranges and reports zone changes through
 // ContentCallback::tether_object_event (Content's Cnd_TetherBroke). The cruise ratio is a
 // float stored in an integer field (0 = derive it from the two ships' speeds).

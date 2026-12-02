@@ -26,18 +26,18 @@ namespace
     // The log-channel node, sizeof 0xA0 (operator new(0xa0) in new_log and activate).
     struct LogEntry
     {
-        LogEntry* next;   // +0x00
-        bool enabled;    // +0x04
-        int logID;         // +0x08  FdumpHook matches it against (Flags >> 4) unless -1
-        int severityLimit; // +0x0C  FdumpHook drops a call whose severity nibble is
+        LogEntry* m_Next;   // +0x00
+        bool m_Enabled;    // +0x04
+        int m_LogID;         // +0x08  FdumpHook matches it against (Flags >> 4) unless -1
+        int m_SeverityLimit; // +0x0C  FdumpHook drops a call whose severity nibble is
                            //        above it (unsigned compare); 100 by default, the exe
                            //        passes 7 (new_log(path, -1, 7, ..))
-        bool active;      // +0x10  cached bEnabled && (bText||bWindow||File.Handle);
+        bool m_Active;      // +0x10  cached bEnabled && (bText||bWindow||File.Handle);
                            //        the gate FdumpHook reads
-        bool text;        // +0x11  "$Text" virtual sink; FdumpHook upper-cases the line
+        bool m_Text;        // +0x11  "$Text" virtual sink; FdumpHook upper-cases the line
                            //        for such a channel when severity <= 2
-        bool window;      // +0x12  "$Window" virtual sink
-        ::File file;       // +0x14  the exported File class (common_misc.h);
+        bool m_Window;      // +0x12  "$Window" virtual sink
+        ::File m_File;       // +0x14  the exported File class (common_misc.h);
                            //        File.Handle is node +0x94
 
         // FUN_0630b0d0: default-reset a freshly allocated node.
@@ -45,9 +45,6 @@ namespace
 
         // FUN_0630b0f0: (re)configure the node's name/routing.
         void Configure(char const* name, int id, int limit, bool flagText, bool flagWindow);
-
-        // Recomputes and returns the cached "effectively active" flag (inline in retail).
-        bool RefreshActive();
 
         // FUN_0630b220: closes the file before the member File is destroyed.
         ~LogEntry();
@@ -57,12 +54,12 @@ namespace
     // FUN_0630b0d0
     void LogEntry::ResetDefaults()
     {
-        logID = -1;
-        severityLimit = 100;
-        active = false;
-        text = false;
-        window = false;
-        enabled = true;
+        m_LogID = -1;
+        m_SeverityLimit = 100;
+        m_Active = false;
+        m_Text = false;
+        m_Window = false;
+        m_Enabled = true;
     }
 
     // FUN_0630b0f0. Name[0]=='$' selects a virtual sink (DACOM stricmp) instead of opening a
@@ -71,50 +68,53 @@ namespace
     void LogEntry::Configure(char const* name, int id, int limit, bool flagText,
                              bool flagWindow)
     {
-        logID = id;
-        severityLimit = limit;
-        text = flagText;
-        window = flagWindow;
-        file.Close();
+        m_LogID = id;
+        m_SeverityLimit = limit;
+        m_Text = flagText;
+        m_Window = flagWindow;
+        m_File.Close();
         if (name != nullptr)
         {
             if (name[0] == '$')
             {
                 if (CallDacomStricmp(name, "$Text") == 0)
-                    text = true;
+                    m_Text = true;
                 else if (CallDacomStricmp(name, "$Window") == 0)
-                    window = true;
+                    m_Window = true;
             }
             else
             {
-                if (file.m_Handle != nullptr)
-                    file.Close();
+                if (m_File.m_Handle != nullptr)
+                    m_File.Close();
                 if (name[0] != '\0')
                 {
-                    file.Close();
+                    m_File.Close();
                     size_t index = 0;
-                    for (; index < sizeof(file.m_Name) - 1 && name[index] != '\0'; ++index)
-                        file.m_Name[index] = name[index];
-                    file.m_Name[index] = '\0';
-                    file.m_Handle = fopen(file.m_Name, "wb");
-                    if (file.m_Handle != nullptr)
-                        file.GetInfo();
+                    for (; index < sizeof(m_File.m_Name) - 1 && name[index] != '\0'; ++index)
+                        m_File.m_Name[index] = name[index];
+                    m_File.m_Name[index] = '\0';
+                    m_File.m_Handle = fopen(m_File.m_Name, "wb");
+                    if (m_File.m_Handle != nullptr)
+                        m_File.GetInfo();
                 }
             }
         }
-        active = enabled && (text || window || file.m_Handle != nullptr);
+        m_Active = m_Enabled && (m_Text || m_Window || m_File.m_Handle != nullptr);
     }
 
     // FUN_0630b220. The callers delete the node (operator delete after the destructor).
     LogEntry::~LogEntry()
     {
-        file.Close();
+        m_File.Close();
     }
 
-    bool LogEntry::RefreshActive()
+    // Recomputes and returns a node's cached "effectively active" flag. No function of its own in
+    // the original: written out inside the cdecl exports new_log (0630b320), log_enable
+    // (0630b460), is_log_enabled (0630b4e0, 0630b503..0630b52d) and log_comment (0630b540).
+    bool LogEntryRefreshActive(LogEntry* e)
     {
-        active = enabled && (text || window || file.m_Handle != nullptr);
-        return active;
+        e->m_Active = e->m_Enabled && (e->m_Text || e->m_Window || e->m_File.m_Handle != nullptr);
+        return e->m_Active;
     }
 
     LogEntry* g_ErrorLogListHead = nullptr;  // DAT_063fcf28
@@ -144,11 +144,11 @@ namespace ErrorHandler
         // 0xab320. Retail's operator new returns null on failure and the next read faults; the
         // port's throws, so there is no null branch.
         LogEntry* e = new LogEntry;
-        e->next = nullptr;
+        e->m_Next = nullptr;
         e->ResetDefaults();
         e->Configure(name, logID, severityLimit, text, window);
 
-        if (!e->RefreshActive())
+        if (!LogEntryRefreshActive(e))
         {
             delete e;
             return nullptr;
@@ -157,9 +157,9 @@ namespace ErrorHandler
         // Retail's asymmetric insert: non-$Window channels are pushed to the front of
         // the list; $Window channels are appended at the back. First-ever node becomes
         // both head and tail either way.
-        if (!e->window)
+        if (!e->m_Window)
         {
-            e->next = g_ErrorLogListHead;
+            e->m_Next = g_ErrorLogListHead;
             if (g_ErrorLogListTail != nullptr)
             {
                 g_ErrorLogListHead = e;
@@ -168,7 +168,7 @@ namespace ErrorHandler
         }
         else if (g_ErrorLogListTail != nullptr)
         {
-            g_ErrorLogListTail->next = e;
+            g_ErrorLogListTail->m_Next = e;
         }
         if (g_ErrorLogListTail == nullptr)
             g_ErrorLogListHead = e;
@@ -179,12 +179,12 @@ namespace ErrorHandler
     void __cdecl LogEnable(int logID)
     {
         // 0xab460
-        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
+        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->m_Next)
         {
-            if (logID == -1 || e->logID == logID)
+            if (logID == -1 || e->m_LogID == logID)
             {
-                e->enabled = true;
-                e->RefreshActive();
+                e->m_Enabled = true;
+                LogEntryRefreshActive(e);
             }
         }
     }
@@ -192,12 +192,12 @@ namespace ErrorHandler
     void __cdecl LogDisable(int logID)
     {
         // 0xab4b0
-        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
+        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->m_Next)
         {
-            if (logID == -1 || e->logID == logID)
+            if (logID == -1 || e->m_LogID == logID)
             {
-                e->enabled = false;
-                e->active = false;
+                e->m_Enabled = false;
+                e->m_Active = false;
             }
         }
     }
@@ -205,10 +205,10 @@ namespace ErrorHandler
     bool __cdecl IsLogEnabled(int logID)
     {
         // 0xab4e0. No -1 wildcard here, unlike log_enable/log_disable.
-        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
+        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->m_Next)
         {
-            if (e->logID == logID)
-                return e->RefreshActive();
+            if (e->m_LogID == logID)
+                return LogEntryRefreshActive(e);
         }
         return false;
     }
@@ -223,11 +223,11 @@ namespace ErrorHandler
         char buffer[0x400];
         buffer[0] = '\0';
 
-        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
+        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->m_Next)
         {
-            if (logID != -1 && e->logID != logID)
+            if (logID != -1 && e->m_LogID != logID)
                 continue;
-            if (!e->RefreshActive())
+            if (!LogEntryRefreshActive(e))
                 continue;
 
             if (buffer[0] == '\0')
@@ -251,10 +251,10 @@ namespace ErrorHandler
                 line = lineWithNewline;
             }
 
-            if (e->file.m_Handle == nullptr)
+            if (e->m_File.m_Handle == nullptr)
                 continue;
-            fwrite(line, 1, strlen(line), e->file.m_Handle);
-            fflush(e->file.m_Handle);
+            fwrite(line, 1, strlen(line), e->m_File.m_Handle);
+            fflush(e->m_File.m_Handle);
         }
     }
 
@@ -264,19 +264,19 @@ namespace ErrorHandler
         g_Fdump = g_PreviousFdump;
         g_PreviousFdump = nullptr;
 
-        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
+        for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->m_Next)
         {
-            if (e->logID == 0x52)
+            if (e->m_LogID == 0x52)
             {
-                e->enabled = false;
-                e->active = false;
+                e->m_Enabled = false;
+                e->m_Active = false;
             }
         }
 
         LogEntry* e = g_ErrorLogListHead;
         while (e != nullptr)
         {
-            LogEntry* nextEntry = e->next;
+            LogEntry* nextEntry = e->m_Next;
             delete e;
             e = nextEntry;
         }
@@ -301,14 +301,14 @@ namespace ErrorHandler
                     ++g_FdumpErrorCount;
             }
 
-            for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->next)
+            for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->m_Next)
             {
                 // The LogId route (Flags >> 4, unless -1) and the unsigned severity limit.
-                if (!e->active)
+                if (!e->m_Active)
                     continue;
-                if (e->logID != -1 && (flags >> 4) != e->logID)
+                if (e->m_LogID != -1 && (flags >> 4) != e->m_LogID)
                     continue;
-                if (severityBits > (unsigned)e->severityLimit)
+                if (severityBits > (unsigned)e->m_SeverityLimit)
                     continue;
 
                 // Formatted per node into 0x400 bytes. Retail (0630ac52) calls an unbounded
@@ -321,7 +321,7 @@ namespace ErrorHandler
                 va_end(args);
                 line[sizeof(line) - 1] = '\0';
 
-                if (e->text && severityBits <= 2)
+                if (e->m_Text && severityBits <= 2)
                     _strupr(line);
 
                 // "\n" appended through a 0x200-byte buffer when it fits.
@@ -338,10 +338,10 @@ namespace ErrorHandler
                 }
 
                 // Only a node with a FILE* is written.
-                if (e->file.m_Handle == nullptr)
+                if (e->m_File.m_Handle == nullptr)
                     continue;
-                fwrite(out, 1, strlen(out), e->file.m_Handle);
-                fflush(e->file.m_Handle);
+                fwrite(out, 1, strlen(out), e->m_File.m_Handle);
+                fflush(e->m_File.m_Handle);
             }
         }
     }

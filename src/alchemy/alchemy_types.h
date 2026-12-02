@@ -79,21 +79,22 @@ namespace AlchemyImpl
 
     struct AppearancePool
     {
-        void* items;
-        PoolLink* freeNodes;
-        unsigned long stride;
-        unsigned long capacity;
-        unsigned long freeCount;
-        PoolLink* usedHead;
-        PoolLink* usedTail;
-        PoolLink* freeHead;
-        PoolLink* freeTail;
+        void* m_Items;
+        PoolLink* m_FreeNodes;
+        unsigned long m_Stride;
+        unsigned long m_Capacity;
+        unsigned long m_FreeCount;
+        PoolLink* m_UsedHead;
+        PoolLink* m_UsedTail;
+        PoolLink* m_FreeHead;
+        PoolLink* m_FreeTail;
 
         // FUN_0623ec90 (thiscall): takes a node off the free chain, returns its item or null.
         void* AllocItem();
         // FUN_0623ecf0 (thiscall, RET 4): gives the item's node back to the free chain.
         void FreeItem(void* item);
-        // FUN_0623eb40 (thiscall): frees the item and node buffers and zeroes the pool.
+        // FUN_0623eb40 (thiscall): frees the item and node buffers and zeroes the pool (the
+        // original also unlinks every node first; see the definition).
         void Free();
         // The counters and chain heads zeroed (inline in retail).
         void ResetLists();
@@ -130,19 +131,19 @@ namespace AlchemyImpl
 
     struct AlDrawContext
     {
-        unsigned long prim;          // +0x00
-        unsigned short vertCount;    // +0x04
-        unsigned short indexCount;   // +0x06
-        unsigned char inBegin;      // +0x08
-        unsigned short Field_0xA;    // +0x0a zeroed with primCount by each per-frame update and the __xc init
+        unsigned long m_Prim;          // +0x00
+        unsigned short m_VertCount;    // +0x04
+        unsigned short m_IndexCount;   // +0x06
+        unsigned char m_InBegin;      // +0x08
+        unsigned short Field_0xA;    // +0x0a zeroed with m_PrimCount by each per-frame update and the __xc init
                                      // FUN_06240f40; never read
-        unsigned short primCount;    // +0x0c
-        AlchemyVertex* lockedVerts;    // +0x10
-        unsigned short* lockedIndices;  // +0x14
-        unsigned long requestedVerts;   // +0x18
-        unsigned long requestedIndices; // +0x1c
-        unsigned int vbOffset;       // +0x20
-        unsigned int ibOffset;       // +0x24
+        unsigned short m_PrimCount;    // +0x0c
+        AlchemyVertex* m_LockedVerts;    // +0x10
+        unsigned short* m_LockedIndices;  // +0x14
+        unsigned long m_RequestedVerts;   // +0x18
+        unsigned long m_RequestedIndices; // +0x1c
+        unsigned int m_VBOffset;       // +0x20
+        unsigned int m_IBOffset;       // +0x24
 
         // FUN_06240f50 (thiscall, RET 0xc).
         bool Begin(unsigned long primitive, unsigned long verts, unsigned long indices);

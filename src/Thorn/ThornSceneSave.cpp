@@ -109,27 +109,27 @@ namespace
 
     struct ThornSaveBuf
     {
-        ThornSaveFileSystemOwner fileSystemOwner;
-        char* data;
-        int len;
-        int cap;
-        int storageCapacity;
+        ThornSaveFileSystemOwner m_FileSystemOwner;
+        char* m_Data;
+        int m_Len;
+        int m_Cap;
+        int m_StorageCapacity;
 
         explicit ThornSaveBuf(IFileSystem* inFileSystem, int capacity = 512)
-            : fileSystemOwner(inFileSystem), data(nullptr), len(0), cap(capacity),
-              storageCapacity(capacity + 1)
+            : m_FileSystemOwner(inFileSystem), m_Data(nullptr), m_Len(0), m_Cap(capacity),
+              m_StorageCapacity(capacity + 1)
         {
             // AddRef before the allocation.
-            if (fileSystemOwner.m_FileSystem != nullptr)
-                fileSystemOwner.m_FileSystem->AddRef();
-            data = new (std::nothrow) char[storageCapacity];
+            if (m_FileSystemOwner.m_FileSystem != nullptr)
+                m_FileSystemOwner.m_FileSystem->AddRef();
+            m_Data = new (std::nothrow) char[m_StorageCapacity];
         }
 
         ~ThornSaveBuf() noexcept(false)
         {
             // FUN_06f2ca00: no flush.
-            delete[] data;
-            fileSystemOwner.Release();
+            delete[] m_Data;
+            m_FileSystemOwner.Release();
         }
 
         ThornSaveBuf(const ThornSaveBuf&) = delete;
@@ -162,13 +162,13 @@ namespace
     {
         // FUN_06f2ca80: one write, return value ignored; a short write still
         // discards the whole buffer and is not retried.
-        if (len == 0)
+        if (m_Len == 0)
             return 0;
         unsigned long written = 0;
-        fileSystemOwner.m_FileSystem->Write(0, data, (unsigned long)len,
+        m_FileSystemOwner.m_FileSystem->Write(0, m_Data, (unsigned long)m_Len,
                                &written, nullptr);
-        const int result = written == (unsigned long)len ? 0 : -1;
-        len = 0;
+        const int result = written == (unsigned long)m_Len ? 0 : -1;
+        m_Len = 0;
         return result;
     }
 
@@ -177,11 +177,11 @@ namespace
         const int result = Flush();
         if (result != 0)
             return result;
-        delete[] data;
-        data = nullptr;
-        cap = capacity;
-        storageCapacity = capacity;
-        data = new (std::nothrow) char[(unsigned int)capacity];
+        delete[] m_Data;
+        m_Data = nullptr;
+        m_Cap = capacity;
+        m_StorageCapacity = capacity;
+        m_Data = new (std::nothrow) char[(unsigned int)capacity];
         return 0;
     }
 
@@ -190,12 +190,12 @@ namespace
         // FUN_06f2cda0: strlen before the optional flush.
         const unsigned int length = (unsigned int)std::strlen(text);
         int result = 0;
-        if ((unsigned int)len + length > (unsigned int)cap)
+        if ((unsigned int)m_Len + length > (unsigned int)m_Cap)
             result = Flush();
 
         // Copies through the NUL even when the flush failed; as in retail,
         // text longer than Cap overruns the buffer.
-        char* destination = data + (unsigned int)len;
+        char* destination = m_Data + (unsigned int)m_Len;
         const char* cursor = text;
         char byte;
         do
@@ -206,7 +206,7 @@ namespace
             ++destination;
         }
         while (byte != '\0');
-        len = (int)((unsigned int)len + length);
+        m_Len = (int)((unsigned int)m_Len + length);
         return result;
     }
 
@@ -217,8 +217,8 @@ namespace
         va_list attempt;
         va_start(args, format);
         va_copy(attempt, args);
-        int written = _vsnprintf(data + (unsigned int)len,
-            (unsigned int)cap - (unsigned int)len,
+        int written = _vsnprintf(m_Data + (unsigned int)m_Len,
+            (unsigned int)m_Cap - (unsigned int)m_Len,
             format, attempt);
         va_end(attempt);
         if (written < 0)
@@ -230,23 +230,23 @@ namespace
                 return result;
             }
             va_copy(attempt, args);
-            written = _vsnprintf(data + (unsigned int)len,
-                (unsigned int)cap - (unsigned int)len,
+            written = _vsnprintf(m_Data + (unsigned int)m_Len,
+                (unsigned int)m_Cap - (unsigned int)m_Len,
                 format, attempt);
             va_end(attempt);
             while (written < 0)
             {
                 // Resize result ignored; no retry bound, as in retail.
-                SetCapacity((int)((unsigned int)cap * 2));
+                SetCapacity((int)((unsigned int)m_Cap * 2));
                 va_copy(attempt, args);
-                written = _vsnprintf(data + (unsigned int)len,
-                    (unsigned int)cap - (unsigned int)len,
+                written = _vsnprintf(m_Data + (unsigned int)m_Len,
+                    (unsigned int)m_Cap - (unsigned int)m_Len,
                     format, attempt);
                 va_end(attempt);
             }
         }
         va_end(args);
-        len = (int)((unsigned int)len +
+        m_Len = (int)((unsigned int)m_Len +
                                    (unsigned int)written);
         return 0;
     }
@@ -389,29 +389,29 @@ namespace
                                             (unsigned int)std::strlen(value) + 2;
         char* temporary = static_cast<char*>(::operator new(allocationSize));
         std::sprintf(temporary, format, value);
-        const unsigned int pending = (unsigned int)len;
+        const unsigned int pending = (unsigned int)m_Len;
         const unsigned int formattedLength = (unsigned int)std::strlen(temporary);
         unsigned int remaining = allocationSize;
         char* cursor = temporary;
         int result = 0;
-        if (pending + formattedLength > (unsigned int)cap)
+        if (pending + formattedLength > (unsigned int)m_Cap)
             result = Flush();
 
         // Remaining is the allocation size only on the first test.
-        while (remaining > (unsigned int)cap)
+        while (remaining > (unsigned int)m_Cap)
         {
-            const unsigned int chunkLength = (unsigned int)cap;
-            char* destination = data;
-            len = (int)chunkLength;
+            const unsigned int chunkLength = (unsigned int)m_Cap;
+            char* destination = m_Data;
+            m_Len = (int)chunkLength;
             std::strncpy(destination, cursor, chunkLength);
-            cursor += (unsigned int)len;
+            cursor += (unsigned int)m_Len;
             remaining = (unsigned int)std::strlen(cursor);
             result = Flush();
         }
         if (remaining != 0)
         {
-            const int written = std::sprintf(data + (unsigned int)len, "%s", cursor);
-            len = (int)((unsigned int)len +
+            const int written = std::sprintf(m_Data + (unsigned int)m_Len, "%s", cursor);
+            m_Len = (int)((unsigned int)m_Len +
                                        (unsigned int)written);
         }
         ::operator delete(temporary);
@@ -472,14 +472,14 @@ namespace
         else
             std::sprintf(temporary, token);
         *started = '\x01'; // Set after the first sprintf.
-        const unsigned int pending = (unsigned int)len;
+        const unsigned int pending = (unsigned int)m_Len;
         const unsigned int length = (unsigned int)std::strlen(temporary);
         int result = 0;
-        if (pending + length > (unsigned int)cap)
+        if (pending + length > (unsigned int)m_Cap)
             result = Flush();
-        const int written = std::sprintf(data + (unsigned int)len,
+        const int written = std::sprintf(m_Data + (unsigned int)m_Len,
                                          "%s", temporary);
-        len = (int)((unsigned int)len +
+        m_Len = (int)((unsigned int)m_Len +
                                    (unsigned int)written);
         return result;
     }
@@ -694,16 +694,16 @@ namespace
             const double x = (double)values[0];
             std::sprintf(pointOutput, pointFormat, x, y, z, w);
             const unsigned int length = (unsigned int)std::strlen(temporary);
-            const bool flush = (unsigned int)len + length >
-                (unsigned int)cap;
+            const bool flush = (unsigned int)m_Len + length >
+                (unsigned int)m_Cap;
             const int appendResult = AppendText(temporary);
             if (flush)
                 result = appendResult; // Last flush replaces earlier results.
             headerLength = 0;
         }
         std::sprintf(temporary, "}}");
-        const bool flush = (unsigned int)len + 2 >
-            (unsigned int)cap;
+        const bool flush = (unsigned int)m_Len + 2 >
+            (unsigned int)m_Cap;
         const int appendResult = AppendText(temporary);
         return flush ? appendResult : result;
     }

@@ -92,16 +92,16 @@ namespace
     // and a hit is scaled back, rotated (engine vt+0x2c) and moved to the ellipsoid.
     bool ClipSegmentEllipsoid(ZoneFrame const& ellipsoid, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = Vec3Sub(segment.start, ellipsoid.xform.translation);
-        Vector const localStart = EngineTransposeTransform(ellipsoid.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.end.x - ellipsoid.xform.translation.x, segment.end.y - ellipsoid.xform.translation.y,
-                                         segment.end.z - ellipsoid.xform.translation.z);
-        Vector const localEnd = EngineTransposeTransform(ellipsoid.xform.rotation, endRel);
+        Vector const startRel = Vec3Sub(segment.start, ellipsoid.m_Xform.translation);
+        Vector const localStart = EngineTransposeTransform(ellipsoid.m_Xform.rotation, startRel);
+        Vector const endRel = MakeVector(segment.end.x - ellipsoid.m_Xform.translation.x, segment.end.y - ellipsoid.m_Xform.translation.y,
+                                         segment.end.z - ellipsoid.m_Xform.translation.z);
+        Vector const localEnd = EngineTransposeTransform(ellipsoid.m_Xform.rotation, endRel);
 
         // The inverses stay on the stack; only the end's z uses the float-rounded inverse.
-        double const invX = 1.0 / ellipsoid.dim[0];
-        double const invY = 1.0 / ellipsoid.dim[1];
-        double const invZ = 1.0 / ellipsoid.dim[2];
+        double const invX = 1.0 / ellipsoid.m_Dim[0];
+        double const invY = 1.0 / ellipsoid.m_Dim[1];
+        double const invZ = 1.0 / ellipsoid.m_Dim[2];
         float const invZF = (float)(invZ);
 
         ZoneSegment unit;
@@ -117,9 +117,9 @@ namespace
         bool const hit = ClipSegmentSphere(unitSphere, unit, out);
         if (hit)
         {
-            out = MakeVector(out.x * ellipsoid.dim[0], ellipsoid.dim[1] * out.y, out.z * ellipsoid.dim[2]);
-            out = EngineTransformMatrix(ellipsoid.xform.rotation, out);
-            out = MakeVector(ellipsoid.xform.translation.x + out.x, ellipsoid.xform.translation.y + out.y, ellipsoid.xform.translation.z + out.z);
+            out = MakeVector(out.x * ellipsoid.m_Dim[0], ellipsoid.m_Dim[1] * out.y, out.z * ellipsoid.m_Dim[2]);
+            out = EngineTransformMatrix(ellipsoid.m_Xform.rotation, out);
+            out = MakeVector(ellipsoid.m_Xform.translation.x + out.x, ellipsoid.m_Xform.translation.y + out.y, ellipsoid.m_Xform.translation.z + out.z);
         }
         return hit;
     }
@@ -192,14 +192,14 @@ namespace
     // FUN_06334f30 (cdecl): the cylinder clip, Dim = {radius, height}.
     bool ClipSegmentCylinder(ZoneFrame const& cylinder, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = MakeVector(segment.start.x - cylinder.xform.translation.x, segment.start.y - cylinder.xform.translation.y,
-                                           segment.start.z - cylinder.xform.translation.z);
-        Vector const LS = EngineTransposeTransform(cylinder.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.end.x - cylinder.xform.translation.x, segment.end.y - cylinder.xform.translation.y,
-                                         segment.end.z - cylinder.xform.translation.z);
-        Vector const LE = EngineTransposeTransform(cylinder.xform.rotation, endRel);
+        Vector const startRel = MakeVector(segment.start.x - cylinder.m_Xform.translation.x, segment.start.y - cylinder.m_Xform.translation.y,
+                                           segment.start.z - cylinder.m_Xform.translation.z);
+        Vector const LS = EngineTransposeTransform(cylinder.m_Xform.rotation, startRel);
+        Vector const endRel = MakeVector(segment.end.x - cylinder.m_Xform.translation.x, segment.end.y - cylinder.m_Xform.translation.y,
+                                         segment.end.z - cylinder.m_Xform.translation.z);
+        Vector const LE = EngineTransposeTransform(cylinder.m_Xform.rotation, endRel);
 
-        float const halfH = (float)((double)(cylinder.dim[1]) * 0.5);
+        float const halfH = (float)((double)(cylinder.m_Dim[1]) * 0.5);
         float tBest = 2.0f;
         double const dx = (double)(LE.x) - LS.x;
         float const dxF = (float)(dx);
@@ -208,7 +208,7 @@ namespace
         float const a = (float)(dz * dz + dx * dx);
         double b = (double)LS.z * dz + (double)LS.x * dx;
         b = b + b;
-        double const radius = cylinder.dim[0];
+        double const radius = cylinder.m_Dim[0];
         double const c0 = (double)LS.z * LS.z + (double)LS.x * LS.x;
         double const disc = b * b - ((c0 - radius * radius) * a) * 4.0f;
 
@@ -217,7 +217,7 @@ namespace
         // The two caps, with the segment direction in local space.
         Vector const along = MakeVector(segment.end.x - segment.start.x, segment.end.y - segment.start.y,
                                         segment.end.z - segment.start.z);
-        Vector const LD = EngineTransposeTransform(cylinder.xform.rotation, along);
+        Vector const LD = EngineTransposeTransform(cylinder.m_Xform.rotation, along);
         double const radiusSq = radius * radius;
 
         float capT = 0.0f;
@@ -240,15 +240,15 @@ namespace
     // FUN_06335440 (cdecl): the ring clip, Dim = {outer radius, inner radius, height}.
     bool ClipSegmentRing(ZoneFrame const& ring, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = MakeVector(segment.start.x - ring.xform.translation.x, segment.start.y - ring.xform.translation.y,
-                                           segment.start.z - ring.xform.translation.z);
-        Vector const LS = EngineTransposeTransform(ring.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.end.x - ring.xform.translation.x, segment.end.y - ring.xform.translation.y,
-                                         segment.end.z - ring.xform.translation.z);
-        Vector const LE = EngineTransposeTransform(ring.xform.rotation, endRel);
+        Vector const startRel = MakeVector(segment.start.x - ring.m_Xform.translation.x, segment.start.y - ring.m_Xform.translation.y,
+                                           segment.start.z - ring.m_Xform.translation.z);
+        Vector const LS = EngineTransposeTransform(ring.m_Xform.rotation, startRel);
+        Vector const endRel = MakeVector(segment.end.x - ring.m_Xform.translation.x, segment.end.y - ring.m_Xform.translation.y,
+                                         segment.end.z - ring.m_Xform.translation.z);
+        Vector const LE = EngineTransposeTransform(ring.m_Xform.rotation, endRel);
 
         // The outer wall, as in the cylinder.
-        float const halfH = (float)((double)(ring.dim[2]) * 0.5);
+        float const halfH = (float)((double)(ring.m_Dim[2]) * 0.5);
         float tBest = 2.0f;
         double const dx = (double)(LE.x) - LS.x;
         float const dxF = (float)(dx);
@@ -258,19 +258,19 @@ namespace
         double b = (double)LS.z * dz + (double)LS.x * dx;
         b = b + b;
         double const c0 = (double)LS.z * LS.z + (double)LS.x * LS.x;
-        double const outer = ring.dim[0];
+        double const outer = ring.m_Dim[0];
         double const outerDisc = b * b - ((c0 - outer * outer) * a) * 4.0f;
         ClipSideWall(a, b, outerDisc, LS, LE, halfH, tBest);
 
         // The inner wall with the same B and C0, limited by TBest.
-        double const inner = ring.dim[1];
+        double const inner = ring.m_Dim[1];
         double const innerDisc = b * b - ((c0 - inner * inner) * a) * 4.0f;
         ClipSideWall(a, b, innerDisc, LS, LE, halfH, tBest);
 
         // The caps count between the two radii.
         Vector const along = MakeVector(segment.end.x - segment.start.x, segment.end.y - segment.start.y,
                                         segment.end.z - segment.start.z);
-        Vector const LD = EngineTransposeTransform(ring.xform.rotation, along);
+        Vector const LD = EngineTransposeTransform(ring.m_Xform.rotation, along);
         double const outerSq = outer * outer;
         double const innerSq = inner * inner;
 
@@ -305,19 +305,19 @@ namespace
     // FUN_06335b10 (cdecl): the box clip, Dim = the full size.
     bool ClipSegmentBox(ZoneFrame const& box, ZoneSegment const& segment, Vector& out)
     {
-        Vector const startRel = MakeVector(segment.start.x - box.xform.translation.x, segment.start.y - box.xform.translation.y,
-                                           segment.start.z - box.xform.translation.z);
-        Vector const LS = EngineTransposeTransform(box.xform.rotation, startRel);
-        Vector const endRel = MakeVector(segment.end.x - box.xform.translation.x, segment.end.y - box.xform.translation.y,
-                                         segment.end.z - box.xform.translation.z);
-        Vector const LE = EngineTransposeTransform(box.xform.rotation, endRel);
+        Vector const startRel = MakeVector(segment.start.x - box.m_Xform.translation.x, segment.start.y - box.m_Xform.translation.y,
+                                           segment.start.z - box.m_Xform.translation.z);
+        Vector const LS = EngineTransposeTransform(box.m_Xform.rotation, startRel);
+        Vector const endRel = MakeVector(segment.end.x - box.m_Xform.translation.x, segment.end.y - box.m_Xform.translation.y,
+                                         segment.end.z - box.m_Xform.translation.z);
+        Vector const LE = EngineTransposeTransform(box.m_Xform.rotation, endRel);
 
         // Retail quirk kept: a start inside the box returns the start in the box's LOCAL frame,
         // not the world. x compares the unrounded half extent.
-        double const halfX = (double)(box.dim[0]) * 0.5;
+        double const halfX = (double)(box.m_Dim[0]) * 0.5;
         float const halfXF = (float)(halfX);
-        float const halfYF = (float)((double)(box.dim[1]) * 0.5);
-        float const halfZF = (float)((double)(box.dim[2]) * 0.5);
+        float const halfYF = (float)((double)(box.m_Dim[1]) * 0.5);
+        float const halfZF = (float)((double)(box.m_Dim[2]) * 0.5);
         if (halfX > fabs((double)LS.x) && halfYF > fabs(LS.y) && halfZF > fabs(LS.z))
         {
             out = LS;
@@ -326,7 +326,7 @@ namespace
 
         Vector const along = MakeVector(segment.end.x - segment.start.x, segment.end.y - segment.start.y,
                                         segment.end.z - segment.start.z);
-        Vector const LD = EngineTransposeTransform(box.xform.rotation, along);
+        Vector const LD = EngineTransposeTransform(box.m_Xform.rotation, along);
         float tBest = 2.0f;
 
         // X faces. T is NOT compared with TBest.
@@ -651,11 +651,11 @@ bool CZone::InZone(Vector const& point, float margin) const
     {
         // Signed squared distance to the surface (negative inside) against Margin^2.
         ZoneFrame frame = GetZoneFrame(*this);
-        frame.dim[0] = m_Size.x * 0.5f;
-        frame.dim[1] = m_Size.y * 0.5f;
-        frame.dim[2] = m_Size.z * 0.5f;
-        Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+        frame.m_Dim[0] = m_Size.x * 0.5f;
+        frame.m_Dim[1] = m_Size.y * 0.5f;
+        frame.m_Dim[2] = m_Size.z * 0.5f;
+        Vector const delta = Vec3Sub(point, frame.m_Xform.translation);
+        Vector const local = MathTransposeTransform(frame.m_Xform.rotation, delta);
         Vector clamped;
         bool const outside = ClampToBoxSurface(frame, local, clamped);
         Vector const diff = MakeVector(local.x - clamped.x, local.y - clamped.y, local.z - clamped.z);
@@ -748,12 +748,12 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
         // As slot +0x34, but the frame's position has y = 0 and the squared distance sums
         // (dy^2 + dz^2) + dx^2.
         ZoneFrame frame = GetZoneFrame(*this);
-        frame.xform.translation.y = 0.0f;
-        frame.dim[0] = m_Size.x * 0.5f;
-        frame.dim[1] = m_Size.y * 0.5f;
-        frame.dim[2] = m_Size.z * 0.5f;
-        Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+        frame.m_Xform.translation.y = 0.0f;
+        frame.m_Dim[0] = m_Size.x * 0.5f;
+        frame.m_Dim[1] = m_Size.y * 0.5f;
+        frame.m_Dim[2] = m_Size.z * 0.5f;
+        Vector const delta = Vec3Sub(point, frame.m_Xform.translation);
+        Vector const local = MathTransposeTransform(frame.m_Xform.rotation, delta);
         Vector clamped;
         bool const outside = ClampToBoxSurface(frame, local, clamped);
         Vector const diff = MakeVector(local.x - clamped.x, local.y - clamped.y, local.z - clamped.z);
@@ -832,26 +832,26 @@ double CZone::GetDistance(Vector const& point) const
         ZoneFrame frame = GetZoneFrame(*this);
         if (m_Shape == Universe::ZONE_SHAPE_CYLINDER)
         {
-            frame.dim[0] = m_Size.x;
-            frame.dim[1] = (float)((double)m_Size.y * 0.5);
-            frame.dim[2] = m_Size.x;
+            frame.m_Dim[0] = m_Size.x;
+            frame.m_Dim[1] = (float)((double)m_Size.y * 0.5);
+            frame.m_Dim[2] = m_Size.x;
         }
         else
         {
             Vector const half = Vec3Scale(m_Size, 0.5f);
-            frame.dim[0] = half.x;
-            frame.dim[1] = half.y;
-            frame.dim[2] = half.z;
+            frame.m_Dim[0] = half.x;
+            frame.m_Dim[1] = half.y;
+            frame.m_Dim[2] = half.z;
         }
 
-        Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+        Vector const delta = Vec3Sub(point, frame.m_Xform.translation);
+        Vector const local = MathTransposeTransform(frame.m_Xform.rotation, delta);
         Vector clamped;
         ClampToBoxSurface(frame, local, clamped);
         EngineTransformXform(frame, clamped);
 
-        Vector const delta2 = Vec3Sub(point, frame.xform.translation);
-        Vector const local2 = MathTransposeTransform(frame.xform.rotation, delta2);
+        Vector const delta2 = Vec3Sub(point, frame.m_Xform.translation);
+        Vector const local2 = MathTransposeTransform(frame.m_Xform.rotation, delta2);
         Vector clamped2;
         bool const outside = ClampToBoxSurface(frame, local2, clamped2);
         Vector const diff = Vec3Sub(local2, clamped2);
@@ -867,16 +867,16 @@ double CZone::GetDistance(Vector const& point) const
     case Universe::ZONE_SHAPE_ELLIPSOID:
     {
         ZoneEllipsoid ellipsoid;
-        ellipsoid.orientation = m_Orientation;
-        ellipsoid.pos = m_Pos;
+        ellipsoid.m_Orientation = m_Orientation;
+        ellipsoid.m_Pos = m_Pos;
         ellipsoid.SetRadii(m_Size);
-        Vector delta = Vec3Sub(point, ellipsoid.pos);
+        Vector delta = Vec3Sub(point, ellipsoid.m_Pos);
         double const length = VecLength(delta);
         float const lengthF = (float)length;
         if (length < 1.0e-4)
             return -ellipsoid.MinRadius();
         VecScaleInPlace(delta, (float)(1.0 / lengthF));
-        Vector const local = MathTransposeTransform(ellipsoid.orientation, delta);
+        Vector const local = MathTransposeTransform(ellipsoid.m_Orientation, delta);
         return lengthF - ellipsoid.RadiusAlong(local); // left on the stack
     }
 
@@ -908,8 +908,8 @@ double CZone::GetRadiusAlong(Vector const& direction) const
     case Universe::ZONE_SHAPE_ELLIPSOID:
     {
         ZoneEllipsoid ellipsoid;
-        ellipsoid.orientation = m_Orientation;
-        ellipsoid.pos = m_Pos;
+        ellipsoid.m_Orientation = m_Orientation;
+        ellipsoid.m_Pos = m_Pos;
         ellipsoid.SetRadii(m_Size);
         Vector const local = EngineTransposeTransform(m_Orientation, direction);
         return ellipsoid.RadiusAlong(local);
@@ -955,11 +955,11 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
     if (m_Shape == Universe::ZONE_SHAPE_BOX)
     {
         ZoneFrame frame = GetZoneFrame(*this);
-        frame.dim[0] = m_Size.x * 0.5f;
-        frame.dim[1] = m_Size.y * 0.5f;
-        frame.dim[2] = m_Size.z * 0.5f;
-        Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+        frame.m_Dim[0] = m_Size.x * 0.5f;
+        frame.m_Dim[1] = m_Size.y * 0.5f;
+        frame.m_Dim[2] = m_Size.z * 0.5f;
+        Vector const delta = Vec3Sub(point, frame.m_Xform.translation);
+        Vector const local = MathTransposeTransform(frame.m_Xform.rotation, delta);
         Vector clamped;
         ClampToBoxSurface(frame, local, clamped);
         return EngineTransformXform(frame, clamped);
@@ -1060,11 +1060,11 @@ double CZone::ClassifyPoint(Vector const& point) const
 double CZone::ClassifyBox(Vector const& point) const
 {
     ZoneFrame frame = GetZoneFrame(*this);
-    frame.dim[0] = m_Size.x * 0.5f;
-    frame.dim[1] = m_Size.y * 0.5f;
-    frame.dim[2] = m_Size.z * 0.5f;
-    Vector const delta = Vec3Sub(point, frame.xform.translation);
-    Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+    frame.m_Dim[0] = m_Size.x * 0.5f;
+    frame.m_Dim[1] = m_Size.y * 0.5f;
+    frame.m_Dim[2] = m_Size.z * 0.5f;
+    Vector const delta = Vec3Sub(point, frame.m_Xform.translation);
+    Vector const local = MathTransposeTransform(frame.m_Xform.rotation, delta);
     Vector clamped;
     bool const outside = ClampToBoxSurface(frame, local, clamped);
     Vector const diff = Vec3Sub(local, clamped);
@@ -1089,27 +1089,27 @@ bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) co
     switch (m_Shape)
     {
     case Universe::ZONE_SHAPE_ELLIPSOID:
-        frame.dim[0] = m_Size.x;
-        frame.dim[1] = m_Size.y;
-        frame.dim[2] = m_Size.z;
+        frame.m_Dim[0] = m_Size.x;
+        frame.m_Dim[1] = m_Size.y;
+        frame.m_Dim[2] = m_Size.z;
         return ClipSegmentEllipsoid(frame, segment, outHit);
 
     case Universe::ZONE_SHAPE_BOX:
-        frame.dim[0] = m_Size.x;
-        frame.dim[1] = m_Size.y;
-        frame.dim[2] = m_Size.z;
+        frame.m_Dim[0] = m_Size.x;
+        frame.m_Dim[1] = m_Size.y;
+        frame.m_Dim[2] = m_Size.z;
         return ClipSegmentBox(frame, segment, outHit);
 
     case Universe::ZONE_SHAPE_CYLINDER:
         // The third dimension is left as it was; the cylinder clip does not read it.
-        frame.dim[0] = m_Size.x;
-        frame.dim[1] = m_Size.y;
+        frame.m_Dim[0] = m_Size.x;
+        frame.m_Dim[1] = m_Size.y;
         return ClipSegmentCylinder(frame, segment, outHit);
 
     case Universe::ZONE_SHAPE_RING:
-        frame.dim[0] = m_Size.x;
-        frame.dim[1] = m_Size.y;
-        frame.dim[2] = m_Size.z;
+        frame.m_Dim[0] = m_Size.x;
+        frame.m_Dim[1] = m_Size.y;
+        frame.m_Dim[2] = m_Size.z;
         return ClipSegmentRing(frame, segment, outHit);
 
     case Universe::ZONE_SHAPE_SPHERE:

@@ -240,19 +240,19 @@ namespace
     // FUN_06330020 / FUN_06330d90 output: the per-side counts of a candidate plane and a copy of it.
     struct SpatialSplit
     {
-        unsigned counts[3];  // +0x00 on, beyond, behind
-        SpatialPlane plane; // +0x0c
+        unsigned m_Counts[3];  // +0x00 on, beyond, behind
+        SpatialPlane m_Plane; // +0x0c
 
         // FUN_06330020 (thiscall, args plane, entries, count).
         void ClassifyEntries(SpatialPlane const& splitPlane, SpatialEntry const* entries, int count)
         {
-            plane = splitPlane;
-            counts[2] = 0;
-            counts[1] = 0;
-            counts[0] = 0;
+            m_Plane = splitPlane;
+            m_Counts[2] = 0;
+            m_Counts[1] = 0;
+            m_Counts[0] = 0;
             for (int index = 0; index < count; ++index)
             {
-                ++counts[ClassifyYXZ(plane, entries[index])];
+                ++m_Counts[ClassifyYXZ(m_Plane, entries[index])];
             }
         }
 
@@ -260,13 +260,13 @@ namespace
         // every pass.
         void ClassifyVector(SpatialPlane const& splitPlane, std::vector<SpatialEntry> const& entries)
         {
-            plane = splitPlane;
-            counts[2] = 0;
-            counts[1] = 0;
-            counts[0] = 0;
+            m_Plane = splitPlane;
+            m_Counts[2] = 0;
+            m_Counts[1] = 0;
+            m_Counts[0] = 0;
             for (size_t index = 0; index < entries.size(); ++index)
             {
-                ++counts[plane.Classify(entries[index].position, entries[index].radius)];
+                ++m_Counts[m_Plane.Classify(entries[index].position, entries[index].radius)];
             }
         }
     };
@@ -324,15 +324,15 @@ namespace
         Build(centroid, direction);
 
         SpatialSplit best;
-        best.plane = *this;
-        best.counts[2] = 0;
-        best.counts[1] = 0;
-        best.counts[0] = 0;
+        best.m_Plane = *this;
+        best.m_Counts[2] = 0;
+        best.m_Counts[1] = 0;
+        best.m_Counts[0] = 0;
         for (int index = 0; index < count; ++index)
         {
-            ++best.counts[best.plane.Classify(entries[index].position, entries[index].radius)];
+            ++best.m_Counts[best.m_Plane.Classify(entries[index].position, entries[index].radius)];
         }
-        unsigned bestScore = ScoreCounts(best.counts);
+        unsigned bestScore = ScoreCounts(best.m_Counts);
         if (bestScore == 0)
         {
             return;
@@ -355,15 +355,15 @@ namespace
                 Build(point, delta);
 
                 SpatialSplit candidate;
-                candidate.plane = *this;
-                candidate.counts[2] = 0;
-                candidate.counts[1] = 0;
-                candidate.counts[0] = 0;
+                candidate.m_Plane = *this;
+                candidate.m_Counts[2] = 0;
+                candidate.m_Counts[1] = 0;
+                candidate.m_Counts[0] = 0;
                 for (int index = 0; index < count; ++index)
                 {
-                    ++candidate.counts[candidate.plane.Classify(entries[index].position, entries[index].radius)];
+                    ++candidate.m_Counts[candidate.m_Plane.Classify(entries[index].position, entries[index].radius)];
                 }
-                unsigned const score = ScoreCounts(candidate.counts);
+                unsigned const score = ScoreCounts(candidate.m_Counts);
                 if (score >= bestScore)
                     continue;
 
@@ -375,7 +375,7 @@ namespace
                 }
             }
         }
-        *this = best.plane;
+        *this = best.m_Plane;
     }
 
     // FUN_063300e0 (thiscall on the plane, args entries, count): the plane through the centroid
@@ -1087,7 +1087,7 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
             node->m_Plane.ComputeCentroidSplit(node->m_Slots, 8);
             SpatialSplit best;
             best.ClassifyEntries(node->m_Plane, node->m_Slots, 8);
-            unsigned bestScore = ScoreCounts(best.counts);
+            unsigned bestScore = ScoreCounts(best.m_Counts);
             if (bestScore != 0)
             {
                 for (int first = 1; first - 1 < 8; ++first)
@@ -1100,7 +1100,7 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
                         }
                         SpatialSplit candidate;
                         candidate.ClassifyEntries(node->m_Plane, node->m_Slots, 8);
-                        unsigned const score = ScoreCounts(candidate.counts);
+                        unsigned const score = ScoreCounts(candidate.m_Counts);
                         if (score >= bestScore)
                             continue;
 
@@ -1112,7 +1112,7 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
                         }
                     }
                 }
-                node->m_Plane = best.plane;
+                node->m_Plane = best.m_Plane;
             }
 
             for (int index = 0; index < 8; ++index)
@@ -1316,7 +1316,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
         candidate.Build(centroid, delta);
         SpatialSplit split;
         split.ClassifyVector(candidate, entries);
-        int const score = (int)ScoreCounts(split.counts);
+        int const score = (int)ScoreCounts(split.m_Counts);
         if (score >= bestScore) // signed (JGE)
             continue;
 

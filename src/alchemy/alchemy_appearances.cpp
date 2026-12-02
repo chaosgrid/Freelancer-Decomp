@@ -872,7 +872,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXBasicAppearance::UpdateNode(float dt)
     {
         g_BasicDrawContext.Field_0xA = 0;
-        g_BasicDrawContext.primCount = 0;
+        g_BasicDrawContext.m_PrimCount = 0;
         m_Age = (float)((double)dt + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
@@ -1168,11 +1168,11 @@ namespace AlchemyImpl
                 if (corner == 0)
                     v = LoadAppearanceScalar(frameBlock[vIndex]);
                 const double u = LoadAppearanceScalar(frameBlock[uIndex]);
-                const long count = g_BasicDrawContext.vertCount;
-                indices[corner] = (unsigned short)g_BasicDrawContext.requestedVerts;
-                if (count > (long)g_BasicDrawContext.requestedVerts)
+                const long count = g_BasicDrawContext.m_VertCount;
+                indices[corner] = (unsigned short)g_BasicDrawContext.m_RequestedVerts;
+                if (count > (long)g_BasicDrawContext.m_RequestedVerts)
                     continue;
-                AlchemyVertex* const vertex = g_BasicDrawContext.lockedVerts;
+                AlchemyVertex* const vertex = g_BasicDrawContext.m_LockedVerts;
                 double x;
                 if (streak)
                     x = corner == 0 ? (static_cast<double>(bx) - ux) - px :
@@ -1205,8 +1205,8 @@ namespace AlchemyImpl
                 if (corner == 0)
                     vertex->v = static_cast<float>(v);
                 indices[corner] = (unsigned short)count;
-                g_BasicDrawContext.lockedVerts = vertex + 1;
-                ++g_BasicDrawContext.vertCount;
+                g_BasicDrawContext.m_LockedVerts = vertex + 1;
+                ++g_BasicDrawContext.m_VertCount;
             }
             StoreQuadIndices(g_BasicDrawContext, indices[0], indices[1], indices[2], indices[3]);
         }
@@ -1293,11 +1293,11 @@ namespace AlchemyImpl
                 double thirdY = 0.0;
                 if (corner == 2)
                     thirdY = (double)trig[0] * alpha + c.y;
-                const long count = g_BasicDrawContext.vertCount;
-                indices[corner] = (unsigned short)g_BasicDrawContext.requestedVerts;
-                if (count > (long)g_BasicDrawContext.requestedVerts)
+                const long count = g_BasicDrawContext.m_VertCount;
+                indices[corner] = (unsigned short)g_BasicDrawContext.m_RequestedVerts;
+                if (count > (long)g_BasicDrawContext.m_RequestedVerts)
                     continue;
-                AlchemyVertex* const vertex = g_BasicDrawContext.lockedVerts;
+                AlchemyVertex* const vertex = g_BasicDrawContext.m_LockedVerts;
                 const double x = corner == 0 ? ((double)c.x + xa) - yb :
                     corner == 1 ? ((double)c.x - xa) - yb :
                                   (double)trig[1] * alpha + c.x;
@@ -1314,8 +1314,8 @@ namespace AlchemyImpl
                         ((double)c.y + ya) - xb);
                 vertex->z = (float)LoadAppearanceScalar(c.z);
                 indices[corner] = (unsigned short)count;
-                g_BasicDrawContext.lockedVerts = vertex + 1;
-                ++g_BasicDrawContext.vertCount;
+                g_BasicDrawContext.m_LockedVerts = vertex + 1;
+                ++g_BasicDrawContext.m_VertCount;
             }
             StoreTriangleIndices(g_BasicDrawContext, indices[0], indices[1], indices[2]);
         }
@@ -1446,7 +1446,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXRectAppearance::UpdateNode(float dt)
     {
         g_RectDrawContext.Field_0xA = 0;
-        g_RectDrawContext.primCount = 0;
+        g_RectDrawContext.m_PrimCount = 0;
         m_Age = (float)((double)dt + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
@@ -1836,74 +1836,74 @@ namespace AlchemyImpl
             unsigned short indexA;
             const double VA = frameBlock[2];
             const double UA = frameBlock[3];
-            if ((long)context.vertCount > (long)context.requestedVerts)
-                indexA = (unsigned short)context.requestedVerts;
+            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
+                indexA = (unsigned short)context.m_RequestedVerts;
             else
             {
-                AlchemyVertex* const vertex = context.lockedVerts;
+                AlchemyVertex* const vertex = context.m_LockedVerts;
                 vertex->x = static_cast<float>(static_cast<double>(p1.x) - qx);
                 vertex->diffuse = diffuse;
                 vertex->y = static_cast<float>(static_cast<double>(p1.y) - qy);
                 vertex->z = static_cast<float>(static_cast<double>(p1.z) - qz);
                 vertex->u = static_cast<float>(UA);
                 vertex->v = static_cast<float>(VA);
-                context.lockedVerts = vertex + 1;
-                indexA = context.vertCount;
-                context.vertCount = (unsigned short)(context.vertCount + 1);
+                context.m_LockedVerts = vertex + 1;
+                indexA = context.m_VertCount;
+                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
             }
             unsigned short indexB;
             const double VB = frameBlock[2];
             const double UB = frameBlock[1];
-            if ((long)context.vertCount > (long)context.requestedVerts)
-                indexB = (unsigned short)context.requestedVerts;
+            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
+                indexB = (unsigned short)context.m_RequestedVerts;
             else
             {
-                AlchemyVertex* const vertex = context.lockedVerts;
+                AlchemyVertex* const vertex = context.m_LockedVerts;
                 vertex->x = static_cast<float>(static_cast<double>(qx) + p1.x);
                 vertex->diffuse = diffuse;
                 vertex->y = static_cast<float>(static_cast<double>(qy) + p1.y);
                 vertex->z = static_cast<float>(static_cast<double>(qz) + p1.z);
                 vertex->u = static_cast<float>(UB);
                 vertex->v = static_cast<float>(VB);
-                context.lockedVerts = vertex + 1;
-                indexB = context.vertCount;
-                context.vertCount = (unsigned short)(context.vertCount + 1);
+                context.m_LockedVerts = vertex + 1;
+                indexB = context.m_VertCount;
+                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
             }
             unsigned short indexC;
             const double VC = frameBlock[4];
             const double UC = frameBlock[3];
-            if ((long)context.vertCount > (long)context.requestedVerts)
-                indexC = (unsigned short)context.requestedVerts;
+            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
+                indexC = (unsigned short)context.m_RequestedVerts;
             else
             {
-                AlchemyVertex* const vertex = context.lockedVerts;
+                AlchemyVertex* const vertex = context.m_LockedVerts;
                 vertex->x = static_cast<float>(static_cast<double>(p0.x) - qx);
                 vertex->diffuse = diffuse;
                 vertex->y = static_cast<float>(static_cast<double>(p0.y) - qy);
                 vertex->z = static_cast<float>(static_cast<double>(p0.z) - qz);
                 vertex->u = static_cast<float>(UC);
                 vertex->v = static_cast<float>(VC);
-                context.lockedVerts = vertex + 1;
-                indexC = context.vertCount;
-                context.vertCount = (unsigned short)(context.vertCount + 1);
+                context.m_LockedVerts = vertex + 1;
+                indexC = context.m_VertCount;
+                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
             }
             unsigned short indexD;
             const double VD = frameBlock[4];
             const double UD = frameBlock[1];
-            if ((long)context.vertCount > (long)context.requestedVerts)
-                indexD = (unsigned short)context.requestedVerts;
+            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
+                indexD = (unsigned short)context.m_RequestedVerts;
             else
             {
-                AlchemyVertex* const vertex = context.lockedVerts;
+                AlchemyVertex* const vertex = context.m_LockedVerts;
                 vertex->x = static_cast<float>(static_cast<double>(p0.x) + qx);
                 vertex->diffuse = diffuse;
                 vertex->y = static_cast<float>(static_cast<double>(p0.y) + qy);
                 vertex->z = static_cast<float>(static_cast<double>(p0.z) + qz);
                 vertex->u = static_cast<float>(UD);
                 vertex->v = static_cast<float>(VD);
-                context.lockedVerts = vertex + 1;
-                indexD = context.vertCount;
-                context.vertCount = (unsigned short)(context.vertCount + 1);
+                context.m_LockedVerts = vertex + 1;
+                indexD = context.m_VertCount;
+                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
             }
             StoreQuadIndices(context, indexA, indexB, indexC, indexD);
         }
@@ -1954,7 +1954,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXPerpAppearance::UpdateNode(float dt)
     {
         g_PerpDrawContext.Field_0xA = 0;
-        g_PerpDrawContext.primCount = 0;
+        g_PerpDrawContext.m_PrimCount = 0;
         m_Age = (float)((double)dt + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
@@ -2333,60 +2333,60 @@ namespace AlchemyImpl
             const double v0 = frameBlock[2];
             const double u1 = frameBlock[3];
             unsigned short indexA;
-            if ((long)context.vertCount > (long)context.requestedVerts)
-                indexA = (unsigned short)context.requestedVerts;
+            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
+                indexA = (unsigned short)context.m_RequestedVerts;
             else
             {
-                AlchemyVertex* const vertex = context.lockedVerts;
+                AlchemyVertex* const vertex = context.m_LockedVerts;
                 vertex->diffuse = diffuse;
                 vertex->x = (float)(differenceX + position.x);
                 vertex->y = (float)(differenceY + position.y);
                 vertex->z = (float)(differenceZ + position.z);
                 vertex->u = (float)u1;
                 vertex->v = (float)v0;
-                context.lockedVerts = vertex + 1;
-                indexA = context.vertCount;
-                context.vertCount = (unsigned short)(context.vertCount + 1);
+                context.m_LockedVerts = vertex + 1;
+                indexA = context.m_VertCount;
+                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
             }
             const double vertexBY = (double)position.y - sumY;
             const float vertexBZ = (float)((double)position.z - sumZ);
             unsigned short indexB;
-            if ((long)context.vertCount > (long)context.requestedVerts)
-                indexB = (unsigned short)context.requestedVerts;
+            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
+                indexB = (unsigned short)context.m_RequestedVerts;
             else
             {
-                AlchemyVertex* const vertex = context.lockedVerts;
+                AlchemyVertex* const vertex = context.m_LockedVerts;
                 vertex->z = vertexBZ;
                 BitCopy(vertex->u, frameBlock[1]);
                 vertex->x = (float)((double)position.x - sumX);
                 vertex->diffuse = diffuse;
                 BitCopy(vertex->v, frameBlock[2]);
                 vertex->y = (float)vertexBY;
-                context.lockedVerts = vertex + 1;
-                indexB = context.vertCount;
-                context.vertCount = (unsigned short)(context.vertCount + 1);
+                context.m_LockedVerts = vertex + 1;
+                indexB = context.m_VertCount;
+                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
             }
             const double vertexCY = (double)sumY + position.y;
             const float vertexCZ = (float)((double)sumZ + position.z);
             unsigned short indexC;
-            if ((long)context.vertCount > (long)context.requestedVerts)
-                indexC = (unsigned short)context.requestedVerts;
+            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
+                indexC = (unsigned short)context.m_RequestedVerts;
             else
             {
-                AlchemyVertex* const vertex = context.lockedVerts;
+                AlchemyVertex* const vertex = context.m_LockedVerts;
                 vertex->z = vertexCZ;
                 BitCopy(vertex->u, frameBlock[3]);
                 vertex->x = (float)((double)sumX + position.x);
                 vertex->diffuse = diffuse;
                 BitCopy(vertex->v, frameBlock[4]);
                 vertex->y = (float)vertexCY;
-                context.lockedVerts = vertex + 1;
-                indexC = context.vertCount;
-                context.vertCount = (unsigned short)(context.vertCount + 1);
+                context.m_LockedVerts = vertex + 1;
+                indexC = context.m_VertCount;
+                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
             }
             unsigned short indexD;
-            if ((long)context.vertCount > (long)context.requestedVerts)
-                indexD = (unsigned short)context.requestedVerts;
+            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
+                indexD = (unsigned short)context.m_RequestedVerts;
             else
             {
                 AlchemyVertex vertex;
@@ -2396,11 +2396,11 @@ namespace AlchemyImpl
                 vertex.z = (float)((double)position.z - differenceZ);
                 vertex.y = (float)((double)position.y - differenceY);
                 vertex.x = (float)((double)position.x - differenceX);
-                AlchemyVertex* const out = context.lockedVerts;
+                AlchemyVertex* const out = context.m_LockedVerts;
                 *out = vertex;
-                context.lockedVerts = out + 1;
-                indexD = context.vertCount;
-                context.vertCount = (unsigned short)(context.vertCount + 1);
+                context.m_LockedVerts = out + 1;
+                indexD = context.m_VertCount;
+                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
             }
             StoreQuadIndices(context, indexA, indexB, indexC, indexD);
 
@@ -2451,7 +2451,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXOrientedAppearance::UpdateNode(float dt)
     {
         g_OrientedDrawContext.Field_0xA = 0;
-        g_OrientedDrawContext.primCount = 0;
+        g_OrientedDrawContext.m_PrimCount = 0;
         m_Age = (float)((double)dt + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
@@ -2769,11 +2769,11 @@ namespace AlchemyImpl
                 }
                 else if (corner != 3)
                     y = LoadAppearanceScalar(corners[corner][1]);
-                const long count = g_OrientedDrawContext.vertCount;
-                indices[corner] = (unsigned short)g_OrientedDrawContext.requestedVerts;
-                if (count > (long)g_OrientedDrawContext.requestedVerts)
+                const long count = g_OrientedDrawContext.m_VertCount;
+                indices[corner] = (unsigned short)g_OrientedDrawContext.m_RequestedVerts;
+                if (count > (long)g_OrientedDrawContext.m_RequestedVerts)
                     continue;
-                AlchemyVertex* const vertex = g_OrientedDrawContext.lockedVerts;
+                AlchemyVertex* const vertex = g_OrientedDrawContext.m_LockedVerts;
                 if (corner == 0)
                 {
                     vertex->x = (float)LoadAppearanceScalar(corners[0][0]);
@@ -2808,8 +2808,8 @@ namespace AlchemyImpl
                     vertex->v = values[4];
                 }
                 indices[corner] = (unsigned short)count;
-                g_OrientedDrawContext.lockedVerts = vertex + 1;
-                ++g_OrientedDrawContext.vertCount;
+                g_OrientedDrawContext.m_LockedVerts = vertex + 1;
+                ++g_OrientedDrawContext.m_VertCount;
             }
             StoreQuadIndices(g_OrientedDrawContext, indices[0], indices[1], indices[2], indices[3]);
         }
@@ -2879,7 +2879,7 @@ namespace AlchemyImpl
         // in double; this native spill keeps the load and later float store apart.
         volatile double pendingDt = (double)dt;
         volatile unsigned short& vertCounter = g_DustDrawContext.Field_0xA;
-        volatile unsigned short& indexCounter = g_DustDrawContext.primCount;
+        volatile unsigned short& indexCounter = g_DustDrawContext.m_PrimCount;
         vertCounter = 0;
         indexCounter = 0;
         const double storedDt = pendingDt;
@@ -2985,7 +2985,7 @@ namespace AlchemyImpl
     // does here too.
     Genresult DACOM_API CFLDustAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        if (g_PoolDust.freeCount == 0)
+        if (g_PoolDust.m_FreeCount == 0)
             EvictOldestListParticle(&g_PoolDust);
 
         PooledParticle* particle = static_cast<PooledParticle*>(g_PoolDust.AllocItem());
@@ -3221,24 +3221,24 @@ namespace AlchemyImpl
                         const unsigned long diffuse = color | ((unsigned long)alphaInteger << 24);
                         const double firstZ = (double)c[2] - dz;
                         const double firstY = (double)c[1] - dy;
-                        unsigned short i0 = (unsigned short)g_DustDrawContext.requestedVerts;
-                        if ((long)g_DustDrawContext.vertCount <= (long)g_DustDrawContext.requestedVerts)
+                        unsigned short i0 = (unsigned short)g_DustDrawContext.m_RequestedVerts;
+                        if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.lockedVerts;
+                            AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
                             StoreAlchemyFpuFloat(vert->x, (double)c[0] - dx);
                             vert->diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, firstY);
                             StoreAlchemyFpuFloat(vert->z, firstZ);
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
-                            i0 = g_DustDrawContext.vertCount;
-                            ++g_DustDrawContext.vertCount;
-                            g_DustDrawContext.lockedVerts = vert + 1;
+                            i0 = g_DustDrawContext.m_VertCount;
+                            ++g_DustDrawContext.m_VertCount;
+                            g_DustDrawContext.m_LockedVerts = vert + 1;
                         }
-                        unsigned short i1 = (unsigned short)g_DustDrawContext.requestedVerts;
-                        if ((long)g_DustDrawContext.vertCount <= (long)g_DustDrawContext.requestedVerts)
+                        unsigned short i1 = (unsigned short)g_DustDrawContext.m_RequestedVerts;
+                        if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.lockedVerts;
+                            AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
                             StoreAlchemyFpuFloat(vert->x, (double)c[0] + sideX);
                             const double secondY = (double)c[1] + sideY;
                             vert->diffuse = diffuse;
@@ -3246,14 +3246,14 @@ namespace AlchemyImpl
                             StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c[2]));
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
-                            i1 = g_DustDrawContext.vertCount;
-                            ++g_DustDrawContext.vertCount;
-                            g_DustDrawContext.lockedVerts = vert + 1;
+                            i1 = g_DustDrawContext.m_VertCount;
+                            ++g_DustDrawContext.m_VertCount;
+                            g_DustDrawContext.m_LockedVerts = vert + 1;
                         }
-                        unsigned short i2 = (unsigned short)g_DustDrawContext.requestedVerts;
-                        if ((long)g_DustDrawContext.vertCount <= (long)g_DustDrawContext.requestedVerts)
+                        unsigned short i2 = (unsigned short)g_DustDrawContext.m_RequestedVerts;
+                        if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.lockedVerts;
+                            AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
                             StoreAlchemyFpuFloat(vert->x, (double)c[0] - sideX);
                             const double thirdY = (double)c[1] - sideY;
                             vert->diffuse = diffuse;
@@ -3261,26 +3261,26 @@ namespace AlchemyImpl
                             StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c[2]));
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
-                            i2 = g_DustDrawContext.vertCount;
-                            g_DustDrawContext.lockedVerts = vert + 1;
-                            ++g_DustDrawContext.vertCount;
+                            i2 = g_DustDrawContext.m_VertCount;
+                            g_DustDrawContext.m_LockedVerts = vert + 1;
+                            ++g_DustDrawContext.m_VertCount;
                         }
                         const double lastY = (double)c[1] + by;
                         float lastZ;
                         StoreAlchemyFpuFloat(lastZ, (double)c[2] + bz);
-                        unsigned short i3 = (unsigned short)g_DustDrawContext.requestedVerts;
-                        if ((long)g_DustDrawContext.vertCount <= (long)g_DustDrawContext.requestedVerts)
+                        unsigned short i3 = (unsigned short)g_DustDrawContext.m_RequestedVerts;
+                        if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.lockedVerts;
+                            AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
                             StoreAlchemyFpuFloat(vert->x, (double)c[0] + bx);
                             vert->z = lastZ;
                             vert->diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, lastY);
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
-                            i3 = g_DustDrawContext.vertCount;
-                            ++g_DustDrawContext.vertCount;
-                            g_DustDrawContext.lockedVerts = vert + 1;
+                            i3 = g_DustDrawContext.m_VertCount;
+                            ++g_DustDrawContext.m_VertCount;
+                            g_DustDrawContext.m_LockedVerts = vert + 1;
                         }
                         StoreQuadIndices(g_DustDrawContext, i0, i1, i2, i3);
                     }
@@ -3341,7 +3341,7 @@ namespace AlchemyImpl
     // allocation failed.
     Genresult DACOM_API CFLBeamAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        if (g_PoolBeam.freeCount == 0)
+        if (g_PoolBeam.m_FreeCount == 0)
             EvictOldestListParticle(&g_PoolBeam);
 
         PooledParticle* const particle =
@@ -3371,7 +3371,7 @@ namespace AlchemyImpl
     {
         const double delta = LoadAppearanceScalar(dt);
         g_BeamDrawContext.Field_0xA = 0;
-        g_BeamDrawContext.primCount = 0;
+        g_BeamDrawContext.m_PrimCount = 0;
         m_Age = (float)(delta + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
@@ -3751,36 +3751,36 @@ namespace AlchemyImpl
         __declspec(noinline) unsigned short StoreBeamRawVertex(const float* pos,
             unsigned long diffuse, const float& u, const float& v)
         {
-            const long count = g_BeamDrawContext.vertCount;
-            if (count > (long)g_BeamDrawContext.requestedVerts)
-                return (unsigned short)g_BeamDrawContext.requestedVerts;
-            AlchemyVertex* const vertex = g_BeamDrawContext.lockedVerts;
+            const long count = g_BeamDrawContext.m_VertCount;
+            if (count > (long)g_BeamDrawContext.m_RequestedVerts)
+                return (unsigned short)g_BeamDrawContext.m_RequestedVerts;
+            AlchemyVertex* const vertex = g_BeamDrawContext.m_LockedVerts;
             std::memcpy(&vertex->x, pos, 3 * sizeof(float));
             vertex->diffuse = diffuse;
             BitCopy(vertex->u, u);
             BitCopy(vertex->v, v);
-            g_BeamDrawContext.lockedVerts = vertex + 1;
-            g_BeamDrawContext.vertCount = (unsigned short)(count + 1);
+            g_BeamDrawContext.m_LockedVerts = vertex + 1;
+            g_BeamDrawContext.m_VertCount = (unsigned short)(count + 1);
             return (unsigned short)count;
         }
         __declspec(noinline) unsigned short StoreBeamConvertedVertex(const float* pos,
             unsigned long diffuse, const float& u, const float& v)
         {
-            const long count = g_BeamDrawContext.vertCount;
-            if (count > (long)g_BeamDrawContext.requestedVerts)
-                return (unsigned short)g_BeamDrawContext.requestedVerts;
+            const long count = g_BeamDrawContext.m_VertCount;
+            if (count > (long)g_BeamDrawContext.m_RequestedVerts)
+                return (unsigned short)g_BeamDrawContext.m_RequestedVerts;
             AlchemyVertex words;
             words.v = (float)LoadAppearanceScalar(v);
             words.u = (float)LoadAppearanceScalar(u);
             const double z = LoadAppearanceScalar(pos[2]);
-            AlchemyVertex* const vertex = g_BeamDrawContext.lockedVerts;
+            AlchemyVertex* const vertex = g_BeamDrawContext.m_LockedVerts;
             words.z = (float)z;
             words.y = (float)LoadAppearanceScalar(pos[1]);
             words.x = (float)LoadAppearanceScalar(pos[0]);
             words.diffuse = diffuse;
             *vertex = words;
-            g_BeamDrawContext.lockedVerts = vertex + 1;
-            g_BeamDrawContext.vertCount = (unsigned short)(count + 1);
+            g_BeamDrawContext.m_LockedVerts = vertex + 1;
+            g_BeamDrawContext.m_VertCount = (unsigned short)(count + 1);
             return (unsigned short)count;
         }
         #pragma float_control(pop)
@@ -4257,9 +4257,9 @@ namespace AlchemyImpl
         // A full mesh pool (DAT_06257a58 == 0) first gives up its oldest particle through
         // its owner (FUN_06224fd0 -> FUN_062257f0; the mesh cleanup is ReleaseAppearancePoolItem's mesh
         // branch).
-        if (g_PoolMesh.freeCount == 0)
+        if (g_PoolMesh.m_FreeCount == 0)
         {
-            PooledParticle* const oldest = ParticleFromUsedLink(&g_PoolMesh, g_PoolMesh.usedHead);
+            PooledParticle* const oldest = ParticleFromUsedLink(&g_PoolMesh, g_PoolMesh.m_UsedHead);
             CFXMeshAppearance* const owner = static_cast<CFXMeshAppearance*>(
                 oldest->appearance);
             UnlinkParticleNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, oldest);
@@ -4960,10 +4960,10 @@ namespace AlchemyImpl
     // gets slot 6 / slot 14 only when node+0x8c != 0 / node+0x90 != 1.
     Genresult DACOM_API CFXParticleAppearance::SpawnParticle(const float* six, float age, float duration)
     {
-        if (g_PoolParticle.freeCount == 0)
+        if (g_PoolParticle.m_FreeCount == 0)
         {
             PooledParticle* const oldest =
-                ParticleFromUsedLink(&g_PoolParticle, g_PoolParticle.usedHead);
+                ParticleFromUsedLink(&g_PoolParticle, g_PoolParticle.m_UsedHead);
             CFXParticleAppearance* const owner = static_cast<CFXParticleAppearance*>(
                 oldest->appearance);
             owner->EraseRecord(oldest);

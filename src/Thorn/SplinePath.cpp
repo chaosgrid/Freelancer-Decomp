@@ -322,14 +322,17 @@ namespace
     // quaternion tree orientation LoadPersist builds; the port's RAII containers replace them.
     struct PersistPointTree
     {
-        std::map<unsigned int, Vector> entries;
+        std::map<unsigned int, Vector> m_Entries;
 
         // FUN_06f36460 (thiscall): the two retail sentinel nodes and size = 0; the map's own
         // constructor.
         PersistPointTree() = default;
-        // FUN_06f35e40 (thiscall, RET 8).
+        // FUN_06f35e40 (thiscall, RET 8): the VC6 _Tree::insert(value), arguments the hidden
+        // pair<iterator, bool> return and the (key, point) value. The port's member takes the key,
+        // the point and the out pointer to the stored point, and returns the pair's bool.
         bool Insert(unsigned int key, const Vector& point, Vector*& outPoint);
-        // FUN_06f35cc0 (thiscall, RET 4).
+        // FUN_06f35cc0 (thiscall, RET 4): _Tree::begin, argument the hidden iterator return. The
+        // port's member hands out the first point (null when empty) and returns whether there is one.
         bool Begin(Vector*& outPoint);
     };
 
@@ -338,14 +341,14 @@ namespace
     // the newly inserted value; insertion is ordered by the uint key.
     bool PersistPointTree::Insert(unsigned int key, const Vector& point, Vector*& outPoint)
     {
-        std::map<unsigned int, Vector>::iterator found = entries.lower_bound(key);
-        if (found != entries.end() && found->first == key)
+        std::map<unsigned int, Vector>::iterator found = m_Entries.lower_bound(key);
+        if (found != m_Entries.end() && found->first == key)
         {
             outPoint = &found->second;
             return false;
         }
         std::pair<std::map<unsigned int, Vector>::iterator, bool> result =
-            entries.insert(std::make_pair(key, point));
+            m_Entries.insert(std::make_pair(key, point));
         if (!result.second)
         {
             outPoint = &result.first->second;
@@ -358,8 +361,8 @@ namespace
     // FUN_06f35cc0: return the first in-order node (retail head->next).
     bool PersistPointTree::Begin(Vector*& outPoint)
     {
-        std::map<unsigned int, Vector>::iterator found = entries.begin();
-        if (found == entries.end())
+        std::map<unsigned int, Vector>::iterator found = m_Entries.begin();
+        if (found == m_Entries.end())
         {
             outPoint = nullptr;
             return false;
@@ -1459,8 +1462,8 @@ namespace
             Vector* firstPoint = nullptr;
             tree.Begin(firstPoint);
             unsigned int written = 0;
-            for (std::map<unsigned int, Vector>::const_iterator it = tree.entries.begin();
-                 it != tree.entries.end(); ++it)
+            for (std::map<unsigned int, Vector>::const_iterator it = tree.m_Entries.begin();
+                 it != tree.m_Entries.end(); ++it)
             {
                 std::memcpy(packed + written * 3, &it->second, sizeof(Vector));
                 if (m_Orientation)

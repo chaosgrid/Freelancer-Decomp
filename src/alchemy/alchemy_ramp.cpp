@@ -1534,7 +1534,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXAnimatedSingle::Reset()
     {
         if (m_Track != nullptr)
-            m_Track->keys.clear();
+            m_Track->m_Keys.clear();
         return GR_OK;
     }
 
@@ -1568,7 +1568,7 @@ namespace AlchemyImpl
     {
         if (m_Track == nullptr)
             return 0;
-        return (int)m_Track->keys.size();
+        return (int)m_Track->m_Keys.size();
     }
 
     // 06242fd0 (Weight at +4).
@@ -1591,7 +1591,7 @@ namespace AlchemyImpl
         if (m_Track == nullptr)
         {
             m_Track = new Track();
-            m_Track->loopType = 0;
+            m_Track->m_LoopType = 0;
         }
     }
 
@@ -1612,18 +1612,18 @@ namespace AlchemyImpl
     // rest is the VC6 vector insert-one (grow to size + max(size, 1)).
     int CFXAnimatedSingle::Track::InsertKey(const Key& key)
     {
-        const int count = (int)keys.size();
+        const int count = (int)m_Keys.size();
         int index = 0;
-        while (index < count && !(key.time <= keys[index].time))
+        while (index < count && !(key.time <= m_Keys[index].time))
             ++index;
-        keys.insert(keys.begin() + index, key);
+        m_Keys.insert(m_Keys.begin() + index, key);
         return index;
     }
 
     // 06243080: no track check and no bounds check.
     Genresult DACOM_API CFXAnimatedSingle::RemoveKey(int index)
     {
-        m_Track->keys.erase(m_Track->keys.begin() + index);
+        m_Track->m_Keys.erase(m_Track->m_Keys.begin() + index);
         return GR_OK;
     }
 
@@ -1643,7 +1643,7 @@ namespace AlchemyImpl
             *out = 0.0f;
             return GR_OK;
         }
-        *out = m_Track->keys.data()[index].time;
+        *out = m_Track->m_Keys.data()[index].time;
         return GR_OK;
     }
 
@@ -1653,7 +1653,7 @@ namespace AlchemyImpl
         float triple[3] = {0.0f, 0.0f, 0.0f};
         if (m_Track != nullptr)
         {
-            const Key& key = m_Track->keys.data()[index];
+            const Key& key = m_Track->m_Keys.data()[index];
             triple[0] = key.value;
             triple[1] = key.inSlope;
             triple[2] = key.outSlope;
@@ -1678,7 +1678,7 @@ namespace AlchemyImpl
     {
         if (m_Track == nullptr)
             return GR_GENERIC;
-        Key& key = m_Track->keys.data()[index];
+        Key& key = m_Track->m_Keys.data()[index];
         key.inSlope = value[1];
         key.outSlope = value[2];
         key.value = value[0];
@@ -1690,7 +1690,7 @@ namespace AlchemyImpl
     {
         if (m_Track == nullptr)
             return GR_GENERIC;
-        m_Track->loopType = loopType;
+        m_Track->m_LoopType = loopType;
         return GR_OK;
     }
 
@@ -1702,7 +1702,7 @@ namespace AlchemyImpl
             *out = 0;
             return GR_OK;
         }
-        *out = m_Track->loopType;
+        *out = m_Track->m_LoopType;
         return GR_OK;
     }
 
@@ -1727,33 +1727,33 @@ namespace AlchemyImpl
     // as in FUN_06246780 (insert FUN_06246d50). No bounds check.
     int CFXAnimatedSingle::Track::SetKeyTime(int index, float newTime)
     {
-        const int count = (int)keys.size();
+        const int count = (int)m_Keys.size();
         int scan = 0;
         while (scan < count)
         {
-            if (newTime >= keys[scan].time && scan != index)
+            if (newTime >= m_Keys[scan].time && scan != index)
                 break;
             ++scan;
         }
         if (scan == index + 1)
         {
-            keys.data()[index].time = newTime;
+            m_Keys.data()[index].time = newTime;
             return index;
         }
 
-        const Key old = keys.data()[index];
+        const Key old = m_Keys.data()[index];
         Key moved;
         moved.value = old.value;
         moved.time = newTime;
         moved.inSlope = old.inSlope;
         moved.outSlope = old.outSlope;
-        keys.erase(keys.begin() + index);
+        m_Keys.erase(m_Keys.begin() + index);
 
-        const int remaining = (int)keys.size();
+        const int remaining = (int)m_Keys.size();
         int insert = 0;
-        while (insert < remaining && !(newTime <= keys[insert].time))
+        while (insert < remaining && !(newTime <= m_Keys[insert].time))
             ++insert;
-        keys.insert(keys.begin() + insert, moved);
+        m_Keys.insert(m_Keys.begin() + insert, moved);
         return insert;
     }
 
@@ -1768,13 +1768,13 @@ namespace AlchemyImpl
     //   Other modes leave the pair alone.
     void CFXAnimatedSingle::Track::ComputeSlopes(unsigned long mode)
     {
-        loopType = 0;
-        const int count = (int)keys.size();
+        m_LoopType = 0;
+        const int count = (int)m_Keys.size();
         int curIndex = 1;
         while (curIndex < count)
         {
-            Key& prev = keys[curIndex - 1];
-            Key& cur = keys[curIndex];
+            Key& prev = m_Keys[curIndex - 1];
+            Key& cur = m_Keys[curIndex];
             float dt = cur.time - prev.time;
             const float dv = cur.value - prev.value;
             if (dt < 0.0001f)
@@ -1868,9 +1868,9 @@ namespace AlchemyImpl
     //   ftol((T - T0) / Span * Last) and steps from there.
     double CFXAnimatedSingle::Track::Eval(float time)
     {
-        const int count = (int)keys.size();
-        const Key* const begin = keys.data();
-        const unsigned long loop = loopType;
+        const int count = (int)m_Keys.size();
+        const Key* const begin = m_Keys.data();
+        const unsigned long loop = m_LoopType;
         if (count == 1)
         {
             if (time == begin[0].time)

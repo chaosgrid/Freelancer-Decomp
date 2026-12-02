@@ -428,28 +428,30 @@ namespace AlchemyImpl
 
     void AppearancePool::ResetLists()
     {
-        freeCount = 0;
-        usedHead = nullptr;
-        usedTail = nullptr;
-        freeHead = nullptr;
-        freeTail = nullptr;
+        m_FreeCount = 0;
+        m_UsedHead = nullptr;
+        m_UsedTail = nullptr;
+        m_FreeHead = nullptr;
+        m_FreeTail = nullptr;
     }
 
     void ReleaseComPtr(IDAComponent** slot);
 
     void AppearancePool::Free()
     {
-        // FUN_0623eb40 (and the same prologue of FUN_0623ebc0): unlink every node of the
-        // used (+0x14/+0x18) and free (+0x1c/+0x20) chains, free the item and node buffers,
-        // zero the counters. No COM release of any live item -- the per-item teardown
+        // FUN_0623eb40 (and the same prologue of FUN_0623ebc0) first unlinks every node of the
+        // used (+0x14/+0x18) and free (+0x1c/+0x20) chains one by one; the port does not walk
+        // the chains: it frees the item and node buffers (the nodes live in the latter), zeroes
+        // stride and capacity, and ResetLists zeroes the free count and the four chain ends.
+        // No COM release of any live item -- the per-item teardown
         // (IFxMesh slot 7, the particle record's child effects) belongs to the erasers.
         // On the perp/dust pools +0x30 is a float triple, not a COM pointer.
-        ::operator delete(items);
-        ::operator delete(freeNodes);
-        items = nullptr;
-        freeNodes = nullptr;
-        stride = 0;
-        capacity = 0;
+        ::operator delete(m_Items);
+        ::operator delete(m_FreeNodes);
+        m_Items = nullptr;
+        m_FreeNodes = nullptr;
+        m_Stride = 0;
+        m_Capacity = 0;
         ResetLists();
     }
 
@@ -499,14 +501,14 @@ namespace AlchemyImpl
 
     PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link)
     {
-        if (pool == nullptr || link == nullptr || pool->items == nullptr ||
-            pool->freeNodes == nullptr || pool->stride < 0x30)
+        if (pool == nullptr || link == nullptr || pool->m_Items == nullptr ||
+            pool->m_FreeNodes == nullptr || pool->m_Stride < 0x30)
             return nullptr;
-        const unsigned long index = (unsigned long)(link - pool->freeNodes);
-        if (index >= pool->capacity)
+        const unsigned long index = (unsigned long)(link - pool->m_FreeNodes);
+        if (index >= pool->m_Capacity)
             return nullptr;
-        return reinterpret_cast<PooledParticle*>(static_cast<unsigned char*>(pool->items) +
-                                                  index * pool->stride);
+        return reinterpret_cast<PooledParticle*>(static_cast<unsigned char*>(pool->m_Items) +
+                                                  index * pool->m_Stride);
     }
 
     // FUN_0620be90 / FUN_06215f40: AppearancePool::AllocItem + 6 floats + 1/duration. Not poolSize loop.
@@ -534,12 +536,12 @@ namespace AlchemyImpl
         // +0x30 (perp's persisted billboard axis, FUN_06233330; dust's previous
         // view-space position), not a COM pointer, so they are zeroed instead -- pool
         // storage is a raw new[], and the first frame reads them.
-        if (pool->stride == STRIDE_PERP)
+        if (pool->m_Stride == STRIDE_PERP)
         {
             Vector* axis = &reinterpret_cast<PooledPerpParticle*>(item)->axis;
             *axis = {0.0f, 0.0f, 0.0f};
         }
-        else if (pool->stride >= 0x34)
+        else if (pool->m_Stride >= 0x34)
             AssignComPtr(&reinterpret_cast<PooledBeamParticle*>(item)->Field_0x30, nullptr);
         return particle;
     }
@@ -728,17 +730,17 @@ namespace AlchemyImpl
         // FUN_0623ec90. Retail XREF only from emit-one (FUN_0620be90 / FUN_06211440 /
         // FUN_06215f40 / FUN_06234ab0 / FUN_0623a2e0): copy 6 floats + lifetime.
         // Not IAlchemy::Initialize / BeginDraw / IFxEffect+0x48. No poolSize one-shot.
-        if (freeHead == nullptr)
+        if (m_FreeHead == nullptr)
             return nullptr;
-        PoolLink* node = freeHead;
-        freeCount -= 1;
-        UnlinkPoolNode(&freeHead, &freeTail, node);
-        AppendPoolNode(&usedHead, &usedTail, node);
+        PoolLink* node = m_FreeHead;
+        m_FreeCount -= 1;
+        UnlinkPoolNode(&m_FreeHead, &m_FreeTail, node);
+        AppendPoolNode(&m_UsedHead, &m_UsedTail, node);
         const unsigned long linkOffset = (unsigned long)(
             reinterpret_cast<std::uintptr_t>(node) -
-            reinterpret_cast<std::uintptr_t>(freeNodes));
-        const unsigned long itemOffset = (linkOffset >> 3) * stride;
-        return reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(items) +
+            reinterpret_cast<std::uintptr_t>(m_FreeNodes));
+        const unsigned long itemOffset = (linkOffset >> 3) * m_Stride;
+        return reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(m_Items) +
                                        itemOffset);
     }
 
@@ -746,12 +748,12 @@ namespace AlchemyImpl
     {
         const unsigned long offset = (unsigned long)(
             reinterpret_cast<std::uintptr_t>(item) -
-            reinterpret_cast<std::uintptr_t>(items));
-        const unsigned long index = offset / stride;
-        PoolLink* const node = &freeNodes[index];
-        UnlinkPoolNode(&usedHead, &usedTail, node);
-        AppendPoolNode(&freeHead, &freeTail, node);
-        ++freeCount;
+            reinterpret_cast<std::uintptr_t>(m_Items));
+        const unsigned long index = offset / m_Stride;
+        PoolLink* const node = &m_FreeNodes[index];
+        UnlinkPoolNode(&m_UsedHead, &m_UsedTail, node);
+        AppendPoolNode(&m_FreeHead, &m_FreeTail, node);
+        ++m_FreeCount;
     }
 
     template <typename ComponentType> struct PoolComponentSlotOwner
@@ -787,7 +789,7 @@ namespace AlchemyImpl
                 (*meshSlot)->Destroy();
             meshOwner.Release();
         }
-        else if (pool->stride != STRIDE_PERP && pool->stride >= 0x34 &&
+        else if (pool->m_Stride != STRIDE_PERP && pool->m_Stride >= 0x34 &&
                  pool != &g_PoolParticle)
         {
             ReleaseComPtr(&reinterpret_cast<PooledBeamParticle*>(bytes)->Field_0x30);
@@ -812,40 +814,40 @@ namespace AlchemyImpl
 
     void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride)
     {
-        while (pool->usedHead != nullptr)
+        while (pool->m_UsedHead != nullptr)
         {
-            PoolLink* const node = pool->usedHead;
-            pool->usedHead = node->next;
+            PoolLink* const node = pool->m_UsedHead;
+            pool->m_UsedHead = node->next;
             node->next = nullptr;
             node->prev = nullptr;
         }
-        pool->usedHead = nullptr;
-        pool->usedTail = nullptr;
-        while (pool->freeHead != nullptr)
+        pool->m_UsedHead = nullptr;
+        pool->m_UsedTail = nullptr;
+        while (pool->m_FreeHead != nullptr)
         {
-            PoolLink* const node = pool->freeHead;
-            pool->freeHead = node->next;
+            PoolLink* const node = pool->m_FreeHead;
+            pool->m_FreeHead = node->next;
             node->next = nullptr;
             node->prev = nullptr;
         }
-        pool->freeHead = nullptr;
-        pool->freeTail = nullptr;
-        if (pool->items != nullptr)
-            ::operator delete(pool->items);
-        pool->items = nullptr;
-        if (pool->freeNodes != nullptr)
-            ::operator delete(pool->freeNodes);
-        pool->freeNodes = nullptr;
-        pool->stride = stride;
-        pool->capacity = count;
-        pool->freeCount = count;
+        pool->m_FreeHead = nullptr;
+        pool->m_FreeTail = nullptr;
+        if (pool->m_Items != nullptr)
+            ::operator delete(pool->m_Items);
+        pool->m_Items = nullptr;
+        if (pool->m_FreeNodes != nullptr)
+            ::operator delete(pool->m_FreeNodes);
+        pool->m_FreeNodes = nullptr;
+        pool->m_Stride = stride;
+        pool->m_Capacity = count;
+        pool->m_FreeCount = count;
         const unsigned long itemBytes = count * stride;
-        pool->items = ::operator new(itemBytes);
+        pool->m_Items = ::operator new(itemBytes);
         const unsigned long linkBytes = count * sizeof(PoolLink);
-        pool->freeNodes = static_cast<PoolLink*>(::operator new(linkBytes));
+        pool->m_FreeNodes = static_cast<PoolLink*>(::operator new(linkBytes));
         unsigned long index = 0;
-        for (index = 0; index < pool->capacity; ++index)
-            AppendPoolNode(&pool->freeHead, &pool->freeTail, &pool->freeNodes[index]);
+        for (index = 0; index < pool->m_Capacity; ++index)
+            AppendPoolNode(&pool->m_FreeHead, &pool->m_FreeTail, &pool->m_FreeNodes[index]);
     }
 
     void FreeAllAppearancePools()
@@ -974,18 +976,18 @@ namespace AlchemyImpl
     unsigned short AlDrawContext::SubmitVertex(float x, float y, float z, unsigned long diffuse,
                                                float u, float v)
     {
-        const long count = vertCount;
-        if (count > (long)requestedVerts)
-            return (unsigned short)requestedVerts;
-        AlchemyVertex* const vert = lockedVerts;
+        const long count = m_VertCount;
+        if (count > (long)m_RequestedVerts)
+            return (unsigned short)m_RequestedVerts;
+        AlchemyVertex* const vert = m_LockedVerts;
         vert->x = x;
         vert->y = y;
         vert->z = z;
         vert->diffuse = diffuse;
         vert->u = u;
         vert->v = v;
-        lockedVerts = vert + 1;
-        vertCount = (unsigned short)(count + 1);
+        m_LockedVerts = vert + 1;
+        m_VertCount = (unsigned short)(count + 1);
         return (unsigned short)count;
     }
 
@@ -995,18 +997,18 @@ namespace AlchemyImpl
     void AlDrawContext::SubmitQuadIndices(unsigned short i0, unsigned short i1, unsigned short i2,
                                           unsigned short i3)
     {
-        if ((long)indexCount + 5 > (long)requestedIndices)
+        if ((long)m_IndexCount + 5 > (long)m_RequestedIndices)
             return;
-        unsigned short* const index = lockedIndices;
+        unsigned short* const index = m_LockedIndices;
         index[0] = i0;
         index[1] = i1;
         index[2] = i2;
         index[3] = i2;
         index[4] = i1;
         index[5] = i3;
-        indexCount = (unsigned short)(indexCount + 6);
-        primCount = (unsigned short)(primCount + 2);
-        lockedIndices = index + 6;
+        m_IndexCount = (unsigned short)(m_IndexCount + 6);
+        m_PrimCount = (unsigned short)(m_PrimCount + 2);
+        m_LockedIndices = index + 6;
     }
 
     // FUN_06208b00 (thiscall, RET 0xc), 0x06208b00..0x06208b45: (u16 [+6]) + 2 > [+0x1c]
@@ -1014,15 +1016,15 @@ namespace AlchemyImpl
     // [+0x14] += 6.
     void AlDrawContext::SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2)
     {
-        if ((long)indexCount + 2 > (long)requestedIndices)
+        if ((long)m_IndexCount + 2 > (long)m_RequestedIndices)
             return;
-        unsigned short* const index = lockedIndices;
+        unsigned short* const index = m_LockedIndices;
         index[0] = i0;
         index[1] = i1;
         index[2] = i2;
-        indexCount = (unsigned short)(indexCount + 3);
-        primCount = (unsigned short)(primCount + 1);
-        lockedIndices = index + 3;
+        m_IndexCount = (unsigned short)(m_IndexCount + 3);
+        m_PrimCount = (unsigned short)(m_PrimCount + 1);
+        m_LockedIndices = index + 3;
     }
 
     // FUN_0623f590. Scalar SSE intrinsics preserve each MULSS/ADDSS store
@@ -1118,8 +1120,8 @@ namespace AlchemyImpl
     // Both overflow returns leave the counters and the locked pointers as they were.
     bool AlDrawContext::Begin(unsigned long primitive, unsigned long verts, unsigned long indices)
     {
-        requestedVerts = verts;
-        requestedIndices = indices;
+        m_RequestedVerts = verts;
+        m_RequestedIndices = indices;
         if ((long)g_DrawMaxVertices < (long)verts)
         {
             char message[256];
@@ -1139,19 +1141,19 @@ namespace AlchemyImpl
             return false;
         }
 
-        inBegin = 1;
+        m_InBegin = 1;
         g_DrawVBHandle = g_InitializedAlchemy->GetVertexBufferHandle();
-        prim = primitive;
-        indexCount = 0;
-        vertCount = 0;
-        vbOffset = 0;
-        ibOffset = 0;
+        m_Prim = primitive;
+        m_IndexCount = 0;
+        m_VertCount = 0;
+        m_VBOffset = 0;
+        m_IBOffset = 0;
         const Genresult vbLock = g_RpVertexBuffer->LockVB(
-            g_DrawVBHandle, &vbOffset, reinterpret_cast<void**>(&lockedVerts), verts);
+            g_DrawVBHandle, &m_VBOffset, reinterpret_cast<void**>(&m_LockedVerts), verts);
         const Genresult ibLock =
             g_RpIndexBuffer
                 ->LockIB(reinterpret_cast<void*>((unsigned int)(-1)),
-                         &ibOffset, reinterpret_cast<void**>(&lockedIndices), indices);
+                         &m_IBOffset, reinterpret_cast<void**>(&m_LockedIndices), indices);
         return vbLock >= 0 && ibLock >= 0;
     }
 
@@ -1163,25 +1165,25 @@ namespace AlchemyImpl
     //   [+8] = 0; return [+6].
     unsigned long AlDrawContext::End()
     {
-        if (inBegin == 0)
+        if (m_InBegin == 0)
         {
             FdumpDrawContextError(0x9E, g_MsgEndBeforeBegin);
             return 0;
         }
         CallUnlockVB(g_RpVertexBuffer, g_DrawVBHandle);
         CallUnlockIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)));
-        if ((long)requestedVerts < (long)vertCount)
+        if ((long)m_RequestedVerts < (long)m_VertCount)
         {
             FdumpDrawContextError(0xA9, g_MsgMoreVerts);
-            indexCount = 0;
+            m_IndexCount = 0;
         }
-        if ((long)requestedIndices < (long)indexCount)
+        if ((long)m_RequestedIndices < (long)m_IndexCount)
         {
             FdumpDrawContextError(0xB1, g_MsgMoreIndices);
-            indexCount = 0;
+            m_IndexCount = 0;
         }
-        inBegin = 0;
-        return indexCount;
+        m_InBegin = 0;
+        return m_IndexCount;
     }
 
     // FUN_06241180 (thiscall):
@@ -1192,7 +1194,7 @@ namespace AlchemyImpl
     //   Draw vt+0xc DrawIndexedPrimitive([+0], 0, [+4], [+0x24], [+6]); return 0.
     Genresult AlDrawContext::Draw()
     {
-        if (inBegin != 0)
+        if (m_InBegin != 0)
         {
             FdumpDrawContextError(0xC2, g_MsgEndBeforeDraw);
             return GR_GENERIC;
@@ -1200,10 +1202,10 @@ namespace AlchemyImpl
         if (CallSelectVB(g_RpVertexBuffer, g_DrawVBHandle) < 0)
             return GR_OK;
         if (CallSelectIB(g_RpIndexBuffer, reinterpret_cast<void*>((unsigned int)(-1)),
-                         vbOffset) < 0)
+                         m_VBOffset) < 0)
             return GR_OK;
-        CallDrawIndexed(g_RpDraw, prim, 0, vertCount, ibOffset,
-                        indexCount);
+        CallDrawIndexed(g_RpDraw, m_Prim, 0, m_VertCount, m_IBOffset,
+                        m_IndexCount);
         return GR_OK;
     }
 

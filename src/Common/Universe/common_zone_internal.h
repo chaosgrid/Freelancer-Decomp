@@ -51,8 +51,8 @@ static_assert(sizeof(ZoneSegment) == 0x18, "FZoneSegment is 0x18 bytes");
 // dimensions at +0x30 as half extents; the clip functions read them as their own sizes.
 struct ZoneFrame
 {
-    Transform xform;    // +0x00
-    float dim[3];       // +0x30
+    Transform m_Xform;    // +0x00
+    float m_Dim[3];       // +0x30
 
     // FUN_0633daa0 (thiscall, the frame's dim holding half extents): signed squared distance
     // from Point to the box surface, negative inside (common_zone_cull.cpp).
@@ -63,8 +63,8 @@ static_assert(sizeof(ZoneFrame) == 0x3c, "FZoneFrame is 0x3c bytes");
 // The plane FUN_0632f8b0 builds: unit normal, then the offset along it.
 struct CullPlane
 {
-    Vector normal; // +0x00
-    float d;       // +0x0c
+    Vector m_Normal; // +0x00
+    float m_D;       // +0x0c
 
     // FUN_0632f8b0 (thiscall): the plane through Point with normal N (common_zone_cull.cpp).
     void Set(Vector const& point, Vector const& n);
@@ -74,33 +74,33 @@ struct CullPlane
 // FUN_0633dd10 work on (thiscall).
 struct ZoneEllipsoid
 {
-    Matrix orientation; // +0x00
-    Vector pos;         // +0x24
-    float radius[3];    // +0x30
-    Matrix scaled;      // +0x3c
+    Matrix m_Orientation; // +0x00
+    Vector m_Pos;         // +0x24
+    float m_Radius[3];    // +0x30
+    Matrix m_Scaled;      // +0x3c
 
     // FUN_06339f20. Each column of the matrix copy is scaled by that axis's squared radius
     // (r*r kept on the x87 stack).
     void SetRadii(Vector const& radii)
     {
-        scaled = orientation;
-        radius[0] = radii.x;
-        radius[1] = radii.y;
-        radius[2] = radii.z;
+        m_Scaled = m_Orientation;
+        m_Radius[0] = radii.x;
+        m_Radius[1] = radii.y;
+        m_Radius[2] = radii.z;
         for (int axis = 0; axis < 3; ++axis)
         {
-            double const square = (double)(radius[axis]) * radius[axis];
+            double const square = (double)(m_Radius[axis]) * m_Radius[axis];
             for (int row = 0; row < 3; ++row)
-                scaled.e[row][axis] = (float)(square * scaled.e[row][axis]);
+                m_Scaled.e[row][axis] = (float)(square * m_Scaled.e[row][axis]);
         }
     }
 
     // FUN_06339fb0: the smallest radius.
     float MinRadius() const
     {
-        float const r0 = radius[0];
-        float const r1 = radius[1];
-        float const r2 = radius[2];
+        float const r0 = m_Radius[0];
+        float const r1 = m_Radius[1];
+        float const r2 = m_Radius[2];
         if (r0 < r1)
         {
             if (r0 < r2)
@@ -116,9 +116,9 @@ struct ZoneEllipsoid
     // .rdata:0639c2b8.
     double RadiusAlong(Vector const& dir) const
     {
-        double const a = (double)(radius[0]) * radius[0];
-        double const b = (double)(radius[1]) * radius[1];
-        double const c = (double)(radius[2]) * radius[2];
+        double const a = (double)(m_Radius[0]) * m_Radius[0];
+        double const b = (double)(m_Radius[1]) * m_Radius[1];
+        double const c = (double)(m_Radius[2]) * m_Radius[2];
         double const x = dir.x;
         double const y = dir.y;
         double const z = dir.z;
@@ -215,7 +215,7 @@ inline Vector EngineTransformMatrix(Matrix const& m, Vector const& src)
 inline Vector EngineTransformXform(ZoneFrame const& frame, Vector const& src)
 {
     Vector dst;
-    ZoneMathEngine()->TransformXform(dst, frame.xform, src);
+    ZoneMathEngine()->TransformXform(dst, frame.m_Xform, src);
     return dst;
 }
 
@@ -238,11 +238,11 @@ inline bool ClampToBoxSurface(ZoneFrame& frame, Vector const& src, Vector& dst)
 inline ZoneFrame GetZoneFrame(Universe::IZone const& zone)
 {
     ZoneFrame frame;
-    frame.xform.rotation = zone.m_Orientation;
-    frame.xform.translation = zone.m_Pos;
-    frame.dim[0] = 0.0f;
-    frame.dim[1] = 0.0f;
-    frame.dim[2] = 0.0f;
+    frame.m_Xform.rotation = zone.m_Orientation;
+    frame.m_Xform.translation = zone.m_Pos;
+    frame.m_Dim[0] = 0.0f;
+    frame.m_Dim[1] = 0.0f;
+    frame.m_Dim[2] = 0.0f;
     return frame;
 }
 

@@ -315,8 +315,8 @@ namespace AlchemyImpl
         // (allocator byte, begin, end, capacity end), held here as a std::vector.
         struct Track
         {
-            unsigned long loopType;
-            std::vector<Key> keys;
+            unsigned long m_LoopType;
+            std::vector<Key> m_Keys;
 
             int InsertKey(const Key& key);                 // 06246780 (thiscall, RET 4)
             int SetKeyTime(int index, float newTime);      // 06246660 (thiscall, RET 8)

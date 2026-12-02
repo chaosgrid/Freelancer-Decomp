@@ -19,18 +19,18 @@
 // Retail FLIDMaker CRC state, 0x41c bytes.
 struct FlidCRCState
 {
-    unsigned int table[256];
-    unsigned int registerWidth;
-    unsigned int crcWidth;
-    unsigned int polynomial;
-    unsigned int xorIn;
-    unsigned int xorOut;
-    unsigned char reflectIn;
-    unsigned char useTablePath;
-    unsigned char pad[2];
-    unsigned int runningCRC;
+    unsigned int m_Table[256];
+    unsigned int m_RegisterWidth;
+    unsigned int m_CRCWidth;
+    unsigned int m_Polynomial;
+    unsigned int m_XorIn;
+    unsigned int m_XorOut;
+    unsigned char m_ReflectIn;
+    unsigned char m_UseTablePath;
+    unsigned char m_Pad[2];
+    unsigned int m_RunningCRC;
 
-    // FUN_0630d330 (thiscall, RET 4): feeds one byte into runningCRC.
+    // FUN_0630d330 (thiscall, RET 4): feeds one byte into m_RunningCRC.
     void UpdateCRC(unsigned char byte);
 };
 
@@ -39,30 +39,30 @@ static_assert(sizeof(FlidCRCState) == 0x41c, "CFLIDMaker CRC state must be 0x41c
 // FUN_0630d330
 void FlidCRCState::UpdateCRC(unsigned char byte)
 {
-    if (reflectIn != 0)
+    if (m_ReflectIn != 0)
     {
-        if (useTablePath != 0)
+        if (m_UseTablePath != 0)
         {
-            unsigned int crc = runningCRC;
-            runningCRC = table[(crc & 0xFF) ^ byte] ^ (crc >> 8);
+            unsigned int crc = m_RunningCRC;
+            m_RunningCRC = m_Table[(crc & 0xFF) ^ byte] ^ (crc >> 8);
             return;
         }
-        unsigned int shift = crcWidth - 8;
-        runningCRC =
+        unsigned int shift = m_CRCWidth - 8;
+        m_RunningCRC =
             ((unsigned int)byte << shift) ^
-            table[runningCRC & 0xFF] ^
-            (runningCRC >> 8);
+            m_Table[m_RunningCRC & 0xFF] ^
+            (m_RunningCRC >> 8);
         return;
     }
 
-    unsigned int crc = runningCRC;
-    unsigned int shift = crcWidth - 8;
-    if (useTablePath != 0)
+    unsigned int crc = m_RunningCRC;
+    unsigned int shift = m_CRCWidth - 8;
+    if (m_UseTablePath != 0)
     {
-        runningCRC = table[((crc >> shift) & 0xFF) ^ byte] ^ (crc << 8);
+        m_RunningCRC = m_Table[((crc >> shift) & 0xFF) ^ byte] ^ (crc << 8);
         return;
     }
-    runningCRC = table[(crc >> shift) & 0xFF] ^ (crc << 8) ^ byte;
+    m_RunningCRC = m_Table[(crc >> shift) & 0xFF] ^ (crc << 8) ^ byte;
 }
 
 FLIDMaker* FLIDMaker::s_TheMaker = nullptr;
@@ -143,14 +143,14 @@ namespace
     unsigned int FinalizeStaticID(FlidCRCState* state)
     {
         // The tail of CreateStaticID; bit 31 marks a static id.
-        unsigned int width32 = state->registerWidth;
-        unsigned int crcWidth = state->crcWidth;
+        unsigned int width32 = state->m_RegisterWidth;
+        unsigned int crcWidth = state->m_CRCWidth;
         unsigned int msb = 1u << (crcWidth - 1);
         unsigned int mask = (msb * 2 - 1u) | 1u;
-        unsigned int xored = mask & (state->runningCRC ^ state->xorOut);
+        unsigned int xored = mask & (state->m_RunningCRC ^ state->m_XorOut);
 
         unsigned int folded = 0;
-        if (state->reflectIn == 0)
+        if (state->m_ReflectIn == 0)
         {
             folded = xored << (width32 - crcWidth);
         }
@@ -220,39 +220,39 @@ int FLIDMaker::Initialize()
         return 0;
     }
 
-    state->registerWidth = 0x20;
-    state->crcWidth = 0x1e;
-    state->polynomial = 0x8005;
-    state->xorIn = 0;
-    state->xorOut = 0;
-    state->reflectIn = 1;
-    state->useTablePath = 1;
-    state->runningCRC = 0; // the two pad bytes +0x416/+0x417 are not written
+    state->m_RegisterWidth = 0x20;
+    state->m_CRCWidth = 0x1e;
+    state->m_Polynomial = 0x8005;
+    state->m_XorIn = 0;
+    state->m_XorOut = 0;
+    state->m_ReflectIn = 1;
+    state->m_UseTablePath = 1;
+    state->m_RunningCRC = 0; // the two pad bytes +0x416/+0x417 are not written
 
     unsigned int byteIndex = 0;
     do
     {
         unsigned int work = byteIndex;
-        if (state->reflectIn != 0)
+        if (state->m_ReflectIn != 0)
             work = ReflectBits(byteIndex, 8);
 
-        unsigned int msb = 1u << (state->crcWidth - 1);
-        work = work << (state->crcWidth - 8);
+        unsigned int msb = 1u << (state->m_CRCWidth - 1);
+        work = work << (state->m_CRCWidth - 8);
         int bit = 8;
         do
         {
             if ((msb & work) == 0)
                 work = work << 1;
             else
-                work = (work * 2) ^ state->polynomial;
+                work = (work * 2) ^ state->m_Polynomial;
             bit -= 1;
         } while (bit != 0);
 
-        if (state->reflectIn != 0 && (int)state->crcWidth > 0)
-            work = ReflectBits(work, (int)state->crcWidth);
+        if (state->m_ReflectIn != 0 && (int)state->m_CRCWidth > 0)
+            work = ReflectBits(work, (int)state->m_CRCWidth);
 
         unsigned int mask = (msb * 2 - 1u) | 1u;
-        state->table[byteIndex] = mask & work;
+        state->m_Table[byteIndex] = mask & work;
         byteIndex += 1;
     } while (byteIndex < 0x100);
 
@@ -280,7 +280,7 @@ unsigned int FLIDMaker::CreateStaticID(char const* name)
     local[length] = '\0';
     AsciiToLower(local, length);
 
-    m_CRCState->runningCRC = m_CRCState->xorIn;
+    m_CRCState->m_RunningCRC = m_CRCState->m_XorIn;
     unsigned int remain = length;
     char const* ptr = local;
     while (remain > 0)

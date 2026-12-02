@@ -558,7 +558,7 @@ void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector 
 // the surface; both callers rely on that. Also called by the zone box shape (common_zone.cpp).
 bool OrientedBoxDesc::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 {
-    float const* const extent = halfExtent;
+    float const* const extent = m_HalfExtent;
     float const* const in = reinterpret_cast<float const*>(src);
     float* const outAxis = reinterpret_cast<float*>(dst);
 

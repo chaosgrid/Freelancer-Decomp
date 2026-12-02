@@ -1122,9 +1122,9 @@ namespace AlchemyImpl
     void CGenericFXObjectBase::EvictOldestListParticle(AppearancePool* pool)
     {
         const unsigned long index =
-            (unsigned long)(pool->usedHead - pool->freeNodes);
+            (unsigned long)(pool->m_UsedHead - pool->m_FreeNodes);
         PooledParticle* const particle = reinterpret_cast<PooledParticle*>(
-            static_cast<unsigned char*>(pool->items) + index * pool->stride);
+            static_cast<unsigned char*>(pool->m_Items) + index * pool->m_Stride);
         CGenericFXObjectBase* const owner =
             particle->appearance;
         owner->EraseListParticle(pool, particle);
@@ -1141,12 +1141,12 @@ namespace AlchemyImpl
                                                              const float* six, const float& age,
                                                              const float& duration)
     {
-        if (pool->freeCount == 0)
+        if (pool->m_FreeCount == 0)
         {
             const unsigned long oldestIndex =
-                (unsigned long)(pool->usedHead - pool->freeNodes);
+                (unsigned long)(pool->m_UsedHead - pool->m_FreeNodes);
             PooledParticle* oldest = reinterpret_cast<PooledParticle*>(
-                static_cast<unsigned char*>(pool->items) + oldestIndex * pool->stride);
+                static_cast<unsigned char*>(pool->m_Items) + oldestIndex * pool->m_Stride);
             CGenericFXObjectBase* oldestOwner =
                 oldest->appearance;
             UnlinkParticleNode(&oldestOwner->m_InstanceListHead, &oldestOwner->m_InstanceListTail,
