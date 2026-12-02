@@ -86,11 +86,9 @@ public:
     BaseWatcher m_DirectiveTarget;    // +0x1d4, OnApplyDirective's DirectiveTrailOp target
     unsigned m_LeaderID1dc;           // +0x1dc, id of the ship last trailed (OnEngage / OnUpdate)
     unsigned char m_HasDirectiveTarget1e0; // +0x1e0, OnApplyDirective sets, SetContext / OnDisengage clear
-    unsigned char Pad1e1[3];
     float m_TrailOffset1e4;           // +0x1e4, ctor 0; OnUpdate: leader extent + m_TrailDistance1e8
     float m_TrailDistance1e8;         // +0x1e8, ctor 50.0f; op +0x10, SetDirection z, m_TrailParams.TrailDistance
     unsigned char m_Lagging1ec;      // +0x1ec, not written by the ctor; OnEngage clears
-    unsigned char Pad1ed[3];
     float m_FacingCos1f0;             // +0x1f0, ctor cos(pi/6); OnEngage cos(m_TrailParams.trailLockConeAngle)
     float m_LagTimer1f4;              // +0x1f4, not written by the ctor; OnEngage clears
     float m_AxisTimer1f8;             // +0x1f8, not written by the ctor; OnEngage clears
@@ -99,22 +97,18 @@ public:
     float m_AxisTime204;              // +0x204, ctor 3.0f; m_TrailParams.trailMinNoLockTime
     float m_AxisZ208;                 // +0x208, ctor 0; m_TrailParams.trailBreakRollThrottle
     unsigned char m_Afterburner20c;  // +0x20c, ctor 0; m_TrailParams.trailBreakAfterburner
-    unsigned char Pad20d[3];
     float m_Scale210;                 // +0x210, ctor 1.0f; m_TrailParams.trailMaxTurnThrottle (also FaceIdea +0x94)
     unsigned char m_AxisArmed214;    // +0x214, ctor 0
-    unsigned char Pad215[3];
     float m_SightTimer218;            // +0x218, not written by the ctor; OnEngage clears
     float m_SightTime21c;             // +0x21c, ctor 4.0f
     float m_TrailExtent220;           // +0x220, not written by the ctor; OnUpdate
     float m_Field224;                 // +0x224, ctor 0x3d1de9e7; no reader in this class's code
     float m_Field228;                 // +0x228, ctor 400.0f; no reader in this class's code
     unsigned char m_DirectionSet22c; // +0x22c, SetDirection sets, ctor / OnEngage clear
-    unsigned char Pad22d[3];
     float m_DirectionX230;            // +0x230, SetDirection: -Dir.y normalised, clamped [-1,1]
     float m_DirectionY234;            // +0x234, SetDirection: -Dir.x normalised, clamped [-1,1]
     float m_DirectionZ238;            // +0x238, SetDirection: 0
     unsigned char m_MatchThrottle23c; // +0x23c, OnUpdate: the MatchThrottle2Idea is driving
-    unsigned char Pad23d[3];
     float m_Field240;                 // +0x240, ctor 20.0f; no reader in this class's code
     float m_CatchUpRange244;          // +0x244, ctor 1500.0f; handed to MatchThrottle2Idea
 };

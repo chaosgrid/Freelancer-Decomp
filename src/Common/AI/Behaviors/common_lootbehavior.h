@@ -44,7 +44,6 @@ public:
     {
         BaseWatcher watcher;            // +0x00
         unsigned char directed;        // +0x08
-        unsigned char Pad09[3];
     };
 
     // FUN_062ce400 (.text:062ce400-062ce48f).
@@ -79,11 +78,9 @@ public:
     CMoveIdea m_Move;                  // +0x2c
     CFaceIdea m_Face;                  // +0xa4
     unsigned char m_HasTractor164;   // +0x164, SetContext: the owner carries tractor equipment
-    unsigned char Pad165[3];
     float m_TractorReach168;          // +0x168, SetContext: tractor range * 0.75
     unsigned char m_Flag16c;          // +0x16c, ctor 1; OnApplyDirective copies DirectiveTractorBeamOp::m_Field10; no
                                     // reader
-    unsigned char Pad16d[3];
     float m_Field170;                 // +0x170, ctor 13.0f; no reader in this class's code
     FLootTarget m_Target;             // +0x174
 };

@@ -22,7 +22,6 @@ CInstantTradeLaneBehavior::CInstantTradeLaneBehavior(int inTypeID)
     , m_InTradeLane(0)
     , m_Flag55(0)
     , m_LaneRequestActive(0)
-    , Pad57(0)
     , m_LaneSpeed(0)
 {
 }

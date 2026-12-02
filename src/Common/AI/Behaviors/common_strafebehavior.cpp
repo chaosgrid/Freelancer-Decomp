@@ -77,7 +77,6 @@ CStrafeBehavior::CStrafeBehavior(int inTypeID)
     , m_ScaleFar5c(0.0f)
     , m_Field60(2)
     , m_Field64(0)
-    , Pad65{}
     , m_Field68(0)
     , m_Field6c(0)
     , m_Move()

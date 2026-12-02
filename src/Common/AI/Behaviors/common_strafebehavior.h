@@ -98,7 +98,6 @@ public:
     float m_ScaleFar5c;            // +0x5c. OnEngage: m_StrafeParams.strafeTurnThrottle.
     int m_Field60;                 // +0x60. Ctor/SetContext 2; OnEvaluateReadiness writes 1; no reader
     unsigned char m_Field64;       // +0x64. SetContext/OnEngage clear it; no reader
-    unsigned char Pad65[0x68 - 0x65];
     int m_Field68;                 // +0x68. SetContext: 999; no reader
     int m_Field6c;                 // +0x6c. SetContext: 0; no reader
     CMoveIdea m_Move;         // +0x70,  ctor FUN_062d4e60

@@ -32,7 +32,6 @@ CBuzzBehavior::CBuzzBehavior(int inTypeID)
     , m_Field2f4{}
     , m_Field300(0.0f)
     , m_Field304(0)
-    , Pad305{}
     , m_FastPathElapsed(0.0f)
     , m_FastPathMaxDuration(0.0f)
     , m_AlignedElapsed(0.0f)

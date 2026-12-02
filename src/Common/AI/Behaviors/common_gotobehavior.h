@@ -135,7 +135,6 @@ public:
     unsigned char m_Flag2eb;             // +0x2eb. Ctor 0, set_throttle() and FreeFlightBehavior's ctor set 1; no reader
     unsigned char m_BrakeReverse;        // +0x2ec. BrakeReverse() state (FreeFlight OnEngage: owner throttle < 0);
                                         // player goto then reverses
-    unsigned char Pad2ed[0x2f0 - 0x2ed]; // unconfirmed span
     float m_Field2f0;               // +0x2f0. Set to 1.5f by ctor (0x3fc00000); no reader
     int m_GotoKind;                  // +0x2f4. Set to 3 by ctor. OnApplyDirective mirrors m_GotoOp's
                                    // m_GotoKind (0/1/2) into it.
@@ -170,7 +169,6 @@ public:
     unsigned char m_GotoNoCruise;   // +0x36b. Zeroed by ctor; m_GotoOp.m_GotoNoCruise, forces cruise off.
     unsigned char m_WaitForFace;         // +0x36c. Ctor/OnEngage 1; DockBehavior clears it on its pilot. While clear the
                                         // face counts as done
-    unsigned char Pad36d[0x370 - 0x36d]; // unconfirmed span
 
     // +0x370 (ends +0x38c): the same 0x1c-byte proximity watcher DockBehavior embeds at +0x450
     // (ProximityWatcher): built by the shared FUN_062c29b0, and Update calls

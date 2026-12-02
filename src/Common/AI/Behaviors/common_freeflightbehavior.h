@@ -56,7 +56,6 @@ public:
     // +0x3fc: FreeFlightBehavior's one own byte, past GotoBehavior's 0x3fc. OnEngage clears it
     // (.text:062c6f01); no reader found. Not written by the ctor.
     unsigned char m_Flag3fc;
-    unsigned char Pad3fd[0x400 - 0x3fd];
 };
 static_assert(offsetof(CFreeFlightBehavior, m_Flag3fc) == 0x3fc, "CFreeFlightBehavior::Flag3fc offset");
 

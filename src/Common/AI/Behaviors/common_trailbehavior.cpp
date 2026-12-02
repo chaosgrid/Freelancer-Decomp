@@ -80,11 +80,9 @@ CTrailBehavior::CTrailBehavior(int inTypeID)
     , m_DirectiveTarget()             // retail then runs a no-op set_pointer guard
     , m_LeaderID1dc(0)
     , m_HasDirectiveTarget1e0(0)     // not written by retail's ctor; SetContext clears it
-    , Pad1e1{}
     , m_TrailOffset1e4(0.0f)
     , m_TrailDistance1e8(50.0f)
     , m_Lagging1ec(0)                // not written by retail's ctor; OnEngage clears it
-    , Pad1ed{}
     , m_FacingCos1f0(X87CosF(0.5235987901687622))   // FCOS, then stored to float
     , m_LagTimer1f4(0.0f)             // not written by retail's ctor; OnEngage clears it
     , m_AxisTimer1f8(0.0f)            // not written by retail's ctor; OnEngage clears it
@@ -93,22 +91,18 @@ CTrailBehavior::CTrailBehavior(int inTypeID)
     , m_AxisTime204(3.0f)
     , m_AxisZ208(0.0f)
     , m_Afterburner20c(0)
-    , Pad20d{}
     , m_Scale210(1.0f)
     , m_AxisArmed214(0)
-    , Pad215{}
     , m_SightTimer218(0.0f)           // not written by retail's ctor; OnEngage clears it
     , m_SightTime21c(4.0f)
     , m_TrailExtent220(0.0f)          // not written by retail's ctor; OnUpdate writes it
     , m_Field224(0.0385f)             // overwritten below with the exact bits
     , m_Field228(400.0f)
     , m_DirectionSet22c(0)
-    , Pad22d{}
     , m_DirectionX230(0.0f)
     , m_DirectionY234(0.0f)
     , m_DirectionZ238(0.0f)
     , m_MatchThrottle23c(0)
-    , Pad23d{}
     , m_Field240(20.0f)
     , m_CatchUpRange244(1500.0f)
 {

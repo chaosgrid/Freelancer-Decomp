@@ -282,7 +282,6 @@ public:
     unsigned m_StateFlags32c;    // +0x32c. Zeroed by ctor. OnResult() tests it against mask 0x840.
     int m_RequestedDockPortIndex;               // +0x330. Set to -1 (sentinel) by RecomputeApproach()/Disengage().
     unsigned char m_ApproachClearedFlag334; // +0x334. Cleared by RecomputeApproach()/Disengage().
-    unsigned char Pad335[0x338 - 0x335];
     float m_StandOffRadius;              // +0x338. EnterState(2) (.text:062c4148, FSTP dword): the
                                   // watched object's FUN_062e6010 attribute times 0.5f
                                   // (m_StateFlags32c bit 0x80) or 1/3 (bit 0x40). Retail's ctor
@@ -293,7 +292,6 @@ public:
     // (.text:062c5019 FADD / 062c5049 FCOMP) and EnterState()'s case 0xb clears.
     float m_StateTimer340;
     unsigned char m_CombatFlag344; // +0x344. Cleared by RecomputeApproach().
-    unsigned char Pad345[0x348 - 0x345];
     ICRSplineSegment m_Spline;   // +0x348, ends at +0x388.
 
     // +0x388 (4 bytes, a pointer to a polymorphic object): out-param 1 of

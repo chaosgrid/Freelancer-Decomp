@@ -237,7 +237,6 @@ public:
                                 // .text:062c5af0..062c6d30.
     unsigned char m_Field304;     // +0x304. Zeroed by SetContext() and RecomputeApproach(); no reader in
                                 // .text:062c5af0..062c6d30.
-    unsigned char Pad305[0x308 - 0x305];
     float m_FastPathElapsed;              // +0x308. Ctor-uninitialized (first real write is RecomputeApproach()'s
                                   // reset to 0); per-tick accumulator compared against m_FastPathMaxDuration in Update().
     float m_FastPathMaxDuration;               // +0x30c. Set to 5.0f by RecomputeApproach(). Threshold for m_FastPathElapsed.

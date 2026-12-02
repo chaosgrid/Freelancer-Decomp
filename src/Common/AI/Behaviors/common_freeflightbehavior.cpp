@@ -14,7 +14,6 @@
 CFreeFlightBehavior::CFreeFlightBehavior(int inTypeID)
     : CGotoBehavior(inTypeID)
     , m_Flag3fc(0)
-    , Pad3fd{}
 {
     m_Flag2eb = 1;
 }

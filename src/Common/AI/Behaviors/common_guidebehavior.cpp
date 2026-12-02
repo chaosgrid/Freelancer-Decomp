@@ -25,7 +25,6 @@ CGuideBehavior::CGuideBehavior(int inTypeID)
     , m_EscortWatcher()
     , m_GuideRange(0.0f)
     , m_StartFollowing(1)
-    , Pad39{}
     , m_EscortMaxClearance(0.0f)
     , m_TetherFarRangeBits(0)
     , m_EscortMinClearance(0.0f)

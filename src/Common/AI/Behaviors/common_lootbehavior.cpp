@@ -105,10 +105,8 @@ CLootBehavior::CLootBehavior(int inTypeID)
     , m_Move()                        // FUN_062d4e60
     , m_Face()                        // FUN_062d6750
     , m_HasTractor164(0)             // not written by retail's ctor; SetContext writes it
-    , Pad165{}
     , m_TractorReach168(0.0f)         // not written by retail's ctor; SetContext writes it
     , m_Flag16c(1)
-    , Pad16d{}
     , m_Field170(13.0f)
     , m_Target{}
 {

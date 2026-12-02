@@ -98,7 +98,6 @@ struct ThornIkEventDesc
     float damping;
     unsigned char pointAt;
     unsigned char moveTo;
-    unsigned char pad[2];
     float transitionDuration;
     const char* endEffector;
     const char* targetPart;

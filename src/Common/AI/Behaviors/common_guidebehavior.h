@@ -169,7 +169,6 @@ public:
                                   // OnEvaluateReadiness passes it to FUN_062e4500 as the range.
     unsigned char m_StartFollowing;        // +0x38. Set to 1 by ctor. OnApplyDirective overwrites it from
                                   // DirectiveGuideOp::m_StartFollowing; OnEngage seeds m_EscortFollowing from it.
-    unsigned char Pad39[0x3c - 0x39];
     float m_EscortMaxClearance;                // +0x3c. OnApplyDirective: m_GotoParams.m_TetherNearRange
                                    // (062cfd62). Update() compares the intercept clearance with
                                    // it (062cfac3).

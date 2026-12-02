@@ -94,20 +94,17 @@ public:
     unsigned char m_FleeActive;     // +0x2c. "A flee is running": Perform latches it on the first
                                // tick and clears it when the delegate finishes; OnEvaluateReadiness sets it
                                // when the watched target's own manager is fleeing.
-    unsigned char Pad2d[0x30 - 0x2d];
     int m_FleeReason;               // +0x30. The FleeReason handed to the content callback: ctor 4;
                                // OnEvaluateReadiness writes 1 (target is fleeing), 2 (hull+shield ratio),
                                // 0 (hostile power ratio) or 3 (no ready weapon).
     int m_FleeDestType;               // +0x34. FleeDestinationType Perform got back: 1/3 -> Goto, 2 -> Dock.
     unsigned char m_FollowFleeingTarget;     // +0x38. OnEvaluateReadiness sets it when the watched target is itself
                                // fleeing; then m_FormationDelegate (Formation) is the delegate.
-    unsigned char Pad39[0x3c - 0x39];
     CBehavior* m_GotoDelegate;         // +0x3c. Manager->m_BehaviorDispatchTable[2], a GotoBehavior.
     CBehavior* m_DockDelegate;         // +0x40. Manager->m_BehaviorDispatchTable[7], a DockBehavior.
     CBehavior* m_FormationDelegate;         // +0x44. Manager->m_BehaviorDispatchTable[10], a FormationBehavior.
     unsigned char m_HasSavedDirective;     // +0x48. Perform sets it when the current directive is the
                                // delegate's own kind and it copied that directive's op.
-    unsigned char Pad49[0x4c - 0x49];
 
     pub::AI::CDirectiveGotoOp m_GotoOp;  // +0x4c, 0x70 bytes.
     pub::AI::CDirectiveDockOp m_DockOp;  // +0xbc, 0x2c bytes, ends at +0xe8.

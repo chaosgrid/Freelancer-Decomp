@@ -52,7 +52,6 @@ CLaunchBehavior::CLaunchBehavior(int inTypeID)
     , m_TargetType174(0)
     , m_DockPortIndex(0)
     , m_StraightLaunch(0)
-    , Pad17d{}
     , m_LaunchDwellDuration(3.5f)
     , m_LaunchDwellElapsed(0.0f)
     , m_TotalLaunchElapsed(0.0f)

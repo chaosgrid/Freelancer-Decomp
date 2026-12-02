@@ -22,7 +22,6 @@ CFollowBehavior::CFollowBehavior(int inTypeID)
     : CBaseFollowerBehavior(inTypeID)
     , m_FollowDistance(150.0f)
     , m_LeaderInRange(1)
-    , Pad2a5{}
     , m_Distance2a8(0.0f)              // not written by retail; the port zeroes it
     , m_Field2ac(150.0f)
     , m_LeadClearanceScale(2.0f)

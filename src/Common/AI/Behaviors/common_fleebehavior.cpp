@@ -58,16 +58,13 @@ float FleeHostileRatioThreshold(int level)
 CFleeBehavior::CFleeBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_FleeActive(0)
-    , Pad2d{}
     , m_FleeReason(CContentCallback::FLEE_REASON_OTHER)
     , m_FleeDestType(CContentCallback::FLEE_DEST_NONE)
     , m_FollowFleeingTarget(0)
-    , Pad39{}
     , m_GotoDelegate(nullptr)
     , m_DockDelegate(nullptr)
     , m_FormationDelegate(nullptr)
     , m_HasSavedDirective(0)
-    , Pad49{}
     , m_GotoOp()
     , m_DockOp()
 {

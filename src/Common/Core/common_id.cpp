@@ -27,7 +27,6 @@ struct FlidCRCState
     unsigned int m_XorOut;
     unsigned char m_ReflectIn;
     unsigned char m_UseTablePath;
-    unsigned char m_Pad[2];
     unsigned int m_RunningCRC;
 
     // FUN_0630d330 (thiscall, RET 4): feeds one byte into m_RunningCRC.
@@ -227,7 +226,7 @@ int FLIDMaker::Initialize()
     state->m_XorOut = 0;
     state->m_ReflectIn = 1;
     state->m_UseTablePath = 1;
-    state->m_RunningCRC = 0; // the two pad bytes +0x416/+0x417 are not written
+    state->m_RunningCRC = 0;
 
     unsigned int byteIndex = 0;
     do

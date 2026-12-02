@@ -192,7 +192,6 @@ public:
                                  // watched launch target (target - 8).
     int m_DockPortIndex;      // +0x178. Zeroed by ctor; copied from the DirectiveLaunchOp's m_DockPortIndex.
     unsigned char m_StraightLaunch;      // +0x17c. Cleared by Engage().
-    unsigned char Pad17d[0x180 - 0x17d];
     float m_LaunchDwellDuration;             // +0x180. Ctor 3.5f (0x40600000). Update()'s case 1
                                  // leaves mode 1 once m_LaunchDwellElapsed > m_LaunchDwellDuration.
     float m_LaunchDwellElapsed;             // +0x184. Mode-1 dwell accumulator. Cleared by Engage()

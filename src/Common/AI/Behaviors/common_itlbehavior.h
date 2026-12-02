@@ -160,7 +160,6 @@ public:
                                 // (.text:062cf17b)
     unsigned char m_LaneRequestActive; // +0x56. Set on entering state 3 (lane found or granted); a refused OnResult then
                                       // cancels the lane request
-    unsigned char Pad57;        // +0x57, alignment only.
     float m_LaneSpeed;              // +0x58. Set by AttachDirective() from the op's m_LaneSpeed;
                                  // go_tradelane's fourth argument (Server's Ship body
                                  // .text:06d028c0 forwards it as CShip::go_tradelane's Speed).
