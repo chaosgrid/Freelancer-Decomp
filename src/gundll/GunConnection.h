@@ -68,9 +68,10 @@ public:
 
     // 0x100015c0: reference count 1, everything else empty.
     CGunConnection();
-    // 0x100016c0: Disconnect, then the queue, the allocator, the COM init object, the sink, the
-    // strings, the crypto context, the session key and the lock. The scalar deleting destructor
-    // (0x100016a0) is slot +0x24 of the primary vtable, called by Release.
+    // 0x100016c0: Disconnect, then the queue (the sinks of its release events deleted first), the
+    // allocator, the COM init object, the sink, the strings, the crypto context, the session key,
+    // the host tables and the lock. The scalar deleting destructor (0x100016a0) is slot +0x24 of
+    // the primary vtable, called by Release.
     virtual ~CGunConnection();
 
     // 0x10001810: IUnknown and the eight interface ids; E_INVALIDARG for a null Object,
@@ -205,7 +206,8 @@ public:
 
     // 0x10006ee0: a transport event. Connected: sends Connect. Connect failed / disconnected:
     // deletes the sink when it is the current one, posts ConnectFailedEv / DisconnectEv and sets
-    // status 4 (with the event's result as the last error) / status 3. Other kinds: nothing.
+    // status 4 (with the event's result as the last error) / status 3. Release (port-only,
+    // posted by Disconnect): deletes the closed sink. Other kinds: nothing.
     HRESULT __stdcall OnTransportEvent(const FGunTransportEvent* Event);
     // 0x100070b0: ConnectRes. HR < 0: status 4 with HR as the last error. Otherwise the key
     // exchange and the ConInfo reply; a failing step leaves the status as it is.

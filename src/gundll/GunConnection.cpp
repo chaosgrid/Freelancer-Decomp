@@ -11,6 +11,7 @@
 #include "GunCrypto.h"
 #include "GunMemory.h"
 #include "GunMessageFactory.h"
+#include "GunMessageFields.h"
 #include "GunMessages.h"
 #include "GunNetAllocator.h"
 #include "GunNetGlue.h"
@@ -71,6 +72,37 @@ namespace
         (void)bFilled;
         return Table + 1;
     }
+
+    // Port-only: the transport event {GUN_TRANSPORT_SINK_RELEASED, sink, S_OK}, posted as the
+    // sink's own events are ({0, 0, 0, 0x0c, &event}, copied by the queue).
+    void PostSinkRelease(CGunEventQueue* queue, CNetSinkBase* sink)
+    {
+        FGunTransportEvent event;
+        event.Kind = GUN_TRANSPORT_SINK_RELEASED;
+        event.Sink = sink;
+        event.Result = S_OK;
+        Gun2::GUNQueueMessage item;
+        item.Field_0x00 = 0;
+        item.Kind = 0;
+        item.Field_0x08 = 0;
+        item.Size = sizeof(FGunTransportEvent);
+        item.Body = reinterpret_cast<Gun2::GUNMessage*>(&event);
+        queue->Post(&item);
+    }
+
+    // Port-only: empties the event queue in the destructor. The sink of each release event is
+    // deleted; every other item is only freed by the queue, as its destructor would free it.
+    class CSinkReleaseDrain : public CGunQueueHandler
+    {
+    public:
+        HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override
+        {
+            const FGunTransportEvent* const event = reinterpret_cast<const FGunTransportEvent*>(item->Body);
+            if (item->Kind == 0 && event->Kind == GUN_TRANSPORT_SINK_RELEASED)
+                delete event->Sink;
+            return S_OK;
+        }
+    };
 }
 
 // 0x10001560
@@ -119,12 +151,20 @@ CGunConnection::CGunConnection()
 
 // 0x100016c0. Disconnect is called directly (0x10001703). The context is released before the
 // session key is destroyed (0x10001777, 0x1000178e): that last CryptDestroyKey then fails without
-// harm. The host tables (+0x8c, +0x90) are not freed: the original leaks them with the object.
+// harm.
 CGunConnection::~CGunConnection()
 {
     CGunConnection::Disconnect();
     if (EventQueue != nullptr)
+    {
+        // The queue is released without dispatching; the sinks of its release events are deleted
+        // first (the original does not free them).
+        CSinkReleaseDrain drain;
+        while (EventQueue->Pop(&drain) != E_PENDING)
+        {
+        }
         EventQueue->Release();
+    }
     if (Allocator != nullptr)
         Allocator->Release();
     if (ComInit != nullptr)
@@ -141,6 +181,15 @@ CGunConnection::~CGunConnection()
         delete CryptContext;
     if (SessionKey != nullptr)
         delete SessionKey;
+    // The host tables (+0x8c, +0x90), freed as DestroySession (0x10004b40) frees them; the
+    // original's destructor does not free them.
+    if (SessionItems != nullptr)
+    {
+        GunDestroyItemList(SessionItems);
+        GunFree(SessionItems);
+    }
+    if (ConnectionAttributes != nullptr)
+        delete ConnectionAttributes;
     DeleteCriticalSection(&Lock);
 }
 
@@ -312,9 +361,9 @@ long __stdcall CGunConnection::Connect(const char* Host, unsigned short Port)
 
 // 0x10002aa0. The transport is closed at once (DirectPlay's Close, then the drain): every message
 // still kept and then its end ({2, sink, 0xC112040D}) are posted to the event queue and reach the
-// next DispatchQueue, where the end sets status 3 again and posts a DisconnectEv. The sink itself
-// is not deleted: those items carry its address, and the transport events are matched to the
-// current sink by address (0x10006f62).
+// next DispatchQueue, where the end sets status 3 again and posts a DisconnectEv. Those items
+// carry the sink's address, and the transport events are matched to the current sink by address
+// (0x10006f62), so the sink is not deleted here.
 // The host session (+0x90) stays; the copy last sent (+0x94) is freed, so the next HostData
 // reports every item as new. The crypto context and the session key stay.
 long __stdcall CGunConnection::Disconnect()
@@ -324,6 +373,14 @@ long __stdcall CGunConnection::Disconnect()
     if (Sink == nullptr)
         return GUN_E_CLOSED;
     Sink->Close();
+    // Close has freed the glue and the client. Their end event normally clears these pointers;
+    // when it could not be queued the sink would keep them, and its destructor frees Field_0x04.
+    Sink->Field_0x04 = nullptr;
+    Sink->Endpoint = nullptr;
+    Sink->Field_0x0c = nullptr;
+    // The closed sink gets a release event behind its last event; OnTransportEvent deletes it
+    // there. The original does not free the sink.
+    PostSinkRelease(EventQueue, Sink);
     Sink = nullptr;
     FreeLastSentHostData();
     Status = IGunConnection::StatusDisconnected;
@@ -549,6 +606,11 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const FGunTransportEvent* Eve
         Status = IGunConnection::StatusDisconnected;
         break;
     }
+    case GUN_TRANSPORT_SINK_RELEASED:
+        // A sink closed by Disconnect: every event it posted has been handled, nothing refers to
+        // it any more. The original does not free it.
+        delete EventSink;
+        break;
     default:
         break;
     }

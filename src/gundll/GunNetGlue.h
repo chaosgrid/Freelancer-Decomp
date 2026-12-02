@@ -33,6 +33,9 @@ enum EGunTransportEvent : unsigned long
     GunTransport_Connected = 0,
     GunTransport_ConnectFailed = 1,
     GunTransport_Disconnected = 2,
+    // Port-only: posted by the connection's Disconnect for the sink it closed, behind every event
+    // of that sink; the sink is deleted when it is handled.
+    GUN_TRANSPORT_SINK_RELEASED = 5,
 };
 
 struct FGunTransportEvent
