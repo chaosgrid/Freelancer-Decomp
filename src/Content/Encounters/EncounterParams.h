@@ -212,15 +212,15 @@ struct EncounterParameters
     void SpawnFormation(SpawnRequest const* request, SpawnPlan* plan,
                         EncounterFormation* formation,
                         std::list<CContentNpcShipParams>* blocks);
+    // FUN_06ef4780 (RET 0x10; this is not read; caller SpawnFormation): one parameter block
+    // per ship of every ship line of Formation (count = min..max by rand), appended to
+    // Blocks. The first ship of the first line carries a guide description of the
+    // formation's behavior with Zone as its wander zone; longevity goes to +0x104 / +0x108
+    // (x2).
+    void BuildFormationBlocks(EncounterFormation const* formation,
+                              std::list<CContentNpcShipParams>* blocks, SystemZone* zone,
+                              unsigned int controllerID);
 };
-
-// FUN_06ef4780 (thiscall with an unused this; caller SpawnFormation): one parameter block
-// per ship of every ship line of Formation (count = min..max by rand), appended to Blocks.
-// The first ship of the first line carries a guide description of the formation's behavior
-// with Zone as its wander zone; longevity goes to +0x104 / +0x108 (x2).
-void BuildFormationBlocks(EncounterFormation const* formation,
-                          std::list<CContentNpcShipParams>* blocks, SystemZone* zone,
-                          unsigned int controllerID);
 // FUN_06ef4cf0 (cdecl; caller SpawnFormation): every block gets a name and reputation from the
 // formation's faction (TU42 name generation); the first block's name fixes the formation
 // designation for the others.

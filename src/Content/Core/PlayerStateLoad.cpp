@@ -64,66 +64,63 @@ namespace
     };
 }
 
-namespace
+// FUN_06f49780 (RET 4), called by FUN_06f483d0 for unhandled [mPlayer] keys.
+void ContentPlayerStats::LoadValue(INIReader* reader)
 {
-    // Content.dll FUN_06f49780, called by FUN_06f483d0 for unhandled [mPlayer] keys.
-    void LoadContentPlayerStatsValue(ContentPlayerStats& stats, INIReader* reader)
+    if (reader->IsValue("ship_type_killed"))
     {
-        if (reader->IsValue("ship_type_killed"))
-        {
-            int count = reader->GetValueInt(1);
-            unsigned int shipType = (unsigned int)reader->GetValueInt(0);
-            stats.m_ShipTypesKilled.emplace(shipType, count);
-            return;
-        }
-        if (reader->IsValue("rm_completed"))
-        {
-            int count = reader->GetValueInt(1);
-            unsigned char missionType = (unsigned char)reader->GetValueInt(0);
-            stats.m_RandomMissionsCompleted.emplace(missionType, count);
-            return;
-        }
-        if (reader->IsValue("rm_aborted"))
-        {
-            int count = reader->GetValueInt(1);
-            unsigned char missionType = (unsigned char)reader->GetValueInt(0);
-            stats.m_RandomMissionsAborted.emplace(missionType, count);
-            return;
-        }
-        if (reader->IsValue("rm_failed"))
-        {
-            int count = reader->GetValueInt(1);
-            unsigned char missionType = (unsigned char)reader->GetValueInt(0);
-            stats.m_RandomMissionsFailed.emplace(missionType, count);
-            return;
-        }
-        if (reader->IsValue("total_cash_earned"))
-        {
-            stats.m_TotalCashEarned = reader->GetValueFloat(0);
-            return;
-        }
-        if (reader->IsValue("total_time_played"))
-        {
-            stats.m_TotalTimePlayed = reader->GetValueFloat(0);
-            return;
-        }
-        if (reader->IsValue("sys_visited"))
-        {
-            AddVisitedUnique(stats.m_SystemsVisited,
-                             (unsigned int)reader->GetValueInt(0));
-            return;
-        }
-        if (reader->IsValue("base_visited"))
-        {
-            AddVisitedUnique(stats.m_BasesVisited,
-                             (unsigned int)reader->GetValueInt(0));
-            return;
-        }
-        if (reader->IsValue("holes_visited"))
-        {
-            AddVisitedUnique(stats.m_HolesVisited,
-                             (unsigned int)reader->GetValueInt(0));
-        }
+        int count = reader->GetValueInt(1);
+        unsigned int shipType = (unsigned int)reader->GetValueInt(0);
+        m_ShipTypesKilled.emplace(shipType, count);
+        return;
+    }
+    if (reader->IsValue("rm_completed"))
+    {
+        int count = reader->GetValueInt(1);
+        unsigned char missionType = (unsigned char)reader->GetValueInt(0);
+        m_RandomMissionsCompleted.emplace(missionType, count);
+        return;
+    }
+    if (reader->IsValue("rm_aborted"))
+    {
+        int count = reader->GetValueInt(1);
+        unsigned char missionType = (unsigned char)reader->GetValueInt(0);
+        m_RandomMissionsAborted.emplace(missionType, count);
+        return;
+    }
+    if (reader->IsValue("rm_failed"))
+    {
+        int count = reader->GetValueInt(1);
+        unsigned char missionType = (unsigned char)reader->GetValueInt(0);
+        m_RandomMissionsFailed.emplace(missionType, count);
+        return;
+    }
+    if (reader->IsValue("total_cash_earned"))
+    {
+        m_TotalCashEarned = reader->GetValueFloat(0);
+        return;
+    }
+    if (reader->IsValue("total_time_played"))
+    {
+        m_TotalTimePlayed = reader->GetValueFloat(0);
+        return;
+    }
+    if (reader->IsValue("sys_visited"))
+    {
+        AddVisitedUnique(m_SystemsVisited,
+                         (unsigned int)reader->GetValueInt(0));
+        return;
+    }
+    if (reader->IsValue("base_visited"))
+    {
+        AddVisitedUnique(m_BasesVisited,
+                         (unsigned int)reader->GetValueInt(0));
+        return;
+    }
+    if (reader->IsValue("holes_visited"))
+    {
+        AddVisitedUnique(m_HolesVisited,
+                         (unsigned int)reader->GetValueInt(0));
     }
 }
 
@@ -334,7 +331,7 @@ void CContentPlayerState::Load(INIReader* reader)
                 }
                 else
                 {
-                    LoadContentPlayerStatsValue(m_Stats, reader);
+                    m_Stats.LoadValue(reader);
                 }
             }
         }

@@ -90,6 +90,12 @@ struct SpaceObjPlacement
 {
     Matrix orientation;        // +0x00
     Vector position;           // +0x24
+
+    // FUN_06f5be70 (RET 4): identity orientation, the position.
+    void SetAt(Vector const* atPosition);
+    // FUN_06f5c6d0 (RET 8): the point transformed by the placement (CI3DMathEngine slot
+    // +0x28, TransformXform).
+    Vector TransformPoint(Vector const* point) const;
 };
 
 static_assert(sizeof(SpaceObjPlacement) == 0x30, "FSpaceObjPlacement size");

@@ -85,6 +85,12 @@ struct ZonePopulation
     // draw repeats (a successful encounter stays in the pool) until the ships created reach
     // *MaxCount or the pool empties.
     int PopulateUpTo(SpawnRequest const* request, float const* time, unsigned int const* maxCount);
+    // FUN_06ef9dc0: the density; the callers compare it unsigned and widen it to 64 bits
+    // before converting it to floating point.
+    unsigned int GetDensity() const
+    {
+        return (unsigned int)m_Density;
+    }
 };
 
 // TU30 static-init globals (LAB_06ef8f40 / 8f50 / 8f70 / 8f80).
@@ -217,6 +223,11 @@ struct TradeLaneRing
     Vector position;                // +0x04
     Transform placement;           // +0x10 translation always zero
     unsigned int reputation;        // +0x40 ring "reputation"; -1 from FUN_06f77090
+
+    // FUN_06f67050 (the default constructor in the original, also inlined in FUN_06f62120,
+    // FUN_06f62290 and FUN_06f62440): id 0, identity rotation, zero translation,
+    // reputation -1.
+    void InitEmpty();
 };
 
 // +0x88 element of TradeLane, retail 0x18 bytes (dtor FUN_06f98760): the zones around one

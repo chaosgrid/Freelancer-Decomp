@@ -48,22 +48,6 @@ namespace
         return mission->m_PlayerState;
     }
 
-    // FUN_06f478b0.
-    unsigned int GetPlayerSystemID(CContentPlayerState* player)
-    {
-        if (player->m_SystemRecord == nullptr)
-            return 0;
-        return player->m_SystemRecord->m_SystemID;
-    }
-
-    // FUN_06f481e0.
-    unsigned int GetPlayerShipID(CContentPlayerState* player)
-    {
-        if (player->m_ShipObject == nullptr)
-            return 0;
-        return player->m_ShipObject->m_SpaceObjID;
-    }
-
     // Shared Parse of Cnd_BaseEnter/Cnd_BaseExit (FUN_06ebf770). "ANY" (DAT_06fb579c) is
     // case-sensitive.
     void ParseBaseCondition(INIReader& reader, unsigned int& baseID)
@@ -1461,7 +1445,7 @@ bool CCndJumpInComplete::Matches(pub::Controller::Message /*EventId*/, void cons
     CContentPlayerState* player = GetMissionPlayerState(m_Mission);
     if (player == nullptr)
         return false;
-    return parms[1] == GetPlayerShipID(player);
+    return parms[1] == player->GetShipID();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1768,7 +1752,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
     {
         if (m_Awaited.empty())
             return false;
-        if (GetPlayerSystemID(m_Mission->m_PlayerState) != m_SystemID && m_AnySystem == 0)
+        if (m_Mission->m_PlayerState->GetSystemID() != m_SystemID && m_AnySystem == 0)
             return false;
         CContentNpcShip const* const npc =
             *static_cast<CContentNpcShip* const*>(eventParms);
@@ -2044,7 +2028,7 @@ bool CCndPlayerManeuver::Matches(pub::Controller::Message /*EventId*/, void cons
     bool result = false;
     if (FindContentPlayerState(m_Mission->m_PlayerID) != nullptr)
     {
-        unsigned int const shipID = GetPlayerShipID(m_Mission->m_PlayerState);
+        unsigned int const shipID = m_Mission->m_PlayerState->GetShipID();
         int const behavior = pub::AI::GetBehaviorID(shipID);
         unsigned int target = 0;
         pub::SpaceObj::GetTarget(shipID, target);
@@ -2401,7 +2385,7 @@ bool CCndSystemEnter::Matches(pub::Controller::Message /*EventId*/, void const* 
     // Activation (null parms): FUN_06f478b0 on the cached player state directly, without the
     // FUN_06f49b00 lookup gate (as retail).
     if (eventParms == nullptr)
-        return GetPlayerSystemID(m_Mission->m_PlayerState) == m_SystemID;
+        return m_Mission->m_PlayerState->GetSystemID() == m_SystemID;
     unsigned int const* parms = static_cast<unsigned int const*>(eventParms);
     if (parms[0] != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
         return false;

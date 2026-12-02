@@ -89,6 +89,8 @@ struct ContentPlayerStats
 
     // FUN_06f495f0: write the statistics block.
     void Save(FILE* file) const;
+    // FUN_06f49780 (RET 4): read one statistics key of [mPlayer].
+    void LoadValue(INIReader* reader);
 };
 
 // Retail FUN_06eb6be0: vtable 06fb4640 {FUN_06eacd40 AddRef, FUN_06eacd50 Release,

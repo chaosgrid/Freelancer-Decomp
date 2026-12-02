@@ -24,6 +24,17 @@
 #include <cstdlib>
 #include <cstring>
 
+// FUN_06f67050, also inlined in FUN_06f62120, FUN_06f62290 and FUN_06f62440. The original
+// leaves the position unset (it is read only when a ring is found); here it is zeroed.
+void TradeLaneRing::InitEmpty()
+{
+    objectID = 0;
+    position = {0.0f, 0.0f, 0.0f};
+    SetMatrixIdentity(&placement.rotation);
+    placement.translation = {0.0f, 0.0f, 0.0f};
+    reputation = 0xffffffff;
+}
+
 namespace
 {
     // The inlined subtraction whose three differences are passed as floats to the Vector
@@ -68,18 +79,6 @@ namespace
     Vector g_RingDirections[16];
     bool g_RingDirectionsBuilt = false;
 
-    // The empty ring of FUN_06f62120 / FUN_06f62290 / FUN_06f62440 / FUN_06f67050: id 0,
-    // identity rotation, zero translation, reputation -1. Retail leaves the position of the
-    // first three unset (it is only read when a ring is found); the port zeroes it.
-    void InitEmptyRing(TradeLaneRing* ring)
-    {
-        ring->objectID = 0;
-        ring->position = {0.0f, 0.0f, 0.0f};
-        SetMatrixIdentity(&ring->placement.rotation);
-        ring->placement.translation = {0.0f, 0.0f, 0.0f};
-        ring->reputation = 0xffffffff;
-    }
-
     // FUN_06f62750 (cdecl): *Out = the rings of the first lane of System that has a ring with
     // RingId; Out is untouched when no lane has it. Each lane's ring vector is copied into a
     // local and the copy is searched.
@@ -123,7 +122,7 @@ namespace
     void FindNearestLaneEnd(TradeLaneRing* out, CSystemInfo* system, Vector const* position)
     {
         TradeLaneRing bestRing;
-        InitEmptyRing(&bestRing);
+        bestRing.InitEmpty();
         float best = -1.0f;
 
         std::vector<TradeLane>* lanes = system->GetTradeLanes();
@@ -163,7 +162,7 @@ namespace
     void FindNearestRing(TradeLaneRing* out, CSystemInfo* system, Vector const* position)
     {
         TradeLaneRing bestRing;
-        InitEmptyRing(&bestRing);
+        bestRing.InitEmpty();
         float best = -1.0f;
 
         std::vector<TradeLane>* lanes = system->GetTradeLanes();
@@ -586,10 +585,10 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
                            std::vector<TradeLaneRing> const* rings, Vector const* target)
 {
     TradeLaneRing nearest;
-    InitEmptyRing(&nearest);
+    nearest.InitEmpty();
     float nearestDistance = -1.0f;
     TradeLaneRing crossing;
-    InitEmptyRing(&crossing);
+    crossing.InitEmpty();
     float crossingDistance = -1.0f;
 
     for (std::vector<TradeLaneRing>::const_iterator ring = rings->begin(); ring != rings->end();
@@ -685,7 +684,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         TradeLaneRing startRing;
         FindNearestRing(&startRing, system, &planner.m_Start);              // FUN_06f62120
         TradeLaneRing exitRing;
-        InitEmptyRing(&exitRing);                                          // FUN_06f67050
+        exitRing.InitEmpty();                                              // FUN_06f67050
         if (!planner.FindExitRing(system, &startRing, &planner.m_End, &exitRing))
         {
             // No lane: straight to the destination; no path unless Range^2 < distance^2.
@@ -763,9 +762,9 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
 
     // The ring the best route ends on; its lane leg leaves the pool. The
     // ring starts as id 0 with the identity transform (FUN_06f143d0); retail leaves its
-    // position and reputation unset, the port zeroes them.
+    // position unset, the port zeroes it.
     TradeLaneRing current;
-    InitEmptyRing(&current);
+    current.InitEmpty();
     planner.PickBestRoute(system, &current);
     for (std::list<NNPathLeg>::iterator lane = planner.m_Lanes.begin();
          lane != planner.m_Lanes.end(); ++lane)

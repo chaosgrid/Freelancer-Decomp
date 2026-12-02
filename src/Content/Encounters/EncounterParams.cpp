@@ -999,9 +999,9 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
 }
 
 // FUN_06ef4780.
-void BuildFormationBlocks(EncounterFormation const* formation,
-                          std::list<CContentNpcShipParams>* blocks, SystemZone* zone,
-                          unsigned int controllerID)
+void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formation,
+                                               std::list<CContentNpcShipParams>* blocks,
+                                               SystemZone* zone, unsigned int controllerID)
 {
     int lineIndex = 0;
     for (std::vector<EncounterShip>::const_iterator line = formation->m_Ships.begin();

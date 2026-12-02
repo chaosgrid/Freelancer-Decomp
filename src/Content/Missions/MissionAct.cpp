@@ -620,18 +620,6 @@ bool CActRevertCam::Execute()
     return true;
 }
 
-namespace
-{
-    // FUN_06f481e0 (thiscall on the player state).
-    unsigned int GetPlayerShipSpaceObjID(CContentPlayerState* player)
-    {
-        if (player->m_ShipObject == nullptr)
-            return 0;
-        return player->m_ShipObject->m_SpaceObjID;
-    }
-
-}
-
 // ---------------------------------------------------------------------------------------
 // Act_DebugMsg
 // ---------------------------------------------------------------------------------------
@@ -790,7 +778,7 @@ void CActEnableManeuver::Parse(INIReader& reader)
 // LAB_06ec8710. The player state is not null-checked.
 bool CActEnableManeuver::Execute()
 {
-    return pub::AI::EnableManeuver(GetPlayerShipSpaceObjID(m_Mission->m_PlayerState), m_ManeuverID,
+    return pub::AI::EnableManeuver(m_Mission->m_PlayerState->GetShipID(), m_ManeuverID,
                                     m_Enable != 0);
 }
 
@@ -810,7 +798,7 @@ void CActLockManeuvers::Parse(INIReader& reader)
 // LAB_06ec5fa0. The player state is not null-checked.
 bool CActLockManeuvers::Execute()
 {
-    return pub::AI::LockManeuvers(GetPlayerShipSpaceObjID(m_Mission->m_PlayerState), m_Lock != 0);
+    return pub::AI::LockManeuvers(m_Mission->m_PlayerState->GetShipID(), m_Lock != 0);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -882,7 +870,7 @@ bool CActPlayerEnemyClamp::Execute()
 {
     if (FindContentPlayerState(m_Mission->m_PlayerID) == nullptr)
         return true;
-    if ((GetPlayerShipSpaceObjID(m_Mission->m_PlayerState) & ID_VALUE_MASK) == 0)
+    if ((m_Mission->m_PlayerState->GetShipID() & ID_VALUE_MASK) == 0)
         return true;
     pub::AI::SetPlayerEnemyClamp(m_Mission->m_PlayerState->m_ShipObject->m_SpaceObjID, m_MinClamp,
                                     m_MaxClamp);

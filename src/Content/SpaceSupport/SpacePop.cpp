@@ -70,6 +70,36 @@ SpawnRequest::SpawnRequest(bool inArrival, unsigned int inZoneList, unsigned int
     exclusionSpheres = *inExclusionSpheres;
 }
 
+// FUN_06f5be70 (RET 4).
+void SpaceObjPlacement::SetAt(Vector const* atPosition)
+{
+    for (int row = 0; row < 3; ++row)
+    {
+        for (int column = 0; column < 3; ++column)
+            orientation.e[row][column] = row == column ? 1.0f : 0.0f;
+    }
+    position = *atPosition;
+}
+
+// FUN_06f5c6d0 (RET 8).
+Vector SpaceObjPlacement::TransformPoint(Vector const* point) const
+{
+    Transform placementXform;
+    for (int row = 0; row < 3; ++row)
+    {
+        for (int column = 0; column < 3; ++column)
+            placementXform.rotation.e[row][column] = orientation.e[row][column];
+    }
+    placementXform.translation = position;
+    Vector source;
+    source = *point;
+    Vector result;
+    ContentMathEngine()->TransformXform(result, placementXform, source);
+    Vector out;
+    out = result;
+    return out;
+}
+
 namespace
 {
     // DAT_06fd0e4c: static init LAB_06f5a5b0 = float(DAT_06fbbb34 -0.6f + double 0.01
@@ -77,48 +107,10 @@ namespace
     float const SPACE_POP_ATTITUDE_FLOOR =
         (float)((double)(-0.6f) + 0.01);
 
-    unsigned int ZoneDensity(SystemZone const* zone)
-    {
-        // FUN_06ef9dc0 on zone +0x18; the callers compare it unsigned and widen it to 64 bits
-        // before converting to floating point.
-        return (unsigned int)zone->m_Population.m_Density;
-    }
-
     // FUN_06f5bb10: DAT_06fbbb68.
     float GetSpacePopAheadStep()
     {
         return 2500.0f;
-    }
-
-    // FUN_06f5c6d0 (thiscall on the placement, RET 8): the point transformed by the placement
-    // (CI3DMathEngine slot +0x28, TransformXform).
-    Vector TransformByPlacement(SpaceObjPlacement const* placement, Vector const* point)
-    {
-        Transform placementXform;
-        for (int row = 0; row < 3; ++row)
-        {
-            for (int column = 0; column < 3; ++column)
-                placementXform.rotation.e[row][column] = placement->orientation.e[row][column];
-        }
-        placementXform.translation = placement->position;
-        Vector source;
-        source = *point;
-        Vector result;
-        ContentMathEngine()->TransformXform(result, placementXform, source);
-        Vector out;
-        out = result;
-        return out;
-    }
-
-    // FUN_06f5be70 (thiscall on the result, RET 4): identity orientation, Position.
-    void SetPlacementAt(SpaceObjPlacement* out, Vector const* position)
-    {
-        for (int row = 0; row < 3; ++row)
-        {
-            for (int column = 0; column < 3; ++column)
-                out->orientation.e[row][column] = row == column ? 1.0f : 0.0f;
-        }
-        out->position = *position;
     }
 
     // FUN_06f5bb40 (cdecl): each zone's share of the population. Weight = max density /
@@ -135,7 +127,7 @@ namespace
         for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
         {
             repopSum = (*it)->m_Population.m_RepopTime + repopSum;
-            unsigned int const density = ZoneDensity(*it);
+            unsigned int const density = (*it)->m_Population.GetDensity();
             if (density > maxDensity)
                 maxDensity = density;
         }
@@ -144,7 +136,7 @@ namespace
             repopSum = (*it)->m_Population.m_RepopTime + repopSum;
             // 0.6f = DAT_06fbbb38.
             unsigned int const density = (unsigned int)(__int64)(
-                (double)ZoneDensity(*it) * (double)0.6f);
+                (double)(*it)->m_Population.GetDensity() * (double)0.6f);
             if (density > maxDensity)
                 maxDensity = density;
         }
@@ -242,7 +234,7 @@ namespace
         std::vector<SystemZone*> nearObject;
         std::vector<SystemZone*> ahead;
         SpaceObjPlacement placement;
-        SetPlacementAt(&placement, position);
+        placement.SetAt(position);
         bool blocked;
         CollectSpacePopZones(system, &placement, &atShip, &nearObject, &ahead, &blocked);
         ahead.clear();
@@ -329,13 +321,13 @@ namespace
         unsigned int maxDensity = 0;
         for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
         {
-            unsigned int const density = ZoneDensity(*it);
+            unsigned int const density = (*it)->m_Population.GetDensity();
             if (density > maxDensity)
                 maxDensity = density;
         }
         for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
         {
-            unsigned int const density = ZoneDensity(*it);
+            unsigned int const density = (*it)->m_Population.GetDensity();
             if (!((double)maxDensity >=
                   (double)density * (double)0.6f))
                 maxDensity = density;
@@ -377,16 +369,16 @@ namespace
         {
             Vector offset;
             offset = {0.0f, 0.0f, GetSpacePopAheadStep() * -2.0f};                         // DAT_06fbbb64
-            Vector const aheadPoint = TransformByPlacement(placement, &offset);
+            Vector const aheadPoint = placement->TransformPoint(&offset);
             SpaceObjPlacement aheadPlacement;
-            SetPlacementAt(&aheadPlacement, &aheadPoint);
+            aheadPlacement.SetAt(&aheadPoint);
             Vector noVelocity;
             noVelocity = {0.0f, 0.0f, 0.0f};
             SpawnRequest request(false, SPAWN_ZONES_AHEAD, g_SpacePopControllerID, ship, aheadPlacement, noVelocity,
                                   &g_SpacePopExclusionSpheres);
             // 0.33f = DAT_06fbbb3c.
             unsigned int const limit = (unsigned int)(__int64)(
-                (double)ZoneDensity(*it) * (double)0.33f);
+                (double)(*it)->m_Population.GetDensity() * (double)0.33f);
             float const scale = 1.0f;
             spawned = (*it)->m_Population.Populate(&request, &time, &scale, &limit);
         }
@@ -403,14 +395,14 @@ namespace
         unsigned int maxDensity = 0;
         for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
         {
-            unsigned int const density = ZoneDensity(*it);
+            unsigned int const density = (*it)->m_Population.GetDensity();
             if (density > maxDensity)
                 maxDensity = density;
         }
         for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
         {
             unsigned int const density = (unsigned int)(__int64)(
-                (double)ZoneDensity(*it) * (double)0.6f);
+                (double)(*it)->m_Population.GetDensity() * (double)0.6f);
             if (density > maxDensity)
                 maxDensity = density;
         }
