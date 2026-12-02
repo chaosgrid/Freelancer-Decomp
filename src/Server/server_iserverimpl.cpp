@@ -568,7 +568,6 @@ void IServerImpl::MissionResponse(unsigned int offerID, unsigned long offerKind,
         unsigned int offerID;
         unsigned long offerKind;
         unsigned char accepted;
-        unsigned char padding[3];
         unsigned int sessionID;
     };
     static_assert(sizeof(MissionResponseMessage) == 0x10, "MissionResponse message size");
