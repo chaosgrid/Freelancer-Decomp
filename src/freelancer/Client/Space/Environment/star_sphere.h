@@ -41,7 +41,6 @@ struct StarGlowDesc
     unsigned m_Field44;        // +0x44  zeroed by the ctor and Load's inline init (0x00511202), never read
     TexShape const* m_Shape;  // +0x48  resolved from ShapeName on first use (LAB_00511690)
     unsigned char m_ShapeAlpha; // +0x4c the shape's texture has alpha
-    unsigned char Pad4D[3];
 
     // FUN_0050c950 — parse [star_glow] nickname into Desc from IniPath. Returns 0 on ok.
     int LoadFromINI(char const* iniPath, char const* nickname);
@@ -65,7 +64,6 @@ struct SunCoronaSlot
     float m_V;                 // +0x0c
     float m_Alpha;             // +0x10
     unsigned char m_Touched;  // +0x14 set by the pass that updated Alpha this frame
-    unsigned char Pad15[3];
 
     // FUN_00512460 -- the alpha approaches (1 - param1) * param4, clamped to [0, 1].
     void ApproachAlpha(float param1, float stepUp, float stepDown, float param4);
@@ -92,7 +90,6 @@ struct SunEffectBody
     char m_ShapeName[0x20];              // +0x2c0 shape
     TexShape const* m_Shape;            // +0x2e0 resolved on first draw
     unsigned char m_ShapeAlpha;         // +0x2e4
-    unsigned char Pad2E5[3];
     float m_GlowFadeIn;                  // +0x2e8 glow_fade_in_seconds
     float m_GlowFadeOut;                 // +0x2ec glow_fade_out_seconds
     float m_InteriorTween;               // +0x2f0 interior_tween
@@ -271,7 +268,6 @@ struct StarSphereListNode
 struct StarSphereList
 {
     unsigned char allocatorByte;   // +0x00 DAT_0067517c
-    unsigned char Pad01[3];
     StarSphereListNode* sentinel; // +0x04 DAT_00675180
     int count;                     // +0x08 DAT_00675184
 };

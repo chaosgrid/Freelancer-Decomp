@@ -923,8 +923,6 @@ CNNEditControl::CNNEditControl()
     , m_DigitsOnly(0)
 {
     // Inlined into FUN_0058c230 (0x0058c26f).
-    Pad3a5[0] = Pad3a5[1] = Pad3a5[2] = 0;
-    Pad3ae[0] = Pad3ae[1] = 0;
 }
 
 void CNNEditControl::RemoveCursor()

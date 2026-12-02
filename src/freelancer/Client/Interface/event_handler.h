@@ -271,7 +271,6 @@ struct SpaceCommand
     unsigned subObjectID;          // +0x14
     unsigned char Pad18[0x0e];
     unsigned char byte26;          // +0x26 -- 1 at every poster; never read
-    unsigned char Pad27;
 };
 static_assert(sizeof(SpaceCommand) == 0x28, "retail command record is 0x28 bytes");
 

@@ -2710,9 +2710,6 @@ namespace
         StarSphereListOwner()
         {
             list.allocatorByte = 0;
-            list.Pad01[0] = 0;
-            list.Pad01[1] = 0;
-            list.Pad01[2] = 0;
             StarSphereListNode* const sentinel =
                 static_cast<StarSphereListNode*>(operator new(sizeof(StarSphereListNode)));
             sentinel->next = sentinel;

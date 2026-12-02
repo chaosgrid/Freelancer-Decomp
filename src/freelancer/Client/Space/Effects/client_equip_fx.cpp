@@ -92,7 +92,6 @@ namespace
         float m_BlinkPhase;                   // +0x78
         float m_BlinkBrightness;              // +0x7c
         unsigned char m_PlayerOwned;         // +0x80 FUN_004fd9d0's argument
-        unsigned char Pad81[3];
         unsigned long m_TexFrame[5];          // +0x84 TextureLib slot +0x58 frame of "shine"
         CCliEquipGameLight* m_EngineLight;    // +0x98 the real light (player-owned only)
 
@@ -1199,7 +1198,6 @@ namespace
     struct CliEngineNozzleSlot
     {
         unsigned short m_SubObjID;    // +0x00
-        unsigned short Pad02;
         CParticleEffect* m_TrailFX;   // +0x04  companion+0x9c
         CParticleEffect* m_CruiseFX;  // +0x08  companion+0xa0/+0xa4
 
@@ -1492,7 +1490,6 @@ namespace
     {
         CliEngineNozzleSlot empty;
         empty.m_SubObjID = 0;
-        empty.Pad02 = 0;
         empty.m_TrailFX = nullptr;
         empty.m_CruiseFX = nullptr;
         wrapper->m_Nozzles.m_Slots.push_back(empty);

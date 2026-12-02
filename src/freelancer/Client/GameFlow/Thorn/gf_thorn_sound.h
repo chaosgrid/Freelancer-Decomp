@@ -99,11 +99,9 @@ struct CThornSound : CThornComponent
                                    //       (IsHoldingScript); FUN_004570a0 writes 0 for the base /
                                    //       faction tokens and "$BGCS_Trent_", 1 for
                                    //       "$BGCS_Faction_Rebuff_*"
-    unsigned char Pad79[3];
     Archetype::ISound* m_Arch;                    // +0x7c Archetype::ISound (or VoiceMsg) to play, or null
     ISoundSource* m_Handle;          // +0x80 the playing source, or null
     unsigned char m_UseScriptFade;  // +0x84 the owning script's +0x60, set by the spawn
-    unsigned char Pad85[3];
     float m_Attenuation;             // +0x88 audio prop 0 (dB)
     float m_Pan;                     // +0x8c audio prop 1
     // Audio props 2..7, ThornAudio8's dmin / dmax / ain / aout / atout / rmix (the Thorn

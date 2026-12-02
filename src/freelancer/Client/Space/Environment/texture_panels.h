@@ -96,12 +96,10 @@ struct CTexturePanels : IPlanetRing
     float m_DetailTileU;                    // +0x5c  detail_tile[0] (ctor default 10.0)
     int m_DetailTileV;                      // +0x60  ftol(detail_tile[1]) (ctor default 2)
     unsigned char m_TreeFlag;               // +0x64  allocator byte of the +0x68 list
-    unsigned char Pad65[3];
     TexturePanelsListNode* m_ListSentinel; // +0x68
     int m_ListCount;                        // +0x6c
     float m_Visibility;                     // +0x70  written by Update via slot0
     unsigned char m_Loaded;                // +0x74
-    unsigned char Pad75[3];
 
 private:
     // FUN_0050b2d0 -- bind the ring's textures and states; 0 without a shape.

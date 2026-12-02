@@ -91,7 +91,6 @@ struct CBeamEffect : CEffectBase
     BeamEffectArch* m_Arch;         // +0x6C  from EffectArch.m_VisBeam
     unsigned char m_BeamFlags;       // // +0x70  bit0 visible, bit1 hit, bit2 hit the player,
                                    //        bit3 use look dir
-    unsigned char Pad71[3];
     float m_CullRadius;              // +0x74  = 50.0; slot +8 hands it out as the sphere radius
     float m_Age;                     // +0x78  = -1.0; restarts at 0, then grows by dt per tick
     float m_FadeTimeLeft;            // +0x7C  = -1.0 (none); the kill sets 0.3, intensity / 0.3

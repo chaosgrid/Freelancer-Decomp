@@ -103,7 +103,7 @@ CNNPreferences::CNNPreferences()
 {
     // Inlined into FUN_004b2950. Retail leaves every member but the nine vectors to Create, which
     // writes them before they are read; the port zeroes the block here.
-    m_Closed = 0; m_InGame = 0; m_SeedMode = 0; Pad32f = 0; m_SelWidth = 0; m_SelHeight = 0; m_Sel32 = 0;
+    m_Closed = 0; m_InGame = 0; m_SeedMode = 0; m_SelWidth = 0; m_SelHeight = 0; m_Sel32 = 0;
     m_BigBox = nullptr; Pad33c[0] = nullptr; Pad33c[1] = nullptr; m_Title = nullptr; m_CloseButton = nullptr;
     for (int index = 0; index < 6; ++index) { m_PageButtons[index] = nullptr; m_PageTexts[index] = nullptr; }
     for (int index = 0; index < 13; ++index)
@@ -1950,7 +1950,6 @@ namespace
         option.m_Slider = 0;
         option.m_DisabledInGame = 0;
         option.m_Header = 0;
-        option.Pad17 = 0;
         return option;
     }
 

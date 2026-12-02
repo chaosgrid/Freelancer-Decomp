@@ -64,7 +64,6 @@ struct HUDManeuver
                                    //        Formation 0x7f, FreeFlight 0xc6; else 0)
     int behaviorID;                // +0x138 BehaviorTypes::get_behavior_id(Name)
     unsigned char selected;       // +0x13c written by UpdateButtons, not read in this file
-    unsigned char Pad13d[3];
     ButtonMontageTile* montageTile;     // +0x140 FUN_0055a360(Mesh)
     ButtonMontageTile* grayMontageTile; // +0x144 FUN_0055a360(grayMesh)
 };
@@ -135,7 +134,6 @@ public:
     int m_Field3c8;                        // +0x3c8 ctor 0x13; not read here
     unsigned char m_Byte3cc;               // +0x3cc ctor 0; not read here
     unsigned char m_Byte3cd;               // +0x3cd ctor 0; not read here
-    unsigned char Pad3ce[2];
     Vector m_FrameHalfExtents;             // +0x3d0
     Vector m_TabHalfExtents;               // +0x3dc
     float m_ThrottleRate;                  // +0x3e8 commands 0x43 / 0x44: +1 / -1 / 0

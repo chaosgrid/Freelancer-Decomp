@@ -371,9 +371,6 @@ CommVoice::CommVoice() : m_Cursor(0)
 {
     // The voice half of FUN_004ca690. Retail leaves +0x34 (the iterator) unset.
     m_Speaker.Set(nullptr);
-    Pad09[0] = Pad09[1] = Pad09[2] = 0;
-    Pad16[0] = Pad16[1] = 0;
-    Pad21[0] = Pad21[1] = Pad21[2] = 0;
     m_Static = nullptr;
     ResetState();
 }
@@ -676,11 +673,9 @@ CommWindow::CommWindow()
       m_FlyTime(0.5f),
       m_OpenRequest(0),
       m_CloseRequest(0),
-      m_Static(1),
-      Pad4f(0)
+      m_Static(1)
 {
     // The window half of FUN_004ca690.
-    Pad01[0] = Pad01[1] = Pad01[2] = 0;
     m_Rect[0] = 0;
     m_Rect[1] = 0;
     m_Rect[2] = 1;
@@ -875,7 +870,6 @@ CommChannel::CommChannel()
 {
     // The channel half of FUN_004ca690. m_SpeakerRotate and the two offsets are left alone by
     // retail until HUD_Receiver's ctor copies its own in; the port zeroes them.
-    Pad175[0] = Pad175[1] = Pad175[2] = 0;
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
     memset(&m_MaleOffset, 0, sizeof(m_MaleOffset));
     memset(&m_FemaleOffset, 0, sizeof(m_FemaleOffset));
@@ -1542,7 +1536,6 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     m_SlotA.priority = 0;
     m_SlotA.active = 0;
     m_SlotA.deferred = 0;
-    m_SlotA.Pad0e[0] = m_SlotA.Pad0e[1] = 0;
     m_SlotB = m_SlotA;
     // Retail leaves these until the ini sets them; the port zeroes them.
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));

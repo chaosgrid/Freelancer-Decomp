@@ -50,7 +50,6 @@ struct DisplaySettings
     int m_BufferCount;   // +0x020  2
     char m_Border;        // +0x024  1    (FUN_004242e0 "B")
     char m_Fullscreen;    // +0x025  1    (FUN_004242e0 "F"/"W"; read as DAT_00679be5)
-    char m_Pad26[2];
     // +0x028 .. +0x140: the debug option table FUN_005792b0 reads (DAT_00679be8); written only
     // by the scatter loop at 0x005621c0. See game_options.h.
     int m_Options[0x46];
@@ -65,7 +64,6 @@ struct DisplaySettings
                                       //         keeps a windowed single-player session
                                       //         presenting with it
     char m_QuickFlag;                  // +0x879  "+Q"/"-Q": set to 1, never read anywhere in the PE
-    char m_Pad87a[2];
 
     // FUN_005621a0 -- thiscall on the options object at DAT_00679bc0, argument WinMain's command line.
     void LoadStartupConfig(const ClientCommandLine* commandLine);

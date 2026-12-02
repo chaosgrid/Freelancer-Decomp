@@ -263,9 +263,6 @@ struct FontStringChildTemp
     {
         slot.child = inChild;
         slot.kind = inKind;
-        slot.pad[0] = 0;
-        slot.pad[1] = 0;
-        slot.pad[2] = 0;
         if (slot.child != nullptr)
             slot.child->AddRef();
     }
@@ -338,9 +335,6 @@ CFontStringChild::CFontStringChild()
     , m_Color(0xff080808)
     , m_Shadow(1) // FUN_00414850(1) from FUN_004147a0
 {
-    Pad29_[0] = 0;
-    Pad29_[1] = 0;
-    Pad29_[2] = 0;
 }
 
 CFontStringChild::~CFontStringChild()
@@ -649,9 +643,6 @@ void FontString::Construct()
     m_Capacity = 0;
     m_MaxLines = 0x7fff;
     m_ChildAlloc = (unsigned char)(reinterpret_cast<uintptr_t>(this) >> 24);
-    Pad0D[0] = 0;
-    Pad0D[1] = 0;
-    Pad0D[2] = 0;
     m_ChildBegin = nullptr;
     m_ChildEnd = nullptr;
     m_ChildCap = nullptr;
@@ -661,9 +652,6 @@ void FontString::Construct()
     m_LayoutGen = 0;
     m_ScaleKey = 0x7fff;
     m_MultiLine = 0;
-    Pad31[0] = 0;
-    Pad31[1] = 0;
-    Pad31[2] = 0;
 }
 
 void FontString::ClearContents()
@@ -1400,12 +1388,6 @@ CNumberStringChild::CNumberStringChild()
 {
     // FUN_00414d10: +4 is a stack byte in retail (the vector allocator); then FUN_004154e0(1)
     // through the vtable.
-    Pad05_[0] = 0;
-    Pad05_[1] = 0;
-    Pad05_[2] = 0;
-    Pad21_[0] = 0;
-    Pad21_[1] = 0;
-    Pad21_[2] = 0;
     SetShadow(1);
 }
 

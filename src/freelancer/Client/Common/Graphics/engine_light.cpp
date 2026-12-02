@@ -206,9 +206,6 @@ CEngineLight::CEngineLight(int lightType)
     m_Position.y = 0.f;
     m_Position.x = 0.f;
     m_Flags = 0;
-    m_PadB5[0] = 0;
-    m_PadB5[1] = 0;
-    m_PadB5[2] = 0;
     // Retail quirk: the type switch (types 1..3 also write m_D3d.Type) runs before the D3DLIGHT8
     // is zeroed, so only +0xB0 survives.
     StoreType(this, lightType, true);

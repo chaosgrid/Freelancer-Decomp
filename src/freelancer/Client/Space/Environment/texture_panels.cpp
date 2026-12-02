@@ -196,7 +196,6 @@ namespace
         unsigned m_IndexCap;         // +0x24
         unsigned char m_CloseLoop;  // +0x28  the flush repeats vertex 0 at the end
         unsigned char m_StripMode;  // +0x29  quads as one strip (PushVert's joining copies)
-        unsigned char Pad2A[2];
         int m_QuadCounter;           // +0x2c
         // DrawPiece stores the ring colour * 255 here; PushVert writes it as a D3DCOLOR (BGRA).
         unsigned char m_ColorR;      // +0x30
@@ -221,7 +220,7 @@ namespace
     // Static initializer LAB_00509f90: FUN_00509fb0(this = DAT_00675018, 0, 0x80). Retail then
     // registers LAB_0050a020 with atexit -- g_PanelBatcherAtExit below.
     PanelVertexBatcher g_PanelBatcher = {
-        1u, nullptr, 0, 0x242u, nullptr, 0, nullptr, 0x80, 0u, 0u, 0, 0, {0, 0}, 0,
+        1u, nullptr, 0, 0x242u, nullptr, 0, nullptr, 0x80, 0u, 0u, 0, 0, 0,
         0xffu, 0xffu, 0xffu, 0xffu, 0.0f, 0.0f, 0.0f, 0.0f};
 
     // The destructor retail runs on this batch is the effect batch's FUN_0046e9c0 (one body for

@@ -87,9 +87,6 @@ namespace
         self->m_MaxLines = other->m_MaxLines;
         // +0x0c is the child vector's allocator byte; +0x0d..+0x0f are not written by retail.
         self->m_ChildAlloc = other->m_ChildAlloc;
-        self->Pad0D[0] = 0;
-        self->Pad0D[1] = 0;
-        self->Pad0D[2] = 0;
 
         // A zero count still allocates. Each slot copies the pointer and the kind byte and
         // AddRefs a set pointer.
@@ -119,9 +116,6 @@ namespace
         self->m_LayoutGen = other->m_LayoutGen;
         self->m_ScaleKey = other->m_ScaleKey;
         self->m_MultiLine = other->m_MultiLine;
-        self->Pad31[0] = 0;
-        self->Pad31[1] = 0;
-        self->Pad31[2] = 0;
     }
 }
 

@@ -101,7 +101,6 @@ struct HUDSpherePick
     float m_Field18;              // +0x18  -1.0f (Setup), never read
     unsigned char Pad1c[0x30];  // +0x1c  never written by the traced users
     unsigned char m_Field4c;      // +0x4c  ctor argument, never read
-    unsigned char Pad4d[3];
     int m_Field50;                // +0x50  -1 (ctor, Setup), never read
     int m_HitCount;               // +0x54
     float m_BestKey;              // +0x58  -cosine of the best hit
@@ -347,17 +346,14 @@ public:
     BaseWatcher m_ViewObject;            // +0x398
     PartCache m_PartCache;              // +0x3a0
     unsigned short m_SubTargetID;        // +0x3b4
-    unsigned char Pad3b6[2];
     CGameCamera m_ViewCamera;            // +0x3b8 .. +0x4b0
     unsigned char m_SubTargetPickEnabled; // +0x4b0
-    unsigned char Pad4b1[3];
     Vector m_HitCenter;                 // +0x4b4  derived ctors (HUD_Target {-0.387, -0.29, -1})
     float m_HitHalfWidth;                // +0x4c0  HUD_Target 0.11
     float m_HitHalfHeight;               // +0x4c4  HUD_Target 0.11
     CWinControl* m_ToggleButton;          // +0x4c8  SetProperty(0x26, this) -> ToggleExpanded
     CWinControl* m_ViewPanel;             // +0x4cc  Draw -> DrawViewObject after drawing it
     unsigned char m_Expanded;           // +0x4d0  toggled by OnMoveFinished
-    unsigned char Pad4d1[3];
     Vector m_HomePosition;              // +0x4d4  derived ctors
 
 private:

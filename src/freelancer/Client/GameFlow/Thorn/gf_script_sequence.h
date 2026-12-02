@@ -120,7 +120,6 @@ struct GFScriptSequence
     unsigned char m_Transition;     // +0x16 set for room-entry, launch and dealer scripts; with the
                                    // skip_transition_scripts option (FUN_00454910) StartEntry
                                    // (FUN_00454fb0) starts such a skippable sequence skipped
-    unsigned char Pad17;
     StopCallback m_Callback;        // +0x18 called at the stop with (+0x1c, +0x20, bArg)
     void* m_CallbackA;               // +0x1c
     void* m_CallbackB;               // +0x20
@@ -133,7 +132,6 @@ struct GFScriptSequence
     unsigned char m_Skip;           // +0x2e run the current script out
     unsigned char m_Findable;       // +0x2f FUN_00456540's flag; FUN_00456790 searches only these
     unsigned char m_PlayerSaved;    // +0x30 the player character's pose below was saved
-    unsigned char Pad31[3];
     Csys m_PlayerCsys;               // +0x34 GFScript +0x64
     float m_PlayerFloorHeight;       // +0x64 GFScript +0x94
     void* m_PlayerDeformInstance;    // +0x68 GFScript +0x98
@@ -145,14 +143,12 @@ struct GFScriptSequence
     float m_CameraZFar;              // +0xa8
     unsigned char m_HasAmbient;     // +0xac a script plays BackgroundAmbient
     unsigned char m_HasMusic;       // +0xad a script plays BackgroundMusic
-    unsigned char m_PadAE[2];
     CRoomRuntime* m_Room;            // +0xb0
     GFScriptEntry* m_Entries;       // +0xb4 new[0x20]
     int m_Capacity;                  // +0xb8 0x20
     int m_Count;                     // +0xbc
     int m_Current;                   // +0xc0 -1 = none
     unsigned char m_Active;         // +0xc4
-    unsigned char m_PadC5[3];
     int m_OfferType;                 // +0xc8 FUN_00454f30's first argument: 1..4 pick the
                                    //       NN_OfferDialog type and text (FUN_00455850); 3 is
                                    //       the multiplayer group offer (FUN_004559b0 /
@@ -164,11 +160,9 @@ struct GFScriptSequence
     unsigned char m_OfferShown;     // +0x104 the kind-1 NN_OfferDialog is up
     unsigned char m_OfferAnswered;  // +0x105 FUN_004559b0 sent the answer
     unsigned char m_OfferAccepted;  // +0x106 the answer was Accept
-    unsigned char Pad107;
     CNNOfferDialog* m_OfferDialog;    // +0x108 FUN_00455850's "ScriptSequence_OfferDialog"
     unsigned char m_InfoShown;      // +0x10c the kind-4 NN_OfferDialog is up
     unsigned char m_InfoClosed;     // +0x10d FUN_00455b10 ran
-    unsigned char Pad10E[2];
     CNNOfferDialog* m_InfoDialog;     // +0x110 "ScriptSequence_InfoDialog" (StartEntry kind 4)
     GFMirrorDatabase m_Mirror;      // +0x114
     char* m_Name;                    // +0x120

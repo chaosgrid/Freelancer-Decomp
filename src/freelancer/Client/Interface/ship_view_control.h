@@ -194,7 +194,6 @@ public:
     // +0x518 -- bit2 show_rect, bit3 show_wireframe (also property 0x19), bit4 (SelectInstance),
     // bit5 (SelectHPClass / SelectEquipDesc / SelectGood). Win3D::Flags is +0x6c.
     unsigned char m_ViewFlags;
-    unsigned char Pad519[3];                   // +0x519
     int m_Mode;                                  // +0x51c -- property 0x4c; ctor 2
     Vector m_DragYpr;                          // +0x520
     Vector m_DragLast;                         // +0x52c -- the last drag angles

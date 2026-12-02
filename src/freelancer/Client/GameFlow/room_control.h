@@ -295,7 +295,6 @@ struct CRoomRuntime : public CRoomObject, public CEventHandler
     ColorRGB m_FrameAmbient;              // +0x4EC RoomData+0xd8..+0xe0, or 0 in single-light mode
     int m_SingleLightIndex;               // +0x4F8 index into m_RoomLights for single-light mode
     unsigned char m_SingleLight;         // +0x4FC
-    unsigned char Pad4FD[3];            // +0x4FD .. +0x4FF
     CRoomCamera* m_Camera;                // +0x500 FUN_00556be0
     std::vector<RoomCharPlacement> m_Placements; // +0x504 FUN_0059ec40 (0x10) → +0x514
     // +0x514 .. +0x517, indexed by RoomSceneFlag. Kept as one array: a new character with all
@@ -331,12 +330,10 @@ struct CRoomRuntime : public CRoomObject, public CEventHandler
     // FUN_0044c490 stop it). To* is where the camera goes (from a RoomData camera), From* where
     // it was when the move started.
     unsigned char m_CameraMoving;        // +0x1338
-    unsigned char Pad1339[3];
     float m_CameraMoveDuration;           // +0x133c 2.0f (FUN_0044ba60)
     // +0x1340 -- NavBar stores it before a move (1, or 0 for the scripted track); FUN_00449990
     // ends a move at once when it and the skip latch are set.
     unsigned char m_CameraMoveSkippable; // +0x1340
-    unsigned char Pad1341[3];
     float m_CameraMoveElapsed;            // +0x1344
     Quaternion m_CameraToQuat;           // +0x1348
     Vector m_CameraToPos;               // +0x1358

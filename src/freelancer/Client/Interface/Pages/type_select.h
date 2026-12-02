@@ -81,11 +81,9 @@ public:
     IsNetworkAliveFn m_IsNetworkAlive; // +0x550
     unsigned m_PollIntervalMs;          // +0x554 -- 1000 (Create)
     unsigned m_LastPollMs;              // +0x558 -- timeGetTime of the last probe
-    unsigned Pad55c;                  // +0x55c -- never written
     double m_AnimTime;                  // +0x560 -- DAT_0067bce0
     int m_PendingCommand;               // +0x568 -- DAT_0067bce8
     unsigned char m_Animating;         // +0x56c -- DAT_0067bcec
-    unsigned char Pad56d[3];
     int m_Phase;                        // +0x570 -- frames spent hidden after the slide-out
 
 private:

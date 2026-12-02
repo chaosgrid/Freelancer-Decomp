@@ -66,7 +66,6 @@ struct JumpEffectDesc
     IDString jumpTunnel;             // +0x5c  jump_tunnel (a GateTunnel id)
     unsigned char jumpAmbient[3];     // +0x60  jump_ambient (three ftol'd floats)
     unsigned char jumpBackgroundColor[3]; // +0x63 jump_background_color
-    unsigned char Pad66[2];
 };
 static_assert(sizeof(JumpEffectDesc) == 0x68, "jump effect desc 0x68 (list node 0x70)");
 
@@ -111,7 +110,6 @@ static_assert(sizeof(JumpFXCompanion) == 0x10, "effect companion 0x10");
 struct JumpGateRingFX
 {
     unsigned char created;  // +0x00  FUN_00502f00 sets it when the ring's effect is made
-    unsigned char Pad01[3];
     float createTime;        // +0x04  descriptor ring +8
     Vector position;         // +0x08  the ring hardpoint (FindHardpoint_PS, parent space)
     JumpFXCompanion fx;     // +0x14
@@ -144,7 +142,6 @@ struct JumpGateEffect
     float m_Clock;                       // +0x08  FUN_00502f00 advances it
     Vector m_JumpOutPosition;            // +0x0c  the archetype's m_JumpOutHP (parent space)
     unsigned char m_Fire;               // +0x18  FUN_00503380 sets it
-    unsigned char Pad19[3];
     JumpFXCompanion m_FX;               // +0x1c
     JumpGateRingFX m_Rings[5];          // +0x2c
 
@@ -216,7 +213,6 @@ struct JumpShipEffect
     CClientShipGameobj* m_Ship;          // +0x68
     unsigned char Field_0x6c;          // +0x6c  0 by FUN_005038c0 / FUN_00503440; no reader found
     unsigned char m_TunnelEffectKilled;          // +0x6d  ctor 0; FUN_00503cd0 sets 1, FUN_00503ea0 0
-    unsigned char Pad6e[2];
     float m_Clock;                  // +0x70  ctor 0; the effect's clock (FUN_00503e20)
     // +0x74 / +0x80 -- where the ship comes out of the jump: FUN_00543630 copies its Vector and
     // Matrix arguments here; FUN_005437d0 case 4 hands both to CShip::jump_in /
@@ -226,7 +222,6 @@ struct JumpShipEffect
     unsigned m_DestSystem;               // +0xa4  FUN_00503440: the gate CSolar's +0x1b4 (player)
     Transform m_GateHardpointFrame;              // +0xa8  identity; FUN_00503440: the gate hardpoint
     unsigned char m_SkipFirstJumpInTick;          // +0xd8  ctor 0; FUN_00503cd0 clears it
-    unsigned char m_Padd9[3];
 };
 static_assert(offsetof(JumpShipEffect, m_TunnelEffect) == 0x18, "JumpShipEffect +0x18");
 static_assert(offsetof(JumpShipEffect, m_Color) == 0x20, "JumpShipEffect colour +0x20");

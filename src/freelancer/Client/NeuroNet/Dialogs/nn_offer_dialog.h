@@ -67,7 +67,6 @@ public:
     NNOfferDialogCallback m_Callback; // +0x330
     void* m_Context;                   // +0x334
     unsigned char m_SingleButton;     // +0x338
-    unsigned char Pad339[3];
     CWinControl* m_AcceptButton;        // +0x33c
     CWinControl* m_AcceptText;          // +0x340
     CWinControl* m_CloseButton;         // +0x344

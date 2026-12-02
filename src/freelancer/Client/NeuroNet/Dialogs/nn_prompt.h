@@ -80,7 +80,6 @@ public:
 
     unsigned char m_Byte330;                // +0x330 -- never written or read by NN_Prompt's code
     unsigned char m_Byte331;                // +0x331 -- ctor 0 (FUN_00474a30, 00474aba); never read
-    unsigned char Pad332[2];              // +0x332
     int* m_Result;                          // +0x334
     std::wstring* m_EditText;               // +0x338
     int m_Mode;                             // +0x33c

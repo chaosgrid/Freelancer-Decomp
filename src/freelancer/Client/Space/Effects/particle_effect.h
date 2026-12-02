@@ -51,7 +51,6 @@ struct CParticleEffect : CEffectBase
     float m_Radius74;                // +0x74  from EffectTypeInfo.Radius
     float m_RunTime78;               // +0x78  from EffectTypeInfo.runTime
     unsigned char m_ParticleFlags;   // // +0x7C  bit2=ale.eff, bit3=ale loaded, bit4=start
-    unsigned char Pad7D[3];
     float m_LOD;                     // +0x80  = 1.0; the ALCHEMY_LOD level (FUN_0042dcd0), handed to SetLOD each tick
 
     // FUN_004f8110 — destroy and release the IFxEffect, detach and release the FxNode.
@@ -136,7 +135,6 @@ struct CCameraParticles : CEffectBase
     unsigned char BuildGeometry(CSpaceCamera* cam) override { return 1; }
     float m_Timer;                   // +0x6c  ctor: 0.4f + 0.4f (.rdata 0x005d9a74 doubled)
     unsigned char m_StartOpaque;    // +0x70  ctor 1; Start: distance factor <= 0.0f
-    unsigned char Pad71[3];
     CSpaceCamera* m_Camera;          // +0x74  ctor 0; Start: FUN_0040f130 (the listener camera)
 };
 static_assert(sizeof(CCameraParticles) == 0x78, "CameraParticles 0x78 (LAB_004f6e40)");

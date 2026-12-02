@@ -60,7 +60,6 @@ public:
     // ---- data ---------------------------------------------------------------------------
     unsigned char m_Active;   // +0xac  set when placed; Explode clears it
     unsigned char m_Placed;   // +0xad  inside the placement sphere since the last placement
-    unsigned char m_Padae[2];
     float m_Alpha;             // +0xb0  the update's fade, the draw's material alpha
     IDString m_Nickname;      // +0xb4  slot 90: the archetype's nickname
     void* m_Companion[4];      // +0xb8  effect companion {arch, ISoundSource*, particle, light}

@@ -196,10 +196,8 @@ public:
     unsigned char m_ToolTipEnabled;      // +0x470
     unsigned char m_NeverHit;            // +0x471
     unsigned char m_SkipUpload;          // +0x472
-    unsigned char Pad473;               // +0x473
     float m_Alpha;                        // +0x474
     unsigned char m_KeepScrolledToEnd;   // +0x478
-    unsigned char Pad479[3];            // +0x479
     Vector m_AttachOffset;              // +0x47c
 
 protected:
@@ -260,7 +258,6 @@ public:
 
     RenderDisplayList m_Content;          // +0x488
     unsigned char m_LayoutFlag;           // +0x494
-    unsigned char Pad495[3];            // +0x495
 
 private:
     CRichTextWin(CRichTextWin const&) = delete;

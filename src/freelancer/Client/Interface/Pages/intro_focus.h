@@ -59,14 +59,12 @@ struct MenuNavState
     // m_HasCharacterPick is set.
     CharacterID m_CharacterID;
     unsigned char m_HasCharacterPick; // +0x20c -- m_CharacterID holds a pick (Init clears it)
-    unsigned char Pad20d[3];
     // +0x210 -- the menu logo Image (vftable 0x005e2718, 0x18 bytes): Init loads DAT_0067bf4c
     // into it, Exit releases it, the Update frame tail draws it.
     CUIImage m_LogoImage;
     CWin3D* m_ActivePage;          // +0x228 -- Destroy on it before every page change
     unsigned char m_LoadingScreenSettled; // +0x22c -- the first settled frame hid the loading screen
     unsigned char m_FromMultiplayer; // +0x22d -- case 4 (multiplayer) set it: case 1 restarts SP
-    unsigned char Pad22e[2];
     // +0x230 -- the sub-millisecond rest of the script clock: Init zeroes it, the frame tail
     // hands the whole milliseconds to the script manager and keeps the remainder here.
     float m_ScriptTimeRemainder;

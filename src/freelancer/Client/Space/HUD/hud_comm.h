@@ -190,16 +190,13 @@ public:
 
     BaseWatcher m_Speaker;          // +0x00 -- the sender's CSimple::m_SelfWatchable
     unsigned char m_WatchSpeaker;  // +0x08 -- 1: busy only while Speaker lives
-    unsigned char Pad09[3];
     ISoundSource* m_Static;         // +0x0c -- "comm_static_1"
     float m_Timer;                  // +0x10 -- 3 s stand-in when a line fails to start
     unsigned char m_Ducking;       // +0x14
     unsigned char m_KeyBit2;       // +0x15 -- bit 2 of the play key's flags; only Play writes it (0)
-    unsigned char Pad16[2];
     float m_Attenuation;            // +0x18 -- the message's +0x8c
     float m_DuckDB;                 // +0x1c -- channel B: g_CommDuck.m_CurrentDB every frame
     unsigned char m_Positional;    // +0x20
-    unsigned char Pad21[3];
     // +0x24 retail VC6 vector<CommLine> (allocator byte, first, last, end) and +0x34 the
     // iterator of the line playing; the port keeps a std::vector and an index.
     std::vector<CommLine> m_Lines;
@@ -229,7 +226,6 @@ public:
     void DrawCorners();
 
     unsigned char m_Open;          // +0x00
-    unsigned char Pad01[3];
     int m_Rect[4];                  // +0x04 -- screen rect of corners 0 and 3 (ctor 0, 0, 1, 1)
     unsigned char m_Unknown14[0x10]; // +0x14..+0x23 never read or written
     Vector m_WinPos;               // +0x24 "win_pos" (ctor 0.3, 0.3, -1)
@@ -241,7 +237,6 @@ public:
     unsigned char m_OpenRequest;   // +0x4c
     unsigned char m_CloseRequest;  // +0x4d
     unsigned char m_Static;        // +0x4e "static" (ctor 1)
-    unsigned char Pad4f;
     CClientMeshHolder m_Corner;     // +0x50 "corner" mesh
     Transform m_CornerXform[4];    // +0x78 / +0xa8 / +0xd8 / +0x108
 
@@ -290,7 +285,6 @@ public:
     CommWindow m_Window;               // +0x38
     EngineCharacterBody* m_Body;       // +0x170
     unsigned char m_NoPortrait;        // +0x174
-    unsigned char Pad175[3];
     Matrix m_SpeakerRotate;            // +0x178 "speaker_rotate"
     Vector m_MaleOffset;               // +0x19c "male_speaker_offset"
     Vector m_FemaleOffset;             // +0x1a8 "female_speaker_offset"
@@ -315,7 +309,6 @@ struct CommSlot
     int priority;                 // +0x08 -- of the message playing
     unsigned char active;        // +0x0c
     unsigned char deferred;      // +0x0d -- a conflicting message is waiting
-    unsigned char Pad0e[2];
 };
 
 // FUN_004cc9a0 -- the [HUD] static_txm noise over Rect, blended by static_blend.

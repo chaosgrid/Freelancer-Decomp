@@ -83,7 +83,6 @@ struct FontStringChildSlot
     // appended (FUN_00414640, the copy FUN_00418f10) and read only by FUN_00414640's reuse
     // test; an in-range replacement leaves it as it was.
     unsigned char kind;
-    unsigned char pad[3];
 };
 
 static_assert(sizeof(FontStringChildSlot) == 8, "child slot 8 bytes");
@@ -129,7 +128,6 @@ public:
     int m_LayoutGen;     // +0x20  vs g_FontLayoutGeneration
     unsigned m_Color;    // +0x24  shadow colour, 0xff080808
     unsigned char m_Shadow; // +0x28 draw the shadow quad
-    unsigned char Pad29_[3];
 
     unsigned char Rasterize(unsigned char skipSizeCheck);
 
@@ -183,7 +181,6 @@ public:
     virtual void Printf(char const* format, ...);
 
     unsigned char m_Alloc04;      // +0x04 the vector's allocator byte (ctor copies a stack byte)
-    unsigned char Pad05_[3];
     unsigned char* m_GlyphFirst;  // +0x08 vector<char> begin
     unsigned char* m_GlyphLast;   // +0x0c end
     unsigned char* m_GlyphEnd;    // +0x10 capacity end
@@ -191,7 +188,6 @@ public:
     int m_RefCount;               // +0x18
     unsigned m_Color;             // +0x1c shadow colour, ctor 0xff080808
     unsigned char m_Shadow;      // +0x20 draw the shadow quad (FUN_004154e0)
-    unsigned char Pad21_[3];
     int m_LayoutGen;              // +0x24 vs g_FontLayoutGeneration (GetSize cache)
     int m_Width;                  // +0x28 sum of advances
     int m_Height;                 // +0x2c face glyph height
@@ -261,7 +257,6 @@ struct FontString
     unsigned m_Capacity;          // +0x04
     int m_MaxLines;                // +0x08  sentinel 0x7fff
     unsigned char m_ChildAlloc;   // +0x0c the child vector's allocator byte (ctor: this >> 24)
-    unsigned char Pad0D[3];
     FontStringChildSlot* m_ChildBegin; // +0x10
     FontStringChildSlot* m_ChildEnd;   // +0x14
     FontStringChildSlot* m_ChildCap;   // +0x18
@@ -271,7 +266,6 @@ struct FontString
     int m_LayoutGen;              // +0x28
     int m_ScaleKey;               // +0x2c
     unsigned char m_MultiLine;   // +0x30
-    unsigned char Pad31[3];
 
     void Construct();
 

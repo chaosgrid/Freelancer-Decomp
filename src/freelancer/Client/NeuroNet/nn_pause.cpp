@@ -50,8 +50,6 @@ CNNPause::CNNPause()
 {
     // Inlined into FUN_004a7720 (0x004a7759). Retail leaves the other members to Create, which
     // writes them before anything reads them; the port zeroes them here.
-    Pad332[0] = 0;
-    Pad332[1] = 0;
     for (int index = 0; index < 5; ++index)
     {
         m_ButtonBox[index] = nullptr;

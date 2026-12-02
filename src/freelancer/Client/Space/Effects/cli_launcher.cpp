@@ -1298,7 +1298,7 @@ unsigned char CClientEquippedObj::HandleEquipMsg(CliEquipFirePacket const* packe
         unsigned short hp = packet->hardpointID;
         unsigned short const* ids = nullptr;
         unsigned count = 0;
-        if (packet->hardpointID != 0 || packet->Pad12 != 0)
+        if (packet->hardpointID != 0 || packet->hardpointIDHigh != 0)
         {
             ids = &hp;
             count = 1;
@@ -1424,7 +1424,7 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(CliEquipFirePacket* packet)
         // +0x14 = 3, the id zero-extended into the +0x10 dword.
         packet->activateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
         packet->hardpointID = hp;
-        packet->Pad12 = 0;
+        packet->hardpointIDHigh = 0;
         return;
     }
 
@@ -1451,7 +1451,7 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(CliEquipFirePacket* packet)
     // +0x14 = 3, the id zero-extended into the +0x10 dword.
     packet->activateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
     packet->hardpointID = hp;
-    packet->Pad12 = 0;
+    packet->hardpointIDHigh = 0;
 }
 
 void CClientEquippedObj::ShipLeadAimFire()

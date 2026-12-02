@@ -89,7 +89,6 @@ public:
     int m_LockedCount;                // +0x24
     BillboardSavedVertex m_Saved[2]; // +0x28
     unsigned char m_Flags;            // +0x58 bit 0 save-first, bit 1 close-loop, bit 2 quads
-    unsigned char Pad59[3];
     unsigned m_QuadCounter;           // +0x5c
     float m_U;                        // +0x60
     float m_V;                        // +0x64

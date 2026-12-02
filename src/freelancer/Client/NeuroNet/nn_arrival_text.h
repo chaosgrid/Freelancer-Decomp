@@ -57,7 +57,6 @@ public:
     float m_HoldTime;              // +0x330
     float m_Delay;                 // +0x334
     unsigned char m_WaitForLetterbox; // +0x338
-    unsigned char Pad339[3];     // +0x339
 
     // The teardown retail inlines in Update and in FUN_0045b380 / FUN_0045b3c0: FUN_0043d2a0 on
     // every child, slot 10 Destroy, then delete. `this` is gone afterwards.

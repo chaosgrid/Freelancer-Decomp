@@ -71,12 +71,6 @@ CThornSound::CThornSound(Csys const& scriptFrame, GFScript* inOwner, ThornEntity
       m_ConeOutsideAttenuation(0.0f),
       m_ReverbMix(0.0f)
 {
-    Pad79[0] = 0;
-    Pad79[1] = 0;
-    Pad79[2] = 0;
-    Pad85[0] = 0;
-    Pad85[1] = 0;
-    Pad85[2] = 0;
     m_Local.m_Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(m_Local.m_Orient);
 }

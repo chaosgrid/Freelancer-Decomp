@@ -35,7 +35,6 @@ struct ImmedBatcher
     int m_IndexCount;              // +0x20
     unsigned char m_Dirty;         // +0x24  set by every flush; Win3DImmedBatchReset rewinds on it
     unsigned char m_Ortho;        // +0x25  flush through the ortho box instead of the perspective
-    unsigned char Pad26[2];
 
     // FUN_005a2a40 (thiscall on a batcher, RET 0x14) -- one thick line A -> B: both batchers are
     // flushed and rewound first when 12 more indices or 8 more vertices would not fit, then eight

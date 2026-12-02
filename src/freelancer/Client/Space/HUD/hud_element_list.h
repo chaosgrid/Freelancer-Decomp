@@ -161,12 +161,10 @@ struct CHUD_Steer : public CHUDItem  // retail: HUD_Steer
     void Render(CSpaceCamera* camera, float deltaSeconds) override;
 
     unsigned char m_Byte38;          // +0x38 -- ctor 0, never set; Slot1 (LAB_004c8670) returns it
-    unsigned char Pad39[3];
     float m_Radius;                  // +0x3c "radius", 40.0f
     float m_Range;                   // +0x40 "range", 200.0f
     float m_Field44;                 // +0x44 0.2f, never read
     unsigned char m_Byte48;          // +0x48 cleared, never read
-    unsigned char Pad49[3];
     CClientMeshHolder m_MeshHolder;  // +0x4c interface\hud\HUD_steeringarrow.3db
 };
 

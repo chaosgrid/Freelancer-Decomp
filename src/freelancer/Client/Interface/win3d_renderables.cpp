@@ -32,9 +32,9 @@ static_assert(sizeof(ImmedBatcher) == 0x28, "FImmedBatcher is 0x28 bytes");
 
 // Static initializers LAB_005a28c0 / LAB_005a2900.
 ImmedBatcher g_ImmedBatchA = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                               nullptr, 0, 0, 1, 0, {0, 0}}; // DAT_0067dd90
+                               nullptr, 0, 0, 1, 0}; // DAT_0067dd90
 ImmedBatcher g_ImmedBatchB = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
-                               nullptr, 0, 0, 1, 0, {0, 0}}; // DAT_0067dd68
+                               nullptr, 0, 0, 1, 0}; // DAT_0067dd68
 
 namespace
 {

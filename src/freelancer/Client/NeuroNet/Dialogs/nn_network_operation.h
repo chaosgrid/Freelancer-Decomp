@@ -56,7 +56,6 @@ public:
     NNDialogResultFn m_ResultFn;    // +0x330
     void* m_ResultArg;               // +0x334
     unsigned char m_CursorDrawFlag; // +0x338
-    unsigned char Pad339[3];       // +0x339
     CNNTextControl* m_ExitText;       // +0x33c
 
     // Port-only helper for the close retail inlines at 0x004723e3, 0x00472463 and in

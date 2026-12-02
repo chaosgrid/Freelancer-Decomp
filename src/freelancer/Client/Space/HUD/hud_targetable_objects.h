@@ -57,7 +57,6 @@ struct HUDContactRecord
     unsigned objectID;          // +0x1c get_id
     float screenRadius;         // +0x20 the bracket's half size in pixels (FUN_004ecfd0)
     unsigned char hot;         // +0x24 the contact nearest the mouse (FUN_004ed180 tail)
-    unsigned char Pad25[3];
     float distance;             // +0x28 distance to the player (FUN_004ecfd0)
     unsigned char watchListed; // +0x2c the client gameobj's +0xa8 byte (FUN_005416c0 lookup)
     unsigned char onScreen;    // +0x2d FUN_004ecfd0 succeeded
@@ -65,7 +64,6 @@ struct HUDContactRecord
     unsigned char valid;       // +0x2f the record holds a waypoint (standalone records only)
     unsigned char isBestPath;  // +0x30 the object is the best-path waypoint's
     unsigned char isWaypoint;  // +0x31 the object is the nav waypoint's
-    unsigned char Pad32[2];
 };
 
 static_assert(sizeof(HUDContactRecord) == 0x34, "retail contact record stride 0x34");

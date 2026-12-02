@@ -54,7 +54,6 @@ public:
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     unsigned char m_SavedCursorDrawFlag; // +0x32c -- FUN_004a7670's result (kind 6, in space)
-    unsigned char Pad32d[3];
     CWinControl* m_CloseButton;        // +0x330 "MissionCloseButton"
     CWinControl* m_Title;              // +0x334 "MissionMessageTitle"
     CRichTextWin* m_Text;              // +0x338 "MissionMessageText"
@@ -70,7 +69,6 @@ public:
     int m_Kind;                       // +0x360 -- DAT_00671ff8 when Create ran
     float m_Elapsed;                  // +0x364 -- kind 4: seconds shown (ctor 0)
     unsigned char m_PausedGame;      // +0x368 -- Create paused the game (FUN_004a7670); ctor 0
-    unsigned char Pad369[3];
 
 private:
     CNeuroNetMissionMessage(CNeuroNetMissionMessage const&) = delete;

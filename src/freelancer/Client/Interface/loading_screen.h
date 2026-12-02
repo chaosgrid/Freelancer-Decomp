@@ -33,7 +33,6 @@ public:
     void Draw() override;
 
     unsigned char m_Field32c;   // +0x32c -- ctor 0; no other reader or writer in the class
-    unsigned char Pad32d[3];  // +0x32d
     float m_Phase;              // +0x330 -- advanced by dt modulo Period
     float m_Fraction;           // +0x334 -- min(dt, 1.0), the material animation tick
     float m_Period;             // +0x338 -- ctor 3.0f
@@ -72,7 +71,6 @@ public:
     // The vptr is +0x00.
     CUIImage* m_Screen;                   // +0x04 DAT_0067c3bc
     CLoadingProgressBar* m_ProgressBar; // +0x08 DAT_0067c3c0
-    unsigned char Pad0c[4];          // +0x0c DAT_0067c3c4 -- no reference in the PE
     long long m_ResetTicks;            // +0x10 DAT_0067c3c8
     long long m_LastUpdateTicks;       // +0x18 DAT_0067c3d0
     unsigned char m_BeginEnd;         // +0x20 DAT_0067c3d8 -- Update brackets its own scene

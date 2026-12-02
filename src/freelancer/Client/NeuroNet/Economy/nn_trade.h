@@ -114,7 +114,6 @@ public:
     CWinControl* m_QuantityReject;        // +0x358 "QuantReject"
     CNNTextControl* m_QuantityText;       // +0x35c "QuantText"
     unsigned char m_QuantityTyped;      // +0x360 a digit was typed since the panel opened
-    unsigned char Pad361[3];
     int m_Quantity;                      // +0x364
     CWinControl* m_PlayerCardFrame;       // +0x368 "PICFrame"
     CWinControl* m_PlayerCardClose;       // +0x36c "PICClose"
@@ -159,7 +158,6 @@ public:
     CNNTextControl* m_TargetAcceptedText; // +0x414 "m_TargetAcceptedText"
     unsigned char m_Byte418;             // +0x418 ctor 0 (FUN_004bfb60); no other access
     unsigned char m_Byte419;             // +0x419 ctor 0 (FUN_004bfb60); no other access
-    unsigned char Pad41a[2];
     CWinControl* m_AcceptTradeFrame;      // +0x41c "m_AcceptTradeFrame"
     CWinControl* m_AcceptTradeText;       // +0x420 "m_AcceptTradeText"
     CTradeEquipListLine* m_SelectedLine; // +0x424 the row the quantity panel was opened from
@@ -168,7 +166,6 @@ public:
     unsigned m_TargetOwnerPlayer;        // +0x430 the other ship's CSimple +0xb4
     unsigned char m_HUDTargetWasExpanded; // +0x434 DAT_00674b04 +0x4d0 when the window opened
     unsigned char m_HUDStatusWasExpanded; // +0x435 DAT_00674aa0 +0x4d0 when the window opened
-    unsigned char Pad436[2];
     CShip* m_PlayerShip;                 // +0x438 set by Create; the port looks it up again in SetMode
     CShip* m_TargetShip;                 // +0x43c set by SetTarget; the port looks it up again in SetMode
 

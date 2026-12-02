@@ -77,7 +77,6 @@ struct EffectTypeInfo
     float radius;             // +0x10
     unsigned char visibilityOffscreen; // +0x14  EXIST_OFFSCREEN
     unsigned char updateOffscreen;     // +0x15  UPDATE_OFFSCREEN
-    unsigned char Pad16[2];
     float runTime;            // +0x18  <0 → EffectArch flags bit0
     float fps;                // +0x1C
     float pbubbleNear;        // +0x20

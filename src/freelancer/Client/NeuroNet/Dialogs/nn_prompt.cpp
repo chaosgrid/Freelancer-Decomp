@@ -50,8 +50,6 @@ CNNPrompt::CNNPrompt()
     , m_PromptYes(nullptr)
 {
     // Inlined into FUN_00474a30 (0x00474a68). Retail does not write +0x330; the port zeroes it.
-    Pad332[0] = 0;
-    Pad332[1] = 0;
     g_ModalCaptureCount = g_ModalCaptureCount + 1;
 }
 

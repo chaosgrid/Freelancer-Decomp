@@ -45,7 +45,6 @@ struct MouseEvent
     HUDCmdRecord record;       // +0x00  Key +0x04 (-1 - button, -9 wheel), keyDown down,
                                 //        repeat repeat (always 0), doubleClick double click
     unsigned char move;        // +0x1c  a cursor-move event (FUN_0041f850)
-    unsigned char Pad1d[3];
     unsigned buttonIndex;       // +0x20  0..7 buttons, 8 wheel
 };
 

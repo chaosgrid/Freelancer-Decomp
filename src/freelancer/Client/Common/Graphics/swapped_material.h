@@ -58,7 +58,6 @@ struct SwappedMaterial
     void* m_OriginalTexRecord;   // +0x08 TextureLib slot 12 record of m_OriginalTexture
     void* m_SwapTexRecord;       // +0x0c TextureLib slot 12 record of the swapped-in texture
     unsigned char m_Swapped;    // +0x10
-    unsigned char Pad11[3];
 };
 
 static_assert(sizeof(SwappedMaterial) == 0x14, "SwappedMaterial is 0x14 bytes (NN_MissionVendor +0x35c..+0x370)");

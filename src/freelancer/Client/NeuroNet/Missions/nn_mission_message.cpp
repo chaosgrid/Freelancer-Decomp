@@ -152,12 +152,6 @@ CNeuroNetMissionMessage::CNeuroNetMissionMessage()
     // Inlined into FUN_0048b1c0 (0x0048b1f9). Port-only: every field is zeroed -- retail sets
     // only +0x364 / +0x368 and leaves +0x32c..+0x360 as operator_new left them, though Create
     // writes only the controls its kind uses and SetProperty compares against all of them.
-    Pad32d[0] = 0;
-    Pad32d[1] = 0;
-    Pad32d[2] = 0;
-    Pad369[0] = 0;
-    Pad369[1] = 0;
-    Pad369[2] = 0;
     g_NNMissionMessage = this;
 }
 

@@ -63,7 +63,6 @@ public:
     unsigned char m_DrawFrame;               // +0x8a0
     unsigned char m_DrawRowRules;            // +0x8a1
     unsigned char m_Selectable;              // +0x8a2
-    unsigned char Pad8a3;                   // +0x8a3
     int m_ItemCount;                          // +0x8a4
     int m_VisibleRows;                        // +0x8a8
     int m_SelectedIndex;                      // +0x8ac

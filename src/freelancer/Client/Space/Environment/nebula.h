@@ -40,7 +40,6 @@ struct NebulaCloudPuff
     float m_Velocity[3];        // +0x44 random within puff_drift
     unsigned char m_Active;    // +0x50
     unsigned char m_Hidden;    // +0x51
-    unsigned char Pad52[2];
     float m_ViewDepth;          // +0x54 sort key, written by the clouds draw
 
     // FUN_00550040 -- a new puff at Sample: size, colour between the two corners, shape by
@@ -90,7 +89,6 @@ struct NebulaClouds
     float m_NearFadeStart;                       // +0xe4 near_fade_distance[0]
     float m_NearFadeEnd;                         // +0xe8 near_fade_distance[1]
     unsigned char m_Loaded;                     // +0xec set once the [Clouds] block is parsed
-    unsigned char m_PadED[3];
     int Unknown_0xf0;                          // +0xf0 zeroed by the parse, never read
     float m_Centre[3];                           // +0xf4 camera position + m_CentreAhead along -z
     float m_CloudRadius;                         // +0x100 max_distance / 2 + puff_radius
@@ -246,7 +244,6 @@ struct NebulaLightning
     int m_SegmentAge[8];                     // +0x128 a segment draws while below 3
     Universe::IZone* m_Zone;                 // +0x148 zeroed by the load, then the nebula zone
     unsigned char m_Active;                 // +0x14c
-    unsigned char Pad14D[3];
 
     // FUN_00552570 -- the [Lightning] section.
     void LoadINI(class INIReader& reader);

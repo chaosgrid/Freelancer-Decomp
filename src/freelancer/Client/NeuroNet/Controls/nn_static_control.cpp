@@ -159,9 +159,6 @@ CNNStaticControl::CNNStaticControl()
     // FUN_00587e40 after FUN_0059f860.
     m_Camera.Construct();
     m_StartYpr = {0.0f, 0.0f, 0.0f};
-    Pad34d[0] = 0;
-    Pad34d[1] = 0;
-    Pad34d[2] = 0;
     memset(m_MeshColour, 0, sizeof(m_MeshColour));
     memset(m_WireColour, 0, sizeof(m_WireColour));
 }

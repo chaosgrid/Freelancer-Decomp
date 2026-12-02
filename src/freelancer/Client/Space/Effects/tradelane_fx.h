@@ -47,7 +47,6 @@ struct TradeLaneRingRuntime
     // gets the Side argument's byte there; nothing reads it), +0x0c the head node
     // (FUN_0042a7e0, node {Next, Prev, Id}), +0x10 the size.
     unsigned char m_Side;              // +0x08
-    unsigned char Pad09[3];
     TlShipListNode* m_ShipListSentinel; // +0x0c
     int m_ShipListCount;               // +0x10
     BaseWatcher m_RingWatcher;         // +0x14  the ring gameobj's Watchable (gameobj + 8)
@@ -55,7 +54,6 @@ struct TradeLaneRingRuntime
     // +0x1d -- 1 when the node is made or reused (FUN_00515200); FUN_00516910 stores "no ship is
     // using the lane" in it. The ring's tl_ring_active effect is only (re)started while it is set.
     unsigned char m_Active;
-    unsigned char Pad1e[2];
     // +0x20 -- the glow fade block FUN_004fcbe0 / 004fcbf0 / 004fcc40 run on.
     float m_GlowMax;                   // +0x20  the larger of CliEQTradeLane +0xa4 / +0xa0
     float m_GlowMin;                   // +0x24  the smaller

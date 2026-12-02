@@ -65,13 +65,11 @@ struct CWinButton : public CWinObject  // retail: WinButton
 
     Transform m_RestPose;         // +0xac
     unsigned char m_Hover;        // +0xdc
-    unsigned char m_PadDD[3];
     float m_SpinAngle;             // +0xe0
     float m_SpinSpeed;             // +0xe4
     float m_FieldE8;               // +0xe8  ctor 0.85f, never read
     float m_FieldEC;               // +0xec  ctor 0.75f, never read
     unsigned char m_ByteF0;        // +0xf0  ctor 0, never read
-    unsigned char m_PadF1[3];
 };
 
 static_assert(sizeof(CWinButton) == 0xf4, "retail CWinButton is 0xf4 bytes");

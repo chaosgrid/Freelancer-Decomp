@@ -100,7 +100,6 @@ public:
     CWinControl* m_CurrentShipFrame;    // +0x3dc "ShipTraderCurrentShipFrame"
     CWinControl* m_CurrentShipMesh;     // +0x3e0 "ShipTraderCurrentShipMesh"
     unsigned char m_DragStart;        // +0x3e4 the next drag starts a rotation
-    unsigned char Pad3e5[3];
     int m_CurrentShipClass;            // +0x3e8 Archetype::Ship::ShipClass, 0..3
     int m_RowShipClasses[3];           // +0x3ec
     float m_BaseFeeling;               // +0x3f8 CNNDealer::GetBaseFactionFeeling

@@ -44,9 +44,6 @@ CUITextMsgButton::CUITextMsgButton()
 {
     // Inlined into FUN_0059c580. Retail leaves +0x498..+0x4a4 and +0x4c0 to Create.
     m_CaptionAttrs.packed = 0;
-    Pad499[0] = 0;
-    Pad499[1] = 0;
-    Pad499[2] = 0;
 }
 
 CUITextMsgButton::~CUITextMsgButton()

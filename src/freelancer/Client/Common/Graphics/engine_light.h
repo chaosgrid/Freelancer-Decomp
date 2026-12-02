@@ -91,7 +91,6 @@ struct CEngineLight
                            // collect FUN_00537f40 passes it over unless asked for dynamic lights),
                            // bit 1 = has a curve, bit 2 = registered, bit 3 = enabled,
                            // bit 4 = linked into the global light list, bit 5 = has a D3DLIGHT8
-    unsigned char m_PadB5[3];
     IGraph* m_AmbientCurve; // +0xB8 "ambient_curve" (FUN_00411690); an ambient light
                            // (Type -2) scales its colour by it over [0, Range]
     IGraph* m_ZoneCurve;    // +0xBC "atten_curve" (FUN_00411d90): scales the colour over [0, Range]
@@ -313,7 +312,6 @@ namespace Light
     {
         float time;              // +0x00 get_value_float(0); scaled by the bind's time scale
         unsigned char rgb[3];    // +0x04 ftol(get_value_float(1..3))
-        unsigned char Pad07;     // +0x07 never written
         float intensity;         // +0x08 get_value_float(4); <= 0 becomes 0.01; scaled at bind
         int endMarker;           // +0x0C 0; -1 on the last frame of a section (one-shot)
     };

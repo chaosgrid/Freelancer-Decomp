@@ -80,7 +80,6 @@ struct NavMapItem
                                 //       (FUN_00491410 the player, FUN_004917c0 moons /
                                 //       planets facing the system centre; else 0)
     unsigned char shown;       // +0x48 1 at creation; universe view: visit bit 0
-    unsigned char Pad49[3];
     int stridName;              // +0x4c argument 8 (ISystem slot 3 / the object's ids_name)
     int idsInfo;                // +0x50 argument 9
     int variant;                // +0x54 0. A star (Kind 0): rand() * 7 >> 15, the FUN_004a1710
@@ -100,7 +99,6 @@ struct NavMapItem
                                 //       FUN_004a1710 advances it by dt * pulseRate, wraps > 1
     unsigned id;                // +0x70 argument 11
     unsigned char visit;        // +0x74 argument 12
-    unsigned char Pad75[3];
     FontString* label;         // +0x78 heap Font::String (operator new(0x34))
     float labelWidth;           // +0x7c not written by the ctor; FUN_004997d0: the label's
                                 //       pixel width (IFont slot 8)
@@ -109,7 +107,6 @@ struct NavMapItem
     unsigned char labelCrowded; // +0x81 0; FUN_00499c20 sets it on a placed label another one
                                 //       could not fit beside, FUN_004999d0 clears every one in
                                 //       the zoomed view
-    unsigned char Pad82[2];
 
 private:
     NavMapItem(NavMapItem const&) = delete;
@@ -166,7 +163,6 @@ struct NavMapJumpLink
     unsigned char Field_0x08;   // +0x08 1 at creation (FUN_004976e0, the From->To pair; +0x09 is the To->From one);
                                 // never read
     unsigned char bothWays;    // +0x09 set when the reverse pair is added
-    unsigned char Pad0a[2];
     int kind;                   // +0x0c 0; 1 = both ends on the waypoint route, 2 = both on
                                 //       the best path (or the player's system)
 };
@@ -454,7 +450,6 @@ public:
     // +0x3fc -- retail VC6 std::list<NavMapItem*> (allocator byte, head +0x400, size +0x404).
     std::list<NavMapItem*> m_Items;
     unsigned char m_InitialShowDone;     // +0x408 FUN_00491100's latch
-    unsigned char Pad409[3];
     float m_MapOrigin[3];                 // +0x40c ctor {-0.234, -0.234, 0}
     Vector m_MapSize;                   // +0x418 ctor {0.468, 0.468, 0}
     Vector m_ScreenRectMin;             // +0x424 ctor zero; Update: the map frame's top-left in
@@ -469,7 +464,6 @@ public:
                                         //        m_MapSize) and, during a zoom, the distance
                                         //        offset (z)
     unsigned char m_Transition;          // +0x478 ctor 0; a view transition runs
-    unsigned char Pad479[3];
     float m_TransitionEase;               // +0x47c Update: 0.5 - 0.5 cos(pi t / T)
     float m_TransitionTime;               // +0x480 t; ProcessMessage show: = TransitionDuration
     float m_TransitionDuration;           // +0x484 T (0.4 s a view switch, 1.5 s a zoom)
@@ -493,7 +487,6 @@ public:
                                         //        zoomed in (FUN_0049f1a0)
     unsigned char m_MouseDown;           // +0x7d4 ctor 0; MouseEvent arms a drag
     unsigned char m_Dragging;            // +0x7d5 ctor 0; the cursor moved > 4 px since then
-    unsigned char Pad7d6[2];
     int m_DragMouseX;                     // +0x7d8 the cursor when the drag last moved
     int m_DragMouseY;                     // +0x7dc
     Universe::ISystem const* m_CurrentSystem; // +0x7e0 ctor 0
@@ -519,11 +512,9 @@ public:
                                         //        (ctor, show handler 0x00494627, the beam);
                                         //        the port's show handler stores
                                         //        [Developer] nav_map_teleport
-    unsigned char Pad819[3];
     Vector m_MeshPosition;              // +0x81c ctor {0, 0, -0.71}: the three map meshes
     Vector m_ZoomedMeshPosition;        // +0x828 ctor {0, 0, -0.55}: m_ZoomedMapMesh2 origin in zoomed view
     unsigned char m_ResourcesLoaded;     // +0x834 FUN_00490cd0's latch
-    unsigned char Pad835[3];
     unsigned m_CachedObjectID;            // +0x838 ctor -1; FUN_00491e10's cache key
     Vector m_CachedObjectPosition;      // +0x83c FUN_00491e10's cached position
     // +0x848 -- the trade lane segments FUN_004981f0 chains out of m_LaneRings (VC6 vector of
@@ -543,23 +534,19 @@ public:
                                         //        view once Draw has run
     unsigned char m_DrawnOnce;           // +0x87d ctor 0; InitialShow 0; Draw sets it
     unsigned char m_DebugShowAll;        // +0x87e ctor 0; bypasses visit checks for stars, objects, and zones
-    unsigned char Pad87f;
     ShapeDB m_Shapes;                    // +0x880 NavMapTextures.ini (retail 0x18 bytes)
     unsigned char m_DrawZoneOutlines;    // +0x898 DrawZoneOutlines (FUN_0049aa30) draws only
                                         //        with it set; retail's only store is the
                                         //        ctor's zero (0048e337), so the stock game
                                         //        never draws the outlines; the port's ctor
                                         //        stores [Developer] nav_map_zone_outlines
-    unsigned char Pad899[3];
     CClientMeshHolder m_GroupMarkerMesh;  // +0x89c NAV_playership.3db, loaded by FUN_004a1ce0
     unsigned char Field_0x8c4;          // +0x8c4 ctor 0 (FUN_0048de20); no other access found
-    unsigned char Pad8c5[3];
     CWinControl* m_SystemNameText;         // +0x8c8 "NavMapSystemName"
     CWinControl* m_DebugText;              // +0x8cc "NavMapDebugText"
     CWinControl* m_NoBestPathText;         // +0x8d0 "NavMapNoBestPathText"
     unsigned char m_ViewSwitch;          // +0x8d4 ctor 0; the transition switches between the
                                         //        universe and a system (text fades, no pan)
-    unsigned char Pad8d5[3];
     CWinControl* m_PhysicalFilter;         // +0x8d8 "NavMapPhysicalFilter"
     CWinControl* m_PoliticalFilter;        // +0x8dc "NavMapPoliticalFilter"
     CWinControl* m_InZoomButton;           // +0x8e0 "NavMapInZoom"
@@ -580,7 +567,6 @@ public:
     float m_ClickU;                       // +0x924
     float m_ClickV;                       // +0x928
     unsigned char m_ObjectToolsShown;    // +0x92c ctor 0; FUN_0049f0e0 0
-    unsigned char Pad92d[3];
     // +0x930 FUN_005b7fba(10, 0x28, FUN_0048e600): the digits 0..9 FUN_00491410 loads, drawn
     // over the waypoint markers by Draw.
     CClientMeshHolder m_DigitMeshes[10];
@@ -602,7 +588,6 @@ public:
                                             //        DrawZoneOutlines (0049ad50) skips zones
                                             //        without an object-zone or nebula
                                             //        property bit (0xffc0) while it is set
-    unsigned char m_Padb49[3];
     CWinControl* m_PatrolFilter;           // +0xb4c "NavMapPatrolFilter"
     CWinControl* m_MissionFilter;          // +0xb50 "NavMapMissionFilter"
     CWinControl* m_FilterTitle;            // +0xb54 "NavMapFilterTitle"
@@ -620,11 +605,9 @@ public:
     unsigned m_CachedWaypointSystem;      // +0xbac
     float m_BlinkTimer;                   // +0xbb0 ctor 0; Update: wraps every second
     unsigned char m_Blink;               // +0xbb4 ctor 0; toggled on each wrap
-    unsigned char m_Padbb5[3];
     CWinControl* m_RightWindow;            // +0xbb8 "NavMapRightWindow"
     CWinControl* m_LeftWindow;             // +0xbbc "NavMapLeftWindow"
     unsigned char m_SidePanelsOpen;      // +0xbc0 ctor 0; FUN_004a0a70; HitTest's two extra boxes
-    unsigned char m_Padbc1[3];
     float m_PulseTimer;                   // +0xbc4 ctor 0; FUN_004a1710 counts it down, then
                                         //        re-arms it to 0.1..2.099 s
     int m_PulseIndex;                     // +0xbc8 ctor -1; FUN_004a1710: the item (list index)
@@ -632,7 +615,6 @@ public:
                                         //        (every other star is opaque)
     unsigned char m_BestPathObjectives;  // +0xbcc ctor 1: objectives from the best path (0 =
                                         //        the player's waypoints)
-    unsigned char m_Padbcd[3];
     TexShape* m_WaypathShape;            // +0xbd0 "nav_waypathtexture"
     TexShape* m_TradeLaneShapes[16];     // +0xbd4 "TLRanimated_01".."_16"
     CWinControl* m_LegendFilter;           // +0xc14 "NavMapLegendFilter"
@@ -646,7 +628,6 @@ public:
     CWinControl* m_FriendlyFilter;         // +0xc64 "NavMapFriendlyFilter"
     unsigned char m_ItemClamped;         // +0xc68 ctor 0; FUN_00496600's scratch: the last
                                         //        Kind 2 item was clamped to the map edge
-    unsigned char m_Padc69[3];
     float m_NoBestPathTimer;              // +0xc6c ctor 0; Update: m_NoBestPathText stays 8 s
     float m_GroupPollTimer;               // +0xc70 ctor 0; Update: group positions every 30 s
     int m_TradeLaneFrame;                 // +0xc74 ctor 0; FUN_004992b0: the m_TradeLaneShapes
@@ -707,7 +688,6 @@ public:
     CWinControl* m_ContinueButton;         // +0xf1c "NavMapContinueButton" (briefing only)
     CWinControl* m_ContinueText;           // +0xf20 "NavMapContinueText" (briefing only)
     unsigned char m_Briefing;            // +0xf24 Create: FUN_0043d570
-    unsigned char m_Padf25[3];
     unsigned m_SkipSystemIDs[4];          // +0xf28 St02 / St03 / St03b / St02c
     CRichTextWin* m_InfoCard;              // +0xf38 "NavMapInfoCard"
     CWinControl* m_CloseInfocardButton;    // +0xf3c "NavMapCloseInfocardButton"
@@ -723,7 +703,6 @@ public:
     unsigned char m_BaseListByBase;      // +0xfd0 ctor 1; FUN_004a2760's order (1 by base name,
                                         //        0 by system then base) -- Draw colours the
                                         //        sorted column's title
-    unsigned char m_Padfd1[3];
     // +0xfd4 -- retail VC6 vector of 0x18-byte NavMapBaseEntry (erase FUN_004a2fd0, insert
     // FUN_004a3680), filled by FUN_004a2370.
     std::vector<NavMapBaseEntry> m_BaseEntries;
@@ -734,7 +713,6 @@ public:
     std::vector<std::wstring> m_BaseNames;
     std::vector<std::wstring> m_SystemNames;
     unsigned char m_BaseListBuilt;       // +0x1004 ctor 0; FUN_004a2370's latch
-    unsigned char Pad1005[3];
     int m_BaseListFirstRow;               // +0x1008 ctor 0; the scroll bar's row (0x3e)
 
 private:

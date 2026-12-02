@@ -185,7 +185,6 @@ public:
     int FindHardpointRow(char const* hardpoint);
 
     unsigned char m_PendingWeaponGroupInit;         // +0x500 ctor 1
-    unsigned char Pad501[3];
     // +0x504 ctor 0: the weapon group OnEvent 0x91..0x96 selected last. Firing that group
     // (FireWeaponGroup, OnEvent 0xab) fires every active launcher instead of the group's list.
     int m_ActiveWeaponGroup;
@@ -196,7 +195,6 @@ public:
     unsigned char m_ThrustersOn;         // +0x584 ctor 0
     unsigned char m_HasThruster;         // +0x585 ctor 0
     unsigned char m_CruiseActive;         // +0x586 ctor 0
-    unsigned char Pad587;
     float m_RefreshTimer;                // +0x588 ctor 1.0f (DAT_005d8484)
     std::vector<HUDStatusWeapon> m_Weapons; // +0x58c (retail VC6 vector, 0x10 bytes)
     CWinControl* m_MinimizedFrame;    // +0x59c "StatusMinimizedFrame"
@@ -214,14 +212,12 @@ public:
     // +0x5ba: the rear view is up -- the key-down byte of the command record, cleared by
     // command 0x39 (the same switch).
     unsigned char m_RearView;
-    unsigned char Pad5bb;
     CWinControl* m_SpecialModeText;       // +0x5bc "m_SpecialModeText"
     CWinControl* m_SpecialModeTextCancel; // +0x5c0 "m_SpecialModeTextCancel"
     CUIScroll* m_WeaponListScroll;    // +0x5c4 "m_WeaponListScroll"
     int m_WeaponTopRow;              // +0x5c8 ctor 0 -- first Weapons row shown (FUN_004de0a0)
     unsigned char m_PendingExpandedSync;         // +0x5cc ctor 1
     unsigned char m_DockingOrTradeLaneCaption;         // +0x5cd ctor 0
-    unsigned char Pad5ce[2];
     HUDStatusCaption m_Caption;     // +0x5d0 filled by HUDBuildObjectCaption (Update)
     CWinControl* m_LootButton;        // +0x5d8 "m_LootButton"
     std::vector<HUDStatusHPRow> m_HPRowCache; // +0x5dc (retail VC6 vector)

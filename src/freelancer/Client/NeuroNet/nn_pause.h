@@ -77,7 +77,6 @@ public:
 
     unsigned char m_CursorDrawFlag;   // +0x330
     unsigned char m_ClosePending;     // +0x331
-    unsigned char Pad332[2];         // +0x332
     CWinControl* m_Title;               // +0x334
     CWireButtonControl* m_ButtonBox[5]; // +0x338
     CWinControl* m_ButtonText[5];       // +0x34c

@@ -64,9 +64,6 @@ CNNOfferDialog::CNNOfferDialog()
 {
     // Inlined into FUN_004a69d0 (0x004a6a09). Retail leaves the other members to Create / Open,
     // which write them before anything reads them; the port zeroes them here.
-    Pad339[0] = 0;
-    Pad339[1] = 0;
-    Pad339[2] = 0;
     g_NNScreenUp = true;
 }
 

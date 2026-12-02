@@ -88,7 +88,6 @@ public:
     ResultCallback m_ResultCallback;      // +0x33c
     void* m_ResultContext;                 // +0x340
     unsigned char m_CloseRequested;       // +0x344 OnAcceptResult -> Update
-    unsigned char Pad345[3];
     int m_MaterialGroup;                   // +0x348 MV_videoscreen.3db (FUN_0041c850); the ctor
                                          //        leaves it unwritten
     std::string m_VideoTexture;            // +0x34c the swapped-in texture name
@@ -123,7 +122,6 @@ public:
     CWinControl* m_MissionIcon;             // +0x450 "MissionVendorIcon"
     CWinControl* m_Background;              // +0x454 "MissionVendorBackground"
     unsigned char m_NoMissions;           // +0x458
-    unsigned char Pad459[3];
 
 private:
     // FUN_0048c770 -- copy the current base's offers, rows from the top, select offer 0.

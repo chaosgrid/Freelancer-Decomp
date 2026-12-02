@@ -86,7 +86,6 @@ CBeamEffect::CBeamEffect(unsigned typeID) : CEffectBase(typeID)
 {
     m_Arch = nullptr;
     m_BeamFlags = 0;
-    std::memset(Pad71, 0, sizeof(Pad71));
     m_CullRadius = 50.0f;
     m_Age = -1.0f;
     m_FadeTimeLeft = -1.0f;

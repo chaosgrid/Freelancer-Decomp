@@ -75,15 +75,12 @@ public:
     int m_SpawnCounter;              // +0x36c -1; "waypoint_target%d" uses it, then ++
     float m_SpinAngle;               // +0x370 degrees, += 250 * Dt in Render
     unsigned char m_User;           // +0x374 1: a player waypoint, 0: a best-path point
-    unsigned char Pad375[3];
     int m_Index;                     // +0x378 the entry's index in its list
     float m_Scale;                   // +0x37c 1.0; 0 inside 15 m, Dist / 100 inside 100 m
     unsigned char m_Reached;        // +0x380 the "objective_reached" latch
-    unsigned char Pad381[3];
     int m_ID;                        // +0x384 -1; the player waypoint's autoID
     int m_Field388;                  // +0x388 0 (ctor), never read
     unsigned char m_Active;         // +0x38c the waypoint is targeted
-    unsigned char Pad38d[3];
 
 private:
     CHUD_Waypoint(CHUD_Waypoint const&) = delete;

@@ -145,10 +145,8 @@ public:
     int m_Field980;                    // +0x980 -- vestigial: ctor 1; NN_Inventory's SetProperty sets 1 with the trade
                                      // mode; never read
     unsigned char m_Field984;          // +0x984 -- vestigial: ctor 0; a click on a row's m_ItemButton clears it; never read
-    unsigned char Pad985[3];
     int m_Quantity;                    // +0x988 -- 1
     unsigned char m_PreviewingShip;          // +0x98c -- 0; RestorePlayerShipView clears it
-    unsigned char Pad98d[3];
     float m_BaseFeeling;               // +0x990 -- GetBaseFactionFeeling() (ctor)
     CWinControl* m_WelcomeText;         // +0x994 "m_WelcomeText"
     CWinControl* m_WelcomeLine;         // +0x998 "m_WelcomeLine"
@@ -177,7 +175,6 @@ public:
     CWinControl* m_BackToShipDealer;    // +0x9ec "m_BackToShipDealer" (ship dealer with a ship)
     CWinControl* m_ShipDealerShipPrice; // +0x9f0 "m_ShipDealerShipPrice" (ship dealer with a ship)
     unsigned char m_TransferPanelHidden;          // +0x9f4 -- 1
-    unsigned char Pad9f5[3];
     int m_ShipHullPrice;                    // +0x9f8 -- 0
     int m_PlayerShipTradeInValue;                    // +0x9fc -- the partner ship's value (RestorePlayerShipView)
 

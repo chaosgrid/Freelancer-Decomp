@@ -960,7 +960,6 @@ namespace Archetype
         memset(&m_MaterialPaths, 0, sizeof(m_MaterialPaths));
         memset(&m_ResolvedEntries, 0, sizeof(m_ResolvedEntries));
         memset(&m_DistanceRecords, 0, sizeof(m_DistanceRecords));
-        memset(Pad51, 0, sizeof(Pad51));
         m_EnvmapMaterial.Clear();
     }
 
@@ -1951,7 +1950,6 @@ namespace Archetype
         m_OpenSound.Clear();
         m_CloseSound.Clear();
         memset(m_ShapeNameText, 0, sizeof(m_ShapeNameText));
-        memset(Pad85, 0, sizeof(Pad85));
 
         char const* src = "DEFAULT_TEXTURE";
         unsigned len = 0;
@@ -2159,7 +2157,6 @@ namespace Archetype
     {
         m_Particles.Clear();
         m_UseThrottle = false;
-        memset(Pad59, 0, sizeof(Pad59));
     }
 
     // LAB_0040b6d0.
@@ -2226,7 +2223,6 @@ namespace Archetype
         m_ParticleEffect.Clear();
         m_ParticleEffect.m_ID = CreateID(nullptr);
         m_HasParticleEffect = false;
-        memset(Pad59, 0, sizeof(Pad59));
     }
 
     // FUN_00408cd0.

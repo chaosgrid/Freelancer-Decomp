@@ -89,7 +89,6 @@ public:
     unsigned char m_NoClearRender;  // +0x34a
     unsigned char m_RenderToWindow; // +0x34b
     unsigned char m_ZClear;         // +0x34c
-    unsigned char Pad34d[3];       // +0x34d
     CSpaceCamera m_Camera;           // +0x350
     unsigned char m_MeshColour[4];   // +0x410
     unsigned char m_WireColour[4];   // +0x414

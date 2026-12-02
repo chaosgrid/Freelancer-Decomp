@@ -49,14 +49,12 @@ struct RepairItem
 {
     int kind;                   // +0x00 0 hull, 1 collision group, 2 equipment
     unsigned short id;          // +0x04 CollisionGroupDesc::Id / EquipDesc::Id (0 for the hull)
-    unsigned short Pad06;       //       not written
     int nameIDs;                // +0x08
     int cost;                   // +0x0c credits
     int healthPercent;          // +0x10 ftol(health * 100)
     char const* iconMesh;       // +0x14 equipment only
     char const* iconMaterial;   // +0x18 equipment only
     unsigned char selected;    // +0x1c
-    unsigned char Pad1d[3];     //       not written
 };
 
 static_assert(sizeof(RepairItem) == 0x20, "NN_Repair list element stride 0x20");

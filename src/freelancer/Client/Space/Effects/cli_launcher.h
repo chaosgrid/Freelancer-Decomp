@@ -223,7 +223,8 @@ struct CliEquipFirePacket
         struct
         {
             unsigned short hardpointID;  // +0x10  0 → null ids / count 0
-            unsigned short Pad12;
+            unsigned short hardpointIDHigh; // +0x12  the dword's high word: tested with
+                                         //        hardpointID, zeroed when it is set
         };
         unsigned objectID;       // +0x10  USER_SET_TARGET: the target's object id
                                  //        (SpaceCommand::ObjectId)

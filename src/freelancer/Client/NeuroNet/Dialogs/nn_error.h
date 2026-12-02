@@ -49,7 +49,6 @@ public:
     bool OnEvent(unsigned msgID) override;
 
     unsigned char m_CursorDrawFlag; // +0x330
-    unsigned char Pad331[3];       // +0x331
     CNNTextControl* m_Text;           // +0x334
     CWinControl* m_OkayButton;        // +0x338
     CWinControl* m_OkayText;          // +0x33c

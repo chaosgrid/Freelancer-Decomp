@@ -24,7 +24,6 @@
 struct GraphRange
 {
     unsigned char m_Clamp; // +0x00 non-zero: clamp to [Min, Max - 0.001]; zero: wrap
-    unsigned char Pad01[3];
     float m_Min;            // +0x04
     float m_Max;            // +0x08
 

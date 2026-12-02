@@ -37,7 +37,6 @@ public:
     void ApplyCaptionLayout();
 
     unsigned char m_Interactive;            // +0x498 -- Create writes 1
-    unsigned char Pad499[3];               // +0x499
     float m_LocalWidth;                      // +0x49c
     float m_LocalHeight;                     // +0x4a0
     int m_MessageArg;                        // +0x4a4

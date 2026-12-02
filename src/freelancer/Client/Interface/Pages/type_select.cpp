@@ -149,7 +149,6 @@ CTypeSelect::CTypeSelect()
     , m_IsNetworkAlive(nullptr)
     , m_PollIntervalMs(0)
     , m_LastPollMs(0)
-    , Pad55c(0)
     , m_AnimTime(0.0)
     , m_PendingCommand(0)
     , m_Animating(0)
@@ -158,9 +157,6 @@ CTypeSelect::CTypeSelect()
     // FUN_005662a0 (vftables 0x005e27cc / 0x005e27c4). Retail leaves +0x80, +0x534..+0x548 and
     // +0x554..+0x570 unwritten; the instance is static storage (zero), which the member
     // initialisers reproduce.
-    Pad56d[0] = 0;
-    Pad56d[1] = 0;
-    Pad56d[2] = 0;
     for (unsigned index = 0; index < 5; ++index)
         m_Statics[index] = nullptr;
 }

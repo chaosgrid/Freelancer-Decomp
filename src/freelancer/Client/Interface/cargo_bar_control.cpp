@@ -123,8 +123,6 @@ CCargoBarControl::CCargoBarControl()
     m_HighlightColor[0] = 0xff;
     m_HighlightColor[1] = 0xff;
     m_HighlightColor[3] = 0xff;
-    Pad34e[0] = 0;
-    Pad34e[1] = 0;
 }
 
 int CCargoBarControl::GetHitPriority()

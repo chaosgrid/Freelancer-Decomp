@@ -52,7 +52,6 @@ public:
     void* m_ResultArg;              // +0x334
     unsigned char m_Immediate;     // +0x338
     unsigned char m_CursorDrawFlag; // +0x339
-    unsigned char Pad33a[2];      // +0x33a
     CWinControl* m_ExitText;         // +0x33c
     CWinControl* m_ButtonBox[2];     // +0x340
     CWinControl* m_ButtonText[2];    // +0x348

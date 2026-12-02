@@ -88,9 +88,6 @@ CNNLoadSave::CNNLoadSave()
 {
     // FUN_00485960. Retail leaves the rest to Create, which writes it before it is read; the
     // port zeroes it here.
-    Pad331[0] = 0;
-    Pad331[1] = 0;
-    Pad331[2] = 0;
     m_SaveName[0] = 0;
     for (int index = 0; index < 5; ++index)
     {
@@ -98,9 +95,6 @@ CNNLoadSave::CNNLoadSave()
         m_ButtonTexts[index] = nullptr;
         m_ButtonEnabled[index] = 0;
     }
-    Pad5d9[0] = 0;
-    Pad5d9[1] = 0;
-    Pad5d9[2] = 0;
     for (int index = 0; index < 3; ++index)
     {
         m_NameListOffset[index] = 0.0f;

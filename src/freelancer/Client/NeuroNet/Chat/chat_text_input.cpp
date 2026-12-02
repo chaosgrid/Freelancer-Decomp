@@ -120,8 +120,6 @@ namespace
             batch.m_IndexCapacity = 0;
             batch.m_CloseLoop = 0;
             batch.m_StripMode = 0;
-            batch.Pad2A = 0;
-            batch.Pad2B = 0;
             batch.m_StripCounter = 0;
             batch.m_V = 0.0f;
             batch.m_U = 0.0f;

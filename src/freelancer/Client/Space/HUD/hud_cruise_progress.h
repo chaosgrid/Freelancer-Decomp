@@ -51,7 +51,6 @@ public:
     // +0x428 (+0x3f0) -- set while the "charging" caption is up; the first frame that sets it
     // invalidates the label's cached draw (FUN_0058ad70's second argument).
     unsigned char m_Charging;
-    unsigned char Pad429[3];
 
 private:
     CHUD_CruiseProgress(CHUD_CruiseProgress const&) = delete;

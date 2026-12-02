@@ -90,7 +90,6 @@ public:
     float m_Remaining;                     // retail +0xb8  rand between min and max, counts down
     unsigned char m_NeverCulled;          // retail +0xbc  ctor 1; PickLOD clears it when the pick is out of view or
                                          // beyond the LOD range
-    unsigned char m_Padbd[3];
 };
 
 // FUN_00530620 -- a Debris gameobj around an existing object. Callers: the explosion shatter

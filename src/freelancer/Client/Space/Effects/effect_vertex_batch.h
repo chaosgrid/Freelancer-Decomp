@@ -44,8 +44,6 @@ struct EffectVertexBatch
     unsigned m_IndexCapacity;       // +0x24  DAT_00674ca0
     unsigned char m_CloseLoop;     // +0x28  DAT_00674ca4  the flush repeats vertex 0 at the end
     unsigned char m_StripMode;     // +0x29  DAT_00674ca5
-    unsigned char Pad2A;
-    unsigned char Pad2B;
     unsigned m_StripCounter;        // +0x2C  DAT_00674ca8
     unsigned char m_ColorR;         // +0x30  DAT_00674cac  (written to vert +0xE)
     unsigned char m_ColorG;         // +0x31  DAT_00674cad  (vert +0xD)

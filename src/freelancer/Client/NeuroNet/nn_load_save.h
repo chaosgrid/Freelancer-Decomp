@@ -130,7 +130,6 @@ public:
     void LoadSave(int index);
 
     unsigned char m_CursorDrawFlag;             // +0x330
-    unsigned char Pad331[3];                   // +0x331
     int m_Mode;                                  // +0x334
     int m_ConfirmMode;                           // +0x338
     unsigned char m_ExitToMainMenu;             // +0x33c
@@ -149,7 +148,6 @@ public:
     CNNButtonControl* m_Buttons[5];               // retail +0x5ac
     CNNTextControl* m_ButtonTexts[5];             // retail +0x5c0
     unsigned char m_ButtonEnabled[5];           // retail +0x5d4
-    unsigned char Pad5d9[3];                   // retail +0x5d9
     CUIListBoxBase m_NameList;                          // retail +0x5dc
     float m_NameListOffset[3];                   // retail +0xe8c
     CUIListBoxBase m_TimeList;                          // retail +0xe98

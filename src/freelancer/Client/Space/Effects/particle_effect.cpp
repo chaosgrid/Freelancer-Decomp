@@ -97,7 +97,6 @@ CParticleEffect::CParticleEffect(unsigned typeID) : CEffectBase(typeID)
     m_FXEffect = nullptr;
     m_FXNode = nullptr;
     m_ParticleFlags = 0;
-    std::memset(Pad7D, 0, sizeof(Pad7D));
     m_RunTime78 = -1.0f;
     m_LOD = 1.0f;
 }

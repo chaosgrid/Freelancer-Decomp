@@ -249,7 +249,6 @@ public:
     int m_Mode;                         // +0x32c -- the NNItemFilter shown (Draw, 0x0047f6a4)
     InventoryShipModel m_Ship;         // +0x330
     unsigned char m_DealerMode;        // +0x35c -- NN_Dealer's ctor sets 1
-    unsigned char Pad35d[3];
     CNNDealer* m_Dealer;                 // +0x360 -- the dealer window this inventory sits next to
     // +0x364..+0x37c: the dealer's "transfer item" panel -- NN_Dealer's slot 45 FUN_00480d10
     // builds them; SetProperty 0x48 copies the dealer's pointers into the partner inventory;
@@ -280,12 +279,10 @@ public:
     CWinControl* m_PlayerCash;           // +0x3b4 "m_PlayerCash"
     unsigned char m_TradePending;           // +0x3b8
     unsigned char m_CheckHardpointAfterBuy;           // +0x3b9
-    unsigned char Pad3ba[2];
     unsigned m_PendingBuyGoodID;                // +0x3bc -- a good id (written by FUN_0047eab0 0x0047ee67,
                                       // not by the ctor); RefreshItemList reads it after +0x3b9
     unsigned char m_CheckStockAfterBuy;           // +0x3c0
     unsigned char m_DeselectBoughtGoodIfEmpty;           // +0x3c1
-    unsigned char Pad3c2[2];
     int m_FirstRow;                     // +0x3c4 -- list index shown in row 0
     int m_LastRowCount;                     // +0x3c8 -- -1
     int m_HoverIndex;                   // +0x3cc -- -1 = none
@@ -352,7 +349,6 @@ public:
     CWinControl* m_InfoCardTitle;             // +0x944 "Infocard_Title" -- paired with m_InfoCardInfo in
                                       // ShowQuantityControls
     unsigned short m_FocusEquipID;          // +0x948 -- SUBOBJ_ID_NONE
-    unsigned char Pad94a[2];
     EquipDesc m_EmptyAmmoStandIn;               // +0x94c
     CWinControl* m_TradeRouteText;       // +0x96c "m_TradeRouteText" (slot 45 stores it)
     CWinControl* m_TradeRouteButton;     // +0x970 "m_TradeRouteButton" (slot 45 stores it)

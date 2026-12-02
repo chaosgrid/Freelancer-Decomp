@@ -350,7 +350,6 @@ AsteroidBillboardBatch::AsteroidBillboardBatch(unsigned inFvf)
     // Retail does not write Lock and Saved; the static object starts zeroed.
     memset(&m_Lock, 0, sizeof(m_Lock));
     memset(m_Saved, 0, sizeof(m_Saved));
-    memset(Pad59, 0, sizeof(Pad59));
 }
 
 AsteroidBillboardBatch::~AsteroidBillboardBatch()

@@ -53,7 +53,6 @@ public:
     unsigned long m_Cookie;   // +0x08 -1 from the ctor
     unsigned char m_Enabled; // +0x0c FindHotspotAt skips a hotspot while it is clear
     unsigned char m_Hovered; // +0x0d set / cleared by the mouse tracking
-    unsigned char Pad0E[2];
     Rect m_ScreenRect;        // +0x10 left, top, width, height in pixels
 };
 

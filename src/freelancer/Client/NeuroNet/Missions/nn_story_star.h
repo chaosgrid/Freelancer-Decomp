@@ -73,12 +73,10 @@ public:
     unsigned char m_Holding;         // +0x330 -- fully shown, counting m_HoldTime down
     unsigned char m_FadingIn;        // +0x331 -- ctor 1
     unsigned char m_Alpha;            // +0x332 -- ctor 0xff; the last alpha sent to the text
-    unsigned char Pad333;
     float m_HoldTime;                 // +0x334 -- ctor 2.5f
     // +0x338 -- set when another NeuroNet window cut the banner short; the pending objective
     // then stays queued instead of being popped when the banner goes.
     unsigned char m_Interrupted;
-    unsigned char Pad339[3];
     CNNTextControl* m_Text;            // +0x33c -- "MissionObjectiveText"
 
 private:
@@ -156,12 +154,10 @@ public:
     CWinControl* m_LogText;            // +0x378
     unsigned char m_MissionMode;     // +0x37c -- ctor 1
     unsigned char m_SavedCursorDrawFlag; // +0x37d -- FUN_004a7670's result
-    unsigned char Pad37e[2];
     int m_MissionScrollY;             // +0x380
     int m_LogScrollY;                 // +0x384
     int m_PendingScrollY;             // +0x388 -- applied by the next Draw, then -1
     unsigned char m_PausedGame;      // +0x38c -- Create paused the game (FUN_004a7670)
-    unsigned char Pad38d[3];
 
 private:
     CNeuroNetStoryStar(CNeuroNetStoryStar const&) = delete;

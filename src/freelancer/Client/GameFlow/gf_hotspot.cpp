@@ -31,8 +31,6 @@ CHotspot::CHotspot()
     , m_Hovered(0)
 {
     // FUN_00555db0. Retail zeroes the rectangle twice.
-    Pad0E[0] = 0;
-    Pad0E[1] = 0;
     m_ScreenRect.m_Left = 0;
     m_ScreenRect.m_Top = 0;
     m_ScreenRect.m_Width = 0;

@@ -100,7 +100,6 @@ struct HUDContactEntry
     unsigned m_ID;                 // +0x10 the watched object's get_id
     int m_Index;                   // +0x14 waypoint / best-path index (kinds 4 / 3)
     unsigned char m_WatchListed;  // +0x18 the object is on the client watch list
-    unsigned char Pad19[3];
 
 private:
     HUDContactEntry& operator=(HUDContactEntry const&) = delete;
@@ -164,7 +163,6 @@ public:
     CWinControl* m_AllButton;             // +0x434 (+0x3fc) "AllFilterButton"
     int m_FilterMode;                    // +0x438 (+0x400) ContactFilter
     unsigned char m_Dirty;              // +0x43c (+0x404) rebuild on the next Draw
-    unsigned char Pad43d[3];
     CEquip* m_Scanner;                   // +0x440 (+0x408) the player ship's scanner (type 0x80000)
     int m_LastPanelMode;                 // +0x444 (+0x40c) ctor -1; the target panel's last mode
     CWinControl* m_FormationTitle;        // +0x448 (+0x410) "m_FormationTitle"

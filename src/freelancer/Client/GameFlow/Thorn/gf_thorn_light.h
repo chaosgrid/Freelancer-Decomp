@@ -56,7 +56,6 @@ struct GFLightWrapper
 {
     CEngineLight* light;     // +0x00
     unsigned char group;     // +0x04
-    unsigned char Pad05[3];
 };
 
 // FUN_00556fd0(Frame, Source, Direction, Group): operator new(8) zeroed, then the engine light

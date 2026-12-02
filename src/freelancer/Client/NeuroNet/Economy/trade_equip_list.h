@@ -89,7 +89,6 @@ public:
     CCargoBarControl* m_HealthBar;   // +0x20 "CargoBar" -- CargoBarControl, factory-built, no Init
     EquipDesc* m_Item;              // +0x24
     unsigned char m_InUse;         // +0x28 SetItem sets it, Refresh clears it; not set by the ctor
-    unsigned char Pad29[3];
 
 private:
     CTradeEquipListLine(CTradeEquipListLine const&) = delete;
@@ -135,7 +134,6 @@ public:
     unsigned char m_InfoCard;      // +0x5c -- rows get an m_InfoCard button
     unsigned char m_SelectMode;    // +0x5d -- NN_Trade sets it; Refresh shows only frame/icon/bar
     unsigned char m_Highlight;     // +0x5e -- SetHighlight value for every row outside select mode
-    unsigned char Pad5f;
     double m_CargoVolume;           // +0x60 -- NN_Trade (get_cargo_space_occupied)
 
 private:

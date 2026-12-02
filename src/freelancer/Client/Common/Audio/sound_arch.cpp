@@ -255,7 +255,6 @@ namespace
         int m_Type;                     // +0x04  category (0 sfx, 1 interface, 2/5 voice, 3 music, 4 ambient)
         int m_PauseTick;                // +0x08  0 = running; slot 26 stores the tick, slot 27 clears
         unsigned char m_Flags;          // +0x0C  1 loop, 2 cockpit, 4 g_SoundManager-played, 8 started, 0x10 tick latched
-        unsigned char Pad0D[3];
         float m_Pitch;                  // +0x10
         int m_StartTick;                // +0x14
         Archetype::ISound* m_Arch;      // +0x18  SoundImpl or VoiceMsg -- only ever used through the table
@@ -343,7 +342,6 @@ namespace
         float m_FadeTargetDB;     // +0x34  the dB the fade runs to
         float m_FadeTime;         // +0x38  seconds left of the fade, -1 = no fade
         unsigned char m_FadeOut; // +0x3C  set when the background slot let go of this source
-        unsigned char Pad3D[3];
     };
 
     static_assert(offsetof(CStreamedSource, m_StreamHandle) == 0x30, "streamed @ +0x30");

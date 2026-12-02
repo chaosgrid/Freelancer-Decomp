@@ -109,7 +109,6 @@ public:
     int m_Clicked;                         // +0x664 row last clicked, -1 none
     IDString m_OpenSound;                 // +0x668 "news_vendor_open"
     unsigned char m_OpenSoundPlaying;     // +0x66c
-    unsigned char Pad66d[3];
     CWinControl* m_Background;              // +0x670 "NewsBackground"
 
 private:

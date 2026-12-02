@@ -60,7 +60,6 @@ public:
     unsigned char m_Field34b;           // +0x34b ctor 0; property 0x2c 1, 0x2d 0; not read by the class
     unsigned char m_Border;            // +0x34c
     unsigned char m_Show;              // +0x34d
-    unsigned char Pad34e[2];          // +0x34e
 
 private:
     CCargoBarControl(CCargoBarControl const&) = delete;

@@ -112,7 +112,6 @@ struct CGameCamera : CSpaceCamera
     unsigned char  m_FlagF4;          // +0x0f4
     unsigned char  m_FlagF5;          // +0x0f5
     unsigned char  m_FlagF6;          // +0x0f6
-    unsigned char  Pad0F7;
 
     // Field initialisation only; C++ construction owns the vptrs.
     void Construct();
@@ -176,7 +175,6 @@ struct CHUDCamera : CGameCamera, CEventHandler
     unsigned char m_FlagFC;          // +0x0fc  ctor sets 0
     unsigned char m_FlagFD;          // +0x0fd  only the m_FirstPerson ctor clears it
     unsigned char m_FlagFE;          // +0x0fe  ctor sets 1
-    unsigned char m_PadFF;
 
     void Construct();
 

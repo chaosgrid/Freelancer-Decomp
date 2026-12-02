@@ -128,13 +128,11 @@ public:
     float m_TrimRight;                // +0x350 -- property 0x23 B (the float's bits): right trim of the text box; Draw passes
                                     // it to the glyph paint
     unsigned char m_Highlighted;     // +0x354 -- property 0xc (A != 0); Draw uses the amber colour
-    unsigned char Pad355[3];
     int m_Justification;              // +0x358 -- Init's 8th argument, INI "justification"; HAlign
     unsigned char m_Clickable;       // +0x35c -- property 0x24 (A != 0); hit test, 0x26 / 0x27
     unsigned char m_ColourOverride;  // +0x35d -- property 0x33 (B == 1); property 0x51 sets it
     unsigned char m_OverrideColour[4]; // +0x35e -- property 0x33: *(DWORD*)A (unaligned dword)
     unsigned char m_Typewriter;      // +0x362 -- property 0x50 (A == 1)
-    unsigned char Pad363;
     int m_TypedCount;                 // +0x364 -- ctor 1; property 0x50 resets it to 1; Update
                                     //   adds one per m_TypeInterval
     float m_TypeElapsed;              // +0x368 -- ctor 0; property 0x50 resets it to 0
@@ -144,21 +142,17 @@ public:
     unsigned char m_TopLeftAnchor;   // +0x378 -- Init's last argument; 0 = property 6 re-centres
     unsigned char m_Blink;           // +0x379 -- property 0x51; Update's colour blink runs
     unsigned char m_BlinkPhase;       // +0x37a -- toggled once per whole second of blink time
-    unsigned char Pad37b;
     float m_BlinkElapsed;             // +0x37c -- ctor 0
     unsigned char m_HoverPulse;      // +0x380 -- ctor 1; a hovered clickable text pulses
     unsigned char m_BlinkColourOn[4]; // +0x381 -- ctor 0; copied to +0x35e while m_BlinkPhase != 0
     unsigned char m_BlinkColourOff[4]; // +0x385 -- ctor 0; copied to +0x35e while m_BlinkPhase == 0
     unsigned char m_Typing;          // +0x389 -- a typewriter run holds DAT_0067d8c8
-    unsigned char Pad38a[2];
     float m_CachedX;                  // +0x38c -- Draw's cached screen x
     float m_CachedY;                  // +0x390 -- Draw's cached screen y
     unsigned char m_CachedPlacementValid; // +0x394 -- ctor 0
     unsigned char m_UseCachedPlacement;   // +0x395 -- ctor 0; Draw uses m_CachedX / m_CachedY
-    unsigned char Pad396[2];
     unsigned m_CachedSurfaceWidth;    // +0x398 -- DAT_00610850 when the cache was filled
     unsigned char m_InCaptureList;   // +0x39c -- dtor unlinks through FUN_0059d960 when set
-    unsigned char Pad39d[3];
 };
 
 static_assert(offsetof(CNNTextControl, m_Width) == 0x32c, "TextControl +0x32c width");
@@ -226,11 +220,9 @@ public:
 
     float m_CursorTimer;          // +0x3a0 -- ctor 0; reset by every key that edits
     unsigned char m_CursorShown; // +0x3a4 -- the text currently ends in '|'
-    unsigned char Pad3a5[3];
     int m_MaxLength;              // +0x3a8 -- ctor -1; > 0 caps wcslen(text) + 1 (property 0x43 B)
     unsigned char m_Editable;    // +0x3ac -- ctor 1; property 0x43 A
     unsigned char m_DigitsOnly;  // +0x3ad -- ctor 0; property 0x44 A & 1
-    unsigned char Pad3ae[2];
 
 private:
     CNNEditControl(CNNEditControl const&) = delete;

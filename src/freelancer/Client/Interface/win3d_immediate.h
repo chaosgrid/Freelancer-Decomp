@@ -218,7 +218,6 @@ void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b);
 struct Win3DFuzzyLine
 {
     unsigned char curved;   // +0x00 0 = a straight line, else the arc
-    unsigned char Pad01[3];  // +0x01
     void* texture;           // +0x04 ITextureLibrary2 record (a shape's TextureRef::Texture); null
                              //       = an untextured line strip
     Vector start;          // +0x08

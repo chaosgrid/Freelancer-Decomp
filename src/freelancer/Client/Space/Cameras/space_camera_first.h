@@ -48,7 +48,6 @@ struct CFirstPersonCamera : CHUDCamera
     CMeshHolder m_Mesh;                // +0x190
 
     unsigned char m_JustAttached;     // +0x1a0  ctor and attach set 1, the update clears it
-    unsigned char Pad1A1[3];
 
     // FUN_00517180. Chains to the HUDCamera ctor, builds the mesh helper, then plants three
     // identity transforms and clears the two HUDCamera flag bytes at +0xfc and +0xfd.

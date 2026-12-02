@@ -45,7 +45,6 @@ public:
     CClientMeshHolder m_MeshHolder;   // +0x07c
     unsigned char m_DrawFlags;        // +0x0a4
     unsigned char m_TintRGBA[4];      // +0x0a5
-    unsigned char m_PadA9[3];         // +0x0a9
 
 private:
     CWinObject(CWinObject const&) = delete;

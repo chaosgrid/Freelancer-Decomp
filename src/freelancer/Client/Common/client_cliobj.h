@@ -112,7 +112,6 @@ namespace Archetype
         unsigned objCRC;
         unsigned char unk28;    // 0 at creation (FUN_00402310 / FUN_004023f0); 1 on the head and
                                 // the matched node once applied (.text:00401fbe); no reader found
-        unsigned char Pad29[3];
         int minSpecLOD;
         FLODNode* next;
     };
@@ -206,7 +205,6 @@ namespace Archetype
         CliVc6Vector<CliMaterialEntry*> m_ResolvedEntries;   // +0x30…+0x3C
         CliVc6Vector<CliDistanceRecord> m_DistanceRecords;   // +0x40…+0x4C
         unsigned char m_StateFlags;       // +0x50
-        unsigned char Pad51[3];
 
     protected:
         // FUN_004086c0 -- CliRoot::operator= (compiler-generated): +0x04..+0x1C copied raw
@@ -295,7 +293,6 @@ namespace Archetype
         char m_ShapeNameText[32];     // +0x60 shape_name
         unsigned m_IDsInfo;           // +0x80 infocard_ids / ids_info
         unsigned char m_AnimatedTextures; // +0x84 animated_textures
-        unsigned char Pad85[3];
     };
 
     static_assert(sizeof(CCliSolarArchetype) == 0x88, "CliSolar sizeof 0x88");
@@ -334,7 +331,6 @@ namespace Archetype
 
         IDString m_Particles;         // +0x54 "particles"
         bool m_UseThrottle;           // +0x58 "use_throttle"
-        unsigned char Pad59[3];
     };
 
     static_assert(sizeof(CCliEQAttachedFXArchetype) == 0x5C, "CliEQAttachedFX sizeof 0x5c");
@@ -363,7 +359,6 @@ namespace Archetype
 
         IDString m_ParticleEffect;    // +0x54 "particle_effect"
         bool m_HasParticleEffect;     // +0x58 set with it
-        unsigned char Pad59[3];
     };
 
     static_assert(sizeof(CCliDynamicAsteroidArchetype) == 0x5C, "CliDynamicAsteroid sizeof 0x5c");
@@ -381,7 +376,6 @@ namespace Archetype
         void Inherit(ICliObj* donor) override;
 
         unsigned char m_Color[3];      // +0x54 "color" (bytes via ftol), ctor 0xff each
-        unsigned char Pad57;         // +0x57 never written by retail
         IDString m_OperatingEffect;   // +0x58 "operating_effect"
         IDString m_CompleteSound;     // +0x5c "tractor_complete_snd"
     };

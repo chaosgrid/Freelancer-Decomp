@@ -64,7 +64,6 @@ struct PrefOption
     unsigned char m_Slider;  // +0x14 slider (else toggle)
     unsigned char m_DisabledInGame;   // +0x15
     unsigned char m_Header;  // +0x16 caption only
-    unsigned char Pad17;
 
     // FUN_004afd80 (RET 8) -- one optlist.ini "option" line into the row; Seed also seeds
     // the matching perf option.
@@ -97,7 +96,6 @@ struct KeyRow
     unsigned commandID;   // +0x20
     int bindingKind;      // +0x24 KeyBindingKind
     unsigned char editable; // +0x28
-    unsigned char Pad29[3];
 };
 static_assert(sizeof(KeyRow) == 0x2c, "retail key row is 0x2c bytes");
 
@@ -149,10 +147,8 @@ public:
     unsigned char m_Closed;          // +0x32c
     unsigned char m_InGame;          // +0x32d
     unsigned char m_SeedMode;        // +0x32e
-    unsigned char Pad32f;
     int m_SelWidth;                   // +0x330
     unsigned char m_Sel32;           // +0x334
-    unsigned char Pad335[3];
     CWinControl* m_BigBox;             // +0x338 "big box" (main menu only)
     CWinControl* Pad33c[2];          // +0x33c
     CNNTextControl* m_Title;           // +0x344 "Screen Title"

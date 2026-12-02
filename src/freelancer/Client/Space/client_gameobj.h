@@ -134,7 +134,6 @@ struct GameobjEffectListStorage
     void DetachPart(long partIndex, CClientGameobj* newOwner);
 
     unsigned char m_AllocatorByte; // +0x00  the ctor copies the kind's low byte here
-    unsigned char Pad01[3];
     EffectListNode* m_Head;       // +0x04  sentinel node, operator_new(0x18), next/prev = self
     int m_Count;                   // +0x08
 
@@ -171,7 +170,6 @@ struct EquipFXList
     EquipFXList& operator=(EquipFXList const&) = delete;
 
     unsigned char allocatorByte; // +0x00  the kind's low byte
-    unsigned char Pad01[3];
     EquipFXListNode* head;      // +0x04  sentinel, operator_new(0xc), next = prev = itself
     int count;                   // +0x08
 };
@@ -188,7 +186,6 @@ struct EquippedFuseList
     EquippedFuseList& operator=(EquippedFuseList const&) = delete;
 
     unsigned char allocatorByte; // +0x00  the kind's low byte
-    unsigned char Pad01[3];
     FuseBurnNode* head;         // +0x04  sentinel, operator_new(0x40), only the links written
     int count;                   // +0x08
 };
@@ -406,11 +403,9 @@ public:
     float m_NebulaFogFactor;             // +0x3c  its fog factor; both feed FUN_005554d0
     Archetype::Explosion* m_ExplosionArch; // +0x40 slot 92 resolves; the dtor releases
     unsigned char m_Flags;               // +0x44  bit0 slot 86/87, bit1 slot 88/89, bit2 slot 85
-    unsigned char Pad45[3];
     FontString m_HUDLabel;            // +0x48  FUN_004144b0; FUN_0053a9e0 returns its address
     int m_HUDLabelSurfaceWidth;                    // +0x7c  surface width DAT_00610850 (FUN_0053aa10 / 0053a9f0)
     unsigned char m_SoundAllocatorByte;  // +0x80  the ctor copies the kind's low byte here
-    unsigned char Pad81[3];
     GameobjSound* m_SoundsBegin;        // +0x84
     GameobjSound* m_SoundsEnd;          // +0x88
     GameobjSound* m_SoundsCap;          // +0x8c
@@ -425,7 +420,6 @@ public:
     // it, which excludes MedAsteroid (0x200), DynamicAsteroid (0x20000000) and Debris
     // (0x80000000), so `this` is a Simple there.
     unsigned char m_WatchListed;        // +0xa8
-    unsigned char m_Pada9[3];
 
     // FUN_00533100 (on the EquippedObj) -- the equipment EquipId of the host's
     // CEqObj (narrowed by 0x103, CEquipManager::FindByID with no test of the object), then the
@@ -589,7 +583,6 @@ public:
     // ---- data -------------------------------------------------------------------------
     // (+0xac is INotify's vptr.)
     unsigned char m_EquipFlags;          // +0xb0  the ctor clears bit 0 only
-    unsigned char m_Padb1[3];
     // Equipment-effect wrappers (client_equip_fx.cpp owns them).
     EquipFXList m_EquipFX;              // +0xb4 (allocator byte), +0xb8 head, +0xbc count
     // Burning fuses (FuseBurnNode, client_fuse.h).
@@ -601,7 +594,6 @@ public:
     std::map<unsigned short, EquipSubTarget> m_SubTargets; // +0xcc
     unsigned char m_PadSubTargets[0x14 - sizeof(std::map<unsigned short, EquipSubTarget>)];
     unsigned char m_CloakOverrideActive;          // +0xe0
-    unsigned char m_Pade1[3];
 
     // FUN_00544e70 — preprocess: op 0x1a/0x1b → 0x19 + next launcher hardpoint (subop 3).
     void ShipPreprocessEquipUpdate(CliEquipFirePacket* packet);
@@ -665,7 +657,6 @@ public:
     // +0xe8 -- "dock_script". The ctor zeroes the length and the first char only.
     FixedString<0x104> m_DockScript;         // +0xe8 .. +0x1ef
     unsigned char m_TradeLaneIdle;         // +0x1f0 ctor 1
-    unsigned char Pad1f1[3];
     ColorRGB m_BurnColor;                // +0x1f4 ctor 1.0f x3; "burn_color" / 255 (ReadINI)
     IDString m_JumpEffectID;             // +0x200 ctor ID_String::clear; "m_JumpEffect" CreateID
     JumpGateEffect* m_JumpGateEffect;                 // +0x204 ctor 0; the dtor runs FUN_00502e40 and frees it

@@ -583,15 +583,11 @@ CMissionObjectiveWindow::CMissionObjectiveWindow()
     , m_Holding(0)
     , m_FadingIn(1)
     , m_Alpha(0xff)
-    , Pad333(0)
     , m_HoldTime(2.5f)
     , m_Interrupted(0)
     , m_Text(nullptr)
 {
     // Inlined into FUN_004bd170 (0x004bd1bc). Retail leaves +0x33c to Create; the port zeroes it.
-    Pad339[0] = 0;
-    Pad339[1] = 0;
-    Pad339[2] = 0;
     g_MissionObjectiveWindow = this;
 }
 
@@ -810,11 +806,6 @@ CNeuroNetStoryStar::CNeuroNetStoryStar()
     // pointers (and +0x32c, +0x37d, +0x380..+0x388) to Create, which writes only the layout's
     // own; SetProperty compares the clicked control against all of them, so the port zeroes
     // them.
-    Pad37e[0] = 0;
-    Pad37e[1] = 0;
-    Pad38d[0] = 0;
-    Pad38d[1] = 0;
-    Pad38d[2] = 0;
     g_NeuroNetStoryStar = this;
 }
 

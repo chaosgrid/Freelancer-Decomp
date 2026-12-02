@@ -66,11 +66,9 @@ struct GFScriptSoundEvent
     int endMs;               // +0x0c start + duration
     unsigned char loop;     // +0x10 event Flags bit 3
     unsigned char spatial;  // +0x11 entity Flags bit 1
-    unsigned char Pad12[2];
     int eventID;             // +0x14 the event's unique id
     ISoundSource* handle;    // +0x18 the streamed sound's source, or null
     unsigned char started;  // +0x1c
-    unsigned char Pad1D[3];
 };
 
 struct GFScript
@@ -169,7 +167,6 @@ struct GFScript
     int m_Duration;                     // +0x40 IScriptEngine slot 17
     unsigned char m_Paused;            // +0x44 FUN_0044f9d0; Thorn_Sound slot 3 skips while set
     unsigned char m_TornDown;          // +0x45 FUN_0044ed00 ran
-    unsigned char Pad46[2];
     CThornComponent** m_Spawned;        // +0x48 one Thorn object per entity, or null
     int m_SpawnedCount;                 // +0x4c
     int m_BindMode;                     // +0x50 how a DEFORMABLE's actor is found (FUN_0044e870)
@@ -179,7 +176,6 @@ struct GFScript
                                       //       own script is kept) and to FUN_00445540 by
                                       //       Thorn_Deformable's slot 14 (it is let go)
     unsigned char m_ApplySpatial;      // +0x56 1: the spawn writes each entity's initial pose
-    unsigned char Pad57;
     int m_Priority;                     // +0x58 camera pool priority ("priority" of the SCENE)
     unsigned char m_PropsToRoom;       // +0x5c a spawned prop goes to the room, not the sequence
     unsigned char m_Fade;              // +0x5d fade to black at the end
@@ -187,7 +183,6 @@ struct GFScript
     unsigned char m_Finished;          // +0x5f
     unsigned char m_SoundsUseFade;     // +0x60 handed to every Thorn_Sound's +0x84
     unsigned char m_PlayerActor;       // +0x61 a DEFORMABLE bound the player
-    unsigned char Pad62[2];
     Csys m_PlayerCsys;                  // +0x64 that DEFORMABLE's character frame (FUN_00452e40)
     float m_PlayerFloorHeight;          // +0x94 the character's RoomObject floor height (slot 4)
     void* m_PlayerDeformInstance;       // +0x98 FUN_00452eb0

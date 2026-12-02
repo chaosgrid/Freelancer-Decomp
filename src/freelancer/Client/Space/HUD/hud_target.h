@@ -14,7 +14,6 @@
 struct HUDSubTargetFlash
 {
     unsigned short m_SubID;     // +0x00
-    unsigned char Pad02[2];
     float m_Timer;              // +0x04  counts down from Duration
     float m_Duration;           // +0x08  0.6f
     float m_BaseSize;           // +0x0c  16.0f

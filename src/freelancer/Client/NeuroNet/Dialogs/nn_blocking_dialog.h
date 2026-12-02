@@ -38,7 +38,6 @@ public:
     void Draw() override;
 
     unsigned char m_CursorDrawFlag; // +0x32c
-    unsigned char Pad32d[3];       // +0x32d
 };
 
 static_assert(sizeof(CBlockingDialog) == 0x330,

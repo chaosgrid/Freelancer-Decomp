@@ -55,7 +55,6 @@ struct CThirdPersonCamera : CHUDCamera
                                         //         also what the output transform's translation
                                         //         is copied from
     unsigned char m_CameraLevelEnabled;  // +0x13c  gates the auto-level branch; ctor sets 1
-    unsigned char Pad13D[3];
 
     // The look offset vector {+0x140, +0x144, +0x148}: {0, camera_offset[0], camera_offset[1]}
     // from the ship companion (ctor default {0, 7, 60}).
@@ -94,7 +93,6 @@ struct CThirdPersonCamera : CHUDCamera
     float m_Unused210;                    // +0x210  zeroed by the ctor, never read
     unsigned char m_Initialised;         // +0x214  set on every exit from the attach; the next
                                         //         update skips its own solve and clears it
-    unsigned char Pad215[3];
 
     // FUN_005187d0. Opens the cockpit ini and validates it; returns false when the file is missing
     // or the aspect ratio is off, which is exactly when retail emits its two FDUMP warnings.
