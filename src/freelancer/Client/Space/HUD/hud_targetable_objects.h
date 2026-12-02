@@ -374,7 +374,7 @@ struct HUDHazardWarning
 // FUN_004f5330 (cdecl) -- DAT_00674bcc.Update(DeltaSeconds). Caller: HUDCamera.
 void UpdateHUDHazardWarning(float deltaSeconds);
 
-// FUN_004f5340 -- DAT_00674c08: set by FUN_004f4f50 while the ship (with CShip +0x218 clear)
+// FUN_004f5340 -- DAT_00674c08: set by FUN_004f4f50 while the ship (with CShip retail +0x218 clear)
 // sits in a zone with mask bit 0x40000 (the "radiation_damage_detected" zone). Reader:
 // CHUDTargetableObjects::Render.
 bool IsHUDRadiationZoneWarningOn();

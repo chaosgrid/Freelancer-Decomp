@@ -72,7 +72,7 @@ ThrustEquipType const THRUST_EQUIP_COUNT = IObject::THRUST_EQUIP_COUNT;
 // FORMATION_RTYPE (global, returned by CShip::add_formation_follower) is declared
 // once, in common_pubai.h, which this header includes.
 
-// Retail's name for CShip+0x2ac (?get_bay_state@CShip@@QBE?AW4BayState@@XZ). The enumerator
+// Retail's name for retail CShip+0x2ac (?get_bay_state@CShip@@QBE?AW4BayState@@XZ). The enumerator
 // names are the port's, read off the transitions in CShip::update / open_bay / close_bay:
 // open_bay moves 0/1 -> 3 (or straight to 2 without a bay animation), update moves 3 -> 2
 // when the opening animation ends and 1 -> 0 when the closing one ends.
@@ -111,7 +111,7 @@ enum EquipType
 // A DALib::g_Anim script handle (-1 = none) held as a member with a destructor:
 // `if (Index != -1) { Anim slot 0x38 StopPlayback(Index); Anim slot 0x28 DestroyScript(Index);
 // Index = -1; }` -- no AnimDB::Rem. Owners: CEInternalFX +0x20 (Unwind@06393be8 -> FUN_0629abd0;
-// ~CEInternalFX / Destroy also run the same body inline before CEquip::Destroy), CShip +0x22c
+// ~CEInternalFX / Destroy also run the same body inline before CEquip::Destroy), CShip retail +0x22c
 // (Unwind@06394555 -> FUN_0629abd0; ~CShip inlines it at .text:062b0ada..062b0b0b), CSolar +0x1c0
 // (Unwind@063947d8 -> FUN_0629abd0) and the values of CSolar's +0x1cc std::list (scalar
 // deleting form FUN_062bb4d0, list erase FUN_062b94c0, list destructor FUN_062b8e30). Copies
@@ -653,7 +653,8 @@ public:
 
     // ??_7CPhysControllerEquip@@6B@ (listing 0x0639be44..0x0639be50): slot 7 EnableController
     // is _purecall (no ?EnableController@CPhysControllerEquip export), then DisableController,
-    // IsControllerEnabled (listing 0x26e60: return [this+0x10]) and the protected ControlObject.
+    // IsControllerEnabled (listing 0x26e60: return retail [this+0x10]) and the protected
+    // ControlObject.
     virtual bool EnableController() = 0;
     virtual bool DisableController();
     virtual bool IsControllerEnabled() const;
@@ -663,22 +664,24 @@ protected:
     virtual bool ControlObject(CObject* object);
 
 public:
-    bool m_ControllerEnabled; // +0x10
+    bool m_ControllerEnabled; // +0x0c (retail +0x10)
 };
 
-// 0x14, not 0x18: the base ends at the m_ControllerEnabled byte. The ctor (.text:06286e40) writes
-// only +0x10, the copy ctor (.text:06286e70) and operator= (.text:06280ad0) stop at +0x10, and
-// CEEngine keeps its own byte at +0x34 == this base's +0x14 (.text:06295cb7, copy .text:06295ad8).
-// The OwnerShip dword at +0x14 belongs to CSteering/CNudgeEngine/CStrafeEngine, whose ctors
-// (.text:062bb5ed, 062ad22d, 062bb92d) zero it themselves.
-static_assert(sizeof(CPhysControllerEquip) == 0x14, "CPhysControllerEquip sizeof 0x14");
-static_assert(offsetof(CPhysControllerEquip, m_ControllerEnabled) == 0x10, "CPhysControllerEquip+0x10");
+// 0x10 (retail 0x14), not 0x14: the base ends at the m_ControllerEnabled byte. The ctor
+// (.text:06286e40) writes only m_ControllerEnabled, the copy ctor (.text:06286e70) and operator=
+// (.text:06280ad0) stop there, and CEEngine keeps its own member right after this base, at this
+// base's +0x10 (retail +0x14; .text:06295cb7, copy .text:06295ad8). The OwnerShip dword at +0x10
+// (retail +0x14) belongs to CSteering/CNudgeEngine/CStrafeEngine, whose ctors (.text:062bb5ed,
+// 062ad22d, 062bb92d) zero it themselves.
+static_assert(sizeof(CPhysControllerEquip) == 0x10, "CPhysControllerEquip sizeof 0x10 (retail 0x14)");
+static_assert(offsetof(CPhysControllerEquip, m_ControllerEnabled) == 0x0c, "CPhysControllerEquip+0x0c (retail +0x10)");
 
 // Listing CEEngine operator_new(0x58). Type 0x20000.
 // Two bases, as retail's two exported tables say: ??_7CEEngine@@6BCInternalEquip@@@ (.rdata
 // 0639ce6c) and ??_7CEEngine@@6BCPhysControllerEquip@@@ (.rdata 0639ce3c). The ctor
 // (.text:06295c8c-06295caa) constructs CInternalEquip at +0 and CPhysControllerEquip at +0x20
-// (Controller() then [+0x30] = 0), and stamps both tables at .text:06295cdc/06295ce3.
+// (Controller() then [+0x2c (retail +0x30)] = 0), and stamps both tables at
+// .text:06295cdc/06295ce3.
 // EnableController/DisableController/IsControllerEnabled override the same-named virtuals of
 // both bases; slots 7..9 of the second table are the compiler's this-0x20 adjustor thunks
 // (.text:06296960.. SUB ECX,0x20; JMP), which is exactly what an override of both produces.
@@ -734,7 +737,8 @@ public:
     float GetCruiseThrust(float linearDrag) const;
     float GetCruisePowerDraw() const;
     bool IsCruiseEngaged() const;
-    // .text:062961d0: MOV AL,[this+0x30] -- the CPhysControllerEquip base's m_ControllerEnabled.
+    // .text:062961d0: MOV AL,[this+0x30] (retail offset) -- the CPhysControllerEquip base's
+    // m_ControllerEnabled.
     // Slot 21 of the CInternalEquip table, so CEquip*/CInternalEquip* callers (IsFunctioning's
     // own vtbl[0x54] call) reach it.
     virtual bool IsControllerEnabled() const override;
@@ -752,31 +756,37 @@ protected:
 
 public:
     // .text:06295a30 (ordinal 1867, ICF-folded with accessory::get_materials):
-    // `LEA EAX,[this+0x34]; RET` -- the exhaust nozzle vector.
+    // `LEA EAX,[this+0x34]; RET` (retail offset) -- the exhaust nozzle vector.
     std::vector<ExhaustNozzleInfo> const& NozzleInfos() const { return m_Nozzles; }
 
-    // +0x20 .. +0x33: the CPhysControllerEquip base (m_ControllerEnabled at +0x30).
-    // +0x34: retail's VC6 std::vector<ExhaustNozzleInfo> (allocator byte +0x34, then
-    // begin/end/capacity at +0x38/+0x3c/+0x40; element stride 0x3c == sizeof(ExhaustNozzleInfo)).
-    // The ctor appends through FUN_06296640 (.text:06295d67), the dtor frees +0x38
-    // (.text:06295e7d). No retail ABI: a modern std::vector, so the fields below sit at their
-    // retail offsets only where the vector is 0x10 bytes; they are reached by name.
-    std::vector<ExhaustNozzleInfo> m_Nozzles; // +0x34
-    // +0x44: the ship throttle (CShip+0x29c) the last time Update woke the controller
-    // (.text:062960d6..06296101: a changed, non-zero throttle calls wakeup() and is stored here).
+    // The port's CPhysControllerEquip base is 4 bytes smaller than retail's (PhySys::CController
+    // leaves out retail's unused +0x0c), so every member below sits 4 lower than in retail.
+    // +0x20 .. +0x2f: the CPhysControllerEquip base (m_ControllerEnabled at +0x2c, retail +0x30).
+    // +0x30 (retail +0x34): retail's VC6 std::vector<ExhaustNozzleInfo> (allocator byte, then
+    // begin/end/capacity at retail +0x38/+0x3c/+0x40; element stride 0x3c ==
+    // sizeof(ExhaustNozzleInfo)). The ctor appends through FUN_06296640 (.text:06295d67), the
+    // dtor frees retail +0x38 (.text:06295e7d). No retail ABI: a modern std::vector, so the
+    // fields below sit at these offsets only where the vector is 0x10 bytes; they are reached
+    // by name.
+    std::vector<ExhaustNozzleInfo> m_Nozzles; // +0x30 (retail +0x34)
+    // +0x40 (retail +0x44): the ship throttle (CShip::m_Throttle) the last time Update woke the
+    // controller (.text:062960d6..06296101: a changed, non-zero throttle calls wakeup() and is
+    // stored here).
     float m_LastWakeThrottle;
-    unsigned char m_Opaque48[0x4];      // +0x48  never written by the ctor (.text:06295c40)
-    // +0x4c: the cruise thrust ramp's elapsed time. do_simulation_controller adds dt once the
-    // charge is done and scales cruise thrust by it / CRUISE_ACCEL_TIME (capped at 1). A
-    // non-instant EngageCruise seeds it with CRUISE_ACCEL_TIME * m_ThrustMultiplier /
-    // (ShipLinearDrag * CRUISING_SPEED), the point where the ramp matches full throttle
-    // thrust; disengage zeroes it.
+    unsigned char m_Opaque48[0x4];      // +0x44 (retail +0x48)  never written by the ctor
+                                        // (.text:06295c40)
+    // +0x48 (retail +0x4c): the cruise thrust ramp's elapsed time. do_simulation_controller
+    // adds dt once the charge is done and scales cruise thrust by it / CRUISE_ACCEL_TIME
+    // (capped at 1). A non-instant EngageCruise seeds it with CRUISE_ACCEL_TIME *
+    // m_ThrustMultiplier / (ShipLinearDrag * CRUISING_SPEED), the point where the ramp matches
+    // full throttle thrust; disengage zeroes it.
     float m_CruiseRampElapsed;
-    float m_CruiseChargeTimeElapsed;    // +0x50
-    unsigned char m_CruiseActive;      // +0x54  CShip::is_cruise_active (+0x55..+0x57 padding)
+    float m_CruiseChargeTimeElapsed;    // +0x4c (retail +0x50)
+    unsigned char m_CruiseActive;      // +0x50 (retail +0x54)  CShip::is_cruise_active
+                                       // (+0x51..+0x53 padding)
 };
 
-static_assert(offsetof(CEEngine, m_Nozzles) == 0x34, "CEEngine+0x34 nozzle vector");
+static_assert(offsetof(CEEngine, m_Nozzles) == 0x30, "CEEngine+0x30 nozzle vector");
 
 // Listing CanFire returns. Fire itself is CanFire + zero +0x50 unless result==2.
 enum FireResult
@@ -1207,7 +1217,7 @@ static_assert(offsetof(CEShield, m_IntruderChecker) == 0x80, "CEShield+0x80 intr
 // Two bases, per retail's ??_7CEThruster@@6BCAttachedEquip@@@ (.rdata 0639d744) and
 // ??_7CEThruster@@6BCPhysControllerEquip@@@ (.rdata 0639d710): the ctor (.text:0629d159-
 // 0629d174) builds CAttachedEquip at +0 and CPhysControllerEquip at +0x4c (Controller(), then
-// [+0x5c] = 0), and stamps both tables at .text:0629d189/0629d18f.
+// [+0x58 (retail +0x5c)] = 0), and stamps both tables at .text:0629d189/0629d18f.
 class COMMON_API CEThruster : public CAttachedEquip, public CPhysControllerEquip
 {
 public:
@@ -1243,13 +1253,14 @@ public:
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CThrusterArchetype const* ThrusterArch() const;
 
-    // +0x4c .. +0x5f: the CPhysControllerEquip base (m_ControllerEnabled at +0x5c).
-    bool m_CouldThrust;                // +0x60  zeroed by the ctor (.text:0629d185) and by a
-                                       // failed Activate (.text:0629d263); read by CouldThrust
-                                       // (.text:0629d2c0); +0x61..+0x63: alignment
+    // +0x4c .. +0x5b: the CPhysControllerEquip base (m_ControllerEnabled at +0x58, retail
+    // +0x5c), 4 bytes smaller than retail's.
+    bool m_CouldThrust;                // +0x5c (retail +0x60)  zeroed by the ctor (.text:0629d185)
+                                       // and by a failed Activate (.text:0629d263); read by
+                                       // CouldThrust (.text:0629d2c0); +0x5d..+0x5f: alignment
 };
 
-static_assert(sizeof(CEThruster) == 0x64, "CEThruster sizeof 0x64");
+static_assert(sizeof(CEThruster) == 0x60, "CEThruster sizeof 0x60 (retail 0x64)");
 
 // CETractor::VerifyTarget return codes. Free enum (mangled W4TractorFailureCode@@); names are
 // the port's, values from VerifyTarget's `return N` sites. AddTarget forwards the result and
@@ -1667,15 +1678,16 @@ protected:
     static float const AXIS_CHANGE_THRESHOLD;
 
 public:
-    CShip* m_OwnerShip;        // +0x14
-    bool m_Active;            // +0x18  (+0x19..+0x1b alignment padding, never written)
-    Vector m_AxisThrottle;     // +0x1c
+    CShip* m_OwnerShip;        // +0x10 (retail +0x14)
+    bool m_Active;            // +0x14 (retail +0x18)  (+0x15..+0x17 alignment padding, never
+                              // written)
+    Vector m_AxisThrottle;     // +0x18 (retail +0x1c)
 };
 
-static_assert(offsetof(CSteering, m_OwnerShip) == 0x14, "CSteering+0x14");
-static_assert(sizeof(CSteering) == 0x28, "CSteering sizeof 0x28");
-static_assert(offsetof(CSteering, m_Active) == 0x18, "CSteering+0x18");
-static_assert(offsetof(CSteering, m_AxisThrottle) == 0x1c, "CSteering+0x1c");
+static_assert(offsetof(CSteering, m_OwnerShip) == 0x10, "CSteering+0x10");
+static_assert(sizeof(CSteering) == 0x24, "CSteering sizeof 0x24 (retail 0x28)");
+static_assert(offsetof(CSteering, m_Active) == 0x14, "CSteering+0x14");
+static_assert(offsetof(CSteering, m_AxisThrottle) == 0x18, "CSteering+0x18");
 
 // CNudgeEngine — lightweight controller that applies a nudge vector to a ship (0x5b7e0)
 class COMMON_API CNudgeEngine : public CPhysControllerEquip
@@ -1706,16 +1718,17 @@ protected:
     static float const NUDGE_CHANGE_THRESHOLD;
 
 public:
-    CShip* m_OwnerShip;        // +0x14
-    bool m_Active;            // +0x18  (+0x19..+0x1b alignment padding, never written)
-    Vector m_CurrentNudge;     // +0x1c
+    CShip* m_OwnerShip;        // +0x10 (retail +0x14)
+    bool m_Active;            // +0x14 (retail +0x18)  (+0x15..+0x17 alignment padding, never
+                              // written)
+    Vector m_CurrentNudge;     // +0x18 (retail +0x1c)
 };
 
-static_assert(offsetof(CNudgeEngine, m_OwnerShip) == 0x14, "CNudgeEngine+0x14");
+static_assert(offsetof(CNudgeEngine, m_OwnerShip) == 0x10, "CNudgeEngine+0x10");
 
-static_assert(sizeof(CNudgeEngine) == 0x28, "CNudgeEngine sizeof 0x28");
-static_assert(offsetof(CNudgeEngine, m_Active) == 0x18, "CNudgeEngine+0x18");
-static_assert(offsetof(CNudgeEngine, m_CurrentNudge) == 0x1c, "CNudgeEngine+0x1c");
+static_assert(sizeof(CNudgeEngine) == 0x24, "CNudgeEngine sizeof 0x24 (retail 0x28)");
+static_assert(offsetof(CNudgeEngine, m_Active) == 0x14, "CNudgeEngine+0x14");
+static_assert(offsetof(CNudgeEngine, m_CurrentNudge) == 0x18, "CNudgeEngine+0x18");
 
 // CStrafeEngine — strafe thruster controller (0x5b920)
 class COMMON_API CStrafeEngine : public CPhysControllerEquip
@@ -1741,14 +1754,14 @@ protected:
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
 public:
-    CShip* m_OwnerShip;        // +0x14
-    StrafeDir m_CurrentStrafe; // +0x18
+    CShip* m_OwnerShip;        // +0x10 (retail +0x14)
+    StrafeDir m_CurrentStrafe; // +0x14 (retail +0x18)
 };
 
-static_assert(offsetof(CStrafeEngine, m_OwnerShip) == 0x14, "CStrafeEngine+0x14");
+static_assert(offsetof(CStrafeEngine, m_OwnerShip) == 0x10, "CStrafeEngine+0x10");
 
-static_assert(sizeof(CStrafeEngine) == 0x1c, "CStrafeEngine sizeof 0x1c");
-static_assert(offsetof(CStrafeEngine, m_CurrentStrafe) == 0x18, "CStrafeEngine+0x18");
+static_assert(sizeof(CStrafeEngine) == 0x18, "CStrafeEngine sizeof 0x18 (retail 0x1c)");
+static_assert(offsetof(CStrafeEngine, m_CurrentStrafe) == 0x14, "CStrafeEngine+0x14");
 
 
 // CETradeLaneEquip — tradelane jump equipment attached internally to ships.

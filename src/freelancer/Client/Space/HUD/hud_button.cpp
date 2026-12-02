@@ -330,7 +330,7 @@ bool CHUD_Button::MouseEvent(Win3DMouseEvent const* event)
         return false;
     SpaceCommand command;
     memset(&command, 0, sizeof(command));
-    command.byte26 = 1;
+    command.postedFlag = 1;
     command.id = m_CommandID;
     if (m_CommandID == 0)
         return false;

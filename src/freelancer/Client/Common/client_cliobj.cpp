@@ -31,10 +31,10 @@
 #include <windows.h>
 
 // The turn-angle clamp of the camera block of a ship archetype's ini loader (the ini value handler
-// 0x0040763f, CCliShipArchetype::ReadUnknown below; the third-person camera's attach FUN_00518af0 reads the
-// block back). camera_angular_acceleration lands at +0x70 while
-// camera_angular_slerp_multiplier, which retail tests FIRST, lands at +0x74, and the three turn
-// angles are clamped before the degrees-to-radians conversion, not after.
+// 0x0040763f, CCliShipArchetype::ReadUnknown below; the third-person camera's attach FUN_00518af0
+// reads the block back). camera_angular_acceleration lands in m_CamAngularAccel (+0x6c) while
+// camera_angular_slerp_multiplier, which retail tests FIRST, lands in m_CamAngularSlerp (+0x70),
+// and the three turn angles are clamped before the degrees-to-radians conversion, not after.
 // Clamped to [0, 90] DEGREES and then converted to radians.
 namespace
 {
@@ -1785,10 +1785,9 @@ namespace Archetype
         return 1;
     }
 
-    // Factory caseD_3 (vptr 005c77b8). Retail does not write +0x54.
+    // Factory caseD_3 (vptr 005c77b8).
     CCliShipArchetype::CCliShipArchetype()
-        : Pad54(0)
-        , m_CameraOffsetX(0.0f)
+        : m_CameraOffsetX(0.0f)
         , m_CameraOffsetY(0.0f)
     {
         m_BayDoorsOpenSnd.Clear();
@@ -1917,7 +1916,8 @@ namespace Archetype
 
     // FUN_00407990: __RTDynamicCast to CliShip (no null test), RefCount saved, CliRoot's
     // operator= inlined (no FUN_00402500 -- the LOD list stays shared with the donor), the
-    // dwords +0x54..+0x84 copied, RefCount restored.
+    // members m_BayDoorsOpenSnd..m_CamTurnLookAhead (+0x54..+0x80) copied, RefCount restored.
+    // Retail copies the dwords +0x54..+0x84, the first of them a field the port does not have.
     void CCliShipArchetype::Inherit(ICliObj* donor)
     {
         CCliShipArchetype* donorShip = AsCliShip(donor);
@@ -1925,7 +1925,6 @@ namespace Archetype
 
         AssignRootMembers(donorShip);
 
-        Pad54 = donorShip->Pad54;
         m_BayDoorsOpenSnd.m_ID = donorShip->m_BayDoorsOpenSnd.m_ID;
         m_BayDoorsCloseSnd.m_ID = donorShip->m_BayDoorsCloseSnd.m_ID;
         m_CockpitINI.m_Value = donorShip->m_CockpitINI.m_Value;

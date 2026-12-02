@@ -428,7 +428,7 @@ bool CHUDTargetableObjects::OnEvent(unsigned msgID)
     command.id = USER_SET_TARGET;
     command.objectID = m_PickID;
     command.subObjectID = m_PickSubObjID;
-    command.byte26 = 1;
+    command.postedFlag = 1;
     SpaceSendCommand(&command);   // FUN_0054bcb0
     return true;
 }

@@ -576,7 +576,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         double const dz = (double)sunPtr[2] - camPos.z;
         float const dist = (float)std::sqrt((dx * dx + dz * dz) + dy * dy);
 
-        // The main sample at (+0x88 * slot[0] + X, +0x88 * slot[4] + Y).
+        // The main sample at (retail +0x88 * slot[0] + X, retail +0x88 * slot[4] + Y).
         float const negMargin = -margin;
         SunCoronaSlot* const main = &m_Slots[0];
         float* const mainAlpha = &main->m_Alpha;
@@ -630,7 +630,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
 
         // LOD > 2 -- the interior ring from slot 0, every StrideOuter-th,
-        // placed at (+0x88 * slot[0] * +0x2f4 + X, ...); the target is float((main + 1) * 0.5)
+        // placed at (retail +0x88 * slot[0] * +0x2f4 + X, ...); the target is float((main + 1) * 0.5)
         // times (1 - blocked), or times 0.0f off screen (so a non-finite factor stays NaN).
         if (lodNow > 2)
         {
@@ -660,7 +660,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
 
         // LOD > 0 -- the rim ring from slot 1, every StrideInner-th,
-        // at (+0x88 * slot[0] + X, ...). The factor starts as float((main + 1) * 0.5); at
+        // at (retail +0x88 * slot[0] + X, ...). The factor starts as float((main + 1) * 0.5); at
         // LOD > 2 each sample replaces it with float((interior[i-1] alpha + 1) * 0.5) (+0x120
         // from the rim alpha), and the replacement persists.
         if (*lodSlot > 0)
@@ -1578,7 +1578,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
     void CStarSphere::UpdateIntensity(float dt)
     {
-        // LAB_00511690 — Dt is stored at +0x60. No `this` test.
+        // LAB_00511690 — Dt is stored at retail +0x60. No `this` test.
         this->m_Dt = dt;
         float const target = 1.0f - m_CoronaOcclusion;
         m_Intensity = ApproachFloat(m_Intensity, target, dt / m_IntensityFadeIn,
@@ -1686,7 +1686,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
     // LAB_00511ca0 (vtable slot 4). Retail tests neither the sphere, the camera, the owner,
     // m_SunBody nor Spines. The
-    // step it uses is the Dt stored at +0x60 by UpdateIntensity; its own second stack argument
+    // step it uses is the Dt stored at retail +0x60 by UpdateIntensity; its own second stack argument
     // (declared here as Dt) is never read.
     void CStarSphere::Draw(CSpaceCamera* cam, float dt)
     {
@@ -1736,7 +1736,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const radius = this->m_Radius;
         g_SunRayQueryCount = 0;
 
-        // +0x68 = the position in view space through the lazily acquired math engine
+        // retail +0x68 = the position in view space through the lazily acquired math engine
         // DAT_00675194.
         Transform const* const view =
             camera->GetViewTransform();
@@ -1751,7 +1751,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const coronaFactor = m_SunBody != nullptr ? m_SunBody->ComputeCoronaFactor() : 0.0f;
         m_CoronaOcclusion = (float)(1.0 - (double)coronaFactor);
 
-        // Project takes the untransformed position, not +0x68.
+        // Project takes the untransformed position, not retail +0x68.
         SunEffectBody* const body = m_SunBody;
         if ((unsigned char)camera->Project(&this->m_ScreenX, &this->m_ScreenY,
                                                        &m_ScreenDepth, &localPos) == 0)
@@ -1829,7 +1829,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 spinesMax = value;
         }
 
-        // The same four tests with R2 = float(max * +0x88).
+        // The same four tests with R2 = float(max * retail +0x88).
         float const spinesR = (float)(spinesMax * m_PixelScale);
         float const spinesNegR = -spinesR;
         bool const spinesOnScreen = screenX > spinesNegR &&
@@ -1897,14 +1897,14 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // DAT_0067509c <= 0 returns (a NaN quality goes on).
         if (g_SunEffectQuality <= 0.0f)
             return;
-        // The dt argument becomes float((1.0 - +0x34) * dt); only a product with +0x64 strictly
+        // The dt argument becomes float((1.0 - +0x34) * dt); only a product with retail +0x64 strictly
         // above 0 goes on. The stored value
-        // (without +0x64) is what the flare receives.
+        // (without retail +0x64) is what the flare receives.
         double const fadedExt = (1.0 - m_ZoneOcclusion) * dt;
         float const faded = (float)fadedExt;
         if (!(fadedExt * m_Intensity > 0.0))
             return;
-        // Only an ordered +0x70 < 0 goes on.
+        // Only an ordered retail +0x70 < 0 goes on.
         if (!(m_WorldPos.z < 0.0f))
             return;
 
@@ -2612,13 +2612,14 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
 {
     // FUN_00510d10. No test of `this`
     // (its callers construct only a non-null block). Retail writes only the fields below and
-    // leaves +0x3c..+0x60 and +0x68..+0x88 as operator new left them; so does the port. The
-    // readers: +0x60 (Dt) is read by Draw and written only by UpdateIntensity (the solar's
-    // update), so it depends on the frame running an update first, in retail as here;
-    // +0x3c..+0x5c has no reader; +0x68..+0x80 are written by Draw (+0x68..+0x70 always, +0x78..+0x80 by the
-    // camera's Project) before DrawFlare reads +0x70. One retail read precedes every write:
-    // when the very first Draw's Project fails with the star in front (+0x70 < 0), DrawFlare's
-    // FUN_0050f850 reads +0x84 / +0x88 that only a successful Project path writes.
+    // leaves m_Dt and m_WorldPos..m_PixelScale (retail +0x60, +0x68..+0x88) as operator new left
+    // them; so does the port. The readers: m_Dt is read by Draw and written only by
+    // UpdateIntensity (the solar's update), so it depends on the frame running an update first,
+    // in retail as here; m_WorldPos and m_ScreenDepth..m_ScreenY are written by Draw (m_WorldPos
+    // always, the screen values by the camera's Project) before DrawFlare reads m_WorldPos.z. One
+    // retail read precedes every write: when the very first Draw's Project fails with the star in
+    // front (m_WorldPos.z < 0), DrawFlare's FUN_0050f850 reads m_ScreenZFlat / m_PixelScale that
+    // only a successful Project path writes.
     m_Owner = inOwner;
     m_Radius = 1000.0f; // 0x447a0000
 
@@ -2693,7 +2694,7 @@ CStarSphere::~CStarSphere()
 
 // ------------------------------------------------ the star list DAT_0067517c (FUN_0050c580..6e0)
 
-static_assert(sizeof(CStarSphere) == 0x8c, "FUN_0050c630 allocates 0x8c");
+static_assert(sizeof(CStarSphere) == 0x64, "0x64 (FUN_0050c630 allocates the retail 0x8c)");
 static_assert(sizeof(StarSphereListNode) == 0xc, "std::list node 0xc");
 
 namespace
@@ -2769,7 +2770,7 @@ float CStarSphere::MaxGlowScale() const
 
 CStarSphere* StarSphereCreateListed(IObjInspect* owner)
 {
-    // operator new(0x8c), FUN_00510d10(Owner) on it.
+    // Retail: operator new(0x8c), FUN_00510d10(Owner) on it.
     CStarSphere* const sphere = new CStarSphere(owner);
 
     // push_back -- the new node's Next is the sentinel, its Prev the old

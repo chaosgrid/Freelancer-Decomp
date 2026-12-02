@@ -17,6 +17,7 @@
 #include "common_universe.h"
 #include "render/IRenderPipeline.h"  // RpVertexSrcDesc
 #include "Common/Graphics/texture_shapes.h"
+#include "Common/client_cliobj.h" // Archetype::CliVc6Vector
 #include "color_rgb.h"
 
 #include <cstddef>
@@ -259,20 +260,16 @@ struct CliAsteroid
     unsigned char m_HasBand;                            // +0xF8  [Band]
     AsteroidBand m_Band;                                // +0xFC  FUN_0054c580 / [Band]
     unsigned char m_HasExclusionBands;                  // +0x180
-    unsigned char Pad181[3];
-    unsigned char m_BandVecAllocator;                    // +0x184
-    AsteroidBand** m_BandBegin;                         // +0x188  [ExclusionBand] vector
-    AsteroidBand** m_BandEnd;                           // +0x18C
-    AsteroidBand** m_BandCap;                           // +0x190
+    // +0x184 the [ExclusionBand] bands, a VC6 vector (the ctor zeroes the three pointers; the
+    // allocator byte is never read; LoadFieldINI inserts through it).
+    Archetype::CliVc6Vector<AsteroidBand*> m_ExclusionBands;
     unsigned m_ExclusionPieceCount;                      // +0x194  the exclusion bands' m_RenderParts
     unsigned char m_HasBillboards;                      // +0x198  [AsteroidBillboards]
     AsteroidBillboardBlock m_Billboard;                 // +0x19C
     unsigned char m_NebulaLookupPending;                // +0x21C  the first update's nebula lookup
-    unsigned char Pad21D[3];
-    unsigned char m_DynVecAllocator;                     // +0x220
-    void** m_DynBegin;                                   // +0x224
-    void** m_DynEnd;
-    void** m_DynCap;
+    // +0x220 the field's CliDynamicAsteroid managers, a VC6 vector of pointers (same handling
+    // as m_ExclusionBands).
+    Archetype::CliVc6Vector<void*> m_DynamicAsteroids;
     float m_FillDetailScale;                             // +0x230  FUN_00524880: (1 - d) * 0.65 + d
     unsigned char m_DrawFarBands;                       // +0x234  1 from the constructor, no writer
 
@@ -364,14 +361,16 @@ static_assert(offsetof(CliAsteroid, m_FogNebula) == 0xD4, "FogNebula +0xD4");
 static_assert(offsetof(CliAsteroid, m_HasBand) == 0xF8, "bHasBand +0xF8");
 static_assert(offsetof(CliAsteroid, m_Band) == 0xFC, "Band +0xFC");
 static_assert(offsetof(CliAsteroid, m_HasExclusionBands) == 0x180, "bHasExclusionBands +0x180");
-static_assert(offsetof(CliAsteroid, m_BandBegin) == 0x188, "BandBegin +0x188");
+static_assert(offsetof(CliAsteroid, m_ExclusionBands) == 0x184, "ExclusionBands +0x184");
+static_assert(offsetof(CliAsteroid, m_ExclusionBands.begin) == 0x188, "ExclusionBands first +0x188");
 static_assert(offsetof(CliAsteroid, m_HasBillboards) == 0x198, "bHasBillboards +0x198");
 static_assert(offsetof(CliAsteroid, m_Billboard) == 0x19C, "Billboard +0x19C");
 static_assert(offsetof(CliAsteroid, m_Billboard.m_StartDist) == 0x1A4, "StartDist +0x1A4");
 static_assert(offsetof(CliAsteroid, m_Billboard.m_Count) == 0x1AC, "Count +0x1AC");
 static_assert(offsetof(CliAsteroid, m_Billboard.m_ColorShift0) == 0x200, "ColorShift +0x200");
 static_assert(offsetof(CliAsteroid, m_NebulaLookupPending) == 0x21C, "bNebulaLookupPending +0x21C");
-static_assert(offsetof(CliAsteroid, m_DynBegin) == 0x224, "DynBegin +0x224");
+static_assert(offsetof(CliAsteroid, m_DynamicAsteroids) == 0x220, "DynamicAsteroids +0x220");
+static_assert(offsetof(CliAsteroid, m_DynamicAsteroids.begin) == 0x224, "DynamicAsteroids first +0x224");
 static_assert(offsetof(CliAsteroid, m_FillDetailScale) == 0x230, "FillDetailScale +0x230");
 static_assert(offsetof(CliAsteroid, m_DrawFarBands) == 0x234, "bDrawFarBands +0x234");
 
@@ -391,7 +390,7 @@ static_assert(sizeof(CliDynamicAsteroidMesh) == 0x10, "dynamic asteroid mesh blo
 
 // Client DynamicAsteroids manager — operator new(0xE8), ctor FUN_005256a0.
 // Distinct from Archetype::DynamicAsteroid (0x5C Root) and CDynamicAsteroid (CObject).
-// Stored in FCliAsteroid's m_DynBegin/m_DynEnd vector (+0x224); its functions are in
+// Stored in FCliAsteroid's m_DynamicAsteroids vector (+0x220); its functions are in
 // cli_asteroid_dynamic.{h,cpp}.
 struct CliDynamicAsteroid
 {

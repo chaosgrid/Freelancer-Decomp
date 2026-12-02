@@ -28,6 +28,20 @@ struct EngineName
     unsigned long crc;
 };
 
+// The aggregate descriptor EngBase's load_engine_components (LAB_0661f930) builds on the stack
+// for every engine component it creates from a profile line; the component factories check
+// size == 0x18 and the name.
+struct AggDesc18
+{
+    unsigned long size;             // +0x00 0x18
+    const char* name;               // +0x04 the component's registered name
+    IDAComponent* outer;            // +0x08 the controlling outer (the engine), or null
+    IDAComponent** innerOut;        // +0x0C receives the component's inner IDAComponent
+    const char* value;              // +0x10 the profile line's value text
+    IDAComponent* systemContainer;  // +0x14
+};
+static_assert(sizeof(AggDesc18) == 0x18, "engine aggregate descriptor is 0x18 bytes");
+
 // Joint payload contains 23 DWORDs; mixed values are copied without numeric conversion.
 static const unsigned long ENGINE_JOINT_PAYLOAD_DWORDS = 0x17;
 

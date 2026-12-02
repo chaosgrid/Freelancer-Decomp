@@ -519,7 +519,7 @@ void CObserver::Update(double dt)
         CObject* const raw = obj->Cobj();
         CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
         if (ship != nullptr) {
-            msg.throttle = ship->m_Throttle;   // CShip+0x29c
+            msg.throttle = ship->m_Throttle;   // retail CShip+0x29c
             // get_behavior_id (vt+0x148), stored as a byte.
             msg.state =
                 (unsigned char)obj->GetBehaviorID();

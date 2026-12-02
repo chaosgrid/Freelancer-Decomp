@@ -3,7 +3,7 @@
 //
 // What is here: the object layout, all twenty interface slots, the mode dispatch and the camera
 // install. The eight derived cameras retail embeds in the in-flight controller at
-// +0x00c / +0x1b0 / +0x3c8 / +0x500 / +0x60c / +0x760 / +0x9a4 / +0xa9c live in their own files
+// +0x00c / retail +0x1b0 / retail +0x3c8 / retail +0x500 / retail +0x60c / retail +0x760 / retail +0x9a4 / retail +0xa9c live in their own files
 // (space_camera_first/third/turret/rear/death/script/static/docking) and are members of the
 // controller SpaceApp (space_app.h).
 //
@@ -112,8 +112,8 @@ namespace
 
     // ---------------------------------------------------------------- mode dispatch state
     // Retail carries all of it on the in-flight controller SpaceApp (DAT_00678b98, the `this`
-    // of FUN_00549e70 / FUN_00549bc0): the eight cameras at +0x00c .. +0xa9c, the active camera
-    // at +0xba0, the preference at +0xba4, the bytes at +0x08 / +0x0b / +0xba8. The port's
+    // of FUN_00549e70 / FUN_00549bc0): the eight cameras at +0x00c .. retail +0xa9c, the active camera
+    // at retail +0xba0, the preference at retail +0xba4, the bytes at +0x08 / +0x0b / retail +0xba8. The port's
     // object is g_SpaceApp (space_app.h), built at static init as retail's is.
     bool         g_LastModeWasScript = false;  // FUN_00549e70's local_28
 
@@ -625,7 +625,7 @@ void SetupSpaceScriptCamera(IObjRW* object, const float* transform12, const char
     if (g_SpaceApp.m_CameraReady)
         SwitchSpaceCameraMode("script", nullptr);
 
-    // Raised on both paths. DAT_00679740 (SpaceApp + 0xba8) is dropped by the frame at
+    // Raised on both paths. DAT_00679740 (retail SpaceApp + 0xba8) is dropped by the frame at
     // 0x0054b1fa and the teardown at 0x0054af2e.
     g_SpaceApp.m_ScriptCameraLatch = 1;
 }

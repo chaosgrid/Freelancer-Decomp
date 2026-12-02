@@ -218,16 +218,16 @@ struct CStarSphere
     float m_Field30;                   // +0x30  pi (ctor), never read
     float m_ZoneOcclusion;             // +0x34  approaches FUN_00511b90
     float m_CoronaOcclusion;           // +0x38  1 − FUN_0050f2a0(m_SunBody), the hidden corona share
-    unsigned char Pad3C[0x24];       // +0x3c .. +0x5f
-    float m_Dt;                        // +0x60  UpdateIntensity stores Dt
-    float m_Intensity;                 // +0x64  default 1
-    Vector m_WorldPos;               // +0x68 .. +0x70  owner position in VIEW space (Draw)
-    float Pad74;                     // +0x74
-    float m_ScreenDepth;               // +0x78  Project OutZ
-    float m_ScreenX;                   // +0x7c  Project OutX
-    float m_ScreenY;                   // +0x80  Project OutY
-    float m_ScreenZFlat;               // +0x84  forced 0 for 2D corona
-    float m_PixelScale;                // +0x88  znear·xscale / depth
+    // Retail's object is 0x8c bytes with two blocks nothing reads or writes, +0x3c..+0x5f and
+    // +0x74; the port leaves both out (0x64 bytes). Retail offsets in brackets.
+    float m_Dt;                        // +0x3c (retail +0x60)  UpdateIntensity stores Dt
+    float m_Intensity;                 // +0x40 (retail +0x64)  default 1
+    Vector m_WorldPos;               // +0x44 .. +0x4c (retail +0x68 .. +0x70)  owner position in VIEW space (Draw)
+    float m_ScreenDepth;               // +0x50 (retail +0x78)  Project OutZ
+    float m_ScreenX;                   // +0x54 (retail +0x7c)  Project OutX
+    float m_ScreenY;                   // +0x58 (retail +0x80)  Project OutY
+    float m_ScreenZFlat;               // +0x5c (retail +0x84)  forced 0 for 2D corona
+    float m_PixelScale;                // +0x60 (retail +0x88)  znear·xscale / depth
 
     Vector* GetOwnerPosition(Vector* out) const;
 
@@ -240,10 +240,10 @@ private:
     float ZoneOcclusionFactor(void* cam);
 };
 static_assert(offsetof(CStarSphere, m_SunBody) == 0x14, "SunBody +0x14");
-static_assert(offsetof(CStarSphere, m_Dt) == 0x60, "Dt +0x60");
-static_assert(offsetof(CStarSphere, m_Intensity) == 0x64, "Intensity +0x64");
-static_assert(offsetof(CStarSphere, m_WorldPos) == 0x68, "WorldPos +0x68");
-static_assert(offsetof(CStarSphere, m_PixelScale) == 0x88, "PixelScale +0x88");
+static_assert(offsetof(CStarSphere, m_Dt) == 0x3c, "Dt +0x3c");
+static_assert(offsetof(CStarSphere, m_Intensity) == 0x40, "Intensity +0x40");
+static_assert(offsetof(CStarSphere, m_WorldPos) == 0x44, "WorldPos +0x44");
+static_assert(offsetof(CStarSphere, m_PixelScale) == 0x60, "PixelScale +0x60");
 
 // DAT_0067509c — SunEffect perf quality (LAB_00510bf0). Draw/DrawFlare gate on > 0.
 extern float g_SunEffectQuality;

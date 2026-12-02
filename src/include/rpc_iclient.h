@@ -552,7 +552,7 @@ virtual void SendServerScanNotify(unsigned int clientID, unsigned int scannerID,
     //      setting its own bits of the flag word at packet+0x20 (rpc_payloads.h table).
 
     // +0x1c4  0x06d8c1f0  flags 0x0009
-    // groupID lands in the exe's CShip+0x1b4 (LAB_0053e2b0).
+    // groupID lands in the exe's retail CShip+0x1b4 (LAB_0053e2b0).
     virtual void SendServerMiscObjUpdateObjectGroup(unsigned int clientID, unsigned int objectID, unsigned int groupID) = 0;
     // +0x1c8  0x06d8c290  flags 0x0002
     // Server.dll: PlayerData m_GroupMissionID / m_GroupMissionSetBy (pub::Player::SetMsnID).

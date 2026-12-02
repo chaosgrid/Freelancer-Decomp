@@ -165,7 +165,7 @@ public:
     void* __thiscall GetParameterAddress(unsigned long index) override;            // 066f7f70
 };
 
-// "g_BackdropMaterial" / "g_StarsphereMaterial" (object vtable 067010e0).
+// "BackdropMaterial" / "StarsphereMaterial" (object vtable 067010e0).
 class CBackdropMaterial : public CMaterialImpl
 {
 public:
@@ -187,7 +187,7 @@ protected:
     unsigned char m_BackdropNameMatchCopy; // +69  the same predicate, stored twice
 };
 
-// "g_CloakMaterial" (object vtable 06701578).
+// "CloakMaterial" (object vtable 06701578).
 class CCloakMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -218,7 +218,7 @@ enum ColorizeParam
     COLORIZE_OPTIONS = 10,
 };
 
-// "g_ColorizeMaterial" (object vtable 067017c0).
+// "ColorizeMaterial" (object vtable 067017c0).
 class CColorizeMaterial : public CMaterialImpl
 {
 public:
@@ -238,7 +238,7 @@ protected:
     unsigned long m_ColorizeOptionsFlags; // +6C  raw "Options" flags word
 };
 
-// "g_EngineGlowMaterial" (object vtable 06701900).
+// "EngineGlowMaterial" (object vtable 06701900).
 class CEngineGlowMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -253,10 +253,11 @@ protected:
     CEngineGlowMaterial();
 
     unsigned long m_Unread68; // +68  zeroed by InitializeFromDescriptor, never read. TODO: meaning unknown.
-    unsigned long Pad6C_;    // +6C  the object is 0x80 bytes; nothing in the port touches this word
+    // Retail's object is 0x80 bytes with a dword at +6C that nothing zeroes, reads or writes; the
+    // port leaves it out (object 0x7C).
 };
 
-// "g_EnvMapMaterial" (object vtable 06701a58).
+// "EnvMapMaterial" (object vtable 06701a58).
 class CEnvMapMaterial : public CMaterialImpl
 {
 public:
@@ -278,7 +279,7 @@ protected:
     unsigned long m_EnvMapTexNameCRC;     // CRC of the texture name retained in m_EnvMapTextureRecord
 };
 
-// "g_ExclusionZoneMaterial" (object vtable 06701c78).
+// "ExclusionZoneMaterial" (object vtable 06701c78).
 class CExclusionZoneMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -297,7 +298,7 @@ protected:
     unsigned long m_Unread68; // +68  zeroed by InitializeFromDescriptor, never read. TODO: meaning unknown.
 };
 
-// "g_GlassMaterial" / "g_HighGlassMaterial" / "GFGlassMaterial" (object vtable 06701e20).
+// "GlassMaterial" / "HighGlassMaterial" / "GFGlassMaterial" (object vtable 06701e20).
 class CGlassMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -333,7 +334,7 @@ enum NomadParam
     NOMAD_NOMAD_TEXTURE_ADDRESS_V = 8,
 };
 
-// "g_NomadMaterial" / "g_NomadMaterialNoBendy" (object vtable 06702160).
+// "NomadMaterial" / "NomadMaterialNoBendy" (object vtable 06702160).
 class CNomadMaterial : public CMaterialImpl
 {
 public:
@@ -357,15 +358,18 @@ protected:
     float m_NomadBendElapsed;
     // +6C: seconds accumulated by ResolveTextures; drives the second texture's phase in Submit.
     float m_NomadElapsed;
-    unsigned long Pad70_;         // +70  not touched by the port
-    float m_NomadDiffuseColor[3];  // +74  property 0, "Diffuse Color"
-    // The object is 0x98 bytes; the order of the three members below is not verified.
-    unsigned char m_NomadRegular;   // 0 for g_NomadMaterialNoBendy
+    // +70: 0 for "NomadMaterialNoBendy" (InitializeFromDescriptor 066f8887; ResolveTextures reads it).
+    unsigned char m_NomadRegular;
+    // +71: the second texture is used (set by InitializeFromDescriptor and ApplyVerify, read by
+    // Bind 066f898c and Submit 066f8d20).
     unsigned char m_SecondTexture;
-    unsigned long m_StageCounter;
+    float m_NomadDiffuseColor[3];  // +74  property 0, "Diffuse Color"
+    // Retail has a dword at +80 that nothing accesses; the port leaves it out (object 0x94,
+    // retail 0x98).
+    unsigned long m_StageCounter;  // +80 (retail +84)
 };
 
-// "g_PlanetWaterMaterial" (object vtable 067023d8).
+// "PlanetWaterMaterial" (object vtable 067023d8).
 class CPlanetWaterMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -385,7 +389,7 @@ protected:
     IImaInstance* m_MatAnim; // +68
 };
 
-// "g_ShadowMaterial" (object vtable 067024e0).
+// "ShadowMaterial" (object vtable 067024e0).
 class CShadowMaterial : public CMaterialImpl
 {
 public:
@@ -410,7 +414,7 @@ protected:
     bool m_ShadowTextureInitialized;         // +78  one-shot lookup
 };
 
-// "g_VisibleCounterMaterial" (object vtable 06702628).
+// "VisibleCounterMaterial" (object vtable 06702628).
 class CVisibleCounterMaterial : public CMaterialImpl
 {
 public:
@@ -423,7 +427,7 @@ public:
     const char* __thiscall ClassName() override;
 };
 
-// "g_WireMaterial" (object vtable 06702788).
+// "WireMaterial" (object vtable 06702788).
 class CWireMaterial : public CMaterialImpl
 {
 public:
@@ -449,7 +453,7 @@ protected:
     unsigned long m_WireGroupIndex; // +7C  cached facegroup cursor; group zero is retried once
 };
 
-// "g_WireMaterial2" (object vtable 06702900).
+// "WireMaterial2" (object vtable 06702900).
 class CWire2Material : public CMaterialImpl
 {
 public:
@@ -554,12 +558,12 @@ public:
 static_assert(sizeof(CFlmMaterialObject<CBackdropMaterial>) == 0x7C, "BackdropMaterial");
 static_assert(sizeof(CFlmMaterialObject<CCloakMaterial>) == 0x78, "CloakMaterial");
 static_assert(sizeof(CFlmMaterialObject<CColorizeMaterial>) == 0x80, "ColorizeMaterial");
-static_assert(sizeof(CFlmMaterialObject<CEngineGlowMaterial>) == 0x80, "EngineGlowMaterial");
+static_assert(sizeof(CFlmMaterialObject<CEngineGlowMaterial>) == 0x7C, "EngineGlowMaterial (retail 0x80)");
 static_assert(sizeof(CFlmMaterialObject<CEnvMapMaterial>) == 0x88, "EnvMapMaterial");
 static_assert(sizeof(CFlmMaterialObject<CExclusionZoneMaterial>) == 0x7C, "ExclusionZoneMaterial");
 static_assert(sizeof(CFlmMaterialObject<CGlassMaterial>) == 0x78, "GlassMaterial");
 static_assert(sizeof(CFlmMaterialObject<CHUDIconMaterial>) == 0x78, "HUDIconMaterial");
-static_assert(sizeof(CFlmMaterialObject<CNomadMaterial>) == 0x98, "NomadMaterial");
+static_assert(sizeof(CFlmMaterialObject<CNomadMaterial>) == 0x94, "NomadMaterial (retail 0x98)");
 static_assert(sizeof(CFlmMaterialObject<CPlanetWaterMaterial>) == 0x7C, "PlanetWaterMaterial");
 static_assert(sizeof(CFlmMaterialObject<CShadowMaterial>) == 0x8C, "ShadowMaterial");
 static_assert(sizeof(CFlmMaterialObject<CVisibleCounterMaterial>) == 0x78, "VisibleCounterMaterial");

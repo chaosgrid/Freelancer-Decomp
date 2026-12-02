@@ -744,7 +744,7 @@ namespace Archetype
         , m_HPShieldTypesCap(nullptr)
     {
         m_ShieldType.Clear();
-        memset(m_PadA8, 0, sizeof(m_PadA8));
+        m_HPShieldTypesAllocator = 0;
     }
 
     CShieldGeneratorArchetype::~CShieldGeneratorArchetype()
@@ -771,8 +771,7 @@ namespace Archetype
     {
         // Retail 0x0626e240: Root::Root(Other), the Equipment / AttachedEquipment / own
         // scalars (+0x5c..+0xa4) and the allocator byte at +0xa8 copied, then the array.
-        memset(m_PadA8, 0, sizeof(m_PadA8));
-        m_PadA8[0] = other.m_PadA8[0];
+        m_HPShieldTypesAllocator = other.m_HPShieldTypesAllocator;
         CopyConstructHPTypes(m_HPShieldTypesBegin, m_HPShieldTypesEnd, m_HPShieldTypesCap,
                              other.m_HPShieldTypesBegin, other.m_HPShieldTypesEnd);
     }

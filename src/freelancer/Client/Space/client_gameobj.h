@@ -36,6 +36,7 @@ struct CStarSphere;         // star_sphere.h (Solar +0xe4)
 struct CNebulaEffect;       // nebula.h (Gameobj +0x38)
 struct CSpaceCamera;        // Cameras/space_camera.h
 struct ISoundSource;
+struct CliDynamicAsteroid;  // Environment/cli_asteroid.h (DynamicAsteroid's owner at +0xa8)
 namespace Archetype { struct ISound; }
 
 // ===========================================================================
@@ -413,13 +414,20 @@ public:
     int m_CachedAttitude;                // +0x9c  FUN_0053a960
     int m_AttitudeCountdown;             // +0xa0  ctor -1
     unsigned char m_FactionDiscovered;          // +0xa4  FUN_0053a9c0 get / FUN_0053a9d0 set
-    unsigned char m_Pada5[3];
     // +0xa8 -- Port layout: in retail sizeof(GameObject) is 0xa8 and +0xa8 is the first derived
     // field of Simple (bWatchListed), MedAsteroid (bInstantKill), DynamicAsteroid (Owner) and
     // Debris (DeathMethod). PostCreateInit (FUN_00539740) tests type & 0x107ffdff before reading
     // it, which excludes MedAsteroid (0x200), DynamicAsteroid (0x20000000) and Debris
     // (0x80000000), so `this` is a Simple there.
-    unsigned char m_WatchListed;        // +0xa8
+    union
+    {
+        // Simple and its derived classes: the object is on the client watch list. MedAsteroid
+        // keeps its instant-kill flag in this byte; Debris stores the low byte of its death
+        // method here (CClientDebrisGameobj::Init).
+        unsigned char m_WatchListed;
+        // DynamicAsteroid: the manager that owns the object (GetOwner / SetOwner).
+        CliDynamicAsteroid* m_DynamicAsteroidOwner;
+    };
 
     // FUN_00533100 (on the EquippedObj) -- the equipment EquipId of the host's
     // CEqObj (narrowed by 0x103, CEquipManager::FindByID with no test of the object), then the
@@ -466,6 +474,7 @@ static_assert(offsetof(CClientGameobj, m_CachedAttitude) == 0x9c, "Gameobj attit
 static_assert(offsetof(CClientGameobj, m_AttitudeCountdown) == 0xa0, "Gameobj countdown +0xa0");
 static_assert(offsetof(CClientGameobj, m_FactionDiscovered) == 0xa4, "Gameobj +0xa4");
 static_assert(offsetof(CClientGameobj, m_WatchListed) == 0xa8, "Gameobj +0xa8");
+static_assert(offsetof(CClientGameobj, m_DynamicAsteroidOwner) == 0xa8, "Gameobj +0xa8 owner");
 static_assert(sizeof(CClientGameobj) == 0xac, "CSrvGameObject sizeof 0xac");
 
 // Simple : GameObject -- FUN_00547440. Adds no data; its ctor zeroes bWatchListed.
@@ -862,7 +871,7 @@ public:
             // +0x185 the one-shot effects already started: bit 0 splash (FUN_00514960), bit 1
             // enter (FUN_005145a0), bit 2 exit / disrupt (FUN_00514bf0 / FUN_00514f20)
             unsigned char m_TradeLaneOneshotFlags;
-            unsigned char Pad186[2];
+            // +0x186/+0x187 are never accessed on their own (only by the dword clears).
         };
     };
     // +0x188 -- a 0xdc-byte object built by FUN_00543530 (FUN_00503440(this, Arg)) or
@@ -1130,7 +1139,7 @@ static_assert(offsetof(CClientLootGameobj, m_TractoredExplosionArch) == 0xac, "L
 static_assert(sizeof(CClientLootGameobj) == 0xb0, "Loot sizeof 0xb0 (operator new(0xb0))");
 
 // FUN_00549e30 -- before the docking camera takes the view, close the HUD's rear view
-// (command 0x39 when HUD_Status +0x5ba == 1) and turret view (command 0xbf when +0x5b9 == 1).
+// (command 0x39 when HUD_Status retail +0x5ba == 1) and turret view (command 0xbf when +0x5b9 == 1).
 // Callers: the ship's land and launch paths.
 void CloseRearAndTurretViewsForDocking();
 

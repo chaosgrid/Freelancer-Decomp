@@ -30,7 +30,7 @@ namespace
     {
         SpaceCommand command;
         memset(&command, 0, sizeof(command));
-        command.byte26 = 1;
+        command.postedFlag = 1;
         command.id = USER_ACTIVATE_ITEM;
         command.objectID = equipID;
         command.subObjectID = 2;

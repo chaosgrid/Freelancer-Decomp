@@ -11,7 +11,7 @@
 
 #include "DALib.h"
 #include "Space/Effects/cli_launcher.h"   // GameobjEffectListStorage::Clear / CliEquipFirePacket / fire-host ports
-#include "Common/client_cliobj.h"       // Archetype::CliShipBayDoorSound (CliShip +0x58 / +0x5c)
+#include "Common/client_cliobj.h"       // Archetype::CliShipBayDoorSound (CliShip +0x54 / +0x58, retail +0x58 / +0x5c)
 #include "Space/client_debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
 #include "Space/Effects/client_equip_fx.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
 #include "Space/Effects/client_explosion.h"    // Action_Explode (FUN_005361e0)

@@ -142,7 +142,7 @@ namespace
         }
     };
 
-    // "g_FLAppearance" (factory vtable 06702b94).
+    // "FLAppearance" (factory vtable 06702b94).
     class CAppearanceFactory final : public CComponentFactory
     {
     public:
@@ -157,7 +157,7 @@ namespace
                 return GR_INTERFACE_UNSUPPORTED;
             }
             AggDesc18* agg = reinterpret_cast<AggDesc18*>(desc);
-            if (std::strcmp(agg->nameAt4, m_Name) != 0)
+            if (std::strcmp(agg->name, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;

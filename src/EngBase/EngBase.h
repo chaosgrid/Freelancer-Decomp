@@ -151,17 +151,6 @@ struct AggDesc8
     const char* name;
 };
 
-// Built on the stack by load_engine_components; read by the factories FUN_0661a750 / FUN_06627c40.
-struct AggDesc18
-{
-    unsigned long size;
-    const char* name;
-    IDAComponent* inner;
-    IDAComponent** outer;
-    const char* value;
-    void* systemContainer;
-};
-
 struct CDacomFactory : IComponentFactory
 {
     unsigned long m_RefCount;
@@ -1008,19 +997,30 @@ struct CAnimationObject : CAnimation2Facet, IAggregateComponent, CAnimationChann
 {
     // Retail +0x10: the next playback id, seeded with 0xED by FUN_06616c10.
     unsigned long m_NextPlaybackID;
-    // No retail ABI: retail holds the three trees below in place (VC6 _Tree, 0x14 bytes each).
-    // The port holds them through pointers so the object keeps its 0x60 size under every
-    // iterator-debug level; allocated by CAnimationFactory::CreateInstance, released by
-    // DestroyLists.
+    // No retail ABI: retail holds the three trees below in place (VC6 _Tree, 0x14 bytes each:
+    // allocator and comparator bytes, head node, nil node, _Multi, _Size; constructed by
+    // FUN_06616c10). The port holds them through pointers so the object keeps its 0x60 size
+    // under every iterator-debug level; allocated by CAnimationFactory::CreateInstance, released
+    // by DestroyLists. Each pointer sits in the tree's first word; the four words after it are
+    // the rest of retail's tree and are not used.
     // Retail +0x14: the playback map.
     AnimPlaybackMap* m_Playbacks;
-    unsigned char Pad18[0x10];
+    unsigned m_PlaybacksHeadSlot;   // +0x18 retail: head node*
+    unsigned m_PlaybacksNilSlot;    // +0x1C retail: nil node*
+    bool m_PlaybacksMulti;          // +0x20 retail: _Multi
+    unsigned m_PlaybacksSize;       // +0x24 retail: _Size
     // Retail +0x28: the typed-channel set.
     TypedChannelSet* m_Channels;
-    unsigned char Pad2C[0x10];
+    unsigned m_ChannelsHeadSlot;    // +0x2C
+    unsigned m_ChannelsNilSlot;     // +0x30
+    bool m_ChannelsMulti;           // +0x34
+    unsigned m_ChannelsSize;        // +0x38
     // Retail +0x3C: the mixer map.
     MixerKeyMap* m_Mixers;
-    unsigned char Pad40[0x10];
+    unsigned m_MixersHeadSlot;      // +0x40
+    unsigned m_MixersNilSlot;       // +0x44
+    bool m_MixersMulti;             // +0x48
+    unsigned m_MixersSize;          // +0x4C
     IDAComponent* m_Controller;    // +0x50: desc +8 (the aggregating outer) or &Inner
     CAnimationInner m_Inner;       // +0x54
 

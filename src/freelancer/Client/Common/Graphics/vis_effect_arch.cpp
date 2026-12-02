@@ -665,9 +665,11 @@ void BeamEffectArch::InitDefaults()
     m_SegmentMode = 0;
     m_UVModeV = 0;
     m_UVModeU = 0;
+    // Every float from m_ColorCoreR to the end (retail stores 28, the last at +0x7C, which the
+    // port leaves out).
     float* f = &m_ColorCoreR;
     int index = 0;
-    for (index = 0; index < 28; ++index)
+    for (index = 0; index < 27; ++index)
         f[index] = 1.0f;
 }
 

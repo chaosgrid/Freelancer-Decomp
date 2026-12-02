@@ -135,10 +135,12 @@ public:
     unsigned char m_ExitToMainMenu;             // +0x33c
     unsigned char m_SaveAllowed;                // +0x33d
     unsigned char m_ListRefreshed;              // +0x33e
-    unsigned char Pad33f;                      // +0x33f
-    unsigned char m_EntriesAllocator;            // +0x340 -- the VC6 std::vector allocator byte of Entries (retail
-                                               // +0x340..+0x34f)
-    std::vector<NNLoadSaveEntry> m_Entries;     // retail +0x344..+0x34c
+#if _ITERATOR_DEBUG_LEVEL == 0
+    unsigned char EntriesPad[4];                // +0x33f (iterator debug level 0 only)
+#endif
+    // Retail's VC6 std::vector object (allocator byte +0x340, first/last/end +0x344..+0x34f);
+    // +0x33f is the alignment gap in front of it.
+    std::vector<NNLoadSaveEntry> m_Entries;     // +0x340
     std::wstring m_SaveNamePrefix;               // retail +0x350 (allocator byte), +0x354..+0x35c
     int m_SaveNamePrefixLength;                  // retail +0x360
     int m_NextSaveNumber;                        // retail +0x364
@@ -180,7 +182,7 @@ static_assert(sizeof(void*) != 4 || offsetof(CNNLoadSave, m_ConfirmMode) == 0x33
               "NN_LoadSave +0x338");
 static_assert(sizeof(void*) != 4 || offsetof(CNNLoadSave, m_ExitToMainMenu) == 0x33c,
               "NN_LoadSave +0x33c");
-static_assert(sizeof(void*) != 4 || offsetof(CNNLoadSave, m_EntriesAllocator) == 0x340,
+static_assert(sizeof(void*) != 4 || offsetof(CNNLoadSave, m_Entries) == 0x340 + 4 * (_ITERATOR_DEBUG_LEVEL == 0),
               "NN_LoadSave +0x340");
 
 // FUN_00488970 (cdecl) -- unless an NN_LoadSave exists (FUN_0059d9c0), build one with Mode as

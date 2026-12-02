@@ -259,10 +259,10 @@ void AsteroidBand::FreeRingMesh()
 // (end = begin). The storage is kept.
 void CliAsteroid::ClearExclusionBands()
 {
-    if (m_BandBegin == nullptr || m_BandEnd - m_BandBegin <= 0)
+    if (m_ExclusionBands.begin == nullptr || m_ExclusionBands.end - m_ExclusionBands.begin <= 0)
         return;
 
-    for (AsteroidBand** it = m_BandBegin; it != m_BandEnd; ++it)
+    for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
     {
         AsteroidBand* const band = *it;
         if (band != nullptr)
@@ -271,32 +271,32 @@ void CliAsteroid::ClearExclusionBands()
             operator delete(band);
         }
     }
-    m_BandEnd = m_BandBegin;
+    m_ExclusionBands.end = m_ExclusionBands.begin;
 }
 
 void CliAsteroid::PushExclusionBand(AsteroidBand* band)
 {
     size_t count = 0;
     size_t cap = 0;
-    if (m_BandBegin != nullptr)
+    if (m_ExclusionBands.begin != nullptr)
     {
-        count = (size_t)(m_BandEnd - m_BandBegin);
-        cap = (size_t)(m_BandCap - m_BandBegin);
+        count = (size_t)(m_ExclusionBands.end - m_ExclusionBands.begin);
+        cap = (size_t)(m_ExclusionBands.capacity - m_ExclusionBands.begin);
     }
     if (count + 1 > cap)
     {
         size_t newCap = cap == 0 ? 4 : cap * 2;
         AsteroidBand** newBuf =
             static_cast<AsteroidBand**>(operator new(sizeof(AsteroidBand*) * newCap));
-        if (m_BandBegin != nullptr && count != 0)
-            memcpy(newBuf, m_BandBegin, count * sizeof(AsteroidBand*));
-        operator delete(m_BandBegin);
-        m_BandBegin = newBuf;
-        m_BandEnd = newBuf + count;
-        m_BandCap = newBuf + newCap;
+        if (m_ExclusionBands.begin != nullptr && count != 0)
+            memcpy(newBuf, m_ExclusionBands.begin, count * sizeof(AsteroidBand*));
+        operator delete(m_ExclusionBands.begin);
+        m_ExclusionBands.begin = newBuf;
+        m_ExclusionBands.end = newBuf + count;
+        m_ExclusionBands.capacity = newBuf + newCap;
     }
-    *m_BandEnd = band;
-    ++m_BandEnd;
+    *m_ExclusionBands.end = band;
+    ++m_ExclusionBands.end;
 }
 
 // ---- FCliDynamicAsteroid vector (the manager itself is in cli_asteroid_dynamic.cpp) ----
@@ -305,34 +305,34 @@ void CliAsteroid::PushDynamicAsteroid(CliDynamicAsteroid* dyn)
 {
     size_t count = 0;
     size_t cap = 0;
-    if (m_DynBegin != nullptr)
+    if (m_DynamicAsteroids.begin != nullptr)
     {
-        count = (size_t)(m_DynEnd - m_DynBegin);
-        cap = (size_t)(m_DynCap - m_DynBegin);
+        count = (size_t)(m_DynamicAsteroids.end - m_DynamicAsteroids.begin);
+        cap = (size_t)(m_DynamicAsteroids.capacity - m_DynamicAsteroids.begin);
     }
     if (count + 1 > cap)
     {
         size_t newCap = cap == 0 ? 4 : cap * 2;
         void** newBuf = static_cast<void**>(operator new(sizeof(void*) * newCap));
-        if (m_DynBegin != nullptr && count != 0)
-            memcpy(newBuf, m_DynBegin, count * sizeof(void*));
-        operator delete(m_DynBegin);
-        m_DynBegin = newBuf;
-        m_DynEnd = newBuf + count;
-        m_DynCap = newBuf + newCap;
+        if (m_DynamicAsteroids.begin != nullptr && count != 0)
+            memcpy(newBuf, m_DynamicAsteroids.begin, count * sizeof(void*));
+        operator delete(m_DynamicAsteroids.begin);
+        m_DynamicAsteroids.begin = newBuf;
+        m_DynamicAsteroids.end = newBuf + count;
+        m_DynamicAsteroids.capacity = newBuf + newCap;
     }
-    *m_DynEnd = dyn;
-    ++m_DynEnd;
+    *m_DynamicAsteroids.end = dyn;
+    ++m_DynamicAsteroids.end;
 }
 
 // Inlined in FUN_00520850: every non-null dynamic asteroid manager destroyed and freed,
 // then the vector erased (end = begin). The storage is kept.
 void CliAsteroid::ClearDynamicAsteroids()
 {
-    if (m_DynBegin == nullptr || m_DynEnd - m_DynBegin <= 0)
+    if (m_DynamicAsteroids.begin == nullptr || m_DynamicAsteroids.end - m_DynamicAsteroids.begin <= 0)
         return;
 
-    for (void** it = m_DynBegin; it != m_DynEnd; ++it)
+    for (void** it = m_DynamicAsteroids.begin; it != m_DynamicAsteroids.end; ++it)
     {
         void* const dyn = *it;
         if (dyn != nullptr)
@@ -341,7 +341,7 @@ void CliAsteroid::ClearDynamicAsteroids()
             operator delete(dyn);
         }
     }
-    m_DynEnd = m_DynBegin;
+    m_DynamicAsteroids.end = m_DynamicAsteroids.begin;
 }
 
 // Inlined in FUN_00520850: a new manager's tints from the field's -- diffuse (+0xbc) =
@@ -606,14 +606,14 @@ void CliAsteroid::ApplyDetail(float detail)
     // Every dynamic asteroid manager: DetailScale and its inverse (no zero guard) computed
     // once, then per manager the slots released (FUN_005267b0's loop, inlined), the array
     // freed and a new zeroed one allocated (operator new even for 0 slots).
-    if (m_DynBegin == m_DynEnd)
+    if (m_DynamicAsteroids.begin == m_DynamicAsteroids.end)
         return;
     // Each rounded to float before the next step.
     float const dynDetail = (float)(
         (double)oneMinusDetailF * (double)0.5f +
         (double)detail);
     float const invDyn = (float)(1.0 / (double)dynDetail);
-    for (void** it = m_DynBegin; it != m_DynEnd; ++it)
+    for (void** it = m_DynamicAsteroids.begin; it != m_DynamicAsteroids.end; ++it)
     {
         CliDynamicAsteroid* const dyn = static_cast<CliDynamicAsteroid*>(*it);
         dyn->ReleaseSlots();
@@ -653,9 +653,9 @@ CliAsteroid::CliAsteroid()
 
     m_Band.Init();
 
-    m_BandBegin = nullptr;
-    m_BandEnd = nullptr;
-    m_BandCap = nullptr;
+    m_ExclusionBands.begin = nullptr;
+    m_ExclusionBands.end = nullptr;
+    m_ExclusionBands.capacity = nullptr;
 
     m_Billboard.m_Up[0] = 0.0f;
     m_Billboard.m_Up[1] = 1.0f;
@@ -692,9 +692,9 @@ CliAsteroid::CliAsteroid()
     m_Billboard.m_QualityB = 1.0f;
     m_Billboard.m_Parsed = 0;
 
-    m_DynBegin = nullptr;
-    m_DynEnd = nullptr;
-    m_DynCap = nullptr;
+    m_DynamicAsteroids.begin = nullptr;
+    m_DynamicAsteroids.end = nullptr;
+    m_DynamicAsteroids.capacity = nullptr;
 
     CmnAsteroid::AsteroidField* field =
         CmnAsteroid::CreateAsteroidField(StarSysGetActiveSystemID());
@@ -897,7 +897,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                 PushExclusionBand(band);
 
                 // The vector's last element, no null test, as retail.
-                AsteroidBand* const last = m_BandEnd[-1];
+                AsteroidBand* const last = m_ExclusionBands.end[-1];
                 last->ParseINI(reader, ShapeDBAt(m_ShapeDBStorage));
 
                 // The section again: every "zone" into the band's Zone.
@@ -1039,10 +1039,10 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     // index, and adds its piece count to m_ExclusionPieceCount. No null test of the band, as
     // retail.
     m_ExclusionPieceCount = 0;
-    if (m_BandBegin != nullptr && m_BandEnd != m_BandBegin)
+    if (m_ExclusionBands.begin != nullptr && m_ExclusionBands.end != m_ExclusionBands.begin)
     {
         m_HasExclusionBands = 1;
-        for (AsteroidBand** it = m_BandBegin; it != m_BandEnd; ++it)
+        for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
         {
             AsteroidBand* const band = *it;
             ColorRGB diffuse = {m_DiffuseColor0, m_DiffuseColor1, m_DiffuseColor2};
@@ -1176,7 +1176,7 @@ void CliAsteroid::Destruct()
     operator delete(m_MeshIndices);
     m_MeshIndices = nullptr;
     ShapeDBAt(m_ShapeDBStorage)->Clear();
-    for (AsteroidBand** it = m_BandBegin; it != m_BandEnd; ++it)
+    for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
     {
         AsteroidBand* const band = *it;
         if (band != nullptr)
@@ -1185,8 +1185,8 @@ void CliAsteroid::Destruct()
             operator delete(band);
         }
     }
-    m_BandEnd = m_BandBegin;
-    for (void** it = m_DynBegin; it != m_DynEnd; ++it)
+    m_ExclusionBands.end = m_ExclusionBands.begin;
+    for (void** it = m_DynamicAsteroids.begin; it != m_DynamicAsteroids.end; ++it)
     {
         CliDynamicAsteroid* const dyn = static_cast<CliDynamicAsteroid*>(*it);
         if (dyn != nullptr)
@@ -1195,20 +1195,20 @@ void CliAsteroid::Destruct()
             operator delete(dyn);
         }
     }
-    m_DynEnd = m_DynBegin;
+    m_DynamicAsteroids.end = m_DynamicAsteroids.begin;
     m_ExclusionMgr = nullptr;
-    operator delete(m_DynBegin);
-    m_DynBegin = nullptr;
-    m_DynEnd = nullptr;
-    m_DynCap = nullptr;
+    operator delete(m_DynamicAsteroids.begin);
+    m_DynamicAsteroids.begin = nullptr;
+    m_DynamicAsteroids.end = nullptr;
+    m_DynamicAsteroids.capacity = nullptr;
     // The Rocks pointer itself is left as it was.
     operator delete(m_Billboard.m_Rocks);
     m_Billboard.m_Count = 0;
     m_Billboard.m_ZoneRef = nullptr;
-    operator delete(m_BandBegin);
-    m_BandBegin = nullptr;
-    m_BandEnd = nullptr;
-    m_BandCap = nullptr;
+    operator delete(m_ExclusionBands.begin);
+    m_ExclusionBands.begin = nullptr;
+    m_ExclusionBands.end = nullptr;
+    m_ExclusionBands.capacity = nullptr;
     this->m_Band.FreeRingMesh();
     ShapeDBDestructAt(m_ShapeDBStorage);
     CubeMapDestruct();
@@ -1706,7 +1706,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
         }
 
         // The exclusion manager is re-read per manager.
-        for (void** dynIt = m_DynBegin; dynIt != m_DynEnd; ++dynIt)
+        for (void** dynIt = m_DynamicAsteroids.begin; dynIt != m_DynamicAsteroids.end; ++dynIt)
         {
             (static_cast<CliDynamicAsteroid*>(*dynIt))->Update(cam, dt,
                                                                 m_ExclusionMgr);
@@ -1728,7 +1728,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     if (m_HasExclusionBands == 0)
         return;
     float const fraction = m_CmnField->NearFieldFraction(camPos, 1000.0f);
-    for (AsteroidBand** it = m_BandBegin; it != m_BandEnd; ++it)
+    for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
     {
         (*it)->m_MaxAlpha = fraction;
         (*it)->Update(&camPos);
@@ -1744,7 +1744,7 @@ float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
 
     // Otherwise the first exclusion band with m_FirstPiece <= piece < m_FirstPiece + RenderParts;
     // entries are read unchecked.
-    for (AsteroidBand** it = m_BandBegin; it != m_BandEnd; ++it)
+    for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
     {
         AsteroidBand* const band = *it;
         int const base = band->m_FirstPiece;
@@ -1768,7 +1768,7 @@ float CliAsteroid::GetPieceRadius(int pieceIndex)
     if (pieceIndex < primary && pieceIndex >= 0)
         return this->m_Band.GetPieceRadius(pieceIndex);
 
-    for (AsteroidBand** it = m_BandBegin; it != m_BandEnd; ++it)
+    for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
     {
         AsteroidBand* const band = *it;
         int const base = band->m_FirstPiece;
@@ -1841,7 +1841,7 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
         }
         else
         {
-            for (AsteroidBand** it = m_BandBegin; it != m_BandEnd; ++it)
+            for (AsteroidBand** it = m_ExclusionBands.begin; it != m_ExclusionBands.end; ++it)
             {
                 AsteroidBand* const exBand = *it;
                 int const exBase = exBand->m_FirstPiece;
@@ -2754,7 +2754,7 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
             ambientDone = 0;
     }
 
-    for (void** it = m_DynBegin; it != m_DynEnd; ++it)
+    for (void** it = m_DynamicAsteroids.begin; it != m_DynamicAsteroids.end; ++it)
         (static_cast<CliDynamicAsteroid*>(*it))->Draw(cam, &ambientDone,
                                                        this);
 }

@@ -51,7 +51,7 @@ float GetLastPlayerThrottle();
 
 // FUN_004c78d0 -- IBehaviorManager::update_current_behavior_direction, gated exactly as retail
 // gates it: only forwarded when X and Y are both zero, or when the HUD_Status bytes
-// DAT_00674aa0+0x5b9 (turret view) / +0x5ba (rear view) are both clear (hud_status_core.h;
+// retail DAT_00674aa0+0x5b9 (turret view) / +0x5ba (rear view) are both clear (hud_status_core.h;
 // read only when the direction is not zero, with no null test).
 // All three retail call sites pass a genuine third float. Two are HUD_Maneuvers::OnEvent 0x81 /
 // 0x82 (hud_maneuvers.cpp): (0, 0, trail distance), so for them the gate always forwards.

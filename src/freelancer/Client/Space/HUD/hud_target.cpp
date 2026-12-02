@@ -433,8 +433,9 @@ CHUDTarget::CHUDTarget(INIReader& /*Reader*/)
     m_HomePosition.x = -0.296f;  // 0xbe978d50
     m_HomePosition.y = -0.367f;  // 0xbebbe76d
     m_HomePosition.z = 0.0f;
-    // +0x524 is left alone (Create below sets it). Port-only: retail never writes +0x58c/+0x590,
-    // the sweep block, the trail count or +0x634..+0x644 in the ctor; the init list zeroes them
+    // m_CloseButton is left alone (Create below sets it). Port-only: retail never writes
+    // m_HardpointCount / m_HardpointCursor, the sweep block, the trail count or
+    // m_MinimizedFrame..m_FormationButton in the ctor; the init list zeroes them
     // for determinism -- Create, OnViewObjectChanged and DrawScanSweep write each before it is
     // read.
 
@@ -831,7 +832,7 @@ void CHUDTarget::UpdateLabels()
         return;
     }
 
-    // CShip +0x2bd: a player's ship.
+    // CShip retail +0x2bd: a player's ship.
     CShip* const ship = IsObjectClass(object, CObject::CLASS_SHIP) ? static_cast<CShip*>(object) : nullptr;
     bool const playerShip = ship != nullptr && ship->m_IsPlayer != 0;
 
@@ -1361,7 +1362,7 @@ bool CHUDTarget::MouseEvent(Win3DMouseEvent const* event)
 
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_SUBTARGET);
     SpaceCommand command = {};
-    command.byte26 = 1;
+    command.postedFlag = 1;
     command.id = USER_SET_TARGET;
     command.objectID = view->GetID();
     command.subObjectID = m_SubTargetID;
@@ -1446,7 +1447,7 @@ void CHUDTarget::OnScaleFinished()
         SetFlagBits(m_ContactListButton);
         SetFlagBits(m_TargetButton);
         SetFlagBits(m_NextEnemyButton);
-        SetFlagBits(m_TargetButton); // retail sets +0x63c twice
+        SetFlagBits(m_TargetButton); // retail sets it (retail +0x63c) twice
         m_FormationButton->SetProperty(WIN_PROP_HIDE, m_FormationAvailable == 0 ? 1 : 0, 0);
         m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
         m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
@@ -2019,7 +2020,7 @@ void CHUDTarget::SelectNextSubTarget()
         return;
     }
     SpaceCommand command = {};
-    command.byte26 = 1;
+    command.postedFlag = 1;
     command.id = USER_SET_TARGET;
     command.objectID = WatchedObjRw(m_ViewObject)->GetID();
     command.subObjectID = key;
@@ -2062,7 +2063,7 @@ void CHUDTarget::SelectPreviousSubTarget()
         return;
     }
     SpaceCommand command = {};
-    command.byte26 = 1;
+    command.postedFlag = 1;
     command.id = USER_SET_TARGET;
     command.objectID = WatchedObjRw(m_ViewObject)->GetID();
     command.subObjectID = key;

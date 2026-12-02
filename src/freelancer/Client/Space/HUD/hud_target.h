@@ -8,8 +8,9 @@
 #include "Space/HUD/hud_target_base.h"
 
 // -------------------------------------------------------------------------------------------
-// HUDSubTargetFlash -- HUD_Target +0x534 (0x24 bytes): the bracket drawn round the sub-target
-// on the target view, flashing for Duration seconds after the sub-target changes.
+// HUDSubTargetFlash -- HUD_Target m_SubTargetFlash (retail +0x534, 0x24 bytes): the bracket
+// drawn round the sub-target on the target view, flashing for Duration seconds after the
+// sub-target changes.
 // -------------------------------------------------------------------------------------------
 struct HUDSubTargetFlash
 {
@@ -58,7 +59,9 @@ enum TargetPanelMode : int
 // -------------------------------------------------------------------------------------------
 // CHUDTarget -- retail HUD_Target (Client\Space\HUD_Target.cpp), the [Target] section of hud.ini.
 //
-// RTTI .?AUHUD_Target@@ : HUD_Target_Base @0, ButtonScaler @0x4e0. Size 0x670.
+// RTTI .?AUHUD_Target@@ : HUD_Target_Base @0, ButtonScaler @0x4e0. Retail size 0x670; the
+// port's is 0x664 (its CGameCamera is 4 bytes smaller, see CHUDTargetBase::m_ViewCamera, and
+// its std::map 8).
 //   ctor FUN_004e08b0 (the INI_Reader is not read), dtor FUN_004e0cd0
 //   (scalar deleting FUN_004e0bf0). Factory: the static HUDFACTORY<HUD_Target> DAT_00674aa8
 //   ("Target"; XC LAB_004e0880 -> FUN_004e5680, atexit LAB_004e08a0), Create FUN_004e56f0.
@@ -140,50 +143,52 @@ private:
     void DrawScanSweep();
 
 public:
-    CNNTextControl* m_ShipName;               // +0x500 "TargetShipName"
-    CNNTextControl* m_SubtargetName;          // +0x504 "m_SubtargetName"
-    CWinControl* m_ScanButton;                // +0x508 "TargetScanButton"
-    CWinControl* m_TractorButton;             // +0x50c "TargetTractorButton"
-    CWinControl* m_TradeButton;               // +0x510 "TargetTradeButton"
-    CWinControl* m_PreviousButton;            // +0x514 "TargetPreviousButton"
-    CWinControl* m_NextButton;                // +0x518 "TargetNextButton"
-    CWinControl* m_CommButton;                // +0x51c "TargetCommButton"
-    CWinControl* m_RequestGroupButton;        // +0x520 "TargetRequestGroupButton"
-    CWinControl* m_CloseButton;               // +0x524 "TargetCloseButton" (the ctor leaves it)
-    // +0x528 one StyleNode(0x3ea8) + ids 0x60070 (Create). Retail builds and frees the list
-    // inline; the port uses Common's ctor / dtor, same effect.
+    CNNTextControl* m_ShipName;               // +0x4fc (retail +0x500) "TargetShipName"
+    CNNTextControl* m_SubtargetName;          // +0x500 (retail +0x504) "m_SubtargetName"
+    CWinControl* m_ScanButton;                // +0x504 (retail +0x508) "TargetScanButton"
+    CWinControl* m_TractorButton;             // +0x508 (retail +0x50c) "TargetTractorButton"
+    CWinControl* m_TradeButton;               // +0x50c (retail +0x510) "TargetTradeButton"
+    CWinControl* m_PreviousButton;            // +0x510 (retail +0x514) "TargetPreviousButton"
+    CWinControl* m_NextButton;                // +0x514 (retail +0x518) "TargetNextButton"
+    CWinControl* m_CommButton;                // +0x518 (retail +0x51c) "TargetCommButton"
+    CWinControl* m_RequestGroupButton;        // +0x51c (retail +0x520) "TargetRequestGroupButton"
+    CWinControl* m_CloseButton;               // +0x520 (retail +0x524) "TargetCloseButton" (the ctor leaves it)
+    // +0x524 (retail +0x528) one StyleNode(0x3ea8) + ids 0x60070 (Create). Retail builds and
+    // frees the list inline; the port uses Common's ctor / dtor, same effect.
     RenderDisplayList m_StyleList;
-    HUDSubTargetFlash m_SubTargetFlash;     // +0x534
-    float m_LabelRefreshTimer;               // +0x558 counts to 1.0f (FUN_004e22b0)
-    unsigned char m_HadViewObject;          // +0x55c
-    std::map<unsigned short, long> m_SubTargets; // +0x560 sub id -> root instance (FUN_004e4dd0)
-    int m_SubTargetCursor;                   // +0x574
-    int m_SubTargetCount;                    // +0x578
-    std::vector<std::string> m_HardpointNames; // +0x57c (OnViewObjectChanged's hardpoint walk)
-    int m_HardpointCount;                    // +0x58c
-    int m_HardpointCursor;                   // +0x590
-    unsigned char m_ScannerOpen;            // +0x594
-    Vector m_SweepFrom;                    // +0x598
-    Vector m_SweepTo;                      // +0x5a4
-    float m_SweepTime;                       // +0x5b0
-    unsigned char m_SweepRestart;           // +0x5b4
-    float m_SweepTrail[10][3];               // +0x5b8
-    int m_SweepTrailCount;                   // +0x630
-    CWinControl* m_MinimizedFrame;            // +0x634 "TargetMinimizedFrame"
-    CWinControl* m_ContactListButton;         // +0x638 "SwitchToContactList"
-    CWinControl* m_TargetButton;              // +0x63c "SwitchToTarget"
-    CWinControl* m_NextEnemyButton;           // +0x640 "m_NextEnemyButton"
-    CWinControl* m_FormationButton;           // +0x644 "FormationList"
-    int m_Mode;                              // +0x648 TargetPanelMode
-    int m_ShownMode;                         // +0x64c
-    unsigned char m_FormationAvailable;     // +0x650
-    CWinControl* m_RankText;                  // +0x654 "TargetRankText"
-    float m_ShownRank;                       // +0x658 -1.0f
-    float m_Rank;                            // +0x65c
-    unsigned char m_ClearPlayerTarget;      // +0x660 set when the new target is not attackable
-    IFont* m_SmallFont;                      // +0x664 "HudSmall"
-    IFont* m_PlayerNameFont;                 // +0x668 "PlayerName"
-    unsigned char m_FirstUpdate;            // +0x66c
+    HUDSubTargetFlash m_SubTargetFlash;     // +0x530 (retail +0x534)
+    float m_LabelRefreshTimer;               // +0x554 (retail +0x558) counts to 1.0f (FUN_004e22b0)
+    unsigned char m_HadViewObject;          // +0x558 (retail +0x55c)
+    std::map<unsigned short, long> m_SubTargets; // +0x55c (retail +0x560) sub id -> root instance (FUN_004e4dd0)
+    // The port's std::map is 8 bytes smaller than retail's, so from here on the members sit 12
+    // below retail.
+    int m_SubTargetCursor;                   // +0x568 (retail +0x574)
+    int m_SubTargetCount;                    // +0x56c (retail +0x578)
+    std::vector<std::string> m_HardpointNames; // +0x570 (retail +0x57c) (OnViewObjectChanged's hardpoint walk)
+    int m_HardpointCount;                    // +0x580 (retail +0x58c)
+    int m_HardpointCursor;                   // +0x584 (retail +0x590)
+    unsigned char m_ScannerOpen;            // +0x588 (retail +0x594)
+    Vector m_SweepFrom;                    // +0x58c (retail +0x598)
+    Vector m_SweepTo;                      // +0x598 (retail +0x5a4)
+    float m_SweepTime;                       // +0x5a4 (retail +0x5b0)
+    unsigned char m_SweepRestart;           // +0x5a8 (retail +0x5b4)
+    float m_SweepTrail[10][3];               // +0x5ac (retail +0x5b8)
+    int m_SweepTrailCount;                   // +0x624 (retail +0x630)
+    CWinControl* m_MinimizedFrame;            // +0x628 (retail +0x634) "TargetMinimizedFrame"
+    CWinControl* m_ContactListButton;         // +0x62c (retail +0x638) "SwitchToContactList"
+    CWinControl* m_TargetButton;              // +0x630 (retail +0x63c) "SwitchToTarget"
+    CWinControl* m_NextEnemyButton;           // +0x634 (retail +0x640) "m_NextEnemyButton"
+    CWinControl* m_FormationButton;           // +0x638 (retail +0x644) "FormationList"
+    int m_Mode;                              // +0x63c (retail +0x648) TargetPanelMode
+    int m_ShownMode;                         // +0x640 (retail +0x64c)
+    unsigned char m_FormationAvailable;     // +0x644 (retail +0x650)
+    CWinControl* m_RankText;                  // +0x648 (retail +0x654) "TargetRankText"
+    float m_ShownRank;                       // +0x64c (retail +0x658) -1.0f
+    float m_Rank;                            // +0x650 (retail +0x65c)
+    unsigned char m_ClearPlayerTarget;      // +0x654 (retail +0x660) set when the new target is not attackable
+    IFont* m_SmallFont;                      // +0x658 (retail +0x664) "HudSmall"
+    IFont* m_PlayerNameFont;                 // +0x65c (retail +0x668) "PlayerName"
+    unsigned char m_FirstUpdate;            // +0x660 (retail +0x66c)
 
 private:
     CHUDTarget(CHUDTarget const&) = delete;

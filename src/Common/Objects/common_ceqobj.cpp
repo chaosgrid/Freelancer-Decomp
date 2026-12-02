@@ -292,7 +292,7 @@ void CEqObj::LinkShields()
 {
     // FUN_062abbe0. Shield links at Archetype+0x68/+0x6c; no null test on Archetype.
     Archetype::CEqObjArchetype const* const eq = Eqobjarch();
-    std::vector<Archetype::ShieldLink> const& links = *eq->m_ShieldLinks;
+    std::vector<Archetype::ShieldLink> const& links = eq->m_ShieldLinks;
     for (std::vector<Archetype::ShieldLink>::const_iterator linkIt = links.begin(); linkIt != links.end(); ++linkIt)
     {
         Archetype::ShieldLink const& link = *linkIt;

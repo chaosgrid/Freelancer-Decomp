@@ -54,8 +54,8 @@ COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj);
 // NotificationNode — intrusive doubly-linked node for IBehaviorManager's
 // notification / delayed-callback queue.
 //
-// The queue root is at IBehaviorManager+0x158 (Pad158/m_NotificationQueueHead/
-// m_NotificationCount). Node shape from FUN_062d4d60 (payload copy), FUN_062d46f0
+// The queue is a VC6 std::list at IBehaviorManager+0x158 (m_NotificationQueueAllocator/
+// m_NotificationQueueHead/m_NotificationCount). Node shape from FUN_062d4d60 (payload copy), FUN_062d46f0
 // (watcher teardown) and FUN_062d4450 (per-tick walk/expiry):
 //   - operator_new(0x24) at every allocation site (FUN_062d4cf0, and an inline
 //     duplicate inside FUN_062d4520) -- sizeof 0x24 (36 bytes).
@@ -530,9 +530,11 @@ public:
     unsigned char m_Opaque14c[4];         // +0x14C .. +0x14F
     unsigned char m_UserTurningInputState; // +0x150
     int m_CameraLevelStatus;              // +0x154
-    // Notification queue root (see NotificationNode). +0x158 is not touched by the queue
-    // functions (FUN_062d4450..062d4d60).
-    unsigned char Pad158[4];            // +0x158 .. +0x15B  reserved/unidentified
+    // Notification queue (see NotificationNode), a VC6 std::list: the allocator byte at +0x158
+    // (stored by the ctor, 062d2282), the head at +0x15C and the size at +0x160. The queue
+    // functions pass +0x158 as the list (erase 062d4c50 from 062d2692, _Buynode 062d4cf0 from
+    // 062d4846); the byte itself is never read.
+    unsigned char m_NotificationQueueAllocator; // +0x158
     NotificationNode* m_NotificationQueueHead; // +0x15C  circular-list sentinel (self-referencing when empty)
     int m_NotificationCount;              // +0x160
     float m_TurnSensitivity;              // +0x164

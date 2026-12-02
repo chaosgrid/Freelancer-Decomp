@@ -167,13 +167,13 @@ double SpaceCameraHorPlusScale(const CSpaceCamera* cam);
 enum SpaceCameraMode
 {
     SPACE_CAMERA_FIRST_PERSON = 0,   // controller + 0x00c
-    SPACE_CAMERA_THIRD_PERSON = 1,   // controller + 0x1b0
-    SPACE_CAMERA_TURRET      = 2,   // controller + 0x3c8
-    SPACE_CAMERA_REARVIEW    = 3,   // controller + 0x500
-    SPACE_CAMERA_DEATH       = 4,   // controller + 0x60c
-    SPACE_CAMERA_SCRIPT      = 5,   // controller + 0x760
-    SPACE_CAMERA_STATIC      = 6,   // controller + 0x9a4
-    SPACE_CAMERA_DOCKING     = 7,   // controller + 0xa9c
+    SPACE_CAMERA_THIRD_PERSON = 1,   // retail controller + 0x1b0
+    SPACE_CAMERA_TURRET      = 2,   // retail controller + 0x3c8
+    SPACE_CAMERA_REARVIEW    = 3,   // retail controller + 0x500
+    SPACE_CAMERA_DEATH       = 4,   // retail controller + 0x60c
+    SPACE_CAMERA_SCRIPT      = 5,   // retail controller + 0x760
+    SPACE_CAMERA_STATIC      = 6,   // retail controller + 0x9a4
+    SPACE_CAMERA_DOCKING     = 7,   // retail controller + 0xa9c
     SPACE_CAMERA_COUNT       = 8
 };
 

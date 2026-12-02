@@ -131,7 +131,7 @@ namespace
         cam->m_Name[0] = '\0';
 
         // Retail tests the watcher's stored pointer, so an empty watcher is left alone. The sink
-        // pointer at +0x100 itself is NOT tested.
+        // pointer at retail +0x100 itself is NOT tested.
         if (cam->m_ObjectTransform->m_Watched.Target() != nullptr)
             cam->m_ObjectTransform->m_Watched.Set(nullptr);
     }
@@ -339,7 +339,7 @@ CScriptCamera::~CScriptCamera()
 
 void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const float* transform12)
 {
-    // FUN_0051e3b0. No null test on `this` or on the +0x100 sink.
+    // FUN_0051e3b0. No null test on `this` or on the retail +0x100 sink.
 
     // An already-loaded script is torn down first, so this doubles as the reset.
     TearDownScript(this);
@@ -505,7 +505,7 @@ void CScriptCamera::Update(float deltaSeconds)
     const int deltaMs = (int)((double)deltaSeconds * SECONDS_TO_MILLISECONDS);
     m_Script->TickPlayback(deltaMs);
 
-    // The camera sink (+0xfc, no null test) is read back through its slots, not off the fields.
+    // The camera sink (retail +0xfc, no null test) is read back through its slots, not off the fields.
     Vector localPosition;
     Matrix localOrientation;
     m_CameraTransform->GetPosition(&localPosition);        // 0x14

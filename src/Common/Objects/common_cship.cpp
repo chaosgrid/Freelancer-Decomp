@@ -47,13 +47,13 @@ CShip::CShip()
     : CEqObj(CLASS_SHIP)
     , PhySys::CController()
 {
-    // FUN_062b0670. Controller is +0x1a4; m_FormationLeader (+0x1b8), m_FollowLeader (+0x1e0) and
-    // Target (+0x220) default-construct to zero.
+    // FUN_062b0670. The PhySys::CController base is +0x1a4; m_FormationLeader (retail +0x1b8),
+    // m_FollowLeader (retail +0x1e0) and m_Target (retail +0x220) default-construct to zero.
     m_GroupID = 0;
     m_FormationSpeed = 0.0f;
     m_JumpedOut = 0;
     m_AtmosphereSolar = nullptr;
-    // Deviation: retail leaves +0x21c unwritten.
+    // Deviation: the original leaves m_GroupNameID (retail +0x21c) unwritten.
     m_GroupNameID = 0;
     m_SubTargetIndex = SUBOBJ_ID_NONE;
     m_FormationOffset.x = 0.0f;
@@ -64,8 +64,8 @@ CShip::CShip()
     m_FollowOffset.z = 0.0f;
     m_Steering.SetOwner(this);          // CNudgeEngine::SetOwner by ICF
     m_NudgeEngine.SetOwner(this);
-    m_StrafeEngine.SetOwner(this);      // inlined in retail: +0x294 = this
-    m_Throttle = 0.0f;                  // +0x29c..+0x2b8
+    m_StrafeEngine.SetOwner(this);      // inlined in retail: retail +0x294 = this
+    m_Throttle = 0.0f;                  // retail +0x29c..retail +0x2b8
     m_ThrustPower = 0.0f;
     m_MaxThrustPower = 0.0f;
     m_BayDoorCounter = 0;
@@ -74,7 +74,7 @@ CShip::CShip()
     m_UsingTradelane = 0;
     m_IsPlayer = 0;
     m_AngularDragFactor = 1.0f;
-    // m_GunStats (+0x2c8) is zeroed by its own member ctor.
+    // m_GunStats (retail +0x2c8) is zeroed by its own member ctor.
     m_GunStatsDirty = 1;
 
     // Retail reserves inline for the two IObjRW-watcher vectors and through FUN_062b5100 for
@@ -230,7 +230,7 @@ void CShip::Init(CreateParms const& parms)
             gun->Activate(true);
     }
 
-    // m_MaxThrustPower (+0x2a4) is not reset here; one float rounding per add.
+    // m_MaxThrustPower (retail +0x2a4) is not reset here; one float rounding per add.
     EquipTraverser powerWalk(EQUIP_TYPE_POWER);
     for (CEquip* power = m_EquipManager.Traverse(powerWalk); power != nullptr;
          power = m_EquipManager.Traverse(powerWalk))
@@ -304,7 +304,7 @@ bool CShip::AnyThrustersOn() const
 
 bool CShip::GetTgtLeadFirePos(Vector& outPos) const
 {
-    // FUN_062b1480. Target is +0x220.
+    // FUN_062b1480. Target is retail +0x220.
     IObjRW* const targetObj = m_Target.Get();
     if (targetObj != nullptr)
     {
@@ -316,7 +316,7 @@ bool CShip::GetTgtLeadFirePos(Vector& outPos) const
 
 unsigned short CShip::GetSubTarget() const
 {
-    // FUN_062b2300 (+0x228)
+    // FUN_062b2300 (retail +0x228)
     return m_SubTargetIndex;
 }
 
@@ -352,19 +352,19 @@ void CShip::SetTarget(IObjRW* newTarget)
 
 Vector CShip::GetNudgeVec() const
 {
-    // FUN_062b1700 (m_NudgeEngine +0x258, vector at +0x274)
+    // FUN_062b1700 (m_NudgeEngine retail +0x258, vector at retail +0x274)
     return m_NudgeEngine.GetNudgeVec();
 }
 
 StrafeDir CShip::GetStrafeDir() const
 {
-    // FUN_062b1740 (m_StrafeEngine +0x280, dword at +0x298)
+    // FUN_062b1740 (m_StrafeEngine retail +0x280, dword at retail +0x298)
     return (StrafeDir)m_StrafeEngine.GetStrafe();
 }
 
 ShipGunStats const& CShip::GetGunStats() const
 {
-    // FUN_062b14f0. Rebuilds the cache when m_GunStatsDirty (+0x2c4) is set.
+    // FUN_062b14f0. Rebuilds the cache when m_GunStatsDirty (retail +0x2c4) is set.
     if (m_GunStatsDirty != 0)
     {
         m_GunStatsDirty = 0;
@@ -703,7 +703,7 @@ int CShip::GetFormationFollowers(IObjRW** const outFollowers, unsigned int maxCo
 
 FormationRtype CShip::AddFormationFollower(IObjRW* follower)
 {
-    // FUN_062b4810. Only a ship that is its own formation leader (+0x1b8 watcher, compared by
+    // FUN_062b4810. Only a ship that is its own formation leader (retail +0x1b8 watcher, compared by
     // get_id, vtable +0x20) accepts followers.
     IObjRW* const leader = m_FormationLeader.Get();
     if (leader == nullptr)
@@ -844,10 +844,11 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
 
 unsigned CShip::GetTradelaneEntranceRing()
 {
-    // FUN_062b1810, tail jump to FUN_062c2320. Retail also rejects IAction == 0x10 (a null
-    // LaneAction after the -0x10 adjustment).
+    // FUN_062b1810, tail jump to FUN_062c2320. No lane action, no ring. The original repeats
+    // the null test after the base adjustment from IAction to LaneAction; ActionDB::Find
+    // returns null or a live action, so one test is enough.
     IAction* const action = m_Actions.Find("LaneAction");
-    if (action == nullptr || action == reinterpret_cast<IAction*>(0x10))
+    if (action == nullptr)
         return 0;
     CLaneAction const* const lane = static_cast<CLaneAction const*>(action);
     if (lane->m_EntranceRing == nullptr)
@@ -857,11 +858,11 @@ unsigned CShip::GetTradelaneEntranceRing()
 
 unsigned CShip::GetTradelaneExitRing()
 {
-    // FUN_062b1840, tail jump to FUN_062c2330: LaneAction +0x28 (m_LegStartXform.Ring), the ring
-    // the current leg starts at, not ExitRing (+0x24). Retail: once under way this is the last
+    // FUN_062b1840, tail jump to FUN_062c2330: CLaneAction +0x24 (m_LegStartXform.ring), the
+    // ring the current leg starts at, not m_ExitRing (+0x20). Once under way this is the last
     // ring passed; before the first hop it is the entrance ring.
     IAction* const action = m_Actions.Find("LaneAction");
-    if (action == nullptr || action == reinterpret_cast<IAction*>(0x10))
+    if (action == nullptr)
         return 0;
     CLaneAction const* const lane = static_cast<CLaneAction const*>(action);
     if (lane->m_LegStartXform.ring == nullptr)
@@ -871,7 +872,7 @@ unsigned CShip::GetTradelaneExitRing()
 
 float CShip::GetTradelaneSpeed()
 {
-    // FUN_062b17c0 (+0x2bc, +0x2b8)
+    // FUN_062b17c0 (retail +0x2bc, retail +0x2b8)
     if (m_UsingTradelane != 0)
         return m_TradelaneSpeed;
     return 0.0f;
@@ -880,8 +881,8 @@ float CShip::GetTradelaneSpeed()
 int CShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
                         IObjRW* tradelaneObj, bool fastExit, float speed)
 {
-    // FUN_062b1960. operator_new(0xfc), ctor 062c1220; the IAction base (+0x10) goes to
-    // ActionDB::add with no null test.
+    // FUN_062b1960. operator_new (retail size 0xfc), ctor 062c1220; the IAction base (+0x0c)
+    // goes to ActionDB::add with no null test.
     m_UsingTradelane = 1;
     m_Actions.Add(new CLaneAction(entranceRing, exitRing, tradelaneObj, fastExit, speed));
     return 0;
@@ -1014,7 +1015,7 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
 void CShip::CollectAngularForceComponents(unsigned axis, float throttleVal,
                                              float& outTorqueX, float& outTorqueY) const
 {
-    // FUN_062b4700. m_AngularDragFactor +0x2c0; no null test on the archetype. Any other axis
+    // FUN_062b4700. m_AngularDragFactor retail +0x2c0; no null test on the archetype. Any other axis
     // leaves OutTorqueY untouched.
     outTorqueX = m_Steering.GetAxisSteeringTorque(axis, throttleVal);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
@@ -1411,13 +1412,13 @@ float CShip::GetAngularDistanceTravelled(float throttle, float fromAngVel, float
 
 float CShip::GetThrottle() const
 {
-    // FUN_06287b60 (+0x29c)
+    // FUN_06287b60 (retail +0x29c)
     return m_Throttle;
 }
 
 Vector const& CShip::GetAxisThrottle() const
 {
-    // FUN_06287b70 (+0x24c, Steering+0x1c)
+    // FUN_06287b70 (retail +0x24c, Steering+0x1c)
     return m_Steering.GetAxisThrottle();
 }
 
@@ -1429,13 +1430,13 @@ float CShip::GetMaxBankAngle() const
 
 float CShip::GetThrustPower() const
 {
-    // FUN_06288240 (+0x2a0)
+    // FUN_06288240 (retail +0x2a0)
     return m_ThrustPower;
 }
 
 float CShip::GetMaxThrustPower() const
 {
-    // FUN_06288260 (+0x2a4)
+    // FUN_06288260 (retail +0x2a4)
     return m_MaxThrustPower;
 }
 
@@ -1449,7 +1450,7 @@ float CShip::GetThrustPowerRatio() const
 
 enum BayState CShip::GetBayState() const
 {
-    // FUN_06287b50 (+0x2ac). The member of the same name shadows the enum inside CShip, hence
+    // FUN_06287b50 (retail +0x2ac). The member of the same name shadows the enum inside CShip, hence
     // the elaborated type specifier.
     return (enum BayState)m_BayState;
 }
@@ -1870,43 +1871,43 @@ void CShip::SetThrottle(float throttleValue)
 
 void CShip::SetAxisThrottle(Vector const& axisThrottleValue)
 {
-    // Steering +0x1c (+0x24c)
+    // Steering +0x1c (retail +0x24c)
     m_Steering.SetAxisThrottle(axisThrottleValue);
 }
 
 void CShip::SetNudgeVec(Vector const& nudgeValue)
 {
-    // m_NudgeEngine +0x1c (+0x274)
+    // m_NudgeEngine +0x1c (retail +0x274)
     m_NudgeEngine.SetNudgeVec(nudgeValue);
 }
 
 void CShip::SetStrafeDir(StrafeDir strafeDirValue)
 {
-    // m_StrafeEngine +0x18 (+0x298)
+    // m_StrafeEngine +0x18 (retail +0x298)
     m_StrafeEngine.SetStrafe((StrafeDir)strafeDirValue);
 }
 
 void CShip::SetAngularDragFactor(float factor)
 {
-    // FUN_06287b90 (+0x2c0)
+    // FUN_06287b90 (retail +0x2c0)
     m_AngularDragFactor = factor;
 }
 
 void CShip::SetThrustPower(float power)
 {
-    // FUN_06288250 (+0x2a0)
+    // FUN_06288250 (retail +0x2a0)
     m_ThrustPower = power;
 }
 
 void CShip::SetSubTarget(unsigned short subTargetID)
 {
-    // FUN_062b22f0 (+0x228)
+    // FUN_062b22f0 (retail +0x228)
     m_SubTargetIndex = subTargetID;
 }
 
 void CShip::SetGunStatsDirty()
 {
-    // +0x2c4
+    // retail +0x2c4
     m_GunStatsDirty = 1;
 }
 
@@ -1916,18 +1917,18 @@ void CShip::SetGunStatsDirty()
 
 void CShip::UseTradelane(bool useTradelane)
 {
-    // FUN_062b17a0 (+0x2bc)
+    // FUN_062b17a0 (retail +0x2bc)
     m_UsingTradelane = useTradelane ? 1 : 0;
 }
 
 void CShip::StopTradelane()
 {
-    // FUN_062b17e0. The 0x10 test is the null-LaneAction check, as in get_tradelane_*.
+    // FUN_062b17e0. No lane action, nothing to stop.
     IAction* lane = m_Actions.Find("LaneAction");
-    if (lane == nullptr || lane == reinterpret_cast<IAction*>(0x10))
+    if (lane == nullptr)
         return;
 
-    // IAction is LaneAction's second base, after the 0x10-byte PhySys::Controller.
+    // IAction is CLaneAction's second base, after the 0x0c-byte PhySys::CController.
     CLaneAction* laneAct = static_cast<CLaneAction*>(lane);
     m_UsingTradelane = 0;
     // FUN_062c2350(1): param 1 skips the behaviour dispatch (vtable slot 26) that
@@ -1937,12 +1938,9 @@ void CShip::StopTradelane()
 
 void CShip::RequestExitTradelane()
 {
-    // FUN_062b1870. Actions is +0x2b0. Retail's null-LaneAction test after the -0x10 base
-    // adjustment is spelled out on the address (a static_cast cannot yield null).
+    // FUN_062b1870. m_Actions is retail +0x2b0. No lane action, no exit request.
     IAction* const lane = m_Actions.Find("LaneAction");
     if (lane == nullptr)
-        return;
-    if (lane == reinterpret_cast<IAction*>(0x10))
         return;
     static_cast<CLaneAction*>(lane)->RequestExit();   // FUN_062c2300
 
@@ -1978,13 +1976,13 @@ void CShip::RequestExitTradelane()
 
 void CShip::SetTradelaneSpeed(float speed)
 {
-    // +0x2b8
+    // retail +0x2b8
     m_TradelaneSpeed = speed;
 }
 
 Vector const& CShip::GetFollowOffset()
 {
-    // FUN_062b4f00 (+0x1e8)
+    // FUN_062b4f00 (retail +0x1e8)
     return m_FollowOffset;
 }
 

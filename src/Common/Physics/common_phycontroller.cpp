@@ -13,15 +13,13 @@ using namespace CmnPhySys;
 // PhySys::Controller
 // ============================================================================
 
-// FUN_06285b50. Deviation: retail leaves +0x0c unwritten; the port zeroes it.
+// FUN_06285b50.
 PhySys::CController::CController()
-    : m_PadC(0)
 {
 }
 
 // FUN_0627ccf0: a shallow copy; the core array is shared, not duplicated (retail).
 PhySys::CController::CController(CController const& other)
-    : m_PadC(other.m_PadC)
 {
     m_Cores.memsize = other.m_Cores.memsize;
     m_Cores.n_elems = other.m_Cores.n_elems;
@@ -45,7 +43,6 @@ PhySys::CController& PhySys::CController::operator=(CController const& other)
     m_Cores.memsize = other.m_Cores.memsize;
     m_Cores.n_elems = other.m_Cores.n_elems;
     m_Cores.elems = other.m_Cores.elems;
-    m_PadC = other.m_PadC;
     return *this;
 }
 

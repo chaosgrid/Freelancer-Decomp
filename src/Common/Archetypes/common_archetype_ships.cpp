@@ -282,7 +282,7 @@ namespace Archetype
         : m_Items(new std::vector<DamageObjInfo>(*other.m_Items))
         , m_Count((unsigned)other.m_Items->size())
     {
-        Pad0[0] = other.Pad0[0];
+        m_Allocator = other.m_Allocator;
     }
 
     // Retail 0x468e0.
@@ -329,7 +329,7 @@ namespace Archetype
         : items(new std::vector<GroupFuse>(*other.items))
         , count((unsigned)other.items->size())
     {
-        Pad0[0] = other.Pad0[0];
+        allocator = other.allocator;
     }
 
     FuseIgnitionList::~FuseIgnitionList()
@@ -558,19 +558,17 @@ namespace Archetype
         : CRootArchetype(inCompanion)
         , m_CollisionGroups(nullptr)
         , m_ShieldIDNext(0xfff0)
-        , m_ShieldLinks(nullptr)
         , m_Fuses(nullptr)
+        , m_FusesHeadSlot(0)
+        , m_FusesSize(0)
         , m_Nomad(false)
         , m_DockingCamera(true)
     {
-        memset(Pad62, 0, sizeof(Pad62));
-        memset(Pad6c, 0, sizeof(Pad6c));
-        memset(Pad78, 0, sizeof(Pad78));
 #if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
+        memset(ShieldLinksPad, 0, sizeof(ShieldLinksPad));
         memset(DockingSpheresPad, 0, sizeof(DockingSpheresPad));
 #endif
 
-        m_ShieldLinks = new std::vector<ShieldLink>();
         m_Fuses = new std::vector<GroupFuse>();
     }
 
@@ -581,15 +579,14 @@ namespace Archetype
         : CRootArchetype(nullptr)
         , m_CollisionGroups(nullptr)
         , m_ShieldIDNext(0xfff0)
-        , m_ShieldLinks(new std::vector<ShieldLink>())
         , m_Fuses(new std::vector<GroupFuse>())
+        , m_FusesHeadSlot(0)
+        , m_FusesSize(0)
         , m_Nomad(false)
         , m_DockingCamera(true)
     {
-        memset(Pad62, 0, sizeof(Pad62));
-        memset(Pad6c, 0, sizeof(Pad6c));
-        memset(Pad78, 0, sizeof(Pad78));
 #if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
+        memset(ShieldLinksPad, 0, sizeof(ShieldLinksPad));
         memset(DockingSpheresPad, 0, sizeof(DockingSpheresPad));
 #endif
         operator=(other);
@@ -605,8 +602,6 @@ namespace Archetype
             group = next;
         }
         m_CollisionGroups = nullptr;
-        delete m_ShieldLinks;
-        m_ShieldLinks = nullptr;
         delete m_Fuses;
         m_Fuses = nullptr;
     }
@@ -709,7 +704,7 @@ namespace Archetype
                 link.generatorHps.push_back(hpName);
                 valueIndex += 1;
             }
-            m_ShieldLinks->push_back(link);
+            m_ShieldLinks.push_back(link);
             return true;
         }
 

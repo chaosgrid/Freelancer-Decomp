@@ -1,6 +1,6 @@
 // The beam effect: a laser beam drawn as camera-facing cross-billboard geometry.
 //
-// Declares the beam archetype blob (BeamEffectArch, 0x80 bytes, read from the effect ini) and
+// Declares the beam archetype blob (BeamEffectArch, 0x7c bytes (retail 0x80), read from the effect ini) and
 // CBeamEffect (RTTI .?AUBeamEffect@@, vtable PTR_LAB_005d9dac). The geometry goes into
 // g_EffectVertexBatch (effect_vertex_batch.h); the texture nickname is "code_beam".
 //
@@ -17,7 +17,7 @@ class INIReader;
 
 // g_EffectVertexBatch is DAT_00674c7c.
 //
-// Beam archetype blob (FUN_0042e430 / FUN_0042e4a0 / FUN_0042e850) — sizeof 0x80.
+// Beam archetype blob (FUN_0042e430 / FUN_0042e4a0 / FUN_0042e850) — sizeof 0x7c (retail 0x80).
 // Pointed by CBeamEffect::Arch. INI keys → offsets; geometry names kept where
 // builders already read them (m_SegmentMode / m_UVMode* = type / head|trail_texture).
 struct BeamEffectArch
@@ -53,7 +53,8 @@ struct BeamEffectArch
     float m_SecCoreWidth;        // +0x70  sec_core_width (FUN_0042e920 Bolt clamp)
     float m_RadiusTip;           // +0x74  head_width
     float m_RadiusNearAlt;       // +0x78  flash_size
-    float Pad7C;               // +0x7C  defaulted 1.0 in FUN_0042e430
+    // Retail's blob is 0x80 bytes: FUN_0042e430 also stores 1.0 at +0x7C, which nothing reads;
+    // the port leaves that float out.
 
     // FUN_0042e430 — default TrailAppearance / BeamEffectArch (all 1.0f).
     void InitDefaults();
@@ -62,7 +63,7 @@ struct BeamEffectArch
     // FUN_0042e4a0 — one INI value into an open BeamSpear/Bolt arch.
     bool ParseValue(INIReader* reader);
 };
-static_assert(sizeof(BeamEffectArch) == 0x80, "BeamEffectArch 0x80");
+static_assert(sizeof(BeamEffectArch) == 0x7C, "BeamEffectArch 0x7C (retail 0x80)");
 
 // Retail object through FUN_004f9540's last write at +0x80.
 // Transform at +0x10; BaseWatcher at +0x44 (FUN_004f9450 ADD ECX,0x44).

@@ -66,7 +66,9 @@ static_assert(offsetof(CParticleEffect, m_FXEffect) == 0x6c, "FxEffect @ +0x6c")
 static_assert(offsetof(CParticleEffect, m_FXNode) == 0x70, "FxNode @ +0x70");
 static_assert(offsetof(CParticleEffect, m_ParticleFlags) == 0x7c, "ParticleFlags @ +0x7c");
 
-// NPC cruise exhaust (made in FUN_00528980): sizeof 0x90 = ParticleEffect + float@+0x84.
+// NPC cruise exhaust (made in FUN_00528980): ParticleEffect + float@+0x84. Retail allocates
+// 0x90 bytes (the port keeps that size, ParticleEffectCreateCruise); nothing touches +0x88..+0x8f,
+// so the port's class ends after the float (0x88).
 // Vtable PTR_FUN_005dd144 — Start/ArmDeath shared with trail; destroy = FUN_00528cc0
 // (frees 0x90); slots +0x08/+0x0c/+0x14 override radius/visibility for Scale@+0x84.
 struct CParticleEffectCruise : CParticleEffect
@@ -76,10 +78,9 @@ struct CParticleEffectCruise : CParticleEffect
     void SetIntensity(float scale) override;
     unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
     float m_CruiseScale;         // +0x84  = 1.0f at factory; FUN_004f92f0 setter
-    unsigned char Pad88[8];    // +0x88 … +0x8f — retail alloc 0x90
 };
 
-static_assert(sizeof(CParticleEffectCruise) == 0x90, "ParticleEffectCruise 0x90");
+static_assert(sizeof(CParticleEffectCruise) == 0x88, "ParticleEffectCruise 0x88 (retail allocation 0x90)");
 static_assert(offsetof(CParticleEffectCruise, m_CruiseScale) == 0x84, "CruiseScale @ +0x84");
 
 struct CJumpParticleEffect : CParticleEffect

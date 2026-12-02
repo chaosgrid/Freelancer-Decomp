@@ -94,8 +94,8 @@ void CGameCamera::Construct()
 
     // Retail installs vtable 0x005dbf5c here; a derived ctor overwrites it immediately after.
 
-    m_FieldF0 = 0;                        // +0xf0
-    m_FieldEC = 0;                        // +0xec
+    m_FieldF0 = 0;                        // retail +0xf0
+    m_FieldEC = 0;                        // retail +0xec
 
     // Retail re-tests the watcher it has just zeroed; it is never non-null.
     if (m_Watched.Target() != nullptr)
@@ -112,14 +112,14 @@ void CGameCamera::Construct()
     m_BaseHalfFovXDeg = GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG;
     CSpaceCamera::SetHalfFovX(GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG);
 
-    // Retail clears the two vectors downwards, +0xe4 first.
+    // Retail clears the two vectors downwards, retail +0xe4 first.
     for (int i = 0; i < 3; ++i)
     {
         m_Velocity[i] = 0.0f;
         m_LastPosition[i] = 0.0f;
     }
 
-    // +0xcc, the m_ClearColor bytes and +0xf7 are left as they are, as in retail.
+    // retail +0xcc, the m_ClearColor bytes and retail +0xf7 are left as they are, as in retail.
 }
 
 void CHUDCamera::Construct()
@@ -129,9 +129,9 @@ void CHUDCamera::Construct()
 
     // The secondary base's abstract table (0x005cbed8, one _purecall thunk) is installed first
     // and replaced below; it is never callable.
-    m_FlagFC = 0;        // +0xfc
-    m_FlagFE = 1;        // +0xfe
-    // +0xfd and +0xff are not written here (the m_FirstPerson ctor clears +0xfd itself); every
+    m_FlagFC = 0;        // retail +0xfc
+    m_FlagFE = 1;        // retail +0xfe
+    // retail +0xfd and retail +0xff are not written here (the m_FirstPerson ctor clears retail +0xfd itself); every
     // HUDCamera lives in g_SpaceApp's zeroed static storage.
 
     // Retail then swaps the primary vptr to 0x005dc08c (HUDCamera) and the face's to
@@ -336,7 +336,7 @@ bool CHUDCamera::Activate(int const* viewRect4)
     SetCockpitResourceStringLoading(true);
     RegisterAcceleratorGroup("IDR_COCKPIT");
 
-    // The nine ids in this order, each registered on the face at +0xf8.
+    // The nine ids in this order, each registered on the face at retail +0xf8.
     static const unsigned COCKPIT_EVENTS[9] = {USER_RADIO, USER_X_ROTATE, USER_X_UNROTATE, USER_Y_ROTATE, USER_Y_UNROTATE,
                                                USER_Z_ROTATE, USER_Z_UNROTATE, USER_FIRE_WEAPONS, USER_TURN_SHIP};
     CHUDCmdHandler* const face = AsHUDCmdHandler();
@@ -355,7 +355,7 @@ void CHUDCamera::Deactivate()
 
 void CHUDCamera::DerivedDeactivate()
 {
-    // FUN_0051b0b0: every command registration of the face at +0xf8 goes, then FUN_0051cb70.
+    // FUN_0051b0b0: every command registration of the face at retail +0xf8 goes, then FUN_0051cb70.
     UnregisterAllEvents();
     CHUDCamera::Deactivate();
 }
@@ -385,11 +385,11 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     if (HUDIsMousePickBlocked())
         return false;
 
-    // A zeroed 0x28-byte stack record, byte +0x26 = 1. Only event 0x5c stores its id into
+    // A zeroed stack record (retail 0x28 bytes), postedFlag = 1. Only event 0x5c stores its id into
     // +0x00, which is what the send test below reads.
     CliEquipFirePacket record;
     memset(&record, 0, sizeof(record));
-    record.Pad24[2] = 1;
+    record.postedFlag = 1;
 
     switch (msgID)
     {

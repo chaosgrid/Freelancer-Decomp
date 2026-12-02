@@ -1063,7 +1063,7 @@ public:
     void ApplyDamageList(DamageList& damage) override;
     // +0x1e4 .text:06d01a90 (RET 0x14): EqObj::LightFuse (FUN_06cec4d0,
     // direct); a lit DEATH_COMM_FUSE is then told to the behaviors of this
-    // ship's formation followers (CShip +0x1d4) and follow followers (+0x1f8).
+    // ship's formation followers (CShip retail +0x1d4) and follow followers (retail +0x1f8).
     bool LightFuse(unsigned int sourceID, IDString const& fuseID,
                     unsigned short subObjID, float atT, float lifetime) override;
     // +0x1f4 .text:06d01c90 (RET 4): EqObj::CollectDroppableEquip
@@ -1187,9 +1187,9 @@ public:
     //    unowned ship and CObject::UPDATE_DUMB for a player's outside single
     //    player), then the jettison tick and the damage tick. When +0x90 is
     //    non-zero the ship is leaving through the object it docked with instead:
-    //      .text:06d014cb  single player: wait for CShip+0x214, then
+    //      .text:06d014cb  single player: wait for retail CShip+0x214, then
     //                      .text:06d014e3 FUN_06d00130 and +0x90 = 0
-    //      .text:06d014fc  multiplayer: bail while CShip+0x2bd is set,
+    //      .text:06d014fc  multiplayer: bail while retail CShip+0x2bd is set,
     //      .text:06d01506  FLD [ESI+0x94] / FSUB dt / FST [ESI+0x94], and when
     //                      the result is <= 0.0 re-enable collisions
     //                      (.text:06d01525), FUN_06d00130, +0x94 = 0, +0x90 = 0.
@@ -1388,7 +1388,7 @@ public:
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;   // .text:06cf4230
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;   // .text:06cf4240
 
-    // PhySys::CObjectCB (+0x70): FUN_06cf3990 / FUN_06cf3a50.
+    // PhySys::CObjectCB (retail +0x70): FUN_06cf3990 / FUN_06cf3a50.
     void Added(CObject* obj) override;
     void Deleted(CObject* obj) override;
 
@@ -1406,15 +1406,15 @@ protected:
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
 public:
-    void* m_Phantom;                  // +0x74  PhySys phantom handle (CreatePhantom)
-    unsigned int m_IntruderCount;     // +0x78  objects inside the phantom (Slot00 ++ / Slot04 --)
-    unsigned int Field_0x7c;        // +0x7c  never written or read by Mine's bodies
-    bool m_Seeking;                  // +0x80  update sets it while a target is in range
-    Vector m_Target;                  // +0x84  closest intruder position (GetClosestPhantomIntruderPos)
-    float m_SeekTimer;                // +0x90  constructor FLT_MAX; update adds Dt, zeroed past 1.0
-    bool m_Triggered;                // +0x94  Slot00 latch: a hostile ship touched the phantom
-    unsigned int m_TriggerObjID;      // +0x98  that ship's id (CSimple+0xb0)
-    unsigned int Field_0x9c;        // +0x9c  never written or read by Mine's bodies
+    void* m_Phantom;                  // retail +0x74  PhySys phantom handle (CreatePhantom)
+    unsigned int m_IntruderCount;     // retail +0x78  objects inside the phantom (Slot00 ++ / Slot04 --)
+    unsigned int Field_0x7c;        // retail +0x7c  never written or read by Mine's bodies
+    bool m_Seeking;                  // retail +0x80  update sets it while a target is in range
+    Vector m_Target;                  // retail +0x84  closest intruder position (GetClosestPhantomIntruderPos)
+    float m_SeekTimer;                // retail +0x90  constructor FLT_MAX; update adds Dt, zeroed past 1.0
+    bool m_Triggered;                // retail +0x94  Slot00 latch: a hostile ship touched the phantom
+    unsigned int m_TriggerObjID;      // retail +0x98  that ship's id (CSimple+0xb0)
+    unsigned int Field_0x9c;        // retail +0x9c  never written or read by Mine's bodies
 };
 
 // ---------------------------------------------------------------------------
@@ -1469,7 +1469,7 @@ public:
     // IObjAffect +0x48, LAB_06cf4c10 (RET 0xc).
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
 
-    // PhySys::CObjectCB (+0x70): LAB_06cf4ae0 / .text:06ce1050 (`RET 4`).
+    // PhySys::CObjectCB (retail +0x70): LAB_06cf4ae0 / .text:06ce1050 (`RET 4`).
     void Added(CObject* obj) override;
     void Deleted(CObject* obj) override;
 
@@ -1487,9 +1487,9 @@ protected:
     void Seek(Vector const& targetPos, Vector const& targetVel);
 
 public:
-    void* m_Phantom;                  // +0x74  PhySys phantom handle (CreatePhantom)
-    bool m_Triggered;                // +0x78  Slot00 latch: something touched the phantom
-    unsigned int m_TriggerObjID;      // +0x7c  its root's id (0 for a non-CSimple root)
+    void* m_Phantom;                  // retail +0x74  PhySys phantom handle (CreatePhantom)
+    bool m_Triggered;                // retail +0x78  Slot00 latch: something touched the phantom
+    unsigned int m_TriggerObjID;      // retail +0x7c  its root's id (0 for a non-CSimple root)
 };
 
 // ---------------------------------------------------------------------------

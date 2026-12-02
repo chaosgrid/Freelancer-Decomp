@@ -104,7 +104,7 @@ CNNPreferences::CNNPreferences()
     // Inlined into FUN_004b2950. Retail leaves every member but the nine vectors to Create, which
     // writes them before they are read; the port zeroes the block here.
     m_Closed = 0; m_InGame = 0; m_SeedMode = 0; m_SelWidth = 0; m_SelHeight = 0; m_Sel32 = 0;
-    m_BigBox = nullptr; Pad33c[0] = nullptr; Pad33c[1] = nullptr; m_Title = nullptr; m_CloseButton = nullptr;
+    m_BigBox = nullptr; m_Title = nullptr; m_CloseButton = nullptr;
     for (int index = 0; index < 6; ++index) { m_PageButtons[index] = nullptr; m_PageTexts[index] = nullptr; }
     for (int index = 0; index < 13; ++index)
     {
@@ -120,7 +120,7 @@ CNNPreferences::CNNPreferences()
     }
     m_KeyScroll = nullptr; m_KeyColumn1 = nullptr; m_KeyColumn2 = nullptr;
     for (int index = 0; index < 3; ++index) { m_GroupButtons[index] = nullptr; m_GroupTexts[index] = nullptr; m_GroupNameIDs[index] = 0; }
-    Pad4d0 = 0; Pad4e0 = 0; m_SetKeyFrame = nullptr;
+    m_GroupButtons[3] = nullptr; m_GroupTexts[3] = nullptr; m_SetKeyFrame = nullptr;
     m_DialogText[0] = m_DialogText[1] = m_DialogText[2] = nullptr;
     m_OverwriteButton = nullptr; m_DialogCancelButton = nullptr;
     m_DialogButtonText[0] = m_DialogButtonText[1] = nullptr;
@@ -1038,7 +1038,7 @@ std::vector<KeyRow> CNNPreferences::GetCategoryRows(int category) const
 
 std::vector<KeyRow> CNNPreferences::GetCurGroupRows() const
 {
-    // FUN_004ae030: the same switch on +0x838.
+    // FUN_004ae030: the same switch on retail +0x838.
     return GetCategoryRows(m_CurGroup);
 }
 
@@ -1681,7 +1681,7 @@ void CNNPreferences::LoadKeyList(char const* path)
                 else if (reader.IsValue("name"))
                 {
                     // Retail stores without a bound: Group is -1 until group_num was read (the
-                    // store hits the dword at +0x828 before the array) and a group number above 2
+                    // store hits the dword at retail +0x828 before the array) and a group number above 2
                     // writes past it. The port skips the store when Group is outside the array.
                     int const nameIDs = reader.GetValueInt(0);
                     if (group >= 0 && group < (int)(sizeof(m_GroupNameIDs) / sizeof(m_GroupNameIDs[0])))
@@ -2138,7 +2138,7 @@ namespace
 
     // The widget the "m_OptToggleText[Row]" slot resolves to: retail indexes +0x61c + Row * 4
     // without a range check, so the Row -1 its seed / defaults / preset callers pass lands on
-    // +0x618, the last toggle button (0x004b1df5).
+    // retail +0x618, the last toggle button (0x004b1df5).
     CWinControl* ToggleTextSlot(CNNPreferences* self, int row)
     {
         if (row >= 0)
@@ -2150,7 +2150,7 @@ namespace
 void CNNPreferences::ApplyPercent(int percent)
 {
     // FUN_004b0370 (RET 4): every row with a default (+0x08 != -1) of the three sections, in
-    // the order +0x504, +0x524, +0x544, gets it -- sliders through FUN_004b1450, toggles through
+    // the order retail +0x504, +0x524, +0x544, gets it -- sliders through FUN_004b1450, toggles through
     // FUN_004b1d20, both with row -1. The size is re-read every pass.
     for (unsigned index = 0; index < m_OptionsA.size(); ++index)
     {

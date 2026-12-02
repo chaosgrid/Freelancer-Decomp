@@ -495,7 +495,7 @@ void CHUD_Core::Draw()
         }
     }
 
-    // Thrust percentage (CShip +0x2a0 / +0x2a4).
+    // Thrust percentage (CShip retail +0x2a0 / retail +0x2a4).
     double thrustRatio = 0.0;
     if (!(ship->m_MaxThrustPower <= 0.0f))
     {

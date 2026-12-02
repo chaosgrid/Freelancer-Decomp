@@ -92,20 +92,21 @@ Vector* HUDInverseTransformPoint(Transform const* xform, Vector* out, Vector con
 // -------------------------------------------------------------------------------------------
 // HUDSpherePick -- a ray against the part spheres of an instance hierarchy, keeping the nearest
 // part (the largest cosine to the ray) whose closest point lies within a slack distance of its
-// sphere. Retail stack object of at least 0x74 bytes; used by HUD_Target_Base::PickSubTarget.
+// sphere. Retail stack object of at least 0x74 bytes, with a block at +0x1c..+0x4b that nothing
+// reads or writes; the port leaves it out (retail offsets in brackets). Used by
+// HUD_Target_Base::PickSubTarget.
 // -------------------------------------------------------------------------------------------
 struct HUDSpherePick
 {
     Vector m_Origin;             // +0x00
     Vector m_Dir;                // +0x0c  unit
     float m_Field18;              // +0x18  -1.0f (Setup), never read
-    unsigned char Pad1c[0x30];  // +0x1c  never written by the traced users
-    unsigned char m_Field4c;      // +0x4c  ctor argument, never read
-    int m_Field50;                // +0x50  -1 (ctor, Setup), never read
-    int m_HitCount;               // +0x54
-    float m_BestKey;              // +0x58  -cosine of the best hit
-    Vector m_HitPoint;           // +0x5c  ray point of the best hit
-    Vector m_HitSurface;         // +0x68  sphere point of the best hit
+    unsigned char m_Field4c;      // +0x1c (retail +0x4c)  ctor argument, never read
+    int m_Field50;                // +0x20 (retail +0x50)  -1 (ctor, Setup), never read
+    int m_HitCount;               // +0x24 (retail +0x54)
+    float m_BestKey;              // +0x28 (retail +0x58)  -cosine of the best hit
+    Vector m_HitPoint;           // +0x2c (retail +0x5c)  ray point of the best hit
+    Vector m_HitSurface;         // +0x38 (retail +0x68)  sphere point of the best hit
 
     // FUN_00422ba0
     explicit HUDSpherePick(unsigned char flag);
@@ -255,7 +256,8 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
 class CHUDTargetBase : public CHUDItem, public CWinControl, public CButtonMover, public CEventHandler
 {
 public:
-    // FUN_004e6020. +0x388..+0x397, +0x4b4..+0x4cb and +0x4d4.. are left to the derived
+    // FUN_004e6020. m_ViewRadius / m_ViewCenter, m_HitCenter..m_ToggleButton and m_HomePosition
+    // on (retail +0x388..+0x397, +0x4b4..+0x4cb and +0x4d4..) are left to the derived
     // constructors.
     CHUDTargetBase();
     // FUN_004da630
@@ -304,7 +306,7 @@ protected:
     void HideGroupAndEquipParts();
 
     // FUN_004e70e0 -- point m_ViewCamera (+0x3b8) at the viewed object for the
-    // target view: the viewport is the hit box (+0x4b4 +- the half extents) projected through
+    // target view: the viewport is the hit box (m_HitCenter +- the half extents) projected through
     // the Win3D camera, shifted ScreenShift screen widths and inset by an eighth; half fov x 35;
     // the camera stands m_ViewRadius * 1.1 / tan(35) from the object's centre, either along the
     // player-ship -> object direction (GetDirectionMatrix; four times as far for loot) or, with
@@ -346,15 +348,17 @@ public:
     BaseWatcher m_ViewObject;            // +0x398
     PartCache m_PartCache;              // +0x3a0
     unsigned short m_SubTargetID;        // +0x3b4
-    CGameCamera m_ViewCamera;            // +0x3b8 .. +0x4b0
-    unsigned char m_SubTargetPickEnabled; // +0x4b0
-    Vector m_HitCenter;                 // +0x4b4  derived ctors (HUD_Target {-0.387, -0.29, -1})
-    float m_HitHalfWidth;                // +0x4c0  HUD_Target 0.11
-    float m_HitHalfHeight;               // +0x4c4  HUD_Target 0.11
-    CWinControl* m_ToggleButton;          // +0x4c8  SetProperty(0x26, this) -> ToggleExpanded
-    CWinControl* m_ViewPanel;             // +0x4cc  Draw -> DrawViewObject after drawing it
-    unsigned char m_Expanded;           // +0x4d0  toggled by OnMoveFinished
-    Vector m_HomePosition;              // +0x4d4  derived ctors
+    // CGameCamera is 4 bytes smaller than retail's, so the members after it sit 4 lower than in
+    // retail (retail offsets in brackets).
+    CGameCamera m_ViewCamera;            // +0x3b8 .. +0x4ac (retail .. +0x4b0)
+    unsigned char m_SubTargetPickEnabled; // +0x4ac (retail +0x4b0)
+    Vector m_HitCenter;                 // +0x4b0 (retail +0x4b4)  derived ctors (HUD_Target {-0.387, -0.29, -1})
+    float m_HitHalfWidth;                // +0x4bc (retail +0x4c0)  HUD_Target 0.11
+    float m_HitHalfHeight;               // +0x4c0 (retail +0x4c4)  HUD_Target 0.11
+    CWinControl* m_ToggleButton;          // +0x4c4 (retail +0x4c8)  SetProperty(0x26, this) -> ToggleExpanded
+    CWinControl* m_ViewPanel;             // +0x4c8 (retail +0x4cc)  Draw -> DrawViewObject after drawing it
+    unsigned char m_Expanded;           // +0x4cc (retail +0x4d0)  toggled by OnMoveFinished
+    Vector m_HomePosition;              // +0x4d0 (retail +0x4d4)  derived ctors
 
 private:
     CHUDTargetBase(CHUDTargetBase const&) = delete;

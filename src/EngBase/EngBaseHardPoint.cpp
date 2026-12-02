@@ -520,17 +520,17 @@ Genresult DACOM_API CHardpointFactory::CreateInstance(Aggdesc* desc, void** out)
 
     AggDesc18* agg = reinterpret_cast<AggDesc18*>(desc);
     IDAComponent* const innerUnknown = &object->m_Inner;
-    object->m_Controller = agg->inner;
-    if (agg->inner == nullptr)
+    object->m_Controller = agg->outer;
+    if (agg->outer == nullptr)
         object->m_Controller = innerUnknown;
     else
-        *agg->outer = innerUnknown;
+        *agg->innerOut = innerUnknown;
 
     const int hookResult = EngBaseAggregationHook(desc);
     if (hookResult != 0)
     {
-        if (agg->outer != nullptr)
-            *agg->outer = nullptr;
+        if (agg->innerOut != nullptr)
+            *agg->innerOut = nullptr;
         object->Destroy();
         std::free(object);
         *out = nullptr;

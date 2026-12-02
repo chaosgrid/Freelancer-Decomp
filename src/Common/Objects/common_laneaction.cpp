@@ -46,7 +46,7 @@ CLaneAction::CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* i
                        bool fastExit, float inSpeed)
 {
     // FUN_062c1220. Deviation: retail leaves +0xcc..+0xe7 (filled by InitializeApproach) and
-    // +0xf9..+0xfb unwritten; the port zeroes them.
+    // +0xf9..+0xfb (retail offsets) unwritten; the port zeroes them.
     m_CapturedShipPos = Vector{ 0.0f, 0.0f, 0.0f };
     memset(&m_CapturedShipOrient, 0, sizeof(m_CapturedShipOrient));
     m_OpaqueF8[1] = 0;
@@ -62,8 +62,8 @@ CLaneAction::CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* i
 
     m_TradelaneObjWatcher.Set(inTradelaneObj);
 
-    m_EntranceRing = inEntranceRing;   // +0x20
-    m_ExitRing = inExitRing;           // +0x24
+    m_EntranceRing = inEntranceRing;   // +0x1c (retail +0x20)
+    m_ExitRing = inExitRing;           // +0x20 (retail +0x24)
 
     // Set only when the ring after the entrance ring is the exit ring. No null tests.
     m_HPLeftLane = 1;
@@ -77,8 +77,8 @@ CLaneAction::CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* i
     BuildRingTransform(m_EntranceRing, m_LegStartXform);
     BuildRingTransform(m_ExitRing, m_LegEndXform);
 
-    m_RingApproachValid = fastExit ? 1 : 0;   // +0x97
-    m_Speed = inSpeed;                          // +0x98
+    m_RingApproachValid = fastExit ? 1 : 0;   // +0x93 (retail +0x97)
+    m_Speed = inSpeed;                          // +0x94 (retail +0x98)
     m_LaneState = LANE_STOPPED;
     m_ExitFlag = 0;
     m_TransitElapsed = 0.0f;
@@ -96,7 +96,7 @@ CLaneAction::~CLaneAction()
 
 bool CLaneAction::Update(float dt)
 {
-    // FUN_062c13f0. m_LaneState is +0x90 (+0x80 from the IAction base).
+    // FUN_062c13f0. m_LaneState is +0x8c, retail +0x90 (+0x80 from the IAction base).
     (void)dt;
     return m_LaneState != LANE_STOPPED;
 }
@@ -151,7 +151,7 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
     ring->GetHardpoint("HpRightLane", &hpPos, &hpRightOrient);
     outXform.pos = hpPos;
 
-    if (m_HPLeftLane != 0)   // +0x96
+    if (m_HPLeftLane != 0)   // +0x92 (retail +0x96)
     {
         outXform.orient = hpRightOrient;
         return;
@@ -209,7 +209,7 @@ void CLaneAction::InitializeApproach()
         bits = 0x5f3759df - (bits >> 1);
         float const guess = BitCast<float>(bits);
         // 1.5f DAT_0639e6d0, 0.5f DAT_0639c13c, 2500.0f DAT_0639f3cc; one rounding into each of
-        // +0xf0 and +0xec.
+        // m_TransitRampTarget and m_TransitRamp.
         double const refine = 1.5 - (((double)guess * guess) * speedSq) * 0.5;
         double const ramp = ((speedSq / 2500.0) * refine) * guess;
         m_TransitRampTarget = (float)ramp;
@@ -227,7 +227,7 @@ void CLaneAction::InitializeApproach()
 
     Quaternion quatOut{};
     MatrixToQuaternionViaMathEngine(quatOut, traveller->GetTransform().rotation);
-    m_CapturedShipOrient = quatOut;   // +0xd8
+    m_CapturedShipOrient = quatOut;   // +0xd4 (retail +0xd8)
 
     m_CapturedShipPos = traveller->GetPosition();
 }

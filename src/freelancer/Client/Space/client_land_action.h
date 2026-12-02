@@ -8,6 +8,9 @@
 
 //   struct Action_Land : IAction, PhySys::Controller   sizeof 0x50 (IAction::operator new(0x50)),
 //                                                          RTTI .?AUAction_Land@@
+//   The port's object is 0x4c bytes and its member offsets are 4 lower than retail's: its
+//   PhySys::CController base leaves out retail's unused +0x0c. The same holds for
+//   CAction_JumpOut below.
 //   IAction face    .rdata:005dfc98 = {LAB_00542d10 get_id "Land", LAB_00542da0 update,
 //                                      FUN_00542d20 deleting dtor}
 //   Controller face .rdata:005dfc78 = {Controller thunks 005b734a / 005b7344 / 005b733e,
@@ -43,12 +46,12 @@ protected:
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    CClientGameobj* m_Gameobj;   // +0x18  the landing Ship gameobj (the ctor's first argument)
-    unsigned m_BaseID;           // +0x1c  the dock's CEqObj::m_DockingPointBaseID (+0x164)
-    float m_Elapsed;             // +0x20  0 at construction, + Dt every update
-    float m_Speed;               // +0x24  |velocity| at construction
-    bool m_NoDockingCamera;     // +0x28  !dock->eqobjarch()->m_DockingCamera (+0x81)
-    Matrix m_Orient;             // +0x2c  the dock's launch orientation, columns 0 and 2 negated
+    CClientGameobj* m_Gameobj;   // +0x14  the landing Ship gameobj (the ctor's first argument)
+    unsigned m_BaseID;           // +0x18  the dock's CEqObj::m_DockingPointBaseID (+0x164)
+    float m_Elapsed;             // +0x1c  0 at construction, + Dt every update
+    float m_Speed;               // +0x20  |velocity| at construction
+    bool m_NoDockingCamera;     // +0x24  !dock->eqobjarch()->m_DockingCamera (+0x81)
+    Matrix m_Orient;             // +0x28  the dock's launch orientation, columns 0 and 2 negated
 };
 
 // freelancer.exe ship.cpp .text:00542f10-00543316: CAction_JumpOut, the IAction the Ship's jump
@@ -85,15 +88,15 @@ protected:
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    unsigned m_GateType;              // +0x18  bit 0x800: keep the start orientation (no slerp)
-    float m_Elapsed;                  // +0x1c  0 at construction, + delta_time every sim step
-    float m_Duration;                 // +0x20
-    CClientShipGameobj* m_Ship;       // +0x24
-    Quaternion m_StartRotation;      // +0x28  the ship's orientation at construction
-    Vector m_StartPosition;           // +0x38  the ship's position at construction
-    Quaternion m_EndRotation;        // +0x44  the jump effect's +0xa8 orientation (else the ship's)
-    Vector m_EndPosition;             // +0x54  the jump effect's +0xa8 position (else the ship's)
-    bool m_Done;                     // +0x60  set once Elapsed passes Duration
+    unsigned m_GateType;              // +0x14  bit 0x800: keep the start orientation (no slerp)
+    float m_Elapsed;                  // +0x18  0 at construction, + delta_time every sim step
+    float m_Duration;                 // +0x1c
+    CClientShipGameobj* m_Ship;       // +0x20
+    Quaternion m_StartRotation;      // +0x24  the ship's orientation at construction
+    Vector m_StartPosition;           // +0x34  the ship's position at construction
+    Quaternion m_EndRotation;        // +0x40  the jump effect's +0xa8 orientation (else the ship's)
+    Vector m_EndPosition;             // +0x50  the jump effect's +0xa8 position (else the ship's)
+    bool m_Done;                     // +0x5c  set once Elapsed passes Duration
 };
 
 // CClientShipGameobj::RequestLand is declared in client_gameobj.h (FUN_00543b40).

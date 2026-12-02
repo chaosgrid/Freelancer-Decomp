@@ -96,23 +96,23 @@ struct CScriptCamera : CGameCamera
     void Update(float deltaSeconds) override;
 
 
-    // +0x0f8  the live IScriptEngine, or null when no script is loaded. Released through its own
+    // +0x0f4 (retail +0x0f8)  the live IScriptEngine, or null when no script is loaded. Released through its own
     // slot 8; the two entity handles below are handed back through its slot 0x34 first.
     IScriptEngine*             m_Script;
 
-    CScriptCamTransform*       m_CameraTransform; // +0x0fc  operator new(0x38)
-    CScriptCamObjectTransform* m_ObjectTransform; // +0x100  operator new(0x70)
+    CScriptCamTransform*       m_CameraTransform; // +0x0f8 (retail +0x0fc)  operator new(0x38)
+    CScriptCamObjectTransform* m_ObjectTransform; // +0xfc (retail +0x100)  operator new(0x70)
 
-    int                        m_CameraEntity;    // +0x104  script entity handle, -1 when unbound
-    int                        m_ObjectEntity;    // +0x108  script entity handle, -1 when unbound
+    int                        m_CameraEntity;    // +0x100 (retail +0x104)  script entity handle, -1 when unbound
+    int                        m_ObjectEntity;    // +0x104 (retail +0x108)  script entity handle, -1 when unbound
 
-    unsigned                   m_NameLength;      // +0x10c
-    char                       m_Name[SCRIPT_CAMERA_NAME_BYTES];   // +0x110 .. +0x214
+    unsigned                   m_NameLength;      // +0x108 (retail +0x10c)
+    char                       m_Name[SCRIPT_CAMERA_NAME_BYTES];   // +0x10c .. +0x210 (retail +0x110 .. +0x214)
 
-    // +0x214  the transform the script starts from: a 3x3 orientation followed by a position,
+    // +0x210 (retail +0x214)  the transform the script starts from: a 3x3 orientation followed by a position,
     // copied in as one run of twelve floats.
     Matrix                     m_Orientation;
-    Vector                      m_Position;     // +0x238 .. +0x244
+    Vector                      m_Position;     // +0x234 .. +0x240 (retail +0x238 .. +0x244)
 
     // 0x0051e100. Runs the CGameCamera ctor, then allocates the two transform sinks. Either
     // allocation may fail and retail simply stores the null -- so may this.
@@ -146,18 +146,18 @@ static_assert(offsetof(CScriptCamObjectTransform, m_PositionA) == 0x34, "SCOT +0
 static_assert(offsetof(CScriptCamObjectTransform, m_OrientationB) == 0x40, "SCOT +0x40");
 static_assert(offsetof(CScriptCamObjectTransform, m_PositionB) == 0x64, "SCOT +0x64");
 
-static_assert(offsetof(CScriptCamera, m_Script) == 0x0f8, "SC +0x0f8");
-static_assert(offsetof(CScriptCamera, m_CameraTransform) == 0x0fc, "SC +0x0fc");
-static_assert(offsetof(CScriptCamera, m_ObjectTransform) == 0x100, "SC +0x100");
-static_assert(offsetof(CScriptCamera, m_CameraEntity) == 0x104, "SC +0x104");
-static_assert(offsetof(CScriptCamera, m_ObjectEntity) == 0x108, "SC +0x108");
-static_assert(offsetof(CScriptCamera, m_NameLength) == 0x10c, "SC +0x10c");
-static_assert(offsetof(CScriptCamera, m_Name) == 0x110, "SC +0x110");
+static_assert(offsetof(CScriptCamera, m_Script) == 0x0f4, "SC +0x0f4");
+static_assert(offsetof(CScriptCamera, m_CameraTransform) == 0x0f8, "SC +0x0f8");
+static_assert(offsetof(CScriptCamera, m_ObjectTransform) == 0xfc, "SC +0xfc");
+static_assert(offsetof(CScriptCamera, m_CameraEntity) == 0x100, "SC +0x100");
+static_assert(offsetof(CScriptCamera, m_ObjectEntity) == 0x104, "SC +0x104");
+static_assert(offsetof(CScriptCamera, m_NameLength) == 0x108, "SC +0x108");
+static_assert(offsetof(CScriptCamera, m_Name) == 0x10c, "SC +0x10c");
 
-// The name buffer runs right up against the transform: 0x110 + 0x104 == 0x214.
-static_assert(offsetof(CScriptCamera, m_Orientation) == 0x214, "SC +0x214");
-static_assert(offsetof(CScriptCamera, m_Position) == 0x238, "SC +0x238");
-static_assert(sizeof(CScriptCamera) == 0x244, "ScriptCamera is 0x244");
+// The name buffer runs right up against the transform: 0x10c + 0x104 == 0x210.
+static_assert(offsetof(CScriptCamera, m_Orientation) == 0x210, "SC +0x210");
+static_assert(offsetof(CScriptCamera, m_Position) == 0x234, "SC +0x234");
+static_assert(sizeof(CScriptCamera) == 0x240, "ScriptCamera is 0x240 (retail 0x244)");
 
 
 // Slot 0x54 (0x0051e070): the literal "ScriptCamera".

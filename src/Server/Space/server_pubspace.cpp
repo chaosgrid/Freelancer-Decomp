@@ -1192,7 +1192,7 @@ SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int
 
 // SpaceObj::Dock -- retail .text:06cfa6e0 (ordinal 0x1a6e0, cdecl). Neither the Ship nor
 // the EqObj cast is tested; a failed ship lookup still falls through to the host part.
-// For a CShip, every follower watcher (CShip +0x1f8 vector) with a behaviour manager gets
+// For a CShip, every follower watcher (CShip retail +0x1f8 vector) with a behaviour manager gets
 // event 5 (handled by LAB_062d3f90) while the target resolves. dequeue's bool is ignored.
 // Deviation: retail writes only EQInfo's dword at +0 and byte at +4; the port zeroes the
 // rest.

@@ -97,7 +97,9 @@ static_assert(offsetof(LaneRingTransform, orient) == 0x04, "LaneRingTransform+0x
 static_assert(offsetof(LaneRingTransform, pos) == 0x28, "LaneRingTransform+0x28 Pos");
 
 // LaneAction — tradelane transit action controller (0x51960 / 0x62c1220)
-// Not exported by retail (no LaneAction name in its export table).
+// Not exported by retail (no LaneAction name in its export table). The offsets below are the
+// port's: its PhySys::CController base is 4 bytes smaller than retail's, so every member sits 4
+// lower than in retail (retail sizeof 0xfc).
 class CLaneAction : public PhySys::CController, public IAction  // retail: LaneAction
 {
 public:
@@ -111,7 +113,7 @@ public:
 
     virtual char const* GetID() const override { return "LaneAction"; }
 
-    // 062c13f0, IAction slot 1 (reached through the IAction sub-object at +0x10): the action
+    // 062c13f0, IAction slot 1 (reached through the IAction sub-object at +0xc): the action
     // stays in the owner's ActionDB while m_LaneState is nonzero.
     virtual bool Update(float dt) override;
 
@@ -132,16 +134,16 @@ public:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    BaseWatcher m_TradelaneObjWatcher;  // +0x18  watches the tradelane object's Watchable (+8)
-    IObjInspect const* m_EntranceRing;  // +0x20
-    IObjInspect const* m_ExitRing;      // +0x24
-    // +0x28 / +0x5c: the current leg. Built from m_EntranceRing / m_ExitRing by the ctor; at each
+    BaseWatcher m_TradelaneObjWatcher;  // +0x14  watches the tradelane object's Watchable (+8)
+    IObjInspect const* m_EntranceRing;  // +0x1c
+    IObjInspect const* m_ExitRing;      // +0x20
+    // +0x24 / +0x58: the current leg. Built from m_EntranceRing / m_ExitRing by the ctor; at each
     // ring hop the end frame becomes the start frame and the end frame is rebuilt from the next
     // ring (m_LegEndXform.Ring is nulled when there is none).
-    LaneRingTransform m_LegStartXform;  // +0x28 .. +0x5b
-    LaneRingTransform m_LegEndXform;    // +0x5c .. +0x8f
+    LaneRingTransform m_LegStartXform;  // +0x24 .. +0x57
+    LaneRingTransform m_LegEndXform;    // +0x58 .. +0x8b
 
-    // +0x90 values. 4 is entered by RequestExit, a damaged or missing next ring, the end of the
+    // +0x8c values. 4 is entered by RequestExit, a damaged or missing next ring, the end of the
     // lane or a departed formation leader; at 5 do_simulation_controller calls stop(0) in the
     // same tick.
     enum
@@ -153,42 +155,42 @@ public:
         LANE_LEAVING = 4,
         LANE_DONE = 5,
     };
-    unsigned int m_LaneState;           // +0x90
-    unsigned char m_ExitFlag;          // +0x94: set with LANE_LEAVING; turns the pose while leaving
+    unsigned int m_LaneState;           // +0x8c
+    unsigned char m_ExitFlag;          // +0x90: set with LANE_LEAVING; turns the pose while leaving
 
-    unsigned char m_Field95;            // +0x95: zeroed by the ctor (062c1370), no reader in
+    unsigned char m_Field95;            // +0x91: zeroed by the ctor (062c1370), no reader in
                                       // 062c1220..062c242a (LaneAction is not exported)
-    // +0x96: 1 when the ring after the entrance ring (traverse_rings forward) is the exit
+    // +0x92: 1 when the ring after the entrance ring (traverse_rings forward) is the exit
     // ring. It is the direction for every later traverse_rings, and BuildRingTransform takes
     // the "HpLeftLane" position and turns the frame 180 degrees when it is zero.
     unsigned char m_HPLeftLane;
-    unsigned char m_RingApproachValid; // +0x97: the ctor's bool (go_tradelane's bFastExit);
+    unsigned char m_RingApproachValid; // +0x93: the ctor's bool (go_tradelane's bFastExit);
                                       // InitializeApproach starts at state 2 instead of 1
-    float m_Speed;                      // +0x98: the ctor's float (go_tradelane's); no reader in
+    float m_Speed;                      // +0x94: the ctor's float (go_tradelane's); no reader in
                                       // 062c1220..062c242a
 
-    // +0x9c: the pose beamed onto the traveller every tick. Outside state 4 it is the
+    // +0x98: the pose beamed onto the traveller every tick. Outside state 4 it is the
     // projection onto the current leg (ProjectOntoSegment); in state 4 the traveller's own
     // transform, turned by m_ExitFlag.
     Transform m_LanePose;
 
-    // +0xcc / +0xd8: the traveller's position and orientation when InitializeApproach ran; the
+    // +0xc8 / +0xd4: the traveller's position and orientation when InitializeApproach ran; the
     // position advances with the lane every tick, and both feed the state-1 entry blend.
     Vector m_CapturedShipPos;
     Quaternion m_CapturedShipOrient;
 
-    // +0xe8: seconds since construction. +0xec: speed fraction (lane speed = 2500 * it).
-    // +0xf0: the fraction the leaving ramp ends at.
+    // +0xe4: seconds since construction. +0xe8: speed fraction (lane speed = 2500 * it).
+    // +0xec: the fraction the leaving ramp ends at.
     float m_TransitElapsed;
     float m_TransitRamp;
     float m_TransitRampTarget;
 
-    // +0xf4: m_TransitRamp at the first state-4 tick (seeded while it is still 0.0f); the leaving
+    // +0xf0: m_TransitRamp at the first state-4 tick (seeded while it is still 0.0f); the leaving
     // ramp's rate is (it - m_TransitRampTarget * 0.4) per second.
     float m_ExitRampStart;
 
-    // +0xf8: byte zeroed by the ctor (062c1376), no reader in 062c1220..062c242a;
-    // +0xf9..+0xfb are never written.
+    // +0xf4: byte zeroed by the ctor (062c1376), no reader in 062c1220..062c242a;
+    // +0xf5..+0xf7 are never written.
     unsigned char m_OpaqueF8[4];
 
     // 062c2300: state 4 with m_ExitFlag set.
@@ -200,23 +202,23 @@ public:
     void Stop(char skipStopTradelane = 0);
 };
 
-static_assert(sizeof(CLaneAction) == 0xfc, "CLaneAction sizeof 0xfc");
-static_assert(offsetof(CLaneAction, m_LegStartXform) == 0x28, "CLaneAction+0x28 LegStartXform");
-static_assert(offsetof(CLaneAction, m_LegEndXform) == 0x5c, "CLaneAction+0x5c LegEndXform");
-static_assert(offsetof(CLaneAction, m_LaneState) == 0x90, "CLaneAction+0x90 LaneState");
-static_assert(offsetof(CLaneAction, m_ExitFlag) == 0x94, "CLaneAction+0x94 bExitFlag");
-static_assert(offsetof(CLaneAction, m_Field95) == 0x95, "CLaneAction+0x95 Field95");
-static_assert(offsetof(CLaneAction, m_HPLeftLane) == 0x96, "CLaneAction+0x96 bHpLeftLane");
-static_assert(offsetof(CLaneAction, m_RingApproachValid) == 0x97, "CLaneAction+0x97 bRingApproachValid");
-static_assert(offsetof(CLaneAction, m_Speed) == 0x98, "CLaneAction+0x98 Speed");
-static_assert(offsetof(CLaneAction, m_LanePose) == 0x9c, "CLaneAction+0x9c LanePose");
-static_assert(offsetof(CLaneAction, m_CapturedShipPos) == 0xcc, "CLaneAction+0xcc CapturedShipPos");
-static_assert(offsetof(CLaneAction, m_CapturedShipOrient) == 0xd8, "CLaneAction+0xd8 CapturedShipOrient");
-static_assert(offsetof(CLaneAction, m_TransitElapsed) == 0xe8, "CLaneAction+0xe8 TransitElapsed");
-static_assert(offsetof(CLaneAction, m_TransitRamp) == 0xec, "CLaneAction+0xec TransitRamp");
-static_assert(offsetof(CLaneAction, m_TransitRampTarget) == 0xf0, "CLaneAction+0xf0 TransitRampTarget");
-static_assert(offsetof(CLaneAction, m_ExitRampStart) == 0xf4, "CLaneAction+0xf4 ExitRampStart");
-static_assert(offsetof(CLaneAction, m_OpaqueF8) == 0xf8, "CLaneAction+0xf8 Opaque_F8");
+static_assert(sizeof(CLaneAction) == 0xf8, "CLaneAction sizeof 0xf8 (retail 0xfc)");
+static_assert(offsetof(CLaneAction, m_LegStartXform) == 0x24, "CLaneAction+0x24 LegStartXform");
+static_assert(offsetof(CLaneAction, m_LegEndXform) == 0x58, "CLaneAction+0x58 LegEndXform");
+static_assert(offsetof(CLaneAction, m_LaneState) == 0x8c, "CLaneAction+0x8c LaneState");
+static_assert(offsetof(CLaneAction, m_ExitFlag) == 0x90, "CLaneAction+0x90 bExitFlag");
+static_assert(offsetof(CLaneAction, m_Field95) == 0x91, "CLaneAction+0x91 Field95");
+static_assert(offsetof(CLaneAction, m_HPLeftLane) == 0x92, "CLaneAction+0x92 bHpLeftLane");
+static_assert(offsetof(CLaneAction, m_RingApproachValid) == 0x93, "CLaneAction+0x93 bRingApproachValid");
+static_assert(offsetof(CLaneAction, m_Speed) == 0x94, "CLaneAction+0x94 Speed");
+static_assert(offsetof(CLaneAction, m_LanePose) == 0x98, "CLaneAction+0x98 LanePose");
+static_assert(offsetof(CLaneAction, m_CapturedShipPos) == 0xc8, "CLaneAction+0xc8 CapturedShipPos");
+static_assert(offsetof(CLaneAction, m_CapturedShipOrient) == 0xd4, "CLaneAction+0xd4 CapturedShipOrient");
+static_assert(offsetof(CLaneAction, m_TransitElapsed) == 0xe4, "CLaneAction+0xe4 TransitElapsed");
+static_assert(offsetof(CLaneAction, m_TransitRamp) == 0xe8, "CLaneAction+0xe8 TransitRamp");
+static_assert(offsetof(CLaneAction, m_TransitRampTarget) == 0xec, "CLaneAction+0xec TransitRampTarget");
+static_assert(offsetof(CLaneAction, m_ExitRampStart) == 0xf0, "CLaneAction+0xf0 ExitRampStart");
+static_assert(offsetof(CLaneAction, m_OpaqueF8) == 0xf4, "CLaneAction+0xf4 Opaque_F8");
 
 // Retail exports these two as namespace-scope constants (`3MB` == `float const`):
 //   ?launch_coast_time@LaunchActionVars@@3MB  .rdata:0639e568  0.5f   (ordinal 3235)
@@ -230,8 +232,10 @@ namespace LaunchActionVars
 }
 
 // CLaunchAction — ship launch action controller (ctor FUN_062afda0). Bases IAction (0x08) +
-// PhySys::Controller (0x10) + pub::AI::DirectiveCallback (0x04) = 0x1c bytes; the ctor
-// stamps DirectiveCallback's vptr at +0x18 like the other two.
+// PhySys::Controller (0x0c, retail 0x10) + pub::AI::DirectiveCallback (0x04) = 0x18 bytes
+// (retail 0x1c); the ctor stamps DirectiveCallback's vptr at +0x14 (retail +0x18) like the
+// other two. The member offsets below are the port's, 4 lower than retail's (retail sizeof
+// 0x78).
 // Not exported by retail; only the two LaunchActionVars constants above are.
 class CLaunchAction : public IAction, public PhySys::CController, public pub::AI::CDirectiveCallback
 {
@@ -266,36 +270,38 @@ public:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    BaseWatcher m_DockObjWatcher;       // +0x1c  watches the launching object's Watchable (+8)
-    CEqObj* m_BaseObj;                  // +0x24
-    unsigned int m_LaunchFlags;         // +0x28  copy of BaseObj's CSimple::m_TypeBits (ctor); tested for bits 0x20 / 0x200100 in Start()
-    int m_DockPortIndex;                // +0x2c  docking sphere for launch_pos and the launch op; forced to 1 by the ctor when m_LaunchFlags & 0x20
-    // +0x30: advanced by do_simulation_controller; update() compares it with
+    BaseWatcher m_DockObjWatcher;       // +0x18  watches the launching object's Watchable (+8)
+    CEqObj* m_BaseObj;                  // +0x20
+    unsigned int m_LaunchFlags;         // +0x24  copy of BaseObj's CSimple::m_TypeBits (ctor); tested for bits 0x20 / 0x200100 in Start()
+    int m_DockPortIndex;                // +0x28  docking sphere for launch_pos and the launch op; forced to 1 by the ctor when m_LaunchFlags & 0x20
+    // +0x2c: advanced by do_simulation_controller; update() compares it with
     // launch_coast_time + launch_decel_time (3.0).
-    float m_CoastElapsed;               // +0x30
-    Vector m_LaunchPos;                 // +0x34  filled in by Start() via CEqObj::launch_pos plus a hardpoint offset
-    Vector m_LaunchDir;                 // +0x40  cached forward column of m_LaunchOrient after Start() runs
-    bool m_NoDockingCamera;            // +0x4c  Start(): true when BaseObj's archetype has no docking camera
-    bool m_UpdateComplete;             // +0x4d  update(): true once the coast-elapsed threshold is reached or the dock watcher is gone; update() returns !m_UpdateComplete
-                                      // +0x4e .. +0x4f  alignment padding, never written
-    Matrix m_LaunchOrient;              // +0x50  identity from the ctor, refined by CEqObj::launch_pos in Start()
-    float m_CoastTimer;                 // +0x74  Start(): LaunchActionVars::launch_coast_time (0.5) * 80.0
+    float m_CoastElapsed;               // +0x2c
+    Vector m_LaunchPos;                 // +0x30  filled in by Start() via CEqObj::launch_pos plus a hardpoint offset
+    Vector m_LaunchDir;                 // +0x3c  cached forward column of m_LaunchOrient after Start() runs
+    bool m_NoDockingCamera;            // +0x48  Start(): true when BaseObj's archetype has no docking camera
+    bool m_UpdateComplete;             // +0x49  update(): true once the coast-elapsed threshold is reached or the dock watcher is gone; update() returns !m_UpdateComplete
+                                      // +0x4a .. +0x4b  alignment padding, never written
+    Matrix m_LaunchOrient;              // +0x4c  identity from the ctor, refined by CEqObj::launch_pos in Start()
+    float m_CoastTimer;                 // +0x70  Start(): LaunchActionVars::launch_coast_time (0.5) * 80.0
 };
 
-static_assert(sizeof(CLaunchAction) == 0x78, "CLaunchAction sizeof 0x78");
-static_assert(offsetof(CLaunchAction, m_DockObjWatcher) == 0x1c, "CLaunchAction+0x1c watcher");
-static_assert(offsetof(CLaunchAction, m_BaseObj) == 0x24, "CLaunchAction+0x24 BaseObj");
-static_assert(offsetof(CLaunchAction, m_DockPortIndex) == 0x2c, "CLaunchAction+0x2c DockPortIndex");
-static_assert(offsetof(CLaunchAction, m_LaunchPos) == 0x34, "CLaunchAction+0x34 LaunchPos");
-static_assert(offsetof(CLaunchAction, m_LaunchOrient) == 0x50, "CLaunchAction+0x50 LaunchOrient");
-static_assert(offsetof(CLaunchAction, m_CoastTimer) == 0x74, "CLaunchAction+0x74 CoastTimer");
+static_assert(sizeof(CLaunchAction) == 0x74, "CLaunchAction sizeof 0x74 (retail 0x78)");
+static_assert(offsetof(CLaunchAction, m_DockObjWatcher) == 0x18, "CLaunchAction+0x18 watcher");
+static_assert(offsetof(CLaunchAction, m_BaseObj) == 0x20, "CLaunchAction+0x20 BaseObj");
+static_assert(offsetof(CLaunchAction, m_DockPortIndex) == 0x28, "CLaunchAction+0x28 DockPortIndex");
+static_assert(offsetof(CLaunchAction, m_LaunchPos) == 0x30, "CLaunchAction+0x30 LaunchPos");
+static_assert(offsetof(CLaunchAction, m_LaunchOrient) == 0x4c, "CLaunchAction+0x4c LaunchOrient");
+static_assert(offsetof(CLaunchAction, m_CoastTimer) == 0x70, "CLaunchAction+0x70 CoastTimer");
 
 // CJumpInAction — hyperspace jump-in action controller (0x52d40). Retail inlines the whole
 // constructor into CShip::jump_in (no separate ctor call site).
 // Its Controller vtable (PTR_core_is_going_to_be_deleted_event_0639e680) slot 4 is
 // LAB_062afbe0, the do_simulation_controller override: an eased approach toward m_JumpPos
 // over m_JumpDuration seconds, not an instant teleport.
-// Not exported by retail (no CJumpInAction name in its export table).
+// Not exported by retail (no CJumpInAction name in its export table). The member offsets
+// below are the port's: its PhySys::CController base is 4 bytes smaller than retail's, so they
+// are 4 lower than retail's (retail sizeof 0x68).
 class CJumpInAction : public IAction, public PhySys::CController
 {
 public:
@@ -309,23 +315,23 @@ public:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    BaseWatcher m_JumpObjWatcher;       // +0x18  watches the jumping object's Watchable (+8)
-    float m_JumpElapsed;                // +0x20  elapsed-time accumulator for do_simulation_controller's ease-in
-    float m_JumpDuration;               // +0x24  seconds of the eased approach (the ctor's float)
+    BaseWatcher m_JumpObjWatcher;       // +0x14  watches the jumping object's Watchable (+8)
+    float m_JumpElapsed;                // +0x1c  elapsed-time accumulator for do_simulation_controller's ease-in
+    float m_JumpDuration;               // +0x20  seconds of the eased approach (the ctor's float)
 
-    float m_JumpApproachBudget;         // +0x28  m_JumpDuration * 2000.0f; ease-out distance budget
-    Matrix m_JumpOrient;                // +0x2c
-    Vector m_JumpPos;                   // +0x50
-    float m_Field5c;                    // +0x5c  retail constant 1500.0f; no reader found
-    float m_Field60;                    // +0x60  retail constant 10.0f; no reader found
-    bool m_JumpComplete;               // +0x64  zeroed by the ctor, set by do_simulation_controller, polled by update(); +0x65..+0x67 padding
+    float m_JumpApproachBudget;         // +0x24  m_JumpDuration * 2000.0f; ease-out distance budget
+    Matrix m_JumpOrient;                // +0x28
+    Vector m_JumpPos;                   // +0x4c
+    float m_Field5c;                    // +0x58  retail constant 1500.0f; no reader found
+    float m_Field60;                    // +0x5c  retail constant 10.0f; no reader found
+    bool m_JumpComplete;               // +0x60  zeroed by the ctor, set by do_simulation_controller, polled by update(); +0x61..+0x63 padding
 };
 
-static_assert(sizeof(CJumpInAction) == 0x68, "CJumpInAction sizeof 0x68");
-static_assert(offsetof(CJumpInAction, m_JumpObjWatcher) == 0x18, "CJumpInAction+0x18 watcher");
-static_assert(offsetof(CJumpInAction, m_JumpDuration) == 0x24, "CJumpInAction+0x24 JumpDuration");
-static_assert(offsetof(CJumpInAction, m_JumpApproachBudget) == 0x28, "CJumpInAction+0x28 JumpApproachBudget");
-static_assert(offsetof(CJumpInAction, m_JumpOrient) == 0x2c, "CJumpInAction+0x2c JumpOrient");
-static_assert(offsetof(CJumpInAction, m_JumpPos) == 0x50, "CJumpInAction+0x50 JumpPos");
-static_assert(offsetof(CJumpInAction, m_Field5c) == 0x5c, "CJumpInAction+0x5c");
-static_assert(offsetof(CJumpInAction, m_Field60) == 0x60, "CJumpInAction+0x60");
+static_assert(sizeof(CJumpInAction) == 0x64, "CJumpInAction sizeof 0x64 (retail 0x68)");
+static_assert(offsetof(CJumpInAction, m_JumpObjWatcher) == 0x14, "CJumpInAction+0x14 watcher");
+static_assert(offsetof(CJumpInAction, m_JumpDuration) == 0x20, "CJumpInAction+0x20 JumpDuration");
+static_assert(offsetof(CJumpInAction, m_JumpApproachBudget) == 0x24, "CJumpInAction+0x24 JumpApproachBudget");
+static_assert(offsetof(CJumpInAction, m_JumpOrient) == 0x28, "CJumpInAction+0x28 JumpOrient");
+static_assert(offsetof(CJumpInAction, m_JumpPos) == 0x4c, "CJumpInAction+0x4c JumpPos");
+static_assert(offsetof(CJumpInAction, m_Field5c) == 0x58, "CJumpInAction+0x58");
+static_assert(offsetof(CJumpInAction, m_Field60) == 0x5c, "CJumpInAction+0x5c");

@@ -239,24 +239,26 @@ namespace Archetype
 
     public:
         // Layout public for offsetof static_asserts (same pattern as CCliObjArchetype).
-        unsigned Pad54;              // +0x54
-        IDString m_BayDoorsOpenSnd;   // +0x58 bay_doors_open_snd
-        IDString m_BayDoorsCloseSnd;  // +0x5C bay_doors_close_snd
-        CacheString m_CockpitINI;      // +0x60 shiparch cockpit = …
-        IDString m_PilotMesh;         // +0x64 pilot_mesh
-        float m_CameraOffsetX;         // +0x68
-        float m_CameraOffsetY;         // +0x6C
-        float m_CamAngularAccel;       // +0x70
-        float m_CamAngularSlerp;       // +0x74
-        float m_CamHorizontalTurnAngle;   // +0x78 camera_horizontal_turn_angle (radians)
-        float m_CamVerticalTurnUpAngle;   // +0x7C camera_vertical_turn_up_angle
-        float m_CamVerticalTurnDownAngle; // +0x80 camera_vertical_turn_down_angle
-        float m_CamTurnLookAhead;      // +0x84
+        // Retail has a dword at +0x54 that its ctor leaves uninitialised and only the member-wise
+        // copy in Inherit (00407b67) touches; the port leaves it out, so the members below sit 4
+        // lower than in retail.
+        IDString m_BayDoorsOpenSnd;   // +0x54 (retail +0x58) bay_doors_open_snd
+        IDString m_BayDoorsCloseSnd;  // +0x58 (retail +0x5C) bay_doors_close_snd
+        CacheString m_CockpitINI;      // +0x5C (retail +0x60) shiparch cockpit = …
+        IDString m_PilotMesh;         // +0x60 (retail +0x64) pilot_mesh
+        float m_CameraOffsetX;         // +0x64 (retail +0x68)
+        float m_CameraOffsetY;         // +0x68 (retail +0x6C)
+        float m_CamAngularAccel;       // +0x6C (retail +0x70)
+        float m_CamAngularSlerp;       // +0x70 (retail +0x74)
+        float m_CamHorizontalTurnAngle;   // +0x74 (retail +0x78) camera_horizontal_turn_angle (radians)
+        float m_CamVerticalTurnUpAngle;   // +0x78 (retail +0x7C) camera_vertical_turn_up_angle
+        float m_CamVerticalTurnDownAngle; // +0x7C (retail +0x80) camera_vertical_turn_down_angle
+        float m_CamTurnLookAhead;      // +0x80 (retail +0x84)
     };
 
-    static_assert(sizeof(CCliShipArchetype) == 0x88, "CliShip sizeof 0x88");
-    static_assert(offsetof(CCliShipArchetype, m_CockpitINI) == 0x60, "CliShip cockpit +0x60");
-    static_assert(offsetof(CCliShipArchetype, m_CamAngularSlerp) == 0x74, "CliShip cam slerp +0x74");
+    static_assert(sizeof(CCliShipArchetype) == 0x84, "CliShip sizeof 0x84 (retail 0x88)");
+    static_assert(offsetof(CCliShipArchetype, m_CockpitINI) == 0x5c, "CliShip cockpit +0x5c");
+    static_assert(offsetof(CCliShipArchetype, m_CamAngularSlerp) == 0x70, "CliShip cam slerp +0x70");
 
     // Retail case 2: operator_new(0x88), FUN_004068d0, PTR_FUN_005c7908.
     // Two ID_String clears at +0x54/+0x58 (not init_docking_points).
@@ -575,6 +577,9 @@ namespace Archetype
     };
 
     static_assert(sizeof(CCliLauncherArchetype) == 0x84, "CliEQLauncher sizeof 0x84");
+    static_assert(offsetof(CCliLauncherArchetype, m_FlashParticle) == 0x54, "CliEQLauncher +0x54");
+    static_assert(offsetof(CCliLauncherArchetype, m_FlashRadius) == 0x58, "CliEQLauncher +0x58");
+    static_assert(offsetof(CCliLauncherArchetype, m_LightAnimLength) == 0x5c, "CliEQLauncher +0x5c");
     static_assert(offsetof(CCliLauncherArchetype, m_LightAnim) == 0x60, "CliEQLauncher +0x60");
     static_assert(offsetof(CCliLauncherArchetype, m_DryFireSound) == 0x80, "CliEQLauncher +0x80");
 

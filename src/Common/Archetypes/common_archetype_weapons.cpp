@@ -145,14 +145,13 @@ namespace Archetype
         , m_AzimuthValid(false)
         , m_ElevationValid(false)
         , m_AutoTurret(false)
-        , m_PadBb(0)
         , m_HPGunTypesBegin(nullptr)
         , m_HPGunTypesEnd(nullptr)
         , m_HPGunTypesCap(nullptr)
         , m_RangeCached(false)
         , m_CachedMunitionRange(0.0f)
     {
-        memset(m_PadBc, 0, sizeof(m_PadBc));
+        m_HPGunTypesAllocator = 0;
     }
 
     CGunArchetype::CGunArchetype(CGunArchetype const& other)
@@ -166,13 +165,11 @@ namespace Archetype
         , m_AzimuthValid(other.m_AzimuthValid)
         , m_ElevationValid(other.m_ElevationValid)
         , m_AutoTurret(other.m_AutoTurret)
-        , m_PadBb(0)
         , m_RangeCached(other.m_RangeCached)
         , m_CachedMunitionRange(other.m_CachedMunitionRange)
     {
         // Retail 0x0626ea00; +0xbb is not copied, the allocator byte at +0xbc is.
-        memset(m_PadBc, 0, sizeof(m_PadBc));
-        m_PadBc[0] = other.m_PadBc[0];
+        m_HPGunTypesAllocator = other.m_HPGunTypesAllocator;
         CopyConstructHPTypes(m_HPGunTypesBegin, m_HPGunTypesEnd, m_HPGunTypesCap,
                              other.m_HPGunTypesBegin, other.m_HPGunTypesEnd);
     }

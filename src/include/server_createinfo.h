@@ -359,7 +359,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
     unsigned int m_OwnerPlayer;      // +0xac  CSimple::OwnerPlayer (+0xb4)
     // Wire: only the LOW WORD travels (rpclocal .text:06d89478 / .text:06d89483)
     // and the receiver widens it back with MOVZX (.text:06d82058).
-    unsigned int m_GroupNameID;       // +0xb0  CShip+0x21c
+    unsigned int m_GroupNameID;       // +0xb0  retail CShip+0x21c
     // Wire: only the LOW BYTE travels (.text:06d8948a / .text:06d89494,
     // MOVZX back at .text:06d82064).
     unsigned int m_ReputationRank;   // +0xb4  Reputation::Vibe::GetRank out-parameter
@@ -373,7 +373,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
     int m_VibeOtherGroupID;          // +0xd4  PlayerData::m_RepVibe; ctor seeds -1
     // Wire: only the LOW WORD travels (.text:06d8951a / .text:06d89528,
     // MOVZX back at .text:06d8204b).
-    unsigned int m_GroupID;       // +0xd8  CShip+0x1b4
+    unsigned int m_GroupID;       // +0xd8  retail CShip+0x1b4
     unsigned char m_UsingTradelane; // +0xdc  CShip::is_using_tradelane()
 };
 

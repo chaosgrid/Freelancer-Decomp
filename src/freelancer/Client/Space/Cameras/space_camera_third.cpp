@@ -28,7 +28,7 @@
 #include <math.h>
 #include <string.h>
 
-// In-flight controller + 0x1b0, vtable .rdata 0x005dbb14.
+// Retail in-flight controller + 0x1b0, vtable .rdata 0x005dbb14.
 
 namespace
 {
@@ -229,15 +229,15 @@ void CThirdPersonCamera::Construct()
     m_HardpointPos.y = 0.0f;
     m_HardpointPos.z = 0.0f;
 
-    m_HardpointOrient.e[2][1] = 0.0f;   // +0x128
-    m_HardpointOrient.e[2][0] = 0.0f;   // +0x124
-    m_HardpointOrient.e[1][2] = 0.0f;   // +0x120
-    m_HardpointOrient.e[1][0] = 0.0f;   // +0x118
-    m_HardpointOrient.e[0][2] = 0.0f;   // +0x114
-    m_HardpointOrient.e[0][1] = 0.0f;   // +0x110
-    m_HardpointOrient.e[2][2] = 1.0f;   // +0x12c
-    m_HardpointOrient.e[1][1] = 1.0f;   // +0x11c
-    m_HardpointOrient.e[0][0] = 1.0f;   // +0x10c
+    m_HardpointOrient.e[2][1] = 0.0f;   // retail +0x128
+    m_HardpointOrient.e[2][0] = 0.0f;   // retail +0x124
+    m_HardpointOrient.e[1][2] = 0.0f;   // retail +0x120
+    m_HardpointOrient.e[1][0] = 0.0f;   // retail +0x118
+    m_HardpointOrient.e[0][2] = 0.0f;   // retail +0x114
+    m_HardpointOrient.e[0][1] = 0.0f;   // retail +0x110
+    m_HardpointOrient.e[2][2] = 1.0f;   // retail +0x12c
+    m_HardpointOrient.e[1][1] = 1.0f;   // retail +0x11c
+    m_HardpointOrient.e[0][0] = 1.0f;   // retail +0x10c
 
     // The look offset {0, 7, 60}.
     m_LookOffsetX = 0.0f;
@@ -249,7 +249,7 @@ void CThirdPersonCamera::Construct()
     m_ExtraOffsetY = 0.0f;
     m_ExtraOffsetZ = 0.0f;
 
-    // HUDCamera's bytes +0xfc and +0xfd.
+    // HUDCamera's bytes retail +0xfc and retail +0xfd.
     m_FlagFC = 0;
     m_FlagFD = 0;
 
@@ -262,15 +262,15 @@ void CThirdPersonCamera::Construct()
     m_AccelerationLimit = 40.0f;        // 0x42200000
 
     // The orientation history, identity.
-    m_ResetOrient.e[2][2] = 1.0f;   // +0x178
-    m_ResetOrient.e[1][1] = 1.0f;   // +0x168
-    m_ResetOrient.e[0][0] = 1.0f;   // +0x158
-    m_ResetOrient.e[2][1] = 0.0f;   // +0x174
-    m_ResetOrient.e[2][0] = 0.0f;   // +0x170
-    m_ResetOrient.e[1][2] = 0.0f;   // +0x16c
-    m_ResetOrient.e[1][0] = 0.0f;   // +0x164
-    m_ResetOrient.e[0][2] = 0.0f;   // +0x160
-    m_ResetOrient.e[0][1] = 0.0f;   // +0x15c
+    m_ResetOrient.e[2][2] = 1.0f;   // retail +0x178
+    m_ResetOrient.e[1][1] = 1.0f;   // retail +0x168
+    m_ResetOrient.e[0][0] = 1.0f;   // retail +0x158
+    m_ResetOrient.e[2][1] = 0.0f;   // retail +0x174
+    m_ResetOrient.e[2][0] = 0.0f;   // retail +0x170
+    m_ResetOrient.e[1][2] = 0.0f;   // retail +0x16c
+    m_ResetOrient.e[1][0] = 0.0f;   // retail +0x164
+    m_ResetOrient.e[0][2] = 0.0f;   // retail +0x160
+    m_ResetOrient.e[0][1] = 0.0f;   // retail +0x15c
 
     // The turn angles (radians) and the look-ahead slerp.
     m_VerticalTurnUpAngle = 0.1f;          // 0x3dcccccd
@@ -294,12 +294,12 @@ void CThirdPersonCamera::Construct()
     m_AngularAcceleration = 0.049087385f;  // 0x3d490fdb (pi / 64)
 
     // Not written by the retail ctor (the controller is zeroed static storage):
-    // m_TranslationCache (+0x130), m_TargetOrientB (+0x17c), m_TargetOrientA (+0x1b0) and the pad bytes.
+    // m_TranslationCache (retail +0x130), m_TargetOrientB (retail +0x17c), m_TargetOrientA (retail +0x1b0) and the pad bytes.
 }
 
 bool CThirdPersonCamera::Activate(int const* viewRect4)
 {
-    // FUN_00518ad0: event 0x3f registered on the face at +0xf8, then HUDCamera's activate.
+    // FUN_00518ad0: event 0x3f registered on the face at retail +0xf8, then HUDCamera's activate.
     CHUDCmdHandler* const face = AsHUDCmdHandler();
     face->RegisterEvent(USER_TOGGLE_LEVEL_CAMERA);
     return CHUDCamera::Activate(viewRect4);
@@ -319,7 +319,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         reinterpret_cast<const unsigned char*>(m_Watched.Target());
     if (held != nullptr && held - WATCHABLE_OFFSET != nullptr)
     {
-        // With a client ship, the camera block (+0x68) of its archetype's companion (Root +
+        // With a client ship, the camera block (+0x64, retail +0x68) of its archetype's companion (Root +
         // 0x04).
         CEqObj* const ship = WatchedShip(this);
         if (ship != nullptr)
@@ -328,15 +328,15 @@ void CThirdPersonCamera::Attach(IObjRW* object)
                 ship->GetArchetype()->m_Companion);
             if (companion != nullptr)
             {
-                m_AngularSlerpMultiplier = companion->m_CamAngularSlerp;               // +0x74
-                m_AngularAcceleration = companion->m_CamAngularAccel;                  // +0x70
-                m_HorizontalTurnAngle = companion->m_CamHorizontalTurnAngle;           // +0x78
-                m_VerticalTurnUpAngle = companion->m_CamVerticalTurnUpAngle;           // +0x7c
-                m_VerticalTurnDownAngle = companion->m_CamVerticalTurnDownAngle;       // +0x80
-                m_TurnLookAheadSlerpAmount = companion->m_CamTurnLookAhead;            // +0x84
+                m_AngularSlerpMultiplier = companion->m_CamAngularSlerp;               // +0x70 (retail +0x74)
+                m_AngularAcceleration = companion->m_CamAngularAccel;                  // +0x6c (retail +0x70)
+                m_HorizontalTurnAngle = companion->m_CamHorizontalTurnAngle;           // +0x74 (retail +0x78)
+                m_VerticalTurnUpAngle = companion->m_CamVerticalTurnUpAngle;           // +0x78 (retail +0x7c)
+                m_VerticalTurnDownAngle = companion->m_CamVerticalTurnDownAngle;       // +0x7c (retail +0x80)
+                m_TurnLookAheadSlerpAmount = companion->m_CamTurnLookAhead;            // +0x80 (retail +0x84)
                 m_LookOffsetX = 0.0f;
-                m_LookOffsetY = companion->m_CameraOffsetX;                            // +0x68
-                m_LookOffsetZ = companion->m_CameraOffsetY;                            // +0x6c
+                m_LookOffsetY = companion->m_CameraOffsetX;                            // +0x64 (retail +0x68)
+                m_LookOffsetZ = companion->m_CameraOffsetY;                            // +0x68 (retail +0x6c)
             }
         }
 
@@ -397,7 +397,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     }
 
     // A reset solve (dt 0) from an identity view, whatever it answers; its translation is also
-    // cached in +0x130.
+    // cached in retail +0x130.
     Transform view;
     MakeIdentityView(&view);
     Solve(&view, 0.0f, true);
@@ -570,7 +570,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
     Quaternion qSlerp;
     Quaternion qSlerpCopy;
 
-    // Auto-level only with +0x13c set, a manager, and the manager's camera-level status.
+    // Auto-level only with retail +0x13c set, a manager, and the manager's camera-level status.
     if (m_CameraLevelEnabled != 0 && manager != nullptr && manager->GetCameraLevelStatus())
     {
         if (manager->GetUserTurningInputState())
@@ -582,7 +582,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
             up.z = m_ResetOrient.e[2][1];
             manager->SubmitCameraUp(up);
 
-            // q(M levelled to +0x204).
+            // q(M levelled to retail +0x204).
             Matrix levelled;
             CameraOrientFromForwardAndUp(&levelled, &m, &m_UpAxis);
             Quaternion qFromUpAxis;
@@ -642,7 +642,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
                 }
             }
 
-            // M levelled to that up; how far it is from +0x204, and how far the levelled up is
+            // M levelled to that up; how far it is from retail +0x204, and how far the levelled up is
             // from the ship's own (both rounded).
             Matrix levelled;
             CameraOrientFromForwardAndUp(&levelled, &m, &levelUp);
@@ -658,7 +658,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
             if (dot > LEVEL_TURN_MIN_DOT)
             {
                 // Unless the two ups already agree (|dot| not under 0.9999f), turn from M
-                // levelled to +0x204 towards Levelled at (max(dot, 0) + 1) * +0x200 * dt * 0.5f.
+                // levelled to retail +0x204 towards Levelled at (max(dot, 0) + 1) * retail +0x200 * dt * 0.5f.
                 if (fabs(static_cast<double>(dot)) < LEVEL_TURN_MAX_DOT)
                 {
                     Matrix fromUpAxis;
@@ -812,9 +812,9 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
             cosValue = 1.0f;
         const float angle = static_cast<float>(acos(static_cast<double>(cosValue)));
 
-        // The turn rate W = angle / dt, its growth capped by +0x1d4; the slerp fraction
-        // dt / angle * W (1.0f for an angle not above 1e-4), capped by +0x1d8 -- which then also
-        // recomputes W from the rounded 1/dt. W is kept in +0x1ac.
+        // The turn rate W = angle / dt, its growth capped by retail +0x1d4; the slerp fraction
+        // dt / angle * W (1.0f for an angle not above 1e-4), capped by retail +0x1d8 -- which then also
+        // recomputes W from the rounded 1/dt. W is kept in retail +0x1ac.
         const double invDt = 1.0f / static_cast<double>(deltaSeconds);
         const float invDtStored = static_cast<float>(invDt);
         double rate = invDt * angle;
@@ -853,7 +853,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
         m_LevelAxis.y = -backLocal.y;
         m_LevelAxis.z = -backLocal.z;
 
-        // The history = M, then M = slerp(q(M), q(before), +0x1e8).
+        // The history = M, then M = slerp(q(M), q(before), retail +0x1e8).
         m_ResetOrient = m;
         Quaternion qAfterTurn;
         CockpitMathEngine()->MatrixToQuaternion(qAfterTurn, m);

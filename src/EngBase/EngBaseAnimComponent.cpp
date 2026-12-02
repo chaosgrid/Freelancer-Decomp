@@ -913,17 +913,17 @@ Genresult DACOM_API CAnimationFactory::CreateInstance(Aggdesc* desc, void** out)
 
     AggDesc18* agg = reinterpret_cast<AggDesc18*>(desc);
     IDAComponent* const innerUnknown = &object->m_Inner;
-    object->m_Controller = agg->inner;
-    if (agg->inner != nullptr)
-        *agg->outer = innerUnknown;
+    object->m_Controller = agg->outer;
+    if (agg->outer != nullptr)
+        *agg->innerOut = innerUnknown;
     else
         object->m_Controller = innerUnknown;
 
     const int hookResult = EngBaseAggregationHook(desc);
     if (hookResult != 0)
     {
-        if (agg->outer != nullptr)
-            *agg->outer = nullptr;
+        if (agg->innerOut != nullptr)
+            *agg->innerOut = nullptr;
         object->DestroyLists();
         std::free(object);
         *out = nullptr;

@@ -411,11 +411,14 @@ namespace PhySys
         // (.text:06285cb0, grown through FUN_063441a0); the destructor, UnRegister and
         // core_is_going_to_be_deleted_event detach the controller and empty it.
         IVP_U_Vector<IVP_Core> m_Cores; // +0x04
-        unsigned m_PadC;                // +0x0c  never written by the ctor; copied as a dword
+        // Retail has a dword at +0x0c that only the copy constructor and operator= copy; nothing
+        // else writes or reads it, and the port leaves it out. Clear() still compares elems with
+        // the address just past the vector (IVP's inline-buffer test), which elems never holds
+        // here.
     };
 #pragma warning(pop)
 
-    static_assert(sizeof(CController) == 0x10, "PhySys::Controller 0x10 with pad");
+    static_assert(sizeof(CController) == 0x0c, "PhySys::Controller 0x0c (retail 0x10)");
 
     // ---- PhyCollisionStateManager ----
     // Manages per-object collision enable/disable via IVP mindist callbacks.

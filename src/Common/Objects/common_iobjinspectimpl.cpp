@@ -439,7 +439,7 @@ float IObjInspectImpl::GetMaxBankAngle() const
 
 int IObjInspectImpl::GetThrottle(float& outThrottle) const
 {
-    // FUN_062bf8a0 (CShip +0x29c). The accessors below leave the output untouched on -3.
+    // FUN_062bf8a0 (CShip retail +0x29c). The accessors below leave the output untouched on -3.
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         outThrottle = sh->m_Throttle;

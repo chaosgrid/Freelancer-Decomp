@@ -7,10 +7,11 @@
 
 #pragma once
 
-// The one element is HUD_Receiver (RTTI .?AUHUD_Receiver@@ : Win3D @0, HUDItem @0x7c; 0x5b8
-// bytes). Its factory is the static HUDFACTORY<HUD_Receiver> DAT_00673578 ("Receiver"; XC entry
-// LAB_004cc850, ctor FUN_004cd270, atexit LAB_004cc870 -> FUN_004cf010), vftable 0x005d74d0
-// whose Create FUN_004cd2e0 is operator new(0x5b8) + FUN_004cd350 and the HUDItem face.
+// The one element is HUD_Receiver (RTTI .?AUHUD_Receiver@@ : Win3D @0, HUDItem @0x7c; retail
+// 0x5b8 bytes, the port's 0x5b4). Its factory is the static HUDFACTORY<HUD_Receiver>
+// DAT_00673578 ("Receiver"; XC entry LAB_004cc850, ctor FUN_004cd270, atexit LAB_004cc870 ->
+// FUN_004cf010), vftable 0x005d74d0 whose Create FUN_004cd2e0 is operator new(0x5b8) +
+// FUN_004cd350 and the HUDItem face.
 //
 // vftables:
 //   Win3D face 0x005d764c (28 slots) -- overrides 0 FUN_004ce8d0 (scalar deleting dtor around
@@ -355,8 +356,8 @@ public:
     Vector m_MaleOffset;               // +0x4a0
     Vector m_FemaleOffset;             // +0x4ac
     CGameCamera m_Camera;               // +0x4b8 -- "video_fovx", near 1.4 / far 50
-    CEngineLight* m_Light;              // +0x5b0
-    CWin3D* m_LowEndCommButton;          // +0x5b4
+    CEngineLight* m_Light;              // +0x5ac (retail +0x5b0)
+    CWin3D* m_LowEndCommButton;          // +0x5b0 (retail +0x5b4)
 
 private:
     CHUD_Receiver(CHUD_Receiver const&) = delete;

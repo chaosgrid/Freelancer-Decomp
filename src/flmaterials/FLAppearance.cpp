@@ -580,10 +580,10 @@ namespace
 
     Genresult CFLAppearanceBase::FinishCreate(AggDesc18* desc, void** instance)
     {
-        if (desc->outerAt8 != nullptr)
+        if (desc->outer != nullptr)
         {
-            m_Outer = static_cast<IDAComponent*>(desc->outerAt8);
-            *desc->innerOutAtC = static_cast<IDAComponent*>(&m_Inner);
+            m_Outer = desc->outer;
+            *desc->innerOut = static_cast<IDAComponent*>(&m_Inner);
         }
         else
         {
@@ -600,7 +600,7 @@ namespace
         }
         m_Engine->Release();
 
-        m_System = desc->systemAt14;
+        m_System = desc->systemContainer;
         if (m_System == nullptr)
         {
             FlmFdump(FDUMP_ERROR, g_FlmFile, 0xD1, "ERROR",
@@ -1227,8 +1227,8 @@ Genresult FlmCreateAppearanceInstance(AggDesc18* desc, void** instance)
         return result;
 
     // LAB_066fd92a: clear published inner before base destruction callbacks.
-    if (desc->innerOutAtC != nullptr)
-        *desc->innerOutAtC = nullptr;
+    if (desc->innerOut != nullptr)
+        *desc->innerOut = nullptr;
     delete appearance;
     *instance = nullptr;
     return result;

@@ -265,7 +265,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         // Retail resets the record every iteration (FUN_062a6560), matching CreateParms'
         // default member initialisers; the CAsteroid-specific fields are set below.
         CAsteroid::CreateParms parms;
-        parms.Pad58 = 0;
+        parms.markedByPlayerID = 0;
         // +0x60 CubeId is copied by CAsteroid::init to CAsteroid+0xec.
         parms.asteroidID = 0;
         parms.cubeID = m_CubeID;

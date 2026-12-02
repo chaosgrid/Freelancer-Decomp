@@ -234,41 +234,42 @@ public:
     IDirectSound* m_DirectSound;    // +0x08
     HWND m_Window;                  // +0x0C
     unsigned long m_Extra;          // +0x10
-    unsigned long Pad14;
-    float m_Gain;                   // +0x18
-    unsigned char m_CoInitialized; // +0x1C
-    CRITICAL_SECTION m_Lock;        // +0x20
-    unsigned long m_ActiveCookie;   // +0x38 VC6 vector cookie
-    StreamingSound** m_ActiveBegin;// +0x3C
-    StreamingSound** m_ActiveEnd;  // +0x40
-    StreamingSound** m_ActiveCap;  // +0x44
-    unsigned long m_PendingCookie;  // +0x48
+    // Retail has a dword at +0x14 that Initialize zeroes and nothing reads; the port leaves it
+    // out, so the members below sit 4 lower than in retail.
+    float m_Gain;                   // +0x14 (retail +0x18)
+    unsigned char m_CoInitialized; // +0x18 (retail +0x1C)
+    CRITICAL_SECTION m_Lock;        // +0x1C (retail +0x20)
+    unsigned long m_ActiveCookie;   // +0x34 (retail +0x38) VC6 vector cookie
+    StreamingSound** m_ActiveBegin;// +0x38 (retail +0x3C)
+    StreamingSound** m_ActiveEnd;  // +0x3C (retail +0x40)
+    StreamingSound** m_ActiveCap;  // +0x40 (retail +0x44)
+    unsigned long m_PendingCookie;  // +0x44 (retail +0x48)
     StreamingSound** m_PendingBegin;
     StreamingSound** m_PendingEnd;
     StreamingSound** m_PendingCap;
-    unsigned long Reserved58;     // +0x58
-    unsigned long Reserved5C;     // +0x5C
-    HANDLE m_WorkerThread;          // +0x60
-    unsigned long m_ThreadFlags;    // +0x64 bit0 started, bit1 exited, bit7 stop
-    HANDLE m_WakeEvent;             // +0x68
-    IDAComponent* m_Controlling;    // +0x6C
-    CStreamerInner m_Inner;         // +0x70
+    unsigned long Reserved58;     // +0x54 (retail +0x58)
+    unsigned long Reserved5C;     // +0x58 (retail +0x5C)
+    HANDLE m_WorkerThread;          // +0x5C (retail +0x60)
+    unsigned long m_ThreadFlags;    // +0x60 (retail +0x64) bit0 started, bit1 exited, bit7 stop
+    HANDLE m_WakeEvent;             // +0x64 (retail +0x68)
+    IDAComponent* m_Controlling;    // +0x68 (retail +0x6C)
+    CStreamerInner m_Inner;         // +0x6C (retail +0x70)
 };
 
 static_assert(sizeof(CSoundStreamerFactory) == 0x0C, "factory is 0xC");
 static_assert(offsetof(CSoundStreamer, m_DirectSound) == 0x08, "DS +0x08");
 static_assert(offsetof(CSoundStreamer, m_Window) == 0x0C, "HWND +0x0C");
-static_assert(offsetof(CSoundStreamer, m_Gain) == 0x18, "Gain +0x18");
-static_assert(offsetof(CSoundStreamer, m_CoInitialized) == 0x1C, "CoInit +0x1C");
-static_assert(offsetof(CSoundStreamer, m_Lock) == 0x20, "CS +0x20");
-static_assert(offsetof(CSoundStreamer, m_ActiveCookie) == 0x38, "active cookie +0x38");
-static_assert(offsetof(CSoundStreamer, Reserved58) == 0x58, "reserved +0x58");
-static_assert(offsetof(CSoundStreamer, m_WorkerThread) == 0x60, "thread +0x60");
-static_assert(offsetof(CSoundStreamer, m_ThreadFlags) == 0x64, "flags +0x64");
-static_assert(offsetof(CSoundStreamer, m_Controlling) == 0x6C, "controlling +0x6C");
-static_assert(offsetof(CSoundStreamer, m_Inner) == 0x70, "inner +0x70");
+static_assert(offsetof(CSoundStreamer, m_Gain) == 0x14, "Gain +0x14");
+static_assert(offsetof(CSoundStreamer, m_CoInitialized) == 0x18, "CoInit +0x18");
+static_assert(offsetof(CSoundStreamer, m_Lock) == 0x1C, "CS +0x1C");
+static_assert(offsetof(CSoundStreamer, m_ActiveCookie) == 0x34, "active cookie +0x34");
+static_assert(offsetof(CSoundStreamer, Reserved58) == 0x54, "reserved +0x54");
+static_assert(offsetof(CSoundStreamer, m_WorkerThread) == 0x5C, "thread +0x5C");
+static_assert(offsetof(CSoundStreamer, m_ThreadFlags) == 0x60, "flags +0x60");
+static_assert(offsetof(CSoundStreamer, m_Controlling) == 0x68, "controlling +0x68");
+static_assert(offsetof(CSoundStreamer, m_Inner) == 0x6C, "inner +0x6C");
 static_assert(sizeof(CStreamerInner) == 0x0C, "inner is 0x0C");
-static_assert(sizeof(CSoundStreamer) == 0x7C, "object is 0x7C");
+static_assert(sizeof(CSoundStreamer) == 0x78, "object is 0x78 (retail 0x7C)");
 static_assert(sizeof(ACMSTREAMHEADER) == 0x54, "ACMSTREAMHEADER is 0x54");
 static_assert(sizeof(StreamingSound) == 0x110, "StreamingSound is 0x110");
 static_assert(offsetof(StreamingSound, m_FileSystem) == 0x10, "FS +0x10");

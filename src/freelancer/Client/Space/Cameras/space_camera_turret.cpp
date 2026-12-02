@@ -25,7 +25,7 @@
 #include <math.h>
 #include <string.h>
 
-// In-flight controller + 0x3c8, vtable .rdata 0x005dbcc4.
+// Retail in-flight controller + 0x3c8, vtable .rdata 0x005dbcc4.
 
 namespace
 {
@@ -80,13 +80,13 @@ void CTurretCamera::Construct()
     m_PitchRotateSpeed = 1.5f;// 0x3fc00000
     m_AccelSpeed = 5.0f;      // retail reuses the register still holding Tether[1]'s 5.0f
 
-    // +0x134 (m_MouseAimTime) is not written by the retail ctor: the controller lives in zeroed
+    // retail +0x134 (m_MouseAimTime) is not written by the retail ctor: the controller lives in zeroed
     // static storage (g_SpaceApp), as the port's camera does.
 }
 
 bool CTurretCamera::Activate(int const* viewRect4)
 {
-    // FUN_0051a640: the five turret ids registered on the face at +0xf8, then HUDCamera's
+    // FUN_0051a640: the five turret ids registered on the face at retail +0xf8, then HUDCamera's
     // activate.
     static const unsigned TURRET_EVENTS[5] = {USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
                                               USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN,
@@ -153,7 +153,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
     // Unless both are an ordered zero, move the targets.
     if (steer && (yaw != 0.0f || pitch != 0.0))
     {
-        // Yaw target (+0x110), wrapped into [0, 2*pi] by moving the current yaw (+0x10c) along.
+        // Yaw target (retail +0x110), wrapped into [0, 2*pi] by moving the current yaw (retail +0x10c) along.
         const double yawTarget = (double)yaw + m_TargetYaw;
         m_TargetYaw = (float)yawTarget;
         if (yawTarget > TURRET_YAW_WRAP)
@@ -167,7 +167,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
             this->m_Yaw = (float)((double)this->m_Yaw + TURRET_YAW_WRAP);
         }
 
-        // Pitch target (+0x118), clamped to +/- pi/3.
+        // Pitch target (retail +0x118), clamped to +/- pi/3.
         const double pitchTarget = pitch + m_TargetPitch;
         m_TargetPitch = (float)pitchTarget;
         if (pitchTarget > TURRET_PITCH_LIMIT)
@@ -232,7 +232,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds, bool)
 
     hud->ApplyShake(&m);
 
-    // The tether (+0x100) through the orientation, using DAT_00675220.
+    // The tether (retail +0x100) through the orientation, using DAT_00675220.
     if (g_FirstPersonMathEngine == nullptr)
         g_FirstPersonMathEngine = Acquire3DMathEngine();
     Vector offset;

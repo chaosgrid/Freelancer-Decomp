@@ -606,7 +606,10 @@ CParticleEffect* ParticleEffectCreate()
 
 CParticleEffect* ParticleEffectCreateCruise()
 {
-    // Inlined in FUN_00528980: FUN_004f79a0(0x90), vptr PTR_FUN_005dd144.
+    // Inlined in FUN_00528980: FUN_004f79a0(0x90), vptr PTR_FUN_005dd144. The retail size goes
+    // to malloc; the sized delete passes sizeof (not 0x84), so it goes to free.
+    static_assert(sizeof(CParticleEffectCruise) <= 0x90 && sizeof(CParticleEffectCruise) != 0x84,
+                  "the cruise effect fits the retail allocation and is freed with free()");
     void* const mem = EffectAlloc(0x90);
     if (mem == nullptr)
         return nullptr;

@@ -353,34 +353,39 @@ public:
     int m_CoordScale;                 // +0xA4
     Vector m_Front;                    // +0xA8
     Vector m_Up;                       // +0xB4
-    unsigned long m_PadC0[3];         // +0xC0 only the ctor writes it (zeros, 06ee1d49)
-    Vector m_Position;                 // +0xCC
-    Vector m_Velocity;                 // +0xD8
-    float m_DistanceFactor;           // +0xE4
-    float m_DopplerFactor;            // +0xE8
-    float m_RolloffFactor;            // +0xEC
-    float m_Max3DPan;                 // +0xF0
-    HWND m_Window;                    // +0xF4 not written by FUN_06ee1b40
-    ArchMapEntry* m_ArchEntries;     // +0xF8 retail FUN_06ee7620 std::map
-    unsigned long m_ArchCount;        // +0xFC
-    unsigned long m_ArchCap;          // +0x100
-    unsigned char m_ArchEmpty;       // +0x104
-    unsigned long Pad108;           // +0x108 retail's map size (06ee485e); unused by the array
-    AttachedNode* m_AttachedListAllocator; // +0x10C VC6 std::list allocator slot; retail passes
-                                          // +0x10C as the list (FUN_06ee7d80 node size 0xC)
-    AttachedNode* m_AttachedSentinel;// +0x110
-    unsigned long m_AttachedCount;    // +0x114
-    SoundInstanceNode* m_InstanceListAllocator; // +0x118 likewise (FUN_06ee7d50 node size 0x60)
-    SoundInstanceNode* m_InstanceSentinel; // +0x11C
-    unsigned long m_InstanceEmbeddedCount;  // +0x120 (play count is DAT_06eeaf08)
-    unsigned long m_NextArchID;       // +0x124
-    IDirectSound3DListener* m_Listener; // +0x128
-    IDirectSound* m_DirectSound;      // +0x12C
-    IDirectSoundBuffer* m_Primary;    // +0x130
-    IProfileParser* m_Parser;         // +0x134
-    unsigned char m_CoInitialized;   // +0x138
-    IDAComponent* m_Controlling;      // +0x13C
-    CSoundInner m_Inner;              // +0x140
+    // Retail has a third Vector at +0xC0..+0xCB here that only its ctor writes (zeros, 06ee1d49)
+    // and nothing reads; the port leaves it out, so every member below sits 0xC lower than in
+    // retail.
+    Vector m_Position;                 // +0xC0 (retail +0xCC)
+    Vector m_Velocity;                 // +0xCC (retail +0xD8)
+    float m_DistanceFactor;           // +0xD8 (retail +0xE4)
+    float m_DopplerFactor;            // +0xDC (retail +0xE8)
+    float m_RolloffFactor;            // +0xE0 (retail +0xEC)
+    float m_Max3DPan;                 // +0xE4 (retail +0xF0)
+    HWND m_Window;                    // +0xE8 (retail +0xF4) not written by FUN_06ee1b40
+    ArchMapEntry* m_ArchEntries;     // +0xEC (retail +0xF8, FUN_06ee7620 std::map)
+    unsigned long m_ArchCount;        // +0xF0 (retail +0xFC)
+    unsigned long m_ArchCap;          // +0xF4 (retail +0x100)
+    unsigned char m_ArchEmpty;       // +0xF8 (retail +0x104)
+    // +0xFC the _Size of retail's map (retail +0xF8..+0x10B, the size at +0x108, read by
+    // DestroyAllArchetypes 06ee485e); the port's array above keeps its own count in m_ArchCount
+    // and does not use it.
+    unsigned long m_ArchMapSize;
+    AttachedNode* m_AttachedListAllocator; // +0x100 VC6 std::list allocator slot; retail passes
+                                          // its +0x10C as the list (FUN_06ee7d80 node size 0xC)
+    AttachedNode* m_AttachedSentinel;// +0x104 (retail +0x110)
+    unsigned long m_AttachedCount;    // +0x108 (retail +0x114)
+    SoundInstanceNode* m_InstanceListAllocator; // +0x10C (retail +0x118) likewise (FUN_06ee7d50 node size 0x60)
+    SoundInstanceNode* m_InstanceSentinel; // +0x110 (retail +0x11C)
+    unsigned long m_InstanceEmbeddedCount;  // +0x114 (retail +0x120) (play count is DAT_06eeaf08)
+    unsigned long m_NextArchID;       // +0x118 (retail +0x124)
+    IDirectSound3DListener* m_Listener; // +0x11C (retail +0x128)
+    IDirectSound* m_DirectSound;      // +0x120 (retail +0x12C)
+    IDirectSoundBuffer* m_Primary;    // +0x124 (retail +0x130)
+    IProfileParser* m_Parser;         // +0x128 (retail +0x134)
+    unsigned char m_CoInitialized;   // +0x12C (retail +0x138)
+    IDAComponent* m_Controlling;      // +0x130 (retail +0x13C)
+    CSoundInner m_Inner;              // +0x134 (retail +0x140)
 };
 
 static_assert(sizeof(CSoundArchetype) == 0x30, "archetype is 0x30");
@@ -403,17 +408,17 @@ static_assert(offsetof(CSoundManager, m_Flags) == 0x8C, "Flags +0x8C");
 static_assert(offsetof(CSoundManager, m_SampleRate) == 0x98, "SampleRate +0x98");
 static_assert(offsetof(CSoundManager, m_Front) == 0xA8, "Front +0xA8");
 static_assert(offsetof(CSoundManager, m_Up) == 0xB4, "Up +0xB4");
-static_assert(offsetof(CSoundManager, m_Position) == 0xCC, "Position +0xCC");
-static_assert(offsetof(CSoundManager, m_Window) == 0xF4, "Window +0xF4");
-static_assert(offsetof(CSoundManager, m_AttachedListAllocator) == 0x10C, "attached list +0x10C");
-static_assert(offsetof(CSoundManager, m_InstanceListAllocator) == 0x118, "instance list +0x118");
-static_assert(offsetof(CSoundManager, m_NextArchID) == 0x124, "NextArchId +0x124");
-static_assert(offsetof(CSoundManager, m_DirectSound) == 0x12C, "DirectSound +0x12C");
-static_assert(offsetof(CSoundManager, m_Parser) == 0x134, "Parser +0x134");
-static_assert(offsetof(CSoundManager, m_CoInitialized) == 0x138, "bCoInitialized +0x138");
-static_assert(offsetof(CSoundManager, m_Controlling) == 0x13C, "Controlling +0x13C");
-static_assert(offsetof(CSoundManager, m_Inner) == 0x140, "Inner +0x140");
-static_assert(sizeof(CSoundManager) == 0x14C, "object is 0x14C");
+static_assert(offsetof(CSoundManager, m_Position) == 0xC0, "Position +0xC0");
+static_assert(offsetof(CSoundManager, m_Window) == 0xE8, "Window +0xE8");
+static_assert(offsetof(CSoundManager, m_AttachedListAllocator) == 0x100, "attached list +0x100");
+static_assert(offsetof(CSoundManager, m_InstanceListAllocator) == 0x10C, "instance list +0x10C");
+static_assert(offsetof(CSoundManager, m_NextArchID) == 0x118, "NextArchId +0x118");
+static_assert(offsetof(CSoundManager, m_DirectSound) == 0x120, "DirectSound +0x120");
+static_assert(offsetof(CSoundManager, m_Parser) == 0x128, "Parser +0x128");
+static_assert(offsetof(CSoundManager, m_CoInitialized) == 0x12C, "bCoInitialized +0x12C");
+static_assert(offsetof(CSoundManager, m_Controlling) == 0x130, "Controlling +0x130");
+static_assert(offsetof(CSoundManager, m_Inner) == 0x134, "Inner +0x134");
+static_assert(sizeof(CSoundManager) == 0x140, "object is 0x140 (retail 0x14C)");
 static_assert(sizeof(CSoundInner) == 0x0C, "inner is 0x0C");
 
 // One-slot sink WavLib hands the decoded sound to (slot 0, thiscall, RET 0xC). The only

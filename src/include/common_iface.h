@@ -159,7 +159,7 @@ struct IObjAffect
     // Ship .text:06d01f30: CShip::set_throttle(Throttle) (IAT 06d645c4); return 0; RET 4.
 
     virtual int SetAxisThrottle(Vector const& axisThrottle) = 0;  //  1 +0x04
-    // Ship .text:06d01f50: CSteering::SetAxisThrottle on CShip+0x230 -- exactly the body of
+    // Ship .text:06d01f50: CSteering::SetAxisThrottle on retail CShip+0x230 -- exactly the body of
     // ?set_axis_throttle@CShip@@ (Common .text:06287b80 `ADD ECX,0x230; JMP
     // CSteering::SetAxisThrottle`), inlined. Paired getter IObjInspect::get_axis_throttle.
 
@@ -171,13 +171,13 @@ struct IObjAffect
     // 0x20000-class equipment through this interface's slot 19, then CShip::set_strafe_dir.
 
     virtual int SetFormationLeader(IObjRW* leader) = 0;  //  4 +0x10
-    // Ship .text:06d029c0: BaseWatcher::set_pointer on CShip+0x1b8 with Leader+8 (null stays
+    // Ship .text:06d029c0: BaseWatcher::set_pointer on retail CShip+0x1b8 with Leader+8 (null stays
     // null) -- the field IObjInspect::get_formation_leader reads (CShip::m_FormationLeader) --
     // then, for a player ship, reports get_formation_offset + Leader->get_id() to the client.
     // Caller: pub::AI::update_formation_state (.text:06d5d9c2).
 
     virtual int SetFormationOffset(Vector const& offset) = 0;  //  5 +0x14
-    // Ship .text:06d02940: copies Offset into CShip+0x1c0 (CShip::m_FormationOffset, the field
+    // Ship .text:06d02940: copies Offset into retail CShip+0x1c0 (CShip::m_FormationOffset, the field
     // get_formation_offset reads), then the same player report with get_formation_leader.
 
     virtual int AddFormationFollower(IObjRW* follower) = 0;  //  6 +0x18

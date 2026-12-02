@@ -30,7 +30,7 @@
 #include "Core/game_options.h"
 #include "Interface/event_handler.h"   // HUDPostCommand (FUN_005763b0)
 #include "Space/HUD/hud_element_list.h"
-#include "Space/HUD/hud_status_core.h"        // GetHUDStatus (DAT_00674aa0) +0x5b9 / +0x5ba
+#include "Space/HUD/hud_status_core.h"        // GetHUDStatus (DAT_00674aa0) retail +0x5b9 / +0x5ba
 #include "Space/HUD/hud_targetable_objects.h" // FUN_004ec400
 #include "Common/mouse.h"
 #include "GameFlow/gameflow.h"               // ResetEngineInstanceCache (FUN_004348b0 on DAT_00667e50)
@@ -122,7 +122,7 @@ void CSpaceApp::UpdateSpaceDocking()
     if (m_SpaceReady != 0)
     {
         // Once the ship is no longer excluded from control bit 4
-        // the launch is over -- +0xba9 drops and, unless +0xba8 holds it, the camera goes
+        // the launch is over -- retail +0xba9 drops and, unless retail +0xba8 holds it, the camera goes
         // back to "player" (attach target 0).
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
         if (eqObj != nullptr && !eqObj->IsControlExcluded(4))
@@ -187,7 +187,7 @@ void CSpaceApp::UpdateSpaceDocking()
     }
 
     // While docking with a player object, the ship Gameobj's +0x158 state (FUN_005437d0)
-    // steers +0xbab: raised once the state leaves 0, and when it is back at 0 with +0xbab
+    // steers retail +0xbab: raised once the state leaves 0, and when it is back at 0 with retail +0xbab
     // raised both bytes drop.
     IObjRW* const playerObjRW = GetPlayerObjRW();
     if (m_DockingPending == 0 || playerObjRW == nullptr)
@@ -219,13 +219,13 @@ CSpaceApp::CSpaceApp()
 
     // The eight cameras, in this order.
     m_FirstPerson.Construct();                  // FUN_00517180 on +0x00c
-    m_ThirdPerson.Construct();                  // FUN_00518600 on +0x1b0
-    m_Turret.Construct();                       // FUN_0051a210 on +0x3c8
-    m_RearView.Construct();                     // FUN_0051ad30 on +0x500
-    DeathCameraConstruct(&m_Death);             // FUN_0051b2f0, 4 floats, vt 0x005e061c (+0x60c)
-    m_Script.Construct();                       // FUN_0051e100 on +0x760
-    StaticCameraConstruct(&m_Static);           // FUN_0051b2f0, vt 0x005e0594 (+0x9a4)
-    m_Docking.Construct();                      // FUN_0051ea20 on +0xa9c
+    m_ThirdPerson.Construct();                  // FUN_00518600 on retail +0x1b0
+    m_Turret.Construct();                       // FUN_0051a210 on retail +0x3c8
+    m_RearView.Construct();                     // FUN_0051ad30 on retail +0x500
+    DeathCameraConstruct(&m_Death);             // FUN_0051b2f0, 4 floats, vt 0x005e061c (retail +0x60c)
+    m_Script.Construct();                       // FUN_0051e100 on retail +0x760
+    StaticCameraConstruct(&m_Static);           // FUN_0051b2f0, vt 0x005e0594 (retail +0x9a4)
+    m_Docking.Construct();                      // FUN_0051ea20 on retail +0xa9c
 
     m_CameraReady = 0;
     m_ActiveCamera = nullptr;
@@ -258,7 +258,7 @@ IEnvironment* GetSpaceState()
 
 // Slots 0, 2, 3 and 4 (LAB_0054a0e0, LAB_0054a210, LAB_0054a2e0, LAB_0054a450): vestigial
 // pre-DirectInput window-message handlers that build a 0x28-byte input event and offer it to
-// the active camera (+0xba0) slots 0x70 / 0x74 and the watched gameobj's slot 0x1cc. No retail
+// the active camera (retail +0xba0) slots 0x70 / 0x74 and the watched gameobj's slot 0x1cc. No retail
 // code calls IInputEvent slots 0..6 on any IEnvironment state (only slots 7..14); the port's
 // overrides fill the vtable slots and return false, and the retail bodies are not ported
 // (unreached).
@@ -351,7 +351,7 @@ void CSpaceApp::Resize(int width, int height)
 namespace
 {
     // The two-way tail LAB_0054a6b3 / LAB_0054a77b of the face's handler: back to "turret" when
-    // the turret view is still up (HUD_Status +0x5b9), else to "player" -- each only when the
+    // the turret view is still up (HUD_Status retail +0x5b9), else to "player" -- each only when the
     // controller byte +0x08 is up -- then HUD_Status FUN_004dca20.
     void SpaceAppRestoreViewAfterRear(CSpaceApp* app)
     {
@@ -405,7 +405,7 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
         return true;
 
     case USER_AUTO_TURRET:
-        // The turret view toggle (HUD_Status +0x5b9), refused while the mouse pick is blocked.
+        // The turret view toggle (HUD_Status retail +0x5b9), refused while the mouse pick is blocked.
         if (HUDIsMousePickBlocked())
             return false;
         status = GetHUDStatus();
@@ -548,7 +548,7 @@ void CSpaceApp::LoadCamerasINI()
 
 void SpaceAppArmDeathCamera()
 {
-    // FUN_0054b900. The death camera is SpaceApp + 0x60c = 0x006791a4, so retail addresses its
+    // FUN_0054b900. The death camera is retail SpaceApp + 0x60c = 0x006791a4, so retail addresses its
     // fields as DAT_006791a8 (World), DAT_006791d8, DAT_006792b4 and so on.
     CDeathCamera* const death = &g_SpaceApp.m_Death;
 
@@ -1046,7 +1046,7 @@ int CSpaceApp::Update(float deltaSeconds)
 
     // When the active camera reports it is finished (slot 0x60), either
     // the player ship is gone -- FUN_00471e80 once, latched in +0x09 -- or the camera returns to
-    // "player", attached to the player object, and +0xba8 drops.
+    // "player", attached to the player object, and retail +0xba8 drops.
     {
         CGameCamera* const cam = GetActiveSpaceCamera();
         if (cam != nullptr &&
@@ -1109,14 +1109,14 @@ void CSpaceApp::Destroy()
 
     HUDElementListShutdown(); // FUN_004c77a0
 
-    // +0xbaa is tested and only then cleared (the compare is on the value before the other two
+    // retail +0xbaa is tested and only then cleared (the compare is on the value before the other two
     // stores).
-    m_SpaceReady = 0;        // +0xba9
-    m_ScriptCameraLatch = 0; // +0xba8
+    m_SpaceReady = 0;        // retail +0xba9
+    m_ScriptCameraLatch = 0; // retail +0xba8
     if (m_DockingPending != 0)
-        m_DockingPending = 0; // +0xbaa
+        m_DockingPending = 0; // retail +0xbaa
     g_NNScreenUp = false;      // DAT_0067dcc8
-    m_DockingActive = 0;  // +0xbab
+    m_DockingActive = 0;  // retail +0xbab
 
     // The player's ship CEqObj; when control exclusion 7 is set it is cleared (0).
     CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);

@@ -679,13 +679,13 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         if (name == nullptr)
             continue;
 
-        IDAComponent* outerInner = nullptr;
+        IDAComponent* componentInner = nullptr;
         void* created = nullptr;
         AggDesc18 desc;
         desc.size = AGG_DESC_SIZE_ANIMATION;
         desc.name = name;
-        desc.inner = this;
-        desc.outer = &outerInner;
+        desc.outer = this;
+        desc.innerOut = &componentInner;
         desc.value = value;
         desc.systemContainer = systemContainer;
 
@@ -695,7 +695,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
             status = g_StatusOk;
             BuildNodeName(nodeName, name);
             m_ComponentList->Insert(&m_ComponentCount, nodeName,
-                                        outerInner);
+                                        componentInner);
         }
 
         char notice[0x1FF0];

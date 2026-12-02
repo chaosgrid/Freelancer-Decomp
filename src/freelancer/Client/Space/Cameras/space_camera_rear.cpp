@@ -18,7 +18,7 @@
 #include <math.h>
 #include <string.h>
 
-// In-flight controller + 0x500, vtable .rdata 0x005dbe24.
+// Retail in-flight controller + 0x500, vtable .rdata 0x005dbe24.
 
 namespace
 {
@@ -75,7 +75,7 @@ void CRearViewCamera::Update(float deltaSeconds)
 
         hud->ApplyShake(&orientation);
 
-        // The view position (+0x100) through the shaken orientation, using Cockpit.cpp's shared
+        // The view position (retail +0x100) through the shaken orientation, using Cockpit.cpp's shared
         // math engine cache DAT_00675220.
         if (g_FirstPersonMathEngine == nullptr)
             g_FirstPersonMathEngine = Acquire3DMathEngine();

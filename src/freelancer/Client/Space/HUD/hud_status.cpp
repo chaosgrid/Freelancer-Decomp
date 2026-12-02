@@ -157,7 +157,7 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
     // written before the Create call; the rest after it (Create reads none of them).
     g_HUDStatus = this;
 
-    m_HomePosition.x = 0.295f;   // +0x4d4
+    m_HomePosition.x = 0.295f;   // +0x4d0 (retail +0x4d4)
     m_HomePosition.y = -0.367f;
     m_HomePosition.z = 0.0f;
 
@@ -166,11 +166,11 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
     CWin3D::SetName("HUD_Status");
     m_ClassName = "HUD_Status";
 
-    m_HitCenter.x = 0.418f;      // +0x4b4
+    m_HitCenter.x = 0.418f;      // +0x4b0 (retail +0x4b4)
     m_HitCenter.y = -0.29f;
     m_HitCenter.z = -1.0f;
-    m_HitHalfWidth = 0.11f;      // +0x4c0
-    m_HitHalfHeight = 0.11f;     // +0x4c4
+    m_HitHalfWidth = 0.11f;      // +0x4bc (retail +0x4c0)
+    m_HitHalfHeight = 0.11f;     // +0x4c0 (retail +0x4c4)
 
     for (unsigned index = 0; index < 0x3b; ++index)
     {
@@ -703,7 +703,7 @@ void CHUD_Status::OnMoveFinished()
 
 void CHUD_Status::OnScaleFinished()
 {
-    // LAB_004dd080 (this = the ButtonScaler face at +0x4e0).
+    // LAB_004dd080 (this = the ButtonScaler face at +0x4dc (retail +0x4e0)).
     if (m_Expanded == 0)
     {
         // Opening, done -- expanded, session flag 2 set, the repair / battery controls placed
@@ -782,7 +782,7 @@ void CHUD_Status::ToggleLauncher(unsigned short subID)
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_WEAPON_SELECT);
     SpaceCommand command;
     memset(&command, 0, sizeof(command));
-    command.byte26 = 1;
+    command.postedFlag = 1;
     command.id = USER_ACTIVATE_ITEM;
     command.subObjectID = 2;
     command.objectID = subID;

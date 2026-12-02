@@ -427,7 +427,7 @@ intptr_t CNeuroNetNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         command.id = USER_SET_TARGET;
         command.objectID = item->id;
         command.subObjectID = SUBOBJ_ID_NONE;
-        command.byte26 = 1;
+        command.postedFlag = 1;
         SpaceSendCommand(&command); // FUN_0054bcb0
         return 1;
     }

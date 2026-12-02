@@ -417,9 +417,10 @@ static_assert(sizeof(CEquipmentObj) == 0x9c, "CEquipmentObj sizeof 0x9c");
 struct COMMON_API CSimple : public CObject
 {
 public:
-    // CSimple::CreateParms — CSimple::init 0x55b60.
-    // Default member initializers are the base portion of retail's only compiled ctor,
-    // CGuided::CreateParms::CreateParms (0x062865e0).
+    // CSimple::CreateParms — CSimple::init 0x55b60. 0x5C bytes: the default member initializers
+    // are retail's compiled default constructor (common.dll 062a6560, server.dll 06d08e20,
+    // Freelancer.exe 0052e0a0), which writes +0x00..+0x58 and nothing else; every derived
+    // record's own fields start at +0x5C.
     struct CreateParms
     {
         unsigned id = 0;                  // +0x00 → this+0xb0
@@ -432,12 +433,17 @@ public:
                        0.0f, 0.0f, 1.0f}; // +0x1c → EngineObject+0x08
         Vector velocity{0.0f, 0.0f, 0.0f};        // +0x40 init_physics
         Vector angularVelocity{0.0f, 0.0f, 0.0f}; // +0x4c init_physics
+        // +0x58 the client's CREATESHIP stores its own connection id here when the record is
+        // marked by it (Freelancer.exe 0053b62f); every other creator leaves the constructor's 0.
+        // No init reads it.
+        unsigned markedByPlayerID = 0;
     };
 
     static_assert(offsetof(CreateParms, pos) == 0x10, "CSimple::CreateParms+0x10 pos");
     static_assert(offsetof(CreateParms, orient) == 0x1c, "CSimple::CreateParms+0x1c matrix");
     static_assert(offsetof(CreateParms, velocity) == 0x40, "CSimple::CreateParms+0x40 vel");
-    static_assert(sizeof(CreateParms) == 0x58, "CSimple::CreateParms through +0x4c Vector");
+    static_assert(offsetof(CreateParms, markedByPlayerID) == 0x58, "CSimple::CreateParms+0x58 marked by");
+    static_assert(sizeof(CreateParms) == 0x5c, "CSimple::CreateParms sizeof 0x5c");
 
     // Default argument: CSimple::`default constructor closure' (.text:06281440) pushes 0x3.
     explicit CSimple(Class objectClass = CLASS_SIMPLE);
@@ -564,7 +570,6 @@ struct COMMON_API CProjectile : public CSimple
 public:
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned Pad58 = 0;   // +0x58
         unsigned ownerID = 0; // +0x5c → this+0xe4
     };
 
@@ -820,7 +825,6 @@ struct COMMON_API CLoot : public CSimple
 public:
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned Pad58;      // +0x58 unused (same unused slot as CProjectile::CreateParms+0x58)
         unsigned ownerID;    // +0x5c → this+0xe4
         int nameID;          // +0x60 → this+0xe8  (IDS override; 0 → falls back to ContentsArch->IdsName)
         Archetype::CEquipmentArchetype const* contentsArch; // +0x64 → this+0xec (pre-resolved pointer, not an id)
@@ -914,7 +918,6 @@ public:
     // straight into the matching CAsteroid+0xe8.. members below.
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned Pad58;              // +0x58 (matches CProjectile::CreateParms's own pad)
         unsigned long asteroidID;    // +0x5c -> this+0xe8
         // The id of the owning asteroid cube: the cube's populate fills it (.text:062a6331)
         // and init() copies it to this+0xec (.text:062a290a).
@@ -1055,8 +1058,6 @@ public:
     // CEqObj::CreateParms extends CSimple::CreateParms (init 0x492e0).
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned markedByPlayerID; // +0x58  the client's CREATESHIP: its own connection id when the
-                                   //        record is marked by it, else 0; nothing reads it
         unsigned dockingBaseID;   // +0x5c → CEqObj::DockingBaseId (+0x160); a solar's "base"
         unsigned vibeID;          // +0x60 → this+0x104 (stored as int)
         Costume spaceCostume;     // +0x64 → this+0x108 (13 dwords)
@@ -1495,7 +1496,7 @@ using SimpleWatcher = Watcher<CSimple, 0x9c>;
 
 static_assert(sizeof(ObjRWWatcher) == 0x08, "TWatcher adds no data to BaseWatcher");
 
-// AnimScriptRef (CShip +0x22c m_BayAnim, CSolar +0x1c0 / +0x1cc) is declared in common_cequip.h,
+// AnimScriptRef (CShip::m_BayAnim, CSolar +0x1c0 / +0x1cc) is declared in common_cequip.h,
 // next to its third owner CEInternalFX.
 
 struct COMMON_API CShip : public CEqObj, public PhySys::CController
@@ -1507,9 +1508,9 @@ public:
         // Retail offsets; the base's std::list makes the port's own offsets differ.
         // Retail +0xe4 is neither written by Server's CreateShip nor read by CShip::init.
         unsigned fieldE8;        // retail +0xe8  zeroed by CreateShip (.text:06d0aa50), read by nothing known
-        unsigned groupNameID;    // retail +0xec → this+0x21c
+        unsigned groupNameID;    // retail +0xec → m_GroupNameID
         unsigned rank;           // retail +0xf0  Vibe::SetRank
-        unsigned char usingTradelane; // retail +0xf4 → this+0x2bc
+        unsigned char usingTradelane; // retail +0xf4 → m_UsingTradelane
     };
 
     CShip();
@@ -1562,8 +1563,8 @@ public:
     void StopTradelane();  // retail: stop_tradelane
     void RequestExitTradelane();  // retail: request_exit_tradelane
     void SetTradelaneSpeed(float speed);  // retail: set_tradelane_speed
-    // .text:062b4f00: `LEA EAX,[this+0x1e8]; RET` -- a reference to m_FollowOffset, and not
-    // const (?get_follow_offset@CShip@@QAEABVVector@@XZ).
+    // .text:062b4f00: `LEA EAX,[this+0x1e8]; RET` (retail offset) -- a reference to
+    // m_FollowOffset, and not const (?get_follow_offset@CShip@@QAEABVVector@@XZ).
     Vector const& GetFollowOffset();  // retail: get_follow_offset
     void SetFollowOffset(Vector const& offset);  // retail: set_follow_offset
 
@@ -1782,101 +1783,106 @@ private:
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
 public:
-    // +0x1b4: the multiplayer group id. Not part of PhySys::Controller (that ctor runs on +0x1a4
-    // at 0x062b06a8; +0x1b4 is zeroed separately at 0x062b06ad, copied by the copy ctor at
+    // The offsets below are the port's. Its PhySys::CController base (+0x1a4) and the three
+    // controllers embedded below are each 4 bytes smaller than retail's (CController leaves out
+    // retail's unused +0x0c), so the members sit 4 lower than retail's up to m_Steering, 8 lower
+    // for m_NudgeEngine, 12 for m_StrafeEngine and 16 from m_Throttle on (retail sizeof 0x2dc).
+    //
+    // +0x1b0: the multiplayer group id. Not part of PhySys::Controller (that ctor runs on +0x1a4
+    // at 0x062b06a8; +0x1b0 is zeroed separately at 0x062b06ad, copied by the copy ctor at
     // 0x06287d4b). Writers: Server CPlayerGroup::AddMember / DelMember (0x06d5b8a5 /
     // 0x06d5bb1b), the server's ship creation (0x06d0acc3), the client's IClient slot 113
     // (MISCOBJUPDATE 0x0009, 0x0053e2b0). Readers compare two player ships' values: Common
     // 0x062cb7a2, freelancer.exe 0x0045a4e0 / 0x004d0250 / 0x004d0470 / 0x004d3fd0 (equal and
     // non-zero -> same group).
     unsigned m_GroupID;
-    // +0x1b8 .. +0x1bf: a BaseWatcher on the leader's Watchable (IObjRW+8) -- Watched at +0x1b8,
-    // Next at +0x1bc. ctor 0x062b06b3/b9 zeroes both, the copy ctor builds it from the other
+    // +0x1b4 .. +0x1bb: a BaseWatcher on the leader's Watchable (IObjRW+8) -- Watched at +0x1b4,
+    // Next at +0x1b8. ctor 0x062b06b3/b9 zeroes both, the copy ctor builds it from the other
     // ship's leader (0x06287d57..86 set_pointer), the dtor releases it (0x062b0be0..fe),
     // get_formation_leader returns Watched - 8 (0x062c030d). Writers outside Common go through
     // BaseWatcher::set (Server 0x06d029e5, freelancer.exe 0x00547182 -- the inline compare +
     // set_pointer).
-    ObjRWWatcher m_FormationLeader;    // +0x1b8
-    Vector m_FormationOffset;          // +0x1c0  get_formation_offset (IObjInspectImpl @ 0x602B0)
-    // +0x1cc: the slowest formation follower's speed at throttle 1 (1.0e8f, 0x4cbebc20, when
+    ObjRWWatcher m_FormationLeader;    // +0x1b4
+    Vector m_FormationOffset;          // +0x1bc  get_formation_offset (IObjInspectImpl @ 0x602B0)
+    // +0x1c8: the slowest formation follower's speed at throttle 1 (1.0e8f, 0x4cbebc20, when
     // there is none), written only by recalculate_formation_speed and the add / remove follower paths.
     // The ctor stores 0 (.text:062b06c9).
     float m_FormationSpeed;
-    // +0x1d0 / +0x1f4: VC6 std::vector<ObjRWWatcher> (allocator byte, _First, _Last, _End), the
+    // +0x1cc / +0x1f0: VC6 std::vector<ObjRWWatcher> (allocator byte, _First, _Last, _End), the
     // ctor reserves 16 in each (.text:062b0839..062b0906, 062b0909..062b0989). Formation
     // followers come and go through add_ / remove_formation_follower, follow followers through
     // add_ / remove_follow_follower. Removing never erases: the slot's watcher is cleared, and
     // the next add reuses the first cleared slot. Readers skip slots whose owner is null.
-    std::vector<ObjRWWatcher> m_FormationFollowers;   // +0x1d0 .. +0x1df
-    ObjRWWatcher m_FollowLeader;                       // +0x1e0  set_ / get_follow_leader
-    Vector m_FollowOffset;              // +0x1e8  set_follow_offset / get_follow_offset (3 floats)
-    std::vector<ObjRWWatcher> m_FollowFollowers;      // +0x1f4 .. +0x203
-    // +0x204: VC6 std::vector<SimpleWatcher> of the ships that currently target this one,
+    std::vector<ObjRWWatcher> m_FormationFollowers;   // +0x1cc .. +0x1db
+    ObjRWWatcher m_FollowLeader;                       // +0x1dc  set_ / get_follow_leader
+    Vector m_FollowOffset;              // +0x1e4  set_follow_offset / get_follow_offset (3 floats)
+    std::vector<ObjRWWatcher> m_FollowFollowers;      // +0x1f0 .. +0x1ff
+    // +0x200: VC6 std::vector<SimpleWatcher> of the ships that currently target this one,
     // maintained by notify_set_target from the targeting ship's set_target / update; reserved
     // to 16 by the ctor (FUN_062b5100, .text:062b0994).
-    std::vector<SimpleWatcher> m_Targeters;            // +0x204 .. +0x213
-    // +0x214: set when a non-player ship has finished jumping out in single player.
+    std::vector<SimpleWatcher> m_Targeters;            // +0x200 .. +0x20f
+    // +0x210: set when a non-player ship has finished jumping out in single player.
     // Common only zeroes (.text:062b0718) and copies it. freelancer.exe sets it to 1 when the
     // ship's "JumpOut" action completes (.text:00543978); Server.dll clears it on the single-
     // player jump path (.text:06d0cb27), and its death arm (.text:06d014d8) removes a ship with
     // the flag set at once instead of running the death timer.
-    unsigned char m_JumpedOut;         // (+0x215 .. +0x217: padding)
-    // +0x218: the CSolar whose atmosphere this ship is inside, or null; CShip::update rewrites
+    unsigned char m_JumpedOut;         // (+0x211 .. +0x213: padding)
+    // +0x214: the CSolar whose atmosphere this ship is inside, or null; CShip::update rewrites
     // it every frame (.text:062b1005 / 062b10d1).
     CSolar* m_AtmosphereSolar;
-    // +0x21c: the name id get_group_name returns when non-zero (else the vibe's affiliation
+    // +0x218: the name id get_group_name returns when non-zero (else the vibe's affiliation
     // name); set from CreateParms retail +0xec by init (.text:062b26a3).
     unsigned m_GroupNameID;
-    ObjRWWatcher m_Target;             // +0x220  get_target / set_target
-    unsigned short m_SubTargetIndex;    // +0x228  set_sub_target/get_renderable_subtarget (+0x22a: padding)
-    AnimScriptRef m_BayAnim;           // +0x22c  bay door animation script, -1 = none
-    CSteering m_Steering;               // +0x230 (0x28 bytes, 0x230..0x257)
-    CNudgeEngine m_NudgeEngine;         // +0x258 (0x28 bytes, 0x258..0x27f)
-    CStrafeEngine m_StrafeEngine;       // +0x280 (0x1c bytes, 0x280..0x29b)
-    float m_Throttle;                   // +0x29c  get_throttle / airlock_in (=1.0f)
-    float m_ThrustPower;                // +0x2a0  get/set_thrust_power; drained by thrusters and strafe
-    float m_MaxThrustPower;             // +0x2a4  get_max_thrust_power: sum of power plants' m_ThrustCapacity
-    int m_BayDoorCounter;               // +0x2a8  close_bay (DEC)
-    int m_BayState;                     // +0x2ac  close_bay (CMP 2,3)
-    ActionDB m_Actions;                 // +0x2b0  (0x08 bytes, 0x2b0..0x2b7)
-    float m_TradelaneSpeed;             // +0x2b8  get_tradelane_speed (when is_using_tradelane)
-    unsigned char m_UsingTradelane;    // +0x2bc  is_using_tradelane flag
-    unsigned char m_IsPlayer;          // +0x2bd  (OwnerPlayer != 0) (+0x2be: padding)
-    float m_AngularDragFactor;          // +0x2c0  1.0f (angular drag factor)
-    mutable unsigned char m_GunStatsDirty; // +0x2c4  get_gun_stats flag (mutable for const method) (+0x2c5: padding)
-    // ShipGunStats cached at +0x2c8..+0x2db; get_gun_stats returns a reference to it
+    ObjRWWatcher m_Target;             // +0x21c  get_target / set_target
+    unsigned short m_SubTargetIndex;    // +0x224  set_sub_target/get_renderable_subtarget (+0x226: padding)
+    AnimScriptRef m_BayAnim;           // +0x228  bay door animation script, -1 = none
+    CSteering m_Steering;               // +0x22c (0x24 bytes, 0x22c..0x24f)
+    CNudgeEngine m_NudgeEngine;         // +0x250 (0x24 bytes, 0x250..0x273)
+    CStrafeEngine m_StrafeEngine;       // +0x274 (0x18 bytes, 0x274..0x28b)
+    float m_Throttle;                   // +0x28c  get_throttle / airlock_in (=1.0f)
+    float m_ThrustPower;                // +0x290  get/set_thrust_power; drained by thrusters and strafe
+    float m_MaxThrustPower;             // +0x294  get_max_thrust_power: sum of power plants' m_ThrustCapacity
+    int m_BayDoorCounter;               // +0x298  close_bay (DEC)
+    int m_BayState;                     // +0x29c  close_bay (CMP 2,3)
+    ActionDB m_Actions;                 // +0x2a0  (0x08 bytes, 0x2a0..0x2a7)
+    float m_TradelaneSpeed;             // +0x2a8  get_tradelane_speed (when is_using_tradelane)
+    unsigned char m_UsingTradelane;    // +0x2ac  is_using_tradelane flag
+    unsigned char m_IsPlayer;          // +0x2ad  (OwnerPlayer != 0) (+0x2ae: padding)
+    float m_AngularDragFactor;          // +0x2b0  1.0f (angular drag factor)
+    mutable unsigned char m_GunStatsDirty; // +0x2b4  get_gun_stats flag (mutable for const method) (+0x2b5: padding)
+    // ShipGunStats cached at +0x2b8..+0x2cb; get_gun_stats returns a reference to it
     // (?get_gun_stats@CShip@@QBEABUShipGunStats@@XZ).
-    mutable ShipGunStats m_GunStats;    // +0x2c8
+    mutable ShipGunStats m_GunStats;    // +0x2b8
 };
 
-static_assert(offsetof(CShip, m_GroupID) == 0x1b4, "CShip GroupId +0x1b4");
-static_assert(offsetof(CShip, m_FormationLeader) == 0x1b8, "CShip+0x1b8 formation leader");
-static_assert(offsetof(CShip, m_FormationOffset) == 0x1c0, "CShip+0x1c0 formation offset");
-static_assert(offsetof(CShip, m_FormationSpeed) == 0x1cc, "CShip+0x1cc formation speed");
-static_assert(offsetof(CShip, m_FormationFollowers) == 0x1d0, "CShip+0x1d0 formation followers");
-static_assert(offsetof(CShip, m_FollowLeader) == 0x1e0, "CShip+0x1e0 follow leader");
-static_assert(offsetof(CShip, m_FollowFollowers) == 0x1f4, "CShip+0x1f4 follow followers");
-static_assert(offsetof(CShip, m_Targeters) == 0x204, "CShip+0x204 targeters");
-static_assert(offsetof(CShip, m_JumpedOut) == 0x214, "CShip+0x214 jumped-out flag");
-static_assert(offsetof(CShip, m_AtmosphereSolar) == 0x218, "CShip+0x218 atmosphere solar");
-static_assert(offsetof(CShip, m_GroupNameID) == 0x21c, "CShip+0x21c");
-static_assert(offsetof(CShip, m_Target) == 0x220, "CShip+0x220 target");
-static_assert(offsetof(CShip, m_SubTargetIndex) == 0x228, "CShip+0x228 sub target");
-static_assert(offsetof(CShip, m_BayAnim) == 0x22c, "CShip+0x22c anim");
-static_assert(offsetof(CShip, m_Steering) == 0x230, "CShip+0x230 Steering");
-static_assert(offsetof(CShip, m_NudgeEngine) == 0x258, "CShip+0x258 NudgeEngine");
-static_assert(offsetof(CShip, m_StrafeEngine) == 0x280, "CShip+0x280 StrafeEngine");
-static_assert(offsetof(CShip, m_Throttle) == 0x29c, "CShip+0x29c Throttle");
-static_assert(offsetof(CShip, m_ThrustPower) == 0x2a0, "CShip+0x2a0");
-static_assert(offsetof(CShip, m_MaxThrustPower) == 0x2a4, "CShip+0x2a4");
-static_assert(offsetof(CShip, m_Actions) == 0x2b0, "CShip+0x2b0 Actions");
-static_assert(offsetof(CShip, m_TradelaneSpeed) == 0x2b8, "CShip+0x2b8 TradelaneSpeed");
-static_assert(offsetof(CShip, m_UsingTradelane) == 0x2bc, "CShip+0x2bc");
-static_assert(offsetof(CShip, m_IsPlayer) == 0x2bd, "CShip+0x2bd player flag");
-static_assert(offsetof(CShip, m_AngularDragFactor) == 0x2c0, "CShip+0x2c0 angular drag factor");
-static_assert(offsetof(CShip, m_GunStatsDirty) == 0x2c4, "CShip+0x2c4 GunStatsDirty");
-static_assert(offsetof(CShip, m_GunStats) == 0x2c8, "CShip+0x2c8 GunStats");
-static_assert(sizeof(CShip) == 0x2dc, "CShip sizeof 0x2dc");
+static_assert(offsetof(CShip, m_GroupID) == 0x1b0, "CShip GroupId +0x1b0");
+static_assert(offsetof(CShip, m_FormationLeader) == 0x1b4, "CShip+0x1b4 formation leader");
+static_assert(offsetof(CShip, m_FormationOffset) == 0x1bc, "CShip+0x1bc formation offset");
+static_assert(offsetof(CShip, m_FormationSpeed) == 0x1c8, "CShip+0x1c8 formation speed");
+static_assert(offsetof(CShip, m_FormationFollowers) == 0x1cc, "CShip+0x1cc formation followers");
+static_assert(offsetof(CShip, m_FollowLeader) == 0x1dc, "CShip+0x1dc follow leader");
+static_assert(offsetof(CShip, m_FollowFollowers) == 0x1f0, "CShip+0x1f0 follow followers");
+static_assert(offsetof(CShip, m_Targeters) == 0x200, "CShip+0x200 targeters");
+static_assert(offsetof(CShip, m_JumpedOut) == 0x210, "CShip+0x210 jumped-out flag");
+static_assert(offsetof(CShip, m_AtmosphereSolar) == 0x214, "CShip+0x214 atmosphere solar");
+static_assert(offsetof(CShip, m_GroupNameID) == 0x218, "CShip+0x218");
+static_assert(offsetof(CShip, m_Target) == 0x21c, "CShip+0x21c target");
+static_assert(offsetof(CShip, m_SubTargetIndex) == 0x224, "CShip+0x224 sub target");
+static_assert(offsetof(CShip, m_BayAnim) == 0x228, "CShip+0x228 anim");
+static_assert(offsetof(CShip, m_Steering) == 0x22c, "CShip+0x22c Steering");
+static_assert(offsetof(CShip, m_NudgeEngine) == 0x250, "CShip+0x250 NudgeEngine");
+static_assert(offsetof(CShip, m_StrafeEngine) == 0x274, "CShip+0x274 StrafeEngine");
+static_assert(offsetof(CShip, m_Throttle) == 0x28c, "CShip+0x28c Throttle");
+static_assert(offsetof(CShip, m_ThrustPower) == 0x290, "CShip+0x290");
+static_assert(offsetof(CShip, m_MaxThrustPower) == 0x294, "CShip+0x294");
+static_assert(offsetof(CShip, m_Actions) == 0x2a0, "CShip+0x2a0 Actions");
+static_assert(offsetof(CShip, m_TradelaneSpeed) == 0x2a8, "CShip+0x2a8 TradelaneSpeed");
+static_assert(offsetof(CShip, m_UsingTradelane) == 0x2ac, "CShip+0x2ac");
+static_assert(offsetof(CShip, m_IsPlayer) == 0x2ad, "CShip+0x2ad player flag");
+static_assert(offsetof(CShip, m_AngularDragFactor) == 0x2b0, "CShip+0x2b0 angular drag factor");
+static_assert(offsetof(CShip, m_GunStatsDirty) == 0x2b4, "CShip+0x2b4 GunStatsDirty");
+static_assert(offsetof(CShip, m_GunStats) == 0x2b8, "CShip+0x2b8 GunStats");
+static_assert(sizeof(CShip) == 0x2cc, "CShip sizeof 0x2cc (retail 0x2dc)");
 
 struct COMMON_API CSolar : public CEqObj
 {

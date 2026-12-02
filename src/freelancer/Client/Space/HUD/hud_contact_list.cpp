@@ -290,7 +290,7 @@ namespace
         command.id = USER_SET_TARGET;
         command.objectID = objectID;
         command.subObjectID = SUBOBJ_ID_NONE;
-        command.byte26 = 1;
+        command.postedFlag = 1;
         SpaceSendCommand(&command);
     }
 

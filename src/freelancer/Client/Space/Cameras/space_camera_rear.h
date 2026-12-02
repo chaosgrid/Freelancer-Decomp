@@ -1,5 +1,6 @@
-// The rear-view camera: the object at in-flight-controller + 0x500, vtable .rdata 0x005dbe24,
-// ctor 0x0051ad30, size 0x10c (the gap to the death camera at + 0x60c).
+// The rear-view camera: the object at retail in-flight-controller + 0x500, vtable .rdata
+// 0x005dbe24, ctor 0x0051ad30, retail size 0x10c (the gap to the death camera at retail
+// + 0x60c); the port's is 0x108.
 //
 // Retail: freelancer.exe, the rear-view camera.
 
@@ -30,7 +31,7 @@ struct CRearViewCamera : CHUDCamera
     void Update(float deltaSeconds) override;
     void DrawScene(unsigned layerFlags, unsigned param2) override;
 
-    Vector m_ViewPosition;  // +0x100  [RearViewCamera] view_position, default (0, 5, 20)
+    Vector m_ViewPosition;  // +0xfc (retail +0x100)  [RearViewCamera] view_position, default (0, 5, 20)
 
     // FUN_0051ad30. Chains to the HUDCamera ctor and then plants the default view position (0, 5, 20).
     void Construct();
@@ -41,9 +42,9 @@ struct CRearViewCamera : CHUDCamera
     bool Load(const char* cockpitINIPath);
 };
 
-// The death camera sits at controller + 0x60c and this one at + 0x500.
-static_assert(sizeof(CRearViewCamera) == 0x10c, "CRearViewCamera must be 0x10c");
-static_assert(offsetof(CRearViewCamera, m_ViewPosition) == 0x100, "RV +0x100");
+// The death camera sits at retail controller + 0x60c and this one at + 0x500.
+static_assert(sizeof(CRearViewCamera) == 0x108, "CRearViewCamera must be 0x108 (retail 0x10c)");
+static_assert(offsetof(CRearViewCamera, m_ViewPosition) == 0xfc, "RV +0xfc");
 
 // Slot 0x54 (0x0051ad70): the class name, a plain .rdata literal.
 const char* RearViewCameraGetName();

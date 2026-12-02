@@ -544,7 +544,7 @@ enum FaceTargetKind
 //   FUN_062d7590  tag 3       face a direction     (Vector at +0x28)
 //   FUN_062d75c0  tag 4       face along a basis   (9 dwords at +0x34)
 //   FUN_062d75e0  tag 5       face an axis         (Vector at +0x58)
-//   FUN_062d7640  (no tag)    optional up-vector   (flag +0xad, Vector +0xb0)
+//   FUN_062d7640  (no tag)    optional up-vector   (flag retail +0xad, Vector +0xb0)
 //   FUN_062d7610  (no tag)    throttle scale       (+0x90 raw, +0x94 derived)
 // .text:062d93c0 (+0x8c store) and .text:062d9490 (+0x94 store) are one-instruction
 // setters DodgeIdea / BreakAwayIdea may share by ICF (their ctors write those
@@ -648,8 +648,11 @@ public:
     // its address as TurnHelper::get_angular_throttle's OutAngle (062d7083), i.e. the
     // rotation angle still between the current orientation and the target frame.
     float m_RemainingAngle;
-    unsigned char m_PadAc;                                                 // +0xac, unconfirmed.
-    unsigned char m_UpValid;                                               // +0xad. SetUpVector()
+    // Retail has a byte at +0xac that nothing reads or writes; the port leaves it out, so
+    // m_UpValid sits one lower than in retail.
+    unsigned char m_UpValid;                                               // +0xac (retail
+                                                                           // +0xad).
+                                                                           // SetUpVector()
                                                                            // writes 1 when Up is
                                                                            // any non-zero vector,
                                                                            // 0 otherwise. NOT
@@ -676,7 +679,7 @@ static_assert(offsetof(CFaceIdea, m_AngleWeight98) == 0x98, "CFaceIdea::AngleWei
 static_assert(offsetof(CFaceIdea, m_AngleWeight9c) == 0x9c, "CFaceIdea::AngleWeight9c offset");
 static_assert(offsetof(CFaceIdea, m_TargetKind) == 0xa0, "CFaceIdea::TargetKind offset");
 static_assert(offsetof(CFaceIdea, m_RemainingAngle) == 0xa8, "CFaceIdea::RemainingAngle offset");
-static_assert(offsetof(CFaceIdea, m_UpValid) == 0xad, "CFaceIdea::bUpValid offset");
+static_assert(offsetof(CFaceIdea, m_UpValid) == 0xac, "CFaceIdea::bUpValid offset (retail 0xad)");
 static_assert(offsetof(CFaceIdea, m_UpB0) == 0xb0, "CFaceIdea::UpB0 offset");
 static_assert(offsetof(CFaceIdea, m_ThresholdBc) == 0xbc, "CFaceIdea::ThresholdBc offset");
 static_assert(sizeof(CFaceIdea) == 0xc0, "CFaceIdea size 0xc0");

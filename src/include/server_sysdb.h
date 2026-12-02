@@ -1110,7 +1110,7 @@ public:
     //     +0x24; +0x6c != 0 -> Equipment = Loadout::Get(+0x6c)->Items;
     //     EquipDescVector::append(copy +0x70); archGroupDescs = copy +0x80;
     //     +0xec <- +0xb0, +0x5c <- +0x0c; CShip::init (vt +0x10c); owner != 0
-    //     and Players[owner].m_GroupPtr != 0 -> CShip +0x1b4 = group +0x04; the
+    //     and Players[owner].m_GroupPtr != 0 -> CShip retail +0x1b4 = group +0x04; the
     //     parms destroyed
     //   .text:06d0ad19 .. 06d0ad4c  Ship::EquipState from Req +0xe0 / +0xe4;
     //                               Req +0xe8 & 0x3fffffff -> MarkForPlayer(it, 1)
@@ -1349,7 +1349,7 @@ public:
     //   .text:06d0cacc .. 06d0cad1  ShipObj +0x90 = Dock id
     //   owned ship (.text:06d0cba2 .. 06d0cbe3): Dock type bits 0x40 or 0x800
     //       -> ShipObj SetInvincible({2, 1, 1, 0.0f}) (vt +0x194)
-    //   unowned, single player (.text:06d0cafb .. 06d0cb32): CShip +0x214 = 0
+    //   unowned, single player (.text:06d0cafb .. 06d0cb32): CShip retail +0x214 = 0
     //   unowned, multiplayer (.text:06d0cb35 .. 06d0cb9f):
     //       CObject::enable_collisions_r(false), then ShipObj +0x94 =
     //       12.0f (.rdata:06d67cc0) when the Dock's type bits have 0x40 or

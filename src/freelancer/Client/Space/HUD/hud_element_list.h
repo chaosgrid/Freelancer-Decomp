@@ -45,8 +45,9 @@ struct TextureRef;
 //   8 +0x20 FUN_0053f330  -- polled by FUN_004c7860 (camera slot 0x74)
 //   9 +0x24 FUN_0053f330
 //  10 +0x28 FUN_00401e90  no-op
-// Slots 7 and 8 receive the command record FUN_0054bcb0 hands the active camera (a 0x28-byte
-// block whose first dword is the command id -- HUD_Button::MouseEvent 0x004c9430 builds one).
+// Slots 7 and 8 receive the command record FUN_0054bcb0 hands the active camera (SpaceCommand,
+// 0x1c bytes, retail 0x28, whose first dword is the command id -- HUD_Button::MouseEvent
+// 0x004c9430 builds one).
 // None of the twelve HUDItem-derived vftables overrides slots 7..10, and only HUD_Steer's
 // overrides slot 1, so their names stay open.
 // -------------------------------------------------------------------------------------------

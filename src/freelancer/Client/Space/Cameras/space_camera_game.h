@@ -11,8 +11,8 @@
 // what the four cockpit cameras derive from:
 //
 //   CSpaceCamera        0x000..0x0c0   vtable 0x005c8944, ctor 0x0040f150
-//     CGameCamera       0x0c0..0x0f8   vtable 0x005dbf5c, ctor 0x0051b2f0
-//       CHUDCamera      0x0f8..0x100   vtable 0x005dc08c, ctor 0x0051ca80
+//     CGameCamera       0x0c0..0x0f4   vtable 0x005dbf5c, ctor 0x0051b2f0 (retail ..0x0f8)
+//       CHUDCamera      0x0f4..0x0fc   vtable 0x005dc08c, ctor 0x0051ca80 (retail 0x0f8..0x100)
 //         m_FirstPerson   0x005db944  ctor 0x00517180
 //         m_ThirdPerson   0x005dbb14  ctor 0x00518600
 //         Turret        0x005dbcc4
@@ -69,7 +69,7 @@ enum GameCameraSlot
                                            // 0x005dc08c..0x005dc108, the name string at 0x005dc10c)
 };
 
-// CGameCamera::Flags (+0xe8), read by FUN_0051b500 (CGameCamera::Clear).
+// CGameCamera::Flags (+0xe4, retail +0xe8), read by FUN_0051b500 (CGameCamera::Clear).
 enum GameCameraFlag
 {
     GAME_CAMERA_CLEAR_COLOUR = 0x1, // clear the colour buffer to m_ClearColor
@@ -98,32 +98,33 @@ struct CGameCamera : CSpaceCamera
 
     BaseWatcher    m_Watched;          // +0x0c0  Common.dll BaseWatcher (sizeof 8)
     float          m_BaseHalfFovXDeg;  // +0x0c8  35.0f; re-cached whenever fovx/fovy is set
-    unsigned char  Pad0CC[4];        // +0x0cc  the ctor never touches this
-    float          m_LastPosition[3];  // +0x0d0  zeroed; the position as of the last update
-    float          m_Velocity[3];      // +0x0dc  zeroed; slot 0x48 hands this out
-    unsigned char  m_Flags;            // +0x0e8  the ctor clears its low two bits; bit 0 = clear the
+    // Retail has a dword at +0x0cc that nothing reads or writes; the port leaves it out, so every
+    // member below (and every member of the derived cameras) sits 4 lower than in retail.
+    float          m_LastPosition[3];  // +0x0cc (retail +0x0d0)  zeroed; the position as of the last update
+    float          m_Velocity[3];      // +0x0d8 (retail +0x0dc)  zeroed; slot 0x48 hands this out
+    unsigned char  m_Flags;            // +0x0e4 (retail +0x0e8)  the ctor clears its low two bits; bit 0 = clear the
                                      //         colour buffer, bit 1 = clear depth (FUN_0051b500)
-    unsigned char  m_ClearColor[3];    // +0x0e9  R, G, B bytes (written at 0x0051c303, 0x0051c881,
+    unsigned char  m_ClearColor[3];    // +0x0e5 (retail +0x0e9)  R, G, B bytes (written at 0x0051c303, 0x0051c881,
                                      //         0x00549cfe; read by FUN_0051b500)
-    // +0xec..+0xf6: zeroed by the ctor; no access in the camera code (0x00516f00..0x0051e200)
-    // but the ctor's stores.
-    unsigned       m_FieldEC;          // +0x0ec  ctor 0, never read
-    unsigned       m_FieldF0;          // +0x0f0  ctor 0, never read
-    unsigned char  m_FlagF4;          // +0x0f4
-    unsigned char  m_FlagF5;          // +0x0f5
-    unsigned char  m_FlagF6;          // +0x0f6
+    // +0xe8..+0xf2 (retail +0xec..+0xf6): zeroed by the ctor; no access in the camera code
+    // (0x00516f00..0x0051e200) but the ctor's stores.
+    unsigned       m_FieldEC;          // +0x0e8 (retail +0x0ec)  ctor 0, never read
+    unsigned       m_FieldF0;          // +0x0ec (retail +0x0f0)  ctor 0, never read
+    unsigned char  m_FlagF4;          // +0x0f0 (retail +0x0f4)
+    unsigned char  m_FlagF5;          // +0x0f1 (retail +0x0f5)
+    unsigned char  m_FlagF6;          // +0x0f2 (retail +0x0f6)
 
     // Field initialisation only; C++ construction owns the vptrs.
     void Construct();
 
     // FUN_0051b4b0 (non-virtual, thiscall): the space frame's per-camera preamble, called from
     // FUN_0054b000 at 0x0054b0fd right before the camera's slot 0x78. Advances the letterbox with
-    // the capped frame time (FUN_0041a420), runs FUN_0051b500 when +0xe8 has either clear bit, then
+    // the capped frame time (FUN_0041a420), runs FUN_0051b500 when m_Flags has either clear bit, then
     // sets this camera's viewport (FUN_00422610, "Gamecam.cpp" line 0x85) and applies it to Win3D
     // (FUN_00422950).
     void BeginFrame();
 
-    // FUN_0051b500: +0xe8 bit 0 clears the colour buffer with m_ClearColor/255 (black first over the
+    // FUN_0051b500: m_Flags bit 0 clears the colour buffer with m_ClearColor/255 (black first over the
     // whole surface when the letterbox shows and the colour is not black, then the colour inside
     // the camera's viewport), bit 1 adds the depth buffer; the first clear is always full-surface.
     void Clear();
@@ -138,19 +139,20 @@ private:
     void EnqueueTexturePanelPieces();
 };
 
-// The HUDCamera ctor's first own write is the vptr at +0xf8, so CGameCamera is exactly 0xf8.
-static_assert(sizeof(CGameCamera) == 0x0f8, "CGameCamera must be 0xf8");
+// The HUDCamera ctor's first own write is the vptr at retail +0xf8, so retail's CGameCamera is
+// exactly 0xf8 (the port's 0xf4).
+static_assert(sizeof(CGameCamera) == 0x0f4, "CGameCamera must be 0xf4 (retail 0xf8)");
 static_assert(offsetof(CGameCamera, m_Watched) == 0x0c0, "GC +0x0c0");
 static_assert(offsetof(CGameCamera, m_BaseHalfFovXDeg) == 0x0c8, "GC +0x0c8");
-static_assert(offsetof(CGameCamera, m_LastPosition) == 0x0d0, "GC +0x0d0");
-static_assert(offsetof(CGameCamera, m_Velocity) == 0x0dc, "GC +0x0dc");
-static_assert(offsetof(CGameCamera, m_Flags) == 0x0e8, "GC +0x0e8");
-static_assert(offsetof(CGameCamera, m_FieldEC) == 0x0ec, "GC +0x0ec");
-static_assert(offsetof(CGameCamera, m_FieldF0) == 0x0f0, "GC +0x0f0");
-static_assert(offsetof(CGameCamera, m_FlagF4) == 0x0f4, "GC +0x0f4");
-static_assert(offsetof(CGameCamera, m_FlagF6) == 0x0f6, "GC +0x0f6");
+static_assert(offsetof(CGameCamera, m_LastPosition) == 0x0cc, "GC +0x0cc");
+static_assert(offsetof(CGameCamera, m_Velocity) == 0x0d8, "GC +0x0d8");
+static_assert(offsetof(CGameCamera, m_Flags) == 0x0e4, "GC +0x0e4");
+static_assert(offsetof(CGameCamera, m_FieldEC) == 0x0e8, "GC +0x0e8");
+static_assert(offsetof(CGameCamera, m_FieldF0) == 0x0ec, "GC +0x0ec");
+static_assert(offsetof(CGameCamera, m_FlagF4) == 0x0f0, "GC +0x0f0");
+static_assert(offsetof(CGameCamera, m_FlagF6) == 0x0f2, "GC +0x0f2");
 
-// FUN_0051ca80. Adds a SECOND base (CEventHandler) whose vptr lives at +0xf8, with one virtual
+// FUN_0051ca80. Adds a SECOND base (CEventHandler) whose vptr lives at +0xf4 (retail +0xf8), with one virtual
 // (abstract table .rdata 0x005cbed8; implementations 0x0051d7f0 for HUDCamera and m_RearView,
 // 0x0051a190 for m_ThirdPerson). An input sink: the camera gets first refusal on a command.
 struct CHUDCamera : CGameCamera, CEventHandler
@@ -172,15 +174,15 @@ struct CHUDCamera : CGameCamera, CEventHandler
     int GetSoundMode() override;
     bool OnEvent(unsigned msgID) override;
 
-    unsigned char m_FlagFC;          // +0x0fc  ctor sets 0
-    unsigned char m_FlagFD;          // +0x0fd  only the m_FirstPerson ctor clears it
-    unsigned char m_FlagFE;          // +0x0fe  ctor sets 1
+    unsigned char m_FlagFC;          // +0x0f8 (retail +0x0fc)  ctor sets 0
+    unsigned char m_FlagFD;          // +0x0f9 (retail +0x0fd)  only the m_FirstPerson ctor clears it
+    unsigned char m_FlagFE;          // +0x0fa (retail +0x0fe)  ctor sets 1
 
     void Construct();
 
     // FUN_0051b0b0 -- slot 0x68 of all four HUDCamera subclasses (m_FirstPerson .rdata 0x005db9ac,
     // m_ThirdPerson 0x005dbb7c, Turret 0x005dbd2c, m_RearView 0x005dbe8c): unregister the Event::Handler
-    // face at +0xf8 from every command (FUN_00576190), then HUDCamera's own slot 0x68 (FUN_0051cb70).
+    // face (retail +0xf8) from every command (FUN_00576190), then HUDCamera's own slot 0x68 (FUN_0051cb70).
     // Each cockpit camera overrides Deactivate with this shared body.
     void DerivedDeactivate();
 
@@ -195,10 +197,11 @@ struct CHUDCamera : CGameCamera, CEventHandler
     void ApplyShake(Matrix* orientation);
 };
 
-// The m_RearView ctor's first own write is +0x100, so CHUDCamera is exactly 0x100.
-static_assert(sizeof(CHUDCamera) == 0x100, "CHUDCamera must be 0x100");
-static_assert(offsetof(CHUDCamera, m_FlagFC) == 0x0fc, "HC +0x0fc");
-static_assert(offsetof(CHUDCamera, m_FlagFE) == 0x0fe, "HC +0x0fe");
+// The m_RearView ctor's first own write is retail +0x100, so retail's CHUDCamera is exactly 0x100
+// (the port's 0xfc).
+static_assert(sizeof(CHUDCamera) == 0xfc, "CHUDCamera must be 0xfc (retail 0x100)");
+static_assert(offsetof(CHUDCamera, m_FlagFC) == 0x0f8, "HC +0x0f8");
+static_assert(offsetof(CHUDCamera, m_FlagFE) == 0x0fa, "HC +0x0fa");
 
 // The CSpaceCamera subobject is always at offset zero.
 inline CSpaceCamera* SpaceCameraOf(CGameCamera* cam) { return cam; }

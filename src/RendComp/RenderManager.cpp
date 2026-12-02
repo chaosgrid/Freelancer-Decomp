@@ -21,19 +21,6 @@
 #include <new>
 #include <utility>
 
-// Engine aggregate descriptor as FUN_06c34b90 reads it: +8 the controlling outer (the engine,
-// null when not aggregated), +0xC where the inner non-delegating IDAComponent is written back,
-// +0x14 the system container (FUN_06c32350).
-struct AggDesc18
-{
-    unsigned long size;
-    const char* name;
-    IDAComponent* outer;
-    void** innerOut;
-    const char* value;
-    IDAComponent* parent;
-};
-
 // The archetype map (retail VC6 std::map<int, FLODSet> at +8, head +0xC, helpers FUN_06c34170 /
 // 06c34380 / 06c34ab0 / 06c2a270). Every retail lookup is lower_bound plus a key compare,
 // i.e. find.
@@ -1037,9 +1024,9 @@ int DACOM_API CRenderManager::GetInstanceRootLODSelection(InstanceIndex id, void
 // FUN_06c32350: the system container from AGGDESC+0x14, AddRef'd; none -> -2.
 int CRenderManager::SetParentFromDesc(AggDesc18* desc)
 {
-    if (desc == nullptr || desc->parent == nullptr)
+    if (desc == nullptr || desc->systemContainer == nullptr)
         return GR_INVALID_PARMS;
-    m_Parent = desc->parent;
+    m_Parent = desc->systemContainer;
     m_Parent->AddRef();
     return GR_OK;
 }

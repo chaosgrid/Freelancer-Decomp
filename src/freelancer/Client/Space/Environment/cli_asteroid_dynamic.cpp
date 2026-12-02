@@ -41,7 +41,6 @@
 
 #include <cstdint>
 #include <cstdlib>
-#include <cstring>
 #include <float.h>
 
 namespace
@@ -286,15 +285,13 @@ void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
 
 CliDynamicAsteroid* CCliDynamicAsteroidGameobj::GetOwner() const
 {
-    CliDynamicAsteroid* owner = nullptr;
-    std::memcpy(&owner, &m_WatchListed, sizeof(owner));
-    return owner;
+    return m_DynamicAsteroidOwner;
 }
 
 void CCliDynamicAsteroidGameobj::SetOwner(CliDynamicAsteroid* owner)
 {
     static_assert(sizeof(CliDynamicAsteroid*) == 4, "the +0xa8 owner is one dword");
-    std::memcpy(&m_WatchListed, &owner, sizeof(owner));
+    m_DynamicAsteroidOwner = owner;
 }
 
 // ===========================================================================

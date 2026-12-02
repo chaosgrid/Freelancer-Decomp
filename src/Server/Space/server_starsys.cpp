@@ -671,7 +671,7 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
 
             // FUN_06d08e20's defaults come from the member initialisers.
             CLoot::CreateParms parms;
-            parms.Pad58 = 0;
+            parms.markedByPlayerID = 0;
             parms.id = record->id;
             parms.objDB = this;
             parms.hitPts = record->hitPts;
@@ -1036,7 +1036,7 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
     parms.orient = rec.orientation;
     parms.velocity = rec.velocity;
     parms.angularVelocity = Vector{0.0f, 0.0f, 0.0f};
-    parms.Pad58 = 0;
+    parms.markedByPlayerID = 0;
     parms.ownerID = rec.ownerID;
     // Rec.EquipId is not read.
 

@@ -183,22 +183,6 @@ CCliLauncherFX* CliCmEquipFXConstruct(CEquip* equip, CClientGameobj* host);
 // FUN_0052d880 — Gun arm (m_TurretVoice Source3D via CreateClientSoundSource3D).
 CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host);
 
-// Gun archetype Companion (ICliObj) — muzzle fields used by FUN_0052cfd0.
-// Retail Gun::ReadUnknown: flash_particle_name@+0x54, flash_radius@+0x58,
-// light_anim name@+0x60 (char buf) with length@+0x5c (0 = no anim).
-struct CliGunFXCompanion
-{
-    unsigned char Pad00[0x54];
-    IDString oneShotEffect; // +0x54  flash_particle_name
-    float flashRadius;       // +0x58  FUN_00537af0 Range
-    unsigned lightAnimLen;   // +0x5c  0 → skip player-light arm
-    char lightAnimName[32];  // +0x60  FUN_00538e80 (NOT ID_String)
-};
-static_assert(offsetof(CliGunFXCompanion, oneShotEffect) == 0x54, "gun fx @ +0x54");
-static_assert(offsetof(CliGunFXCompanion, flashRadius) == 0x58, "flash radius @ +0x58");
-static_assert(offsetof(CliGunFXCompanion, lightAnimLen) == 0x5c, "anim len @ +0x5c");
-static_assert(offsetof(CliGunFXCompanion, lightAnimName) == 0x60, "anim name @ +0x60");
-
 class CClientEquippedObj; // client_gameobj.h
 
 // CliEquipFirePacket::activateSubOp for the activate-item command (FUN_00534460).
@@ -211,33 +195,36 @@ enum ActivateSubOp
     ACTIVATE_SUB_OP_SYNC_TYPE = 4    // every equipment of the type takes this one's active state
 };
 
-// Client equip-update packet (10 dwords) — FUN_00534460 / FUN_00544d70 / FUN_00544e70.
+// Client equip-update record, the object side of SpaceCommand (the same record, cast) —
+// FUN_00534460 / FUN_00544d70 / FUN_00544e70. Retail's is ten dwords. Apart from the zeroing,
+// its +0x04..+0x0f and +0x24/+0x25 are written only by the raw-input posters, which this tree
+// does not have, and read only by the test at 00544eb4, which is always false; the port leaves
+// both blocks out. Retail offsets are given in brackets.
 struct CliEquipFirePacket
 {
     int op;                      // +0x00  the command record's USER_* id (SpaceCommand::Id): use
                                  //        item / activate / next|prev item -> activate / set
                                  //        target / fire forward
-    unsigned char opaque04[0xc];
     union
     {
         struct
         {
-            unsigned short hardpointID;  // +0x10  0 → null ids / count 0
-            unsigned short hardpointIDHigh; // +0x12  the dword's high word: tested with
-                                         //        hardpointID, zeroed when it is set
+            unsigned short hardpointID;  // +0x04 (retail +0x10)  0 → null ids / count 0
+            unsigned short hardpointIDHigh; // +0x06 (retail +0x12)  the dword's high word: tested
+                                         //        with hardpointID, zeroed when it is set
         };
-        unsigned objectID;       // +0x10  USER_SET_TARGET: the target's object id
-                                 //        (SpaceCommand::ObjectId)
+        unsigned objectID;       // +0x04 (retail +0x10)  USER_SET_TARGET: the target's object
+                                 //        id (SpaceCommand::ObjectId)
     };
-    int activateSubOp;         // +0x14  0x19 cases 0..4; rewritten by FUN_00544e70 to 3
-    Vector targetPos;            // +0x18  also 0x1c payload dword pair with +0x14
-    unsigned char Pad24[4];      // +0x24  tenth dword of the 10-dword copy
+    int activateSubOp;         // +0x08 (retail +0x14)  0x19 cases 0..4; rewritten by FUN_00544e70 to 3
+    Vector targetPos;            // +0x0c (retail +0x18)  USER_USE_ITEM's fire target (FUN_00534460)
+    unsigned char postedFlag;    // +0x18 (retail +0x26)  1 at every poster (SpaceCommand::postedFlag); never read
 };
-static_assert(offsetof(CliEquipFirePacket, hardpointID) == 0x10, "fire pkt hp @ +0x10");
-static_assert(offsetof(CliEquipFirePacket, objectID) == 0x10, "fire pkt object id @ +0x10");
-static_assert(offsetof(CliEquipFirePacket, activateSubOp) == 0x14, "activate sub @ +0x14");
-static_assert(offsetof(CliEquipFirePacket, targetPos) == 0x18, "fire pkt tgt @ +0x18");
-static_assert(sizeof(CliEquipFirePacket) == 0x28, "fire pkt 0x28 (10 dwords)");
+static_assert(offsetof(CliEquipFirePacket, hardpointID) == 0x04, "fire pkt hp @ +0x04");
+static_assert(offsetof(CliEquipFirePacket, objectID) == 0x04, "fire pkt object id @ +0x04");
+static_assert(offsetof(CliEquipFirePacket, activateSubOp) == 0x08, "activate sub @ +0x08");
+static_assert(offsetof(CliEquipFirePacket, targetPos) == 0x0c, "fire pkt tgt @ +0x0c");
+static_assert(sizeof(CliEquipFirePacket) == 0x1c, "fire pkt 0x1c (retail 0x28, 10 dwords)");
 
 // The inline stop sequence that precedes a companion clear (FUN_004fcef0, FUN_005139d0,
 // FUN_005137c0, FUN_00503a80): particle ArmDeath, sound SetPose(-1, identity) and Stop, light

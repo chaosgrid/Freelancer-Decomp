@@ -224,13 +224,15 @@ CObject::~CObject()
 
 // The six per-size pools behind CObject::operator new/delete, built by static initialisers
 // (062adaa0..062adb92) as Heap(Size, -1) at .data 0x063fc400 (0x9c), 0x063fc3f0 (0x120),
-// 0x063fc3e0 (0x104), 0x063fc3d0 (0xf0), 0x063fc3c0 (0x1ec), 0x063fc3b0 (0x2dc).
+// 0x063fc3e0 (0x104), 0x063fc3d0 (0xf0), 0x063fc3c0 (0x1ec), 0x063fc3b0 (retail 0x2dc).
+// g_ObjectHeapShip pools blocks of sizeof(CShip), 0x2cc here; the other sizes are the same
+// in the port.
 static Heap g_ObjectHeap9c(sizeof(CObject), -1);
 static Heap g_ObjectHeap120(sizeof(CBeam), -1);
 static Heap g_ObjectHeap104(sizeof(CGuided), -1);
 static Heap g_ObjectHeapF0(sizeof(CProjectile), -1);
 static Heap g_ObjectHeap1ec(sizeof(CSolar), -1);
-static Heap g_ObjectHeap2dc(sizeof(CShip), -1);
+static Heap g_ObjectHeapShip(sizeof(CShip), -1);
 
 void* CObject::operator new(unsigned int size) noexcept
 {
@@ -248,7 +250,7 @@ void* CObject::operator new(unsigned int size) noexcept
     case sizeof(CSolar):
         return g_ObjectHeap1ec.Malloc();
     case sizeof(CShip):
-        return g_ObjectHeap2dc.Malloc();
+        return g_ObjectHeapShip.Malloc();
     default:
         return malloc(size);
     }
@@ -275,7 +277,7 @@ void CObject::operator delete(void* ptr, unsigned int size)
         g_ObjectHeap1ec.Free(ptr);
         return;
     case sizeof(CShip):
-        g_ObjectHeap2dc.Free(ptr);
+        g_ObjectHeapShip.Free(ptr);
         return;
     default:
         free(ptr);
@@ -321,7 +323,7 @@ CObject* __cdecl CObject::Alloc(Class objectClass)
         result->AddRef();
         g_ClassLists[LIST_SOLAR].push_back(result);
         break;
-    case CLASS_SHIP:                                     // Heap 063fc3b0 (0x2dc), list 063fc3a4
+    case CLASS_SHIP:                                     // Heap 063fc3b0 (retail 0x2dc), list 063fc3a4
         result = new CShip();
         result->AddRef();
         g_ClassLists[LIST_SHIP].push_back(result);
@@ -444,7 +446,7 @@ void __cdecl CObject::ReleaseAll()
     g_ObjectHeap120.Shrink();
     g_ObjectHeap104.Shrink();
     g_ObjectHeap1ec.Shrink();
-    g_ObjectHeap2dc.Shrink();
+    g_ObjectHeapShip.Shrink();
     g_ObjectHeapF0.Shrink();
 }
 

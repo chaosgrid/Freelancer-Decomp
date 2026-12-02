@@ -640,7 +640,7 @@ static void ApplyParsedRate(unsigned long rate)
 // FUN_065f1900 (thiscall on the component: Desc).
 Genresult CDeformableObject::ApplyCreateInstanceInit(AggDesc18* desc)
 {
-    g_System = desc->systemAt14;
+    g_System = desc->systemContainer;
     if (g_System == nullptr)
         return GR_GENERIC;
 
@@ -1286,7 +1286,7 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(Aggdesc* desc, v
     // FUN_065f22f0. operator new(0x18) returns null on failure (VC6 MSVCRT), which retail tests.
     // No test of this, Desc, Out or either name.
     AggDesc18* extended = reinterpret_cast<AggDesc18*>(desc);
-    if (extended->size != sizeof(AggDesc18) || std::strcmp(extended->nameAt4, m_Name) != 0)
+    if (extended->size != sizeof(AggDesc18) || std::strcmp(extended->name, m_Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

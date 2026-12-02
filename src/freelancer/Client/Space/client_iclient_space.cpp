@@ -797,7 +797,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const ServerCr
                                                desc->m_Orientation);
             parms.velocity = desc->m_Velocity;
             parms.angularVelocity = {0.0f, 0.0f, 0.0f};
-            parms.Pad58 = 0;
+            parms.markedByPlayerID = 0;
             parms.ownerID = info.ownerID;
             parms.nameID = (int)desc->m_NameOverride;
             parms.contentsArch = contents;

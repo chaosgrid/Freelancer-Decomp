@@ -14,7 +14,7 @@
 #include "common_iface.h"
 #include "Core/game_options.h"
 #include "Core/globals.h"
-#include "Space/HUD/hud_status_core.h" // HUDStatusIsTurretView / HUDStatusIsRearView (+0x5b9 / +0x5ba)
+#include "Space/HUD/hud_status_core.h" // HUDStatusIsTurretView / HUDStatusIsRearView (retail +0x5b9 / +0x5ba)
 #include "Common/mouse.h"
 #include "Interface/ui_sounds.h"
 #include "NeuroNet/nn_modal.h" // NNMainButtonHasActivePanel (FUN_0045a470)

@@ -49,7 +49,6 @@ CFaceIdea::CFaceIdea()
     , m_TargetKind(FACE_TARGET_NONE)
     , m_OpaqueA4{}
     , m_RemainingAngle(3.14159274f)        // 0x40490fdb
-    , m_PadAc(0)
     , m_UpValid(0)     // not written by retail's ctor; port-only safety init
     , m_UpB0{}
     , m_ThresholdBc(BitCast<float>(0x3f7ae148u))

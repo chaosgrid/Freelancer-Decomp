@@ -41,7 +41,7 @@ CEThruster::CEThruster(CEqObj* ownerObj, unsigned short equipID, Archetype::CThr
     , CPhysControllerEquip()
 {
     // FUN_0629d120: registers with the owner's physics at once (the non-virtual
-    // ControlObject). The pad bytes +0x61..+0x63 are not written.
+    // ControlObject). The pad bytes +0x61..+0x63 (retail offsets) are not written.
     m_CouldThrust = false;
     CPhysControllerEquip::ControlObject(m_Owner);
 }

@@ -29,14 +29,18 @@ namespace
 {
     char const* const g_ScriptSoundFile = "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptSound.cpp";
 
-    // The play key FUN_00428680 reads (sound_arch.h): +0 start offset, +4 flags byte.
-    // Retail builds it on the stack and leaves the flags dword's upper bytes uninitialised; only
-    // bits 0..2 are read.
+    // The play key FUN_00428680 reads (sound_arch.h): +0 start offset, +4 flags byte, +8 the
+    // world position handed to the source's SetPosition, +0x14 the attenuation in dB.
+    // FUN_00428680 reads bits 0..3 of the flags byte; bit 3 goes into the source's m_Flags (+0x0c)
+    // as bit 1 (0x00428705..0x00428714). Retail builds the key on the stack and clears only bits
+    // 0..2 (0x00457531 `and al,0xf8`), so its bit 3 is whatever the stack held; here the key is
+    // zeroed and bit 3 is 0.
     struct SoundPlayKey
     {
         unsigned offset;   // +0x00
-        unsigned flags;    // +0x04 bit 0 loop, bit 1 spatial, bit 2 streamer
-        unsigned pad[4];   // +0x08..+0x14 zeroed
+        unsigned flags;    // +0x04 bit 0 loop, bit 1 spatial, bit 2 streamer, bit 3 cockpit
+        Vector position;   // +0x08 zeroed
+        float attenuation; // +0x14 zeroed
     };
 
     void CopyDword(void* dst, void const* src)

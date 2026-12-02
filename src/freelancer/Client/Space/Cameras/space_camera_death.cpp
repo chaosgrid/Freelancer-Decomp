@@ -97,7 +97,7 @@ namespace
 
 void DeathCameraConstruct(CDeathCamera* cam)
 {
-    // Inlined into the controller ctor on ESI + 0x60c (0x00549364): no null test in retail.
+    // Inlined into the controller ctor on retail ESI + 0x60c (0x00549364): no null test in retail.
     cam->CGameCamera::Construct();
 
     // Four floats and nothing else; the header says what stays uninitialised.

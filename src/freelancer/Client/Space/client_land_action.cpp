@@ -16,8 +16,8 @@
 #include <cmath>
 #include <cstring>
 
-static_assert(sizeof(CAction_Land) == 0x50, "CAction_Land is IAction::operator new(0x50)");
-static_assert(sizeof(CAction_JumpOut) == 0x64, "CAction_JumpOut is IAction::operator new(0x64)");
+static_assert(sizeof(CAction_Land) == 0x4c, "CAction_Land 0x4c (retail IAction::operator new(0x50))");
+static_assert(sizeof(CAction_JumpOut) == 0x60, "CAction_JumpOut 0x60 (retail IAction::operator new(0x64))");
 
 namespace
 {

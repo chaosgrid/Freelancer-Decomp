@@ -103,7 +103,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     // The notification queue (a VC6 std::list). +0x158 is the list's empty allocator object --
     // retail copies the low byte of the ctor argument into it, a byte nothing ever reads; the
     // port zeroes it. Then the sentinel node operator_new(0x24), self-linked, and a zero count.
-    memset(Pad158, 0, sizeof(Pad158));
+    m_NotificationQueueAllocator = 0;
     InitNotificationQueue();
 
     m_AllowUserSteering = 1;

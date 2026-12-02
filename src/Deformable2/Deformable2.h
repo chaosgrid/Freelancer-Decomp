@@ -129,7 +129,7 @@ static_assert(sizeof(BoneVertexList) == 0x10, "bone vertex list must be 0x10");
 // FUN_065f75f0: per-vertex vector<uint> of Point_indices slots (mesh+0x64).
 struct VertexRemapList
 {
-    unsigned char Pad00[4];
+    unsigned char m_Allocator;    // +0x00 the STL allocator byte
     unsigned int* m_Start;
     unsigned int* m_Finish;
     unsigned int* m_CapacityEnd;
@@ -285,17 +285,6 @@ static_assert(sizeof(CVmeshWrapper) == 0x14, "VMesh wrapper must be 0x14");
 extern IEngine* g_Engine;                                        // DAT_06603134
 char* FormatDeformMessage(char* buffer, const char* format, ...); // FUN_065f28b0
 void MathTransformVec3(Vector* dest, const Matrix* rotation, const Vector* in); // FUN_065f7120
-
-// Aggregate descriptor used to create the Deformable component.
-struct AggDesc18
-{
-    unsigned long size;
-    const char* nameAt4;
-    IDAComponent* outer;
-    void** innerOut;
-    unsigned long Pad10;
-    IDAComponent* systemAt14;
-};
 
 // Factory FUN_065f2250: operator_new(0xC). CreateInstance stays on derived types.
 struct CDeformableFactory : IComponentFactory
@@ -604,11 +593,13 @@ static_assert(offsetof(CIkEvent, m_StateFlags) == 0x34, "IK state flags +34");
 static_assert(offsetof(CIkEvent, m_Damping) == 0x38, "IK damping +38");
 static_assert(offsetof(CIkEvent, m_JointCount) == 0x40, "IK joint count +40");
 
-// LAB_065fb540 arg4: +0 skip DLS; +0xC joint for +0xC4/+0xD4.
+// LAB_065fb540 arg4: EngBase's bind descriptor of the typed channel (AnimBindOut, the 16 bytes
+// at CTypedChannel+8). +0 skip DLS (the channel kind, 0 = joint); +0xC joint for +0xC4/+0xD4.
 struct IkApplyGate
 {
     int skipFlag;
-    unsigned char Pad04[8];
+    void* sink;           // +0x04 the channel's sink (PlayScript's), not read here
+    void* sinkContext;    // +0x08 the sink's context, not read here
     int joint;    // +0x0C
 };
 

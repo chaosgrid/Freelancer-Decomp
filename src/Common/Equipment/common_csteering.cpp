@@ -42,6 +42,9 @@ using namespace CmnCequip;
 // CPhysControllerEquip — base equipment physics controller
 // ============================================================
 
+// The .text descriptions in this file give retail offsets. The port's PhySys::CController base
+// leaves out retail's unused +0x0c, so from there on every member of these classes sits 4 lower.
+
 // .text:06286e40: Controller(), then [this+0x10] = 0. Nothing past +0x10 -- the base ends there.
 CPhysControllerEquip::CPhysControllerEquip()
     : m_ControllerEnabled(false)

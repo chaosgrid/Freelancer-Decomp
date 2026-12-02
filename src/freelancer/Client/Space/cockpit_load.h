@@ -11,7 +11,7 @@
 #include <cstddef>
 
 // The cockpit MESH is not loaded here: retail loads it inside the first-person camera's ini
-// loader FUN_005173c0 (space_camera_first.cpp), on the FUN_00420d40 holder at camera +0x190.
+// loader FUN_005173c0 (space_camera_first.cpp), on the FUN_00420d40 holder at camera retail +0x190.
 
 // The cockpit mesh holder uses the same ObjectHandle class as every other cockpit mesh owner.
 using CCockpitMeshHolder = CMeshHolder;

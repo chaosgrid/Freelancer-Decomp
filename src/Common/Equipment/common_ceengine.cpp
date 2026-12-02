@@ -40,7 +40,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     : CInternalEquip(EQUIP_TYPE_ENGINE, ownerObj, equipID, archObj, missionFlag)
     , CPhysControllerEquip()
 {
-    // FUN_06295c40. Deviation: retail leaves m_Opaque48 (+0x48) unwritten; the port zeroes it.
+    // FUN_06295c40. Deviation: retail leaves m_Opaque48 (retail +0x48) unwritten; the port zeroes it.
     m_LastWakeThrottle = 0.0f;
     memset(m_Opaque48, 0, sizeof(m_Opaque48));
     m_CruiseRampElapsed = 0.0f;
@@ -420,7 +420,7 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
         }
         else
         {
-            // Charged: m_CruiseRampElapsed (+0x4c) advances. The sum is stored but compared and
+            // Charged: m_CruiseRampElapsed (retail +0x4c) advances. The sum is stored but compared and
             // divided unrounded.
             float ramp = 1.0f;
             double const accel = (double)(m_CruiseRampElapsed) + dt;

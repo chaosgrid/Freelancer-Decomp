@@ -496,7 +496,7 @@ namespace Archetype
         // (true for an empty list).
         bool IsValid();
 
-        unsigned char Pad0[4];               // +0x00  VC6 list allocator byte (unused by the port)
+        unsigned char m_Allocator;             // +0x00  VC6 list allocator byte (only copied by the port)
         std::vector<DamageObjInfo>* m_Items;   // +0x04  retail head node*
         unsigned m_Count;                      // +0x08
     };
@@ -516,7 +516,7 @@ namespace Archetype
         ~FuseIgnitionList();
         FuseIgnitionList& operator=(FuseIgnitionList const& other);
 
-        unsigned char Pad0[4];             // +0x00  VC6 list allocator byte (unused by the port)
+        unsigned char allocator;           // +0x00  VC6 list allocator byte (only copied by the port)
         std::vector<GroupFuse>* items;    // +0x04  retail head node*
         unsigned count;                    // +0x08
     };
@@ -611,7 +611,7 @@ namespace Archetype
         // ??4EqObj@Archetype@@QAEABU01@ABU01@@Z, backing Ship/Solar "inherit=" (LoadShips
         // 0x062f2d43 / LoadSolar 0x062f383d). Root::operator= for the base, deep-clones the
         // CollisionGroups chain node by node and assigns m_DockingSpheres. Retail never touches
-        // m_ShieldIDNext/m_ShieldLinks/Fuses/m_Nomad/m_DockingCamera (+0x60/+0x68/+0x74/+0x80/+0x81),
+        // m_ShieldIDNext/m_ShieldLinks/m_Fuses/m_Nomad/m_DockingCamera (+0x60/+0x64/+0x74/+0x80/+0x81),
         // and does not free a non-empty destination chain (both callers assign into fresh
         // objects). Returns EqObj const&, as retail's mangled name does.
         CEqObjArchetype const& operator=(CEqObjArchetype const& other);
@@ -637,19 +637,28 @@ namespace Archetype
 
         CollisionGroup* m_CollisionGroups;              // +0x5C linked CollisionGroup*
         unsigned short m_ShieldIDNext;              // +0x60 ShieldIdMaker, ctor 0xfff0
-        unsigned char Pad62[6];                   // +0x62..+0x67 VC6 vector allocator
-        std::vector<ShieldLink>* m_ShieldLinks;    // +0x68 heap; retail begin/end/cap
-        unsigned char Pad6c[8];                   // +0x6c/+0x70 unused (retail end/cap)
-        // +0x74 fuse list. Retail is a VC6 std::list (allocator byte, heap 0x14-byte sentinel
-        // at +4, Count at +8; ctor in FUN_062f2180), filled by EqObj::read's "fuse" case with
-        // GroupFuse elements. The port keeps a heap std::vector<GroupFuse>* in the first 4
-        // bytes, like m_ShieldLinks, so m_Nomad/m_DockingCamera stay at +0x80/+0x81.
+        // +0x64 the shield links, a VC6 std::vector<ShieldLink> in retail (allocator byte +0x64,
+        // first/last/end +0x68/+0x6c/+0x70; the ctors 062f1350 / 062f1460 store the allocator
+        // byte and zero the three pointers, the dtor frees the elements). Same treatment as
+        // m_DockingSpheres below: the vector object stands in place, its first word where
+        // retail's allocator word is.
+#if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
+        unsigned char ShieldLinksPad[4];            // +0x62 (iterator debug level 0 only)
+#endif
+        std::vector<ShieldLink> m_ShieldLinks;      // +0x64 (+0x68 at iterator debug level 0)
+        // +0x74 fuse list. Retail is a VC6 std::list<GroupFuse> (allocator byte +0x74, head
+        // +0x78 holding a 0x14-byte sentinel, size +0x7c; the ctors store the byte, allocate the
+        // sentinel and zero the size, the dtor erases through +0x74), filled by EqObj::read's
+        // "fuse" case. The port keeps a heap std::vector<GroupFuse>* in the allocator slot,
+        // which the client and the server iterate as a vector; the two words after it are the
+        // rest of retail's list and are not used.
         // Consumers: freelancer.exe FUN_00533e10 (EquippedObjScanFuseIgnitions,
         // client_equip_fx.cpp) compares HitPts against these thresholds and ignites the named
         // fuse; Server.dll's EqObj sweep (server_serverequip.cpp) does the same against
         // ServerFuseDB (FUN_06cfd4b0, server_fuse.cpp).
-        std::vector<GroupFuse>* m_Fuses;           // +0x74 heap (retail VC6 list dummy slot)
-        unsigned char Pad78[8];                   // +0x78 unused (retail Head/Count remainder)
+        std::vector<GroupFuse>* m_Fuses;           // +0x74 heap
+        unsigned m_FusesHeadSlot;                  // +0x78 retail: the list's head node*
+        unsigned m_FusesSize;                      // +0x7c retail: the list's size
         bool m_Nomad;                              // +0x80
         bool m_DockingCamera;                      // +0x81 default true
         struct DockingSphere
@@ -684,7 +693,9 @@ namespace Archetype
     static_assert(sizeof(CEqObjArchetype) == 0x94, "EqObj sizeof 0x94");
     static_assert(offsetof(CEqObjArchetype, m_CollisionGroups) == 0x5C, "EqObj+0x5C CollisionGroup*");
     static_assert(offsetof(CEqObjArchetype, m_ShieldIDNext) == 0x60, "EqObj+0x60 ShieldIDMaker");
-    static_assert(offsetof(CEqObjArchetype, m_ShieldLinks) == 0x68, "EqObj+0x68 shield_link");
+    static_assert(offsetof(CEqObjArchetype, m_ShieldLinks) == 0x64 + 4 * (_ITERATOR_DEBUG_LEVEL == 0),
+                  "EqObj+0x64 shield_link (the vector's first/last/end at +0x68)");
+    static_assert(offsetof(CEqObjArchetype, m_Fuses) == 0x74, "EqObj+0x74 fuse list");
     static_assert(offsetof(CEqObjArchetype, m_Nomad) == 0x80, "EqObj+0x80 nomad");
     static_assert(offsetof(CEqObjArchetype, m_DockingCamera) == 0x81, "EqObj+0x81 docking_camera");
 
@@ -1012,9 +1023,10 @@ namespace Archetype
         float m_RebuildPowerDraw;       // +0x9c
         float m_OfflineThreshold;       // +0xa0
         float m_OfflineRebuildTime;     // +0xa4
-        // Retail's ctor copies the low byte of its ICliObj* parameter here (stack-reuse noise,
-        // not real data). Always zero in the port.
-        unsigned char m_PadA8[4];
+        // +0xa8 the allocator byte of retail's VC6 vector<unsigned> hp_shield_type (+0xa8..+0xb7):
+        // read (062f5bc1) and operator= pass +0xa8 as the vector, the ctor stores the byte from a
+        // stack allocator and the copy ctor copies it. Zero in the port.
+        unsigned char m_HPShieldTypesAllocator;
         // +0xac/+0xb0/+0xb4: malloc'd [begin,end,cap) array of hp_shield_type ids (retail
         // VC6 vector<unsigned>, doubling growth). ~ShieldGenerator frees m_HPShieldTypesBegin.
         unsigned* m_HPShieldTypesBegin;  // +0xac
@@ -1086,10 +1098,11 @@ namespace Archetype
         bool m_AzimuthValid;               // +0xb8
         bool m_ElevationValid;             // +0xb9
         bool m_AutoTurret;                 // +0xba
-        unsigned char m_PadBb;              // +0xbb
-        // Retail's ctor copies the low byte of its ICliObj* parameter here (as for
-        // ShieldGenerator::m_PadA8). Always zero in the port.
-        unsigned char m_PadBc[4];                 // +0xbc..+0xbf
+        // +0xbc the allocator byte of retail's VC6 vector<unsigned> hp_gun_type (+0xbc..+0xcb):
+        // read (062f65e6) and operator= pass +0xbc as the vector, the ctor stores the byte from a
+        // stack allocator and the copy ctor copies it. Zero in the port. Aligned to 4 like the
+        // vector object it stands for, so +0xbb stays alignment padding.
+        alignas(4) unsigned char m_HPGunTypesAllocator; // +0xbc
         // +0xc0/+0xc4/+0xc8: malloc'd [begin,end,cap) array of hp_gun_type ids (retail
         // VC6 vector<unsigned>, doubling growth). ~Gun frees m_HPGunTypesBegin.
         unsigned* m_HPGunTypesBegin;              // +0xc0
@@ -1105,6 +1118,7 @@ namespace Archetype
     static_assert(offsetof(CGunArchetype, m_DispersionAngle) == 0xa0, "Gun+0xa0 dispersion_angle");
     static_assert(offsetof(CGunArchetype, m_TurnRate) == 0xa4, "Gun+0xa4 turn_rate");
     static_assert(offsetof(CGunArchetype, m_AutoTurret) == 0xba, "Gun+0xba auto_turret");
+    static_assert(offsetof(CGunArchetype, m_HPGunTypesAllocator) == 0xbc, "Gun+0xbc hp_gun_type allocator");
     static_assert(offsetof(CGunArchetype, m_HPGunTypesBegin) == 0xc0, "Gun+0xc0 hp_gun_type array begin");
     static_assert(offsetof(CGunArchetype, m_HPGunTypesEnd) == 0xc4, "Gun+0xc4 hp_gun_type array end");
     static_assert(offsetof(CGunArchetype, m_HPGunTypesCap) == 0xc8, "Gun+0xc8 hp_gun_type array cap");

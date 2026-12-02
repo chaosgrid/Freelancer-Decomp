@@ -150,91 +150,92 @@ public:
     int m_SelWidth;                   // +0x330
     unsigned char m_Sel32;           // +0x334
     CWinControl* m_BigBox;             // +0x338 "big box" (main menu only)
-    CWinControl* Pad33c[2];          // +0x33c
-    CNNTextControl* m_Title;           // +0x344 "Screen Title"
-    CWinControl* m_CloseButton;        // +0x348 "PreferencesCloseButton" (in game only)
-    CNNButtonControl* m_PageButtons[6]; // +0x34c keymap, interface, Video, Audio, Credits, MainMenu
-    CNNTextControl* m_PageTexts[6];    // +0x364 the same order
-    CNNTextControl* m_CommandRows[13]; // +0x37c "ICommand_Row%d"
-    CNNTextControl* m_KeyRows[13];     // +0x3b0 "IKey_Row%d"
-    CNNTextControl* m_KeyAltRows[13];  // +0x3e4 "IKey_alt_Row%d"
-    CWireStaticControl* m_StaticRows[14]; // +0x418 "Istatics_Row%d"
-    CWireButtonControl* m_KeyBtnRows[13];    // +0x450 "IBtn_Row%d"
-    CWireButtonControl* m_KeyAltBtnRows[13]; // +0x484 "IBtn_alt_Row%d"
-    CUIScroll* m_KeyScroll;            // +0x4b8 "keymap_scroll"
-    CNNTextControl* m_KeyColumn1;      // +0x4bc
-    CNNTextControl* m_KeyColumn2;      // +0x4c0
-    CWireButtonControl* m_GroupButtons[3]; // +0x4c4 "IGroup_Btn_Row%d"
-    int Pad4d0;
-    CNNTextControl* m_GroupTexts[3];   // +0x4d4 "IGroup_Txt_Row%d"
-    int Pad4e0;
-    CWinControl* m_SetKeyFrame;        // +0x4e4 "m_SetKeyFrame"
-    CNNTextControl* m_DialogText[3];   // +0x4e8 Text1..3
-    CWireButtonControl* m_OverwriteButton; // +0x4f4
-    CWireButtonControl* m_DialogCancelButton; // +0x4f8
-    CNNTextControl* m_DialogButtonText[2]; // +0x4fc
-    std::vector<PrefOption> m_OptionsA;  // +0x504 page 1
-    std::vector<PrefOption> m_UnusedA;   // +0x514
-    std::vector<PrefOption> m_OptionsB;  // +0x524 page 3
-    std::vector<PrefOption> m_UnusedB;   // +0x534
-    std::vector<PrefOption> m_OptionsC;  // +0x544 page 2
-    std::vector<PrefOption> m_UnusedC;   // +0x554
-    CUIScroll* m_VideoModeCycle;       // +0x564 "video_mode_cycle"
-    CWireStaticControl* m_VideoBox;    // +0x568
-    CWireStaticControl* m_VideoBox2;   // +0x56c
-    CNNTextControl* m_VideoModeText;   // +0x570
-    CNNTextControl* m_OptTitleText[14];   // +0x574
-    CNNTextControl* m_OptText[14];        // +0x5ac
-    CNNButtonControl* m_OptToggle[14];    // +0x5e4
-    CNNTextControl* m_OptToggleText[14];  // +0x61c
-    CUIScroll* m_OptScroll[14];           // +0x654
-    CNNTextControl* m_ScrollTextLeft[14]; // +0x68c
-    CNNTextControl* m_ScrollTextRight[14]; // +0x6c4
-    CNNTextControl* m_SmallText[14];      // +0x6fc
-    CWireButtonControl* m_SmallButton[14]; // +0x734
-    CNNTextControl* m_SmallButtonText[14]; // +0x76c
-    CWireStaticControl* m_StaticBar;   // +0x7a4
-    CWireButtonControl* m_CancelButton; // +0x7a8
-    CNNTextControl* m_CancelText;      // +0x7ac
-    CWireButtonControl* m_DefaultsButton; // +0x7b0
-    CNNTextControl* m_DefaultsText;    // +0x7b4
-    float m_Snapshot[14];             // +0x7b8
-    CRichTextWin* m_CreditsText;       // +0x7f0
-    int m_CurPage;                    // +0x7f4
-    int m_ReqPage;                    // +0x7f8
-    std::vector<KeyRow> m_KeyGroups[3]; // +0x7fc / +0x80c / +0x81c
-    int m_GroupNameIDs[3];            // +0x82c
-    int m_CurGroup;                   // +0x838
-    double m_Anim;                    // +0x840 (-2.0 from Create)
-    unsigned char m_Dirty;           // +0x848
-    unsigned char m_Creating;        // +0x849
-    unsigned char m_ConfirmMode;     // +0x84a the "apply changes?" dialog
-    unsigned char m_PausedGame;      // +0x84b
-    unsigned char m_KeyCapture;      // +0x84c
-    unsigned char m_VideoConfirm;    // +0x84d
-    KeyRow m_CaptureRow;             // +0x850
-    unsigned char m_CaptureAlt;      // +0x87c
-    unsigned char m_ConflictAlt;     // +0x87d
-    unsigned char m_Conflict;        // +0x87e
-    int m_ConflictRow;                // +0x880
-    int m_ConflictCategory;           // +0x884
-    unsigned m_ConflictCommand;       // +0x888
-    double m_FlipAngle;               // +0x890
-    double m_FlipSpeed;               // +0x898 (360.0)
-    unsigned char m_Flipping;        // +0x8a0
-    unsigned char m_FlipHalf;        // +0x8a1
-    unsigned char m_ClosingAnim;     // +0x8a2
-    double m_CreditsScroll;           // +0x8a8
-    double m_CreditsSpeed;            // +0x8b0 (20.0)
-    int m_CurWidth;                   // +0x8b8
-    unsigned char m_Cur32;           // +0x8bc
-    double m_ConfirmCountdown;        // +0x8c0
-    unsigned char m_ApplyingPreset;  // +0x8c8
-    PrefVideoMode m_Modes[PREF_VIDEO_MODE_COUNT];      // +0x8cc
-    unsigned char m_ModeAvail[PREF_VIDEO_MODE_COUNT];  // +0x944
-    int m_ModeCount;                                  // +0x950
-    int m_CycleIndex[PREF_VIDEO_MODE_COUNT];            // +0x954
-    unsigned char m_BigVram;         // +0x97c
+    // Retail has two pointers at +0x33c that nothing reads or writes; the port leaves them out, so
+    // every member below sits 8 lower than in retail.
+    CNNTextControl* m_Title;           // +0x33c (retail +0x344) "Screen Title"
+    CWinControl* m_CloseButton;        // +0x340 (retail +0x348) "PreferencesCloseButton" (in game only)
+    CNNButtonControl* m_PageButtons[6]; // +0x344 (retail +0x34c) keymap, interface, Video, Audio, Credits, MainMenu
+    CNNTextControl* m_PageTexts[6];    // +0x35c (retail +0x364) the same order
+    CNNTextControl* m_CommandRows[13]; // +0x374 (retail +0x37c) "ICommand_Row%d"
+    CNNTextControl* m_KeyRows[13];     // +0x3a8 (retail +0x3b0) "IKey_Row%d"
+    CNNTextControl* m_KeyAltRows[13];  // +0x3dc (retail +0x3e4) "IKey_alt_Row%d"
+    CWireStaticControl* m_StaticRows[14]; // +0x410 (retail +0x418) "Istatics_Row%d"
+    CWireButtonControl* m_KeyBtnRows[13];    // +0x448 (retail +0x450) "IBtn_Row%d"
+    CWireButtonControl* m_KeyAltBtnRows[13]; // +0x47c (retail +0x484) "IBtn_alt_Row%d"
+    CUIScroll* m_KeyScroll;            // +0x4b0 (retail +0x4b8) "keymap_scroll"
+    CNNTextControl* m_KeyColumn1;      // +0x4b4 (retail +0x4bc)
+    CNNTextControl* m_KeyColumn2;      // +0x4b8 (retail +0x4c0)
+    // The group tabs: two arrays of four of which three are used (retail walks both with one
+    // pointer, the texts at button + 0x10: 004ae590, 004aeb20).
+    CWireButtonControl* m_GroupButtons[4]; // +0x4bc (retail +0x4c4) "IGroup_Btn_Row%d"
+    CNNTextControl* m_GroupTexts[4];   // +0x4cc (retail +0x4d4) "IGroup_Txt_Row%d"
+    CWinControl* m_SetKeyFrame;        // +0x4dc (retail +0x4e4) "m_SetKeyFrame"
+    CNNTextControl* m_DialogText[3];   // +0x4e0 (retail +0x4e8) Text1..3
+    CWireButtonControl* m_OverwriteButton; // +0x4ec (retail +0x4f4)
+    CWireButtonControl* m_DialogCancelButton; // +0x4f0 (retail +0x4f8)
+    CNNTextControl* m_DialogButtonText[2]; // +0x4f4 (retail +0x4fc)
+    std::vector<PrefOption> m_OptionsA;  // +0x4fc (retail +0x504) page 1
+    std::vector<PrefOption> m_UnusedA;   // +0x50c (retail +0x514)
+    std::vector<PrefOption> m_OptionsB;  // +0x51c (retail +0x524) page 3
+    std::vector<PrefOption> m_UnusedB;   // +0x52c (retail +0x534)
+    std::vector<PrefOption> m_OptionsC;  // +0x53c (retail +0x544) page 2
+    std::vector<PrefOption> m_UnusedC;   // +0x54c (retail +0x554)
+    CUIScroll* m_VideoModeCycle;       // +0x55c (retail +0x564) "video_mode_cycle"
+    CWireStaticControl* m_VideoBox;    // +0x560 (retail +0x568)
+    CWireStaticControl* m_VideoBox2;   // +0x564 (retail +0x56c)
+    CNNTextControl* m_VideoModeText;   // +0x568 (retail +0x570)
+    CNNTextControl* m_OptTitleText[14];   // +0x56c (retail +0x574)
+    CNNTextControl* m_OptText[14];        // +0x5a4 (retail +0x5ac)
+    CNNButtonControl* m_OptToggle[14];    // +0x5dc (retail +0x5e4)
+    CNNTextControl* m_OptToggleText[14];  // +0x614 (retail +0x61c)
+    CUIScroll* m_OptScroll[14];           // +0x64c (retail +0x654)
+    CNNTextControl* m_ScrollTextLeft[14]; // +0x684 (retail +0x68c)
+    CNNTextControl* m_ScrollTextRight[14]; // +0x6bc (retail +0x6c4)
+    CNNTextControl* m_SmallText[14];      // +0x6f4 (retail +0x6fc)
+    CWireButtonControl* m_SmallButton[14]; // +0x72c (retail +0x734)
+    CNNTextControl* m_SmallButtonText[14]; // +0x764 (retail +0x76c)
+    CWireStaticControl* m_StaticBar;   // +0x79c (retail +0x7a4)
+    CWireButtonControl* m_CancelButton; // +0x7a0 (retail +0x7a8)
+    CNNTextControl* m_CancelText;      // +0x7a4 (retail +0x7ac)
+    CWireButtonControl* m_DefaultsButton; // +0x7a8 (retail +0x7b0)
+    CNNTextControl* m_DefaultsText;    // +0x7ac (retail +0x7b4)
+    float m_Snapshot[14];             // +0x7b0 (retail +0x7b8)
+    CRichTextWin* m_CreditsText;       // +0x7e8 (retail +0x7f0)
+    int m_CurPage;                    // +0x7ec (retail +0x7f4)
+    int m_ReqPage;                    // +0x7f0 (retail +0x7f8)
+    std::vector<KeyRow> m_KeyGroups[3]; // +0x7f4 / +0x804 / +0x814 (retail +0x7fc / +0x80c / +0x81c)
+    int m_GroupNameIDs[3];            // +0x824 (retail +0x82c)
+    int m_CurGroup;                   // +0x830 (retail +0x838)
+    double m_Anim;                    // +0x838 (retail +0x840) (-2.0 from Create)
+    unsigned char m_Dirty;           // +0x840 (retail +0x848)
+    unsigned char m_Creating;        // +0x841 (retail +0x849)
+    unsigned char m_ConfirmMode;     // +0x842 (retail +0x84a) the "apply changes?" dialog
+    unsigned char m_PausedGame;      // +0x843 (retail +0x84b)
+    unsigned char m_KeyCapture;      // +0x844 (retail +0x84c)
+    unsigned char m_VideoConfirm;    // +0x845 (retail +0x84d)
+    KeyRow m_CaptureRow;             // +0x848 (retail +0x850)
+    unsigned char m_CaptureAlt;      // +0x874 (retail +0x87c)
+    unsigned char m_ConflictAlt;     // +0x875 (retail +0x87d)
+    unsigned char m_Conflict;        // +0x876 (retail +0x87e)
+    int m_ConflictRow;                // +0x878 (retail +0x880)
+    int m_ConflictCategory;           // +0x87c (retail +0x884)
+    unsigned m_ConflictCommand;       // +0x880 (retail +0x888)
+    double m_FlipAngle;               // +0x888 (retail +0x890)
+    double m_FlipSpeed;               // +0x890 (retail +0x898) (360.0)
+    unsigned char m_Flipping;        // +0x898 (retail +0x8a0)
+    unsigned char m_FlipHalf;        // +0x899 (retail +0x8a1)
+    unsigned char m_ClosingAnim;     // +0x89a (retail +0x8a2)
+    double m_CreditsScroll;           // +0x8a0 (retail +0x8a8)
+    double m_CreditsSpeed;            // +0x8a8 (retail +0x8b0) (20.0)
+    int m_CurWidth;                   // +0x8b0 (retail +0x8b8)
+    unsigned char m_Cur32;           // +0x8b4 (retail +0x8bc)
+    double m_ConfirmCountdown;        // +0x8b8 (retail +0x8c0)
+    unsigned char m_ApplyingPreset;  // +0x8c0 (retail +0x8c8)
+    PrefVideoMode m_Modes[PREF_VIDEO_MODE_COUNT];      // +0x8c4 (retail +0x8cc)
+    unsigned char m_ModeAvail[PREF_VIDEO_MODE_COUNT];  // +0x93c (retail +0x944)
+    int m_ModeCount;                                  // +0x948 (retail +0x950)
+    int m_CycleIndex[PREF_VIDEO_MODE_COUNT];            // +0x94c (retail +0x954)
+    unsigned char m_BigVram;         // +0x974 (retail +0x97c)
     // Port-only: the heights belonging to m_SelWidth and m_CurWidth. The original identifies a mode
     // by its width and the 32-bit flag, since its list has one height per width; the port's list
     // can hold two heights of one width (1280x720 and 1280x960), so the page compares the height
@@ -315,10 +316,10 @@ private:
 
 static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_Closed) == 0x32c, "NN_Preferences +0x32c");
 static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_BigBox) == 0x338, "NN_Preferences +0x338");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_PageButtons) == 0x34c, "NN_Preferences +0x34c");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_CommandRows) == 0x37c, "NN_Preferences +0x37c");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_StaticRows) == 0x418, "NN_Preferences +0x418");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_KeyScroll) == 0x4b8, "NN_Preferences +0x4b8");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_GroupTexts) == 0x4d4, "NN_Preferences +0x4d4");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_DialogButtonText) == 0x4fc, "NN_Preferences +0x4fc");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_OptionsA) == 0x504, "NN_Preferences +0x504");
+static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_PageButtons) == 0x344, "NN_Preferences +0x344");
+static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_CommandRows) == 0x374, "NN_Preferences +0x374");
+static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_StaticRows) == 0x410, "NN_Preferences +0x410");
+static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_KeyScroll) == 0x4b0, "NN_Preferences +0x4b0");
+static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_GroupTexts) == 0x4cc, "NN_Preferences +0x4cc");
+static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_DialogButtonText) == 0x4f4, "NN_Preferences +0x4f4");
+static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_OptionsA) == 0x4fc, "NN_Preferences +0x4fc");

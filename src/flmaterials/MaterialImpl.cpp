@@ -1857,7 +1857,7 @@ CColorizeMaterial::CColorizeMaterial() : m_ColorizeExtraW(0.0f), m_ColorizeOptio
     SeedWhiteMaterialBlock();
 }
 
-CEngineGlowMaterial::CEngineGlowMaterial() : m_Unread68(0), Pad6C_(0)
+CEngineGlowMaterial::CEngineGlowMaterial() : m_Unread68(0)
 {
     SeedWhiteMaterialBlock();
 }
@@ -1872,7 +1872,6 @@ CExclusionZoneMaterial::CExclusionZoneMaterial() : m_Unread68(0) {}
 CNomadMaterial::CNomadMaterial()
     : m_NomadBendElapsed(0.0f),
       m_NomadElapsed(0.0f),
-      Pad70_(0),
       m_NomadRegular(0),
       m_SecondTexture(0),
       m_StageCounter(0)

@@ -233,7 +233,7 @@ bool CSrvShip::Update(float dt)
         return true;
     }
 
-    // MP: bail while CShip+0x2bd (m_IsPlayer) is set.
+    // MP: bail while retail CShip+0x2bd (m_IsPlayer) is set.
     if (static_cast<CShip*>(dockedObj)->m_IsPlayer != 0)
         return true;
 
@@ -529,7 +529,7 @@ int CSrvShip::SetThrottle(float throttle)
     return 0;
 }
 
-// .text:06d01f50: CShip+0x230 is the CSteering.
+// .text:06d01f50: retail CShip+0x230 is the CSteering.
 int CSrvShip::SetAxisThrottle(Vector const& axisThrottle)
 {
     static_cast<CShip*>(m_Object)->m_Steering.SetAxisThrottle(axisThrottle);
@@ -901,7 +901,7 @@ int CSrvShip::StopTradelane()
     return 0;
 }
 
-// .text:06d02940. CShip+0x1c0 on the raw object, untested; then the same
+// .text:06d02940. retail CShip+0x1c0 on the raw object, untested; then the same
 // client update as SetFormationLeader.
 int CSrvShip::SetFormationOffset(Vector const& offset)
 {

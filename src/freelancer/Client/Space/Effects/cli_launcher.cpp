@@ -52,6 +52,9 @@
 #include <new>
 #include <vector>
 
+// The command record reaches the object side as CliEquipFirePacket (FUN_00534460).
+static_assert(sizeof(CliEquipFirePacket) == sizeof(SpaceCommand), "two views of one record");
+
 namespace
 {
     constexpr float PROGRESS_LENGTH_PAD = 7.5f; // DAT_005d9e0c
@@ -792,14 +795,15 @@ namespace
         return nested;
     }
 
-    CliGunFXCompanion* GunCompanionFX(CELauncher* launch)
+    // The launcher's client archetype (Archetype::CliEQLauncher, the base of CliEQGun).
+    Archetype::CCliLauncherArchetype* GunCompanionFX(CELauncher* launch)
     {
         if (launch == nullptr || launch->m_Arch == nullptr)
             return nullptr;
         Archetype::CRootArchetype* root = launch->m_Arch;
         if (root->m_Companion == nullptr)
             return nullptr;
-        return reinterpret_cast<CliGunFXCompanion*>(root->m_Companion);
+        return static_cast<Archetype::CCliLauncherArchetype*>(root->m_Companion);
     }
 
     unsigned HostObjectID(CClientEquippedObj* host)
@@ -932,7 +936,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     CELauncher* const launch = LaunchEquip();
 
     // Zero when the launcher or its archetype is null.
-    CliGunFXCompanion* const companion = GunCompanionFX(launch);
+    Archetype::CCliLauncherArchetype* const companion = GunCompanionFX(launch);
 
     // The barrel position is taken before the launcher is tested.
     Vector const barrelWs = launch->GetBarrelPosWS(0);
@@ -951,14 +955,14 @@ void CCliLauncherFX::PlayMuzzleFX()
     // From the cockpit camera, on the player's own ship: a muzzle light instead of a particle.
     if (IsFirstPersonCameraCurrent() && ResolvePlayerShipObject() == launch->m_Owner)
     {
-        if (companion->lightAnimLen == 0)
+        if (companion->m_LightAnimLength == 0)
             return;
 
-        Light::CAnimationArch* const anim = GameLightFindAnimByName(companion->lightAnimName);
+        Light::CAnimationArch* const anim = GameLightFindAnimByName(companion->m_LightAnim);
         if (anim == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: light animation (%s) is not defined\n",
-                  g_CliLauncherCpp, 0x140, companion->lightAnimName);
+                  g_CliLauncherCpp, 0x140, companion->m_LightAnim);
             return;
         }
 
@@ -966,7 +970,7 @@ void CCliLauncherFX::PlayMuzzleFX()
         Vector pos3;
         pos3 = barrelWs;
         unsigned char const rgba[4] = {0xff, 0xff, 0xff, 0xff};
-        CGameLight* const light = GameLightCreatePoint(&pos3, rgba, companion->flashRadius);
+        CGameLight* const light = GameLightCreatePoint(&pos3, rgba, companion->m_FlashRadius);
         if (light == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Light creation for gun failed: %s\n",
@@ -987,7 +991,7 @@ void CCliLauncherFX::PlayMuzzleFX()
         return;
     }
 
-    if (companion->oneShotEffect.IsEmpty())
+    if (companion->m_FlashParticle.IsEmpty())
         return;
 
     // The previous muzzle effect goes.
@@ -1006,7 +1010,7 @@ void CCliLauncherFX::PlayMuzzleFX()
         return;
 
     // The arch is not tested; the effect is null when the pool is empty.
-    EffectArch* const effectArch = FindEffectArch(&companion->oneShotEffect.m_ID);
+    EffectArch* const effectArch = FindEffectArch(&companion->m_FlashParticle.m_ID);
     CParticleEffect* const effect = ParticleEffectCreate();
     m_MuzzleEffect = effect;
 

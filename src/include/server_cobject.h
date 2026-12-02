@@ -81,7 +81,7 @@ struct ShipInfo {
     // quaternion -> request +0x58; FUN_06d0a880 turns it back into a matrix
     // (QuaternionToMatrix, .text:06d0aaed) and copies 9 dwords -> Parms +0x1c.
     Matrix orientation;              // +0x30 .. +0x53
-    // +0x54  request +0xb0 (.text:06cf7e01) -> Parms +0xec (CShip+0x21c); CShip::get_group_name
+    // +0x54  request +0xb0 (.text:06cf7e01) -> Parms +0xec (retail CShip+0x21c); CShip::get_group_name
     // (common.dll 062b2640) returns it when nonzero, else the affiliation's name.
     unsigned int groupNameID;
     unsigned int loadoutID;          // +0x58  Loadout::Get (.text:06cf7f29), request +0x6c (.text:06cf7ec3)

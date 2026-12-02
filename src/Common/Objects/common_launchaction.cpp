@@ -56,9 +56,9 @@ namespace
     }
 }
 
-// FUN_062afda0. m_DockObjWatcher +0x1c, m_BaseObj +0x24, m_DockPortIndex +0x2c. m_LaunchFlags is
-// m_BaseObj's m_TypeBits (no null test); bit 0x20 forces m_DockPortIndex 1. The pad bytes +0x4e/+0x4f
-// are not written.
+// FUN_062afda0. m_DockObjWatcher retail +0x1c, m_BaseObj retail +0x24, m_DockPortIndex retail
+// +0x2c. m_LaunchFlags is m_BaseObj's m_TypeBits (no null test); bit 0x20 forces
+// m_DockPortIndex 1. The pad bytes retail +0x4e/+0x4f are not written.
 CLaunchAction::CLaunchAction(IObjRW* dockObj, CEqObj* inBaseObj, int inDockPortIndex)
     : m_BaseObj(inBaseObj)
     , m_LaunchFlags(0)
@@ -99,14 +99,14 @@ CLaunchAction::~CLaunchAction()
     IBehaviorManager* bm = GetBehaviorManager(dock);
     if (bm != nullptr)
     {
-        // Same +0x18 DirectiveCallback adjustment as set_directive_callback in Start.
+        // Same retail +0x18 DirectiveCallback adjustment as set_directive_callback in Start.
         bm->ClearDirectiveCallback(this);
     }
 }
 
-// FUN_062b01f0, CLaunchAction's DirectiveCallback slot 0 (vtable 0639e57c). Retail addresses the
-// fields relative to the DirectiveCallback sub-object at +0x18; the compiler's thunk does that
-// here.
+// FUN_062b01f0, CLaunchAction's DirectiveCallback slot 0 (vtable 0639e57c). The original
+// addresses the fields relative to the DirectiveCallback sub-object at retail +0x18; here the
+// compiler's thunk does that.
 void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResult)
 {
     // RET 0x8 fixes two arguments, but retail never reads them.
@@ -226,7 +226,7 @@ bool CLaunchAction::Update(float /*Dt*/)
 
     if (!m_NoDockingCamera)
     {
-        // Complete once m_CoastElapsed (+0x30, advanced by do_simulation_controller) reaches
+        // Complete once m_CoastElapsed (retail +0x30, advanced by do_simulation_controller) reaches
         // launch_coast_time + launch_decel_time; unordered is not complete.
         m_UpdateComplete = ((double)m_CoastElapsed >=
                            (double)LaunchActionVars::LAUNCH_COAST_TIME +
@@ -381,8 +381,8 @@ void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     dock->BeamObject(interpPos, m_LaunchOrient, false);
 }
 
-// Inlined in CShip::jump_in (FUN_062b2d40). m_JumpObjWatcher is +0x18, m_JumpComplete +0x64; the
-// pad bytes +0x65..+0x67 are not written.
+// Inlined in CShip::jump_in (FUN_062b2d40). m_JumpObjWatcher is retail +0x18, m_JumpComplete
+// retail +0x64; the pad bytes retail +0x65..+0x67 are not written.
 CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& orient, float duration)
     : m_JumpElapsed(0.0f)
     , m_JumpDuration(0.0f)

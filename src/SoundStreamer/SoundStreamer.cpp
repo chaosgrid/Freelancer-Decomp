@@ -1008,7 +1008,7 @@ Genresult DACOM_API CSoundStreamerFactory::CreateInstance(Aggdesc* desc, void** 
 }
 
 CSoundStreamer::CSoundStreamer()
-    : m_DirectSound(nullptr), m_Window(nullptr), m_Extra(0), Pad14(0), m_Gain(1.0f), m_CoInitialized(0),
+    : m_DirectSound(nullptr), m_Window(nullptr), m_Extra(0), m_Gain(1.0f), m_CoInitialized(0),
       m_ActiveCookie(0), m_ActiveBegin(nullptr), m_ActiveEnd(nullptr), m_ActiveCap(nullptr), m_PendingCookie(0),
       m_PendingBegin(nullptr), m_PendingEnd(nullptr), m_PendingCap(nullptr), Reserved58(0), Reserved5C(0),
       m_WorkerThread(nullptr), m_ThreadFlags(0), m_WakeEvent(nullptr), m_Controlling(nullptr)
@@ -1051,7 +1051,7 @@ void CSoundStreamer::BindOuter(StreamerAggDesc* desc)
     }
 }
 
-// LAB_06ef3e10 / 3e20 / 3e30: forward to the controlling unknown at +0x6C. No null check.
+// LAB_06ef3e10 / 3e20 / 3e30: forward to the controlling unknown at retail +0x6C. No null check.
 Genresult DACOM_API CSoundStreamer::QueryInterface(const char* iid, void** out)
 {
     return m_Controlling->QueryInterface(iid, out);
@@ -1072,7 +1072,6 @@ Genresult DACOM_API CSoundStreamer::Initialize()
     m_DirectSound = nullptr;
     m_Window = nullptr;
     m_Extra = 0;
-    Pad14 = 0;
     m_Gain = 0.0f;
     m_WorkerThread = nullptr;
     m_ThreadFlags = 0;
@@ -1161,7 +1160,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
             continue;
 
         FdumpStreamer(FDUMP_ERROR, 0x20F, "SoundStreamer - failed to Activate thread."); // 06efe2a4
-        // The handle is closed but +0x60 keeps the stale value.
+        // The handle is closed but m_WorkerThread keeps the stale value.
         CloseHandle(m_WorkerThread);
         if (m_DirectSound != nullptr)
         {
@@ -1439,7 +1438,7 @@ unsigned long CSoundStreamer::PumpStreams()
 
 bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
 {
-    // FUN_06ef1560. The caller passes the streamer's DirectSound (+8) and Gain (+0x18).
+    // FUN_06ef1560. The caller passes the streamer's DirectSound (+8) and Gain (retail +0x18).
     if (m_BufferReady != 0 || m_State != STREAM_IDLE)
         return false;
     if (directSound == nullptr)

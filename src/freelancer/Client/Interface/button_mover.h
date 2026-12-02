@@ -7,8 +7,8 @@
 #pragma once
 
 // Users embed them as base-class subobjects: NavBar (+0x32c / +0x34c), HUD_Target_Base
-// (ButtonMover at +0x364), HUD_Target / HUD_Status (ButtonScaler at +0x4e0) and one more class
-// (0x0043d715).
+// (ButtonMover at +0x364), HUD_Target / HUD_Status (ButtonScaler at +0x4dc, retail +0x4e0) and
+// one more class (0x0043d715).
 //
 // Retail layout of both (0x20 bytes):
 //   +0x00 vftable (ButtonMover 0x005e18f8, ButtonScaler 0x005e1904), two slots each:

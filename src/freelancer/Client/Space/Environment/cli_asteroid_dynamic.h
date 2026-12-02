@@ -52,8 +52,8 @@ public:
     // FCliDynamicAsteroid::Update.
     void Place(Vector const* pos, float maxVelocity, float maxAngularVelocity);
 
-    // +0xa8 -- the owning manager. Retail stores the dword over GameObject's bWatchListed byte
-    // and its three pad bytes; the port keeps that storage.
+    // +0xa8 -- the owning manager, CClientGameobj::m_DynamicAsteroidOwner (the dword that shares
+    // its storage with the m_WatchListed byte of the other classes).
     CliDynamicAsteroid* GetOwner() const;
     void SetOwner(CliDynamicAsteroid* owner);
 
