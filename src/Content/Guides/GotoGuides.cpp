@@ -321,7 +321,7 @@ bool CGotoGuide::IsTargetOnPath(int kind, unsigned int objectID)
         return false;
     for (std::vector<TradeLaneRing>::iterator ring = rings.begin(); ring != rings.end(); ++ring)
     {
-        if (ring->objectID == leg.objectA || ring->objectID == leg.objectB)
+        if (ring->m_ObjectID == leg.objectA || ring->m_ObjectID == leg.objectB)
             return true;
     }
     return false;
@@ -346,14 +346,14 @@ bool CGotoGuide::FindLaneEntryNearTarget()
         return false;
     TradeLaneRing entry;
     FindEntryRing(&entry, &targetPosition, &rings, nullptr);            // FUN_06f62440
-    float const dx = targetPosition.x - entry.position.x;
-    float const dy = targetPosition.y - entry.position.y;
-    float const dz = targetPosition.z - entry.position.z;
+    float const dx = targetPosition.x - entry.m_Position.x;
+    float const dy = targetPosition.y - entry.m_Position.y;
+    float const dz = targetPosition.z - entry.m_Position.z;
     double const lengthSquared =
         ((double)dz * dz + (double)dy * dy) + (double)dx * dx;
     if (!(3000.0 * 3000.0 > lengthSquared))
         return false;
-    m_Waypoint = entry.position;
+    m_Waypoint = entry.m_Position;
     return true;
 }
 
@@ -766,7 +766,7 @@ void CGotoGuide::Start()
         FindEntryRing(&entry, &shipPosition, &rings, nullptr);
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_DOCK, &newObject.pointer);
-        static_cast<CObjListDock*>(newObject.pointer)->SetTarget(&entry.objectID, &leg.objectB);   // FUN_06f276f0
+        static_cast<CObjListDock*>(newObject.pointer)->SetTarget(&entry.m_ObjectID, &leg.objectB);   // FUN_06f276f0
         KeepAndQueue(this, newObject, &directives);
         break;
     }

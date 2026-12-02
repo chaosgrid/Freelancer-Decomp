@@ -476,7 +476,7 @@ namespace
             *outPrevRing = -1;
             return false;
         }
-        Vector const ringPosition = (*rings)[(size_t)current].position;
+        Vector const ringPosition = (*rings)[(size_t)current].m_Position;
         bool check = false;
         if (*direction == 1 && current != 0)
             check = true;
@@ -517,16 +517,16 @@ namespace
                        SpawnRequest const* request, bool const* inLaneZone, int* outRing,
                        int* outPrevRing)
     {
-        Vector const& position = request->placement.position;
+        Vector const& position = request->placement.m_Position;
         int nearest = -1;
         float nearestDistanceSq = -1.0f;
         int index = 0;
         for (std::vector<TradeLaneRing>::const_iterator ring = rings->begin(); ring != rings->end();
              ++ring, ++index)
         {
-            double const dx = (double)position.x - ring->position.x;
-            double const dy = (double)position.y - ring->position.y;
-            double const dz = (double)position.z - ring->position.z;
+            double const dx = (double)position.x - ring->m_Position.x;
+            double const dy = (double)position.y - ring->m_Position.y;
+            double const dz = (double)position.z - ring->m_Position.z;
             double const distanceSq = (dz * dz + dy * dy) + dx * dx;
             // The first ring, or a nearer one, is taken; a farther one ends the scan; an equal
             // one goes on.
@@ -557,7 +557,7 @@ namespace
             int direction = 1;
             if (!FindLaneEntryRings(rings, &start, &direction, &position, outRing, outPrevRing))
                 return false;
-            end = rings->front().position;
+            end = rings->front().m_Position;
         }
         else if (nearest == lastRing)
         {
@@ -565,7 +565,7 @@ namespace
             int direction = -1;
             if (!FindLaneEntryRings(rings, &start, &direction, &position, outRing, outPrevRing))
                 return false;
-            end = rings->back().position;
+            end = rings->back().m_Position;
         }
         else
         {
@@ -591,7 +591,7 @@ namespace
                     return false;
                 }
             }
-            end = *outPrevRing > *outRing ? rings->back().position : rings->front().position;
+            end = *outPrevRing > *outRing ? rings->back().m_Position : rings->front().m_Position;
         }
 
         float radius = 4000.0f;
@@ -637,12 +637,12 @@ namespace
         if (zone != nullptr && zone->m_Tradelane && request->zoneList == SPAWN_ZONES_AT_SHIP)
         {
             inLaneZone = true;
-            system->FindTradeLaneRingListsNear(&request->placement.position, 5000.0f, &lanes); // FUN_06f76970
+            system->FindTradeLaneRingListsNear(&request->placement.m_Position, 5000.0f, &lanes); // FUN_06f76970
             std::vector<std::vector<TradeLaneRing>>::iterator lane = lanes.begin();
             while (lane != lanes.end())
             {
                 // The first ring in or on the zone (<= 1.0, unordered too) keeps it.
-                if (!(pub::Zone::ClassifyPoint(zone->m_ZoneID, lane->front().position) > 1.0f))
+                if (!(pub::Zone::ClassifyPoint(zone->m_ZoneID, lane->front().m_Position) > 1.0f))
                     ++lane;
                 else
                     lane = lanes.erase(lane);                                       // FUN_06f69830
@@ -651,7 +651,7 @@ namespace
         else
         {
             inLaneZone = false;
-            system->FindTradeLaneRingListsNear(&request->placement.position, 5000.0f, &lanes);
+            system->FindTradeLaneRingListsNear(&request->placement.m_Position, 5000.0f, &lanes);
         }
         if (lanes.empty())
             return;
@@ -683,15 +683,15 @@ namespace
             std::vector<TradeLaneRing> const& rings = *lane;
             Vector ringPosition;
             Matrix ringOrientation;
-            pub::SpaceObj::GetLocation(rings[(size_t)ringIndex].objectID, ringPosition,
+            pub::SpaceObj::GetLocation(rings[(size_t)ringIndex].m_ObjectID, ringPosition,
                                        ringOrientation);
-            *outRingID = rings[(size_t)ringIndex].objectID;
+            *outRingID = rings[(size_t)ringIndex].m_ObjectID;
             Vector prevPosition;
             Matrix prevOrientation;
-            pub::SpaceObj::GetLocation(rings[(size_t)prevRingIndex].objectID,
+            pub::SpaceObj::GetLocation(rings[(size_t)prevRingIndex].m_ObjectID,
                                        prevPosition, prevOrientation);
             Vector const laneDirection = SubtractVectors(prevPosition, ringPosition);
-            *outNextRingID = rings[(size_t)prevRingIndex].objectID;
+            *outNextRingID = rings[(size_t)prevRingIndex].m_ObjectID;
 
             // The entry ring is next to a lane end.
             bool nearLaneEnd = false;
@@ -918,7 +918,7 @@ namespace
                 break;
             plan->dockTarget = system->PickDockTarget(&block.m_ClassIDs, &NO_SHIP_REP, &faction,
                                                       &plan->dockTarget,
-                                                      &request->placement.position, range,
+                                                      &request->placement.m_Position, range,
                                                       &mask);                       // FUN_06f724f0
             if ((plan->dockTarget & ID_VALUE_MASK) == 0)
                 continue;
@@ -939,7 +939,7 @@ namespace
             if (!TestExclusionSpheres(&position, &spheres, &TRUE_VALUE, &FALSE_VALUE))       // FUN_06f616e0
                 continue;
 
-            Vector const& from = request->placement.position;
+            Vector const& from = request->placement.m_Position;
             double const dx = (double)position.x - from.x;
             double const dy = (double)position.y - from.y;
             double const dz = (double)position.z - from.z;
@@ -994,7 +994,7 @@ namespace
             spheres.push_back(*sphere);
         }
 
-        Vector const& requestPosition = request->placement.position;
+        Vector const& requestPosition = request->placement.m_Position;
         Vector spawnPosition;
         Vector destination;
         bool found;
@@ -1128,7 +1128,7 @@ namespace
         }
         AddOtherPlayerSpheres(system, request, &spheres);
 
-        Vector const& requestPosition = request->placement.position;
+        Vector const& requestPosition = request->placement.m_Position;
         // |v| = |v|^2 * FUN_06f5aeb0(|v|^2).
         float const speedSq = (float)(
             ((double)velocity.x * velocity.x + (double)velocity.y * velocity.y) +

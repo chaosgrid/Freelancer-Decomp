@@ -76,9 +76,9 @@ void SpaceObjPlacement::SetAt(Vector const* atPosition)
     for (int row = 0; row < 3; ++row)
     {
         for (int column = 0; column < 3; ++column)
-            orientation.e[row][column] = row == column ? 1.0f : 0.0f;
+            m_Orientation.e[row][column] = row == column ? 1.0f : 0.0f;
     }
-    position = *atPosition;
+    m_Position = *atPosition;
 }
 
 // FUN_06f5c6d0 (RET 8).
@@ -88,9 +88,9 @@ Vector SpaceObjPlacement::TransformPoint(Vector const* point) const
     for (int row = 0; row < 3; ++row)
     {
         for (int column = 0; column < 3; ++column)
-            placementXform.rotation.e[row][column] = orientation.e[row][column];
+            placementXform.rotation.e[row][column] = m_Orientation.e[row][column];
     }
-    placementXform.translation = position;
+    placementXform.translation = m_Position;
     Vector source;
     source = *point;
     Vector result;
@@ -248,10 +248,10 @@ namespace
     {
         Vector ringPosition;
         Matrix ringOrientation;
-        pub::SpaceObj::GetLocation(lane->rings[*ringIndex].objectID, ringPosition, ringOrientation);
+        pub::SpaceObj::GetLocation(lane->rings[*ringIndex].m_ObjectID, ringPosition, ringOrientation);
         // The neighbour ring -- the second for ring 0, else the previous one.
-        unsigned int const otherID = *ringIndex == 0 ? lane->rings[1].objectID
-                                                     : lane->rings[*ringIndex - 1].objectID;
+        unsigned int const otherID = *ringIndex == 0 ? lane->rings[1].m_ObjectID
+                                                     : lane->rings[*ringIndex - 1].m_ObjectID;
         Vector otherPosition;
         Matrix otherOrientation;
         pub::SpaceObj::GetLocation(otherID, otherPosition, otherOrientation);
@@ -337,7 +337,7 @@ namespace
         // The position must be outside every exclusion sphere.
         bool const all = true;
         bool const inside = false;
-        if (!TestExclusionSpheres(&placement->position, &g_SpacePopExclusionSpheres, &all,
+        if (!TestExclusionSpheres(&placement->m_Position, &g_SpacePopExclusionSpheres, &all,
                                   &inside))                                  // FUN_06f616e0
             return;
 
@@ -422,7 +422,7 @@ namespace
 
         bool const all = true;
         bool const inside = false;
-        if (!TestExclusionSpheres(&placement->position, &g_SpacePopExclusionSpheres, &all,
+        if (!TestExclusionSpheres(&placement->m_Position, &g_SpacePopExclusionSpheres, &all,
                                   &inside))                                  // FUN_06f616e0
             return;
 
@@ -524,7 +524,7 @@ namespace
             int exitIndex = -1;
             for (std::vector<TradeLaneRing>::size_type index = 0; index < lane->rings.size(); ++index)
             {
-                unsigned int const ringID = lane->rings[index].objectID;
+                unsigned int const ringID = lane->rings[index].m_ObjectID;
                 if (ringID == msg[1])
                 {
                     entryIndex = (int)index;
@@ -634,7 +634,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     outAtShip->clear();                                                     // FUN_06eb5910
     outNear->clear();
     outAhead->clear();
-    Vector const* position = &placement->position;
+    Vector const* position = &placement->m_Position;
 
     // The zones within 10 of the position. Zones with a patrol path are
     // taken; of the others only the one with the smallest radius (0 for a trade lane zone)
@@ -712,8 +712,8 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     // The population_additive zones of the view frustum (70 x 55.4 degrees, 4000 deep) whose
     // surface is within 4000, not seen in either list above.
     Transform view;
-    view.rotation = placement->orientation;
-    view.translation = placement->position;
+    view.rotation = placement->m_Orientation;
+    view.translation = placement->m_Position;
     unsigned int aheadIDs[0x14];
     unsigned int aheadCount = 0;
     float const angleX = 1.2217305f;                                        // 0x3f9c61aa

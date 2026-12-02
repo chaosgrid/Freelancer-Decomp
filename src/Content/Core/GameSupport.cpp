@@ -681,7 +681,7 @@ namespace
             unsigned int targetIndex = 0xffffffff;
             for (unsigned int index = 0; index < rings.size(); ++index)
             {
-                unsigned int const ringID = rings[index].objectID;
+                unsigned int const ringID = rings[index].m_ObjectID;
                 if (ringID == message[1])
                 {
                     entryIndex = index;
@@ -699,13 +699,13 @@ namespace
             // Unsigned compare: forward when the entry comes first.
             if (entryIndex < targetIndex)
             {
-                ship->SetTradeLaneRings(&message[1], &rings.back().objectID);         // FUN_06f576f0
+                ship->SetTradeLaneRings(&message[1], &rings.back().m_ObjectID);         // FUN_06f576f0
                 int const direction = 1;
                 system->AddTradeLaneShip(&message[1], &direction, &shipID);     // FUN_06f78110
             }
             else
             {
-                ship->SetTradeLaneRings(&message[1], &rings.front().objectID);
+                ship->SetTradeLaneRings(&message[1], &rings.front().m_ObjectID);
                 int const direction = -1;
                 system->AddTradeLaneShip(&message[1], &direction, &shipID);
             }

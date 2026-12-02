@@ -46,7 +46,7 @@ struct CharacterEncounter
     unsigned int m_BaseID;
     bool m_Autoplay;                                 // +0x08 autoplay
     std::vector<RTCScriptRole> m_Roles;              // +0x0c one per [Char] section
-    std::vector<int> ReservedSpots;                 // +0x1c [Reserve] spot placements
+    std::vector<int> m_ReservedSpots;                 // +0x1c [Reserve] spot placements
     // +0x2c mission_text_id (the second get_value_int(0)); FUN_06eb8a20 re-copies +0x34 into
     // it when the player has no live mission.
     int m_MissionTextID;

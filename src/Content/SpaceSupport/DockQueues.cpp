@@ -1452,15 +1452,15 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
             continue;
         Vector position;
         ship->GetPosition(&position);
-        double dx = (double)placement->position.x - position.x;
-        double dy = (double)placement->position.y - position.y;
-        double dz = (double)placement->position.z - position.z;
+        double dx = (double)placement->m_Position.x - position.x;
+        double dy = (double)placement->m_Position.y - position.y;
+        double dz = (double)placement->m_Position.z - position.z;
         double distanceSquare = dz * dz + dy * dy + dx * dx;
         if (!(distanceSquare <= radiusSquare))
         {
             if (!(*coneRange > 0.0f))
                 continue;
-            Vector const v = SubtractVectors(position, placement->position);
+            Vector const v = SubtractVectors(position, placement->m_Position);
             float vx = v.x;
             float vy = v.y;
             float vz = v.z;
@@ -1469,9 +1469,9 @@ int __cdecl CountNpcShipsNear(CSystemInfo* system, SpaceObjPlacement const* plac
                                                (double)vx * vx);
             if (!(FastReciprocalSqrt(vSquare) * vSquare <= *coneRange))
                 continue;
-            float fx = -placement->orientation.e[0][2];
-            float fy = -placement->orientation.e[1][2];
-            float fz = -placement->orientation.e[2][2];
+            float fx = -placement->m_Orientation.e[0][2];
+            float fy = -placement->m_Orientation.e[1][2];
+            float fz = -placement->m_Orientation.e[2][2];
             float fSquare = (float)((double)fz * fz +
                                                (double)fy * fy +
                                                (double)fx * fx);

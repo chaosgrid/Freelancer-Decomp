@@ -108,8 +108,8 @@ void CContentSpaceObj::GetPlacement(SpaceObjPlacement* out) const
     Vector position;
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_SpaceObjID, position, orientation);
-    out->orientation = orientation;
-    out->position = position;
+    out->m_Orientation = orientation;
+    out->m_Position = position;
 }
 
 // FUN_06eb70f0.

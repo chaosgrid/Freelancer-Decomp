@@ -1020,9 +1020,9 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
                                                                          BaseRoomState()))
              .first->second;
 
-    scene.m_Placements.reserve(script->ReservedSpots.size());
-    for (std::vector<int>::const_iterator spot = script->ReservedSpots.begin();
-         spot != script->ReservedSpots.end(); ++spot)
+    scene.m_Placements.reserve(script->m_ReservedSpots.size());
+    for (std::vector<int>::const_iterator spot = script->m_ReservedSpots.begin();
+         spot != script->m_ReservedSpots.end(); ++spot)
     {
         roomState->AddLock(playerID, *spot);                                // FUN_06eac1c0
         scene.m_Placements.push_back(*spot);                                  // FUN_06eb5770

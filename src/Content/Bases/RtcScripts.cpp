@@ -145,7 +145,7 @@ bool CharacterEncounter::Load(char const* path)
                     pub::GF::GetCharacterPlacementByName(m_LocationID, reader.GetValueString(),
                                                          spot) == 0)
                 {
-                    ReservedSpots.push_back(spot);
+                    m_ReservedSpots.push_back(spot);
                 }
             } while (reader.ReadValue());
         }

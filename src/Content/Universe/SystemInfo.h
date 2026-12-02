@@ -219,10 +219,10 @@ struct TradeLaneRingInfo
 // FUN_06f76b10 from the loader's ring map and by FUN_06f77090 from the live ring objects.
 struct TradeLaneRing
 {
-    unsigned int objectID;          // +0x00
-    Vector position;                // +0x04
-    Transform placement;           // +0x10 translation always zero
-    unsigned int reputation;        // +0x40 ring "reputation"; -1 from FUN_06f77090
+    unsigned int m_ObjectID;          // +0x00
+    Vector m_Position;                // +0x04
+    Transform m_Placement;           // +0x10 translation always zero
+    unsigned int m_Reputation;        // +0x40 ring "reputation"; -1 from FUN_06f77090
 
     // FUN_06f67050 (the default constructor in the original, also inlined in FUN_06f62120,
     // FUN_06f62290 and FUN_06f62440): id 0, identity rotation, zero translation,

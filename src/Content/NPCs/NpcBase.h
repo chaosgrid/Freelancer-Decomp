@@ -88,8 +88,8 @@ static_assert(sizeof(SpaceObjCombatStateMsg) == 0x10, "FSpaceObjCombatStateMsg s
 // FUN_06eb70a0 output (0x30 bytes): orientation first, then position.
 struct SpaceObjPlacement
 {
-    Matrix orientation;        // +0x00
-    Vector position;           // +0x24
+    Matrix m_Orientation;        // +0x00
+    Vector m_Position;           // +0x24
 
     // FUN_06f5be70 (RET 4): identity orientation, the position.
     void SetAt(Vector const* atPosition);

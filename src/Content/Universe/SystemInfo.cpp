@@ -1140,10 +1140,10 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
 static TradeLaneRing MakeTradeLaneRing(TradeLaneRingInfo const& info)
 {
     TradeLaneRing ring;
-    ring.objectID = info.objectID;
-    ring.position = info.position;
-    ring.placement = info.placement;
-    ring.reputation = info.reputation;
+    ring.m_ObjectID = info.objectID;
+    ring.m_Position = info.position;
+    ring.m_Placement = info.placement;
+    ring.m_Reputation = info.reputation;
     return ring;
 }
 
@@ -1198,10 +1198,10 @@ namespace
         Matrix orientation;
         pub::SpaceObj::GetLocation(ringID, position, orientation);
         TradeLaneRing ring;
-        SetRingPlacement(&ring.placement, &orientation);                    // FUN_06f778b0
-        ring.objectID = ringID;
-        ring.position = position;
-        ring.reputation = 0xffffffff;
+        SetRingPlacement(&ring.m_Placement, &orientation);                    // FUN_06f778b0
+        ring.m_ObjectID = ringID;
+        ring.m_Position = position;
+        ring.m_Reputation = 0xffffffff;
         return ring;
     }
 }
@@ -1279,9 +1279,9 @@ int CSystemInfo::RebuildTradeLanes()
 
         TradeLane lane;
         lane.rings = chain;
-        lane.startPosition = chain.front().position;
-        lane.placement = chain.front().placement;
-        lane.endPosition = chain.back().position;
+        lane.startPosition = chain.front().m_Position;
+        lane.placement = chain.front().m_Placement;
+        lane.endPosition = chain.back().m_Position;
         m_TradeLanes.insert(m_TradeLanes.end(), 1, lane);
     }
 
@@ -1294,14 +1294,14 @@ int CSystemInfo::RebuildTradeLanes()
         for (std::vector<TradeLaneRing>::size_type ringIndex = 0; ringIndex < lane->rings.size(); ++ringIndex)
         {
             TradeLaneRing const ring = lane->rings[ringIndex];
-            m_TradeLaneByRing[ring.objectID] = &*lane;
+            m_TradeLaneByRing[ring.m_ObjectID] = &*lane;
             int rep = -1;
-            pub::SpaceObj::GetSolarRep(ring.objectID, rep);
+            pub::SpaceObj::GetSolarRep(ring.m_ObjectID, rep);
             pub::Reputation::GetAffiliation(rep, affiliation);
 
             TradeLaneRingCandidates found;
             found.ringIndex = (int)ringIndex;
-            CollectRingCandidates(&ring, &ring.position, &affiliation, &found);   // FUN_06f778e0
+            CollectRingCandidates(&ring, &ring.m_Position, &affiliation, &found);   // FUN_06f778e0
 
             // The ring's largest weight, then the lane's; NaN never replaces.
             float ringMax = 0.0f;
@@ -1339,9 +1339,9 @@ void CSystemInfo::CollectRingCandidates(TradeLaneRing const* /*Ring*/, Vector co
     for (int row = 0; row < 3; ++row)
     {
         for (int column = 0; column < 3; ++column)
-            placement.orientation.e[row][column] = row == column ? 1.0f : 0.0f;   // FUN_06efc7a0
+            placement.m_Orientation.e[row][column] = row == column ? 1.0f : 0.0f;   // FUN_06efc7a0
     }
-    placement.position = *position;
+    placement.m_Position = *position;
     bool blocked;
     CollectSpacePopZones(this, &placement, &atShip, &nearObject, &ahead, &blocked);  // FUN_06f5b000
 
@@ -1413,7 +1413,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
          ring != theLane->rings.end(); ++ring)
     {
         float health = 1.0f;
-        pub::SpaceObj::GetRelativeHealth(ring->objectID, health);
+        pub::SpaceObj::GetRelativeHealth(ring->m_ObjectID, health);
         if (health == 0.0f)
             return;
     }
@@ -1435,7 +1435,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
         {
             TradeLaneRing const ring = theLane->rings[pick->ringIndex];
             float const radius = 5000.0f;
-            if (!IsPlayerShipNear(&ring.position, &radius, &distanceSq))
+            if (!IsPlayerShipNear(&ring.m_Position, &radius, &distanceSq))
             {
                 selected = pick;
                 continue;
@@ -1459,7 +1459,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     TradeLaneRing const ring = theLane->rings[selected->ringIndex];
     int rep = -1;
     unsigned int affiliation = 0;
-    pub::SpaceObj::GetSolarRep(ring.objectID, rep);
+    pub::SpaceObj::GetSolarRep(ring.m_ObjectID, rep);
     pub::Reputation::GetAffiliation(rep, affiliation);
 
     // The encounters whose factions hold one hostile to the owner.
@@ -1488,9 +1488,9 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     CreateRandEncParamsByType(RAND_ENC_PARAMS_TL, &params.pointer);                          // FUN_06efb8e0
     CRandEncTLParams* attack = static_cast<CRandEncTLParams*>(params.pointer);
 
-    attack->m_TargetTradelane = ring.objectID;
-    attack->m_TargetObjectID = ring.objectID;
-    attack->m_GotoTargetID = ring.objectID;
+    attack->m_TargetTradelane = ring.m_ObjectID;
+    attack->m_TargetObjectID = ring.m_ObjectID;
+    attack->m_GotoTargetID = ring.m_ObjectID;
     attack->m_Direction = *direction;
     attack->m_TargetZone = zone;
 
@@ -1657,7 +1657,7 @@ static bool SameFirstRing(std::vector<TradeLaneRing> const& list, TradeLane cons
 {
     if (list.empty() || lane.rings.empty())
         return false;
-    return list.front().objectID == lane.rings.front().objectID;
+    return list.front().m_ObjectID == lane.rings.front().m_ObjectID;
 }
 
 // FUN_06f76970.
@@ -1727,7 +1727,7 @@ int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* ring
         while (it != rings->end())
         {
             std::vector<TradeLaneRing>::iterator before = lane.rings.begin();
-            while (before != lane.rings.end() && before->objectID != lastID)
+            while (before != lane.rings.end() && before->m_ObjectID != lastID)
                 ++before;
             lane.rings.insert(before, 1, MakeTradeLaneRing(it->second));
             if ((it->second.prevRing & ID_VALUE_MASK) == 0)
@@ -1746,7 +1746,7 @@ int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* ring
         while (it != rings->end())
         {
             std::vector<TradeLaneRing>::iterator after = lane.rings.begin();
-            while (after != lane.rings.end() && after->objectID != lastID)
+            while (after != lane.rings.end() && after->m_ObjectID != lastID)
                 ++after;
             lane.rings.insert(after + 1, 1, MakeTradeLaneRing(it->second));
             if ((it->second.nextRing & ID_VALUE_MASK) == 0)
@@ -1838,9 +1838,9 @@ bool __cdecl IsPointInViewCone(Vector const* point, SpaceObjPlacement const* vie
 {
     // dy and dz are stored as floats, dx stays on the x87 stack; the sum is also kept as a
     // float.
-    double const deltaX = (double)point->x - viewer->position.x;
-    float const deltaY = (float)((double)point->y - viewer->position.y);
-    double const deltaZWide = (double)point->z - viewer->position.z;
+    double const deltaX = (double)point->x - viewer->m_Position.x;
+    float const deltaY = (float)((double)point->y - viewer->m_Position.y);
+    double const deltaZWide = (double)point->z - viewer->m_Position.z;
     float const deltaZ = (float)deltaZWide;
     double const lengthSq = deltaZWide * deltaZ + (double)deltaY * deltaY
                           + deltaX * deltaX;
@@ -1854,9 +1854,9 @@ bool __cdecl IsPointInViewCone(Vector const* point, SpaceObjPlacement const* vie
         return false;
 
     // The third orientation column, negated; its square as (z*z + y*y) + x*x.
-    double const forwardX = -viewer->orientation.e[0][2];
-    double const forwardY = -viewer->orientation.e[1][2];
-    double const forwardZ = -viewer->orientation.e[2][2];
+    double const forwardX = -viewer->m_Orientation.e[0][2];
+    double const forwardY = -viewer->m_Orientation.e[1][2];
+    double const forwardZ = -viewer->m_Orientation.e[2][2];
     double const forwardSq = forwardZ * forwardZ + forwardY * forwardY + forwardX * forwardX;
     float const forwardGuess = ReciprocalSqrtGuess((float)forwardSq);
     // From here the length square is the float copy.
@@ -2136,10 +2136,10 @@ int CSystemInfo::GetTradeLaneRingOrder(unsigned int const* firstRing,
     TradeLane* theLane = found != m_TradeLaneByRing.end() ? found->second : nullptr;
     std::vector<TradeLaneRing> const& rings = theLane->rings;
     size_t firstIndex = 0;
-    while (firstIndex < rings.size() && rings[firstIndex].objectID != *firstRing)
+    while (firstIndex < rings.size() && rings[firstIndex].m_ObjectID != *firstRing)
         ++firstIndex;
     size_t secondIndex = 0;
-    while (secondIndex < rings.size() && rings[secondIndex].objectID != *secondRing)
+    while (secondIndex < rings.size() && rings[secondIndex].m_ObjectID != *secondRing)
         ++secondIndex;
     return secondIndex == firstIndex + 1 ? 1 : -1;
 }

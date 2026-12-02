@@ -416,13 +416,13 @@ namespace
     void TrimTravelledRings(CRandEncTLParams* lane, std::vector<TradeLaneRing>* rings)
     {
         std::vector<TradeLaneRing>::iterator exit = rings->begin();
-        while (exit != rings->end() && exit->objectID != lane->m_ExitRing)
+        while (exit != rings->end() && exit->m_ObjectID != lane->m_ExitRing)
             ++exit;
         if (exit == rings->end())
             return;
         unsigned int next = 0;
         unsigned int prev = 0;
-        pub::SpaceObj::GetTradelaneNextAndPrev(exit->objectID, next, prev);
+        pub::SpaceObj::GetTradelaneNextAndPrev(exit->m_ObjectID, next, prev);
         if (next == lane->m_EntryRing)
         {
             lane->m_Direction = -1;
@@ -872,7 +872,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             int index = 0;
             if (count - 1 != 0)
                 index = std::rand() * count / 32768;
-            lane->m_TargetTradelane = rings[index].objectID;
+            lane->m_TargetTradelane = rings[index].m_ObjectID;
             lane->m_TargetObjectID = lane->m_TargetTradelane;
         }
         else

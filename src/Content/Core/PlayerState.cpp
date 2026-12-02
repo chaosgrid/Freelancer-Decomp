@@ -538,7 +538,7 @@ int CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ri
         for (std::vector<TlrException>::const_iterator pair = m_TradelaneExceptions.begin();
              pair != m_TradelaneExceptions.end(); ++pair)
         {
-            if (lane->objectID != pair->firstRingID || ringA != pair->firstRingID)
+            if (lane->m_ObjectID != pair->firstRingID || ringA != pair->firstRingID)
                 continue;
             if (ringB == pair->firstRingID || ringB == pair->secondRingID)
             {
@@ -549,9 +549,9 @@ int CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ri
             bool hit = false;
             for (std::vector<TradeLaneRing>::const_iterator ring = rings.begin(); ring != rings.end(); ++ring)
             {
-                if (ring->objectID == pair->firstRingID || ring->objectID == pair->secondRingID)
+                if (ring->m_ObjectID == pair->firstRingID || ring->m_ObjectID == pair->secondRingID)
                     inside = !inside;
-                if (ring->objectID == ringB && inside)
+                if (ring->m_ObjectID == ringB && inside)
                 {
                     hit = true;
                     break;
