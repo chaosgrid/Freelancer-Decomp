@@ -65,7 +65,7 @@ void CUITextMsgButton::SetPosition(Vector const* newPosition)
     half.y = m_LocalHeight * -0.5f;
     half.z = 0.0f;
     Vector centre;
-    math->TransformMatrix(centre, orientation, half);
+    math->TransformMatrix(centre, m_Orientation, half);
     double const sumX = (double)centre.x + newPosition->x;
     double const sumY = (double)centre.y + newPosition->y;
     double const scale = -1.0 / newPosition->z;
@@ -200,7 +200,7 @@ void CUITextMsgButton::Draw()
     // 0x0059a310: the layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
     // DAT_0067dbc4 is set.
     if (g_UIPageLayoutFrames != 0)
-        UIPageDrawLayoutFrame(&placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
+        UIPageDrawLayoutFrame(&m_Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
 
     CBaseRichTextWin::Draw();
 }

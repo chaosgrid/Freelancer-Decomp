@@ -1013,7 +1013,7 @@ bool CNeuroNetStoryStar::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     {
         // Onto the parent's position, shown.
         if (parent != nullptr)
-            SetPosition(&parent->position);
+            SetPosition(&parent->m_Position);
         m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
         return true;
     }

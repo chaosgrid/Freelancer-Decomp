@@ -1597,8 +1597,8 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     }
 
     m_ViewCamera.m_ViewDirty = 1;
-    m_ViewCamera.world = xform.rotation;
-    m_ViewCamera.worldPos = xform.translation;
+    m_ViewCamera.m_World = xform.rotation;
+    m_ViewCamera.m_WorldPos = xform.translation;
     Win3DSetViewport(AsCamera(&m_ViewCamera),
                      "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Target_Base.cpp", 0x16b);
     Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
@@ -1850,7 +1850,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
                                 ((double)uiCamera->m_ZNear / uiCamera->m_YScale));
     nearObject.z = -uiCamera->m_ZNear;
     Matrix orientation;
-    orientation = uiCamera->world;
+    orientation = uiCamera->m_World;
     Vector direction;
     HUDTargetMath()->TransformMatrix(direction, orientation, nearObject);
     if (!HitTest(&direction))

@@ -58,10 +58,10 @@ CWinControl::CWinControl()
     m_MeshHolder.m_UserFloats[4] = 1.0f;
     m_MeshHolder.m_AnimOrArchIndex = -1;
 
-    SetIdentity3X3(&attachOrientation);
-    attachPosition.z = 0.0f;
-    attachPosition.y = 0.0f;
-    attachPosition.x = 0.0f;
+    SetIdentity3X3(&m_AttachOrientation);
+    m_AttachPosition.z = 0.0f;
+    m_AttachPosition.y = 0.0f;
+    m_AttachPosition.x = 0.0f;
 
     m_Offset = {0.0f, 0.0f, 0.0f};
     m_HalfExtents = {0.0f, 0.0f, 0.0f};
@@ -128,9 +128,9 @@ bool CWinControl::HitTest(Vector const* ray)
     }
     else
     {
-        xform.translation.x = position.x + m_Offset.x;
-        xform.translation.y = position.y + m_Offset.y;
-        xform.translation.z = position.z + m_Offset.z;
+        xform.translation.x = m_Position.x + m_Offset.x;
+        xform.translation.y = m_Position.y + m_Offset.y;
+        xform.translation.z = m_Position.z + m_Offset.z;
     }
     xform.translation.x = xform.translation.x + m_HitOffset.x;
     xform.translation.y = xform.translation.y + m_HitOffset.y;
@@ -166,31 +166,31 @@ bool CWinControl::HitTest(Vector const* ray)
 void CWinControl::SetPosition(Vector const* newPosition)
 {
     // FUN_005a0880.
-    position = *newPosition;
+    m_Position = *newPosition;
     if (HasInstance(this))
     {
         Vector placed;
         if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
         {
-            placed.x = m_Offset.x + position.x;
-            placed.y = position.y + m_Offset.y;
-            placed.z = position.z + m_Offset.z;
+            placed.x = m_Offset.x + m_Position.x;
+            placed.y = m_Position.y + m_Offset.y;
+            placed.z = m_Position.z + m_Offset.z;
         }
         else
         {
-            placed = position;
+            placed = m_Position;
         }
         SetInstancePositionAndUpdate(m_MeshHolder.m_EngineInstance, &placed);
     }
 
     for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
-        child->SetPosition(&position);
+        child->SetPosition(&m_Position);
 }
 
 void CWinControl::SetOrientation(Matrix const* newOrientation)
 {
     // FUN_005a0950.
-    orientation = *newOrientation;
+    m_Orientation = *newOrientation;
     if (m_MeshHolder.HasInstance())
     {
         DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.m_EngineInstance,
@@ -281,7 +281,7 @@ bool CWinControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /*B*/)
     if (msg == WIN_MSG_SHOW)
     {
         if (parent != nullptr)
-            SetPosition(&parent->position);
+            SetPosition(&parent->m_Position);
         m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
         return true;
     }
@@ -329,9 +329,9 @@ void CWinControl::LoadINI(char const* path)
                 continue;
 
             Vector placed;
-            placed.z = m_Offset.z + position.z;
-            placed.y = m_Offset.y + position.y;
-            placed.x = m_Offset.x + position.x;
+            placed.z = m_Offset.z + m_Position.z;
+            placed.y = m_Offset.y + m_Position.y;
+            placed.x = m_Offset.x + m_Position.x;
             SetInstancePositionAndUpdate(m_MeshHolder.m_EngineInstance, &placed);
             continue;
         }
@@ -400,9 +400,9 @@ void CWinControl::SetOffset(float x, float y, float z)
             childControl->AddAttachOffset(&delta);
     }
     if (parent != nullptr)
-        SetPosition(&parent->position);
+        SetPosition(&parent->m_Position);
     else
-        SetPosition(&position);
+        SetPosition(&m_Position);
 }
 
 void CWinControl::CaptureMouse()
@@ -448,18 +448,18 @@ void CWinControl::RefreshAttachment()
     }
     if (parent != nullptr)
     {
-        SetIdentity3X3(&attachOrientation);
-        attachPosition.z = 0.0f;
-        attachPosition.y = 0.0f;
-        attachPosition.x = 0.0f;
+        SetIdentity3X3(&m_AttachOrientation);
+        m_AttachPosition.z = 0.0f;
+        m_AttachPosition.y = 0.0f;
+        m_AttachPosition.x = 0.0f;
         CWinControl* const parentControl = parent->AsWinControl();
         if (parentControl != nullptr)
-            m_Attached = parentControl->GetHardpointTransform(m_HardpointName, &attachXform)
+            m_Attached = parentControl->GetHardpointTransform(m_HardpointName, &m_AttachXform)
                             ? 1
                             : 0;
     }
     if (parent != nullptr)
-        parent->SetPosition(&parent->position);
+        parent->SetPosition(&parent->m_Position);
 }
 
 bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
@@ -520,9 +520,9 @@ void CWinControl::SetMesh(char const* path, char const* materialPath)
     {
         Transform xform;
         SetIdentity3X3(&xform.rotation);
-        xform.translation.x = m_Offset.x + position.x;
-        xform.translation.y = m_Offset.y + position.y;
-        xform.translation.z = m_Offset.z + position.z;
+        xform.translation.x = m_Offset.x + m_Position.x;
+        xform.translation.y = m_Offset.y + m_Position.y;
+        xform.translation.z = m_Offset.z + m_Position.z;
         DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance, &xform);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
     }
@@ -539,7 +539,7 @@ void CWinControl::GetAttachOrientation(Matrix* outOrientation)
     // FUN_005a1670.
     if (parent != nullptr && m_Attached != 0 && parent->AsWinControl() != nullptr)
     {
-        *outOrientation = attachOrientation;
+        *outOrientation = m_AttachOrientation;
         return;
     }
     Matrix identity;
@@ -552,7 +552,7 @@ void CWinControl::GetAttachPosition(Vector* outPosition)
     // FUN_005a1750.
     if (parent != nullptr && m_Attached != 0 && parent->AsWinControl() != nullptr)
     {
-        *outPosition = attachPosition;
+        *outPosition = m_AttachPosition;
         return;
     }
     *outPosition = {0.0f, 0.0f, 0.0f};
@@ -591,13 +591,13 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         Vector placed;
         if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
         {
-            placed.x = m_Offset.x + position.x;
-            placed.y = m_Offset.y + position.y;
-            placed.z = m_Offset.z + position.z;
+            placed.x = m_Offset.x + m_Position.x;
+            placed.y = m_Offset.y + m_Position.y;
+            placed.z = m_Offset.z + m_Position.z;
         }
         else
         {
-            placed = position;
+            placed = m_Position;
         }
         SetInstancePositionAndUpdate(m_MeshHolder.m_EngineInstance, &placed);
         return 0;
@@ -615,9 +615,9 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             Transform xform;
             xform.rotation = *reinterpret_cast<Matrix const*>(a);
-            xform.translation.x = position.x + m_Offset.x;
-            xform.translation.y = position.y + m_Offset.y;
-            xform.translation.z = position.z + m_Offset.z;
+            xform.translation.x = m_Position.x + m_Offset.x;
+            xform.translation.y = m_Position.y + m_Offset.y;
+            xform.translation.z = m_Position.z + m_Offset.z;
             DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance, &xform);
             DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
         }
@@ -638,9 +638,9 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 void CWinControl::AddAttachOffset(Vector const* delta)
 {
     // FUN_005a1380.
-    attachPosition.x = attachPosition.x + delta->x;
-    attachPosition.y = delta->y + attachPosition.y;
-    attachPosition.z = delta->z + attachPosition.z;
+    m_AttachPosition.x = m_AttachPosition.x + delta->x;
+    m_AttachPosition.y = delta->y + m_AttachPosition.y;
+    m_AttachPosition.z = delta->z + m_AttachPosition.z;
 }
 
 bool CWinControl::NameEquals(char const* otherName)

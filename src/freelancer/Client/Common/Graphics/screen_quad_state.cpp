@@ -52,16 +52,16 @@ namespace
     // rotated FVF verts (stride 0x20); +0x20 texture key; +0x24 blend.
     struct ScreenQuadBatchNode
     {
-        ScreenQuadBatchNode* next;        // +0x00
-        ScreenQuadBatchNode* prev;        // +0x04
-        ScreenQuadRecord* records;        // +0x08
-        int recordCount;                   // +0x0c
-        int recordCapacity;                // +0x10
-        ScreenQuadGPUVert* rotatedVerts;  // +0x14
-        int rotVertCount;                  // +0x18
-        int rotVertCapacity;               // +0x1c
-        void* textureHandle;               // +0x20
-        int blendMode;                     // +0x24
+        ScreenQuadBatchNode* m_Next;        // +0x00
+        ScreenQuadBatchNode* m_Prev;        // +0x04
+        ScreenQuadRecord* m_Records;        // +0x08
+        int m_RecordCount;                   // +0x0c
+        int m_RecordCapacity;                // +0x10
+        ScreenQuadGPUVert* m_RotatedVerts;  // +0x14
+        int m_RotVertCount;                  // +0x18
+        int m_RotVertCapacity;               // +0x1c
+        void* m_TextureHandle;               // +0x20
+        int m_BlendMode;                     // +0x24
 
         // FUN_00403160 -- every dword zeroed, then +0xc and +0x18 zeroed again.
         void Init();
@@ -77,15 +77,15 @@ namespace
     // live list at +0x0c, current at +0x18, 5-dword material key at +0x1c.
     struct ScreenQuadBatchContainer
     {
-        ScreenQuadBatchNode* freeHead; // +0x00
-        ScreenQuadBatchNode* freeTail; // +0x04
-        int freeCount;                  // +0x08
-        ScreenQuadBatchNode* liveHead; // +0x0c
-        ScreenQuadBatchNode* liveTail; // +0x10
-        int liveCount;                  // +0x14
-        ScreenQuadBatchNode* current;  // +0x18
-        unsigned matKey[5];             // +0x1c..+0x2c (key[0]=tex; [1..4]=UV floats)
-        int sentinel;                   // +0x30 = -1
+        ScreenQuadBatchNode* m_FreeHead; // +0x00
+        ScreenQuadBatchNode* m_FreeTail; // +0x04
+        int m_FreeCount;                  // +0x08
+        ScreenQuadBatchNode* m_LiveHead; // +0x0c
+        ScreenQuadBatchNode* m_LiveTail; // +0x10
+        int m_LiveCount;                  // +0x14
+        ScreenQuadBatchNode* m_Current;  // +0x18
+        unsigned m_MatKey[5];             // +0x1c..+0x2c (key[0]=tex; [1..4]=UV floats)
+        int m_Sentinel;                   // +0x30 = -1
 
         // FUN_00403200 -- live nodes moved to the free list, then every free node freed.
         void Destroy();
@@ -119,26 +119,26 @@ namespace
     // again. No null check in retail.
     void ScreenQuadBatchNode::Init()
     {
-        next = nullptr;
-        prev = nullptr;
-        records = nullptr;
-        recordCount = 0;
-        recordCapacity = 0;
-        rotatedVerts = nullptr;
-        rotVertCount = 0;
-        rotVertCapacity = 0;
-        textureHandle = nullptr;
-        blendMode = 0;
-        recordCount = 0;
-        rotVertCount = 0;
+        m_Next = nullptr;
+        m_Prev = nullptr;
+        m_Records = nullptr;
+        m_RecordCount = 0;
+        m_RecordCapacity = 0;
+        m_RotatedVerts = nullptr;
+        m_RotVertCount = 0;
+        m_RotVertCapacity = 0;
+        m_TextureHandle = nullptr;
+        m_BlendMode = 0;
+        m_RecordCount = 0;
+        m_RotVertCount = 0;
     }
 
     // FUN_004031e0 (thiscall on the node) -- the fields are not cleared (the sole caller
     // FUN_00403190 frees the node next). No null check in retail.
     void ScreenQuadBatchNode::ReleaseBuffers()
     {
-        operator delete(rotatedVerts);
-        operator delete(records);
+        operator delete(m_RotatedVerts);
+        operator delete(m_Records);
     }
 
     // FUN_00402ed0 (thiscall on the free list at container+0) -- the free head, or a new node
@@ -146,7 +146,7 @@ namespace
     // nothrow here).
     ScreenQuadBatchNode* AllocBatchNode(ScreenQuadBatchContainer* pool)
     {
-        ScreenQuadBatchNode* node = pool->freeHead;
+        ScreenQuadBatchNode* node = pool->m_FreeHead;
         if (node == nullptr)
         {
             node = static_cast<ScreenQuadBatchNode*>(operator new(0x28u, std::nothrow));
@@ -155,15 +155,15 @@ namespace
             node->Init();
             return node;
         }
-        if (node->prev == nullptr)
-            pool->freeHead = node->next;
+        if (node->m_Prev == nullptr)
+            pool->m_FreeHead = node->m_Next;
         else
-            node->prev->next = node->next;
-        if (node->next == nullptr)
-            pool->freeTail = node->prev;
+            node->m_Prev->m_Next = node->m_Next;
+        if (node->m_Next == nullptr)
+            pool->m_FreeTail = node->m_Prev;
         else
-            node->next->prev = node->prev;
-        pool->freeCount -= 1;
+            node->m_Next->m_Prev = node->m_Prev;
+        pool->m_FreeCount -= 1;
         return node;
     }
 
@@ -173,53 +173,53 @@ namespace
     {
         if (node == nullptr)
             return;
-        ScreenQuadBatchNode* oldTail = pool->freeTail;
-        pool->freeTail = node;
+        ScreenQuadBatchNode* oldTail = pool->m_FreeTail;
+        pool->m_FreeTail = node;
         if (oldTail == nullptr)
         {
-            pool->freeHead = node;
-            node->next = nullptr;
-            node->prev = nullptr;
+            pool->m_FreeHead = node;
+            node->m_Next = nullptr;
+            node->m_Prev = nullptr;
         }
         else
         {
-            oldTail->next = node;
-            node->next = nullptr;
-            node->prev = oldTail;
+            oldTail->m_Next = node;
+            node->m_Next = nullptr;
+            node->m_Prev = oldTail;
         }
-        pool->freeCount += 1;
+        pool->m_FreeCount += 1;
     }
 
     // FUN_00404d90 (thiscall on a {head, tail, count} list, RET 4; here the live list at
     // container+0xc). No null checks in retail.
     void UnlinkFromLiveList(ScreenQuadBatchContainer* pool, ScreenQuadBatchNode* node)
     {
-        if (node->prev == nullptr)
-            pool->liveHead = node->next;
+        if (node->m_Prev == nullptr)
+            pool->m_LiveHead = node->m_Next;
         else
-            node->prev->next = node->next;
-        if (node->next == nullptr)
-            pool->liveTail = node->prev;
+            node->m_Prev->m_Next = node->m_Next;
+        if (node->m_Next == nullptr)
+            pool->m_LiveTail = node->m_Prev;
         else
-            node->next->prev = node->prev;
-        pool->liveCount -= 1;
+            node->m_Next->m_Prev = node->m_Prev;
+        pool->m_LiveCount -= 1;
     }
 
     // FUN_00403190 (thiscall on the free list). No null check in retail.
     void DestroyFreeList(ScreenQuadBatchContainer* pool)
     {
-        while (pool->freeHead != nullptr)
+        while (pool->m_FreeHead != nullptr)
         {
-            ScreenQuadBatchNode* node = pool->freeHead;
-            if (node->prev == nullptr)
-                pool->freeHead = node->next;
+            ScreenQuadBatchNode* node = pool->m_FreeHead;
+            if (node->m_Prev == nullptr)
+                pool->m_FreeHead = node->m_Next;
             else
-                node->prev->next = node->next;
-            if (node->next == nullptr)
-                pool->freeTail = node->prev;
+                node->m_Prev->m_Next = node->m_Next;
+            if (node->m_Next == nullptr)
+                pool->m_FreeTail = node->m_Prev;
             else
-                node->next->prev = node->prev;
-            pool->freeCount -= 1;
+                node->m_Next->m_Prev = node->m_Prev;
+            pool->m_FreeCount -= 1;
             node->ReleaseBuffers();
             operator delete(node);
         }
@@ -230,26 +230,26 @@ namespace
     // left as it is.
     void ScreenQuadBatchContainer::Destroy()
     {
-        while (liveHead != nullptr)
+        while (m_LiveHead != nullptr)
         {
-            ScreenQuadBatchNode* node = liveHead;
+            ScreenQuadBatchNode* node = m_LiveHead;
             UnlinkFromLiveList(this, node);
             SpliceOntoFreeList(this, node);
         }
-        while (freeHead != nullptr)
+        while (m_FreeHead != nullptr)
         {
-            ScreenQuadBatchNode* node = freeHead;
-            if (node->prev == nullptr)
-                freeHead = node->next;
+            ScreenQuadBatchNode* node = m_FreeHead;
+            if (node->m_Prev == nullptr)
+                m_FreeHead = node->m_Next;
             else
-                node->prev->next = node->next;
-            if (node->next == nullptr)
-                freeTail = node->prev;
+                node->m_Prev->m_Next = node->m_Next;
+            if (node->m_Next == nullptr)
+                m_FreeTail = node->m_Prev;
             else
-                node->next->prev = node->prev;
-            freeCount -= 1;
-            operator delete(node->rotatedVerts);
-            operator delete(node->records);
+                node->m_Next->m_Prev = node->m_Prev;
+            m_FreeCount -= 1;
+            operator delete(node->m_RotatedVerts);
+            operator delete(node->m_Records);
             operator delete(node);
         }
     }
@@ -265,16 +265,16 @@ namespace
 
         ScreenQuadBatchEntry()
         {
-            container.freeHead = nullptr;
-            container.freeTail = nullptr;
-            container.freeCount = 0;
-            container.liveHead = nullptr;
-            container.liveTail = nullptr;
-            container.liveCount = 0;
-            container.current = nullptr;
+            container.m_FreeHead = nullptr;
+            container.m_FreeTail = nullptr;
+            container.m_FreeCount = 0;
+            container.m_LiveHead = nullptr;
+            container.m_LiveTail = nullptr;
+            container.m_LiveCount = 0;
+            container.m_Current = nullptr;
             for (int index = 0; index < 5; ++index)
-                container.matKey[index] = 0;
-            container.sentinel = -1;
+                container.m_MatKey[index] = 0;
+            container.m_Sentinel = -1;
         }
 
         ~ScreenQuadBatchEntry()
@@ -303,15 +303,15 @@ namespace
     // Node goes to the live tail.
     void AppendToLiveList(ScreenQuadBatchContainer* pool, ScreenQuadBatchNode* node)
     {
-        ScreenQuadBatchNode* const oldTail = pool->liveTail;
-        pool->liveTail = node;
+        ScreenQuadBatchNode* const oldTail = pool->m_LiveTail;
+        pool->m_LiveTail = node;
         if (oldTail == nullptr)
-            pool->liveHead = node;
+            pool->m_LiveHead = node;
         else
-            oldTail->next = node;
-        node->next = nullptr;
-        node->prev = oldTail;
-        pool->liveCount += 1;
+            oldTail->m_Next = node;
+        node->m_Next = nullptr;
+        node->m_Prev = oldTail;
+        pool->m_LiveCount += 1;
     }
 
     // FUN_004045d0 (thiscall on a container, RET 0xc: frame, blend, bFind) -- the body
@@ -320,32 +320,32 @@ namespace
                                                               int blendMode, bool find)
     {
         for (int index = 0; index < 5; ++index)
-            matKey[index] = (unsigned)frame[index];
-        void* const texture = reinterpret_cast<void*>((uintptr_t)matKey[0]);
-        if (current != nullptr && current->textureHandle != texture)
+            m_MatKey[index] = (unsigned)frame[index];
+        void* const texture = reinterpret_cast<void*>((uintptr_t)m_MatKey[0]);
+        if (m_Current != nullptr && m_Current->m_TextureHandle != texture)
         {
             if (!find)
             {
-                current = nullptr;
+                m_Current = nullptr;
             }
             else
             {
-                current = liveHead;
-                while (current != nullptr && current->textureHandle != texture)
-                    current = current->next;
+                m_Current = m_LiveHead;
+                while (m_Current != nullptr && m_Current->m_TextureHandle != texture)
+                    m_Current = m_Current->m_Next;
             }
         }
-        if (current != nullptr)
-            return current;
+        if (m_Current != nullptr)
+            return m_Current;
 
         ScreenQuadBatchNode* const node = AllocBatchNode(this);
-        current = node;
+        m_Current = node;
         AppendToLiveList(this, node);
-        node->textureHandle = texture;
-        node->blendMode = blendMode;
-        node->recordCount = 0;
-        node->rotVertCount = 0;
-        return current;
+        node->m_TextureHandle = texture;
+        node->m_BlendMode = blendMode;
+        node->m_RecordCount = 0;
+        node->m_RotVertCount = 0;
+        return m_Current;
     }
 
     // FUN_00402f40 -- DAT_00616498, found or inserted.
@@ -364,27 +364,27 @@ namespace
 
         // A new entry takes the default frame as its key.
         for (int index = 0; index < 5; ++index)
-            c->matKey[index] = (unsigned)g_ScreenQuadDefaultFrame[index];
-        void* const texture = reinterpret_cast<void*>((uintptr_t)c->matKey[0]);
+            c->m_MatKey[index] = (unsigned)g_ScreenQuadDefaultFrame[index];
+        void* const texture = reinterpret_cast<void*>((uintptr_t)c->m_MatKey[0]);
 
         // FUN_004045d0's search inlined (a new entry has no nodes).
-        if (c->current != nullptr && c->current->textureHandle != texture)
+        if (c->m_Current != nullptr && c->m_Current->m_TextureHandle != texture)
         {
-            c->current = c->liveHead;
-            while (c->current != nullptr && c->current->textureHandle != texture)
-                c->current = c->current->next;
+            c->m_Current = c->m_LiveHead;
+            while (c->m_Current != nullptr && c->m_Current->m_TextureHandle != texture)
+                c->m_Current = c->m_Current->m_Next;
         }
 
-        if (c->current != nullptr)
+        if (c->m_Current != nullptr)
             return c;
 
         ScreenQuadBatchNode* const node = AllocBatchNode(c);
-        c->current = node;
+        c->m_Current = node;
         AppendToLiveList(c, node);
-        node->textureHandle = texture;
-        node->blendMode = 0;
-        node->recordCount = 0;
-        node->rotVertCount = 0;
+        node->m_TextureHandle = texture;
+        node->m_BlendMode = 0;
+        node->m_RecordCount = 0;
+        node->m_RotVertCount = 0;
         return c;
     }
 
@@ -393,37 +393,37 @@ namespace
     // returns null).
     float BatchU0(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(c->matKey[1]);
+        return BitCast<float>(c->m_MatKey[1]);
     }
     float BatchV0(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(c->matKey[2]);
+        return BitCast<float>(c->m_MatKey[2]);
     }
     float BatchU1(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(c->matKey[3]);
+        return BitCast<float>(c->m_MatKey[3]);
     }
     float BatchV1(ScreenQuadBatchContainer* c)
     {
-        return BitCast<float>(c->matKey[4]);
+        return BitCast<float>(c->m_MatKey[4]);
     }
     // The record append retail inlines (FUN_004038f0, FUN_004034a0, LAB_004137a0). The capacity
     // compare is signed.
     void AppendRecordToNode(ScreenQuadBatchNode* node, ScreenQuadRecord const& record)
     {
-        int const count = node->recordCount;
-        node->recordCount = count + 1;
-        if (count + 1 > node->recordCapacity)
+        int const count = node->m_RecordCount;
+        node->m_RecordCount = count + 1;
+        if (count + 1 > node->m_RecordCapacity)
         {
-            node->recordCapacity = count + 1 + 0x20;
+            node->m_RecordCapacity = count + 1 + 0x20;
             ScreenQuadRecord* const grown = static_cast<ScreenQuadRecord*>(
-                operator new((size_t)node->recordCapacity * 0x2c));
-            if (node->records != nullptr)
-                memcpy(grown, node->records, (size_t)count * 0x2c);
-            operator delete(node->records);
-            node->records = grown;
+                operator new((size_t)node->m_RecordCapacity * 0x2c));
+            if (node->m_Records != nullptr)
+                memcpy(grown, node->m_Records, (size_t)count * 0x2c);
+            operator delete(node->m_Records);
+            node->m_Records = grown;
         }
-        node->records[count] = record;
+        node->m_Records[count] = record;
     }
 
     // One FVF 0x1c4 vertex of an axis-aligned record, as FUN_004042c0 writes it: Z = +0x10,
@@ -446,10 +446,10 @@ namespace
     void ScreenQuadBatchNode::Flush(IRenderPipeline* pipe, IVertexBufferManager* vbm,
                                     IRPIndexBuffer* ib, IRPDraw* draw)
     {
-        pipe->SetTextureStageTexture(0, textureHandle);
+        pipe->SetTextureStageTexture(0, m_TextureHandle);
 
         // Any other blend mode leaves the blend factors alone.
-        int const mode = blendMode;
+        int const mode = m_BlendMode;
         if (mode == 1)
         {
             pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
@@ -463,7 +463,7 @@ namespace
         pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, (mode != 0) ? 1 : 0);
 
         unsigned int const vertexCount =
-            (unsigned int)(rotVertCount + recordCount * 4);
+            (unsigned int)(m_RotVertCount + m_RecordCount * 4);
         if (vertexCount != 0)
         {
             VertexMemoryLock lock;
@@ -472,9 +472,9 @@ namespace
                 // The record count is re-read every pass.
                 ScreenQuadGPUVert* dst =
                     static_cast<ScreenQuadGPUVert*>(lock.vertices);
-                for (int index = 0; index < recordCount; ++index)
+                for (int index = 0; index < m_RecordCount; ++index)
                 {
-                    ScreenQuadRecord const& rec = records[index];
+                    ScreenQuadRecord const& rec = m_Records[index];
                     WriteRecordVertex(dst + 0, rec, rec.x0, rec.y0, rec.u0, rec.v0);
                     WriteRecordVertex(dst + 1, rec, rec.x0, rec.y1, rec.u0, rec.v1);
                     WriteRecordVertex(dst + 2, rec, rec.x1, rec.y1, rec.u1, rec.v1);
@@ -483,8 +483,8 @@ namespace
                 }
 
                 // The rotated vertices follow the records.
-                memcpy(dst, rotatedVerts,
-                       (size_t)rotVertCount * sizeof(ScreenQuadGPUVert));
+                memcpy(dst, m_RotatedVerts,
+                       (size_t)m_RotVertCount * sizeof(ScreenQuadGPUVert));
 
                 vbm->UnlockVertexMemory(&lock);
 
@@ -529,15 +529,15 @@ namespace
         IVertexBufferManager* const vbm = DALib::g_VertexBuffer;
         IRPIndexBuffer* const ib = DALib::g_RPIndexBuffer;
         IRPDraw* const draw = DALib::g_RPDraw;
-        while (c->liveHead != nullptr)
+        while (c->m_LiveHead != nullptr)
         {
-            ScreenQuadBatchNode* const node = c->liveHead;
-            if (node->rotVertCount + node->recordCount * 4 != 0)
+            ScreenQuadBatchNode* const node = c->m_LiveHead;
+            if (node->m_RotVertCount + node->m_RecordCount * 4 != 0)
                 node->Flush(pipe, vbm, ib, draw);
             UnlinkFromLiveList(c, node);
             SpliceOntoFreeList(c, node);
         }
-        c->current = nullptr;
+        c->m_Current = nullptr;
     }
 
 }
@@ -660,7 +660,7 @@ namespace
         rec.u1 = u1;
         rec.v1 = v1;
         rec.colorBits = packed;
-        AppendRecordToNode(c->current, rec);
+        AppendRecordToNode(c->m_Current, rec);
     }
 }
 
@@ -742,7 +742,7 @@ void ScreenQuadBeginBatchFrame(unsigned long const* frame, int blendMode, bool f
 void ScreenQuadAppendRecord(ScreenQuadRecord const& record)
 {
     // See the header: the node FUN_00402e30 returned is the container's current node.
-    AppendRecordToNode(EnsureBatchContainer()->current, record);
+    AppendRecordToNode(EnsureBatchContainer()->m_Current, record);
 }
 
 void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long argb, float size,
@@ -787,20 +787,20 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
         // The record append inlined.
         float const depthA = static_cast<float>(
             1.0 - static_cast<double>(cam->GetZNear()) * static_cast<double>(invDepth));
-        ScreenQuadBatchNode* const node = c->current;
-        int const count = node->recordCount;
-        node->recordCount = count + 1;
-        if (count + 1 > node->recordCapacity)
+        ScreenQuadBatchNode* const node = c->m_Current;
+        int const count = node->m_RecordCount;
+        node->m_RecordCount = count + 1;
+        if (count + 1 > node->m_RecordCapacity)
         {
-            node->recordCapacity = count + 1 + 0x20;
+            node->m_RecordCapacity = count + 1 + 0x20;
             ScreenQuadRecord* const grown = static_cast<ScreenQuadRecord*>(
-                operator new((size_t)node->recordCapacity * 0x2c));
-            if (node->records != nullptr)
-                memcpy(grown, node->records, (size_t)count * 0x2c);
-            operator delete(node->records);
-            node->records = grown;
+                operator new((size_t)node->m_RecordCapacity * 0x2c));
+            if (node->m_Records != nullptr)
+                memcpy(grown, node->m_Records, (size_t)count * 0x2c);
+            operator delete(node->m_Records);
+            node->m_Records = grown;
         }
-        ScreenQuadRecord& rec = node->records[count];
+        ScreenQuadRecord& rec = node->m_Records[count];
         rec.x0 = x0;
         rec.y0 = y0;
         rec.x1 = x1;
@@ -855,24 +855,24 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
     }
 
     // Four vertices appended (grown to count + 0x24 when full).
-    ScreenQuadBatchNode* const node = c->current;
-    int const count = node->rotVertCount;
-    node->rotVertCount = count + 4;
-    if (count + 4 > node->rotVertCapacity)
+    ScreenQuadBatchNode* const node = c->m_Current;
+    int const count = node->m_RotVertCount;
+    node->m_RotVertCount = count + 4;
+    if (count + 4 > node->m_RotVertCapacity)
     {
-        node->rotVertCapacity = count + 4 + 0x20;
+        node->m_RotVertCapacity = count + 4 + 0x20;
         ScreenQuadGPUVert* const grown = static_cast<ScreenQuadGPUVert*>(
-            operator new((size_t)node->rotVertCapacity * 0x20));
-        if (node->rotatedVerts != nullptr)
-            memcpy(grown, node->rotatedVerts, (size_t)count * 0x20);
-        operator delete(node->rotatedVerts);
-        node->rotatedVerts = grown;
+            operator new((size_t)node->m_RotVertCapacity * 0x20));
+        if (node->m_RotatedVerts != nullptr)
+            memcpy(grown, node->m_RotatedVerts, (size_t)count * 0x20);
+        operator delete(node->m_RotatedVerts);
+        node->m_RotatedVerts = grown;
     }
     float const vertU[4] = {u0, u0, u1, u1};
     float const vertV[4] = {v0, v1, v1, v0};
     for (int index = 0; index < 4; ++index)
     {
-        ScreenQuadGPUVert& vert = node->rotatedVerts[count + index];
+        ScreenQuadGPUVert& vert = node->m_RotatedVerts[count + index];
         vert.x = cornerX[index];
         vert.y = cornerY[index];
         vert.z = depthA;

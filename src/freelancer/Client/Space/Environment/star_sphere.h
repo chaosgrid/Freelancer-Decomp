@@ -59,12 +59,12 @@ static_assert(sizeof(StarGlowDesc) == 0x50, "star_glow desc 0x50");
 // visibility alpha the occlusion pass (FUN_0050da20) approaches.
 struct SunCoronaSlot
 {
-    float x;                 // +0x00
-    float y;                 // +0x04
-    float u;                 // +0x08
-    float v;                 // +0x0c
-    float alpha;             // +0x10
-    unsigned char touched;  // +0x14 set by the pass that updated Alpha this frame
+    float m_X;                 // +0x00
+    float m_Y;                 // +0x04
+    float m_U;                 // +0x08
+    float m_V;                 // +0x0c
+    float m_Alpha;             // +0x10
+    unsigned char m_Touched;  // +0x14 set by the pass that updated Alpha this frame
     unsigned char Pad15[3];
 
     // FUN_00512460 -- the alpha approaches (1 - param1) * param4, clamped to [0, 1].
@@ -150,18 +150,18 @@ struct StarFXChild40
     unsigned char Pad01[3];
     union                        // +0x04 vector begin
     {
-        float** beadBegin;       // lens flare: float[6] bead pointers
-        unsigned char* spineBegin; // spines: 0x2c records
+        float** m_BeadBegin;       // lens flare: float[6] bead pointers
+        unsigned char* m_SpineBegin; // spines: 0x2c records
     };
     union                        // +0x08 vector end
     {
-        float** beadEnd;
-        unsigned char* spineEnd;
+        float** m_BeadEnd;
+        unsigned char* m_SpineEnd;
     };
     union                        // +0x0c vector capacity end
     {
-        float** beadCapacity;
-        unsigned char* spineCapacity;
+        float** m_BeadCapacity;
+        unsigned char* m_SpineCapacity;
     };
     unsigned m_ShapeLen;           // +0x10
     char m_ShapeName[0x20];        // +0x14 shape
@@ -188,7 +188,7 @@ struct StarFXChild40
     void SpinesDraw(void* cam, CStarSphere* sphere, float intensityMul);
 };
 static_assert(sizeof(StarFXChild40) == 0x40, "lens flare / spines 0x40");
-static_assert(offsetof(StarFXChild40, spineEnd) == 0x08, "child vector end +0x08");
+static_assert(offsetof(StarFXChild40, m_SpineEnd) == 0x08, "child vector end +0x08");
 static_assert(offsetof(StarFXChild40, m_Shape) == 0x34, "child shape +0x34");
 
 

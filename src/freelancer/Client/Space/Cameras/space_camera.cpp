@@ -224,19 +224,19 @@ void CSpaceCamera::Construct()
     // +0xbd..+0xbf) as the storage held them -- SetViewport (FUN_0040fd60) fills those in.
     for (int index = 0; index < 9; ++index)
     {
-        (&world.e[0][0])[index] = 0.0f;
-        (&view.e[0][0])[index] = 0.0f;
+        (&m_World.e[0][0])[index] = 0.0f;
+        (&m_View.e[0][0])[index] = 0.0f;
     }
-    world.e[0][0] = 1.0f;
-    world.e[1][1] = 1.0f;
-    world.e[2][2] = 1.0f;
-    view.e[0][0] = 1.0f;
-    view.e[1][1] = 1.0f;
-    view.e[2][2] = 1.0f;
+    m_World.e[0][0] = 1.0f;
+    m_World.e[1][1] = 1.0f;
+    m_World.e[2][2] = 1.0f;
+    m_View.e[0][0] = 1.0f;
+    m_View.e[1][1] = 1.0f;
+    m_View.e[2][2] = 1.0f;
     for (int index = 0; index < 3; ++index)
     {
-        (&worldPos.x)[index] = 0.0f;
-        (&viewPos.x)[index] = 0.0f;
+        (&m_WorldPos.x)[index] = 0.0f;
+        (&m_ViewPos.x)[index] = 0.0f;
     }
 
     m_ViewDirty = 1;
@@ -593,8 +593,8 @@ void SetDockingCameraTransform(const Transform* csys)
     // FUN_0054bb90 (cdecl). The docking camera's Csys and view-dirty byte are written BEFORE
     // the guard, so they land even when no controller exists.
     CSpaceCamera* const docking = &g_SpaceApp.m_Docking;
-    docking->world = csys->rotation;
-    docking->worldPos = csys->translation;
+    docking->m_World = csys->rotation;
+    docking->m_WorldPos = csys->translation;
     docking->m_ViewDirty = 1;
 
     // DAT_00678ba0, the "controller exists" byte.
@@ -664,12 +664,12 @@ unsigned long DACOM_API CSpaceCamera::Release()
 
 const Vector* DACOM_API CSpaceCamera::GetPosition()
 {
-    return &this->worldPos;                    // LAB_0040f370: this + 0x28
+    return &this->m_WorldPos;                    // LAB_0040f370: this + 0x28
 }
 
 const Matrix* DACOM_API CSpaceCamera::GetOrientation()
 {
-    return &this->world;                 // LAB_0040f380: this + 0x04
+    return &this->m_World;                 // LAB_0040f380: this + 0x04
 }
 
 int const* DACOM_API CSpaceCamera::GetViewport()
@@ -708,7 +708,7 @@ int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const
     if (g_CameraMathEngine == nullptr)
         g_CameraMathEngine = Acquire3DMathEngine();
     Vector local;
-    g_CameraMathEngine->InverseTransform(local, worldXform,
+    g_CameraMathEngine->InverseTransform(local, m_WorldXform,
                                          *world);
 
     // Only -ZNear >= z (ordered) projects; a point exactly on the near plane does.
@@ -733,7 +733,7 @@ void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float scre
     local.y = (screenY - m_ScreenCenterY) * (m_ZNear / m_YScale);
     local.z = -m_ZNear;
     Matrix rotation;
-    rotation = this->world;
+    rotation = this->m_World;
     if (g_CameraMathEngine == nullptr)
         g_CameraMathEngine = Acquire3DMathEngine();
     Vector dir;
@@ -791,24 +791,24 @@ const Transform* DACOM_API CSpaceCamera::GetViewTransform()
 {
     // LAB_0040f390. Lazily rebuilds the cached view transform {transpose(World), -R^T * p}.
     if (m_ViewDirty == 0)
-        return &viewXform;
+        return &m_ViewXform;
 
     if (g_CameraMathEngine == nullptr)
         g_CameraMathEngine = Acquire3DMathEngine();
     Vector out;
-    g_CameraMathEngine->TransposeTransform(out, this->world, this->worldPos);
+    g_CameraMathEngine->TransposeTransform(out, this->m_World, this->m_WorldPos);
 
-    const float* r = &this->world.e[0][0];
-    float* v = &this->view.e[0][0];
+    const float* r = &this->m_World.e[0][0];
+    float* v = &this->m_View.e[0][0];
     v[0] = r[0]; v[1] = r[3]; v[2] = r[6];
     v[3] = r[1]; v[4] = r[4]; v[5] = r[7];
     v[6] = r[2]; v[7] = r[5]; v[8] = r[8];
-    this->viewPos.x = -out.x;
-    this->viewPos.y = -out.y;
-    this->viewPos.z = -out.z;
+    this->m_ViewPos.x = -out.x;
+    this->m_ViewPos.y = -out.y;
+    this->m_ViewPos.z = -out.z;
 
     m_ViewDirty = 0;
-    return &viewXform;
+    return &m_ViewXform;
 }
 
 int DACOM_API CSpaceCamera::ProjectVec(Vector* outXYZ, const Vector* world)

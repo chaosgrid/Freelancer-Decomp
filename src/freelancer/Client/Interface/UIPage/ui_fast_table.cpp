@@ -324,7 +324,7 @@ CUIFastTable::~CUIFastTable()
 Vector CUIFastTable::RayToLocal(Vector const* ray) const
 {
     // Position.z / Ray.z stays on the x87 stack; the three products are stored as floats.
-    double const scale = (double)position.z / ray->z;
+    double const scale = (double)m_Position.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);
@@ -730,7 +730,7 @@ bool CUIFastTable::Relayout()
     int viewH = 0;
     DALib::g_Pipeline->GetViewportRect(&viewX, &viewY, &viewW, &viewH);
 
-    Transform const& xform = placement;
+    Transform const& xform = m_Placement;
 
     // Column edges: (edge, 0, 0) into world space, then the projection's x and w rows.
     for (int index = 0; index < colCount; ++index)
@@ -874,7 +874,7 @@ void CUIFastTable::SetTransform(Transform const* newXform)
     float w = 0.0f;
     Transform inverse;
     UIFastTableMath()->GeneralInverse(inverse, w,
-                                      placement);
+                                      m_Placement);
     m_InverseTransform = inverse;
     if (!m_RowEdges.empty() && m_RowEdges.size() > 0 && !m_ColEdges.empty() && m_ColEdges.size() > 0)
         MarkDirty(true, true);
@@ -888,7 +888,7 @@ void CUIFastTable::SetPosition(Vector const* newPosition)
     float w = 0.0f;
     Transform inverse;
     UIFastTableMath()->GeneralInverse(inverse, w,
-                                      placement);
+                                      m_Placement);
     m_InverseTransform = inverse;
     if (!m_RowEdges.empty() && m_RowEdges.size() > 0 && !m_ColEdges.empty() && m_ColEdges.size() > 0)
         MarkDirty(true, true);
@@ -1111,7 +1111,7 @@ void CUIFastTable::DrawRowQuad(unsigned long const* rgba, unsigned row) const
 void CUIFastTable::Draw()
 {
     // LAB_0058eb30
-    Win3DBindModelview(nullptr, &placement);   // FUN_00422690(0, this + 0x3c)
+    Win3DBindModelview(nullptr, &m_Placement);   // FUN_00422690(0, this + 0x3c)
     UIFastTableSetDrawStates();
     if (m_RowHighlights != 0)
     {
@@ -1123,7 +1123,7 @@ void CUIFastTable::Draw()
 
     CBaseRichTextWin::Draw();   // FUN_0057ab10
 
-    Win3DBindModelview(nullptr, &placement);
+    Win3DBindModelview(nullptr, &m_Placement);
     UIFastTableSetDrawStates();
     Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_FrameRGBA));
     if (m_DrawBorder != 0)
@@ -1379,10 +1379,10 @@ void CUIScrollTable::SetScrollBarGap(float gap)
     local.y = 0.0f;
     local.z = 0.0f;
     Vector offset;
-    UIFastTableMath()->TransformMatrix(offset, orientation,
+    UIFastTableMath()->TransformMatrix(offset, m_Orientation,
                                        local);
     m_ScrollBar->SetOffset(offset.x, offset.y, offset.z);
-    m_ScrollBar->SetTransform(&placement);
+    m_ScrollBar->SetTransform(&m_Placement);
 }
 
 bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned a, unsigned b)

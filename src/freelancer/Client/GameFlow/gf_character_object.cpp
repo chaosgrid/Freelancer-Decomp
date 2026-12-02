@@ -164,7 +164,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     }
     RefreshLoadingProgress();
 
-    DALib::g_Deform->Create(&instance, &table, nullptr, nullptr, nullptr);
+    DALib::g_Deform->Create(&m_Instance, &table, nullptr, nullptr, nullptr);
     RefreshLoadingProgress();
 
     for (index = 0; index < 4; ++index)
@@ -185,23 +185,23 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         Bodypart const* const part = bodyParts[index];
         if (part == nullptr || part->m_Mesh.empty())
         {
-            counts[index] = 0;
-            tables[index] = nullptr;
+            m_Counts[index] = 0;
+            m_Tables[index] = nullptr;
             continue;
         }
         int const lodCount = entries[entryIndex].lodCount;
-        counts[index] = lodCount;
+        m_Counts[index] = lodCount;
         int lod = 0;
         for (lod = 0; lod < lodCount; ++lod)
         {
             DetailSwitchTable* const detailSwitchTable = part->m_Switch;
             float const fraction = (float)(
                 (double)entries[entryIndex].lods[lod].fraction * 100.0);
-            switchObject[index][lod] = detailSwitchTable->GetSwitchDistance(fraction);
-            tables[index] = detailSwitchTable;
+            m_SwitchObject[index][lod] = detailSwitchTable->GetSwitchDistance(fraction);
+            m_Tables[index] = detailSwitchTable;
         }
-        if (counts[index] > 0)
-            switchObject[index][counts[index] - 1] = part->m_Switch->GetSwitchDistance(0.0f);
+        if (m_Counts[index] > 0)
+            m_SwitchObject[index][m_Counts[index] - 1] = part->m_Switch->GetSwitchDistance(0.0f);
         ++entryIndex;
     }
 }
@@ -305,12 +305,12 @@ CCharacterObject::CCharacterObject(CRoomRuntime* inOwner, CharacterDesc const& d
     : CRoomObject(inOwner)
 {
     // FUN_00443ed0.
-    m_LOD.instance = nullptr;
+    m_LOD.m_Instance = nullptr;
     int index = 0;
     for (index = 0; index < 4; ++index)
     {
-        m_LOD.counts[index] = 0;
-        m_LOD.tables[index] = nullptr;
+        m_LOD.m_Counts[index] = 0;
+        m_LOD.m_Tables[index] = nullptr;
     }
     m_Hotspot = nullptr;
     m_Role = CHARACTER_ROLE_NONE;
@@ -369,13 +369,13 @@ CCharacterObject::~CCharacterObject()
     // An own body is destroyed; the shared one is left alone.
     if (m_SharedDeform == 0)
     {
-        if (m_LOD.instance != nullptr)
-            DALib::g_Deform->Destroy(m_LOD.instance);
-        m_LOD.instance = nullptr;
+        if (m_LOD.m_Instance != nullptr)
+            DALib::g_Deform->Destroy(m_LOD.m_Instance);
+        m_LOD.m_Instance = nullptr;
         for (index = 0; index < 4; ++index)
         {
-            m_LOD.counts[index] = 0;
-            m_LOD.tables[index] = nullptr;
+            m_LOD.m_Counts[index] = 0;
+            m_LOD.m_Tables[index] = nullptr;
         }
     }
     if (m_Hotspot != nullptr)
@@ -430,27 +430,27 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     }
     else
     {
-        if (g_SharedCharacterLOD.instance == nullptr)
+        if (g_SharedCharacterLOD.m_Instance == nullptr)
             g_SharedCharacterLOD.BuildDeformable(bodyParts);
-        m_LOD.instance = g_SharedCharacterLOD.instance;
+        m_LOD.m_Instance = g_SharedCharacterLOD.m_Instance;
         for (index = 0; index < 4; ++index)
         {
-            m_LOD.counts[index] = g_SharedCharacterLOD.counts[index];
-            m_LOD.tables[index] = g_SharedCharacterLOD.tables[index];
+            m_LOD.m_Counts[index] = g_SharedCharacterLOD.m_Counts[index];
+            m_LOD.m_Tables[index] = g_SharedCharacterLOD.m_Tables[index];
             int lod16 = 0;
             for (lod16 = 0; lod16 < 16; ++lod16)
-                m_LOD.switchObject[index][lod16] = g_SharedCharacterLOD.switchObject[index][lod16];
+                m_LOD.m_SwitchObject[index][lod16] = g_SharedCharacterLOD.m_SwitchObject[index][lod16];
         }
     }
 
     // With a root bone, the pose and the height (RoomObject slot 3 with the position's y).
     int bone = -1;
-    DALib::g_Deform->GetFirstBone(m_LOD.instance, &bone);
+    DALib::g_Deform->GetFirstBone(m_LOD.m_Instance, &bone);
     if (bone != -1)
     {
-        DALib::g_Deform->SetPosePos(m_LOD.instance, &desc.pos);
+        DALib::g_Deform->SetPosePos(m_LOD.m_Instance, &desc.pos);
         SetFloorHeight(desc.pos.y);
-        DALib::g_Deform->SetPoseOri(m_LOD.instance, &desc.orient);
+        DALib::g_Deform->SetPoseOri(m_LOD.m_Instance, &desc.orient);
     }
     m_Hardpoints.AnalyzeInstance(bone);
     RefreshLoadingProgress();
@@ -570,14 +570,14 @@ InstanceIndex CCharacterObject::GetEngineInstance()
 {
     // LAB_00444970: IDeformable slot 18 into an int that starts at -1.
     int bone = -1;
-    DALib::g_Deform->GetFirstBone(m_LOD.instance, &bone);
+    DALib::g_Deform->GetFirstBone(m_LOD.m_Instance, &bone);
     return (intptr_t)bone;
 }
 
 void CCharacterObject::SetFloorHeight(float value)
 {
     // LAB_004449a0: IDeformable slot 24 with the value, +0x1c = value, +0x378 = 1.
-    DALib::g_Deform->SetHeight(m_LOD.instance, value);
+    DALib::g_Deform->SetHeight(m_LOD.m_Instance, value);
     m_FloorHeight = value;
     m_PoseDirty = 1;
 }
@@ -650,7 +650,7 @@ void CCharacterObject::Update(double deltaSeconds)
     cam->ScreenToNearPlane(local, (float)m_Hotspot->m_ScreenRect.m_Left,
                            (float)(m_Hotspot->m_ScreenRect.m_Top + -0x1e));
     Matrix camOrientation;
-    camOrientation = cam->world;
+    camOrientation = cam->m_World;
     Vector world;
     Win3DTransformByMatrix(world, camOrientation, local);
 
@@ -700,16 +700,16 @@ void CCharacterObject::PickLods(ICamera* camera)
     int part = 0;
     for (part = 0; part < 4; ++part)
     {
-        int const count = m_LOD.counts[part];
+        int const count = m_LOD.m_Counts[part];
         if (count <= 0)
             continue;
         float const adjusted =
-            m_LOD.tables[part]->AdjustDistance(distance, halfFov, surfaceWidth);
+            m_LOD.m_Tables[part]->AdjustDistance(distance, halfFov, surfaceWidth);
         int pick = -1;
         int index = 0;
         for (index = 0; index < count; ++index)
         {
-            if (!(m_LOD.switchObject[part][index] < adjusted))
+            if (!(m_LOD.m_SwitchObject[part][index] < adjusted))
                 break;
         }
         if (index < count)
@@ -717,13 +717,13 @@ void CCharacterObject::PickLods(ICamera* camera)
             pick = index;
             if (RtcSlider::IsEnabled("low_character_lod"))
             {
-                float const full = m_LOD.tables[part]->GetSwitchDistance(100.0f);
+                float const full = m_LOD.m_Tables[part]->GetSwitchDistance(100.0f);
                 if (full < adjusted)
                 {
                     if (index + 1 < count)
                         pick = index + 1;
                     else if (part == 0)
-                        pick = m_LOD.counts[0] - 1;
+                        pick = m_LOD.m_Counts[0] - 1;
                     else
                         pick = -1;
                 }
@@ -752,7 +752,7 @@ void CCharacterObject::DrawOpaque(ICamera* camera)
     m_Hotspot->UpdateScreenRect(roomCamera);
     float radius = 0.0f;
     Vector center;
-    DALib::g_Deform->GetBoundSphere(m_LOD.instance, &radius, &center);
+    DALib::g_Deform->GetBoundSphere(m_LOD.m_Instance, &radius, &center);
     if (!MiscUtilSphereInView(roomCamera, &center, radius))
         return;
     if (camera == nullptr)
@@ -763,7 +763,7 @@ void CCharacterObject::DrawOpaque(ICamera* camera)
 
     PickLods(camera);
     float const frameTime = (float)GetClientFrameTimeCapped();
-    DALib::g_Deform->SetLOD(m_LOD.instance, frameTime, m_LODIDs);
+    DALib::g_Deform->SetLOD(m_LOD.m_Instance, frameTime, m_LODIDs);
 
     // FUN_0044b370.
     float const height = GetFloorHeight();
@@ -771,7 +771,7 @@ void CCharacterObject::DrawOpaque(ICamera* camera)
     m_Owner->LightObject(this); // FUN_0044ae80
     // The out int is an uninitialised stack slot in retail.
     int drawnLOD = 0;
-    DALib::g_Deform->Draw(m_LOD.instance, camera, m_LODIDs, nullptr, &drawnLOD, 0);
+    DALib::g_Deform->Draw(m_LOD.m_Instance, camera, m_LODIDs, nullptr, &drawnLOD, 0);
 }
 
 void CCharacterObject::RestartOwnScript()
@@ -1185,14 +1185,14 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
 void ReleaseSharedCharacterLOD()
 {
     // FUN_00443e90.
-    if (g_SharedCharacterLOD.instance != nullptr)
-        DALib::g_Deform->Destroy(g_SharedCharacterLOD.instance);
-    g_SharedCharacterLOD.instance = nullptr;
+    if (g_SharedCharacterLOD.m_Instance != nullptr)
+        DALib::g_Deform->Destroy(g_SharedCharacterLOD.m_Instance);
+    g_SharedCharacterLOD.m_Instance = nullptr;
     int index = 0;
     for (index = 0; index < 4; ++index)
     {
-        g_SharedCharacterLOD.counts[index] = 0;
-        g_SharedCharacterLOD.tables[index] = nullptr;
+        g_SharedCharacterLOD.m_Counts[index] = 0;
+        g_SharedCharacterLOD.m_Tables[index] = nullptr;
     }
 }
 
@@ -1322,7 +1322,7 @@ void PlacePlayerAtSetpoint(char const* setpointName)
     CCharacterObject* const player = runtime->PlayerCharacter();
     if (player == nullptr)
         return;
-    void* const instance = player->m_LOD.instance;
+    void* const instance = player->m_LOD.m_Instance;
     DALib::g_Deform->SetPosePos(instance, &pos);
     DALib::g_Deform->SetPoseOri(instance, &orient);
     player->SetFloorHeight(pos.y);

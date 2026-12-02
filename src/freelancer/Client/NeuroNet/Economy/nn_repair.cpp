@@ -336,7 +336,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         float const* const target = reinterpret_cast<float const*>(a);
         SetOffset(target[0], target[1], target[2]);
-        SetPosition(&position);
+        SetPosition(&m_Position);
         PlayOrRewindUISoundSlot(UI_SOUND_WINDOW_OPEN); // FUN_005645c0
         return 0;
     }

@@ -73,11 +73,11 @@ struct DebugWindow;
 // BaseRichTextWin +0x3d4 -- the memory DC, its bitmap and the object it replaced.
 struct RichTextSurface
 {
-    HDC dc;                  // +0x00
-    HBITMAP bitmap;          // +0x04
-    HGDIOBJ previousObject;  // +0x08
-    int width;               // +0x0c
-    int height;              // +0x10
+    HDC m_Dc;                  // +0x00
+    HBITMAP m_Bitmap;          // +0x04
+    HGDIOBJ m_PreviousObject;  // +0x08
+    int m_Width;               // +0x0c
+    int m_Height;              // +0x10
 
     // FUN_00579390 (thiscall) -- the replaced object selected back, the bitmap and the DC
     // deleted, all five fields reset (sizes -1).

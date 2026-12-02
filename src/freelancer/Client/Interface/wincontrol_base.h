@@ -450,10 +450,10 @@ public:
     {
         struct
         {
-            Matrix attachOrientation;   // +0x2f8
-            Vector attachPosition;      // +0x31c
+            Matrix m_AttachOrientation;   // +0x2f8
+            Vector m_AttachPosition;      // +0x31c
         };
-        Transform attachXform;          // +0x2f8
+        Transform m_AttachXform;          // +0x2f8
     };
     unsigned char m_Attached;        // +0x328
     unsigned char Pad329[3];        // +0x329
@@ -474,8 +474,8 @@ static_assert(offsetof(CWinControl, m_HardpointName) == 0x1d0, "CWinControl +0x1
 static_assert(offsetof(CWinControl, m_Captured) == 0x2d0, "CWinControl +0x2d0 captured");
 static_assert(offsetof(CWinControl, m_RequestedPosition) == 0x2e0, "CWinControl +0x2e0");
 static_assert(offsetof(CWinControl, m_PositionFlags) == 0x2f4, "CWinControl +0x2f4 flags");
-static_assert(offsetof(CWinControl, attachOrientation) == 0x2f8, "CWinControl +0x2f8 attach");
-static_assert(offsetof(CWinControl, attachPosition) == 0x31c, "CWinControl +0x31c attach pos");
+static_assert(offsetof(CWinControl, m_AttachOrientation) == 0x2f8, "CWinControl +0x2f8 attach");
+static_assert(offsetof(CWinControl, m_AttachPosition) == 0x31c, "CWinControl +0x31c attach pos");
 static_assert(offsetof(CWinControl, m_Attached) == 0x328, "CWinControl +0x328 attached");
 
 // FUN_005a1340 (thiscall on HalfExtents, RET 4; wincontrol_children.cpp) -- the mesh's box via

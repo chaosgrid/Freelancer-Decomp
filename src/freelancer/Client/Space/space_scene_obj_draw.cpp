@@ -1729,7 +1729,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
             // A count <= 0 enqueues nothing.
             const float* const camPos = (const float*)
                 localCam->GetPosition();
-            Transform const* const view =
+            Transform const* const viewXform =
                 localCam->GetViewTransform();
             for (int piece = 0; piece < pieces; ++piece)
             {
@@ -1740,7 +1740,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 if (g_PanelPieceMath == nullptr)
                     g_PanelPieceMath = Acquire3DMathEngine();
                 Vector viewPoint;
-                g_PanelPieceMath->TransformXform(viewPoint, *view,
+                g_PanelPieceMath->TransformXform(viewPoint, *viewXform,
                                                  piecePos);
                 Vector viewPoint3 = {viewPoint.x, viewPoint.y, viewPoint.z};
 
@@ -1854,7 +1854,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
         }
 
         const Vector* const camPos = GetPosition();
-        Transform const* const view = GetViewTransform();
+        Transform const* const viewXform = GetViewTransform();
         for (int piece = 0; piece < pieces; ++piece)
         {
             // A null centre is only reported -- retail goes on and reads through it.
@@ -1870,7 +1870,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
             if (g_PanelPieceMath == nullptr)
                 g_PanelPieceMath = Acquire3DMathEngine();
             Vector viewCenter;
-            g_PanelPieceMath->TransformXform(viewCenter, *view,
+            g_PanelPieceMath->TransformXform(viewCenter, *viewXform,
                                              *reinterpret_cast<Vector const*>(center));
             Vector viewCenter3 = {viewCenter.x, viewCenter.y, viewCenter.z};
             unsigned short const classValue =
@@ -1923,10 +1923,10 @@ void GameobjEffectList::Sweep()
     while (node != m_Head)
     {
         EffectCompanion* const companion = &node->companion;
-        bool keep = companion->effect != nullptr && (companion->effect->m_EffectFlags & 2) == 0;
-        if (!keep && companion->sound != nullptr && companion->sound->IsActive() != 0)
+        bool keep = companion->m_Effect != nullptr && (companion->m_Effect->m_EffectFlags & 2) == 0;
+        if (!keep && companion->m_Sound != nullptr && companion->m_Sound->IsActive() != 0)
             keep = true;
-        if (!keep && companion->light != nullptr && companion->light->m_Anim.m_Keys == nullptr)
+        if (!keep && companion->m_Light != nullptr && companion->m_Light->m_Anim.m_Keys == nullptr)
             keep = true;
 
         if (!keep)
@@ -1941,10 +1941,10 @@ void GameobjEffectList::Sweep()
             continue;
         }
 
-        if (companion->effect != nullptr)
+        if (companion->m_Effect != nullptr)
         {
-            companion->effect->m_EffectFlags = (unsigned char)(companion->effect->m_EffectFlags | 1u);
-            companion->effect->LinkToTypeList();
+            companion->m_Effect->m_EffectFlags = (unsigned char)(companion->m_Effect->m_EffectFlags | 1u);
+            companion->m_Effect->LinkToTypeList();
         }
         node = node->next;
     }

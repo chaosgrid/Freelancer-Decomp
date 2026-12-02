@@ -36,7 +36,7 @@ CWinObject::~CWinObject()
 void CWinObject::SetPosition(Vector const* newPosition)
 {
     // FUN_004c91a0: tail-jumps into FUN_00420fd0 (SetInstancePosition only, no UpdateInstance).
-    position = *newPosition;
+    m_Position = *newPosition;
     m_MeshHolder.SetPosition(newPosition);
 }
 
@@ -66,7 +66,7 @@ void CWinObject::Update()
         child = next;
     }
     DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance,
-                                     reinterpret_cast<const Transform*>(&orientation));
+                                     reinterpret_cast<const Transform*>(&m_Orientation));
 }
 
 bool CWinObject::LoadMeshAndCreate(CWin3D* parent, char const* meshPath,

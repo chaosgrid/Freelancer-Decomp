@@ -136,9 +136,9 @@ namespace
         }
         else
         {
-            outXform->translation.x = control->position.x + control->m_Offset.x;
-            outXform->translation.y = control->position.y + control->m_Offset.y;
-            outXform->translation.z = control->position.z + control->m_Offset.z;
+            outXform->translation.x = control->m_Position.x + control->m_Offset.x;
+            outXform->translation.y = control->m_Position.y + control->m_Offset.y;
+            outXform->translation.z = control->m_Position.z + control->m_Offset.z;
         }
         outXform->translation.x = outXform->translation.x + control->m_HitOffset.x;
         outXform->translation.y = outXform->translation.y + control->m_HitOffset.y;
@@ -300,7 +300,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
         RegisterEvent(commands[i]);
 
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&position);
+    SetPosition(&m_Position);
     return CWin3D::Create(newParent, data);
 }
 

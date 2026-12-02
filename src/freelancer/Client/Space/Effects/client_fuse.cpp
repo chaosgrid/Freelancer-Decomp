@@ -372,10 +372,10 @@ CStartEffectAction::CStartEffectAction()
 {
     // The companion via FUN_005154a0(0,0,0,0).
     m_Effect.Clear();
-    m_Companion.effectArch = nullptr;
-    m_Companion.sound = nullptr;
-    m_Companion.effect = nullptr;
-    m_Companion.light = nullptr;
+    m_Companion.m_EffectArch = nullptr;
+    m_Companion.m_Sound = nullptr;
+    m_Companion.m_Effect = nullptr;
+    m_Companion.m_Light = nullptr;
 }
 
 CStartEffectAction::~CStartEffectAction()

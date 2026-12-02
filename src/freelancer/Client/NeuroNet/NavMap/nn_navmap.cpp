@@ -894,7 +894,7 @@ bool CNeuroNetNavMap::Create(CWin3D* newParent, void* data)
     // (through slot 5), then FUN_004b5060.
     m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
     SetOffset(0.624f, -0.23f, -0.22f);
-    SetPosition(&position);
+    SetPosition(&m_Position);
     return CWin3D::Create(newParent, data);
 }
 
@@ -906,7 +906,7 @@ bool CNeuroNetNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_SHOW)
     {
         if (GetParent() != nullptr)
-            SetPosition(&GetParent()->position);
+            SetPosition(&GetParent()->m_Position);
         InitialShow();
         m_TransitionTime = m_TransitionDuration;
         m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);

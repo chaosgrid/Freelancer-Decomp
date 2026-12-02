@@ -19,40 +19,40 @@ class INIReader;
 //
 // Beam archetype blob (FUN_0042e430 / FUN_0042e4a0 / FUN_0042e850) — sizeof 0x80.
 // Pointed by CBeamEffect::Arch. INI keys → offsets; geometry names kept where
-// builders already read them (segmentMode / UvMode* = type / head|trail_texture).
+// builders already read them (m_SegmentMode / m_UVMode* = type / head|trail_texture).
 struct BeamEffectArch
 {
-    char* nickname;            // +0x00  StringAlloc'd (CacheString in retail)
-    int segmentMode;           // +0x04  0=BeamSpear → single, 1=BeamBolt → multi
-    int uvModeV;               // +0x08  head_texture: star=1 → V∈{0,.5}, else {.5,1}
-    int uvModeU;               // +0x0C  trail_texture: thin=1 → U∈{0,.45}, else {.55,1}
-    float colorCoreR;          // +0x10  tip_color
-    float colorCoreG;          // +0x14
-    float colorCoreB;          // +0x18
-    float colorMidR;           // +0x1C  tail_color
-    float colorMidG;           // +0x20
-    float colorMidB;           // +0x24
-    float colorOuterR;         // +0x28  core_color
-    float colorOuterG;         // +0x2C
-    float colorOuterB;         // +0x30
-    float colorBand1R;         // +0x34  sec_core_color
-    float colorBand1G;         // +0x38
-    float colorBand1B;         // +0x3C
-    float colorTipR;           // +0x40  outter_color
-    float colorTipG;           // +0x44
-    float colorTipB;           // +0x48
-    float colorBand2R;         // +0x4C  sec_outter_color
-    float colorBand2G;         // +0x50
-    float colorBand2B;         // +0x54
-    float intensityScale0;     // +0x58  head_brightness
-    float intensityScale1;     // +0x5C  trail_brightness
-    float radius0;             // +0x60  tip_length
-    float radius1;             // +0x64  tail_length
-    float radiusMid;           // +0x68  core_length
-    float radiusNear;          // +0x6C  core_width
-    float secCoreWidth;        // +0x70  sec_core_width (FUN_0042e920 Bolt clamp)
-    float radiusTip;           // +0x74  head_width
-    float radiusNearAlt;       // +0x78  flash_size
+    char* m_Nickname;            // +0x00  StringAlloc'd (CacheString in retail)
+    int m_SegmentMode;           // +0x04  0=BeamSpear → single, 1=BeamBolt → multi
+    int m_UVModeV;               // +0x08  head_texture: star=1 → V∈{0,.5}, else {.5,1}
+    int m_UVModeU;               // +0x0C  trail_texture: thin=1 → U∈{0,.45}, else {.55,1}
+    float m_ColorCoreR;          // +0x10  tip_color
+    float m_ColorCoreG;          // +0x14
+    float m_ColorCoreB;          // +0x18
+    float m_ColorMidR;           // +0x1C  tail_color
+    float m_ColorMidG;           // +0x20
+    float m_ColorMidB;           // +0x24
+    float m_ColorOuterR;         // +0x28  core_color
+    float m_ColorOuterG;         // +0x2C
+    float m_ColorOuterB;         // +0x30
+    float m_ColorBand1R;         // +0x34  sec_core_color
+    float m_ColorBand1G;         // +0x38
+    float m_ColorBand1B;         // +0x3C
+    float m_ColorTipR;           // +0x40  outter_color
+    float m_ColorTipG;           // +0x44
+    float m_ColorTipB;           // +0x48
+    float m_ColorBand2R;         // +0x4C  sec_outter_color
+    float m_ColorBand2G;         // +0x50
+    float m_ColorBand2B;         // +0x54
+    float m_IntensityScale0;     // +0x58  head_brightness
+    float m_IntensityScale1;     // +0x5C  trail_brightness
+    float m_Radius0;             // +0x60  tip_length
+    float m_Radius1;             // +0x64  tail_length
+    float m_RadiusMid;           // +0x68  core_length
+    float m_RadiusNear;          // +0x6C  core_width
+    float m_SecCoreWidth;        // +0x70  sec_core_width (FUN_0042e920 Bolt clamp)
+    float m_RadiusTip;           // +0x74  head_width
+    float m_RadiusNearAlt;       // +0x78  flash_size
     float Pad7C;               // +0x7C  defaulted 1.0 in FUN_0042e430
 
     // FUN_0042e430 — default TrailAppearance / BeamEffectArch (all 1.0f).

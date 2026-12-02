@@ -170,8 +170,8 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         // the whole transform: twelve dwords into the world rotation + position.
         Transform const& objectXform = inspect->GetTransform();
         space->m_ViewDirty = 1;
-        space->world = objectXform.rotation;
-        space->worldPos = objectXform.translation;
+        space->m_World = objectXform.rotation;
+        space->m_WorldPos = objectXform.translation;
 
         long handle = 0;
         HardpointInfo info;
@@ -200,7 +200,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
 
         // The head's base orientation in world space; kept in a second stack copy.
         Matrix product;
-        math->MulMatrix(product, space->world, m_CockpitHPOrientation);
+        math->MulMatrix(product, space->m_World, m_CockpitHPOrientation);
         Matrix const head = product;
 
         Vector const& objectPosition = static_cast<IObjInspect*>(again)->GetPosition();
@@ -208,7 +208,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
 
         // + world rotation x hardpoint position.
         Vector offset;
-        FirstPersonMathEngine()->TransformMatrix(offset, space->world,
+        FirstPersonMathEngine()->TransformMatrix(offset, space->m_World,
                                                  m_CockpitHPPosition);
         position.x = offset.x + position.x;
         position.y = offset.y + position.y;
@@ -223,8 +223,8 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         // +0x160 keeps the eye point; world = {head orientation, eye point}.
         m_EyePosition = position;
         space->m_ViewDirty = 1;
-        space->world = head;
-        space->worldPos = position;
+        space->m_World = head;
+        space->m_WorldPos = position;
     }
 
     m_JustAttached = 1;
@@ -402,8 +402,8 @@ void CFirstPersonCamera::Update(float deltaSeconds)
 
         hud->ApplyShake(&final);
 
-        space->world = final;
-        space->worldPos = m_EyePosition;
+        space->m_World = final;
+        space->m_WorldPos = m_EyePosition;
         space->m_ViewDirty = 1;
     }
 

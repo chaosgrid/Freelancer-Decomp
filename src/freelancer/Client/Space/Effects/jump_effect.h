@@ -94,10 +94,10 @@ struct JumpFXCompanion : EffectCompanion
 {
     JumpFXCompanion()
     {
-        effectArch = nullptr;
-        sound = nullptr;
-        effect = nullptr;
-        light = nullptr;
+        m_EffectArch = nullptr;
+        m_Sound = nullptr;
+        m_Effect = nullptr;
+        m_Light = nullptr;
     }
     ~JumpFXCompanion();
 

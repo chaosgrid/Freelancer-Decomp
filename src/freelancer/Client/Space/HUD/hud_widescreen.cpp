@@ -92,8 +92,8 @@ namespace
 
     void RestoreCamera(CSpaceCamera* cam)
     {
-        cam->view = g_BaseView;
-        cam->viewPos = g_BaseViewPos;
+        cam->m_View = g_BaseView;
+        cam->m_ViewPos = g_BaseViewPos;
         cam->m_ScreenCenterX = g_BaseScreenCenterX;
         // Rebuilt from the untouched world transform on the next read, in case the camera
         // moved while it was shifted.
@@ -114,18 +114,18 @@ namespace
         // row 2. A point at depth d = -z moves s*d sideways, which m_XScale (pixels per unit at
         // depth 1) turns into ShiftPx on screen at every depth.
         cam->GetViewTransform();
-        g_BaseView = cam->view;
-        g_BaseViewPos = cam->viewPos;
+        g_BaseView = cam->m_View;
+        g_BaseViewPos = cam->m_ViewPos;
         g_BaseScreenCenterX = cam->m_ScreenCenterX;
 
         double const s = (double)shiftPx / (double)cam->m_XScale;
         for (int column = 0; column < 3; ++column)
         {
-            cam->view.e[0][column] = (float)((double)cam->view.e[0][column] -
-                                                        s * (double)cam->view.e[2][column]);
+            cam->m_View.e[0][column] = (float)((double)cam->m_View.e[0][column] -
+                                                        s * (double)cam->m_View.e[2][column]);
         }
-        cam->viewPos.x = (float)((double)cam->viewPos.x -
-                                             s * (double)cam->viewPos.z);
+        cam->m_ViewPos.x = (float)((double)cam->m_ViewPos.x -
+                                             s * (double)cam->m_ViewPos.z);
         // Project and Unproject go through the world transform and the screen centre.
         cam->m_ScreenCenterX = (float)((double)cam->m_ScreenCenterX + shiftPx);
     }
@@ -197,7 +197,7 @@ void WidescreenHUDCursorRay(Vector* outRay)
     Vector local;
     cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
     Matrix orientation;
-    orientation = cam->world;
+    orientation = cam->m_World;
     Vector world;
     Win3DTransformByMatrix(world, orientation, local);
     double const length = sqrt((double)world.x * world.x +

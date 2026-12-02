@@ -964,7 +964,7 @@ void CNeuroNetNavMap::Draw()
                                     (double)winCamera->m_ZNear);
         nearObject.z = -winCamera->m_ZNear;
         Matrix cameraRotation;
-        cameraRotation = winCamera->world; // DAT_0067dbfc
+        cameraRotation = winCamera->m_World; // DAT_0067dbfc
         Vector rotated;
         NavMapMath()->TransformMatrix(rotated, cameraRotation, nearObject); // slot 11 (+0x2c)
         double const length = sqrt((double)rotated.x * (double)rotated.x +

@@ -109,7 +109,7 @@ void CBeamEffect::SetProgressFromSpeed(float speed)
     if (arch != nullptr)
     {
         m_ExtendTime =
-            (arch->radiusMid + arch->radius1 + PROGRESS_LENGTH_PAD) / speed;
+            (arch->m_RadiusMid + arch->m_Radius1 + PROGRESS_LENGTH_PAD) / speed;
         return;
     }
     m_ExtendTime = PROGRESS_FALLBACK / speed;
@@ -129,10 +129,10 @@ void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource
 {
     // FUN_005154a0: +0x00 = Arch, +0x04 = Sound (third argument), +0x08 = Particle (second),
     // +0x0c = Light; then AddRef each non-null one.
-    sound = newSound;
-    effectArch = arch;
-    effect = particle;
-    light = newLight;
+    m_Sound = newSound;
+    m_EffectArch = arch;
+    m_Effect = particle;
+    m_Light = newLight;
     if (particle != nullptr)
         particle->AddRef();
     if (newSound != nullptr)
@@ -201,23 +201,23 @@ void GameobjEffectListStorage::Insert(void const* payload)
 void EffectCompanion::Clear()
 {
     // FUN_00502d90. No test of the companion pointer; every caller passes an embedded member.
-    if (effect != nullptr)
+    if (m_Effect != nullptr)
     {
-        effect->Release();
-        effect = nullptr;
+        m_Effect->Release();
+        m_Effect = nullptr;
     }
-    if (sound != nullptr)
+    if (m_Sound != nullptr)
     {
-        ISoundSource* const source = sound;
+        ISoundSource* const source = m_Sound;
         source->Release();
-        sound = nullptr;
+        m_Sound = nullptr;
     }
-    if (light != nullptr)
+    if (m_Light != nullptr)
     {
-        light->Release();
-        light = nullptr;
+        m_Light->Release();
+        m_Light = nullptr;
     }
-    effectArch = nullptr;
+    m_EffectArch = nullptr;
 }
 
 void CliEffectCompanionArmStop(EffectCompanion* companion)
@@ -227,13 +227,13 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
     // pointer itself.
     // The effect's own slot 1 (dispatched): the slot holds a particle, a beam or a
     // CliEquipLight, whose slot 1 is FUN_004f7bd0 (CEffectBase::Kill).
-    if (companion->effect != nullptr)
+    if (companion->m_Effect != nullptr)
     {
-        companion->effect->Kill();
+        companion->m_Effect->Kill();
     }
-    if (companion->sound != nullptr)
+    if (companion->m_Sound != nullptr)
     {
-        ISoundSource* const sound = companion->sound;
+        ISoundSource* const sound = companion->m_Sound;
         float ident[12];
         ident[0] = 1.0f;
         ident[1] = 0.0f;
@@ -248,15 +248,15 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
         ident[10] = 0.0f;
         ident[11] = 0.0f;
         sound->SetPose(-1, reinterpret_cast<const Transform*>(ident));
-        companion->sound->Stop();
+        companion->m_Sound->Stop();
     }
     // FUN_005379b0, then the light's own vtable slot 2 -- FUN_005376f0 on a GameLight and on the
     // CliEquipLight table PTR_FUN_005da424 alike, but dispatched.
-    if (companion->light != nullptr)
+    if (companion->m_Light != nullptr)
     {
-        CGameLight* const light = companion->light;
+        CGameLight* const light = companion->m_Light;
         light->AnimDetach();
-        GameLightVirtualDisable(companion->light);
+        GameLightVirtualDisable(companion->m_Light);
     }
 }
 
@@ -268,29 +268,29 @@ unsigned char GameobjEffectListStorage::Remove(EffectCompanion* payload)
 
     for (EffectListNode* cursor = head->next; cursor != head; cursor = cursor->next)
     {
-        if (cursor->companion.effect != payload->effect || cursor->companion.sound != payload->sound ||
-            cursor->companion.light != payload->light)
+        if (cursor->companion.m_Effect != payload->m_Effect || cursor->companion.m_Sound != payload->m_Sound ||
+            cursor->companion.m_Light != payload->m_Light)
             continue;
 
         // Clear node-owned copies first.
-        EffectCompanion nodeSlots = {cursor->companion.effectArch, cursor->companion.sound,
-                                      cursor->companion.effect, cursor->companion.light};
-        if (nodeSlots.effect != nullptr)
+        EffectCompanion nodeSlots = {cursor->companion.m_EffectArch, cursor->companion.m_Sound,
+                                      cursor->companion.m_Effect, cursor->companion.m_Light};
+        if (nodeSlots.m_Effect != nullptr)
         {
-            nodeSlots.effect->Release();
-            cursor->companion.effect = nullptr;
+            nodeSlots.m_Effect->Release();
+            cursor->companion.m_Effect = nullptr;
         }
-        if (nodeSlots.sound != nullptr)
+        if (nodeSlots.m_Sound != nullptr)
         {
-            nodeSlots.sound->Release();
-            cursor->companion.sound = nullptr;
+            nodeSlots.m_Sound->Release();
+            cursor->companion.m_Sound = nullptr;
         }
-        if (nodeSlots.light != nullptr)
+        if (nodeSlots.m_Light != nullptr)
         {
-            nodeSlots.light->Release();
-            cursor->companion.light = nullptr;
+            nodeSlots.m_Light->Release();
+            cursor->companion.m_Light = nullptr;
         }
-        cursor->companion.effectArch = nullptr;
+        cursor->companion.m_EffectArch = nullptr;
 
         CliEffectCompanionArmStop(payload);
         payload->Clear();
@@ -312,8 +312,8 @@ void GameobjEffectListStorage::Clear(int effectType)
     {
         if (effectType != 0)
         {
-            if (node->companion.effectArch == nullptr ||
-                node->companion.effectArch->m_EffectType != effectType)
+            if (node->companion.m_EffectArch == nullptr ||
+                node->companion.m_EffectArch->m_EffectType != effectType)
                 continue;
         }
         CliEffectCompanionArmStop(&node->companion);
@@ -368,8 +368,8 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
         EffectListNode* const node = next;
         next = node->next;
         EffectCompanion* const companion = &node->companion;
-        CEffectBase* const particle = companion->effect;
-        ISoundSource* const sound = companion->sound;
+        CEffectBase* const particle = companion->m_Effect;
+        ISoundSource* const sound = companion->m_Sound;
 
         // The node's engine instance: the particle's (+0x40), else the sound's attach handle
         // (slot 39). A node with neither, or with instance -1, stays. Retail (0x004fd27f) reads
@@ -398,8 +398,8 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
                 alive = true;
             else if (sound != nullptr && sound->IsActive() != 0)
                 alive = true;
-            else if (companion->light != nullptr &&
-                     companion->light->m_Anim.m_Keys == nullptr)
+            else if (companion->m_Light != nullptr &&
+                     companion->m_Light->m_Anim.m_Keys == nullptr)
                 alive = true;
 
             if (alive)
@@ -493,7 +493,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
         {
             // No null test on the found arch.
             EffectArch* const effectArch = FindEffectArch(&constEffect->m_ID);
-            if (effectArch->m_VisBeam != nullptr && effectArch->m_VisBeam->nickname[0] != '\0')
+            if (effectArch->m_VisBeam != nullptr && effectArch->m_VisBeam->m_Nickname[0] != '\0')
             {
                 void* const mem = EffectAlloc(0x84);
                 CBeamEffect* beam = nullptr;
@@ -503,25 +503,25 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
                 // m_BeamFlags bit 3 = bUseLookDir; no null test on the allocation.
                 beam->m_BeamFlags = (unsigned char)(
                     (((useLookDir << 3) ^ beam->m_BeamFlags) & BEAM_FLAG_USE_LOOK_DIR) ^ beam->m_BeamFlags);
-                this->m_Companion.effect = m_BeamAlloc;
+                this->m_Companion.m_Effect = m_BeamAlloc;
                 m_BeamAlloc->AddRef();
             }
 
             int const engineIndex = (int)GetIndex();
-            CBeamEffect* const liveBeam = static_cast<CBeamEffect*>(this->m_Companion.effect);
+            CBeamEffect* const liveBeam = static_cast<CBeamEffect*>(this->m_Companion.m_Effect);
             if (liveBeam != nullptr)
                 liveBeam->Attach(this, engineIndex, &localXform);
-            ISoundSource* const sound = this->m_Companion.sound;
+            ISoundSource* const sound = this->m_Companion.m_Sound;
             if (sound != nullptr)
                 sound->SetPose(engineIndex, &localXform);
-            if (this->m_Companion.light != nullptr)
-                this->m_Companion.light->AttachLocalXform(engineIndex, &localXform);
+            if (this->m_Companion.m_Light != nullptr)
+                this->m_Companion.m_Light->AttachLocalXform(engineIndex, &localXform);
 
             // Start the beam; on success its progress from the CBeam's speed (class & 0x67, no
             // null test); on failure release it and clear Companion.Effect.
-            if (this->m_Companion.effect != nullptr)
+            if (this->m_Companion.m_Effect != nullptr)
             {
-                CBeamEffect* const startBeam = static_cast<CBeamEffect*>(this->m_Companion.effect);
+                CBeamEffect* const startBeam = static_cast<CBeamEffect*>(this->m_Companion.m_Effect);
                 if (startBeam->CBeamEffect::Start(effectArch) != 0)
                 {
                     float const speed = OwnerVelocityLength(ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM));
@@ -530,7 +530,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
                 else
                 {
                     startBeam->Release();
-                    this->m_Companion.effect = nullptr;
+                    this->m_Companion.m_Effect = nullptr;
                 }
             }
 
@@ -1585,10 +1585,10 @@ CCliLauncherFX::CCliLauncherFX()
     , m_DefaultEffectArch(nullptr)
 {
     m_AnimJointIndex.value = -1;
-    m_Companion.effectArch = nullptr;
-    m_Companion.sound = nullptr;
-    m_Companion.effect = nullptr;
-    m_Companion.light = nullptr;
+    m_Companion.m_EffectArch = nullptr;
+    m_Companion.m_Sound = nullptr;
+    m_Companion.m_Effect = nullptr;
+    m_Companion.m_Light = nullptr;
 }
 
 namespace
@@ -1633,13 +1633,13 @@ namespace
     // predicate): a live particle, an active sound, or a light without anim keys (+0xd4).
     bool LauncherCompanionAlive(EffectCompanion const* companion)
     {
-        CEffectBase const* const effect = companion->effect;
+        CEffectBase const* const effect = companion->m_Effect;
         if (effect != nullptr && (effect->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
             return true;
-        ISoundSource* const sound = companion->sound;
+        ISoundSource* const sound = companion->m_Sound;
         if (sound != nullptr && sound->IsActive() != 0)
             return true;
-        CGameLight const* const light = companion->light;
+        CGameLight const* const light = companion->m_Light;
         return light != nullptr && light->m_Anim.m_Keys == nullptr;
     }
 }

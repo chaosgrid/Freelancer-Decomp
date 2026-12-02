@@ -676,7 +676,7 @@ static_assert(offsetof(CClientSolarGameobj, m_TradeLaneIdle) == 0x1f0, "Solar +0
 static_assert(offsetof(CClientSolarGameobj, m_JumpEffectID) == 0x200, "Solar +0x200");
 static_assert(sizeof(CClientSolarGameobj) == 0x208, "Solar sizeof 0x208");
 
-// Bits of CClientShipGameobj::tradeLaneShipFlags (+0x184), kept by tradelane_fx.cpp.
+// Bits of CClientShipGameobj::m_TradeLaneShipFlags (+0x184), kept by tradelane_fx.cpp.
 enum TradeLaneShipFlag
 {
     TRADE_LANE_FLAG_SIDE_KEY = 0x1,   // the ring node's side key; picks the side of the ring's lane hardpoint
@@ -866,13 +866,13 @@ public:
     void* m_TradeLaneTunnelCompanion[4];              // +0x174 companion
     union
     {
-        unsigned tradeLaneFlags;              // +0x184 the ctor and TlShipClearFlags clear the dword
+        unsigned m_TradeLaneFlags;              // +0x184 the ctor and TlShipClearFlags clear the dword
         struct
         {
-            unsigned char tradeLaneShipFlags;    // +0x184 TradeLaneShipFlag
+            unsigned char m_TradeLaneShipFlags;    // +0x184 TradeLaneShipFlag
             // +0x185 the one-shot effects already started: bit 0 splash (FUN_00514960), bit 1
             // enter (FUN_005145a0), bit 2 exit / disrupt (FUN_00514bf0 / FUN_00514f20)
-            unsigned char tradeLaneOneshotFlags;
+            unsigned char m_TradeLaneOneshotFlags;
             unsigned char Pad186[2];
         };
     };
@@ -896,9 +896,9 @@ static_assert(offsetof(CClientShipGameobj, m_JumpState) == 0x158, "Ship +0x158")
 static_assert(offsetof(CClientShipGameobj, m_TradeLaneRing) == 0x160, "Ship +0x160");
 static_assert(offsetof(CClientShipGameobj, m_TradeLaneShipCompanion) == 0x164, "Ship companion +0x164");
 static_assert(offsetof(CClientShipGameobj, m_TradeLaneTunnelCompanion) == 0x174, "Ship companion +0x174");
-static_assert(offsetof(CClientShipGameobj, tradeLaneFlags) == 0x184, "Ship +0x184");
-static_assert(offsetof(CClientShipGameobj, tradeLaneShipFlags) == 0x184, "Ship +0x184 byte");
-static_assert(offsetof(CClientShipGameobj, tradeLaneOneshotFlags) == 0x185, "Ship +0x185");
+static_assert(offsetof(CClientShipGameobj, m_TradeLaneFlags) == 0x184, "Ship +0x184");
+static_assert(offsetof(CClientShipGameobj, m_TradeLaneShipFlags) == 0x184, "Ship +0x184 byte");
+static_assert(offsetof(CClientShipGameobj, m_TradeLaneOneshotFlags) == 0x185, "Ship +0x185");
 static_assert(offsetof(CClientShipGameobj, m_JumpEffect) == 0x188, "Ship +0x188");
 static_assert(offsetof(CClientShipGameobj, m_ShipFlags) == 0x18c, "Ship +0x18c");
 static_assert(sizeof(CClientShipGameobj) == 0x190, "Ship sizeof 0x190 (operator_new(400))");

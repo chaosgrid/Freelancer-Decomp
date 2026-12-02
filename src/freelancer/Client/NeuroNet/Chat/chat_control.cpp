@@ -881,7 +881,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_SHOW)
     {
         if (parent != nullptr)
-            SetPosition(&parent->position);
+            SetPosition(&parent->m_Position);
         ChatControlRefreshAll(this);
         m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
         // Retail does not test m_HistoryDisplay for null.

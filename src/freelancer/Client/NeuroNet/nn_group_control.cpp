@@ -302,7 +302,7 @@ bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_SHOW)
     {
         if (parent != nullptr)
-            SetPosition(&parent->position);
+            SetPosition(&parent->m_Position);
         RefreshRequestDisplay();
         return true;
     }

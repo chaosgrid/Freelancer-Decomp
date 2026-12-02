@@ -109,12 +109,12 @@ namespace
     void BindBarFrame(CWinControl const* bar)
     {
         float frame[12];
-        float const* const barOrientation = &bar->orientation.e[0][0];
+        float const* const barOrientation = &bar->m_Orientation.e[0][0];
         for (int index = 0; index < 9; ++index)
             frame[index] = barOrientation[index];
-        frame[9] = bar->m_Offset.x + bar->position.x;
-        frame[10] = bar->m_Offset.y + bar->position.y;
-        frame[11] = bar->m_Offset.z + bar->position.z;
+        frame[9] = bar->m_Offset.x + bar->m_Position.x;
+        frame[10] = bar->m_Offset.y + bar->m_Position.y;
+        frame[11] = bar->m_Offset.z + bar->m_Position.z;
         Win3DBindModelview(nullptr, reinterpret_cast<Transform const*>(frame)); // FUN_00422690(0, &Transform)
         Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
@@ -345,7 +345,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(-1));
     m_FactionCount = 0;
     SetOffset(0.0f, 0.0f, 0.0f); // slot 31
-    SetPosition(&position);       // slot 5
+    SetPosition(&m_Position);       // slot 5
     m_StatsRequestTimer = 1.0f;
     return CWin3D::Create(newParent, data); // FUN_004b5060
 }

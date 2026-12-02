@@ -62,7 +62,7 @@ struct CParticleEffect : CEffectBase
 };
 
 static_assert(sizeof(CParticleEffect) == 0x84, "ParticleEffect 0x84");
-static_assert(offsetof(CParticleEffect, vis) == 0x04, "Vis @ +0x04");
+static_assert(offsetof(CParticleEffect, m_Vis) == 0x04, "Vis @ +0x04");
 static_assert(offsetof(CParticleEffect, m_FXEffect) == 0x6c, "FxEffect @ +0x6c");
 static_assert(offsetof(CParticleEffect, m_FXNode) == 0x70, "FxNode @ +0x70");
 static_assert(offsetof(CParticleEffect, m_ParticleFlags) == 0x7c, "ParticleFlags @ +0x7c");

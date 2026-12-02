@@ -582,12 +582,12 @@ namespace
     void AttachCompanionToShip(JumpFXCompanion& fx, CClientShipGameobj* ship, int index,
                                Transform const& xform)
     {
-        if (fx.effect != nullptr)
-            fx.effect->Attach(ship, index, &xform);
-        if (fx.sound != nullptr)
-            fx.sound->SetPose(index, &xform);
-        if (fx.light != nullptr)
-            fx.light->AttachLocalXform(index, &xform);
+        if (fx.m_Effect != nullptr)
+            fx.m_Effect->Attach(ship, index, &xform);
+        if (fx.m_Sound != nullptr)
+            fx.m_Sound->SetPose(index, &xform);
+        if (fx.m_Light != nullptr)
+            fx.m_Light->AttachLocalXform(index, &xform);
     }
 }
 

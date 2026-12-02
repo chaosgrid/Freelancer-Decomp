@@ -164,12 +164,12 @@ namespace
             {
                 char* const nick = StringAlloc(reader->GetValueString(), false);
                 current = BeamArchFindOrInsert(nick);
-                current->nickname = nick;
+                current->m_Nickname = nick;
                 // Any other header leaves +0x04 as it was.
                 if (reader->IsHeader("BeamSpear"))
-                    current->segmentMode = 0;
+                    current->m_SegmentMode = 0;
                 else if (reader->IsHeader("BeamBolt"))
-                    current->segmentMode = 1;
+                    current->m_SegmentMode = 1;
             }
             else if (current != nullptr)
             {
@@ -661,11 +661,11 @@ VisEffectArch* FindVisEffectByNickname(char const* nickname)
 void BeamEffectArch::InitDefaults()
 {
     memset(this, 0, sizeof(*this));
-    nickname = nullptr;
-    segmentMode = 0;
-    uvModeV = 0;
-    uvModeU = 0;
-    float* f = &colorCoreR;
+    m_Nickname = nullptr;
+    m_SegmentMode = 0;
+    m_UVModeV = 0;
+    m_UVModeU = 0;
+    float* f = &m_ColorCoreR;
     int index = 0;
     for (index = 0; index < 28; ++index)
         f[index] = 1.0f;
@@ -674,42 +674,42 @@ void BeamEffectArch::InitDefaults()
 // FUN_0042e920 — clamp lengths vs core_width and brightness to [0.01, 1].
 void BeamEffectArch::Clamp()
 {
-    if (radius0 < radiusNear)
-        radius0 = radiusNear;
-    if (segmentMode == 0)
+    if (m_Radius0 < m_RadiusNear)
+        m_Radius0 = m_RadiusNear;
+    if (m_SegmentMode == 0)
     {
-        if (radius1 < radiusNear)
-            radius1 = radiusNear;
+        if (m_Radius1 < m_RadiusNear)
+            m_Radius1 = m_RadiusNear;
     }
-    else if (segmentMode == 1)
+    else if (m_SegmentMode == 1)
     {
-        if (radius1 < secCoreWidth)
-            radius1 = secCoreWidth;
+        if (m_Radius1 < m_SecCoreWidth)
+            m_Radius1 = m_SecCoreWidth;
     }
-    if (radiusTip < radiusNear)
-        radiusTip = radiusNear;
+    if (m_RadiusTip < m_RadiusNear)
+        m_RadiusTip = m_RadiusNear;
 
-    if (intensityScale0 < BRIGHT_MIN)
+    if (m_IntensityScale0 < BRIGHT_MIN)
     {
         unsigned bits = BRIGHT_MIN_BITS;
-        intensityScale0 = *reinterpret_cast<float*>(&bits);
+        m_IntensityScale0 = *reinterpret_cast<float*>(&bits);
     }
-    else if (intensityScale0 > 1.0f)
+    else if (m_IntensityScale0 > 1.0f)
     {
         unsigned bits = ONE_BITS;
-        intensityScale0 = *reinterpret_cast<float*>(&bits);
+        m_IntensityScale0 = *reinterpret_cast<float*>(&bits);
     }
 
-    if (intensityScale1 < BRIGHT_MIN)
+    if (m_IntensityScale1 < BRIGHT_MIN)
     {
         unsigned bits = BRIGHT_MIN_BITS;
-        intensityScale1 = *reinterpret_cast<float*>(&bits);
+        m_IntensityScale1 = *reinterpret_cast<float*>(&bits);
         return;
     }
-    if (intensityScale1 > 1.0f)
+    if (m_IntensityScale1 > 1.0f)
     {
         unsigned bits = ONE_BITS;
-        intensityScale1 = *reinterpret_cast<float*>(&bits);
+        m_IntensityScale1 = *reinterpret_cast<float*>(&bits);
     }
 }
 
@@ -718,83 +718,83 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
 {
     if (reader->IsValue("tip_color"))
     {
-        WriteRGB255(&colorCoreR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&m_ColorCoreR, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("tail_color"))
     {
-        WriteRGB255(&colorMidR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&m_ColorMidR, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("core_color"))
     {
-        WriteRGB255(&colorOuterR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&m_ColorOuterR, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("sec_core_color"))
     {
-        WriteRGB255(&colorBand1R, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&m_ColorBand1R, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("outter_color"))
     {
-        WriteRGB255(&colorTipR, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&m_ColorTipR, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("sec_outter_color"))
     {
-        WriteRGB255(&colorBand2R, reader->GetValueFloat(0), reader->GetValueFloat(1),
+        WriteRGB255(&m_ColorBand2R, reader->GetValueFloat(0), reader->GetValueFloat(1),
                     reader->GetValueFloat(2));
         return true;
     }
     if (reader->IsValue("tip_length"))
     {
-        radius0 = reader->GetValueFloat(0);
+        m_Radius0 = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("tail_length"))
     {
-        radius1 = reader->GetValueFloat(0);
+        m_Radius1 = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("core_length"))
     {
-        radiusMid = reader->GetValueFloat(0);
+        m_RadiusMid = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("core_width"))
     {
-        radiusNear = reader->GetValueFloat(0);
+        m_RadiusNear = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("sec_core_width"))
     {
-        secCoreWidth = reader->GetValueFloat(0);
+        m_SecCoreWidth = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("head_brightness"))
     {
-        intensityScale0 = reader->GetValueFloat(0);
+        m_IntensityScale0 = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("trail_brightness"))
     {
-        intensityScale1 = reader->GetValueFloat(0);
+        m_IntensityScale1 = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("flash_size"))
     {
-        radiusNearAlt = reader->GetValueFloat(0);
+        m_RadiusNearAlt = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("head_width"))
     {
-        radiusTip = reader->GetValueFloat(0);
+        m_RadiusTip = reader->GetValueFloat(0);
         return true;
     }
     if (reader->IsValue("head_texture"))
@@ -802,9 +802,9 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
         // ball → 1, star/other → 0 (5-char compare).
         char const* value = reader->GetValueString();
         if (!Match5(value, "star") && Match5(value, "ball"))
-            uvModeV = 1;
+            m_UVModeV = 1;
         else
-            uvModeV = 0;
+            m_UVModeV = 0;
         return true;
     }
     if (!reader->IsValue("trail_texture"))
@@ -813,9 +813,9 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
     // thin → 1, wide/other → 0.
     char const* value = reader->GetValueString();
     if (!Match5(value, "wide") && Match5(value, "thin"))
-        uvModeU = 1;
+        m_UVModeU = 1;
     else
-        uvModeU = 0;
+        m_UVModeU = 0;
     return true;
 }
 

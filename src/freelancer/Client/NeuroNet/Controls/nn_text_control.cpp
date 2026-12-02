@@ -52,7 +52,7 @@ namespace
     // The second argument every Font::String scale call (FUN_004145d0) of this class gets.
     float TextDepth(CNNTextControl const* self)
     {
-        return self->m_Offset.z + self->position.z;
+        return self->m_Offset.z + self->m_Position.z;
     }
 
     // Property 0x23 carries the two trim values as float bits in its dword arguments.
@@ -172,17 +172,17 @@ void CNNTextControl::Init(char const* styleName, Vector const* inPosition, char 
     if (hardpoint != nullptr)
     {
         strcpy(m_HardpointName, hardpoint);
-        MatrixSetIdentity(attachOrientation);
-        attachPosition.z = 0.0f;
-        attachPosition.y = 0.0f;
-        attachPosition.x = 0.0f;
+        MatrixSetIdentity(m_AttachOrientation);
+        m_AttachPosition.z = 0.0f;
+        m_AttachPosition.y = 0.0f;
+        m_AttachPosition.x = 0.0f;
         // The current parent resolves the hardpoint; the result is not looked at.
         CWin3D* const parentWin = GetParent();
         if (parentWin != nullptr)
         {
             CWinControl* const parentControl = parentWin->AsWinControl();
             if (parentControl != nullptr)
-                parentControl->GetHardpointTransform(hardpoint, &attachXform);
+                parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
         }
     }
 
@@ -221,10 +221,10 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
             else if (ini->IsValue("hardpoint"))
             {
                 // Unlike Init, the name is NOT copied to +0x1d0.
-                MatrixSetIdentity(attachOrientation);
-                attachPosition.z = 0.0f;
-                attachPosition.y = 0.0f;
-                attachPosition.x = 0.0f;
+                MatrixSetIdentity(m_AttachOrientation);
+                m_AttachPosition.z = 0.0f;
+                m_AttachPosition.y = 0.0f;
+                m_AttachPosition.x = 0.0f;
                 // The NEW parent (the argument, not +0x04) resolves it; the result is not
                 // looked at.
                 if (newParent != nullptr)
@@ -232,7 +232,7 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
                     CWinControl* const parentControl = newParent->AsWinControl();
                     if (parentControl != nullptr)
                         parentControl->GetHardpointTransform(ini->GetValueString(),
-                                                             &attachXform);
+                                                             &m_AttachXform);
                 }
             }
             else if (ini->IsValue("width"))
@@ -265,7 +265,7 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
     // The parent is re-placed at its own position, which positions this control with it.
     CWin3D* const parentWin = GetParent();
     if (parentWin != nullptr)
-        parentWin->SetPosition(&parentWin->position);
+        parentWin->SetPosition(&parentWin->m_Position);
     return true;
 }
 
@@ -277,10 +277,10 @@ bool CNNTextControl::HitTest(Vector const* ray)
 
     // The sums Position + Offset stay at full precision; each half extent is rounded to a float
     // first.
-    double const sumX = (double)position.x + (double)m_Offset.x;
-    double const sumY = (double)position.y + (double)m_Offset.y;
+    double const sumX = (double)m_Position.x + (double)m_Offset.x;
+    double const sumY = (double)m_Position.y + (double)m_Offset.y;
     float const centreZ =
-        (float)((double)position.z + (double)m_Offset.z);
+        (float)((double)m_Position.z + (double)m_Offset.z);
     float const halfWidth = m_Width * 0.5f;   // DAT_005c75e0
     float const halfHeight = m_Height * 0.5f;
     float const centreX = (float)(sumX + (double)halfWidth);
@@ -371,7 +371,7 @@ void CNNTextControl::SetOrientation(Matrix const* newOrientation)
     Matrix product;
     g_TextControlMath->MulMatrix(product, *newOrientation,
                                  attach);
-    orientation = product; // +0x3c
+    m_Orientation = product; // +0x3c
 }
 
 void CNNTextControl::UpdateInactive()
@@ -648,7 +648,7 @@ void CNNTextControl::Draw()
                         StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
                     wchar_t* const whole = m_PendingText;
                     Vector sum;
-                    Win3DVec3Add(&sum, &position, &m_Offset); // FUN_00423b30
+                    Win3DVec3Add(&sum, &m_Position, &m_Offset); // FUN_00423b30
                     m_FontString->SetScale(m_Width, sum.z);
                     m_FontString->SetText(whole);
                 }
@@ -657,15 +657,15 @@ void CNNTextControl::Draw()
             wchar_t typed[0x400];
             wcsncpy(typed, m_PendingText, (size_t)m_TypedCount);
             typed[m_TypedCount] = L'\0';
-            float const typedDepth = position.z + m_Offset.z; // FUN_00422b80
+            float const typedDepth = m_Position.z + m_Offset.z; // FUN_00422b80
             m_FontString->SetScale(m_Width, typedDepth);
             m_FontString->SetText(typed);
         }
     }
 
     // Each sum rounded to a float (FUN_00422b80).
-    Vector const world = {position.x + m_Offset.x, position.y + m_Offset.y,
-                          position.z + m_Offset.z};
+    Vector const world = {m_Position.x + m_Offset.x, m_Position.y + m_Offset.y,
+                          m_Position.z + m_Offset.z};
     m_FontString->SetScale(m_Width, world.z);
     // No line: nothing more, and no depth-test call.
     if (m_FontString->ChildCount() == 0) // FUN_004145a0
@@ -720,7 +720,7 @@ void CNNTextControl::Draw()
             // Through a copy of the camera orientation (DAT_0067dbfc, FUN_00423b90), then
             // normalised inline.
             Matrix camOrientation;
-            camOrientation = cam->world;
+            camOrientation = cam->m_World;
             Vector dir;
             Win3DTransformByMatrix(dir, camOrientation, nearObject);
             double const inv = 1.0 / sqrt((double)dir.x * dir.x +
@@ -863,7 +863,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
             // The pending text goes in whole; the depth is the z of FUN_00423b30.
             wchar_t* const text = m_PendingText;
-            float const depth = position.z + m_Offset.z;
+            float const depth = m_Position.z + m_Offset.z;
             m_FontString->SetScale(m_Width, depth);
             m_FontString->SetText(text);
         }
@@ -971,7 +971,7 @@ void CNNEditControl::Update()
             {
                 // The text plus '|' (a null text gives just the cursor).
                 HUDWideText copy = {nullptr, 0};
-                copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0
+                copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0, as at 0x0058bf3f
                 unsigned const len =
                     copy.m_Text != nullptr ? (unsigned)wcslen(copy.m_Text) : 0;
                 copy.Reserve(len + 2);
@@ -1020,7 +1020,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
         m_CursorTimer = 0.0f;
 
         HUDWideText copy = {nullptr, 0};
-        copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0
+        copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0, as at 0x0058b80b
         int len = 0;
         if (copy.m_Text != nullptr)
         {

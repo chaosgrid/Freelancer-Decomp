@@ -191,7 +191,7 @@ void CUIScroll::SetPosition(Vector const* newPosition)
     Transform inverse;
     float scratch = 0.0f;
     UIScrollMath()->GeneralInverse(inverse, scratch,
-                                   placement);
+                                   m_Placement);
     m_InverseLayout = inverse;
 }
 
@@ -439,10 +439,10 @@ void CUIScroll::SetScrollOffset(Vector const* offset)
     float const oldY = m_ScrollOffset.y;
     float const oldZ = m_ScrollOffset.z;
     m_ScrollOffset = *offset;
-    float const deltaZ = (float)((double)position.z - oldZ);
+    float const deltaZ = (float)((double)m_Position.z - oldZ);
     Vector moved;
-    moved.x = (float)((double)position.x - oldX + m_ScrollOffset.x);
-    moved.y = (float)((double)position.y - oldY + m_ScrollOffset.y);
+    moved.x = (float)((double)m_Position.x - oldX + m_ScrollOffset.x);
+    moved.y = (float)((double)m_Position.y - oldY + m_ScrollOffset.y);
     moved.z = (float)((double)deltaZ + m_ScrollOffset.z);
     CWinControl::SetPosition(&moved);
 }
@@ -451,7 +451,7 @@ Vector CUIScroll::RayToLocal(Vector const* ray) const
 {
     // The ray scaled onto the z = Position.z plane (the quotient stays double), then through the
     // +0x3dc inverse.
-    double const scale = (double)position.z / ray->z;
+    double const scale = (double)m_Position.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);
@@ -465,7 +465,7 @@ Vector CUIScroll::RayToLocalViaHUD(Vector const* ray) const
 {
     // As RayToLocal, but the transform goes through HUD_Target_Base's math engine
     // (DAT_00674b1c), not DAT_0067d9fc.
-    double const scale = (double)position.z / ray->z;
+    double const scale = (double)m_Position.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);
@@ -521,7 +521,7 @@ void CUIScroll::Update()
 
 void CUIScroll::BeginDraw()
 {
-    Win3DBindModelview(nullptr, &placement);
+    Win3DBindModelview(nullptr, &m_Placement);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
@@ -962,9 +962,9 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
         old = m_ScrollOffset;
         m_ScrollOffset = {newOffset[0], newOffset[1], newOffset[2]};
         Vector base;
-        base.x = (float)((double)position.x - old.x);
-        base.y = (float)((double)position.y - old.y);
-        base.z = (float)((double)position.z - old.z);
+        base.x = (float)((double)m_Position.x - old.x);
+        base.y = (float)((double)m_Position.y - old.y);
+        base.z = (float)((double)m_Position.z - old.z);
         Vector moved;
         moved.x = (float)((double)base.x + m_ScrollOffset.x);
         moved.y = (float)((double)base.y + m_ScrollOffset.y);
@@ -973,7 +973,7 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
         Transform inverse;
         float scratch = 0.0f;
         UIScrollMath()->GeneralInverse(inverse, scratch,
-                                       placement);
+                                       m_Placement);
         m_InverseLayout = inverse;
         return 1;
     }

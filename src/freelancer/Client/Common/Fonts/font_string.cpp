@@ -1380,7 +1380,7 @@ unsigned NumberPackColor(unsigned char alpha, unsigned source)
 void HUDWideText::Assign(wchar_t const* source, unsigned len)
 {
     // FUN_00413df0 on a free-standing {Text, Capacity} head (PageCharacterSelectSingle's
-    // ShowDetails).
+    // ShowDetails, and EditControl's copies of the text before each change).
     AssignWideCount(m_Text, m_Capacity, source, len);
 }
 

@@ -71,7 +71,7 @@ namespace
     {
         for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
         {
-            if (it->nicknameID == nicknameID)
+            if (it->m_NicknameID == nicknameID)
                 return &*it;
         }
         return nullptr;
@@ -135,25 +135,25 @@ namespace
     // fields keep whatever the caller's template put there. True when the nickname resolved.
     bool ParseKeyCmdSection(INIReader& reader, KeyCmd* cmd)
     {
-        cmd->nicknameID = 0;
+        cmd->m_NicknameID = 0;
 
         while (reader.ReadValue())
         {
             if (reader.IsValue("nickname"))
             {
                 // An unknown nickname stores 0 and fails at once.
-                cmd->nicknameID = ResolveNicknameID(reader.GetValueString());
-                if (cmd->nicknameID == 0)
+                cmd->m_NicknameID = ResolveNicknameID(reader.GetValueString());
+                if (cmd->m_NicknameID == 0)
                     return false;
             }
             else if (reader.IsValue("ids_name"))
             {
                 // Read as a float, as retail.
-                cmd->idsName = (unsigned)(int)reader.GetValueFloat(0);
+                cmd->m_IDsName = (unsigned)(int)reader.GetValueFloat(0);
             }
             else if (reader.IsValue("ids_info"))
             {
-                cmd->idsInfo = (unsigned)(int)reader.GetValueFloat(0);
+                cmd->m_IDsInfo = (unsigned)(int)reader.GetValueFloat(0);
             }
             else if (reader.IsValue("state"))
             {
@@ -180,7 +180,7 @@ namespace
                 }
                 if (mask == 0)
                     mask = KEY_CMD_STATE_KEY_DOWN;
-                cmd->stateMask = mask;
+                cmd->m_StateMask = mask;
             }
             else if (reader.IsValue("key"))
             {
@@ -188,11 +188,11 @@ namespace
                 binding.virtualKey = 0;
                 binding.modifiers = 0;
                 if (ParseKeyValue(reader, &binding))
-                    cmd->bindings.push_back(binding);
+                    cmd->m_Bindings.push_back(binding);
             }
         }
 
-        return cmd->nicknameID != 0;
+        return cmd->m_NicknameID != 0;
     }
 
     // FUN_00576410 -- the body is in event_handler.cpp (KeyMap handler tree).
@@ -209,14 +209,14 @@ bool KeyCmd::BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* 
     // record+0x18 (key down) selects the keydown bit, else keyup.
     unsigned const needBit =
         record->keyDown != 0 ? KEY_CMD_STATE_KEY_DOWN : KEY_CMD_STATE_KEY_UP;
-    if ((stateMask & needBit) == 0)
+    if ((m_StateMask & needBit) == 0)
         return false;
 
     // An auto-repeat key-down (record+0x19) needs the `repeat` bit.
-    if (record->repeat != 0 && (stateMask & KEY_CMD_STATE_REPEAT) == 0)
+    if (record->repeat != 0 && (m_StateMask & KEY_CMD_STATE_REPEAT) == 0)
         return false;
 
-    if ((stateMask & KEY_CMD_STATE_SHIFT_IGNORE) != 0)
+    if ((m_StateMask & KEY_CMD_STATE_SHIFT_IGNORE) != 0)
         return true;
 
     return binding->modifiers == record->modifiers;
@@ -295,7 +295,7 @@ int LoadUserKeyMapINI(char const* path)
         return 0;
 
     for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
-        it->bindings.clear();
+        it->m_Bindings.clear();
 
     // Per [KeyCmd] section, "nickname" selects the existing KeyCmd
     // (the first with that id, or none) and every later "key" is appended to it while one is
@@ -319,7 +319,7 @@ int LoadUserKeyMapINI(char const* path)
                 binding.virtualKey = 0;
                 binding.modifiers = 0;
                 if (ParseKeyValue(reader, &binding))
-                    cmd->bindings.push_back(binding);
+                    cmd->m_Bindings.push_back(binding);
             }
         }
         ++sectionCount;
@@ -342,21 +342,21 @@ int SaveUserKeyMapINI(char const* fullPath)
     for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
     {
         KeyCmd* const cmd = &*it;
-        if (cmd->bindings.empty())
+        if (cmd->m_Bindings.empty())
             continue;
-        if (cmd->nicknameID == 0)
+        if (cmd->m_NicknameID == 0)
             continue;
 
-        char const* nick = (cmd->nicknameID < KEY_CMD_NICKNAME_COUNT)
-                               ? g_KeyCmdNicknames[cmd->nicknameID]
+        char const* nick = (cmd->m_NicknameID < KEY_CMD_NICKNAME_COUNT)
+                               ? g_KeyCmdNicknames[cmd->m_NicknameID]
                                : "USER_NONE";
         fprintf(file, "\n[KeyCmd]\n");
         fprintf(file, "nickname = %s\n", nick);
 
         unsigned bindIndex = 0;
-        for (; bindIndex < cmd->bindings.size(); ++bindIndex)
+        for (; bindIndex < cmd->m_Bindings.size(); ++bindIndex)
         {
-            KeyBinding const& binding = cmd->bindings[bindIndex];
+            KeyBinding const& binding = cmd->m_Bindings[bindIndex];
             fprintf(file, "key = %d", binding.virtualKey);
             if (binding.modifiers == KEY_MOD_SHIFT)
                 fprintf(file, ",SHIFT\n");
@@ -404,13 +404,13 @@ bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsign
     for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
     {
         KeyCmd* const cmd = &*it;
-        if (cmd->nicknameID != nicknameID)
+        if (cmd->m_NicknameID != nicknameID)
             continue;
         out->nicknameID = nicknameID;
-        if (bindingIndex < cmd->bindings.size())
+        if (bindingIndex < cmd->m_Bindings.size())
         {
-            out->virtualKey = cmd->bindings[bindingIndex].virtualKey;
-            out->modifiers = cmd->bindings[bindingIndex].modifiers;
+            out->virtualKey = cmd->m_Bindings[bindingIndex].virtualKey;
+            out->modifiers = cmd->m_Bindings[bindingIndex].modifiers;
             return true;
         }
     }
@@ -458,9 +458,9 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
         return false;
 
     unsigned bindIndex = 0;
-    for (; bindIndex < cmd->bindings.size(); ++bindIndex)
+    for (; bindIndex < cmd->m_Bindings.size(); ++bindIndex)
     {
-        KeyBinding& binding = cmd->bindings[bindIndex];
+        KeyBinding& binding = cmd->m_Bindings[bindIndex];
         if (binding.virtualKey != oldVirtualKey || binding.modifiers != oldModifiers)
             continue;
 
@@ -471,20 +471,20 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
             return true;
         }
 
-        cmd->bindings.erase(cmd->bindings.begin() + (int)bindIndex);
+        cmd->m_Bindings.erase(cmd->m_Bindings.begin() + (int)bindIndex);
         return true;
     }
 
     // Not found: insert only when NewVirtualKey != 0 and fewer than two bindings exist.
     if (newVirtualKey == 0)
         return false;
-    if (cmd->bindings.size() >= 2)
+    if (cmd->m_Bindings.size() >= 2)
         return false;
 
     KeyBinding added = {};
     added.virtualKey = newVirtualKey;
     added.modifiers = newModifiers;
-    cmd->bindings.push_back(added);
+    cmd->m_Bindings.push_back(added);
     return false; // retail returns false after an insert too
 }
 
@@ -677,16 +677,16 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
                 {
                     KeyCmd* const cmd = *cmdIt;
                     unsigned bindIndex = 0;
-                    for (; bindIndex < cmd->bindings.size(); ++bindIndex)
+                    for (; bindIndex < cmd->m_Bindings.size(); ++bindIndex)
                     {
-                        KeyBinding const* binding = &cmd->bindings[bindIndex];
+                        KeyBinding const* binding = &cmd->m_Bindings[bindIndex];
                         if ((unsigned)binding->virtualKey != record->key)
                             continue;
                         if (!cmd->BindingMatchesState(binding, record))
                             continue;
                         // Consumed returns at once: the lent modifiers are NOT restored on
                         // this path, as retail.
-                        if (DispatchKeyCommand(cmd->nicknameID, mode))
+                        if (DispatchKeyCommand(cmd->m_NicknameID, mode))
                         {
                             return true;
                         }
@@ -776,14 +776,14 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
         {
             KeyCmd* const cmd = *cmdIt;
             unsigned bindIndex = 0;
-            for (; bindIndex < cmd->bindings.size(); ++bindIndex)
+            for (; bindIndex < cmd->m_Bindings.size(); ++bindIndex)
             {
-                KeyBinding const* binding = &cmd->bindings[bindIndex];
+                KeyBinding const* binding = &cmd->m_Bindings[bindIndex];
                 if ((unsigned)binding->virtualKey != record->key)
                     continue;
                 if (!cmd->BindingMatchesState(binding, record))
                     continue;
-                if (DispatchKeyCommand(cmd->nicknameID, 2))
+                if (DispatchKeyCommand(cmd->m_NicknameID, 2))
                     return true;
             }
         }
@@ -803,13 +803,13 @@ bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
              cmdIt != group->commands.end(); ++cmdIt)
         {
             KeyCmd* const cmd = *cmdIt;
-            if (cmd->nicknameID != nicknameID)
+            if (cmd->m_NicknameID != nicknameID)
                 continue;
             out->nicknameID = nicknameID;
-            if (cmd->bindings.empty())
+            if (cmd->m_Bindings.empty())
                 continue;
 
-            KeyBinding const& binding = cmd->bindings[0];
+            KeyBinding const& binding = cmd->m_Bindings[0];
             out->virtualKey = binding.virtualKey;
             out->modifiers = binding.modifiers;
             return true;
@@ -826,9 +826,9 @@ bool KeyMapIsCommandHeld(unsigned nicknameID)
         return false;
 
     unsigned index = 0;
-    for (; index < cmd->bindings.size(); ++index)
+    for (; index < cmd->m_Bindings.size(); ++index)
     {
-        KeyBinding const& binding = cmd->bindings[index];
+        KeyBinding const& binding = cmd->m_Bindings[index];
 
         // Re-read for every binding.
         unsigned modifiers = 0;

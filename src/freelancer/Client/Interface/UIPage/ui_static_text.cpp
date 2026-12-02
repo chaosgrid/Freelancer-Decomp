@@ -64,7 +64,7 @@ void CUIStaticText::Draw()
     // 0x00599ce0: the layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
     // DAT_0067dbc4 is set, then TextWin's Draw (a tail jump to 0x005a1d40).
     if (g_UIPageLayoutFrames != 0)
-        UIPageDrawLayoutFrame(&placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
+        UIPageDrawLayoutFrame(&m_Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
     CTextWin::Draw();
 }
 

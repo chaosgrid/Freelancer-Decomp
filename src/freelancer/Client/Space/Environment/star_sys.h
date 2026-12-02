@@ -49,8 +49,8 @@ namespace Universe
 // vptr). A bare ObjectHandle, not an Object3D: its destructor releases nothing.
 struct StarSphereLayer
 {
-    CMeshHolder holder;
-    CacheString name;
+    CMeshHolder m_Holder;
+    CacheString m_Name;
 
     // FUN_00552fd0 -- load the layer's mesh when it is not bound yet.
     void Load();

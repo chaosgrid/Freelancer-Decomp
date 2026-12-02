@@ -263,7 +263,7 @@ CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*Reader*/)
     g_HUDDamageIndicator = this;
     CHUDItem::m_Name = "DamageIndicator";
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&position);
+    SetPosition(&m_Position);
     CWin3D::Create(nullptr, nullptr);
     CWin3D::SetName("HUD_DamageIndicator");
     m_ClassName = "HUD_DamageIndicator";
@@ -279,7 +279,7 @@ bool CHUD_DamageIndicator::Create(CWin3D* newParent, void* data)
 {
     // LAB_004f3d70 (this = the WinControl face).
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&position);
+    SetPosition(&m_Position);
     return CWin3D::Create(newParent, data);
 }
 

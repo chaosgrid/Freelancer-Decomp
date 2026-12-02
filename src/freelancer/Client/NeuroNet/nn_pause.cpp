@@ -261,7 +261,7 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         float const* const offset3 = reinterpret_cast<float const*>(a);
         SetOffset(offset3[0], offset3[1], offset3[2]);
-        SetPosition(&position);
+        SetPosition(&m_Position);
         return 0;
     }
     if (msg != WIN_MSG_CONFIRM_ANSWER || a != 1)

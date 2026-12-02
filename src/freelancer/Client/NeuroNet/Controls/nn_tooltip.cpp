@@ -146,7 +146,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
 
     // Through this file's own engine (DAT_00672448).
     Matrix orientation;
-    orientation = cam->world;
+    orientation = cam->m_World;
     if (g_ToolTipMath == nullptr)
         g_ToolTipMath = Acquire3DMathEngine();
     Vector topLeft;
@@ -159,7 +159,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     bottomRightLocal.y = (float)(
         ((double)cam->m_Viewport[3] - cam->m_ScreenCenterY) / cam->m_YScale * cam->m_ZNear);
     bottomRightLocal.z = -cam->m_ZNear;
-    orientation = cam->world;
+    orientation = cam->m_World;
     Vector bottomRight;
     Win3DTransformByMatrix(bottomRight, orientation, bottomRightLocal);
 
@@ -194,7 +194,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     }
 
     // The caption's font scale at the CURRENT depth, then its extent.
-    m_Text.SetScale(0.35f, position.z);
+    m_Text.SetScale(0.35f, m_Position.z);
     int extent[2] = {0, 0};
     m_Text.GetExtent(extent);
 
@@ -241,7 +241,7 @@ void CNNToolTipControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_CULL_FACE);
 
-    m_Text.SetScale(0.35f, position.z);
+    m_Text.SetScale(0.35f, m_Position.z);
     m_Bounds[3] = -m_Height;
     m_Bounds[2] = m_Width;
     m_Bounds[0] = 0.0f;
@@ -251,7 +251,7 @@ void CNNToolTipControl::Draw()
     m_Width = (float)(unsigned)extent[0];
     m_Height = (float)(unsigned)extent[1];
 
-    ProjectedPoint const screen = ProjectUIPoint(&position);
+    ProjectedPoint const screen = ProjectUIPoint(&m_Position);
     if (m_DrawBackground != 0)
     {
         float const padW = m_Width + 3.0f;

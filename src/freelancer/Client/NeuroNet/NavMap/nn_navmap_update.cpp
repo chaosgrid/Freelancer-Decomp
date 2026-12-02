@@ -758,21 +758,21 @@ bool CNeuroNetNavMap::CursorRayPoint(Vector* outPoint)
                                  (double)cam->m_ZNear);
     local.z = -cam->m_ZNear;
     Matrix orientation;
-    orientation = cam->world;
+    orientation = cam->m_World;
     Vector turned;
     Win3DTransformByMatrix(turned, orientation, local);
 
     // Scaled onto this control's depth (Offset z + Position z), moved by
     // (0.0025, -0.001) and made relative to Offset + Position in x / y; z is the scaled ray's
     // own and then 0.
-    double const k = ((double)m_Offset.z + (double)position.z) /
+    double const k = ((double)m_Offset.z + (double)m_Position.z) /
                      (double)turned.z;
     float const x = (float)((double)turned.x * k);
     float const y = (float)((double)turned.y * k);
     double const z = k * (double)turned.z;
-    double const originX = (double)position.x + (double)m_Offset.x;
+    double const originX = (double)m_Position.x + (double)m_Offset.x;
     float const originY = (float)((double)m_Offset.y +
-                                             (double)position.y);
+                                             (double)m_Position.y);
     outPoint->x = (float)((double)x +
                                      (double)NAV_MAP_RAY_OFFSET_X);
     outPoint->y = (float)((double)y -

@@ -80,19 +80,19 @@ namespace
 // body.
 void RichTextSurface::Release()
 {
-    if (dc != nullptr)
+    if (m_Dc != nullptr)
     {
-        if (previousObject != nullptr)
-            SelectObject(dc, previousObject);
-        if (bitmap != nullptr)
-            DeleteObject(bitmap);
-        DeleteDC(dc);
+        if (m_PreviousObject != nullptr)
+            SelectObject(m_Dc, m_PreviousObject);
+        if (m_Bitmap != nullptr)
+            DeleteObject(m_Bitmap);
+        DeleteDC(m_Dc);
     }
-    height = -1;
-    width = -1;
-    previousObject = nullptr;
-    bitmap = nullptr;
-    dc = nullptr;
+    m_Height = -1;
+    m_Width = -1;
+    m_PreviousObject = nullptr;
+    m_Bitmap = nullptr;
+    m_Dc = nullptr;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -102,11 +102,11 @@ void RichTextSurface::Release()
 CBaseRichTextWin::CBaseRichTextWin()
 {
     // FUN_005793e0.
-    m_Surface.height = -1;
-    m_Surface.width = -1;
-    m_Surface.dc = nullptr;
-    m_Surface.bitmap = nullptr;
-    m_Surface.previousObject = nullptr;
+    m_Surface.m_Height = -1;
+    m_Surface.m_Width = -1;
+    m_Surface.m_Dc = nullptr;
+    m_Surface.m_Bitmap = nullptr;
+    m_Surface.m_PreviousObject = nullptr;
     m_Image = nullptr;
 
     // The hover record is set up twice, as retail.
@@ -193,14 +193,14 @@ bool CBaseRichTextWin::HitTest(Vector const* ray)
     // stays double.
     if (m_NeverHit != 0)
         return false;
-    double const t = (double)position.z / ray->z;
+    double const t = (double)m_Position.z / ray->z;
     float const pointY = (float)(t * ray->y);
-    double const deltaX = t * ray->x - position.x;
+    double const deltaX = t * ray->x - m_Position.x;
     if (deltaX < 0.0)
         return false;
     if (!(deltaX <= (double)m_WorldRect[2] - m_WorldRect[0]))
         return false;
-    double const deltaY = (double)position.y - pointY;
+    double const deltaY = (double)m_Position.y - pointY;
     if (deltaY < 0.0)
         return false;
     if (!(deltaY <= (double)m_WorldRect[1] - m_WorldRect[3]))
@@ -289,14 +289,14 @@ void CBaseRichTextWin::Draw()
 
     if ((m_SurfaceDirty != 0 || m_LayoutDirty != 0) && m_PixelWidth > 0 && m_PixelHeight > 0)
     {
-        SelectClipRgn(m_Surface.dc, nullptr);
+        SelectClipRgn(m_Surface.m_Dc, nullptr);
         RECT fill;
         fill.left = 0;
         fill.top = 0;
-        fill.right = m_Surface.width;
-        fill.bottom = m_Surface.height;
+        fill.right = m_Surface.m_Width;
+        fill.bottom = m_Surface.m_Height;
         HBRUSH const brush = CreateSolidBrush(0);
-        FillRect(m_Surface.dc, &fill, brush);
+        FillRect(m_Surface.m_Dc, &fill, brush);
         if (brush != nullptr)
             DeleteObject(brush);
 
@@ -332,7 +332,7 @@ void CBaseRichTextWin::Draw()
         m_LayoutList.Execute(m_Trc, true);
 
         // Read the 16-bit DIB back out of the bitmap: deselect it, GetDIBits, reselect it.
-        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.height);
+        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.m_Height);
         unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
         struct DibInfo
         {
@@ -342,25 +342,25 @@ void CBaseRichTextWin::Draw()
         DibInfo info;
         memset(&info, 0, sizeof(info));
         info.header.biSize = 0x28;
-        info.header.biWidth = m_Surface.width;
-        info.header.biHeight = -m_Surface.height;
+        info.header.biWidth = m_Surface.m_Width;
+        info.header.biHeight = -m_Surface.m_Height;
         info.header.biPlanes = 1;
         info.header.biBitCount = 0x10;
         info.header.biSizeImage = bufferBytes;
-        SelectObject(m_Surface.dc, m_Surface.previousObject);
-        int const lines = GetDIBits(m_Surface.dc, m_Surface.bitmap, 0,
-                                    (UINT)m_Surface.height, buffer,
+        SelectObject(m_Surface.m_Dc, m_Surface.m_PreviousObject);
+        int const lines = GetDIBits(m_Surface.m_Dc, m_Surface.m_Bitmap, 0,
+                                    (UINT)m_Surface.m_Height, buffer,
                                     reinterpret_cast<BITMAPINFO*>(&info), 0);
-        SelectObject(m_Surface.dc, m_Surface.bitmap);
+        SelectObject(m_Surface.m_Dc, m_Surface.m_Bitmap);
 
         // Every drawn (non-black) pixel gets the A1 bit.
         if (lines != 0)
         {
             unsigned char* row = buffer;
-            for (int y = 0; y < m_Surface.height; ++y)
+            for (int y = 0; y < m_Surface.m_Height; ++y)
             {
                 unsigned short* const pixels = reinterpret_cast<unsigned short*>(row);
-                for (int x = 0; x < m_Surface.width; ++x)
+                for (int x = 0; x < m_Surface.m_Width; ++x)
                 {
                     if (pixels[x] != 0)
                         pixels[x] = (unsigned short)(pixels[x] | 0x8000);
@@ -375,8 +375,8 @@ void CBaseRichTextWin::Draw()
             unsigned long format = (unsigned long)PixelFormatFromD3D(0);
             PixelFormatFind(&format, 0x10, 5, 5, 5, 1);
             Genresult const result = m_Image->SetFromBuffer(
-                buffer, &format, (unsigned long)m_Surface.width,
-                (unsigned long)m_Surface.height, (unsigned long)m_Pitch);
+                buffer, &format, (unsigned long)m_Surface.m_Width,
+                (unsigned long)m_Surface.m_Height, (unsigned long)m_Pitch);
             if (result == 0)
                 m_SurfaceDirty = 0;
             else
@@ -412,7 +412,7 @@ void CBaseRichTextWin::Draw()
             DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
             DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
             DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-            Win3DBindModelview(nullptr, &placement);
+            Win3DBindModelview(nullptr, &m_Placement);
             Win3DColor4Ubv(m_FrameColor);
             Win3DDisable(WIN3D_TEXTURE2D);
             Win3DBegin(WIN3D_LINE_LOOP);
@@ -631,10 +631,10 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     along.y = 0.0f;
     along.z = 0.0f;
     Vector offset;
-    RichTextMathEngine()->TransformMatrix(offset, orientation,
+    RichTextMathEngine()->TransformMatrix(offset, m_Orientation,
                                           along);
     created->SetOffset(offset.x, offset.y, offset.z);
-    created->SetTransform(&placement);
+    created->SetTransform(&m_Placement);
     return created;
 }
 
@@ -670,9 +670,9 @@ void CBaseRichTextWin::SetAttachOffset(Vector const* newOffset)
     float const old[3] = {m_AttachOffset.x, m_AttachOffset.y, m_AttachOffset.z};
     m_AttachOffset = *newOffset;
     Vector moved;
-    float const deltaZ = position.z - old[2];
-    moved.x = (float)((double)position.x - old[0] + m_AttachOffset.x);
-    moved.y = (float)((double)position.y - old[1] + m_AttachOffset.y);
+    float const deltaZ = m_Position.z - old[2];
+    moved.x = (float)((double)m_Position.x - old[0] + m_AttachOffset.x);
+    moved.y = (float)((double)m_Position.y - old[1] + m_AttachOffset.y);
     moved.z = deltaZ + m_AttachOffset.z;
     CWinControl::SetPosition(&moved);
 }
@@ -689,7 +689,7 @@ void CBaseRichTextWin::SetNormSize(float width, float height)
         TransformSetIdentity(beside);
         beside.translation.x = m_NormWidth;
         Transform placed;
-        RichTextMathEngine()->MulTransform(placed, placement,
+        RichTextMathEngine()->MulTransform(placed, m_Placement,
                                            beside);
         m_ScrollBarV->SetTransform(&placed);
     }
@@ -701,7 +701,7 @@ void CBaseRichTextWin::SetNormSize(float width, float height)
     TransformSetIdentity(below);
     below.translation.y = m_NormHeight;
     Transform placed;
-    RichTextMathEngine()->MulTransform(placed, placement,
+    RichTextMathEngine()->MulTransform(placed, m_Placement,
                                        below);
     m_ScrollBarH->SetTransform(&placed);
 }
@@ -717,7 +717,7 @@ void CBaseRichTextWin::EnsureSurface()
     float m[16];
     DALib::g_Pipeline->GetProjection(m);
 
-    Transform const& xform = placement;
+    Transform const& xform = m_Placement;
 
     // The top-left corner (0, 0, 0) into world space, then through the projection; each row sums
     // z, y, x, then the constant, as retail.
@@ -794,7 +794,7 @@ void CBaseRichTextWin::EnsureSurface()
 
     int const surfaceW = RoundSurfaceSize(m_PixelWidth);
     int const surfaceH = RoundSurfaceSize(m_PixelHeight);
-    if (surfaceH > 0 && surfaceW > 0 && (m_Surface.height != surfaceH || m_Surface.width != surfaceW))
+    if (surfaceH > 0 && surfaceW > 0 && (m_Surface.m_Height != surfaceH || m_Surface.m_Width != surfaceW))
     {
         // The release inline, then the release again once the size differs from the -1 it just
         // wrote (always, since both sizes are positive), as retail.
@@ -802,25 +802,25 @@ void CBaseRichTextWin::EnsureSurface()
         if (surfaceW != -1 || surfaceH != -1)
         {
             m_Surface.Release();
-            m_Surface.width = surfaceW;
-            m_Surface.height = surfaceH;
+            m_Surface.m_Width = surfaceW;
+            m_Surface.m_Height = surfaceH;
             HDC const screenDc = GetDC(nullptr);
-            m_Surface.dc = CreateCompatibleDC(screenDc);
-            if (m_Surface.dc != nullptr)
+            m_Surface.m_Dc = CreateCompatibleDC(screenDc);
+            if (m_Surface.m_Dc != nullptr)
             {
-                m_Surface.bitmap = CreateCompatibleBitmap(screenDc, m_Surface.width, m_Surface.height);
-                if (m_Surface.bitmap != nullptr)
-                    m_Surface.previousObject = SelectObject(m_Surface.dc, m_Surface.bitmap);
+                m_Surface.m_Bitmap = CreateCompatibleBitmap(screenDc, m_Surface.m_Width, m_Surface.m_Height);
+                if (m_Surface.m_Bitmap != nullptr)
+                    m_Surface.m_PreviousObject = SelectObject(m_Surface.m_Dc, m_Surface.m_Bitmap);
             }
             ReleaseDC(nullptr, screenDc);
         }
 
-        m_Pitch = m_Surface.width * 2;
+        m_Pitch = m_Surface.m_Width * 2;
         m_SurfaceDirty = 1;
         if ((m_Pitch & 3) != 0)
             m_Pitch = m_Pitch - (m_Pitch & 3) + 4;
 
-        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.height);
+        unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.m_Height);
         unsigned char* const buffer = static_cast<unsigned char*>(operator new(bufferBytes));
         memset(buffer, 0, bufferBytes);
 
@@ -837,8 +837,8 @@ void CBaseRichTextWin::EnsureSurface()
         desc.srcFormat = &srcFormat;
         desc.dstFormat = &dstFormat;
         desc.pixels = buffer;
-        desc.width = (unsigned long)m_Surface.width;
-        desc.height = (unsigned long)m_Surface.height;
+        desc.width = (unsigned long)m_Surface.m_Width;
+        desc.height = (unsigned long)m_Surface.m_Height;
         desc.pitch = (unsigned long)m_Pitch;
         desc.drawTile = &ScreenQuadDrawBigImageTile;
 
@@ -874,7 +874,7 @@ void CBaseRichTextWin::EnsureSurface()
         m_LayoutDirty = 1;
         m_SurfaceDirty = 1;
     }
-    m_Trc.BindToDc(m_Surface.dc);
+    m_Trc.BindToDc(m_Surface.m_Dc);
 }
 
 CDeviceTRC* CBaseRichTextWin::GetDeviceTRC()
@@ -898,7 +898,7 @@ void CBaseRichTextWin::MarkDirty(bool surface, bool layout)
 void CBaseRichTextWin::RebuildLayoutIfDirty()
 {
     // FUN_0057a680.
-    if (m_Surface.dc == nullptr || m_LayoutDirty == 0)
+    if (m_Surface.m_Dc == nullptr || m_LayoutDirty == 0)
         return;
 
     m_Trc.ResetToDefault();

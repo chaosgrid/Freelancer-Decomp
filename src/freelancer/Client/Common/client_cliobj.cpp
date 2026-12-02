@@ -60,12 +60,12 @@ namespace Archetype
 {
     struct CliMaterialEntry
     {
-        unsigned long pathCRC;
-        int textureID;
-        int materialID;
-        void* vMeshHandle;
-        void* matAnimHandle;
-        int refCount;
+        unsigned long m_PathCRC;
+        int m_TextureID;
+        int m_MaterialID;
+        void* m_VMeshHandle;
+        void* m_MatAnimHandle;
+        int m_RefCount;
 
         // FUN_0041acf0 — init probe/entry fields from path CRC.
         void Init(char const* path);
@@ -74,12 +74,12 @@ namespace Archetype
     // FUN_0041acf0 — init probe/entry fields from path CRC.
     void CliMaterialEntry::Init(char const* path)
     {
-        pathCRC = DACOM_CRC::GetCRC32(path);
-        textureID = -1;
-        materialID = -1;
-        vMeshHandle = nullptr;
-        matAnimHandle = nullptr;
-        refCount = 1;
+        m_PathCRC = DACOM_CRC::GetCRC32(path);
+        m_TextureID = -1;
+        m_MaterialID = -1;
+        m_VMeshHandle = nullptr;
+        m_MatAnimHandle = nullptr;
+        m_RefCount = 1;
     }
 
     namespace
@@ -266,13 +266,13 @@ namespace Archetype
             candidate.Init(path);
             std::pair<std::map<unsigned long, CliMaterialEntry>::iterator, bool> const result =
                 g_MaterialCacheByCRC.insert(std::pair<unsigned long const, CliMaterialEntry>(
-                    candidate.pathCRC, candidate));
+                    candidate.m_PathCRC, candidate));
             LeaveCriticalSection(&g_MaterialCacheLock.cs);
 
             CliMaterialEntry* const entry = &result.first->second;
             *out = entry;
             if (!result.second)
-                entry->refCount += 1;
+                entry->m_RefCount += 1;
             return result.second;
         }
 
@@ -302,7 +302,7 @@ namespace Archetype
                 DALib::g_TextureLib->SetGenericSlot(4, (unsigned long)groupOverride);
             }
 
-            Genresult const result = DALib::g_TextureLib->LoadTextureGroup(filesys, &entry->textureID);
+            Genresult const result = DALib::g_TextureLib->LoadTextureGroup(filesys, &entry->m_TextureID);
 
             if (restoreGroup)
                 DALib::g_TextureLib->SetGenericSlot(4, savedGroup);
@@ -313,28 +313,28 @@ namespace Archetype
 
         void DestroyMaterialEntryResources(CliMaterialEntry* entry)
         {
-            if (entry->textureID != -1)
+            if (entry->m_TextureID != -1)
             {
-                DALib::g_TextureLib->GarbageCollect(entry->textureID);
-                entry->textureID = -1;
+                DALib::g_TextureLib->GarbageCollect(entry->m_TextureID);
+                entry->m_TextureID = -1;
             }
 
-            if (entry->materialID != -1)
+            if (entry->m_MaterialID != -1)
             {
-                DALib::g_MaterialLib->DeleteGroup(entry->materialID);
-                entry->materialID = -1;
+                DALib::g_MaterialLib->DeleteGroup(entry->m_MaterialID);
+                entry->m_MaterialID = -1;
             }
 
-            if (entry->matAnimHandle != nullptr)
+            if (entry->m_MatAnimHandle != nullptr)
             {
-                DALib::g_MatAnimLibrary->UnloadAnimationGroup(entry->matAnimHandle);
-                entry->matAnimHandle = nullptr;
+                DALib::g_MatAnimLibrary->UnloadAnimationGroup(entry->m_MatAnimHandle);
+                entry->m_MatAnimHandle = nullptr;
             }
 
-            if (entry->vMeshHandle != nullptr)
+            if (entry->m_VMeshHandle != nullptr)
             {
-                DALib::g_VMeshLibrary->Unload(entry->vMeshHandle);
-                entry->vMeshHandle = nullptr;
+                DALib::g_VMeshLibrary->Unload(entry->m_VMeshHandle);
+                entry->m_VMeshHandle = nullptr;
             }
         }
 
@@ -387,20 +387,20 @@ namespace Archetype
                     Genresult materialResult = -1;
                     if (DALib::g_MaterialLib != nullptr)
                         materialResult =
-                            DALib::g_MaterialLib->LoadFromFileSystem(filesys, &entry->materialID);
+                            DALib::g_MaterialLib->LoadFromFileSystem(filesys, &entry->m_MaterialID);
 
                     // These library null tests are retail's.
                     if (DALib::g_MatAnimLibrary != nullptr)
-                        entry->matAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
+                        entry->m_MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
                     if (DALib::g_VMeshLibrary != nullptr)
-                        entry->vMeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
+                        entry->m_VMeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
 
                     // Nothing loaded at all -> the entry leaves the cache (FUN_0041ba10 +
                     // FUN_0041b590 under the lock) and the result becomes null.
-                    if (!texOk && materialResult < 0 && entry->vMeshHandle == nullptr &&
-                        entry->matAnimHandle == nullptr)
+                    if (!texOk && materialResult < 0 && entry->m_VMeshHandle == nullptr &&
+                        entry->m_MatAnimHandle == nullptr)
                     {
-                        unsigned long const key = entry->pathCRC;   // the node dies with the erase
+                        unsigned long const key = entry->m_PathCRC;   // the node dies with the erase
                         EnterCriticalSection(&g_MaterialCacheLock.cs);
                         g_MaterialCacheByCRC.erase(key);
                         LeaveCriticalSection(&g_MaterialCacheLock.cs);
@@ -416,11 +416,11 @@ namespace Archetype
                 return nullptr;
 
             // For a cache hit and a fresh load alike, with no library null test.
-            if (forceApply && entry->materialID != -1)
+            if (forceApply && entry->m_MaterialID != -1)
             {
                 DALib::g_MaterialLib->ApplyVerifyGroup(
-                    entry->materialID, nullptr, reinterpret_cast<void*>(0x3f800000));
-                DALib::g_MaterialLib->ResolveTexturesGroup(entry->materialID, 0.0f);
+                    entry->m_MaterialID, nullptr, reinterpret_cast<void*>(0x3f800000));
+                DALib::g_MaterialLib->ResolveTexturesGroup(entry->m_MaterialID, 0.0f);
             }
 
             return entry;
@@ -440,18 +440,18 @@ namespace Archetype
 
             Genresult materialResult = -1;
             if (DALib::g_MaterialLib != nullptr)
-                materialResult = DALib::g_MaterialLib->LoadFromFileSystem(filesys, &entry->materialID);
+                materialResult = DALib::g_MaterialLib->LoadFromFileSystem(filesys, &entry->m_MaterialID);
 
             if (DALib::g_MatAnimLibrary != nullptr)
-                entry->matAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
+                entry->m_MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
             if (DALib::g_VMeshLibrary != nullptr)
-                entry->vMeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
+                entry->m_VMeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
 
             // Erasing the node frees the entry (FUN_0041bd40 / FUN_0041bd10, FUN_0041b590).
-            if (!texOk && materialResult < 0 && entry->vMeshHandle == nullptr &&
-                entry->matAnimHandle == nullptr)
+            if (!texOk && materialResult < 0 && entry->m_VMeshHandle == nullptr &&
+                entry->m_MatAnimHandle == nullptr)
             {
-                unsigned long const key = entry->pathCRC;       // the node dies with the erase
+                unsigned long const key = entry->m_PathCRC;       // the node dies with the erase
                 EnterCriticalSection(&g_MaterialCacheLock.cs);
                 g_MaterialCacheByCRC.erase(key);
                 LeaveCriticalSection(&g_MaterialCacheLock.cs);
@@ -459,11 +459,11 @@ namespace Archetype
             }
         }
 
-        if (entry != nullptr && forceApply && entry->materialID != -1)
+        if (entry != nullptr && forceApply && entry->m_MaterialID != -1)
         {
             DALib::g_MaterialLib->ApplyVerifyGroup(
-                entry->materialID, nullptr, reinterpret_cast<void*>(0x3f800000));
-            DALib::g_MaterialLib->ResolveTexturesGroup(entry->materialID, 0.0f);
+                entry->m_MaterialID, nullptr, reinterpret_cast<void*>(0x3f800000));
+            DALib::g_MaterialLib->ResolveTexturesGroup(entry->m_MaterialID, 0.0f);
         }
         return entry;
     }
@@ -504,11 +504,11 @@ namespace Archetype
                 return -1;
 
             EnterCriticalSection(&g_MaterialCacheLock.cs);
-            if (entry->materialID != -1)
+            if (entry->m_MaterialID != -1)
             {
                 DALib::g_MaterialLib->ApplyVerifyGroup(
-                    entry->materialID, nullptr, reinterpret_cast<void*>(0x3f800000));
-                DALib::g_MaterialLib->ResolveTexturesGroup(entry->materialID, 0.0f);
+                    entry->m_MaterialID, nullptr, reinterpret_cast<void*>(0x3f800000));
+                DALib::g_MaterialLib->ResolveTexturesGroup(entry->m_MaterialID, 0.0f);
             }
             LeaveCriticalSection(&g_MaterialCacheLock.cs);
             return 0;
@@ -525,15 +525,15 @@ namespace Archetype
             CliMaterialEntry* entry = *slot;
             if (entry != nullptr)
             {
-                --entry->refCount;
-                if (entry->refCount <= 0)
+                --entry->m_RefCount;
+                if (entry->m_RefCount <= 0)
                     DestroyMaterialEntryResources(entry);
-                remaining = entry->refCount;
+                remaining = entry->m_RefCount;
                 // Erasing the node frees the entry with it (retail FUN_0041b590 on the
                 // equal_range); Entry is not touched afterwards.
                 if (remaining <= 0)
                 {
-                    unsigned long const key = entry->pathCRC;   // the node dies with the erase
+                    unsigned long const key = entry->m_PathCRC;   // the node dies with the erase
                     g_MaterialCacheByCRC.erase(key);
                 }
             }
@@ -871,10 +871,10 @@ namespace Archetype
     // FUN_00555810 — random pick from live EffectArch* vector.
     EffectArch* CliDistanceRecord::Activate()
     {
-        if (liveBegin == nullptr)
+        if (m_LiveBegin == nullptr)
             return nullptr;
 
-        int count = (int)(liveEnd - liveBegin);
+        int count = (int)(m_LiveEnd - m_LiveBegin);
         if (count == 0)
             return nullptr;
 
@@ -882,23 +882,23 @@ namespace Archetype
         // count; retail has no clamp.
         int raw = rand() * count;
         int pick = (raw + ((raw >> 31) & 0x7fff)) >> 15;
-        return liveBegin[pick];
+        return m_LiveBegin[pick];
     }
 
     // FUN_005559c0 (also inlined in FUN_00555860).
     void CliDistanceRecord::ClearLiveEffects()
     {
         // A null live begin is an empty range (retail FUN_005559c0 just finds begin == end).
-        if (liveBegin == nullptr)
+        if (m_LiveBegin == nullptr)
             return;
-        EffectArch** it = liveBegin;
-        EffectArch** end = liveEnd;
+        EffectArch** it = m_LiveBegin;
+        EffectArch** end = m_LiveEnd;
         while (it != end)
         {
             (*it)->Release();
             it += 1;
         }
-        liveEnd = liveBegin;
+        m_LiveEnd = m_LiveBegin;
     }
 
     // FUN_00555860 — rebuild live list from EffectId keys (Slot12 Arg unused by AddRef body).
@@ -907,12 +907,12 @@ namespace Archetype
         ClearLiveEffects();
 
         int idCount = 0;
-        if (effectIDBegin != nullptr && effectIDEnd != nullptr)
-            idCount = (int)(effectIDEnd - effectIDBegin);
+        if (m_EffectIDBegin != nullptr && m_EffectIDEnd != nullptr)
+            idCount = (int)(m_EffectIDEnd - m_EffectIDBegin);
 
         int capacity = 0;
-        if (liveBegin != nullptr && liveCap != nullptr)
-            capacity = (int)(liveCap - liveBegin);
+        if (m_LiveBegin != nullptr && m_LiveCap != nullptr)
+            capacity = (int)(m_LiveCap - m_LiveBegin);
 
         if (capacity < idCount)
         {
@@ -925,14 +925,14 @@ namespace Archetype
 
             // Retail copies old live entries then OnReceive-destroys old buffer — after
             // ClearLiveEffects the live range is empty, so just swap buffers.
-            delete[] liveBegin;
-            liveBegin = newBuf;
-            liveEnd = newBuf;
-            liveCap = newBuf != nullptr ? newBuf + newCap : nullptr;
+            delete[] m_LiveBegin;
+            m_LiveBegin = newBuf;
+            m_LiveEnd = newBuf;
+            m_LiveCap = newBuf != nullptr ? newBuf + newCap : nullptr;
         }
 
-        unsigned* idIt = effectIDBegin;
-        unsigned* idEnd = effectIDEnd;
+        unsigned* idIt = m_EffectIDBegin;
+        unsigned* idEnd = m_EffectIDEnd;
         while (idIt != idEnd)
         {
             // The reserve above guarantees room for every id, so the plain store never
@@ -941,8 +941,8 @@ namespace Archetype
             if (arch != nullptr)
             {
                 arch->AddRef(arg);
-                *liveEnd = arch;
-                liveEnd += 1;
+                *m_LiveEnd = arch;
+                m_LiveEnd += 1;
             }
             idIt += 1;
         }
@@ -989,14 +989,14 @@ namespace Archetype
             {
                 // FUN_00406b80: buffers freed only; the live EffectArch references are NOT
                 // released here (that is Slot13's job, FUN_00407530).
-                delete[] it->effectIDBegin;
-                it->effectIDBegin = nullptr;
-                it->effectIDEnd = nullptr;
-                it->effectIDCap = nullptr;
-                delete[] it->liveBegin;
-                it->liveBegin = nullptr;
-                it->liveEnd = nullptr;
-                it->liveCap = nullptr;
+                delete[] it->m_EffectIDBegin;
+                it->m_EffectIDBegin = nullptr;
+                it->m_EffectIDEnd = nullptr;
+                it->m_EffectIDCap = nullptr;
+                delete[] it->m_LiveBegin;
+                it->m_LiveBegin = nullptr;
+                it->m_LiveEnd = nullptr;
+                it->m_LiveCap = nullptr;
                 it += 1;
             }
             delete[] m_DistanceRecords.begin;
@@ -1013,14 +1013,14 @@ namespace Archetype
     // (no null test on the record in retail).
     void CliDistanceRecord::DestroyBuffers()
     {
-        delete[] liveBegin;
-        liveBegin = nullptr;
-        liveEnd = nullptr;
-        liveCap = nullptr;
-        delete[] effectIDBegin;
-        effectIDBegin = nullptr;
-        effectIDEnd = nullptr;
-        effectIDCap = nullptr;
+        delete[] m_LiveBegin;
+        m_LiveBegin = nullptr;
+        m_LiveEnd = nullptr;
+        m_LiveCap = nullptr;
+        delete[] m_EffectIDBegin;
+        m_EffectIDBegin = nullptr;
+        m_EffectIDEnd = nullptr;
+        m_EffectIDCap = nullptr;
     }
 
     namespace
@@ -1069,12 +1069,12 @@ namespace Archetype
         // A record's +0x04 and +0x14 blocks are VC6 vector headers (cookie, begin, end, cap).
         CliVc6Vector<unsigned>* RecordEffectIDs(CliDistanceRecord* record)
         {
-            return reinterpret_cast<CliVc6Vector<unsigned>*>(&record->effectIDCookie);
+            return reinterpret_cast<CliVc6Vector<unsigned>*>(&record->m_EffectIDCookie);
         }
 
         CliVc6Vector<void*>* RecordLive(CliDistanceRecord* record)
         {
-            return reinterpret_cast<CliVc6Vector<void*>*>(&record->liveCookie);
+            return reinterpret_cast<CliVc6Vector<void*>*>(&record->m_LiveCookie);
         }
 
         // FUN_0040dfa0 -- copy-construct a distance record in raw storage: threshold, both
@@ -1082,36 +1082,36 @@ namespace Archetype
         // for n == 0), end = cap = begin + n.
         void CopyConstructDistanceRecord(CliDistanceRecord* dst, CliDistanceRecord const* src)
         {
-            dst->distanceThreshold = src->distanceThreshold;
-            dst->effectIDCookie = src->effectIDCookie;
+            dst->m_DistanceThreshold = src->m_DistanceThreshold;
+            dst->m_EffectIDCookie = src->m_EffectIDCookie;
             unsigned idCount = 0;
-            if (src->effectIDBegin != nullptr)
-                idCount = (unsigned)(src->effectIDEnd - src->effectIDBegin);
+            if (src->m_EffectIDBegin != nullptr)
+                idCount = (unsigned)(src->m_EffectIDEnd - src->m_EffectIDBegin);
             unsigned* ids = new unsigned[idCount];
             unsigned j = 0;
             while (j < idCount)
             {
-                ids[j] = src->effectIDBegin[j];
+                ids[j] = src->m_EffectIDBegin[j];
                 j += 1;
             }
-            dst->effectIDBegin = ids;
-            dst->effectIDEnd = ids + idCount;
-            dst->effectIDCap = ids + idCount;
+            dst->m_EffectIDBegin = ids;
+            dst->m_EffectIDEnd = ids + idCount;
+            dst->m_EffectIDCap = ids + idCount;
 
-            dst->liveCookie = src->liveCookie;
+            dst->m_LiveCookie = src->m_LiveCookie;
             unsigned liveCount = 0;
-            if (src->liveBegin != nullptr)
-                liveCount = (unsigned)(src->liveEnd - src->liveBegin);
+            if (src->m_LiveBegin != nullptr)
+                liveCount = (unsigned)(src->m_LiveEnd - src->m_LiveBegin);
             EffectArch** live = new EffectArch*[liveCount];
             j = 0;
             while (j < liveCount)
             {
-                live[j] = src->liveBegin[j];
+                live[j] = src->m_LiveBegin[j];
                 j += 1;
             }
-            dst->liveBegin = live;
-            dst->liveEnd = live + liveCount;
-            dst->liveCap = live + liveCount;
+            dst->m_LiveBegin = live;
+            dst->m_LiveEnd = live + liveCount;
+            dst->m_LiveCap = live + liveCount;
         }
     }
 
@@ -1120,7 +1120,7 @@ namespace Archetype
     void CliDistanceRecord::Assign(CliDistanceRecord const* src)
     {
         CliDistanceRecord* mutableSrc = const_cast<CliDistanceRecord*>(src);
-        distanceThreshold = src->distanceThreshold;
+        m_DistanceThreshold = src->m_DistanceThreshold;
         if (this != src)
             AssignVc6Vector(RecordEffectIDs(this), RecordEffectIDs(mutableSrc));
         AssignVc6Vector(RecordLive(this), RecordLive(mutableSrc));
@@ -1297,11 +1297,11 @@ namespace Archetype
                 return;
 
             unsigned count = 0;
-            if (record->effectIDBegin != nullptr && record->effectIDEnd != nullptr)
-                count = (unsigned)(record->effectIDEnd - record->effectIDBegin);
+            if (record->m_EffectIDBegin != nullptr && record->m_EffectIDEnd != nullptr)
+                count = (unsigned)(record->m_EffectIDEnd - record->m_EffectIDBegin);
             unsigned cap = 0;
-            if (record->effectIDBegin != nullptr && record->effectIDCap != nullptr)
-                cap = (unsigned)(record->effectIDCap - record->effectIDBegin);
+            if (record->m_EffectIDBegin != nullptr && record->m_EffectIDCap != nullptr)
+                cap = (unsigned)(record->m_EffectIDCap - record->m_EffectIDBegin);
 
             if (count + 1 > cap)
             {
@@ -1310,17 +1310,17 @@ namespace Archetype
                 unsigned index = 0;
                 while (index < count)
                 {
-                    newBuf[index] = record->effectIDBegin[index];
+                    newBuf[index] = record->m_EffectIDBegin[index];
                     index += 1;
                 }
-                delete[] record->effectIDBegin;
-                record->effectIDBegin = newBuf;
-                record->effectIDEnd = newBuf + count;
-                record->effectIDCap = newBuf + newCap;
+                delete[] record->m_EffectIDBegin;
+                record->m_EffectIDBegin = newBuf;
+                record->m_EffectIDEnd = newBuf + count;
+                record->m_EffectIDCap = newBuf + newCap;
             }
 
-            *record->effectIDEnd = effectID;
-            record->effectIDEnd += 1;
+            *record->m_EffectIDEnd = effectID;
+            record->m_EffectIDEnd += 1;
         }
     }
 
@@ -1385,7 +1385,7 @@ namespace Archetype
         if (added == nullptr)
             return true;
 
-        added->distanceThreshold = threshold;
+        added->m_DistanceThreshold = threshold;
         unsigned valueIndex = 1;
         while (!reader->IsValueEmpty(valueIndex))
         {
@@ -1706,7 +1706,7 @@ namespace Archetype
             CliDistanceRecord* it = records->begin;
             while (index < count)
             {
-                if (distance < it->distanceThreshold)
+                if (distance < it->m_DistanceThreshold)
                 {
                     if (index == 0)
                         return nullptr;
@@ -2975,7 +2975,7 @@ namespace Archetype
         // Unlike the base's surface_hit_effects, the appended record is not null-tested.
         float threshold = reader->GetValueFloat(0);
         CliDistanceRecord* added = PushEmptyDistanceRecord(&m_ShieldHitEffects);
-        added->distanceThreshold = threshold;
+        added->m_DistanceThreshold = threshold;
         unsigned valueIndex = 1;
         while (!reader->IsValueEmpty(valueIndex))
         {

@@ -90,8 +90,8 @@ void CRearViewCamera::Update(float deltaSeconds)
         position.y = offset.y + shipPos.y;
         position.z = offset.z + shipPos.z;
 
-        space->world = orientation;
-        space->worldPos = position;
+        space->m_World = orientation;
+        space->m_WorldPos = position;
         space->m_ViewDirty = 1;
     }
 

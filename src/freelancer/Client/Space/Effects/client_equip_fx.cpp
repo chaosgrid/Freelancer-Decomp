@@ -1056,7 +1056,7 @@ namespace
         m_Host->SpawnSurfaceHitEffect(other->GetID(), hitArch, &hitInfo->point, &hitInfo->surfaceNormal, &companion);
         // Dead in retail: FUN_00539f90 never writes its fifth argument, so the slot stays null
         // and this does not run.
-        CEffectBase* const effect = companion.effect;
+        CEffectBase* const effect = companion.m_Effect;
         if (effect != nullptr)
         {
             effect->SetIntensity(m_Equip->GetRelativeHealth());
@@ -1085,7 +1085,7 @@ namespace
         CProjectile const* const shot = ObjectCast<CProjectile>(munObject, CObject::CLASS_MUNITION);
         m_Host->SpawnSurfaceHitEffect(shot->m_OwnerID, hitArch, &hitInfo->point, &hitInfo->surfaceNormal, &companion);
         // As in OnCollisionHit (never runs: the slot stays null).
-        CEffectBase* const effect = companion.effect;
+        CEffectBase* const effect = companion.m_Effect;
         if (effect != nullptr)
         {
             effect->SetIntensity(m_Equip->GetRelativeHealth());
@@ -1198,10 +1198,10 @@ namespace
 
     struct CliEngineNozzleSlot
     {
-        unsigned short subObjID;    // +0x00
+        unsigned short m_SubObjID;    // +0x00
         unsigned short Pad02;
-        CParticleEffect* trailFX;   // +0x04  companion+0x9c
-        CParticleEffect* cruiseFX;  // +0x08  companion+0xa0/+0xa4
+        CParticleEffect* m_TrailFX;   // +0x04  companion+0x9c
+        CParticleEffect* m_CruiseFX;  // +0x08  companion+0xa0/+0xa4
 
         // FUN_00528d00 -- the slot's destructor body: the cruise reference, then the trail
         // reference.
@@ -1491,10 +1491,10 @@ namespace
     CliEngineNozzleSlot* CliEngineNozzlePushBack(CCliEngineEquipFX* wrapper)
     {
         CliEngineNozzleSlot empty;
-        empty.subObjID = 0;
+        empty.m_SubObjID = 0;
         empty.Pad02 = 0;
-        empty.trailFX = nullptr;
-        empty.cruiseFX = nullptr;
+        empty.m_TrailFX = nullptr;
+        empty.m_CruiseFX = nullptr;
         wrapper->m_Nozzles.m_Slots.push_back(empty);
         return &wrapper->m_Nozzles.m_Slots.back();
     }
@@ -1557,7 +1557,7 @@ namespace
 
             // An empty slot appended, then it takes the nozzle's +0 word.
             CliEngineNozzleSlot* const slot = CliEngineNozzlePushBack(this);
-            slot->subObjID = cur->m_SubObjID;
+            slot->m_SubObjID = cur->m_SubObjID;
             Transform const* const local = &hpXform;
             int const part = (int)cur->m_ParentInstance;
 
@@ -1568,7 +1568,7 @@ namespace
                 CParticleEffect* const effect = ParticleEffectCreate();
                 effect->Attach(m_Host, part, local);
                 if (effect->CParticleEffect::Start(trailArch) != 0)
-                    CliEngineAssignParticleRef(slot->trailFX, effect);
+                    CliEngineAssignParticleRef(slot->m_TrailFX, effect);
                 effect->Release();
             }
             // Cruise: the NPC arch makes the 0x90 cruise effect, the player's arch a plain one.
@@ -1589,7 +1589,7 @@ namespace
 
             cruise->Attach(m_Host, part, local);
             if (cruise->CParticleEffect::Start(cruiseArch) != 0)
-                CliEngineAssignParticleRef(slot->cruiseFX, cruise);
+                CliEngineAssignParticleRef(slot->m_CruiseFX, cruise);
             cruise->Release();
         }
     }
@@ -1790,10 +1790,10 @@ namespace
         if (wrapper == nullptr)
             return nullptr;
         CliEquipFXBaseFill(wrapper, equip, host);
-        wrapper->m_Companion.effectArch = nullptr;
-        wrapper->m_Companion.sound = nullptr;
-        wrapper->m_Companion.effect = nullptr;
-        wrapper->m_Companion.light = nullptr;
+        wrapper->m_Companion.m_EffectArch = nullptr;
+        wrapper->m_Companion.m_Sound = nullptr;
+        wrapper->m_Companion.m_Effect = nullptr;
+        wrapper->m_Companion.m_Light = nullptr;
         return wrapper;
     }
 
@@ -1877,8 +1877,8 @@ namespace
         CliEquipFXBaseFill(wrapper, equip, host);
         for (int i = 0; i < 4; ++i)
         {
-            wrapper->m_BeamCompanion.slot[i] = nullptr;
-            wrapper->m_OperatingCompanion.slot[i] = nullptr;
+            wrapper->m_BeamCompanion.m_Slot[i] = nullptr;
+            wrapper->m_OperatingCompanion.m_Slot[i] = nullptr;
         }
         wrapper->m_OperatingEffect = nullptr;
         wrapper->m_CompleteSound = nullptr;
@@ -1943,11 +1943,11 @@ namespace
             if (beam != nullptr)
                 beam->AddRef();
             m_BeamCompanion.Clear();
-            m_BeamCompanion.effect = beam;
+            m_BeamCompanion.m_Effect = beam;
             if (beam != nullptr)
                 beam->AddRef();
-            m_BeamCompanion.sound = nullptr;
-            m_BeamCompanion.light = nullptr;
+            m_BeamCompanion.m_Sound = nullptr;
+            m_BeamCompanion.m_Light = nullptr;
             if (beam != nullptr)
                 beam->Release();
         }
@@ -2055,10 +2055,10 @@ namespace
         if (wrapper == nullptr)
             return nullptr;
         CliEquipFXBaseFill(wrapper, equip, host);
-        wrapper->m_Companion.effectArch = nullptr;
-        wrapper->m_Companion.sound = nullptr;
-        wrapper->m_Companion.effect = nullptr;
-        wrapper->m_Companion.light = nullptr;
+        wrapper->m_Companion.m_EffectArch = nullptr;
+        wrapper->m_Companion.m_Sound = nullptr;
+        wrapper->m_Companion.m_Effect = nullptr;
+        wrapper->m_Companion.m_Light = nullptr;
 
         // The companion archetype, no tests; hp_particles (+0x58) is a char pointer.
         Archetype::CCliEQThrusterArchetype const* const comp =
@@ -2113,7 +2113,7 @@ namespace
         case EQUIP_ACTIVATING:
         case EQUIP_DEACTIVATING:
         {
-            CEffectBase* const effect = m_Companion.effect;
+            CEffectBase* const effect = m_Companion.m_Effect;
             if (effect != nullptr)
             {
                 effect->SetIntensity(code == EQUIP_ACTIVATING ? 1.0f : 0.0f);
@@ -2146,10 +2146,10 @@ namespace
         // FUN_00532210, with the base (FUN_00531a30) inlined.
         CliEquipFXBaseFill(this, equipParam, hostParam);
 
-        m_Companion.effectArch = nullptr;
-        m_Companion.sound = nullptr;
-        m_Companion.effect = nullptr;
-        m_Companion.light = nullptr;
+        m_Companion.m_EffectArch = nullptr;
+        m_Companion.m_Sound = nullptr;
+        m_Companion.m_Effect = nullptr;
+        m_Companion.m_Light = nullptr;
 
         // The CliEQAttachedFX is null without an equipment -- retail then reads +0x54 off null.
         Archetype::ICliObj* const comp = (m_Equip != nullptr) ? m_Equip->m_Arch->m_Companion : nullptr;
@@ -2198,7 +2198,7 @@ namespace
     {
         // FUN_00532490. A live equipment with a particle whose CliEQAttachedFX has use_throttle,
         // on a ship host: the particle's intensity follows CShip::Throttle (+0x29c).
-        if (m_Equip != nullptr && !m_Equip->IsDestroyed() && m_Companion.effect != nullptr)
+        if (m_Equip != nullptr && !m_Equip->IsDestroyed() && m_Companion.m_Effect != nullptr)
         {
             Archetype::ICliObj* const comp = (m_Equip != nullptr) ? m_Equip->m_Arch->m_Companion : nullptr;
             if (static_cast<Archetype::CCliEQAttachedFXArchetype const*>(comp)->m_UseThrottle && m_Host != nullptr &&
@@ -2206,7 +2206,7 @@ namespace
                 IsObjectClass(m_Host->m_Object, CObject::CLASS_SHIP))
             {
                 CShip const* const ship = static_cast<CShip const*>(m_Host->m_Object);
-                CEffectBase* const effect = m_Companion.effect;
+                CEffectBase* const effect = m_Companion.m_Effect;
                 effect->SetIntensity(ship->m_Throttle);
             }
         }
@@ -2430,8 +2430,8 @@ namespace
     // std::vector relocates the slots bitwise.
     void CliEngineNozzleSlot::Destruct()
     {
-        CliEngineReleaseParticleRef(cruiseFX);
-        CliEngineReleaseParticleRef(trailFX);
+        CliEngineReleaseParticleRef(m_CruiseFX);
+        CliEngineReleaseParticleRef(m_TrailFX);
     }
 
     // FUN_00529920 (on the vector at +0x10): erase(begin, end). The copy-down loop
@@ -2637,19 +2637,19 @@ namespace
             // Per nozzle, both effects killed and released.
             for (CliEngineNozzleSlot* slot = m_Nozzles.First(); slot != m_Nozzles.Last(); ++slot)
             {
-                if (slot->trailFX != nullptr)
+                if (slot->m_TrailFX != nullptr)
                 {
-                    slot->trailFX->Kill();
-                    if (slot->trailFX != nullptr)
+                    slot->m_TrailFX->Kill();
+                    if (slot->m_TrailFX != nullptr)
                     {
-                        slot->trailFX->Release();
-                        slot->trailFX = nullptr;
+                        slot->m_TrailFX->Release();
+                        slot->m_TrailFX = nullptr;
                     }
                 }
-                if (slot->cruiseFX != nullptr)
+                if (slot->m_CruiseFX != nullptr)
                 {
-                    slot->cruiseFX->Kill();
-                    CliEngineReleaseParticleRef(slot->cruiseFX);
+                    slot->m_CruiseFX->Kill();
+                    CliEngineReleaseParticleRef(slot->m_CruiseFX);
                 }
             }
             CliEngineClearNozzles(this);
@@ -2671,25 +2671,25 @@ namespace
                 (unsigned short)reinterpret_cast<uintptr_t>(param);
             for (CliEngineNozzleSlot* slot = m_Nozzles.First(); slot != m_Nozzles.Last(); ++slot)
             {
-                if (slot->subObjID != subObjID)
+                if (slot->m_SubObjID != subObjID)
                     continue;
-                if (slot->trailFX != nullptr)
+                if (slot->m_TrailFX != nullptr)
                 {
-                    slot->trailFX->Kill();
-                    if (slot->trailFX != nullptr)
+                    slot->m_TrailFX->Kill();
+                    if (slot->m_TrailFX != nullptr)
                     {
-                        slot->trailFX->Release();
-                        slot->trailFX = nullptr;
+                        slot->m_TrailFX->Release();
+                        slot->m_TrailFX = nullptr;
                     }
                 }
-                if (slot->cruiseFX == nullptr)
+                if (slot->m_CruiseFX == nullptr)
                     continue;
 
-                slot->cruiseFX->Kill();
-                if (slot->cruiseFX != nullptr)
+                slot->m_CruiseFX->Kill();
+                if (slot->m_CruiseFX != nullptr)
                 {
-                    slot->cruiseFX->Release();
-                    slot->cruiseFX = nullptr;
+                    slot->m_CruiseFX->Release();
+                    slot->m_CruiseFX = nullptr;
                 }
             }
             RepositionSounds();
@@ -2709,23 +2709,23 @@ namespace
         // FUN_00527d10. Per nozzle, trail then cruise: kill, then -- re-read -- release.
         for (CliEngineNozzleSlot* slot = m_Nozzles.First(); slot != m_Nozzles.Last(); ++slot)
         {
-            if (slot->trailFX != nullptr)
+            if (slot->m_TrailFX != nullptr)
             {
-                slot->trailFX->Kill();
-                if (slot->trailFX != nullptr)
+                slot->m_TrailFX->Kill();
+                if (slot->m_TrailFX != nullptr)
                 {
-                    slot->trailFX->Release();
-                    slot->trailFX = nullptr;
+                    slot->m_TrailFX->Release();
+                    slot->m_TrailFX = nullptr;
                 }
             }
-            if (slot->cruiseFX == nullptr)
+            if (slot->m_CruiseFX == nullptr)
                 continue;
 
-            slot->cruiseFX->Kill();
-            if (slot->cruiseFX != nullptr)
+            slot->m_CruiseFX->Kill();
+            if (slot->m_CruiseFX != nullptr)
             {
-                slot->cruiseFX->Release();
-                slot->cruiseFX = nullptr;
+                slot->m_CruiseFX->Release();
+                slot->m_CruiseFX = nullptr;
             }
         }
         // The inlined erase(begin, end).
@@ -2826,16 +2826,16 @@ namespace
             // Every nozzle particle gets the intensity, floored at 0 (NaN gives 0).
             for (CliEngineNozzleSlot* slot = m_Nozzles.First(); slot != m_Nozzles.Last(); ++slot)
             {
-                if (slot->trailFX != nullptr)
+                if (slot->m_TrailFX != nullptr)
                 {
                     float const value = (intensity > 0.0f) ? intensity : 0.0f;
-                    CParticleEffect* const effect = slot->trailFX;
+                    CParticleEffect* const effect = slot->m_TrailFX;
                     effect->SetIntensity(value);
                 }
-                if (slot->cruiseFX != nullptr)
+                if (slot->m_CruiseFX != nullptr)
                 {
                     float const value = (intensity > 0.0f) ? intensity : 0.0f;
-                    CParticleEffect* const effect = slot->cruiseFX;
+                    CParticleEffect* const effect = slot->m_CruiseFX;
                     effect->SetIntensity(value);
                 }
             }

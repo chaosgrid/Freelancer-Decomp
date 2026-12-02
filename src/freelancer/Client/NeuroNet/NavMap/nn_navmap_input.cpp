@@ -871,11 +871,11 @@ void CNeuroNetNavMap::ShowObjectTools()
     m_ObjectToolsShown = 1;
     m_OptionBridge->Show();
     rayPos.x = (float)((double)rayPos.x +
-                                   (double)m_OptionBridge->attachPosition.x);
+                                   (double)m_OptionBridge->m_AttachPosition.x);
     rayPos.y = (float)((double)rayPos.y +
-                                   (double)m_OptionBridge->attachPosition.y);
+                                   (double)m_OptionBridge->m_AttachPosition.y);
     rayPos.z = (float)((double)rayPos.z +
-                                   (double)m_OptionBridge->attachPosition.z);
+                                   (double)m_OptionBridge->m_AttachPosition.z);
     m_OptionBridge->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&rayPos), 0);
 
     // The zoom button of the view, hidden when the jump applies.

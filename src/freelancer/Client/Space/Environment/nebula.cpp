@@ -351,11 +351,11 @@ void NebulaClouds::ReleaseBits()
 void NebulaCloudPuff::Fill(Vector const& sample, float scale, Vector const& minCorner,
                            Vector const& maxCorner, float const* weights, int weightCount)
 {
-    position = sample;
+    m_Position = sample;
 
     // Constants: double 0x005e0bd8, double(0.8f) 0x005e0bd0.
     int const rSize = rand();
-    size = (float)(
+    m_Size = (float)(
         ((double)rSize * CLOUDS_RAND_SCALE * 0.40000003576278687 +
          0.800000011920929) *
         scale);
@@ -368,12 +368,12 @@ void NebulaCloudPuff::Fill(Vector const& sample, float scale, Vector const& minC
     double const t = (double)rTint * CLOUDS_RAND_SCALE;
     float const py = (float)(dy * t);
     float const pz = (float)(dz * t);
-    color.r = (float)(dx * t + minCorner.x);
-    color.g = py + minCorner.y;
-    color.b = pz + minCorner.z;
+    m_Color.r = (float)(dx * t + minCorner.x);
+    m_Color.g = py + minCorner.y;
+    m_Color.b = pz + minCorner.z;
 
     int const rIndex = rand();
-    shapeIndex = (rIndex * weightCount) / 32768;
+    m_ShapeIndex = (rIndex * weightCount) / 32768;
 
     // The weights accumulate on the FPU; the first running sum strictly above the pick
     // replaces +0x1c.
@@ -385,13 +385,13 @@ void NebulaCloudPuff::Fill(Vector const& sample, float scale, Vector const& minC
         running += weights[i];
         if (pick < running)
         {
-            shapeIndex = i;
+            m_ShapeIndex = i;
             break;
         }
     }
 
-    viewDepth = 0.0f;
-    lightningTimer = -1.0f;
+    m_ViewDepth = 0.0f;
+    m_LightningTimer = -1.0f;
 }
 
 // FUN_00550b60: rebuild the puff table while +0xec is set.
@@ -418,8 +418,8 @@ void NebulaClouds::RebuildBits()
         NebulaCloudPuff* puff = static_cast<NebulaCloudPuff*>(operator new(sizeof(NebulaCloudPuff)));
         if (puff != nullptr)
         {
-            puff->active = 0;
-            puff->hidden = 0;
+            puff->m_Active = 0;
+            puff->m_Hidden = 0;
         }
         table[i] = puff;
 
@@ -432,25 +432,25 @@ void NebulaClouds::RebuildBits()
                    m_PuffWeights, m_PuffShapeCount);
 
         Vector const drift = RandomInsideSphere(m_PuffDrift);
-        puff->velocity[0] = drift.x;
-        puff->velocity[1] = drift.y;
-        puff->velocity[2] = drift.z;
+        puff->m_Velocity[0] = drift.x;
+        puff->m_Velocity[1] = drift.y;
+        puff->m_Velocity[2] = drift.z;
 
         // A lightning duration <= 0 or unordered gives timer -1.0f. Constants 0x005e0df8 /
         // 0x005db0b8.
         if (!(m_LightningDuration > 0.0f))
         {
-            puff->lightningTimer = -1.0f;
+            puff->m_LightningTimer = -1.0f;
         }
         else
         {
             int const rPhase = rand();
-            puff->lightningTimer = (float)(
+            puff->m_LightningTimer = (float)(
                 (-0.800000011920929 -
                  (double)rPhase * CLOUDS_RAND_SCALE * 0.699999988079071) *
                 m_LightningGap);
         }
-        puff->active = 1;
+        puff->m_Active = 1;
     }
 }
 
@@ -545,20 +545,20 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
         // An ordered fade <= 0 deactivates every puff.
         if (m_Fade <= 0.0f)
         {
-            puff->active = 0;
-            puff->hidden = 1;
+            puff->m_Active = 0;
+            puff->m_Hidden = 1;
         }
-        if (puff->active == 0)
+        if (puff->m_Active == 0)
             continue;
         // <= and unordered distances stay active.
-        double const dx = (double)m_Centre[0] - puff->position.x;
-        double const dy = (double)m_Centre[1] - puff->position.y;
-        double const dz = (double)m_Centre[2] - puff->position.z;
+        double const dx = (double)m_Centre[0] - puff->m_Position.x;
+        double const dy = (double)m_Centre[1] - puff->m_Position.y;
+        double const dz = (double)m_Centre[2] - puff->m_Position.z;
         double const distSq = dz * dz + dy * dy + dx * dx;
         if (distSq > cullDistSq)
         {
-            puff->active = 0;
-            puff->hidden = 1;
+            puff->m_Active = 0;
+            puff->m_Hidden = 1;
         }
         else
             ++active;
@@ -579,8 +579,8 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
         {
             NebulaCloudPuff* const left = table[j - 1];
             NebulaCloudPuff* const right = table[j];
-            float const l = left->viewDepth;
-            float const r = right->viewDepth;
+            float const l = left->m_ViewDepth;
+            float const r = right->m_ViewDepth;
             bool const swap = g_CloudsSortDescending != 0 ? (l < r) : (l > r);
             if (swap)
             {
@@ -597,13 +597,13 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
     for (int i = 0; i < m_PuffCount; ++i)
     {
         // An inactive puff respawns while fewer than the budget are active.
-        if (table[i]->active == 0 && active < m_PuffBudget)
+        if (table[i]->m_Active == 0 && active < m_PuffBudget)
         {
             // On the sphere of radius R around the centre.
             float const spawnRadius = m_CloudRadius;
             Vector const onSphere = RandomOnUnitSphere();
             float const sz = (float)((double)spawnRadius * onSphere.z);
-            float* const pos = &table[i]->position.x;
+            float* const pos = &table[i]->m_Position.x;
             pos[0] = (float)((double)spawnRadius * onSphere.x +
                                         m_Centre[0]);
             pos[1] = (float)((double)spawnRadius * onSphere.y +
@@ -611,9 +611,9 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
             pos[2] = (float)((double)sz + m_Centre[2]);
 
             Vector const vel = RandomInsideSphere(m_PuffDrift);
-            table[i]->velocity[0] = vel.x;
-            table[i]->velocity[1] = vel.y;
-            table[i]->velocity[2] = vel.z;
+            table[i]->m_Velocity[0] = vel.x;
+            table[i]->m_Velocity[1] = vel.y;
+            table[i]->m_Velocity[2] = vel.z;
 
             // Visibility not below +0x10c accepts outright; otherwise the owner zone
             // (+0xc4, null rejects) must report a density above 0 at the new position.
@@ -636,27 +636,27 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
             {
                 // Inside an exclusion zone deeper than 0.9 it stays hidden.
                 ++active;
-                table[i]->active = 1;
-                table[i]->hidden = 0;
+                table[i]->m_Active = 1;
+                table[i]->m_Hidden = 0;
                 if (exclusionMgr != nullptr)
                 {
                     Exclusion::NebulaExclusionZone* hitZone;
                     float depth = -1.0f;
                     if (exclusionMgr->IsInExclusionZone(
-                            table[i]->position, &hitZone, &depth,
+                            table[i]->m_Position, &hitZone, &depth,
                             true) &&
                         depth > CLOUDS_EXCLUSION_DEPTH)
-                        table[i]->hidden = 1;
+                        table[i]->m_Hidden = 1;
                 }
             }
         }
 
         // Only active, visible puffs flash and move.
         NebulaCloudPuff* const puff = table[i];
-        if (puff->active == 0 || puff->hidden != 0)
+        if (puff->m_Active == 0 || puff->m_Hidden != 0)
             continue;
 
-        float* const timer = &puff->lightningTimer;
+        float* const timer = &puff->m_LightningTimer;
         float const period = m_LightningDuration;
         if (period > 0.0f)
         {
@@ -670,9 +670,9 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
                 if (m_LLightRange > 0.0f)
                 {
                     const float* const camPos = (const float*)cam->GetPosition();
-                    double const ax = (double)puff->lightningAnchor[0] - camPos[0];
-                    double const ay = (double)puff->lightningAnchor[1] - camPos[1];
-                    double const az = (double)puff->lightningAnchor[2] - camPos[2];
+                    double const ax = (double)puff->m_LightningAnchor[0] - camPos[0];
+                    double const ay = (double)puff->m_LightningAnchor[1] - camPos[1];
+                    double const az = (double)puff->m_LightningAnchor[2] - camPos[2];
                     double const anchorDistSq = az * az + ay * ay + ax * ax;
                     if (anchorDistSq < nearestDistSq)
                         nearestDistSq = (float)anchorDistSq;
@@ -691,14 +691,14 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
             {
                 // The timer just crossed zero: anchor = position; the lightning direction is
                 // a random in-plane direction of LookMatrix(anchor - camera), length 5.0.
-                puff->lightningAnchor[0] = puff->position.x;
-                puff->lightningAnchor[1] = puff->position.y;
-                puff->lightningAnchor[2] = puff->position.z;
+                puff->m_LightningAnchor[0] = puff->m_Position.x;
+                puff->m_LightningAnchor[1] = puff->m_Position.y;
+                puff->m_LightningAnchor[2] = puff->m_Position.z;
                 const Vector* const camPos = cam->GetPosition();
                 Vector toAnchor;
-                toAnchor.x = puff->lightningAnchor[0] - camPos->x;
-                toAnchor.y = puff->lightningAnchor[1] - camPos->y;
-                toAnchor.z = puff->lightningAnchor[2] - camPos->z;
+                toAnchor.x = puff->m_LightningAnchor[0] - camPos->x;
+                toAnchor.y = puff->m_LightningAnchor[1] - camPos->y;
+                toAnchor.z = puff->m_LightningAnchor[2] - camPos->z;
                 Matrix const look = LookMatrix(toAnchor);
 
                 int const rAngle = rand();
@@ -710,7 +710,7 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
                 Vector dir;
                 AcquireCloudsMath()->TransformMatrix(
                     dir, look, inPlane);
-                float* const driftDir = puff->lightningDir;
+                float* const driftDir = puff->m_LightningDir;
                 driftDir[0] = dir.x;
                 driftDir[1] = dir.y;
                 driftDir[2] = dir.z;
@@ -723,7 +723,7 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
                 driftDir[2] = (float)(scale * driftDir[2]);
 
                 int const rPhase = rand();
-                puff->lightningPhase =
+                puff->m_LightningPhase =
                     (float)((double)rPhase * CLOUDS_RAND_SCALE);
             }
 
@@ -733,15 +733,15 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
                 int const RA = rand();
                 float const a = (float)((double)RA * CLOUDS_RAND_SCALE);
                 int const RB = rand();
-                puff->lightningFlash = (float)(
+                puff->m_LightningFlash = (float)(
                     (double)RB * a * CLOUDS_RAND_SCALE);
             }
         }
 
-        float* const pos = &puff->position.x;
-        float const stepZ = (float)((double)dt * puff->velocity[2]);
-        pos[0] = (float)((double)dt * puff->velocity[0] + pos[0]);
-        pos[1] = (float)((double)dt * puff->velocity[1] + pos[1]);
+        float* const pos = &puff->m_Position.x;
+        float const stepZ = (float)((double)dt * puff->m_Velocity[2]);
+        pos[0] = (float)((double)dt * puff->m_Velocity[0] + pos[0]);
+        pos[1] = (float)((double)dt * puff->m_Velocity[1] + pos[1]);
         pos[2] = (float)((double)stepZ + pos[2]);
     }
 
@@ -760,43 +760,43 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
         // Past the budget (+0x10) -> hidden.
         if (i >= m_PuffBudget)
         {
-            puff->active = 0;
-            puff->hidden = 1;
+            puff->m_Active = 0;
+            puff->m_Hidden = 1;
             continue;
         }
 
         Vector const sample = RandomInsideSphere(m_CloudRadius);
-        puff->position.x = m_Centre[0] + sample.x;
-        puff->position.y = m_Centre[1] + sample.y;
-        puff->position.z = m_Centre[2] + sample.z;
+        puff->m_Position.x = m_Centre[0] + sample.x;
+        puff->m_Position.y = m_Centre[1] + sample.y;
+        puff->m_Position.z = m_Centre[2] + sample.z;
         Vector const drift = RandomInsideSphere(m_PuffDrift);
-        puff->velocity[0] = drift.x;
-        puff->velocity[1] = drift.y;
-        puff->velocity[2] = drift.z;
+        puff->m_Velocity[0] = drift.x;
+        puff->m_Velocity[1] = drift.y;
+        puff->m_Velocity[2] = drift.z;
 
         // A null zone (+0xc4) counts as outside; only an immersion strictly above 0 is in.
         Universe::IZoneImmersion const* const zone = m_Owner;
         if (zone == nullptr ||
-            !(zone->GetImmersion(puff->position) > 0.0))
+            !(zone->GetImmersion(puff->m_Position) > 0.0))
         {
-            puff->active = 0;
-            puff->hidden = 1;
+            puff->m_Active = 0;
+            puff->m_Hidden = 1;
             continue;
         }
 
         // An exclusion hit deeper than 0.9f (0x005e0e00) hides it again.
-        puff->active = 1;
-        puff->hidden = 0;
+        puff->m_Active = 1;
+        puff->m_Hidden = 0;
         if (exclMgr == nullptr)
             continue;
 
         Exclusion::NebulaExclusionZone* hitZone = nullptr;
         float hitDist = -1.0f;
-        if (exclMgr->IsInExclusionZone(puff->position, &hitZone,
+        if (exclMgr->IsInExclusionZone(puff->m_Position, &hitZone,
                                           &hitDist, true) &&
             hitDist > 0.9f)
         {
-            puff->hidden = 1;
+            puff->m_Hidden = 1;
         }
     }
 }
@@ -1381,26 +1381,26 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
 // FUN_00552570 — [Lightning] INI into the member at Nebula+0x100; no test of `this`.
 void NebulaLightning::LoadINI(INIReader& reader)
 {
-    if (active != 0)
-        active = 0;
-    zone = nullptr;
+    if (m_Active != 0)
+        m_Active = 0;
+    m_Zone = nullptr;
     while (reader.ReadValue())
     {
         if (reader.IsValue("gap"))
-            gap = reader.GetValueFloat(0);
+            m_Gap = reader.GetValueFloat(0);
         else if (reader.IsValue("color"))
         {
-            color.r = reader.GetValueFloat(0) * (1.0f / 255.0f);
-            color.g = reader.GetValueFloat(1) * (1.0f / 255.0f);
-            color.b = reader.GetValueFloat(2) * (1.0f / 255.0f);
+            m_Color.r = reader.GetValueFloat(0) * (1.0f / 255.0f);
+            m_Color.g = reader.GetValueFloat(1) * (1.0f / 255.0f);
+            m_Color.b = reader.GetValueFloat(2) * (1.0f / 255.0f);
         }
         else if (reader.IsValue("size"))
-            size = reader.GetValueFloat(0);
+            m_Size = reader.GetValueFloat(0);
         else if (reader.IsValue("duration"))
-            duration = reader.GetValueFloat(0);
+            m_Duration = reader.GetValueFloat(0);
     }
     Unknown_0x18 = 0.0f;
-    texture = nullptr;
+    m_Texture = nullptr;
     Unknown_0x3c[0] = 0.0f;
     Unknown_0x3c[1] = 0.0f;
     Unknown_0x3c[2] = 0.0f;
@@ -1408,18 +1408,18 @@ void NebulaLightning::LoadINI(INIReader& reader)
     // DAT_005db0b8 = double(0.7f)). This is the only write of +0x00 in Freelancer.exe, so
     // the draw's "+0x00 >= 0" test keeps a lightning with a positive gap dark for good.
     int const r = rand();
-    active = 1;
-    timer = (float)(
+    m_Active = 1;
+    m_Timer = (float)(
         ((double)(-0.8f) -
          (double)r * 3.0517578125e-05f * (double)0.7f) *
-        gap);
+        m_Gap);
 }
 
 // FUN_005526d0 — clear the lightning's active flag (+0x14c).
 void NebulaLightning::Disable()
 {
-    if (active != 0)
-        active = 0;
+    if (m_Active != 0)
+        m_Active = 0;
 }
 
 namespace
@@ -1511,7 +1511,7 @@ void NebulaLightning::Draw(ICamera* camera)
     // or advances the countdown, so with gap <= 0, NaN or no gap key retail goes on and
     // faults reading the null texture in FUN_00425640 (0x00425640). The port also
     // returns while the texture is null, before any render state is touched.
-    if (active == 0 || timer < 0.0f || texture == nullptr)
+    if (m_Active == 0 || m_Timer < 0.0f || m_Texture == nullptr)
         return;
 
     Win3DDisable(WIN3D_CULL_FACE);
@@ -1522,17 +1522,17 @@ void NebulaLightning::Draw(ICamera* camera)
     // The red product stays on the FPU between the two multiplies; green and blue are
     // rounded to float after the first.
     double const jitter = (double)rand() * 3.0517578125e-05f;
-    float const intensity = this->intensity;
+    float const flashIntensity = m_Intensity;
     float const red =
-        (float)((double)color.r * jitter * intensity);
+        (float)((double)m_Color.r * jitter * flashIntensity);
     float const green = (float)(
-        (double)(float)(color.g * jitter) * intensity);
+        (double)(float)(m_Color.g * jitter) * flashIntensity);
     float const blue = (float)(
-        (double)(float)(color.b * jitter) * intensity);
+        (double)(float)(m_Color.b * jitter) * flashIntensity);
 
     Win3DApplyCamera(camera);
 
-    Win3DBindTexture(texture->GetGPUHandle(0));
+    Win3DBindTexture(m_Texture->GetGPUHandle(0));
 
     Win3DColor3f(red, green, blue);
     Win3DBegin(WIN3D_QUADS);
@@ -1541,8 +1541,8 @@ void NebulaLightning::Draw(ICamera* camera)
     // segment.
     for (int i = 0; i < 8; ++i)
     {
-        if (segmentAge[i] < 3)
-            LightningDrawSegment(&segments[i], (const float*)camera->GetPosition());
+        if (m_SegmentAge[i] < 3)
+            LightningDrawSegment(&m_Segments[i], (const float*)camera->GetPosition());
     }
 
     Win3DEnd();
@@ -1635,7 +1635,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             else if (reader.IsHeader("Lightning"))
             {
                 m_Lightning.LoadINI(reader);
-                m_Lightning.zone = m_Zone;
+                m_Lightning.m_Zone = m_Zone;
             }
             else if (reader.IsHeader("BackgroundLightning"))
             {
@@ -2119,10 +2119,10 @@ float CNebulaEffect::GetZoneCenterRadius(float* outPos3)
 
 NebulaEffectCompanion::NebulaEffectCompanion()
 {
-    effectArch = nullptr;
-    sound = nullptr;
-    effect = nullptr;
-    light = nullptr;
+    m_EffectArch = nullptr;
+    m_Sound = nullptr;
+    m_Effect = nullptr;
+    m_Light = nullptr;
 }
 
 NebulaEffectCompanion::~NebulaEffectCompanion()
@@ -2158,7 +2158,7 @@ CNebulaEffect::CNebulaEffect()
       m_ActiveExclusionShell(nullptr)
 {
     // FUN_00504970. Bytes not stored below are deliberately left untouched.
-    m_Lightning.active = 0;
+    m_Lightning.m_Active = 0;
 
     m_ExteriorShapeCount = 0;
     m_ExteriorBitCount = 0;
@@ -3151,7 +3151,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     Win3DEnable(WIN3D_CULL_FACE);
 
     // The effect at +0xec (the companion's, released by Shutdown).
-    CEffectBase* const effect = m_Companion.effect;
+    CEffectBase* const effect = m_Companion.m_Effect;
     if (effect != nullptr)
     {
         effect->SetIntensity((float)(1.0 - m_InsideFade));

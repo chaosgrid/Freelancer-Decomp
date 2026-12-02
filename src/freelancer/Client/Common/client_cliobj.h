@@ -127,17 +127,17 @@ namespace Archetype
     // +0x04/+0x14 are VC6 vector cookies (FUN_00406dc0 surface_hit_effects pushes into +0x04).
     struct CliDistanceRecord
     {
-        float distanceThreshold; // +0x00
-        unsigned char effectIDCookie; // +0x04
-        unsigned char effectIDPad[3];
-        unsigned* effectIDBegin; // +0x08  CreateID keys → FUN_0040f080
-        unsigned* effectIDEnd;   // +0x0C
-        unsigned* effectIDCap;   // +0x10
-        unsigned char liveCookie; // +0x14  IDPMsgHandler this for live vector
-        unsigned char livePad[3];
-        EffectArch** liveBegin; // +0x18  EffectArch*
-        EffectArch** liveEnd;   // +0x1C
-        EffectArch** liveCap;   // +0x20
+        float m_DistanceThreshold; // +0x00
+        unsigned char m_EffectIDCookie; // +0x04
+        unsigned char m_EffectIDPad[3];
+        unsigned* m_EffectIDBegin; // +0x08  CreateID keys → FUN_0040f080
+        unsigned* m_EffectIDEnd;   // +0x0C
+        unsigned* m_EffectIDCap;   // +0x10
+        unsigned char m_LiveCookie; // +0x14  IDPMsgHandler this for live vector
+        unsigned char m_LivePad[3];
+        EffectArch** m_LiveBegin; // +0x18  EffectArch*
+        EffectArch** m_LiveEnd;   // +0x1C
+        EffectArch** m_LiveCap;   // +0x20
 
         // FUN_00555810 — random pick from the live EffectArch* vector.
         EffectArch* Activate();
@@ -154,10 +154,10 @@ namespace Archetype
     };
 
     static_assert(sizeof(CliDistanceRecord) == 0x24, "distance record stride 0x24");
-    static_assert(offsetof(CliDistanceRecord, effectIDBegin) == 0x08, "effect ids +0x08");
-    static_assert(offsetof(CliDistanceRecord, liveBegin) == 0x18, "live effects +0x18");
-    static_assert(offsetof(CliDistanceRecord, effectIDCookie) == 0x04, "id vector header +0x04");
-    static_assert(offsetof(CliDistanceRecord, liveCookie) == 0x14, "live vector header +0x14");
+    static_assert(offsetof(CliDistanceRecord, m_EffectIDBegin) == 0x08, "effect ids +0x08");
+    static_assert(offsetof(CliDistanceRecord, m_LiveBegin) == 0x18, "live effects +0x18");
+    static_assert(offsetof(CliDistanceRecord, m_EffectIDCookie) == 0x04, "id vector header +0x04");
+    static_assert(offsetof(CliDistanceRecord, m_LiveCookie) == 0x14, "live vector header +0x14");
 
     // Retail default case FUN_0040ca50: operator_new(0x54) + FUN_004068d0.
     // Layout +0x1C…+0x50: see the CliRoot table in docs/re/freelancer_cliobj.md.

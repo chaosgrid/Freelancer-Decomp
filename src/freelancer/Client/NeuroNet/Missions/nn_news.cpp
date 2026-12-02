@@ -312,7 +312,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
 
     m_DrawLayer = 0x64;
     SetOffset(0.0f, 0.0f, 0.0f);
-    SetPosition(&position);
+    SetPosition(&m_Position);
 
     m_IconPathCount = 7;
     m_IconPaths = static_cast<char const**>(::operator new(0x1c));
@@ -743,7 +743,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         float const* const target = reinterpret_cast<float const*>(a);
         SetOffset(target[0], target[1], target[2]);
-        SetPosition(&position);
+        SetPosition(&m_Position);
         return 0;
     }
     case WIN_NOTIFY_CLICK:

@@ -68,10 +68,10 @@ struct CSpaceCamera : ICamera
     {
         struct
         {
-            Matrix world;       // +0x004  orientation, row-major; ctor writes identity
-            Vector worldPos;    // +0x028
+            Matrix m_World;       // +0x004  orientation, row-major; ctor writes identity
+            Vector m_WorldPos;    // +0x028
         };
-        Transform worldXform;   // +0x004
+        Transform m_WorldXform;   // +0x004
     };
     unsigned char m_ViewDirty;   // +0x034  ctor sets 1; slot 0x40 clears it after rebuilding
     unsigned char Pad035[3];
@@ -79,10 +79,10 @@ struct CSpaceCamera : ICamera
     {
         struct
         {
-            Matrix view;        // +0x038  cached transpose(World)
-            Vector viewPos;     // +0x05c  cached -(World * WorldPos)
+            Matrix m_View;        // +0x038  cached transpose(World)
+            Vector m_ViewPos;     // +0x05c  cached -(World * WorldPos)
         };
-        Transform viewXform;    // +0x038
+        Transform m_ViewXform;    // +0x038
     };
     float  m_ScreenCenterX;       // +0x068  NOT initialised by the base ctor
     float  m_ScreenCenterY;       // +0x06c  NOT initialised by the base ctor

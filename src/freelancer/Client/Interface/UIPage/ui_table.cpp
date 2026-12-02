@@ -50,7 +50,7 @@ namespace
     // table space through the +0xf4 inverse.
     Vector UITableRayToLocal(CUITable const* table, Vector const* ray)
     {
-        double const scale = (double)table->position.z / ray->z;
+        double const scale = (double)table->m_Position.z / ray->z;
         Vector scaled;
         scaled.x = (float)(ray->x * scale);
         scaled.y = (float)(ray->y * scale);
@@ -214,7 +214,7 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
             Win3DIdentityRotation3X3(&offset.rotation);
             offset.translation = {m_ColumnEdges[col], m_RowEdges[row], 0.0f};
             Transform world;
-            UITableMath()->MulTransform(world, placement,
+            UITableMath()->MulTransform(world, m_Placement,
                                         offset);
             Transform const copy = world;
             (*cell)->SetTransform(&copy);
@@ -271,7 +271,7 @@ void CUITable::SetTransform(Transform const* newXform)
     SetPosition(&newXform->translation);
     float w = 0.0f;
     Transform inverse;
-    UITableMath()->GeneralInverse(inverse, w, placement);
+    UITableMath()->GeneralInverse(inverse, w, m_Placement);
     m_InverseTransform = inverse;
     Layout(0, 0, 0, 0);
 }
@@ -279,10 +279,10 @@ void CUITable::SetTransform(Transform const* newXform)
 void CUITable::SetPosition(Vector const* newPosition)
 {
     // LAB_00598850.
-    position = *newPosition;
+    m_Position = *newPosition;
     float w = 0.0f;
     Transform inverse;
-    UITableMath()->GeneralInverse(inverse, w, placement);
+    UITableMath()->GeneralInverse(inverse, w, m_Placement);
     m_InverseTransform = inverse;
     Layout(0, 0, 0, 0);
 }
@@ -381,7 +381,7 @@ void CUITable::Update()
 void CUITable::Draw()
 {
     // FUN_00598c40
-    Win3DBindModelview(nullptr, &placement);
+    Win3DBindModelview(nullptr, &m_Placement);
     UITableSetDrawStates();
     if (m_Selected != 0)
         UITableDrawRowQuad(this, m_SelectedRGBA, m_SelectedRow);
@@ -390,7 +390,7 @@ void CUITable::Draw()
 
     DrawChildren();
 
-    Win3DBindModelview(nullptr, &placement);
+    Win3DBindModelview(nullptr, &m_Placement);
     UITableSetDrawStates();
     Win3DColor4Ubv(m_FrameRGBA);
     Win3DBegin(WIN3D_LINE_LOOP);

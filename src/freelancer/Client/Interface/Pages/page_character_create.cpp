@@ -255,7 +255,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_SlideT = -1.0;
     m_LeaveDirection = 0;
     m_Leaving = 0;
-    m_DataFrameHome = m_DataFrame->position;
+    m_DataFrameHome = m_DataFrame->m_Position;
 
     // Hidden until the slide ends.
     HideWin3D(m_CharacterName);

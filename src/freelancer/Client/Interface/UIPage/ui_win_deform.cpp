@@ -56,7 +56,7 @@ CUIWinDeform::~CUIWinDeform()
 void CUIWinDeform::SetPosition(Vector const* newPosition)
 {
     // LAB_0059bb40 (RET 4).
-    position = *newPosition;
+    m_Position = *newPosition;
 
     if (m_Body.m_Deformable == nullptr)
         return;
@@ -89,7 +89,7 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
     SetPosition(&local.translation);
 
     // The top-left and bottom-right corners through the new orientation + position (+0x3c).
-    Transform const& xform = placement;
+    Transform const& xform = m_Placement;
     Vector corner;
     corner.x = m_Width * -0.5f;
     corner.y = m_Height * 0.5f;
@@ -172,7 +172,7 @@ void CUIWinDeform::Draw()
     // LAB_0059bda0. While DAT_0067dbc4 is set, the layout frame centred on the placement,
     // (-Width / 2, Height / 2)..(Width / 2, -Height / 2).
     if (g_UIPageLayoutFrames != 0)
-        UIPageDrawLayoutFrame(&placement, m_Width * -0.5f, m_Height * 0.5f, m_Width * 0.5f,
+        UIPageDrawLayoutFrame(&m_Placement, m_Width * -0.5f, m_Height * 0.5f, m_Width * 0.5f,
                               m_Height * -0.5f);
 
     if (m_Body.m_Deformable != nullptr)

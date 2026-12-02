@@ -486,7 +486,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             // LoadOptList pads every section to at least 15 rows, so 14 rows are always there.
             for (int index = 0; index < 14; ++index)
             {
-                if (m_OptionsA[index].id == 0x536)
+                if (m_OptionsA[index].m_ID == 0x536)
                     ShowRowTip(index);
             }
         }
@@ -643,7 +643,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
         for (int index = 0; index < 14; ++index)
         {
             if (source == m_OptScroll[index])
-                SetSliderOption((*options)[index].id, (int)b, index);
+                SetSliderOption((*options)[index].m_ID, (int)b, index);
         }
         if (m_CurPage != PREF_PAGE_INTERFACE || source != m_VideoModeCycle)
             return 0;
@@ -651,7 +651,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
         int row = -1;
         for (int index = 0; index < 14; ++index)
         {
-            if (row == -1 && m_OptionsA[index].id == 0x536)
+            if (row == -1 && m_OptionsA[index].m_ID == 0x536)
                 row = index;
         }
         SetSliderOption(0x536, (int)b, row);
@@ -667,11 +667,11 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             if (source != m_OptScroll[index])
                 continue;
-            if (m_OptionsB[index].id == 0x581)
+            if (m_OptionsB[index].m_ID == 0x581)
                 StopUISoundSlot(UI_SOUND_VOICE_TEST);
-            if (m_OptionsB[index].id == 0x538)
+            if (m_OptionsB[index].m_ID == 0x538)
                 StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
-            if (m_OptionsB[index].id == 0x539)
+            if (m_OptionsB[index].m_ID == 0x539)
                 StopUISoundSlot(UI_SOUND_MUSIC_TEST);
         }
         return 0;
@@ -738,12 +738,12 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             for (unsigned index = 0; index < options.size(); ++index)
             {
                 PrefOption const entry = options[index];
-                if (entry.header != 0 || entry.defaultValue == -1)
+                if (entry.m_Header != 0 || entry.m_DefaultValue == -1)
                     continue;
-                if (entry.slider != 0)
-                    SetSliderOption(entry.id, entry.defaultValue, -1);
+                if (entry.m_Slider != 0)
+                    SetSliderOption(entry.m_ID, entry.m_DefaultValue, -1);
                 else
-                    SetToggleOption(entry.id, entry.defaultValue, -1);
+                    SetToggleOption(entry.m_ID, entry.m_DefaultValue, -1);
             }
             // The x87 product is exact (24 x 7 bits), so double, not a rounded float, reaches ftol.
             PerfOption* const graphics = FindPerfOption("default_graphics");
@@ -800,7 +800,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 int row = -1;
                 for (int index = 0; index < 14; ++index)
                 {
-                    if (row == -1 && m_OptionsA[index].id == 0x536)
+                    if (row == -1 && m_OptionsA[index].m_ID == 0x536)
                         row = index;
                 }
                 if (row >= 0)
@@ -824,11 +824,11 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 {
                     int value = 0;
                     m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&value), 0);
-                    SetToggleOption(options[index].id, value, index);
+                    SetToggleOption(options[index].m_ID, value, index);
                 }
                 else if (m_CurPage == PREF_PAGE_INTERFACE && source == m_SmallButton[index])
                 {
-                    SetToggleOption(options[index].id, 0, index);
+                    SetToggleOption(options[index].m_ID, 0, index);
                 }
             }
         }
@@ -1720,7 +1720,7 @@ void CNNPreferences::LoadKeyList(char const* path)
                 {
                     KeyCmd* const cmd = FindKeyCmdByNickname(nickname);
                     if (cmd != nullptr)
-                        commandID = (int)cmd->nicknameID;
+                        commandID = (int)cmd->m_NicknameID;
                 }
             }
             else if (reader.IsValue("name"))
@@ -1771,9 +1771,9 @@ void CNNPreferences::AddKeyRow(int commandID, int category)
         }
         if (FindKeyCmdByID(id) != nullptr)
         {
-            if (FindKeyCmdByID(id)->idsName != 0)
+            if (FindKeyCmdByID(id)->m_IDsName != 0)
             {
-                nameIDs = (int)FindKeyCmdByID(id)->idsName;
+                nameIDs = (int)FindKeyCmdByID(id)->m_IDsName;
                 if (id == 0x14)
                     row.editable = 0;
             }
@@ -1781,8 +1781,8 @@ void CNNPreferences::AddKeyRow(int commandID, int category)
             {
                 nameIDs = -1;
             }
-            if (FindKeyCmdByID(id)->idsInfo != 0)
-                infoIDs = (int)FindKeyCmdByID(id)->idsInfo;
+            if (FindKeyCmdByID(id)->m_IDsInfo != 0)
+                infoIDs = (int)FindKeyCmdByID(id)->m_IDsInfo;
             else
                 infoIDs = -1;
         }
@@ -1912,29 +1912,29 @@ void CNNPreferences::BeginKeyCapture(int row, bool alt)
 void PrefOption::ParseLine(INIReader& reader, bool seed)
 {
     unsigned const count = reader.GetNumParameters();
-    id = reader.GetValueInt(0);
+    m_ID = reader.GetValueInt(0);
     if (count > 1)
     {
-        infoIDs = reader.GetValueInt(1);
-        defaultValue = reader.GetValueInt(2);
-        slider = (unsigned char)reader.GetValueBool(3);
-        disabledInGame = (unsigned char)reader.GetValueBool(4);
+        m_InfoIDs = reader.GetValueInt(1);
+        m_DefaultValue = reader.GetValueInt(2);
+        m_Slider = (unsigned char)reader.GetValueBool(3);
+        m_DisabledInGame = (unsigned char)reader.GetValueBool(4);
         if (count > 5)
         {
-            minimum = reader.GetValueInt(5);
-            maximum = reader.GetValueInt(6);
+            m_Minimum = reader.GetValueInt(5);
+            m_Maximum = reader.GetValueInt(6);
         }
     }
     else
     {
-        header = 1;
+        m_Header = 1;
     }
     if (!seed)
         return;
-    PerfOption* const perf = FindPerfOptionByIDs(id);
+    PerfOption* const perf = FindPerfOptionByIDs(m_ID);
     if (perf == nullptr)
         return;
-    perf->value = (float)(defaultValue * 0.01);
+    perf->value = (float)(m_DefaultValue * 0.01);
 }
 
 namespace
@@ -1942,14 +1942,14 @@ namespace
     PrefOption BlankOption()
     {
         PrefOption option;
-        option.id = -1;
-        option.infoIDs = -1;
-        option.defaultValue = -1;
-        option.minimum = -1;
-        option.maximum = -1;
-        option.slider = 0;
-        option.disabledInGame = 0;
-        option.header = 0;
+        option.m_ID = -1;
+        option.m_InfoIDs = -1;
+        option.m_DefaultValue = -1;
+        option.m_Minimum = -1;
+        option.m_Maximum = -1;
+        option.m_Slider = 0;
+        option.m_DisabledInGame = 0;
+        option.m_Header = 0;
         option.Pad17 = 0;
         return option;
     }
@@ -2017,13 +2017,13 @@ void CNNPreferences::TakeSnapshot()
             row = m_OptionsC[index];
         else if (m_CurPage == PREF_PAGE_AUDIO)
             row = m_OptionsB[index];
-        if (row.header != 0)
+        if (row.m_Header != 0)
         {
             m_Snapshot[index] = -1.0f;
         }
-        else if (row.slider != 0)
+        else if (row.m_Slider != 0)
         {
-            CUIScroll* const scroll = row.id == 0x536 ? m_VideoModeCycle : m_OptScroll[index];
+            CUIScroll* const scroll = row.m_ID == 0x536 ? m_VideoModeCycle : m_OptScroll[index];
             unsigned const value = (unsigned)scroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0);
             m_Snapshot[index] = (float)(long long)value;
         }
@@ -2156,32 +2156,32 @@ void CNNPreferences::ApplyPercent(int percent)
     for (unsigned index = 0; index < m_OptionsA.size(); ++index)
     {
         PrefOption const entry = m_OptionsA[index];
-        if (entry.defaultValue == -1)
+        if (entry.m_DefaultValue == -1)
             continue;
-        if (entry.slider != 0)
-            SetSliderOption(entry.id, entry.defaultValue, -1);
+        if (entry.m_Slider != 0)
+            SetSliderOption(entry.m_ID, entry.m_DefaultValue, -1);
         else
-            SetToggleOption(entry.id, entry.defaultValue, -1);
+            SetToggleOption(entry.m_ID, entry.m_DefaultValue, -1);
     }
     for (unsigned index = 0; index < m_OptionsB.size(); ++index)
     {
         PrefOption const entry = m_OptionsB[index];
-        if (entry.defaultValue == -1)
+        if (entry.m_DefaultValue == -1)
             continue;
-        if (entry.slider != 0)
-            SetSliderOption(entry.id, entry.defaultValue, -1);
+        if (entry.m_Slider != 0)
+            SetSliderOption(entry.m_ID, entry.m_DefaultValue, -1);
         else
-            SetToggleOption(entry.id, entry.defaultValue, -1);
+            SetToggleOption(entry.m_ID, entry.m_DefaultValue, -1);
     }
     for (unsigned index = 0; index < m_OptionsC.size(); ++index)
     {
         PrefOption const entry = m_OptionsC[index];
-        if (entry.defaultValue == -1)
+        if (entry.m_DefaultValue == -1)
             continue;
-        if (entry.slider != 0)
-            SetSliderOption(entry.id, entry.defaultValue, -1);
+        if (entry.m_Slider != 0)
+            SetSliderOption(entry.m_ID, entry.m_DefaultValue, -1);
         else
-            SetToggleOption(entry.id, entry.defaultValue, -1);
+            SetToggleOption(entry.m_ID, entry.m_DefaultValue, -1);
     }
 
     // No null tests on the two perf options below.
@@ -2276,29 +2276,29 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             for (unsigned index = 0; index < m_OptionsC.size(); ++index)
             {
                 PrefOption const entry = m_OptionsC[index];
-                if (entry.minimum == -1 || entry.id == 0x767)
+                if (entry.m_Minimum == -1 || entry.m_ID == 0x767)
                     continue;
-                if (entry.slider != 0)
+                if (entry.m_Slider != 0)
                 {
-                    if (value <= entry.minimum)
+                    if (value <= entry.m_Minimum)
                     {
-                        SetSliderOption(entry.id, 0, -1);
+                        SetSliderOption(entry.m_ID, 0, -1);
                     }
-                    else if (value >= entry.maximum)
+                    else if (value >= entry.m_Maximum)
                     {
-                        SetSliderOption(entry.id, 100, -1);
+                        SetSliderOption(entry.m_ID, 100, -1);
                     }
                     else
                     {
-                        double const scale = 100.0 / (double)(entry.maximum - entry.minimum);
-                        SetSliderOption(entry.id,
-                                        (int)(scale * (double)(value - entry.minimum)),
+                        double const scale = 100.0 / (double)(entry.m_Maximum - entry.m_Minimum);
+                        SetSliderOption(entry.m_ID,
+                                        (int)(scale * (double)(value - entry.m_Minimum)),
                                         -1);
                     }
                 }
                 else
                 {
-                    SetToggleOption(entry.id, (value >= entry.minimum && value <= entry.maximum) ? 1 : 0, -1);
+                    SetToggleOption(entry.m_ID, (value >= entry.m_Minimum && value <= entry.m_Maximum) ? 1 : 0, -1);
                 }
             }
             // general_graphics follows the preset (no null test).
@@ -2515,11 +2515,11 @@ void CNNPreferences::UpdateDirty(int id, float value)
             row = m_OptionsC[index];
         else if (m_CurPage == PREF_PAGE_AUDIO)
             row = m_OptionsB[index];
-        if (row.header != 0)
+        if (row.m_Header != 0)
             continue;
-        if (row.slider != 0)
+        if (row.m_Slider != 0)
         {
-            if (row.id == 0x536)
+            if (row.m_ID == 0x536)
                 continue;
             // The scroll value is widened as an unsigned qword before ftol.
             unsigned const scrollValue = (unsigned)m_OptScroll[index]->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0);
@@ -2530,7 +2530,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
         // Toggles count only while visible.
         if ((m_OptToggle[index]->m_Flags & WIN3D_VISIBLE) == 0)
             continue;
-        if (row.id == id)
+        if (row.m_ID == id)
         {
             // Retail: equal marks it, the reverse of the other toggles (0x004b204d: TEST AH,0x44;
             // JP skips on unequal or unordered).
@@ -2594,9 +2594,9 @@ void CNNPreferences::ShowRowTip(int row)
         entry = m_OptionsB[row];
     else
         return;
-    if (entry.infoIDs <= 0 || m_KeyCapture != 0 || m_VideoConfirm != 0)
+    if (entry.m_InfoIDs <= 0 || m_KeyCapture != 0 || m_VideoConfirm != 0)
         return;
-    ShowRowTipRecord(entry.infoIDs);
+    ShowRowTipRecord(entry.m_InfoIDs);
 }
 
 void CNNPreferences::ProbeModes(int)
@@ -2644,11 +2644,11 @@ void CNNPreferences::Revert(bool apply)
             row = m_OptionsC[index];
         else if (m_CurPage == PREF_PAGE_AUDIO)
             row = m_OptionsB[index];
-        if (row.header != 0)
+        if (row.m_Header != 0)
             continue;
-        if (row.slider != 0)
+        if (row.m_Slider != 0)
         {
-            if (row.id == 0x536)
+            if (row.m_ID == 0x536)
             {
                 // Back to the current video mode, every matching entry. The original matches the
                 // width and the 32-bit flag; the port matches the height too.
@@ -2681,11 +2681,11 @@ void CNNPreferences::Revert(bool apply)
             if (apply)
             {
                 m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)restored, 0);
-                SetSliderOption(row.id, restored, index);
+                SetSliderOption(row.m_ID, restored, index);
             }
             else
             {
-                SetSliderOption(row.id, restored, -1);
+                SetSliderOption(row.m_ID, restored, -1);
             }
             continue;
         }
@@ -2696,7 +2696,7 @@ void CNNPreferences::Revert(bool apply)
         int const on = (double)m_Snapshot[index] >= 0.999 ? 1 : 0;
         int const state = on == 0 ? 1 : 0;
         m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, (uintptr_t)state, 0);
-        SetToggleOption(row.id, state, apply ? index : -1);
+        SetToggleOption(row.m_ID, state, apply ? index : -1);
     }
     StopUISoundSlot(UI_SOUND_VOICE_TEST);
     StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
@@ -2762,10 +2762,10 @@ void CNNPreferences::RefreshRows(int id)
         if (m_SeedMode == 0)
             m_OptToggle[index]->m_ButtonBits2 = (unsigned char)(m_OptToggle[index]->m_ButtonBits2 | BUTTON_ENABLED);
         // Only the id and the three bytes are reset; pages 1..3 copy the row.
-        row.id = -1;
-        row.slider = 0;
-        row.disabledInGame = 0;
-        row.header = 0;
+        row.m_ID = -1;
+        row.m_Slider = 0;
+        row.m_DisabledInGame = 0;
+        row.m_Header = 0;
         if (m_CurPage == PREF_PAGE_INTERFACE || m_CurPage == PREF_PAGE_VIDEO || m_CurPage == PREF_PAGE_AUDIO)
         {
             if (m_CurPage == PREF_PAGE_INTERFACE)
@@ -2774,23 +2774,23 @@ void CNNPreferences::RefreshRows(int id)
                 row = m_OptionsC[index];
             else
                 row = m_OptionsB[index];
-            if (row.id == 0x534 || row.id == 0x657)
+            if (row.m_ID == 0x534 || row.m_ID == 0x657)
             {
                 unsigned long ability = 0;
-                DALib::g_Pipeline->QueryDeviceAbility(row.id == 0x534 ? 1u : 8u, &ability);
+                DALib::g_Pipeline->QueryDeviceAbility(row.m_ID == 0x534 ? 1u : 8u, &ability);
                 disabled = ability == 0;
             }
-            else if (row.id == 0x67f)
+            else if (row.m_ID == 0x67f)
             {
                 // Dithering is pointless in 32-bit colour (DAT_00679bc0 +0x10).
                 disabled = g_Display.m_ColorBpp == 32;
             }
-            else if (row.id == 0x57f)
+            else if (row.m_ID == 0x57f)
             {
                 disabled = !SinglePlayer();
             }
         }
-        int const rowID = row.id;
+        int const rowID = row.m_ID;
         if (id != -1 && id != rowID)
             continue;
 
@@ -2811,7 +2811,7 @@ void CNNPreferences::RefreshRows(int id)
         }
 
         wchar_t text[0x40];
-        if (row.header != 0)
+        if (row.m_Header != 0)
         {
             // A header row is its title only.
             HideControl(m_OptText[index]);
@@ -2823,8 +2823,8 @@ void CNNPreferences::RefreshRows(int id)
         if (disabled)
             continue;
 
-        // "Not in game" rows (disabledInGame) are greyed while the window is open in game.
-        SetOptionRowGreyed(this, index, row.disabledInGame != 0 && m_InGame != 0);
+        // "Not in game" rows (m_DisabledInGame) are greyed while the window is open in game.
+        SetOptionRowGreyed(this, index, row.m_DisabledInGame != 0 && m_InGame != 0);
         ShowControl(m_OptText[index]);
         GetIDsStringWWithRawFallback((unsigned)rowID, text, 0x40);
         m_OptText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
@@ -2832,7 +2832,7 @@ void CNNPreferences::RefreshRows(int id)
         PerfOption* const option = FindPerfOptionByIDs(rowID);
         if (option != nullptr)
         {
-            if (row.slider != 0)
+            if (row.m_Slider != 0)
             {
                 m_OptScroll[index]->SetProperty(
                     0x38, (uintptr_t)static_cast<int>(static_cast<double>(option->applied) * 100.0), 0);
@@ -3560,7 +3560,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
 
     // On failure +0x32c (m_Closed) = 1.
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&position);
+    SetPosition(&m_Position);
     m_DrawLayer = 0x64;
     m_DrawSubLayer = 6;
     m_Creating = 0;

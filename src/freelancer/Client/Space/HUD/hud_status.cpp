@@ -313,7 +313,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     m_LootButton->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&position);
+    SetPosition(&m_Position);
     return CWin3D::Create(newParent, data);
 }
 
@@ -526,7 +526,7 @@ void CHUD_Status::RefreshWeaponRows()
                                  cam->m_YScale * cam->m_ZNear);
     local.z = -cam->m_ZNear;
     Matrix orientation;
-    orientation = cam->world;
+    orientation = cam->m_World;
     if (g_HUDStatusMath == nullptr)
     {
         g_HUDStatusMath = Acquire3DMathEngine();

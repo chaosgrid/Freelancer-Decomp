@@ -182,31 +182,31 @@ namespace
 
     struct PanelVertexBatcher
     {
-        unsigned long primitiveType; // +0x00  ctor 1, DrawPiece writes 5 (triangle strip)
-        PanelVert20* verts;       // +0x04
-        int vertCount;             // +0x08
-        unsigned long fvf;         // +0x0c  ctor 0x242 (XYZ|DIFFUSE|TEX2, 0x20-byte vertex)
-        unsigned short* indices;   // +0x10
-        int indexCount;            // +0x14
+        unsigned long m_PrimitiveType; // +0x00  ctor 1, DrawPiece writes 5 (triangle strip)
+        PanelVert20* m_Verts;       // +0x04
+        int m_VertCount;             // +0x08
+        unsigned long m_Fvf;         // +0x0c  ctor 0x242 (XYZ|DIFFUSE|TEX2, 0x20-byte vertex)
+        unsigned short* m_Indices;   // +0x10
+        int m_IndexCount;            // +0x14
         // +0x18 DAT_00675030: the pipeline the batch draws through, AddRef'd while held
         // (DrawPiece swaps it in and releases it).
-        IRenderPipeline* pipeline;
-        int vertGrow;              // +0x1c
-        unsigned vertCap;          // +0x20
-        unsigned indexCap;         // +0x24
-        unsigned char closeLoop;  // +0x28  the flush repeats vertex 0 at the end
-        unsigned char stripMode;  // +0x29  quads as one strip (PushVert's joining copies)
+        IRenderPipeline* m_Pipeline;
+        int m_VertGrow;              // +0x1c
+        unsigned m_VertCap;          // +0x20
+        unsigned m_IndexCap;         // +0x24
+        unsigned char m_CloseLoop;  // +0x28  the flush repeats vertex 0 at the end
+        unsigned char m_StripMode;  // +0x29  quads as one strip (PushVert's joining copies)
         unsigned char Pad2A[2];
-        int quadCounter;           // +0x2c
+        int m_QuadCounter;           // +0x2c
         // DrawPiece stores the ring colour * 255 here; PushVert writes it as a D3DCOLOR (BGRA).
-        unsigned char colorR;      // +0x30
-        unsigned char colorG;      // +0x31
-        unsigned char colorB;      // +0x32
-        unsigned char colorA;      // +0x33
-        float stageU;              // +0x34
-        float stageV;              // +0x38
-        float stageU1;             // +0x3c
-        float stageV1;             // +0x40
+        unsigned char m_ColorR;      // +0x30
+        unsigned char m_ColorG;      // +0x31
+        unsigned char m_ColorB;      // +0x32
+        unsigned char m_ColorA;      // +0x33
+        float m_StageU;              // +0x34
+        float m_StageV;              // +0x38
+        float m_StageU1;             // +0x3c
+        float m_StageV1;             // +0x40
 
         // FUN_0050c190 -- reset counters and ensure index capacity for one more slot.
         void Reset();
@@ -214,7 +214,7 @@ namespace
         void PushVert(float x, float y, float z);
 
     private:
-        // FUN_0050c120 -- grow vertex buffer when VertCount >= vertCap.
+        // FUN_0050c120 -- grow vertex buffer when m_VertCount >= m_VertCap.
         void GrowVerts();
     };
 
@@ -227,11 +227,11 @@ namespace
     // The destructor retail runs on this batch is the effect batch's FUN_0046e9c0 (one body for
     // both under /OPT:ICF): it touches only +0x04, +0x10 and +0x18, which sit at the same offsets
     // in both port types.
-    static_assert(offsetof(PanelVertexBatcher, verts) == offsetof(EffectVertexBatch, m_Vertices),
+    static_assert(offsetof(PanelVertexBatcher, m_Verts) == offsetof(EffectVertexBatch, m_Vertices),
                   "FUN_0046e9c0 frees +0x04");
-    static_assert(offsetof(PanelVertexBatcher, indices) == offsetof(EffectVertexBatch, m_Indices),
+    static_assert(offsetof(PanelVertexBatcher, m_Indices) == offsetof(EffectVertexBatch, m_Indices),
                   "FUN_0046e9c0 frees +0x10");
-    static_assert(offsetof(PanelVertexBatcher, pipeline) == offsetof(EffectVertexBatch, m_Pipeline),
+    static_assert(offsetof(PanelVertexBatcher, m_Pipeline) == offsetof(EffectVertexBatch, m_Pipeline),
                   "FUN_0046e9c0 releases +0x18");
 
     // DAT_00675010 -- LAB_0050a020's once-flag.
@@ -252,82 +252,82 @@ namespace
 
     PanelBatcherAtExit g_PanelBatcherAtExit;
 
-    // FUN_0050c120 — grow vertex buffer when VertCount >= vertCap.
+    // FUN_0050c120 — grow vertex buffer when m_VertCount >= m_VertCap.
     void PanelVertexBatcher::GrowVerts()
     {
-        if (vertCap > (unsigned)vertCount)
+        if (m_VertCap > (unsigned)m_VertCount)
             return;
-        int const grow = vertGrow;
-        unsigned const newCap = vertCap + (unsigned)grow;
+        int const grow = m_VertGrow;
+        unsigned const newCap = m_VertCap + (unsigned)grow;
         PanelVert20* const neu =
             static_cast<PanelVert20*>(operator new(newCap * sizeof(PanelVert20)));
         if (neu == nullptr)
             return;
-        if (verts != nullptr)
+        if (m_Verts != nullptr)
         {
-            memcpy(neu, verts, vertCap * sizeof(PanelVert20));
-            operator delete(verts);
+            memcpy(neu, m_Verts, m_VertCap * sizeof(PanelVert20));
+            operator delete(m_Verts);
         }
-        verts = neu;
-        vertCap = newCap;
+        m_Verts = neu;
+        m_VertCap = newCap;
     }
 
     // FUN_0050c190 — reset counters and ensure index capacity for one more slot.
     void PanelVertexBatcher::Reset()
     {
-        vertCount = 0;
-        stripMode = 0;
-        closeLoop = 0;
-        quadCounter = 0;
-        indexCount = 0;
+        m_VertCount = 0;
+        m_StripMode = 0;
+        m_CloseLoop = 0;
+        m_QuadCounter = 0;
+        m_IndexCount = 0;
         GrowVerts();
-        if (indexCap >= (unsigned)indexCount + 1)
+        if (m_IndexCap >= (unsigned)m_IndexCount + 1)
             return;
 
-        int const grow = vertGrow * 3;
-        unsigned const newCap = indexCap + (unsigned)grow;
+        int const grow = m_VertGrow * 3;
+        unsigned const newCap = m_IndexCap + (unsigned)grow;
         unsigned short* const neu =
             static_cast<unsigned short*>(operator new(newCap * sizeof(unsigned short)));
         if (neu == nullptr)
             return;
 
-        if (indices != nullptr)
+        if (m_Indices != nullptr)
         {
-            memcpy(neu, indices, indexCap * sizeof(unsigned short));
-            operator delete(indices);
+            memcpy(neu, m_Indices, m_IndexCap * sizeof(unsigned short));
+            operator delete(m_Indices);
         }
-        indices = neu;
-        indexCap = newCap;
+        m_Indices = neu;
+        m_IndexCap = newCap;
     }
 
     // FUN_0050bb60 — push one XYZ vertex from staging color/UV.
     void PanelVertexBatcher::PushVert(float x, float y, float z)
     {
-        if (stripMode != 0)
+        if (m_StripMode != 0)
         {
-            if ((quadCounter & 3) == 3)
+            if ((m_QuadCounter & 3) == 3)
             {
-                vertCount += 2;
+                m_VertCount += 2;
                 GrowVerts();
-                int const c = vertCount;
-                verts[c - 2] = verts[c - 5];
-                verts[c - 1] = verts[c - 3];
+                int const c = m_VertCount;
+                m_Verts[c - 2] = m_Verts[c - 5];
+                m_Verts[c - 1] = m_Verts[c - 3];
             }
-            quadCounter += 1;
+            m_QuadCounter += 1;
         }
-        PanelVert20* const v = &verts[vertCount];
-        v->b = colorB;
-        v->g = colorG;
-        v->r = colorR;
-        v->a = colorA;
-        v->u = stageU;
-        v->v = stageV;
-        v->u1 = stageU1;
-        v->v1 = stageV1;
+        PanelVert20* const v = &m_Verts[m_VertCount];
+        v->b = m_ColorB;
+        v->g = m_ColorG;
+        v->r = m_ColorR;
+        v->a = m_ColorA;
+        v->u = m_StageU;
+        v->v = m_StageV;
+        v->u1 = m_StageU1;
+        v->v1 = m_StageV1;
         v->x = x;
         v->y = y;
         v->z = z;
-        vertCount += 1;
+        m_VertCount += 1;
         GrowVerts();
     }
 
@@ -814,28 +814,28 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     int const last = piece->lastSegment;
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-    if (g_PanelBatcher.pipeline != nullptr)
+    if (g_PanelBatcher.m_Pipeline != nullptr)
     {
-        g_PanelBatcher.pipeline->Release();
-        g_PanelBatcher.pipeline = nullptr;
+        g_PanelBatcher.m_Pipeline->Release();
+        g_PanelBatcher.m_Pipeline = nullptr;
     }
     if (pipe != nullptr)
     {
-        g_PanelBatcher.pipeline = pipe;
+        g_PanelBatcher.m_Pipeline = pipe;
         pipe->AddRef();
     }
 
     // Primitive 5 (triangle strip).
     g_PanelBatcher.Reset();
-    g_PanelBatcher.primitiveType = 5;
-    g_PanelBatcher.closeLoop = 0;
-    g_PanelBatcher.stripMode = 0;
+    g_PanelBatcher.m_PrimitiveType = 5;
+    g_PanelBatcher.m_CloseLoop = 0;
+    g_PanelBatcher.m_StripMode = 0;
     // Double 255.0 (.rdata 0x005c89c0), truncated, low byte kept. No clamp.
     double const k255 = 255.0;
-    g_PanelBatcher.colorR = (unsigned char)(int)(m_ColorR * k255);
-    g_PanelBatcher.colorG = (unsigned char)(int)(m_ColorG * k255);
-    g_PanelBatcher.colorB = (unsigned char)(int)(m_ColorB * k255);
-    g_PanelBatcher.colorA = (unsigned char)(int)(m_Opacity * k255);
+    g_PanelBatcher.m_ColorR = (unsigned char)(int)(m_ColorR * k255);
+    g_PanelBatcher.m_ColorG = (unsigned char)(int)(m_ColorG * k255);
+    g_PanelBatcher.m_ColorB = (unsigned char)(int)(m_ColorB * k255);
+    g_PanelBatcher.m_ColorA = (unsigned char)(int)(m_Opacity * k255);
 
     // 2*I indexes the ring mesh, wrapped by ONE subtraction each.
     int twice = first * 2;
@@ -866,17 +866,17 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         float const detailU = (float)detailUInt;
 
         // Vertex a (FUN_0050bb60 inlined here).
-        g_PanelBatcher.stageV = shape->m_V0;
-        g_PanelBatcher.stageU = u;
-        g_PanelBatcher.stageV1 = 0.0f;
-        g_PanelBatcher.stageU1 = detailU;
+        g_PanelBatcher.m_StageV = shape->m_V0;
+        g_PanelBatcher.m_StageU = u;
+        g_PanelBatcher.m_StageV1 = 0.0f;
+        g_PanelBatcher.m_StageU1 = detailU;
         g_PanelBatcher.PushVert(ax, ay, az);
 
         // Vertex b: detail V = detail_tile U.
-        g_PanelBatcher.stageV = shape->m_V1;
-        g_PanelBatcher.stageU = u;
-        g_PanelBatcher.stageV1 = m_DetailTileU;
-        g_PanelBatcher.stageU1 = detailU;
+        g_PanelBatcher.m_StageV = shape->m_V1;
+        g_PanelBatcher.m_StageU = u;
+        g_PanelBatcher.m_StageV1 = m_DetailTileU;
+        g_PanelBatcher.m_StageU1 = detailU;
         g_PanelBatcher.PushVert(bx, by, bz);
 
         twice += 2;
@@ -884,27 +884,27 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
 
     // Flush. With bCloseLoop set vertex 0 is copied past the end (no grow). The held pipeline
     // is released either way.
-    int count = g_PanelBatcher.vertCount;
+    int count = g_PanelBatcher.m_VertCount;
     if (count != 0)
     {
-        if (g_PanelBatcher.closeLoop != 0)
+        if (g_PanelBatcher.m_CloseLoop != 0)
         {
-            g_PanelBatcher.verts[count] = g_PanelBatcher.verts[0];
+            g_PanelBatcher.m_Verts[count] = g_PanelBatcher.m_Verts[0];
             count += 1;
-            g_PanelBatcher.vertCount = count;
+            g_PanelBatcher.m_VertCount = count;
         }
-        if (g_PanelBatcher.pipeline != nullptr)
+        if (g_PanelBatcher.m_Pipeline != nullptr)
         {
-            g_PanelBatcher.pipeline->DrawPrimitive(g_PanelBatcher.primitiveType,
-                                                   (unsigned int)g_PanelBatcher.fvf,
-                                                   g_PanelBatcher.verts,
+            g_PanelBatcher.m_Pipeline->DrawPrimitive(g_PanelBatcher.m_PrimitiveType,
+                                                   (unsigned int)g_PanelBatcher.m_Fvf,
+                                                   g_PanelBatcher.m_Verts,
                                                    (unsigned int)count, nullptr);
         }
     }
-    if (g_PanelBatcher.pipeline != nullptr)
+    if (g_PanelBatcher.m_Pipeline != nullptr)
     {
-        g_PanelBatcher.pipeline->Release();
-        g_PanelBatcher.pipeline = nullptr;
+        g_PanelBatcher.m_Pipeline->Release();
+        g_PanelBatcher.m_Pipeline = nullptr;
     }
 
     // With a detail shape, stage 1 goes back to DAT_005db178.
@@ -1406,13 +1406,13 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         // The puff must be active (+0x50) and not hidden (+0x51).
         float alpha = static_cast<float>(static_cast<double>(m_PuffMaxAlpha) * m_Fade);
         NebulaCloudPuff* const puff = table[i];
-        if (puff->active == 0 || puff->hidden != 0)
+        if (puff->m_Active == 0 || puff->m_Hidden != 0)
             continue;
 
         Vector vp;
-        CloudsMath()->InverseTransform(vp, camXform, puff->position);
+        CloudsMath()->InverseTransform(vp, camXform, puff->m_Position);
         double const depth = -static_cast<double>(vp.z);
-        puff->viewDepth = static_cast<float>(depth);
+        puff->m_ViewDepth = static_cast<float>(depth);
 
         // The ordered/unordered outcome of every compare below is retail's.
         if (depth < nearLo)
@@ -1438,14 +1438,14 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 
         // FUN_00411d60 twice.
         float wisp1[3];
-        ScaleVec3(wisp1, &m_LightningColor.r, puff->lightningFlash);
+        ScaleVec3(wisp1, &m_LightningColor.r, puff->m_LightningFlash);
         float wisp2[3];
         ScaleVec3(wisp2, wisp1, m_LightningIntensity);
 
         // The stored float depth is tested again here.
-        float const size = puff->size;
+        float const size = puff->m_Size;
         float alpha2 = alpha;
-        float const puffDepth = puff->viewDepth;
+        float const puffDepth = puff->m_ViewDepth;
         if (puffDepth <= nearLo)
             continue;
         if (puffDepth < nearHi)
@@ -1454,13 +1454,13 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
             continue;
 
         float col[3];
-        col[0] = puff->color.r;
-        col[1] = puff->color.g;
-        col[2] = puff->color.b;
+        col[0] = puff->m_Color.r;
+        col[1] = puff->m_Color.g;
+        col[2] = puff->m_Color.b;
 
         // The wisp is added (FUN_004d7270) and each channel not ordered-less than 1 is set to 1.0f.
         if (m_DisableLightningFlash == 0 && m_LightningIntensity > 0.0f &&
-            puff->lightningTimer >= 0.0f)
+            puff->m_LightningTimer >= 0.0f)
         {
             Vec3AddInPlace(col, wisp2);
             if (!(col[0] < 1.0f))
@@ -1519,7 +1519,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
             }
         }
 
-        TexShape const* const shape = m_PuffShapes[puff->shapeIndex];
+        TexShape const* const shape = m_PuffShapes[puff->m_ShapeIndex];
         if (shape == nullptr)
             continue;
 

@@ -41,29 +41,29 @@ static_assert(sizeof(TlShipListNode) == 0xc, "ship list node 0xc");
 
 struct TradeLaneRingRuntime
 {
-    TradeLaneRingRuntime* liveNext; // +0x00  live / free list link (FUN_00404d50 / 00404d90)
-    TradeLaneRingRuntime* livePrev; // +0x04
+    TradeLaneRingRuntime* m_LiveNext; // +0x00  live / free list link (FUN_00404d50 / 00404d90)
+    TradeLaneRingRuntime* m_LivePrev; // +0x04
     // +0x08..+0x13 -- a std::list<unsigned> of ship ids. +0x08 is its allocator byte (the new node
     // gets the Side argument's byte there; nothing reads it), +0x0c the head node
     // (FUN_0042a7e0, node {Next, Prev, Id}), +0x10 the size.
-    unsigned char side;              // +0x08
+    unsigned char m_Side;              // +0x08
     unsigned char Pad09[3];
-    TlShipListNode* shipListSentinel; // +0x0c
-    int shipListCount;               // +0x10
-    BaseWatcher ringWatcher;         // +0x14  the ring gameobj's Watchable (gameobj + 8)
-    unsigned char sideKey;           // +0x1c  lane side; the live list is keyed on (gameobj, side)
+    TlShipListNode* m_ShipListSentinel; // +0x0c
+    int m_ShipListCount;               // +0x10
+    BaseWatcher m_RingWatcher;         // +0x14  the ring gameobj's Watchable (gameobj + 8)
+    unsigned char m_SideKey;           // +0x1c  lane side; the live list is keyed on (gameobj, side)
     // +0x1d -- 1 when the node is made or reused (FUN_00515200); FUN_00516910 stores "no ship is
     // using the lane" in it. The ring's tl_ring_active effect is only (re)started while it is set.
-    unsigned char active;
+    unsigned char m_Active;
     unsigned char Pad1e[2];
     // +0x20 -- the glow fade block FUN_004fcbe0 / 004fcbf0 / 004fcc40 run on.
-    float glowMax;                   // +0x20  the larger of CliEQTradeLane +0xa4 / +0xa0
-    float glowMin;                   // +0x24  the smaller
-    float glowScale;                 // +0x28  the current value; 4fcbe0 sets 1.0f, 515200 0
-    float glowParam;                 // +0x2c  the fade rate (per second)
+    float m_GlowMax;                   // +0x20  the larger of CliEQTradeLane +0xa4 / +0xa0
+    float m_GlowMin;                   // +0x24  the smaller
+    float m_GlowScale;                 // +0x28  the current value; 4fcbe0 sets 1.0f, 515200 0
+    float m_GlowParam;                 // +0x2c  the fade rate (per second)
     // +0x30 -- an effect companion {arch, sound, particle, light} (FUN_005154a0): the ring's
     // tl_ring_active effect.
-    EffectCompanion effectCompanion; // +0x30
+    EffectCompanion m_EffectCompanion; // +0x30
 
     // FUN_005139d0 (this is not read) -- the ship's tunnel and lane effects stopped, its flags
     // and node pointer cleared.
@@ -94,12 +94,12 @@ private:
     CClientGameobj* NextRingGameobj();
 };
 static_assert(sizeof(TradeLaneRingRuntime) == 0x40, "TradeLaneRingRuntime 0x40");
-static_assert(offsetof(TradeLaneRingRuntime, shipListSentinel) == 0x0c, "ship list @+0x0c");
-static_assert(offsetof(TradeLaneRingRuntime, ringWatcher) == 0x14, "watcher @+0x14");
-static_assert(offsetof(TradeLaneRingRuntime, sideKey) == 0x1c, "side key @+0x1c");
-static_assert(offsetof(TradeLaneRingRuntime, active) == 0x1d, "active @+0x1d");
-static_assert(offsetof(TradeLaneRingRuntime, glowScale) == 0x28, "glow scale @+0x28");
-static_assert(offsetof(TradeLaneRingRuntime, effectCompanion) == 0x30, "slots @+0x30");
+static_assert(offsetof(TradeLaneRingRuntime, m_ShipListSentinel) == 0x0c, "ship list @+0x0c");
+static_assert(offsetof(TradeLaneRingRuntime, m_RingWatcher) == 0x14, "watcher @+0x14");
+static_assert(offsetof(TradeLaneRingRuntime, m_SideKey) == 0x1c, "side key @+0x1c");
+static_assert(offsetof(TradeLaneRingRuntime, m_Active) == 0x1d, "active @+0x1d");
+static_assert(offsetof(TradeLaneRingRuntime, m_GlowScale) == 0x28, "glow scale @+0x28");
+static_assert(offsetof(TradeLaneRingRuntime, m_EffectCompanion) == 0x30, "slots @+0x30");
 
 // FUN_00515200 -- the live node for (RingGameobj, Side), or a new one (the free list first,
 // else operator_new) when bCreate; null for a solar that is not a lane ring.

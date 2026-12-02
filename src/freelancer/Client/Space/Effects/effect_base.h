@@ -48,7 +48,7 @@ struct CEffectBase
     union
     {
         float Pad04;               // +0x04
-        VisEffectArch* vis;
+        VisEffectArch* m_Vis;
     };
     unsigned char m_EffectFlags;     // // +0x08  bit0 live (light), bit1 deactivated
     unsigned char Pad09[3];
@@ -111,12 +111,12 @@ struct EffectCompanion
     {
         struct
         {
-            EffectArch* effectArch; // +0x00
-            ISoundSource* sound;     // +0x04
-            CEffectBase* effect;     // +0x08
-            CGameLight* light;       // +0x0c
+            EffectArch* m_EffectArch; // +0x00
+            ISoundSource* m_Sound;     // +0x04
+            CEffectBase* m_Effect;     // +0x08
+            CGameLight* m_Light;       // +0x0c
         };
-        void* slot[4]; // the same four words by index (the tractor wrapper's init loop)
+        void* m_Slot[4]; // the same four words by index (the tractor wrapper's init loop)
     };
 
     // FUN_005154a0 -- +0x00 Arch, +0x04 Sound, +0x08 Particle, +0x0c Light (retail argument

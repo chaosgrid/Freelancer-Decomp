@@ -599,8 +599,8 @@ void SpaceAppArmDeathCamera()
     const float* const src = (const float*)AsCamera(listener)->GetOrientation();
     CSpaceCamera* const deathBase = death;
     deathBase->m_ViewDirty = 1;
-    memcpy(&deathBase->world, src, 9 * sizeof(float));
-    memcpy(&deathBase->worldPos, src + 9, 3 * sizeof(float));
+    memcpy(&deathBase->m_World, src, 9 * sizeof(float));
+    memcpy(&deathBase->m_WorldPos, src + 9, 3 * sizeof(float));
     death->m_ShakeOrientation = *reinterpret_cast<const Matrix*>(src);
     death->m_DriftPosition = {src[9], src[10], src[11]};
     death->m_ShakeTimer = death->m_ShakeDuration;
@@ -621,8 +621,8 @@ void SetStaticCameraTransform(const float* csys12)
     // FUN_0054bb50. The Csys and the view-dirty byte are written before the guard.
     CSpaceCamera* const staticObject = &g_SpaceApp.m_Static;
     staticObject->m_ViewDirty = 1;
-    memcpy(&staticObject->world, csys12, 9 * sizeof(float));
-    memcpy(&staticObject->worldPos, csys12 + 9, 3 * sizeof(float));
+    memcpy(&staticObject->m_World, csys12, 9 * sizeof(float));
+    memcpy(&staticObject->m_WorldPos, csys12 + 9, 3 * sizeof(float));
 
     if (g_SpaceApp.m_CameraReady != 0)
         SwitchSpaceCameraMode("static", nullptr);

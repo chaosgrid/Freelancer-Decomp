@@ -311,7 +311,7 @@ namespace
                                      cam->m_YScale * cam->m_ZNear);
         local.z = -cam->m_ZNear;
         Matrix orientation;
-        orientation = cam->world;
+        orientation = cam->m_World;
         Vector world;
         if (throughEngine)
         {
@@ -657,7 +657,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     m_Scroll = CreateUIScroll("ContactListScroll", &scrollPos3, 0.016f, 0.118f, 0, 5, 8, 0);
 
     SetOffset(-0.323f, -0.241f, -1.0f);
-    SetPosition(&position);
+    SetPosition(&m_Position);
     SetHiddenWithChildren(true);
 
     // Previous / next contact.

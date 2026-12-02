@@ -180,10 +180,10 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     {
         struct
         {
-            Matrix orientation;     // +0x3c
-            Vector position;        // +0x60
+            Matrix m_Orientation;     // +0x3c
+            Vector m_Position;        // +0x60
         };
-        Transform placement;        // +0x3c
+        Transform m_Placement;        // +0x3c
     };
     unsigned char m_Flags;        // +0x6c
     unsigned char Pad6d[3];     // +0x6d (never written by the ctor)
@@ -207,8 +207,8 @@ static_assert(offsetof(CWin3D, childHead) == 0x0c, "CWin3D +0x0c first child");
 static_assert(offsetof(CWin3D, m_ClassName) == 0x10, "CWin3D +0x10 class name");
 static_assert(offsetof(CWin3D, m_Name) == 0x18, "CWin3D +0x18 name");
 static_assert(offsetof(CWin3D, m_CaptureNext) == 0x38, "CWin3D +0x38 capture link");
-static_assert(offsetof(CWin3D, orientation) == 0x3c, "CWin3D +0x3c orientation");
-static_assert(offsetof(CWin3D, position) == 0x60, "CWin3D +0x60 position");
+static_assert(offsetof(CWin3D, m_Orientation) == 0x3c, "CWin3D +0x3c orientation");
+static_assert(offsetof(CWin3D, m_Position) == 0x60, "CWin3D +0x60 position");
 static_assert(offsetof(CWin3D, m_Flags) == 0x6c, "CWin3D +0x6c flags");
 static_assert(offsetof(CWin3D, m_DrawLayer) == 0x70, "CWin3D +0x70 draw layer");
 static_assert(offsetof(CWin3D, m_HitPriority) == 0x74, "CWin3D +0x74 hit priority");

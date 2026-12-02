@@ -153,7 +153,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
     // Create's body inlined; Win3D::Create(0, 0) is a direct (non-virtual) call.
     g_HUDTargetableObjects = this;
     CHUDItem::m_Name = "Targetable_Objects";
-    SetPosition(&position);
+    SetPosition(&m_Position);
     if (CWin3D::Create(nullptr, nullptr))
         RegisterEvent(USER_BUTTON0);
     CWin3D::SetName("Targetable_Objects");
@@ -388,7 +388,7 @@ void CHUDTargetableObjects::SetTarget(IObjRW* target)
 bool CHUDTargetableObjects::Create(CWin3D* newParent, void* data)
 {
     // FUN_004f17c0 (this = the WinControl face).
-    SetPosition(&position);
+    SetPosition(&m_Position);
     if (!CWin3D::Create(newParent, data))   // FUN_004b5060
         return false;
     RegisterEvent(USER_BUTTON0);        // FUN_005760d0
@@ -2725,7 +2725,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         g_HUDObjectsMath = Acquire3DMathEngine();
     Transform combined;
     g_HUDObjectsMath->MulTransform(
-        combined, reticle, Win3DGetCamera()->worldXform);
+        combined, reticle, Win3DGetCamera()->m_WorldXform);
     Transform const modelView = combined;
     Win3DBindModelview(nullptr, &modelView);
     Win3DBegin(WIN3D_QUADS);          // FUN_00421670
@@ -3423,7 +3423,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         Transform barXform;
         g_HUDObjectsMath->MulTransform(
             barXform, arrowXform,
-            Win3DGetCamera()->worldXform);
+            Win3DGetCamera()->m_WorldXform);
         Win3DBindModelview(nullptr, &barXform);
         Win3DBegin(WIN3D_QUADS);   // FUN_00421670
         Win3DColor3Ub(0, 0, 0);    // FUN_00421a70

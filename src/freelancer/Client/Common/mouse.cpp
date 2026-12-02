@@ -146,20 +146,20 @@ namespace
     // The cursor record FUN_0041df30 allocates (operator new 0x90) and FUN_0041e550 constructs.
     struct MouseCursor
     {
-        FixedString<32> name;       // +0x00 "nickname" (FUN_00420750)
-        TexShape* shape;       // +0x24 resolved by FUN_0041dae0 from ShapeName
-        FixedString<24> shapeName;  // +0x28 "shape" (FUN_00417c50, 0x18)
-        float hotspotX;         // +0x44 "hotspot" [0]
-        float hotspotY;         // +0x48 "hotspot" [1]
-        unsigned char color[4]; // +0x4c "color" R, G, B, A (each 0..0xff; A 0 reads as 0xff)
-        int blend;              // +0x50 "blend" -- the FUN_0041f150 blend-mode switch
-        float scale;            // +0x54 "scale"
-        float angle;            // +0x58 "angle", or Spin * time
-        float spin;             // +0x5c "spin"
-        unsigned frameCount;    // +0x60 "anim" [1]
-        unsigned frame;         // +0x64
-        float fps;              // +0x68 "anim" [2]
-        FixedString<32> animName;   // +0x6c "anim" [0] -- a printf format taking the frame
+        FixedString<32> m_Name;       // +0x00 "nickname" (FUN_00420750)
+        TexShape* m_Shape;       // +0x24 resolved by FUN_0041dae0 from ShapeName
+        FixedString<24> m_ShapeName;  // +0x28 "shape" (FUN_00417c50, 0x18)
+        float m_HotspotX;         // +0x44 "hotspot" [0]
+        float m_HotspotY;         // +0x48 "hotspot" [1]
+        unsigned char m_Color[4]; // +0x4c "color" R, G, B, A (each 0..0xff; A 0 reads as 0xff)
+        int m_Blend;              // +0x50 "blend" -- the FUN_0041f150 blend-mode switch
+        float m_Scale;            // +0x54 "scale"
+        float m_Angle;            // +0x58 "angle", or Spin * time
+        float m_Spin;             // +0x5c "spin"
+        unsigned m_FrameCount;    // +0x60 "anim" [1]
+        unsigned m_Frame;         // +0x64
+        float m_Fps;              // +0x68 "anim" [2]
+        FixedString<32> m_AnimName;   // +0x6c "anim" [0] -- a printf format taking the frame
 
         // FUN_0041e550 -- the constructor FUN_0041df30 runs on the new record.
         void Construct();
@@ -172,29 +172,29 @@ namespace
 
     // FUN_0041e550. Fps (+0x68) is not written by retail; operator new leaves it as it finds it.
     // The port zeroes it -- it is read only after "anim" has stored it (FUN_0041dae0 tests
-    // animName first).
+    // m_AnimName first).
     void MouseCursor::Construct()
     {
-        name.length = 0;
-        name.data[0] = '\0';
-        shapeName.length = 0;
-        shapeName.data[0] = '\0';
-        animName.length = 0;
-        animName.data[0] = '\0';
-        shape = nullptr;
-        hotspotX = 0.0f;
-        hotspotY = 0.0f;
-        color[3] = 0xff;
-        color[2] = 0xff;
-        color[1] = 0xff;
-        color[0] = 0xff;
-        blend = 1;
-        scale = 1.0f;
-        spin = 0.0f;
-        angle = 0.0f;
-        frameCount = 0;
-        frame = 0;
-        fps = 0.0f;
+        m_Name.length = 0;
+        m_Name.data[0] = '\0';
+        m_ShapeName.length = 0;
+        m_ShapeName.data[0] = '\0';
+        m_AnimName.length = 0;
+        m_AnimName.data[0] = '\0';
+        m_Shape = nullptr;
+        m_HotspotX = 0.0f;
+        m_HotspotY = 0.0f;
+        m_Color[3] = 0xff;
+        m_Color[2] = 0xff;
+        m_Color[1] = 0xff;
+        m_Color[0] = 0xff;
+        m_Blend = 1;
+        m_Scale = 1.0f;
+        m_Spin = 0.0f;
+        m_Angle = 0.0f;
+        m_FrameCount = 0;
+        m_Frame = 0;
+        m_Fps = 0.0f;
     }
 
     MouseCursor* g_Cursors[MAX_CURSORS] = {}; // DAT_00616744
@@ -633,37 +633,37 @@ namespace
     // it is not resolved; a spinning cursor's angle follows the time.
     void MouseCursor::Animate(ShapeDB* shapeDB, float time)
     {
-        if (animName.length != 0 &&
-            (frameCount > 1 || shapeName.length == 0))
+        if (m_AnimName.length != 0 &&
+            (m_FrameCount > 1 || m_ShapeName.length == 0))
         {
             // x87 equality test: skipped only when Fps equals 0 (a NaN does not skip).
-            if (!(fps == 0.0f))
+            if (!(m_Fps == 0.0f))
             {
                 unsigned const tick =
                     (unsigned)(int)((double)time *
-                                                           (double)fps);
-                frame = tick % frameCount;
+                                                           (double)m_Fps);
+                m_Frame = tick % m_FrameCount;
             }
-            FormatShapeName(&shapeName, animName.data, frame);
-            shape = nullptr;
+            FormatShapeName(&m_ShapeName, m_AnimName.data, m_Frame);
+            m_Shape = nullptr;
         }
 
-        if (shape == nullptr)
+        if (m_Shape == nullptr)
         {
             // The ShapeDB.h:0xf2 find, inlined (key FUN_004205c0, cache FUN_00420690, lookup
             // FUN_004206c0, warning with ShapeDB.h's full path).
-            TexShape* const found = shapeDB->Find(shapeName.data, g_ShapeDBHeaderFull);
-            shape = found;
+            TexShape* const found = shapeDB->Find(m_ShapeName.data, g_ShapeDBHeaderFull);
+            m_Shape = found;
             if (found == nullptr)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing cursor shape (%s)\n", g_MouseCpp,
-                      0x430, shapeName.data);
+                      0x430, m_ShapeName.data);
             }
         }
 
         // The same equality test on Spin.
-        if (!(spin == 0.0f))
-            angle = time * spin;
+        if (!(m_Spin == 0.0f))
+            m_Angle = time * m_Spin;
     }
 
     // FUN_0041d9c0 (thiscall on the cursor, RET 0xc: out[8], x, y): the four corners of the
@@ -674,28 +674,28 @@ namespace
         // (retail scales by the surface width itself).
         float const surfaceScale = (float)(
             WidescreenEquivalentSurfaceWidth() * (double)CURSOR_QUAD_SCALE);
-        if (shape == nullptr)
+        if (m_Shape == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing shape (%s)\n", g_MouseCpp, 0x401,
-                  name.data);
-            return shape != nullptr;
+                  m_Name.data);
+            return m_Shape != nullptr;
         }
 
-        double const width = (double)shape->m_PixelW;
-        double const height = (double)shape->m_PixelH;
+        double const width = (double)m_Shape->m_PixelW;
+        double const height = (double)m_Shape->m_PixelH;
         // S stays on the x87 stack; C is stored to a float first.
-        double const sine = sin((double)angle) *
-                            (double)scale *
+        double const sine = sin((double)m_Angle) *
+                            (double)m_Scale *
                             (double)surfaceScale;
-        float const cosine = (float)(cos((double)angle) *
-                                                (double)scale *
+        float const cosine = (float)(cos((double)m_Angle) *
+                                                (double)m_Scale *
                                                 (double)surfaceScale);
 
         float const ax = (float)((double)x -
-                                            (double)cosine * hotspotX +
-                                            sine * hotspotY);
-        float const ay = (float)((double)y - sine * hotspotX -
-                                            (double)cosine * hotspotY);
+                                            (double)cosine * m_HotspotX +
+                                            sine * m_HotspotY);
+        float const ay = (float)((double)y - sine * m_HotspotX -
+                                            (double)cosine * m_HotspotY);
 
         double const rightX = (double)ax + (double)cosine * width;
         float const sineWidth = (float)(sine * width);   // [param_3]
@@ -711,7 +711,7 @@ namespace
                                     (double)ay);
         out[6] = (float)((double)ax - (double)sineHeight);
         out[7] = (float)(cosineHeight + (double)ay);
-        return shape != nullptr;
+        return m_Shape != nullptr;
     }
 
     // FUN_00405840's object: {Pipeline, State, Saved}. Built in place (GetRenderState, slot
@@ -754,7 +754,7 @@ namespace
             return;
         if (g_CurrentCursor == nullptr)
             return;
-        TexShape* const shape = g_CurrentCursor->shape;
+        TexShape* const shape = g_CurrentCursor->m_Shape;
         if (shape == nullptr)
             return;
 
@@ -771,12 +771,12 @@ namespace
         unsigned char filterToken = 0;                    // the ECX both filter calls get
         Win3DSetTextureFilterLinear(&filterToken);         // FUN_004223d0
         Win3DSetTextureFilterPoint();                      // FUN_00422410
-        Win3DColor4Ubv(g_CurrentCursor->color);            // FUN_00421ba0
+        Win3DColor4Ubv(g_CurrentCursor->m_Color);            // FUN_00421ba0
 
         // The blend switch on +0x50.
         int sourceBlend = D3DBLEND_ONE;
         int destBlend = D3DBLEND_ZERO;
-        switch (g_CurrentCursor->blend)
+        switch (g_CurrentCursor->m_Blend)
         {
         case 1:
             sourceBlend = D3DBLEND_ONE;
@@ -808,7 +808,7 @@ namespace
         RenderStateSaveAndSet(&dstBlend, RS_DEST_BLEND, destBlend);
         RenderStateSave alphaBlend;
         RenderStateSaveAndSet(&alphaBlend, RS_ALPHA_BLEND_ENABLE,
-                              g_CurrentCursor->blend != 0 ? 1 : 0);
+                              g_CurrentCursor->m_Blend != 0 ? 1 : 0);
 
         float quad[8];
         if (g_CurrentCursor->ComputeQuad(quad, g_CursorX, g_CursorY))
@@ -874,7 +874,7 @@ namespace
             char const* const nickname = reader.GetValueString(0);
             MouseCursor* const cursor = static_cast<MouseCursor*>(operator new(0x90));
             cursor->Construct();
-            cursor->name = nickname; // FUN_00420750
+            cursor->m_Name = nickname; // FUN_00420750
 
             // Past 0x14 cursors the record is still filled but never stored.
             if (g_CursorCount < MAX_CURSORS)
@@ -892,24 +892,24 @@ namespace
                     char const* const shape = reader.GetValueString(0);
                     if (shape == nullptr)
                     {
-                        cursor->shapeName.length = 0;
-                        cursor->shapeName.data[0] = '\0';
+                        cursor->m_ShapeName.length = 0;
+                        cursor->m_ShapeName.data[0] = '\0';
                     }
                     else
                     {
-                        cursor->shapeName.length =
-                            CopyBoundedString(cursor->shapeName.data, 0x18, shape);
+                        cursor->m_ShapeName.length =
+                            CopyBoundedString(cursor->m_ShapeName.data, 0x18, shape);
                     }
                 }
                 else if (reader.IsValue("hotspot"))
                 {
                     float const hotspotX = reader.GetValueFloat(0);
-                    cursor->hotspotY = reader.GetValueFloat(1);
-                    cursor->hotspotX = hotspotX;
+                    cursor->m_HotspotY = reader.GetValueFloat(1);
+                    cursor->m_HotspotX = hotspotX;
                 }
                 else if (reader.IsValue("blend"))
                 {
-                    cursor->blend = (int)reader.GetValueFloat(0);
+                    cursor->m_Blend = (int)reader.GetValueFloat(0);
                 }
                 else if (reader.IsValue("color"))
                 {
@@ -919,10 +919,10 @@ namespace
                     int alpha = (int)reader.GetValueFloat(3);
                     if (alpha == 0)
                         alpha = 0xff;
-                    cursor->color[0] = (unsigned char)ClampColorByte(red);
-                    cursor->color[1] = (unsigned char)ClampColorByte(green);
-                    cursor->color[2] = (unsigned char)ClampColorByte(blue);
-                    cursor->color[3] = (unsigned char)ClampColorByte(alpha);
+                    cursor->m_Color[0] = (unsigned char)ClampColorByte(red);
+                    cursor->m_Color[1] = (unsigned char)ClampColorByte(green);
+                    cursor->m_Color[2] = (unsigned char)ClampColorByte(blue);
+                    cursor->m_Color[3] = (unsigned char)ClampColorByte(alpha);
                 }
                 else if (reader.IsValue("anim"))
                 {
@@ -935,21 +935,21 @@ namespace
                         format.length = CopyBoundedString(format.data, 0x80, text);
                     double const frames = (double)reader.GetValueFloat(1);
                     float const fps = reader.GetValueFloat(2);
-                    cursor->animName = format.data;
-                    cursor->frameCount = (unsigned)(int)frames;
-                    cursor->fps = fps;
+                    cursor->m_AnimName = format.data;
+                    cursor->m_FrameCount = (unsigned)(int)frames;
+                    cursor->m_Fps = fps;
                 }
                 else if (reader.IsValue("angle"))
                 {
-                    cursor->angle = reader.GetValueFloat(0);
+                    cursor->m_Angle = reader.GetValueFloat(0);
                 }
                 else if (reader.IsValue("spin"))
                 {
-                    cursor->spin = reader.GetValueFloat(0);
+                    cursor->m_Spin = reader.GetValueFloat(0);
                 }
                 else if (reader.IsValue("scale"))
                 {
-                    cursor->scale = reader.GetValueFloat(0);
+                    cursor->m_Scale = reader.GetValueFloat(0);
                 }
             } while (reader.ReadValue());
         } while (reader.ReadHeader());
@@ -1152,7 +1152,7 @@ void MouseSetCursor(char const* name, bool setDefault)
         return;
     // The cursor already in use is left alone. (A null Name reaches DACOM stricmp
     // here only while a cursor is set; no caller in the PE passes one.)
-    if (g_CurrentCursor != nullptr && _stricmp(g_CurrentCursor->name.data, name) == 0)
+    if (g_CurrentCursor != nullptr && _stricmp(g_CurrentCursor->m_Name.data, name) == 0)
         return;
 
     MouseCursor* found = nullptr;
@@ -1164,7 +1164,7 @@ void MouseSetCursor(char const* name, bool setDefault)
         unsigned index = 0;
         for (; index < g_CursorCount; ++index)
         {
-            if (_stricmp(g_Cursors[index]->name.data, wanted) == 0)
+            if (_stricmp(g_Cursors[index]->m_Name.data, wanted) == 0)
             {
                 found = g_Cursors[index];
                 break;
@@ -1179,14 +1179,14 @@ void MouseSetCursor(char const* name, bool setDefault)
         return;
     g_CurrentCursor = found;
     // Restart the animation (0 % FrameCount).
-    if (found != nullptr && found->frameCount != 0)
-        found->frame = 0 % found->frameCount;
+    if (found != nullptr && found->m_FrameCount != 0)
+        found->m_Frame = 0 % found->m_FrameCount;
 }
 
 bool MouseIsArrowCursor()
 {
     // FUN_0041ddb0.
-    return g_CurrentCursor != nullptr && _stricmp(g_CurrentCursor->name.data, "Arrow") == 0;
+    return g_CurrentCursor != nullptr && _stricmp(g_CurrentCursor->m_Name.data, "Arrow") == 0;
 }
 
 int GetClientMouseWheel()

@@ -501,7 +501,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
 
     RegisterEvent(USER_CANCEL);
     SetOffset(0.0f, NNFloatBits(0x3d9ba5e3), NNFloatBits(0xbfa4dd2f));
-    SetPosition(&position);
+    SetPosition(&m_Position);
 
     // FUN_004b5060 with the window's current parent and no data, not Create's arguments.
     return CWin3D::Create(parent, nullptr);
@@ -650,7 +650,7 @@ void CNNCommodityByBase::Update()
                                  cam->m_YScale * cam->m_ZNear);
     local.z = -cam->m_ZNear;
     Matrix orientation;
-    orientation = cam->world;
+    orientation = cam->m_World;
     if (g_CommodityByBaseMath == nullptr)
         g_CommodityByBaseMath = Acquire3DMathEngine(); // FUN_005b73e0
     Vector world;

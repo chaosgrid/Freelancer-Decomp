@@ -452,7 +452,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 
     m_DrawLayer = 100;
     SetOffset(-0.64f, 0.33f, -1.288f);
-    SetPosition(&position);
+    SetPosition(&m_Position);
 
     m_BaseFeeling = CNNDealer::GetBaseFactionFeeling(); // FUN_00483df0
     if (SinglePlayer())

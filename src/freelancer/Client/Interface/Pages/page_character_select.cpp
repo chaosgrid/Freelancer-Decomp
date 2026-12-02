@@ -484,9 +484,9 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     for (int axis = 0; axis < 3; ++axis)
     {
-        (&m_CharacterBoxHome.x)[axis] = (&m_CharacterBox->position.x)[axis];
-        (&m_MotdBoxHome.x)[axis] = (&m_MotdBox->position.x)[axis];
-        (&m_DetailsBoxHome.x)[axis] = (&m_ServerDetailsBox->position.x)[axis];
+        (&m_CharacterBoxHome.x)[axis] = (&m_CharacterBox->m_Position.x)[axis];
+        (&m_MotdBoxHome.x)[axis] = (&m_MotdBox->m_Position.x)[axis];
+        (&m_DetailsBoxHome.x)[axis] = (&m_ServerDetailsBox->m_Position.x)[axis];
     }
     return true;
 }

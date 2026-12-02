@@ -112,7 +112,7 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
     m_Caption->m_Flags = (unsigned char)(m_Caption->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
 
     SetOffset(0.0f, 0.0f, -1.0f);
-    SetPosition(&position);
+    SetPosition(&m_Position);
 
     m_HoldTime = 2.0f;
     m_Delay = 4.0f;

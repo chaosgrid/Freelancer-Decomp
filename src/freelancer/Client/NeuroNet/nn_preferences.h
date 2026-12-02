@@ -56,14 +56,14 @@ enum PrefPage
 // One optlist.ini row (0x18 bytes); FUN_004afe30 initialises every int to -1 and every byte to 0.
 struct PrefOption
 {
-    int id;                 // +0x00 ids of the caption, also the option's key
-    int infoIDs;            // +0x04 the rollover text
-    int defaultValue;            // +0x08 -1: none
-    int minimum;                // +0x0c
-    int maximum;                // +0x10
-    unsigned char slider;  // +0x14 slider (else toggle)
-    unsigned char disabledInGame;   // +0x15
-    unsigned char header;  // +0x16 caption only
+    int m_ID;                 // +0x00 ids of the caption, also the option's key
+    int m_InfoIDs;            // +0x04 the rollover text
+    int m_DefaultValue;            // +0x08 -1: none
+    int m_Minimum;                // +0x0c
+    int m_Maximum;                // +0x10
+    unsigned char m_Slider;  // +0x14 slider (else toggle)
+    unsigned char m_DisabledInGame;   // +0x15
+    unsigned char m_Header;  // +0x16 caption only
     unsigned char Pad17;
 
     // FUN_004afd80 (RET 8) -- one optlist.ini "option" line into the row; Seed also seeds

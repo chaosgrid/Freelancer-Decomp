@@ -48,9 +48,9 @@ namespace
 {
     struct GameobjList
     {
-        int count;
-        CClientGameobj* first;
-        CClientGameobj* last;
+        int m_Count;
+        CClientGameobj* m_First;
+        CClientGameobj* m_Last;
 
         // FUN_00542350
         void LinkGameobj(CClientGameobj* go);
@@ -93,19 +93,19 @@ namespace
         if (go == nullptr)
             return;
 
-        go->m_ListPrev = last;
-        if (last != nullptr)
+        go->m_ListPrev = m_Last;
+        if (m_Last != nullptr)
         {
-            last->m_ListNext = go;
-            last = go;
+            m_Last->m_ListNext = go;
+            m_Last = go;
         }
         else
         {
-            first = go;
-            last = go;
+            m_First = go;
+            m_Last = go;
         }
         go->m_ListNext = nullptr;
-        ++count;
+        ++m_Count;
     }
 
     // FUN_00542390. The three shapes are retail's own branches. A null Gameobj skips the unlink
@@ -118,15 +118,15 @@ namespace
             CClientGameobj* const next = go->m_ListNext;
             if (prev == nullptr)
             {
-                first = next;
+                m_First = next;
                 if (next != nullptr)
                     next->m_ListPrev = nullptr;
                 else
-                    last = nullptr;
+                    m_Last = nullptr;
             }
             else if (next == nullptr)
             {
-                last = prev;
+                m_Last = prev;
                 prev->m_ListNext = nullptr;
             }
             else
@@ -137,7 +137,7 @@ namespace
             go->m_ListPrev = nullptr;
             go->m_ListNext = nullptr;
         }
-        --count;
+        --m_Count;
     }
 
     // FUN_00542330: a null cursor starts at First, otherwise the cursor's ListNext. No null
@@ -146,8 +146,8 @@ namespace
     {
         if (*cursorInOut == nullptr)
         {
-            *cursorInOut = first;
-            return first;
+            *cursorInOut = m_First;
+            return m_First;
         }
         *cursorInOut = (*cursorInOut)->m_ListNext;
         return *cursorInOut;
@@ -302,7 +302,7 @@ namespace
     // FUN_005424b0: the next link is read after the update.
     void GameobjList::Update(float dt)
     {
-        CClientGameobj* go = first;
+        CClientGameobj* go = m_First;
         while (go != nullptr)
         {
             go->Update(dt);
@@ -315,7 +315,7 @@ namespace
     // remote-physics blocks and the large-solar vector are cleared by the caller.
     void GameobjList::ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag)
     {
-        CClientGameobj* go = first;
+        CClientGameobj* go = m_First;
         while (go != nullptr)
         {
             CClientGameobj* const next = go->m_ListNext;
@@ -345,7 +345,7 @@ namespace
     // FUN_005424e0: the next link is read first.
     void GameobjList::Reap()
     {
-        CClientGameobj* go = first;
+        CClientGameobj* go = m_First;
         while (go != nullptr)
         {
             CClientGameobj* const next = go->m_ListNext;
@@ -562,7 +562,7 @@ CClientGameobj* ClientObjDB_GetKindHead(int const* kind)
     int const index = *kind;
     if (index < 1 || index > 10)
         return nullptr;
-    return g_ClientObjDB.m_Lists[index].first;
+    return g_ClientObjDB.m_Lists[index].m_First;
 }
 
 CClientGameobj* ClientObjDB_LargeSolarFirst(size_t* it)
@@ -920,7 +920,7 @@ void ClientObjDB_RebuildSpatial()
         g_ClientObjDB.m_Spatial->Clear();
 
     // The count compares unsigned.
-    unsigned const solarCount = (unsigned)g_ClientObjDB.m_Lists[2].count;
+    unsigned const solarCount = (unsigned)g_ClientObjDB.m_Lists[2].m_Count;
     if (solarCount == 0)
         return;
 

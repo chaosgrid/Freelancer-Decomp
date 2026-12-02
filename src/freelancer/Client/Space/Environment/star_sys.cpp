@@ -379,19 +379,19 @@ namespace
             else if (reader.IsHeader("Background"))
             {
                 StarSphereBackground& bg = g_StarSphereBackground;
-                bg.m_Layers[1].name.m_Value = StringAlloc("", false); // DAT_00679924
-                bg.m_Layers[2].name.m_Value = StringAlloc("", false); // DAT_00679938
-                bg.m_Layers[0].name.m_Value = StringAlloc("", false); // DAT_00679910
+                bg.m_Layers[1].m_Name.m_Value = StringAlloc("", false); // DAT_00679924
+                bg.m_Layers[2].m_Name.m_Value = StringAlloc("", false); // DAT_00679938
+                bg.m_Layers[0].m_Name.m_Value = StringAlloc("", false); // DAT_00679910
                 while (reader.ReadValue())
                 {
                     if (reader.IsValue("basic_stars"))
-                        bg.m_Layers[1].name.m_Value = StringAlloc(reader.GetValueString(), false);
+                        bg.m_Layers[1].m_Name.m_Value = StringAlloc(reader.GetValueString(), false);
                     else if (reader.IsValue("complex_stars"))
-                        bg.m_Layers[2].name.m_Value = StringAlloc(reader.GetValueString(), false);
+                        bg.m_Layers[2].m_Name.m_Value = StringAlloc(reader.GetValueString(), false);
                     else if (reader.IsValue("nebulae"))
-                        bg.m_Layers[0].name.m_Value = StringAlloc(reader.GetValueString(), false);
+                        bg.m_Layers[0].m_Name.m_Value = StringAlloc(reader.GetValueString(), false);
                     else if (reader.IsValue("file"))
-                        bg.m_Layers[2].name.m_Value = StringAlloc(reader.GetValueString(), false);
+                        bg.m_Layers[2].m_Name.m_Value = StringAlloc(reader.GetValueString(), false);
                 }
             }
             else if (reader.IsHeader("Dust"))
@@ -611,22 +611,22 @@ namespace
 // Load one background layer's mesh when it is not bound yet.
 void StarSphereLayer::Load()
 {
-    if (!holder.HasInstance())
+    if (!m_Holder.HasInstance())
     {
-        if (holder.Load(name.m_Value, nullptr)) // FUN_00420dd0
+        if (m_Holder.Load(m_Name.m_Value, nullptr)) // FUN_00420dd0
         {
             float extent = 0.0f;
             Vector center = {0.0f, 0.0f, 0.0f};
-            DALib::g_Engine->GetInstanceExtent(holder.m_EngineInstance, 0, &extent,
+            DALib::g_Engine->GetInstanceExtent(m_Holder.m_EngineInstance, 0, &extent,
                                              &center);
-            holder.SetPosition(&center); // FUN_00420fd0
-            holder.Update();              // FUN_00421070
+            m_Holder.SetPosition(&center); // FUN_00420fd0
+            m_Holder.Update();              // FUN_00421070
         }
-        if (!holder.HasInstance())
+        if (!m_Holder.HasInstance())
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: couldnt create starsphere %s",
-                  g_StarSphereFile, 0x35, name.m_Value);
+                  g_StarSphereFile, 0x35, m_Name.m_Value);
     }
-    (void)holder.HasInstance(); // the return value is unused
+    (void)m_Holder.HasInstance(); // the return value is unused
 }
 
 // ------------------------------------------------------------ FUN_00552ea0
@@ -641,23 +641,23 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
         {
         case STAR_SPHERE_QUALITY_NEBULAE:
             m_Layers[0].Load();
-            m_Layers[1].holder.Release();
-            m_Layers[2].holder.Release();
+            m_Layers[1].m_Holder.Release();
+            m_Layers[2].m_Holder.Release();
             break;
         case STAR_SPHERE_QUALITY_BASIC_STARS:
             m_Layers[0].Load();
             m_Layers[1].Load();
-            m_Layers[2].holder.Release();
+            m_Layers[2].m_Holder.Release();
             break;
         case STAR_SPHERE_QUALITY_COMPLEX_STARS:
             m_Layers[0].Load();
-            m_Layers[1].holder.Release();
+            m_Layers[1].m_Holder.Release();
             m_Layers[2].Load();
             break;
         default:
-            m_Layers[0].holder.Release();
-            m_Layers[1].holder.Release();
-            m_Layers[2].holder.Release();
+            m_Layers[0].m_Holder.Release();
+            m_Layers[1].m_Holder.Release();
+            m_Layers[2].m_Holder.Release();
             break;
         }
         m_CurrentQuality = m_DesiredQuality;
@@ -668,12 +668,12 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
                                       reinterpret_cast<void**>(&appearance)) == 0)
     {
         // Draw order: basic stars, complex stars, nebulae.
-        if (m_Layers[1].holder.HasInstance())
-            appearance->DrawStarsphere(camera, m_Layers[1].holder.m_EngineInstance);
-        if (m_Layers[2].holder.HasInstance())
-            appearance->DrawStarsphere(camera, m_Layers[2].holder.m_EngineInstance);
-        if (m_Layers[0].holder.HasInstance())
-            appearance->DrawStarsphere(camera, m_Layers[0].holder.m_EngineInstance);
+        if (m_Layers[1].m_Holder.HasInstance())
+            appearance->DrawStarsphere(camera, m_Layers[1].m_Holder.m_EngineInstance);
+        if (m_Layers[2].m_Holder.HasInstance())
+            appearance->DrawStarsphere(camera, m_Layers[2].m_Holder.m_EngineInstance);
+        if (m_Layers[0].m_Holder.HasInstance())
+            appearance->DrawStarsphere(camera, m_Layers[0].m_Holder.m_EngineInstance);
     }
     if (appearance != nullptr)
         appearance->Release();
@@ -693,8 +693,8 @@ StarSphereBackground::StarSphereBackground()
     // FUN_00552b80: each layer = FUN_00420d40 + CacheString::clear.
     for (int i = 0; i < 3; ++i)
     {
-        m_Layers[i].holder.Construct();
-        m_Layers[i].name.Clear();
+        m_Layers[i].m_Holder.Construct();
+        m_Layers[i].m_Name.Clear();
     }
     m_CurrentQuality = STAR_SPHERE_QUALITY_OFF;
     m_DesiredQuality = STAR_SPHERE_QUALITY_COMPLEX_STARS;
@@ -922,9 +922,9 @@ void StarSysLeave(IObjRW* player)
     PhySys::Shutdown(StarSysGetActiveSystemID());
     RefreshLoadingProgress();
 
-    g_StarSphereBackground.m_Layers[0].holder.Release();
-    g_StarSphereBackground.m_Layers[1].holder.Release();
-    g_StarSphereBackground.m_Layers[2].holder.Release();
+    g_StarSphereBackground.m_Layers[0].m_Holder.Release();
+    g_StarSphereBackground.m_Layers[1].m_Holder.Release();
+    g_StarSphereBackground.m_Layers[2].m_Holder.Release();
     g_StarSphereBackground.m_CurrentQuality = STAR_SPHERE_QUALITY_OFF;
     RefreshLoadingProgress();
 

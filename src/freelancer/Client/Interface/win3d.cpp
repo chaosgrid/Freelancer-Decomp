@@ -50,9 +50,9 @@ namespace
 
     struct Win3DList
     {
-        int count;            // +0
-        Win3DListNode* head; // +4
-        Win3DListNode* tail; // +8
+        int m_Count;            // +0
+        Win3DListNode* m_Head; // +4
+        Win3DListNode* m_Tail; // +8
 
         // FUN_0059e810 (thiscall, RET 4) -- append a node holding Payload.
         bool PushBack(void* payload);
@@ -60,16 +60,16 @@ namespace
         // The atexit bodies LAB_0059d480 / LAB_0059d4f0. The payloads are not touched.
         ~Win3DList()
         {
-            Win3DListNode* node = head;
+            Win3DListNode* node = m_Head;
             while (node != nullptr)
             {
                 Win3DListNode* const next = node->next;
                 operator delete(node);
                 node = next;
             }
-            count = 0;
-            tail = nullptr;
-            head = nullptr;
+            m_Count = 0;
+            m_Tail = nullptr;
+            m_Head = nullptr;
         }
     };
 
@@ -106,14 +106,14 @@ namespace
             node->prev = nullptr;
             node->payload = payload;
         }
-        if (tail != nullptr)
-            tail->next = node;
+        if (m_Tail != nullptr)
+            m_Tail->next = node;
         else
-            head = node;
-        node->prev = tail;
-        tail = node;
+            m_Head = node;
+        node->prev = m_Tail;
+        m_Tail = node;
         node->next = nullptr;
-        count = count + 1;
+        m_Count = m_Count + 1;
         return true;
     }
 
@@ -148,35 +148,35 @@ namespace
         if (prev != nullptr)
             prev->next = next;
         else
-            g_Registry.head = next;
+            g_Registry.m_Head = next;
         if (next != nullptr)
             next->prev = prev;
         else
-            g_Registry.tail = prev;
-        g_Registry.count = g_Registry.count - 1;
+            g_Registry.m_Tail = prev;
+        g_Registry.m_Count = g_Registry.m_Count - 1;
     }
 
     // Erase every registry node the pending list names, free the pending nodes, then clear the
     // pending list header (inlined twice in Win3DUpdateAll).
     void DrainPendingRemove()
     {
-        for (Win3DListNode* pending = g_PendingRemove.head; pending != nullptr;
+        for (Win3DListNode* pending = g_PendingRemove.m_Head; pending != nullptr;
              pending = pending->next)
         {
             Win3DListNode* const node = static_cast<Win3DListNode*>(pending->payload);
             if (node != nullptr)
                 RegistryEraseNode(node);
         }
-        Win3DListNode* pending = g_PendingRemove.head;
+        Win3DListNode* pending = g_PendingRemove.m_Head;
         while (pending != nullptr)
         {
             Win3DListNode* const next = pending->next;
             operator delete(pending);
             pending = next;
         }
-        g_PendingRemove.count = 0;
-        g_PendingRemove.tail = nullptr;
-        g_PendingRemove.head = nullptr;
+        g_PendingRemove.m_Count = 0;
+        g_PendingRemove.m_Tail = nullptr;
+        g_PendingRemove.m_Head = nullptr;
     }
 
     // The sorted draw used for roots and children: zero layer draws at once, the rest go into a
@@ -206,7 +206,7 @@ namespace
             CWin3D* const other = sorted[insertAt];
             if (layer < other->m_DrawLayer)
                 break;
-            if (layer == other->m_DrawLayer && object->position.z < other->position.z)
+            if (layer == other->m_DrawLayer && object->m_Position.z < other->m_Position.z)
                 break;
             insertAt = insertAt + 1;
         }
@@ -320,10 +320,10 @@ CWin3D::CWin3D()
     parent = nullptr;
     m_NameLength = 0;
     m_Name[0] = '\0';
-    MatrixSetIdentity(orientation);
-    position.z = 0.0f;
-    position.y = 0.0f;
-    position.x = 0.0f;
+    MatrixSetIdentity(m_Orientation);
+    m_Position.z = 0.0f;
+    m_Position.y = 0.0f;
+    m_Position.x = 0.0f;
     m_ClassName = nullptr;
     m_DrawLayer = 0;
     m_CaptureNext = nullptr;
@@ -375,7 +375,7 @@ bool CWin3D::HitTest(Vector const* /*Ray*/)
 void CWin3D::SetPosition(Vector const* newPosition)
 {
     // LAB_004b5020.
-    position = *newPosition;
+    m_Position = *newPosition;
 }
 
 bool CWin3D::IsPositionInViewport(unsigned /*A*/)
@@ -387,7 +387,7 @@ bool CWin3D::IsPositionInViewport(unsigned /*A*/)
 void CWin3D::SetOrientation(Matrix const* newOrientation)
 {
     // FUN_004b5040.
-    orientation = *newOrientation;
+    m_Orientation = *newOrientation;
 }
 
 void CWin3D::SetTransform(Transform const* newXform)
@@ -633,7 +633,7 @@ CWin3D* Win3DGetCapture()
 CWin3D* Win3DFindByClassName(char const* className)
 {
     // FUN_0059d9c0: nodes with a null payload or a null +0x10 are skipped.
-    for (Win3DListNode* node = g_Registry.head; node != nullptr; node = node->next)
+    for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object == nullptr || object->m_ClassName == nullptr)
@@ -647,7 +647,7 @@ CWin3D* Win3DFindByClassName(char const* className)
 CWin3D* Win3DFindByName(char const* name)
 {
     // FUN_0059da10.
-    for (Win3DListNode* node = g_Registry.head; node != nullptr; node = node->next)
+    for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object == nullptr)
@@ -661,8 +661,8 @@ CWin3D* Win3DFindByName(char const* name)
 CWin3D* Win3DGetFirstRegistered()
 {
     // FUN_0059da50.
-    if (g_Registry.head != nullptr)
-        return static_cast<CWin3D*>(g_Registry.head->payload);
+    if (g_Registry.m_Head != nullptr)
+        return static_cast<CWin3D*>(g_Registry.m_Head->payload);
     return nullptr;
 }
 
@@ -722,7 +722,7 @@ bool Win3DUnregister(CWin3D* object)
     if (g_Hover == object)
         g_Hover = nullptr;
 
-    Win3DListNode* node = g_Registry.head;
+    Win3DListNode* node = g_Registry.m_Head;
     while (node != nullptr && node->payload != object)
         node = node->next;
     if (node == nullptr || node->payload == nullptr)
@@ -790,7 +790,7 @@ bool Win3DDispatchKey(HUDCmdRecord const* record)
 
     // Otherwise every registered object in order until one takes it.
     bool handled = false;
-    for (Win3DListNode* node = g_Registry.head; node != nullptr; node = node->next)
+    for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object == nullptr)
@@ -807,7 +807,7 @@ CWin3D* Win3DPick(Vector const* ray)
     // FUN_0059dd80.
     CWin3D* best = nullptr;
     int bestDepth = -1;
-    for (Win3DListNode* node = g_Registry.head; node != nullptr; node = node->next)
+    for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object == nullptr)
@@ -848,7 +848,7 @@ CWin3D* Win3DPick(Vector const* ray)
         if (depth != bestDepth)
             continue;
         // Only a strictly greater +0x68 competes (unordered does not).
-        if (!(object->position.z > best->position.z))
+        if (!(object->m_Position.z > best->m_Position.z))
             continue;
         if (HitTestWidescreen(object, ray))
         {
@@ -865,7 +865,7 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
     // depth comparison, and only on the "deeper" branch.
     CWin3D* best = nullptr;
     int bestDepth = -1;
-    for (Win3DListNode* node = g_Registry.head; node != nullptr; node = node->next)
+    for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object == nullptr)
@@ -905,7 +905,7 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
         }
         if (depth != bestDepth)
             continue;
-        if (!(object->position.z > best->position.z))
+        if (!(object->m_Position.z > best->m_Position.z))
             continue;
         if (HitTestWidescreen(object, ray))
         {
@@ -920,7 +920,7 @@ bool Win3DBroadcast(unsigned msg, unsigned a, unsigned b)
 {
     // FUN_0059df40.
     bool handled = false;
-    for (Win3DListNode* node = g_Registry.head; node != nullptr; node = node->next)
+    for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object == nullptr)
@@ -992,7 +992,7 @@ void Win3DUpdateAll(double deltaSeconds)
     {
         // The first registered WinControl holding the mouse gets the only update of the frame,
         // then the pending list is drained.
-        for (Win3DListNode* node = g_Registry.head; node != nullptr; node = node->next)
+        for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
         {
             CWin3D* const object = static_cast<CWin3D*>(node->payload);
             if (object == nullptr)
@@ -1007,7 +1007,7 @@ void Win3DUpdateAll(double deltaSeconds)
     }
 
     // Every registered root, counting every node walked.
-    for (Win3DListNode* node = g_Registry.head; node != nullptr; node = node->next)
+    for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object != nullptr && object->parent == nullptr)
@@ -1058,7 +1058,7 @@ void Win3DDrawAll()
 
     CWin3D* sorted[0x400];
     unsigned count = 0;
-    for (Win3DListNode* node = g_Registry.head; node != nullptr; node = node->next)
+    for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object == nullptr || object->parent != nullptr)
@@ -1121,7 +1121,7 @@ void Win3DDeleteTree(CWin3D* root)
 bool Win3DAnyCaptured()
 {
     // FUN_0059e6a0.
-    for (Win3DListNode* node = g_Registry.head; node != nullptr; node = node->next)
+    for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object == nullptr)
@@ -1184,26 +1184,26 @@ void Win3DShutdownManager()
     g_CaptureHead = nullptr;
 
     // Erase whatever is already pending.
-    for (Win3DListNode* pending = g_PendingRemove.head; pending != nullptr;
+    for (Win3DListNode* pending = g_PendingRemove.m_Head; pending != nullptr;
          pending = pending->next)
     {
         Win3DListNode* const node = static_cast<Win3DListNode*>(pending->payload);
         if (node != nullptr)
             RegistryEraseNode(node);
     }
-    Win3DListNode* pending = g_PendingRemove.head;
+    Win3DListNode* pending = g_PendingRemove.m_Head;
     while (pending != nullptr)
     {
         Win3DListNode* const next = pending->next;
         operator delete(pending);
         pending = next;
     }
-    g_PendingRemove.count = 0;
-    g_PendingRemove.tail = nullptr;
-    g_PendingRemove.head = nullptr;
+    g_PendingRemove.m_Count = 0;
+    g_PendingRemove.m_Tail = nullptr;
+    g_PendingRemove.m_Head = nullptr;
 
     // Win3DUnregister inlined on every registered object (the next node is read first).
-    Win3DListNode* node = g_Registry.head;
+    Win3DListNode* node = g_Registry.m_Head;
     while (node != nullptr)
     {
         Win3DListNode* const next = node->next;
@@ -1217,7 +1217,7 @@ void Win3DShutdownManager()
                 g_CaptureHead = nullptr;
             if (g_Hover == object)
                 g_Hover = nullptr;
-            Win3DListNode* found = g_Registry.head;
+            Win3DListNode* found = g_Registry.m_Head;
             while (found != nullptr && found->payload != object)
                 found = found->next;
             if (found != nullptr && found->payload != nullptr)
@@ -1236,34 +1236,34 @@ void Win3DShutdownManager()
     }
 
     // Erase the pending registry nodes, then free the pending list itself.
-    for (Win3DListNode* drain = g_PendingRemove.head; drain != nullptr; drain = drain->next)
+    for (Win3DListNode* drain = g_PendingRemove.m_Head; drain != nullptr; drain = drain->next)
     {
         Win3DListNode* const erase = static_cast<Win3DListNode*>(drain->payload);
         if (erase != nullptr)
             RegistryEraseNode(erase);
     }
-    Win3DListNode* free = g_PendingRemove.head;
+    Win3DListNode* free = g_PendingRemove.m_Head;
     while (free != nullptr)
     {
         Win3DListNode* const next = free->next;
         operator delete(free);
         free = next;
     }
-    g_PendingRemove.count = 0;
-    g_PendingRemove.tail = nullptr;
-    g_PendingRemove.head = nullptr;
+    g_PendingRemove.m_Count = 0;
+    g_PendingRemove.m_Tail = nullptr;
+    g_PendingRemove.m_Head = nullptr;
 
     // Free whatever registry nodes remain and clear the header.
-    Win3DListNode* rest = g_Registry.head;
+    Win3DListNode* rest = g_Registry.m_Head;
     while (rest != nullptr)
     {
         Win3DListNode* const next = rest->next;
         operator delete(rest);
         rest = next;
     }
-    g_Registry.count = 0;
-    g_Registry.tail = nullptr;
-    g_Registry.head = nullptr;
+    g_Registry.m_Count = 0;
+    g_Registry.m_Tail = nullptr;
+    g_Registry.m_Head = nullptr;
 
     // The model cache DAT_0067dcf4.
     Win3DModelCacheClear();
@@ -1359,7 +1359,7 @@ namespace
             if (g_KeyFocus != nullptr)
                 return g_KeyFocus->CharEvent(a, b);
             bool handled = false;
-            for (Win3DListNode* node = g_Registry.head; node != nullptr; node = node->next)
+            for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
             {
                 CWin3D* const object = static_cast<CWin3D*>(node->payload);
                 if (object == nullptr)
@@ -1394,7 +1394,7 @@ namespace
             Vector local;
             cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
             Matrix orientation;
-            orientation = cam->world;
+            orientation = cam->m_World;
             Vector world;
             TransformByMatrix(world, orientation, local);
             NormalizeInPlace(world);

@@ -35,10 +35,10 @@ struct ICamera;
 // DAT_00668948 instead (static init LAB_00443e40 zero-fills it; FUN_00443e90 releases it).
 struct CharacterLODSet
 {
-    void* instance;                   // +0x000 the IDeformable instance
-    int counts[4];                    // +0x004 the LOD count of each bodypart (0 = no part)
-    float switchObject[4][16];              // +0x014 each LOD's switch distance
-    DetailSwitchTable* tables[4];     // +0x114 the bodypart's DetailSwitchTable
+    void* m_Instance;                   // +0x000 the IDeformable instance
+    int m_Counts[4];                    // +0x004 the LOD count of each bodypart (0 = no part)
+    float m_SwitchObject[4][16];              // +0x014 each LOD's switch distance
+    DetailSwitchTable* m_Tables[4];     // +0x114 the bodypart's DetailSwitchTable
 
     // FUN_00443b60 (thiscall) -- build the deformable from the four bodyparts (0 body, 1 head,
     // 2 left hand, 3 right hand) and read back its LOD switch table.

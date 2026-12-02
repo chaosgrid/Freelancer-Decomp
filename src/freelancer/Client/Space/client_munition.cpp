@@ -82,10 +82,10 @@ CClientProjectileGameobj::CClientProjectileGameobj(ClientGameobjKind kind)
 {
     // FUN_00542550
     m_ConstEffectDelay = -1.0f;
-    m_OneShotCompanion.effectArch = nullptr;
-    m_OneShotCompanion.sound = nullptr;
-    m_OneShotCompanion.effect = nullptr;
-    m_OneShotCompanion.light = nullptr;
+    m_OneShotCompanion.m_EffectArch = nullptr;
+    m_OneShotCompanion.m_Sound = nullptr;
+    m_OneShotCompanion.m_Effect = nullptr;
+    m_OneShotCompanion.m_Light = nullptr;
 }
 
 CClientProjectileGameobj::~CClientProjectileGameobj()
@@ -212,10 +212,10 @@ CClientBeamGameobj::CClientBeamGameobj()
     : CClientMunitionGameobj(ClientGameobjKind::BEAM)
 {
     // Inlined in FUN_0052dde0. FUN_005154a0 with four nulls.
-    m_Companion.effectArch = nullptr;
-    m_Companion.sound = nullptr;
-    m_Companion.effect = nullptr;
-    m_Companion.light = nullptr;
+    m_Companion.m_EffectArch = nullptr;
+    m_Companion.m_Sound = nullptr;
+    m_Companion.m_Effect = nullptr;
+    m_Companion.m_Light = nullptr;
     m_BeamAlloc = nullptr;
 }
 
@@ -567,7 +567,7 @@ void CClientGuidedGameobj::Explode(Vector const* pos)
     // FUN_0053edc0. The const_effect particle is let go (no owner, no part) at this gameobj's
     // frame. Slot 4 (get_orientation) is ICF-folded with slot 3 (get_transform) in retail
     // (both are Common 0x5F1F0), so the pointer it hands over is the object's whole Transform.
-    CEffectBase* const particle = m_OneShotCompanion.effect;
+    CEffectBase* const particle = m_OneShotCompanion.m_Effect;
     if (particle != nullptr)
     {
         Transform const& frame = GetTransform();

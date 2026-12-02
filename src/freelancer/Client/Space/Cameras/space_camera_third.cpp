@@ -353,10 +353,10 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         const float* const xform =
             reinterpret_cast<const float*>(&WatchedObject(this)->GetOrientation());
         space->m_ViewDirty = 1;
-        memcpy(&space->world, xform, 9 * sizeof(float));
-        space->worldPos.x = xform[9];
-        space->worldPos.y = xform[10];
-        space->worldPos.z = xform[11];
+        memcpy(&space->m_World, xform, 9 * sizeof(float));
+        space->m_WorldPos.x = xform[9];
+        space->m_WorldPos.y = xform[10];
+        space->m_WorldPos.z = xform[11];
 
         // The "HpCockpit" hardpoint in parent space; the fallback is (0, 0, -4) and identity.
         long hardpointHandle = 0;
@@ -402,10 +402,10 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     MakeIdentityView(&view);
     Solve(&view, 0.0f, true);
     CSpaceCamera* const space = SpaceCameraOf(this);
-    space->world = view.rotation;
-    space->worldPos.x = view.translation.x;
-    space->worldPos.y = view.translation.y;
-    space->worldPos.z = view.translation.z;
+    space->m_World = view.rotation;
+    space->m_WorldPos.x = view.translation.x;
+    space->m_WorldPos.y = view.translation.y;
+    space->m_WorldPos.z = view.translation.z;
     m_TranslationCache.x = view.translation.x;
     m_TranslationCache.y = view.translation.y;
     m_TranslationCache.z = view.translation.z;
@@ -425,10 +425,10 @@ void CThirdPersonCamera::Update(float deltaSeconds)
         if (Solve(&view, deltaSeconds, false))
         {
             CSpaceCamera* const space = SpaceCameraOf(this);
-            space->world = view.rotation;
-            space->worldPos.x = view.translation.x;
-            space->worldPos.y = view.translation.y;
-            space->worldPos.z = view.translation.z;
+            space->m_World = view.rotation;
+            space->m_WorldPos.x = view.translation.x;
+            space->m_WorldPos.y = view.translation.y;
+            space->m_WorldPos.z = view.translation.z;
             space->m_ViewDirty = 1;
         }
         else

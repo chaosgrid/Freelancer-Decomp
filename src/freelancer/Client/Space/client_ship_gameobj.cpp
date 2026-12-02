@@ -110,7 +110,7 @@ CClientShipGameobj::CClientShipGameobj()
         m_TradeLaneShipCompanion[companionSlot] = nullptr;
     for (companionSlot = 0; companionSlot < 4; ++companionSlot)
         m_TradeLaneTunnelCompanion[companionSlot] = nullptr;
-    tradeLaneFlags = 0;
+    m_TradeLaneFlags = 0;
     // Retail clears bits 0..1 and then stores 0 over the whole dword.
     m_ShipFlags = (unsigned char)(m_ShipFlags & ~(SHIP_FLAG_HULL_HIT | SHIP_FLAG_SHIELD_HIT));
     m_JumpEffect = nullptr;
@@ -212,10 +212,10 @@ namespace
     {
         explicit ScopedEffectCompanion(EffectArch* arch)
         {
-            slots.effectArch = arch;
-            slots.sound = nullptr;
-            slots.effect = nullptr;
-            slots.light = nullptr;
+            slots.m_EffectArch = arch;
+            slots.m_Sound = nullptr;
+            slots.m_Effect = nullptr;
+            slots.m_Light = nullptr;
         }
         ~ScopedEffectCompanion()
         {
@@ -308,19 +308,19 @@ namespace
         EffectCompanion* const companion = &scoped.slots;
         if (GetGameOption(GAME_OPT_PARTICLES) != 0 && arch->m_VisEffect != nullptr &&
             arch->m_VisEffect->m_Nickname[0] != '\0')
-            companion->effect = ParticleEffectCreate();
+            companion->m_Effect = ParticleEffectCreate();
         if (arch->m_SndEffect != nullptr)
-            companion->sound = CreateClientSoundSource3D();
+            companion->m_Sound = CreateClientSoundSource3D();
         if (arch->m_LgtRadius > 0.0f)
-            companion->light = GameLightConstruct(static_cast<CGameLight*>(GameLightHeapAlloc(0x12c)));
+            companion->m_Light = GameLightConstruct(static_cast<CGameLight*>(GameLightHeapAlloc(0x12c)));
 
-        if (companion->effect != nullptr)
-            companion->effect->Attach(go, engineIndex,
+        if (companion->m_Effect != nullptr)
+            companion->m_Effect->Attach(go, engineIndex,
                                       pose);
-        if (companion->sound != nullptr)
-            companion->sound->SetPose(engineIndex, pose);
-        if (companion->light != nullptr)
-            companion->light->AttachLocalXform(engineIndex,
+        if (companion->m_Sound != nullptr)
+            companion->m_Sound->SetPose(engineIndex, pose);
+        if (companion->m_Light != nullptr)
+            companion->m_Light->AttachLocalXform(engineIndex,
                                                pose);
 
         if (CreateEffectStart(companion, arch))

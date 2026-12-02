@@ -34,14 +34,14 @@ struct KeyBinding
 };
 
 // One [KeyCmd]: the 0x20-byte payload of a DAT_0067c258 list node. New entries are copies of
-// the lazily built template DAT_0067c230, whose only non-zero field is stateMask = 1.
+// the lazily built template DAT_0067c230, whose only non-zero field is m_StateMask = 1.
 struct KeyCmd
 {
-    unsigned nicknameID;               // +0x00 index into PTR_s_USER_NONE_00614dd8
-    unsigned idsName;                  // +0x04 ids_name
-    unsigned idsInfo;                  // +0x08 ids_info
-    unsigned stateMask;                // +0x0c KeyCmdState bits
-    std::vector<KeyBinding> bindings; // +0x10
+    unsigned m_NicknameID;               // +0x00 index into PTR_s_USER_NONE_00614dd8
+    unsigned m_IDsName;                  // +0x04 ids_name
+    unsigned m_IDsInfo;                  // +0x08 ids_info
+    unsigned m_StateMask;                // +0x0c KeyCmdState bits
+    std::vector<KeyBinding> m_Bindings; // +0x10
 
     // FUN_00576550 (thiscall, RET 8) -- the state / modifier gate for one binding against the
     // event being routed (DAT_0067c278).

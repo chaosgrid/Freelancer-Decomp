@@ -22,12 +22,12 @@ namespace
     // One queue entry: the 12-byte payload of a list node (node +0x08..+0x13).
     struct NNVoiceMessage
     {
-        unsigned msgID;         // +0x00
-        unsigned char keyBit2; // +0x04
-        ISoundSource* source;   // +0x08
+        unsigned m_MsgID;         // +0x00
+        unsigned char m_KeyBit2; // +0x04
+        ISoundSource* m_Source;   // +0x08
 
         NNVoiceMessage(unsigned inMsgID, unsigned char inKeyBit2)
-            : msgID(inMsgID), keyBit2(inKeyBit2), source(nullptr)
+            : m_MsgID(inMsgID), m_KeyBit2(inKeyBit2), m_Source(nullptr)
         {
         }
 
@@ -35,11 +35,11 @@ namespace
         // (vt+8) the playing source.
         ~NNVoiceMessage()
         {
-            if (source != nullptr)
+            if (m_Source != nullptr)
             {
-                source->Stop();
-                source->Release();
-                source = nullptr;
+                m_Source->Stop();
+                m_Source->Release();
+                m_Source = nullptr;
             }
         }
 
@@ -74,12 +74,12 @@ namespace
         // With a player ship, make sure the line is on the system's preload list.
         if (GetPlayerObjRW() != nullptr)
         {
-            if (!StarSysHasVoiceMessage(g_NNVoiceID, msgID)) // FUN_00553660
+            if (!StarSysHasVoiceMessage(g_NNVoiceID, m_MsgID)) // FUN_00553660
             {
-                StarSysPreloadVoiceMessage(g_NNVoiceID, msgID); // FUN_00553590
+                StarSysPreloadVoiceMessage(g_NNVoiceID, m_MsgID); // FUN_00553590
             }
         }
-        CVoiceMsg* const msg = g_NNVoiceProfile->FindMessage(msgID); // profile vt+0x14
+        CVoiceMsg* const msg = g_NNVoiceProfile->FindMessage(m_MsgID); // profile vt+0x14
         if (msg == nullptr)
         {
             return;
@@ -87,18 +87,18 @@ namespace
         // The play key: dword 1 takes the entry's flag in bit 2. Deviation: retail leaves bits
         // 3..31 of dword 1 as stack garbage; the port has 0. Dwords 0, 2..5 are 0.
         unsigned playKey[6] = {};
-        playKey[1] = (unsigned)((keyBit2 << 2) & 4);
+        playKey[1] = (unsigned)((m_KeyBit2 << 2) & 4);
         ISoundSource* handle = nullptr;
         PlayClientSoundArchIfIdle(msg, playKey, &handle);
         // FUN_004285f0 writes the out pointer only when it starts a source.
         if (handle != nullptr)
         {
-            source = handle;
+            m_Source = handle;
         }
         // Category 5: voice.
-        if (source != nullptr)
+        if (m_Source != nullptr)
         {
-            SetClientSoundSourceType(source, 5);
+            SetClientSoundSourceType(m_Source, 5);
         }
     }
 
@@ -116,7 +116,7 @@ namespace
         for (std::list<NNVoiceMessage>::iterator it = g_NNVoiceQueue.begin();
              it != g_NNVoiceQueue.end(); ++it)
         {
-            if (it->msgID == msgID)
+            if (it->m_MsgID == msgID)
             {
                 return;
             }
@@ -146,7 +146,7 @@ void NNVoiceTick(float unused)
         return;
     }
     // IsFinished is vt+0x74.
-    ISoundSource* const headSource = g_NNVoiceQueue.front().source;
+    ISoundSource* const headSource = g_NNVoiceQueue.front().m_Source;
     if (headSource != nullptr && headSource->IsFinished() == 0)
     {
         return;

@@ -133,9 +133,9 @@ static StarFXChild40* AllocChild40(float minRadius, float maxRadius)
         if (child == nullptr)
             return nullptr;
         child->m_AllocatorByte = 0;
-        child->beadBegin = nullptr;
-        child->beadEnd = nullptr;
-        child->beadCapacity = nullptr;
+        child->m_BeadBegin = nullptr;
+        child->m_BeadEnd = nullptr;
+        child->m_BeadCapacity = nullptr;
         child->m_ShapeLen = 0;
         child->m_ShapeName[0] = 0;
         child->m_Shape = nullptr;
@@ -214,13 +214,13 @@ static StarFXChild40* AllocChild40(float minRadius, float maxRadius)
     // FUN_00512460 — per-corona-slot alpha approach toward (1-param1)*param4.
     void SunCoronaSlot::ApproachAlpha(float param1, float stepUp, float stepDown, float param4)
     {
-        touched = 1;
+        m_Touched = 1;
         float target = (1.0f - param1) * param4;
-        alpha = ApproachFloat(alpha, target, stepUp, stepDown);
-        if (alpha < 0.0f)
-            alpha = 0.0f;
-        if (alpha > 1.0f)
-            alpha = 1.0f;
+        m_Alpha = ApproachFloat(m_Alpha, target, stepUp, stepDown);
+        if (m_Alpha < 0.0f)
+            m_Alpha = 0.0f;
+        if (m_Alpha > 1.0f)
+            m_Alpha = 1.0f;
     }
 
     // The Draw's inlined corona-slot fade toward 0 (twice in LAB_00511ca0): 13 slots from
@@ -230,8 +230,8 @@ static StarFXChild40* AllocChild40(float minRadius, float maxRadius)
     // The steps stay on the FPU (double) except where the caller spilled one to a float.
     void CoronaSlotFadeToZero(SunCoronaSlot* slot, double stepUp, double stepDown)
     {
-        slot->touched = 1;
-        float* const alpha = &slot->alpha;
+        slot->m_Touched = 1;
+        float* const alpha = &slot->m_Alpha;
         // 0 > alpha (ordered).
         if (0.0f > *alpha)
         {
@@ -279,16 +279,16 @@ static StarFXChild40* AllocChild40(float minRadius, float maxRadius)
     float SunEffectBody::ComputeCoronaFactor()
     {
         int const lod = m_LOD;
-        float const center = m_Slots[0].alpha;
+        float const center = m_Slots[0].m_Alpha;
         if (lod == 0)
             return center;
         float sum = 0.0f;
         for (int i = 1; i < 13; ++i)
-            sum += m_Slots[i].alpha;
+            sum += m_Slots[i].m_Alpha;
         if (lod < 3)
             return center * 0.2f + sum * (1.0f / 12.0f) * 0.8f;
         for (int i = 0; i < 12; ++i)
-            sum += m_InteriorSlots[i].alpha;
+            sum += m_InteriorSlots[i].m_Alpha;
         return
  center * 0.1f + sum * (1.0f / 24.0f) * 0.9f;
     }
@@ -532,10 +532,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // Touched flags cleared -- rim and interior slot i for i = 0..11, then rim slot 12.
         for (int i = 0; i < 12; ++i)
         {
-            m_Slots[i].touched = 0;
-            m_InteriorSlots[i].touched = 0;
+            m_Slots[i].m_Touched = 0;
+            m_InteriorSlots[i].m_Touched = 0;
         }
-        m_Slots[12].touched = 0;
+        m_Slots[12].m_Touched = 0;
 
         // LOD = the first k whose int threshold (+0x2f8 + 4k) is an ordered "greater" than the
         // pixel scale, else 5.
@@ -579,12 +579,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // The main sample at (+0x88 * slot[0] + X, +0x88 * slot[4] + Y).
         float const negMargin = -margin;
         SunCoronaSlot* const main = &m_Slots[0];
-        float* const mainAlpha = &main->alpha;
+        float* const mainAlpha = &main->m_Alpha;
         {
             float const sx =
-                (float)((double)pixelScale * main->x + screenX);
+                (float)((double)pixelScale * main->m_X + screenX);
             float const sy =
-                (float)((double)pixelScale * main->y + screenY);
+                (float)((double)pixelScale * main->m_Y + screenY);
             if (SunSampleOnScreen(sx, sy, margin, negMargin, width, height))
             {
                 // Target 1 - (blocked ? 1 : 0), approached with the two steps, then the [0, 1]
@@ -592,12 +592,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 unsigned char const blocked =
                     SunSampleRayBlocked(sphere, camera, camPos, dist, sx, sy);
                 float const target = 1.0f - (blocked != 0 ? 1.0f : 0.0f);
-                ApproachSlotAlpha(mainAlpha, &main->touched, target, stepUp, stepDown);
+                ApproachSlotAlpha(mainAlpha, &main->m_Touched, target, stepUp, stepDown);
             }
             else
             {
                 // The same approach toward 0, then the clamp.
-                ApproachSlotAlpha(mainAlpha, &main->touched, 0.0f, stepUp, stepDown);
+                ApproachSlotAlpha(mainAlpha, &main->m_Touched, 0.0f, stepUp, stepDown);
             }
         }
 
@@ -640,20 +640,20 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             for (int i = 0; i < 12; i += strideOuter)
             {
                 float const sx = (float)(
-                    (double)pixelScale * slot->x * spread + screenX);
+                    (double)pixelScale * slot->m_X * spread + screenX);
                 float const sy = (float)(
-                    (double)pixelScale * slot->y * spread + screenY);
-                float* const alpha = &slot->alpha;
+                    (double)pixelScale * slot->m_Y * spread + screenY);
+                float* const alpha = &slot->m_Alpha;
                 if (SunSampleOnScreen(sx, sy, margin, negMargin, width, height))
                 {
                     unsigned char const blocked =
                         SunSampleRayBlocked(sphere, camera, camPos, dist, sx, sy);
                     float const target = (1.0f - (blocked != 0 ? 1.0f : 0.0f)) * mul;
-                    ApproachSlotAlpha(alpha, &slot->touched, target, stepUp, stepDown);
+                    ApproachSlotAlpha(alpha, &slot->m_Touched, target, stepUp, stepDown);
                 }
                 else
                 {
-                    ApproachSlotAlpha(alpha, &slot->touched, mul * 0.0f, stepUp, stepDown);
+                    ApproachSlotAlpha(alpha, &slot->m_Touched, mul * 0.0f, stepUp, stepDown);
                 }
                 slot += strideOuter;
             }
@@ -670,23 +670,23 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             {
                 SunCoronaSlot* const slot = &m_Slots[i];
                 float const sx =
-                    (float)((double)pixelScale * slot->x + screenX);
+                    (float)((double)pixelScale * slot->m_X + screenX);
                 if (*lodSlot > 2)
                     mul = (float)(
-                        ((double)m_InteriorSlots[i - 1].alpha + 1.0) * 0.5);
+                        ((double)m_InteriorSlots[i - 1].m_Alpha + 1.0) * 0.5);
                 float const sy =
-                    (float)((double)pixelScale * slot->y + screenY);
-                float* const alpha = &slot->alpha;
+                    (float)((double)pixelScale * slot->m_Y + screenY);
+                float* const alpha = &slot->m_Alpha;
                 if (SunSampleOnScreen(sx, sy, margin, negMargin, width, height))
                 {
                     unsigned char const blocked =
                         SunSampleRayBlocked(sphere, camera, camPos, dist, sx, sy);
                     float const target = (1.0f - (blocked != 0 ? 1.0f : 0.0f)) * mul;
-                    ApproachSlotAlpha(alpha, &slot->touched, target, stepUp, stepDown);
+                    ApproachSlotAlpha(alpha, &slot->m_Touched, target, stepUp, stepDown);
                 }
                 else
                 {
-                    ApproachSlotAlpha(alpha, &slot->touched, mul * 0.0f, stepUp, stepDown);
+                    ApproachSlotAlpha(alpha, &slot->m_Touched, mul * 0.0f, stepUp, stepDown);
                 }
             }
         }
@@ -698,7 +698,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         {
             float const mainValue = *mainAlpha;
             for (int i = 1; i < 13; ++i)
-                m_Slots[i].alpha = mainValue;
+                m_Slots[i].m_Alpha = mainValue;
             return;
         }
         if (lodPost < 0 || lodPost > 4)
@@ -717,8 +717,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 {
                     int const next = i + stride;
                     int const neighbourSlot = next > 12 ? next - 12 : next;
-                    float const neighbour = m_Slots[neighbourSlot].alpha;
-                    m_Slots[i + half].alpha = CoronaBlendPair(m_Slots[i].alpha, neighbour);
+                    float const neighbour = m_Slots[neighbourSlot].m_Alpha;
+                    m_Slots[i + half].m_Alpha = CoronaBlendPair(m_Slots[i].m_Alpha, neighbour);
                     i = next;
                 }
                 stride = half;
@@ -731,8 +731,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         {
             for (int j = 0; j < 12; j += 2)
             {
-                float const rim = m_Slots[j + 1].alpha;
-                m_InteriorSlots[j].alpha =
+                float const rim = m_Slots[j + 1].m_Alpha;
+                m_InteriorSlots[j].m_Alpha =
                     (float)(((double)rim + *mainAlpha) * 0.5);
             }
         }
@@ -751,9 +751,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             {
                 int const next = i + stride;
                 int const neighbourSlot = next > 11 ? next - 12 : next;
-                float const neighbour = m_InteriorSlots[neighbourSlot].alpha;
-                m_InteriorSlots[i + half].alpha =
-                    CoronaBlendPair(m_InteriorSlots[i].alpha, neighbour);
+                float const neighbour = m_InteriorSlots[neighbourSlot].m_Alpha;
+                m_InteriorSlots[i + half].m_Alpha =
+                    CoronaBlendPair(m_InteriorSlots[i].m_Alpha, neighbour);
                 i = next;
             }
             stride = half;
@@ -776,10 +776,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                                    float intensityMul) const
     {
         Win3DColor4f(rgb->r, rgb->g, rgb->b,
-                     (float)((double)HALF * alpha * intensityMul));
-        Win3DTexCoord2f(u, v);
-        float const screenY = (float)((double)scale * y + sy);
-        float const screenX = (float)((double)scale * x + sx);
+                     (float)((double)HALF * m_Alpha * intensityMul));
+        Win3DTexCoord2f(m_U, m_V);
+        float const screenY = (float)((double)scale * m_Y + sy);
+        float const screenX = (float)((double)scale * m_X + sx);
         Win3DVertex3f(screenX, screenY, 0.0f);
     }
 
@@ -852,14 +852,14 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 // equal -> the bands of ring B and ring C decide instead. Where they differ:
                 // the first +1 -> 0, the first -1 -> 1, the second +1 -> 1, the second -1 -> 0,
                 // stored in the flag; equal pairs keep the flag.
-                int const bandMid = CoronaAlphaSignBand(mid->alpha);
-                int const bandMidA = CoronaAlphaSignBand(midA->alpha);
+                int const bandMid = CoronaAlphaSignBand(mid->m_Alpha);
+                int const bandMidA = CoronaAlphaSignBand(midA->m_Alpha);
                 int first = bandMid;
                 int second = bandMidA;
                 if (bandMid == bandMidA)
                 {
-                    first = CoronaAlphaSignBand(ringB->alpha);
-                    second = CoronaAlphaSignBand(ringC->alpha);
+                    first = CoronaAlphaSignBand(ringB->m_Alpha);
+                    second = CoronaAlphaSignBand(ringC->m_Alpha);
                 }
                 if (first != second)
                 {
@@ -984,8 +984,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // colour (+8, +0xc, +0x10, fade * +0x14); centre sun + axis * +0 (the y product through
         // a float first); half size base * +4; the quad (u,v) (0,0) (1,0) (1,1) (0,1) at
         // (x-h,y-h) (x+h,y-h) (x+h,y+h) (x-h,y+h), z 0.
-        float** it = beadBegin;
-        while (it != beadEnd)
+        float** it = m_BeadBegin;
+        while (it != m_BeadEnd)
         {
             float const* const elem = *it;
             Win3DColor4f(elem[2], elem[3], elem[4],
@@ -1021,11 +1021,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // interior slot i (+0x148), read as floats onto the FPU.
     double CoronaSlotOuter(SunEffectBody const* body, int slot)
     {
-        return (double)body->m_Slots[slot].alpha;
+        return (double)body->m_Slots[slot].m_Alpha;
     }
     double CoronaSlotInner(SunEffectBody const* body, int slot)
     {
-        return (double)body->m_InteriorSlots[slot].alpha;
+        return (double)body->m_InteriorSlots[slot].m_Alpha;
     }
 
     // FUN_00510990 (the third argument is never read) -- the spine's intensity, a weighted
@@ -1177,12 +1177,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const innerR = static_cast<float>(tween * bodyScale * scale);
         float const outerR =
             static_cast<float>(static_cast<double>(scale) * bodyScale * (tween + 1.0) * 0.5);
-        float const alpha0 = body->m_Slots[0].alpha;
+        float const alpha0 = body->m_Slots[0].m_Alpha;
 
         // Element count (+8 - +4) / 0x2c, 0 when +4 is null.
         int count = 0;
-        if (spineBegin != nullptr)
-            count = (int)(spineEnd - spineBegin) / 0x2c;
+        if (m_SpineBegin != nullptr)
+            count = (int)(m_SpineEnd - m_SpineBegin) / 0x2c;
 
         // The shape's texture (FUN_00425640, frame 0) bound, Begin(8) --
         // before the count test, so End always follows.
@@ -1195,7 +1195,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         for (int index = 0; index < count; ++index)
         {
             StarSpine const* const elem =
-                reinterpret_cast<StarSpine const*>(spineBegin + index * 0x2c);
+                reinterpret_cast<StarSpine const*>(m_SpineBegin + index * 0x2c);
             double const cos = static_cast<double>(elem->cos);
             double const sin = static_cast<double>(elem->sin);
 
@@ -1817,10 +1817,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
  = 0.0;
         for (unsigned index = 0;; ++index)
         {
-            unsigned char* const begin = m_Spines->spineBegin;
+            unsigned char* const begin = m_Spines->m_SpineBegin;
             if (begin == nullptr)
                 break;
-            unsigned char* const end = m_Spines->spineEnd;
+            unsigned char* const end = m_Spines->m_SpineEnd;
             int const count = (int)((end - begin) / 0x2c);
             if (index >= (unsigned)count)
                 break;
@@ -2014,20 +2014,20 @@ SunEffectBody* SunEffectBody::Init()
     for (int i = 0; i < 13; ++i)
     {
         SunCoronaSlot* const slot = &m_Slots[i];
-        slot->v = 0.0f;
-        slot->u = 0.0f;
-        slot->y = 0.0f;
-        slot->x = 0.0f;
-        slot->alpha = 1.0f;
+        slot->m_V = 0.0f;
+        slot->m_U = 0.0f;
+        slot->m_Y = 0.0f;
+        slot->m_X = 0.0f;
+        slot->m_Alpha = 1.0f;
     }
     for (int i = 0; i < 12; ++i)
     {
         SunCoronaSlot* const slot = &m_InteriorSlots[i];
-        slot->v = 0.0f;
-        slot->u = 0.0f;
-        slot->y = 0.0f;
-        slot->x = 0.0f;
-        slot->alpha = 1.0f;
+        slot->m_V = 0.0f;
+        slot->m_U = 0.0f;
+        slot->m_Y = 0.0f;
+        slot->m_X = 0.0f;
+        slot->m_Alpha = 1.0f;
     }
     for (int i = 0; i < 12; ++i)
         m_EdgeFlags[i] = 1;
@@ -2256,8 +2256,8 @@ int SunEffectBody::LensGlowLoadFromINI(char const* iniPath, char const* nickname
 void StarFXChild40::LensFlareFree()
 {
     // FUN_0050f340 — free bead pointers then the pointer array.
-    float** begin = beadBegin;
-    float** end = beadEnd;
+    float** begin = m_BeadBegin;
+    float** end = m_BeadEnd;
     if (begin != nullptr)
     {
         for (float** it = begin; it != end; ++it)
@@ -2267,33 +2267,33 @@ void StarFXChild40::LensFlareFree()
         }
         operator delete(begin);
     }
-    beadBegin = nullptr;
-    beadEnd = nullptr;
-    beadCapacity = nullptr;
+    m_BeadBegin = nullptr;
+    m_BeadEnd = nullptr;
+    m_BeadCapacity = nullptr;
     m_Shape = nullptr;
 }
 
 void StarFXChild40::SpinesFree()
 {
     // FUN_0050fb50 — contiguous 0x2c array; reset end=begin, clear shape.
-    spineEnd = spineBegin;
+    m_SpineEnd = m_SpineBegin;
     m_Shape = nullptr;
     m_ShapeLen = 0;
     m_ShapeName[0] = 0;
-    void* const begin = spineBegin;
+    void* const begin = m_SpineBegin;
     if (begin != nullptr)
         operator delete(begin);
-    spineBegin = nullptr;
-    spineEnd = nullptr;
-    spineCapacity = nullptr;
+    m_SpineBegin = nullptr;
+    m_SpineEnd = nullptr;
+    m_SpineCapacity = nullptr;
 }
 
 static void FlarePushBead(StarFXChild40* flare, float const values[6])
 {
     // FUN_00537260 — push float[6]* into [+4,+8) pointer vector.
-    float** begin = flare->beadBegin;
-    float** end = flare->beadEnd;
-    float** cap = flare->beadCapacity;
+    float** begin = flare->m_BeadBegin;
+    float** end = flare->m_BeadEnd;
+    float** cap = flare->m_BeadCapacity;
     if (end == cap)
     {
         int const oldCount = (begin != nullptr) ? (int)(end - begin) : 0;
@@ -2308,8 +2308,8 @@ static void FlarePushBead(StarFXChild40* flare, float const values[6])
         begin = newBegin;
         end = begin + oldCount;
         cap = begin + newCap;
-        flare->beadBegin = begin;
-        flare->beadCapacity = cap;
+        flare->m_BeadBegin = begin;
+        flare->m_BeadCapacity = cap;
     }
     float* elem = static_cast<float*>(operator new(sizeof(float) * 6));
     if (elem == nullptr)
@@ -2318,15 +2318,15 @@ static void FlarePushBead(StarFXChild40* flare, float const values[6])
         elem[i] = values[i];
     *end = elem;
     ++end;
-    flare->beadEnd = end;
+    flare->m_BeadEnd = end;
 }
 
 static void SpinesPushElem(StarFXChild40* spines, float const elem[11])
 {
     // FUN_005126f0 — append one 0x2c record.
-    unsigned char* begin = spines->spineBegin;
-    unsigned char* end = spines->spineEnd;
-    unsigned char* cap = spines->spineCapacity;
+    unsigned char* begin = spines->m_SpineBegin;
+    unsigned char* end = spines->m_SpineEnd;
+    unsigned char* cap = spines->m_SpineCapacity;
     int const stride = 0x2c;
     if (end == cap)
     {
@@ -2344,12 +2344,12 @@ static void SpinesPushElem(StarFXChild40* spines, float const elem[11])
         begin = newBegin;
         end = begin + oldCount * stride;
         cap = begin + newCap * stride;
-        spines->spineBegin = begin;
-        spines->spineCapacity = cap;
+        spines->m_SpineBegin = begin;
+        spines->m_SpineCapacity = cap;
     }
     memcpy(end, elem, stride);
     end += stride;
-    spines->spineEnd = end;
+    spines->m_SpineEnd = end;
 }
 
 // -------------------------------------------------------------------- FUN_0050f3a0
@@ -2423,8 +2423,8 @@ int StarFXChild40::LensFlareLoadFromINI(char const* iniPath, char const* nicknam
     // FUN_00512b00 / 00512a40 / 00512b70 — sort bead pointer vector by pointer address
     // (MSVC insertion/introsort on uint*). Count ≤16 → insertion; else introsort-equivalent.
     {
-        float** begin = beadBegin;
-        float** end = beadEnd;
+        float** begin = m_BeadBegin;
+        float** end = m_BeadEnd;
         if (begin != nullptr && end != nullptr && end > begin)
         {
             int const count = (int)(end - begin);
@@ -2515,8 +2515,8 @@ int StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
     }
     reader.Close();
 
-    unsigned char* begin = spineBegin;
-    unsigned char* end = spineEnd;
+    unsigned char* begin = m_SpineBegin;
+    unsigned char* end = m_SpineEnd;
     int count = 0;
     if (begin != nullptr)
         count = (int)(end - begin) / 0x2c;
@@ -2548,20 +2548,20 @@ int SunEffectBody::BakeCorona()
     if (this == nullptr)
         return 0;
     SunCoronaSlot* const centre = &m_Slots[0];
-    centre->u = 0.5f;
-    centre->v = 0.5f;
-    centre->x = 0.0f;
-    centre->y = 0.0f;
+    centre->m_U = 0.5f;
+    centre->m_V = 0.5f;
+    centre->m_X = 0.0f;
+    centre->m_Y = 0.0f;
     for (int i = 1; i < 13; ++i)
     {
         float const angle = (float)(i - 1) * 0.5235987901687622f; // pi/6
         float const c = cosf(angle);
         float const s = sinf(angle);
         SunCoronaSlot* const rim = &m_Slots[i];
-        rim->x = c;
-        rim->y = -s;
-        rim->u = (c + 1.0f) * 0.5f;
-        rim->v = 0.5f - s * 0.5f;
+        rim->m_X = c;
+        rim->m_Y = -s;
+        rim->m_U = (c + 1.0f) * 0.5f;
+        rim->m_V = 0.5f - s * 0.5f;
     }
     // Each interior slot sits interior_tween of the way from the centre to rim slot I + 1.
     float const tween = m_InteriorTween;
@@ -2570,10 +2570,10 @@ int SunEffectBody::BakeCorona()
     {
         SunCoronaSlot* const interior = &m_InteriorSlots[i];
         SunCoronaSlot const* const rim = &m_Slots[i + 1];
-        interior->x = oneMinus * centre->x + tween * rim->x;
-        interior->y = oneMinus * centre->y + tween * rim->y;
-        interior->u = oneMinus * centre->u + tween * rim->u;
-        interior->v = oneMinus * centre->v + tween * rim->v;
+        interior->m_X = oneMinus * centre->m_X + tween * rim->m_X;
+        interior->m_Y = oneMinus * centre->m_Y + tween * rim->m_Y;
+        interior->m_U = oneMinus * centre->m_U + tween * rim->m_U;
+        interior->m_V = oneMinus * centre->m_V + tween * rim->m_V;
     }
     return 1;
 

@@ -141,7 +141,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SelectServer->SetSkipUpload(true);
     HideWin3D(m_AccountID);
     HideWin3D(m_Explain);
-    m_BoxHome = m_AccountBox->position;
+    m_BoxHome = m_AccountBox->m_Position;
     return true;
 }
 

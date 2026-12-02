@@ -543,7 +543,7 @@ void CChatTextInputDisplay::Draw()
                 m_Background.m_Loaded = 1;
         }
         // Drawn whether or not the load succeeded.
-        m_Background.Draw(&orientation.e[0][0], m_NormWidth, m_NormHeight);   // FUN_0045e470
+        m_Background.Draw(&m_Orientation.e[0][0], m_NormWidth, m_NormHeight);   // FUN_0045e470
     }
     CRichTextEditWin::Draw();   // FUN_0057c440
 }

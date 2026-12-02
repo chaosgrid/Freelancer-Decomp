@@ -520,8 +520,8 @@ void CScriptCamera::Update(float deltaSeconds)
     ScriptCameraMathEngine()->MulTransform(world, AsTransform(m_Orientation), local);
 
     CSpaceCamera* const base = this;
-    base->world = world.rotation;
-    base->worldPos = world.translation;
+    base->m_World = world.rotation;
+    base->m_WorldPos = world.translation;
     base->m_ViewDirty = 1;
 }
 

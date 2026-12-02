@@ -111,7 +111,7 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
     }
 
     Genresult const playResult = DALib::g_Deform->Play(
-        m_Character->m_LOD.instance, &m_Motions[slot].handle, animScript,
+        m_Character->m_LOD.m_Instance, &m_Motions[slot].handle, animScript,
         const_cast<char*>(desc->animation), AsOpaqueDword(desc->startTime),
         AsOpaqueDword(desc->transTime), AsOpaqueDword(desc->timeScale),
         AsOpaqueDword(desc->weight), AsOpaqueDword(desc->common.eventFlags),
@@ -167,7 +167,7 @@ Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
     if (motion.active == 0)
         return GR_OK;
 
-    DALib::g_Deform->DestroyHandle(m_Character->m_LOD.instance, motion.handle);
+    DALib::g_Deform->DestroyHandle(m_Character->m_LOD.m_Instance, motion.handle);
     GetCharacterInfoDB()->ReleaseScript(motion.scriptID);
     motion.handle = -1;
     motion.scriptID = 0;
@@ -283,9 +283,9 @@ Genresult DACOM_API CThornDeformable::SetTransform(const Transform* transform12)
 {
     Transform const* in = transform12;
     Vector worldPos = m_Frame.TransFromFrame(in->translation);
-    DALib::g_Deform->SetPosePos(m_Character->m_LOD.instance, &worldPos);
+    DALib::g_Deform->SetPosePos(m_Character->m_LOD.m_Instance, &worldPos);
     Matrix worldOrient = m_Frame.TransFromFrame(in->rotation);
-    DALib::g_Deform->SetPoseOri(m_Character->m_LOD.instance, &worldOrient);
+    DALib::g_Deform->SetPoseOri(m_Character->m_LOD.m_Instance, &worldOrient);
     return GR_OK;
 }
 
@@ -353,7 +353,7 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
         aimDesc.flags |= 0x100;
 
     Genresult const result = DALib::g_Deform->StartAim(
-        m_Character->m_LOD.instance, &aim.handle, reinterpret_cast<unsigned char*>(&aimDesc),
+        m_Character->m_LOD.m_Instance, &aim.handle, reinterpret_cast<unsigned char*>(&aimDesc),
         AsOpaqueDword(desc->transitionDuration));
     m_Character->AddAimHandle(aim.handle);
     if (result == 0)
@@ -393,7 +393,7 @@ Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
     if (aim.active != 0)
     {
         if (aim.started != 0)
-            result = DALib::g_Deform->StopAim(m_Character->m_LOD.instance, aim.handle);
+            result = DALib::g_Deform->StopAim(m_Character->m_LOD.m_Instance, aim.handle);
         aim.active = 0;
     }
     return result;
@@ -430,7 +430,7 @@ Genresult DACOM_API CThornDeformable::UpdateIk(void* descArg, Vector* position, 
 Genresult DACOM_API CThornDeformable::SetPosition(const Vector* position)
 {
     Vector worldPos = m_Frame.TransFromFrame(*position);
-    DALib::g_Deform->SetPosePos(m_Character->m_LOD.instance, &worldPos);
+    DALib::g_Deform->SetPosePos(m_Character->m_LOD.m_Instance, &worldPos);
     return GR_OK;
 }
 
@@ -438,7 +438,7 @@ Genresult DACOM_API CThornDeformable::SetPosition(const Vector* position)
 Genresult DACOM_API CThornDeformable::SetOrientation(const Matrix* orient9)
 {
     Matrix worldOrient = m_Frame.TransFromFrame(*orient9);
-    DALib::g_Deform->SetPoseOri(m_Character->m_LOD.instance, &worldOrient);
+    DALib::g_Deform->SetPoseOri(m_Character->m_LOD.m_Instance, &worldOrient);
     return GR_OK;
 }
 
@@ -469,7 +469,7 @@ void CThornDeformable::Stop()
         MotionSlot& motion = m_Motions[index];
         if (motion.active == 0)
             continue;
-        DALib::g_Deform->DestroyHandle(m_Character->m_LOD.instance, motion.handle);
+        DALib::g_Deform->DestroyHandle(m_Character->m_LOD.m_Instance, motion.handle);
         GetCharacterInfoDB()->ReleaseScript(motion.scriptID);
         motion.handle = -1;
         motion.scriptID = 0;
@@ -482,7 +482,7 @@ void CThornDeformable::Stop()
         if (aim.active == 0)
             continue;
         if (aim.started != 0)
-            DALib::g_Deform->StopAim(m_Character->m_LOD.instance, aim.handle);
+            DALib::g_Deform->StopAim(m_Character->m_LOD.m_Instance, aim.handle);
         aim.active = 0;
     }
     if (m_Character != nullptr)
@@ -541,5 +541,5 @@ Csys CThornDeformable::GetCharacterCsys() const
 // FUN_00452eb0.
 void* CThornDeformable::GetDeformInstance() const
 {
-    return m_Character->m_LOD.instance;
+    return m_Character->m_LOD.m_Instance;
 }

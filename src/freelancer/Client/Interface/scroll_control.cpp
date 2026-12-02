@@ -303,7 +303,7 @@ void CScrollControl::UpdateLayout()
     // and end add in a different order, as retail.
     if (parent != nullptr && parent->AsWinControl() != nullptr)
     {
-        Vector const position = {CWin3D::position.x, CWin3D::position.y, CWin3D::position.z};
+        Vector const position = {CWin3D::m_Position.x, CWin3D::m_Position.y, CWin3D::m_Position.z};
         Vector const controlOffset = {m_Offset.x, m_Offset.y, m_Offset.z};
 
         m_Back.xform = m_Back.hp;
@@ -724,7 +724,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
     // The linked parent re-applies its own position.
     CWin3D* const linkedParent = parent;
     if (linkedParent != nullptr)
-        linkedParent->SetPosition(&linkedParent->position);
+        linkedParent->SetPosition(&linkedParent->m_Position);
     return true;
 }
 
@@ -839,7 +839,7 @@ void CScrollControl::SetPosition(Vector const* newPosition)
 void CScrollControl::SetOrientation(Matrix const* newOrientation)
 {
     // FUN_00582ac0: straight into Win3D's orientation (not WinControl's SetOrientation).
-    orientation = *newOrientation;
+    m_Orientation = *newOrientation;
     UpdateLayout();
 }
 
@@ -1065,7 +1065,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
                                  cam->m_YScale * cam->m_ZNear);
     local.z = -cam->m_ZNear;
     Matrix camOrientation;
-    camOrientation = cam->world;
+    camOrientation = cam->m_World;
     Vector world;
     ScrollControlMath()->TransformMatrix(world, camOrientation, local);
     double const inv = 1.0 / sqrt(((double)world.x * world.x +

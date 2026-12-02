@@ -409,18 +409,18 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
         else if (ini->IsValue("hardpoint"))
         {
             // The NEW parent's hardpoint, then copied into m_AttachPos.
-            SetIdentity9(&attachOrientation);
-            attachPosition.z = 0.0f;
-            attachPosition.y = 0.0f;
-            attachPosition.x = 0.0f;
+            SetIdentity9(&m_AttachOrientation);
+            m_AttachPosition.z = 0.0f;
+            m_AttachPosition.y = 0.0f;
+            m_AttachPosition.x = 0.0f;
             if (newParent != nullptr)
             {
                 CWinControl* const parentControl = newParent->AsWinControl();
                 if (parentControl != nullptr)
                 {
                     parentControl->GetHardpointTransform(ini->GetValueString(),
-                                                         &attachXform);
-                    m_AttachPos = attachPosition;
+                                                         &m_AttachXform);
+                    m_AttachPos = m_AttachPosition;
                 }
             }
         }
@@ -474,17 +474,17 @@ void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, 
     m_ViewSize = *newViewSize;
     if (hardpoint != nullptr)
     {
-        SetIdentity9(&attachOrientation);
-        attachPosition.z = 0.0f;
-        attachPosition.y = 0.0f;
-        attachPosition.x = 0.0f;
+        SetIdentity9(&m_AttachOrientation);
+        m_AttachPosition.z = 0.0f;
+        m_AttachPosition.y = 0.0f;
+        m_AttachPosition.x = 0.0f;
         if (parent != nullptr)
         {
             CWinControl* const parentControl = parent->AsWinControl();
             if (parentControl != nullptr)
             {
-                parentControl->GetHardpointTransform(hardpoint, &attachXform);
-                m_AttachPos = attachPosition;
+                parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
+                m_AttachPos = m_AttachPosition;
             }
         }
     }
@@ -603,13 +603,13 @@ void CShipViewControl::Update()
             axis = {0.0f, 0.0f, 0.0f};
             if (m_ShipHolder.m_EngineInstance == -1 || m_Visuals != nullptr)
             {
-                ComputeScreenRect(&position.x, true);
+                ComputeScreenRect(&m_Position.x, true);
                 return;
             }
             const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(m_ShipHolder.m_EngineInstance);
             if (arch == -1)
             {
-                ComputeScreenRect(&position.x, true);
+                ComputeScreenRect(&m_Position.x, true);
                 return;
             }
             float box[6];
@@ -641,7 +641,7 @@ void CShipViewControl::Update()
             }
             else
             {
-                ComputeScreenRect(&position.x, true);
+                ComputeScreenRect(&m_Position.x, true);
                 return;
             }
 
@@ -671,7 +671,7 @@ void CShipViewControl::Update()
             m_ShipHolder.Update();
         }
     }
-    ComputeScreenRect(&position.x, true);
+    ComputeScreenRect(&m_Position.x, true);
 }
 
 bool CShipViewControl::HitTest(Vector const* ray)
@@ -970,8 +970,8 @@ void CShipViewControl::PlaceCamera(int placeMode)
     eye.translation.y = focus.y + backY;
     eye.translation.z = focus.z + backZ;
     m_Camera.m_ViewDirty = 1;                         // +0x3bc
-    m_Camera.world = eye.rotation;                    // +0x38c
-    m_Camera.worldPos = eye.translation;              // +0x3b0
+    m_Camera.m_World = eye.rotation;                    // +0x38c
+    m_Camera.m_WorldPos = eye.translation;              // +0x3b0
 }
 
 bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool fixedDistance,
