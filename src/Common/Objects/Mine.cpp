@@ -3,6 +3,7 @@
 // Retail: Common.dll.
 
 #include "Common/Object.h"
+#include "Common/Projectile.h"
 #include "ObjectInternal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDBSystemID
 
 #include "Common/PhySys.h"

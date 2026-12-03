@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include "ServerChannelCodecs.h"
+
 // ===== SERVER 0x40..0x5b =====
 // Native SERVER classes of 0x40..0x5b shared by both remote DLLs. RC and RS build the
 // same layouts, constructors and wire bodies for every ID here;

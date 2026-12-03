@@ -21,7 +21,6 @@
 #include "Common/DataConfig.h"   // DataConfig::shutdown
 #include "Common/ErrorHandler.h" // ErrorHandler::activate / deactivate / new_log
 #include "Common/CmnMisc.h"         // GetUserLocalDataPath
-#include "Common/Text.h"
 #include "GameFlow/CharacterInfoDB.h"   // ShutdownCharacterInfo (FUN_00435500)
 #include "NeuroNet/Chat/ChatInit.h"        // ChatShutdown (FUN_00469b30)
 #include "Space/Objects/Debris.h"    // ShutdownDebrisArchDB (FUN_00530fa0)

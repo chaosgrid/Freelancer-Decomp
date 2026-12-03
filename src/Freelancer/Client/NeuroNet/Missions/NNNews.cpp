@@ -23,8 +23,7 @@
                                     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/MirrorPropertyBucket.h"
 #include "GameFlow/NavBar.h"                // NavBarCloseService (FUN_004424f0)
-#include "Common/MiscUtil.h"              // FmtStr::Sprintf (FUN_0041c970),
-                                    // MiscUtilLoadMaterialLibrary (FUN_0041c850)
+#include "Common/MiscUtil.h"              // MiscUtilLoadMaterialLibrary (FUN_0041c850)
 #include "Interface/Controls/ButtonMontage.h"        // NNMontageFlushButtons (FUN_00559c20)
 #include "Interface/Controls/NNTextControl.h"        // CNNTextControl::GetFontString (FUN_0058a5d0)
 #include "Interface/Controls/RichDisplay.h"
@@ -38,10 +37,9 @@
 #include "Interface/Controls/NNStaticControl.h"
 
 #include "DALib/DALib.h"
-#include "Common/Goods.h"           // NewsBroadcastProperties, GoodList::find_by_id
+#include "Common/GoodList.h"
 #include "Common/FLIDMaker.h"              // CreateID, ID_String
 #include "Common/CmnMisc.h"            // malloc_strcpy, malloc_strfree
-#include "Common/Text.h"            // FmtStr, RenderDisplayList, StyleNode
 #include "DACOM/DACOM.h"                  // FDUMP
 #include "Common/Fonts/IFont.h"                   // IFont::GetCharWidths (slot 10)
 #include "Shading/Shading.h"         // IMaterialLibrary::DeleteGroup

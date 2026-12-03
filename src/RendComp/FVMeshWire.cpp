@@ -4,6 +4,7 @@
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMeshWire.cpp (06c2f4e0..06c308b0).
 
 #include "RendCompInternal.h"
+#include "Render/IMesh.h"
 
 #include <cstdint>
 #include <cstring>

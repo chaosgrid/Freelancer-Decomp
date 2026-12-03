@@ -18,7 +18,6 @@
 #include "NeuroNet/Chat/ChatInit.h"        // EChatTextStyle
 #include "Interface/Controls/NNButtonControl.h"
 
-#include "Common/Text.h"
 #include "Resources/StringIDs.h"
 
 #include <stdio.h>

@@ -5,6 +5,11 @@
 
 #pragma once
 
+#include "Common/Exports.h"
+#include "Math/Math3D.h"
+
+#include <cstddef>
+
 // ============================================================================
 // FmtStr — formatted string with embedded values (linked-list of Val nodes).
 // Each node is 0xC: {next*, data_or_subtree, type_tag(ushort)+flags(uchar)}.

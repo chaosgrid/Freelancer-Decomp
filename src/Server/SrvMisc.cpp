@@ -4,7 +4,7 @@
 // Retail: Server.dll, Server\SrvMisc.cpp.
 
 #include "Server/Pub.h"
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
 #include "Common/Universe.h"
 #include "Common/Archetype.h"
 #include "Common/Object.h"

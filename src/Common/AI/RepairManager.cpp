@@ -13,7 +13,7 @@
 #include "Common/IObjInspectImpl.h"     // IObjInspect, ObjRwFromWatchable
 #include "Common/PathfindManager.h"
 #include "AITargetList.h"
-#include "Common/Object.h"    // CEqObj::get_behavior_interface
+#include "Common/Object.h"
 #include "Common/Equip.h"
 #include "Common/IObjDB.h"
 #include "DACOM/DACOM.h"             // DACOM_API

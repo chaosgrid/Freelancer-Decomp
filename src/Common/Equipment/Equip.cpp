@@ -8,6 +8,7 @@
 // Retail: Common.dll, Common\CExternalEquip.cpp (and the CEquip classes).
 
 #include "Common/Equip.h"
+#include "Common/GoodList.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/AnimDB.h"

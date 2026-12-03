@@ -6,12 +6,15 @@
 // Retail: freelancer.exe, Client\Space\HUD_Status.cpp.
 
 #include "HUD_Status.h"
+#include "Common/GoodList.h"
 
 #include "Core/Player.h"
 #include "Space/Objects/GameObj.h"
+#include "Common/Loot.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
+#include "Common/ELauncher.h"
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
 #include "Common/Object.h"

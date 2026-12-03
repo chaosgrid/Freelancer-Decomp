@@ -5,7 +5,7 @@
 // Retail: Server.dll, Server\space\ServerSpace.cpp.
 
 #include "Server/Pub.h"
-#include "Common/Net.h"
+#include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
@@ -24,6 +24,7 @@
 #include "Server/IServerImpl.h"   // IServerImpl, Server
 #include "Server/Controller.h"
 #include "../ServerFuse.h"     // ServerFuseDB (FUN_06cfd4b0 / FUN_06cfd3a0)
+#include "Common/Solar.h"
 
 // FUN_06cfffd0 (cdecl), called only from IServerImpl::Startup. SysDB_Initialize never reads
 // the argument retail pushes; FUN_06cfd4b0 is the fuse DB load.

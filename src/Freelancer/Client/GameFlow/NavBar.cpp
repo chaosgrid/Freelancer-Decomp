@@ -16,6 +16,7 @@
 #include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Interface/EventHandler.h"   // HUDPostCommand (FUN_005763b0)
 #include "Space/HUD/HUD_Maneuvers.h"          // HUDNamedValue, HUDNamedValue::Lookup (FUN_004d9ca0)
+#include "Common/Hierarchy.h"
 #include "Space/HUD/HUDTarget.h"             // HUDIsMousePickBlocked (FUN_0045a740)
 #include "Common/Mouse.h"          // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
 #include "Interface/UISounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
@@ -30,14 +31,13 @@
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNToolTipControl.h"             // NNToolTipHideGlobal (FUN_004be390)
 #include "RoomControl.h"
-#include "RoomControlHotspot.h"  // HotspotBehavior
+#include "RoomControlHotspot.h"
 #include "Interface/Win3D.h"                  // Win3DFindByName (FUN_0059da10), CWin3D::DeleteTree (FUN_0043d2a0)
 #include "Interface/WinFactory.h"            // WINFACTORY, WinFactoryCreate (FUN_0059db20)
 
 #include "DALib/DALib.h"
 #include "Common/Archetype.h"       // Archetype::GetEquipment
 #include "Common/Csys.h"            // Csys, Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/Goods.h"           // RoomData, RoomButtonInfo, BaseData, EquipDesc
 #include "Common/FLIDMaker.h"              // CreateID, MakeLocationID
 #include "Common/INIReader.h"             // INI_Reader
 #include "Common/CmnMisc.h"            // GetFileSysPath

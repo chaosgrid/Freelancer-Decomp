@@ -11,7 +11,8 @@
 
 #include "Exports.h"
 #include "Object.h"
-#include "Net.h"
+#include "Common/AsteroidArchetype.h"
+#include "ExclusionZoneMgr.h"
 
 #include <list>
 #include <map>

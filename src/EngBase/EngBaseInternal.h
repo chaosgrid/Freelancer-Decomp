@@ -12,6 +12,7 @@
 #include "DACOM/DACOM.h"
 #include "LuaProfile/LuaProfile.h"
 #include "EngBase/EngBase.h"
+#include "ChannelArch.h"
 #include "X86Math/X86Math.h"
 
 #include <cstddef>
@@ -226,16 +227,9 @@ inline IEngineComponent* AsEngineComponent(IDAComponent* object)
     return static_cast<IEngineComponent*>(object);
 }
 
-// Parts of a split header, included in place.
+// EngineObject.h and AnimationObject.h include this header and need the declarations above.
 #include "EngineObject.h"
-
 #include "AnimationObject.h"
-
-#include "TypedChannel.h"
-
-#include "HardpointObject.h"
-
-#include "ChannelArch.h"
 
 void EngBaseFdump(int flags, const char* file, int line, const char* kind, const char* message);
 

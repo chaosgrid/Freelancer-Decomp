@@ -1,11 +1,11 @@
 // State machines: SMEventData and its events, StateMachineMessage and SMMChangeState,
 // StateMachine, MessageHandler, StateMachineMessageHandler and StateMachineGroup.
 //
-// The classes are declared in Net.h.
+// The classes are declared in StateMachine.h.
 //
 // Retail: Common.dll.
 
-#include "Common/Net.h"
+#include "Common/StateMachine.h"
 #include "Common/CmnMisc.h" // SMM_CHANGE_STATE (SMMChangeState's message-type id)
 
 #include <cstdlib>

@@ -6,6 +6,10 @@
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp.
 
 #include "HUDTargetableObjects.h"
+#include "Common/Geometry.h"
+#include "Common/Hierarchy.h"
+#include "Common/Loot.h"
+#include "Common/Solar.h"
 #include "Port/BitCast.h"
 
 #include "NeuroNet/Missions/BestPath.h"        // BestPathGetWaypointCount / BestPathGetWaypoint / resolvers
@@ -25,6 +29,7 @@
 #include "Common/Universe.h"  // Universe::ISystem
 #include "DACOM/DACOM.h"            // FDUMP
 #include "DALib/DALib.h"            // DALib::g_Pipeline
+#include "Render/IRenderPipeline.h"
 #include "Common/Graphics/EngineLight.h"     // EngineLightClearRegisteredList (FUN_004101e0)
 #include "Common/Equip.h"
 #include "Common/Csys.h"      // Acquire3DMathEngine

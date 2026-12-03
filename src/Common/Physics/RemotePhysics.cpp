@@ -7,6 +7,7 @@
 // Retail: Common.dll, classes CRemotePhysicsController and CRemotePhysicsSimulation.
 
 #include "PhySysInternal.h"
+#include "Common/RemotePhysics.h"
 
 using namespace CmnPhySys;
 

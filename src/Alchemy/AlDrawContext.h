@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include "AlchemyInternal.h"
+
 struct ICamera;  // DrawCameraFromCookie
 
 namespace AlchemyImpl

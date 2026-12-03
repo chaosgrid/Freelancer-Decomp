@@ -6,12 +6,13 @@
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LootBehavior.
 
 #include "LootBehavior.h"
+#include "Common/Loot.h"          // CLoot
 
 #include "Port/BitCast.h"  // BitCast
 #include "Common/AISteer.h"        // AITarget
-#include "Common/Archetype.h"      // Archetype::Ship::m_HoldSize, Archetype::Root::get_class_type
-#include "Common/Equip.h"         // ScanList
-#include "Common/Object.h"        // CObject, CShip, CLoot, CEqObj::get_behavior_interface
+#include "Common/Archetype.h"      // Archetype::Root::get_class_type
+#include "Common/Equip.h"
+#include "Common/Object.h"        // CObject
 #include "Common/IObjInspectImpl.h"          // IObjInspect, IObjAffect, IObjRW, IBehaviorManager, EquipmentVal
 #include "Common/CmnMisc.h"           // SUBOBJ_ID_NONE
 #include "Common/SystemManager.h"  // SystemManager -- what m_SysMgr points at

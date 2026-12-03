@@ -6,6 +6,7 @@
 // Retail: movie.dll, the windowed multiply code.
 
 #include "Crypto.h"
+#include "MovieFieldHolder.h"
 
 #include <intrin.h>
 

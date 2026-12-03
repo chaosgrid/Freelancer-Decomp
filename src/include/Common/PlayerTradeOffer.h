@@ -10,7 +10,7 @@
 #pragma once
 
 #include "Exports.h"
-#include "Goods.h" // EquipDescList
+#include "EquipDesc.h" // EquipDescList
 
 // CPlayerTradeOffer -- retail sizeof 0x24, one per player while a trade is in progress.
 // Server.dll allocates two per trade in IServerImpl::InitiateTrade and keeps them in

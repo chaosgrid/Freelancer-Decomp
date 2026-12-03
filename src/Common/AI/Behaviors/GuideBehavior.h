@@ -9,7 +9,6 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "Common/Goods.h"     // BaseWatcher, Watchable
 #include "Common/PubAI.h"       // pub::AI::DirectiveGotoOp, pub::AI::DirectiveFollowOp, pub::AI::DirectiveGuideOp
 
 #include <cstddef>

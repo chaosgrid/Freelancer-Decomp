@@ -8,7 +8,6 @@
 #include "IDsStrings.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-#include "Common/Text.h"
 #include "DACOM/DACOM.h"
 #include "Common/MiscUtil.h" // FormatGroupedNumber (FUN_004779a0)
 #include "Resources/StringIDs.h"

@@ -15,7 +15,7 @@
 // See docs/re/common.md (Fuse, Petal, WeaponMod).
 
 #include "FLIDMaker.h"
-#include "Reputation.h" // TString<N> (FuseDB::m_FuseINIFiles)
+#include "FixedString.h"
 
 #include <list>
 #include <map>
@@ -193,6 +193,3 @@ public:
 protected:
     static std::list<FixedString<260>> s_FuseINIFiles;  // retail: m_FuseINIFiles
 };
-
-#include "PetalInterfaceDatabase.h"
-#include "WeaponModDB.h"

@@ -21,7 +21,7 @@
 // FUN_0057db50 splits a UTF-16 run on three characters -- CR, LF and VT -- emitting a TextNode
 // (or TextPtrNode) for each stretch between them and a ParagraphNode for each break.
 
-#include "Common/Text.h"
+#include "Common/RenderDisplayList.h"
 
 // The exe-side list append. Retail inlines std::list::push_back (FUN_0046c800) at every call
 // site. The list takes the node.

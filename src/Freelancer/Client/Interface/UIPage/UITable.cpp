@@ -10,6 +10,7 @@
 #include "Interface/WinFactory.h"
 
 #include "DALib/DALib.h"
+#include "Render/IRenderPipeline.h"
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"
 

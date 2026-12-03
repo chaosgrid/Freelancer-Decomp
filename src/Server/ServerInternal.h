@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Server/Pub.h"
+#include "Server/PlayerData.h"
 
 struct PlayerData;
 struct CEqObj;

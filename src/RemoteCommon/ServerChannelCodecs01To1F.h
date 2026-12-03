@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include "ServerChannelCodecs.h"
+
 // These two aliases and their registered factories use exactly the types consumed
 // by OnConnect and CClientImpl::SendServerLoginResponse.
 using CPacketServerConnectResponse = CConnectResponsePacket;

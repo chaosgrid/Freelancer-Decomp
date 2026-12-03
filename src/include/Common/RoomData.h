@@ -8,9 +8,10 @@
 
 #pragma once
 
+#include "Common/FLIDMaker.h"
+
 #include "Exports.h"
 #include "Csys.h"
-#include "Text.h"
 #include "Hardpoint.h"
 #include "ThornScript.h"
 #include "BaseProperties.h" // AmbientScriptInfo

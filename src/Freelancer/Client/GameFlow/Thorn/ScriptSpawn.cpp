@@ -9,10 +9,11 @@
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Common/Csys.h"
-#include "Common/Fuse.h"   // PetalInterfaceDatabase::get_category
-#include "Common/Goods.h"   // ThornGetUser*, ThornGetRenderType, RoomData, SetpointProperties
+#include "Common/Fuse.h"
+#include "Common/PetalInterfaceDatabase.h"  // PetalInterfaceDatabase::get_category
 #include "Common/CmnMisc.h"    // malloc_strcpy
-#include "Common/NewCharDB.h" // RtcSlider::is_enabled
+#include "Common/NewCharDB.h"
+#include "Common/RTCSlider.h" // RtcSlider::is_enabled
 #include "DACOM/DACOM.h"
 #include "GameFlow/CharacterObject.h"
 #include "GameFlow/ObjectShip.h"

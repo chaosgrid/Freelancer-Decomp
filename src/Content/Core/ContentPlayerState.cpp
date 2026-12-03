@@ -15,7 +15,8 @@
 #include "ContentInternal.h"      // GetContentGameTime
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
-#include "Common/NewCharDB.h"       // pub::StateGraph::GetStateGraph
+#include "Common/NewCharDB.h"
+#include "Common/PubStateGraph.h"   // pub::StateGraph::GetStateGraph
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 

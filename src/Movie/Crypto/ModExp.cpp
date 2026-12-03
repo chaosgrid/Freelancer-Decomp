@@ -7,6 +7,7 @@
 // Retail: movie.dll, the reduction and exponentiation code.
 
 #include "Crypto.h"
+#include "MovieFieldHolder.h"
 
 
 // High limb first. -1 when Left < Right, 0 when equal, 1 when Left > Right.

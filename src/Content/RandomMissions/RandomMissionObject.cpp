@@ -187,7 +187,7 @@ void CRandomMissionObject::AddPlayerName(std::wstring const& name)
 void CRandomMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
                                                 void const* messageParms)
 {
-    // SMControllerEvent (Net.h, Common.dll's export) keeps the message id as a plain int
+    // SMControllerEvent (StateMachine.h, Common.dll's export) keeps the message id as a plain int
     // in its +0x08 field (named ControllerId there); the readers in OnStateEvent cast it back.
     CSMControllerEvent event((int)messageID, messageParms);
     Process(&event);

@@ -7,14 +7,16 @@
 #include "CliTractorBeam.h"
 
 #include "ClientEquipFX.h"   // CClientEquip
+#include "Common/UtilityEquip.h"  // CETractor
 #include "EffectTypes.h"  // EFT_TRACTORBEAM
 #include "Space/Cameras/SpaceCamera.h"      // CSpaceCamera
 #include "Common/Graphics/ShapeDB.h"    // g_EffectShapeDB (DAT_00674f24)
 #include "Common/Graphics/OpenGL.h"   // Win3DDrawFuzzyLine (FUN_00423be0), state setters
 
-#include "Common/Equip.h"     // CETractor, CEquip::IsFunctioning
-#include "Common/Archetype.h"  // Archetype::Tractor::m_MaxLength (+0x70)
-#include "Common/Object.h"    // CLoot
+#include "Common/Equip.h"     // CEquip::IsFunctioning
+#include "Common/Archetype.h"
+#include "Common/Object.h"
+#include "Common/Loot.h"      // CLoot
 #include "Common/Csys.h"       // LookMatrixYup, Acquire3DMathEngine (FUN_005b73e0)
 #include "X86Math/X86Math.h"
 

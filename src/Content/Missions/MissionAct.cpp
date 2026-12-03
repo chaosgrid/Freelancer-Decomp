@@ -19,14 +19,12 @@
 #include "SpaceSupport/SpacePop.h"
 #include "Encounters/RandomEncounters.h"   // CRandEncPopulator::Reset (Act_EnableEnc)
 #include "Universe/SystemInfo.h"
-#include "Common/Goods.h"   // AmbientScriptDescription
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Common/Text.h"
 #include "Port/BitCast.h"
 
 #include <cmath>

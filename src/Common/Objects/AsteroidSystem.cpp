@@ -8,6 +8,7 @@
 // Retail: Common.dll, Common\CAsteroidSystem.cpp.
 
 #include "Common/AsteroidSystem.h"
+#include "Common/Asteroid.h"
 #include "Common/INIReader.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Archetype.h"

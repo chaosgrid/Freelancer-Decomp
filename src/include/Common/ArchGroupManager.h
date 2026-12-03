@@ -10,7 +10,8 @@
 #include "Exports.h"
 #include "Archetype.h" // SubObjectID, CollisionGroupDesc
 #include "Csys.h"
-#include "CmnMisc.h" // DamageEntry::SubObjFate
+#include "CmnMisc.h"
+#include "Common/DamageList.h"  // DamageEntry::SubObjFate
 
 #include <cstddef>
 #include <map>

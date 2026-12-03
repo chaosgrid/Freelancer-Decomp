@@ -6,7 +6,8 @@
 
 #include "Core/FrameTick.h"  // BeginClientRenderFrame / EndClientRenderFrame
 #include "Common/CmnMisc.h"        // WaitForClientRunPermission / GiveServerRunPermission
-#include "Server/Pub.h"      // IServer
+#include "Server/Pub.h"
+#include "Server/IServer.h"  // IServer
 #include "Common/Fonts/FontString.h"        // FontString (+0x28 m_LayoutGen, +0x30 m_MultiLine)
 #include "Core/FrameTimer.h"         // PumpMessages, GetClientFrameTimeCapped, timing pause
 #include "Interface/EventHandler.h"

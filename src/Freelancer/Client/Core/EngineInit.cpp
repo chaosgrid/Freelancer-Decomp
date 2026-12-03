@@ -15,6 +15,7 @@
 #include "GameFlow/CharacterInfoDB.h"
 #include "Interface/ClientIMEFocus.h"
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "Movie/Movie.h"
 #include "Alchemy/Alchemy.h"
 #include "Common/CliArch.h"
@@ -41,7 +42,6 @@
 #include "Interface/KeyMap.h" // KeyMapRouteInputMessage (FUN_00577850)
 #include "Interface/UISounds.h"
 #include "NeuroNet/Chat/ChatInit.h"
-#include "Common/Text.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "GameFlow/LocationController.h"
 #include "Interface/MissionBriefing.h"

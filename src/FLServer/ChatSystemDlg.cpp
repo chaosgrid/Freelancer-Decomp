@@ -12,7 +12,6 @@
 #include "StarSystemList.h"     // GetSystemName
 #include "FLServerApp.h"
 #include "Server/IServerImpl.h" // Server, g_pSystemChatHook
-#include "Common/Text.h"        // StyleNode, TextNode, BinaryRDLWriter
 
 #include <map>
 

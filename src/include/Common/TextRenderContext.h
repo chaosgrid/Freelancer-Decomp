@@ -5,6 +5,11 @@
 
 #pragma once
 
+#include "Common/RichText.h"
+
+#include <windows.h> // RECT, HDC, HFONT
+#include <list>
+
 // ============================================================================
 // VisualSize — output struct for text/image measurement. Size 0x10.
 // ============================================================================

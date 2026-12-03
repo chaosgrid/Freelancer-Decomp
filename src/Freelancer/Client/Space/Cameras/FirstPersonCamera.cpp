@@ -8,9 +8,10 @@
 #include "FirstPersonCamera.h"
 
 #include "DALib/DALib.h"
-#include "Common/Object.h"   // CompoundInstanceAnalyze
+#include "Render/IRenderPipeline.h"
+#include "Common/Object.h"
+#include "Common/Hierarchy.h"  // CompoundInstanceAnalyze
 #include "Common/Csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/Goods.h"     // FindHardpoint_PS, HardpointInfo
 #include "Common/IObjInspectImpl.h"     // IObjRW / IObjInspect (thiscall getters)
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"

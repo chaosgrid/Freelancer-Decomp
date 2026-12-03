@@ -2,7 +2,7 @@
 //
 // Retail: Common.dll.
 
-#include "Common/Text.h"
+#include "Common/RichText.h"
 
 Rect::Rect()
 {

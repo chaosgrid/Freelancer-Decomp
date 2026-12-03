@@ -6,7 +6,7 @@
 #include "RoomCamera.h"
 
 #include "Common/Csys.h"
-#include "Common/Text.h"
+#include "Common/RichText.h"
 #include "DACOM/DACOM.h"
 #include "Core/RenderMgr.h"
 #include "Core/Widescreen.h"   // port-only (Hor+)

@@ -17,7 +17,7 @@
 #include "Common/PhySys.h"
 #include "ivp_ledge_sweep_solver.h" // the collision-time estimator dispatch layer and its drivers
 #include "ivp_mindist_create.h" // IVP_Create_Exact_Mindists (FUN_0634e0b0), called by SpawnOrDeferChild (06362c70)
-#include "../ivp_physics/ivp_phantom.h" // IVP_Controller_Phantom (06350310 / 06350350)
+#include "IVP/ivp_phantom.h" // IVP_Controller_Phantom (06350310 / 06350350)
 #include "ivp_mindist_minimize.h" // IVP_Mindist_Minimize_Solver: 06352cf0 / 06352b90 build it on the stack
 #include "ivp_compact_ledge_solver.h" // IVP_Compact_Ledge_Solver: the contact-frame leaves 06359850 / 06359ae0 and 0635a1e0
 #include "../ivp_physics/ivp_impact.h" // IVP_Mindist_Do_Impact (FUN_06358680), called by 06358cb0

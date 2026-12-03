@@ -30,7 +30,7 @@
 #include "Interface/WinControl.h"
 
 #include "Common/Archetype.h"
-#include "Common/Goods.h"
+#include "Common/EquipDesc.h"
 
 #include <stddef.h>
 #include <vector>

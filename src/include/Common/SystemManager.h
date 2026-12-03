@@ -11,12 +11,13 @@
 #pragma once
 
 #include "Exports.h"
-#include "Goods.h"   // BaseWatcher
 #include "PubAI.h"     // pub::AI::Personality
 // TargetManager (SystemManager+0x142C, by value). IObjInspectImpl.h includes this header right
 // after TargetManager's definition, so whichever of the two a translation unit names first,
 // TargetManager is complete before SystemManager is read.
 #include "IObjInspectImpl.h"
+#include "Common/IBehaviorManager.h"
+#include "Common/TargetManager.h"
 
 #include <cstddef>          // offsetof
 

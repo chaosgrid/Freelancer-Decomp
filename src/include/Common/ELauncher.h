@@ -1,8 +1,13 @@
-// The launchers: CELauncher with its fire result and launch record, and CEGun.
+// The launchers: CELauncher with its fire result and launch record, CEGun, and the mine and
+// counter-measure droppers.
 //
-// Retail: Common.dll, classes CELauncher and CEGun.
+// Retail: Common.dll, classes CELauncher, CEGun, CEMineDropper and CECounterMeasureDropper.
 
 #pragma once
+
+#include "Common/AnimDB.h"
+#include "Common/Equip.h"
+#include "Common/Watchable.h"
 
 // Listing CanFire returns. Fire itself is CanFire + zero +0x50 unless result==2.
 enum FireResult
@@ -248,3 +253,52 @@ static_assert(offsetof(CEGun, m_LockSubID) == 0x258, "CEGun+0x258 lock subid");
 static_assert(offsetof(CEGun, m_TargetPoint) == 0x25c, "CEGun+0x25c target point");
 static_assert(offsetof(CEGun, m_TargetPointAge) == 0x268, "CEGun+0x268 target age");
 static_assert(offsetof(CEGun, m_LockElapsed) == 0x26c, "CEGun+0x26c lock elapsed");
+
+class COMMON_API CEMineDropper : public CELauncher
+{
+public:
+    CEMineDropper(CEqObj* ownerObj, unsigned short equipID, Archetype::CMineDropperArchetype const* arch,
+                  bool missionFlag);
+    // 0x36af0: adds no fields -- plain CELauncher(Other).
+    CEMineDropper(CEMineDropper const& other);
+    virtual ~CEMineDropper();
+    static CEMineDropper* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEMineDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    // Listing 0x3fb90 / 0x369c0 (ICF-shared, non-const in retail): [this+0xc] / [this+0x4c].
+    Archetype::CMineDropperArchetype const* MineDropperArch();
+    Archetype::CMineArchetype const* MineArch();
+
+protected:
+    // 0x3a270: CELauncher::CanFire, then FIRE_CRUISE when it said FIRE_OK but the owner is a
+    // CShip in cruise -- mines can't be dropped while cruising.
+    virtual FireResult CanFire(Vector const& target) const override;
+};
+
+static_assert(sizeof(CEMineDropper) == 500, "CEMineDropper sizeof 500");
+
+class COMMON_API CECounterMeasureDropper : public CELauncher
+{
+public:
+    CECounterMeasureDropper(CEqObj* ownerObj, unsigned short equipID,
+                            Archetype::CCounterMeasureDropperArchetype const* arch, bool missionFlag);
+    CECounterMeasureDropper(CECounterMeasureDropper const& other);
+    virtual ~CECounterMeasureDropper();
+
+    // 0x3a320. If functioning, flag 0x20 isn't set on Flags, and
+    // this launcher's archetype m_AIRangeSq (already squared on read) is positive: scans the
+    // owning ship's own CEScanner (Owner->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER)) tracked-
+    // contact list for a same-owner missile/projectile within m_AIRangeSq of this equip's own
+    // GetCenterOfMass(), and fires Notify(INotify::INCOMING_MISSILE_DETECTED, nullptr) on the first hit -- see
+    // the .cpp for the full IObjRW vtable-slot trace. Then the shared CELauncher::Update
+    // epilogue (m_RefireElapsed accumulate + CAttachedEquip::Update).
+    virtual bool Update(float dt, unsigned flags) override;
+
+    // 0x3a4a0.
+    static CECounterMeasureDropper* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CECounterMeasureDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    // Listing 0x3fb90 / 0x369c0 (ICF-shared, non-const in retail): [this+0xc] / [this+0x4c].
+    Archetype::CCounterMeasureDropperArchetype const* CounterMeasureDropperArch();
+    Archetype::CCounterMeasureArchetype const* CounterMeasureArch();
+};
+
+static_assert(sizeof(CECounterMeasureDropper) == 500, "CECounterMeasureDropper sizeof 500");

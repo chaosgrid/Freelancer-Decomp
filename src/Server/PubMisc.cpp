@@ -5,8 +5,11 @@
 // Retail: Server.dll, Server\pubMisc.cpp.
 
 #include "Server/Pub.h"
+#include "Common/Hierarchy.h"
+#include "Server/PlayerDB.h"
 #include "Common/FLIDMaker.h"
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
+#include "Common/Loadout.h"
 #include "Common/Universe.h"
 #include "Common/Archetype.h"
 #include "Common/Reputation.h"
@@ -21,6 +24,7 @@
 #include "Server/StarSystem.h"
 #include "Common/CmnMisc.h"
 #include "DALib/DALib.h"            // DALib::g_Engine (pub::FindHardpoint releases the archetype handle)
+#include "EngBase/EngBase.h"
 #include "ReadFile/ReadFile.h"         // IFileSystem::GetFileSysPath (+0x84, pub::BuildBaseReader)
 #include "RPC/IClient.h"
 #include "Common/AsteroidSystem.h"

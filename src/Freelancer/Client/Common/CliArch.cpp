@@ -8,7 +8,8 @@
 
 #include "CliArch.h"
 
-#include "Common/Goods.h"
+#include "Common/EquipDesc.h"
+#include "Common/EquipmentArchetype.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"

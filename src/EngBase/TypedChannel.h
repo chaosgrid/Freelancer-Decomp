@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include "AnimationObject.h"
+
 // Constructors leave unspecified members uninitialized; release the archetype before freeing.
 struct CTypedChannel
 {

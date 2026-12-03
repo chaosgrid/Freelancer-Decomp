@@ -10,7 +10,6 @@
 
 #include "Common/INIReader.h"
 #include "Common/Equip.h"      // CEquipTraverser, CExternalEquip (DestroyHardpoint)
-#include "Common/Goods.h"       // FindHardpoint_PS / HardpointToWorld (ImpulseAction)
 #include "Space/SrvGameObject.h"  // EqObj / GameObject slots every Trigger calls
 #include "Server/StarSystem.h"       // StarSystem::FindObject (FUN_06d0c8d0)
 #include "Server/CreateInfo.h"  // Server_Acquire3DMathEngine (FUN_06d5ff70)

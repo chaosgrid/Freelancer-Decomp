@@ -6,6 +6,7 @@
 // Retail: Common.dll.
 
 #include "Common/CmnMisc.h"
+#include "Common/DamageList.h"
 
 // ============================================================================
 // DamageEntry

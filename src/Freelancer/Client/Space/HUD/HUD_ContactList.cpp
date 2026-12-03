@@ -10,6 +10,8 @@
 #include "NeuroNet/Missions/BestPath.h"               // BestPath* (FUN_004c4fb0 / 004c4ff0 / 004c5110 / 004c52d0)
 #include "Core/Player.h"  // GetPlayerStarSystemIDRetail (FUN_004c4830), character name
 #include "Space/Objects/GameObj.h"          // CClientGameobj, GameobjWatchList (DAT_0066d33c)
+#include "Common/Geometry.h"            // Geometry::Sphere
+#include "Common/Solar.h"
 #include "Common/Graphics/MeshHolder.h"        // Win3DModelCachePreload (FUN_0059e980)
 #include "Space/Objects/ClientObjDB.h"            // ClientObjDb_* (FUN_00540fc0 / 00540a00 / 005416c0 ...)
 #include "Common/Fonts/FontImp.h"                // FindMenuFontImp (FUN_004177b0)
@@ -26,7 +28,7 @@
 #include "Common/Mouse.h"           // cursor flag / position (FUN_0041dd90, DAT_00616840)
 #include "Interface/UISounds.h"            // PlayOrRewindUISoundSlot (FUN_005645c0)
 #include "Space/PlayerGroup.h"         // RetailU32QueueSize / At (FUN_004c5890 / 004c58b0)
-#include "Common/MiscUtil.h"               // FmtStr::Sprintf (FUN_0041c970)
+#include "Common/MiscUtil.h"
 #include "Interface/Controls/NNButtonControl.h"       // CNNButtonControl::MontageTile (+0x338)
 #include "Interface/Controls/ButtonMontage.h"         // FindButtonMontageTile (FUN_0055a360)
 #include "Interface/Controls/NNTextControl.h"         // CNNTextControl (+0x334 Font::String)
@@ -44,9 +46,8 @@
 #include "Common/Object.h"
 #include "Common/Csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
 #include "Common/IObjInspectImpl.h"
-#include "Common/CmnMisc.h"             // Geometry::Sphere, SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"             // SUBOBJ_ID_NONE
 #include "Common/Reputation.h"
-#include "Common/Text.h"             // FmtStr
 #include "Common/Universe.h"         // Universe::get_system, SpatialFill
 
 #include "DACOM/DACOM.h"                   // FDUMP

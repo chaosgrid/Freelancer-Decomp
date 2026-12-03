@@ -13,6 +13,7 @@
 #include "Common/INIReader.h"
 #include "Common/PubAI.h"
 #include "Server/Pub.h"
+#include "Server/IServer.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"

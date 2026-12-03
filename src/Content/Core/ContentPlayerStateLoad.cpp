@@ -18,7 +18,6 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Common/CmnMisc.h" // SinglePlayer
-#include "Common/Text.h"
 
 #include <cstddef>
 #include <cstdio>

@@ -9,13 +9,14 @@
 #include "ClientImpl.h"
 #include "../RemoteCommon/PacketCodecs.h"
 #include "../RemoteCommon/ServerChannelCodecs.h"
+#include "../RemoteCommon/ServerChannelCodecs01To1F.h"
+#include "../RemoteCommon/ServerChannelCodecs20To3F.h"
+#include "../RemoteCommon/ServerChannelCodecs40To5B.h"
 #include "RPC/IClientArgs.h"        // PLAYER_LIST_KIND_* (0x52 PLAYERLIST)
-#include "Common/Goods.h"            // BaseHint (SendServerLoadHint), EquipDescVector
 #include "Server/CharacterSet.h" // CharacterSet (SendServerCharacterInfo)
 #include "Server/CreateInfo.h"   // CShipCreateInfo (SendServerCreateShip)
 #include "RPC/IClientArgs.h"        // MineExplosion (SendServerExplodeAsteroidMine)
 #include "Common/Reputation.h"   // Reputation::Vibe (SendServerCreateShip)
-#include "Common/Text.h"         // FmtStr (SendServerCreateShip)
 #include "Port/BitCast.h"
 #include <cstdint>
 #include <cstring>

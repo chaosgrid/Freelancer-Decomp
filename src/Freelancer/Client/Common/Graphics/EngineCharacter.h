@@ -20,12 +20,14 @@
 // The port keeps the list as std::list<EngineCharacterCacheNode> (no retail ABI).
 
 #include "Common/CliArch.h"
+#include "Common/Costume.h"
 #include "MeshHolder.h"
 #include "Common/Reputation.h"
 #include "Common/FixedString.h"
 // DeformPartDesc / DeformLODDesc (IDeformable::Create's table) come from Deformable2/IDeformable.h,
 // which must be reached through DALib.h (it declares IEngine2 before IDeformable.h does).
 #include "DALib/DALib.h"
+#include "Deformable2/IDeformable.h"
 #include "X86Math/X86Math.h"
 
 #include <list>

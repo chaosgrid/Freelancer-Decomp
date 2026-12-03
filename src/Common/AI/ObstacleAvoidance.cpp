@@ -6,6 +6,7 @@
 // Retail: Common.dll.
 
 #include "Common/AISteer.h"
+#include "Common/Geometry.h"
 #include "AISteerInternal.h"
 #include "Port/BitCast.h"  // BitCast
 #include "X86Math/X86Math.h"
@@ -13,7 +14,7 @@
 #include "Common/PhySys.h"        // PhySys::FindRayCollisions, RayHit, Quaternion
 #include "Common/CmnMisc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
 #include "Common/Equip.h"
-#include "Common/Object.h"       // CObject::CLASS_SHIP, CShip
+#include "Common/Object.h"       // CObject::CLASS_SHIP
 #include "Behavior.h"      // Behavior_* helpers
 #include "Common/SystemManager.h" // SystemManager, SystemManagerTimerTable
 #include "Common/PathfindManager.h"      // PathfindManager (embeds ObstacleAvoidance at +0x268)

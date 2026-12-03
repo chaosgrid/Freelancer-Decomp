@@ -11,7 +11,6 @@
 #include "PacketClasses.h"
 #include "RPC/IClient.h"
 #include "Containers.h"
-#include "Common/Goods.h"
 
 #include <new>
 

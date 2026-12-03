@@ -26,8 +26,7 @@
 #include "HUD.h"
 #include "Interface/WinControl.h"
 
-#include "Common/Goods.h" // BaseWatcher
-#include "Common/Object.h" // CEqObj::CreateParms
+#include "Common/Object.h"
 
 class INIReader;
 class Vector;

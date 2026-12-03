@@ -32,7 +32,8 @@
 #include "Interface/Controls/WireControls.h"          // WireControlsJoinColumn (FUN_005a4b50)
 
 #include "Common/Archetype.h"
-#include "Common/Goods.h"           // EquipDesc, EquipDescList, GoodInfo, BaseData, Arch2Good
+#include "Common/EqObjArchetype.h"
+#include "Common/GoodList.h"           // EquipDesc, EquipDescList, GoodInfo, BaseData, Arch2Good
 #include "Common/FLIDMaker.h"              // CreateID
 #include "Resources/StringIDs.h"
 #include "Port/BitCast.h"

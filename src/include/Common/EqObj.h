@@ -4,7 +4,8 @@
 
 #pragma once
 
-#include "DeadReckonedVector.h"
+#include "Common/Equip.h"
+#include "Common/Simple.h"
 
 #include "ArchGroupManager.h"
 

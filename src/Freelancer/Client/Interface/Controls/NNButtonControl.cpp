@@ -29,6 +29,7 @@
 #include "X86Math/X86Math.h"
 
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 
 #include <math.h>
 #include <string.h>

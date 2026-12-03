@@ -6,10 +6,13 @@
 // Retail: Server.dll, Server\space\ship.cpp, class Ship.
 
 #include "SrvGameObject.h"
+#include "Common/Hierarchy.h"
 #include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "Server/Controller.h"
 #include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
 #include "DACOM/DACOM.h"          // FDUMP (Ship::AllocateEquipID)
-#include "Common/Goods.h"   // FindHardpoint / JETTISONED_CARGO_VELOCITY / EquipDesc (Ship::TickJettison)
+#include "Common/Constants.h"
+#include "Common/GoodList.h"
 #include "Common/FLIDMaker.h"      // CFLIDMaker (Ship::TickJettison)
 #include "Common/Universe.h" // Universe::IZone (CSimple::m_CurrentZone)
 #include <cmath>

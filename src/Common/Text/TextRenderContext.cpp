@@ -5,7 +5,6 @@
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 
-#include "Common/Text.h"
 #include "TextInternal.h"
 #include "Common/CmnMisc.h" // safe_strcpy (SetStandardFont)
 #include "DACOM/DACOM.h"

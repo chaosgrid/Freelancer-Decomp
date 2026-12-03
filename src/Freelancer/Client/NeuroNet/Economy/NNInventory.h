@@ -29,8 +29,6 @@
 #include "Interface/WinControl.h"
 #include "InventoryShipModel.h" // InventoryShipModel (the window's +0x330 member)
 
-#include "Common/Goods.h"
-
 #include <stddef.h>
 #include <stdint.h>
 

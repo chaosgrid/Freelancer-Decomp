@@ -15,7 +15,8 @@
 #include "NPCs/NpcNames.h"           // TU42 NPC names (FUN_06f319b0 / 06f319d0 / 06f31910 / 06f31d40)
 #include "Comms/Voices.h"            // FindVoiceProperties (FUN_06fa6e50)
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
-#include "Common/NewCharDB.h"     // pub::StateGraph::GetStateGraph
+#include "Common/NewCharDB.h"
+#include "Common/PubStateGraph.h" // pub::StateGraph::GetStateGraph
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 

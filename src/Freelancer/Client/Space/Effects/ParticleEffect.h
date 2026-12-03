@@ -11,7 +11,7 @@
 #include "X86Math/X86Math.h"
 
 #include "Alchemy/Alchemy.h"
-#include "Common/Goods.h"
+#include "Common/FLIDMaker.h"
 
 #include <cstddef>
 

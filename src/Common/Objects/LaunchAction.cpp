@@ -12,6 +12,7 @@
 #include "Common/AnimDB.h"
 
 #include "Common/Object.h"
+#include "Common/Hierarchy.h"
 #include "Common/Csys.h"
 #include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"

@@ -7,15 +7,18 @@
 
 #include "SrvGameObject.h"
 #include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "Server/Controller.h"
 #include "Server/CreateInfo.h" // Server_Acquire3DMathEngine (DAT_06d8d71c)
 #include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
 #include <cmath>
 #include <windows.h>
 #include "RPC/IClient.h"   // IClient (Ship::RequestReturned / set_formation_*)
-#include "DALib/DALib.h"         // DALib::g_Engine (Ship::create / Solar::create, IEngine +0x6c)
+#include "DALib/DALib.h"         // DALib::g_Engine (Ship::create / Solar::create)
+#include "EngBase/EngBase.h"     // IEngine +0x6c
 #include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
-#include "Server/Pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
+#include "Server/Pub.h"           // Server_BroadcastGroupControl (EqObj::destroy)
 #include "../ServerInternal.h"
+#include "Common/Solar.h"
 
 CSrvSolar::~CSrvSolar()
 {

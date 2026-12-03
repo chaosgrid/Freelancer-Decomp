@@ -9,7 +9,7 @@
 #pragma once
 
 #include "ivp_mindist.h"
-#include "../ivp_physics/ivp_phantom.h" // IVP_Controller_Phantom (06350310 / 06350350)
+#include "IVP/ivp_phantom.h" // IVP_Controller_Phantom (06350310 / 06350350)
 
 namespace
 {

@@ -12,13 +12,13 @@
 #include "GenericScripts.h"
 
 #include "Core/ContentInternal.h"
+#include "Common/ScriptBehavior.h"       // CharacterBehaviorDescription
 #include "Core/ContentPlayerState.h"  // FindContentPlayerState, CContentPlayerState
 #include "RandomMissions/RandomMission.h"       // CRandomMissionLoader::CanAccept, CRandomMissionData
 #include "RandomMissions/RandomMissionDB.h"     // g_RmRankDifficulties
-#include "Common/IObjInspectImpl.h"      // CharacterBehaviorDescription
+#include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Common/Text.h"         // FmtStr
 
 #include <cstdlib>
 #include <cstring>

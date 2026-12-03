@@ -29,7 +29,6 @@
 #include "Common/FLIDMaker.h"            // CreateID, ID_String
 #include "Common/NewCharDB.h"       // NewChar::TheDB, NewCharPackage, NewCharPilot
 #include "Server/IServerTypes.h"  // SCreateCharacterInfo
-#include "Common/Text.h"
 #include "Common/Universe.h"      // Archetype::GetShipID
 #include "DACOM/DACOM.h"                // FDUMP
 #include "Resources/StringIDs.h"

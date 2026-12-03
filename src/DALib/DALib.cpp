@@ -8,6 +8,8 @@
 // Retail: DALib.dll, DALib\DALib.cpp, class DALib.
 
 #include "DALib/DALib.h"
+#include "Deformable2/IDeformable.h"
+#include "Render/IRenderPipeline.h"
 #include "DACOM/DACOM.h"
 #include "Alchemy/Alchemy.h"
 #include "SoundManager/SoundManager.h"

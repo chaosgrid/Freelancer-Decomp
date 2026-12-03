@@ -10,7 +10,9 @@
 #include "Interface/Controls/TextScratch.h"
 
 #include "Common/Archetype.h"
-#include "Common/Goods.h"
+#include "Common/Constants.h"
+#include "Common/EquipmentArchetype.h"
+#include "Common/Explosion.h"
 #include "Resources/StringIDs.h"
 
 #include <cstdio>

@@ -16,7 +16,6 @@
 // See docs/re/common_archetype.md.
 
 #include "FLIDMaker.h"
-#include "Net.h"     // CommReferrable (second base of Archetype::Ship)
 #include "PhyArch.h"
 
 #include <cstddef>
@@ -602,15 +601,6 @@ namespace Archetype
 
 }
 
-// Parts of a split header, included in place.
-#include "Common/EqObjArchetype.h"
-
-#include "Common/EquipmentArchetype.h"
-
-#include "Common/AsteroidArchetype.h"
-
-#include "Common/Explosion.h"
-
 namespace Archetype
 {
 
@@ -637,7 +627,7 @@ namespace Archetype
     // ArchDB::Clear only empties the map.
     //
     // FUN_062fb1e0 / FUN_062fb260 (0x14-byte-element array copy / dtor) are likewise replaced
-    // by Loadout::Map's std::vector<EquipDesc> (Goods.h).
+    // by Loadout::Map's std::vector<EquipDesc> (Loadout.h).
     // ------------------------------------------------------------------------
 
     // ArchDB's out-of-line pieces (Archetype.cpp): the three dumps and the small-id

@@ -11,8 +11,6 @@
 
 #include <windows.h>
 
-#include "Common/Text.h" // FmtStr, FmtStr::Val
-
 // IDS lookup from resource DLLs (retail FUN_0057d800 / FUN_0057d980 / FUN_00434720).
 // High word of Ids selects the registered HMODULE; low word is the STRINGTABLE id.
 

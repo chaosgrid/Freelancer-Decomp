@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "NPCs/ContentSpaceObj.h"
+
 #include "Common/FLIDMaker.h"      // ID_String
 #include "EncounterParameters.h" // ZoneEncounter
 

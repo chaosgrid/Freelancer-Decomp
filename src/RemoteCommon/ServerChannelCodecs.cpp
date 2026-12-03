@@ -6,7 +6,9 @@
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
 #include "ServerChannelCodecs.h"
-#include "Common/Goods.h" // EquipDesc, EquipDescVector, StringAlloc (0x24/0x25)
+#include "ServerChannelCodecs01To1F.h"
+#include "ServerChannelCodecs20To3F.h"
+#include "ServerChannelCodecs40To5B.h"
 #include "Server/CreateInfo.h" // CEqObjCreateInfo (fill / read)
 #include <map>
 #include <new>

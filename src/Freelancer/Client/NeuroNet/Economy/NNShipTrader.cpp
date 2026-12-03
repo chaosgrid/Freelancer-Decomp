@@ -31,9 +31,9 @@
 #include "Interface/Controls/NNStaticControl.h"
 
 #include "Common/Archetype.h"
-#include "Common/Goods.h"
+#include "Common/EqObjArchetype.h"
+#include "Common/GoodList.h"
 #include "Common/CmnMisc.h"            // SinglePlayer
-#include "Common/Text.h"            // RenderDisplayList, StyleNode
 #include "Resources/StringIDs.h"
 
 #include <list>
@@ -779,7 +779,7 @@ void CNNShipTrader::SelectRow(int row)
             Archetype::CShipArchetype const* const ship = Archetype::GetShip(hull->m_ShipArchID);
             m_ShipView->LoadShip(&ship->m_Nickname, true, false); // FUN_00585a90(ship + 8, 1, 0)
             // FUN_005850f0(package + 0x94): the port's GoodInfo keeps the addons in a vector
-            // (Goods.h), so they go through an EquipDescList; LoadEquipment copies it.
+            // (GoodList.h), so they go through an EquipDescList; LoadEquipment copies it.
             EquipDescList addons;
             addons.m_Items.assign(package->m_AddonLow.begin(), package->m_AddonLow.end());
             m_ShipView->LoadEquipment(&addons);

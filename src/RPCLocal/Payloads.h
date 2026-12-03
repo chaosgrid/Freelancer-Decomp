@@ -9,9 +9,9 @@
 #include "Server/IServerTypes.h"
 // FmtStr::flatten / unflatten / ~FmtStr / Val::get_flattened_size are COMMON.DLL imports in
 // retail (.rdata:06db3008, 06db3094, 06db30dc, 06db30e0).
-#include "Common/Text.h"
 #include "RPC/IClientArgs.h"   // ServerSetReputationInfo, Reputation::Relation
-#include "Common/CmnMisc.h"        // DamageList, the DAMAGEOBJECT payload member
+#include "Common/CmnMisc.h"
+#include "Common/DamageList.h"     // DamageList, the DAMAGEOBJECT payload member
 
 #include <cstddef>
 #include <new>
@@ -1239,9 +1239,9 @@ static_assert(sizeof(PayloadServerSetMissionObjectives) == 0x28,
 // ===========================================================================
 // ch2 0x4d FLPACKET_SERVER_LOADHINT -- registry 0x2c, payload 0x0c.
 //
-// The hint is a CostumeHint (Goods.h: BaseHint 0x08 with Kind at +0x04, CostumeHint
+// The hint is a CostumeHint (BaseProperties.h: BaseHint 0x08 with Kind at +0x04, CostumeHint
 // 0x3c with Data[13] at +0x08). rpclocal's own vtable at .rdata:06db3740 thunks +0x04 /
-// +0x08 / +0x0c to CostumeHint::Serialize / UnSerialize / CleanUp, the order Goods.h
+// +0x08 / +0x0c to CostumeHint::Serialize / UnSerialize / CleanUp, the order BaseProperties.h
 // declares.
 //
 // Sender 0x06d8a3c0 (IClient+0x144): Serialize into a stack pointer, FUN_06d90a00 copies the
@@ -1272,7 +1272,7 @@ static_assert(sizeof(PayloadServerLoadHint) == 0x0c, "LOADHINT payload 0x0c");
 //   .rdata:06db307c ?set_equipped@...QAEX_N@Z
 //
 // Sender 0x06d8c0f0 (IClient+0x158) reads EquipDesc at Id +0x02, m_ArchID +0x04, Count +0x14
-// (truncated to a word), Health +0x10, bMission +0x18 -- matching Goods.h. The
+// (truncated to a word), Health +0x10, bMission +0x18 -- matching EquipDesc.h. The
 // session id is by reference on both sides.
 //
 // The hardpoint and m_Equipped never travel: the receiver uses make_internal() and

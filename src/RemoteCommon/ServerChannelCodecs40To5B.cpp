@@ -4,6 +4,7 @@
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
 #include "ServerChannelCodecs.h"
+#include "ServerChannelCodecs40To5B.h"
 #include <cstdlib>
 #include <cwchar>
 #include <new>

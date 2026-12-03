@@ -11,9 +11,10 @@
 
 #include "Exports.h"
 #include "Object.h"
+#include "Common/PubTypes.h"
+#include "Common/StrafeDir.h"
+#include "Common/UtilityEquip.h"
 #include "Equip.h"
-#include "Net.h"
-#include "Text.h"
 
 #include <cstddef>
 #include <vector>

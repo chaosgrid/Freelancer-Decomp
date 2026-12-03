@@ -8,9 +8,12 @@
 // Retail: freelancer.exe, Client\Space\EquippedObj.cpp, CliThruster.cpp, FlashLight.cpp.
 
 #include "ClientEquipFX.h"
+#include "Common/EShield.h"
 #include "Port/BitCast.h"
 
 #include "CliLauncher.h"
+#include "Common/Loot.h"
+#include "Common/Projectile.h"
 #include "CliTractorBeam.h" // CliTractorBeamCreate / CCliTractorBeam::Init (FUN_0052fa10)
 #include "EffectBase.h"
 #include "EffectTypes.h" // EFT_FLASHLIGHT
@@ -30,7 +33,7 @@
 #include "Common/Object.h"
 #include "Common/Csys.h"
 #include "ClientFuse.h"
-#include "Common/Goods.h"
+#include "Common/Constants.h"
 #include "GameFlow/ObjectShip.h" // ShipTransposeRotate (FUN_00447be0)
 #include "Common/CmnMisc.h"  // SinglePlayer
 #include "Core/GameOptions.h"

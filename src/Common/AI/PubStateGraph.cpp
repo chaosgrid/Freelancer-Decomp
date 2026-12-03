@@ -8,6 +8,7 @@
 // Retail: Common.dll, Common\Ai\pubStateGraph.cpp.
 
 #include "Common/NewCharDB.h"
+#include "Common/PubStateGraph.h"
 
 #include "Common/CmnMisc.h"
 #include "DACOM/CallDacomStricmp.h"

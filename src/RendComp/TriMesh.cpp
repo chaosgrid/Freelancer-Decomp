@@ -9,6 +9,7 @@
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp.
 
 #include "RendCompInternal.h"
+#include "LuaProfile/LuaProfile.h"
 #include "Port/BitCast.h"
 #include "RenderPlugin.h"
 #include "TriMeshArch.h"         // the g_TriMesh archetype (CTriMeshArch)

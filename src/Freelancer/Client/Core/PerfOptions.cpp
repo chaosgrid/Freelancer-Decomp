@@ -14,6 +14,7 @@
 #include "Common/Archetype.h"
 #include "Common/INIReader.h"
 #include "Common/NewCharDB.h"
+#include "Common/RTCSlider.h"
 #include "Common/CmnMisc.h"   // GetUserDataPath
 #include "Common/Timing.h" // Timing::GetMachineSpeed
 #include "DACOM/DACOM.h"
@@ -22,7 +23,7 @@
 #include "RenderMgr.h" // ApplyGammaRampOption / ApplyDitherControlOption / ApplyMipFilterControlOption
 #include "Space/HUD/HUDTarget.h"       // HUDShipOfObjRw (FUN_00543320 chain)
 #include "Space/PlayerBehavior.h"  // GetPlayerObjRW (FUN_0054baf0)
-#include "Common/Object.h"   // CShip / CEqObj::get_behavior_interface
+#include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"     // IBehaviorManager::set_turn_sensitivity
 #include "Common/Mouse.h"
 #include "Common/Audio/ClientSoundArch.h"

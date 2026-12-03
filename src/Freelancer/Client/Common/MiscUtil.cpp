@@ -14,7 +14,7 @@
 #include "DALib/DALib.h"
 #include "Common/Archetype.h"
 #include "Common/Csys.h" // Acquire3DMathEngine
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"

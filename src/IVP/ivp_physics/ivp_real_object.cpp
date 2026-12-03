@@ -11,7 +11,7 @@
 #include "ivp_core.h"
 #include "ivp_environment.h"
 #include "../ivp_collision/ivp_mindist.h" // IVP_Synapse_Real / IVP_Ledge_Mindist (synapse list teardown)
-#include "ivp_phantom.h" // IVP_Controller_Phantom (controller_phantom)
+#include "IVP/ivp_phantom.h" // IVP_Controller_Phantom (controller_phantom)
 #include "ivp_ov_element.h" // IVP_Mindist_Manager / IVP_OV_Element (enable_collision_detection)
 #include "ivp_calc_next_psi_solver.h" // set_transformation / calc_next_PSI_matrix
 #include "ivp_simulation_unit.h"      // disable_simulation

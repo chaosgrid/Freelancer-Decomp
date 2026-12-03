@@ -1,5 +1,5 @@
 // Declarations of the shared AI steering of Common.dll: ObstacleAvoidance and its helpers and
-// TurnHelper. ICRSplineSegment has its own header, included from here; the ray / box / capsule
+// TurnHelper. ICRSplineSegment has its own header (ICRSplineSegment.h); the ray / box / capsule
 // tests, the intercept, clearance and heading-cone predicates on an AITarget and the
 // steering-frame builders are private to Common (AI/AISteerInternal.h).
 //
@@ -227,9 +227,6 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
 // PathfindManager::ClassifyObstaclePhase /
 // UpdateHeadingBlend (PathfindManager.h). Both are defined in
 // ObstacleAvoidance.cpp.
-
-// Parts of a split header, included in place.
-#include "Common/ICRSplineSegment.h"
 
 // LAB_062d68b0 and LAB_062d7950 are FaceIdea::Update and DodgeIdea::Update
 // (FaceIdea.cpp / DodgeIdea.cpp); the steering helpers they share are in

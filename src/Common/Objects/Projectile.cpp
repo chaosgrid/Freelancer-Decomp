@@ -3,13 +3,14 @@
 // Retail: Common.dll, Common\CGuided.cpp and Common\CBeam.cpp.
 
 #include "Common/Object.h"
+#include "Common/Projectile.h"
 #include "ObjectInternal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDBSystemID
 
 #include "Common/PhySys.h"
-#include "Common/Net.h"
 #include "Common/IObjInspectImpl.h"
 
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 
 #include <cmath>
 #include <stdio.h>

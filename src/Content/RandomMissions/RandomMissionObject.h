@@ -14,7 +14,6 @@
 
 #include "Missions/MissionObject.h"
 #include "RandomMission.h"      // CRandomMissionData, RmRef
-#include "Common/Net.h"
 
 #include <map>
 #include <string>

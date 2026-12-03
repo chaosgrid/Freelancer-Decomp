@@ -5,11 +5,13 @@
 // Retail: Common.dll, class CEScanner.
 
 #include "Common/Equip.h"
+#include "Common/Geometry.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/AnimDB.h"
 
 #include "Common/Object.h"
+#include "Common/Solar.h"
 #include "Common/IObjDB.h"   // IObjDB::GetBucket / GetNext (ScanList::add_in_range)
 #include "Common/Csys.h"
 #include "Common/Fuse.h"

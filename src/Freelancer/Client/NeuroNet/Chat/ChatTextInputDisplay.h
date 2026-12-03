@@ -26,7 +26,6 @@
 #include "Interface/Controls/RichDisplay.h"
 
 #include "Server/IServerTypes.h"
-#include "Common/Text.h"
 
 #include <string>
 

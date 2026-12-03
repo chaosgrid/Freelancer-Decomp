@@ -1,7 +1,7 @@
 // The miscellaneous exports of Common.dll: global utilities and the command-line option table.
 // File I/O, the Heap, DamageList / DamageEntry and the sphere and frustum culling helpers
 // (Geometry::Sphere and Frustum, public because Server.dll builds them on its stack) have their
-// own headers, included from here.
+// own headers.
 //
 // The catch-all for the exports not covered by the other headers of the module.
 //
@@ -21,12 +21,11 @@
 #include "INIReader.h"  // Vector, StringAlloc declaration
 #include "FLIDMaker.h"   // ID_String (the four sound/fuse id globals below)
 #include "Csys.h" // Transform (Geometry::Frustum below)
+#include "Render/ICamera.h"
 
 // Forward declarations
 struct IFileSystem;
 struct FmtStr;
-// Parts of a split header, included in place.
-#include "Common/Geometry.h"
 namespace Universe { struct IZone; }
 struct CObject;
 
@@ -116,13 +115,6 @@ COMMON_API _GUID* __cdecl ParseGUID(char const* text, _GUID* out);
 // FUN_062df7f0 (the unexported fast inverse square root) is ported next to its only two
 // callers as FastInvSqrtX87 in AIRaycast.cpp.
 
-// Parts of a split header, included in place.
-#include "Common/File.h"
-
-#include "Common/Heap.h"
-
-#include "Common/DamageList.h"
-
 // ============================================================================
 // Math/utility globals
 // ============================================================================
@@ -194,13 +186,15 @@ COMMON_API void __cdecl BuildDirectory(char const* path);
 // Debug output
 COMMON_API void __cdecl DebugPrint(char const* format, ...);
 
-// CmnMisc.cpp file-system paths, single-player flag and CleanUpDatabases, defined in
-// CmnMisc.cpp. (SetIsMPServer / IsMPServer are declared in Net.h.)
+// CmnMisc.cpp file-system paths, single-player and server flags and CleanUpDatabases, defined
+// in CmnMisc.cpp.
 struct IFileSystem;
 
 // Common.dll.c @ 0xa3220 / 0xa3210 — not Timing. Default g_SinglePlayer = true (.data 01h).
 COMMON_API bool __cdecl SinglePlayer();
 COMMON_API void __cdecl SetMultiPlayer(bool multiPlayer);
+COMMON_API bool __cdecl IsMPServer();
+COMMON_API void __cdecl SetIsMPServer(bool isMPServer);
 // Common.dll.c @ 0xa4870 — JMP Reputation::Vibe::FreeDynamic (not CObjDB / not class lists).
 // Connect calls this *before* spawn — must not run DataConfig::shutdown.
 COMMON_API void __cdecl CleanUpDatabases();
@@ -229,9 +223,6 @@ COMMON_API void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem**
                                         char const* implementation);
 // retail: DAEngine_release_filesystem
 COMMON_API void __cdecl DAEngineReleaseFilesystem(IFileSystem** filesys);
-
-// Parts of a split header, included in place.
-#include "Render/ICamera.h"
 
 // Common.dll 06304320: the intersection volume of two spheres whose centres are Dist apart.
 COMMON_API float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB);

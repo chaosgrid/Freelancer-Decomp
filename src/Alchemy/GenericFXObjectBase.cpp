@@ -5,6 +5,7 @@
 // Retail: alchemy.dll, Src\ALIL\ImpFxNode.cpp, ImpFxTexInfo.cpp and ImpFxAppearance.cpp.
 
 #include "GenericFXObjectBase.h"
+#include "AlDrawContext.h"
 #include "Port/BitCast.h"
 
 #include "Shared.h"

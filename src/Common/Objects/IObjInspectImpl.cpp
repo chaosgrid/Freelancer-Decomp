@@ -6,12 +6,17 @@
 // Retail: Common.dll, Common\IObjImpl.cpp.
 
 #include "Common/IObjInspectImpl.h"
+#include "Common/ELauncher.h"
+#include "Common/Hierarchy.h"
+#include "Common/Loot.h"
+#include "Common/Projectile.h"
+#include "Common/Solar.h"
 #include "AI/Behavior.h"
 #include "Common/AISteer.h"
 #include "Common/IObjDB.h"
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
 #include "AI/AITargetList.h"
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"

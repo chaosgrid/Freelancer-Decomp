@@ -7,6 +7,7 @@
 // Retail: Common.dll, class ICRSplineSegment (063327f0..06332df0).
 
 #include "Common/AISteer.h"
+#include "Common/ICRSplineSegment.h"
 
 #include <cmath>
 

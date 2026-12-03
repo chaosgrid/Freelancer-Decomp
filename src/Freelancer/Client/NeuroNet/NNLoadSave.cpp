@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\nn\NN_LoadSave.cpp, class NN_LoadSave.
 
 #include "NNLoadSave.h"
+#include "Common/EqObjArchetype.h"
 
 #include "Core/ClientState.h"          // QueueLoadGameCharacter (FUN_005b2c70)
 #include "Common/Graphics/FadeToBlack.h"         // FadeIn (FUN_004120d0)
@@ -26,7 +27,8 @@
 
 #include "Common/Archetype.h"      // Archetype::GetShip
 #include "Common/CmnMisc.h"           // filetime_to_wstring
-#include "Server/Pub.h"         // IServer::SaveGame
+#include "Server/Pub.h"
+#include "Server/IServer.h"     // IServer::SaveGame
 #include "Common/Universe.h"       // Universe::get_system
 #include "DACOM/DACOM.h"                 // FDUMP
 #include "Resources/StringIDs.h"

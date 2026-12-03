@@ -10,8 +10,7 @@
 
 #include "Exports.h"
 #include "Csys.h"
-#include "Text.h" // FmtStr for MissionVendorProperties/NewsBroadcastProperties
-#include "Reputation.h" // bodypart, accessory, Costume, CostumeDescriptions
+#include "Reputation.h"
 #include "MarshalBuffer.h"
 
 #include <cstddef>

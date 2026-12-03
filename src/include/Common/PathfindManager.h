@@ -10,7 +10,6 @@
 #include "Exports.h"
 #include "INIReader.h"      // Vector
 #include "Csys.h"     // Matrix
-#include "Goods.h"    // BaseWatcher
 #include "AISteer.h"  // ObstacleAvoidance, IBehaviorManager
 
 #include <cstddef>

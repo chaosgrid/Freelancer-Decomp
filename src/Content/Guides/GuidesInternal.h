@@ -28,7 +28,7 @@
 #include <vector>
 
 class CObjListDirective;
-struct EquipDesc;                 // Goods.h
+struct EquipDesc;                 // EquipDesc.h
 struct PatrolPath;               // PatrolPath.h
 
 // TU37 globals (Guides.cpp): DAT_06fd0648 (10000 squared; trade and patrol route flee),

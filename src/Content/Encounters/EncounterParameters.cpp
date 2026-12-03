@@ -20,6 +20,7 @@
 #include "SpaceSupport/SpacePop.h"         // SpawnRequest, SpacePopClampBlockAttitudes (TU52)
 #include "SpaceSupport/SpawnPlacement.h"     // PlaceSpawnFormation (TU53 FUN_06f65f10)
 #include "Universe/SystemInfo.h"
+#include "Universe/SystemZoneEnumerator.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Common/FixedString.h"

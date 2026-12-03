@@ -8,12 +8,14 @@
 // Retail: Server.dll, Server\space\IServerS.cpp, class IServerImpl.
 
 #include "Server/Pub.h"
+#include "Common/Hierarchy.h"
+#include "Server/PlayerDB.h"
 #include "Server/IServerImpl.h"   // IServerImpl, Server
 #include "SrvGameObject.h"
 #include "Common/PlayerTradeOffer.h" // CPlayerTradeOffer
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
 #include "Common/Universe.h"
 #include "Server/PlayerData.h"
 #include "Server/Controller.h"
@@ -25,6 +27,7 @@
 #include "Server/CreateInfo.h" // CShipCreateRequest, Server_Acquire3DMathEngine (PlayerLaunch)
 #include "X86Math/X86Math.h"           // CI3DMathEngine (PlayerLaunch)
 #include "../ServerInternal.h"
+#include "Common/Solar.h"
 #include <windows.h>
 #include <vector>
 #include <map>

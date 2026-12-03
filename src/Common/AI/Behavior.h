@@ -11,7 +11,6 @@
 
 #include "Common/Exports.h"
 #include "Common/INIReader.h"    // Vector
-#include "Common/Goods.h"  // BaseWatcher
 #include "Common/IObjInspectImpl.h"  // IBehaviorManager
 #include "Common/PubAI.h"    // pub::AI::DirectiveGotoOp
 

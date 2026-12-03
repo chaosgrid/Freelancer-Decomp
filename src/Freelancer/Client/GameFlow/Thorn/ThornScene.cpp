@@ -10,6 +10,7 @@
 
 #include "DALib/DALib.h"
 #include "Common/NewCharDB.h"
+#include "Common/RTCSlider.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Core/GameOptions.h"
 #include "Common/Graphics/OpenGL.h"

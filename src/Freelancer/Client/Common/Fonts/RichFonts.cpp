@@ -7,7 +7,6 @@
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h" // GetFileSysPath
-#include "Common/Text.h"
 #include "Core/Globals.h"                   // CopyBoundedString (FUN_00417c50)
 #include "IDsRdl.h"                   // RdlAppendNode
 

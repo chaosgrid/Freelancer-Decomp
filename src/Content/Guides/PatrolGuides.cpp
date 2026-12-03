@@ -17,7 +17,6 @@
 #include "SpaceSupport/SpacePaths.h"           // IsSameShipOrFormation, ...
 #include "SpaceSupport/SpaceSupport.h"         // RegisterGuidedShip, UnregisterGuidedShip
 #include "Universe/SystemInfo.h"
-#include "Common/Goods.h"         // EquipDesc, EquipDescVector
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"       // pub::SpaceObj::EQInfo, ActivateEquipment
 

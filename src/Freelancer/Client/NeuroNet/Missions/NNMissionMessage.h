@@ -29,7 +29,7 @@
 
 #include "Interface/WinControl.h"
 
-#include "Common/Text.h"
+#include "Common/FmtStr.h"
 
 #include <stddef.h>
 #include <stdint.h>

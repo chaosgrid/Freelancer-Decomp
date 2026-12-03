@@ -2,7 +2,7 @@
 // helpers shared by the packets of the two remote DLLs, the create-object block shared by
 // CREATESHIP and CREATESOLAR, and the blob packet template. The packet classes of the three id
 // ranges are declared in ServerChannelCodecs01To1F.h, ServerChannelCodecs20To3F.h and
-// ServerChannelCodecs40To5B.h, which this header includes at its end.
+// ServerChannelCodecs40To5B.h.
 //
 // Compiled separately into RemoteClient.dll and RemoteServer.dll; legacy packet bodies remain
 // module-specific. The create-object block and the quantizers are described below.
@@ -15,6 +15,7 @@
 #include "EquipmentCodecs.h"
 #include "Common/Archetype.h"
 #include "Common/CmnMisc.h"
+#include "Common/DamageList.h"
 #include "Common/Reputation.h"
 #include "RPC/IClientArgs.h"
 #include <cstring>
@@ -188,8 +189,3 @@ public:
 };
 
 // ===== end shared SERVER helpers =====
-
-// Parts of a split header, included in place.
-#include "ServerChannelCodecs01To1F.h"
-#include "ServerChannelCodecs40To5B.h"
-#include "ServerChannelCodecs20To3F.h"

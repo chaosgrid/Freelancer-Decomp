@@ -5,7 +5,7 @@
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
 #include "ServerChannelCodecs.h"
-#include "Common/Net.h" // IsMPServer (0x29 Encode)
+#include "ServerChannelCodecs20To3F.h"
 #include <new>
 
 // ===== SERVER 0x20..0x3f =====

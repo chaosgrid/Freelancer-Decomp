@@ -8,6 +8,7 @@
 // Retail: Common.dll, Common\NewCharDB.cpp.
 
 #include "Common/NewCharDB.h"
+#include "Common/FLIDMaker.h"
 
 #include "Common/INIReader.h"
 #include "DACOM/FdumpSeverity.h"

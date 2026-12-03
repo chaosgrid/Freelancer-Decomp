@@ -11,7 +11,6 @@
 #include "RandomMissionObject.h"
 #include "Core/ContentMessageRouter.h"
 #include "Common/CmnMisc.h"
-#include "Common/Net.h"
 
 #include "Bases/BaseDB.h"
 #include "Core/StaticIDs.h"   // TU27 static IDs 06eef190..06eef370 (DAT_06fcf24c..DAT_06fcf210)
@@ -25,10 +24,8 @@
 #include "RandomMissionMachine.h"   // CRmRuntimeMachine, CreateRmRuntimeMachine
 #include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"
-#include "Common/Goods.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Common/Text.h"
 #include "Common/WeightedVector.h"
 #include "X86Math/X86Math.h"
 

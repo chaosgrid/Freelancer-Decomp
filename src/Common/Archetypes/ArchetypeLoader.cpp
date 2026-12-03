@@ -8,6 +8,9 @@
 // 062f1000..062fbe10; LoadExplosion and FreeExplosions, 0630bd60..0630c080).
 
 #include "Common/Archetype.h"
+#include "Common/AsteroidArchetype.h"
+#include "Common/EqObjArchetype.h"
+#include "Common/Explosion.h"
 #include "ArchetypeInternal.h" // g_ArchetypeSource
 #include "Common/ICliObjFactory.h" // Archetype::ICliObjFactory
 #include "Common/FLIDMaker.h"     // ID_String, CreateID

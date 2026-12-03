@@ -12,9 +12,7 @@
 #include "RandomMissions/RandomMission.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "Universe/SystemInfo.h"       // CSystemInfo::SystemId
-#include "Common/Goods.h"              // MissionVendorOfferDescription
 #include "Server/Pub.h"                // pub::GF::MissionVendorOffer*, ReportWhyMissionVendorEmpty
-#include "Common/Text.h"               // FmtStr
 #include "Common/WeightedVector.h"     // weighted_vector<unsigned int> (vendor candidates)
 
 #include <cstdlib>
@@ -285,7 +283,7 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     for (std::vector<BarMissionOfferData>::iterator offer = offers.begin();
          offer != offers.end(); ++offer)
     {
-        // Dtor ~MissionVendorOfferDescription = FUN_06f04b10 (Goods.h).
+        // Dtor ~MissionVendorOfferDescription = FUN_06f04b10 (BaseProperties.h).
         MissionVendorOfferDescription desc;
         desc.Init();
 

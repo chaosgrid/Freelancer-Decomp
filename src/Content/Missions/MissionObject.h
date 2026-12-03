@@ -1,6 +1,6 @@
 // The mission object base class: the mission's ships, solars, loot and players, filled from
 // the [Msn*] sections of a mission ini. The objectives are declared in MissionObjective.h and
-// the NN path in MissionNNPath.h; both are included here because the members need them.
+// the NN path in MissionNNPath.h, which includes MissionObjective.h; the members need both.
 //
 // Retail ctor FUN_06f0e3e0, vtable 06fb85d8 (29 slots, 0..28), object ends at +0x1b0. Derived
 // in retail by the TU21 script mission (CMissionScript, ctor FUN_06eb75a0, vtable 06fb4710) ->
@@ -18,12 +18,12 @@
 #include "NPCs/ContentNpcShip.h"           // CContentNpcShip (TU43): the mission's NPC ships
 #include "NPCs/NpcArchetypes.h"           // NpcShipArchMap (TU42): the mission's npc_ship_file table
 #include "ObjListDirective.h"   // MissionDirectiveList (ref-owning directive list)
+#include "MissionNNPath.h"      // NNPathLeg; MissionOwnedObjectiveList through MissionObjective.h
 #include "Encounters/RandomEncounters.h"   // RandEncShipChoice (TU31): the +0x8c record's ship choices
 #include "Core/ContentRef.h"          // RefHandle ([MsnRandEnc] Params / Populator)
 #include "Server/SpaceObjInfo.h"     // pub::SpaceObj::LootInfo ([MsnLoot] record)
 #include "Common/FLIDMaker.h"
 #include "Server/Pub.h"
-#include "Common/Text.h"
 #include "Common/FixedString.h"
 #include "X86Math/X86Math.h"
 
@@ -296,10 +296,6 @@ struct MissionRandEncRespawn
     int priority;                                     // +0x64 SpawnFormation's priority ("ol_priority")
     int hitPoints;                                    // +0x68 the leader's hit points ("hit_pts")
 };
-
-// Parts of a split header, included in place.
-#include "MissionObjective.h"
-#include "MissionNNPath.h"
 
 // Mission player record held in +0x3c (0x3c bytes, vtable 06fb85b8: 0 06f0e2b0 deleting dtor,
 // 1 FUN_06f1d3d0, 2 LAB_06f1d420). Constructed inline by slot 2 FUN_06f1b6d0.

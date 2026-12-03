@@ -11,8 +11,7 @@
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
 #include "Common/PubAI.h"       // pub::AI::DirectiveGotoOp
-#include "Common/AISteer.h"   // ICRSplineSegment
-#include "Common/Goods.h"     // BaseWatcher
+#include "Common/AISteer.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 #include "AI/Ideas/SplineMoveIdea.h"

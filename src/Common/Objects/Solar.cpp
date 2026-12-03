@@ -6,9 +6,11 @@
 // Retail: Common.dll, Common\CSolar.cpp.
 
 #include "Common/Object.h"
+#include "Common/Solar.h"
+#include "Common/UtilityEquip.h"
 #include "ObjectInternal.h" // CmnCobject::GetObjectDBSystemID
 
-#include "Common/Goods.h"
+#include "Common/Loadout.h"
 #include "Common/FLIDMaker.h"
 #include "Common/PhySys.h"
 #include "Common/AnimDB.h"  // AnimDB::Add/Rem (AnimDB.cpp)
@@ -16,6 +18,7 @@
 #include "Common/CmnMisc.h"    // SinglePlayer()
 
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h" // CI3DMathEngine::TransformMatrix (get_angular_velocity)
 
 #include <list>

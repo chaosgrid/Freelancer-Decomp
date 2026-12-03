@@ -28,7 +28,7 @@
 #include "SpaceCamera.h"
 #include "Interface/EventHandler.h"
 
-#include "Common/Goods.h"    // BaseWatcher — retail type at CGameCamera+0xc0
+#include "Common/Watchable.h"    // BaseWatcher — retail type at CGameCamera+0xc0
 
 #include <stddef.h>
 

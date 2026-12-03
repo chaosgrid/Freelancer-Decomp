@@ -8,7 +8,7 @@
 #include "EngineCharacter.h"
 
 #include "GameFlow/CharacterInfoDB.h" // GetCharacterInfoDB (FUN_004356c0), AcquireScriptByName (FUN_00434e90)
-#include "Common/Goods.h"
+#include "Common/Hardpoint.h"
 #include "Common/INIReader.h"
 #include "Common/MiscUtil.h"
 

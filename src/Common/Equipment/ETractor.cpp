@@ -11,6 +11,7 @@
 #include "Common/AnimDB.h"
 
 #include "Common/Object.h"
+#include "Common/Loot.h"
 #include "Common/Csys.h"     // Acquire3DMathEngine
 #include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"

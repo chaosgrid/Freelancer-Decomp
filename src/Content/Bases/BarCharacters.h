@@ -5,7 +5,9 @@
 
 #pragma once
 
-#include "Common/Reputation.h"   // Costume
+#include "NPCs/NpcArchetypes.h"
+
+#include "Common/Reputation.h"
 #include "Common/FixedString.h"  // TString
 #include "Common/FLIDMaker.h"    // IDString
 #include "Core/ContentRef.h"     // CContentRefObject (vtable 06fb43f8)

@@ -6,9 +6,10 @@
 
 #pragma once
 
+#include "ObjListDirective.h"
+
 #include "Common/FLIDMaker.h"           // IDString
 #include "Common/FixedString.h"
-#include "Common/Text.h"                // FmtStr, FmtStr::NavMarker
 #include "Server/Pub.h"                 // pub::Player::MissionObjective
 
 #include <cstdio>

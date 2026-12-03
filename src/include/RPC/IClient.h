@@ -78,7 +78,7 @@ class CDAPacket;
 // class-key of each declaration matches its definition.
 class CharacterSet;                        // CharacterSet.h
 class Vector;                               // INIReader.h
-struct CBaseHint;                            // Goods.h (COMMON_API)
+struct CBaseHint;                            // BaseProperties.h (COMMON_API)
 struct ChatID;                             // IServerTypes.h (by value)
 struct CollisionGroupDesc;                  // Archetype.h (COMMON_API)
 struct Costume;                             // Costume.h (by value, 13 dwords)
@@ -86,8 +86,8 @@ struct SetMissionMessageInfo;                  // IClientArgs.h
 struct CShipCreateInfo;                     // CreateInfo.h
 struct CSolarCreateInfo;                    // CreateInfo.h
 struct DamageList;                          // DamageList.h (COMMON_API)
-struct EquipDesc;                           // Goods.h (COMMON_API)
-struct EquipDescVector;                     // Goods.h (COMMON_API)
+struct EquipDesc;                           // EquipDesc.h (COMMON_API)
+struct EquipDescVector;                     // EquipDesc.h (COMMON_API)
 struct CommonUpdateObjectInfo;             // IClientArgs.h
 struct MineExplosion;                      // IClientArgs.h
 struct FmtStr;                              // FmtStr.h

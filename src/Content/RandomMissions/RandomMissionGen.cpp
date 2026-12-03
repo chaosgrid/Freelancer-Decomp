@@ -23,6 +23,7 @@
 #include "RandomMission.h"      // RmRef overloads for the offer
 #include "RandomMissionOffer.h"
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (GetRmZoneAtPosition)
+#include "Universe/SystemZoneEnumerator.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"        // random_inside_ring (FUN_06f9c100)
 #include "Server/Pub.h"

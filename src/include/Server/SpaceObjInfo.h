@@ -8,8 +8,7 @@
 
 #pragma once
 
-#include "Common/PubAI.h"
-#include "Common/Csys.h"   // Matrix (ShipInfo / SolarInfo orientation)
+#include "Math/Math3D.h"
 #include "Common/MetaList.h" // OwnerList<CargoDesc> (ShipInfo +0x5c)
 #include "Exports.h"
 

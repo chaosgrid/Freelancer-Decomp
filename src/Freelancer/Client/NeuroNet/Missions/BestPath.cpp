@@ -8,8 +8,7 @@
 #include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830 -> DAT_00673354)
 #include "Space/Objects/GameObj.h"         // CClientGameobj
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_GetKindHead / ClientObjDB_FindEqObjByVibeID
-#include "Common/Object.h"         // CObject, CEqObj::DockingBaseId
-#include "Common/Goods.h"           // BaseWatcher
+#include "Common/Object.h"         // CObject
 #include "Common/IObjInspectImpl.h"           // IObjRW, ObjRwFromWatchable
 #include "Server/Pub.h"          // NNObjectiveState
 #include "Common/Universe.h"        // Universe::get_base

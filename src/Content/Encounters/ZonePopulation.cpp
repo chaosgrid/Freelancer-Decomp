@@ -18,6 +18,7 @@
 #include "SpaceSupport/SpacePop.h"         // SpawnRequest
 #include "RandomMissions/RandomMissionDB.h"
 #include "Universe/SystemInfo.h"
+#include "Universe/SystemZoneEnumerator.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"      // pub::SinglePlayer

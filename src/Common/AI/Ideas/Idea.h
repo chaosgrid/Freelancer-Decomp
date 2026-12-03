@@ -13,7 +13,7 @@
 
 #include "Common/Exports.h"
 #include "Common/Csys.h"      // Matrix (FaceIdea::SetBasis's 9-dword REP MOVSD source)
-#include "Common/Goods.h"     // BaseWatcher
+#include "Common/Watchable.h"     // BaseWatcher
 #include "Common/INIReader.h"       // Vector (MoveIdea::Position / MoveIdea::Direction)
 
 #include <cstddef>

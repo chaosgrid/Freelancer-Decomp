@@ -8,7 +8,8 @@
 
 #include "DALib/DALib.h"              // DALib::g_Anim
 #include "Common/FLIDMaker.h"          // CreateID
-#include "Common/Reputation.h"  // CostumeDescriptions, GetCostumeDescriptions
+#include "Common/Reputation.h"
+#include "Common/Costume.h"     // CostumeDescriptions, GetCostumeDescriptions
 #include "Common/CmnMisc.h"        // DAEngine_create_filesystem / DAEngine_release_filesystem
 #include "DACOM/DACOM.h"              // FDUMP
 #include "EngBase/EngBase.h"     // IAnimation2

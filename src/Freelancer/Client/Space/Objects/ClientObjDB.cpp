@@ -6,14 +6,21 @@
 // Retail: freelancer.exe, the client IObjDB (set up by StarSys.cpp).
 
 #include "ClientObjDB.h"
+#include "Common/EShield.h"  // CEShield (FUN_0052fe60)
+#include "Common/Geometry.h"     // Geometry::Sphere
+#include "Common/Hierarchy.h"
+#include "Common/Projectile.h"
 
 #include "GameObj.h"
 #include "Common/Archetype.h"
-#include "Common/Equip.h"    // CEShield (FUN_0052fe60)
+#include "Common/Equip.h"
 #include "Common/Csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/CmnMisc.h"      // ICamera, Geometry::Sphere
+#include "Common/CmnMisc.h"      // ICamera
 #include "Common/PhySys.h"    // GenerateCollisions / GetCollisions (FUN_0052fc20)
 #include "Server/Pub.h"
+#include "Server/IServer.h"
+#include "Common/RemotePhysics.h"
+#include "Server/IServerTypes.h"
 #include "Common/Universe.h"
 #include "Common/Audio/ClientSoundArch.h"  // GetClientSoundListenerObject (FUN_0040f130)
 #include "Space/PlayerSpawn.h"     // GetPlayerConnectionID (DAT_00673344)

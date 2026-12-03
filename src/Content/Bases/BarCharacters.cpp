@@ -14,8 +14,8 @@
 #include "RandomMissions/RandomMission.h"       // CRandomMissionLoader
 #include "RandomMissions/RandomMissionGen.h"    // RoundRmMoney (TU44 FUN_06f35b50)
 #include "RTCScripts.h"          // CharacterEncounter (TU23)
-#include "Common/IObjInspectImpl.h"    // CharacterBehaviorDescription
-#include "Common/Goods.h"              // CharacterDescription
+#include "Common/IObjInspectImpl.h"
+#include "Common/ScriptBehavior.h"     // CharacterBehaviorDescription
 #include "Server/Pub.h"
 
 #include <cstdint>

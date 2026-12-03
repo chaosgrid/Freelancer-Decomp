@@ -12,7 +12,7 @@
 #include "Common/Archetype.h" // CacheString
 
 #include "Common/Csys.h"  // Acquire3DMathEngine (FUN_06391cf0)
-#include "Common/CmnMisc.h"  // Geometry::Frustum / Sphere, FrustumCull, SphereCull
+#include "Common/CmnMisc.h"
 #include "Core/GeometryInternal.h" // MathTransposeTransformVia3DMathEngine, ClampPointToBoxSurface
 #include "X86Math/X86Math.h"
 

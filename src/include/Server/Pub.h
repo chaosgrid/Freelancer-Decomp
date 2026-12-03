@@ -1,6 +1,6 @@
 // The shared Server.dll interface: the declarations behind its pub:: exports (GF, System, Zone,
 // Market, Audio, Phantom, AI, Player, SpaceObj) and CPlayerGroup. CRemotePhysicsSimulation is in
-// RemotePhysics.h, which this header includes.
+// Common/RemotePhysics.h.
 //
 // The types must match the retail mangled names exactly. CRemotePhysicsSimulation is emitted by
 // retail into Common.dll, Server.dll and freelancer.exe alike (see Exports.h). Content.dll
@@ -10,26 +10,17 @@
 
 #pragma once
 
-#include "Common/PubAI.h"
-#include "Common/Text.h"
-#include "Common/Csys.h"
-#include "IServerTypes.h"
-#include "Controller.h"
-// Net.h: CPlayerAccount by value (PlayerDB embeds one at +0x10, ctor 0x06d50b10).
+#include "Common/PubTypes.h"
 #include "Common/MetaList.h"
-#include "Common/Net.h"
 #include "Common/Exports.h"
 #include "Exports.h"
-// Object.h: CDeadReckonedVector complete, for CRemotePhysicsSimulation's inline
-// copy ctor / operator= below.
-#include "Common/Object.h"
-#include "DACOM/DACOM.h"
-#include "IVP/ivp_controller.h"  // IVP_Controller_Golem, CRemotePhysicsController's first base
-#include <cmath>     // sqrt (CRemotePhysicsSimulation::CalcPositionError)
+#include "Common/BaseProperties.h"
+#include "Common/FLIDMaker.h"   // IDString (ConnectionEnumerator)
+#include <cmath>
 #include <new>
 #include <string>
-#include <cstring>   // _strnicmp (ci_char_traits)
-#include <cwchar>    // _wcsnicmp (ci_wchar_traits)
+#include <cstring>
+#include <cwchar>
 #include <vector>
 #include <map>
 #include <list>
@@ -45,11 +36,14 @@ struct FmtStr;
 struct CBaseHint;
 struct AmbientScriptDescription;
 struct CharacterBehaviorDescription; // IObjInspectImpl.h (pub::GF::CharacterBehaviorCreate)
-struct NewsBroadcastDescription; // Goods.h (pub::GF::NewsBroadcastCreate)
-struct MissionVendorOfferDescription; // Goods.h (pub::GF::MissionVendorOfferCreate)
-struct EquipDescVector; // Goods.h (pub::GetLoadout / pub::Player::SetShipAndLoadout)
+struct NewsBroadcastDescription; // BaseProperties.h (pub::GF::NewsBroadcastCreate)
+struct MissionVendorOfferDescription; // BaseProperties.h (pub::GF::MissionVendorOfferCreate)
+struct EquipDescVector; // EquipDesc.h (pub::GetLoadout / pub::Player::SetShipAndLoadout)
+struct IObjDB;  // IObjDB.h
+namespace pub { namespace AI { class Personality; } }  // Personality.h
 class Transform;
-// AmbientScriptDescription / AmbientScriptProperties are defined in Goods.h.
+struct IFileSystem;  // DACOM's file system (pub::GetDataPath)
+// AmbientScriptDescription / AmbientScriptProperties are defined in BaseProperties.h.
 
 // MissionMessageType — used in Player::DisplayMissionMessage
 // The client (StoryStarOnMissionMessage, FUN_004b9c60) acts on the value: 0 and 1 queue the
@@ -145,7 +139,7 @@ struct CCargoEnumerator {  // retail: CargoEnumerator
 } // namespace pub
 
 struct Costume; // Costume.h
-struct CharacterDescription; // Goods.h
+struct CharacterDescription; // BaseProperties.h
 
 // pub::Reputation::Enumerator
 namespace pub {
@@ -388,7 +382,6 @@ SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID);
 // IServer (92 slots), IChatServer, GetServerInterface / GetChatServerInterface and the three
 // chat hooks live in IServer.h, whose closure avoids Object.h so FLServer.exe's
 // MFC TUs can include it.
-#include "IServer.h"
 
 // FUN_06d18ea0 (Server.dll internal, cdecl): format, wrap as StyleNode(Style) +
 // TextNode(text) rich text, encode into the chat command buffer and send it to Target from
@@ -399,7 +392,6 @@ void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
 // ci traits, CiString / CiWString, CAccount, PlayerDB and `Players` live in
 // PlayerDB.h (its closure avoids Object.h, so MFC TUs of FLServer.exe
 // can include it).
-#include "PlayerDB.h"
 
 // ============================================================================
 // SrvAsteroid
@@ -747,8 +739,6 @@ namespace Player {
 }
 
 } // namespace pub
-
-#include "Common/RemotePhysics.h"  // CRemotePhysicsSimulation, CRemotePhysicsController
 
 // ============================================================================
 // OwnerList<pub::SpaceObj::CargoDesc> (templates in MetaList.h). Retail exports

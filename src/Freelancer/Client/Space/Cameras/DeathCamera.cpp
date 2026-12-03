@@ -7,6 +7,7 @@
 #include "DeathCamera.h"
 
 #include "Common/IObjInspectImpl.h"   // IObjInspect -- the watched object's thiscall getters
+#include "Common/Solar.h"
 
 #include <math.h>
 #include <stdlib.h>

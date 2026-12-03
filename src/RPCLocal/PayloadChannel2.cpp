@@ -9,7 +9,6 @@
 #include "Containers.h"
 #include "RPC/IClient.h"
 // ch2 0x4d LOADHINT goes through COMMON.DLL CostumeHint::{Serialize,UnSerialize,CleanUp}.
-#include "Common/Goods.h"
 // CollisionGroupDesc (ch2 0x48 SETCOLLISIONGROUPS).
 #include "Common/Archetype.h"
 // ch2 0x04/0x42 use the COMMON.DLL reputation imports (.rdata:06db3050..06db30ec, 06db305c);

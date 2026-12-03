@@ -10,10 +10,11 @@
 
 #include "Transport.h"
 #include "Payloads.h"
+#include "Common/Costume.h"     // Costume, by value in SendServerSendComm
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
 #include "Server/IServerTypes.h"
-#include "Common/Reputation.h"  // Costume, by value in SendServerSendComm
+#include "Common/Reputation.h"
 #include "Port/BitCast.h"
 
 #include <cstdint>

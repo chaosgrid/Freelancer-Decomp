@@ -7,9 +7,7 @@
 //
 // Retail: Common.dll, classes Watchable, BaseWatcher and CommReferrable.
 
-#include "Common/Net.h"
 #include "Common/INIReader.h" // INI_Reader -- CommReferrable::read_comm_ini_data
-#include "Common/Goods.h" // BaseWatcher (the nodes of Watchable's chain)
 #include "Common/IObjInspectImpl.h" // IObjRW, ObjRwFromWatchable (BaseWatcher::GetWatchedID)
 
 // ===========================================================================

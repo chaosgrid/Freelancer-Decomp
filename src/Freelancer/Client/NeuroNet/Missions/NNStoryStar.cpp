@@ -41,9 +41,10 @@
 #include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
 #include "Interface/Controls/NNButtonControl.h"
 
-#include "Common/Goods.h"         // GoodList::find_by_id
+#include "Common/GoodList.h"
 #include "Common/Reputation.h"    // Reputation::get_name, Reputation::Vibe::GetName
-#include "Server/Pub.h"        // IServer::SetMissionLog (slot 76)
+#include "Server/Pub.h"
+#include "Server/IServer.h"    // IServer::SetMissionLog (slot 76)
 #include "Common/CmnMisc.h"          // SinglePlayer
 #include "Common/Universe.h"      // Universe::get_system / get_base / get_zone
 #include "DACOM/DACOM.h"                // FDUMP

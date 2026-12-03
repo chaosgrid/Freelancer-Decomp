@@ -44,16 +44,16 @@
 #include "Common/Equip.h"
 #include "Common/Object.h"
 #include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/Goods.h"           // FindHardpoint_OS, HardpointInfo, EquipDescVector
 #include "Common/FLIDMaker.h"              // CreateID
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE, ICamera
-#include "Server/Pub.h"          // IServer
-#include "Common/Text.h"            // StyleNode
+#include "Server/Pub.h"
+#include "Server/IServer.h"      // IServer
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Resources/StringIDs.h"
+#include "SDK/D3D8Min.h"           // D3DBLEND_INVSRCCOLOR
 
 #include <math.h>
 #include <stdint.h>

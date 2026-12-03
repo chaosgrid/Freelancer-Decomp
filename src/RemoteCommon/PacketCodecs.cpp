@@ -5,8 +5,6 @@
 
 #include "PacketCodecs.h"
 #include "Common/CmnMisc.h" // SinglePlayer selects retail's two FIREWEAPON formats.
-#include "Common/Net.h" // PLAYER_TRADE counts its trailer by IsMPServer direction.
-#include "Common/Text.h" // Canonical FmtStr::Val size calculation.
 #include "Port/BitCast.h"
 
 #include <cfloat>

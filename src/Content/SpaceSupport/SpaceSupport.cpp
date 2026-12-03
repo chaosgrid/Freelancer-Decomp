@@ -28,7 +28,6 @@
 #include "RandomMissions/RandomMissionDB.h"    // GetShipMissionProperties (TU51 FUN_06f587d0)
 #include "Universe/SystemInfo.h"
 #include "TradelaneRequests.h"  // HandleTradelaneRequest / Release (TU55, msgs 0x14 / 0x15)
-#include "Common/Goods.h"       // EquipDesc
 #include "Common/IObjInspectImpl.h"       // BEHAVIOR_FORMATION
 #include "Common/INIReader.h"
 #include "Server/Pub.h"

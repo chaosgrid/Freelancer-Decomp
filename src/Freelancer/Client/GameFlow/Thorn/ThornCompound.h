@@ -11,7 +11,7 @@
 // Built by GFScript::SpawnCompound (FUN_0044dd80 -> FUN_0044e430, ScriptSpawn.cpp).
 
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
-#include "Common/Goods.h" // HardpointSummary
+#include "Common/Hardpoint.h"
 #include "ThornComponent.h"
 
 struct CRoomObject;

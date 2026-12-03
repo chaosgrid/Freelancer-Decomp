@@ -9,7 +9,6 @@
 
 #include "Exports.h"
 #include "IObjInspectImpl.h"
-#include "Text.h"
 
 #include <cstddef>
 

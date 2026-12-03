@@ -6,8 +6,8 @@
 #include "ThornDeformable.h"
 
 #include "DALib/DALib.h"
+#include "Deformable2/IDeformable.h"
 #include "GameFlow/CharacterInfoDB.h"      // GetCharacterInfoDB
-#include "Common/Goods.h"        // HardpointSummary, HardpointInfo
 #include "Common/FLIDMaker.h"           // CreateID
 #include "Common/CmnMisc.h"         // malloc_strfree
 #include "GameFlow/CharacterObject.h"

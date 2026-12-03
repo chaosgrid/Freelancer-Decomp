@@ -14,7 +14,8 @@
 #include "Guides/Guides.h"             // GuideDescHandle (the +0xfc member)
 #include "Common/FLIDMaker.h"          // ID_String
 #include "Common/PubAI.h"         // pub::AI::ContentCallback, pub::AI::Personality
-#include "Common/Reputation.h"  // Costume
+#include "Common/Reputation.h"
+#include "Common/Costume.h"     // Costume
 #include "Server/SpaceObjInfo.h"     // pub::SpaceObj::CargoDesc
 
 #include <list>

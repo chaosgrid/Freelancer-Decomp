@@ -7,12 +7,17 @@
 // Retail: Server.dll, Server\Space\EqObj.cpp, class EqObj.
 
 #include "SrvGameObject.h"
+#include "Common/Hierarchy.h"
 #include "Server/FLChatServer.h"
 #include "Common/Timing.h"  // Timing::read
 #include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "Server/Controller.h"
+#include "Server/PlayerDB.h"
 #include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
 #include "Common/Equip.h"  // CEquip / EquipTraverser (UseShieldBatteries / RebuildServerEquip)
-#include "Common/Goods.h"   // FindHardpoint / JETTISONED_CARGO_VELOCITY / EquipDesc (Ship::TickJettison)
+#include "Common/Loot.h"
+#include "Common/Solar.h"
+#include "Common/ELauncher.h"
 #include <cmath>
 #include <windows.h>
 #include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
@@ -33,6 +38,7 @@
 #include "Server/StarSystem.h"
 #include "SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
 #include "DALib/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
+#include "EngBase/EngBase.h"
 #include "Server/CreateInfo.h"
 #include "RPC/IClient.h"
 #include <cstdlib>

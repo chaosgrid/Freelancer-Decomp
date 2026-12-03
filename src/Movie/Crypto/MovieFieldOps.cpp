@@ -7,6 +7,7 @@
 // Retail: movie.dll, the field arithmetic cluster.
 
 #include "Crypto.h"
+#include "MovieFieldHolder.h"
 
 #include "../Runtime.h"
 

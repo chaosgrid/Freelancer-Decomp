@@ -18,7 +18,7 @@
 #include "Common/CliArch.h"
 #include "Common/Archetype.h"
 #include "Common/Csys.h"       // Acquire3DMathEngine
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
@@ -26,6 +26,7 @@
 #include "Render/IRenderPipeline.h"
 #include "RendComp/RendComp.h"
 #include "X86Math/X86Math.h"
+#include "Common/EqObjArchetype.h"
 
 #include <math.h>
 #include <string.h>

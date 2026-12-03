@@ -9,7 +9,7 @@
 
 #include "BaseDB.h"             // BarMissionOfferData
 #include "Common/Archetype.h"   // CacheString
-#include "Common/Goods.h"       // NewsBroadcastDescription
+#include "Common/BaseProperties.h"       // NewsBroadcastDescription
 
 #include <list>
 #include <map>

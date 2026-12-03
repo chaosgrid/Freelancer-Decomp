@@ -27,7 +27,6 @@
 #include "Common/Graphics/OpenGL.h"   // Win3DVec3Add (FUN_00423b30)
 #include "MenuNavState.h"
 
-#include "Common/Text.h"
 #include "Resources/StringIDs.h"
 
 #include <stdint.h>            // uintptr_t

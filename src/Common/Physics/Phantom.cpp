@@ -7,6 +7,7 @@
 // Retail: Common.dll, struct PhySys::Phantom.
 
 #include "PhySysInternal.h"
+#include "Common/Hierarchy.h"
 #include "IVP/ivp_phantom.h" // IVP_Template_Phantom, IVP_Controller_Phantom
 #include "ivp_utility/ivp_core_trap.h"      // IVP_CoreTrap -- retail's `MOV [0],0`
 

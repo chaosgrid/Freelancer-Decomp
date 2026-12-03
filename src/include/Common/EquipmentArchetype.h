@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "Common/Archetype.h"
+
 namespace Archetype
 {
     // Thin: Root + equipment scalars. sizeof 0x70. Leaf classes for alloc_equip switch.

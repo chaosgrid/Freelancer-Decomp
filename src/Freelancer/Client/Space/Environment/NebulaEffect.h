@@ -10,7 +10,7 @@
 //   +0x38  zone_shell map (FUN_004e7f60, VC6 nodes 0x18) — a real std::map in the port
 //   +0x270 GameLight* ambient (FUN_00537a90), driven by FUN_005097c0
 
-#include "Common/Net.h"
+#include "Common/ExclusionZoneMgr.h"
 #include "Space/Effects/EffectBase.h" // EffectCompanion
 #include "Common/Universe.h"
 #include "Common/Graphics/ShapeDB.h"

@@ -12,6 +12,7 @@
 #include "RPC/Packet.h"
 #include "EquipmentCodecs.h" // One shared owning equipment handle and packet base.
 #include "Common/Archetype.h" // Canonical CollisionGroupDesc.
+#include "Common/MarshalBuffer.h"
 #include "Common/INIReader.h" // Vector; packet fields use native C++ containers.
 #include "Common/PhySys.h" // Quaternion; shared Common math type.
 #include "Server/IServerTypes.h" // CHARACTER_ID has one canonical declaration.

@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include "Common/INIReader.h"
+
 #include "Exports.h"
 #include "FLIDMaker.h" // ID_String
 

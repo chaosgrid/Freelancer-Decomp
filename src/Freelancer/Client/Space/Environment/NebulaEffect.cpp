@@ -15,7 +15,6 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/Net.h"
 #include "Common/Universe.h"
 #include "Space/Effects/EffectBase.h"    // CEffectBase (the effect at Nebula +0xec)
 #include "Common/Graphics/EngineLight.h"

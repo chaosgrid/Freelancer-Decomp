@@ -27,7 +27,8 @@
 #include "X86Math/X86Math.h"                 // Transform, CI3DMathEngine
 #include "Common/Csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
 #include "Common/FLIDMaker.h"               // CreateID
-#include "Server/Pub.h"           // IServer
+#include "Server/Pub.h"
+#include "Server/IServer.h"       // IServer
 #include "Common/CmnMisc.h"             // SinglePlayer, GetFileSysPath
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"

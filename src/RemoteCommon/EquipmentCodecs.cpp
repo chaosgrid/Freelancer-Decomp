@@ -8,7 +8,7 @@
 
 #include "EquipmentCodecs.h"
 #include "ServerChannelCodecs.h"
-#include "Common/Goods.h" // EquipDesc, EquipDescVector, StringAlloc (0x24/0x25)
+#include "Common/EquipDesc.h" // EquipDesc, EquipDescVector, StringAlloc (0x24/0x25)
 #include <new>
 
 // --- equipment list (0x24 SETEQUIPMENT, 0x25 SETCARGO) ---

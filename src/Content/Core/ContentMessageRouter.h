@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "Common/Net.h"
+#include "Common/StateMachine.h"
 #include "Server/Controller.h"
 
 #include <list>

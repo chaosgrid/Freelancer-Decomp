@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "Common/Text.h" // RenderDisplayList, RDLNode, TextRenderAttributes
+#include "Common/RenderDisplayList.h" // RenderDisplayList, RDLNode, TextRenderAttributes
 
 #include <vector>
 

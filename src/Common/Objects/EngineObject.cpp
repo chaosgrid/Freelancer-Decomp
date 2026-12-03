@@ -7,6 +7,7 @@
 #include "ObjectInternal.h" // CmnCobject::CopyMatrix9
 
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "DACOM/DACOM.h"
 
 #include <string.h>

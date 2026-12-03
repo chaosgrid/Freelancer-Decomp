@@ -7,10 +7,12 @@
 
 #include "SrvGameObject.h"
 #include "Server/StarSystem.h"   // StarSystem::explode / FindObject
-#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE, DamageList
+#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE
 #include "Common/FLIDMaker.h"      // ID_String::IsEmpty
 #include "Common/PhySys.h"  // PhySys::FindSphereCollisions
-#include "DALib/DALib.h"          // DALib::g_Engine (CounterMeasure::create, IEngine +0x6c)
+#include "DALib/DALib.h"          // DALib::g_Engine (CounterMeasure::create)
+#include "EngBase/EngBase.h"      // IEngine +0x6c
+#include "Common/Projectile.h"
 
 #include <cstdlib>   // rand
 

@@ -7,8 +7,8 @@
 
 #include "Core/ClientState.h"       // CallClientStateUpdateSlot (DAT_0067ecac vftable[14])
 #include "Common/CmnMisc.h"        // WaitForClientRunPermission / GiveServerRunPermission
-#include "Server/Pub.h"      // IServer
-#include "Common/Text.h"        // RenderDisplayList, StyleNode, JustifyNode
+#include "Server/Pub.h"
+#include "Server/IServer.h"  // IServer
 #include "Core/FrameTimer.h"         // PumpMessages, UpdateClientTiming, GetClientFrameTimeCapped
 #include "Common/Fonts/IDsRdl.h"            // LoadIDsIntoRdl (FUN_0057da40), RdlAppendNode
 #include "Common/Mouse.h"      // MouseSetCursor (FUN_0041dde0)

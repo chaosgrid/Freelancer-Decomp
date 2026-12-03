@@ -10,7 +10,6 @@
 #pragma once
 
 #include "Common/Archetype.h"
-#include "Common/Goods.h"
 #include "Server/CharacterSet.h"
 
 #include <list>

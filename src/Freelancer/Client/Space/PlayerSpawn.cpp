@@ -18,11 +18,11 @@
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Archetype.h"
 #include "Common/Object.h"
-#include "Common/Goods.h"    // BaseWatcher, EquipDescVector
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/Reputation.h"
-#include "Server/Pub.h"   // IServer (DAT_0067ecd0)
+#include "Server/Pub.h"
+#include "Server/IServer.h" // IServer (DAT_0067ecd0)
 #include "Common/CmnMisc.h"     // SinglePlayer
 #include "Common/Universe.h"
 #include "Space/Effects/GateTunnel.h"     // GateTunnelINILoad (FUN_004fe1c0)

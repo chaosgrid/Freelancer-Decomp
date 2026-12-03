@@ -3,9 +3,10 @@
 // Retail: Server.dll.
 
 #include "Server/Pub.h"
+#include "Common/Geometry.h"
 #include "Common/PathfindManager.h" // PathfindManager (pub::AI::SubmitState)
 #include "Common/FLIDMaker.h"
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
 #include "Common/Universe.h"
 #include "Common/Archetype.h"
 #include "Common/Reputation.h"
@@ -21,8 +22,7 @@
 #include "Space/SrvGameObject.h"
 #include "Server/StarSystem.h"
 #include "Common/CmnMisc.h"
-#include "Common/Net.h"      // IsMPServer (AdjustCash's gate)
-#include "Common/NewCharDB.h"   // RtcSlider::get_slider (pub::GF::GetRtcPerformanceSlider)
+#include "Common/NewCharDB.h"
 #include "X86Math/X86Math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
 #include "Server/CreateInfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
 #include "RPC/IClient.h"
@@ -478,7 +478,7 @@ SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID,
 
 // pub::Market::GetPrice -- retail 0x38610 (helper FUN_06d12cd0). Returns the stored price
 // (mapped +0x04); Common computes and ftol-truncates it once at load time (MarketGoodInfo,
-// Goods.h), nothing is recomputed here.
+// BaseData.h), nothing is recomputed here.
 SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float& outPrice) {
     if ((baseID & 0x3fffffff) == 0 || (goodID & 0x3fffffff) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);

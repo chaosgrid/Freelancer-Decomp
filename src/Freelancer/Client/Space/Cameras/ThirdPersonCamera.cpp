@@ -19,7 +19,6 @@
 #include "Common/Archetype.h"        // Archetype::Root::Companion (+0x04)
 #include "Common/Object.h"          // CObject::get_archetype
 #include "Common/Csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/Goods.h"            // FindHardpoint_PS, HardpointInfo
 #include "Common/IObjInspectImpl.h"            // GetBehaviorManager, IBehaviorManager
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"

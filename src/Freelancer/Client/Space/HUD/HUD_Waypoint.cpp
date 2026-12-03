@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, class HUD_Waypoint.
 
 #include "HUD_Waypoint.h"
+#include "Common/Solar.h"
 
 #include "NeuroNet/Missions/BestPath.h"
 #include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830)
@@ -25,7 +26,6 @@
 #include "Common/FLIDMaker.h"              // CreateID
 #include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE
 #include "Common/Reputation.h"      // Reputation::Vibe
-#include "Common/Text.h"            // FmtStr
 #include "Common/Universe.h"        // Archetype::GetSolarID
 
 #include "DACOM/DACOM.h"                  // FDUMP

@@ -7,12 +7,12 @@
 
 #include "JumpEffect.h"
 
-#include "CliLauncher.h" // CliEffectCompanionArmStop / Clear, GameobjEffectListStorage::Remove
+#include "CliLauncher.h" // CliEffectCompanionArmStop / Clear
+#include "Common/Solar.h"     // CSolar
 #include "Common/Graphics/GameLight.h" // CGameLight::AttachLocalXform (FUN_005377c0)
 #include "Space/Objects/ClientSolarGameobj.h"
 #include "Space/Objects/ClientShipGameobj.h"
-#include "Common/Object.h"    // CObject / CSolar
-#include "Common/Goods.h"      // FindHardpoint_PS / HardpointToWorld / HardpointInfo
+#include "Common/Object.h"    // CObject
 #include "Common/INIReader.h"        // INI_Reader, StringAlloc
 #include "Common/CmnMisc.h"       // GetFileSysPath
 #include "GateTunnel.h"

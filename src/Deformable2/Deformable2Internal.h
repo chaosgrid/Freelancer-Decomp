@@ -14,6 +14,7 @@
 #include "X86Math/X86Math.h"
 #include "LuaProfile/LuaProfile.h"
 #include "EngBase/EngBase.h"
+#include "Deformable2/IDeformable.h"
 #include "Render/IRenderPipeline.h"
 #include "Render/IMaterial.h"
 #include "RendComp/RendComp.h"

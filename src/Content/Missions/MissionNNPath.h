@@ -5,10 +5,12 @@
 
 #pragma once
 
+#include "Server/Controller.h"          // pub::Controller::Message
+
 #include "MissionObjective.h"  // MissionOwnedObjectiveList
 #include "Common/FixedString.h"
 #include "Math/Math3D.h"                // Vector
-#include "Server/Pub.h"                 // pub::Controller::Message
+#include "Server/Pub.h"
 
 #include <cstdio>
 #include <list>

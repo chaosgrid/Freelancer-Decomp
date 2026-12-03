@@ -22,7 +22,6 @@
 // only in iterator-debug builds, and nothing reads a character by raw offset.
 
 #include "Common/Csys.h"
-#include "Common/Goods.h" // CharacterProperties, HardpointSummary, CharPlaceInfo
 #include "Hotspot.h"
 #include "RoomControl.h"
 

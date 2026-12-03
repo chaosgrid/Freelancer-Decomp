@@ -30,6 +30,7 @@
 #pragma once
 
 #include "Server/Pub.h"
+#include "Server/IServer.h"
 #include "IClient.h"        // RPCLOCAL_API, IClient
 
 // The packet classes of the two HandleX exports, under the original's names; rpclocal and

@@ -34,14 +34,15 @@
 #include "Interface/WinFactory.h"      // WinFactoryCreate (FUN_0059db20)
 #include "Common/Graphics/OpenGL.h"
 
-#include "Common/Object.h"   // CObject, CSimple, CShip
+#include "Common/Object.h"   // CObject
 #include "Common/Csys.h"      // EulerMatrix, Matrix
-#include "Common/Goods.h"     // COMM_* / WALLA_* / CHATTER_*, BaseWatcher, CBase
+#include "Common/Constants.h"
 #include "Common/FLIDMaker.h"        // CreateID
 #include "Common/IObjInspectImpl.h"     // IObjRW, IObjInspectImpl, ObjRwFromWatchable
 #include "Common/INIReader.h"       // INI_Reader, Vector
 #include "Common/CmnMisc.h"      // ICamera
-#include "Server/Pub.h"    // IServer (g_Server, CommComplete)
+#include "Server/Pub.h"
+#include "Server/IServer.h" // IServer (g_Server, CommComplete)
 #include "SoundManager/SoundManager.h"     // ISoundSource
 
 #include "DALib/DALib.h"

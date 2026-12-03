@@ -10,6 +10,7 @@
 
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Script.h"
 #include "X86Math/X86Math.h"

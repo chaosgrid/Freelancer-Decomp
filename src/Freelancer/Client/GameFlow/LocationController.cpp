@@ -32,11 +32,12 @@
 #include "Common/Archetype.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Csys.h"
-#include "Common/Goods.h"
 #include "Common/FLIDMaker.h"
-#include "Common/IObjInspectImpl.h"           // ScriptBehavior (the room state's +0x18 bucket)
+#include "Common/IObjInspectImpl.h"
+#include "Common/ScriptBehavior.h"            // ScriptBehavior (the room state's +0x18 bucket)
 #include "Common/INIReader.h"
-#include "Server/Pub.h"          // IServer
+#include "Server/Pub.h"
+#include "Server/IServer.h"      // IServer
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 

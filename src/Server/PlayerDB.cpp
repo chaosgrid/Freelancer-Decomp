@@ -8,7 +8,7 @@
 // Retail: Server.dll, Server\PlayerDB.cpp (class PlayerDB and two PlayerData members).
 
 #include "Server/Pub.h"
-#include "Common/Net.h"
+#include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
@@ -43,6 +43,7 @@
 #include "Server/IServerImpl.h"   // IServerImpl, Server
 #include "Server/SpaceObjInfo.h"
 #include "Server/Controller.h"
+#include "Common/RenderDisplayList.h"
 #include <cstddef>
 
 // ===========================================================================

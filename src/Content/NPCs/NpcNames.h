@@ -10,7 +10,6 @@
 
 #include "Core/ContentPlayerState.h"   // CContentPlayerStateBase
 #include "Common/Reputation.h"     // NO_AFFILIATION
-#include "Common/Text.h"          // FmtStr
 
 struct MsnNpc;                   // NpcArchetypes.h
 

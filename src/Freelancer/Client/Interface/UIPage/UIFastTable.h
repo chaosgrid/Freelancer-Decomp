@@ -46,7 +46,6 @@
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
 
-#include "Common/Text.h"
 #include "X86Math/X86Math.h"
 
 #include <vector>

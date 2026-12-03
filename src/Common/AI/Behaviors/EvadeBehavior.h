@@ -10,7 +10,6 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "Common/Goods.h"     // BaseWatcher
 #include "AI/Ideas/Idea.h"  // AfterburnerIdea
 #include "AI/Ideas/FaceIdea.h"
 #include "AI/Ideas/DodgeIdea.h"

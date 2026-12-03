@@ -8,7 +8,7 @@
 #include "Voice.h"
 
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // GetFileSysPath, File
+#include "Common/CmnMisc.h" // GetFileSysPath
 #include "DACOM/DACOM.h"
 #include "Core/Globals.h"
 #include "ReadFile/ReadFile.h"

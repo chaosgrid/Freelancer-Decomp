@@ -34,10 +34,13 @@
 #include "Interface/Controls/WireControls.h"          // WireStaticControl::m_SoundSlot (+0x380)
 
 #include "Common/Archetype.h"       // Archetype::Gun / Munition (the equipment sort)
-#include "Common/Goods.h"           // Good2Arch / Arch2Good / GoodList
+#include "Common/Constants.h"
+#include "Common/EqObjArchetype.h"
+#include "Common/GoodList.h"           // Good2Arch / Arch2Good / GoodList
 #include "Common/INIReader.h"             // StringAlloc
 #include "Common/Reputation.h"
 #include "Server/Pub.h"
+#include "Server/IServer.h"
 #include "Common/CmnMisc.h"            // SinglePlayer
 #include "Common/FixedString.h"
 #include "Common/Universe.h"
@@ -1921,7 +1924,7 @@ void CNNDealer::ShowShipPackage(unsigned goodID)
     CGoodInfo const* const hull = GoodList::FindByID(package->m_HullGoodID);
     m_Ship.m_ShipArchID = hull->m_ShipArchID;
     // Retail hands the GoodInfo's list itself to FUN_004c62b0; the port's GoodInfo keeps the
-    // addons in a vector (Goods.h), so they are copied into an EquipDescList first.
+    // addons in a vector (GoodList.h), so they are copied into an EquipDescList first.
     EquipDescList addons;
     addons.m_Items.assign(package->m_AddonLow.begin(), package->m_AddonLow.end());
     m_Ship.LoadShip(&addons, 0);

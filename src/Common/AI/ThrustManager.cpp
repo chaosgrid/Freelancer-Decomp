@@ -15,8 +15,8 @@
 #include "Common/IObjInspectImpl.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
 #include "Common/PathfindManager.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
 #include "AITargetList.h" // ClearAITargetVector, SystemManagerTimerTable::BuildAITargetList (ScanGunGroupTargets)
-#include "Common/Object.h"    // CEqObj::m_EquipManager / get_behavior_interface (ScanGunGroupTargets)
-#include "Common/Equip.h"     // CELauncher::cast / GetBarrelPosWS (ScanGunGroupTargets)
+#include "Common/Object.h"
+#include "Common/Equip.h"
 #include "Common/IObjDB.h"     // IObjDB::FindByID (SystemManagerTimerTable::AppendTimerListEntry)
 #include "DACOM/DACOM.h"             // DACOM_API
 

@@ -34,10 +34,12 @@
 #include "Interface/Win3D.h"                  // Win3DDrawAll (FUN_0059e300)
 #include "Common/Graphics/OpenGL.h"
 
-#include "Common/NewCharDB.h"         // RtcSlider
+#include "Common/NewCharDB.h"
+#include "Common/RTCSlider.h"         // RtcSlider
 #include "Common/CmnMisc.h"            // SinglePlayer
 #include "DACOM/DACOM.h"                  // FDUMP
-#include "DALib/DALib.h"                  // DALib::g_Engine (IEngine::ReleaseHandle)
+#include "DALib/DALib.h"                  // DALib::g_Engine
+#include "EngBase/EngBase.h"              // IEngine::ReleaseHandle
 
 #include <math.h>
 #include <stddef.h>

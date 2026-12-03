@@ -10,7 +10,7 @@
 #pragma once
 
 #include "DACOM/DACOM.h"
-#include "X86Math/X86Math.h"            // Vector
+#include "Math/Math3D.h"            // Vector
 #include "SDK/DSound8.h"
 
 // soundmanager.dll public ABI. Source: EXE/Disasm/soundmanager.dll, docs/re/audio.md.

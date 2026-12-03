@@ -34,7 +34,6 @@
 #include "Server/PlayerDB.h"    // Players
 #include "Common/INIReader.h"         // INI_Reader, ILoadingScreen, RegisterLoadingScreen
 #include "Common/CmnMisc.h"        // ParseGUID, WaitForServerRunPermission, GiveClientRunPermission
-#include "Common/Net.h"         // SetIsMPServer
 #include "Common/Timing.h"      // Timing
 #include "Resources/StringIDs.h"
 

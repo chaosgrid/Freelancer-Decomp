@@ -12,9 +12,6 @@
 
 #include "DACOM/DACOM.h"
 #include "Render/IMaterial.h"
-#include "LuaProfile/LuaProfile.h"
-#include "Render/IMesh.h"
-#include "EngBase/EngBase.h"
 
 
 static const char* const g_NameRenderManager = "RenderManager";

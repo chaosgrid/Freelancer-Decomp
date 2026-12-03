@@ -36,7 +36,7 @@
 #include "Interface/Controls/ButtonMover.h"
 #include "Interface/WinControl.h"
 
-#include "Common/Text.h"
+#include "Common/FmtStr.h"
 
 #include <list>
 #include <stddef.h>

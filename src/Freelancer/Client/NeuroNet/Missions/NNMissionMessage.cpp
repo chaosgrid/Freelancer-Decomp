@@ -15,7 +15,7 @@
 #include "Common/Mouse.h"          // Get/SetClientMouseCursorDrawFlag, MouseSetCursor
 #include "Network/LoginMgr.h"              // g_Server (DAT_0067ecd0)
 #include "Core/MainCommandHandler.h"   // SetClientQuitRequested (FUN_005b2c50)
-#include "Common/MiscUtil.h"              // FmtStr::Sprintf (FUN_0041c970)
+#include "Common/MiscUtil.h"
 #include "GameFlow/NavBar.h"                // NavBarCloseService (FUN_004424f0), NavBarHasServiceWindow (FUN_00442720)
 #include "NeuroNet/NNMainButton.h"         // NN_MainButton::ResetPanel (FUN_0045cef0)
 #include "NeuroNet/NNModal.h"               // g_NNMissionMessage, NNMissionMessageDestroy, g_NNScreenUp,
@@ -35,9 +35,10 @@
 #include "Interface/Controls/NNTextControl.h"
 
 #include "Common/Object.h"         // CObject::m_ObjectClass
-#include "Common/Goods.h"           // Arch2Good / Good2Arch, EquipDesc, CBase
+#include "Common/GoodList.h"           // Arch2Good / Good2Arch, EquipDesc, CBase
 #include "Common/IObjInspectImpl.h"           // IObjRW, IObjAffect::slot_38
-#include "Server/Pub.h"          // IServer::PopUpDialog (slot 74)
+#include "Server/Pub.h"
+#include "Server/IServer.h"      // IServer::PopUpDialog (slot 74)
 #include "Resources/StringIDs.h"
 
 #include <list>

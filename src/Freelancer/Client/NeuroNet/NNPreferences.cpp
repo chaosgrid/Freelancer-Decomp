@@ -38,10 +38,12 @@
 
 #include "Common/Csys.h"           // RotateMatrix
 #include "Common/INIReader.h"            // INI_Reader
-#include "Server/Pub.h"         // IServer::ReqDifficultyScale (slot 87)
+#include "Server/Pub.h"
+#include "Server/IServer.h"     // IServer::ReqDifficultyScale (slot 87)
 #include "Common/CmnMisc.h"           // SinglePlayer
 #include "DACOM/DACOM.h"                 // FDUMP
 #include "DALib/DALib.h"
+#include "Render/IRenderPipeline.h"
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"          // ISoundSource
 #include "Resources/StringIDs.h"

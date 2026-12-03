@@ -14,7 +14,7 @@
 
 #include "Common/Object.h"
 #include "Common/Csys.h"     // Acquire3DMathEngine (MatrixToQuaternionViaMathEngine)
-#include "Common/Fuse.h"    // WeaponModDBGetShieldMod (CEShield::GetWeaponModifier)
+#include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"    // EquipStatus, EquipStatusFlag* (CEquip::GetStatus)
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"     // ComputeExplosiveImpulses (CAttachedEquip::Disconnect)

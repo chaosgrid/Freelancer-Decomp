@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "Common/Goods.h"
+#include "Common/EquipDesc.h"
 
 class CShipViewControl;
 class CWinControl;

@@ -12,8 +12,7 @@
 
 #include "RandomMissionDB.h"
 #include "Common/INIReader.h"                 // Vector
-#include "Common/Net.h"
-#include "Common/Text.h"
+#include "Common/StateMachine.h"
 
 #include <vector>
 

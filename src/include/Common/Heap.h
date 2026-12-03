@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "Common/Exports.h"
+
 // ============================================================================
 // Heap — tiny fixed-size-block free-list pool allocator (0xae580/0xae5a0/0xae600).
 // Used by CObject::Alloc's per-class object pools (6 static instances, one per

@@ -10,13 +10,12 @@
 #include "Space/HUD/HUDTarget.h"              // NavMapSectorName (FUN_0048dc10)
 #include "Common/Fonts/IDsRdl.h"                 // AppendTextMaybeXMLRdl (FUN_0057e2c0)
 #include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Common/MiscUtil.h"               // FmtStr::Sprintf (FUN_0041c970)
+#include "Common/MiscUtil.h"
 #include "Interface/Controls/TextScratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
 #include "Interface/Controls/UIPulse.h"             // g_NNPaletteCyan
 #include "Space/PlayerSpawn.h"            // GetPlayerWaypointCountRetail / GetPlayerWaypointRetail
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
-#include "Common/Text.h"             // FmtStr, RenderDisplayList, StyleNode
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 

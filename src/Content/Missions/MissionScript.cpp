@@ -25,7 +25,6 @@
 #include "RandomMissions/RandomMissionDB.h"
 #include "Bases/RTCScripts.h"
 #include "Universe/SystemInfo.h"
-#include "Common/Goods.h"
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"

@@ -12,6 +12,7 @@
 #include "Common/Reputation.h" // Reputation::Vibe::FreeDynamic (CleanUpDatabases)
 #include "ReadFile/ReadFile.h"      // IFileSystem, FileSystemDesc (DAEngine_create_filesystem)
 #include "DALib/DALib.h"         // DALib::g_Data for filesystem ops
+#include "EngBase/EngBase.h"
 #include "DACOM/DACOM.h"         // FDUMP
 #include "Math/X87Trig.h"      // retail's inline FSIN / FCOS / FPTAN / FPATAN (random_*, get_projected_bounding_sphere)
 #include "DACOM/CallDacomStricmp.h"
@@ -32,8 +33,8 @@
 #include "Common/Csys.h"
 #include "Common/Universe.h"
 #include "Common/FLIDMaker.h"       // ID_String -- the four globals below are really ID_String
-#include "Common/Net.h"      // StateMachineMessage::GenerateUniqueMessageType (SMM_* ids)
-#include "Common/Text.h"     // ViewRect (Left/Top/Right/Bottom) for get_projected_bounding_box
+#include "Common/RichText.h"
+#include "Common/StateMachine.h"
 #include "Common/Constants.h"  // the tuning globals defined here
 
 // ============================================================================

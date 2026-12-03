@@ -16,7 +16,6 @@
 #include "Universe/SystemInfo.h"             // CSystemInfo::SystemId
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/Net.h"
 #include "Server/Pub.h"
 
 #include <string.h>

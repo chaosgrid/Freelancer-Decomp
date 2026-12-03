@@ -14,8 +14,9 @@
 #include "Common/Csys.h"          // Acquire3DMathEngine, Matrix
 #include "Common/PhySys.h"        // PhySys::FindRayCollisions, RayHit
 #include "Common/CmnMisc.h"          // RandomVector, SUBOBJ_ID_NONE
-#include "Common/Equip.h"        // CELauncher::cast/GetBarrelPosWS, CEquipManager::FindByID
-#include "Common/Object.h"       // CShip, CEqObj::get_behavior_interface
+#include "Common/ELauncher.h"    // CELauncher::cast/GetBarrelPosWS
+#include "Common/Equip.h"        // CEquipManager::FindByID
+#include "Common/Object.h"
 #include "Common/SystemManager.h" // SystemManager, SystemManagerGunGroupManager
 #include "Common/IObjDB.h"        // IObjDB::GetZoneDB
 #include "Common/Universe.h"      // Universe::ISystem

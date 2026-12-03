@@ -18,8 +18,7 @@
 #include "MenuNavState.h"
 #include "NeuroNet/Chat/ChatInit.h"        // EChatTextStyle
 
-#include "Common/Net.h"       // CPlayerAccount
-#include "Common/Text.h"
+#include "Common/PlayerAccount.h"       // CPlayerAccount
 #include "Resources/StringIDs.h"
 
 #include <stdint.h>

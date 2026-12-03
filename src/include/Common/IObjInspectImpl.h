@@ -17,10 +17,6 @@
 
 #include "Object.h"
 #include "Equip.h"
-#include "Net.h"
-#include "Goods.h" // CBase, the second base of IObjInspectImpl
-#include "Text.h"
-#include "PubAI.h" // Wave 4: pub::AI types (Personality, callbacks, directives)
 // SystemManager.h is included further down, right after TargetManager: SystemManager
 // embeds a TargetManager at +0x142C, and TargetManager derives from
 // IObjInspect::SubtargetEnumerator, so the header can only be read once IObjInspect and
@@ -33,7 +29,7 @@ class PathfindManager; // PathfindManager.h -- IBehaviorManager+0x0C
 
 
 #include "IObjInspect.h"
-#include "TargetManager.h"
+#include "Ship.h"
 
 
 // Needs IObjInspect and TargetManager complete (SystemManager+0x142C); see the note at the
@@ -471,6 +467,3 @@ public:
 
 static_assert(sizeof(IObjInspectImpl) == 0x14, "IObjInspectImpl sizeof 0x14");
 
-
-#include "IBehaviorManager.h"
-#include "ScriptBehavior.h"

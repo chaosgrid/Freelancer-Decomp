@@ -13,10 +13,10 @@
 
 #include "Common/Archetype.h"
 #include "Common/Object.h"
+#include "Common/Projectile.h"
 #include "Common/IObjDB.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Universe.h"
-#include "Common/Net.h"
 #include "Common/PhyArch.h"
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"

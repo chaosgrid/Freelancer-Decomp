@@ -5,7 +5,6 @@
 
 #include "Server/Pub.h"
 #include "Common/FLIDMaker.h"
-#include "Common/Goods.h"
 #include "Common/Universe.h"
 #include "Common/Archetype.h"
 #include "Common/Reputation.h"
@@ -17,8 +16,8 @@
 #include "Common/PhySys.h"
 #include "Server/StarSystem.h"
 #include "Common/CmnMisc.h"
-#include "Common/Net.h"      // IsMPServer (AdjustCash's gate)
-#include "Common/NewCharDB.h"   // RtcSlider::get_slider (pub::GF::GetRtcPerformanceSlider)
+#include "Common/NewCharDB.h"
+#include "Common/RTCSlider.h"   // RtcSlider::get_slider (pub::GF::GetRtcPerformanceSlider)
 #include "RPC/IClient.h"
 #include "Common/AsteroidSystem.h"
 #include "../ServerInternal.h"
@@ -210,7 +209,7 @@ SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID
 }
 
 // pub::GF::GetCharacterPlacementOccupancy -- retail 0x38170. CharPlaceInfo+0x34 m_CharType
-// (-1 none, 0 npc, 1 pc, 2 rpc; see Goods.h and RoomData::read_set_script).
+// (-1 none, 0 npc, 1 pc, 2 rpc; see RoomData.h and RoomData::read_set_script).
 SERVER_API unsigned long __cdecl GetCharacterPlacementOccupancy(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return 0;

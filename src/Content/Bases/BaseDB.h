@@ -12,10 +12,11 @@
 #pragma once
 
 #include "Common/INIReader.h"      // Vector
-#include "Common/Net.h"      // CommReferrable
+#include "Common/Watchable.h"
 #include "Common/FixedString.h"  // TString
 #include "Core/ContentRef.h" // CContentRefObject (vtable 06fb43f8)
 #include "NPCs/NpcArchetypes.h"        // NpcCharacterDesc
+#include "BarCharacters.h"     // BaseRoomState, BarScene, BarCharacterDesc (CContentBase members)
 
 #include <cstdio>
 #include <list>
@@ -195,9 +196,6 @@ struct BaseFaction
 // (FUN_06eab350, FUN_06ea8370).
 extern bool g_BaseMissionTypesInSinglePlayer;
 extern bool g_BaseMissionTypesInMultiplayer;
-
-// Parts of a split header, included in place.
-#include "BarCharacters.h"     // BaseRoomState, BarScene, BarCharacterDesc (CContentBase members)
 
 // Element of the market lists CContentBase::GetCommoditiesForSale / GetCommoditiesInDemand
 // build (8 bytes; the VC6 insert FUN_06f96770 copies both dwords). Consumer: the TU44

@@ -6,6 +6,7 @@
 #pragma once
 
 #include "HUDTargetBase.h"
+#include "Common/RenderDisplayList.h"
 
 // -------------------------------------------------------------------------------------------
 // HUDSubTargetFlash -- HUD_Target m_SubTargetFlash (retail +0x534, 0x24 bytes): the bracket

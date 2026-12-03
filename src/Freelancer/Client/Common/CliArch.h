@@ -23,7 +23,7 @@
 
 struct IFileSystem;
 struct EffectArch; // VisEffectArch.h
-struct EquipDescVector; // Goods.h
+struct EquipDescVector; // EquipDesc.h
 
 namespace Archetype
 {

@@ -8,7 +8,8 @@
 
 #include "Common/ErrorHandler.h"
 #include "Common/INIReader.h"  // INI_Reader (activate)
-#include "Common/CmnMisc.h" // File (the log node's embedded file)
+#include "Common/CmnMisc.h"
+#include "Common/File.h"    // File (the log node's embedded file)
 #include "DACOM/DACOM.h"       // FDUMP
 #include "DACOM/CallDacomStricmp.h"
 

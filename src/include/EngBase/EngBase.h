@@ -1,6 +1,6 @@
 // The public DACOM contracts of EngBase.dll: IEngine, IEngineComponent, IAnimation2, IChannel,
 // IHardpoint and IChannelArchetype with their descriptor records. Deformable2.dll's IDeformable
-// is in Deformable2/IDeformable.h, included at the end.
+// is in Deformable2/IDeformable.h.
 //
 // EngineName is the name wrapper (handle at +0, CRC at +4) that CreateCompound and FindArchetype
 // take. IEngineInstance and the instance and archetype indices are in IEngineInstance.h.
@@ -483,6 +483,3 @@ struct IChannelArchetype : IDAComponent
     virtual Genresult DACOM_API CollectAt(float time, float* outKeys, unsigned long capacity,
                                              unsigned long* count) = 0;                // 10
 };
-
-// Parts of a split header, included in place.
-#include "Deformable2/IDeformable.h"

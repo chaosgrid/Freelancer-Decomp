@@ -4,6 +4,10 @@
 
 #pragma once
 
+#include "Common/EngineEquip.h"
+#include "Common/StrafeDir.h"
+#include "IVP/ivp_controller.h"
+
 // CSteering — ship steering controller (pitch/yaw/roll torques) (0x5b5e0)
 class COMMON_API CSteering : public CPhysControllerEquip
 {

@@ -4,6 +4,11 @@
 
 #pragma once
 
+#include "Common/ActionDB.h"
+#include "Common/EqObj.h"
+#include "Common/Steering.h"
+#include "Common/StrafeDir.h"
+
 // CShip::get_gun_stats return structure (code at 0x514f0/0x514b0/0x51290).
 // Retail traverses EQUIP_TYPE_GUN equips and reads each Archetype::Gun through an ICF-folded
 // "return this->Arch" accessor (shared with CEArmor::ArmorArch and

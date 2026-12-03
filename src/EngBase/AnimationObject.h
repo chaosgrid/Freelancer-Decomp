@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include "EngBaseInternal.h"
+
 // Track copies retain the channel and duplicate names; destruction releases them.
 struct AnimTrack
 {

@@ -10,9 +10,10 @@
 #pragma once
 
 #include "IServerTypes.h"   // CHARACTER_ID (PlayerData::m_SelectedCharacter)
-#include "Common/Goods.h"            // EquipDescList (PlayerData::equipment, +0x278)
+#include "Common/Costume.h"
+#include "Common/EquipDesc.h"            // EquipDescList (PlayerData::equipment, +0x278)
+#include "Common/Reputation.h"
 #include "Common/Archetype.h"        // SubObjectID::EquipIdMaker (+0x3C8), CollisionGroupDesc
-#include "Common/Text.h"             // FmtStr (PlayerData::m_MissionLog, +0x390)
 
 #include <cstddef>
 #include <list>

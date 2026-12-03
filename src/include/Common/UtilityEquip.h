@@ -1,10 +1,12 @@
-// The remaining equipment classes: thruster, tractor, scanner, armor, cargo pod, the mine
-// and counter-measure droppers, light, effect, trade-lane, repair-droid and cloaking
-// equipment.
+// The remaining equipment classes: thruster, tractor, scanner, armor, cargo pod, light,
+// effect, trade-lane, repair-droid and cloaking equipment.
 //
 // Retail: Common.dll, classes CEThruster .. CECloakingDevice.
 
 #pragma once
+
+#include "Common/EngineEquip.h"
+#include "Common/Watchable.h"
 
 // Two bases, per retail's ??_7CEThruster@@6BCAttachedEquip@@@ (.rdata 0639d744) and
 // ??_7CEThruster@@6BCPhysControllerEquip@@@ (.rdata 0639d710): the ctor (.text:0629d159-
@@ -317,55 +319,6 @@ public:
 static_assert(sizeof(CECargoPod) == 0x50, "CECargoPod sizeof 0x50");
 static_assert(offsetof(CECargoPod, m_Cargo) == 0x4c, "CECargoPod+0x4c cargo");
 
-class COMMON_API CEMineDropper : public CELauncher
-{
-public:
-    CEMineDropper(CEqObj* ownerObj, unsigned short equipID, Archetype::CMineDropperArchetype const* arch,
-                  bool missionFlag);
-    // 0x36af0: adds no fields -- plain CELauncher(Other).
-    CEMineDropper(CEMineDropper const& other);
-    virtual ~CEMineDropper();
-    static CEMineDropper* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEMineDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    // Listing 0x3fb90 / 0x369c0 (ICF-shared, non-const in retail): [this+0xc] / [this+0x4c].
-    Archetype::CMineDropperArchetype const* MineDropperArch();
-    Archetype::CMineArchetype const* MineArch();
-
-protected:
-    // 0x3a270: CELauncher::CanFire, then FIRE_CRUISE when it said FIRE_OK but the owner is a
-    // CShip in cruise -- mines can't be dropped while cruising.
-    virtual FireResult CanFire(Vector const& target) const override;
-};
-
-static_assert(sizeof(CEMineDropper) == 500, "CEMineDropper sizeof 500");
-
-class COMMON_API CECounterMeasureDropper : public CELauncher
-{
-public:
-    CECounterMeasureDropper(CEqObj* ownerObj, unsigned short equipID,
-                            Archetype::CCounterMeasureDropperArchetype const* arch, bool missionFlag);
-    CECounterMeasureDropper(CECounterMeasureDropper const& other);
-    virtual ~CECounterMeasureDropper();
-
-    // 0x3a320. If functioning, flag 0x20 isn't set on Flags, and
-    // this launcher's archetype m_AIRangeSq (already squared on read) is positive: scans the
-    // owning ship's own CEScanner (Owner->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER)) tracked-
-    // contact list for a same-owner missile/projectile within m_AIRangeSq of this equip's own
-    // GetCenterOfMass(), and fires Notify(INotify::INCOMING_MISSILE_DETECTED, nullptr) on the first hit -- see
-    // the .cpp for the full IObjRW vtable-slot trace. Then the shared CELauncher::Update
-    // epilogue (m_RefireElapsed accumulate + CAttachedEquip::Update).
-    virtual bool Update(float dt, unsigned flags) override;
-
-    // 0x3a4a0.
-    static CECounterMeasureDropper* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CECounterMeasureDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    // Listing 0x3fb90 / 0x369c0 (ICF-shared, non-const in retail): [this+0xc] / [this+0x4c].
-    Archetype::CCounterMeasureDropperArchetype const* CounterMeasureDropperArch();
-    Archetype::CCounterMeasureArchetype const* CounterMeasureArch();
-};
-
-static_assert(sizeof(CECounterMeasureDropper) == 500, "CECounterMeasureDropper sizeof 500");
-
 class COMMON_API CELightEquip : public CExternalEquip
 {
 public:
@@ -435,12 +388,6 @@ static_assert(sizeof(CEInternalFX) == 0x24, "CEInternalFX sizeof 0x24");
 // ShipGunStats is declared once, in Ship.h (beside CShip::get_gun_stats).
 // The retail "engine object" wrapper (ctor 0xa98a0, sizeof 0x4c) is EngineObject in
 // Ship.h.
-
-#include "ActionDB.h"
-
-// Parts of a split header, included in place.
-#include "Common/Steering.h"
-
 
 // CETradeLaneEquip — tradelane jump equipment attached internally to ships.
 // Type bit 0x800000. Inherits CInternalEquip layout. No extra fields beyond base.

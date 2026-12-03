@@ -11,6 +11,7 @@
 #include "X86Math/X86Math.h"
 
 #include "Common/Object.h"
+#include "Common/EqObj.h"
 #include "Common/Csys.h"     // Acquire3DMathEngine
 #include "Common/INIReader.h"
 #include "Common/PhySys.h"

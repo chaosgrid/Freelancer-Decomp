@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, class NN_PlayerInfo.
 
 #include "NNPlayerInfo.h"
+#include "Common/EqObjArchetype.h"
 
 #include "Core/Player.h" // GetPlayerRepVibeRetail (FUN_004c4670, the player's
                                     // vibe DAT_0061226c), GetPlayerVisitFlagsRetail
@@ -40,9 +41,9 @@
 #include "Common/Archetype.h"       // Archetype::GetShip
 #include "Common/Reputation.h"      // Reputation::get_id / get_name / get_info_card /
                                     // IsStoryFaction, Reputation::Vibe::GetAffiliation
-#include "Server/Pub.h"          // IServer::RequestPlayerStats
+#include "Server/Pub.h"
+#include "Server/IServer.h"      // IServer::RequestPlayerStats
 #include "Common/CmnMisc.h"            // SinglePlayer
-#include "Common/Text.h"            // RenderDisplayList, StyleNode
 #include "Common/FixedString.h"         // TString
 #include "Resources/StringIDs.h"
 

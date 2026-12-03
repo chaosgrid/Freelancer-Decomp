@@ -15,9 +15,9 @@
 #include "SpaceSupport/GateLocks.h"       // IsContentGateLocked, CollectContentGateLocks
 #include "Universe/SystemConnections.h"   // GetNextHopConnectionObject, GetConnectionGotoSystem
 #include "Universe/SystemInfo.h"
+#include "Universe/SystemZoneEnumerator.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Common/Text.h"
 #include "Common/WeightedVector.h"
 #include "X86Math/X86Math.h"
 

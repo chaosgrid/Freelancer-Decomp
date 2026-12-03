@@ -10,6 +10,7 @@
 #include "Core/Player.h"
 #include "Common/CliArch.h" // Archetype::LoadMountedEquipmentCompanions / HookUpInstanceTreeMaterials
 #include "Space/Objects/ClientSolarGameobj.h"
+#include "Common/Solar.h"
 #include "Space/Objects/ClientObjDB.h"
 
 #include "Common/Archetype.h"

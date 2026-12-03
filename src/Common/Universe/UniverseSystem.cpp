@@ -14,8 +14,7 @@
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // Geometry::Sphere / Frustum, SphereCull
-#include "Common/Net.h"  // CommReferrable (CSystem's second base)
+#include "Common/CmnMisc.h"
 #include "Common/Reputation.h" // Reputation::Vibe static store (FreeStatic / Begin / EndStaticLoad)
 #include "Zone.h"   // ZONE, the concrete IZone
 

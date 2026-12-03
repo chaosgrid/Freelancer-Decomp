@@ -50,7 +50,7 @@
 #include "Interface/WinFactory.h"
 #include "Interface/WinControl.h"
 
-#include "Common/Net.h" // CPlayerAccount (cases 2 and 4)
+#include "Common/PlayerAccount.h" // CPlayerAccount (cases 2 and 4)
 #include "Common/CmnMisc.h" // SinglePlayer, SetMultiPlayer, GetFullFilename
 #include "Resources/StringIDs.h"
 

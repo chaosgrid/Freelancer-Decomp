@@ -31,8 +31,6 @@
 #include "Space/Cameras/GameCam.h"
 #include "Interface/WinControl.h"
 
-#include "Common/Goods.h"  // BaseWatcher
-#include "Common/Text.h"   // RenderDisplayList
 #include "X86Math/X86Math.h"
 
 #include <map>

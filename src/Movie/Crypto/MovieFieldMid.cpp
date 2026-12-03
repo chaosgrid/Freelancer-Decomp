@@ -6,6 +6,7 @@
 // Retail: movie.dll, the field-element helpers.
 
 #include "Crypto.h"
+#include "MovieFieldHolder.h"
 
 
 #include <intrin.h>

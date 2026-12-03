@@ -30,7 +30,6 @@
 #include "HUD.h"
 #include "Interface/WinControl.h"
 
-#include "Common/Goods.h"   // BaseWatcher
 #include "Common/IObjInspectImpl.h"   // IObjAffect::RequestCB
 #include "Common/FixedString.h"
 

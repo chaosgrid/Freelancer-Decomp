@@ -48,15 +48,17 @@
 #include "Interface/Controls/NNTextControl.h"
 
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
 #include "RendComp/RendComp.h"
 
 #include "Common/Archetype.h"
-#include "Common/Goods.h"
+#include "Common/Constants.h"
+#include "Common/GoodList.h"
 #include "Common/FLIDMaker.h"              // CreateID
 #include "Common/IObjInspectImpl.h"           // IObjRW / IObjAffect
-#include "Server/Pub.h"          // IServer
-#include "Common/Text.h"            // RenderDisplayList, StyleNode
+#include "Common/Hierarchy.h"
+#include "Server/Pub.h"
 #include "Common/INIReader.h"             // StringAlloc
 #include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE
 #include "Resources/StringIDs.h"

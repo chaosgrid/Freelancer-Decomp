@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "Common/Archetype.h"
+
 namespace Archetype
 {
     // Root + 3 floats. listing LoadAsteroids operator_new(0x68). Not Equipment.

@@ -4,6 +4,8 @@
 // Retail: freelancer.exe, classes CTradeEquipListLine and CTradeEquipList (NN_Trade).
 
 #include "TradeEquipList.h"
+#include "Common/EquipmentArchetype.h"
+#include "Common/GoodList.h"
 
 #include "Interface/Controls/CargoBarControl.h"
 #include "Core/Player.h" // GetPlayerEquipDescListRetail (FUN_004c4060), credits (FUN_004c4ce0)

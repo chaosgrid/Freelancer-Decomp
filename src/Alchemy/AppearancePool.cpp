@@ -6,6 +6,7 @@
 // Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp.
 
 #include "Shared.h"
+#include "AlDrawContext.h"
 #include "AppearancePool.h"
 #include "Port/BitCast.h"
 #include "Render/ICamera.h"

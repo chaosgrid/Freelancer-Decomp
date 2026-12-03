@@ -37,16 +37,17 @@
 #include "Interface/WinFactory.h"
 
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
 #include "RendComp/RendComp.h"
 
 #include "Common/Archetype.h"
-#include "Common/Object.h"         // CShip
-#include "Common/Goods.h"
+#include "Common/Object.h"
+#include "Common/GoodList.h"
 #include "Common/FLIDMaker.h"              // CreateID
-#include "Server/Pub.h"          // IServer
-#include "Common/Text.h"            // RenderDisplayList, StyleNode
+#include "Server/Pub.h"
+#include "Server/IServer.h"      // IServer
 #include "Resources/StringIDs.h"
 
 #include <stdio.h>

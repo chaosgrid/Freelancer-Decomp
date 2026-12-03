@@ -8,6 +8,7 @@
 // Retail: Common.dll, class PathfindManager.
 
 #include "Common/PathfindManager.h"
+#include "Common/Geometry.h"
 #include "Core/GeometryInternal.h" // ClampPointToBoxSurface, MathTransposeTransformVia3DMathEngine
 #include "Common/AISteer.h"
 #include "Behavior.h"      // GetIfacePositionOrZero

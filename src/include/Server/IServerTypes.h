@@ -9,8 +9,8 @@
 
 #pragma once
 
-#include "Common/PubAI.h"
-#include "Common/PhySys.h"   // Quaternion (SSPObjUpdateInfo::Orientation)
+#include "Common/Exports.h"
+#include "Math/Math3D.h"
 
 #include <cfloat>
 #include <cstring>
@@ -338,7 +338,7 @@ static_assert(sizeof(SetManeuverInfo) == 0xc, "SetManeuverInfo sizeof 0xc");
 // ---------------------------------------------------------------------------
 class CDAPacket;
 
-// Defined in Goods.h; EquipDescList is a class in retail.
+// Defined in EquipDesc.h; EquipDescList is a class in retail.
 class EquipDescList;
 struct EquipDesc;
 

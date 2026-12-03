@@ -12,7 +12,6 @@
 #include "Common/INIReader.h"        // INI_Reader
 #include "Common/Reputation.h" // Reputation::get_id / get_name
 #include "Common/CmnMisc.h"       // GetFileSysPath
-#include "Common/Text.h"       // FmtStr
 #include "Common/FixedString.h"    // TString<16>
 #include "Common/Universe.h"   // Universe::get_system / get_base / get_zone
 

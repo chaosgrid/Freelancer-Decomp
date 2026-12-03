@@ -5,8 +5,10 @@
 // Retail: Server.dll, Server\space\pubSpace.cpp.
 
 #include "Server/Pub.h"
+#include "Common/Hierarchy.h"
 #include "Common/FLIDMaker.h"
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
+#include "Common/Loadout.h"
 #include "Common/Universe.h"
 #include "Common/Archetype.h"
 #include "Common/Reputation.h"
@@ -27,6 +29,8 @@
 #include "RPC/IClientArgs.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
 #include "Common/AsteroidSystem.h"
 #include "../ServerInternal.h"
+#include "Common/Loot.h"
+#include "Common/Solar.h"
 #include <windows.h>
 #include <cmath>
 #include <cstring>

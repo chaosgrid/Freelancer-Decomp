@@ -7,7 +7,8 @@
 //
 // Retail: Common.dll.
 
-#include "Common/Text.h"
+#include "Common/FmtStr.h"
+#include "Common/RichText.h"
 #include "DACOM/DACOM.h"
 
 #include <cstdint>

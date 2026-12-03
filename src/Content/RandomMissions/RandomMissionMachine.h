@@ -13,7 +13,6 @@
 #include "RandomMission.h"          // RmRefAddRef / RmRefRelease (CRmOffer) for RmRef
 #include "RandomMissionOffer.h"     // CRmOffer, CRmVignetteOffer, RmLootSpawn, RmSolarSpawn
 #include "RandomMissionRuntime.h"   // CRmMachineGroup, CRmObjective, IRmTextParamSource
-#include "Common/Net.h"
 #include "Common/FixedString.h"
 #include "X86Math/X86Math.h"
 

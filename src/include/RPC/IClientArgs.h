@@ -9,9 +9,6 @@
 #pragma once
 
 #include "Common/Reputation.h"   // Reputation::Relation
-#include "Common/Text.h"         // FmtStr
-#include "Common/INIReader.h"          // Vector (PayloadServerSetDirective)
-#include "Common/PhySys.h"       // Quaternion (PayloadServerSystemSwitchIn)
 
 // ---------------------------------------------------------------------------
 // IClient slot 66 (+0x108), ch2 op 0x29 FLPACKET_SERVER_SETREPUTATION.

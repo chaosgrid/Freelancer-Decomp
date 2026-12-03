@@ -7,6 +7,7 @@
 // Retail: movie.dll, the wide limb arithmetic.
 
 #include "Crypto.h"
+#include "MovieFieldHolder.h"
 
 
 static unsigned int Movie_SignificantLimbs(unsigned int* limbs, unsigned int count)

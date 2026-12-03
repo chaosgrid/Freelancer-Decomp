@@ -7,7 +7,7 @@
 
 #include "Common/Fonts/IDsRdl.h"         // RdlAppendNode, AppendTextMaybeXMLRdl (FUN_0057e2c0)
 #include "NeuroNet/Missions/KnowledgeMap.h"   // KnowledgeMapRevealFmtStr (FUN_00459950)
-#include "Common/MiscUtil.h"       // FmtStr::Sprintf (FUN_0041c970)
+#include "Common/MiscUtil.h"
 #include "NeuroNet/NNModal.h"        // g_NNScreenUp (DAT_0067dcc8), NNFloatBits
 #include "Interface/Controls/TextScratch.h" // g_NNTextScratchB (DAT_0066fc60), g_NNTextScratchCapacity
 #include "Interface/Controls/RichDisplay.h"
@@ -18,7 +18,6 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
 
-#include "Common/Text.h"     // FmtStr, RenderDisplayList, StyleNode
 #include "Resources/StringIDs.h"
 
 #include <stdint.h>

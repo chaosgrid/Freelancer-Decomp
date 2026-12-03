@@ -7,7 +7,8 @@
 // Retail: Common.dll.
 
 #include "Common/Spatial.h"
-#include "Common/CmnMisc.h" // Geometry::Sphere / Geometry::Frustum
+#include "Common/CmnMisc.h"
+#include "Common/Geometry.h"  // Geometry::Sphere / Geometry::Frustum
 #include "DACOM/CallDacomStricmp.h"
 
 #include <cmath>

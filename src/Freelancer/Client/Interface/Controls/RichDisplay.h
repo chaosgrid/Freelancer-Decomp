@@ -55,7 +55,7 @@
 #include "ToolTipHoverInfo.h"
 #include "Interface/WinControl.h"
 
-#include "Common/Text.h"
+#include "Common/RenderDisplayList.h"
 #include "XImage/XImage.h"
 
 #include <set>

@@ -4,14 +4,14 @@
 // CSystemInfo (DAT_06fd3a5c, map<system id, CSystemInfo>) is TU58. The pieces of TU30 (the zone
 // population block, ZonePopulation.h) and TU64 (the zones and their enumerator,
 // SystemZoneEnumerator.h) that fill its zones, and its jump gates and trade lanes (TradeLane.h),
-// are in their own headers, included here. The code is in SystemInfo.cpp,
+// are in their own headers; this one includes SystemZoneEnumerator.h and TradeLane.h for the
+// members that hold them. The code is in SystemInfo.cpp,
 // SystemInfoTradeLanes.cpp and SystemZoneEnumerator.cpp.
 //
 // Retail: Content.dll, TU58.
 
 #pragma once
 
-#include "Common/Net.h"     // CommReferrable
 #include "Common/FLIDMaker.h"      // ID_String
 #include "Common/INIReader.h"     // Vector
 #include "Server/Pub.h"  // pub::System::ZoneEnumerator
@@ -19,6 +19,8 @@
 #include "Encounters/PatrolPath.h"    // PatrolPath (CSystemInfo +0x50)
 #include "NPCs/SolarNpc.h"      // CSolarNpc (CSystemInfo +0x88)
 #include "Encounters/EncounterParameters.h" // ZoneEncounter (zone +0x38), EncounterParameters (+0x120)
+#include "SystemZoneEnumerator.h"   // SystemZone (CSystemInfo +0x60)
+#include "TradeLane.h"              // TradeLane, SystemJump (CSystemInfo +0xe8, +0x10c)
 
 #include <cstdlib>
 #include <list>
@@ -35,16 +37,9 @@ struct CSystemInfo;
 struct SystemZone;
 struct ZonePathLabel;
 
-// Parts of a split header, included in place.
-#include "Encounters/ZonePopulation.h"
-#include "SystemZoneEnumerator.h"
-
 // ---------------------------------------------------------------------------------------
 // TU58 -- m_SystemInfo.
 // ---------------------------------------------------------------------------------------
-
-// Parts of a split header, included in place.
-#include "TradeLane.h"
 
 // TU53 FUN_06f611a0 (cdecl): squared distance from Point to the segment Start-End;
 // OutClosest receives the nearest point of the segment. Lives here because the trade-lane

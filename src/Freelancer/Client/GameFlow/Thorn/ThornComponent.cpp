@@ -7,7 +7,8 @@
 #include "ThornComponent.h"
 
 #include "DALib/DALib.h"
-#include "Common/Goods.h"   // HardpointSummary
+#include "EngBase/EngBase.h"
+#include "Common/Hardpoint.h"
 #include "Common/CmnMisc.h"    // malloc_strcpy / malloc_strfree
 #include "Script.h"
 

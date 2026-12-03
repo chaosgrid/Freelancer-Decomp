@@ -8,6 +8,7 @@
 #include "Interface/EventHandler.h"
 
 #include "Core/Player.h"   // GetPlayerRepVibeRetail (FUN_004c4670)
+#include "Common/EqObjArchetype.h"
 #include "MsgWin.h"
 #include "ChatTextInputDisplay.h"          // ChatTextInputDisplay ("CTID")
 #include "Interface/EventHandler.h"     // CEventHandler::RegisterEvent / ~CEventHandler

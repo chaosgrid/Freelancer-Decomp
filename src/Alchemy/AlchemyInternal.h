@@ -59,10 +59,6 @@ namespace AlchemyImpl
     class CGenericFXObjectBase;
 }
 
-// Parts of a split header, included in place.
-#include "AlDrawContext.h"
-#include "AppearancePool.h"
-
 namespace AlchemyImpl
 {
     struct IAnimatedTransform;
@@ -73,7 +69,7 @@ namespace AlchemyImpl
     struct IFxAnimatedSingle;
 }
 
-// Parts of a split header, included in place.
+// NodePropertySet.h includes this header and needs the declarations above.
 #include "NodePropertySet.h"
 
 namespace AlchemyImpl

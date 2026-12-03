@@ -7,14 +7,18 @@
 // Retail: Server.dll, classes Guided and Bullet (06cf3ce0..06cf4ecf).
 
 #include "SrvGameObject.h"
+#include "Common/Hierarchy.h"
 #include "Server/StarSystem.h"       // StarSystem::explode / MunitionCollision / FindObject
 #include "Server/CreateInfo.h"  // Server_Acquire3DMathEngine (FUN_06d5ff70)
 #include "X86Math/X86Math.h"            // CI3DMathEngine::TransformMatrix
-#include "Common/CmnMisc.h"        // SUBOBJ_ID_ROOT, DamageList
+#include "Common/CmnMisc.h"        // SUBOBJ_ID_ROOT
 #include "Common/FLIDMaker.h"          // ID_String::IsEmpty
 #include "Common/Csys.h"        // Matrix, Transform (get_transform)
-#include "DALib/DALib.h"              // DALib::g_Engine (create, IEngine +0x6c)
+#include "DALib/DALib.h"              // DALib::g_Engine (create)
+#include "EngBase/EngBase.h"          // IEngine +0x6c
 #include "IVP/ivp_controller.h" // IVP_Event_Sim::delta_time
+#include "Common/Projectile.h"
+#include "Server/IServerTypes.h"
 
 #include <cmath>
 #include <cstdio>

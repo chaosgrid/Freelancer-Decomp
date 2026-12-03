@@ -7,13 +7,19 @@
 // Retail: Server.dll, Server\Space\EqObj.cpp, class EqObj (06ce8c50..06cebe7f).
 
 #include "SrvGameObject.h"
+#include "Common/Constants.h"
 #include "Common/Timing.h"  // Timing::Read (ApplyDamageList / ApplyEquipEntry)
 #include "Server/StarSystem.h"   // StarSystem::CreateLoot / m_SystemInfo (loot drops, Apply*Entry)
+#include "Server/Controller.h"    // Server_ControllerDispatch
+#include "Server/PlayerDB.h"      // g_Players
 #include "Common/CmnMisc.h"    // SUBOBJ_ID_ROOT / SUBOBJ_ID_POWER, SinglePlayer
-#include "Common/Equip.h"  // CEquipTraverser / CEquip (GetDamageList), CEArmor / CEShield
+#include "Common/Equip.h"  // CEquipTraverser / CEquip (GetDamageList)
+#include "Common/ELauncher.h"
 #include "Common/INIReader.h"              // StringAlloc (by-name / by-hardpoint slots, DumpCargo)
-#include "Server/Pub.h"           // g_Players, Server_ControllerDispatch
+#include "Server/Pub.h"
 #include "Server/PlayerData.h"  // PlayerData::ShouldQueueVisit / QueueVisit / GetDifficultyScale
+#include "Common/EShield.h"
+#include "Common/Solar.h"
 #include <list>
 #include <vector>
 

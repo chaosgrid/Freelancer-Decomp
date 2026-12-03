@@ -7,6 +7,7 @@
 // Retail: Common.dll, Common\Systems.cpp (0633c6d0 FrustumCull, 0633d770 SphereCull).
 
 #include "ZoneInternal.h"
+#include "Common/Geometry.h"
 
 #include "Math/X87Trig.h" // retail's inline FSIN / FCOS / FPTAN (CullQuatFromAxisAngle, FrustumCull)
 

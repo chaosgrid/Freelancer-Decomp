@@ -5,6 +5,7 @@
 
 #include "X86Math/X86Math.h"
 #include "EngBaseInternal.h"
+#include "HardpointObject.h"
 #include "Port/BitCast.h"
 #include "ReadFile/ReadFile.h"
 #include "Port/TextOrEmpty.h"

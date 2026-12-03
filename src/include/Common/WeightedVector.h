@@ -1,7 +1,7 @@
 // weighted_vector<T>: Common.dll's vector of weighted choices with a weighted random Pick.
 //
-// On its own so that Universe.h can hold the zone population without including
-// Goods.h, which includes Net.h, which includes Universe.h. Retail
+// On its own so that Universe.h can hold the zone population without including the goods
+// headers; EquipDesc.h includes it too. Retail
 // instantiates and exports it only for T = unsigned int (nine exports). Retail's layout is a VC6
 // std::vector<std::pair<T, float>>; the port keeps a modern one.
 //
@@ -10,8 +10,7 @@
 #pragma once
 
 // A header of its own so Universe.h can hold the zone population (IZone::Population)
-// without including Goods.h, which includes Net.h, which includes
-// Universe.h. Goods.h includes this header.
+// without including the goods headers; EquipDesc.h includes it too.
 
 #include "Exports.h"
 

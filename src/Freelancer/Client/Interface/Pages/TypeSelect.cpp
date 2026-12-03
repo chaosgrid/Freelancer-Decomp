@@ -14,7 +14,6 @@
 #include "NeuroNet/Dialogs/NNPrompt.h"    // NNPromptRunYesNo, NNPromptRunChoice
 
 #include "Common/ErrorHandler.h" // ErrorHandler::log_last_error, SEVERITY_LEVEL_WARNING
-#include "Common/Text.h"  // RenderDisplayList
 #include "Resources/StringIDs.h"
 
 #include <mmsystem.h>

@@ -6,13 +6,16 @@
 // Retail: Server.dll, class Mine (06cf3330..06cf3c6f).
 
 #include "SrvGameObject.h"
+#include "Common/Hierarchy.h"
 #include "Server/StarSystem.h"   // StarSystem::explode
-#include "Common/CmnMisc.h"    // SUBOBJ_ID_*, DamageList
+#include "Common/CmnMisc.h"    // SUBOBJ_ID_*
 #include "Common/FLIDMaker.h"      // ID_String::IsEmpty
-#include "DALib/DALib.h"          // DALib::g_Engine (Mine::create, IEngine +0x6c)
+#include "DALib/DALib.h"          // DALib::g_Engine (Mine::create)
+#include "EngBase/EngBase.h"      // IEngine +0x6c
 #include "../../IVP/ivp_physics/ivp_core.h"        // IVP_Core::Speed (+0xa4)
 #include "IVP/ivp_real_object.h" // IVP_Real_Object::core (+0x98)
 #include "IVP/ivp_controller.h"  // IVP_Event_Sim::delta_time
+#include "Common/Projectile.h"
 
 #include <cfloat>
 #include <cmath>

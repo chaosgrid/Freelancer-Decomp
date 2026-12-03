@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\Interface\UIWin.cpp.
 
 #include "UIWinDeform.h"
+#include "Render/IRenderPipeline.h"
 
 #include "Core/FrameTimer.h"
 #include "Space/HUD/HUD.h"

@@ -14,7 +14,7 @@
 #include "Common/AISteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
 #include "Common/SystemManager.h" // SystemManager -- BaseFollowerBehavior::m_SysMgr's real type
 #include "Common/CmnMisc.h" // SinglePlayer() -- OnUpdate's multiplayer group test
-#include "Common/Object.h" // CShip::m_IsPlayer / GroupId
+#include "Common/Object.h"
 #include "Common/Csys.h"  // Matrix, Transform
 #include "Common/IObjInspectImpl.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
 #include "X86Math/X86Math.h"      // Vector, Matrix

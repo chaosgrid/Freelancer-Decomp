@@ -6,7 +6,8 @@
 #include "ConnectHandshake.h"
 
 #include "Core/FrameTick.h"    // BeginClientRenderFrame / EndClientRenderFrame
-#include "Server/Pub.h"        // IServer
+#include "Server/Pub.h"
+#include "Server/IServer.h"    // IServer
 #include "SDK/DPlay8Min.h"           // DPNERR_INVALIDPASSWORD, DPNERR_SESSIONFULL
 #include "Common/CmnMisc.h"          // SinglePlayer
 #include "Common/Timing.h"        // Timing::read

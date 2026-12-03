@@ -11,6 +11,7 @@
 #include <string>
 
 #include "ServerControl.h"
+#include "Common/INIReader.h"
 #include "ShutdownDlg.h"
 
 class CGunWrapper;

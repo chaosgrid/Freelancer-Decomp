@@ -4,6 +4,8 @@
 // Retail: Common.dll, Common\Archetype.cpp.
 
 #include "Common/Archetype.h"
+#include "Common/AsteroidArchetype.h"
+#include "Common/Explosion.h"
 #include "ArchetypeInternal.h"
 
 #include "Common/Object.h" // CollisionGroupDesc (get_undamaged_collision_group_list)

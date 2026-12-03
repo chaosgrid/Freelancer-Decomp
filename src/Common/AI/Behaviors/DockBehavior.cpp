@@ -14,7 +14,7 @@
 #include "Common/AISteer.h"        // FindObjectDockingAtBase (FUN_062e7400) -- CheckClearanceProgress
 #include "Common/Csys.h"           // Transform, Acquire3DMathEngine -- SetContext's hpmount offset
 #include "X86Math/X86Math.h"               // CI3DMathEngine::TransposeTransform, Vector, Matrix
-#include "Common/Object.h"        // CObject, CShip::request_exit_tradelane -- Disengage
+#include "Common/Object.h"        // CObject -- Disengage
 #include "Server/Pub.h"         // DOCK_HOST_RESPONSE
 #include "Port/BitCast.h"
 

@@ -10,7 +10,6 @@
 #include "Payloads.h"
 // EquipDesc / EquipDescList. Retail imports EquipDesc::EquipDesc (.rdata:06db3004), the
 // accessors and std::list<EquipDesc>::_Buynode (06db30ac) by name.
-#include "Common/Goods.h"
 // The CREATESHIP / CREATESOLAR source record, shared with Server.dll and freelancer.exe.
 #include "Server/CreateInfo.h"
 #include "Server/CharacterSet.h"   // CharacterSet::CharacterInfo (ch2 0x03)
@@ -260,7 +259,7 @@ static_assert(sizeof(RPCEquipWireHandle) == 4,
 // The two Common.dll containers the senders and receivers speak
 // ===========================================================================
 
-// retail std::vector<EquipDesc> is Common's EquipDescVector (Goods.h): VC6 keeps
+// retail std::vector<EquipDesc> is Common's EquipDescVector (EquipDesc.h): VC6 keeps
 // the allocator as a REAL member, so the three pointers start at +0x04, and the element
 // stride is 0x20 (sizeof EquipDesc).
 

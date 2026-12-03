@@ -6,6 +6,7 @@
 // Retail: Common.dll.
 
 #include "Common/CmnMisc.h"
+#include "Common/File.h"
 
 #include <cstdio>
 #include <cstring>

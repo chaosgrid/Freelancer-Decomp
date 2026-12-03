@@ -63,11 +63,18 @@
 
 #include <list>
 
-#include "Common/Object.h"    // CObject / CShip / CLoot / CGuided, CollisionGroupDesc
-#include "Common/Goods.h"      // EquipDescVector
+#include "Common/Object.h"    // CObject, CollisionGroupDesc
+#include "Common/DamageList.h"    // DamageList, DamageEntry
+#include "Common/EquipDesc.h"     // EquipDesc, EquipDescVector
 #include "Common/FLIDMaker.h"         // ID_String
-#include "Common/CmnMisc.h"       // DamageList, DamageEntry
+#include "Common/CmnMisc.h"
 #include "Common/PhySys.h"     // Quaternion
+
+// The objects the fill functions below read, by pointer.
+struct CLoot;        // Loot.h
+struct CProjectile;  // Projectile.h
+struct CGuided;      // Projectile.h
+struct CShip;        // Ship.h
 
 // ---------------------------------------------------------------------------
 // Shared helper: the matrix -> quaternion conversion every builder does through

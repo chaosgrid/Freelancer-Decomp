@@ -6,7 +6,6 @@
 #pragma once
 
 #include "Space/Objects/GameObj.h"
-#include "Common/Goods.h"
 #include "X86Math/X86Math.h"
 
 #include <cstddef>

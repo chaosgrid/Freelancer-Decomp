@@ -23,7 +23,6 @@
 
 #include "Common/Csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
 #include "Common/FLIDMaker.h"           // CreateID
-#include "Common/Text.h"
 #include "X86Math/X86Math.h"
 
 #include <math.h>

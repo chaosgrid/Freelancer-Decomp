@@ -12,6 +12,9 @@
 #include "Alchemy/Alchemy.h"
 #include "Space/Effects/BeamEffect.h"
 #include "Space/Objects/ClientSolarGameobj.h"
+#include "Common/Geometry.h"
+#include "Common/Heap.h"
+#include "Common/Solar.h"
 #include "Space/Objects/ClientShipGameobj.h"
 #include "Common/CliArch.h" // CliObjGetArchLODGlobals (FUN_004022d0), CliObjEnvmapMaterial
 #include "Space/Environment/CliAsteroid.h"

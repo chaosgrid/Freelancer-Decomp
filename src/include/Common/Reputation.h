@@ -7,14 +7,15 @@
 
 #pragma once
 
+#include "Common/INIReader.h"
+
 #include "Exports.h"
 
 // Common.dll Reputation + CostumeDescriptions (bodyparts / costumes).
 // See docs/re/common.md (reputation, costumes).
 
-#include "IObjDB.h"
-#include "FLIDMaker.h"
-#include "Text.h"
+#include "Common/FixedString.h"
+#include "FmtStr.h"
 
 #include <cstddef>
 #include <cstring>
@@ -32,9 +33,6 @@ class INIReader;
 // The save writer Reputation::Save writes through. Declared once, in ISave.h
 // (Server implements it); retail's export spells it `struct ISave` at global scope.
 struct ISave;
-
-// Parts of a split header, included in place.
-#include "Common/Costume.h"
 
 namespace Reputation
 {

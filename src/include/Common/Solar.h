@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "Common/EqObj.h"
+
 struct COMMON_API CSolar : public CEqObj
 {
 public:

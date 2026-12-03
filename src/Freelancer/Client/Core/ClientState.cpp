@@ -39,7 +39,8 @@
 
 #include "Common/Universe.h"        // Universe::get_base_id
 
-#include "Server/Pub.h"          // IServer (CharacterSkipAutosave)
+#include "Server/Pub.h"
+#include "Server/IServer.h"      // IServer (CharacterSkipAutosave)
 #include "Server/IServerTypes.h"    // CHARACTER_ID
 #include "DACOM/DACOM.h"                  // FDUMP
 

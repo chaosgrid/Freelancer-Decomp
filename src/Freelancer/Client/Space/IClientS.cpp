@@ -23,17 +23,16 @@
 #include "Space/Objects/ClientObjDB.h"             // ClientObjDB_FindObject (FUN_005416c0)
 #include "Common/Archetype.h"
 #include "Common/Equip.h"            // CEquip, CECargo
-#include "Common/Object.h"           // CObject / CSimple / CEqObj / CShip / CLoot
+#include "Common/Object.h"           // CObject
 #include "Common/Csys.h"              // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/Goods.h"             // EquipDescList / EquipDescVector / Loadout
+#include "Common/Loadout.h"
 #include "Common/IObjInspectImpl.h"             // IBehaviorManager, IDirectiveInfo, BehaviorManagerEvent
 #include "Server/SpaceObjInfo.h"            // DestroyType
-#include "Common/CmnMisc.h"              // DamageList, SUBOBJ_ID_NONE / SUBOBJ_ID_ROOT
+#include "Common/CmnMisc.h"              // SUBOBJ_ID_NONE / SUBOBJ_ID_ROOT
 #include "Common/PhySys.h"            // PhySys::AnyActive / RCSet / RCEnd
 #include "Common/PubAI.h"               // pub::AI::Directive*Op (slot 100)
 #include "Common/Reputation.h"        // Reputation::set / Vibe::SetAffiliation / SetRank
 #include "Server/IServerTypes.h"      // XFireWeaponInfo .. XJettisonCargo
-#include "Common/Text.h"              // FmtStr (slot 47)
 #include "Common/FixedString.h"           // TString<16> (slot 82)
 #include "Common/Universe.h"  // Universe::get_base (SendServerLand)
 #include "DACOM/DACOM.h"                    // FDUMP
@@ -41,7 +40,7 @@
 #include "Space/HUD/HUDComm.h"                 // ClientSendComm / HUDCommPreloadCostume
 #include "Space/HUD/HUD_Waypoint.h"             // slot 46
 #include "Space/HUD/WeaponGroups.h"        // g_WeaponGroups (DAT_00674c0c)
-#include "Common/MiscUtil.h"                // FmtStr::Sprintf (FUN_0041c970, slot 47)
+#include "Common/MiscUtil.h"
 #include "Common/Audio/ClientSoundArch.h"          // LookupClientSoundArch / PlayClientSoundArch
 #include "PlayerGroup.h"          // RetailU32QueueClear / PushBack (slot 120)
 #include "NeuroNet/Chat/ChatInit.h"                // ChatSetServerMotd (slot 115), player info (117..119)
@@ -53,14 +52,16 @@
 #include "NeuroNet/Missions/NNStoryStar.h"            // StoryStarLoadHistory (slot 97), StoryStarSetRankUp (117)
 #include "PlayerBehavior.h"          // GetPlayerObjRW (FUN_0054baf0)
 #include "PlayerSpawn.h"             // IsPlayerShipID, player ids, waypoints
-#include "RPC/IClientArgs.h"         // the slot argument structs shared with Server / rpclocal
+#include "RPC/IClientArgs.h"         // the slot argument structs shared with Server / rpclocal, MineExplosion
 #include "Server/CreateInfo.h"        // CEqObjCreateInfo (slots 46 / 47)
-#include "Server/StarSystem.h"             // MineExplosion (SendServerExplodeAsteroidMine)
 #include "Space/Cameras/SpaceCamera.h"             // SetupSpaceScriptCamera / RequestSpaceCameraMode
 #include "SpaceApp.h"                // SpaceAppArmDeathCamera / SetStaticCameraTransform
 #include "Space/Environment/StarSys.h"                 // StarSysSetMusicOverride / StarSysClearMusicOverride
 #include "Space/Effects/TradeLaneRingRuntime.h"             // the trade-lane receivers (slots 6, 7, 56)
 #include "X86Math/X86Math.h"                  // CI3DMathEngine
+#include "Common/Loot.h"
+#include "Common/Projectile.h"
+#include "Common/Solar.h"
 
 #include <list>
 #include <stdint.h>

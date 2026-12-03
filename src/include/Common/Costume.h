@@ -4,6 +4,17 @@
 
 #pragma once
 
+#include "Common/Exports.h"
+
+#include <cstddef>
+#include <list>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+class INIReader;
+
 // Per-bodypart level-of-detail switch-distance curve, read from a "[DetailSwitchTable]" INI
 // section in bodyparts.ini. A vector<pair<Key,Value>> of "switch=" entries in file order plus
 // two camera constants ("fovx" halved, "sizex") used by adjust_distance. get_switch_distance's

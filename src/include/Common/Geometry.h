@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "Common/Exports.h"
+#include "Math/Math3D.h"
+
 namespace Universe { struct IZone; }  // FrustumCull / SphereCull
 
 struct CullPlane;  // Common's zone culling plane (Geometry::Frustum::GetPlane)

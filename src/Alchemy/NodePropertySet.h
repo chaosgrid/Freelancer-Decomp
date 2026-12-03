@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include "AlchemyInternal.h"
+
 namespace AlchemyImpl
 {
     // ---- Node property sets ---------------------------------------------------------------

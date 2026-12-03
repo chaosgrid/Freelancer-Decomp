@@ -10,13 +10,15 @@
 
 #include "Core/Player.h" // GetPlayerBaseIDRetail (DAT_00673358)
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj, SHIP_FLAG_TRADE_REQUEST
+#include "Common/Loot.h"
+#include "Common/Solar.h"
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
 #include "Common/Fonts/FontString.h"
 #include "Core/FrameTimer.h"             // IsClientServerTickPaused (FUN_0042d730)
 #include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/Mouse.h"          // GetClientMouseCursorDrawFlag, GetClientSoftwareCursor
 #include "GameFlow/LocationController.h"     // IsClientLocationInTransition (DAT_00668761)
-#include "Common/MiscUtil.h"              // FmtStr::Sprintf (FUN_0041c970)
+#include "Common/MiscUtil.h"
 #include "NeuroNet/NNModal.h"               // g_NNScreenUp (DAT_0067dcc8)
 #include "Interface/Controls/TextScratch.h"        // g_NNTextScratchA/B (DAT_0066dc60 / DAT_0066fc60)
 #include "Interface/Controls/UIPulse.h"            // g_HUDChromeColorRGBA (DAT_00679bb4)
@@ -30,6 +32,7 @@
 #include "Interface/Win3D.h"                  // Win3DGetCamera (DAT_0067dbf8)
 
 #include "Common/Equip.h"
+#include "Common/ELauncher.h"
 #include "Common/Object.h"
 #include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
 #include "Common/IObjInspectImpl.h"           // IObjRW, IObjInspectImpl, ObjRwFromWatchable

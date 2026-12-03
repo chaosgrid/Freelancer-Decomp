@@ -15,7 +15,6 @@
 #include "Interface/EventHandler.h"
 #include "AnimScriptSet.h"
 #include "NeuroNet/Economy/BaseMarket.h" // ClientMarket
-#include "Common/Goods.h"           // ShipPlaceInfo
 #include "Math/Math3D.h"                 // Quaternion
 #include <list>
 #include <stdint.h>

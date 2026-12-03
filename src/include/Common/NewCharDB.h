@@ -14,8 +14,6 @@
 // Linked into freelancer.exe. Not a Common.dll project. Not MSVCP60 STL.
 // See docs/re/common.md (NewChar, RtcSlider, StateGraph).
 
-#include "FLIDMaker.h"
-
 #include <map>
 #include <set>
 #include <string>
@@ -274,6 +272,3 @@ namespace NewChar
     // ?TheDB@NewChar@@3PAVIDatabase@1@A
     COMMON_API extern IDatabase* g_TheDB;  // retail: TheDB
 }
-
-#include "RTCSlider.h"
-#include "PubStateGraph.h"

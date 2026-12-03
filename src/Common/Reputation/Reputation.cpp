@@ -12,7 +12,6 @@
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/Net.h"
 #include "Server/ISave.h"  // ISave (declared once, Server implements it)
 #include "DACOM/DACOM.h"
 

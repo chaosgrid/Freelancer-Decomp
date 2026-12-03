@@ -17,6 +17,7 @@
 #include "Zone.h"
 
 #include "ZoneInternal.h"
+#include "EngBase/EngBase.h"
 
 namespace
 {

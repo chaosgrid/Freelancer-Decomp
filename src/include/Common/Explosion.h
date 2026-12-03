@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+
 namespace Archetype
 {
     // Not Root. LoadEquipment [Motor] operator_new(0x14). Vtable slot 0 = read, not dtor.

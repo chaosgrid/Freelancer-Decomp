@@ -5,7 +5,7 @@
 //
 // Retail: Common.dll (Ipion physics), IVP_Controller_Phantom.
 
-#include "ivp_phantom.h"
+#include "IVP/ivp_phantom.h"
 
 #include "ivp_real_object.h"
 #include "ivp_environment.h"

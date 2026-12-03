@@ -4,6 +4,7 @@
 // Retail: alchemy.dll.
 
 #include "Appearances.h"
+#include "AlDrawContext.h"
 
 #include "Shared.h"
 #include "MathKernels.h"

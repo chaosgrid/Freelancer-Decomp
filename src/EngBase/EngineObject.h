@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include "EngBaseInternal.h"
+
 // Caller name wrapper (create_compound / slot 12): Text @ +0, CRC @ +4. FUN_0661f8b0 reads +4.
 using ArchetypeName = EngineName;
 

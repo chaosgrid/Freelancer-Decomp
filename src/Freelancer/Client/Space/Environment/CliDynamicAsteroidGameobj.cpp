@@ -6,17 +6,20 @@
 // Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
 #include "CliDynamicAsteroidGameobj.h"
+#include "Common/Asteroid.h"
+#include "Common/Projectile.h"
 
 #include "DALib/DALib.h"
 #include "CliAsteroidMed.h"       // CliAsteroidSlot1BcBody (LAB_005250f0)
-#include "Space/Effects/CliLauncher.h"      // GameobjEffectListStorage::Remove (FUN_004fcef0)
+#include "Space/Effects/CliLauncher.h"
 #include "Common/CliArch.h"          // CliDynamicAsteroidHasParticleEffect / ...ParticleEffect
 #include "Space/Effects/Action_Explode.h"       // Action_Explode (FUN_005361e0)
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_RegisterGameobj (FUN_00540c30)
 #include "Common/Archetype.h"
 #include "Common/CmnMisc.h"            // random_on_unit_sphere, ICamera, SUBOBJ_ID_NONE
 #include "Common/PhySys.h"
-#include "Server/Pub.h"          // IServer::MineAsteroid (slot 62)
+#include "Server/Pub.h"
+#include "Server/IServer.h"      // IServer::MineAsteroid (slot 62)
 #include "Common/Universe.h"        // Archetype::GetDynamicAsteroidID
 #include "DACOM/DACOM.h"                  // FDUMP
 #include "DACOM/IIDs.h"

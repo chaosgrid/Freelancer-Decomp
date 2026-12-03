@@ -3,9 +3,9 @@
 //
 // The naming evidence is in the block below.
 //
-// Public header (src/IVP/ivp_physics/ivp_phantom.h only includes it): Common.dll's
-// PhySys::PhyCollisionStateManager (Common/PhySys.h) derives from IVP_Listener_Phantom, so
-// the phantom classes are part of the exported class layout.
+// Public header: Common.dll's PhySys::CPhyCollisionStateManager
+// (Common/PhyCollisionStateManager.h) derives from IVP_Listener_Phantom, so the phantom
+// classes are part of the exported class layout.
 //
 // Retail: Common.dll (Ipion physics), IVP_Controller_Phantom.
 

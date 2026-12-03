@@ -6,6 +6,8 @@
 // Retail: Common.dll, Common\CEGun.cpp.
 
 #include "Common/Equip.h"
+#include "Common/ELauncher.h"
+#include "Common/Constants.h"
 #include "Port/BitCast.h"  // BitCast
 #include "X86Math/X86Math.h"
 

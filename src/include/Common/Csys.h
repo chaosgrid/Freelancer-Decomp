@@ -16,7 +16,7 @@
 // trans_from_frame / trans_to_frame / get_inverse / operator* go through CI3DMathEngine
 // (Acquire3DMathEngine), as retail does.
 
-#include "INIReader.h"
+#include "Math/Math3D.h"
 
 class COMMON_API Csys
 {

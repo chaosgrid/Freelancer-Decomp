@@ -8,9 +8,9 @@
 #include "PacketClasses.h"
 #include "Containers.h"
 #include "Server/Pub.h"
+#include "Server/IServer.h"
 // EquipDesc and its setters (retail imports .rdata:06db3004, 06db3070..06db308c), used by
 // the two PLAYER_TRADE equipment sub-types.
-#include "Common/Goods.h"
 // CollisionGroupDesc's complete definition, for ch3 0x36 REQCOLLISIONGROUPS: retail passes
 // the payload's own list to IServer+0x6c, the port builds a real
 // std::list<CollisionGroupDesc>.

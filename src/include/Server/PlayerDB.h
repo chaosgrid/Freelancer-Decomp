@@ -16,7 +16,7 @@
 
 #include "Exports.h"         // SERVER_API
 #include "IServerTypes.h"    // SLoginInfo, SCreateCharacterInfo
-#include "Common/Net.h"             // CPlayerAccount (by value in PlayerDB at +0x10)
+#include "Common/PlayerAccount.h"             // CPlayerAccount (by value in PlayerDB at +0x10)
 #include "PlayerData.h" // PlayerData (PlayerDB's slot array)
 #include <cstring>   // _strnicmp (ci_char_traits)
 #include <cwchar>    // _wcsnicmp (ci_wchar_traits)

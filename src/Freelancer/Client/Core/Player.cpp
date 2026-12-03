@@ -5,12 +5,14 @@
 // Retail: freelancer.exe, Client\nn\Player.cpp (FUN_004c3e10 and neighbours).
 
 #include "Player.h"
+#include "Common/GoodList.h"
 
 #include "Server/CharacterSet.h"
 #include "Common/FLIDMaker.h"
 #include "Common/NewCharDB.h"
 #include "Common/Reputation.h" // Reputation::Vibe::SetClientID
-#include "Server/Pub.h"     // IServer::SetVisitedState
+#include "Server/Pub.h"
+#include "Server/IServer.h" // IServer::SetVisitedState
 #include "Common/CmnMisc.h"       // SinglePlayer
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"       // FDUMP
@@ -19,6 +21,7 @@
 #include "Network/LoginMgr.h"   // g_LoginMgr (DAT_0067e7b8)
 #include "Interface/UISounds.h" // PlayOrRewindUISoundSlot (FUN_005645c0)
 #include "Space/PlayerSpawn.h" // GetPlayerConnectionID (DAT_00673344)
+#include "Common/EqObjArchetype.h"
 
 #include <stdarg.h>
 #include <stdio.h>

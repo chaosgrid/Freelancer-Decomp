@@ -11,7 +11,8 @@
 #include "Core/Player.h" // ApplyCharacterSelectEquipFields (FUN_005ab250), IsCharacterInfoPlayable
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"   // ParseGUID
-#include "Server/Pub.h" // IServer
+#include "Server/Pub.h"
+#include "Server/IServer.h" // IServer
 #include "DACOM/DACOM.h"         // FDUMP
 #include "Core/Globals.h"       // g_Client.packedVersion (DAT_0067ecb8)
 #include "Core/PerfOptions.h"  // GetPerfOptionSlot (FUN_005b3510)

@@ -6,17 +6,19 @@
 //
 // Retail: Common.dll, Common\RoomData.cpp.
 
-#include "Common/Goods.h"
+#include "Common/RoomData.h"
 #include "Archetypes/GoodsInternal.h" // PATH_CHARS, MallocCopy
 #include "Port/BitCast.h"
 #include "Port/MsvcrtCompat.h"         // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Core/MsvcrtAtof.h"      // MsvcrtAtof
 #include "Thorn/Thorn.h"
-#include "Common/Fuse.h"   // PetalInterfaceDatabase::get_category (prop categories)
+#include "Common/Fuse.h"
+#include "Common/PetalInterfaceDatabase.h"  // PetalInterfaceDatabase::get_category (prop categories)
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE, GetFileSysPath
-#include "Common/NewCharDB.h" // RtcSlider::validate_setting (RoomData priority tokens)
+#include "Common/NewCharDB.h"
+#include "Common/RTCSlider.h" // RtcSlider::validate_setting (RoomData priority tokens)
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"

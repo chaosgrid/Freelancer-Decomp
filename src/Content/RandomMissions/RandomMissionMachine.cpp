@@ -30,7 +30,8 @@
 #include "Universe/SystemInfo.h"             // CSystemInfo, FindSystemInfo
 #include "Common/Csys.h"            // Transform (pub::SpaceObj::GetEmptyPos)
 #include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE
-#include "Common/NewCharDB.h"         // pub::StateGraph::GetStateGraph
+#include "Common/NewCharDB.h"
+#include "Common/PubStateGraph.h"     // pub::StateGraph::GetStateGraph
 #include "Common/PubAI.h"             // SetZoneBehaviorParams, SetPersonalityParams
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"         // SolarInfo, LootInfo, CreateSolar, CreateLoot

@@ -6,6 +6,7 @@
 #pragma once
 
 #include "RendCompInternal.h"
+#include "Render/IMesh.h"
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 

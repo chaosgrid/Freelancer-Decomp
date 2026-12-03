@@ -10,6 +10,7 @@
 
 #include "Core/Player.h"
 #include "Space/Objects/GameObj.h"
+#include "Common/EShield.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/Archetype.h"
 #include "Common/Equip.h"

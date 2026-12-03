@@ -9,9 +9,10 @@
 #pragma once
 
 #include "Common/Archetype.h"
+#include "Common/EquipmentArchetype.h"
 #include "Common/INIReader.h"     // INI_Reader
-#include "DALib/DALib.h"          // EngineName (via EngBase/EngBase.h; DALib.h must come first, it
-                            // declares the distinct IEngine2 before EngBase.h is seen)
+#include "DALib/DALib.h"          // DALib.h must come first, it declares the distinct IEngine2 before EngBase.h is seen
+#include "EngBase/EngBase.h"      // EngineName
 #include "DACOM/CallDacomStricmp.h"
 
 namespace Archetype

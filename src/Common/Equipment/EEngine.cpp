@@ -5,6 +5,7 @@
 // Retail: Common.dll, class CEEngine.
 
 #include "Common/Equip.h"
+#include "Common/Constants.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/AnimDB.h"

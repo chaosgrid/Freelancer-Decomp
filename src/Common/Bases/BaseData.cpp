@@ -6,7 +6,8 @@
 //
 // Retail: Common.dll, Common\BaseData.cpp.
 
-#include "Common/Goods.h"
+#include "Common/BaseData.h"
+#include "Common/GoodList.h"
 #include "Archetypes/GoodsInternal.h" // PATH_CHARS
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"

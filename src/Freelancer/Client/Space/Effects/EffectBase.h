@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "Common/Goods.h"
+#include "Common/Watchable.h"
 #include "X86Math/X86Math.h"
 
 #include <cstddef>

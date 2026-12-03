@@ -8,6 +8,8 @@
 // Retail: Common.dll, Common\RtcSlider.cpp.
 
 #include "Common/NewCharDB.h"
+#include "Common/FLIDMaker.h"
+#include "Common/RTCSlider.h"
 
 #include "Common/INIReader.h"
 #include "DACOM/FdumpSeverity.h"

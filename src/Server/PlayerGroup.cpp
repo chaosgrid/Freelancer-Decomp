@@ -3,7 +3,8 @@
 // Retail: Server.dll, class CPlayerGroup.
 
 #include "Server/Pub.h"
-#include "Common/Net.h"
+#include "Server/Controller.h"
+#include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
 #include "Server/PlayerData.h"
 #include "SaveGame.h" // Server_AccountDirName / Server_GetAccountsRoot (FUN_06d49f60)

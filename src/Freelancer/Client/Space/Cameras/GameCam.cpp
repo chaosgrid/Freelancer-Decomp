@@ -6,17 +6,19 @@
 // Retail: freelancer.exe, Client\space\Gamecam.cpp.
 
 #include "GameCam.h"
+#include "Common/Geometry.h"       // Geometry::Sphere
 
 #include "Core/Player.h" // Get/SetPlayerVisitFlagsRetail, GetPlayerStarSystemIDRetail
 #include "Space/Effects/CliLauncher.h"  // CliEquipFirePacket, CClientEquippedObj::ShipHandleEquipUpdate (FUN_00544d70)
+#include "Common/Solar.h"
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj, CClientGameobj::m_ManagerKind (+0x1c)
 #include "Space/Objects/ClientObjDB.h"       // GetClientObjDB, ClientObjDB_GetKindHead (FUN_00540fc0)
-#include "Common/CmnMisc.h"        // Geometry::Sphere
+#include "Common/CmnMisc.h"
 #include "Common/Reputation.h"  // Reputation::Vibe::GetAffiliation
 #include "Common/Universe.h"    // Universe::get_system, ISpatialPartition, SpatialFill
 #include "Space/CockpitLoad.h"       // SetCockpitResourceStringLoading (FUN_004c7290)
-#include "Common/Equip.h"      // CEGun, CEquipTraverser
-#include "Common/Object.h"     // CEqObj
+#include "Common/Equip.h"      // CEquipTraverser
+#include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"       // IObjRW
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"         // GetClientFrameTimeCapped (FUN_0042d680)

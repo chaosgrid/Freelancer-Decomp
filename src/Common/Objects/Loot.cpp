@@ -3,6 +3,8 @@
 // Retail: Common.dll, Common\CLoot.cpp.
 
 #include "Common/Object.h"
+#include "Common/Constants.h"
+#include "Common/Loot.h"
 #include "ObjectInternal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDBSystemID
 
 #include "Common/PhySys.h"

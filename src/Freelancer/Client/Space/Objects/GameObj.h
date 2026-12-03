@@ -9,13 +9,14 @@
 #pragma once
 
 #include "Common/Graphics/MeshHolder.h" // CMeshHolder (Ship +0x108, FUN_00420d40)
+#include "Common/Explosion.h"
 #include "Common/Archetype.h"
 #include "Space/Effects/EffectBase.h" // EffectCompanion / EffectListNode
 #include "Common/Csys.h" // Transform (Ship +0x118)
-#include "Common/Equip.h" // ActionDB, INotify
+#include "Common/Equip.h" // INotify
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/CmnMisc.h" // DamageList
+#include "Common/CmnMisc.h"
 #include "Common/FixedString.h" // TString (Solar +0xe8)
 #include "Common/Fonts/FontString.h" // FontString (GameObject +0x48)
 #include "Common/ColorRGB.h"

@@ -5,6 +5,13 @@
 
 #pragma once
 
+#include "Common/TextRenderContext.h"
+
+#include <windows.h> // RECT, WORD
+#include <list>
+#include <map>
+#include <string>
+
 // ============================================================================
 // RDLNode hierarchy — Render Display List nodes.
 // Base class RDLNode has vtable + minimal data.

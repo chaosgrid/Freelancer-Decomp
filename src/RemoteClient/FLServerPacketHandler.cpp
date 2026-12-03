@@ -11,8 +11,9 @@
 #include "DACOM/DACOM.h"
 #include "Server/IServerTypes.h"
 #include "Server/Pub.h"
-#include "Common/Goods.h"
+#include "Server/IServer.h"
 #include "Port/BitCast.h"
+#include "Common/EquipDesc.h"
 
 static LoginInfo g_StaticLoginInfo = {};
 static CreateCharacterInfo g_StaticCreateCharacterInfo = {};

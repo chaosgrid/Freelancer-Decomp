@@ -1,15 +1,16 @@
 ﻿// FlashLightSetInfo: the per-object table of resolved flashlight hardpoint frames.
 //
 // Fills 64 hardpoint and setpoint names and Csys frames from a HardpointSummary and a RoomData,
-// either verbatim or interpolated along a line between two frames. Declared in Goods.h.
+// either verbatim or interpolated along a line between two frames. Declared in RoomData.h.
 //
 // Retail: Common.dll, Common\RoomData.cpp (06273bb0..06274120).
 
-#include "Common/Goods.h"
+#include "Common/RoomData.h"
 #include "Common/Csys.h"  // Csys, Csys_interpolate, Acquire3DMathEngine
 #include "Common/CmnMisc.h"  // malloc_strfree
 #include "X86Math/X86Math.h"      // CI3DMathEngine::MulTransform
 #include "DALib/DALib.h"        // DALib::g_Engine
+#include "EngBase/EngBase.h"
 #include "DACOM/DACOM.h"        // FDUMP
 #include "DACOM/CallDacomStricmp.h"
 

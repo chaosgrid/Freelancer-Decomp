@@ -13,20 +13,20 @@
 #include "Core/Player.h"   // player-state setters (FUN_004c3e20 ..)
 #include "NeuroNet/Chat/ChatInit.h"                // ChatDispatchIncoming (FUN_0046a150), FUN_0046b500/0046b520
 #include "Space/Objects/ClientShipGameobj.h"   // CClientGameobj / CClientShipGameobj
+#include "Common/ScriptBehavior.h"              // ScriptBehavior
 #include "Space/Objects/ClientObjDB.h"             // ClientObjDB_FindObject (FUN_005416c0)
-#include "Common/Object.h"           // CEqObj
-#include "Common/Goods.h"             // EquipDescList, the mirror property classes
-#include "Common/IObjInspectImpl.h"             // ScriptBehavior
+#include "Common/Object.h"
+#include "Common/IObjInspectImpl.h"
 #include "Common/FLIDMaker.h"                // MakeId
-#include "Common/Net.h"               // MarshalBuffer
 #include "Common/Reputation.h"        // Reputation::Vibe
-#include "Server/Pub.h"            // IServer (DAT_0067ecd0)
+#include "Server/Pub.h"
+#include "Server/IServer.h"        // IServer (DAT_0067ecd0)
 #include "Common/CmnMisc.h"              // SinglePlayer
 #include "DACOM/DACOM.h"
 #include "Space/HUD/HUDTarget.h"               // g_TradeRequested (DAT_00674b00)
 #include "LoginMgr.h"                // CLoginMgr g_LoginMgr (DAT_0067e7b8)
 #include "GameFlow/LocationController.h"       // LocationController setters (FUN_0043a5a0 ..)
-#include "Common/MiscUtil.h"                // FmtStr::Sprintf (FUN_0041c970)
+#include "Common/MiscUtil.h"
 #include "NeuroNet/Missions/NNMissionVendor.h"        // CNNMissionVendor, g_MissionVendorNoMissionsReason
 #include "NeuroNet/NNModal.h"                 // NNMainButtonOnModalOpen (FUN_0045a460)
 #include "NeuroNet/Missions/NNStoryStar.h"            // StoryStarOnMissionMessage (FUN_004b9c60, slot 70)

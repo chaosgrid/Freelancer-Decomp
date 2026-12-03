@@ -9,7 +9,6 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "Common/Goods.h"     // BaseWatcher
 #include "AI/Ideas/Idea.h"  // BaseIdea (TickSubObject / ReleaseSubObject)
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
@@ -96,7 +95,7 @@ public:
     // Slot 10, FUN_062cdf30 (46 instructions). FUN_062e74a0(SysMgr+0x34,
     // &Op.m_LaunchObjectID) (FindVerifiedObject), adjusted by -8; if that differs from the
     // current m_Watcher168.Watched, re-points m_Watcher168 via
-    // `BaseWatcher::set_pointer` (already-ported, Goods.h); copies
+    // `BaseWatcher::set_pointer` (Watchable.h); copies
     // Param->+0x10 into m_DockPortIndex; then re-derives the (possibly
     // just-updated) raw block from m_Watcher168 and, if non-null, sets Flags28
     // bit 0x2 and m_UpdateResult=1 and returns true, otherwise clears Flags28

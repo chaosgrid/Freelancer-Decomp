@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "Common/Goods.h"     // BaseWatcher
+#include "Common/Watchable.h"     // BaseWatcher
 
 #include <cstddef>
 

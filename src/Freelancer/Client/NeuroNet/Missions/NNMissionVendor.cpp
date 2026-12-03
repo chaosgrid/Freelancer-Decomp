@@ -15,8 +15,7 @@
                                     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/MirrorPropertyBucket.h"
 #include "GameFlow/NavBar.h"                // NavBarCloseService (FUN_004424f0)
-#include "Common/MiscUtil.h"              // FmtStr::Sprintf (FUN_0041c970),
-                                    // MiscUtilLoadMaterialLibrary (FUN_0041c850)
+#include "Common/MiscUtil.h"              // MiscUtilLoadMaterialLibrary (FUN_0041c850)
 #include "Space/PlayerSpawn.h"           // GetPlayerConnectionID (DAT_00673344)
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
@@ -29,9 +28,8 @@
 #include "Interface/Controls/NNTextControl.h"
 
 #include "DALib/DALib.h"
-#include "Common/Goods.h"           // MissionVendorProperties, MissionVendorAcceptance
-#include "Server/Pub.h"          // IServer::MissionResponse
-#include "Common/Text.h"            // FmtStr, RenderDisplayList, StyleNode
+#include "Server/Pub.h"
+#include "Server/IServer.h"      // IServer::MissionResponse
 #include "DACOM/DACOM.h"                  // FDUMP
 #include "Shading/Shading.h"         // IMaterialLibrary::DeleteGroup
 #include "Resources/StringIDs.h"

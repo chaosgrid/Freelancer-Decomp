@@ -11,7 +11,6 @@
 
 // COMMON.DLL imports used here: [06db3108] Archetype::LargeIDToSmallID,
 // [06db3000] Archetype::SmallIDToLargeID, [06db305c] SinglePlayer.
-#include "Common/Goods.h"
 #include "Common/CmnMisc.h" // SinglePlayer
 #include "PacketClasses.h"
 #include "Port/BitCast.h"

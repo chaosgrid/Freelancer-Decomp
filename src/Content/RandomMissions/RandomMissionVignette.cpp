@@ -90,7 +90,7 @@ namespace
     using pub::Controller::Message;
 
     // A controller event (type 4) of message MessageId. The event's int +0x08 (named
-    // ControllerId in Net.h) is the controller message id, cast back after the type test.
+    // ControllerId in StateMachine.h) is the controller message id, cast back after the type test.
     CSMControllerEvent const* RmControllerOf(CSMEventData const* event, Message messageID)
     {
         if (event->GetEventType() != SMET_CONTROLLER)

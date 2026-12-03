@@ -9,7 +9,7 @@
 
 #include "ContentSpaceObj.h"
 #include "Core/ContentPlayerState.h"   // CContentPlayerStateBase
-#include "Common/Net.h"           // CommReferrable
+#include "Common/Watchable.h"
 #include "Common/PubAI.h"           // pub::AI::Personality, pub::AI::ContentCallback
 
 class INIReader;

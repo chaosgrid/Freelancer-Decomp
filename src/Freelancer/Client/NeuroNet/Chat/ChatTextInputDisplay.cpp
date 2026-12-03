@@ -18,7 +18,8 @@
 #include "Interface/WinFactory.h"
 
 #include "DALib/DALib.h"                 // DALib::g_TextureLib
-#include "Server/Pub.h"         // IChatServer
+#include "Server/Pub.h"
+#include "Server/IServer.h"     // IChatServer
 #include "DACOM/DACOM.h"                 // FDUMP, DACOM_CRC::GetCRC32
 #include "Shading/Shading.h"        // ITextureLibrary2
 #include "Resources/StringIDs.h"

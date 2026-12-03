@@ -7,7 +7,7 @@
 #pragma once
 
 #include "GameObj.h" // CClientSimpleGameobj, ClientCollisionRecord
-#include "Common/CmnMisc.h"       // SUBOBJ_ID_NONE, DamageList
+#include "Common/CmnMisc.h"       // SUBOBJ_ID_NONE
 #include "Common/Equip.h"         // INotify
 
 #include <map>

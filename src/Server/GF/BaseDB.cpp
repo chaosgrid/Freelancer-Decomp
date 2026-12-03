@@ -8,13 +8,12 @@
 // Retail: Server.dll, Server\gf\BaseDB.cpp.
 
 #include "BaseDB.h"
-#include "Server/Pub.h"          // Players, PlayerDB
+#include "Server/Pub.h"
+#include "Server/PlayerDB.h"     // Players, PlayerDB
 #include "Server/PlayerData.h" // PlayerData
 #include "Common/Reputation.h"      // Reputation::Vibe::GetName
 #include "Common/CmnMisc.h"            // malloc_strcpy, malloc_wstrcpy
-#include "Common/Net.h"             // MarshalBuffer
 #include "Common/FLIDMaker.h"              // CreateID
-#include "Common/Text.h"            // FmtStr
 #include "RPC/IClient.h"            // IClient
 #include "DACOM/DACOM.h"                  // FDUMP
 #include "../ServerInternal.h"

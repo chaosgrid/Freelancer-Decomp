@@ -39,12 +39,15 @@
 #include "Common/Archetype.h"   // Archetype::GetShip
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"            // CI3DMathEngine (the room camera move's quaternions)
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
 #include "Common/FLIDMaker.h"          // MakeLocationID (FUN_0043a4f0's callee)
 #include "Common/IObjInspectImpl.h"
+#include "Common/ScriptBehavior.h"
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
-#include "Server/Pub.h"      // IServer
+#include "Common/RTCSlider.h"
+#include "Server/Pub.h"
+#include "Server/IServer.h"  // IServer
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Render/IFLAppearance.h"
@@ -1508,7 +1511,7 @@ void RoomShipPad::CreateForSaleShip(unsigned goodID)
     CGoodInfo const* const hull = GoodList::FindByID(package->m_HullGoodID);
     desc.ship = Archetype::GetShip(hull->m_ShipArchID);
     // Retail hands the GoodInfo's own +0x94 addon list. No retail ABI: the port's GoodInfo
-    // keeps the addons in a vector (Goods.h), so they are copied into an EquipDescList
+    // keeps the addons in a vector (GoodList.h), so they are copied into an EquipDescList
     // first, as NN_Dealer does.
     EquipDescList addons;
     addons.m_Items.assign(package->m_AddonLow.begin(), package->m_AddonLow.end());

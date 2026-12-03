@@ -6,13 +6,15 @@
 // Retail: Common.dll, Common\CEShield.cpp.
 
 #include "Common/Equip.h"
+#include "Common/EShield.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/AnimDB.h"
 
 #include "Common/Object.h"
 #include "Common/Csys.h"     // Acquire3DMathEngine
-#include "Common/Fuse.h"    // WeaponModDBGetShieldMod (CEShield::GetWeaponModifier)
+#include "Common/Fuse.h"
+#include "Common/WeaponModDB.h"  // WeaponModDBGetShieldMod (CEShield::GetWeaponModifier)
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"

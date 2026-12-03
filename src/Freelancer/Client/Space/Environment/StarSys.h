@@ -26,6 +26,7 @@
 // constructor / atexit destructor pairs retail emits for them are the lists' own ctors/dtors.
 
 #include "Common/Archetype.h" // CacheString
+#include "Common/Universe.h"
 #include "Common/Graphics/MeshHolder.h" // CClientMeshHolder
 
 #include <list>

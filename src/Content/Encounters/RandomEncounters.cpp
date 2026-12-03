@@ -25,7 +25,8 @@
 #include "Missions/ObjListDirective.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "SpaceSupport/SpawnPlacement.h"   // SetLeaderGuideTargets (TU53 FUN_06f63cc0)
-#include "Universe/SystemInfo.h"     // CSystemInfo, SystemZone
+#include "Universe/SystemInfo.h"     // CSystemInfo
+#include "Universe/SystemZoneEnumerator.h" // SystemZone
 #include "Common/Csys.h"    // Matrix (pub::SpaceObj::GetLocation)
 #include "Common/INIReader.h"
 #include "Server/Pub.h"

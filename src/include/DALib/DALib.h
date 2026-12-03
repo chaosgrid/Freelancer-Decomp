@@ -12,11 +12,18 @@
 #include "DACOM/DACOM.h"
 
 // Keep IEngine2 a distinct incomplete type so DALib::g_Engine2 mangles as PAUIEngine2
-// (EngBase.h would otherwise alias it to IEngine).
+// (EngBase.h, included after this header, would otherwise alias it to IEngine).
 struct IEngine2;
 #define FREELANCER_IENGINE2_DEFINED
-#include "EngBase/EngBase.h"
-#include "Render/IRenderPipeline.h"
+
+// The interfaces of the pointers below; EngBase/EngBase.h, Deformable2/IDeformable.h and
+// Render/IRenderPipeline.h define them.
+struct IEngine;
+struct IAnimation2;
+struct IHardpoint;
+struct IDeformable;
+struct IChannel;
+struct IRenderPipeline;
 
 // DALIB_API, FileSystemAggDesc, g_FatalErrorFn / g_CriticalWarningFn and Startup / OpenData /
 // CloseData / Shutdown (the part MFC translation units can include).

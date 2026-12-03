@@ -10,7 +10,6 @@
 //
 // Retail: Common.dll.
 
-#include "Common/Goods.h"
 #include "Archetypes/GoodsInternal.h" // AssignCostume
 #include "Common/Object.h"        // CObject (CBase)
 #include "Common/FLIDMaker.h"

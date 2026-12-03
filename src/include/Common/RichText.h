@@ -5,6 +5,11 @@
 
 #pragma once
 
+#include "Common/Exports.h"
+
+#include <windows.h> // RECT
+#include <cstddef>
+
 // Forward declarations
 class CTextRenderContext;
 class CDeviceTRC;

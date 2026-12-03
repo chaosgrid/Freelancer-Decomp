@@ -8,6 +8,7 @@
 // Retail: RendComp.dll, Src\RendComp\RenderMgr.cpp.
 
 #include "RendCompInternal.h"
+#include "LuaProfile/LuaProfile.h"
 #include "Port/BitCast.h"
 #include "Render/ICamera.h" // ICamera (RenderInstance reads the camera)
 

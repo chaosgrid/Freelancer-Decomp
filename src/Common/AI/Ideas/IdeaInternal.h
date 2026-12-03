@@ -7,7 +7,6 @@
 #pragma once
 
 #include "Common/INIReader.h"     // Vector
-#include "Common/Goods.h"   // BaseWatcher
 #include "Common/IObjInspectImpl.h"   // IObjInspect, IObjRW, ObjRwFromWatchable
 #include "Common/AISteer.h" // GetInterceptClearanceOfIface
 #include "Port/BitCast.h"       // BitCast: float constants given by their bit pattern

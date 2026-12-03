@@ -10,10 +10,10 @@
 #include "Common/IObjDB.h"
 
 #include "Common/Archetype.h"
+#include "Common/EqObjArchetype.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/Reputation.h"
-#include "Common/Text.h"
 #include "Common/Universe.h"
 
 #include <cstring>

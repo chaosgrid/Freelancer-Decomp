@@ -8,11 +8,10 @@
 
 #include "NeuroNet/Chat/ChatInit.h"      // ChatResetForConnect (FUN_0046b2b0)
 #include "Common/INIReader.h"     // RefreshLoadingProgress
-#include "Server/Pub.h"  // IServer
+#include "Server/Pub.h"
 #include "Common/CmnMisc.h"    // SinglePlayer
 #include "NeuroNet/Missions/BestPath.h"              // g_BestPaths -- DAT_0067294c
 #include "Core/Player.h" // the player-state lists (DAT_00672960 / DAT_0067296c / ...)
-#include "Common/Goods.h"           // EquipDescList
 #include "NeuroNet/Missions/NNStoryStar.h"          // StoryStarReset (FUN_004b9bb0), StoryStarSetRankUp (FUN_004b9b20)
 #include "LoginMgr.h"
 #include "NeuroNet/Dialogs/NNError.h"       // NNErrorRunModal (FUN_00473cb0)

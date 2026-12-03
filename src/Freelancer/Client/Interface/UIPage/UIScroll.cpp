@@ -18,6 +18,7 @@
 
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
+#include "Render/IRenderPipeline.h"
 #include "X86Math/X86Math.h"
 
 #include <string.h>

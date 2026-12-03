@@ -18,13 +18,11 @@
 // CEShieldGenerator 0x60, CEShield 0x88. Lists are heap std::list, not VC6 dummy nodes.
 // See docs/re/common_physys.md.
 
-#include "AnimDB.h"   // AnimDB::VChannel (CEGun::JointChannel's base)
 #include "Archetype.h"
-#include "Goods.h"
-#include "CmnMisc.h"     // DamageEntry::SubObjFate (CAttachedEquip::SetFate)
-#include "PhySys.h"
-#include "PubAI.h"      // pub::AI::DirectiveCallback (CLaunchAction base)
-#include "StrafeDir.h"  // StrafeDir
+#include "EquipDesc.h"
+#include "EquipmentArchetype.h"
+#include "Hardpoint.h"
+#include "DamageList.h"     // DamageEntry::SubObjFate (CAttachedEquip::SetFate)
 
 #include <cstddef>
 #include <list>
@@ -40,7 +38,7 @@ struct CShip;
 class CAttachedEquip;
 struct IObjRW;
 struct IObjInspect;
-struct EquipStatus;  // IObjInspectImpl.h (included there after Equip.h -- forward decl only)
+struct EquipStatus;  // IObjInspect.h
 
 // Retail nests this enum inside a global IObject, and the mangling says so:
 // ?get_speed@IObjInspectImpl@@UBEMMW4ThrustEquipType@IObject@@@Z. Whether IObjInspect actually
@@ -70,7 +68,7 @@ ThrustEquipType const THRUST_EQUIP_CRUISE = IObject::THRUST_EQUIP_CRUISE;
 ThrustEquipType const THRUST_EQUIP_COUNT = IObject::THRUST_EQUIP_COUNT;
 
 // FORMATION_RTYPE (global, returned by CShip::add_formation_follower) is declared
-// once, in PubAI.h, which this header includes.
+// once, in PubTypes.h.
 
 // Retail's name for retail CShip+0x2ac (?get_bay_state@CShip@@QBE?AW4BayState@@XZ). The enumerator
 // names are the port's, read off the transitions in CShip::update / open_bay / close_bay:
@@ -612,12 +610,3 @@ public:
 static_assert(sizeof(EquipManager) == 0x20, "CEquipManager sizeof 0x20");
 static_assert(offsetof(EquipManager, m_ExternalCount) == 0x0c, "CEquipManager+0x0c");
 static_assert(offsetof(EquipManager, m_InternalCount) == 0x18, "CEquipManager+0x18");
-
-// Parts of a split header, included in place.
-#include "Common/EngineEquip.h"
-
-#include "Common/ELauncher.h"
-
-#include "Common/EShield.h"
-
-#include "Common/UtilityEquip.h"

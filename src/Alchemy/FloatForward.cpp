@@ -6,6 +6,7 @@
 // Retail: alchemy.dll.
 
 #include "FXEffectObject.h"
+#include "AlDrawContext.h"
 #include "Appearances.h"
 #include "Emitters.h"
 #include "Shared.h"

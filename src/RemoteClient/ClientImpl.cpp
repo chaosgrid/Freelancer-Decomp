@@ -9,8 +9,7 @@
 #include <windows.h>
 #include "ClientImpl.h"
 #include "Server/IServerTypes.h"
-#include "Common/Text.h"
-#include "Common/Goods.h"
+#include "Common/EquipDesc.h"
 #include "RPC/IClientArgs.h"
 #include <windows.h>
 

@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include "ServerChannelCodecs.h"
+
 // ===== SERVER 0x20..0x3f =====
 // Native SERVER classes 0x20..0x3f, one class per id compiled into both remote DLLs.
 // The RC and RS constructors and codecs of every class below differ only in their

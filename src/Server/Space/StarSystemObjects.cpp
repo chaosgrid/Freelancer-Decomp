@@ -6,8 +6,12 @@
 // ResolveCollisionSide / ProcessCollisions at 06ce3360..06ce36ee).
 
 #include "Server/Pub.h"
+#include "Common/GoodList.h"
+#include "Common/Hierarchy.h"
+#include "Common/Loadout.h"
+#include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
-#include "Common/Equip.h" // CEShield (ResolveCollisionSide)
+#include "Common/Equip.h"
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
 #include "Common/INIReader.h"
@@ -24,6 +28,11 @@
 #include <new>          // placement new: the loadout's EquipDescs (CreateSolar / CreateShip)
 #include <algorithm>
 #include "Server/Controller.h"
+#include "Common/EShield.h"  // CEShield (ResolveCollisionSide)
+#include "Common/Loot.h"
+#include "Common/Projectile.h"
+#include "Common/Ship.h"
+#include "Common/Solar.h"
 
 // FUN_06d08940. See StarSystem.h.
 bool CStarSystem::RemoveSolar(CSrvGameObject* obj)

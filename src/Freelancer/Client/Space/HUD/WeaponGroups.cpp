@@ -13,9 +13,11 @@
 #include "Space/PlayerSpawn.h"         // GetPlayerConnectionID (DAT_00673344)
 
 #include "Common/Equip.h"
+#include "Common/ELauncher.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
 #include "Server/Pub.h"
+#include "Server/IServer.h"
 
 #include <cstdio>
 #include <cstring>

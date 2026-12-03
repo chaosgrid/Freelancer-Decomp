@@ -1,5 +1,5 @@
 // Server.dll's read/write object wrappers: GameObject, EqObj, Ship, Solar and Loot. The event
-// records they raise are in Server/GameObjectEvents.h, included from here.
+// records they raise are in Server/GameObjectEvents.h.
 //
 // These are not the simulated objects (those are Common.dll's CObject family); each wrapper
 // implements IObjRW over one of them, and the pub::SpaceObj exports resolve an id to one and
@@ -66,21 +66,25 @@
 #include "Common/Archetype.h"
 // EquipDescList (Ship::Jettison), EquipDesc. DamageList (DamageList.h)
 // for GetDamageList below; Object.h already pulls it in, but say so.
-#include "Common/Goods.h"
 #include "Common/CmnMisc.h"
 #include "Server/Exports.h"
 #include "Server/SpaceObjInfo.h"   // DestroyType (GameObject::destroy Kind)
+#include "Server/GameObjectEvents.h"
 
 class CStarSystem;   // StarSystem.h -- retail GameObject+0x28 points at one
 class CSrvGameObject;
 struct PlayerData;  // PlayerData.h (EqObj::PlayerOfShip)
 class CServerEquip;  // Server.dll's per-equipment listener (EqObj+0x70 list); defined below EqObj
+class CEShield;     // EShield.h
+struct CLoot;       // Loot.h
+struct CSolar;      // Solar.h
+struct CMine;       // Projectile.h
+struct CGuided;     // Projectile.h
+struct CBeam;       // Projectile.h
+struct CCounterMeasure;  // Projectile.h
 // ServerFuse (Fuse + 8 bytes, vtable .rdata:06d65724) is held BY VALUE in
 // EqObj's +0x7c list, so its full definition is needed here.
 #include "../ServerFuse.h"
-
-// Parts of a split header, included in place.
-#include "Server/GameObjectEvents.h"
 
 // The CEquipTraverser type masks Server.dll walks with: CAttachedEquip's family (the guns,
 // dropper, shield, shield generator, thruster, cargo pod and cloak), the same without the

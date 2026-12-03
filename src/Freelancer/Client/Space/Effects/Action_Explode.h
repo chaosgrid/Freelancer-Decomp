@@ -14,7 +14,8 @@
 // in GameObj.cpp.
 
 #include "Common/Archetype.h"
-#include "Common/Equip.h" // IAction
+#include "Common/Equip.h"
+#include "Common/ActionDB.h"  // IAction
 #include "Common/Csys.h"   // Vector
 
 #include <vector>
@@ -22,6 +23,7 @@
 class CClientGameobj;
 struct CObject;
 struct DebrisArch;
+namespace Archetype { struct ExplosionDebrisType; }  // Explosion.h
 
 class CAction_Explode : public IAction  // retail: Action_Explode
 {

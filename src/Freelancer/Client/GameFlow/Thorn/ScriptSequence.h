@@ -9,6 +9,7 @@
 #pragma once
 
 #include "Script.h"
+#include "Common/FmtStr.h"
 
 // One script slot of a sequence (0x40 bytes; ctor LAB_00454e20, dtor LAB_00454d70).
 struct GFScriptEntry

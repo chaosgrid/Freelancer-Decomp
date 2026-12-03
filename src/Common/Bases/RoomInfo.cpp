@@ -5,7 +5,7 @@
 //
 // Retail: Common.dll, Common\SetpointProperties.cpp and Common\RoomData.cpp.
 
-#include "Common/Goods.h"
+#include "Common/RoomData.h"
 #include "Common/CmnMisc.h" // malloc_strcpy / malloc_strfree
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"

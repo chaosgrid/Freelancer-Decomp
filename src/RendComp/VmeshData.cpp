@@ -4,6 +4,7 @@
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMeshData.cpp.
 
 #include "RendCompInternal.h"
+#include "Render/IMesh.h"
 
 #include <cstdio>
 #include <cstdlib>

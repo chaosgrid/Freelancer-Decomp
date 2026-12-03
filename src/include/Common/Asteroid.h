@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "Common/AsteroidArchetype.h"
+#include "Common/Simple.h"
+
 // CmnAsteroid::CAsteroidField is a distinct, non-CObject subsystem (AsteroidSystem.h).
 // CAsteroid only ever stores a back-pointer to it, so a forward declaration is enough here.
 namespace CmnAsteroid

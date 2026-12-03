@@ -11,7 +11,7 @@
 #include "Common/AISteer.h"
 #include "Common/SystemManager.h" // SystemManager -- m_SysMgr's real type
 #include "Common/CmnMisc.h" // SinglePlayer() -- evaluate()'s multiplayer group test
-#include "Common/Object.h" // CShip::m_IsPlayer / GroupId
+#include "Common/Object.h"
 #include "Common/Csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine (UpdateFollowerSteering/GetRotatedOffset)
 #include "Common/IObjInspectImpl.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
 #include "X86Math/X86Math.h"      // CI3DMathEngine::TransformMatrix (+0x2c), Vector, Matrix

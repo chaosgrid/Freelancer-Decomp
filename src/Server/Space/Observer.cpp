@@ -5,13 +5,15 @@
 // Retail: Server.dll, Server\space\Observer.cpp, class Observer.
 
 #include "Server/Pub.h"
+#include "Server/PlayerDB.h"
 #include "Server/PlayerData.h"
-#include "Common/CmnMisc.h"       // DamageList / DamageEntry, SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"       // SUBOBJ_ID_NONE
 #include "Common/PhySys.h"     // Quaternion
 #include "Common/Csys.h"       // Matrix
 #include "X86Math/X86Math.h"           // CI3DMathEngine::MatrixToQuaternion
 #include "Common/Object.h"
 #include "Common/Equip.h"
+#include "Common/ELauncher.h"
 #include "Common/Archetype.h"
 #include "Server/CreateInfo.h"
 #include "SrvGameObject.h"
@@ -20,6 +22,8 @@
 #include "RPC/IClientArgs.h"
 #include "Server/IServerTypes.h"   // XSetTarget (IClient::SendCommonSetTarget)
 #include "../ServerInternal.h"
+#include "Common/Loot.h"
+#include "Common/Projectile.h"
 
 #include <cstdlib>
 #include <list>

@@ -17,7 +17,7 @@
 #include "MirrorPropertyBucket.h"
 #include "Common/MiscUtil.h"         // MiscUtilLoadEngineInstance, MiscUtilLoadIDsCopy, MiscUtilSphereInView
 #include "NavBar.h"           // NavBarCharacterClicked (FUN_00442810), NavBarOpenButton (FUN_00442200)
-#include "RoomControlHotspot.h" // HotspotBehavior
+#include "RoomControlHotspot.h"
 #include "Interface/Controls/NNToolTipControl.h"        // NNToolTipHideGlobal (FUN_004be390)
 #include "Space/PlayerSpawn.h"      // GetPlayerConnectionID (DAT_00673344)
 #include "Network/ServerConnect.h"    // GetLocalServerInterface (DAT_0067ecd0)
@@ -27,13 +27,18 @@
 #include "Interface/Win3D.h"
 
 #include "DALib/DALib.h"
-#include "Common/Object.h"    // CompoundInstanceFindFirstName
-#include "Common/IObjInspectImpl.h"      // ScriptBehavior
+#include "Deformable2/IDeformable.h"
+#include "Common/Object.h"
+#include "Common/Hierarchy.h" // CompoundInstanceFindFirstName
+#include "Common/IObjInspectImpl.h"
+#include "Common/ScriptBehavior.h"       // ScriptBehavior
 #include "Common/INIReader.h"        // StringAlloc, RefreshLoadingProgress
 #include "Common/CmnMisc.h"       // malloc_strcpy / malloc_strfree / malloc_wstrcpy / get_projected_bounding_sphere
-#include "Common/NewCharDB.h"    // RtcSlider
-#include "Common/Reputation.h" // CostumeDescriptions, DetailSwitchTable
-#include "Server/Pub.h"     // IServer
+#include "Common/NewCharDB.h"
+#include "Common/RTCSlider.h"    // RtcSlider
+#include "Common/Reputation.h"
+#include "Server/Pub.h"
+#include "Server/IServer.h" // IServer
 #include "Common/Universe.h"   // Universe::get_base (FUN_00445720)
 #include "DACOM/DACOM.h"             // FDUMP, DACOM_CRC
 #include "EngBase/EngBase.h"

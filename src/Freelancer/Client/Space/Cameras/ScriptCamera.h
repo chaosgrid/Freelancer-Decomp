@@ -20,6 +20,7 @@
 // `main_object`. So a script animates two transforms and the camera reads them back.
 
 #include "GameCam.h"
+#include "Thorn/Thorn.h"
 
 #include "Thorn/Controls.h"
 

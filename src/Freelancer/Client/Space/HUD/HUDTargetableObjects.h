@@ -27,9 +27,8 @@
 #include "HUD.h"
 #include "Interface/WinControl.h"
 
-#include "Common/Equip.h"   // CEScanner
-#include "Common/Object.h"  // CObject, CSimple, CShip, Vector
-#include "Common/Goods.h"    // BaseWatcher
+#include "Common/Equip.h"
+#include "Common/Object.h"  // CObject, Vector
 
 #include <list>
 #include <map>
@@ -43,6 +42,9 @@ struct CSpaceCamera;
 struct ButtonMontageTile;
 class CClientGameobj;
 class CNNTextControl;
+class CEScanner;   // UtilityEquip.h
+struct ScanList;   // UtilityEquip.h
+struct CSimple;    // Simple.h
 
 // -------------------------------------------------------------------------------------------
 // The per-contact record, 0x34 bytes. HUD_Targetable_Objects keeps a std::vector of them at

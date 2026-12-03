@@ -18,7 +18,7 @@
 #include "Common/Mouse.h"           // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
 #include "Network/LoginMgr.h"               // g_Server (DAT_0067ecd0)
 #include "Interface/UISounds.h"            // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "Common/MiscUtil.h"               // FmtStr::Sprintf (FUN_0041c970)
+#include "Common/MiscUtil.h"
 #include "NeuroNet/NNModal.h"                // NNMainButtonOnModalOpen (FUN_0045a460)
 #include "NeuroNet/Missions/NNStoryStar.h"           // StoryStarReset (FUN_004b9bb0)
 #include "Interface/Controls/TextScratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
@@ -31,8 +31,8 @@
 #include "Common/IObjInspectImpl.h"            // IObjRW, IObjInspectImpl
 #include "Common/FLIDMaker.h"               // CreateID
 #include "Common/CmnMisc.h"             // SUBOBJ_ID_NONE
-#include "Server/Pub.h"           // IServer
-#include "Common/Text.h"             // FmtStr, RenderDisplayList, StyleNode
+#include "Server/Pub.h"
+#include "Server/IServer.h"       // IServer
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"                   // FDUMP
 

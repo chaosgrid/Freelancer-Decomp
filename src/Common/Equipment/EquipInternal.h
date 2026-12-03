@@ -7,8 +7,9 @@
 #pragma once
 
 #include "Common/Equip.h"
-#include "Common/Object.h"   // CEqObj
-#include "DALib/DALib.h"            // DALib::g_Engine, EngineJointBlock
+#include "Common/Object.h"
+#include "DALib/DALib.h"            // DALib::g_Engine
+#include "EngBase/EngBase.h"        // EngineJointBlock
 #include "DACOM/CallDacomStricmp.h"
 
 namespace CmnCequip

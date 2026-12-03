@@ -10,11 +10,12 @@
 #include "ScriptInternal.h"
 
 #include "DALib/DALib.h"
+#include "Deformable2/IDeformable.h"
 #include "GameFlow/CharacterInfoDB.h"
-#include "Common/Goods.h" // ThornScriptLoad / ThornScriptDestroy
 #include "Common/INIReader.h"   // RefreshLoadingProgress
 #include "Common/CmnMisc.h"  // malloc_strcpy / malloc_strfree, SpaceflightLocationID
-#include "Server/Pub.h" // IServer::RTCDone / MissionResponse
+#include "Server/Pub.h"
+#include "Server/IServer.h" // IServer::RTCDone / MissionResponse
 #include "DACOM/DACOM.h"
 #include "Common/Graphics/FadeToBlack.h"
 #include "GameFlow/GF.h"

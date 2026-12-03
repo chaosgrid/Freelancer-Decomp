@@ -24,6 +24,7 @@
 #include "SpacePop.h"             // SpawnRequest, SpacePopExclusionSphere, SpacePopGetSolarDetection
 #include "SpacePaths.h"             // IsSegmentClear (FUN_06f60e10)
 #include "Universe/SystemInfo.h"             // CSystemInfo, SystemZone, TradeLaneRing, DistanceSquaredToSegment
+#include "Universe/SystemZoneEnumerator.h"
 #include "Common/CmnMisc.h"            // random_inside_cylinder
 #include "Server/Pub.h"
 #include "X86Math/X86Math.h"                // Vector, Matrix

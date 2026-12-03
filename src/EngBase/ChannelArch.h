@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include "EngBase/EngBase.h"
+
 // g_ChannelArchetype, operator_new(0x20). LAB_0661d8d0 loads a 0xC-byte Header plus a Frames blob.
 struct CChannelArchetypeObject : IChannelArchetype
 {

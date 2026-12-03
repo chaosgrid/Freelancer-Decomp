@@ -23,7 +23,7 @@
 // byte layout (see PageOptions.h), so the members keep only the order. +0xe8..+0xf3 are never
 // accessed and are not held.
 
-#include "Common/Text.h" // RenderDisplayList
+#include "Common/RenderDisplayList.h" // RenderDisplayList
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 

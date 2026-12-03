@@ -34,7 +34,9 @@
 #include "DACOM/DACOM.h"
 #include "Common/Csys.h"     // Acquire3DMathEngine (FUN_005b73e0)
 #include "Common/IObjInspectImpl.h"    // IObjRW (NotifyCinematicView)
-#include "Server/Pub.h"   // IServer::SPRequestInvincibility (DAT_0067ecd0 slot 57)
+#include "Server/Pub.h"
+#include "Server/IServer.h" // IServer::SPRequestInvincibility (DAT_0067ecd0 slot 57)
+#include "Server/IServerTypes.h"
 #include "X86Math/X86Math.h"         // CI3DMathEngine::InverseTransform (slot 0x3c)
 
 #include <math.h>

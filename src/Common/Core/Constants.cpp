@@ -5,7 +5,7 @@
 //
 // Retail: Common.dll, Common\Constants.cpp.
 
-#include "Common/Goods.h"
+#include "Common/Constants.h"
 #include "Archetypes/GoodsInternal.h" // PATH_CHARS
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"

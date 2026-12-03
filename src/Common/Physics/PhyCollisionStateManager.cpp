@@ -7,6 +7,7 @@
 // Retail: Common.dll, Common\PhyCollisionStateManager.cpp.
 
 #include "PhySysInternal.h"
+#include "Common/Hierarchy.h"
 #include "Common/PhyCollisionStateManager.h"
 
 using namespace CmnPhySys;

@@ -11,7 +11,8 @@
 
 #include "Exports.h"
 #include "Csys.h"
-#include "Object.h" // CDeadReckonedVector complete, for the inline copy ctor / operator=
+#include "Object.h"
+#include "Common/DeadReckonedVector.h"  // CDeadReckonedVector complete, for the inline copy ctor / operator=
 #include "IVP/ivp_controller.h"  // IVP_Controller_Golem, CRemotePhysicsController's first base
 
 #include <cmath>     // sqrt (CRemotePhysicsSimulation::CalcPositionError)

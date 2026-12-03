@@ -3,6 +3,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
+#include "Common/Geometry.h"           // Geometry::Sphere
 #include "NeuroNet/Missions/BestPath.h"              // BestPath* (FUN_004c4fb0 / 4ff0 / 5530 / 52d0 / 58e0)
 #include "Interface/Controls/CargoBarControl.h"      // ToolTipHoverInit / SetCaption
 #include "Core/Player.h" // GetPlayerStarSystemIDRetail / BaseId / LastPosition
@@ -23,10 +24,10 @@
 #include "Interface/Win3D.h"                  // Win3DGetMouseRay / Win3DGetCamera / FUN_00423b90
 #include "X86Math/X86Math.h"                // Transform, Vector, Matrix, CI3DMathEngine
 #include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/CmnMisc.h"            // Geometry::Sphere
+#include "Common/CmnMisc.h"
 #include "Common/Reputation.h"      // Reputation::Vibe::GetAffiliation / GetName
-#include "Server/Pub.h"          // IServer
-#include "Common/Text.h"            // FmtStr
+#include "Server/Pub.h"
+#include "Server/IServer.h"      // IServer
 #include "Common/Universe.h"
 #include "DALib/DALib.h"                  // DALib::g_Engine / g_Data
 #include "EngBase/EngBase.h"         // IEngine

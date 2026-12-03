@@ -6,6 +6,7 @@
 // Retail: Common.dll.
 
 #include "Common/Object.h"
+#include "Common/Asteroid.h"
 
 #include "Common/PhySys.h"
 

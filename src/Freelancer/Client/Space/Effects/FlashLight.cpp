@@ -13,7 +13,7 @@
 #include "Common/MiscUtil.h"      // MiscUtilLoadTextureLibrary (FUN_0041c7e0)
 #include "Common/Graphics/OpenGL.h"
 
-#include "Common/Goods.h"
+#include "Common/Hardpoint.h"
 #include "Common/CmnMisc.h"    // ICamera
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"          // DACOM_CRC::GetCRC32

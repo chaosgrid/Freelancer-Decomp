@@ -11,7 +11,7 @@
 
 #include "Content/Content.h"
 #include "MissionObject.h"
-#include "Common/Reputation.h"  // Costume
+#include "Common/Reputation.h"
 #include "X86Math/X86Math.h"
 
 #include <cstdio>

@@ -12,8 +12,9 @@
 #pragma once
 
 #include "Common/MetaList.h" // MetaList<T>, OwnerList<T>
-#include "Common/Goods.h"    // CharacterProperties, MissionVendorProperties, ...
-#include "Common/IObjInspectImpl.h"    // ScriptBehavior
+#include "Common/BaseData.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/ScriptBehavior.h"     // ScriptBehavior
 #include <map>
 
 class BaseData;

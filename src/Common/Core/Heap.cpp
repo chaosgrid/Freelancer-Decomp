@@ -5,6 +5,7 @@
 // Retail: Common.dll, class Heap.
 
 #include "Common/CmnMisc.h"
+#include "Common/Heap.h"
 
 #include <cstdlib>
 #include <cstring>

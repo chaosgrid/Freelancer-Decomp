@@ -14,9 +14,12 @@
 #include "Common/Csys.h"       // Matrix
 #include "DACOM/DACOM.h"             // DACOM_Acquire, ICOManager, AGGDESC (FUN_06d5ff70)
 #include "Common/IObjInspectImpl.h"      // IObjRW
-#include "Common/CmnMisc.h"       // DamageList, SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"       // SUBOBJ_ID_NONE
 #include "Common/Reputation.h" // Reputation::Vibe::GetRank
 #include "X86Math/X86Math.h"           // CI3DMathEngine::MatrixToQuaternion
+#include "Common/Loot.h"
+#include "Common/Projectile.h"
+#include "Common/Solar.h"
 
 // FUN_06d07690 keeps the quaternion dwords of the math engine's out-parameter in registers
 // (EBX / ESI).

@@ -11,7 +11,7 @@
 #include "RPC/Packet.h"
 #include "../RemoteCommon/PacketCodecs.h"
 #include "../RemoteCommon/ServerChannelCodecs.h"
-#include "Common/Goods.h"
+#include "Common/EquipDesc.h"
 #include <string.h>
 #include <cwchar>
 #include <new>

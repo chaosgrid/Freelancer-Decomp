@@ -9,7 +9,6 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "Common/Goods.h"     // BaseWatcher, Watchable
 #include "Common/Csys.h"      // Matrix
 #include "Common/INIReader.h"       // Vector
 #include "Common/CmnMisc.h"      // PlayerTrailAvailable

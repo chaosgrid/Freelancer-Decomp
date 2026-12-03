@@ -16,7 +16,7 @@
 // The offsets below are retail's (MasterWin is +0x00..+0x8b). The port's MasterWin has no
 // retail byte layout (see PageOptions.h), so the members keep only the order.
 
-#include "Common/Text.h" // RenderDisplayList
+#include "Common/RenderDisplayList.h" // RenderDisplayList
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 

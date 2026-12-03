@@ -5,6 +5,9 @@
 
 #pragma once
 
+#include "Common/Archetype.h"
+#include "Common/Watchable.h"
+
 namespace Archetype
 {
     // sizeof 0x94. fuse stays swallowed (init does not read). docking_sphere is parsed into

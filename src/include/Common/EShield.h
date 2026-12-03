@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "Common/Equip.h"
+#include "Common/PhySys.h"
+
 class CEShield;
 
 // Listing CEShieldGenerator operator_new(0x60). Type 0x200. CAttachedEquip + m_LinkedShield +0x4c.

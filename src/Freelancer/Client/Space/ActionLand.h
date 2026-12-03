@@ -18,7 +18,8 @@
 //                                      LAB_00542e10 do_simulation_controller,
 //                                      LAB_00547400 (SUB ECX,8 -> FUN_00542d20)}
 
-#include "Common/Equip.h" // IAction
+#include "Common/Equip.h"
+#include "Common/ActionDB.h"  // IAction
 #include "Common/Csys.h"   // Matrix
 #include "Common/PhySys.h" // PhySys::Controller, IVP_Event_Sim
 #include "X86Math/X86Math.h"       // Quaternion

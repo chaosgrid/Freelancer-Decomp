@@ -13,6 +13,7 @@
 #include "Common/Graphics/ScreenQuadState.h"  // ScreenQuadFlush (FUN_00403ea0)
 
 #include "DALib/DALib.h"              // DALib::g_Pipeline
+#include "Render/IRenderPipeline.h"
 
 CFLIMEInputBox::CFLIMEInputBox(CRichTextEditWin* inOwner)
     // FUN_00564280.

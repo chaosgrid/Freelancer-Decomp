@@ -12,7 +12,6 @@
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 #include "Server/IServerImpl.h" // Server, g_pPrivateChatHook
-#include "Common/Text.h"        // StyleNode, TextNode, BinaryRDLWriter
 
 #include <map>
 

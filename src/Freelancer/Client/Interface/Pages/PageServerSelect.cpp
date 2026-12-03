@@ -32,7 +32,6 @@
 #include "Interface/WinFactory.h"       // WinFactoryCreate (FUN_0059db20)
 #include "MenuNavState.h"
 
-#include "Common/Text.h"
 #include "Resources/StringIDs.h"
 
 #include <stdint.h>

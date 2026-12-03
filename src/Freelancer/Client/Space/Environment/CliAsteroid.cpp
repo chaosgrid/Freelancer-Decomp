@@ -14,11 +14,11 @@
 #include "CliAsteroidMed.h"
 #include "NebulaEffect.h" // g_CloudsMath (DAT_00679860), read by the band rings (FUN_0054c8b0)
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "Common/Archetype.h"
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
-#include "Common/Net.h"
 #include "Common/Universe.h"
 #include "DACOM/IIDs.h"
 #include "Common/Graphics/EngineLight.h"
@@ -44,7 +44,7 @@
 
 // The inlined AsteroidExclusionZoneMgr::set_max_cliasteroid_exclusion_distance of FUN_00524880
 // and FUN_00520850: the unrounded distance is squared and rounded to float once. Befriended by
-// the class (Net.h).
+// the class (ExclusionZoneMgr.h).
 struct CliAsteroidExclusionInline
 {
     static void SetMaxCliDist(Exclusion::CAsteroidExclusionZoneMgr* mgr, double dist)

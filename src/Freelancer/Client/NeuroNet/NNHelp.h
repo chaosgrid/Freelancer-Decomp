@@ -18,6 +18,7 @@
 // Layout: retail's -- WinControl (0x32c) and four dwords.
 
 #include "Interface/WinControl.h"
+#include "Common/RenderDisplayList.h"
 
 #include "NeuroNet/Economy/BaseMarket.h" // ClientMarketGood
 

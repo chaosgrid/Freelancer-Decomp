@@ -29,7 +29,8 @@
 
 #include "DALib/DALib.h"
 #include "Common/Csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
-#include "Server/Pub.h"       // IServer
+#include "Server/Pub.h"
+#include "Server/IServer.h"   // IServer
 #include "Common/CmnMisc.h"         // SinglePlayer
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"

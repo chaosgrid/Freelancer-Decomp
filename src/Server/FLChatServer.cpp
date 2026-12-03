@@ -9,9 +9,8 @@
 // Retail: Server.dll, Server\FLChatServer.cpp.
 
 #include "Server/Pub.h"
+#include "Server/PlayerDB.h"
 #include "Server/PlayerData.h"
-#include "Common/Text.h"
-#include "Common/Net.h"          // IsMPServer
 #include "Server/StarSystem.h"
 #include "RPC/IClient.h"
 #include "ServerInternal.h"
@@ -27,8 +26,8 @@
 #include "Server/IServerImpl.h"   // IServerImpl, Server
 #include "Space/SrvGameObject.h"
 #include "Server/FLChatServer.h"
-#include "Common/Goods.h"
 #include "GF/BaseDB.h"
+#include "Common/RenderDisplayList.h"
 #include <cstdarg>
 #include <cstdlib>
 

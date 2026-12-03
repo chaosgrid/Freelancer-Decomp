@@ -10,7 +10,6 @@
 
 #include "Exports.h"
 #include "Csys.h"
-#include "Text.h"
 #include "Archetype.h" // CacheString
 #include "WeightedVector.h" // weighted_vector<T>
 

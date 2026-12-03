@@ -6,7 +6,6 @@
 
 #include "Server/Pub.h"
 #include "Common/FLIDMaker.h"
-#include "Common/Goods.h"
 #include "Common/Archetype.h"
 #include "Common/Reputation.h"
 #include "Common/IObjDB.h"

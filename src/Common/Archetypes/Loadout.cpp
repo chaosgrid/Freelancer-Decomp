@@ -4,7 +4,8 @@
 //
 // Retail: Common.dll, Common\Loadout.cpp.
 
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
+#include "Common/Loadout.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

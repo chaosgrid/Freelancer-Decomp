@@ -7,6 +7,8 @@
 #pragma once
 
 #include "AlchemyInternal.h"
+#include "AlDrawContext.h"
+#include "AppearancePool.h"
 #include "Shared.h"
 #include "FXNodeLibrary.h"
 

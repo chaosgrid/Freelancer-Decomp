@@ -15,10 +15,12 @@
 #include "Common/IObjDB.h"
 #include "Common/MetaList.h"
 #include "Exports.h"
+#include "Pub.h"
 // CRemotePhysicsSimulation. The tracked record embeds one BY VALUE, so the
 // definition has to be visible here and not only in the .cpp -- see the
 // tracker comment below for the `LEA ECX,[ESI + 0x8]` that settles it.
-#include "Pub.h"
+#include "Common/RemotePhysics.h"
+#include "RPC/IClientArgs.h" // MineExplosion
 
 // SrvGameObject.h -- what retail stores in the lists below. NOT SERVER_API:
 // retail Server.dll exports no GameObject symbol at all (EXE/Server.dll's export
@@ -37,6 +39,12 @@ struct CShipCreateRequest; // CreateInfo.h (StarSystem::CreateShip)
 // stays cheap to include.
 struct DamageList;
 
+// IServerTypes.h -- the StarSystem members below take these by const reference.
+struct TractorObjectsInfo;
+struct SPObjUpdateInfo;
+struct SPMunitionCollisionInfo;
+struct SPBadLandsObjCollisionInfo;
+
 // SrvGameObject.h -- StarSystem's asteroid factories hand these back, and
 // the explosion takes its record by reference. Pointer/reference only here.
 namespace SrvAsteroid {
@@ -48,9 +56,6 @@ struct FLootRecord;   // GameObjectEvents.h, the 0x6c-byte loot element
 struct ServerLaunchRecord;  // SrvGameObject.h, the ServerEquip launch record (0x54)
 struct ServerBulletRecord;  // SrvGameObject.h, SrvGun::LaunchBullets' record (0x48)
 struct CommonUpdateObjectInfo;  // IClientArgs.h, the IClient SendCommonUpdateObject argument (0x2c)
-
-// Parts of a split header, included in place.
-#include "RPC/IClientArgs.h" // MineExplosion
 
 // The record GameObject::OnCollision (+0x1a4, .text:06ceeab3 .. 06ceeae6) builds
 // on its stack and StarSystem::CollisionDamage (FUN_06d0d730) reads: the

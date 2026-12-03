@@ -11,6 +11,7 @@
 #include "Exports.h"
 #include "Csys.h"
 
+#include <cmath>
 #include <cstddef>
 
 // CDeadReckonedVector: network dead reckoning for position interpolation.

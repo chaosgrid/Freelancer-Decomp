@@ -95,9 +95,6 @@ static_assert(offsetof(MovieFieldContext, divisorCount) == 0x3A08, "FUN_06ac2970
 static_assert(offsetof(MovieFieldContext, rows) == 0x3A14, "FUN_06ac2b90 passes object+0x3A14 to FUN_06ac2b60");
 static_assert(sizeof(MovieFieldContext) == 0x439C, "operator new(0x439C) in FUN_06ac2910");
 
-// Parts of a split header, included in place.
-#include "MovieFieldHolder.h"
-
 // FUN_06ac2690. stdcall, RET 0xC. Up to 100 rounds; 1 only when a witness is found.
 long __stdcall Movie_SearchFieldWitness(unsigned int* seed, unsigned int* element, unsigned int* fieldBlock);
 

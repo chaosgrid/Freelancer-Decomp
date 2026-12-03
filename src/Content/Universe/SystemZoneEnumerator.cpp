@@ -6,6 +6,7 @@
 // Retail: Content.dll, TU64.
 
 #include "SystemInfo.h"
+#include "SystemZoneEnumerator.h"
 
 #include "Core/ContentInternal.h"
 #include "Core/StaticIDs.h"   // TU64 static-init thunks

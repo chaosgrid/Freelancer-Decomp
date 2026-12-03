@@ -17,7 +17,8 @@
 #include "NeuroNet/NNMessaging.h"                // NNVoiceEnqueue (FUN_00489e80)
 
 #include "Common/Archetype.h"
-#include "Common/Goods.h"
+#include "Common/EqObjArchetype.h"
+#include "Common/GoodList.h"
 #include "Common/INIReader.h"             // StringAlloc
 
 #include <string.h>

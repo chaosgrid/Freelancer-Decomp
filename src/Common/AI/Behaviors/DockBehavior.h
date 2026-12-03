@@ -11,8 +11,7 @@
 #include "AI/Behavior.h"  // Behavior
 #include "Common/IObjInspectImpl.h"     // IObjAffect::RequestCB
 #include "Common/PubAI.h"       // pub::AI::DirectiveDockOp, pub::AI::DirectiveGotoOp
-#include "Common/AISteer.h"   // ICRSplineSegment
-#include "Common/Goods.h"     // BaseWatcher
+#include "Common/AISteer.h"
 #include "Common/Csys.h"      // Matrix (LookMatrixYup output, see Orient3d8 below)
 #include "AI/Ideas/Idea.h"  // AfterburnerIdea (GotoDirectiveHandle)
 #include "AI/Ideas/MoveIdea.h"

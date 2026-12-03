@@ -30,8 +30,6 @@
 #include "Interface/UIPage/UIFastTable.h"
 #include "Interface/WinControl.h"
 
-#include "Common/Text.h"
-
 class CMsgWin;
 class CRichTextWin;
 

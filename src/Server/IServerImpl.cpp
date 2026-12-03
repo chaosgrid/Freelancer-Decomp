@@ -9,13 +9,14 @@
 // Retail: Server.dll, class IServerImpl.
 
 #include "Server/Pub.h"
+#include "Server/PlayerDB.h"
 #include "Server/IServerImpl.h"   // IServerImpl, Server
 #include "Space/SrvGameObject.h"
 #include "Common/DataConfig.h" // DataConfig::startup / shutdown
 #include "Common/Timing.h" // Timing::Delta
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
 #include "Common/Universe.h"
 #include "Server/PlayerData.h"
 #include "Server/ISave.h"     // ISave (Server_SaveSinglePlayerState)

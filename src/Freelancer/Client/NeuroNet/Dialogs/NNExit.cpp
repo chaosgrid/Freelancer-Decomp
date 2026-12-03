@@ -18,8 +18,6 @@
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 
-#include "Common/Text.h"        // FmtStr
-
 #include <stdio.h>
 #include <windows.h>
 

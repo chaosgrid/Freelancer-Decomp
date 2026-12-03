@@ -7,13 +7,16 @@
 // Retail: Common.dll, Common\CArchGroupManager.cpp.
 
 #include "Common/Object.h"
+#include "Common/EqObj.h"
+#include "Common/Hierarchy.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/FLIDMaker.h"
 #include "Common/PhySys.h"
-#include "Common/CmnMisc.h" // DamageList, DamageEntry
+#include "Common/CmnMisc.h"
 
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "DACOM/DACOM.h"
 
 #include <cmath>

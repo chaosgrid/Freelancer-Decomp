@@ -7,6 +7,8 @@
 // Retail: freelancer.exe, Client\space\ship.cpp and Client\space\createeffect.h.
 
 #include "ClientShipGameobj.h"
+#include "Common/EShield.h"
+#include "Common/Solar.h"
 #include "ClientSolarGameobj.h" // CClientSolarGameobj (the jump gate solar)
 
 #include "GameObjInternal.h"
@@ -22,12 +24,13 @@
 #include "Common/Csys.h"         // Transform (the launch camera's Csys)
 #include "Common/FLIDMaker.h"           // CreateID
 #include "Common/INIReader.h"          // INI_Reader (Solar ReadINI, FUN_005485c0)
-#include "Common/NewCharDB.h"      // pub::StateGraph::GetStateGraph
-#include "Server/Pub.h"       // IServer (DAT_0067ecd0)
+#include "Common/NewCharDB.h"
+#include "Common/PubStateGraph.h"  // pub::StateGraph::GetStateGraph
+#include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"      // DestroyType
 #include "Common/CmnMisc.h"         // SinglePlayer, GetFileSysPath (Common exports)
 #include "DACOM/DACOM.h"               // FDUMP
-#include "Common/Goods.h"        // FindHardpoint_PS / HardpointInfo
+#include "Common/Constants.h"
 #include "Common/PhySys.h"       // Collision::CalcCollisionDamage
 #include "Space/Effects/EffectTypes.h"    // EffectTypeWithinPerf (FUN_004fd570)
 #include "EngBase/EngBase.h"

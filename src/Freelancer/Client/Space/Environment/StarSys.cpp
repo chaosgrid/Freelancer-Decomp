@@ -8,6 +8,7 @@
 #include "StarSys.h"
 
 #include "CliAsteroid.h"
+#include "Common/Constants.h"
 #include "NebulaEffect.h"
 #include "Common/CliArch.h"
 #include "Space/Objects/ClientShipGameobj.h"

@@ -17,9 +17,10 @@
 #include <cmath>
 #include <windows.h>
 #include "RPC/IClient.h"   // IClient (Ship::RequestReturned / set_formation_*)
-#include "DALib/DALib.h"         // DALib::g_Engine (Ship::create / Solar::create, IEngine +0x6c)
+#include "DALib/DALib.h"         // DALib::g_Engine (Ship::create / Solar::create)
+#include "EngBase/EngBase.h"     // IEngine +0x6c
 #include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
-#include "Server/Pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
+#include "Server/Pub.h"           // Server_BroadcastGroupControl (EqObj::destroy)
 #include "../ServerInternal.h"
 
 // ---------------------------------------------------------------------------

@@ -6,20 +6,20 @@
 // Retail: Server.dll, Server\PlayerDB.cpp, class PlayerData.
 
 #include "Common/PubAI.h"
-#include "Server/Pub.h"          // Players (PlayerDB::operator[])
+#include "Server/Pub.h"
+#include "Common/RemotePhysics.h"
+#include "Server/Controller.h"
 #include "Server/PlayerData.h"
 #include "SaveGame.h"        // FLS1, account paths, last saved path
-#include "Common/Net.h"             // IsMPServer
 #include "Common/Universe.h"
 #include "Common/Archetype.h"
 #include "Common/Object.h"         // SubObjectID::EquipIdMaker
-#include "Common/Goods.h"           // Loadout::ReadEquipLine / ReadCargoLine
+#include "Common/Loadout.h"           // Loadout::ReadEquipLine / ReadCargoLine
 #include "Common/INIReader.h"             // INI_Reader, StringAlloc, RefreshLoadingProgress
 #include "Common/CmnMisc.h"            // HexToWide, safe_strcpy
 #include "Common/FLIDMaker.h"              // CreateID, MakeLocationID, ID_String
 #include "Common/Csys.h"            // EulerMatrix
-#include "Common/Reputation.h"      // Reputation::*, CostumeDescriptions
-#include "Common/Text.h"            // FmtStr
+#include "Common/Reputation.h"      // Reputation::*
 #include "Common/NewCharDB.h"         // NewChar::TheDB
 #include "Server/IServerTypes.h"    // SCreateCharacterInfo
 #include "DACOM/DACOM.h"                  // FDUMP
@@ -28,6 +28,7 @@
 #include "ServerInternal.h"
 #include "Space/SrvGameObject.h" // Server_LookupLiveObject, CSrvGameObject (SerializeToFile)
 #include "Resources/StringIDs.h"
+#include "Common/RichText.h"
 
 #include <windows.h>
 #include <cstdint>

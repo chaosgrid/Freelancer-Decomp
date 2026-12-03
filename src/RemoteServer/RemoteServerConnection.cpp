@@ -31,6 +31,7 @@
 #include <cwchar>
 
 #include "RPC/IClientArgs.h"
+#include "Common/EquipDesc.h"
 
 namespace
 {

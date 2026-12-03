@@ -4,7 +4,7 @@
 // Retail: Server.dll, Server\Space\SrvAsteroid.cpp.
 
 #include "Server/Pub.h"
-#include "Common/Net.h"
+#include "Common/Hierarchy.h"
 #include "Common/PhySys.h"
 #include "Common/AsteroidSystem.h" // CmnAsteroid::CAsteroidSystem (SrvAsteroidSystem AddRef/Release/get_sys_id)
 #include "Server/PlayerData.h"

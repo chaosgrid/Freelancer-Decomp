@@ -7,6 +7,7 @@
 // Retail: movie.dll, the modular arithmetic code.
 
 #include "Crypto.h"
+#include "MovieFieldHolder.h"
 
 
 #include <windows.h>

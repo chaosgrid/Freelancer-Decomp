@@ -5,14 +5,16 @@
 // Retail: Server.dll, Server\space\StarSys.cpp, class StarSystem (within 06d09270..06d0f1e7).
 
 #include "Server/Pub.h"
-#include "Common/Net.h"   // BaseWatcher (the dock queue)
+#include "Common/GoodList.h"
+#include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
-#include "Common/Equip.h" // CECargo, CETractor, EquipTraverser
+#include "Common/Equip.h" // CECargo, EquipTraverser
 #include "Server/PlayerData.h"
 #include "Common/CmnMisc.h"
 #include "Server/StarSystem.h"
 #include "SrvGameObject.h"
 #include "DALib/DALib.h"          // DALib::g_Engine (AddShip)
+#include "EngBase/EngBase.h"
 #include "Server/CreateInfo.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h" // PayloadServerSystemSwitchIn, PayloadServerActivateObject
@@ -22,6 +24,7 @@
 #include <set>
 #include <new>          // placement new: the dock entry is constructed into a raw queue node
 #include "Server/Controller.h"
+#include "Common/Loot.h"
 
 // StarSystem::SendMineExplosion -- retail FUN_06d09270, on a local copy of the record.
 void CStarSystem::SendMineExplosion(MineExplosion const& rec)

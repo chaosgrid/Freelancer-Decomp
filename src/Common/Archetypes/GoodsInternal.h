@@ -7,7 +7,8 @@
 #pragma once
 
 #include "Common/CmnMisc.h"       // malloc_strcpy
-#include "Common/Reputation.h" // Costume
+#include "Common/Reputation.h"
+#include "Common/Costume.h"    // Costume
 
 namespace CmnGoods
 {

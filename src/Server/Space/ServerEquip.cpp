@@ -9,13 +9,16 @@
 
 #include "SrvGameObject.h"
 #include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "Server/PlayerDB.h"
 #include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
+#include "Common/ELauncher.h"
 #include "Server/CreateInfo.h" // Server_Acquire3DMathEngine (DAT_06d8d71c)
 #include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
 #include <cmath>
 #include <windows.h>
 #include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
 #include "Server/Pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
+#include "Common/Loot.h"
 
 // ---------------------------------------------------------------------------
 // ServerEquip family -- .text:06ced2d0 .. .text:06cee2e5

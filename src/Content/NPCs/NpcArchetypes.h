@@ -10,6 +10,7 @@
 
 #include "Common/FLIDMaker.h"
 #include "Common/Reputation.h"
+#include "Common/Costume.h"
 
 #include <map>
 #include <vector>

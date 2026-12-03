@@ -15,6 +15,7 @@
 #include "RandomMissions/RandomMissionDB.h"           // ReleaseRmDestSystems (TU47 FUN_06f4d650)
 #include "SpaceSupport.h"              // TestExclusionSpheres (TU53 FUN_06f616e0)
 #include "Universe/SystemInfo.h"                // CSystemInfo, SystemZone, ZonePopulation
+#include "Universe/SystemZoneEnumerator.h"
 #include "Server/Pub.h"             // pub::SinglePlayer
 #include "Server/Controller.h"
 #include "Server/GameObjectEvents.h"             // SystemEnterEvent (controller message 0x3b)

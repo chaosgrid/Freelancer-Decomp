@@ -8,7 +8,8 @@
 //
 // Retail: Common.dll, Common\GoodList.cpp.
 
-#include "Common/Goods.h"
+#include "Common/EquipmentArchetype.h"
+#include "Common/GoodList.h"
 #include "GoodsInternal.h" // PATH_CHARS
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
@@ -643,6 +644,6 @@ OWNERLIST_CARGODESC_EXPORTS
 // MetaList<GoodDesc> and OwnerList<GoodDesc>: Common.dll exports every member of both
 // (MetaList .text:0627bde0 ??_F, 0627c5c0-0627ca17, getters 062a66a0 / 062d1ad0,
 // operator= 062ed730; OwnerList 0627be00, 0627be20, 0627be50, 062ed500, 0627ca20).
-// The importing declarations are in Goods.h.
+// The importing declarations are in GoodList.h.
 template class COMMON_API CMetaList<GoodDesc>;
 template class COMMON_API COwnerList<GoodDesc>;

@@ -15,7 +15,7 @@
 //   DAT_00673548 -- HUD_Steer::Render's lazily acquired 3DMathEngine (FUN_005b73e0)
 
 #include "Common/Graphics/MeshHolder.h"
-#include "Common/Goods.h"  // BaseWatcher
+#include "Common/Watchable.h"  // BaseWatcher
 #include "Common/FixedString.h"
 #include "Interface/EventHandler.h" // EUserCmd
 

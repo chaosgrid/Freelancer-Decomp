@@ -30,6 +30,7 @@
 
 #include "Interface/Controls/ButtonMover.h"
 #include "Common/Graphics/MeshHolder.h"
+#include "Common/Universe.h"
 #include "Interface/EventHandler.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Common/Graphics/ShapeDB.h"

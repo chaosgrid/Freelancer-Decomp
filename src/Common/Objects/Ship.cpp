@@ -6,21 +6,25 @@
 // Retail: Common.dll, Common\CShip.cpp.
 
 #include "Common/Object.h"
+#include "Common/ELauncher.h"
+#include "Common/Geometry.h"
+#include "Common/Hierarchy.h"
+#include "Common/Solar.h"
 #include "ObjectInternal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDBSystemID
 #include "Port/BitCast.h"  // BitCast
 #include "X86Math/X86Math.h"
 #include "Math/X87Trig.h"   // retail's inline FSIN / FCOS (CShip::generate_follow_offset)
 
 #include "Common/IObjDB.h"
-#include "Common/Goods.h"
+#include "Common/Constants.h"
 #include "Common/PhySys.h"
 #include "Common/Spatial.h" // ISpatialPartition, SpatialQueryResult (CShip::update)
-#include "Common/Net.h"
 #include "Common/AnimDB.h"  // AnimDB::Add/Rem (AnimDB.cpp)
 #include "Common/IObjInspectImpl.h"
 #include "Common/Universe.h"
 
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 
 #include <cmath>
 #include <cstdint>

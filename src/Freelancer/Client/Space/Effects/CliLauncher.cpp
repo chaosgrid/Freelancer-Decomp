@@ -7,6 +7,7 @@
 // Retail: freelancer.exe, Client\Space\CliLauncher.cpp.
 
 #include "CliLauncher.h"
+#include "Common/Projectile.h"
 
 // Before anything that could instantiate std::vector<unsigned short>: Common.dll exports that
 // instantiation (extern template in Fuse.h); CliShipFireWeapons' shot-id vector must
@@ -40,7 +41,8 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/AnimDB.h"
-#include "Server/Pub.h"        // IServer (DAT_0067ecd0) -- CliShipActivateEquip
+#include "Server/Pub.h"
+#include "Server/IServer.h"    // IServer (DAT_0067ecd0) -- CliShipActivateEquip
 #include "Server/IServerTypes.h"
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"

@@ -9,6 +9,7 @@
 #pragma once
 
 #include "AlchemyInternal.h"
+#include "AppearancePool.h"
 #include "Shared.h"
 
 #include <cstring>

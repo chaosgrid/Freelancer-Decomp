@@ -10,9 +10,11 @@
 #include "X86Math/X86Math.h" // CI3DMathEngine
 
 #include "DALib/DALib.h"   // DALib::g_Engine, for DALib_Engine_get_csys
+#include "EngBase/EngBase.h"
 #include "DACOM/DACOM.h"   // DACOM_Acquire, AGGDESC
 #include "Math/X87Trig.h" // retail's inline FSIN / FCOS (EulerMatrix, RotateMatrix)
 
+#include <cmath>     // fabs(float) (CsysError)
 #include <math.h>
 #include <stdlib.h>  // abs(int) -- retail truncates the dot product through it
 

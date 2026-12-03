@@ -788,9 +788,6 @@
     <ClInclude Include="Universe\ZoneInternal.h">
       <Filter>Universe</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\Common\Goods.h">
-      <Filter>Public Headers</Filter>
-    </ClInclude>
     <ClInclude Include="..\include\Common\ThornScript.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
@@ -929,9 +926,6 @@
     <ClInclude Include="Objects\LaunchAction.h">
       <Filter>Objects</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\Common\Text.h">
-      <Filter>Public Headers</Filter>
-    </ClInclude>
     <ClInclude Include="..\include\Common\RichText.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
@@ -942,9 +936,6 @@
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\RenderDisplayList.h">
-      <Filter>Public Headers</Filter>
-    </ClInclude>
-    <ClInclude Include="..\include\Common\Net.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\Watchable.h">
@@ -1191,9 +1182,6 @@
       <Filter>IVP\ivp_physics</Filter>
     </ClInclude>
     <ClInclude Include="..\IVP\ivp_physics\ivp_surman_polygon.h">
-      <Filter>IVP\ivp_physics</Filter>
-    </ClInclude>
-    <ClInclude Include="..\IVP\ivp_physics\ivp_phantom.h">
       <Filter>IVP\ivp_physics</Filter>
     </ClInclude>
     <ClInclude Include="..\IVP\ivp_utility\ivp_u_set_active.h">

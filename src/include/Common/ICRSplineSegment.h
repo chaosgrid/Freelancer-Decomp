@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "Common/Exports.h"
+#include "Math/Math3D.h"
+
 // ----------------------------------------------------------------------------
 // ICRSplineSegment -- 0x063327e0-0x06332eab. A 4-point uniform Catmull-Rom
 // spline segment: m_P1..m_P2 is the interpolated curve, m_P0/m_P3 are the neighboring

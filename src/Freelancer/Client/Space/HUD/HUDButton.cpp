@@ -11,7 +11,7 @@
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "Common/Text.h"
+#include "Common/RichText.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"

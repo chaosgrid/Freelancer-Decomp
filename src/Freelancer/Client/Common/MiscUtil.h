@@ -9,7 +9,6 @@
 #pragma once
 
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
-#include "Common/Text.h"
 #include "CliArch.h"
 
 #include <vector>

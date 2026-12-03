@@ -4,7 +4,9 @@
 // Retail: Server.dll, Server\PlayerDB.cpp (class PlayerData).
 
 #include "Server/Pub.h"
-#include "Common/Net.h"
+#include "Server/IServer.h"
+#include "Common/GoodList.h"
+#include "Server/PlayerDB.h"
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
 #include "SaveGame.h" // Server_AccountDirName / Server_GetAccountsRoot (FUN_06d49f60)

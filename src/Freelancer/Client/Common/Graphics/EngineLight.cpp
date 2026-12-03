@@ -15,6 +15,7 @@
 #include "Core/GameOptions.h"
 #include "Render/Slots.h"          // Render::PipelineState
 #include "DALib/DALib.h"
+#include "Render/IRenderPipeline.h"
 #include "DACOM/DACOM.h"
 #include "Core/Globals.h"
 #include "Core/FrameTimer.h"

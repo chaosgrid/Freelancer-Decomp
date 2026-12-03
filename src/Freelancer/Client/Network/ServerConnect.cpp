@@ -10,7 +10,8 @@
 
 #include "NeuroNet/Chat/ChatInit.h"          // ChatResetForDisconnect (FUN_0046b170)
 #include "Common/INIReader.h"         // RefreshLoadingProgress
-#include "Server/Pub.h"      // IServer
+#include "Server/Pub.h"
+#include "Server/IServer.h"  // IServer
 #include "Server/IServerTypes.h" // SStartupInfo
 #include "Common/CmnMisc.h"        // SinglePlayer, SetMultiPlayer, CleanUpDatabases
 #include "ConnectFlow.h"      // TeardownConnectLists (FUN_004c4bc0)

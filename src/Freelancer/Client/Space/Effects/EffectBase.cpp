@@ -9,6 +9,7 @@
 
 #include "BeamEffect.h"
 #include "Space/Objects/GameObj.h"           // CClientGameobj (SetOwner)
+#include "Common/Heap.h"
 #include "EffectTypes.h"      // EffectTypeInfoByIndex (FUN_004fd560)
 #include "EffectTypeBucket.h"
 #include "EffectVertexBatch.h"   // g_EffectMathEngine (DAT_00674f50)

@@ -10,7 +10,7 @@
 #include "BehaviorInternal.h" // CmnBehavior:: -- the shared follower helpers defined here
 #include "Common/AISteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
 #include "Common/SystemManager.h" // SystemManager -- BaseFollowerBehavior::m_SysMgr's real type
-#include "Common/Object.h" // CObject::m_ObjectClass, CShip -- CmnBehavior::ShipOrNull
+#include "Common/Object.h" // CObject::m_ObjectClass -- CmnBehavior::ShipOrNull
 #include "Common/CmnMisc.h" // FastInvSqrt
 #include "Common/Csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine
 #include "Common/IObjInspectImpl.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable

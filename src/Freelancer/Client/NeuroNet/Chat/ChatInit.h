@@ -28,7 +28,7 @@
 // the listing is a full dword CMP, so the port compares CHAT_ID::Id.
 
 #include "Server/IServerTypes.h"
-#include "Common/Text.h"
+#include "Common/RenderDisplayList.h"
 
 #include <functional>
 #include <list>

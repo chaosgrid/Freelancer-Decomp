@@ -5,6 +5,7 @@
 // Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp and FxNodeLibrary.cpp.
 
 #include "Shared.h"
+#include "AlDrawContext.h"
 #include "Port/BitCast.h"
 #include "Render/ICamera.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

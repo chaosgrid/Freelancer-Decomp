@@ -5,6 +5,9 @@
 
 #pragma once
 
+#include "Common/Object.h"
+#include "Common/Universe.h"
+
 struct COMMON_API CSimple : public CObject
 {
 public:

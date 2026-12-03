@@ -21,6 +21,7 @@
 
 #include "FlashLight.h"
 #include "Common/CliArch.h"
+#include "Common/EquipmentArchetype.h"
 
 #include <vector>
 

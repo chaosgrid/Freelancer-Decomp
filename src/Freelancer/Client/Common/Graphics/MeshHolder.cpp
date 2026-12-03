@@ -9,7 +9,8 @@
 
 #include "DALib/DALib.h"
 #include "Common/Archetype.h"
-#include "Common/Object.h" // CompoundInstanceAnalyze
+#include "Common/Object.h"
+#include "Common/Hierarchy.h"  // CompoundInstanceAnalyze
 #include "Common/Csys.h"    // Acquire3DMathEngine (FUN_005b73e0)
 #include "X86Math/X86Math.h"        // CI3DMathEngine::TransformXform
 #include "DACOM/DACOM.h"

@@ -23,7 +23,7 @@
 // slot 73 (SETMISSIONOBJECTIVESTATE, LAB_005a5e80: one record's +0x18) and the connect-list
 // clears FUN_004c4b11 / 0x004c4c0f (FUN_004c5a80 erase(begin, end)).
 
-#include "Common/Text.h" // FmtStr
+#include "Common/FmtStr.h" // FmtStr
 
 #include <map>
 #include <vector>

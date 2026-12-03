@@ -12,6 +12,7 @@
 #include "BeamEffect.h"
 #include "EffectBase.h"       // EffectCompanion
 #include "ClientEquipFX.h" // CClientEquip
+#include "Common/ELauncher.h"
 #include "Common/Graphics/VisEffectArch.h"
 #include "X86Math/X86Math.h"
 

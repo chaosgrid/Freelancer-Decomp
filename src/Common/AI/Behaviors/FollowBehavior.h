@@ -9,7 +9,6 @@
 
 #include "Common/Exports.h"
 #include "BaseFollowerBehavior.h" // BaseFollowerBehavior
-#include "Common/Goods.h"     // BaseWatcher
 #include "Common/INIReader.h"       // Vector
 
 #include <cstddef>

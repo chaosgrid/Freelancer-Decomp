@@ -5,6 +5,10 @@
 
 #pragma once
 
+#include "Common/EquipmentArchetype.h"
+#include "Common/Explosion.h"
+#include "Common/Simple.h"
+
 // Listing Heap DAT_063fc3e0 size 0x104 / DAT_063fc3f0 size 0x120.
 // CProjectile 0xf0: CSimple + owner +0xe4 / lifetime +0xe8 / owner_safe +0xec.
 struct COMMON_API CProjectile : public CSimple

@@ -7,7 +7,8 @@
 #include "EquippedObj.h"
 
 #include "Common/Object.h"
-#include "Server/Pub.h"       // IServer (DAT_0067ecd0)
+#include "Server/Pub.h"
+#include "Server/IServer.h"   // IServer (DAT_0067ecd0)
 #include "Network/ServerConnect.h"      // GetLocalServerInterface (DAT_0067ecd0)
 
 namespace

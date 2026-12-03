@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
+#include "Common/EqObjArchetype.h"
 #include "Core/Player.h" // GetPlayerStarSystemIDRetail, GetPlayerVisitFlagsRetail
 #include "Common/CliArch.h"          // Archetype::CliSolarShapeName (companion +0x60)
 #include "Interface/Controls/UIPulse.h"            // g_NNPaletteAmber

@@ -12,8 +12,8 @@
 #include "Core/StaticIDs.h"
 #include "Common/INIReader.h"
 #include "Common/NewCharDB.h"
+#include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
-#include "Common/Text.h"
 #include "Port/MsvcrtCompat.h"
 
 #include <algorithm>

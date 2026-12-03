@@ -11,7 +11,6 @@
 #include "RichEditText.h"
 #include "FLServerApp.h"
 #include "Server/IServerImpl.h" // Server, g_pUniverseChatHook
-#include "Common/Text.h"        // StyleNode, TextNode, BinaryRDLWriter
 
 namespace
 {

@@ -14,6 +14,7 @@
                                     // ClientMarketCollectCategory (FUN_00437f70),
                                     // ClientMarketGetPrice (FUN_00438060)
 #include "Space/Objects/GameObj.h"         // CClientGameobj
+#include "Common/Loot.h"           // CLoot
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
 #include "Space/HUD/HUD_Core.h"        // HUDSampleShieldHitPoints (FUN_004d4b50)
 #include "Space/HUD/HUDTarget.h"             // HUDObjectVisitFlags (FUN_004d4d00), HUDObjectTypeIDs
@@ -42,13 +43,12 @@
 #include "Interface/WinFactory.h"
 
 #include "Common/Archetype.h"       // Archetype::GetEquipment / GetShip
-#include "Common/Object.h"         // CObject, CSimple, CEqObj, CShip, CLoot
-#include "Common/Goods.h"           // GoodList, GoodInfo, BaseDataList_get, Good2Arch
+#include "Common/Object.h"         // CObject
+#include "Common/GoodList.h"           // GoodList, GoodInfo, BaseDataList_get, Good2Arch
 #include "Common/IObjInspectImpl.h"           // IObjRW, IObjInspectImpl
 #include "Common/FLIDMaker.h"              // CreateID
 #include "Common/Reputation.h"      // Reputation::Vibe::GetAffiliation / GetInfocard,
                                     // Reputation::get_info_card
-#include "Common/Text.h"            // RenderDisplayList, StyleNode
 #include "Common/Universe.h"        // Universe::get_system, ISystem, IZone, SystemObject
 #include "Resources/StringIDs.h"
 

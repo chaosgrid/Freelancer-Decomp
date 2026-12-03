@@ -10,12 +10,12 @@
 
 #include "Core/ContentPlayerState.h"
 #include "Common/Csys.h"
-#include "Common/Goods.h"     // EquipDescVector (Act_SetShipAndLoadout)
 #include "Common/INIReader.h"
-#include "Common/Reputation.h" // Costume
+#include "Common/Reputation.h"
 #include "Server/Pub.h"
 #include "Common/FixedString.h"
 #include "X86Math/X86Math.h"
+#include "Common/EquipDesc.h"
 
 #include <list>
 #include <vector>

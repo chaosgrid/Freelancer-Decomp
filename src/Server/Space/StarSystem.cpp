@@ -6,10 +6,13 @@
 // Retail: Server.dll, Server\space\StarSys.cpp, class StarSystem.
 
 #include "Server/Pub.h"
-#include "Common/Net.h"
+#include "Common/Geometry.h"
+#include "Common/Hierarchy.h"
+#include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
 #include "IVP/ivp_real_object.h" // IVP_Real_Object +0x1c/+0xa4 (StarSystem_MPCollisionFilter)
-#include "Common/Equip.h" // EquipTraverser, CEGun (AddPlayer)
+#include "Common/Equip.h" // EquipTraverser
+#include "Common/ELauncher.h" // CEGun (AddPlayer)
 #include "Common/AsteroidSystem.h" // CmnAsteroid::CAsteroidSystem (SrvAsteroidSystem AddRef/Release/get_sys_id)
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
@@ -40,6 +43,9 @@
 #include "Server/IServerImpl.h"   // IServerImpl, Server
 #include "Server/Controller.h"
 #include "Common/AnimDB.h"     // AnimDB::Update (FUN_06d10320)
+#include "Common/Loot.h"
+#include "Common/Projectile.h"
+#include "Common/Solar.h"
 
 // LAB_06d06c30 -- the multiplayer collision filter StarSystem::init installs into
 // PhySys::m_pCollisionFilter. Collides when either side's client object is a munition (beam or

@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include "EngineObject.h"
+
 // Hardpoint and g_EngineComponent facets share a cache and nondelegating inner unknown.
 struct CHardpointObject : IHardpoint, IEngineComponent
 {

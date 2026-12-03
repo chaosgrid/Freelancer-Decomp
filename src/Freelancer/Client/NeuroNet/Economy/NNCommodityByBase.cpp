@@ -30,7 +30,9 @@
 
 #include "Common/Archetype.h"
 #include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/Goods.h"
+#include "Common/BaseData.h"
+#include "Common/EquipmentArchetype.h"
+#include "Common/GoodList.h"
 #include "Common/Universe.h"
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"

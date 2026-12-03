@@ -13,8 +13,8 @@
 #include "Common/CmnMisc.h"      // SUBOBJ_ID_NONE
 #include "Common/IObjInspectImpl.h"     // IObjInspect, IObjRW, ObjRwFromWatchable
 #include "AITargetList.h" // SystemManagerTimerTable::BuildAITargetList, GetAITargetList (ScanAutoTurretTargets)
-#include "Common/Object.h"    // CEqObj::m_EquipManager / get_behavior_interface (ScanAutoTurretTargets)
-#include "Common/Equip.h"     // CELauncher::cast / GetBarrelPosWS (ScanAutoTurretTargets)
+#include "Common/Object.h"
+#include "Common/ELauncher.h" // CELauncher::cast / GetBarrelPosWS (ScanAutoTurretTargets)
 
 #include <cmath>
 #include <cstring>

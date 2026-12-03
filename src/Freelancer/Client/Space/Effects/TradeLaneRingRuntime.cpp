@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, Client\Space\tradelane.cpp (0x005135b0..0x00516ae3).
 
 #include "TradeLaneRingRuntime.h"
+#include "Common/Solar.h"
 #include "Port/BitCast.h"
 
 #include "CliLauncher.h"

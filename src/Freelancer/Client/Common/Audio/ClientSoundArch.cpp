@@ -13,11 +13,12 @@
 #include "Core/PerfOptions.h"
 
 #include "Space/Effects/ClientEquipFX.h" // EquipFXListNode / FClientEquip (CliThrusterSound, FUN_0052f110)
+#include "Common/Heap.h"
 #include "Space/Objects/EquippedObj.h"  // CClientEquippedObj (CliThrusterSound +0x30)
-#include "Common/Equip.h"   // CEquip / CEThruster
-#include "Common/Object.h"  // CObject / CSimple::OwnerPlayer
+#include "Common/Equip.h"   // CEquip
+#include "Common/Object.h"  // CObject
 #include "Common/Csys.h"
-#include "Common/Goods.h"    // ThrusterEquipConsts
+#include "Common/Constants.h"
 #include "Space/PlayerSpawn.h"    // GetPlayerConnectionID (DAT_00673344), GetPlayerCharacterID
 #include "Space/Cameras/SpaceCamera.h"    // IsFirstPersonCameraCurrent (FUN_0054bc80)
 #include "Common/FLIDMaker.h"
@@ -25,6 +26,7 @@
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"
 #include "SoundConfig.h"
 #include "SoundStreamer/SoundStreamer.h"

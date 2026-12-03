@@ -1,10 +1,9 @@
 // The binary RDL streams: BinaryRDLReader turns a stream of records into a
 // RenderDisplayList, BinaryRDLWriter writes one back. The record format is documented on
-// BinaryRDLReader in Common/Text.h.
+// BinaryRDLReader in Common/RenderDisplayList.h.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 
-#include "Common/Text.h"
 #include "TextInternal.h"
 
 #include <cstring>

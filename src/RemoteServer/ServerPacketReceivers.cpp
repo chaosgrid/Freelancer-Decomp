@@ -10,7 +10,6 @@
 #include "RPC/IServerImpl.h"
 #include "Server/Pub.h"
 #include "RPC/IClient.h"
-#include "Common/Goods.h"        // CostumeHint (0x4d LOADHINT), EquipDescVector
 #include "Server/CreateInfo.h"   // CShipCreateInfo / CSolarCreateInfo / loot / guided
 #include "Server/CharacterSet.h" // CharacterSet::CharacterInfo (0x03)
 #include "Common/CmnMisc.h"
@@ -20,6 +19,9 @@
 #include "RPC/IClientArgs.h" // MineExplosion (0x31)
 #include "ServerPacketReceivers.h"
 #include "../RemoteCommon/ServerChannelCodecs.h"
+#include "../RemoteCommon/ServerChannelCodecs01To1F.h"
+#include "../RemoteCommon/ServerChannelCodecs20To3F.h"
+#include "../RemoteCommon/ServerChannelCodecs40To5B.h"
 
 #include <list>
 #include <new>

@@ -5,6 +5,7 @@
 // Retail: Common.dll (06302940..06302cb0).
 
 #include "PhySysInternal.h"
+#include "Common/Constants.h"
 
 // Defined with the other constants (declared in Common/Constants.h).
 extern float g_CollisionDamageFactor;

@@ -31,7 +31,6 @@
 
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "Common/Csys.h"
-#include "Common/Text.h" // FmtStr
 #include "Interface/EventHandler.h"
 
 #include <list>

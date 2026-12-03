@@ -9,7 +9,8 @@
 //
 // Retail: Common.dll.
 
-#include "Common/Goods.h"
+#include "Common/EquipmentArchetype.h"
+#include "Common/GoodList.h"
 #include "Common/INIReader.h"  // StringAlloc
 #include "Common/CmnMisc.h" // SUBOBJ_ID_NONE
 #include "DACOM/CallDacomStricmp.h"
@@ -591,7 +592,7 @@ float EquipDescList::GetCargoSpaceOccupied() const
 // ===========================================================================
 // Retail Common.dll exports every member of its VC6 std::list<EquipDesc> (55) and
 // std::vector<EquipDesc> (47); FreeLancer.exe, Server.dll and rpclocal.dll import them by
-// name. The port exports the modern instantiations; importing declarations are in Goods.h.
+// name. The port exports the modern instantiations; importing declarations are in EquipDesc.h.
 // ===========================================================================
 template class COMMON_API std::list<EquipDesc>;
 template class COMMON_API std::vector<EquipDesc>;

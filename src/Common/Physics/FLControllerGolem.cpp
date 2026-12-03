@@ -8,6 +8,7 @@
 // Retail: Common.dll, class FLControllerGolem.
 
 #include "PhySysInternal.h"
+#include "Common/Hierarchy.h"
 
 using namespace CmnPhySys;
 

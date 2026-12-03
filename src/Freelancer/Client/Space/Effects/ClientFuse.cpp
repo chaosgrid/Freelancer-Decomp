@@ -7,11 +7,10 @@
 
 #include "ClientFuse.h"
 
-#include "CliLauncher.h" // GameobjEffectListStorage::Remove (FUN_004fcef0), EffectCompanion::Clear
+#include "CliLauncher.h" // EffectCompanion::Clear
 #include "Action_Explode.h" // Action_Explode::Create (FUN_005361e0)
-#include "Space/Objects/GameObj.h"   // CClientGameobj, ExplosionArchAddRef / Release
+#include "Space/Objects/GameObj.h"   // CClientGameobj, ExplosionArchAddRef / Release, GameobjEffectListStorage::Remove (FUN_004fcef0)
 #include "Space/Objects/ClientObjDB.h"     // ClientObjDB_GetKindHead (FUN_00540fc0)
-#include "Common/Goods.h"     // FindHardpoint_OS / _PS / HardpointToWorld / HardpointInfo
 #include "Common/PhySys.h"    // PhySys::LinearImpulse
 #include "ParticleEffect.h"  // CliCreateEffectOneShot / CliCreateEffectWorldOneShot(On)
 #include "Common/Graphics/VisEffectArch.h"  // FindEffectArch / EffectArch::AddRef / EffectArch::Release

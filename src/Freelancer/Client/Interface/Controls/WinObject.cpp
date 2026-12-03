@@ -8,6 +8,7 @@
 #include "Interface/Win3DEngineSubmit.h"
 
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
 
 CWinObject::CWinObject()

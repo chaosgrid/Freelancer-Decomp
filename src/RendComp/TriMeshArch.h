@@ -7,6 +7,7 @@
 
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "RendCompInternal.h"
+#include "Render/IMesh.h"
 #include "Shading/Shading.h" // IMaterialLibrary (archetype +0x21C)
 
 #include <cstddef>

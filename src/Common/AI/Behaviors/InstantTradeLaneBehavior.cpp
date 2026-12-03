@@ -7,7 +7,7 @@
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class InstantTradeLaneBehavior.
 
 #include "InstantTradeLaneBehavior.h"
-#include "Common/Object.h"  // CObject::m_ObjectClass, CShip::request_exit_tradelane
+#include "Common/Object.h"  // CObject::m_ObjectClass
 #include "Common/SystemManager.h"  // SystemManager::Thrust -- TurnOff
 
 // FUN_062cee50. Behavior's ctor FUN_062d2020 runs first. Deviation: retail then installs the

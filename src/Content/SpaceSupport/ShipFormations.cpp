@@ -14,7 +14,8 @@
 #include "GateLocks.h"   // IsContentGateLocked
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"         // CreateID
-#include "Common/NewCharDB.h"         // pub::StateGraph::GetStateGraph
+#include "Common/NewCharDB.h"
+#include "Common/PubStateGraph.h"     // pub::StateGraph::GetStateGraph
 #include "Server/Pub.h"
 
 #include <cmath>

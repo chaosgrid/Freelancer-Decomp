@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "Common/EquipmentArchetype.h"
+#include "Common/Simple.h"
+
 // CLoot: cargo container dropped by destroyed ships/solars.
 // CLoot::init 0x4c460 / CLoot::CLoot 0x4c400 / CLoot::update 0x4c680.
 // Size from the allocation site, operator_new(0x104) before CLoot::CLoot.

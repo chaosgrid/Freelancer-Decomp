@@ -6,6 +6,7 @@
 // Retail: freelancer.exe, Client\space\space.cpp (class SpaceApp).
 
 #include "SpaceApp.h"
+#include "Common/Geometry.h"           // Geometry::Sphere
 
 #include "GameFlow/CharacterInfoDB.h"         // ResetCharacterScripts (FUN_00435630)
 #include "NeuroNet/Chat/ChatInit.h"              // ChatShowMsgWin (FUN_0046a4a0)
@@ -13,7 +14,7 @@
 #include "Core/MainCommandHandler.h"   // SetClientQuitRequested (DAT_0067ecbd)
 #include "NeuroNet/NNArrivalText.h"        // NNArrivalTextShowSystemNow (FUN_0045b490)
 #include "Space/HUD/HUDTarget.h"             // HUDIsMousePickBlocked (FUN_0045a740)
-#include "Common/CmnMisc.h"            // Geometry::Sphere, SinglePlayer, GetFileSysPath, GetFullFilename
+#include "Common/CmnMisc.h"            // SinglePlayer, GetFileSysPath, GetFullFilename
 #include "Common/Universe.h"        // ISpatialPartition, SpatialFill
 #include "DACOM/DACOM.h"                  // FDUMP
 #include "Core/Player.h" // FUN_004c4a30 / FUN_004c4a60
@@ -63,7 +64,8 @@
 #include "Render/IRenderPipeline.h"
 #include "Common/Object.h"
 #include "Common/INIReader.h"     // RefreshLoadingProgress
-#include "Server/Pub.h"  // IServer (DAT_0067ecd0)
+#include "Server/Pub.h"
+#include "Server/IServer.h" // IServer (DAT_0067ecd0)
 #include "Network/ServerConnect.h" // GetLocalServerInterface
 
 #include <stdarg.h>

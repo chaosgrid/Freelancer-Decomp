@@ -32,6 +32,7 @@
 
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
+#include "Common/RenderDisplayList.h"
 
 #include <stddef.h>
 #include <string>

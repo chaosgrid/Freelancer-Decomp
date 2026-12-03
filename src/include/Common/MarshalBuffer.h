@@ -7,8 +7,10 @@
 
 #pragma once
 
+#include "Common/Costume.h"  // Costume
+
 #include "Exports.h"
-#include "Reputation.h" // Costume
+#include "Reputation.h"
 
 #include <cstddef>
 #include <cstring>

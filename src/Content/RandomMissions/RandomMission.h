@@ -14,7 +14,6 @@
 #include "RandomMissionGen.h"
 #include "RandomMissionOffer.h"     // CRmOffer (the +0x7c offers, RmRef<CRmOffer>)
 #include "Server/Controller.h"
-#include "Common/Text.h"
 
 #include <cstdio>
 #include <list>

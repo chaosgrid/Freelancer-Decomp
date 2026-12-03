@@ -19,11 +19,12 @@
 #include "DALib/DALib.h"
 #include "Alchemy/Alchemy.h"
 #include "Common/Archetype.h"
-#include "Common/Object.h"   // CompoundInstanceList
-#include "Common/Goods.h"
+#include "Common/Object.h"
+#include "Common/Hierarchy.h"  // CompoundInstanceList
 #include "Common/INIReader.h"       // StringAlloc
 #include "Common/CmnMisc.h"      // malloc_strcpy / malloc_strfree
-#include "Common/NewCharDB.h"   // RtcSlider
+#include "Common/NewCharDB.h"
+#include "Common/RTCSlider.h"   // RtcSlider
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"

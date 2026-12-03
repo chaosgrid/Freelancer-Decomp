@@ -1,6 +1,6 @@
 // Declarations of CObject, the base of the object classes of Common.dll, with EngineObject and
 // the archetype groups. The subclasses (CSimple, the projectile, loot and asteroid classes,
-// CEqObj, CShip, CSolar) have their own headers, included from here.
+// CEqObj, CShip, CSolar) have their own headers.
 //
 // Layouts are taken from the retail constructors. EngineObject is the IEngineInstance
 // implementation under every object. See docs/re/common_physys.md.
@@ -15,12 +15,10 @@
 // See docs/re/common_physys.md.
 
 #include "Archetype.h"
-#include "Equip.h"
-#include "Csys.h"
-#include "Goods.h"   // BaseWatcher (CGuided::m_TargetWatch)
-#include "CmnMisc.h"    // DamageEntry::SubObjFate (CArchGroup::Kill)
+#include "BaseProperties.h"
+#include "EqObjArchetype.h"
+#include "IObjDB.h"
 #include "PhySys.h"
-#include "Reputation.h" // Costume (CEqObj::SpaceCostume)
 #include "CheapSet.h" // CheapSet<CObject*> (CObject::get_intruder_set_r)
 #include "DACOM/DACOM.h"
 #include "EngBase/IEngineInstance.h" // IEngineInstance (EngineObject's base)
@@ -417,20 +415,3 @@ public:
 };
 
 static_assert(sizeof(CEquipmentObj) == 0x9c, "CEquipmentObj sizeof 0x9c");
-
-// Parts of a split header, included in place.
-#include "Common/Simple.h"
-
-#include "Common/Projectile.h"
-
-#include "Common/Loot.h"
-
-#include "Common/Asteroid.h"
-
-#include "Common/EqObj.h"
-
-#include "Common/Ship.h"
-
-#include "Common/Solar.h"
-
-#include "Hierarchy.h"

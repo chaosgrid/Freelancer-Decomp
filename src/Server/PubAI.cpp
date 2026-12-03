@@ -5,9 +5,9 @@
 // Retail: Server.dll, namespace pub::AI.
 
 #include "Server/Pub.h"
+#include "Server/PlayerDB.h"
 #include "Common/PathfindManager.h" // PathfindManager (pub::AI::SubmitState)
 #include "Common/FLIDMaker.h"
-#include "Common/Goods.h"
 #include "Common/Universe.h"
 #include "Common/Archetype.h"
 #include "Common/Reputation.h"
@@ -23,8 +23,8 @@
 #include "Space/SrvGameObject.h"
 #include "Server/StarSystem.h"
 #include "Common/CmnMisc.h"
-#include "Common/Net.h"      // IsMPServer (AdjustCash's gate)
-#include "Common/NewCharDB.h"   // RtcSlider::get_slider (pub::GF::GetRtcPerformanceSlider)
+#include "Common/NewCharDB.h"
+#include "Common/PubStateGraph.h"
 #include "X86Math/X86Math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
 #include "Server/CreateInfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
 #include "RPC/IClient.h"

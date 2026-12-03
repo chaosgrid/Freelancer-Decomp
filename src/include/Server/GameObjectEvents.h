@@ -11,13 +11,9 @@
 #include <list>
 #include <vector>
 
-#include "Common/IObjInspectImpl.h"
-#include "Common/Object.h"
+#include "Common/Equip.h"
+#include "Common/Explosion.h"
 #include "Common/Archetype.h"
-#include "Common/Goods.h"
-#include "Common/CmnMisc.h"
-#include "Exports.h"
-#include "SpaceObjInfo.h"
 // Common.dll's instantiation of std::vector<unsigned short> (extern template): without it a
 // user of these records outside Server would instantiate its own copy.
 #include "Common/Fuse.h"

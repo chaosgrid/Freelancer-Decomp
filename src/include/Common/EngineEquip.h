@@ -4,6 +4,10 @@
 
 #pragma once
 
+#include "Common/Equip.h"
+#include "Common/PhySys.h"
+#include "Common/RoomData.h"
+
 // Listing CEPower operator_new(0x20). Type 0x40000. Capacity from Power+0x70.
 // Base is CInternalEquip: ??_7CEPower@@6B@ (.rdata:0639ca64) slot 10 is
 // CInternalEquip::GetEquipDesc, and ~CEPower (.text:0629f3ea) restamps the CInternalEquip table.

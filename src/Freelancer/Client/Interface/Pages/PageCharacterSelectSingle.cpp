@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class PageCharacterSelectSingle.
 
 #include "PageCharacterSelectSingle.h"
+#include "Common/EqObjArchetype.h"
 
 #include "Common/Fonts/FontString.h"       // HUDWideText, HUDWideText::Assign (FUN_00413df0)
 #include "Core/FrameTimer.h"        // GetClientFrameTimeCapped (FUN_0042d680)
@@ -25,7 +26,6 @@
 
 #include "Common/Archetype.h"  // Archetype::GetShip
 #include "Common/CmnMisc.h"       // filetime_to_wstring
-#include "Common/Text.h"
 #include "Common/FixedString.h"    // TString<32> (FUN_00420750)
 #include "Common/Universe.h"   // Universe::get_system
 #include "Resources/StringIDs.h"

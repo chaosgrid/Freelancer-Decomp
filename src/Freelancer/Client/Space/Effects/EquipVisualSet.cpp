@@ -13,7 +13,8 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Common/Archetype.h"
-#include "Common/Goods.h"
+#include "Common/GoodList.h"
+#include "Common/Hardpoint.h"
 
 #include <stdint.h>
 #include <string.h>

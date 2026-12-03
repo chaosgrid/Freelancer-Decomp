@@ -13,6 +13,7 @@
 #include "Common/Heap.h"          // Heap (g_GameLightHeap)
 #include "Common/INIReader.h"     // INIReader (LightAnimationLoad, CGameLight::Load)
 #include "DALib/DALib.h"          // DALib::g_Engine
+#include "EngBase/EngBase.h"
 #include "DACOM/DACOM.h"          // g_Fdump
 #include "Core/Globals.h"         // CopyBoundedString
 #include "X86Math/X86Math.h"      // CI3DMathEngine::MulTransform

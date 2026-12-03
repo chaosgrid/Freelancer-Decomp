@@ -5,6 +5,7 @@
 // Retail: Common.dll, Common\CELauncher.cpp.
 
 #include "Common/Equip.h"
+#include "Common/ELauncher.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/AnimDB.h"

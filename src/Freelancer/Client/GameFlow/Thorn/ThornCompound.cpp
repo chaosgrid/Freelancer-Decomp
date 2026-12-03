@@ -7,6 +7,7 @@
 #include "ThornCompound.h"
 
 #include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "Script.h"
 #include "GameFlow/RoomControl.h"
 #include "X86Math/X86Math.h"

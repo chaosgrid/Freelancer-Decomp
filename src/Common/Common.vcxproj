@@ -89,7 +89,6 @@
     <ClInclude Include="..\include\Common\Spatial.h" />
     <ClInclude Include="Universe\Zone.h" />
     <ClInclude Include="Universe\ZoneInternal.h" />
-    <ClInclude Include="..\include\Common\Goods.h" />
     <ClInclude Include="..\include\Common\ThornScript.h" />
     <ClInclude Include="..\include\Common\Hardpoint.h" />
     <ClInclude Include="..\include\Common\StrafeDir.h" />
@@ -136,12 +135,10 @@
     <ClInclude Include="..\include\Common\ActionDB.h" />
     <ClInclude Include="Objects\LaneAction.h" />
     <ClInclude Include="Objects\LaunchAction.h" />
-    <ClInclude Include="..\include\Common\Text.h" />
     <ClInclude Include="..\include\Common\RichText.h" />
     <ClInclude Include="..\include\Common\FmtStr.h" />
     <ClInclude Include="..\include\Common\TextRenderContext.h" />
     <ClInclude Include="..\include\Common\RenderDisplayList.h" />
-    <ClInclude Include="..\include\Common\Net.h" />
     <ClInclude Include="..\include\Common\Watchable.h" />
     <ClInclude Include="..\include\Common\MarshalBuffer.h" />
     <ClInclude Include="..\include\Common\StateMachine.h" />
@@ -440,7 +437,6 @@
     <ClInclude Include="..\IVP\ivp_physics\ivp_calc_next_psi_solver.h" />
     <ClInclude Include="..\IVP\ivp_physics\ivp_cluster_manager.h" />
     <ClInclude Include="..\IVP\ivp_physics\ivp_surman_polygon.h" />
-    <ClInclude Include="..\IVP\ivp_physics\ivp_phantom.h" />
     <ClInclude Include="..\IVP\ivp_utility\ivp_u_set_active.h" />
     <ClInclude Include="..\IVP\ivp_collision\ivp_ray_solver.h" />
     <ClInclude Include="..\IVP\ivp_collision\ivp_compact_surface.h" />

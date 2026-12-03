@@ -16,13 +16,13 @@
 #include "Common/IObjDB.h"
 #include "Common/Csys.h"   // Acquire3DMathEngine, MatrixColumn2 (update_current_behavior_direction)
 #include "X86Math/X86Math.h"       // CI3DMathEngine::TransposeTransform, Vector, Matrix
-#include "Common/Goods.h"
 #include "AITargetList.h" // GetAITargetList / SystemManagerTimerTable::GetClosestTrailingShipDistance --
                                   // the SystemManager+0x34 AI target list that
                                   // get_closest_trailing_ship tail-calls into
 
 #include "Common/CmnMisc.h" // SinglePlayer() -- UpdateBehaviorTick's docking-target probe
 #include "Common/NewCharDB.h"
+#include "Common/PubStateGraph.h"
 #include "Common/PubAI.h"
 #include "Common/PathfindManager.h" // PathfindManager -- IBehaviorManager+0x0C
 #include "Server/IServerTypes.h" // XSetManeuver -- OnEvent case 2's payload

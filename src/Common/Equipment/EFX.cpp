@@ -10,6 +10,7 @@
 #include "Common/AnimDB.h"  // AnimDB::Add/Rem
 
 #include "Common/Object.h"
+#include "Common/Hierarchy.h"
 #include "Common/Csys.h"
 #include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"
