@@ -12,41 +12,41 @@ The original DLLs are never loaded. `bin/DACOM.INI` sets `DllPath = .\`, and eve
 
 | DLL | Role | Sources | Status |
 |-----|------|-----------|--------|
-| `dacom.dll` | core: `COManager`, the built-in INI parser (`IProfileParser`), CRC registry, `FDUMP`, `LogStream` | `src/dacom` | port |
+| `dacom.dll` | core: `COManager`, the built-in INI parser (`IProfileParser`), CRC registry, `FDUMP`, `LogStream` | `src/DACOM` | port |
 | `DALib.dll` | `DALib::Startup/Shutdown`, brings up the rest of the engine; in retail pulls in zlib by ordinal | `src/DALib` | port |
 | `ReadFile.dll` | `FileSystem` (DOS/UTF/MEM), `SearchPath` | `src/ReadFile` | port |
-| `x86math.dll` | `3DMathEngine` | `src/x86math` | port |
+| `x86math.dll` | `3DMathEngine` | `src/X86Math` | port |
 | `EngBase.dll` | `Animation`, `Hardpoint`, `Engine`, `ChannelArchetype` | `src/EngBase` | port |
-| `system.dll` | `SystemContainer`, loading of `[System]` components | `src/system` | port |
+| `system.dll` | `SystemContainer`, loading of `[System]` components | `src/System` | port |
 | `rp8.dll` (port: `RP9.dll`) | render pipeline; the port is a Direct3D 9 pipeline (`DirectX9`), see [rp9.md](re/rp9.md) | `src/RP9` | port |
 | `SoundManager.dll` / `SoundStreamer.dll` | SFX (DirectSound/EAX) and streaming audio (ACM); create DirectSound via `CoCreateInstance` | `src/SoundManager`, `src/SoundStreamer` | port |
 | `Deformable2.dll` | deformable meshes, skinning, IK | `src/Deformable2` | port |
 | `Thorn.dll` | THORN: `.thn` scene scripts, embedded Lua 3.2, curves | `src/Thorn` | port |
 | `Shading.dll` | textures, materials, batcher | `src/Shading` | port |
 | `RendComp.dll` | `VMesh`, `TriMesh`, `SphereMesh`, `RenderManager` | `src/RendComp` | port |
-| `alchemy.dll` | particles / FX | `src/alchemy` | port |
-| `ximage.dll` | `BigImage` (large intro/RichDisplay rasters) | `src/ximage` | port |
-| `flmaterials.dll` | FL game materials, `FLAppearance` | `src/flmaterials` | port |
+| `alchemy.dll` | particles / FX | `src/Alchemy` | port |
+| `ximage.dll` | `BigImage` (large intro/RichDisplay rasters) | `src/XImage` | port |
+| `flmaterials.dll` | FL game materials, `FLAppearance` | `src/FLMaterials` | port |
 | `zlib.dll` | C API (not DACOM, not in `[Libraries]`); retail `DALib` imports it by ordinal | `src/zlib` | port |
 | `Common.dll` | shared runtime: `Csys`, INI, networking, hardpoint, physical objects. About 3.9k exports, C++ classes, not factories. `freelancer.exe` links against the port's `Common.lib` | `src/Common` (+ `src/IVP`, `src/qhull`) | port |
-| `luaprofile.dll` | Lua 3.2 VM, the DACOM component `"ILua"`; not loaded in retail, not in `[Libraries]`. `IProfileParser` is answered by the built-in dacom parser | `src/luaprofile` | port |
-| `movie.dll` | intro video (`MediaPlayer::*`, WM ASF Reader graph) | `src/movie` | port |
-| `imeui.dll` | IME UI (CJK) | `src/imeui` | port |
+| `luaprofile.dll` | Lua 3.2 VM, the DACOM component `"ILua"`; not loaded in retail, not in `[Libraries]`. `IProfileParser` is answered by the built-in dacom parser | `src/LuaProfile` | port |
+| `movie.dll` | intro video (`MediaPlayer::*`, WM ASF Reader graph) | `src/Movie` | port |
+| `imeui.dll` | IME UI (CJK) | `src/IMEUI` | port |
 
-`IVP` (physics) and `qhull` are part of the `Common` build. The interfaces shared between modules are in `src/include/`.
+`IVP` (physics) and `qhull` are part of the `Common` build; the libraries of other parties are described in [third_party.md](third_party.md). The interfaces shared between modules are in `src/include/`.
 
 ## Client, game world, server
 
 | DLL | Role | Sources | Status |
 |-----|------|-----------|--------|
-| `freelancer.exe` | entry point, menu, space, UI | `src/freelancer` | port |
+| `freelancer.exe` | entry point, menu, space, UI | `src/Freelancer` | port |
 | `Content.dll` | missions, AI, populators; loaded from `[Initial SP DLLs]` after engine initialisation; lives in `DLLS/BIN/` in the original game's installation; in this project it is built into `bin\` and loaded from there (the `path` key of `[Initial SP DLLs]` and `[Initial MP DLLs]` in `bin\freelancer.ini` is `.`) | `src/Content` | port |
-| `rpclocal.dll` | local SP server, a thin wrapper over `Server.dll` (`IServer`) | `src/rpclocal` | port |
+| `rpclocal.dll` | local SP server, a thin wrapper over `Server.dll` (`IServer`) | `src/RPCLocal` | port |
 | `Server.dll` | server side of the world (SP and dedicated) | `src/Server` | port |
 | `FLServer.exe` | dedicated server | `src/FLServer` | port |
 | `remoteserver.dll` / `RemoteClient.dll` | MP transport (client and server sides of one `Network\` code base) | `src/RemoteServer`, `src/RemoteClient`, `src/RemoteCommon` | port |
-| `gundll.dll` | list server library: a COM object over DirectPlay 8 through which the dedicated server registers with a list server and the client fetches the server list; not a DACOM component, loaded by DALib's `CGunWrapper` from `..\exe\gundll.dll`. See [gundll.md](re/gundll.md) and [list_server_protocol.md](re/list_server_protocol.md) | `src/gundll` | port; built into `bin\`, copied to `EXE\` by the Release build |
-| `listserver.exe` | list server: a DirectPlay 8 server with which dedicated servers register and from which clients fetch the server list, through the original or the rebuilt `gundll.dll`; not part of the original game, not loaded by it. See [listserver.md](listserver.md) | `src/listserver` | project-only program; built into `bin\` |
+| `gundll.dll` | list server library: a COM object over DirectPlay 8 through which the dedicated server registers with a list server and the client fetches the server list; not a DACOM component, loaded by DALib's `CGunWrapper` from `..\exe\gundll.dll`. See [gundll.md](re/gundll.md) and [list_server_protocol.md](re/list_server_protocol.md) | `src/GunDll` | port; built into `bin\`, copied to `EXE\` by the Release build |
+| `listserver.exe` | list server: a DirectPlay 8 server with which dedicated servers register and from which clients fetch the server list, through the original or the rebuilt `gundll.dll`; not part of the original game, not loaded by it. See [listserver.md](listserver.md) | `src/ListServer` | project-only program; built into `bin\` |
 
 ## Resource DLLs
 

@@ -41,5 +41,5 @@ The `ILua` facet (slot 3) calls a global Lua function `(name, out_rec*, argc, ar
 
 ## Known differences
 
-- `luaV_tostring` prints a number with the UCRT `sprintf("%.16g")`. The original uses MSVCRT. For `1e20` this gives `"1e+20"` in the port and `"1e+020"` in the original. The result is interned and visible to Lua. The difference is recorded in [crt_compat.md](../crt_compat.md).
+- `luaV_tostring` formats a number with `MsvcrtFormatLuaNumber`, which gives the text of the original's MSVCRT `sprintf("%.16g")` (`"1e+020"` for `1e20`). The result is interned and visible to Lua. See [crt_compat.md](../crt_compat.md).
 - The port does not use `FL_DevOnlyLibs.ini` (it is not in the repository). It is not known what the development version of the original loaded through it.
