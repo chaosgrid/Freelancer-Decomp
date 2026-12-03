@@ -104,7 +104,7 @@ Built into `thorn.dll` and into `luaprofile.dll`, each with its own copy. Both c
 - `src/Thorn/lua32`, compiled by `src/Thorn/Thorn.vcxproj` into `Thorn.dll`: the core, `lmathlib.c`, `liolib.c` and `lstrlib.c` (`lstrlib.c` supplies helpers to `liolib.c`; `lua_strlibopen` is not called). The parser comes from `lparser_stub.c`, which includes `src/LuaProfile/lua32/src/lparser.c`.
 - `src/LuaProfile/lua32`, compiled by `src/LuaProfile/luaprofile.vcxproj` into `luaprofile.dll`: the core with the base library only, and `lua32_layout.c` (size checks of `lua_State` and `TObject`).
 
-Both are based on Lua 3.2.2. `ORIGIN.txt` in each folder names the source archive (`lua-3.2.2.tar.gz` and its SHA-256); its list of alterations covers `lua.h` and `llex.c` only.
+Both are based on Lua 3.2.2. `ORIGIN.txt` in each folder names the source archive (`lua-3.2.2.tar.gz`; Thorn's also gives its SHA-256) and summarises the local changes.
 
 ### Differences
 
