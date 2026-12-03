@@ -7,7 +7,7 @@
 //
 // Retail: Thorn.dll, IParamCurve.
 
-#include "Thorn.h"
+#include "ThornInternal.h"
 #include "SplineMath.h"
 #include "Port/BitCast.h"
 

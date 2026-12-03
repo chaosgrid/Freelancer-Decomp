@@ -22,8 +22,8 @@
 // Forward declarations for types not yet ported
 // ============================================================================
 
-// IStateGraph -- the pub::m_StateGraph record (common_newchar.h). IBehaviorManager+0x04 holds
-// the one pub::m_StateGraph::get_state_graph_internal returned; the export
+// IStateGraph -- the pub::StateGraph record (Common/PubStateGraph.h). IBehaviorManager+0x04 holds
+// the one pub::StateGraph::GetStateGraphInternal returned; the export
 // ?get_state_graph@IBehaviorManager@@QAEPBUIStateGraph@@XZ names it. The former
 // "IUStateGraph" here was an invented name for the same pointer.
 struct IStateGraph;

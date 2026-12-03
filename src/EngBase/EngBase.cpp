@@ -6,8 +6,8 @@
 // Retail: EngBase.dll.
 
 #include "X86Math/X86Math.h"
-#include "EngBase.h"
 #include "EngBaseInternal.h"
+#include "MathEngineCalls.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cmath>

@@ -8,8 +8,8 @@
 // Retail: imeui.dll, class IMEFocus.
 
 #include "IMEUI/IMEUI.h"
-#include "CImeUiFont.h"
-#include "ImeUiCore.h"
+#include "ImeUiFont.h"
+#include "IMEUICore.h"
 #include <ctfutb.h>
 #include <cstring>
 #include <cwchar>

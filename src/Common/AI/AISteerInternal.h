@@ -611,7 +611,7 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
 // unless the object is the player). The .cpp has the section-by-section addresses.
 bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix& workingFrame, Vector& bankVector, unsigned char mode);
 
-// LAB_062d9d00 is SplineMoveIdea::Update (common_idea.h, common_splinemoveidea.cpp).
+// LAB_062d9d00 is SplineMoveIdea::Update (SplineMoveIdea.h, common_splinemoveidea.cpp).
 
 // SustainedThresholdTimer (FUN_062e6a20) is declared in common_systemmanager.h, next to the
 // timer table that holds eleven of them.
@@ -626,7 +626,7 @@ void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface);
 // The AI fire-control functions FUN_062ea050..FUN_062ebb10 are members of
 // SystemManagerGunGroupManager / CmDropperWatcher (common_systemmanager.h); their
 // definitions are in common_aifirecontrol.cpp. FUN_062e8400 is
-// SystemManagerTimerTable::HasTargetInForwardArc.
+// SystemManagerTimerTable::HasTargetInForwardArc (common_sysmgr_timertable.cpp).
 
 // FUN_062eb020. A thiscall helper on a Transform, RET 8: *Out = the math engine's
 // InverseTransform (+0x3c) of *In by *Self (through a 12-byte local); returns Out.

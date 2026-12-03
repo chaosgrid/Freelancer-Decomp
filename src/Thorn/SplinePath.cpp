@@ -9,7 +9,7 @@
 //
 // Retail: Thorn.dll, CV_CRSplinePath and CV_CROrientationSplinePath.
 
-#include "Thorn.h"
+#include "ThornInternal.h"
 #include "Port/BitCast.h"
 #include "SplineMath.h"
 

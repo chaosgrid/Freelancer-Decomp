@@ -6,9 +6,9 @@
 #include "GunMessageFields.h"
 
 #include "GunMemory.h"
-#include "GunText.h"
-#include "GunXmlParser.h"
-#include "GunXmlWriter.h"
+#include "Text.h"
+#include "XmlDocument.h"
+#include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 
 #include <malloc.h>

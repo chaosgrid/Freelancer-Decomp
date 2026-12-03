@@ -16,7 +16,7 @@
 
 #include "RPC/Packet.h"
 #include "DALib/Net.h"
-#include "../RemoteCommon/remote_packet_codecs.h"
+#include "../RemoteCommon/PacketCodecs.h"
 
 CClientImpl g_Client;
 

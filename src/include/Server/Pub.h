@@ -755,7 +755,7 @@ namespace Player {
 // the six OwnerList<CargoDesc> members (default and copy ctor, dtor, operator=, vftable,
 // free) from Common.dll, Server.dll and freelancer.exe with identical bodies, so each
 // module expands OWNERLIST_CARGODESC_EXPORTS once (common_goodinfo.cpp,
-// Space/server_starsys.cpp, client_objdb.cpp).
+// Space/server_pubspace.cpp, client_objdb.cpp).
 // ============================================================================
 namespace pub {
 namespace SpaceObj {

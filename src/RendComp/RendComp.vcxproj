@@ -51,24 +51,24 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="RendComp.h" />
-    <ClInclude Include="TriMesh.h" />
+    <ClInclude Include="RendCompInternal.h" />
+    <ClInclude Include="TriMeshArch.h" />
     <ClInclude Include="RenderPlugin.h" />
-    <ClInclude Include="VMeshPart.h" />
+    <ClInclude Include="FVMeshPart.h" />
     <ClInclude Include="..\include\RendComp\RendComp.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="RendComp.cpp" />
     <ClCompile Include="RenderManager.cpp" />
-    <ClCompile Include="TriMeshArchetype.cpp" />
-    <ClCompile Include="TriMeshPlugin.cpp" />
+    <ClCompile Include="TriMeshArch.cpp" />
+    <ClCompile Include="TriMesh.cpp" />
     <ClCompile Include="SphereMeshPlugin.cpp" />
-    <ClCompile Include="VMeshData.cpp" />
-    <ClCompile Include="VMeshLibrary.cpp" />
-    <ClCompile Include="VMeshWire.cpp" />
-    <ClCompile Include="VMeshPart.cpp" />
-    <ClCompile Include="VMeshPlugin.cpp" />
+    <ClCompile Include="VmeshData.cpp" />
+    <ClCompile Include="FVMeshLibrary.cpp" />
+    <ClCompile Include="FVMeshWire.cpp" />
+    <ClCompile Include="FVMeshPart.cpp" />
+    <ClCompile Include="FVMeshPlugin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\dacom\dacom.vcxproj">

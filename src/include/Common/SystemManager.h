@@ -4,7 +4,7 @@
 //
 // AITarget is the 0x88-byte AI-target cache record; one is embedded in SystemManager at +0x14FC
 // for the ship itself. The steering helpers are in common_aisteer.h and the ideas in
-// common_idea.h.
+// src/Common/AI/Ideas/.
 //
 // Retail: Common.dll, class SystemManager.
 
@@ -419,19 +419,19 @@ struct SystemManagerTimerTable
 
     // FUN_062e7400: for a moon/planet base (type & 3), walks m_ObjectDB's docking rings (type
     // mask 0x20) and returns the first whose get_dock_target equals the base's get_base id;
-    // null otherwise. Defined in common_aiintercept.cpp.
+    // null otherwise. Defined in common_sysmgr_timertable.cpp.
     IObjRW* FindObjectDockingAtBase(IObjInspect const* baseIface) const;
 
     // FUN_062e8400. True when some target of SystemManagerTimerTable::BuildAITargetList with a type in 0x7f0000 lies
     // ahead of the own ship (Owner's +0x14FC record) within MaxRange, moves faster than 10,
     // heads the same way (forward dot > 0.95f), is hostile (attitude <= -0.6f) and lies within
-    // MaxAngle radians of the own forward axis. Definition: common_aifirecontrol.cpp.
+    // MaxAngle radians of the own forward axis. Definition: common_sysmgr_timertable.cpp.
     bool HasTargetInForwardArc(float maxAngle, float maxRange);
 
     // FUN_062e74e0. Unless the own ship (Owner->Watcher) is missing or its scanner
     // (m_ScannerEquipID) reports EQUIP_STATUS_FLAG_DESTROYED, OutList = the ship's
     // get_scanlist(FilterMask, m_KeepCache); true when that answered 0. Callers test OutList.
-    // Definition: common_obstacleavoidance.cpp.
+    // Definition: common_sysmgr_timertable.cpp.
     bool GetOwnScanList(ScanList const*& outList, unsigned filterMask);
 
     void Construct();
@@ -889,7 +889,43 @@ static_assert(offsetof(SystemManagerGunGroupManager, m_CmDroppers) == 0x1218, "G
 // IBehaviorManager's dtor inlines it): the BaseWatcher at +0x14, then the one at +0x0C --
 // the members' reverse declaration order.
 // ---------------------------------------------------------------------------
-struct FormationFollowerEnvelope; // common_gotobehavior.h
+
+// ============================================================================
+// The formation-follower envelope, filled by FUN_062ebf50 (RET 4):
+//   `bool __thiscall FUN_062ebf50(This, Envelope* Out)`
+// Ghidra's unaff_retaddr is the Out argument. Callers .text:062c4839, 062d9d5e, 062fe2eb.
+// `This` is the SystemManager+0x1364 block (FormationLeaderState): +0x08 is the owning
+// SystemManager, +0x1C..+0x9C its 32-entry IObjRW* follower array, +0x9C/+0xA0 the two angle
+// thresholds (0.1f / 0.2f).
+//
+// The out-struct's fields:
+//   +0x00 Speed            -- get_speed(...) directly on the fallback path
+//   +0x04 Throttle         -- get_projected_throttle(Speed, Type) (slot 0xD4)
+//   +0x08 angularSpeed     -- folded from get_angular_speed_XY (slot 0xF0)
+//   +0x0C angularThrottle  -- get_projected_axis_throttle_XY(...) (slot 0xF8)
+//   +0x10 cruiseAllowed   -- one byte. Retail sets it to 1 up front, and on the
+//                             non-cruise path rewrites it to
+//                             `MaxProjection < 20.0f && MinAlignCos > 0.99`; its
+//                             only reader, GotoBehavior::Update, drops cruise on 0.
+// Callers zero only the first four dwords before the call and let the callee
+// write the byte; GotoBehavior::Update reads +0x04/+0x08/+0x10, FUN_062c47f0
+// reads +0x00/+0x08, SplineMoveIdea::Update (LAB_062d9d00) reads +0x04 twice.
+// ============================================================================
+struct FormationFollowerEnvelope
+{
+    float speed;                 // +0x00
+    float throttle;              // +0x04
+    float angularSpeed;          // +0x08
+    float angularThrottle;       // +0x0c
+    unsigned char cruiseAllowed; // +0x10  FUN_062ebf50 writes it, GotoBehavior::Update reads it
+};
+
+static_assert(offsetof(FormationFollowerEnvelope, speed) == 0x00, "FormationFollowerEnvelope::Speed offset");
+static_assert(offsetof(FormationFollowerEnvelope, throttle) == 0x04, "FormationFollowerEnvelope::Throttle offset");
+static_assert(offsetof(FormationFollowerEnvelope, angularSpeed) == 0x08, "FormationFollowerEnvelope::AngularSpeed offset");
+static_assert(offsetof(FormationFollowerEnvelope, angularThrottle) == 0x0c, "FormationFollowerEnvelope::AngularThrottle offset");
+static_assert(offsetof(FormationFollowerEnvelope, cruiseAllowed) == 0x10, "FormationFollowerEnvelope::bCruiseAllowed offset");
+static_assert(sizeof(FormationFollowerEnvelope) == 0x14, "FormationFollowerEnvelope is four floats plus a byte, 4-aligned");
 
 // The 0x10-byte block FUN_062ec610 (GetDirectiveOrder) copies out of the AI-directive record:
 // record +0xa8 -> +0x00, +0xac -> +0x04, +0xbd -> +0x08, +0xc2 -> +0x09, +0xb8 -> +0x0c.
@@ -1021,7 +1057,7 @@ struct FormationLeaderState
 
     // FUN_062ebf50. Folds every formation follower of the owning ship into
     // one speed / throttle / angular envelope; false (leaving *Out as written so far) when the
-    // owner has no watched object or no followers. Definition: common_gotobehavior.cpp.
+    // owner has no watched object or no followers.
     bool ComputeFormationFollowerEnvelope(FormationFollowerEnvelope* out);
 };
 static_assert(sizeof(FormationLeaderState) == 0xC8, "FFormationLeaderState sizeof 0xC8");

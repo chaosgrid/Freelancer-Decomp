@@ -58,30 +58,30 @@
   <ItemGroup>
     <ClInclude Include="..\include\RPC\IServerImpl.h" />
     <ClInclude Include="..\include\RPC\IClient.h" />
-    <ClInclude Include="rpc_transport.h" />
-    <ClInclude Include="rpc_payloads.h" />
-    <ClInclude Include="rpc_containers.h" />
-    <ClInclude Include="rpc_containers_internal.h" />
-    <ClInclude Include="rpc_packet_classes.h" />
+    <ClInclude Include="Transport.h" />
+    <ClInclude Include="Payloads.h" />
+    <ClInclude Include="Containers.h" />
+    <ClInclude Include="ContainersInternal.h" />
+    <ClInclude Include="PacketClasses.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="rpclocal.cpp" />
-    <ClCompile Include="rpc_transport.cpp" />
-    <ClCompile Include="rpc_packet_registry.cpp" />
-    <ClCompile Include="rpc_client_proxy.cpp" />
-    <ClCompile Include="rpc_payload_ch1.cpp" />
-    <ClCompile Include="rpc_payload_ch2.cpp" />
-    <ClCompile Include="rpc_payload_ch3.cpp" />
-    <ClCompile Include="rpc_containers.cpp" />
-    <ClCompile Include="rpc_wire_characterinfo.cpp" />
-    <ClCompile Include="rpc_wire_createobject.cpp" />
-    <ClCompile Include="rpc_wire_ch1.cpp" />
-    <ClCompile Include="rpc_wire_ch2.cpp" />
-    <ClCompile Include="rpc_wire_generic.cpp" />
-    <ClCompile Include="rpc_wire_fields.cpp" />
-    <ClCompile Include="rpc_wire_varlen.cpp" />
-    <ClCompile Include="rpc_wire_ch3.cpp" />
-    <ClCompile Include="rpc_packet_dump.cpp" />
+    <ClCompile Include="IServerImpl.cpp" />
+    <ClCompile Include="Transport.cpp" />
+    <ClCompile Include="PacketRegistry.cpp" />
+    <ClCompile Include="LocalClientProxy.cpp" />
+    <ClCompile Include="PayloadChannel1.cpp" />
+    <ClCompile Include="PayloadChannel2.cpp" />
+    <ClCompile Include="PayloadChannel3.cpp" />
+    <ClCompile Include="Containers.cpp" />
+    <ClCompile Include="WireCharacterInfo.cpp" />
+    <ClCompile Include="WireCreateObject.cpp" />
+    <ClCompile Include="WireChannel1.cpp" />
+    <ClCompile Include="WireChannel2.cpp" />
+    <ClCompile Include="WireGeneric.cpp" />
+    <ClCompile Include="WireFields.cpp" />
+    <ClCompile Include="WireVarLen.cpp" />
+    <ClCompile Include="WireChannel3.cpp" />
+    <ClCompile Include="PacketDump.cpp" />
   </ItemGroup>
   <ItemGroup>
     <!-- Retail rpclocal.dll imports DACOM.DLL::FDUMP (ordinal 13, IAT slot

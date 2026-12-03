@@ -1,6 +1,7 @@
 // CClientImpl, RemoteClient's implementation of IClient and IChatClient: the object Server.dll
 // calls to send to remote players over the network. It holds the packet factory, the DirectPlay
-// host and the proxies of up to 128 connected clients.
+// host and the proxies of up to 128 connected clients. RemoteClient.dll runs in the server
+// process; the game client talks to a remote server through RemoteServer.dll.
 //
 // Retail: RemoteClient.dll, class CClientImpl.
 

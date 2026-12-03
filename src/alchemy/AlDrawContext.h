@@ -1,5 +1,6 @@
 // The draw side of the effects: the batch lists, AlDrawContext and the particle vertex
-// AlchemyVertex.
+// AlchemyVertex, and the declarations of the draw functions, thunks and draw globals (defined
+// in AlDrawContext.cpp).
 //
 // Not standalone: included from alchemy_types.h, whose includes and earlier declarations it
 // relies on.
@@ -7,6 +8,8 @@
 // Retail: alchemy.dll.
 
 #pragma once
+
+struct ICamera;  // DrawCameraFromCookie
 
 namespace AlchemyImpl
 {
@@ -24,7 +27,7 @@ namespace AlchemyImpl
 
     // The draw context FUN_06240f50 (begin) / FUN_06241070 (end) / FUN_06241180 (draw) take in
     // ECX. Retail has six of them, one per billboard class, in .data (see g_BeamDrawContext and
-    // siblings in alchemy_common.h); fields in retail order:
+    // siblings below); fields in retail order:
     //   +0x00 primitive type, +0x04 / +0x06 vertex / index counters (u16), +0x08 in-begin
     //   flag (byte), +0x0a / +0x0c u16 counters (+0x0c = primitives written: quad stores add 2,
     //   triangle stores 1; both are zeroed by each class's per-frame update and by the
@@ -75,4 +78,72 @@ namespace AlchemyImpl
         float u;
         float v;
     };
+
+    extern const unsigned int ALCHEMY_VB_FVF; // D3DFVF_XYZ|DIFFUSE|TEX1
+    extern const unsigned long BATCH_LIST_COUNT; // DAT_062578b4 .. DAT_062578e4 stride 0xC
+    extern const char g_DrawContextCpp[];
+    extern const char g_MsgEndBeforeBegin[];
+    extern const char g_MsgMoreVerts[];
+    extern const char g_MsgMoreIndices[];
+    extern const char g_MsgEndBeforeDraw[];
+    extern unsigned long g_MaxVertices; // FUN_06202260 / DAT_06255064
+    extern unsigned long g_MaxIndices;  // FUN_06202270 / DAT_06255068
+
+    extern bool g_InDraw;              // DAT_06257918
+    extern IDAComponent* g_PipelineOuter;   // DAT_0625790c desc+8
+    extern IRenderPipeline* g_RenderPipeline;  // DAT_06257bc0
+    extern ITextureLibrary2* g_TextureLibrary;  // DAT_06257bbc
+    extern IRPVertexBuffer* g_RpVertexBuffer;  // DAT_06257bc4
+    extern IRPIndexBuffer* g_RpIndexBuffer;   // DAT_06257bc8
+    extern IRPDraw* g_RpDraw;          // DAT_06257bcc
+    extern void* g_VBHandle;                // DAT_0625791c
+    extern void* g_IBHandle;
+    extern unsigned long g_DrawCookie;            // DAT_06257908
+    extern unsigned long g_DrawCounters[9];       // DAT_062578e4
+    extern unsigned char g_DrawFlagA;             // DAT_06255060
+    extern unsigned char g_DrawFlagB;             // DAT_06255061
+
+    extern BatchList g_BatchLists[];
+
+    // The six draw contexts (each FUN_06240f40-initialised from the __xc table) and the VB
+    // handle FUN_06240f50 snapshots for all of them.
+    extern AlDrawContext g_BeamDrawContext;     // DAT_0625792c
+    extern AlDrawContext g_DustDrawContext;     // DAT_0625797c
+    extern AlDrawContext g_BasicDrawContext;    // DAT_062579dc
+    extern AlDrawContext g_OrientedDrawContext; // DAT_06257a74
+    extern AlDrawContext g_PerpDrawContext;     // DAT_06257aec
+    extern AlDrawContext g_RectDrawContext;     // DAT_06257b40
+    extern void* g_DrawVBHandle;                 // DAT_06257bd4
+
+    ICamera* DrawCameraFromCookie();
+    const Transform* GetDrawCameraTransform();
+    // ComputeGeneralInverseTransform is FUN_0622d2e0: CI3DMathEngine::GeneralInverse
+    // (vtable+0x5c) on a 12-float transform; used by oriented/perp/rect.
+    Vector* TransformOrientedBoundsCenter(const Transform& xform, Vector& out,
+                                           const Vector& input);
+    Vector* TransformPerpBoundsCenter(const Transform& xform, Vector& out,
+                                       const Vector& input);
+    Transform* ComputeGeneralInverseTransform(const Transform& source,
+                                              Transform& out, float& outW);
+    void ComputeDrawBufferHints();
+
+    // ---- Generic COM/VB call-thunk helpers -----------------------------------
+    Genresult CallSelectVB(IRPVertexBuffer* vb, void* handle);
+    Genresult CallGetRenderState(IRenderPipeline* pipeline, int state, int* out);
+    Genresult CallSetRenderState(IRenderPipeline* pipeline, int state, int value);
+    Genresult CallUnlockVB(IRPVertexBuffer* vb, void* handle);
+    Genresult CallUnlockIB(IRPIndexBuffer* ib, void* handle);
+    Genresult CallSelectIB(IRPIndexBuffer* ib, void* handle, unsigned int baseVertexIndex);
+    Genresult CallDrawIndexed(IRPDraw* draw, unsigned long prim, unsigned int minIndex,
+                              unsigned int numVerts, unsigned int startIndex, unsigned int count);
+    // FUN_06208640: Out = CI3DMathEngine::MulTransform(A, B), 12-float transforms.
+    void ComposeTransform(Transform* out, const Transform* a, const Transform& b);
+    void ClearBatchLists();
+    Genresult EnqueueAppearanceToList(unsigned long listIndex, IDAComponent* appearance);
+    void FlushAppearanceBatches();
+    // g_AlchemySinCos: FUN_0623f6b0 (cos -> Out[0], sin -> Out[1]); FUN_0623f590 when the CPU
+    // has SSE.
+    using FnAlchemySinCosFn = void (*)(float, float*);
+    extern FnAlchemySinCosFn g_AlchemySinCos;
+    void SelectAlchemyMathImplementation();
 }

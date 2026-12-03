@@ -481,7 +481,7 @@ struct ServerLootDesc
 
     // FUN_06d08e80, retail's constructor. Its only retail caller runs it over raw storage
     // (StarSystem::CreateLoot), and the other places that make one do not call it, so it
-    // is an explicit member here rather than a C++ constructor. Defined in server_starsys.cpp.
+    // is an explicit member here rather than a C++ constructor. Defined in server_createinfo.cpp.
     void Init();
 };
 

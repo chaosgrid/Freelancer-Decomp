@@ -3,7 +3,7 @@
 // tests, the intercept, clearance and heading-cone predicates on an AITarget and the
 // steering-frame builders are private to Common (AI/AISteerInternal.h).
 //
-// The idea classes (BaseIdea and its subclasses) are in common_idea.h; SystemManager,
+// The idea classes (BaseIdea and its subclasses) are in src/Common/AI/Ideas/; SystemManager,
 // ThrustManager, AITarget and the timer table are in common_systemmanager.h. The definitions are
 // spread over src/Common/AI/ (the list is in the comment below the includes).
 //
@@ -27,7 +27,7 @@
 // capsule tests, the intercept / clearance / heading-cone predicates on an AITarget,
 // the steering-frame builders (BuildOrientationBasis, ComputeBankedSteeringFrame,
 // TurnHelper) and GenericWeightedPick. The idea classes themselves (BaseIdea and its
-// eleven subclasses) are in common_idea.h; SystemManager, its ThrustManager, AITarget
+// eleven subclasses) are in src/Common/AI/Ideas/; SystemManager, its ThrustManager, AITarget
 // and the timer table are in common_systemmanager.h.
 //
 // Definitions (src/Common/AI/): common_obstacleavoidance.cpp (ObstacleAvoidance, obstacle
@@ -222,9 +222,10 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
 // box, transformed to world space. Always returns true.
 bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& outSlot);
 
-// FUN_062e74e0 is SystemManagerTimerTable::GetOwnScanList (common_systemmanager.h).
-// FUN_062dc840 / FUN_062dc590 are PathfindManager::ClassifyObstaclePhase /
-// UpdateHeadingBlend (common_pathfind.h). All three are defined in
+// FUN_062e74e0 is SystemManagerTimerTable::GetOwnScanList (common_systemmanager.h), defined in
+// common_sysmgr_timertable.cpp. FUN_062dc840 / FUN_062dc590 are
+// PathfindManager::ClassifyObstaclePhase /
+// UpdateHeadingBlend (common_pathfind.h). Both are defined in
 // common_obstacleavoidance.cpp.
 
 #include "Common/ICRSplineSegment.h"

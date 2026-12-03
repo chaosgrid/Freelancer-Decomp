@@ -58,7 +58,7 @@
     <ClInclude Include="..\include\Render\Slots.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="ximage.cpp" />
+    <ClCompile Include="BigImage.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="ximage.rc" />

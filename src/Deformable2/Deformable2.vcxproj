@@ -48,16 +48,16 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="Deformable2.h" />
+    <ClInclude Include="Deformable2Internal.h" />
     <ClInclude Include="EyeMaterial.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Deformable.cpp" />
     <ClCompile Include="Deformable2Helpers.cpp" />
-    <ClCompile Include="DeformableMesh.cpp" />
-    <ClCompile Include="DeformableObject.cpp" />
-    <ClCompile Include="DeformablePart.cpp" />
+    <ClCompile Include="DeformMesh.cpp" />
+    <ClCompile Include="DeformInstance.cpp" />
+    <ClCompile Include="DeformPart.cpp" />
     <ClCompile Include="DeformablePartArchetype.cpp" />
     <ClCompile Include="DeformIK.cpp" />
     <ClCompile Include="EyeMaterial.cpp" />

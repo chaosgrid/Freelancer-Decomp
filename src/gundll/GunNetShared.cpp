@@ -1,5 +1,5 @@
 // The transport's shared pieces: transport records and the record reader, the transport clock,
-// the copy of a m_DirectPlay message, the synthetic end of session, the endpoint list, the event
+// the copy of a DirectPlay message, the synthetic end of session, the endpoint list, the event
 // log writer and the address reader.
 //
 // Retail: gundll.dll, 0x10033230..0x100338ef, 0x10034340..0x100343df.
@@ -7,10 +7,10 @@
 #include "GunNetShared.h"
 
 #include "GunMemory.h"
-#include "GunNetAllocator.h"
-#include "GunNetClient.h"
-#include "GunNetEndpoint.h"
-#include "GunNetQueue.h"
+#include "GunAllocator.h"
+#include "GunDP8Client.h"
+#include "GunEndpoint.h"
+#include "GunEventQueue.h"
 #include "SDK/DPlay8Min.h"
 #include "GunDll/GunDll.h"
 

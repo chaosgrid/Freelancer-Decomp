@@ -1300,7 +1300,7 @@ public:
     // ------------------------------------------------------------------
     // The IObjAffect notifiers Ship/EqObj/Guided call after changing a ship's
     // controls. Names are the port's;
-    // bodies and instruction maps in server_starsys.cpp. Every one tells the
+    // bodies and instruction maps in StarSystemEvents.cpp. Every one tells the
     // players of this system who can see the object (FUN_06cf7370 /
     // FUN_06cf73d0), and the ones with SourceClient skip the player whose id
     // equals it -- the client that asked for the change.
@@ -1602,7 +1602,7 @@ public:
     void CollectCreatedOwners(unsigned int playerID, std::set<unsigned int>* owners);
 
     // FUN_06d0b800 (.text:06d0b800, `RET 0x8`) -- "this object has just taken
-    // damage". In src/Server/server_observer.cpp.
+    // damage". In src/Server/Space/StarSystemObjects.cpp.
     //
     // Retail's three callers (.text:06ceb4bf, .text:06ceef18, .text:06cf28bb) all
     // reach it as a thiscall on a StarSystem with (IObjRW*, DamageList*). It does
@@ -1619,11 +1619,11 @@ public:
     //     list is the one a player who cannot currently see the object receives.
     void DamageObject(CSrvGameObject* obj, DamageList* damage);
 
-    // FUN_06ce34d0: the system's collision pass. Defined in server_iserverimpl.cpp.
+    // FUN_06ce34d0: the system's collision pass. Defined in StarSystemObjects.cpp.
     void ProcessCollisions();
 
     // FUN_06ce3360: one side of a PhySys collision -> the wrapper and the sub-object it was hit
-    // on. Defined in server_iserverimpl.cpp.
+    // on. Defined in StarSystemObjects.cpp.
     void ResolveCollisionSide(CObject* part, unsigned int partID, CSrvGameObject** outObj,
                                 unsigned short* outSubObjID);
 

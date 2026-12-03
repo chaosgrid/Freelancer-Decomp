@@ -47,8 +47,8 @@
     <ClInclude Include="..\include\DACOM\DACOM.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="x86math.cpp" />
-    <ClCompile Include="dacom_stricmp.cpp" />
+    <ClCompile Include="X86Math.cpp" />
+    <ClCompile Include="CallDacomStricmp.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\dacom\dacom.vcxproj">

@@ -1,5 +1,5 @@
-// Pieces the m_DirectPlay transport classes share: the transport records at the start of received
-// data, the record reader, the transport clock, the copy of a m_DirectPlay message into one
+// Pieces the DirectPlay transport classes share: the transport records at the start of received
+// data, the record reader, the transport clock, the copy of a DirectPlay message into one
 // allocator block, the synthetic end of session, the endpoint list and the event log writer.
 //
 // Received data is a sequence of records, each starting with a little-endian 16-bit type: types
@@ -112,7 +112,7 @@ void GunClockInit();
 double GunClockNow();
 
 // 0x10033480: Size bytes of Message and the blocks its Count pointer fields point to, copied into
-// one allocator block; the pointer fields of Message itself (m_DirectPlay's structure) are first
+// one allocator block; the pointer fields of Message itself (DirectPlay's structure) are first
 // set to the copies' places in the block. Null when the block cannot be allocated.
 struct GunMessagePiece
 {
@@ -154,7 +154,7 @@ void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list);
 // from the HRESULT's severity, the two strings First and Second.
 void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* first, const char* second);
 
-// 0x100333f0: the IPv4 bytes and the port of a m_DirectPlay address ("hostname" in dotted form,
+// 0x100333f0: the IPv4 bytes and the port of a DirectPlay address ("hostname" in dotted form,
 // "port"), into Out[0..3] and the word at Out + 4.
 HRESULT __stdcall GunAddressToHostPort(struct IDirectPlay8Address* address, unsigned char* out);
 // 0x100332f0: "%d.%d.%d.%d" read with swscanf into four bytes (0 for missing parts).

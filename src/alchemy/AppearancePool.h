@@ -1,5 +1,6 @@
-// The particle pools: AlchemyDefaults, the pool links and AppearancePool, and the pooled
-// particle records (PooledParticle and its perp, dust, mesh and beam forms).
+// The particle pools: AlchemyDefaults, the pool links and AppearancePool, the pooled particle
+// records (PooledParticle and its perp, dust, mesh and beam forms), and the declarations of the
+// pool functions and globals (defined in AppearancePool.cpp).
 //
 // Not standalone: included from alchemy_types.h, whose includes and earlier declarations it
 // relies on.
@@ -118,4 +119,70 @@ namespace AlchemyImpl
     };
     static_assert(offsetof(PooledBeamParticle, Field_0x30) == 0x30, "beam record +0x30");
     static_assert(sizeof(PooledBeamParticle) == 0x34, "beam record stride 0x34");
+
+    extern const char g_AlchemySection[];
+    extern const unsigned long ALCHEMY_VERTEX_STRIDE; // FUN_06208aa0 pointer += 0x18
+    // FUN_06203c20 / FUN_06203480 defaults when the key or parser is missing.
+    extern const unsigned long DEFAULT_POOL_SIZE;
+    extern const unsigned long DEFAULT_USE_MATERIAL_BATCHER;
+
+    // FUN_0623ebc0 element sizes (third arg) per appearance pool.
+    extern const unsigned long STRIDE_BASIC;
+    extern const unsigned long STRIDE_PARTICLE;
+    extern const unsigned long STRIDE_RECT;
+    extern const unsigned long STRIDE_PERP;
+    extern const unsigned long STRIDE_MESH;
+    extern const unsigned long STRIDE_ORIENTED;
+    extern const unsigned long STRIDE_DUST;
+    extern const unsigned long STRIDE_BEAM;
+
+    extern const char g_CharsetValue[];
+    extern const char g_CharsetDigits[];
+
+    extern AlchemyDefaults g_Defaults;
+    extern AppearancePool g_PoolBasic;
+    extern AppearancePool g_PoolParticle;
+    extern AppearancePool g_PoolRect;
+    extern AppearancePool g_PoolPerp;
+    extern AppearancePool g_PoolMesh;
+    extern AppearancePool g_PoolOriented;
+    extern AppearancePool g_PoolDust;
+    extern AppearancePool g_PoolBeam;
+
+    extern unsigned long g_AlchemyRandState;
+    extern unsigned long g_AlchemyRandCounter;
+
+    // ---- Appearance-pool alloc/free --------------------------------------
+    void UnlinkPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node);
+    void AppendPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node);
+    // As above, on PooledParticle's own Next/Prev: the per-node particle list
+    // (CGenericFXObjectBase::m_InstanceListHead/Tail_) that IntegratePool and
+    // ApplyFieldsToPool walk.
+    void UnlinkParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
+    void AppendParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
+    void PrependParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
+    AppearancePool* PoolForAppearanceFactory(const char* factory);
+
+    // ---- COM-pointer helpers ----------------------------------------------
+    IDAComponent** AssignComPtr(IDAComponent** slot, IDAComponent* value);
+    void ReleaseComPtr(IDAComponent** slot);
+    PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link);
+    void* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const float* six, float age,
+                          float duration);
+    double AlchemyRand01(); // FUN_0623f1f0: the x87 product, unrounded
+    // Walks Owner's own particle list (m_InstanceListHead/Tail_).
+    void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, const float& dt);
+
+    void ReleaseAppearancePoolItem(AppearancePool* pool, void* item);
+    void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride);
+    void FreeAllAppearancePools();
+    unsigned long ParseAlchemyINIValue(char* buffer, unsigned long defaultValue);
+    unsigned long ReadAlchemyINIValue(ICOManager* manager, IProfileParser* parser,
+                                     const char* sectionName, const char* key,
+                                     unsigned long defaultValue, unsigned long* out);
+    void ApplyAlchemyINIAndPools(ICOManager* manager);
+
+    // bLiveItemsOnly: apply only to items with Age < Duration (the particle appearance's
+    // inline walk, 0x0623046b); every other retail copy applies to every listed item.
+    void ApplyFieldsToPool(CGenericFXObjectBase* owner, bool liveItemsOnly);
 }

@@ -51,18 +51,18 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="CImeUiFont.h" />
-    <ClInclude Include="ImeUiCore.h" />
+    <ClInclude Include="ImeUiFont.h" />
+    <ClInclude Include="IMEUICore.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="CCaret.cpp" />
-    <ClCompile Include="CImeUiFont.cpp" />
-    <ClCompile Include="CInputBox.cpp" />
+    <ClCompile Include="Caret.cpp" />
+    <ClCompile Include="ImeUiFont.cpp" />
+    <ClCompile Include="InputBox.cpp" />
     <ClCompile Include="IMEInputBox.cpp" />
     <ClCompile Include="IMEFocus.cpp" />
-    <ClCompile Include="ImeUiCore.cpp" />
-    <ClCompile Include="ImeUiToolbar.cpp" />
-    <ClCompile Include="imeui_dllmain.cpp" />
+    <ClCompile Include="IMEUICore.cpp" />
+    <ClCompile Include="IMEUIToolbar.cpp" />
+    <ClCompile Include="IMEUIMain.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="imeui.rc" />

@@ -54,17 +54,17 @@
     <ClInclude Include="..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\include\DALib\MD5Hash.h" />
     <ClInclude Include="..\include\DALib\Net.h" />
-    <ClInclude Include="CDPNetCodec.h" />
+    <ClInclude Include="DPNetCodec.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="DALib.cpp" />
-    <ClCompile Include="md5hash.cpp" />
-    <ClCompile Include="CDPMsgList.cpp" />
-    <ClCompile Include="CDPNetCodec.cpp" />
-    <ClCompile Include="CDPClient.cpp" />
-    <ClCompile Include="CDPClientProxy.cpp" />
-    <ClCompile Include="CDPServer.cpp" />
-    <ClCompile Include="CGunWrapper.cpp" />
+    <ClCompile Include="MD5Hash.cpp" />
+    <ClCompile Include="DPMsgList.cpp" />
+    <ClCompile Include="DPNetCodec.cpp" />
+    <ClCompile Include="DPClient.cpp" />
+    <ClCompile Include="DPClientProxy.cpp" />
+    <ClCompile Include="DPServer.cpp" />
+    <ClCompile Include="GunWrapper.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\dacom\dacom.vcxproj">

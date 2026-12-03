@@ -62,7 +62,7 @@
     <ClInclude Include="lua32\include\lauxlib.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="luaprofile.cpp" />
+    <ClCompile Include="LuaProfile.cpp" />
     <ClCompile Include="lua32\src\lapi.c">
       <CompileAs>CompileAsC</CompileAs>
       <SDLCheck>false</SDLCheck>

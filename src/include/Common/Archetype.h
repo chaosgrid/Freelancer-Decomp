@@ -44,6 +44,9 @@ struct COMMON_API CollisionGroupDesc
     unsigned short Pad02;
     float health;                 // +0x04 relative
 
+    // The operators compare by id only. Retail: FUN_0626c550 / FUN_0626c570 / FUN_0626c590 /
+    // FUN_0626c5b0 (<, >, ==, !=); operator= is ICF-folded with option_spec::operator=
+    // (FUN_06280ee0, an 8-byte copy).
     bool operator<(CollisionGroupDesc const& other) const { return id < other.id; }
     bool operator>(CollisionGroupDesc const& other) const { return other.id < id; }
     bool operator==(CollisionGroupDesc const& other) const { return id == other.id; }

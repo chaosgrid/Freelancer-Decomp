@@ -55,25 +55,25 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\include\SDK\DPlay8Min.h" />
-    <ClInclude Include="LsCrypto.h" />
-    <ClInclude Include="LsIdentity.h" />
-    <ClInclude Include="LsLog.h" />
-    <ClInclude Include="LsServer.h" />
-    <ClInclude Include="LsSettings.h" />
-    <ClInclude Include="LsText.h" />
-    <ClInclude Include="LsTransport.h" />
-    <ClInclude Include="LsXml.h" />
+    <ClInclude Include="KeyExchange.h" />
+    <ClInclude Include="Identity.h" />
+    <ClInclude Include="Log.h" />
+    <ClInclude Include="ListServer.h" />
+    <ClInclude Include="ServerSettings.h" />
+    <ClInclude Include="Text.h" />
+    <ClInclude Include="Transport.h" />
+    <ClInclude Include="XMLReader.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="listserver_main.cpp" />
-    <ClCompile Include="LsCrypto.cpp" />
-    <ClCompile Include="LsIdentity.cpp" />
-    <ClCompile Include="LsLog.cpp" />
-    <ClCompile Include="LsServer.cpp" />
-    <ClCompile Include="LsSettings.cpp" />
-    <ClCompile Include="LsText.cpp" />
-    <ClCompile Include="LsTransport.cpp" />
-    <ClCompile Include="LsXml.cpp" />
+    <ClCompile Include="ListServerMain.cpp" />
+    <ClCompile Include="KeyExchange.cpp" />
+    <ClCompile Include="Identity.cpp" />
+    <ClCompile Include="Log.cpp" />
+    <ClCompile Include="ListServer.cpp" />
+    <ClCompile Include="ServerSettings.cpp" />
+    <ClCompile Include="Text.cpp" />
+    <ClCompile Include="Transport.cpp" />
+    <ClCompile Include="XMLReader.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

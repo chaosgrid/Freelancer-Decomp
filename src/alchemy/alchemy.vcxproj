@@ -44,32 +44,36 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\include\DACOM\DACOM.h" />
-    <ClInclude Include="alchemy_types.h" />
+    <ClInclude Include="AlchemyInternal.h" />
     <ClInclude Include="AlDrawContext.h" />
     <ClInclude Include="AppearancePool.h" />
     <ClInclude Include="NodePropertySet.h" />
     <ClInclude Include="..\include\Alchemy\Alchemy.h" />
-    <ClInclude Include="alchemy_common.h" />
-    <ClInclude Include="alchemy_math.h" />
-    <ClInclude Include="alchemy_alchemy.h" />
-    <ClInclude Include="alchemy_fxruntime.h" />
-    <ClInclude Include="alchemy_effectarchetype.h" />
-    <ClInclude Include="alchemy_effectobject.h" />
-    <ClInclude Include="alchemy_effectlibrary.h" />
-    <ClInclude Include="alchemy_genericfx.h" />
-    <ClInclude Include="alchemy_fields.h" />
-    <ClInclude Include="alchemy_emitters.h" />
-    <ClInclude Include="alchemy_appearances.h" />
-    <ClInclude Include="alchemy_ramp.h" />
-    <ClInclude Include="alchemy_nodelibrary.h" />
-    <ClInclude Include="alchemy_factory.h" />
-    <ClInclude Include="alchemy_material.h" />
+    <ClInclude Include="Shared.h" />
+    <ClInclude Include="NodeLibraryFile.h" />
+    <ClInclude Include="MathKernels.h" />
+    <ClInclude Include="Alchemy.h" />
+    <ClInclude Include="FXRuntime.h" />
+    <ClInclude Include="FXEffectArchetype.h" />
+    <ClInclude Include="FXEffectObject.h" />
+    <ClInclude Include="FXEffectLibrary.h" />
+    <ClInclude Include="GenericFXObjectBase.h" />
+    <ClInclude Include="Fields.h" />
+    <ClInclude Include="Emitters.h" />
+    <ClInclude Include="Appearances.h" />
+    <ClInclude Include="Ramp.h" />
+    <ClInclude Include="FXNodeLibrary.h" />
+    <ClInclude Include="ComponentFactory.h" />
+    <ClInclude Include="FALMaterial.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="alchemy.cpp" />
-    <ClCompile Include="alchemy_alechunk.cpp" />
-    <ClCompile Include="alchemy_common.cpp" />
-    <ClCompile Include="alchemy_math.cpp">
+    <ClCompile Include="AlchemyMain.cpp" />
+    <ClCompile Include="ALEChunk.cpp" />
+    <ClCompile Include="Shared.cpp" />
+    <ClCompile Include="AppearancePool.cpp" />
+    <ClCompile Include="AlDrawContext.cpp" />
+    <ClCompile Include="NodeLibraryFile.cpp" />
+    <ClCompile Include="MathKernels.cpp">
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <Optimization>MaxSpeed</Optimization>
       <IntrinsicFunctions>true</IntrinsicFunctions>
@@ -78,26 +82,26 @@
       <SupportJustMyCode>false</SupportJustMyCode>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
     </ClCompile>
-    <ClCompile Include="alchemy_alchemy.cpp" />
-    <ClCompile Include="alchemy_fxruntime.cpp" />
-    <ClCompile Include="alchemy_effectarchetype.cpp" />
-    <ClCompile Include="alchemy_effectobject.cpp" />
-    <ClCompile Include="alchemy_float_forward.cpp">
+    <ClCompile Include="Alchemy.cpp" />
+    <ClCompile Include="FXRuntime.cpp" />
+    <ClCompile Include="FXEffectArchetype.cpp" />
+    <ClCompile Include="FXEffectObject.cpp" />
+    <ClCompile Include="FloatForward.cpp">
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <Optimization>MaxSpeed</Optimization>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <SupportJustMyCode>false</SupportJustMyCode>
       <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
     </ClCompile>
-    <ClCompile Include="alchemy_effectlibrary.cpp" />
-    <ClCompile Include="alchemy_genericfx.cpp" />
-    <ClCompile Include="alchemy_fields.cpp" />
-    <ClCompile Include="alchemy_emitters.cpp" />
-    <ClCompile Include="alchemy_appearances.cpp" />
-    <ClCompile Include="alchemy_ramp.cpp" />
-    <ClCompile Include="alchemy_nodelibrary.cpp" />
-    <ClCompile Include="alchemy_factory.cpp" />
-    <ClCompile Include="alchemy_material.cpp" />
+    <ClCompile Include="FXEffectLibrary.cpp" />
+    <ClCompile Include="GenericFXObjectBase.cpp" />
+    <ClCompile Include="Fields.cpp" />
+    <ClCompile Include="Emitters.cpp" />
+    <ClCompile Include="Appearances.cpp" />
+    <ClCompile Include="Ramp.cpp" />
+    <ClCompile Include="FXNodeLibrary.cpp" />
+    <ClCompile Include="ComponentFactory.cpp" />
+    <ClCompile Include="FALMaterial.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="alchemy.rc" />

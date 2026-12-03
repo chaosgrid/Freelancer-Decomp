@@ -14,57 +14,57 @@
     <ClInclude Include="..\include\SDK\DPlay8Min.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="LsCrypto.h">
+    <ClInclude Include="KeyExchange.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="LsIdentity.h">
+    <ClInclude Include="Identity.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="LsLog.h">
+    <ClInclude Include="Log.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="LsServer.h">
+    <ClInclude Include="ListServer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="LsSettings.h">
+    <ClInclude Include="ServerSettings.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="LsText.h">
+    <ClInclude Include="Text.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="LsTransport.h">
+    <ClInclude Include="Transport.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="LsXml.h">
+    <ClInclude Include="XMLReader.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="listserver_main.cpp">
+    <ClCompile Include="ListServerMain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LsCrypto.cpp">
+    <ClCompile Include="KeyExchange.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LsIdentity.cpp">
+    <ClCompile Include="Identity.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LsLog.cpp">
+    <ClCompile Include="Log.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LsServer.cpp">
+    <ClCompile Include="ListServer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LsSettings.cpp">
+    <ClCompile Include="ServerSettings.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LsText.cpp">
+    <ClCompile Include="Text.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LsTransport.cpp">
+    <ClCompile Include="Transport.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="LsXml.cpp">
+    <ClCompile Include="XMLReader.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

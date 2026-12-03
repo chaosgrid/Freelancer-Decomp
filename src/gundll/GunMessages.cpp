@@ -7,9 +7,9 @@
 #include "GunMessages.h"
 
 #include "GunMemory.h"
-#include "GunText.h"
-#include "GunXmlParser.h"
-#include "GunXmlWriter.h"
+#include "Text.h"
+#include "XmlDocument.h"
+#include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 
 #include <stdio.h>
@@ -529,7 +529,7 @@ Failed:
     return result;
 }
 
-// 0x1000d280. When Random fails after m_AppGUID was found, the original passes m_AppGUID - a
+// 0x1000d280. When Random fails after AppGuid was found, the original passes AppGuid - a
 // pointer into the document - to operator delete (0x1000d3ac); its header word is two characters
 // of the text, never a valid tag, so nothing is freed.
 HRESULT __stdcall CGunConInfoMsg::Parse()
@@ -975,7 +975,7 @@ HRESULT __stdcall CGunConnectFailedEvMsg::Serialize(wchar_t* buffer, int maxChar
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x7100 m_HostData, 0x7200 HostDataRes
+// 0x7100 HostData, 0x7200 HostDataRes
 // ---------------------------------------------------------------------------------------------
 
 // 0x10019250

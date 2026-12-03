@@ -46,9 +46,9 @@
     <ClInclude Include="..\include\DACOM\DACOM.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="dacom.cpp" />
-    <ClCompile Include="dacom_iniparser.cpp" />
-    <ClCompile Include="dacom_regexp.cpp" />
+    <ClCompile Include="DACOM.cpp" />
+    <ClCompile Include="INIParser.cpp" />
+    <ClCompile Include="RegExp.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="dacom.rc" />

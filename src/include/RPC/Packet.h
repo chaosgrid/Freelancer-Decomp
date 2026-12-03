@@ -1,20 +1,18 @@
-// The RPC packet base and the packet-type registry shared by rpclocal.dll and remoteserver.dll.
+// The RPC packet base and the packet-type registry, shared by rpclocal.dll, RemoteClient.dll and
+// RemoteServer.dll.
 //
-// Retail compiles this code into both DLLs; member bodies for rpclocal are in
-// src/rpclocal/rpc_transport.cpp and nothing is exported, each module links its own definitions.
-// Ground truth: docs/re/rpclocal.md.
-//
-// Retail: rpclocal.dll and remoteserver.dll.
-
-// Retail compiles this code into both DLLs: remoteserver's IServerImpl::FireWeapon
+// Retail compiles this code into each of them: remoteserver's IServerImpl::FireWeapon
 // (.text:06bd8140) allocates through its own packet factory at IServerImpl+0x08
 // (`MOV ECX,[EBP+0x8]` / CALL FUN_06be1750), whose body is the same as rpclocal's
 // FUN_06d96300 (null out -> 4, (channel << 16 | opcode) map lookup, miss -> 0x19,
-// else the factory's answer). Member bodies for rpclocal are in
-// src/rpclocal/rpc_transport.cpp; nothing here is exported -- each module links its
-// own definitions.
+// else the factory's answer). Nothing here is exported: each module links its own member
+// bodies (src/rpclocal/Transport.cpp, src/RemoteClient/RemoteClientPackets.cpp,
+// src/RemoteServer/RemoteServerPackets.cpp).
 //
 // Ground truth: docs/re/rpclocal.md, EXE/Disasm/rpclocal.dll.txt.
+//
+// Retail: rpclocal.dll, RemoteClient.dll and RemoteServer.dll.
+
 #pragma once
 
 #include <iosfwd>

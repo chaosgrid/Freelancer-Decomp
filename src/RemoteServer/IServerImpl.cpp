@@ -1,6 +1,7 @@
 // RemoteServer's IServerImpl, the IServer the game calls to talk to a remote server: each method
 // serializes its arguments into a common or client packet and sends it. Also the packet
-// dispatch for received data.
+// dispatch for received data. RemoteServer.dll runs in the game client, which loads it for every
+// multiplayer game; the server process talks to its clients through RemoteClient.dll.
 //
 // Retail: RemoteServer.dll, class IServerImpl.
 
@@ -8,8 +9,8 @@
 #include <windows.h>
 #include "RPC/IServerImpl.h"
 #include "RPC/Packet.h"
-#include "../RemoteCommon/remote_packet_codecs.h"
-#include "../RemoteCommon/remote_server_channel_codecs.h"
+#include "../RemoteCommon/PacketCodecs.h"
+#include "../RemoteCommon/ServerChannelCodecs.h"
 #include "Common/Goods.h"
 #include <string.h>
 #include <cwchar>

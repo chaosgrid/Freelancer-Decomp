@@ -1,14 +1,14 @@
-// The host side of the connection object: the IGunHost methods, the host tables, the m_HostData
+// The host side of the connection object: the IGunHost methods, the host tables, the HostData
 // difference and its sending, and the scheduling of the flush.
 //
 // Item 0 of the session is the session itself, items 1..n are players. A change posts one flush
-// item; the next DispatchQueue sends one m_HostData with the difference between a fresh copy of
+// item; the next DispatchQueue sends one HostData with the difference between a fresh copy of
 // the tables and the copy last sent: New (items not sent before, with every property), Mod (per
 // changed item the properties added or changed, with their values, and those removed, with an
 // empty value) and Del (the ids of items gone). Items and properties come in hash-table order.
 // The methods the game never calls check the original's preconditions, then return E_NOTIMPL.
 //
-// Retail: gundll.dll, CGunConnection host methods (0x10004790..0x1000601f), m_HostData difference
+// Retail: gundll.dll, CGunConnection host methods (0x10004790..0x1000601f), HostData difference
 // (0x1001b800..0x1001c17f).
 
 #include "GunHost.h"
@@ -17,8 +17,8 @@
 #include "GunMemory.h"
 #include "GunMessageFields.h"
 #include "GunMessages.h"
-#include "GunNetQueue.h"
-#include "GunXmlParser.h"
+#include "GunEventQueue.h"
+#include "Text.h"
 #include "GunDll/Protocol.h"
 
 #include <new>
@@ -322,7 +322,7 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
 }
 
 // 0x10004b40 (never called by the game). The original frees both tables and posts a flush (the
-// next m_HostData lists the session's items under Del).
+// next HostData lists the session's items under Del).
 long __stdcall CGunConnection::DestroySession()
 {
     if (m_SessionItems == nullptr)
@@ -470,7 +470,7 @@ void CGunConnection::FreeLastSentHostData()
     }
 }
 
-// 0x10005ac0. The m_HostData message has Cx 0. A failure leaves the changed flag set; the flush is
+// 0x10005ac0. The HostData message has Cx 0. A failure leaves the changed flag set; the flush is
 // not posted again until the next change.
 HRESULT __stdcall CGunConnection::SendHostData()
 {

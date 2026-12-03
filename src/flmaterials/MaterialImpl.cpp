@@ -4,7 +4,7 @@
 //
 // Retail: flmaterials.dll, Src\FLMaterials\FLMaterials.cpp and g_WireMaterial2.cpp.
 
-#include "flmaterials.h"
+#include "FLMaterialsInternal.h"
 #include "Port/BitCast.h"
 #include "EngBase/EngBase.h" // IEngine
 #include "ReadFile/ReadFile.h"

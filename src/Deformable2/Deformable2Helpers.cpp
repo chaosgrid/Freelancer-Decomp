@@ -3,7 +3,7 @@
 //
 // Retail: Deformable2.dll.
 
-#include "Deformable2.h"
+#include "Deformable2Internal.h"
 #include "Render/Slots.h"
 #include "EyeMaterial.h"     // RegisterEyeMaterialFactory (FUN_065fdfd0)
 #include "Render/ICamera.h"   // ICamera (GetViewTransform +0x40, ClassifySphere +0x3C)

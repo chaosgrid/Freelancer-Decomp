@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "RendComp.h"
+#include "RendCompInternal.h"
 
 #include <cstddef>
 #include <cstdint>

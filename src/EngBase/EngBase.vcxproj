@@ -46,24 +46,24 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="EngBase.h" />
+    <ClInclude Include="EngBaseInternal.h" />
     <ClInclude Include="EngineObject.h" />
     <ClInclude Include="AnimationObject.h" />
     <ClInclude Include="TypedChannel.h" />
     <ClInclude Include="HardpointObject.h" />
     <ClInclude Include="ChannelArch.h" />
-    <ClInclude Include="EngBaseInternal.h" />
+    <ClInclude Include="MathEngineCalls.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="EngBase.cpp" />
-    <ClCompile Include="EngBaseAnim.cpp" />
-    <ClCompile Include="EngBaseAnimComponent.cpp" />
-    <ClCompile Include="EngBaseChannelArch.cpp" />
-    <ClCompile Include="EngBaseEngine.cpp" />
-    <ClCompile Include="EngBaseHardPoint.cpp" />
-    <ClCompile Include="EngBaseMixer.cpp" />
-    <ClCompile Include="EngBaseTypedChannel.cpp" />
+    <ClCompile Include="Anim.cpp" />
+    <ClCompile Include="AnimationObject.cpp" />
+    <ClCompile Include="ChannelArch.cpp" />
+    <ClCompile Include="EngineObject.cpp" />
+    <ClCompile Include="HardpointObject.cpp" />
+    <ClCompile Include="Mixer.cpp" />
+    <ClCompile Include="TypedChannel.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\dacom\dacom.vcxproj">

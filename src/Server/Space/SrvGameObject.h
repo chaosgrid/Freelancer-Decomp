@@ -655,7 +655,7 @@ public:
     CSolar* AsSolar() const;
 
     // The light / unlight pass ApplyRootEntry and ApplyGroupEntry both inline in retail.
-    // Defined in server_eqobj.cpp.
+    // Defined in SrvEqObjDamage.cpp.
     template <typename FReadHitPtsType>
     void SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadHitPtsType readHitPts,
                      float after, unsigned short subObjID, unsigned int inflictorID);

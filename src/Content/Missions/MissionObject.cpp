@@ -30,7 +30,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"        // SUBOBJ_ID_NONE
-#include "Common/NewCharDB.h"     // pub::m_StateGraph::get_state_graph
+#include "Common/NewCharDB.h"     // pub::StateGraph::GetStateGraph
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Port/MsvcrtCompat.h"

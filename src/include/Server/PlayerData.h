@@ -135,7 +135,7 @@ public:
     };
 
     // FUN_06d494f0 -- the element constructor PlayerDB::init runs over every slot.
-    // Defined in src/Server/server_playerdb.cpp.
+    // Defined in src/Server/PlayerData.cpp.
     PlayerData();
     // FUN_06d50e90 -- the element destructor PlayerDB::free runs. Its first act is the
     // slot teardown FUN_06d49230 (teardown); the member destructors follow.
@@ -231,7 +231,7 @@ public:
     // save refuses to run.
     bool CheckForCheats();
 
-    // The four detectors CheckForCheats runs, in its order (server_playerdb.cpp).
+    // The four detectors CheckForCheats runs, in its order (PlayerData.cpp).
     // FUN_06d50120: an equipped shield or gun outranks the hull's best special hardpoint.
     bool EquipmentExceedsShipSpecs() const;
     // FUN_06d4fd20: ship or equipment the current base does not sell.
@@ -254,10 +254,10 @@ public:
     // FUN_06d4b270. Appends {Key, Flags} to the pending-visit vector.
     void QueueVisit(unsigned int key, unsigned char flags);
 
-    // FUN_06d4ccd0 (server_playerdb.cpp). FileName is a base file name, not a path: the function
-    // builds the destination from GetUserDataPath, "Accts" / "Accts\MultiPlayer" and the
-    // account directory, and appends ".fl" in single player. False when the cheat gate fires
-    // or the file cannot be opened.
+    // FUN_06d4ccd0 (server_characterfile.cpp). FileName is a base file name, not a path: the
+    // function builds the destination from GetUserDataPath, "Accts" / "Accts\MultiPlayer" and
+    // the account directory, and appends ".fl" in single player. False when the cheat gate
+    // fires or the file cannot be opened.
     bool SerializeToFile(char const* fileName, wchar_t const* description,
                            unsigned int descripStrID);
 
@@ -315,7 +315,7 @@ public:
 
     // Retail FUN_06d4a4a0 (thiscall, `RET 4`) -- MP only: leave the world
     // (system, base, trade, events 0x3a / 8 / 7, group logout, player-list
-    // removal) and clear +0x64. Defined in server_playerdb.cpp, next to logout.
+    // removal) and clear +0x64. Defined in PlayerData.cpp.
     void DeselectCharacter(unsigned int sessionID);
 
     // Retail FUN_06d4a5d0 (thiscall, `RET 8`), IServerImpl::CharacterSelect's worker:
@@ -323,39 +323,39 @@ public:
     // selected, drop from the player lists when the id changes, assign +0x64,
     // IClient +0x1c0 and the reputation / player-list exchange with every session;
     // then the shared tail PlayerData::LoadSelectedCharacter. Defined in
-    // server_playerdb.cpp, next to PlayerData::DeselectCharacter.
+    // PlayerData.cpp, next to PlayerData::DeselectCharacter.
     bool SelectCharacter(CharacterID const& id, unsigned int sessionID);
 
     // Retail FUN_06d499c0 (thiscall, `RET 4`), IServerImpl::CharacterInfoReq's
     // worker (.text:06d452aa): in MP with a selected character, autosave and leave
     // the world; then one CharacterSet::CharacterInfo per saved character, sorted
     // Restart.fl first, AutoSave.fl next, then newest first; the failed-save
-    // counter moves into Out.SaveFailureCount. Defined in server_playerdb.cpp.
+    // counter moves into Out.SaveFailureCount. Defined in PlayerData.cpp.
     void BuildCharacterSet(CharacterSet& out);
 
     // Retail FUN_06d49f60 (thiscall, `RET 8`), IServerImpl::DestroyCharacter's
     // worker: deselect if selected, find the record, refuse Restart.fl, drop the
     // character from Players' id map and its account, unlink the file, erase the
-    // record, FDUMP in MP. Defined in server_playerdb.cpp.
+    // record, FDUMP in MP. Defined in PlayerData.cpp.
     bool DestroyCharacter(CharacterID const& id, unsigned int sessionID);
 
     // FUN_06d48d20: outside single player, IClient::PushToClient(m_ClientID, a null packet).
-    // Defined in server_playerdb.cpp.
+    // Defined in PlayerData.cpp.
     void SendClientNullPacket();
 
     // FUN_06d4eda0: the character's name from its reputation vibe, or the ">>>BAD   NAME<<<"
-    // fallback. Defined in server_chat.cpp.
+    // fallback. Defined in PlayerData.cpp.
     const wchar_t* GetCharacterName() const;
 
     // FUN_06d4a1e0: true in single player, otherwise whether a character is selected. Defined
-    // in server_chat.cpp.
+    // in PlayerData.cpp.
     bool HasSelectedCharacter() const;
 
     // The gate four of the equipment functions open with: single player, or a selected
     // character. Inlined in retail.
     bool EquipGateOpen() const;
 
-    // FUN_06d48e80; only caller PlayerDB::load_user_data. Defined in server_playerdb.cpp.
+    // FUN_06d48e80; only caller PlayerDB::load_user_data. Defined in PlayerData.cpp.
     unsigned char LoginAccount(const char* accountDir, const LoginInfo& info,
                                 unsigned int sessionID);
 
@@ -366,11 +366,11 @@ public:
     // server_playerdb.cpp.
     void ReportCheat(CheatReason reason);
 
-    // FUN_06d49230: the slot teardown the destructor runs first. Defined in server_playerdb.cpp.
+    // FUN_06d49230: the slot teardown the destructor runs first. Defined in PlayerData.cpp.
     void Teardown();
 
     // FUN_06d508a0 (thiscall, RET 8): ORs visitFlags into the committed byte for systemID
-    // (+0x3A0), inserting the key when absent. Defined in server_playerdb.cpp.
+    // (+0x3A0), inserting the key when absent. Defined in PlayerData.cpp.
     void MergeVisitFlags(unsigned int systemID, unsigned char visitFlags);
 
     // FUN_06d505a0 (thiscall, RET 8), IServerImpl::SetMissionLog's worker: op 0 clears the
@@ -439,7 +439,7 @@ public:
     unsigned int GetGroupMissionID() const { return m_GroupMissionID; }
     unsigned int GetGroupMissionSetBy() const { return m_GroupMissionSetBy; }
     // The group mission pair (+0x408 / +0x40C), mission first. Retail has no such function.
-    // Defined in server_playerdb.cpp.
+    // Defined in PlayerData.cpp.
     void SetGroupMission(unsigned int missionID, unsigned int setBy);
 
     // Session, account and character.
@@ -693,7 +693,7 @@ struct PlayerData::LayoutCheck {
 #endif
 
 // Port-only Server.dll-internal forwarder onto the single `Players` object (retail call
-// sites inline `Players.operator[]`). Defined in src/Server/server_account.cpp.
+// sites inline `Players.operator[]`). Defined in src/Server/server_playerdb.cpp.
 PlayerSlot* __cdecl PlayerDB_GetPlayer(unsigned int sessionID);
 
 unsigned int __cdecl PlayerDB_GetMaxPlayers();

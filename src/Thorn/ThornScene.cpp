@@ -10,7 +10,7 @@
 
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
-#include "ThornControlCalls.h"
+#include "ControlCalls.h"
 
 #include <cmath>
 #include <cstdarg>

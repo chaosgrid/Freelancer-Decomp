@@ -23,7 +23,7 @@ struct NpcShipArch
     unsigned int m_ShipArchetype;           // +0x04 m_ShipArchetype, pub::GetShipID
     unsigned int m_Loadout;                 // +0x08 loadout, pub::GetLoadoutID
     IDString m_Pilot;                      // +0x0C pilot
-    int m_StateGraph;                       // +0x10 state_graph, pub::m_StateGraph::get_state_graph
+    int m_StateGraph;                       // +0x10 state_graph, pub::StateGraph::GetStateGraph
     std::vector<unsigned int> m_NpcClasses; // +0x14 npc_class ids, unique, file order
     int m_Level;                            // +0x24 level
 

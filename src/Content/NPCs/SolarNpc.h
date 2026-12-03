@@ -19,7 +19,7 @@ class INIReader;
 // cleanup is the parameters' handle release.
 struct CSolarNpcDesc : public CCommReferrable, public CContentSpaceObjParams
 {
-    int m_StateGraph = -1;                     // +0x8c "behavior" (pub::m_StateGraph::get_state_graph)
+    int m_StateGraph = -1;                     // +0x8c "behavior" (pub::StateGraph::GetStateGraph)
     pub::AI::Personality m_Personality;        // +0x90 "pilot"
     bool m_HasPersonality = false;            // +0x468 set when "pilot" resolved
     unsigned int m_ReputationGroup = 0xffffffff; // +0x46c "reputation" (GetReputationGroup)

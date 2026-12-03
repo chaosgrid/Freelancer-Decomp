@@ -11,7 +11,7 @@
 #include "Core/ContentInternal.h"     // ID_VALUE_MASK
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/NewCharDB.h"       // pub::m_StateGraph::get_state_graph
+#include "Common/NewCharDB.h"       // pub::StateGraph::GetStateGraph
 #include "Server/Pub.h"
 
 // FUN_06ed5590. "base" only takes the first one; read_comm_ini_data runs before "pilot" and

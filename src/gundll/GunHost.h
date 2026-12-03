@@ -1,6 +1,6 @@
-// The m_HostData difference: what a host reports to the list server after a change of its tables.
+// The HostData difference: what a host reports to the list server after a change of its tables.
 //
-// Retail: gundll.dll, m_HostData difference (0x1001b800..0x1001c17f).
+// Retail: gundll.dll, HostData difference (0x1001b800..0x1001c17f).
 
 #pragma once
 

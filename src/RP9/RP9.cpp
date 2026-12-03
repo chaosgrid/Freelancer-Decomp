@@ -9,7 +9,7 @@
 //
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp.
 
-#include "RP9.h"
+#include "RP9Internal.h"
 #include "Port/BitCast.h"
 #include "Mgsdb.h"
 #include "ReadFile/ReadFile.h"
@@ -37,7 +37,7 @@
 #pragma comment(lib, "version.lib")
 
 // Zero-SDK D3D9 image, surface, texture, and HRESULT helpers (replaces D3DX9 / DxErr).
-#include "Rp9Image.h"
+#include "Image.h"
 
 // IRPTexture::GetImageInfo hands the caller's D3DX 8.1 D3DXIMAGE_INFO (d3dx8tex.h: Width, Height,
 // Depth, MipLevels, Format, ResourceType, ImageFileFormat) to Rp9GetImageInfoFromMemory, whose

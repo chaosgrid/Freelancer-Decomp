@@ -48,6 +48,6 @@ Several modules mention `.ini` in their sources only as part of other words (for
 * Networking: `RemoteClient`, `RemoteServer`, `RemoteCommon` and `rpclocal` take their settings from the `SStartupInfo` structure the client or server fills in, not from files.
 * `luaprofile.dll` implements the `IProfileParser` interface over Lua globals; it does not parse INI text.
 * The Win32 profile functions (`GetPrivateProfileString` and relatives) are not used anywhere in the project.
-* `bin\flconfigdatabase.txt` (hardware-quirk list of the render pipeline) and the generated lists in `src\Server\retail_exports.txt` are not INI files.
+* `bin\flconfigdatabase.txt` (hardware-quirk list of the render pipeline) is not an INI file.
 
 Modules that read `DACOM.INI` through the DACOM parser rather than `INI_Reader` (`dacom`, `EngBase`, `RendComp`, `RP9`, `Shading`, `SoundManager`, `system`, `alchemy`, `Deformable2`) are covered in [engine-dacom.md](engine-dacom.md).

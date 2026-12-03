@@ -8,9 +8,9 @@
 // Retail: movie.dll, namespace MediaPlayer.
 
 #include "MediaPlayer.h"
-#include "MoviePlay.h"
-#include "MovieObject.h"
-#include "MovieRuntime.h"
+#include "MoviePlayer.h"
+#include "Approach2Player.h"
+#include "Runtime.h"
 #include <dshow.h>
 #include <stdio.h>
 #include <cstring>

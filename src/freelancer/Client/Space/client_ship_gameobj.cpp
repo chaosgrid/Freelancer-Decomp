@@ -21,7 +21,7 @@
 #include "Common/Csys.h"         // Transform (the launch camera's Csys)
 #include "Common/FLIDMaker.h"           // CreateID
 #include "Common/INIReader.h"          // INI_Reader (Solar ReadINI, FUN_005485c0)
-#include "Common/NewCharDB.h"      // pub::m_StateGraph::get_state_graph
+#include "Common/NewCharDB.h"      // pub::StateGraph::GetStateGraph
 #include "Server/Pub.h"       // IServer (DAT_0067ecd0)
 #include "Server/SpaceObjInfo.h"      // DestroyType
 #include "Common/CmnMisc.h"         // SinglePlayer, GetFileSysPath (Common exports)

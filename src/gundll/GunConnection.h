@@ -3,8 +3,8 @@
 // list server, the host session and the server list requests. Everything runs on the thread
 // that calls the methods; the reader's Read is called from DispatchQueue.
 //
-// Handshake: when the transport reports the m_DirectPlay connection up, the client sends
-// <Connect Cx="this" m_ProtoVer="3.3"/>; the server's ConnectRes brings its RSA public key and a
+// Handshake: when the transport reports the DirectPlay connection up, the client sends
+// <Connect Cx="this" ProtoVer="3.3"/>; the server's ConnectRes brings its RSA public key and a
 // 32-bit value; the client derives an RC4 session key from four random bytes of its own and that
 // value, and answers with ConInfo (the key name encrypted with the session key, the session key
 // wrapped under the server's key); the server's ConInfoRes makes the status "connected" and
@@ -15,7 +15,7 @@
 
 #pragma once
 
-#include "GunNetQueue.h"
+#include "GunEventQueue.h"
 #include "GunDll/GunDll.h"
 
 #include <windows.h>
@@ -36,7 +36,7 @@ struct GunBlob;
 struct GunComInit;
 struct GunTransportEvent;
 
-// The m_ProtoVer of Connect (L"3.3" at 0x10049adc).
+// The ProtoVer of Connect (L"3.3" at 0x10049adc).
 extern const wchar_t g_GunProtocolVersion[];
 
 // 0x10008070: both flags clear.
@@ -169,7 +169,7 @@ public:
     long __stdcall CopyRow(const Gun2::GUNServerRow* row, Gun2::GUNServerRow** copy) override;
 
     // 0x10006e90, the internal sink: an item of the event queue by its kind: 0 a transport event
-    // (OnTransportEvent with the event), 1 a message (OnMessage), 2 the m_HostData flush
+    // (OnTransportEvent with the event), 1 a message (OnMessage), 2 the HostData flush
     // (OnHostDataFlush); any other kind S_OK. The result goes back to the queue's Pop.
     HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override;
 
@@ -187,7 +187,7 @@ public:
     // 0x10005a90 (__thiscall): frees the host data last sent (+0x94).
     void FreeLastSentHostData();
     // 0x10005ac0: in status 2 the host data is copied (CopyHostTables), compared with the copy
-    // last sent and the difference sent as m_HostData; the new copy is then kept as the last sent
+    // last sent and the difference sent as HostData; the new copy is then kept as the last sent
     // and the changed flag cleared. In any other status the last sent copy is freed. Nothing is
     // sent while there was and is no session.
     HRESULT __stdcall SendHostData();
@@ -214,7 +214,7 @@ public:
     HRESULT __stdcall OnConnectRes(CGunConnectResMsg* message);
     // 0x100072b0: ConInfoRes. HR < 0: status 4 with HR as the last error. Otherwise posts
     // ConnectEv (Time) and sets status 2 (status 4 when the post fails), then schedules a
-    // m_HostData flush when a host session exists.
+    // HostData flush when a host session exists.
     HRESULT __stdcall OnConInfoRes(CGunConInfoResMsg* message);
 
     volatile long m_RefCount;                      // +0x24 1 after construction
@@ -223,7 +223,7 @@ public:
     CGunEventQueue* m_EventQueue;                  // +0x30
     Gun2::IGUNQueueRead* m_Reader;                 // +0x34 during DispatchQueue
     GunComInit* m_ComInit;                        // +0x38 COM initialisation object
-    CNetSinkBase* m_Sink;                          // +0x3c sink of the current m_DirectPlay connection;
+    CNetSinkBase* m_Sink;                          // +0x3c sink of the current DirectPlay connection;
                                                  // kept after a failed Connect
     IGunConnection::ConnectStatus m_Status;        // +0x40
     HRESULT m_LastError;                           // +0x44 the failure in status 4

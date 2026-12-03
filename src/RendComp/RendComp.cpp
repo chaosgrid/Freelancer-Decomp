@@ -4,7 +4,7 @@
 //
 // Retail: RendComp.dll.
 
-#include "RendComp.h"
+#include "RendCompInternal.h"
 #include "ReadFile/ReadFile.h"
 #include "Shading/Shading.h"
 #include "X86Math/X86Math.h"

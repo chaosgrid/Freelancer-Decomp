@@ -8,7 +8,7 @@
 
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
-#include "ThornControlCalls.h"
+#include "ControlCalls.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -1129,29 +1129,6 @@ void CThornEntity::CaptureCameraProps(float* out4)
         BitCopy(out4[index], m_CameraRuntimeProps[index]);
 }
 
-// FUN_06f43140(mask): IFogControl from packed +0x138. Bits 1 / 0xA / 0x70 / 4.
-void CThornEntity::ApplySceneFog(unsigned char mask)
-{
-    if (m_FogControl == nullptr)
-        return;
-    const unsigned char* fogBytes = reinterpret_cast<const unsigned char*>(&m_LiveSceneBlob[7]);
-    if ((mask & THORN_FOG_BIT_ON) != 0)
-        m_FogControl->SetOn(fogBytes[0]);
-    if ((mask & (THORN_FOG_BIT_TABLE | THORN_FOG_BIT_MODE)) != 0)
-        m_FogControl->SetTableMode(fogBytes[1], m_LiveSceneBlob[11]);
-    if ((mask & (THORN_FOG_BIT_START | THORN_FOG_BIT_END | THORN_FOG_BIT_DENSITY)) != 0)
-    {
-        float rangeValues[3];
-        std::memcpy(rangeValues, &m_LiveSceneBlob[12], sizeof(rangeValues));
-        m_FogControl->SetRangeValue(&rangeValues[0], &rangeValues[1], &rangeValues[2]);
-    }
-    if ((mask & THORN_FOG_BIT_COLOR) != 0)
-    {
-        // The packed block's int colour, not a float copy.
-        m_FogControl->SetColor(reinterpret_cast<const int*>(&m_LiveSceneBlob[8]));
-    }
-}
-
 void CThornEntity::CaptureSceneFog()
 {
     IFogControl* control = m_FogControl;
@@ -1166,53 +1143,11 @@ void CThornEntity::RefreshSceneAmbient()
         m_LightControl->GetColor(reinterpret_cast<int*>(m_LiveSceneBlob));
 }
 
-// FUN_06f43560: descriptor +0xc8 is untouched; +0xd0 is runtime state.
-// Retail loads the value once with FLD and stores it with FST/FSTP
-// (docs/deviations.md, "Float copies through the x87 stack are plain
-// assignments").
-void CThornEntity::ApplyPsysSparam(const float* value)
-{
-    const float argument = *value;
-    m_PsysRuntimeSparam = argument;
-    // Retail reads the control after it stores the runtime float.
-    IPSysControl* control = m_PsysControl;
-    if (control != nullptr)
-    {
-        // Slot 6.
-        control->SetSparam(argument);
-    }
-}
-
 void CThornEntity::CapturePsysSparam()
 {
     IPSysControl* control = m_PsysControl;
     if (control != nullptr)
         control->GetSparam(&m_PsysRuntimeSparam);
-}
-
-// FUN_06f415f0: append Other unless already linked; returns 1 if added.
-unsigned char CThornEntity::AddMonitorLink(CThornEntity* other)
-{
-    ThornMonitorLinkNode* sentinel = m_MonitorLinks.m_Sentinel;
-    ThornMonitorLinkNode* node = sentinel->next;
-    while (node != sentinel)
-    {
-        if (node->entity == other)
-            return 0;
-        node = node->next;
-    }
-    ThornMonitorLinkNode* previous = sentinel->previous;
-    node = new ThornMonitorLinkNode;
-    node->next = sentinel;
-    // A null tail falls back to Node itself.
-    if (previous == nullptr)
-        previous = node;
-    node->previous = previous;
-    sentinel->previous = node;
-    previous->next = node;
-    node->entity = other;
-    ++m_MonitorLinks.m_Count;
-    return 1;
 }
 
 bool ThornConnectString::Assign(const char* source)

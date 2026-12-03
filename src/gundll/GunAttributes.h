@@ -2,7 +2,7 @@
 // to 127 wide characters, kept in hash tables by name; item lists hold attribute tables by id.
 //
 // The host keeps the connection's attributes and one table per item (item 0 the session, items
-// 1..n the players) in an item list; m_HostData messages carry copies of these tables.
+// 1..n the players) in an item list; HostData messages carry copies of these tables.
 //
 // Retail: gundll.dll, attribute records (0x1001b150..0x1001b7a0), attribute tables
 // (0x10006020..0x10006bbf), name hash 0x1001b030, compare functions 0x10004af0..0x10004b3f.

@@ -60,40 +60,40 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Equipment\common_tractorarm.cpp">
+    <ClCompile Include="Equipment\TractorArm.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Bases\common_flashlightsetinfo.cpp">
+    <ClCompile Include="Bases\FlashLightSetInfo.cpp">
       <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_tradeoffer.cpp">
+    <ClCompile Include="Core\PlayerTradeOffer.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_timing.cpp">
+    <ClCompile Include="Core\Timing.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_async.cpp">
+    <ClCompile Include="Core\Async.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_errorhandler.cpp">
+    <ClCompile Include="Core\ErrorHandler.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_dataconfig.cpp">
+    <ClCompile Include="Core\DataConfig.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_archetypeloader.cpp">
+    <ClCompile Include="Archetypes\ArchetypeLoader.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_targetmanager.cpp">
+    <ClCompile Include="AI\TargetManager.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_pathfind.cpp">
+    <ClCompile Include="AI\PathfindManager.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_sysmgr_timertable.cpp">
+    <ClCompile Include="AI\SystemManagerTimerTable.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_sysmgr_formationleader.cpp">
+    <ClCompile Include="AI\SystemManagerFormationLeader.cpp">
       <Filter>AI</Filter>
     </ClCompile>
     <ClCompile Include="..\IVP\ivp_utility\ivp_vhash.cpp">
@@ -108,37 +108,40 @@
     <ClCompile Include="..\IVP\ivp_utility\ivp_u_bigvector.cpp">
       <Filter>IVP\ivp_utility</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_csys.cpp">
+    <ClCompile Include="Physics\Csys.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_physys.cpp">
+    <ClCompile Include="Physics\Collision.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_phycontroller.cpp">
+    <ClCompile Include="Physics\PhySys.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_phycollisionstate.cpp">
+    <ClCompile Include="Physics\PhyController.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_physicalsystem.cpp">
+    <ClCompile Include="Physics\PhyCollisionStateManager.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_controllergolem.cpp">
+    <ClCompile Include="Physics\PhysicalSystem.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_physys_build.cpp">
+    <ClCompile Include="Physics\FLControllerGolem.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_physys_query.cpp">
+    <ClCompile Include="Physics\PhySysBuild.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_phantom.cpp">
+    <ClCompile Include="Physics\PhySysQuery.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_remotephysics.cpp">
+    <ClCompile Include="Physics\Phantom.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_sphereintruder.cpp">
+    <ClCompile Include="Physics\RemotePhysics.cpp">
+      <Filter>Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\SphereIntruderChecker.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
     <ClCompile Include="..\IVP\ivp_physics\ivp_core.cpp">
@@ -246,418 +249,424 @@
     <ClCompile Include="..\IVP\ivp_utility\ivp_message_router.cpp">
       <Filter>IVP\ivp_utility</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_cobject.cpp">
+    <ClCompile Include="Objects\Object.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_engineobject.cpp">
+    <ClCompile Include="Objects\EngineObject.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_csimple.cpp">
+    <ClCompile Include="Objects\Simple.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_cprojectile.cpp">
+    <ClCompile Include="Objects\Projectile.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_carchgroup.cpp">
+    <ClCompile Include="Objects\ArchGroupManager.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_ceqobj.cpp">
+    <ClCompile Include="Objects\EqObj.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_cship.cpp">
+    <ClCompile Include="Objects\Ship.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_csolar.cpp">
+    <ClCompile Include="Objects\Solar.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_cmine.cpp">
+    <ClCompile Include="Objects\Mine.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_cloot.cpp">
+    <ClCompile Include="Objects\Loot.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_casteroidobj.cpp">
+    <ClCompile Include="Objects\Asteroid.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_deadreckonedvector.cpp">
+    <ClCompile Include="Physics\DeadReckonedVector.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_subobjectid.cpp">
+    <ClCompile Include="Equipment\SubObjectID.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_hierarchy.cpp">
+    <ClCompile Include="Objects\Hierarchy.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_casteroidsystem.cpp">
+    <ClCompile Include="Objects\AsteroidSystem.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_casteroidfield.cpp">
+    <ClCompile Include="Objects\AsteroidField.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_phyarch.cpp">
+    <ClCompile Include="Physics\PhyArch.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Reputation\common_solarreps.cpp">
+    <ClCompile Include="Reputation\SolarReps.cpp">
       <Filter>Reputation</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cequip.cpp">
+    <ClCompile Include="Equipment\Equip.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cattachment.cpp">
+    <ClCompile Include="Equipment\AttachmentObj.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cattachedequip.cpp">
+    <ClCompile Include="Equipment\AttachedEquip.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cecargo.cpp">
+    <ClCompile Include="Equipment\ECargo.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cepower.cpp">
+    <ClCompile Include="Equipment\EPower.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_ceengine.cpp">
+    <ClCompile Include="Equipment\EEngine.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cegun.cpp">
+    <ClCompile Include="Equipment\EGun.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_celauncher.cpp">
+    <ClCompile Include="Equipment\ELauncher.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_ceshield.cpp">
+    <ClCompile Include="Equipment\EShield.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cethruster.cpp">
+    <ClCompile Include="Equipment\EThruster.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cetractor.cpp">
+    <ClCompile Include="Equipment\ETractor.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cescanner.cpp">
+    <ClCompile Include="Equipment\EScanner.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cesmallequip.cpp">
+    <ClCompile Include="Equipment\ESmallEquip.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cedroppers.cpp">
+    <ClCompile Include="Equipment\EDroppers.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cefx.cpp">
+    <ClCompile Include="Equipment\EFX.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_cecloak.cpp">
+    <ClCompile Include="Equipment\ECloakingDevice.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_csteering.cpp">
+    <ClCompile Include="Equipment\Steering.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_laneaction.cpp">
+    <ClCompile Include="Objects\LaneAction.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_launchaction.cpp">
+    <ClCompile Include="Objects\LaunchAction.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_id.cpp">
+    <ClCompile Include="Core\FLIDMaker.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Text\common_stringcache.cpp">
+    <ClCompile Include="Text\StringCache.cpp">
       <Filter>Text</Filter>
     </ClCompile>
-    <ClCompile Include="Ini\common_textfile.cpp">
+    <ClCompile Include="Ini\TextFile.cpp">
       <Filter>Ini</Filter>
     </ClCompile>
-    <ClCompile Include="Ini\common_ini.cpp">
+    <ClCompile Include="Ini\INIReader.cpp">
       <Filter>Ini</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_dacom_stricmp.cpp">
+    <ClCompile Include="Core\CallDacomStricmp.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\msvcrt_atof.cpp">
+    <ClCompile Include="Core\MsvcrtAtof.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_archetype.cpp">
+    <ClCompile Include="Archetypes\Archetype.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_archetype_ships.cpp">
+    <ClCompile Include="Archetypes\ArchetypeShips.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_archetype_equipment.cpp">
+    <ClCompile Include="Archetypes\ArchetypeEquipment.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_archetype_weapons.cpp">
+    <ClCompile Include="Archetypes\ArchetypeWeapons.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_archetype_misc.cpp">
+    <ClCompile Include="Archetypes\ArchetypeMisc.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_universe.cpp">
+    <ClCompile Include="Universe\Universe.cpp">
       <Filter>Universe</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_universe_system.cpp">
+    <ClCompile Include="Universe\UniverseSystem.cpp">
       <Filter>Universe</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_universe_base.cpp">
+    <ClCompile Include="Universe\UniverseBase.cpp">
       <Filter>Universe</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_spatial.cpp">
+    <ClCompile Include="Physics\Spatial.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_zone.cpp">
+    <ClCompile Include="Universe\Zone.cpp">
       <Filter>Universe</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_zone_cull.cpp">
+    <ClCompile Include="Universe\ZoneCull.cpp">
       <Filter>Universe</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_equipdesc.cpp">
+    <ClCompile Include="Equipment\EquipDesc.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_constants.cpp">
+    <ClCompile Include="Core\Constants.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_loadout.cpp">
+    <ClCompile Include="Archetypes\Loadout.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_goodinfo.cpp">
+    <ClCompile Include="Archetypes\GoodList.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Bases\common_basedata.cpp">
+    <ClCompile Include="Bases\BaseData.cpp">
       <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Bases\common_roomdata.cpp">
+    <ClCompile Include="Bases\RoomData.cpp">
       <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Bases\common_thornscript.cpp">
+    <ClCompile Include="Bases\ThornScript.cpp">
       <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Bases\common_roominfo.cpp">
+    <ClCompile Include="Bases\RoomInfo.cpp">
       <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Bases\common_baseproperties.cpp">
+    <ClCompile Include="Bases\BaseProperties.cpp">
       <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="Reputation\common_costume.cpp">
+    <ClCompile Include="Reputation\CostumeDescriptions.cpp">
       <Filter>Reputation</Filter>
     </ClCompile>
-    <ClCompile Include="Reputation\common_reputation.cpp">
+    <ClCompile Include="Reputation\Reputation.cpp">
       <Filter>Reputation</Filter>
     </ClCompile>
-    <ClCompile Include="Reputation\common_vibe.cpp">
+    <ClCompile Include="Reputation\Vibe.cpp">
       <Filter>Reputation</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_fuses.cpp">
+    <ClCompile Include="Archetypes\Fuse.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_petaldb.cpp">
+    <ClCompile Include="Archetypes\PetalInterfaceDatabase.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_weaponmoddb.cpp">
+    <ClCompile Include="Archetypes\WeaponModDB.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Archetypes\common_newchar.cpp">
+    <ClCompile Include="Archetypes\NewCharDB.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_rtcslider.cpp">
+    <ClCompile Include="Core\RtcSlider.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_pubstategraph.cpp">
+    <ClCompile Include="AI\PubStateGraph.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="Text\common_rect.cpp">
+    <ClCompile Include="Text\Rect.cpp">
       <Filter>Text</Filter>
     </ClCompile>
-    <ClCompile Include="Text\common_fmtstr.cpp">
+    <ClCompile Include="Text\FmtStr.cpp">
       <Filter>Text</Filter>
     </ClCompile>
-    <ClCompile Include="Text\common_textrender.cpp">
+    <ClCompile Include="Text\TextRenderContext.cpp">
       <Filter>Text</Filter>
     </ClCompile>
-    <ClCompile Include="Text\common_rdlnodes.cpp">
+    <ClCompile Include="Text\RDLNodes.cpp">
       <Filter>Text</Filter>
     </ClCompile>
-    <ClCompile Include="Text\common_renderdisplaylist.cpp">
+    <ClCompile Include="Text\RenderDisplayList.cpp">
       <Filter>Text</Filter>
     </ClCompile>
     <ClCompile Include="Text\common_rdlio.cpp">
       <Filter>Text</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_watchable.cpp">
+    <ClCompile Include="Text\BinaryRDLReader.cpp">
+      <Filter>Text</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Watchable.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_mpcritsec.cpp">
+    <ClCompile Include="Core\MPCritSec.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_marshalbuffer.cpp">
+    <ClCompile Include="Core\MarshalBuffer.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_statemachine.cpp">
+    <ClCompile Include="Core\StateMachine.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_playeraccount.cpp">
+    <ClCompile Include="Core\PlayerAccount.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Universe\common_exclusionzone.cpp">
+    <ClCompile Include="Universe\ExclusionZoneMgr.cpp">
       <Filter>Universe</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_iobjinspectimpl.cpp">
+    <ClCompile Include="Objects\IObjInspectImpl.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_behaviormanager.cpp">
+    <ClCompile Include="AI\IBehaviorManager.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="Bases\common_scriptbehavior.cpp">
+    <ClCompile Include="Bases\ScriptBehavior.cpp">
       <Filter>Bases</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_behaviortypes.cpp">
+    <ClCompile Include="AI\BehaviorTypes.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_actiondb.cpp">
+    <ClCompile Include="Objects\ActionDB.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_personality.cpp">
+    <ClCompile Include="AI\Personality.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_directiveops.cpp">
+    <ClCompile Include="AI\DirectiveOps.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_aisteer.cpp">
+    <ClCompile Include="AI\AISteer.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_obstacleavoidance.cpp">
+    <ClCompile Include="AI\ObstacleAvoidance.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\common_crspline.cpp">
+    <ClCompile Include="AI\ICRSplineSegment.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_aiintercept.cpp">
+    <ClCompile Include="AI\AIIntercept.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_aifirecontrol.cpp">
+    <ClCompile Include="AI\AIFireControl.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_airaycast.cpp">
+    <ClCompile Include="AI\AIRaycast.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_aitargetlist.cpp">
+    <ClCompile Include="AI\AITargetList.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Ideas\common_idea.cpp">
+    <ClCompile Include="AI\Ideas\Idea.cpp">
       <Filter>AI\Ideas</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Ideas\common_moveidea.cpp">
+    <ClCompile Include="AI\Ideas\MoveIdea.cpp">
       <Filter>AI\Ideas</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Ideas\common_matchthrottleidea.cpp">
+    <ClCompile Include="AI\Ideas\MatchThrottle2Idea.cpp">
       <Filter>AI\Ideas</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Ideas\common_faceidea.cpp">
+    <ClCompile Include="AI\Ideas\FaceIdea.cpp">
       <Filter>AI\Ideas</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Ideas\common_splinemoveidea.cpp">
+    <ClCompile Include="AI\Ideas\SplineMoveIdea.cpp">
       <Filter>AI\Ideas</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Ideas\common_dodgeidea.cpp">
+    <ClCompile Include="AI\Ideas\DodgeIdea.cpp">
       <Filter>AI\Ideas</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Ideas\common_breakawayidea.cpp">
+    <ClCompile Include="AI\Ideas\BreakAwayIdea.cpp">
       <Filter>AI\Ideas</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Ideas\common_dodgemissileidea.cpp">
+    <ClCompile Include="AI\Ideas\DodgeMissileIdea.cpp">
       <Filter>AI\Ideas</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_systemmanager.cpp">
+    <ClCompile Include="AI\SystemManager.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_sysmgr_gungroups.cpp">
+    <ClCompile Include="AI\SystemManagerGunGroups.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_repairmanager.cpp">
+    <ClCompile Include="AI\RepairManager.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_thrustmanager.cpp">
+    <ClCompile Include="AI\ThrustManager.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_misc.cpp">
+    <ClCompile Include="Core\CmnMisc.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Ini\common_file.cpp">
+    <ClCompile Include="Ini\File.cpp">
       <Filter>Ini</Filter>
     </ClCompile>
-    <ClCompile Include="Core\common_heap.cpp">
+    <ClCompile Include="Core\Heap.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Equipment\common_damagelist.cpp">
+    <ClCompile Include="Equipment\DamageList.cpp">
       <Filter>Equipment</Filter>
     </ClCompile>
-    <ClCompile Include="AI\common_behavior.cpp">
+    <ClCompile Include="AI\Behavior.cpp">
       <Filter>AI</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_basefollowerbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\BaseFollowerBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_formationbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\FormationBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_dockbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\DockBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_buzzbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\BuzzBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_itlbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\InstantTradeLaneBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_idlebehavior.cpp">
+    <ClCompile Include="AI\Behaviors\IdleBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_followbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\FollowBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_drasticevadebehavior.cpp">
+    <ClCompile Include="AI\Behaviors\DrasticEvadeBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_evadebehavior.cpp">
+    <ClCompile Include="AI\Behaviors\EvadeBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_trailbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\TrailBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_launchbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\LaunchBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_cruisebehavior.cpp">
+    <ClCompile Include="AI\Behaviors\CruiseBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_lootbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\LootBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_nullbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\NullBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_strafebehavior.cpp">
+    <ClCompile Include="AI\Behaviors\StrafeBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_delaybehavior.cpp">
+    <ClCompile Include="AI\Behaviors\DelayBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_fleebehavior.cpp">
+    <ClCompile Include="AI\Behaviors\FleeBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_gotobehavior.cpp">
+    <ClCompile Include="AI\Behaviors\ProximityWatcher.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_freeflightbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\GotoBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_facebehavior.cpp">
+    <ClCompile Include="AI\Behaviors\FreeFlightBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_guidebehavior.cpp">
+    <ClCompile Include="AI\Behaviors\FaceBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="AI\Behaviors\common_largeshipbehavior.cpp">
+    <ClCompile Include="AI\Behaviors\GuideBehavior.cpp">
       <Filter>AI\Behaviors</Filter>
     </ClCompile>
-    <ClCompile Include="Objects\common_animdb.cpp">
+    <ClCompile Include="AI\Behaviors\LargeShipBehavior.cpp">
+      <Filter>AI\Behaviors</Filter>
+    </ClCompile>
+    <ClCompile Include="Objects\AnimDB.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
     <ClCompile Include="..\IVP\ivp_compact_builder\ivp_surface_builder_pointsoup.cpp">
@@ -701,43 +710,43 @@
     <ClInclude Include="..\include\Common\DataConfig.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="Core\common_geometry_internal.h">
+    <ClInclude Include="Core\GeometryInternal.h">
       <Filter>Core</Filter>
     </ClInclude>
-    <ClInclude Include="Objects\common_cobject_internal.h">
+    <ClInclude Include="Objects\ObjectInternal.h">
       <Filter>Objects</Filter>
     </ClInclude>
-    <ClInclude Include="Equipment\common_cequip_internal.h">
+    <ClInclude Include="Equipment\EquipInternal.h">
       <Filter>Equipment</Filter>
     </ClInclude>
-    <ClInclude Include="Archetypes\common_goods_internal.h">
+    <ClInclude Include="Archetypes\GoodsInternal.h">
       <Filter>Archetypes</Filter>
     </ClInclude>
-    <ClInclude Include="Archetypes\common_archetype_internal.h">
+    <ClInclude Include="Archetypes\ArchetypeInternal.h">
       <Filter>Archetypes</Filter>
     </ClInclude>
-    <ClInclude Include="Text\common_text_internal.h">
+    <ClInclude Include="Text\TextInternal.h">
       <Filter>Text</Filter>
     </ClInclude>
     <ClInclude Include="AI\AISteerInternal.h">
       <Filter>AI</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Ideas\common_idea_internal.h">
+    <ClInclude Include="AI\Ideas\IdeaInternal.h">
       <Filter>AI\Ideas</Filter>
     </ClInclude>
-    <ClInclude Include="Reputation\common_reputation_internal.h">
+    <ClInclude Include="Reputation\ReputationInternal.h">
       <Filter>Reputation</Filter>
     </ClInclude>
-    <ClInclude Include="AI\common_behavior_internal.h">
+    <ClInclude Include="AI\BehaviorInternal.h">
       <Filter>AI</Filter>
     </ClInclude>
-    <ClInclude Include="AI\common_systemmanager_internal.h">
+    <ClInclude Include="AI\SystemManagerInternal.h">
       <Filter>AI</Filter>
     </ClInclude>
-    <ClInclude Include="Universe\common_universe_internal.h">
+    <ClInclude Include="Universe\UniverseInternal.h">
       <Filter>Universe</Filter>
     </ClInclude>
-    <ClInclude Include="Physics\common_physys_internal.h">
+    <ClInclude Include="Physics\PhySysInternal.h">
       <Filter>Physics</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\FLIDMaker.h">
@@ -773,10 +782,10 @@
     <ClInclude Include="..\include\Common\Spatial.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="Universe\common_zone.h">
+    <ClInclude Include="Universe\Zone.h">
       <Filter>Universe</Filter>
     </ClInclude>
-    <ClInclude Include="Universe\common_zone_internal.h">
+    <ClInclude Include="Universe\ZoneInternal.h">
       <Filter>Universe</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\Goods.h">
@@ -992,10 +1001,31 @@
     <ClInclude Include="..\include\Common\ICRSplineSegment.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="AI\common_aitargetlist.h">
+    <ClInclude Include="AI\AITargetList.h">
       <Filter>AI</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Ideas\common_idea.h">
+    <ClInclude Include="AI\Ideas\Idea.h">
+      <Filter>AI\Ideas</Filter>
+    </ClInclude>
+    <ClInclude Include="AI\Ideas\MoveIdea.h">
+      <Filter>AI\Ideas</Filter>
+    </ClInclude>
+    <ClInclude Include="AI\Ideas\MatchThrottle2Idea.h">
+      <Filter>AI\Ideas</Filter>
+    </ClInclude>
+    <ClInclude Include="AI\Ideas\FaceIdea.h">
+      <Filter>AI\Ideas</Filter>
+    </ClInclude>
+    <ClInclude Include="AI\Ideas\SplineMoveIdea.h">
+      <Filter>AI\Ideas</Filter>
+    </ClInclude>
+    <ClInclude Include="AI\Ideas\DodgeIdea.h">
+      <Filter>AI\Ideas</Filter>
+    </ClInclude>
+    <ClInclude Include="AI\Ideas\BreakAwayIdea.h">
+      <Filter>AI\Ideas</Filter>
+    </ClInclude>
+    <ClInclude Include="AI\Ideas\DodgeMissileIdea.h">
       <Filter>AI\Ideas</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\CmnMisc.h">
@@ -1016,67 +1046,76 @@
     <ClInclude Include="..\include\Render\ICamera.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="AI\common_behavior.h">
+    <ClInclude Include="AI\Behavior.h">
       <Filter>AI</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_dockbehavior.h">
+    <ClInclude Include="AI\Behaviors\BaseFollowerBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_buzzbehavior.h">
+    <ClInclude Include="AI\Behaviors\FormationBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_itlbehavior.h">
+    <ClInclude Include="AI\Behaviors\DockBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_idlebehavior.h">
+    <ClInclude Include="AI\Behaviors\BuzzBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_followbehavior.h">
+    <ClInclude Include="AI\Behaviors\InstantTradeLaneBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_drasticevadebehavior.h">
+    <ClInclude Include="AI\Behaviors\IdleBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_evadebehavior.h">
+    <ClInclude Include="AI\Behaviors\FollowBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_trailbehavior.h">
+    <ClInclude Include="AI\Behaviors\DrasticEvadeBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_launchbehavior.h">
+    <ClInclude Include="AI\Behaviors\EvadeBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_cruisebehavior.h">
+    <ClInclude Include="AI\Behaviors\TrailBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_lootbehavior.h">
+    <ClInclude Include="AI\Behaviors\LaunchBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_nullbehavior.h">
+    <ClInclude Include="AI\Behaviors\CruiseBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_strafebehavior.h">
+    <ClInclude Include="AI\Behaviors\LootBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_delaybehavior.h">
+    <ClInclude Include="AI\Behaviors\NullBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_fleebehavior.h">
+    <ClInclude Include="AI\Behaviors\StrafeBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_gotobehavior.h">
+    <ClInclude Include="AI\Behaviors\DelayBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_freeflightbehavior.h">
+    <ClInclude Include="AI\Behaviors\FleeBehavior.h">
+      <Filter>AI\Behaviors</Filter>
+    </ClInclude>
+    <ClInclude Include="AI\Behaviors\ProximityWatcher.h">
+      <Filter>AI\Behaviors</Filter>
+    </ClInclude>
+    <ClInclude Include="AI\Behaviors\GotoBehavior.h">
+      <Filter>AI\Behaviors</Filter>
+    </ClInclude>
+    <ClInclude Include="AI\Behaviors\FreeFlightBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
     <ClInclude Include="AI\Behaviors\FaceBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_guidebehavior.h">
+    <ClInclude Include="AI\Behaviors\GuideBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="AI\Behaviors\common_largeshipbehavior.h">
+    <ClInclude Include="AI\Behaviors\LargeShipBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
     <ClInclude Include="..\IVP\ivp_compact_builder\ivp_surface_builder_pointsoup.h">
@@ -1250,7 +1289,7 @@
     <ClInclude Include="..\include\DACOM\CallDacomStricmp.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="Core\msvcrt_atof.h">
+    <ClInclude Include="Core\MsvcrtAtof.h">
       <Filter>Core</Filter>
     </ClInclude>
   </ItemGroup>

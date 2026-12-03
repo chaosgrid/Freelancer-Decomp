@@ -84,7 +84,7 @@
     <ClCompile Include="vendor\minizip\ioapi.c" />
     <ClCompile Include="vendor\minizip\unzip.c" />
     <ClCompile Include="vendor\minizip\zip.c" />
-    <ClCompile Include="zlib_version_compat.c" />
+    <ClCompile Include="ZlibVersion.c" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="zlib.rc" />

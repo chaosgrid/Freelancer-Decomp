@@ -4,7 +4,7 @@
 //
 // Retail: flmaterials.dll, Src\FLMaterials\FLMaterials.cpp.
 
-#include "flmaterials.h"
+#include "FLMaterialsInternal.h"
 #include "Render/Slots.h"
 #include "Render/ICamera.h" // ICamera
 #include "EngBase/EngBase.h" // IEngine

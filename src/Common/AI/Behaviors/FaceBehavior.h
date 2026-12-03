@@ -8,12 +8,14 @@
 #pragma once
 
 #include "Common/Exports.h"
-#include "../common_behavior.h"  // Behavior
+#include "AI/Behavior.h"  // Behavior
 #include "Common/Goods.h"     // BaseWatcher, Watchable
 #include "Common/Csys.h"      // Matrix
 #include "Common/INIReader.h"       // Vector
 #include "Common/CmnMisc.h"      // PlayerTrailAvailable
-#include "../Ideas/common_idea.h"      // MoveIdea, FaceIdea, AfterburnerIdea
+#include "AI/Ideas/Idea.h"  // AfterburnerIdea
+#include "AI/Ideas/MoveIdea.h"
+#include "AI/Ideas/FaceIdea.h"
 
 #include <cstddef>
 

@@ -53,8 +53,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="RP9.h" />
-    <ClInclude Include="Rp9Image.h" />
+    <ClInclude Include="RP9Internal.h" />
+    <ClInclude Include="Image.h" />
     <ClInclude Include="Rp9D3d8Types.h" />
     <ClInclude Include="Mgsdb.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
@@ -64,7 +64,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="RP9.cpp" />
-    <ClCompile Include="Rp9Image.cpp" />
+    <ClCompile Include="Image.cpp" />
     <ClCompile Include="Mgsdb.cpp" />
   </ItemGroup>
   <ItemGroup>

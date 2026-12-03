@@ -244,8 +244,8 @@ struct CSaveFileBuffer : public CSaveGame {
 void Server_FLS1Transform(char* data, int length);
 
 // ---------------------------------------------------------------------------
-// The account-path helpers and the last-written-path global, shared by the
-// serializer (server_playerdb.cpp) and the save wrappers (server_characterfile.cpp).
+// The account-path helpers and the last-written-path global (server_playerdb.cpp), used by
+// the serializer and the save wrappers (server_characterfile.cpp).
 // ---------------------------------------------------------------------------
 
 // Retail FUN_06d460f0: GetUserDataPath + "Accts" / "Accts\MultiPlayer" into the

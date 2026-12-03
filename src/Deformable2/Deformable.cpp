@@ -4,7 +4,7 @@
 //
 // Retail: Deformable2.dll, Src\Deformable2\Deformable.cpp.
 
-#include "Deformable2.h"
+#include "Deformable2Internal.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
 #include "Port/MsvcrtCompat.h"

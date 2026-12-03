@@ -116,7 +116,7 @@ public:
     HRESULT m_HR;                    // +0x20
 };
 
-// 0x1100 Connect, vtable 0x10049638, 0x24 bytes: <Connect Cx="0x%x" m_ProtoVer="%ls" />
+// 0x1100 Connect, vtable 0x10049638, 0x24 bytes: <Connect Cx="0x%x" ProtoVer="%ls" />
 class CGunConnectMsg : public CGunMessageCx
 {
 public:
@@ -132,7 +132,7 @@ public:
 };
 
 // 0x1103 ConInfo, vtable 0x10049650, 0x30 bytes:
-// <ConInfo Cx="0x%x" Locale="%d" m_AppGUID="%ls" ><m_CDKey Val=""/><Random Val=""/></ConInfo>
+// <ConInfo Cx="0x%x" Locale="%d" AppGuid="%ls" ><CdKey Val=""/><Random Val=""/></ConInfo>
 class CGunConInfoMsg : public CGunMessageCx
 {
 public:
@@ -224,8 +224,8 @@ public:
     HRESULT __stdcall Init(unsigned long unused);
 };
 
-// 0x7100 m_HostData, vtable 0x10049a64, 0x24 bytes:
-// <m_HostData Cx="0x%x" ><m_HostData >...</m_HostData> </m_HostData>
+// 0x7100 HostData, vtable 0x10049a64, 0x24 bytes:
+// <HostData Cx="0x%x" ><HostData >...</HostData> </HostData>
 class CGunHostDataMsg : public CGunMessageCx
 {
 public:
@@ -254,7 +254,7 @@ public:
 };
 
 // 0x7104 Page, vtable 0x10049a94, 0x30 bytes:
-// <Page Cx="0x%x" Vid="%d" m_PageNo="%d" Num="%d" Str="%ls" />
+// <Page Cx="0x%x" Vid="%d" PageNo="%d" Num="%d" Str="%ls" />
 class CGunPageMsg : public CGunMessageCx
 {
 public:

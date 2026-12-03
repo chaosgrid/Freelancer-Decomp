@@ -1,6 +1,7 @@
 // The Thorn entity class: the light-entity defaults and publishing helpers, the monitor-link list
-// (ThornMonitorLinks) and the entity itself with its user properties, hardpoint resolution and
-// pose and property updates.
+// (ThornMonitorLinks) and the entity itself with its user properties, hardpoint resolution,
+// pose and property updates, scene blob, fog, audio, camera and particle properties, and its
+// monitor links.
 //
 // CThornEntity and ThornMonitorLinks are declared in ThornScene.h. Helpers shared with the event
 // and scene code are in ThornSceneInternal.h.
@@ -9,7 +10,7 @@
 
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
-#include "ThornControlCalls.h"
+#include "ControlCalls.h"
 #include "Port/BitCast.h"
 
 #include <cmath>
@@ -1031,4 +1032,206 @@ void CThornEntity::BindMotionPathFromDescObject()
     ReleaseControl(m_MotionPath);
     m_MotionPathBoundObject->QueryInterface(Iids::g_MotionPath,
                                           reinterpret_cast<void**>(&m_MotionPath));
+}
+
+// FUN_06f431d0(blob, mask): copy 15 dwords, mirror words 5/6 through the
+// optional output pointers, and push the colour to the light control on
+// mask bit 1.
+void CThornEntity::ApplySceneBlob(const void* blob15, unsigned char mask)
+{
+    const unsigned char* source = static_cast<const unsigned char*>(blob15);
+    for (int index = 0; index < 15; ++index)
+    {
+        unsigned int word;
+        std::memcpy(&word, source + index * sizeof(word), sizeof(word));
+        m_LiveSceneBlob[index] = word;
+    }
+    if (m_UpAxisSink != nullptr)
+        *m_UpAxisSink = m_LiveSceneBlob[5];
+    if (m_FrontAxisSink != nullptr)
+        *m_FrontAxisSink = m_LiveSceneBlob[6];
+    if (m_LightControl != nullptr && (mask & 1) != 0)
+    {
+        // +0x104 is ILightControl (from its QI); slot 3 reads RGB words 0..2.
+        m_LightControl->SetColor(reinterpret_cast<int*>(m_LiveSceneBlob));
+    }
+}
+
+// FUN_06f409a0: m_GeoControl GetPosition, then the inline parent inverse and
+// TransformXform through the DAT_06f61e20 math engine.
+void CThornEntity::GetRetailRelativePosition(Vector* position)
+{
+    if (m_GeoControl == nullptr)
+        return;
+    m_GeoControl->GetPosition(position);
+    if (m_ParentCsys == nullptr)
+        return;
+
+    const ThornCsys* parent = m_ParentCsys;
+    Transform inv;
+    InvertEventParentCsys(&inv, parent, EventInverseNegateOrder::POSITION);
+    CI3DMathEngine* math = AcquireSceneEventMathEngine();
+    Vector result;
+    SceneMathTransform(math, &result, &inv, position);
+    *position = result;
+}
+
+// FUN_06f40b30: m_GeoControl GetOrientation, then the inline parent inverse
+// and MulMatrix through DAT_06f61e20. Retail still computes the inverse
+// translation although only the rotation is used. The Genresult is not tested.
+void CThornEntity::GetRetailRelativeOrientation(Matrix* orientation)
+{
+    if (m_GeoControl == nullptr)
+        return;
+    m_GeoControl->GetOrientation(orientation);
+    if (m_ParentCsys == nullptr)
+        return;
+
+    const ThornCsys* parent = m_ParentCsys;
+    Transform inv;
+    InvertEventParentCsys(&inv, parent, EventInverseNegateOrder::ORIENTATION);
+    CI3DMathEngine* math = AcquireSceneEventMathEngine();
+    Matrix result;
+    SceneMathMulMatrix(math, &result, &inv.rotation, orientation);
+    *orientation = result;
+}
+
+// FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.
+void CThornEntity::ApplyAudioProps(const float* props8)
+{
+    // The control is read before the copy.
+    ISoundControl* control = m_SoundControl;
+    CopyPoseWordsForward(m_Audio, props8, 8);
+    if (control != nullptr)
+        control->SetAudioProps(m_Audio, -1);
+}
+
+// FUN_06f41540 (thiscall, RET 4).
+void CThornEntity::ApplyCameraProps(const float* fovNearFarAspect)
+{
+    // Raw writes in near/far/fov/aspect order (as retail), before the SETs.
+    const int storeOrder[4] = {1, 2, 0, 3};
+    for (int index = 0; index < 4; ++index)
+    {
+        const int field = storeOrder[index];
+        BitCopy(m_CameraRuntimeProps[field], fovNearFarAspect[field]);
+    }
+    if (m_CameraControl != nullptr)
+    {
+        // Every argument and receiver is reread after the preceding callback.
+        m_CameraControl->SetFov(&m_CameraRuntimeProps[0]);
+        m_CameraControl->SetAspect(&m_CameraRuntimeProps[3]);
+        m_CameraControl->SetNear(&m_CameraRuntimeProps[1]);
+        m_CameraControl->SetFar(&m_CameraRuntimeProps[2]);
+    }
+    if (m_Snap.type == THORN_ENTITY_MONITOR)
+        return;
+
+    ThornMonitorLinkNode* node = m_MonitorLinks.m_Sentinel->next;
+    while (node != m_MonitorLinks.m_Sentinel)
+    {
+        node->entity->ApplyCameraProps(m_CameraRuntimeProps);
+        // Next is read after the child callback, not before.
+        node = node->next;
+    }
+}
+
+// FUN_06f41660: erase the first link to Other.
+unsigned char CThornEntity::RemoveMonitorLink(CThornEntity* other)
+{
+    ThornMonitorLinkNode* sentinel = m_MonitorLinks.m_Sentinel;
+    ThornMonitorLinkNode* node = sentinel->next;
+    while (node != sentinel)
+    {
+        if (node->entity == other)
+        {
+            m_MonitorLinks.Erase(node);
+            return 1;
+        }
+        node = node->next;
+    }
+    return 0;
+}
+
+// FUN_06f416b0 (thiscall).
+unsigned char CThornEntity::UnbindMonitorChildren()
+{
+    ThornMonitorLinkNode* node = m_MonitorLinks.m_Sentinel->next;
+    while (node != m_MonitorLinks.m_Sentinel)
+    {
+        node->entity->RemoveMonitorLink(this);
+        // Next is read after the reciprocal removal. Retail continues at SavedNext->Next
+        // (06f416ef), so it skips every other link (wrapping through the sentinel); the port
+        // continues at SavedNext and unbinds every link. A self-link frees Node in the
+        // reciprocal removal, in retail as here.
+        ThornMonitorLinkNode* savedNext = node->next;
+        m_MonitorLinks.Erase(node);
+        node = savedNext;
+    }
+    return 1; // Also for an empty list.
+}
+
+// FUN_06f43140(mask): IFogControl from packed +0x138. Bits 1 / 0xA / 0x70 / 4.
+void CThornEntity::ApplySceneFog(unsigned char mask)
+{
+    if (m_FogControl == nullptr)
+        return;
+    const unsigned char* fogBytes = reinterpret_cast<const unsigned char*>(&m_LiveSceneBlob[7]);
+    if ((mask & THORN_FOG_BIT_ON) != 0)
+        m_FogControl->SetOn(fogBytes[0]);
+    if ((mask & (THORN_FOG_BIT_TABLE | THORN_FOG_BIT_MODE)) != 0)
+        m_FogControl->SetTableMode(fogBytes[1], m_LiveSceneBlob[11]);
+    if ((mask & (THORN_FOG_BIT_START | THORN_FOG_BIT_END | THORN_FOG_BIT_DENSITY)) != 0)
+    {
+        float rangeValues[3];
+        std::memcpy(rangeValues, &m_LiveSceneBlob[12], sizeof(rangeValues));
+        m_FogControl->SetRangeValue(&rangeValues[0], &rangeValues[1], &rangeValues[2]);
+    }
+    if ((mask & THORN_FOG_BIT_COLOR) != 0)
+    {
+        // The packed block's int colour, not a float copy.
+        m_FogControl->SetColor(reinterpret_cast<const int*>(&m_LiveSceneBlob[8]));
+    }
+}
+
+// FUN_06f43560: descriptor +0xc8 is untouched; +0xd0 is runtime state.
+// Retail loads the value once with FLD and stores it with FST/FSTP
+// (docs/deviations.md, "Float copies through the x87 stack are plain
+// assignments").
+void CThornEntity::ApplyPsysSparam(const float* value)
+{
+    const float argument = *value;
+    m_PsysRuntimeSparam = argument;
+    // Retail reads the control after it stores the runtime float.
+    IPSysControl* control = m_PsysControl;
+    if (control != nullptr)
+    {
+        // Slot 6.
+        control->SetSparam(argument);
+    }
+}
+
+// FUN_06f415f0: append Other unless already linked; returns 1 if added.
+unsigned char CThornEntity::AddMonitorLink(CThornEntity* other)
+{
+    ThornMonitorLinkNode* sentinel = m_MonitorLinks.m_Sentinel;
+    ThornMonitorLinkNode* node = sentinel->next;
+    while (node != sentinel)
+    {
+        if (node->entity == other)
+            return 0;
+        node = node->next;
+    }
+    ThornMonitorLinkNode* previous = sentinel->previous;
+    node = new ThornMonitorLinkNode;
+    node->next = sentinel;
+    // A null tail falls back to Node itself.
+    if (previous == nullptr)
+        previous = node;
+    node->previous = previous;
+    sentinel->previous = node;
+    previous->next = node;
+    node->entity = other;
+    ++m_MonitorLinks.m_Count;
+    return 1;
 }

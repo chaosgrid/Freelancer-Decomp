@@ -51,7 +51,7 @@
     <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="system.cpp" />
+    <ClCompile Include="SystemContainer.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="system.rc" />

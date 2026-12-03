@@ -10,7 +10,7 @@
 
 #pragma once
 
-#include "Thorn.h"
+#include "ThornInternal.h"
 #include "Thorn/Controls.h"
 #include <list>
 #include <map>

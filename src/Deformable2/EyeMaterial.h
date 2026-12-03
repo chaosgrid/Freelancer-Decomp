@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "Deformable2.h"
+#include "Deformable2Internal.h"
 
 // Values retain their tagged DWORD representation.
 // String cells use the process heap; component cells hold references.

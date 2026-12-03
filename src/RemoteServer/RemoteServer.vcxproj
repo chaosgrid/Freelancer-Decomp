@@ -54,15 +54,19 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="RemoteServer_main.cpp" />
-    <ClCompile Include="RemoteServer_serverchannel.cpp" />
+    <ClCompile Include="RemoteServerConnection.cpp" />
+    <ClCompile Include="ServerPacketReceivers.cpp" />
     <ClCompile Include="IServerImpl.cpp" />
-    <ClCompile Include="RemoteServer_packets.cpp" />
-    <ClCompile Include="..\RemoteCommon\remote_packet_codecs.cpp" />
-    <ClCompile Include="..\RemoteCommon\remote_server_channel_codecs.cpp" />
+    <ClCompile Include="RemoteServerPackets.cpp" />
+    <ClCompile Include="..\RemoteCommon\PacketCodecs.cpp" />
+    <ClCompile Include="..\RemoteCommon\ServerChannelCodecs.cpp" />
+    <ClCompile Include="..\RemoteCommon\ServerChannelCodecs01To1F.cpp" />
+    <ClCompile Include="..\RemoteCommon\EquipmentCodecs.cpp" />
+    <ClCompile Include="..\RemoteCommon\ServerChannelCodecs20To3F.cpp" />
+    <ClCompile Include="..\RemoteCommon\ServerChannelCodecs40To5B.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="RemoteServer_serverchannel_private.h" />
+    <ClInclude Include="ServerPacketReceivers.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\dacom\dacom.vcxproj">

@@ -189,7 +189,7 @@ struct DeathFuseEvent
 static_assert(sizeof(DeathFuseEvent) == 0x10, "FDeathFuseEvent is four dwords");
 
 // Controller message 0x18 (LOOT_ACQUIRED), built on the stack by StarSystem's TractorLoot after
-// AddCargo (server_starsys.cpp). The word at +0x0a is never written. Content's mission script
+// AddCargo (StarSystemEvents.cpp). The word at +0x0a is never written. Content's mission script
 // copies SubObjId into its loot record.
 struct FLootAcquiredEvent
 {

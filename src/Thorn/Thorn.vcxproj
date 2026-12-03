@@ -50,11 +50,11 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="Thorn.h" />
+    <ClInclude Include="ThornInternal.h" />
     <ClInclude Include="..\include\Thorn\Thorn.h" />
     <ClInclude Include="ThornScene.h" />
     <ClInclude Include="ThornSceneInternal.h" />
-    <ClInclude Include="ThornControlCalls.h" />
+    <ClInclude Include="ControlCalls.h" />
     <ClInclude Include="SplineMath.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
@@ -71,7 +71,7 @@
     <ClCompile Include="ThornSceneSave.cpp" />
     <ClCompile Include="ThornSceneHelpers.cpp" />
     <!-- Keep the four scalar REVERB arguments as raw word transfers. -->
-    <ClCompile Include="ThornControlCalls.cpp">
+    <ClCompile Include="ControlCalls.cpp">
       <Optimization>MaxSpeed</Optimization>
       <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
@@ -80,7 +80,7 @@
     </ClCompile>
     <ClCompile Include="ParamCurve.cpp" />
     <ClCompile Include="SplinePath.cpp" />
-    <ClCompile Include="ThornLua.cpp">
+    <ClCompile Include="ThornLuaLoadParser.cpp">
       <AdditionalIncludeDirectories>$(ProjectDir)lua32\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="lua32\src\lapi.c">

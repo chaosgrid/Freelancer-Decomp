@@ -8,15 +8,15 @@
 
 #include "GunConnection.h"
 
-#include "GunCrypto.h"
+#include "Crypto.h"
 #include "GunMemory.h"
-#include "GunMessageFactory.h"
+#include "MessageFactory.h"
 #include "GunMessageFields.h"
 #include "GunMessages.h"
-#include "GunNetAllocator.h"
-#include "GunNetGlue.h"
-#include "GunNetQueue.h"
-#include "GunText.h"
+#include "GunAllocator.h"
+#include "NetGlue.h"
+#include "GunEventQueue.h"
+#include "Text.h"
 #include "GunDll/Protocol.h"
 
 #include <malloc.h>
@@ -359,12 +359,12 @@ long __stdcall CGunConnection::Connect(const char* host, unsigned short port)
     return result;
 }
 
-// 0x10002aa0. The transport is closed at once (m_DirectPlay's Close, then the drain): every message
+// 0x10002aa0. The transport is closed at once (DirectPlay's Close, then the drain): every message
 // still kept and then its end ({2, sink, 0xC112040D}) are posted to the event queue and reach the
 // next DispatchQueue, where the end sets status 3 again and posts a DisconnectEv. Those items
 // carry the sink's address, and the transport events are matched to the current sink by address
 // (0x10006f62), so the sink is not deleted here.
-// The host session (+0x90) stays; the copy last sent (+0x94) is freed, so the next m_HostData
+// The host session (+0x90) stays; the copy last sent (+0x94) is freed, so the next HostData
 // reports every item as new. The crypto context and the session key stay.
 long __stdcall CGunConnection::Disconnect()
 {

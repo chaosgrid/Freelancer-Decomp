@@ -1,5 +1,5 @@
 // Declarations of the new-character database of Common.dll, NewChar::Database, and the umbrella
-// over common_rtcslider.h and common_pubstategraph.h.
+// over RtcSlider.h and PubStateGraph.h.
 //
 // Linked into freelancer.exe; not MSVCP60 STL. See docs/re/common.md (NewChar, RtcSlider,
 // StateGraph).
