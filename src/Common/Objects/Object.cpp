@@ -14,6 +14,7 @@
 #include "Common/IObjDB.h"   // IObjDB::GetZoneDB
 #include "Common/Goods.h"
 #include "Common/PhySys.h"
+#include "Common/PhyCollisionStateManager.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/Universe.h" // Universe::ISystem (CmnCobject::GetObjectDBSystemID)
 #include "Common/CmnMisc.h"     // Heap (CObject::operator new/delete pools)

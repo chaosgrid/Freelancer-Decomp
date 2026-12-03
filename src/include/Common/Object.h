@@ -32,6 +32,10 @@ class IBehaviorManager;
 class IVP_SurfaceManager;           // CObject::m_SurfaceManager (+0x5c)
 class IVP_Real_Object;              // CObject::m_BodyPtr (+0x54)
 class IVP_Controller;               // CObject::m_GolemController (+0x60)
+namespace PhySys
+{
+    class CPhyCollisionStateManager;  // CObject::m_CollisionStateMgr (+0x84)
+}
 
 #include <cmath>
 #include <cstddef>

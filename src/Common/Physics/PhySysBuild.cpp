@@ -7,6 +7,7 @@
 // Retail: Common.dll, Common\physys.cpp and Common\PhyObj.cpp.
 
 #include "PhySysInternal.h"
+#include "Common/PhyCollisionStateManager.h"
 #include "Port/TextOrEmpty.h"
 
 using namespace CmnPhySys;

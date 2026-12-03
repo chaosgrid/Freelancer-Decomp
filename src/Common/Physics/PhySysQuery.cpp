@@ -7,6 +7,7 @@
 // Retail: Common.dll, Common\physys.cpp and Common\PhyObj.cpp.
 
 #include "PhySysInternal.h"
+#include "Common/PhyCollisionStateManager.h"
 #include "Port/BitCast.h"  // BitCast
 #include "ivp_utility/ivp_core_trap.h"      // IVP_CoreTrap -- retail's `MOV [0],0`
 

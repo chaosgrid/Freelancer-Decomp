@@ -7,6 +7,7 @@
 // Retail: Common.dll, class SphereIntruderChecker.
 
 #include "PhySysInternal.h"
+#include "Common/PhyCollisionStateManager.h"
 
 using namespace CmnPhySys;
 
