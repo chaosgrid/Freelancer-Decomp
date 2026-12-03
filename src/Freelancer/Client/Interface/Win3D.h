@@ -7,13 +7,13 @@
 #pragma once
 
 // Where the retail GUI class hierarchy lives in the port:
-//   - win3d.{h,cpp}             -- Win3D (0x7c), the root, and the Win3D manager
-//   - wincontrol_base.{h,cpp}   -- WinControl : Win3D, IDataViewOwner (0x32c)
-//   - text_win / win_object / list_box -- TextWin, WinObject, ListBox : Win3D
-//   - rich_text_win.{h,cpp}     -- BaseRichTextWin : WinControl, RichTextWin, RichTextEditWin
-//   - ui_*.{h,cpp}              -- the PAGE_*.txt UI* widgets on those bases
-//   - ui_page.{h,cpp}           -- UIPage::Page / MasterWin : Win3D, IUIPage
-//   - win_factory               -- WINFACTORY<T> / FUN_0059db20
+//   - Win3D.{h,cpp}             -- Win3D (0x7c), the root, and the Win3D manager
+//   - WinControl.{h,cpp}        -- WinControl : Win3D, IDataViewOwner (0x32c)
+//   - Controls/{TextWin,WinObject,UIListBoxBase}.{h,cpp} -- TextWin, WinObject, ListBox : Win3D
+//   - Controls/RichDisplay.{h,cpp} -- BaseRichTextWin : WinControl, RichTextWin, RichTextEditWin
+//   - UIPage/UI*.{h,cpp}        -- the PAGE_*.txt UI* widgets on those bases
+//   - UIPage/UIPage.{h,cpp}     -- UIPage::Page / MasterWin : Win3D, IUIPage
+//   - WinFactory.{h,cpp}        -- WINFACTORY<T> / FUN_0059db20
 // The Options Video/Audio/Credits screens are NeuroNet sub-panels (FUN_004a9790), not
 // WinControls.
 

@@ -8,7 +8,7 @@
 #include <ctype.h>
 #include <limits.h>
 #include <stdio.h>
-#include "../../../Freelancer/Client/Common/Fonts/MsvcrtNumericFormat.h"
+#include "Port/MsvcrtNumericFormat.h"
 #include <stdlib.h>
 #include <string.h>
 

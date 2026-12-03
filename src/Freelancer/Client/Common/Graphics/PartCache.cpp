@@ -3,7 +3,7 @@
 //
 // The structures are declared in PartCache.h.
 //
-// Retail: freelancer.exe, the part cache.
+// Retail: freelancer.exe, Client\cmn\cached_wire.cpp (the part cache).
 
 #include "PartCache.h"
 

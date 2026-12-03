@@ -12,7 +12,7 @@
 #pragma once
 
 #include <cstddef>
-#include "../../Common/ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 #include "Math/Math3D.h"
 

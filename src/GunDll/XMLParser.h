@@ -1,4 +1,4 @@
-// The XML reader of gundll.dll: GunXMLParse, which builds a document (XmlDocument.h) from
+// The XML reader of gundll.dll: GunXMLParse, which builds a document (XMLDocument.h) from
 // received text, and the entity decoding. The lexer and the handler are internal to the
 // parser source.
 //

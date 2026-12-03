@@ -1,7 +1,7 @@
 // SpaceObj_BuildTransportLoadout, the loadout builder for transports that pub::SpaceObj::Create
 // calls: it places cargo pods and cargo items on the ship's cargo hardpoints.
 //
-// Retail: Server.dll.
+// Retail: Server.dll, Server\SrvMisc.cpp.
 
 #include "Server/Pub.h"
 #include "Common/Goods.h"

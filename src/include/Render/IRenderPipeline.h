@@ -210,7 +210,7 @@ struct IRenderPipeline : IDAComponent
     virtual Genresult DACOM_API RemoveLight(void* handle) = 0;
     // slot 75 FUN_06d0cddb. Handle is the light handle: it keys the same light tree
     // (DAT_06d728cc) that AddLight / RemoveLight / SetLightEnable / DestroyLight insert into
-    // and erase from by the raw handle value (Ghidra's `uint` typing is an artifact).
+    // and erase from by the raw handle value.
     virtual Genresult DACOM_API UpdateLight(void* handle) = 0;
     // slot 76 FUN_06d0af55
     virtual Genresult DACOM_API SetWorldN(int worldIndex, const Transform* m12) = 0;

@@ -3,7 +3,7 @@
 //
 // RTTI StaticControl : WinControl (retail StaticControl.cpp).
 //
-// Retail: freelancer.exe, class StaticControl.
+// Retail: freelancer.exe, Client\Interface\StaticControl.cpp, class StaticControl.
 
 #pragma once
 

@@ -4,7 +4,7 @@
 // A single-inheritance child of Behavior; the factory allocates 0x1bc bytes. StrafeMode lists its
 // modes. The vtable notes are below the includes.
 //
-// Retail: Common.dll, class StrafeBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class StrafeBehavior.
 
 #pragma once
 

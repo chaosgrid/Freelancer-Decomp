@@ -3,7 +3,7 @@
 //
 // The classes are declared in ParticleEffect.h.
 //
-// Retail: freelancer.exe, Client\space\Effect.cpp.
+// Retail: freelancer.exe, Client\space\Effect.cpp and Client\Space\createeffect.h.
 
 #include "ParticleEffect.h"
 

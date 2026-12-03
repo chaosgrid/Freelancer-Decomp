@@ -21,7 +21,7 @@ struct BaseNpcKnow;                 // BaseDB.h
 struct CContentBase;                // BaseDB.h
 struct CContentPlayerState;         // ContentPlayerState.h
 struct NpcCharacterDesc;            // NpcArchetypes.h
-struct CharacterEncounter;          // RtcScripts.h (TU23)
+struct CharacterEncounter;          // RTCScripts.h (TU23)
 class CRandomMissionLoader;         // RandomMission.h (TU47)
 struct CRandomMissionData;          // RandomMission.h (TU27)
 

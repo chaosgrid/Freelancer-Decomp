@@ -18,7 +18,7 @@
 #include "Render/IRenderPipeline.h"  // RpVertexSrcDesc
 #include "Common/Graphics/ShapeDB.h"
 #include "Common/CliVc6Vector.h" // Archetype::CliVc6Vector
-#include "../../Common/ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 #include <cstddef>
 #include <map>
@@ -391,7 +391,7 @@ static_assert(sizeof(CliDynamicAsteroidMesh) == 0x10, "dynamic asteroid mesh blo
 // Client DynamicAsteroids manager — operator new(0xE8), ctor FUN_005256a0.
 // Distinct from Archetype::DynamicAsteroid (0x5C Root) and CDynamicAsteroid (CObject).
 // Stored in FCliAsteroid's m_DynamicAsteroids vector (+0x220); its functions are in
-// cli_asteroid_dynamic.{h,cpp}.
+// CliDynamicAsteroidGameobj.cpp, ApplyParentTints in CliAsteroid.cpp.
 struct CliDynamicAsteroid
 {
     Universe::IZone* m_Zone;                       // +0x00

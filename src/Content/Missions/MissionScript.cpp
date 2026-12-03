@@ -4,18 +4,18 @@
 //
 // Retail: Content.dll, TU21 (06eb7360-06ed3d90).
 
-#include "Missions/MissionScript.h"
+#include "MissionScript.h"
 #include "Core/StaticIDs.h"   // TU21's 16 static-init thunks 06eb7360-06eb7540
 #include "Core/DefaultID.h"   // TU21's "default" thunk 06eb7560
 #include "Bases/BaseDB.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Encounters/Formations.h"
-#include "Missions/MissionAct.h"
-#include "Missions/MissionNag.h"
-#include "Missions/MissionCnd.h"
-#include "Missions/MissionDialogs.h"
-#include "Missions/MissionObjList.h"     // CreateObjListDirective, CObjListAvoidance (FUN_06eb8d10)
+#include "MissionAct.h"
+#include "MissionNag.h"
+#include "MissionCnd.h"
+#include "MissionDialogs.h"
+#include "MissionObjList.h"     // CreateObjListDirective, CObjListAvoidance (FUN_06eb8d10)
 #include "Core/ContentRef.h"          // RefHandle
 #include "NPCs/ContentShipBase.h"       // CContentShipBase::SetDirectives
 #include "SpaceSupport/DockQueues.h"

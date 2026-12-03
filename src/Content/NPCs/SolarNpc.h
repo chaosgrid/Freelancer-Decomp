@@ -48,7 +48,7 @@ public:
     // sdd 06ed5910 -> FUN_06eb7230 (the TU20 dtor only).
     ~CSolarNpc() override = default;
 
-    // Slot 1, 06ed59f0 (not disassembled by Ghidra). TODO: slot name unknown.
+    // Slot 1, 06ed59f0. TODO: slot name unknown.
     virtual bool IsInCombat();
 
     // ContentCallback +0x1c, 06ed5a00.

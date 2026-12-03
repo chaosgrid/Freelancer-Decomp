@@ -3,7 +3,7 @@
 //
 // CEquipManager owns the equipment list of an object and creates, finds and removes its members;
 // CEquipTraverser walks it. The shared helpers of the Equipment files (namespace CmnCequip) are
-// defined here; the derived classes are in the sibling common_ce*.cpp files.
+// defined here; the derived classes CE<Kind> are in the sibling E<Kind>.cpp files.
 //
 // Retail: Common.dll, Common\CExternalEquip.cpp (and the CEquip classes).
 
@@ -351,8 +351,8 @@ void CEquip::NotifyArchGroupDestroyed(unsigned short subObjID)
 
 bool CEquip::GetEquipDesc(EquipDesc& desc) const
 {
-    // RVA 0x3ae10, in retail call order; no Arch null test. Ghidra names the setters after
-    // unrelated ICF-shared bodies (DamageList, CPlayerTradeOffer...); they are EquipDesc's own.
+    // RVA 0x3ae10, in retail call order; no Arch null test. The setters share ICF-folded
+    // bodies with unrelated classes (DamageList, CPlayerTradeOffer...); they are EquipDesc's own.
     if (IsDestroyed())
         return false;
     desc.SetID(m_ID);
@@ -513,7 +513,7 @@ bool CExternalEquip::GetHardPointInfo(HardpointInfo& info) const
 
 bool CExternalEquip::GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const
 {
-    // FUN_0629ee00 (reconstructed from the listing; Ghidra's output is corrupted). The
+    // FUN_0629ee00. The
     // hardpoint through the connector's world transform; the matrix operand is the transform's
     // leading 3x3. The outputs are optional; no null tests on the engine, the transform or the
     // math engine (DAT_063fc23c).

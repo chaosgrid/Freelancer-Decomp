@@ -4,7 +4,7 @@
 // three of its methods (Perform, deactivate, event_handler). The RTTI and constructor notes are
 // below the includes.
 //
-// Retail: Common.dll, class FleeBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FleeBehavior.
 
 #pragma once
 

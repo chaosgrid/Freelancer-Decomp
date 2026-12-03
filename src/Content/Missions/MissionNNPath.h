@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "Missions/MissionObjective.h"  // MissionOwnedObjectiveList
+#include "MissionObjective.h"  // MissionOwnedObjectiveList
 #include "Common/FixedString.h"
 #include "Math/Math3D.h"                // Vector
 #include "Server/Pub.h"                 // pub::Controller::Message

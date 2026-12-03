@@ -1022,7 +1022,7 @@ void CMissionObjectiveWindow::ShowFrontObjective()
 }
 
 // ---------------------------------------------------------------------------------------------
-// NeuroNetStoryStar
+// CNNStoryStar
 
 CNNStoryStar::CNNStoryStar()
     : Field_0x32c(0)

@@ -9,10 +9,10 @@
 // before the g_ContentBases initializer 06ea7950.
 #include "Core/StaticIDs.h"
 
-#include "Bases/BaseDB.h"
+#include "BaseDB.h"
 #include "Core/ContentInternal.h"     // OpenContentDataINI
 #include "Core/ContentPlayerState.h"
-#include "Bases/GenericScripts.h"      // StartBarCharacterScript
+#include "GenericScripts.h"      // StartBarCharacterScript
 #include "Core/ContentRef.h"           // RefHandle (FUN_06f28e10)
 #include "Universe/SystemInfo.h"          // FindSystemInfo
 #include "Common/FLIDMaker.h"

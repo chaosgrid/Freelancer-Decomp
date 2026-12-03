@@ -1,7 +1,7 @@
 // UIWinDeform: building, posing, camera and drawing of the PAGE_*.page character preview.
 // Declared in UIWinDeform.h.
 //
-// Retail: freelancer.exe, UIWin.cpp.
+// Retail: freelancer.exe, Client\Interface\UIWin.cpp.
 
 #include "UIWinDeform.h"
 

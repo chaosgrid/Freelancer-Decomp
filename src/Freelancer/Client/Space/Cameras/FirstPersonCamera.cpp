@@ -3,7 +3,7 @@
 //
 // The class is declared in FirstPersonCamera.h.
 //
-// Retail: freelancer.exe, Cockpit.cpp.
+// Retail: freelancer.exe, Client\space\Cockpit.cpp.
 
 #include "FirstPersonCamera.h"
 

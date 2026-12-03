@@ -560,7 +560,7 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
     }
 
     EquipDesc const* best = nullptr;
-    float bestDiff = 2.0f; // bit pattern 0x40000000 (Ghidra shows it as (float)param_2)
+    float bestDiff = 2.0f; // bit pattern 0x40000000
     for (std::list<EquipDesc>::const_iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
         EquipDesc const& item = *it;

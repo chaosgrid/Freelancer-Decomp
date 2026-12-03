@@ -37,7 +37,7 @@ struct IVP_Environment_Create_Parms;
 
 // The IVP SDK's IVP_Controller_Manager: 4 bytes holding only the environment
 // (operator new(4) in the environment ctor). Its methods are the free
-// functions in ivp_controller.h / common_physys.cpp.
+// functions in ivp_controller.cpp and ivp_environment.cpp.
 class IVP_Controller_Manager
 {
 public:
@@ -625,7 +625,7 @@ static_assert(offsetof(IVP_Environment, inv_delta_time) == 0xB0, "IVP_Environmen
 // IVP_Controller_Manager::ensure_core_to_be_in_simulation. Callers pass the
 // controller manager (+0x90) as `this`, but the body never reads it. Callers:
 // the golem setters 063435e4 / 063436eb and CRemotePhysicsSimulation 062923cb /
-// 062923f4 / 06292580 (common_physys.cpp).
+// 062923f4 / 06292580 (FLControllerGolem.cpp, RemotePhysics.cpp).
 void IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(IVP_Core* core);
 
 // {Environment*, IVP_Real_Object*} record that FUN_0634b480 builds on its stack

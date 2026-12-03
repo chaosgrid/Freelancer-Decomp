@@ -2,7 +2,7 @@
 //
 // The class is declared in TurretCamera.h.
 //
-// Retail: freelancer.exe, the turret camera (ctor 0x0051a210).
+// Retail: freelancer.exe, Client\space\Cockpit.cpp (the turret camera, ctor 0x0051a210).
 
 #include "TurretCamera.h"
 #include "Space/SceneObjDraw.h"

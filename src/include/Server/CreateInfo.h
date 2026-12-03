@@ -555,7 +555,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar);
 void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot);
 
 // .text:06d07c80 (62 instructions), __cdecl. CProjectile covers both CMine and
-// CCounterMeasure; retail's own Ghidra signature says CObject and only ever
+// CCounterMeasure; retail's parameter is a CObject* and it only ever
 // reads CObject/CProjectile fields.
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
                                              CProjectile* projectile);

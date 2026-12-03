@@ -132,7 +132,7 @@ inline Vector* VecCosineProject3(Vector* out, Vector const* a, Vector const* b)
 
 // FUN_062e1e20, __cdecl(Basis, A, B): the angle between Basis's z column (Basis[0..2].z,
 // `FLD [EAX+8]` / `[EAX+0x14]` / `[EAX+0x20]`) and normalize(A - B), as
-// fabs(acos(clamp(dot, -1, 1))). Ghidra's rendering drops the two clamp stores. Constants
+// fabs(acos(clamp(dot, -1, 1))); the clamp is two compare-and-store steps. Constants
 // DAT_06399404 = -1.0f, DAT_06399408 = 0.0f, DAT_0639a1d0 = 1.0f. Basis stays a raw
 // 3-Vector array (no owning type confirmed). Caller: BuzzBehavior.
 //

@@ -2,7 +2,7 @@
 //
 // Retail: Content.dll, TU28 (06ef2070-06ef3630).
 
-#include "Missions/MissionDialogs.h"
+#include "MissionDialogs.h"
 
 #include "Core/StaticIDs.h"   // TU28's 16 static-init thunks 06ef2070-06ef2250
 #include "Core/ContentInternal.h"     // ID_VALUE_MASK

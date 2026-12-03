@@ -4,7 +4,7 @@
 //
 // The structures are declared in Globals.h.
 //
-// Retail: freelancer.exe, DisplaySettings and the command-line overrides.
+// Retail: freelancer.exe, Client\config.cpp (DisplaySettings and the command-line overrides).
 
 #include "Globals.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

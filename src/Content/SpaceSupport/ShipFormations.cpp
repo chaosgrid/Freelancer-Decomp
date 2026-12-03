@@ -2,16 +2,16 @@
 //
 // Retail: Content.dll, TU53 (06f66220-06f682c0).
 
-#include "SpaceSupport/ShipFormations.h"
+#include "ShipFormations.h"
 
 #include "Core/ContentInternal.h"     // ID_VALUE_MASK, SubtractVectors, FastReciprocalSqrt
 #include "Core/ContentPlayerState.h"  // FindContentPlayerStateByShip
 #include "Core/Sort.h"         // ContentSort (the VC6 std::sort of CollectFormationMembers)
 #include "Encounters/Formations.h"    // Formation::GetSlotPosition
 #include "NPCs/ContentNpcShip.h"
-#include "SpaceSupport/DockLaunchQueue.h" // GetSpaceMathEngine
-#include "SpaceSupport/DockQueues.h"  // CancelDockingBehindLeader, GetShipDockingTarget, CancelShipDocking, UpdateDockQueues
-#include "SpaceSupport/GateLocks.h"   // IsContentGateLocked
+#include "DockLaunchQueue.h" // GetSpaceMathEngine
+#include "DockQueues.h"  // CancelDockingBehindLeader, GetShipDockingTarget, CancelShipDocking, UpdateDockQueues
+#include "GateLocks.h"   // IsContentGateLocked
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"         // CreateID
 #include "Common/NewCharDB.h"         // pub::StateGraph::GetStateGraph

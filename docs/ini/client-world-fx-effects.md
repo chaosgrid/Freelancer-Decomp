@@ -8,10 +8,10 @@ This page documents the client-side effect configuration files: the effect archi
 |---|---|---|
 | `effects` (repeatable) | `EffectArchLoadIni(path, false)` ([VisEffectArch.cpp:322](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L322)) via `LoadClientDataValue` ([DataConfigProgress.cpp:130](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L130)) | Client start-up, in the order the keys appear in `[Data]`. |
 | `effect_shapes` | queued, loaded into the effect shape library (format in [client-ui-config.md](client-ui-config.md)) | End of engine initialisation; the shape names of gate tunnel layers are looked up there. |
-| `gate_tunnels` | `GateTunnelIniLoad` ([GateTunnel.cpp:1033](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1033)); the value is captured by `DisplaySettings::LoadStartupConfig` ([Config.cpp:130](../../src/Freelancer/Client/Core/Config.cpp#L130)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp:862](../../src/Freelancer/Client/Space/SpaceApp.cpp#L862)). |
-| `jump_effect` | `JumpEffectIniLoad` ([JumpEffect.cpp:191](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L191)); value captured as above | Each time a system is entered, before the system file is read ([SpaceApp.cpp:765](../../src/Freelancer/Client/Space/SpaceApp.cpp#L765)). |
-| `fuses` (repeatable) | queued by Common (`FuseDB::AddFuseINIFile`), loaded by `ClientFuseDB::LoadAll` ([ClientFuse.cpp:870](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L870)); the server reads the same files ([server.md](server.md)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp:860](../../src/Freelancer/Client/Space/SpaceApp.cpp#L860)). |
-| (literal) `fx\lightanim.ini` | `LightAnimationLoad` ([GameLight.cpp:235](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L235)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp:857](../../src/Freelancer/Client/Space/SpaceApp.cpp#L857)). |
+| `gate_tunnels` | `GateTunnelIniLoad` ([GateTunnel.cpp:1033](../../src/Freelancer/Client/Space/Effects/GateTunnel.cpp#L1033)); the value is captured by `DisplaySettings::LoadStartupConfig` ([Config.cpp:130](../../src/Freelancer/Client/Core/Config.cpp#L130)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp:852](../../src/Freelancer/Client/Space/SpaceApp.cpp#L852)). |
+| `jump_effect` | `JumpEffectIniLoad` ([JumpEffect.cpp:191](../../src/Freelancer/Client/Space/Effects/JumpEffect.cpp#L191)); value captured as above | Each time a system is entered, before the system file is read ([SpaceApp.cpp:753](../../src/Freelancer/Client/Space/SpaceApp.cpp#L753)). |
+| `fuses` (repeatable) | queued by Common (`FuseDB::AddFuseINIFile`), loaded by `ClientFuseDB::LoadAll` ([ClientFuse.cpp:870](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L870)); the server reads the same files ([server.md](server.md)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp:848](../../src/Freelancer/Client/Space/SpaceApp.cpp#L848)). |
+| (literal) `fx\lightanim.ini` | `LightAnimationLoad` ([GameLight.cpp:235](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L235)) | At every system load of the player (space entry), before the system file is read ([SpaceApp.cpp:846](../../src/Freelancer/Client/Space/SpaceApp.cpp#L846)). |
 
 A file that does not open is skipped silently by all of these loaders (no message). Header and key names are case-insensitive; the notation (`str`, `id`, `float`, ...) is the one explained in [client-world-fx.md](client-world-fx.md#notation).
 
@@ -70,32 +70,32 @@ lgt_radius = 12
 | `effect_crc` | int (`atoi`) | 0 | Stored unchanged (the name suggests the CRC of the alchemy effect it plays; the loader does not check it). | [L296](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L296) |
 | `has_alpha` | bool | false | Effect uses alpha blending. | [L300](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L300) |
 | `alchemy` | str (whole value), max 259 chars | empty | Path of the alchemy effect library (`.ale`) the effect comes from. | [L304](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L304) |
-| `textures` | str (whole value) | - | One texture-library name per key; repeatable, the names are kept in order. Each is resolved when the effect is first loaded; one that cannot be loaded logs "[VisEffect] ...: Failed to load texture library: %s. Removing from txm list." and is dropped. | [L310](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L310), [L867](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L867) |
+| `textures` | str (whole value) | - | One texture-library name per key; repeatable, the names are kept in order. Each is resolved when the effect is first loaded; one that cannot be loaded logs "[VisEffect] ...: Failed to load texture library: %s. Removing from txm list." and is dropped. | [L310](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L310), [L869](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L869) |
 
 ### 1.3 `[BeamSpear]` and `[BeamBolt]`
 
-Both headers use [LoadBeamSection, L157](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L157); the header decides the kind (`BeamSpear` = 0, `BeamBolt` = 1). Keys before the first `nickname` are dropped; a nickname that already exists (case-insensitive) updates the existing entry. All numeric fields start at 1.0, the two texture modes at 0. When the section ends, the values are corrected: `tip_length` is raised to at least `core_width`; `tail_length` to at least `core_width` for a spear and at least `sec_core_width` for a bolt; `head_width` to at least `core_width`; `head_brightness` and `trail_brightness` are clamped to `0.01..1.0` ([L675](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L675)). Unknown keys are ignored.
+Both headers use [LoadBeamSection, L157](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L157); the header decides the kind (`BeamSpear` = 0, `BeamBolt` = 1). Keys before the first `nickname` are dropped; a nickname that already exists (case-insensitive) updates the existing entry. All numeric fields start at 1.0, the two texture modes at 0. When the section ends, the values are corrected: `tip_length` is raised to at least `core_width`; `tail_length` to at least `core_width` for a spear and at least `sec_core_width` for a bolt; `head_width` to at least `core_width`; `head_brightness` and `trail_brightness` are clamped to `0.01..1.0` ([L677](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L677)). Unknown keys are ignored.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `nickname` | str (whole value) | - | Entry key; referenced by `vis_beam` of `[Effect]`. | [L163](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L163) |
-| `tip_color` | float x3 (0..255, /255) | `1, 1, 1` | Colour. | [L719](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L719) |
-| `tail_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L725](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L725) |
-| `core_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L731](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L731) |
-| `sec_core_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L737](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L737) |
-| `outter_color` | float x3 (/255) | `1, 1, 1` | Colour (the key is spelled with two `t`). | [L743](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L743) |
-| `sec_outter_color` | float x3 (/255) | `1, 1, 1` | Colour (two `t`). | [L749](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L749) |
-| `tip_length` | float | 1.0 | Length; corrected as above. | [L755](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L755) |
-| `tail_length` | float | 1.0 | Length; corrected as above. | [L760](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L760) |
-| `core_length` | float | 1.0 | Length. | [L765](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L765) |
-| `core_width` | float | 1.0 | Width; lower bound for `tip_length`, `tail_length` (spear) and `head_width`. | [L770](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L770) |
-| `sec_core_width` | float | 1.0 | Width; lower bound for `tail_length` of a bolt. | [L775](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L775) |
-| `head_brightness` | float | 1.0 | Clamped to `0.01..1.0`. | [L780](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L780) |
-| `trail_brightness` | float | 1.0 | Clamped to `0.01..1.0`. | [L785](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L785) |
-| `flash_size` | float | 1.0 | Size of the muzzle flash. | [L790](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L790) |
-| `head_width` | float | 1.0 | Width of the head; corrected as above. | [L795](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L795) |
-| `head_texture` | enum | mode 0 | Exactly `ball` selects mode 1; `star` or any other text selects mode 0 (case-sensitive). | [L800](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L800) |
-| `trail_texture` | enum | mode 0 | Exactly `thin` selects mode 1; `wide` or any other text selects mode 0 (case-sensitive). | [L810](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L810) |
+| `tip_color` | float x3 (0..255, /255) | `1, 1, 1` | Colour. | [L721](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L721) |
+| `tail_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L727](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L727) |
+| `core_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L733](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L733) |
+| `sec_core_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L739](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L739) |
+| `outter_color` | float x3 (/255) | `1, 1, 1` | Colour (the key is spelled with two `t`). | [L745](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L745) |
+| `sec_outter_color` | float x3 (/255) | `1, 1, 1` | Colour (two `t`). | [L751](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L751) |
+| `tip_length` | float | 1.0 | Length; corrected as above. | [L757](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L757) |
+| `tail_length` | float | 1.0 | Length; corrected as above. | [L762](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L762) |
+| `core_length` | float | 1.0 | Length. | [L767](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L767) |
+| `core_width` | float | 1.0 | Width; lower bound for `tip_length`, `tail_length` (spear) and `head_width`. | [L772](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L772) |
+| `sec_core_width` | float | 1.0 | Width; lower bound for `tail_length` of a bolt. | [L777](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L777) |
+| `head_brightness` | float | 1.0 | Clamped to `0.01..1.0`. | [L782](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L782) |
+| `trail_brightness` | float | 1.0 | Clamped to `0.01..1.0`. | [L787](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L787) |
+| `flash_size` | float | 1.0 | Size of the muzzle flash. | [L792](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L792) |
+| `head_width` | float | 1.0 | Width of the head; corrected as above. | [L797](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L797) |
+| `head_texture` | enum | mode 0 | Exactly `ball` selects mode 1; `star` or any other text selects mode 0 (case-sensitive). | [L802](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L802) |
+| `trail_texture` | enum | mode 0 | Exactly `thin` selects mode 1; `wide` or any other text selects mode 0 (case-sensitive). | [L812](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp#L812) |
 
 ### 1.4 `[EffectType]`
 
@@ -281,17 +281,17 @@ These are implemented in Common ([Fuse.cpp:255](../../src/Common/Archetypes/Fuse
 
 ### 5.2 `[start_explosion]`
 
-[StartExplosionAction::Read, L188](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L188). The action starts only an explosion archetype whose `process` is `none`.
+[StartExplosionAction::Read, L186](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L186). The action starts only an explosion archetype whose `process` is `none`.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `explosion` | id (`str`) | empty | Nickname of an `[Explosion]` archetype ([archetypes-and-equipment.md](archetypes-and-equipment.md)); looked up when the fuse is loaded and again when it triggers. | [L195](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L195) |
-| `hardpoint` | cstr | empty | Hardpoint of the host where the explosion is placed. If it is not found nothing starts. | [L199](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L199) |
-| `pos_offset` | float x3 | `0, 0, 0` | Offset, rotated by the hardpoint orientation. | [L203](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L203) |
+| `explosion` | id (`str`) | empty | Nickname of an `[Explosion]` archetype ([archetypes-and-equipment.md](archetypes-and-equipment.md)); looked up when the fuse is loaded and again when it triggers. | [L193](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L193) |
+| `hardpoint` | cstr | empty | Hardpoint of the host where the explosion is placed. If it is not found nothing starts. | [L197](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L197) |
+| `pos_offset` | float x3 | `0, 0, 0` | Offset, rotated by the hardpoint orientation. | [L201](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L201) |
 
 ### 5.3 `[start_cam_particles]`
 
-[L303](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L303): starts a particle effect fixed to the camera.
+[L299](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp#L299): starts a particle effect fixed to the camera.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

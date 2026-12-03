@@ -186,8 +186,8 @@ void __cdecl PhySys::RCEnd(CSimple* object)
 
 // ============================================================================
 // CRemotePhysicsSimulation -- the seven members Common.dll exports and Server.dll
-// does not. Ghidra's decompilation drops the hidden return / out pointers here; this
-// follows the listing.
+// does not. Several take a hidden return / out pointer
+// in addition to their declared arguments.
 //
 // Helper leaves, expanded by hand below:
 //   FUN_0628b030  Vector(float X, float Y, float Z) -- Vec3Assign (INIReader.h).

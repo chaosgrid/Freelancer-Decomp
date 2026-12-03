@@ -5,7 +5,7 @@
 // health and shield and from the formation leader's state; the flight itself is delegated to
 // the Goto, Dock and Formation behaviors of the same manager.
 //
-// Retail: Common.dll, class FleeBehavior (Common\Ai\BehaviorClasses.cpp).
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FleeBehavior.
 
 #include "FleeBehavior.h"
 #include "DockBehavior.h"     // DockBehavior::CopyDockOp (FUN_062c3590)
@@ -24,8 +24,8 @@ using pub::AI::CContentCallback;
 // watched at SystemManager+0x1364, or 0.
 namespace
 {
-// DAT_0639f7a4: 00 40 1c 46 == 10000.0f. Ghidra merges its last byte into the string that
-// follows ("FFleeBehavior::deactivate()..."); the string itself starts at 0639f7a8.
+// DAT_0639f7a4: 00 40 1c 46 == 10000.0f. The string that follows
+// ("FFleeBehavior::deactivate()...") starts at 0639f7a8, directly after it.
 float const FLEE_DESTINATION_OFFSET_X = 10000.0f;
 
 // The format strings of retail's dead diagnostics (formatted into a stack buffer and never

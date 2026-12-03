@@ -2,7 +2,7 @@
 // 0x005dbe24, ctor 0x0051ad30, retail size 0x10c (the gap to the death camera at retail
 // + 0x60c); the port's is 0x108.
 //
-// Retail: freelancer.exe, the rear-view camera.
+// Retail: freelancer.exe, Client\space\Cockpit.cpp (the rear-view camera).
 
 #pragma once
 

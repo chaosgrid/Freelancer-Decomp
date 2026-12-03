@@ -2,7 +2,7 @@
 // materials, and draws the backdrop, starsphere and shadows, and counts visible geometry for
 // the engine.
 //
-// Retail: flmaterials.dll, Src\FLMaterials\FLMaterials.cpp.
+// Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp and shadows_inl.h.
 
 #include "FLMaterialsInternal.h"
 #include "Render/Slots.h"

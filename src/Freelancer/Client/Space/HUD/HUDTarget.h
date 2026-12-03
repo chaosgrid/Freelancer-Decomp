@@ -1,7 +1,7 @@
 // The target panel (HUD_Target, the [Target] section of hud.ini) and the sub-target flash bracket
 // it draws on its 3D view. Includes HUDTargetBase.h, the declarations of HUD_Target_Base.
 //
-// Retail: freelancer.exe, Client\Space\HUD_Target.cpp.
+// Retail: freelancer.exe, Client\space\HUD_Target.cpp.
 
 #pragma once
 

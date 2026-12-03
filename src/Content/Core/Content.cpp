@@ -8,7 +8,7 @@
 //
 // Retail: Content.dll, TU26 (CreateInstance, FUN_06eeec50).
 
-#include "Core/ContentInternal.h"
+#include "ContentInternal.h"
 #include "StaticIDs.h" // TU26 static IDs 06eeea30..06eeec10
 #include "DefaultID.h" // TU26 06eeec30
 

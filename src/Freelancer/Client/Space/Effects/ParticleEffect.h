@@ -1,7 +1,7 @@
 // Declarations of the particle effect family: CParticleEffect and its cruise, jump and tunnel
 // variants, CCameraParticles, and the effect factories.
 //
-// Retail: freelancer.exe, Client\space\Effect.cpp.
+// Retail: freelancer.exe, Client\space\Effect.cpp and Client\Space\createeffect.h.
 
 #pragma once
 

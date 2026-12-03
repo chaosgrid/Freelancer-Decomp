@@ -3,7 +3,7 @@
 // Multiple inheritance of Behavior and IObjAffect::RequestCB (at +0x2c), like DockBehavior; the
 // factory allocates 0x5c bytes. The RTTI and constructor notes are below the includes.
 //
-// Retail: Common.dll, class InstantTradeLaneBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class InstantTradeLaneBehavior.
 
 #pragma once
 

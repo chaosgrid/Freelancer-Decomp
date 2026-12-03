@@ -690,8 +690,8 @@ namespace Archetype
         return true;
     }
 
-    // Common.dll.c 0x946f0 -- shared code (Ghidra folds Armor/Commodity/RepairDroid::redefine
-    // into one COMDAT since they all just compare-and-copy the float at +0x70).
+    // RVA 0x946f0 -- shared code (Armor/Commodity/RepairDroid::redefine are folded into one
+    // COMDAT since they all just compare-and-copy the float at +0x70).
     void CArmorArchetype::Redefine(CRootArchetype const& other)
     {
         CEquipmentArchetype::Redefine(other);

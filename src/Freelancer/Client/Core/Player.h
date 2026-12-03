@@ -4,7 +4,7 @@
 //
 // SpawnPlayerShip reads the same globals when building CShip::CreateParms.
 //
-// Retail: freelancer.exe, the player-state globals (FUN_004c4670..FUN_004c58b0, CharacterSelect
+// Retail: freelancer.exe, Client\nn\Player.cpp (FUN_004c4670..FUN_004c58b0, CharacterSelect
 // hand-off FUN_005ab250, FUN_0054b520).
 
 #pragma once

@@ -77,7 +77,7 @@
 //     9  InstantTradeLane 0x5c   FUN_062cee50      19 FreeFlight        0x400 FUN_062c6d10
 //    10  Formation        0x2b8  FUN_062cbfe0      20 Delay             0x48  FUN_062d0a10
 // Each size is pinned by a static_assert in the class's own header. Id 8's name is not inline
-// in its .rdata row at 063a00e8 (Ghidra shows an empty string): the initialiser at
+// in its .rdata row at 063a00e8 (the row starts empty): the initialiser at
 // .text:062d0fba copies "Launch" from .rdata:0639a06c.
 //
 // The per-type slot: retail has twenty-one descriptor vtables, identical except for +0x04.

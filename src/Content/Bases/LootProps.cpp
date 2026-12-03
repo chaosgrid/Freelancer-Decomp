@@ -3,7 +3,7 @@
 //
 // Retail: Content.dll, TU35 (06f03fa0-06f056d0).
 
-#include "Bases/LootProps.h"
+#include "LootProps.h"
 #include "Core/StaticIDs.h"   // TU35 static IDs 06f03fa0..06f04180
 #include "Core/DefaultID.h"   // TU35 06f041a0 (CreateID("default") -> DAT_06fd0590)
 #include "Common/INIReader.h"

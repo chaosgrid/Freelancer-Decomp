@@ -5,7 +5,7 @@
 // Load creates NebulaClouds objects and links them at +0x68; DrawPanels and the Nebula slot
 // both draw those clouds.
 //
-// Retail: freelancer.exe, class PlanetaryRings::PlanetRing (sizeof 0x78, 0050a040..0050bfa0).
+// Retail: freelancer.exe, Client\Space\PlanetRing.cpp (PlanetaryRings::PlanetRing, sizeof 0x78).
 
 #pragma once
 

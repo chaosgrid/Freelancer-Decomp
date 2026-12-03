@@ -12,8 +12,8 @@
 // solvers at 0x06369280-0x06369720): time-of-contact estimates between ledge
 // features (vertex / edge / face) and balls, reached from
 // IVP_Ledge_Mindist::RescheduleCollisionEvent (FUN_0634f320, ivp_mindist.cpp).
-// The neighbouring range 0x0635cbd0-0x0635d360 is the IVP broadphase, ported
-// behaviourally in src/Common/common_physys.cpp, not here.
+// The neighbouring range 0x0635cbd0-0x0635d360 is the IVP broadphase (the OV
+// tree), in ivp_physics/ivp_ov_element.cpp, not here.
 //
 // Layers, bottom up:
 //   * evaluators: nine one-slot vtables (.rdata:063a56d8..063a5700), each a

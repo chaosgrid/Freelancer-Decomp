@@ -20,8 +20,8 @@ struct IVP_U_Matrix;               // ivp_math.h
 
 // Retail's IVP_SurfaceBuilder_Ledge_Soup.
 //
-// Class name from a string in the shipped Common.dll (outside the Ghidra
-// export). Collects already-built IVP_Compact_Ledges via InsertLedge() and
+// Class name from a string in the shipped Common.dll.
+// Collects already-built IVP_Compact_Ledges via InsertLedge() and
 // Compile()s them into one IVP_Compact_Surface blob: a ledge tree (built by
 // a recursive spatial split), the ledges (vertices welded through a point
 // hash when several are merged), and the mass-property header.

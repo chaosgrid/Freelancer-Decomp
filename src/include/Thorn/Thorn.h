@@ -27,18 +27,18 @@ struct IMotionPath : IDAComponent
 // Source: EXE/Disasm/thorn.dll, docs/re/thorn.md. The rest of the port's
 // Thorn internals stay in src/Thorn/ThornInternal.h.
 //
-// The file is thorn_iface.h and not thorn.h on purpose: NTFS is case-insensitive, so a
-// public "thorn.h" would be picked up instead of src/Thorn/Thorn.h by every include inside
-// the module itself.
+// Every user, thorn.dll's own sources included, reaches this header as "Thorn/Thorn.h". The
+// module keeps no header of that name in src/Thorn, so inside the module the include cannot
+// resolve to another file.
 //
-// Common (RoomData.cpp) and freelancer's Gf script layer (gf_script / gf_script_object /
-// gf_script_spawn, the Thorn_* component classes in gf_thorn_*.cpp, gf_character_object,
-// space_camera_script) both drive this interface (docs/cross_dll_protocol.md).
+// Common (RoomData.cpp) and freelancer's Gf script layer (Script.cpp, ScriptSequence.cpp,
+// ScriptSpawn.cpp, the CThorn* component classes in Thorn*.cpp and Script{Light,Psys,Sound}.cpp,
+// CharacterObject.cpp, ScriptCamera.cpp) both drive this interface (docs/cross_dll_protocol.md).
 
 // ---------------------------------------------------------------------------------------
 // Entity and event records the slots below hand out and take in. Declared here once, for
 // thorn.dll (src/Thorn/ThornScene.h) and freelancer's Gf script layer (Script.h,
-// gf_thorn_*.h); no module may keep a private copy.
+// Thorn*.h, Script{Light,Psys,Sound}.h); no module may keep a private copy.
 // ---------------------------------------------------------------------------------------
 
 // Entity types (snapshot +0x00). Retail: the per-type entity constructors of the scene

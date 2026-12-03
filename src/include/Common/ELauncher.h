@@ -200,7 +200,7 @@ protected:
     // always ends by recomputing m_TurretFrame. Its only reference in the listing is a data
     // table entry at 0x063b67ec, no CALL site.
     void LocateJoints();
-    // 0x06297c70 (Ghidra's decompile is corrupt; see the .cpp).
+    // 0x06297c70 (see the .cpp).
     void ComputeTurretFrame();
     // .text:06297fc0 (?DecomposeJointMotion@CEGun@@IBEXABVVector@@AAM1@Z, ordinal 1349,
     // protected const). Expresses the world direction Dir in the frame

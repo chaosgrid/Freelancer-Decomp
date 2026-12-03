@@ -2,7 +2,7 @@
 // mode, the device buffers and their shutdown, the gamma, dither and mip-filter options, the window
 // procedure, and the activation and frame-ready tests WinMain and the render frame share.
 //
-// The definitions are in window.cpp and EngineInit.cpp.
+// The definitions are in Window.cpp and EngineInit.cpp.
 //
 // Retail: freelancer.exe, Client\cmn\RenderMgr.cpp and the WinMain window flags beside it.
 
@@ -10,7 +10,7 @@
 
 #include <windows.h>
 
-struct DisplaySettings; // Core/globals.h
+struct DisplaySettings; // Core/Globals.h
 
 HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title);
 // FUN_00424870 -- record the surface size/mode and restyle + resize the window for it.

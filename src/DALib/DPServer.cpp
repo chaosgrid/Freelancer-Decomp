@@ -286,8 +286,8 @@ unsigned int CDPServer::GetSendQSize(CDPClientProxy* proxy)
     return numMsgs;
 }
 
-// Retail DALib.dll.c CDPServer::GetSendQBytes @ 0x54c0. Returns the GetSendQueueInfo byte count
-// (GetSendQSize: the message count); the decompiled C's return values are decompiler artifacts.
+// Retail DALib.dll CDPServer::GetSendQBytes @ 0x54c0. Returns the GetSendQueueInfo byte count
+// (GetSendQSize: the message count).
 unsigned int CDPServer::GetSendQBytes(CDPClientProxy* proxy)
 {
     if (m_Server == nullptr || proxy == nullptr)

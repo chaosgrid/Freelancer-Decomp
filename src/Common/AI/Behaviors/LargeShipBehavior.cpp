@@ -5,7 +5,7 @@
 // The class is declared in LargeShipBehavior.h; Update does the scan and commits the
 // Move and Face ideas.
 //
-// Retail: Common.dll, class LargeShipBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LargeShipBehavior.
 
 #include "LargeShipBehavior.h"
 #include "Common/AISteer.h"        // AITarget, AITarget::GetCachedRange, RaySphereIntersect
@@ -137,7 +137,7 @@ static double FastLengthFromSquared(double lengthSq)
 }
 
 // ----------------------------------------------------------------------------
-// Slot 7, LAB_062d0050 (no Ghidra decompile; from the raw listing).
+// Slot 7, LAB_062d0050.
 //
 // The byte the m_ThreatCooldown clamp writes ([ESP+0x27], read at 062d0274 as [ESP+0x2b] after
 // a PUSH) gates the second half of the avoidance scan: while m_ThreatCooldown has not run down

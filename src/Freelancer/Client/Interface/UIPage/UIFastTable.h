@@ -2,7 +2,7 @@
 // and column edges, selectable and hoverable rows, and keyed tool tips; the scroll variant adds
 // a scroll bar. RTTI .?AUUIFastTable@@ : BaseRichTextWin and .?AUUIScrollTable@@ : UIFastTable.
 //
-// Retail: freelancer.exe, UIFastTable.cpp.
+// Retail: freelancer.exe, Client\Interface\UIFastTable.cpp.
 
 #pragma once
 

@@ -111,10 +111,10 @@ After loading, the tree is linked:
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `node_id` | 0 | int | -1 | Id of the node (key of the table). | [RandomMissionGen.cpp:1007](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1007) |
-| `child_node` | 0 | int | none | Id of a child node. Repeatable; a decision node has two children (the first is followed for a `T` decision in a tree path, the second for `F`). The probability of the first child is `1 / child count` (the "first child chance" is not readable from the INI). | [L1012](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1012) |
-| `implemented` | 0 | bool | true | `false` disables the node and its subtree. | [L1018](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1018) |
-| `nickname`, `documentation` | 0 | id | empty | Node name (both keys set the same field). The generator recognises the names `random_mission`, `destroy_solars_mission`, `assassinate_mission`, `destroy_ships_mission` and `loot_item_mission` (compared by `CreateID`) as the mission-type markers when it walks a path; other names are only documentation. | [L1023](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1023) |
+| `node_id` | 0 | int | -1 | Id of the node (key of the table). | [RandomMissionGen.cpp:1006](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1006) |
+| `child_node` | 0 | int | none | Id of a child node. Repeatable; a decision node has two children (the first is followed for a `T` decision in a tree path, the second for `F`). The probability of the first child is `1 / child count` (the "first child chance" is not readable from the INI). | [L1011](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1011) |
+| `implemented` | 0 | bool | true | `false` disables the node and its subtree. | [L1017](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1017) |
+| `nickname`, `documentation` | 0 | id | empty | Node name (both keys set the same field). The generator recognises the names `random_mission`, `destroy_solars_mission`, `assassinate_mission`, `destroy_ships_mission` and `loot_item_mission` (compared by `CreateID`) as the mission-type markers when it walks a path; other names are only documentation. | [L1022](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1022) |
 | `weight` | 0 | float | 1.0 | Relative weight of the node when a path through it is picked; an exact 0 (also the default) becomes 1.0. | [L918](../../src/Content/RandomMissions/RandomMissionGen.cpp#L918) |
 | `difficulty` | 0: min<br>1: max | float | 0, 0 | Mission difficulty window the node applies to. | [L945](../../src/Content/RandomMissions/RandomMissionGen.cpp#L945) |
 | `offer_group` | 0...: faction nicknames, or `all` | str | none | Factions that may offer missions through this node. `all` (value 0, case-insensitive) = every reputation group. Duplicates removed. | [L950](../../src/Content/RandomMissions/RandomMissionGen.cpp#L950) |
@@ -184,11 +184,11 @@ Maps story progress to the base difficulty of random missions (single player).
 
 ## `[RandomMission]` save section
 
-The random-mission controller (`DestroyMission`) saves itself with `[RandomMission]`, `type = DestroyMission` followed by the keys below ([RandomMission.cpp:131](../../src/Content/RandomMissions/RandomMission.cpp#L131), [RandomMission.cpp:654](../../src/Content/RandomMissions/RandomMission.cpp#L654)); loading is in `FContentPlayerState::Load` ([ContentPlayerStateLoad.cpp:280](../../src/Content/Core/ContentPlayerStateLoad.cpp#L280)) and `FRandomMissionLoader::Load` ([RandomMission.cpp:215](../../src/Content/RandomMissions/RandomMission.cpp#L215)). On load the mission is rebuilt from these values and `random_seed` (the tree path itself is not saved: the generator is re-seeded with `random_seed` so that the same tree path and texts result).
+The random-mission controller (`DestroyMission`) saves itself with `[RandomMission]`, `type = DestroyMission` followed by the keys below ([RandomMission.cpp:130](../../src/Content/RandomMissions/RandomMission.cpp#L130), [RandomMission.cpp:654](../../src/Content/RandomMissions/RandomMission.cpp#L654)); loading is in `FContentPlayerState::Load` ([ContentPlayerStateLoad.cpp:277](../../src/Content/Core/ContentPlayerStateLoad.cpp#L277)) and `FRandomMissionLoader::Load` ([RandomMission.cpp:214](../../src/Content/RandomMissions/RandomMission.cpp#L214)). On load the mission is rebuilt from these values and `random_seed` (the tree path itself is not saved: the generator is re-seeded with `random_seed` so that the same tree path and texts result).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `type` | 0: controller name | str (up to 60 chars) | - | Written `DestroyMission`. The section is only processed through its `type` line; the value is used as the controller name for `pub::Controller::Create` (matched with `stricmp` against the Content controller table; `DestroyMission` is the only random-mission controller), while the data is always loaded as destroy-mission data. | [ContentPlayerStateLoad.cpp:347](../../src/Content/Core/ContentPlayerStateLoad.cpp#L347) |
+| `type` | 0: controller name | str (up to 60 chars) | - | Written `DestroyMission`. The section is only processed through its `type` line; the value is used as the controller name for `pub::Controller::Create` (matched with `stricmp` against the Content controller table; `DestroyMission` is the only random-mission controller), while the data is always loaded as destroy-mission data. | [ContentPlayerStateLoad.cpp:344](../../src/Content/Core/ContentPlayerStateLoad.cpp#L344) |
 | `offer_group` | 0 | int | -1 | Offering faction (reputation group id). | [RandomMission.cpp:669](../../src/Content/RandomMissions/RandomMission.cpp#L669) |
 | `offer_base` | 0 | uint | 0 | Base that offered the mission. | [L674](../../src/Content/RandomMissions/RandomMission.cpp#L674) |
 | `offer_ids` | 0 | int | 0 | Offer string id. | [L679](../../src/Content/RandomMissions/RandomMission.cpp#L679) |
@@ -197,10 +197,10 @@ The random-mission controller (`DestroyMission`) saves itself with `[RandomMissi
 | `rep_hit` | 0 | float | 0 | Reputation lost with the hostile group. | [L694](../../src/Content/RandomMissions/RandomMission.cpp#L694) |
 | `difficulty` | 0 | float | 0 | Mission difficulty. | [L699](../../src/Content/RandomMissions/RandomMission.cpp#L699) |
 | `jump_pref` | 0 | int | 0 | Route preference passed to the jump-route search (gate/hole preference). | [L704](../../src/Content/RandomMissions/RandomMission.cpp#L704) |
-| `enemy_group` | 0 | uint | `0xFFFFFFFF` | Hostile faction. | [RandomMission.cpp:148](../../src/Content/RandomMissions/RandomMission.cpp#L148) |
-| `dest_sys` | 0 | uint | 0 | Destination system id. | [L153](../../src/Content/RandomMissions/RandomMission.cpp#L153) |
-| `objective_pos` | 0,1,2 | **int** | 0,0,0 | Objective position; written as `%g,%g,%g` but read back with `get_value_int`, so fractions are truncated. | [L158](../../src/Content/RandomMissions/RandomMission.cpp#L158) |
-| `objective_zone` | 0 | uint | 0 | Zone id; added to the global list of used objective zones. | [L165](../../src/Content/RandomMissions/RandomMission.cpp#L165) |
-| `random_seed` | 0 | uint | 0 | Seed used to re-create the same vignette. | [L173](../../src/Content/RandomMissions/RandomMission.cpp#L173) |
+| `enemy_group` | 0 | uint | `0xFFFFFFFF` | Hostile faction. | [RandomMission.cpp:147](../../src/Content/RandomMissions/RandomMission.cpp#L147) |
+| `dest_sys` | 0 | uint | 0 | Destination system id. | [L152](../../src/Content/RandomMissions/RandomMission.cpp#L152) |
+| `objective_pos` | 0,1,2 | **int** | 0,0,0 | Objective position; written as `%g,%g,%g` but read back with `get_value_int`, so fractions are truncated. | [L157](../../src/Content/RandomMissions/RandomMission.cpp#L157) |
+| `objective_zone` | 0 | uint | 0 | Zone id; added to the global list of used objective zones. | [L164](../../src/Content/RandomMissions/RandomMission.cpp#L164) |
+| `random_seed` | 0 | uint | 0 | Seed used to re-create the same vignette. | [L172](../../src/Content/RandomMissions/RandomMission.cpp#L172) |
 
-The first matching key per line wins; unknown keys are ignored. The generator also has a `tree_path = T/F string` reader and writer (`FRmTreePath::Load`/`Save`, [RandomMissionGen.cpp:1070](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1070)), but nothing in the port calls them, so `tree_path` does not occur in saves. A section is saved only in single player and only if the mission's first state machine agrees that saving is possible.
+The first matching key per line wins; unknown keys are ignored. The generator also has a `tree_path = T/F string` reader and writer (`FRmTreePath::Load`/`Save`, [RandomMissionGen.cpp:1067](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1067)), but nothing in the port calls them, so `tree_path` does not occur in saves. A section is saved only in single player and only if the mission's first state machine agrees that saving is possible.

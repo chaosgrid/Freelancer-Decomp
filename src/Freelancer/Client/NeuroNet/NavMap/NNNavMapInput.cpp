@@ -1,7 +1,7 @@
 // The nav map's input: slot 19 MouseEvent, slot 42 SetProperty and the helpers only they reach
 // (the object tools, the info card, the abort prompt, the known-bases list). See NNNavMap.h.
 //
-// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
+// Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
 #include "NeuroNet/Chat/ChatInit.h"                 // TEXT_STYLE_BODY / TEXT_STYLE_CARD_TITLE

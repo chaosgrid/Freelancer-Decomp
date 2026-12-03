@@ -4,7 +4,7 @@
 // A single-inheritance child of Behavior with a 27-slot vtable. The RTTI and slot notes are below
 // the includes.
 //
-// Retail: Common.dll, class DrasticEvadeBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DrasticEvadeBehavior.
 
 #pragma once
 

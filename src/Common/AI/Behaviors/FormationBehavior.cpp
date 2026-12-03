@@ -4,7 +4,7 @@
 // constructor, the slot overrides, UpdateFollowerSteering and GetRotatedOffset; the follower
 // helpers are in Behavior.cpp (BehaviorInternal.h).
 //
-// Retail: Common.dll, class FormationBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FormationBehavior.
 
 #include "FormationBehavior.h"
 #include "AI/BehaviorInternal.h" // CmnBehavior:: follower helpers (Behavior.cpp)

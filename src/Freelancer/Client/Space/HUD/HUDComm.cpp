@@ -3,7 +3,7 @@
 // The class is declared in HUDComm.h. The talking head and voice lines go through the character
 // info script database and the sound archetypes.
 //
-// Retail: freelancer.exe, Client\Space\HUD_Comm.cpp.
+// Retail: freelancer.exe, Client\Space\HUD_Comm.cpp and Client\space\radio.h.
 
 #include "HUDComm.h"
 

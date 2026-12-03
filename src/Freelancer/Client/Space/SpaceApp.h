@@ -8,7 +8,7 @@
 // LAB_0054a580). Retail size 0xbac: the docking camera at +0xa9c is 0x104 bytes and the
 // controller's own words sit at +0xba0..+0xbab (the port's object is 0xb8c, see below).
 //
-// Retail: freelancer.exe, class SpaceApp.
+// Retail: freelancer.exe, Client\space\space.cpp, class SpaceApp.
 
 #pragma once
 

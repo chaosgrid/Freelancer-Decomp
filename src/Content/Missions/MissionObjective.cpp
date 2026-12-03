@@ -6,13 +6,13 @@
 //
 // Retail: Content.dll, TU38 (06f0e000-06f24080).
 
-#include "Missions/MissionObject.h"
+#include "MissionObject.h"
 
 #include "Core/ContentInternal.h"    // g_ContentNextUniqueID (DAT_06fce76c)
 #include "Core/ContentPlayerState.h"
 #include "Guides/Guides.h"             // CContentGuide (mission ship slot +0x68)
-#include "Missions/MissionDialogs.h"     // TU28 g_MissionDialogs / MissionDialog ([Dialog])
-#include "Missions/MissionObjList.h"     // LoadObjList (TU40 FUN_06f25260), CObjListDirective
+#include "MissionDialogs.h"     // TU28 g_MissionDialogs / MissionDialog ([Dialog])
+#include "MissionObjList.h"     // LoadObjList (TU40 FUN_06f25260), CObjListDirective
 #include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
 #include "SpaceSupport/SpacePaths.h"         // BuildNNPath (TU53 FUN_06f5ea40)
 #include "SpaceSupport/DockQueues.h"         // PlaceFormationBlocks (TU53 FUN_06f66c80)

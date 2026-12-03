@@ -330,8 +330,8 @@ void IVP_Env_Interval_Gate::set_time(float Time)
 }
 
 // ============================================================================
-// FUN_0634c6f0: ~IVP_Environment. Order follows the disassembly, not the
-// Ghidra pseudocode (whose reordering would read already-nulled fields).
+// FUN_0634c6f0: ~IVP_Environment. The order of the steps is retail's; another order
+// would read fields that are already nulled.
 // ============================================================================
 void IVP_Environment::destroy()
 {
@@ -1000,7 +1000,7 @@ void IVP_Event_Manager::simulate_time_events(IVP_Sim_Unit_Manager* TimeManager, 
 }
 
 // ----------------------------------------------------------------------------
-// IVP_Event_Manager slot 1, 063607c0 (Ghidra left it as raw bytes). Runs
+// IVP_Event_Manager slot 1, 063607c0. Runs
 // events until the PSI event comes up a second time; no until-time and no
 // Mode test.
 // ----------------------------------------------------------------------------

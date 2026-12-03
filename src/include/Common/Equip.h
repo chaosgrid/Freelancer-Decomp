@@ -305,7 +305,7 @@ public:
     virtual bool IsDestroyed() const override;
     virtual void Destroy() override;
     virtual bool Update(float dt, unsigned flags) override;
-    // 0x0629ee00. Ghidra's decompile is corrupt here; ported from the listing.
+    // 0x0629ee00.
     virtual bool GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const override;
     // Virtuals introduced here, declared in retail's ??_7CExternalEquip@@6B@ slot order
     // (listing 0x0639c4f4..0x0639c510): IsConnected, Connect, GetParentHPName,
@@ -613,6 +613,7 @@ static_assert(sizeof(EquipManager) == 0x20, "CEquipManager sizeof 0x20");
 static_assert(offsetof(EquipManager, m_ExternalCount) == 0x0c, "CEquipManager+0x0c");
 static_assert(offsetof(EquipManager, m_InternalCount) == 0x18, "CEquipManager+0x18");
 
+// Parts of a split header, included in place.
 #include "Common/EngineEquip.h"
 
 #include "Common/ELauncher.h"

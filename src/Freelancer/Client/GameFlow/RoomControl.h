@@ -20,7 +20,7 @@
 #include <list>
 #include <stdint.h>
 #include <vector>
-#include "../Common/ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 struct ICamera;
 class RoomData;

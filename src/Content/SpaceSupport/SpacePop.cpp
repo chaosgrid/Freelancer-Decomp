@@ -3,17 +3,17 @@
 //
 // Retail: Content.dll, TU52 (06f5a2e0-06f5c760).
 
-#include "SpaceSupport/SpacePop.h"
+#include "SpacePop.h"
 
 #include "Bases/BaseDB.h"                    // CContentBase, BarCharacterList (TU17)
 #include "Core/StaticIDs.h"          // TU52 static-init thunks
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"        // CContentPlayerState, CContentPlayerShip (TU46)
-#include "SpaceSupport/DockQueues.h"                // CountNpcShipsNear (TU53 FUN_06f67440)
+#include "DockQueues.h"                // CountNpcShipsNear (TU53 FUN_06f67440)
 #include "Bases/GenericScripts.h"            // StartBarCharacterScript (TU34 FUN_06f00b60)
 #include "NPCs/ContentNpcShip.h"                   // CContentNpcShip, CContentNpcShipParams (TU43)
 #include "RandomMissions/RandomMissionDB.h"           // ReleaseRmDestSystems (TU47 FUN_06f4d650)
-#include "SpaceSupport/SpaceSupport.h"              // TestExclusionSpheres (TU53 FUN_06f616e0)
+#include "SpaceSupport.h"              // TestExclusionSpheres (TU53 FUN_06f616e0)
 #include "Universe/SystemInfo.h"                // CSystemInfo, SystemZone, ZonePopulation
 #include "Server/Pub.h"             // pub::SinglePlayer
 #include "Server/Controller.h"

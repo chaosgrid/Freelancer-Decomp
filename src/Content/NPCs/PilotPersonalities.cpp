@@ -6,7 +6,7 @@
 //
 // Retail: Content.dll, TU45.
 
-#include "NPCs/PilotPersonalities.h"
+#include "PilotPersonalities.h"
 
 #include "Core/StaticIDs.h"
 #include "Common/INIReader.h"

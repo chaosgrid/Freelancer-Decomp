@@ -1,5 +1,5 @@
 // Thorn_Component: the base class of every object a Thorn script entity is bound to. RTTI
-// .?AVThorn_Component@@. Thirteen classes derive from it, each in its own gf_thorn_*.h.
+// .?AVThorn_Component@@. Thirteen classes derive from it (Thorn*.h, Script{Light,Psys,Sound}.h).
 //
 // Retail: freelancer.exe, Client\Gf\ScriptBase.cpp.
 

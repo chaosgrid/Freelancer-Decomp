@@ -5,7 +5,7 @@
 
 #include "Core/StaticIDs.h"       // TU57's 16 static-init thunks
 
-#include "RandomMissions/RandomMissionRuntime.h"
+#include "RandomMissionRuntime.h"
 
 #include "NPCs/ContentShipBase.h"           // CContentShipBase (CContentPlayerShip's base)
 #include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance

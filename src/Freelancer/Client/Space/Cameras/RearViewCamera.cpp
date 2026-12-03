@@ -1,7 +1,7 @@
 // The rear-view camera: ctor, ini loader and per-frame update. The other slots are shared with
 // the other cockpit cameras (see RearViewCamera.h).
 //
-// Retail: freelancer.exe, the rear-view camera (ctor 0x0051ad30).
+// Retail: freelancer.exe, Client\space\Cockpit.cpp (the rear-view camera, ctor 0x0051ad30).
 
 #include "RearViewCamera.h"
 #include "Space/SceneObjDraw.h"

@@ -3,7 +3,7 @@
 // A direct child of Behavior, not of BaseFollowerBehavior; it embeds an IdleIdea at +0x2c and has
 // size 0x40. The RTTI and constructor notes are below the includes.
 //
-// Retail: Common.dll, class IdleBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class IdleBehavior.
 
 #pragma once
 

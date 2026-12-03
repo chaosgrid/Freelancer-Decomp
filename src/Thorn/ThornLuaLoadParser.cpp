@@ -7,7 +7,7 @@
 // them is in ThornScene.cpp, ThornEvent.cpp and ThornEntity.cpp; the .thn layout is in
 // docs/re/thorn_thn_format.md.
 //
-// Retail: Thorn.dll, LuaScriptParser.cpp.
+// Retail: Thorn.dll, Src\THORN\LuaScriptParser.cpp.
 
 #include "ThornInternal.h"
 #include "ReadFile/ReadFile.h"
@@ -27,8 +27,8 @@
 
 extern "C"
 {
-#include "lua.h"
-#include "lualib.h"
+#include "lua32/include/lua.h"
+#include "lua32/include/lualib.h"
 }
 
 // FUN_06f24c80 / FUN_06f24cb0: DllMain's lua_open / lua_setstate. FUN_06f250e0: IScriptEngine

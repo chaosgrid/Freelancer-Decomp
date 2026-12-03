@@ -1,7 +1,7 @@
 // UIShipViewControl: the PAGE_*.page ship preview widget, a ShipViewControl whose size comes
 // from the page line and whose view box follows the widget's transform.
 //
-// Retail: freelancer.exe, UIWin.cpp.
+// Retail: freelancer.exe, Client\Interface\UIWin.cpp.
 
 #pragma once
 

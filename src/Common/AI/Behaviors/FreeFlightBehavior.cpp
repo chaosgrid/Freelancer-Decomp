@@ -4,7 +4,7 @@
 // The class is declared in FreeFlightBehavior.h; only the constructor and a few slots
 // differ from GotoBehavior. Obstacle avoidance follows ThrustManager's auto-avoidance flag.
 //
-// Retail: Common.dll, class FreeFlightBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FreeFlightBehavior.
 
 #include "FreeFlightBehavior.h"
 #include "Common/SystemManager.h"  // SystemManager::Thrust (ThrustManager::m_AutoAvoidance)

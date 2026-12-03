@@ -4,7 +4,7 @@
 // The class is declared in StrafeBehavior.h. SelectStrafePoint picks the point;
 // m_StrafeMode48 says whether the ship is running at the target or away from it.
 //
-// Retail: Common.dll, class StrafeBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class StrafeBehavior.
 
 #include "StrafeBehavior.h"
 

@@ -150,8 +150,8 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
 
 // FUN_062dc440. Rotates From toward To by a fixed, caller-supplied Angle (not the angle
 // between them) around the shortest-arc axis cross(From, To). Returns To unchanged when
-// the two are within ~2.56 degrees (dot > 0.999), avoiding a degenerate axis. Ghidra's
-// decompile of the two math-engine calls is corrupt; the real shapes are QuaternionToMatrix
+// the two are within ~2.56 degrees (dot > 0.999), avoiding a degenerate axis. The two
+// math-engine calls are QuaternionToMatrix
 // (vtable +0x54) and TransformMatrix (+0x2C). Sole caller NudgeObstaclePathPoint passes
 // Angle = 0.3f.
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle);
@@ -228,6 +228,7 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
 // UpdateHeadingBlend (PathfindManager.h). Both are defined in
 // ObstacleAvoidance.cpp.
 
+// Parts of a split header, included in place.
 #include "Common/ICRSplineSegment.h"
 
 // LAB_062d68b0 and LAB_062d7950 are FaceIdea::Update and DodgeIdea::Update
@@ -239,7 +240,7 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
 // `?get_angular_throttle@TurnHelper@@YA?AVVector@@ABVMatrix@@0PAM@Z`.
 // A namespace in retail, not a class: YA marks a free __cdecl function, and nothing
 // else of TurnHelper is exported. Four stack dwords (hidden Vector return, A, B,
-// OutAngle); Ghidra drops OutAngle.
+// OutAngle).
 //
 // Pipeline:
 //   1. TransposedA = Transpose(A)                       [Matrix ctor, retail FUN_06284f70]

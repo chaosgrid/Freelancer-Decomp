@@ -4,7 +4,7 @@
 // It embeds five ideas (move, face, afterburner, dodge, break-away); the layout and the vtable
 // notes are below the includes.
 //
-// Retail: Common.dll, class BuzzBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class BuzzBehavior.
 
 #pragma once
 
@@ -42,7 +42,7 @@
 // called on Move by address but it is a MoveIdea, not a MatchThrottle2Idea.
 //
 // ----------------------------------------------------------------------------
-// /OPT:ICF folds: several calls carry Ghidra names of unrelated classes; each is a
+// /OPT:ICF folds: several call targets carry symbol names of unrelated classes; each is a
 // one-line field setter whose effect depends on the receiver:
 //
 //   .text:062a33e0  `MOV [ECX+0x40],EAX; RET 4`  "CAsteroidCube::set_state"
@@ -128,7 +128,7 @@ public:
     int EvaluateReadiness();
 
     // ------------------------------------------------------------------
-    // Slot 7, LAB_062c62a0 (741 instructions, no Ghidra decompile). Points that are easy to
+    // Slot 7, LAB_062c62a0 (741 instructions). Points that are easy to
     // get wrong (all matched in the .cpp):
     //  (1) `m_HeadAwayElapsed += m_DeltaTime` (LAB_062c6705) is reached only by falling out of
     //      the first m_HeadTowardStyle switch; m_BuzzState != 0 (062c646f) and the 0 -> 1 commit

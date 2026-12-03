@@ -390,8 +390,8 @@ public:
     // FUN_06345b20 (IVP_Real_Object::init_core_rest_state_and_damping, ivp_real_object.cpp).
     void init_world_transform_from_local_csys(const IVP_U_Matrix* LocalCsys);
 
-    // FUN_06347410 (IVP's calc_calc; also ported, on raw offsets, as
-    // PhySys_RecomputeInverseInertia in common_physys.cpp): InvRotInertia =
+    // FUN_06347410, IVP's calc_calc (body in ivp_core.cpp):
+    // InvRotInertia =
     // 1/RotInertia, InvMass = 1/Mass, Flags 0x40/0x80 from an "isotropic"
     // check of the reciprocals, DAngularLimitFactor = 0.5f/UpperLimitRadius.
     // Retail divides unconditionally (zero gives +/-INF). Called from

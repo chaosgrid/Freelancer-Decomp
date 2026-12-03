@@ -5,7 +5,7 @@
 //
 // Retail: Content.dll, TU32 (06efe100-06efe8e0).
 
-#include "Core/GameTables.h"
+#include "GameTables.h"
 
 #include "Bases/BaseSupport.h"
 #include "Bases/BaseDB.h"
@@ -13,8 +13,8 @@
 #include "Comms/Voices.h"
 #include "Bases/LootProps.h"
 
-#include "Core/ContentInternal.h"
-#include "Core/ContentPlayerState.h"
+#include "ContentInternal.h"
+#include "ContentPlayerState.h"
 #include "SpaceSupport/DockQueues.h"         // CountNpcShipsNear (TU53 FUN_06f67440)
 #include "NPCs/FactionProps.h"
 #include "NPCs/PilotPersonalities.h"

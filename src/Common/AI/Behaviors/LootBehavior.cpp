@@ -3,7 +3,7 @@
 // The class is declared in LootBehavior.h. It skips nearly empty containers already
 // claimed by another ship's Loot behavior.
 //
-// Retail: Common.dll, class LootBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LootBehavior.
 
 #include "LootBehavior.h"
 

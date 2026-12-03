@@ -30,7 +30,7 @@
 //   +0x00 vptr
 //   +0x04 byte  the first frame is still pending (1 from pre-init and every exit)
 //   +0x08 Win3D* the "BriefingParentWindow" StaticControl
-//   +0x0c byte  DAT_00668780 -- 1 while the NeuroNetNavMap is being built (FUN_0043d570)
+//   +0x0c byte  DAT_00668780 -- 1 while the CNNNavMap is being built (FUN_0043d570)
 //   +0x0d byte  DAT_00668781 -- the nav map's continue request (FUN_0043d580)
 //   +0x10 dword DAT_00668784 -- the base FUN_0043d590 stored
 //   +0x14 byte  idle: 1 from pre-init and every exit, 0 from Init

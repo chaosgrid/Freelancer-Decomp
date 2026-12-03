@@ -3,7 +3,7 @@
 // The class is declared in CruiseBehavior.h; it has no state of its own and calls
 // ThrustManager::engage_cruise.
 //
-// Retail: Common.dll, class CruiseBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class CruiseBehavior.
 
 #include "CruiseBehavior.h"
 #include "Common/SystemManager.h"  // SystemManager::Thrust -- ThrustManager::engage_cruise

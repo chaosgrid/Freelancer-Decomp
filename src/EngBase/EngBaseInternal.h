@@ -226,6 +226,7 @@ inline IEngineComponent* AsEngineComponent(IDAComponent* object)
     return static_cast<IEngineComponent*>(object);
 }
 
+// Parts of a split header, included in place.
 #include "EngineObject.h"
 
 #include "AnimationObject.h"

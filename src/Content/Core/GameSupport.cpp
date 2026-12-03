@@ -7,15 +7,15 @@
 //
 // Retail: Content.dll, TU33 (06efe8e0-06f00670).
 
-#include "Core/ContentInternal.h"
-#include "Core/ContentMessageRouter.h"
-#include "Core/ContentPlayerState.h"
+#include "ContentInternal.h"
+#include "ContentMessageRouter.h"
+#include "ContentPlayerState.h"
 #include "SpaceSupport/GateLocks.h"
 #include "StaticIDs.h"   // TU33 static IDs 06efe8e0..06efeac0
 #include "DefaultID.h"   // TU33 06efeae0 (CreateID("default") -> DAT_06fcf3e8)
 #include "Bases/BaseDB.h"
 #include "SpaceSupport/DockQueues.h"         // AllocateFormationID (FUN_06efeb00)
-#include "Core/GameTables.h"
+#include "GameTables.h"
 #include "Missions/MissionObject.h"      // NNPathLeg
 #include "SpaceSupport/SpacePaths.h"         // BuildNNPath (FUN_06f5ea40)
 #include "SpaceSupport/SpaceSupport.h"       // BuildBestPathLegs (FUN_06f5e910)

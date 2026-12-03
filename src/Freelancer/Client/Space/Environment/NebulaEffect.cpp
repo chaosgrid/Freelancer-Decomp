@@ -3,11 +3,11 @@
 //
 // The class is declared in NebulaEffect.h.
 //
-// Retail: freelancer.exe, Client\Space\Nebula.cpp.
+// Retail: freelancer.exe, Client\Space\Nebula.cpp and SpaceTerrainRenderComp.cpp.
 
 #include "NebulaEffect.h"
 #include "Port/BitCast.h"
-#include "../../Common/ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 #include "Space/Effects/CliLauncher.h" // CliEffectCompanionArmStop / EffectCompanion::Clear (+0xe4)
 #include "Common/Graphics/MeshHolder.h"

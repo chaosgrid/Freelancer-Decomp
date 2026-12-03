@@ -2,7 +2,7 @@
 // sixteen material types derived from it (g_DcDt, g_EcEt, Atmosphere, detail maps, Nebula, light
 // map, null and others), the aggregation wrapper CMaterialObject, and g_BatchedMaterial.
 //
-// Retail: Shading.dll, Src\Shading\Materials.
+// Retail: Shading.dll, Src\Shading\Materials and include\IMaterialImpl.h.
 
 #pragma once
 

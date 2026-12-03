@@ -4,7 +4,7 @@
 //
 // Retail: Content.dll, TU38 (06f0e000-06f24080).
 
-#include "Missions/MissionObject.h"
+#include "MissionObject.h"
 
 #include "Core/ContentInternal.h"    // ID_VALUE_MASK, ContentMathEngine, PlaceFacingAnchor
 #include "Core/ContentPlayerState.h"

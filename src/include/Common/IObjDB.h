@@ -23,7 +23,7 @@
 //   (.rdata:06d67cd0) last. Port: class StarSystem in StarSystem.h.
 //
 // There is no CObjDB class in Common.dll. CleanUpDatabases @ RVA 0xa4870 is a
-// 5-byte JMP to Reputation::Vibe::FreeDynamic (see common_reputation).
+// 5-byte JMP to Reputation::Vibe::FreeDynamic (see Vibe.cpp).
 // CSimple::connect only stores the pointer; objects enter the client DB through
 // FUN_00540c30 / Gameobj registration (ClientObjDb_Register).
 

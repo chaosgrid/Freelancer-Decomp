@@ -4,7 +4,7 @@
 // GetMachineSpeed measures the CPU's clock speed in Hz on first call and caches it. Free functions
 // are __cdecl; the Delta methods are __thiscall. Defined in src/Common/Core/Timing.cpp.
 //
-// Retail: Common.dll, CTiming.cpp.
+// Retail: Common.dll, Common\CTiming.cpp.
 
 #pragma once
 

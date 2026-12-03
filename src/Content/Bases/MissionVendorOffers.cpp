@@ -3,10 +3,10 @@
 //
 // Retail: Content.dll, TU35 (06f041c0-06f04be0).
 
-#include "Bases/MissionVendorOffers.h"
+#include "MissionVendorOffers.h"
 
-#include "Bases/BaseDB.h"              // CContentBase, BaseFaction, BaseNpcMission
-#include "Bases/BaseSupport.h"         // BaseVisit, BaseVendorOffer
+#include "BaseDB.h"              // CContentBase, BaseFaction, BaseNpcMission
+#include "BaseSupport.h"         // BaseVisit, BaseVendorOffer
 #include "NPCs/Cargo.h"                // GetVibeFeelingMask (FUN_06f35140)
 #include "Core/ContentPlayerState.h"
 #include "RandomMissions/RandomMission.h"

@@ -5,11 +5,11 @@
 //
 // Retail: Content.dll, TU42 name part (06f31650-06f32000).
 
-#include "NPCs/NpcNames.h"
+#include "NpcNames.h"
 
-#include "NPCs/FactionProps.h"
+#include "FactionProps.h"
 #include "Core/ContentInternal.h"     // ObjectType
-#include "NPCs/NpcArchetypes.h"            // MsnNpc, the name value readers
+#include "NpcArchetypes.h"            // MsnNpc, the name value readers
 #include "Server/Pub.h"       // pub::Reputation, pub::GetType, pub::GetShipArchSTRID
 
 #include <cstdint>

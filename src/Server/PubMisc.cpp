@@ -2,7 +2,7 @@
 // bases, locations), good and ship properties, ini readers for a system or base, server time,
 // timers, and pub::Audio.
 //
-// Retail: Server.dll.
+// Retail: Server.dll, Server\pubMisc.cpp.
 
 #include "Server/Pub.h"
 #include "Common/FLIDMaker.h"

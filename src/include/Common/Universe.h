@@ -4,7 +4,7 @@
 // tables. Maps are the port's std::map, not VC6's. The zone implementation is ZONE
 // (Zone.h). See docs/re/common.md (Universe).
 //
-// Retail: Common.dll, Systems.cpp.
+// Retail: Common.dll, Common\Systems.cpp.
 
 #pragma once
 

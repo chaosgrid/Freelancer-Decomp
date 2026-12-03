@@ -4,7 +4,7 @@
 // Retail: Content.dll, TU25 (06ed5a70-06eeea30): the lines and conversations 06ed6180-06ee8a70,
 // the name helpers 06eeaf10-06eec4d0 (the admission functions between them stay in Gcs.cpp).
 
-#include "Comms/GcsInternal.h"
+#include "GcsInternal.h"
 
 #include "Bases/BaseDB.h"             // FindContentBaseInfo (FUN_06eac0c0)
 #include "NPCs/ContentShipBase.h"            // CContentShipBase
@@ -18,7 +18,7 @@
 #include "NPCs/NpcNames.h"            // CNpcNameReputation (TU42 name values)
 #include "NPCs/ContentNpcShip.h"             // CContentNpcShip
 #include "Universe/SystemInfo.h"      // CSystemInfo, GetSystemInfos, SendSpaceComm
-#include "Comms/Voices.h"             // FindVoiceLineDuration (FUN_06f67780), FindVoiceProperties (FUN_06fa6e50)
+#include "Voices.h"             // FindVoiceLineDuration (FUN_06f67780), FindVoiceProperties (FUN_06fa6e50)
 #include "Server/Pub.h"
 
 #include <cmath>

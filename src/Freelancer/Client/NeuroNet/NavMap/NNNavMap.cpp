@@ -1,7 +1,7 @@
 // The nav map's lifecycle: construction, Create, destruction and the WinControl overrides that
 // are not input, update or draw. See NNNavMap.h.
 //
-// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
+// Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
 #include "NeuroNet/Missions/BestPath.h"               // BestPathGetWaypointCount (FUN_004c4fb0)
@@ -149,7 +149,7 @@ NavMapItem::~NavMapItem()
 }
 
 // ----------------------------------------------------------------------------------------
-// NeuroNetNavMap -- construction / destruction
+// CNNNavMap -- construction / destruction
 // ----------------------------------------------------------------------------------------
 
 CNNNavMap::CNNNavMap()

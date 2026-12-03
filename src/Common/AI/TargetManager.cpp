@@ -61,7 +61,7 @@ static int ClassifyZoneLevelTier(int const* severity)
 // FUN_062ed670, thiscall (probeSrc, out3). Zone properties of a 20.0f sphere around probeSrc
 // (the same query PathfindManager::Update makes). Bit 0x40000 fails (returns 0, out3
 // untouched); otherwise out3 = {level from bits 0x1/0x2/0x4, level from 0x8/0x10/0x20,
-// bit 0x8000 (Ghidra's `(char)(x>>8) < 0`)} and 1.
+// bit 0x8000 (tested as the sign of the second byte)} and 1.
 int CTargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out3)
 {
     Vector const& pos = probeSrc->GetPosition();
@@ -511,8 +511,8 @@ bool CTargetManager::MatchesAttackOrder(AITarget* candidate)
 // stride 0xc: class id, float range, weapon flags), keeps the first non-empty tier's matches
 // within range, then prefers players whose targeted-enemy count is below the clamp minimum
 // (dropping over-clamp players when others remain), before falling back to a random pick
-// with a sticky-target tie-break. Ghidra's 65517-int `aiStackY_40040` array is a frame
-// artifact (the frame is 0x70 bytes) and is omitted.
+// with a sticky-target tie-break. The frame is 0x70 bytes and holds no large local
+// array.
 AITarget* CTargetManager::SelectAttackCandidate(
     AITarget** candidates, int candidateCount, IObjRW const* stickyTarget, int* outPriority)
 {

@@ -2,9 +2,9 @@
 // SystemManager::Init, the per-tick SystemManager::Update, and the helpers and personality hook
 // the AI parts use.
 //
-// The timer table, gun groups, RepairManager and ThrustManager it holds are in
-// common_sysmgr_*.cpp, RepairManager.cpp and ThrustManager.cpp. The class is
-// declared in SystemManager.h.
+// The timer table and gun groups it holds are in SystemManagerTimerTable.cpp and
+// SystemManagerGunGroups.cpp, RepairManager and ThrustManager in RepairManager.cpp and
+// ThrustManager.cpp. The class is declared in SystemManager.h.
 //
 // Retail: Common.dll, class SystemManager.
 

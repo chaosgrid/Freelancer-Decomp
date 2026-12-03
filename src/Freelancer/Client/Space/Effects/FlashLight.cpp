@@ -25,7 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
-#include "../../Common/ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 // DAT_006799c0 / DAT_006799c4 -- the "bulb" and "shine" textures of fx\efx.txm, the
 // ITextureLibrary2 records slot 12 hands out. Written by FUN_00557550 / FUN_005575e0, read by

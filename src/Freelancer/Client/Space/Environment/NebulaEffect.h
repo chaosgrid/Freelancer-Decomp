@@ -14,7 +14,7 @@
 #include "Space/Effects/EffectBase.h" // EffectCompanion
 #include "Common/Universe.h"
 #include "Common/Graphics/ShapeDB.h"
-#include "../../Common/ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 #include <cstddef>
 #include <map>

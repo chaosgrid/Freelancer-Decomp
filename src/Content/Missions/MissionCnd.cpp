@@ -3,13 +3,13 @@
 //
 // Retail: Content.dll, TU21 (06eb7360-06ed3d90).
 
-#include "Missions/MissionCnd.h"
+#include "MissionCnd.h"
 #include "Bases/BaseDB.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Universe/SystemInfo.h"
-#include "Missions/MissionAct.h"
-#include "Missions/MissionScript.h"
+#include "MissionAct.h"
+#include "MissionScript.h"
 #include "NPCs/ContentNpcShip.h"            // CContentNpcShip : CContentShipBase (Cnd_InTradelane)
 #include "NPCs/ContentShipBase.h"       // CContentShipBase::HasField120
 #include "Bases/RTCScripts.h"

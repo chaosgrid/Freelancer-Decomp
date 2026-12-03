@@ -414,6 +414,7 @@ public:
 
 static_assert(sizeof(CEquipmentObj) == 0x9c, "CEquipmentObj sizeof 0x9c");
 
+// Parts of a split header, included in place.
 #include "Common/Simple.h"
 
 #include "Common/Projectile.h"

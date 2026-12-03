@@ -4,7 +4,7 @@
 // Retail: Content.dll, TU31 (06efb550-06efc9a7), TU59 (06f80410-06f81120) and TU60
 // (06f81120-06f83ec0).
 
-#include "Encounters/RandomEncounters.h"
+#include "RandomEncounters.h"
 
 #include "NPCs/Cargo.h"          // GetNpcClassFactions, GetVibeFeelingMask, FactionHasNpcClass
 #include "Core/ContentInternal.h"    // ContentAcquire3DMathEngine
@@ -12,7 +12,7 @@
 #include "Core/StaticIDs.h"
 #include "SpaceSupport/DockQueues.h"     // PlaceFormationBlocks (FUN_06f66c80)
 #include "EncounterParameters.h"    // EncounterShip
-#include "Encounters/Formations.h"     // FindFormation (FUN_06efd1a0), SetMatrixIdentity
+#include "Formations.h"     // FindFormation (FUN_06efd1a0), SetMatrixIdentity
 #include "Guides/Guides.h"         // CGuideDesc, SpawnPlan
 #include "Missions/MissionObject.h"  // MissionDirectiveList
 #include "NPCs/NpcNames.h"       // PickNpcNameGender, BuildNpcName, CreateNpcNameReputation

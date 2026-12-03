@@ -413,7 +413,7 @@ void WriteServerTrafficPanesNotice()
 	if (g_TrafficPanes)
 	{
 		g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Developer: server_traffic_panes is on\n",
-			"MainFrm.cpp", __LINE__);
+			"MainFrame.cpp", __LINE__);
 	}
 }
 

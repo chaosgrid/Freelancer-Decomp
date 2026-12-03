@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "Missions/MissionAct.h"   // CAct
+#include "MissionAct.h"   // CAct
 
 #include <vector>
 

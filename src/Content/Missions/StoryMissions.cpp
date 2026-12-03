@@ -16,7 +16,7 @@
 #include "Core/DefaultID.h"
 #include "Bases/BaseDB.h"
 #include "Core/ContentPlayerState.h"
-#include "Missions/MissionScript.h"
+#include "MissionScript.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"

@@ -10,7 +10,7 @@
 #pragma once
 
 #include "Content/Content.h"
-#include "Missions/MissionObject.h"
+#include "MissionObject.h"
 #include "Common/Reputation.h"  // Costume
 #include "X86Math/X86Math.h"
 
@@ -78,7 +78,7 @@ struct MissionTimer
     CAct* action;
 };
 
-// The 0x54-byte object FUN_06eb8a20 news for a started RTC script (TU23, RtcScripts.h).
+// The 0x54-byte object FUN_06eb8a20 news for a started RTC script (TU23, RTCScripts.h).
 struct CharacterEncounter;
 
 // One RTC script of the mission's +0x2f0 list (0x90 bytes at node+8, node 0x98, FUN_06ed0f20;

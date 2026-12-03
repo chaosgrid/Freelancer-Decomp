@@ -24,7 +24,7 @@ The solution is flat. Folders in Visual Studio are created by hand. Do not name 
 
 - **Resource DLLs** (`src/Resources/`, `/NOENTRY`) build into `bin\`: `resources`, `InfoCards`, `MiscText`, `NameResources`, `EquipResources`, `OfferBribeResources`, `MiscTextInfo2`, `serverresources`.
 - **Code:** the DLLs, `Common.lib` and the exe. Code modules that had a dump have their own `.rc` (VERSIONINFO). Common also has a debug MENU and DIALOGEX, and its VERSIONINFO is removed so that it does not duplicate the one of the exe.
-- **freelancer** is the client exe. `resources/freelancer.rc` holds ICON 103 and VERSIONINFO.
+- **freelancer** is the client exe. `src/Freelancer/Resources/freelancer.rc` holds ICON 103 and VERSIONINFO.
 
 `Content.dll` has no dump, so no VERSIONINFO was added.
 

@@ -2,7 +2,7 @@
 // base and system ids), the rank refresh request, the loadout requests to the server and the
 // CharacterSelect hand-off. Declared in Player.h.
 //
-// Retail: freelancer.exe, the player-state globals (FUN_004c3e10 and neighbours).
+// Retail: freelancer.exe, Client\nn\Player.cpp (FUN_004c3e10 and neighbours).
 
 #include "Player.h"
 

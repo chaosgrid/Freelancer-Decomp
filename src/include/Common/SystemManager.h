@@ -203,7 +203,7 @@ struct ThrustManager
     void SetSteeringFallbackFlag(unsigned char value);
     bool CheckSteeringGate();
 
-    // 0x06263bd0, an ICF-folded `byte [ECX+0x18] = arg; return arg` body (Ghidra labels it
+    // 0x06263bd0, an ICF-folded `byte [ECX+0x18] = arg; return arg` body (shared with
     // CNudgeEngine::Activate). Reached on this class only through
     // update_current_behavior_auto_avoidance with ECX = Sys+0x18.
     bool SetAutoAvoidance(bool on);
@@ -318,7 +318,7 @@ static_assert(sizeof(SustainedThresholdTimer) == 0x10, "SustainedThresholdTimer 
 // ---------------------------------------------------------------------------
 // SystemManagerTimerTable — SystemManager+0x34, ctor FUN_062e6af0. Also the AI "hostile
 // candidate" target list the 0x062e7580-0x062e8400 cluster works on
-// (common_aitargetlist.{h,cpp}; its FAiTargetList is an alias of this struct). The ctor
+// (AITargetList.{h,cpp}; its FAiTargetList is an alias of this struct). The ctor
 // builds an empty vector at +0x0C and clears m_KeepCache.
 // ---------------------------------------------------------------------------
 // Doubly-linked circular list node: {next, prev, embedded BaseWatcher}, 0x10 bytes (the
@@ -388,7 +388,7 @@ struct SystemManagerTimerTable
     SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
 
     float m_DecayScale;              // +0xD8 = 0.5f, the second factor of Level's decay
-    unsigned char Reserved0xDC;    // +0xDC uninitialized-in-retail artifact byte (Ghidra's `local_11`)
+    unsigned char Reserved0xDC;    // +0xDC byte retail leaves uninitialized
     SystemManagerTimerListNode* m_ListHeadNode; // +0xE0: heap-allocated (operator_new(0x10)) empty
                                     // self-referential 2-pointer circular-list sentinel
     int m_ListCount;                 // +0xE4 = 0
@@ -893,7 +893,7 @@ static_assert(offsetof(SystemManagerGunGroupManager, m_CmDroppers) == 0x1218, "G
 // ============================================================================
 // The formation-follower envelope, filled by FUN_062ebf50 (RET 4):
 //   `bool __thiscall FUN_062ebf50(This, Envelope* Out)`
-// Ghidra's unaff_retaddr is the Out argument. Callers .text:062c4839, 062d9d5e, 062fe2eb.
+// Out is the one stack argument. Callers .text:062c4839, 062d9d5e, 062fe2eb.
 // `This` is the SystemManager+0x1364 block (FormationLeaderState): +0x08 is the owning
 // SystemManager, +0x1C..+0x9C its 32-entry IObjRW* follower array, +0x9C/+0xA0 the two angle
 // thresholds (0.1f / 0.2f).

@@ -2,16 +2,16 @@
 //
 // Retail: Content.dll, TU44 (06f34ef0-06f36f10).
 
-#include "NPCs/Cargo.h"
+#include "Cargo.h"
 
 #include "Bases/BaseDB.h"             // CContentBase, BaseCommodity (TU17)
 #include "Core/ContentPlayerState.h" // CContentPlayerStateBase::GetAffiliation (FUN_06eb6bb0)
 #include "Core/StaticIDs.h"   // TU44's 16 static-init thunks 06f34ef0-06f350d0
 #include "Encounters/EncounterParameters.h"    // EncounterShip
-#include "NPCs/FactionProps.h"       // GetFactionProps, GetFactionGroups (TU48)
+#include "FactionProps.h"       // GetFactionProps, GetFactionGroups (TU48)
 #include "Guides/Guides.h"             // CGuideDesc (TU37)
 #include "ContentNpcShip.h"            // CContentNpcShipParams (TU43)
-#include "NPCs/NpcArchetypes.h"           // NpcShipArch, g_NpcShipArchs, FindNpcShipArch (TU42)
+#include "NpcArchetypes.h"           // NpcShipArch, g_NpcShipArchs, FindNpcShipArch (TU42)
 #include "RandomMissions/RandomMissionDB.h"    // FindShipClass, g_RmShipMissionProperties (TU51)
 #include "Server/Pub.h"      // pub::Reputation::GetReputation, pub::GetCargoHoldSize
 #include "Server/SpaceObjInfo.h"     // pub::SpaceObj::CargoDesc

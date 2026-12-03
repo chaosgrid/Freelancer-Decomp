@@ -6,8 +6,8 @@
 //
 // Retail: Content.dll, TU37 (06f05d00-06f0e000).
 
-#include "Guides/Guides.h"
-#include "Guides/GuidesInternal.h"
+#include "Guides.h"
+#include "GuidesInternal.h"
 #include "Bases/BaseDB.h"               // FindContentBaseInfo (CGuideDesc::FindTargetBase)
 #include "NPCs/ContentShipBase.h"         // CContentShipBase directive list
 #include "SpaceSupport/DockQueues.h"           // GetShipDockingTarget, CollectFormationMembers

@@ -189,6 +189,7 @@ public:
 
 // ===== end shared SERVER helpers =====
 
+// Parts of a split header, included in place.
 #include "ServerChannelCodecs01To1F.h"
 #include "ServerChannelCodecs40To5B.h"
 #include "ServerChannelCodecs20To3F.h"

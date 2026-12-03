@@ -4,7 +4,7 @@
 // Unique among the behaviors in being a two-level chain, FreeFlightBehavior : GotoBehavior :
 // Behavior. The RTTI and constructor notes are below the includes.
 //
-// Retail: Common.dll, class FreeFlightBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FreeFlightBehavior.
 
 #pragma once
 

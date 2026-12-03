@@ -9,7 +9,7 @@
 // before g_GcsExclusions and g_GenericScripts.
 #include "Core/StaticIDs.h"
 
-#include "Bases/GenericScripts.h"
+#include "GenericScripts.h"
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"  // FindContentPlayerState, CContentPlayerState

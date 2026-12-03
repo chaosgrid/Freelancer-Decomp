@@ -67,7 +67,7 @@ One source file per part of the original, in the original's address order. The r
 | `Crypto.*` | `CCryptContext`, `CCryptKey` (CryptoAPI wrappers) | `0x10007470..0x1000806f` |
 | `GunMemory.*`, `Text.*` | operator new and delete, heap blocks, pools, blobs; string copies, code page conversion, GUID text, number parsing, the 64-character coding | `0x10001d20..0x1000287f`, `0x1000c140..0x1000c64f`, `0x1001ac80..0x1001af1f` |
 | `GunHashTable.h`, `GunAttributes.*` | hash tables, attribute records and tables, item lists | `0x10004af0..0x10004b3f`, `0x10006020..0x10006bbf`, `0x1001b030..0x1001b7a0` |
-| `XMLParser.*`, `XmlDocument.*`, `XMLWriter.*` | lexer, grammar, document; formatting and escaping | `0x1001c660`, `0x1001cb50..0x1001dadf`, `0x1002af80`, `0x1002e2a0..0x1002ef2f` |
+| `XMLParser.*`, `XMLDocument.*`, `XMLWriter.*` | lexer, grammar, document; formatting and escaping | `0x1001c660`, `0x1001cb50..0x1001dadf`, `0x1002af80`, `0x1002e2a0..0x1002ef2f` |
 | `GunMessages.*`, `GunMessageFields.*`, `GunMessageTable.h`, `MessageFactory.*` | message base classes, the message classes of Freelancer's paths, the generic message, field encodings, the table of all 179 classes, name lookup and factory | `0x1000cba0..0x1000db51`, `0x10019250..0x1001a8cc`, `0x1001c190..0x1001ca6f`, `0x1002af80..0x1002e29f`, `0x10008de0`, `0x10008e60`, `0x10008f80..0x1000c0af`, `0x1001b110` |
 | `GunEventQueue.*`, `GunAllocator.*` | the event queue; the transport's heap allocator | `0x1002ef30..0x1002f84f`, `0x10008dc0` |
 | `NetGlue.*` | the network sink and the client glue between a connection and its DirectPlay client | `0x100080d0..0x1000846f`, `0x10008900..0x100089df`, `0x10008c00..0x10008dbf`, `0x1000c960..0x1000cb9f` |

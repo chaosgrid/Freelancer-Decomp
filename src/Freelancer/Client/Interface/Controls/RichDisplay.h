@@ -3,7 +3,7 @@
 // draws that image over the control's projected screen rectangle.
 // RTTI .?AVBaseRichTextWin@@ : WinControl, .?AVRichTextWin@@ : BaseRichTextWin.
 //
-// Retail: freelancer.exe, Client\...\RichDisplay.cpp.
+// Retail: freelancer.exe, Client\Interface\RichDisplay.cpp.
 
 #pragma once
 

@@ -2,7 +2,7 @@
 // memory DC, uploading it as an image, drawing it, and the edit window's keys and caret.
 // Declared in RichDisplay.h.
 //
-// Retail: freelancer.exe, Client\...\RichDisplay.cpp.
+// Retail: freelancer.exe, Client\Interface\RichDisplay.cpp.
 
 #include "RichDisplay.h"
 

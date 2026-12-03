@@ -115,7 +115,7 @@ namespace
     };
 
     // .rdata 0x005d86b8: the wide placeholder both count texts start with (raw bytes
-    // 31 00 32 00 33 00 00 00; Ghidra shows it as a one-byte DAT). Property 0x1d reads a
+    // 31 00 32 00 33 00 00 00). Property 0x1d reads a
     // wchar_t*.
     wchar_t const g_StatusCountPlaceholder[] = L"123";
 }

@@ -138,7 +138,6 @@
     <ClInclude Include="Client\Common\Fonts\FontImp.h" />
     <ClInclude Include="Client\Common\Fonts\FontString.h" />
     <ClInclude Include="Client\Common\Fonts\IDsStrings.h" />
-    <ClInclude Include="Client\Common\Fonts\MsvcrtNumericFormat.h" />
     <ClInclude Include="Client\NeuroNet\Economy\DealerEquipStats.h" />
     <ClInclude Include="Client\Space\PlayerBehavior.h" />
     <ClInclude Include="Client\Space\PlayerSpawn.h" />

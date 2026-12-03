@@ -1,7 +1,7 @@
 // Inverse kinematics for characters: the small SVD and pseudo-inverse matrix routines, and the
 // CIkEvent joint chain with its damped-least-squares solvers.
 //
-// Retail: Deformable2.dll, Src\Deformable2\deformIK.cpp.
+// Retail: Deformable2.dll, Src\Deformable2\deformIK.cpp and Mat.h.
 
 #include "Deformable2Internal.h"
 #include "EyeMaterial.h"

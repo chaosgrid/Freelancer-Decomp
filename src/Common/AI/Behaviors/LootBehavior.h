@@ -3,7 +3,7 @@
 // Holds a MoveIdea at +0x2c, a FaceIdea at +0xa4 and the loot-target slot at +0x174; the factory
 // allocates 0x180 bytes. The RTTI and vtable notes are below the includes.
 //
-// Retail: Common.dll, class LootBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LootBehavior.
 
 #pragma once
 

@@ -4,7 +4,7 @@
 // Declarations and the retail layout are in HUDTarget.h; HUD_Target_Base is in
 // HUDTargetBase.cpp.
 //
-// Retail: freelancer.exe, Client\Space\HUD_Target.cpp.
+// Retail: freelancer.exe, Client\space\HUD_Target.cpp.
 
 #include "HUDTarget.h"
 

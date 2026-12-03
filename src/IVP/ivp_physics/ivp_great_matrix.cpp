@@ -1,7 +1,7 @@
 // Implementation of the IVP linear-constraint solver (ivp_great_matrix.h): Gauss elimination with
 // partial pivoting and the incrementally maintained L/U matrix.
 //
-// Transcribed from the disassembly, not the Ghidra decompile. x87 compares keep their NaN side:
+// x87 compares keep their NaN side:
 // `!(a >= b)` is true for unordered operands, `a > b` false. Trailing `TEST AH,...` notes name the
 // retail test each comparison reproduces.
 //

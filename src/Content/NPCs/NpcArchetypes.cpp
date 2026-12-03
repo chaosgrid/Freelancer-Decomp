@@ -7,7 +7,7 @@
 //
 // Retail: Content.dll, TU42.
 
-#include "NPCs/NpcArchetypes.h"
+#include "NpcArchetypes.h"
 
 #include "Core/StaticIDs.h"
 #include "Common/INIReader.h"

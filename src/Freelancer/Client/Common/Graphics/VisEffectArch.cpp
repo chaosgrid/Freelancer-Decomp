@@ -3,7 +3,7 @@
 //
 // The structures are declared in VisEffectArch.h.
 //
-// Retail: freelancer.exe, Client\cmn\VisEffectArch.cpp and Client\cmn\EffectArch.cpp.
+// Retail: freelancer.exe, Client\cmn\VisEffectArch.cpp, EffectArch.cpp and ALELib.cpp.
 
 #include "VisEffectArch.h"
 

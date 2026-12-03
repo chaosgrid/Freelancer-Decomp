@@ -69,7 +69,7 @@ enum MoveStopStyle
 // ----------------------------------------------------------------------------
 // Non-virtual setters and their /OPT:ICF folds. Retail calls them by address,
 // and most share an address with an unrelated class's identical method, so
-// Ghidra labels the call sites with the other owner's name. Ownership comes from
+// the symbol at a call site names the other owner. Ownership comes from
 // the receivers: GotoBehavior+0x2c and TrailBehavior+0x148 are MoveIdeas (their
 // ctors call FUN_062d4e60 on them), and TrailBehavior's block at
 // .text:062cb03a-062cb068 calls five setters in a row on EBP+0x148.

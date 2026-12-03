@@ -5,7 +5,7 @@
 // through the dock request and reply to the final move onto the dock hardpoints (EnterState,
 // UpdateApproachTail); the request reply arrives through the IObjAffect::RequestCB base.
 //
-// Retail: Common.dll, class DockBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DockBehavior.
 
 #include "DockBehavior.h"
 #include "Common/CmnMisc.h"   // SinglePlayer() -- UpdateApproachTail()'s case 0xb calls it
@@ -28,8 +28,8 @@
 // bit patterns (`PUSH 0x3eb2b8c3`), so the call sites below reinterpret rather
 // than convert (BitCast) -- the same convention Idea.cpp uses.
 
-// DockBehavior; layout notes are in DockBehavior.h. Ghidra misreads register reuse in
-// this neighbourhood, so the raw listing is the source.
+// DockBehavior; layout notes are in DockBehavior.h. Registers are reused heavily in
+// this neighbourhood (one register holds several values in turn).
 
 // ----------------------------------------------------------------------------
 // FUN_062c2e60, in retail's order:

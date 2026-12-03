@@ -5,7 +5,7 @@
 // DALib::Startup, OpenData, CloseData and Shutdown are the entry points; DllMain only records
 // the module handle.
 //
-// Retail: DALib.dll, class DALib.
+// Retail: DALib.dll, DALib\DALib.cpp, class DALib.
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"

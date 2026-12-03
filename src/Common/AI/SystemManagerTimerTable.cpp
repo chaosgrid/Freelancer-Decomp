@@ -127,8 +127,8 @@ IObjRW* SystemManagerTimerTable::FindVerifiedObject(unsigned const* id) const
     return found;
 }
 
-// FUN_062e74e0, thiscall, RET 8. Ghidra's decompile of it is wrong (`unaff_ESI` is the
-// get_equipment_status out-buffer, `unaff_retaddr` the second stack argument). Callers pass
+// FUN_062e74e0, thiscall, RET 8: two stack arguments, and a local get_equipment_status
+// out-buffer. Callers pass
 // per-call filter masks (0xfd58 here, 0x7f0000 and 0x10000000 at 062ce790/062ce948).
 // Callers: ClassifyShipObstaclePhase (ObstacleAvoidance.cpp) and LootBehavior.
 bool SystemManagerTimerTable::GetOwnScanList(ScanList const*& outList, unsigned filterMask)

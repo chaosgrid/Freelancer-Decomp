@@ -5,7 +5,7 @@
 // vtable[0](TypeId, ICliObj** Out) for every archetype that gets a client companion; the server
 // passes null. The factory, its ICliObj companions and the MaterialLib cache are freelancer.exe
 // code in retail (Client\cmn\MaterialLib.cpp) and live in
-// src/Freelancer/Client/client_cliobj.{h,cpp}; Common.dll exports none of them.
+// src/Freelancer/Client/Common/CliArch.{h,cpp}; Common.dll exports none of them.
 //
 // Retail: Common.dll, Archetype::ICliObjFactory; implemented in freelancer.exe.
 
@@ -18,7 +18,7 @@
 // vtable[0](TypeId, ICliObj** Out) for every archetype that gets a client companion; the
 // server passes null. The factory itself, its ICliObj companions and the MaterialLib cache
 // are freelancer.exe code in retail (DAT_006164a0 / FUN_0040ca50, Client\cmn\MaterialLib.cpp)
-// and live in src/Freelancer/Client/client_cliobj.{h,cpp}; Common.dll exports none of them.
+// and live in src/Freelancer/Client/Common/CliArch.{h,cpp}; Common.dll exports none of them.
 
 #include "Archetype.h"
 

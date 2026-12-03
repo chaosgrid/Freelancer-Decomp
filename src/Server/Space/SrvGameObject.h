@@ -79,6 +79,7 @@ class CServerEquip;  // Server.dll's per-equipment listener (EqObj+0x70 list); d
 // EqObj's +0x7c list, so its full definition is needed here.
 #include "../ServerFuse.h"
 
+// Parts of a split header, included in place.
 #include "Server/GameObjectEvents.h"
 
 // The CEquipTraverser type masks Server.dll walks with: CAttachedEquip's family (the guns,
@@ -1496,7 +1497,7 @@ void ShipForgetDockExited(CSrvShip* exitedShip);     // FUN_06d00180
 // CRT init LAB_06d002e0 builds it and registers FUN_06d00320 (its destructor)
 // with atexit. The system-transfer path (.text:06cfa4fa) parks an object here
 // when the target system is null; the lookup below searches it between the
-// cached system and SysDB::SysMap. Defined in src/Server/Space/ServerSpace.cpp.
+// cached system and SysDB::SysMap. Defined in src/Server/Space/ObjectLookup.cpp.
 // ---------------------------------------------------------------------------
 struct InTransitObject
 {
@@ -1542,22 +1543,22 @@ bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem
 
 // Server_FindObject for the callers that only keep the object: retail passes a
 // dummy for OutSys at those sites. A false return always leaves OutObj null,
-// so the object pointer carries the whole answer. Defined in src/Server/Space/ServerSpace.cpp.
+// so the object pointer carries the whole answer. Defined in src/Server/Space/ObjectLookup.cpp.
 CSrvGameObject* Server_LookupGameObject(unsigned int objID);
 
 // Retail FUN_06d00670 (.text:06d00670), __cdecl(unsigned int Flid): the lookup
 // above, then null when the object's own +0x160 (is_destroyed) answers true.
-// Defined in src/Server/Space/ServerSpace.cpp.
+// Defined in src/Server/Space/ObjectLookup.cpp.
 CSrvGameObject* Server_LookupLiveObject(unsigned int flid);
 
 // ---------------------------------------------------------------------------
-// The launch placement for a player leaving a base (ServerSpace.cpp). Retail
+// The launch placement for a player leaving a base (ObjectLookup.cpp). Retail
 // FUN_06d00830 (.text:06d00830, cdecl, 5 args, 380 insns); only caller
 // IServerImpl::PlayerLaunch (.text:06cefcbd). Retail name not recovered.
 // OutObjId gets the object the ship launches from (0 when none), OutKind the
 // launch_pos index (-1 when the ship is not launched from an object), OutPos /
 // OutOrient the launch transform. Clears Players[PlayerId].m_ExitedBaseID when
-// the player was in a base. Defined in src/Server/Space/ServerSpace.cpp.
+// the player was in a base. Defined in src/Server/Space/ObjectLookup.cpp.
 // ---------------------------------------------------------------------------
 class Quaternion;
 void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int* outKind,

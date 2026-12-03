@@ -3,7 +3,7 @@
 //
 // The class is declared in SrvGameObject.h.
 //
-// Retail: Server.dll, class Ship.
+// Retail: Server.dll, Server\space\ship.cpp, class Ship.
 
 #include "SrvGameObject.h"
 #include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)

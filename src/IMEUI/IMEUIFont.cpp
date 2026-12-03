@@ -6,7 +6,7 @@
 //
 // Retail: imeui.dll, class CImeUiFont.
 
-#include "ImeUiFont.h"
+#include "IMEUIFont.h"
 #include <cstring>
 #include <cwchar>
 #include <vector>

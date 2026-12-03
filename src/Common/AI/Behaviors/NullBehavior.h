@@ -3,7 +3,7 @@
 // Its own slots are constant returners. It has no constructor of its own; the factory allocates
 // 0x2c bytes. The RTTI notes are below the includes.
 //
-// Retail: Common.dll, class NullBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class NullBehavior.
 
 #pragma once
 

@@ -128,7 +128,7 @@ void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned but
 }
 
 // ---------------------------------------------------------------------------------------------
-// NeuroNetMissionMessage
+// CNNMissionMessage
 
 CNNMissionMessage::CNNMissionMessage()
     : m_SavedCursorDrawFlag(0)

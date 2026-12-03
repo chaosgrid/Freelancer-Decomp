@@ -3,7 +3,7 @@
 // Holds a MoveIdea at +0x2c and a FaceIdea at +0xa4; retail size 0x234. The RTTI, constructor and
 // state notes are below the includes.
 //
-// Retail: Common.dll, class LaunchBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LaunchBehavior.
 
 #pragma once
 

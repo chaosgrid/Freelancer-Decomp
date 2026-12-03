@@ -6,11 +6,11 @@
 //
 // Retail: Content.dll, TU47 (06f4a780-06f4ed80).
 
-#include "RandomMissions/RandomMissionObject.h"
+#include "RandomMissionObject.h"
 
-#include "RandomMissions/RandomMissionDB.h"
+#include "RandomMissionDB.h"
 
-#include "RandomMissions/RandomMission.h"
+#include "RandomMission.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"

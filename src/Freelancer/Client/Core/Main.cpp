@@ -349,7 +349,7 @@ namespace
         SetUnhandledExceptionFilter(ClientCrashFilter);
     }
 
-    // DAT_005b08a0 (code Ghidra left as data) -- installed into DALib::g_FatalErrorFn by WinMain.
+    // DAT_005b08a0 (code, not data) -- installed into DALib::g_FatalErrorFn by WinMain.
     // Loads caption 0xd1 and the message Id from the resources, appends Text, drops the render
     // device (FUN_004247c0(1)), forces the cursor visible, shows the message box and exits.
     void __cdecl ClientFatalError(unsigned int id, const char* text)

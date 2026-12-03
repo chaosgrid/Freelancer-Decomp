@@ -738,8 +738,8 @@ void ChatPostNewAffiliation(wchar_t const* name)
 
 bool ChatIsInputOpen()
 {
-    // FUN_0046a480. The name is the string at 0x005cf04c; Ghidra shows only its first byte as
-    // "C".
+    // FUN_0046a480. The name is the string at 0x005cf04c
+    // ("CTID").
     return Win3DFindByName("CTID") != nullptr;
 }
 

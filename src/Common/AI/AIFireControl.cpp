@@ -751,8 +751,8 @@ bool SystemManagerGunGroupManager::ComputeGunRangeStats(float* outAverage, float
     return true;
 }
 
-// FUN_062eb6c0. The call at 062eb740 is IBehaviorManager::get_sys (Ghidra names the ICF
-// fold CPlayerTradeOffer::GetTargetPlayerID). Structural twin:
+// FUN_062eb6c0. The call at 062eb740 is IBehaviorManager::get_sys (an ICF fold shared with
+// CPlayerTradeOffer::GetTargetPlayerID). Structural twin:
 // RepairManager::RefreshFromPersonality.
 bool SystemManagerGunGroupManager::RefreshFromPersonality()
 {

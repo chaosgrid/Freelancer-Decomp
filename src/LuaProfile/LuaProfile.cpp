@@ -6,7 +6,7 @@
 // creates "ILua" on the game path (INI loading goes through dacom's built-in parser). The ABI is
 // src/include/LuaProfile/LuaProfile.h; the VM is in lua32/. See docs/re/luaprofile.md.
 //
-// Retail: luaprofile.dll.
+// Retail: luaprofile.dll, Src\LuaProfile\LuaProfile.cpp.
 
 #include "LuaProfileInternal.h"
 #include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
@@ -18,7 +18,7 @@
 
 extern "C"
 {
-#include "lua.h"
+#include "lua32/include/lua.h"
 }
 
 class CFLuaObject;

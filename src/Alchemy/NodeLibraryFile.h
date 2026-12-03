@@ -3,7 +3,7 @@
 // Not standalone: included from Shared.h after AlchemyInternal.h, whose declarations it
 // relies on.
 //
-// Retail: alchemy.dll, Src\Alchemy\FXNodeLibrary.cpp.
+// Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
 #pragma once
 

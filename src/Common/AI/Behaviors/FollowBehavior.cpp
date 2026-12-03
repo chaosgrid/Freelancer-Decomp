@@ -4,7 +4,7 @@
 // The class is declared in FollowBehavior.h; it adds the follow distance and ranges to
 // BaseFollowerBehavior and supplies UpdateFollowerSteering and OnApplyDirective.
 //
-// Retail: Common.dll, class FollowBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FollowBehavior.
 
 #include "FollowBehavior.h"
 #include "Common/IObjInspectImpl.h" // IObjInspect / IObjAffect / ObjRwFromWatchable

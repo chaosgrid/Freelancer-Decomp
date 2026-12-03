@@ -1,7 +1,7 @@
 // CChannelArchetypeObject, the g_ChannelArchetype component.
 //
-// Not standalone: it relies on the factories, inners and constants of EngBase.h having been
-// seen, and is included from there.
+// Not standalone: it relies on the factories, inners and constants of EngBaseInternal.h having
+// been seen, and is included from there.
 //
 // Retail: EngBase.dll, class ChannelArchetypeObject.
 

@@ -56,7 +56,7 @@ unsigned AITarget::GetFlags()
     return m_CachedFlags;
 }
 
-// FUN_062e6a80. Catalogued with the IUStateGraph cluster (see common_aisteer.h), but
+// FUN_062e6a80. Catalogued with the IUStateGraph cluster (see AISteerInternal.h), but
 // it is a lazily cached accessor on the same Elem record, so it lives with the other
 // AITarget members.
 void AITarget::GetCachedRange(float* outLow, float* outHigh)
@@ -90,7 +90,7 @@ void AITarget::GetCachedRange(float* outLow, float* outHigh)
 }
 
 // FUN_062e6070. Retail reuses its own incoming parameter slot as get_atmosphere_range's
-// out-parameter (Ghidra's unaff_ESI/unaff_retaddr). AITarget::RefreshPos is inlined.
+// out-parameter. AITarget::RefreshPos is inlined.
 float GetAITargetEffectiveRadius(AITarget* target)
 {
     target->RefreshPos();
@@ -237,8 +237,8 @@ void CopyElemRange(void const* srcBegin, void const* srcEnd, void* destBegin)
     }
 }
 
-// 0x0628f050, the compiler-generated destroy-a-range helper Ghidra labels
-// `JustifyNode::Execute` (an ICF fold). AITarget has no destructor, so it does nothing per
+// 0x0628f050, the compiler-generated destroy-a-range helper (an ICF fold shared with
+// `JustifyNode::Execute`). AITarget has no destructor, so it does nothing per
 // element. Kept as a real call so the two sites that use it stay legible.
 void DestroyAITargetRange(AITargetVector* self, AITarget* first, AITarget* last)
 {
@@ -406,8 +406,8 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
     SystemManager* const sys = m_Owner;
     m_Built = 1;
 
-    // Zeroed, then filled as get_scanlist's out-parameter (through a LEA'd address, which is
-    // why Ghidra's XREFs show only the zeroing).
+    // Zeroed, then filled as get_scanlist's out-parameter (through a LEA'd address, so the
+    // only direct access to the slot is the zeroing).
     ScanList const* list = nullptr;
 
     IObjInspect* const ownerObj = RecoverObjInspect(sys->m_Watcher.Target());

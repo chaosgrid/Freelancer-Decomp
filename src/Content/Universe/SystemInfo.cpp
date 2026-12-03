@@ -4,7 +4,7 @@
 //
 // Retail: Content.dll, TU58 (the system table is DAT_06fd3a5c).
 
-#include "Universe/SystemInfo.h"
+#include "SystemInfo.h"
 
 #include "NPCs/Cargo.h"              // GetHostileFactionShares (TU44 FUN_06f35190)
 #include "Core/ContentInternal.h"

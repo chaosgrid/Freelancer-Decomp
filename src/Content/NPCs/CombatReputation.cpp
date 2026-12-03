@@ -2,12 +2,12 @@
 //
 // Retail: Content.dll, TU56 (06f6fd90-06f70dd0).
 
-#include "NPCs/CombatReputation.h"
+#include "CombatReputation.h"
 #include "Core/StaticIDs.h"     // TU56's 16 static-init thunks 06f6fd90-06f6ff70
 #include "ContentShipBase.h"         // CContentShipBase (m_FormationID, HasField120, Slot08)
 #include "Core/ContentInternal.h"      // g_SpaceSupportControllerID (DAT_06fd1c74)
 #include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip (FUN_06f49bc0), ...
-#include "NPCs/FactionProps.h"         // ApplyFactionReputationChange (FUN_06f50c50), GetFactionEventRate
+#include "FactionProps.h"         // ApplyFactionReputationChange (FUN_06f50c50), GetFactionEventRate
 #include "ContentSpaceObj.h"              // CContentSpaceObj, SpaceObjAttacker (TU20)
 #include "ContentNpcShip.h"              // CContentNpcShip::m_CreationKind (+0x1b4)
 #include "SpaceSupport/SpacePop.h"           // g_SpacePopAttackClamp (DAT_06fd1c78)

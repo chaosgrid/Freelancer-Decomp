@@ -54,7 +54,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Deformable.cpp" />
-    <ClCompile Include="Deformable2Helpers.cpp" />
+    <ClCompile Include="VmeshWrapper.cpp" />
     <ClCompile Include="DeformMesh.cpp" />
     <ClCompile Include="DeformInstance.cpp" />
     <ClCompile Include="DeformPart.cpp" />

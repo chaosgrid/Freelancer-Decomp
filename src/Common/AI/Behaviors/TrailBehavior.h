@@ -3,7 +3,7 @@
 // A single-inheritance child of Behavior built from a MatchThrottle2Idea, a FaceIdea, a MoveIdea
 // and an AfterburnerIdea. The constructor and layout notes are below the includes.
 //
-// Retail: Common.dll, class TrailBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class TrailBehavior.
 
 #pragma once
 

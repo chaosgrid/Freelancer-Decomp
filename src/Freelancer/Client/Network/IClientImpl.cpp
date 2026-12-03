@@ -191,7 +191,7 @@ void IClientImpl::SendServerSetStartRoom(unsigned int /*ClientId*/, unsigned int
     SetClientLocationBaseStartLocation(baseID, roomID);
 }
 
-// LAB_004376e0 (RET 0xc): calls the shared no-op 0x0053aaa0 (Ghidra mislabels it
+// LAB_004376e0 (RET 0xc): calls the shared no-op 0x0053aaa0 (an ICF fold shared with
 // IDPMsgHandler::OnReceive), so ch2 0x15 GFDESTROYCHARACTER does nothing.
 void IClientImpl::SendServerGFDestroyCharacter(unsigned int /*ClientId*/, unsigned int /*RoomId*/,
                                                unsigned int /*Key*/)

@@ -7,7 +7,7 @@
 // header) and implemented in ScriptSequence.cpp.
 //
 // Retail: freelancer.exe, Client\Gf\Script.cpp, Client\Gf\ScriptSequence.cpp and
-// Client\Gf\MirrorDatabase.cpp.
+// Client\Gf\MirrorDatabase.h.
 
 #pragma once
 

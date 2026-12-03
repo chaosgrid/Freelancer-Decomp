@@ -4,14 +4,14 @@
 //
 // Retail: Content.dll, TU27 (06ef0550-06ef2070) and TU47 (06f4d220-06f4d540).
 
-#include "RandomMissions/RandomMission.h"
+#include "RandomMission.h"
 
 #include "Bases/BaseDB.h"                 // FindContentBaseInfo
 #include "Core/ContentInternal.h"         // ContentMathEngine
 #include "Core/ContentPlayerState.h"      // FindContentPlayerState
 #include "NPCs/FactionProps.h"            // GetFactionProps, FACTION_LEGALITY_*
-#include "RandomMissions/RandomMissionDB.h"    // RegisterRmDestSystem, RmRef
-#include "RandomMissions/RandomMissionGen.h"   // RmOfferQuery, RmDifficultyToMoney
+#include "RandomMissionDB.h"    // RegisterRmDestSystem, RmRef
+#include "RandomMissionGen.h"   // RmOfferQuery, RmDifficultyToMoney
 #include "SpaceSupport/GateLocks.h"       // IsContentGateLocked, CollectContentGateLocks
 #include "Universe/SystemConnections.h"   // GetNextHopConnectionObject, GetConnectionGotoSystem
 #include "Universe/SystemInfo.h"

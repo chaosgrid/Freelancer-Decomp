@@ -2,9 +2,9 @@
 // windowed or full-screen surface, the main window procedure, and the definitions of the
 // display and client global objects.
 //
-// The globals are declared in Core/globals.h, the render manager state in Core/RenderMgr.h.
+// The globals are declared in Core/Globals.h, the render manager state in Core/RenderMgr.h.
 //
-// Retail: freelancer.exe, the RenderMgr window code.
+// Retail: freelancer.exe, Client\cmn\RenderMgr.cpp (the window code).
 
 #include "Globals.h"
 #include "RenderMgr.h"

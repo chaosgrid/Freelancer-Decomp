@@ -3,7 +3,7 @@
 // Multiple inheritance of Behavior and IObjAffect::RequestCB (at +0x2c); size 0x470. The RTTI,
 // state table and layout notes are below the includes.
 //
-// Retail: Common.dll, class DockBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DockBehavior.
 
 #pragma once
 

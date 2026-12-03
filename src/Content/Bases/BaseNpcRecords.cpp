@@ -9,7 +9,7 @@
 
 #include "Core/StaticIDs.h"
 
-#include "Bases/BaseDB.h"
+#include "BaseDB.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStageNames.h"
 #include "Common/INIReader.h"

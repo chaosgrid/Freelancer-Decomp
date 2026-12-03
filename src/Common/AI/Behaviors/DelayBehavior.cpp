@@ -2,7 +2,7 @@
 //
 // The class is declared in DelayBehavior.h.
 //
-// Retail: Common.dll, class DelayBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DelayBehavior.
 
 #include "DelayBehavior.h"
 #include "Common/PathfindManager.h" // PathfindManager (IBehaviorManager+0x0C)

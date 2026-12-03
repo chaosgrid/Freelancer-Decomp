@@ -8,7 +8,7 @@
 // (ICOManager, IProfileParser, IRegExp) is src/include/DACOM/DACOM.h; docs/re/dacom.md describes the
 // contracts.
 //
-// Retail: dacom.dll.
+// Retail: dacom.dll, Src\DACOM\Dacom.cpp.
 
 #include "DACOMInternal.h"
 #include "LuaProfile/LuaProfile.h"

@@ -10,7 +10,7 @@
 #pragma once
 
 #include "NPCs/ContentShipBase.h"    // CContentShipBase (TU50)
-#include "Core/ContentRef.h" // CContentRefObject (vtable 06fb43f8)
+#include "ContentRef.h" // CContentRefObject (vtable 06fb43f8)
 
 #include <cstdio>
 #include <list>

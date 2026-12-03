@@ -579,7 +579,7 @@ void CEGun::Disconnect()
 
 void CEGun::ComputeTurretFrame()
 {
-    // FUN_06297c70 (reconstructed from the listing; Ghidra's output for it is unusable).
+    // FUN_06297c70.
     // m_TurretFrame = Transpose(ConnOri) * [PitchAxisWS | YawAxisWS | PitchAxisWS x YawAxisWS],
     // i.e. the turret basis relative to the connector, not a world matrix. The two fallbacks
     // read different sources: unbound yaw uses the root's relative rest orientation, unbound

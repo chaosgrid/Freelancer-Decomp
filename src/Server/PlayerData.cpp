@@ -1359,8 +1359,8 @@ void PlayerData::SetTradeRequest(unsigned int targetID) {
     g_ClientInterface->SendCommonPlayerTradeRequestTrade(targetID, m_ShipObjectID);
 }
 
-// PlayerData::CancelTradeRequest -- retail FUN_06d50a40 (thiscall, ONE stack argument;
-// Ghidra's `char unaff_BL` is an artifact). Tells the OUTBOUND partner (+0x3d0) the
+// PlayerData::CancelTradeRequest -- retail FUN_06d50a40 (thiscall, ONE stack argument).
+// Tells the OUTBOUND partner (+0x3d0) the
 // request is gone (IClient slot 108), optionally removes MY client id from the partner's
 // inbound list, and clears +0x3d0.
 void PlayerData::CancelTradeRequest(bool dropPartnerEntry) {

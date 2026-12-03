@@ -3,7 +3,7 @@
 // Derives from BaseFollowerBehavior (BaseFollowerBehavior.h), which builds the shared
 // +0x2c..+0x2a0 block; sizeof is 0x2bc. The RTTI and vtable notes are below the includes.
 //
-// Retail: Common.dll, class FollowBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FollowBehavior.
 
 #pragma once
 

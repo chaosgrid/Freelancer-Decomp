@@ -4,7 +4,7 @@
 // The decorated exports match retail Common.dll. Common.dll is linked into freelancer.exe as well
 // as being a project of its own.
 //
-// Retail: Common.dll, FLIDMaker.cpp.
+// Retail: Common.dll, Common\FLIDMaker.cpp.
 
 #pragma once
 

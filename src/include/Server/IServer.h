@@ -285,7 +285,7 @@ struct IServer {
 
     // Slot 74 (+0x128) — RET 8. rpclocal serializes Buttons only => session is first.
     // Buttons = the button the player answered a mission pop-up with: 1 yes, 2 no, 4 later,
-    // 8 close/ok (freelancer.exe NeuroNetMissionMessage 0x0048affc / 0x0048b043 / 0x0048b08c /
+    // 8 close/ok (freelancer.exe CNNMissionMessage 0x0048affc / 0x0048b043 / 0x0048b08c /
     // 0x0048b0f0, and 4 when another panel takes the pop-up down, 0x0048ae2c) -- the same bits
     // Content's Cnd_PopUpDialog tests (YES 1 / NO 2 / LATER 4 / CLOSE 8).
     virtual void PopUpDialog(unsigned int sessionID, unsigned int buttons) = 0;

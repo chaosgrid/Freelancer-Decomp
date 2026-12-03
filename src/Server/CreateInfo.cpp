@@ -18,8 +18,8 @@
 #include "Common/Reputation.h" // Reputation::Vibe::GetRank
 #include "X86Math/X86Math.h"           // CI3DMathEngine::MatrixToQuaternion
 
-// Ghidra loses the register-held quaternion dwords in FUN_06d07690 (`unaff_EBX` /
-// `unaff_ESI` are the math engine's out-parameter); trust the disassembly.
+// FUN_06d07690 keeps the quaternion dwords of the math engine's out-parameter in registers
+// (EBX / ESI).
 // FUN_06d5ff70. See CreateInfo.h. Neither the manager nor the result is tested.
 // Retail never initialises the out slot; the port seeds it with null rather than stack
 // residue (every caller dereferences the result either way).
@@ -131,7 +131,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     // Not a misread: retail builds a COMPLETE DamageList on the STACK, one entry per
     // equipment item (CEquipTraverser(0x100), a different overload and mask from the
     // damage-list slot's), and destroys it unread. The record's own DamageList (+0x8c)
-    // stays empty. Ghidra agrees (`aDStack_40` is a local). Reproduced because
+    // stays empty (the list is a stack local). Reproduced because
     // CEquip::GetHitPoints is virtual and an override could have a side effect.
     {
         DamageList discarded;

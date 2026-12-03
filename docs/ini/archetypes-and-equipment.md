@@ -178,21 +178,21 @@ linear_drag = 0.4
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `power_usage` | float | 0.0 | Power draw factor. | [L605](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L605) |
-| `cruise_power_usage` | float | 0.0 | Power draw in cruise. | [L611](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L611) |
-| `cruise_charge_time` | float | 0.0 | Seconds to charge cruise. | [L617](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L617) |
-| `max_force` | float | 0.0 | Thrust force. | [L623](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L623) |
-| `linear_drag` | float | 0.0 | Linear drag added by the engine. | [L629](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L629) |
-| `indestructible` | bool | false | Engine cannot be destroyed. | [L635](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L635) |
-| `reverse_fraction` | float | 0.0 | Fraction of thrust available in reverse. | [L641](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L641) |
+| `power_usage` | float | 0.0 | Power draw factor. | [L602](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L602) |
+| `cruise_power_usage` | float | 0.0 | Power draw in cruise. | [L608](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L608) |
+| `cruise_charge_time` | float | 0.0 | Seconds to charge cruise. | [L614](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L614) |
+| `max_force` | float | 0.0 | Thrust force. | [L620](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L620) |
+| `linear_drag` | float | 0.0 | Linear drag added by the engine. | [L626](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L626) |
+| `indestructible` | bool | false | Engine cannot be destroyed. | [L632](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L632) |
+| `reverse_fraction` | float | 0.0 | Fraction of thrust available in reverse. | [L638](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L638) |
 
-### `[Armor]`  ([L677](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L677))
+### `[Armor]`  ([L674](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L674))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `hit_pts_scale` | float | 1.0 | Multiplier applied to the ship's hit points. | [L689](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L689) |
+| `hit_pts_scale` | float | 1.0 | Multiplier applied to the ship's hit points. | [L686](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L686) |
 
-### `[ShieldGenerator]`  ([L736](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L736))
+### `[ShieldGenerator]`  ([L733](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L733))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -247,7 +247,7 @@ linear_drag = 0.4
 |---|---|---|---|---|
 | `repair_rate` | float | 0.0 | Repair rate. | [L1201](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L1201) |
 
-### `[RepairKit]` and `[ShieldBattery]`  ([L1367](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L1367), [L1391](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L1391))
+### `[RepairKit]` and `[ShieldBattery]`  ([L1366](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L1366), [L1390](../../src/Common/Archetypes/ArchetypeEquipment.cpp#L1390))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|

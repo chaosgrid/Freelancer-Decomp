@@ -8,8 +8,8 @@
 
 #include "Idea.h"  // BaseIdea
 #include "Common/ICRSplineSegment.h"  // ICRSplineSegment (m_Spline, SetSpline)
-#include "AI/Ideas/MoveIdea.h"  // MoveIdea (m_Move)
-#include "AI/Ideas/FaceIdea.h"  // FaceIdea (m_Face, GetFaceAngle)
+#include "MoveIdea.h"  // MoveIdea (m_Move)
+#include "FaceIdea.h"  // FaceIdea (m_Face, GetFaceAngle)
 
 #include <cstddef>
 
@@ -64,8 +64,8 @@ public:
     // Slot 4, LAB_062da310.
     void Commit() override;
 
-    // Folded at .text:062da4d0 (also IBehaviorManager::set_camera_mode, hence
-    // Ghidra's label): `MOV [ECX+0x154],EAX; RET 4`. One call site, .text:062fe148,
+    // Folded at .text:062da4d0 (shared with IBehaviorManager::set_camera_mode):
+    // `MOV [ECX+0x154],EAX; RET 4`. One call site, .text:062fe148,
     // ECX = GotoBehavior+0x164 -- a SplineMoveIdea, not the manager.
     void SetBankBlendCap(float value);
 

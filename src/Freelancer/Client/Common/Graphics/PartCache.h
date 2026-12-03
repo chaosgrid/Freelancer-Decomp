@@ -4,7 +4,7 @@
 //
 // The only caller of Build is HUD_Target_Base (this+0x3a0), which draws the target's wireframe.
 //
-// Retail: freelancer.exe, the part cache.
+// Retail: freelancer.exe, Client\cmn\cached_wire.cpp (the part cache).
 
 #pragma once
 

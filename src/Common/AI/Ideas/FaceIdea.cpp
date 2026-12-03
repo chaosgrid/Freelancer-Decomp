@@ -28,7 +28,7 @@ using namespace CmnAiSteer;
 // FaceIdea
 // ----------------------------------------------------------------------------
 
-// FUN_062d6750 (no Ghidra decompile). Field citations are in FaceIdea.h.
+// FUN_062d6750. Field citations are in FaceIdea.h.
 CFaceIdea::CFaceIdea()
     : CBaseIdea()
     , m_Watcher()

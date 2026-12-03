@@ -596,8 +596,8 @@ namespace
     //   DAT_063a5460 = 0.5f       DAT_063a559c = 0.3f
     //   DAT_063a5604 = 0.001f     DAT_063a5610 = 1e-6f
     //   DAT_063a5658 = 0x1e3ce509 (one ulp above 1e-20f)
-    //   .data:063edcd0 = 0.9f (Ghidra shows it as the string "fff?ERROR: ";
-    //       the bytes 66 66 66 3F are a float read by FMUL).
+    //   .data:063edcd0 = 0.9f (the bytes 66 66 66 3F, read by FMUL; they run into
+    //       the string "ERROR: " that follows).
     //
     // x87: values retail keeps on the FPU stack are doubles here, rounded only
     // where retail stores a float; every compare uses the unrounded operand

@@ -77,14 +77,14 @@ unsigned GetGameflowLocationBase();
 
 // The MissionBriefing state object DAT_00668774 (FUN_0043d560) keeps two bytes the nav map
 // reads and writes through the accessors below: +0x0c (DAT_00668780) is 1 while its slot 14
-// (LAB_0043d360) builds the NeuroNetNavMap, +0x0d (DAT_00668781) is the "continue" request.
+// (LAB_0043d360) builds the CNNNavMap, +0x0d (DAT_00668781) is the "continue" request.
 // The state itself is MissionBriefing.cpp; these three members of it (+0x0c, +0x0d, +0x10)
 // are globals here, next to their accessors.
 extern unsigned char g_MissionBriefingNavMapUp;    // DAT_00668780 (state +0x0c)
 extern unsigned char g_MissionBriefingContinue;    // DAT_00668781 (state +0x0d)
-// FUN_0043d570 (cdecl) -- DAT_00668780. Caller: NeuroNetNavMap::Create.
+// FUN_0043d570 (cdecl) -- DAT_00668780. Caller: CNNNavMap::Create.
 unsigned char IsMissionBriefingNavMapUp();
-// FUN_0043d580 (cdecl) -- DAT_00668781 = 1. Caller: NeuroNetNavMap::OnEvent.
+// FUN_0043d580 (cdecl) -- DAT_00668781 = 1. Caller: CNNNavMap::OnEvent.
 void RequestMissionBriefingContinue();
 
 // FUN_00558d60 (cdecl) -- with a room camera: FUN_0041a3d0 (forget the letterbox camera) and

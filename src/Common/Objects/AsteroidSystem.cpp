@@ -254,7 +254,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
     if (m_Empty)
         return;
 
-    // Per-archetype spawn loop (hand-traced from the listing; Ghidra has no .c for it).
+    // Per-archetype spawn loop.
     FLIDMaker* maker = FLIDMaker::GetInstance();
 
     std::list<AsteroidCubeArchEntry> const& archList = cubeArch->archList;

@@ -217,7 +217,7 @@ public:
 };
 
 // Retail's one and only PlayerDB: `?Players@@3VPlayerDB@@A`, Server.dll ordinal
-// 352, .data:06d90260. Ghidra prints its readers as `MOV EDX,[.data:Players]`
+// 352, .data:06d90260. Its readers load it as `MOV EDX,[.data:Players]`
 // (the slot array base, first member) and its method calls as
 // `MOV ECX,.data:Players` (the object's address) -- for example 0x06ce904b/
 // 0x06ce9057, which is `Players.operator[](...)`.

@@ -1,7 +1,7 @@
 // The nav map's system view build: its items, trade lanes, zones and the player and waypoint
 // markers. See NNNavMap.h.
 //
-// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
+// Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
 #include "Core/Player.h" // GetPlayerStarSystemIDRetail, GetPlayerVisitFlagsRetail

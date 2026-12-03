@@ -17,7 +17,7 @@
 #include "Missions/MissionObject.h"         // CMissionShip, MissionLoot, MissionSolar
 #include "NPCs/NpcNames.h"               // NpcNameParams
 #include "NPCs/NpcArchetypes.h"               // MsnNpc
-#include "RandomMissions/RandomMissionRuntime.h"   // CRmParamText
+#include "RandomMissionRuntime.h"   // CRmParamText
 #include "Common/FLIDMaker.h"
 #include "Common/Net.h"             // MessageHandler
 #include "Common/Text.h"

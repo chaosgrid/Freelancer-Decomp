@@ -3,7 +3,7 @@
 // uploads the levels through the render pipeline, and finds textures by name CRC. Declared in
 // TextureLibrary.h.
 //
-// Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp.
+// Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp and DX8TexLoader_inl.h.
 
 #include "TextureLibrary.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

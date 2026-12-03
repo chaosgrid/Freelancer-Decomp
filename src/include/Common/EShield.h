@@ -105,7 +105,7 @@ public:
     // 0x3c470. CAttachedEquip::Connect(), then flag_part_as_shield on the owner's part for
     // the root instance, sync the Attachment's collisions to m_Online, and publish the
     // shield's physical sphere as the root instance's engine extent
-    // (IEngine::SetInstanceExtent; Ghidra's unaff_EBX there is the Radius local).
+    // (IEngine::SetInstanceExtent, with the rounded Radius local).
     virtual bool Connect(char const* hpName) override;
     // Listing 0x3ba00 (ICF-shared "xor al,al; ret"): a shield is never lootable.
     virtual bool IsLootable() const override;

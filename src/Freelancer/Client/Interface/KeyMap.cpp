@@ -330,7 +330,7 @@ int LoadUserKeyMapINI(char const* path)
 
 int SaveUserKeyMapINI(char const* fullPath)
 {
-    // FUN_005772d0 (Ghidra splits the tail off as LAB_005773ad). Writes only KeyCmds that still
+    // FUN_005772d0 (its tail is LAB_005773ad). Writes only KeyCmds that still
     // have at least one binding; nickname 0 (USER_NONE) is skipped.
     FILE* file = fopen(fullPath, "w");
     if (file == nullptr)

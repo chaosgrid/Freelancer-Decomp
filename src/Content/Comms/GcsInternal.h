@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "Comms/Gcs.h"
+#include "Gcs.h"
 
 #include <vector>
 

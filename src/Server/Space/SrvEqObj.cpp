@@ -4,7 +4,7 @@
 //
 // The class is declared in SrvGameObject.h.
 //
-// Retail: Server.dll, class EqObj.
+// Retail: Server.dll, Server\Space\EqObj.cpp, class EqObj.
 
 #include "SrvGameObject.h"
 #include "Server/FLChatServer.h"

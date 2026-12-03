@@ -6,10 +6,10 @@
 //
 // Retail: Content.dll, TU49 (06f55e20-06f56f50) and TU62 (06f94d10-06f97360).
 
-#include "RandomMissions/RandomMissionLoot.h"
+#include "RandomMissionLoot.h"
 
-#include "RandomMissions/RandomMissionDB.h"
-#include "RandomMissions/RandomMissionInternal.h"   // AppendUnique
+#include "RandomMissionDB.h"
+#include "RandomMissionInternal.h"   // AppendUnique
 #include "Core/ContentInternal.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"

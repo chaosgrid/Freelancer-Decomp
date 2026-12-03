@@ -2,7 +2,7 @@
 // ClientMarketGood (the base's stock entry and a random price scale), with the price, category
 // and buy / sell queries the NeuroNet dealers use.
 //
-// Retail: freelancer.exe, Gf\LocationController.cpp.
+// Retail: freelancer.exe, Client\Gf\LocationController.cpp.
 
 #pragma once
 

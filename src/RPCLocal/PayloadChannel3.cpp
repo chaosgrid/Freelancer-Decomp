@@ -2,7 +2,7 @@
 // dispatcher that reads a packet's routing header and calls one slot of the real IServer
 // Server.dll handed back.
 //
-// Retail: rpclocal.dll, the channel-3 packet types and FUN_06d86a70.
+// Retail: rpclocal.dll, the channel-3 packet types and Network\FLServerPacketHandler.cpp.
 
 #include "Payloads.h"
 #include "PacketClasses.h"
@@ -36,7 +36,7 @@
 // case in retail: a dead retail entry (docs/re/rpclocal.md).
 //
 // The container types 0x16 REQEQUIPMENT, 0x17 REQCARGO and 0x36 REQCOLLISIONGROUPS use the
-// retail std::list wire layout from rpc_containers.{h,cpp}; the real EquipDescList /
+// retail std::list wire layout from Containers.{h,cpp}; the real EquipDescList /
 // std::list<CollisionGroupDesc> are handed to IServer; rpclocal links Common.lib, so these
 // are the real Common types (docs/re/rpclocal.md), and the RPC*Mirror structures are
 // wire layouts only.
@@ -948,7 +948,7 @@ static bool DeliverDbgRelocateShip(const CClientDebugRelocateShipPacket&, IServe
 }
 
 // ===========================================================================
-// The three container types, closed by the serializer in rpc_containers.{h,cpp}.
+// The three container types, closed by the serializer in Containers.{h,cpp}.
 //
 // 0x16 REQEQUIPMENT  -- sender IServerImpl::ReqEquipment       (0x06d8cf90)
 //                       receiver FUN_06d87ec0, IServer slot 28 (+0x70)

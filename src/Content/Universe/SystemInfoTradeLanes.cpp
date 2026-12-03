@@ -3,7 +3,7 @@
 //
 // Retail: Content.dll, TU58 (06f767c0-06f79300); TradeLaneRing::InitEmpty TU53 FUN_06f67050.
 
-#include "Universe/SystemInfo.h"
+#include "SystemInfo.h"
 
 #include "NPCs/Cargo.h"              // GetHostileFactionShares (TU44 FUN_06f35190)
 #include "Core/ContentInternal.h"

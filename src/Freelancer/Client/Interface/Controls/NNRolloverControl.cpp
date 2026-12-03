@@ -522,7 +522,7 @@ void NNRolloverShowIDsGlobal(int ids, float holdSeconds)
 void NNRolloverShowHoverAtGlobal(ToolTipHoverInfo const* info, float holdSeconds,
                                  float anchorX)
 {
-    // FUN_004b6420 (Ghidra splits it at LAB_004b6425).
+    // FUN_004b6420 (one function, including LAB_004b6425).
     if (g_RolloverSingleton == nullptr)
         return;
     g_RolloverSingleton->ShowHoverAt(info, holdSeconds, anchorX);

@@ -3,7 +3,7 @@
 //
 // Retail: Content.dll, TU40 (06f24670-06f28f60).
 
-#include "Missions/MissionObjList.h"
+#include "MissionObjList.h"
 
 #include "NPCs/ContentShipBase.h"
 #include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip, CContentPlayerShip

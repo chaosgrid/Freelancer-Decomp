@@ -6,7 +6,7 @@
 //
 // Retail: Content.dll, TU21 (06eb7360-06ed3d90).
 
-#include "Missions/MissionAct.h"
+#include "MissionAct.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "SpaceSupport/GateLocks.h"
@@ -14,8 +14,8 @@
 #include "Encounters/Formations.h"         // Formation, FindFormation (TU31)
 #include "Guides/Guides.h"             // CMetaBehavior (Act_GiveMB)
 #include "NPCs/ContentNpcShip.h"            // CContentNpcShip::SetGuideFromDesc (Act_GiveMB)
-#include "Missions/MissionDialogs.h"     // StartMissionDialog (FUN_06ef2a10)
-#include "Missions/MissionScript.h"
+#include "MissionDialogs.h"     // StartMissionDialog (FUN_06ef2a10)
+#include "MissionScript.h"
 #include "SpaceSupport/SpacePop.h"
 #include "Encounters/RandomEncounters.h"   // CRandEncPopulator::Reset (Act_EnableEnc)
 #include "Universe/SystemInfo.h"

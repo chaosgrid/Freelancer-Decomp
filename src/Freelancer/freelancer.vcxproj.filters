@@ -1037,9 +1037,6 @@
     <ClInclude Include="Client\Common\Fonts\IDsStrings.h">
       <Filter>Common\Fonts</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\Fonts\MsvcrtNumericFormat.h">
-      <Filter>Common\Fonts</Filter>
-    </ClInclude>
     <ClInclude Include="Client\NeuroNet\Economy\DealerEquipStats.h">
       <Filter>NeuroNet\Economy</Filter>
     </ClInclude>

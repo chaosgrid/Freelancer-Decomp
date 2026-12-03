@@ -11,8 +11,8 @@
 // FUN_06f1e440, vector insert FUN_06eedcc0 / FUN_06eee010 / FUN_06eee050, ctors
 // FUN_06eec4e0 / FUN_06eec680 / FUN_06eec860) are the std containers of Gcs.h.
 
-#include "Comms/Gcs.h"
-#include "Comms/GcsInternal.h"     // the conversation classes QueueConversation builds
+#include "Gcs.h"
+#include "GcsInternal.h"     // the conversation classes QueueConversation builds
 
 #include "Bases/BaseDB.h"             // FindContentBaseInfo (FUN_06eac0c0)
 #include "NPCs/ContentShipBase.h"       // CContentShipBase

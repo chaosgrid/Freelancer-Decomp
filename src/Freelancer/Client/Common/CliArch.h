@@ -8,7 +8,7 @@
 // get the bare CliRoot. Common.dll only sees ICliObjFactory (src/include/Common/ICliObjFactory.h);
 // nothing here is exported from any DLL.
 //
-// Retail: freelancer.exe, the Archetype::Cli* classes.
+// Retail: freelancer.exe, Client\cmn\CliArch.cpp, ArchLod.cpp and MaterialLib.cpp.
 
 #pragma once
 

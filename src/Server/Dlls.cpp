@@ -2,7 +2,7 @@
 // GetChatClientInterface), and the controller DLLs (Content.dll) with the controller list, the
 // heartbeat walk and message dispatch behind pub::Controller and pub::DLL_LoadLibrary.
 //
-// Retail: Server.dll.
+// Retail: Server.dll, Server\dlls.cpp.
 
 #include "Server/Pub.h"
 #include "Common/FLIDMaker.h"

@@ -350,8 +350,8 @@ bool CEShield::Connect(char const* hpName)
     }
 
     // Publish the shield's physical sphere as the root instance's local-space extent. The
-    // radius argument is the rounded float local (Ghidra shows it as "unaff_EBX"; the stack
-    // trace confirms it). No null tests; math engine DAT_063fc204.
+    // radius argument is the rounded float local. No null tests; math engine
+    // DAT_063fc204.
     long const root = m_Attachment->GetRootIndex();
     CObject* radiusOwner = m_Attachment->GetPhysicsOwner();
     Vector worldCenter;
@@ -471,7 +471,7 @@ void CEShield::ShieldBatteryBoost(float amount)
 
 void CEShield::AddGen(CEShieldGenerator* gen)
 {
-    // FUN_0629c5e0 (from the listing; Ghidra's output is corrupted). No Gen or Gen->Arch test.
+    // FUN_0629c5e0. No Gen or Gen->Arch test.
     Archetype::CShieldGeneratorArchetype* genArch = static_cast<Archetype::CShieldGeneratorArchetype*>(gen->m_Arch);
 
     // The toughest generator's archetype dominates (signed compare).

@@ -2,7 +2,7 @@
 // (a Costume's deformable plus its accessories) through a camera of its own laid over the
 // widget's screen rectangle. RTTI .?AUUIWinDeform@@ : Win3D.
 //
-// Retail: freelancer.exe, UIWin.cpp.
+// Retail: freelancer.exe, Client\Interface\UIWin.cpp.
 
 #pragma once
 

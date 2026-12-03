@@ -3,13 +3,13 @@
 //
 // Retail: Content.dll, TU41 (the table builder is FUN_06f2a400).
 
-#include "Universe/SystemConnections.h"
+#include "SystemConnections.h"
 
 #include "Core/ContentInternal.h"    // OpenContentDataINI (FUN_06f24280)
 #include "Core/ContentPlayerState.h"
 #include "SpaceSupport/GateLocks.h" // IsContentGateLocked (TU53 FUN_06f6ce90)
 #include "Core/StaticIDs.h"   // TU41's 16 static-init thunks
-#include "Universe/SystemInfo.h"         // g_SystemInfos, FindSystemInfo
+#include "SystemInfo.h"         // g_SystemInfos, FindSystemInfo
 #include "Server/Pub.h"  // pub::System::EnumerateConnections, ConnectionEnumerator
 #include "Common/FixedString.h"     // TString
 #include "ReadFile/ReadFile.h"           // IFileSystem (pub::GetDataPath)

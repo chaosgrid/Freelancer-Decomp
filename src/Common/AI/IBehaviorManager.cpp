@@ -627,7 +627,7 @@ void IBehaviorManager::UpdateCurrentBehaviorAfterburner(bool on)
 void IBehaviorManager::UpdateCurrentBehaviorAutoAvoidance(bool on)
 {
     // 0x062d3d40: tail-jump to 06263bd0 on &Sys->Thrust. 06263bd0 is the ICF-folded byte
-    // setter Ghidra names CNudgeEngine::Activate; on this receiver it writes
+    // setter shared with CNudgeEngine::Activate; on this receiver it writes
     // ThrustManager::m_AutoAvoidance.
     m_Sys->m_Thrust.SetAutoAvoidance(on);
 }
@@ -1741,7 +1741,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 
     case BehaviorManagerEvent::EVENT_MUNITION_HIT:
         // Retail (062d4259) hands the record's first dword to a member of Sys+0x34 whose body is
-        // the ICF-folded `RET 4` at 062ed730 (Ghidra: MetaList<GoodDesc>::operator=); the event
+        // the ICF-folded `RET 4` at 062ed730 (shared with MetaList<GoodDesc>::operator=); the event
         // does nothing, and the port does not read the record.
         return;
 

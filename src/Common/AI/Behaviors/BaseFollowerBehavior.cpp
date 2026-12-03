@@ -6,7 +6,7 @@
 // UpdateFollowerSteering. The class is declared in BaseFollowerBehavior.h and the follower
 // helpers it calls are in Behavior.cpp (BehaviorInternal.h).
 //
-// Retail: Common.dll, class BaseFollowerBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class BaseFollowerBehavior.
 
 #include "BaseFollowerBehavior.h"
 #include "GotoBehavior.h"   // GotoKind
@@ -66,7 +66,7 @@ CBaseFollowerBehavior::~CBaseFollowerBehavior()
 }
 
 // ============================================================================
-// BaseFollowerBehavior::OnUpdate -- LAB_062cb700 (no Ghidra function; read off the listing).
+// BaseFollowerBehavior::OnUpdate -- LAB_062cb700.
 //
 // The per-tick body of the whole BaseFollowerBehavior subtree: slot 7 of .rdata:0639fb00
 // (BaseFollowerBehavior), 0639fb80 (FormationBehavior) and 0639fc00 (FollowBehavior) all hold

@@ -5,14 +5,14 @@
 //
 // Retail: Content.dll, TU61.
 
-#include "RandomMissions/RandomMissionRuntime.h"
+#include "RandomMissionRuntime.h"
 
 #include "Core/ContentMessageRouter.h"   // g_MessageRouter (DAT_06fcf254)
 #include "NPCs/FactionProps.h"           // GetFactionNames, FactionNames
 #include "NPCs/NpcArchetypes.h"               // GetSecondNameValues & co (TU42 name readers)
 #include "Encounters/RandomEncounters.h"       // RmKillableSolar, RmCriticalLoot
-#include "RandomMissions/RandomMissionGen.h"       // GetRmZoneAtPosition
-#include "RandomMissions/RandomMissionOffer.h"
+#include "RandomMissionGen.h"       // GetRmZoneAtPosition
+#include "RandomMissionOffer.h"
 #include "Universe/SystemInfo.h"             // CSystemInfo::SystemId
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"

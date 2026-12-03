@@ -49,6 +49,7 @@ struct ServerLaunchRecord;  // SrvGameObject.h, the ServerEquip launch record (0
 struct ServerBulletRecord;  // SrvGameObject.h, SrvGun::LaunchBullets' record (0x48)
 struct CommonUpdateObjectInfo;  // IClientArgs.h, the IClient SendCommonUpdateObject argument (0x2c)
 
+// Parts of a split header, included in place.
 #include "RPC/IClientArgs.h" // MineExplosion
 
 // The record GameObject::OnCollision (+0x1a4, .text:06ceeab3 .. 06ceeae6) builds
@@ -215,7 +216,7 @@ typedef MetaNode<CSrvGameObject> SystemListNode;
 // compiler happens to overlap with the incoming argument slot, so the listing
 // reads `MOV AL,[ESP+0x14]` / `MOV [ESI+8],AL` against the SAME stack slot
 // that later feeds the player id at +0x38 (.text:06cf51f6, .text:06cf521a and
-// .text:06cf525c -- Ghidra calls all three `param_1`). They are NOT a copy of
+// .text:06cf525c). They are NOT a copy of
 // the player id; they are MSVC6's 1-byte std::allocator member and carry no
 // value at all.
 //
@@ -427,8 +428,8 @@ public:
     void DamageObject(unsigned int objID, DamageList* primaryRecord, DamageList* deferredRecord);
 
     // FUN_06cf53e0 (.text:06cf53e0, `RET 0x8` -- ONE stack argument, a `double`).
-    // The per-frame observer update (src/Server/Space/Observer.cpp). Ghidra types the
-    // argument as two `undefined4`s; it is one double.
+    // The per-frame observer update (src/Server/Space/Observer.cpp). The argument is one
+    // double, not two dwords.
     //
     // Everything below the top-level `if (SinglePlayer()) return;`
     // (.text:06cf5405/.text:06cf540d) runs in five phases, each one re-checking the
@@ -778,7 +779,7 @@ public:
 
     // PlayerSwitchedOut -- retail FUN_06d087f0 (.text:06d087f0, thiscall,
     // RET 8; the name is the port's). The system-switch twin of FUN_06d08890
-    // (PlayerDB_LeaveSystem in ServerSpace.cpp). Only caller:
+    // (PlayerDB_LeaveSystem in ObjectLookup.cpp). Only caller:
     // IServerImpl::SystemSwitchOutComplete (.text:06cef848), pushing
     // (SessionId, the destination system id).
     //   .text:06d087f6 .. 06d087fd  RemovePlayer(SessionId) (FUN_06d08740)
@@ -956,7 +957,7 @@ public:
     // load -- retail FUN_06d06ed0 (.text:06d06ed0). AddPlayer's first
     // statement, and the only thing that ever puts objects into a system.
     //
-    // Ghidra declares it `void FUN_06d06ed0(void)`, but it is a thiscall with no stack
+    // It is a thiscall with no stack
     // arguments. Its m_Loaded guard compares against 1, while AddPlayer's compares
     // against zero.
     //
@@ -986,7 +987,7 @@ public:
     //                   (three dwords copied off vtable[0]'s result), its radius}
     //                   and hand it to the partition's vtable +0x14 as
     //                   (array, count), then free the array. The radius is a
-    //                   float, not the dword the decompilation shows.
+    //                   float, not a dword.
     //   .text:06d070eb  m_Loaded = 1
     //   .text:06d070ff  FUN_06d43650(0x3c, &sysId)   -- "system loaded" event.
     // The populate half is LoadSolars (FUN_06d07170) and LoadObject (FUN_06d09d60)
@@ -1486,13 +1487,13 @@ public:
     // from E:\FL\Scratch\Source\Server\space\StarSys.cpp line 0xd8e
     // (.text:06d0eba0 .. .text:06d0ebc0).
     //
-    // ARITY CORRECTION for RemoveCargo: Ghidra declares it
-    // `FUN_06d0ebf0(int* param_1, uint param_2)` with the `this` lost, but the
+    // ARITY of RemoveCargo: FUN_06d0ebf0 is a thiscall with
+    // three stack arguments, not two: the
     // epilogue is `RET 0xc` (.text:06d0ed37) -- three stack arguments -- and the
     // third is read at .text:06d0ec56 as `MOV EBX,[ESP + 0x40]`, which resolves
     // to entry+0x0C once the 0x24-byte frame and the four register pushes are
-    // accounted for. It is the COUNT; the decompilation passes `param_2` twice
-    // (once as the equipment id, once as the amount) because of that.
+    // accounted for. It is the COUNT, separate from the second argument (the
+    // equipment id).
     //
     // Retail reaches `this` through FUN_06d006c0's third out-parameter (the
     // object's owning container, .text:06d54f10 `LEA EDX,[ESP+0x4]`); this port
@@ -1688,10 +1689,10 @@ extern unsigned char g_AllowPvp;
 
 // The one-entry cache of FUN_06d006c0 (the object lookup by id; see
 // SrvGameObject.h, Server_LookupGameObject). Retail's storage, defined in
-// src/Server/Space/ServerSpace.cpp. Readers and writers: FUN_06d006c0 (Server_FindObject),
+// src/Server/Space/ObjectLookup.cpp. Readers and writers: FUN_06d006c0 (Server_FindObject),
 // FUN_06d005d0 (Server_LookupCacheForget), FUN_06d00380 / FUN_06d00410
-// (Server_TakeInTransit / Server_DestroyInTransit), all in ServerSpace.cpp,
-// and FUN_06cffff0 (Server_CleanupPhysics, ServerSpace.cpp).
+// (Server_TakeInTransit / Server_DestroyInTransit), all in ObjectLookup.cpp,
+// and FUN_06cffff0 (Server_CleanupPhysics, ObjectLookup.cpp).
 //   DAT_06d8d8ec  watcher on the last object found (its Watchable, IObjRW+8);
 //                 FUN_06d006c0 .text:06d006dc reads it, -8 back to the IObjRW.
 //                 CRT init LAB_06cfff90 (FUN_06d00d50(0): both dwords zero),

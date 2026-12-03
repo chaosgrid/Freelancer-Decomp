@@ -1,5 +1,5 @@
 // Declarations of the new-character database of Common.dll, NewChar::Database, and the umbrella
-// over RtcSlider.h and PubStateGraph.h.
+// over RTCSlider.h and PubStateGraph.h.
 //
 // Linked into freelancer.exe; not MSVCP60 STL. See docs/re/common.md (NewChar, RtcSlider,
 // StateGraph).
@@ -66,8 +66,8 @@ class INIReader;
 // same ascending key order.
 //
 // Retail slots 6-13 (vcall +0x18.. +0x34, LAB_06314100.. FUN_06314970) are a
-// uniform Insert/Remove pair per collection, confirmed by reading each one
-// against the raw disasm:
+// uniform Insert/Remove pair per collection, as each slot's code
+// shows:
 //   slot 6  +0x18 LAB_06314100  Insert Faction (record @ this+0x04)
 //   slot 7  +0x1c LAB_06314280  Insert Package (record @ this+0x18)
 //   slot 8  +0x20 LAB_063144c0  Insert Pilot   (record @ this+0x2c)
@@ -275,5 +275,5 @@ namespace NewChar
     COMMON_API extern IDatabase* g_TheDB;  // retail: TheDB
 }
 
-#include "RtcSlider.h"
+#include "RTCSlider.h"
 #include "PubStateGraph.h"

@@ -65,8 +65,8 @@ namespace CmnAsteroid
     // 0x200). Returns 0 if any axis falls outside the packable range.
     COMMON_API unsigned long __cdecl ComputeCubeID(Vector const& pos);  // retail: compute_cube_id
 
-    // CmnAsteroid::compute_cube_orientation (0x062a4010; Ghidra drops the ftol() arguments,
-    // so read from the listing). Reseeds a CRT-rand-style
+    // CmnAsteroid::compute_cube_orientation (0x062a4010; the ftol() calls take their
+    // arguments on the FPU stack). Reseeds a CRT-rand-style
     // LCG directly from Seed (bypassing the process-wide rand() stream), burns 0-3 extra
     // steps, then (unless Freq < 0) rolls one probability draw against Freq and bails
     // returning false on failure. On success draws one axis-preset index per axis from
@@ -338,7 +338,7 @@ namespace CmnAsteroid
         // if present, nullptr otherwise.
         AsteroidCube* FindCube(unsigned long cubeID);  // retail: find_cube
 
-        // CmnAsteroid::CAsteroidField::populate_asteroids (no Ghidra decompile). Called
+        // CmnAsteroid::CAsteroidField::populate_asteroids. Called
         // from CAsteroidSystem::update with Pos = the tracked observer's (e.g. player's)
         // current position and Dir = its negated forward direction. Snaps Pos onto this field's cube grid
         // (closest_cube_pos) and, gated by two always-true-by-default bool cvars

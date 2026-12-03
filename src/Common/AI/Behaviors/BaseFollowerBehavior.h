@@ -2,7 +2,7 @@
 // ship in station on a watched leader and builds the +0x2c..+0x2a0 block of five ideas. The
 // RTTI, vtable and layout notes are below the includes.
 //
-// Retail: Common.dll, class BaseFollowerBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class BaseFollowerBehavior.
 
 #pragma once
 

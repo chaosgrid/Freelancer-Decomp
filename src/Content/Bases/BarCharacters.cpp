@@ -3,14 +3,14 @@
 //
 // Retail: Content.dll, TU17 (06ea7750-06eb2670).
 
-#include "Bases/BarCharacters.h"
+#include "BarCharacters.h"
 
-#include "Bases/BaseDB.h"              // CContentBase, BaseNpc
-#include "Bases/BaseSupport.h"         // MissionOfferAcceptMsg, RefreshMissionVendorOffers
+#include "BaseDB.h"              // CContentBase, BaseNpc
+#include "BaseSupport.h"         // MissionOfferAcceptMsg, RefreshMissionVendorOffers
 #include "Core/ContentPlayerState.h"
 #include "NPCs/FactionProps.h"         // GetFactionHostileGroups (TU48 FUN_06f50e10)
-#include "Bases/GenericScripts.h"      // PickFidgetScript
-#include "Bases/MissionVendorOffers.h" // CreateBarMissionOffer (TU35 FUN_06f041c0)
+#include "GenericScripts.h"      // PickFidgetScript
+#include "MissionVendorOffers.h" // CreateBarMissionOffer (TU35 FUN_06f041c0)
 #include "RandomMissions/RandomMission.h"       // CRandomMissionLoader
 #include "RandomMissions/RandomMissionGen.h"    // RoundRmMoney (TU44 FUN_06f35b50)
 #include "RTCScripts.h"          // CharacterEncounter (TU23)

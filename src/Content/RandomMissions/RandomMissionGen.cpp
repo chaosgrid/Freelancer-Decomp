@@ -4,15 +4,15 @@
 //
 // Retail: Content.dll, TU63.
 
-#include "RandomMissions/RandomMissionGen.h"
+#include "RandomMissionGen.h"
 
 #include "Comms/Gcs.h"                // CGcsLine
 #include "Comms/Voices.h"             // VoiceProperties (g_VoiceProperties is defined here)
 #include "Core/ContentInternal.h"
 #include "Core/StaticIDs.h"
 #include "Encounters/RandomEncounters.h"
-#include "RandomMissions/RandomMissionDB.h"
-#include "RandomMissions/RandomMissionMachine.h"   // RM_RECORD_FLAG_TARGET
+#include "RandomMissionDB.h"
+#include "RandomMissionMachine.h"   // RM_RECORD_FLAG_TARGET
 #include "NPCs/Cargo.h"              // GetFactionShipLineArchs (TU44 FUN_06f357d0)
 #include "Encounters/EncounterParameters.h"    // EncounterShip
 #include "Encounters/Formations.h"         // FindFormation (FUN_06efd1a0)
@@ -20,8 +20,8 @@
 #include "NPCs/NpcNames.h"           // NpcNameRequest, BuildNpcName
 #include "NPCs/NpcArchetypes.h"           // NpcShipArch
 #include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
-#include "RandomMissions/RandomMission.h"      // RmRef overloads for the offer
-#include "RandomMissions/RandomMissionOffer.h"
+#include "RandomMission.h"      // RmRef overloads for the offer
+#include "RandomMissionOffer.h"
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (GetRmZoneAtPosition)
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"        // random_inside_ring (FUN_06f9c100)

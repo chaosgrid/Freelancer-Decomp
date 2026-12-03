@@ -30,7 +30,7 @@
 #include <map>
 #include <new>
 #include <windows.h>
-#include "../ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 namespace
 {

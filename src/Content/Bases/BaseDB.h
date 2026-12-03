@@ -196,7 +196,8 @@ struct BaseFaction
 extern bool g_BaseMissionTypesInSinglePlayer;
 extern bool g_BaseMissionTypesInMultiplayer;
 
-#include "Bases/BarCharacters.h"     // BaseRoomState, BarScene, BarCharacterDesc (CContentBase members)
+// Parts of a split header, included in place.
+#include "BarCharacters.h"     // BaseRoomState, BarScene, BarCharacterDesc (CContentBase members)
 
 // Element of the market lists CContentBase::GetCommoditiesForSale / GetCommoditiesInDemand
 // build (8 bytes; the VC6 insert FUN_06f96770 copies both dwords). Consumer: the TU44

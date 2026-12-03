@@ -7,13 +7,13 @@
 // ID_CAN_USE_LARGE_MOORS).
 #include "Core/StaticIDs.h"
 
-#include "SpaceSupport/DockQueues.h"
+#include "DockQueues.h"
 
 #include "Bases/BaseDB.h"              // FindContentBaseInfo, CContentBase::FindFaction
 #include "Comms/Gcs.h"                // CGcsDockGrantedEvent, g_GcsConversations
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "SpaceSupport/GateLocks.h"
+#include "GateLocks.h"
 #include "Guides/Guides.h"              // CContentGuide::Clone / Release (BreakFormationAtDock)
 #include "Missions/MissionObjList.h"      // CObjListDock, OBJLIST_DOCK
 #include "Missions/MissionObject.h"       // MissionDirectiveList (the ref-owning list of BreakFormationAtDock)

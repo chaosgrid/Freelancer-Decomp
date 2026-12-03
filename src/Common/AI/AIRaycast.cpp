@@ -303,7 +303,7 @@ bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, Orie
     return true;
 }
 
-// FUN_062dffd0 (no Ghidra decompile; reconstructed from the listing). See AISteerInternal.h.
+// FUN_062dffd0. See AISteerInternal.h.
 bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
                                             Transform const& xform, float const* aabbMinMax,
                                             Vector* outPoint, bool* outStartsInside)
@@ -854,7 +854,7 @@ double BearingAngleToIface(IObjInspect const* self, IObjInspect const* target)
     return BearingClampedAcos(dot);
 }
 
-// FUN_062e1c90, cdecl(Self, Vector const* Point). Ghidra counts one parameter; all three
+// FUN_062e1c90, cdecl(Self, Vector const* Point), two parameters; all three
 // callers push two dwords. Same bearing as BearingAngleToIface against a caller-supplied
 // point, but its normalisation rounds differently (see below).
 double BearingAngleToPoint(IObjInspect const* self, Vector const& comparisonPoint)

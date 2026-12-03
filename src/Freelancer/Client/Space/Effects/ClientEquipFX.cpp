@@ -56,7 +56,7 @@
 #include <new>
 #include <vector>
 #include <windows.h>
-#include "../../Common/ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 namespace
 {

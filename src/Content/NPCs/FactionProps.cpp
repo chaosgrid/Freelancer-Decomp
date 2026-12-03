@@ -3,12 +3,12 @@
 //
 // Retail: Content.dll, TU48 (06f4ed80-06f55e20).
 
-#include "NPCs/FactionProps.h"
+#include "FactionProps.h"
 
 #include "Core/ContentInternal.h"    // OpenContentDataINI, g_ContentNextUniqueID
 #include "Core/Sort.h"        // ContentSort (VC6 std::sort)
 #include "Core/StaticIDs.h"
-#include "NPCs/NpcArchetypes.h"           // ParseSpaceCostume
+#include "NpcArchetypes.h"           // ParseSpaceCostume
 #include "Comms/Voices.h"             // FindVoiceProperties, VoiceProperties
 #include "Common/INIReader.h"
 #include "Server/Pub.h"

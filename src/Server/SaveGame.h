@@ -26,8 +26,8 @@
 //   +0x14  .text:06d4c280   fprintf(file, "%s = %s\n", a, b)        RET 0x8
 //   +0x18  .text:06d4c230   if (a) fprintf(file, a); fprintf(file, "\n")  RET 0x4
 // Each `RET n` fixes the arity. Every slot reads the FILE* from [ECX + 0x4], so the
-// vptr is at +0x00 and the FILE* at +0x04. Slot 0 is this class's FILE* accessor; Ghidra
-// names it CPlayerGroup::GetID only because the body is ICF-folded.
+// vptr is at +0x00 and the FILE* at +0x04. Slot 0 is this class's FILE* accessor; its
+// body is ICF-folded with CPlayerGroup::GetID.
 //
 // ---------------------------------------------------------------------------
 // THE CLASS HIERARCHY (RTTI, bytes read out of EXE\Server.dll)
@@ -239,8 +239,8 @@ struct CSaveFileBuffer : public CSaveGame {
 // XOR, so the same routine encodes and decodes. The `MOV DL,[ECX + disp32]` at
 // .text:06d48bf8 really is a memory load: its bytes are `8a 91 18 b3 d6 06`,
 // opcode 0x8a with mod=10/rm=001, i.e. base ECX plus disp32. That check matters,
-// because the sibling instruction at .text:06d4ceee looks like the same thing in
-// Ghidra's output and is not -- see PlayerData::SerializeToFile.
+// because the sibling instruction at .text:06d4ceee looks like the same thing
+// and is not -- see PlayerData::SerializeToFile.
 void Server_FLS1Transform(char* data, int length);
 
 // ---------------------------------------------------------------------------

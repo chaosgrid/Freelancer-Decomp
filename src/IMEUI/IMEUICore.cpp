@@ -9,7 +9,7 @@
 // Retail: imeui.dll.
 
 #include "IMEUICore.h"
-#include "ImeUiFont.h"
+#include "IMEUIFont.h"
 #include <imm.h>
 #include <immdev.h> // INPUTCONTEXT
 #include <stdlib.h>

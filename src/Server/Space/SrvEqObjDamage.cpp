@@ -4,7 +4,7 @@
 //
 // The class is declared in SrvGameObject.h.
 //
-// Retail: Server.dll, class EqObj (06ce8c50..06cebe7f).
+// Retail: Server.dll, Server\Space\EqObj.cpp, class EqObj (06ce8c50..06cebe7f).
 
 #include "SrvGameObject.h"
 #include "Common/Timing.h"  // Timing::Read (ApplyDamageList / ApplyEquipEntry)

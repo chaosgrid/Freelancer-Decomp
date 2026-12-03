@@ -3,9 +3,9 @@
 //
 // Retail: Content.dll, TU24 (06ed5390-06ed5a70).
 
-#include "NPCs/SolarNpc.h"
+#include "SolarNpc.h"
 #include "Bases/BaseDB.h"               // FindContentBaseInfo (TU17 FUN_06eac0c0)
-#include "NPCs/PilotPersonalities.h"   // GetPilotPersonality (TU45 FUN_06f3e020)
+#include "PilotPersonalities.h"   // GetPilotPersonality (TU45 FUN_06f3e020)
 #include "Universe/SystemInfo.h"           // CSystemInfo::SystemId
 #include "Core/StaticIDs.h"     // TU24's 16 static-init thunks 06ed5390-06ed5570
 #include "Core/ContentInternal.h"     // ID_VALUE_MASK

@@ -14,8 +14,8 @@
 
 #include "PacketClasses.h"
 
-// Transcribed from the rpclocal.dll disassembly and maintained as source; every number
-// below is an instruction operand, quoted with its address.
+// Every number below is an instruction operand of rpclocal.dll,
+// quoted with its address.
 //
 // THE HIERARCHY (from the .rdata vtables):
 //   * the refcounted root, vtable 06db3c54 = { LAB_06d8f4d0 }       -> CRPCRefObject
@@ -44,7 +44,7 @@
 // shares retail's scalar dtor 06d9af50, whose dtor is the thunk 06da11e0 -> 06da1370.
 //
 // ENCODE / DECODE / DUMP are the class's own vtable slots, forwarding to the codec bodies
-// in rpc_wire_*.cpp / Containers.cpp / PacketDump.cpp. Five classes keep
+// in Wire*.cpp / Containers.cpp / PacketDump.cpp. Five classes keep
 // CDAPacket's own 06da13d0 / 06da1470, and 150 keep the no-op dump.
 
 // Retail FUN_06d9ace0, __cdecl, one argument. A null packet factory returns 4; otherwise

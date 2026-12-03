@@ -14,7 +14,7 @@ Binary compatibility with the original DLLs is not a goal. The `std::string` lay
 |---|---|
 | `MsvcrtAtoi`, `MsvcrtWtoi` (+ `MsvcrtWideCharToDigit`, `MsvcrtIsWideSpace`) | `src/include/Port/MsvcrtCompat.h` |
 | `MsvcrtAtof` (decimal branch, integer mantissa) | `src/Common/Core/MsvcrtAtof.{h,cpp}` |
-| `MsvcrtLegacyVsnprintf`, `MsvcrtFormatLuaNumber`, `MsvcrtNumericVsnprintf` | `src/Freelancer/Client/Common/Fonts/MsvcrtNumericFormat.h` |
+| `MsvcrtLegacyVsnprintf`, `MsvcrtFormatLuaNumber`, `MsvcrtNumericVsnprintf` | `src/include/Port/MsvcrtNumericFormat.h` |
 
 Where they are used:
 

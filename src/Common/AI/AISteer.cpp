@@ -224,9 +224,9 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
 
 // FUN_062e2630. See AISteerInternal.h.
 // Parameters (all five call sites clean 0x10 bytes): Out is the hidden struct-return
-// pointer, returned again in EAX; Reference is held in EBX for the whole body (Ghidra's
-// `unaff_EBX`); SpreadAngle is the float Ghidra shows as `unaff_retaddr`; BankAngle is a
-// fourth float parameter Ghidra misses.
+// pointer, returned again in EAX; Reference is held in EBX for the whole body;
+// SpreadAngle and BankAngle, the third and fourth stack dwords, are both
+// float parameters.
 Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
                                           float spreadAngle, float bankAngle)
 {
@@ -379,7 +379,7 @@ namespace
 }
 
 // ---------------------------------------------------------------------------
-// FUN_062e2c70 (no Ghidra pseudocode; reconstructed from the listing).
+// FUN_062e2c70.
 //
 // Signature, from the FaceIdea::Update call sites: plain __cdecl, nine caller-cleaned
 // dwords, EAX = Out on exit, and Command is one Vector passed by value.
@@ -1005,7 +1005,7 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
         angle2 = angle2 + twoPi;
     }
 
-    // Optional angle out-param: retail's 4th stack dword, which Ghidra drops.
+    // Optional angle out-param: retail's 4th stack dword.
     if (outAngle != nullptr)
         *outAngle = angle2;
 

@@ -80,7 +80,7 @@ struct BestPath
     FmtStr title;
     FmtStr text;
     // node +0x50 -- read as a byte through FUN_004c5040 (+0x40): 7 and 8 hide the nav map's
-    // abort-mission button; any other value is the mission id NeuroNetNavMap's abort sends
+    // abort-mission button; any other value is the mission id CNNNavMap's abort sends
     // (IServer::AbortMission). Slot 72 copies it from +0x3c.
     unsigned char missionType;
 };
@@ -103,11 +103,11 @@ BestPath* BestPathGetFirst();
 
 // FUN_004c5490 (cdecl) -- the index of the first route's first waypoint whose +0x18 dword is
 // not 3; -1 with no route, an unallocated or empty vector, or when every one is 3. Only
-// caller: NeuroNetNavMap::Draw, which drops the answer.
+// caller: CNNNavMap::Draw, which drops the answer.
 int BestPathFirstWaypointNotKind3();
 
 // FUN_004c58e0 (cdecl) -- the first route has waypoints and its Text's MadLibId (node +0x3c)
-// is neither 0 nor 1. Caller: NeuroNetNavMap FUN_00496e50.
+// is neither 0 nor 1. Caller: CNNNavMap FUN_00496e50.
 bool BestPathHasText();
 
 // FUN_004c5530 (cdecl) -- a hash of waypoint Index's tokens (0 without the record): from its

@@ -4,7 +4,7 @@
 // The classes are declared in Objects/EquippedObj.h and ClientSolarGameobj.h; the base
 // class is in GameObj.cpp.
 //
-// Retail: freelancer.exe, Client\space\EquippedObj.cpp.
+// Retail: freelancer.exe, Client\Space\EquippedObj.cpp.
 
 #include "EquippedObj.h"
 #include "ClientSolarGameobj.h"
@@ -682,7 +682,7 @@ namespace
 int CClientEquippedObj::TractorAll(unsigned short const* equipID,
                                 std::vector<IObjRW*> const& targets, int sourceClient)
 {
-    // LAB_00535010 (on the IObjAffect sub-object; Ghidra left the body as data).
+    // LAB_00535010 (on the IObjAffect sub-object).
     const bool local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
         return -5;
@@ -724,7 +724,7 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
 
 int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient)
 {
-    // FUN_00534e60 (on the IObjAffect sub-object; Ghidra left it undisassembled). The
+    // FUN_00534e60 (on the IObjAffect sub-object). The
     // single-target form of slot 15.
     const bool local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)

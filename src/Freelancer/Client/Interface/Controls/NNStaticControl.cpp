@@ -1,7 +1,7 @@
 // The static mesh control: Create from the ini properties, update, drawing and property
 // handling. See NNStaticControl.h.
 //
-// Retail: freelancer.exe, class StaticControl.
+// Retail: freelancer.exe, Client\Interface\StaticControl.cpp, class StaticControl.
 
 #include "NNStaticControl.h"
 #include "Space/HUD/WidescreenHUDShiftScope.h"   // port-only (widescreen)

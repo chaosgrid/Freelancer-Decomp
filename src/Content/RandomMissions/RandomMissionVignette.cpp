@@ -7,7 +7,7 @@
 //
 // Retail: Content.dll, TU61.
 
-#include "RandomMissions/RandomMissionMachine.h"
+#include "RandomMissionMachine.h"
 
 #include "Bases/BaseDB.h"                 // CContentBase, FindContentBaseInfo
 #include "NPCs/ContentShipBase.h"           // CContentShipBase directives
@@ -18,7 +18,7 @@
 #include "Comms/Gcs.h"                    // g_GcsConversationManager
 #include "Missions/MissionObjList.h"         // CreateObjListDirective, CObjListStayInRange, CObjListGotoVec
 #include "NPCs/ContentNpcShip.h"                // CContentNpcShip
-#include "RandomMissions/RandomMissionObject.h"    // CRandomMissionObject
+#include "RandomMissionObject.h"    // CRandomMissionObject
 #include "Core/ContentRef.h"              // RefHandle
 #include "Universe/SystemInfo.h"             // CSystemInfo::SystemId
 #include "Common/CmnMisc.h"            // SMM_TIMEOUT

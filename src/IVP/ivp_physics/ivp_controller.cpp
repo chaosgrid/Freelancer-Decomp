@@ -16,7 +16,7 @@
 #include <cstdint>
 #include <cstdlib>
 
-// FUN_06348f60 (two stack arguments; Ghidra lists only the first). Detaches
+// FUN_06348f60 (two stack arguments). Detaches
 // the controller from every associated core (backward), tracking the last
 // core's OwningSimUnit (detach does not change it). If there was one: State
 // clears 0x200 and sets 0x100 (meaning unknown), then -- unless the second

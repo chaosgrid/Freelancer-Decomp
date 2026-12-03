@@ -3,7 +3,7 @@
 // Holds a DirectiveGotoOp at +0x68 and a DirectiveFollowOp at +0xd8. The RTTI and constructor
 // notes are below the includes.
 //
-// Retail: Common.dll, class GuideBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class GuideBehavior.
 
 #pragma once
 

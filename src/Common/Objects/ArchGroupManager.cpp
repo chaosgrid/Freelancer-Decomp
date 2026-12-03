@@ -320,7 +320,7 @@ namespace
 
 void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 {
-    // FUN_062a07a0 (ported from the listing; Ghidra's .c is corrupt). An AABB in the root's
+    // FUN_062a07a0. An AABB in the root's
     // parent frame over the root's and every group descendant's extent sphere; its midpoint is
     // the centre, half its widest span the first radius, which then grows to cover the root
     // sphere and every child sphere. The centre is returned in the root's local frame. Terms

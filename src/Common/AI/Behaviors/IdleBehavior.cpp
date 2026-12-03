@@ -2,7 +2,7 @@
 //
 // The class is declared in IdleBehavior.h.
 //
-// Retail: Common.dll, class IdleBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class IdleBehavior.
 
 #include "IdleBehavior.h"
 

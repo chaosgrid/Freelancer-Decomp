@@ -2,18 +2,18 @@
 //
 // Retail: Content.dll, TU53 (06f5c760-06f6b840).
 
-#include "SpaceSupport/SpacePaths.h"
+#include "SpacePaths.h"
 
 #include "Bases/BaseDB.h"               // FindContentBaseInfo, CContentBase::FindFaction
 #include "NPCs/ContentShipBase.h"         // CContentShipBase (formation group +0x154)
 #include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
 #include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip (FUN_06f49bc0)
-#include "SpaceSupport/DockQueues.h"           // GetSpaceMathEngine (DockLaunchQueue.h; DAT_06fd1c70, shared with DockQueues)
+#include "DockQueues.h"           // GetSpaceMathEngine (DockLaunchQueue.h; DAT_06fd1c70, shared with DockQueues)
 #include "Encounters/Formations.h"           // SetMatrixIdentity (FUN_06efc7a0)
 #include "Missions/MissionObject.h"        // NNPathLeg, MissionDirectiveList
 #include "Missions/MissionObjList.h"       // CreateObjListDirective, CObjListDock, CObjListGotoVec
-#include "SpaceSupport/SpacePop.h"           // SpacePopGetSolarDetection (FUN_06f5a7e0)
-#include "SpaceSupport/SpaceSupport.h"         // g_SpaceSupportGuidedShips
+#include "SpacePop.h"           // SpacePopGetSolarDetection (FUN_06f5a7e0)
+#include "SpaceSupport.h"         // g_SpaceSupportGuidedShips
 #include "Universe/SystemInfo.h"
 #include "Server/Pub.h"
 #include "X86Math/X86Math.h"

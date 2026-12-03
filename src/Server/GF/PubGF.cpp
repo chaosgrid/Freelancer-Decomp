@@ -1,7 +1,7 @@
 // The pub::GF exports: base and location lookup, characters and their behaviours, character
 // placements in rooms, mission-vendor offers, news broadcasts and ambient scripts.
 //
-// Retail: Server.dll.
+// Retail: Server.dll, Server\gf\pubGF.cpp.
 
 #include "Server/Pub.h"
 #include "Common/FLIDMaker.h"

@@ -3,7 +3,7 @@
 //
 // The header lists every slot with its retail address.
 //
-// Retail: freelancer.exe, Gamecam.cpp.
+// Retail: freelancer.exe, Client\space\Gamecam.cpp.
 
 #include "GameCam.h"
 
@@ -688,7 +688,7 @@ void CHUDCamera::Update(float deltaSeconds)
         Win3DBroadcast(WIN_MSG_CONFIRM_ANSWER, 0, 0);
 
         // The watched object's +4 is the adjustor whose slot 0x34 fires (FUN_00534870), called
-        // directly here as in cli_launcher.
+        // directly here as in CliLauncher.cpp.
         unsigned char* const held = const_cast<unsigned char*>(
             reinterpret_cast<const unsigned char*>(m_Watched.Target()));
         unsigned char* const object = (held != nullptr) ? held - WATCHABLE_OFFSET : nullptr;

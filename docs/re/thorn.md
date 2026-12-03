@@ -40,7 +40,7 @@ Who uses it:
 
 The base library, math and I/O are available to scripts. The string library is not, except that it is part of the build for the I/O helper functions.
 
-The text parser is the same file as in `luaprofile` (`lparser_stub.c` includes `luaprofile/lua32/src/lparser.c`). The VM and the state in Thorn are its own, and Thorn does not use `ILua` from luaprofile. `IProfileParser` (INI) does not take part in `.thn` either.
+The text parser is the same file as in `luaprofile` (`lparser_stub.c` includes `LuaProfile/lua32/src/lparser.c`). The VM and the state in Thorn are its own, and Thorn does not use `ILua` from luaprofile. `IProfileParser` (INI) does not take part in `.thn` either.
 
 The boundary between Lua and C++:
 

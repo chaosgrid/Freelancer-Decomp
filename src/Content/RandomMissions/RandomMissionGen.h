@@ -11,8 +11,8 @@
 
 #pragma once
 
-#include "RandomMissions/RandomMissionDB.h"        // RmRef (FUN_06f9e770's by-value offer holder)
-#include "RandomMissions/RandomMissionRuntime.h"
+#include "RandomMissionDB.h"        // RmRef (FUN_06f9e770's by-value offer holder)
+#include "RandomMissionRuntime.h"
 #include "Common/FLIDMaker.h"
 #include "Server/Pub.h"
 

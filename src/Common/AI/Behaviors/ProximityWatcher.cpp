@@ -3,7 +3,7 @@
 //
 // Retail: Common.dll (062c29f0..062c2d90).
 
-#include "AI/Behaviors/ProximityWatcher.h"
+#include "ProximityWatcher.h"
 #include "Common/SystemManager.h"
 #include "Common/IObjInspectImpl.h"
 #include "AI/Behavior.h"
@@ -15,7 +15,7 @@
 // The shared 0x1c-byte proximity-watcher struct (+0x00 BaseWatcher, +0x08 near, +0x0c far,
 // +0x10 cruise multiplier, +0x14 zone flags, +0x18 saved flags). The near/far thresholds
 // are multiplied by +0x10 exactly while the watched object reports cruise engaged.
-// FPU compare polarity below comes from the raw listing, not the decompilation.
+// FPU compare polarity below matches the retail compare and jump instructions.
 // ============================================================================
 
 // FUN_062c29f0. Only caller is GotoBehavior::OnApplyDirective.

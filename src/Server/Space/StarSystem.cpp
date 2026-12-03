@@ -3,7 +3,7 @@
 // Object creation, destruction and collisions are in StarSystemObjects.cpp; docking, client
 // notifications and cargo are in StarSystemEvents.cpp.
 //
-// Retail: Server.dll, class StarSystem.
+// Retail: Server.dll, Server\space\StarSys.cpp, class StarSystem.
 
 #include "Server/Pub.h"
 #include "Common/Net.h"
@@ -143,8 +143,8 @@ void CStarSystem::Init(unsigned int systemID)
     }
 }
 
-// StarSystem::load -- retail FUN_06d06ed0, a thiscall with no stack arguments (Ghidra's
-// void(void) is wrong). See StarSystem.h.
+// StarSystem::load -- retail FUN_06d06ed0, a thiscall with no stack arguments.
+// See StarSystem.h.
 void CStarSystem::Load()
 {
     // Tests for 1, not non-zero (AddPlayer's guard is the one that tests for zero).
@@ -519,8 +519,8 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
             continue;
         node->prev->next = node->next;
         node->next->prev = node->prev;
-        // The element is embedded IN the node at +0x08 (a LEA, despite Ghidra's
-        // rendering); retail calls its scalar deleting destructor with 0 -- destroy in
+        // The element is embedded IN the node at +0x08 (a LEA, not a load);
+        // retail calls its scalar deleting destructor with 0 -- destroy in
         // place, do not free -- and frees the node separately.
         CObserver* const element = &node->view;
         element->~CObserver();

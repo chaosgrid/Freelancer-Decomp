@@ -57,7 +57,7 @@
     <ClCompile Include="RemoteServerConnection.cpp" />
     <ClCompile Include="ServerPacketReceivers.cpp" />
     <ClCompile Include="IServerImpl.cpp" />
-    <ClCompile Include="RemoteServerPackets.cpp" />
+    <ClCompile Include="Packets.cpp" />
     <ClCompile Include="..\RemoteCommon\PacketCodecs.cpp" />
     <ClCompile Include="..\RemoteCommon\ServerChannelCodecs.cpp" />
     <ClCompile Include="..\RemoteCommon\ServerChannelCodecs01To1F.cpp" />

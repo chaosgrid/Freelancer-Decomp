@@ -4,7 +4,7 @@
 // The class is declared in LaunchBehavior.h. The behavior has no name, so no directive
 // can ask for it; StartLaunchSequence sets it up and Update steps through m_ModeState164.
 //
-// Retail: Common.dll, class LaunchBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LaunchBehavior.
 
 #include "LaunchBehavior.h"
 
@@ -181,12 +181,12 @@ bool CLaunchBehavior::ApplyDirective(void const* param)
     return false;
 }
 
-// Slot 7, LAB_062cd950 (no Ghidra decompile; from the raw listing). m_ModeState164:
+// Slot 7, LAB_062cd950. m_ModeState164:
 //   1 dwell for m_LaunchDwellDuration (3.5 s), 2 fetch the dock hardpoints and fall into 3,
 //   3 pick the launch path from m_DockPortIndex, 4 align along the approach (skipped when
 //   m_StraightLaunch), 5 fly out to m_DockPointC, 6 optional pi turn after exit.
 // Every out-of-range or mid-case abort lands on the plain tail 062cdc79 (result 0, mode
-// unchanged); Ghidra shows it with the same label text as case 6's entry 062cdea8.
+// unchanged), a different address from case 6's entry 062cdea8.
 int CLaunchBehavior::Update()
 {
     if (m_OwnerContext == nullptr)
@@ -551,7 +551,7 @@ bool CLaunchBehavior::StartLaunchSequence()
     }
 }
 
-// MoveIdea::SetRange3c through the ICF fold 062a66b0 (Ghidra: CAsteroidCube::set_size /
+// MoveIdea::SetRange3c through the ICF fold 062a66b0 (shared with CAsteroidCube::set_size /
 // DeviceTRC::bind_to_dc). The value is an approach range in metres (25 / 5 / 15), not a
 // speed, despite the method name.
 void CLaunchBehavior::SetApproachSpeedParam(float value)

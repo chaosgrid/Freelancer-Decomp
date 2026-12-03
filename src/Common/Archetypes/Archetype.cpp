@@ -2,8 +2,8 @@
 // wrappers.
 //
 // Root is the common part of every archetype record (INI read, copy, mesh and surface load and
-// release, companion object). The per-class leaves are in ArchetypeShips.cpp,
-// _equipment.cpp, _weapons.cpp and _misc.cpp; the table loaders are in ArchetypeLoader.cpp.
+// release, companion object). The per-class leaves are in ArchetypeShips.cpp, ArchetypeEquipment.cpp,
+// ArchetypeWeapons.cpp and ArchetypeMisc.cpp; the table loaders are in ArchetypeLoader.cpp.
 // Also holds DecodeType and Archetype::GetId / GetIdCount, which dispatch on the class type.
 //
 // Retail: Common.dll, Common\Archetype.cpp.
@@ -117,8 +117,8 @@ namespace Archetype
         }
     }
 
-    // Helpers shared with the other Archetype TUs (common_archetype_ships / _equipment /
-    // _weapons / _misc.cpp); declared in ArchetypeInternal.h.
+    // Helpers shared with the other Archetype TUs (ArchetypeShips.cpp, ArchetypeEquipment.cpp,
+    // ArchetypeWeapons.cpp, ArchetypeMisc.cpp); declared in ArchetypeInternal.h.
     namespace CmnArchetype
     {
         CEquipmentArchetype* LookupLootAppearance(char const* name)
@@ -949,9 +949,9 @@ namespace Archetype
 
     int __cdecl GetArchMaxHitPts(unsigned largeID)
     {
-        // Common.dll.c 0x99570 (raw asm authoritative -- ftol confirms this
-        // truncates the float HitPts to int, not the float-returning signature
-        // the .c pseudocode's misleading "int" cast implied at first glance).
+        // RVA 0x99570. The float HitPts is truncated to int through ftol, so
+        // the function returns an int, not a float.
+        //
         // Retail checks exactly three DBs in this order -- Ship, Solar,
         // Equipment (NOT Asteroid/Simple/DynamicAsteroid) -- each via
         // ArchDB::Get (which FDUMPs an error on its own miss) and falls

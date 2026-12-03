@@ -3,12 +3,12 @@
 //
 // Ideas are the low-level execution units that Behaviors embed (move, face, dodge and so on);
 // the layouts and the RTTI write-up are in Idea.h. The other ideas each have their own
-// common_*idea.cpp, and the helpers they share are in IdeaInternal.h.
+// *Idea.cpp, and the helpers they share are in IdeaInternal.h.
 // GenericWeightedPick draws one of four directions from DirectionPicker's weights.
 //
 // Retail: Common.dll, class BaseIdea and its subclasses.
 
-// Most functions in this cluster have no Ghidra decompile; the raw disassembly is authoritative.
+// The functions of this cluster follow the retail machine code.
 // GenericWeightedPick is FUN_062d76d0: the weighted pick over DirectionPicker's tag + four
 // weights.
 

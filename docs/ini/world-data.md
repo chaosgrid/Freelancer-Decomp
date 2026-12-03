@@ -304,7 +304,7 @@ Each block appends a flashlight group (`Mode` 1 for `FlashlightSet`, 2 for `Flas
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `color` | float r,g,b | 0 | `[0..2]` used as given. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L63) |
+| `color` | float r,g,b | 0 | `[0..2]` used as given. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L64) |
 | `icolor` | float r,g,b | 0 | `[0..2]`, each divided by 255; same destination as `color`, last one wins. | same |
 | `scale`, `gap`, `blink`, `endpause` | float | 0 | `[0]`. | same |
 | `hardpoint` | string | none | Repeatable; appends a hardpoint name. `hardpoint` and `setpoint` share one counter and a 64-slot array that is not bounds-checked. | same |
@@ -491,7 +491,7 @@ Example (synthetic): `shield_mod = shield_type_a, 0.75`.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `set` | name, float | none | Repeatable `set = feature, threshold`. Both parameters required (else a warning, line ignored). The feature is enabled when the slider value is greater than or equal to the threshold. The first definition of a name wins. | [RtcSlider.cpp](../../src/Common/Core/RtcSlider.cpp#L90) |
+| `set` | name, float | none | Repeatable `set = feature, threshold`. Both parameters required (else a warning, line ignored). The feature is enabled when the slider value is greater than or equal to the threshold. The first definition of a name wins. | [RtcSlider.cpp](../../src/Common/Core/RTCSlider.cpp#L90) |
 | `set_less` | name, float | none | As `set`, but the feature is enabled when the slider value is strictly below the threshold. | same |
 
 A feature name with no entry is reported as a warning at query time and treated as enabled. `fps_20_cap` and `fps_30_cap` are looked up by name for the frame-rate cap (20 fps, then 30 fps, else 200). Room files may reference setting names as priorities (section 5); no check is made that a name exists.
@@ -515,7 +515,7 @@ log = $Window, -1, 1
 log = $Text, 65536, 5
 ```
 
-Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L703)).
+Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L731)).
 
 ---
 

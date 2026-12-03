@@ -33,6 +33,7 @@ class INIReader;
 // (Server implements it); retail's export spells it `struct ISave` at global scope.
 struct ISave;
 
+// Parts of a split header, included in place.
 #include "Common/Costume.h"
 
 namespace Reputation

@@ -5,12 +5,12 @@
 //
 // Retail: Content.dll, TU18 (06eb2670-06eb3ec0).
 
-#include "Bases/BasePop.h"
+#include "BasePop.h"
 
-#include "Bases/BaseDB.h"                    // CContentBase, BarCharacterList (TU17)
+#include "BaseDB.h"                    // CContentBase, BarCharacterList (TU17)
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"        // CContentPlayerState, CContentPlayerShip (TU46)
-#include "Bases/GenericScripts.h"            // StartBarCharacterScript (TU34 FUN_06f00b60)
+#include "GenericScripts.h"            // StartBarCharacterScript (TU34 FUN_06f00b60)
 #include "RandomMissions/RandomMissionDB.h"           // ReleaseRmDestSystems (TU47 FUN_06f4d650)
 #include "Universe/SystemInfo.h"                // PickByWeight
 #include "Server/Pub.h"             // pub::GF

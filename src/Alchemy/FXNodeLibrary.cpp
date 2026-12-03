@@ -1,7 +1,7 @@
 // The node library registry: insert, remove, look up, enumerate and clear prototypes, unique
 // names, and loading and saving the library. Declared in FXNodeLibrary.h.
 //
-// Retail: alchemy.dll, Src\Alchemy\FXNodeLibrary.cpp.
+// Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
 #include "FXNodeLibrary.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

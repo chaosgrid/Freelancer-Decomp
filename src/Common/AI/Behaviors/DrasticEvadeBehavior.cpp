@@ -4,7 +4,7 @@
 // The class is declared in DrasticEvadeBehavior.h; the mode comes from the
 // DirectiveDrasticEvadeOp.
 //
-// Retail: Common.dll, class DrasticEvadeBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DrasticEvadeBehavior.
 
 #include "DrasticEvadeBehavior.h"
 

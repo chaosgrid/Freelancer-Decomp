@@ -3,7 +3,7 @@
 //
 // The structures and the retail layout checks are in EngineCharacter.h.
 //
-// Retail: freelancer.exe, cmn\EngineCharacter.
+// Retail: freelancer.exe, cmn\EngineCharacter.h.
 
 #include "EngineCharacter.h"
 

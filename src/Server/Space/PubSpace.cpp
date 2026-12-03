@@ -2,7 +2,7 @@
 // location, motion, mass and radius queries, impulses, comms, cargo and equipment, docking and
 // jump targets. Also the OwnerList<CargoDesc> export instantiation.
 //
-// Retail: Server.dll.
+// Retail: Server.dll, Server\space\pubSpace.cpp.
 
 #include "Server/Pub.h"
 #include "Common/FLIDMaker.h"
@@ -717,7 +717,7 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
 }
 
 // SpaceObj::GetCargoSpaceOccupied -- retail .text:06cf96d0 (0x196d0). m_HoldSize (+0x100)
-// minus get_cargo_hold_remaining, unrounded, then ftol (the decompile hides the FSUBR).
+// minus get_cargo_hold_remaining (one FSUBR), unrounded, then ftol.
 // Retail does not null-test the CShip narrowing before reading its archetype; nor does
 // the port.
 SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsigned int& outOccupied) {

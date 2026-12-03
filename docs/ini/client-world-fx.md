@@ -100,7 +100,7 @@ Each `[LightSource]` section creates one game light, feeds every key to the ligh
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `type` | enum, one word | none (-1) | `AMBIENT`, `POINT`, `CONE` or `DIRECTIONAL` (case-insensitive; internal ids -2, 1, 2, 3). Anything else logs the error "invalid [LightSource] type = '%s'" and sets type -1. Set it before `pos`/`direction`: those keys behave differently per type. | [L698](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp#L698), [L550](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp#L550) |
+| `type` | enum, one word | none (-1) | `AMBIENT`, `POINT`, `CONE` or `DIRECTIONAL` (case-insensitive; internal ids -2, 1, 2, 3). Anything else logs the error "invalid [LightSource] type = '%s'" and sets type -1. Set it before `pos`/`direction`: those keys behave differently per type. | [L698](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp#L698), [L543](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp#L543) |
 | `pos` | number x3 | `0, 0, 0` | Light position. The Z axis is negated for the Direct3D copy; for `DIRECTIONAL` lights only the stored position changes. | [L653](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp#L653) |
 | `range` | number | 0 | Reach of the light. | [L670](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp#L670) |
 | `color` | number x3 | `1, 1, 1` | RGB in 0..255; clamped to 0..255 per channel and stored in whole 1/255 steps. | [L676](../../src/Freelancer/Client/Common/Graphics/EngineLight.cpp#L676) |
@@ -261,7 +261,7 @@ outer_color = 1, 0.5, 0.2
 
 ## 3. Asteroid field files (`[Asteroids] file =`)
 
-Loaded by `FCliAsteroid::LoadFieldIni` ([CliAsteroid.cpp:817](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L817)). The same file is read in full by several other readers: the server reads `[Field]` (`cube_size`, `fill_dist`, `empty_cube_frequency`) itself ([server.md](server.md)), and Common's `CAsteroidField::load` ([AsteroidField.cpp:73](../../src/Common/Objects/AsteroidField.cpp#L73)) reads `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` from the same open file after the client sections (see [archetypes-and-equipment.md](archetypes-and-equipment.md) and [server.md](server.md)). The `[DynamicAsteroids]` section is described in 3.5.
+Loaded by `FCliAsteroid::LoadFieldIni` ([CliAsteroid.cpp:815](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L815)). The same file is read in full by several other readers: the server reads `[Field]` (`cube_size`, `fill_dist`, `empty_cube_frequency`) itself ([server.md](server.md)), and Common's `CAsteroidField::load` ([AsteroidField.cpp:73](../../src/Common/Objects/AsteroidField.cpp#L73)) reads `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` from the same open file after the client sections (see [archetypes-and-equipment.md](archetypes-and-equipment.md) and [server.md](server.md)). The `[DynamicAsteroids]` section is described in 3.5.
 
 Behaviour:
 
@@ -274,44 +274,44 @@ Behaviour:
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `file` | str (whole value) | - | Shape-library INI for this field (`GetFullFilename`). Repeatable. | [L864](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L864) |
+| `file` | str (whole value) | - | Shape-library INI for this field (`GetFullFilename`). Repeatable. | [L862](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L862) |
 
 ### 3.2 `[Field]`
 
-[ParseFieldSection, CliAsteroid.cpp:746](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L746).
+[ParseFieldSection, CliAsteroid.cpp:744](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L744).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `cube_size` | float, truncated to int | 250 | Edge length of one cube of the field; also handed to Common's field loader. | [L755](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L755) |
-| `fill_dist` | float, truncated to int | 1200 | Distance around the camera in which cubes are populated; multiplied by the detail-slider scale before it is given to the common field. | [L759](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L759) |
-| `LOD` | float, truncated to int | 0 | Level of detail forced on the asteroid meshes; clamped to `0..(lod count - 1)` of each mesh when applied. | [L763](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L763) |
-| `tint_field` | float x3 (0..255) | `1, 1, 1` (after /255) | Sets **both** diffuse and ambient tint (each /255). | [L768](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L768) |
-| `diffuse_color` | float x3 (0..255) | `1, 1, 1` | Diffuse tint only; later of `tint_field`/`diffuse_color` wins. | [L780](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L780) |
-| `ambient_color` | float x3 (0..255) | `1, 1, 1` | Ambient tint only. | [L786](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L786) |
-| `ambient_increase` | float x3, truncated to bytes | `0, 0, 0` | Extra ambient added to bands (each /255 when applied). | [L792](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L792) |
-| `empty_cube_frequency` | float | 0 | Fraction of cubes left empty; handed to the common field after loading (`set_empty_freq`). Not validated. | [L798](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L798) |
-| `max_alpha` | float | 1.0 | Maximum alpha of the field's asteroids (the "full" alpha before fading). Not validated. | [L802](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L802) |
-| `test_asteroid_placement` | presence only | off | The value is ignored. When present, the near-asteroid draw pass returns at once ([L2394](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2394)): the cube asteroids are not drawn (a placement-debug switch). | [L806](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L806) |
-| `contains_fog_zone` | presence only | off | The value is ignored. When present and the camera is inside a nebula, the field's ambient pass takes its fog factor from that nebula ([L1932](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L1932)). | [L810](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L810) |
+| `cube_size` | float, truncated to int | 250 | Edge length of one cube of the field; also handed to Common's field loader. | [L753](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L753) |
+| `fill_dist` | float, truncated to int | 1200 | Distance around the camera in which cubes are populated; multiplied by the detail-slider scale before it is given to the common field. | [L757](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L757) |
+| `LOD` | float, truncated to int | 0 | Level of detail forced on the asteroid meshes; clamped to `0..(lod count - 1)` of each mesh when applied. | [L761](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L761) |
+| `tint_field` | float x3 (0..255) | `1, 1, 1` (after /255) | Sets **both** diffuse and ambient tint (each /255). | [L766](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L766) |
+| `diffuse_color` | float x3 (0..255) | `1, 1, 1` | Diffuse tint only; later of `tint_field`/`diffuse_color` wins. | [L778](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L778) |
+| `ambient_color` | float x3 (0..255) | `1, 1, 1` | Ambient tint only. | [L784](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L784) |
+| `ambient_increase` | float x3, truncated to bytes | `0, 0, 0` | Extra ambient added to bands (each /255 when applied). | [L790](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L790) |
+| `empty_cube_frequency` | float | 0 | Fraction of cubes left empty; handed to the common field after loading (`set_empty_freq`). Not validated. | [L796](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L796) |
+| `max_alpha` | float | 1.0 | Maximum alpha of the field's asteroids (the "full" alpha before fading). Not validated. | [L800](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L800) |
+| `test_asteroid_placement` | presence only | off | The value is ignored. When present, the near-asteroid draw pass returns at once ([L2382](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2382)): the cube asteroids are not drawn (a placement-debug switch). | [L804](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L804) |
+| `contains_fog_zone` | presence only | off | The value is ignored. When present and the camera is inside a nebula, the field's ambient pass takes its fog factor from that nebula ([L1928](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L1928)). | [L808](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L808) |
 
 ### 3.3 `[Band]` and `[ExclusionBand]`
 
-A band is a ring of "spoke" meshes around the zone. `[Band]` (at most one is meaningful; a later one re-parses into the same band) belongs to the field's own zone ([L860](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L860)); each `[ExclusionBand]` creates an additional band and takes the zone named by its `zone` key ([L889](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L889)). Both use the same value parser ([FAsteroidBand::ParseIni, L169](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L169)).
+A band is a ring of "spoke" meshes around the zone. `[Band]` (at most one is meaningful; a later one re-parses into the same band) belongs to the field's own zone ([L873](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L873)); each `[ExclusionBand]` creates an additional band and takes the zone named by its `zone` key ([L887](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L887)). Both use the same value parser ([FAsteroidBand::ParseIni, L169](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L169)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `shape` | str (whole value) | none | Shape name in the field's shape library. A name that is not found logs the shape-library warning and leaves no shape. | [L181](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L181) |
-| `texture_aspect` | float | 1.0 (the stored value is the key times 1.15) | Aspect ratio of one spoke; the ring circumference is divided by `aspect * height` to get the number of ring points. | [L186](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L186), [L2847](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2847) |
-| `height` | float | 1000 | Height of a spoke. The four `fade` distances are multiplied by it when the band is built, and it is then halved for use. | [L192](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L192), [L2884](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2884) |
-| `offset_dist` | float | 0 | Distance mode: the ring radius is the zone size (per axis, X and Z) **minus** this value. Clears the percent mode. | [L196](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L196), [L2908](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2908) |
-| `offset_percent` | float | - | Percent mode: the ring radius is the zone size **times** this value (1.0 = the zone edge). The last of `offset_dist`/`offset_percent` in the section selects the mode. | [L201](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L201), [L2908](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2908) |
+| `texture_aspect` | float | 1.0 (the stored value is the key times 1.15) | Aspect ratio of one spoke; the ring circumference is divided by `aspect * height` to get the number of ring points. | [L186](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L186), [L2826](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2826) |
+| `height` | float | 1000 | Height of a spoke. The four `fade` distances are multiplied by it when the band is built, and it is then halved for use. | [L192](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L192), [L2864](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2864) |
+| `offset_dist` | float | 0 | Distance mode: the ring radius is the zone size (per axis, X and Z) **minus** this value. Clears the percent mode. | [L196](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L196), [L2895](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2895) |
+| `offset_percent` | float | - | Percent mode: the ring radius is the zone size **times** this value (1.0 = the zone edge). The last of `offset_dist`/`offset_percent` in the section selects the mode. | [L201](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L201), [L2890](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2890) |
 | `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the band tint. | [L206](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L206) |
 | `fade` | float x4 | `1500, 2500, 100000, 130000` | Four distances a, b, c, d, **in units of the band `height`** (they are multiplied by it). A spoke is invisible nearer than `a`, fades in between `a` and `b`, is fully visible from `b` to `c`, fades out between `c` and `d` and is invisible beyond `d`. Not validated (ascending order is assumed). | [L212](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L212), [L1468](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L1468) |
 | `vert_increase` | float, truncated to int | 1 | Multiplier of the number of ring points; values below 1 are raised to 1. | [L219](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L219) |
-| `render_parts` | float, truncated to int | 1 | Number of parts the ring is split into for drawing; values below 1 are raised to 1 and the value is limited to half the number of ring points. | [L226](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L226), [L3006](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L3006) |
+| `render_parts` | float, truncated to int | 1 | Number of parts the ring is split into for drawing; values below 1 are raised to 1 and the value is limited to half the number of ring points. | [L226](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L226), [L2983](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2983) |
 | `cull_mode` | float, truncated to int | 0 | Culling mode of the band mesh (passed through; the accepted numbers are not checked). | [L233](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L233) |
 | `ambient_intensity` | float | 1.0 | Ambient lighting multiplier. | [L237](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L237) |
-| `zone` (`[ExclusionBand]` only) | str (whole value) | field zone | Zone nickname of the exclusion zone this band surrounds; repeatable, the last valid one wins. An unknown zone logs "Exband (exclusion zone band) linked to missing Zone (%s)". | [L908](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L908) |
+| `zone` (`[ExclusionBand]` only) | str (whole value) | field zone | Zone nickname of the exclusion zone this band surrounds; repeatable, the last valid one wins. An unknown zone logs "Exband (exclusion zone band) linked to missing Zone (%s)". | [L906](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L906) |
 
 ### 3.4 `[AsteroidBillboards]`
 
@@ -329,17 +329,17 @@ Distant billboard rocks ([FAsteroidBillboardBlock::ParseIni, L419](../../src/Fre
 
 ### 3.5 `[DynamicAsteroids]`
 
-Moving asteroids that are spawned around the camera ([FCliDynamicAsteroid::ParseIni, CliDynamicAsteroidGameobj.cpp:381](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L381)). Each section creates one manager. The tint of the enclosing field is applied to it after parsing.
+Moving asteroids that are spawned around the camera ([FCliDynamicAsteroid::ParseIni, CliDynamicAsteroidGameobj.cpp:378](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L378)). Each section creates one manager. The tint of the enclosing field is applied to it after parsing.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `asteroid` | str[0] | none | Nickname of a `[DynamicAsteroid]` archetype ([archetypes-and-equipment.md](archetypes-and-equipment.md)). A miss logs the warning "dynamic asteroid archetype (%s) not found" and nothing is spawned. | [L387](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L387) |
-| `count` | float, truncated to int | 10 | Number of simultaneously live asteroids; scaled by the asteroid detail setting (`count * scale + 0.5`, scale between 0.5 and 1) before use. | [L406](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L406) |
-| `placement_radius` | float | 150 | Radius around the camera in which asteroids are placed; an inner radius of 70% of it is derived. | [L410](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L410) |
-| `max_velocity` | float | 50 | Upper bound of the random linear speed. | [L417](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L417) |
-| `max_angular_velocity` | float | 5 | Upper bound of the random spin. | [L421](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L421) |
-| `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the tint. | [L425](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L425) |
-| `zone` | str (whole value) | field zone | Zone nickname of this system in which the asteroids live; read from the same section by the field loader, the last valid one wins and a miss logs "DynamicAsteroids, linked to missing Zone (%s)". Without a valid `zone` the field's own zone is used. | [CliAsteroid.cpp:960](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L960) |
+| `asteroid` | str[0] | none | Nickname of a `[DynamicAsteroid]` archetype ([archetypes-and-equipment.md](archetypes-and-equipment.md)). A miss logs the warning "dynamic asteroid archetype (%s) not found" and nothing is spawned. | [L384](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L384) |
+| `count` | float, truncated to int | 10 | Number of simultaneously live asteroids; scaled by the asteroid detail setting (`count * scale + 0.5`, scale between 0.5 and 1) before use. | [L403](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L403) |
+| `placement_radius` | float | 150 | Radius around the camera in which asteroids are placed; an inner radius of 70% of it is derived. | [L407](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L407) |
+| `max_velocity` | float | 50 | Upper bound of the random linear speed. | [L414](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L414) |
+| `max_angular_velocity` | float | 5 | Upper bound of the random spin. | [L418](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L418) |
+| `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the tint. | [L422](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L422) |
+| `zone` | str (whole value) | field zone | Zone nickname of this system in which the asteroids live; read from the same section by the field loader, the last valid one wins and a miss logs "DynamicAsteroids, linked to missing Zone (%s)". Without a valid `zone` the field's own zone is used. | [CliAsteroid.cpp:958](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L958) |
 
 Example (synthetic):
 

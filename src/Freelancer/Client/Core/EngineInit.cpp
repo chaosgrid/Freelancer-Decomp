@@ -2,10 +2,10 @@
 // fonts, input and the UI roots, plus the render manager's device creation, shutdown and gamma,
 // dither and mip-filter options.
 //
-// The render manager globals are declared in Core/RenderMgr.h; WinMain (Core/main.cpp) calls
+// The render manager globals are declared in Core/RenderMgr.h; WinMain (Core/Main.cpp) calls
 // InitializeEngine once. The widescreen branches are port-only.
 //
-// Retail: freelancer.exe, Client\main.cpp InitializeEngine and the RenderMgr code.
+// Retail: freelancer.exe, Client\main.cpp InitializeEngine and Client\cmn\RenderMgr.cpp.
 
 #include "Globals.h"
 #include "RenderMgr.h"

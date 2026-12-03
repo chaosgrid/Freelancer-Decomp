@@ -1,4 +1,6 @@
 // The names of the input event ids (USER_...), in id order; included into the key map's name table.
+//
+// Retail: freelancer.exe, Client\Interface\KeyMap.cpp.
 
     "USER_NONE",
     "USER_KEY",

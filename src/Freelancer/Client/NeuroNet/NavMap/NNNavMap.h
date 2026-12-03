@@ -3,9 +3,9 @@
 // waypoint buttons along its frame, the info card and the known-bases list.
 //
 // RTTI NeuroNetNavMap : WinControl, Event::Handler, ButtonMover. The implementation is split over
-// nn_navmap*.cpp: lifecycle, build, view, update, input, panels and draw.
+// NNNavMap*.cpp: lifecycle, build, view, update, input, panels and draw.
 //
-// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
+// Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #pragma once
 
@@ -59,7 +59,7 @@ namespace Universe
 
 // One map marker (a system on the universe view, a solar / zone / waypoint on the system
 // view). Retail operator new(0x84) in FUN_00491f90; destructor FUN_0048dd40, scalar deleting
-// FUN_0048eb80. Held by pointer in NeuroNetNavMap::Items.
+// FUN_0048eb80. Held by pointer in CNNNavMap::m_Items.
 struct NavMapItem
 {
     // Inlined in FUN_00491f90.
@@ -154,7 +154,7 @@ struct NavMapBaseEntry
 static_assert(sizeof(NavMapBaseEntry) == 0x18, "FNavMapBaseEntry is 0x18 bytes");
 
 // One jump link of the universe view (FUN_004976e0: operator new(0x10)). Held by pointer in
-// NeuroNetNavMap::m_JumpLinks; the list is emptied without freeing them (FUN_004975a0,
+// CNNNavMap::m_JumpLinks; the list is emptied without freeing them (FUN_004975a0,
 // FUN_0048e650's second list erase), exactly as retail does.
 struct NavMapJumpLink
 {
@@ -206,7 +206,7 @@ enum NavMapZoneFilter : int
     NAV_MAP_ZONE_FILTER_FRIENDLY = 2
 };
 
-// NeuroNetNavMap::m_ViewMode / m_TransitionView.
+// CNNNavMap::m_ViewMode / m_TransitionView.
 enum NavMapView : int
 {
     NAV_MAP_VIEW_UNIVERSE = 0,
@@ -750,7 +750,7 @@ Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID);
 // sphere at Pos) that holds Pos in its XZ plane (IZone slot 0x38): with bNamed only zones with
 // an ids_name, with bInfo only ones with an ids_info; unless bShowAll, only visited ones (the
 // visit map | the zone's own visit byte, bit 0; with bInfo also bit 3). Null when none.
-// Callers: NeuroNetNavMap::Update, MouseEvent.
+// Callers: CNNNavMap::Update, MouseEvent.
 Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, float const* pos,
                                     unsigned char named, unsigned char info,
                                     unsigned char showAll);

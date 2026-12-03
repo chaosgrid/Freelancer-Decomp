@@ -2,7 +2,7 @@
 
 This page lists every place where the dedicated server (`FLServer.exe`) and the game-logic library (`Server.dll`, also used as the local server in single player) read INI-style files or other start-up configuration: `DACOMsrv.ini`, `freelancer.ini` (and its `SrvLocal-` twin), `InitialWorld.ini`, the character save files (`.fl`), new-character templates, fuse files, system/asteroid-field files opened on the server side, and the command line. Engine settings inside `DACOMsrv.ini` are described in [engine-dacom.md](engine-dacom.md); the shared `[Data]` table is in [freelancer-ini.md](freelancer-ini.md); the reader itself is in [parsers.md](parsers.md).
 
-**File location / how it is found.** `FLServer.exe` computes the ini path from its own location: `ServerControl.SetIniPath(<path of FLServer.exe>)` keeps the directory and sets the file names `freelancer.ini` and `SrvLocal-freelancer.ini` in the same directory ([ServerControl.cpp:103](../../src/FLServer/ServerControl.cpp#L103)). `DACOMsrv.ini` is passed to `DALib::Startup(NULL, "DACOMsrv.ini")` ([FLServerApp.cpp:576](../../src/FLServer/FLServerApp.cpp#L576)) and resolved by the DACOM loader (current directory). `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp:137](../../src/Server/IServerImpl.cpp#L137)); for the single-player local server the host is the game client and the path is the client's `freelancer.ini`.
+**File location / how it is found.** `FLServer.exe` computes the ini path from its own location: `ServerControl.SetIniPath(<path of FLServer.exe>)` keeps the directory and sets the file names `freelancer.ini` and `SrvLocal-freelancer.ini` in the same directory ([ServerControl.cpp:103](../../src/FLServer/ServerControl.cpp#L103)). `DACOMsrv.ini` is passed to `DALib::Startup(NULL, "DACOMsrv.ini")` ([FLServerApp.cpp:576](../../src/FLServer/FLServerApp.cpp#L576)) and resolved by the DACOM loader (current directory). `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp:138](../../src/Server/IServerImpl.cpp#L138)); for the single-player local server the host is the game client and the path is the client's `freelancer.ini`.
 
 ---
 
@@ -18,12 +18,12 @@ This page lists every place where the dedicated server (`FLServer.exe`) and the 
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Freelancer]` | `Data path` | str (whole value) | none | Data directory; opened with `DALib::OpenData` as the game's data root (`DALib::g_Data`). The file in `bin\` spells it `data path`; matching is case-insensitive. | [L794](../../src/FLServer/FLServerApp.cpp#L794) |
-| `[Freelancer]` | `AppGUID` | GUID text `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}` | all zero | Application GUID that the server's connection to the list server names; `FLServer.exe` uses it for nothing else. A list server hosts its session with this GUID (the stock value is `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`). Parsed by `ParseGUID` (the all-zero text gives a zero GUID). | [L799](../../src/FLServer/FLServerApp.cpp#L799) |
-| `[ListServer]` | `hostname` | str (whole value) | `localhost` | Host name or address of the Gun (list) server the server reports to. The connection is made by the list server library `gundll.dll` (see [gundll.md](../re/gundll.md)); a replacement list server needs only this key changed. | [L810](../../src/FLServer/FLServerApp.cpp#L810) |
-| `[ListServer]` | `port` | float truncated to int (`[0]`) | 39304 (0x9988) | UDP port of the list server (DirectPlay 8). Not range-checked; the library uses its low 16 bits. | [L814](../../src/FLServer/FLServerApp.cpp#L814) |
-| `[Server]` | `death_penalty` | - | - | The key is tested and the answer discarded, as in retail; it has no effect in this port. (`name` and `description` are commented out in the file in `bin\` and are not read anywhere; the server name and description come from the start-up dialog.) | [L825](../../src/FLServer/FLServerApp.cpp#L825) |
-| `[Resources]` | `DLL` | str (whole value) | none | Resource DLL loaded with `LoadLibraryA` and registered for string lookup (`AddResourceDll`). Repeated keys load several. | [L832](../../src/FLServer/FLServerApp.cpp#L832) |
+| `[Freelancer]` | `Data path` | str (whole value) | none | Data directory; opened with `DALib::OpenData` as the game's data root (`DALib::g_Data`). The file in `bin\` spells it `data path`; matching is case-insensitive. | [L795](../../src/FLServer/FLServerApp.cpp#L795) |
+| `[Freelancer]` | `AppGUID` | GUID text `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}` | all zero | Application GUID that the server's connection to the list server names; `FLServer.exe` uses it for nothing else. A list server hosts its session with this GUID (the stock value is `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`). Parsed by `ParseGUID` (the all-zero text gives a zero GUID). | [L800](../../src/FLServer/FLServerApp.cpp#L800) |
+| `[ListServer]` | `hostname` | str (whole value) | `localhost` | Host name or address of the Gun (list) server the server reports to. The connection is made by the list server library `gundll.dll` (see [gundll.md](../re/gundll.md)); a replacement list server needs only this key changed. | [L811](../../src/FLServer/FLServerApp.cpp#L811) |
+| `[ListServer]` | `port` | float truncated to int (`[0]`) | 39304 (0x9988) | UDP port of the list server (DirectPlay 8). Not range-checked; the library uses its low 16 bits. | [L815](../../src/FLServer/FLServerApp.cpp#L815) |
+| `[Server]` | `death_penalty` | - | - | The key is tested and the answer discarded, as in retail; it has no effect in this port. (`name` and `description` are commented out in the file in `bin\` and are not read anywhere; the server name and description come from the start-up dialog.) | [L826](../../src/FLServer/FLServerApp.cpp#L826) |
+| `[Resources]` | `DLL` | str (whole value) | none | Resource DLL loaded with `LoadLibraryA` and registered for string lookup (`AddResourceDll`). Repeated keys load several. | [L833](../../src/FLServer/FLServerApp.cpp#L833) |
 
 The function returns whether a `Data path` was found; the start-up code does not use the result.
 
@@ -58,7 +58,7 @@ The function returns whether a `Data path` was found; the start-up code does not
 3. `Server_LoadInitialDlls(iniPath)` - `[Initial SP DLLs]` / `[Initial MP DLLs]`.
 4. Multiplayer only: `Server_LoadWorldState()` - reads the initial-world file named in step 2.
 
-### `[Freelancer] initial_world`  ([IServerImpl.cpp:715](../../src/Server/IServerImpl.cpp#L715))
+### `[Freelancer] initial_world`  ([IServerImpl.cpp:714](../../src/Server/IServerImpl.cpp#L714))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
@@ -83,7 +83,7 @@ DLL = Content.dll, SpaceSupport, NORMAL
 DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
 ```
 
-### `[Time]` and reputation in `InitialWorld.ini` / save files  ([IServerImpl.cpp:80](../../src/Server/IServerImpl.cpp#L80), [:737](../../src/Server/IServerImpl.cpp#L737))
+### `[Time]` and reputation in `InitialWorld.ini` / save files  ([IServerImpl.cpp:80](../../src/Server/IServerImpl.cpp#L80), [:736](../../src/Server/IServerImpl.cpp#L736))
 
 `Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
 
@@ -97,7 +97,7 @@ A missing initial-world file is not reported at the open call.
 
 ## System and base files on the server
 
-* `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and hand the reader (or one reader per zone) to it; they read no key themselves ([PubMisc.cpp:545](../../src/Server/PubMisc.cpp#L545), [:561](../../src/Server/PubMisc.cpp#L561), [:357](../../src/Server/Pub.cpp#L357)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
+* `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and hand the reader (or one reader per zone) to it; they read no key themselves ([PubMisc.cpp:543](../../src/Server/PubMisc.cpp#L543), [:559](../../src/Server/PubMisc.cpp#L559), [:356](../../src/Server/Pub.cpp#L356)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
 * **Multiplayer system load** (`StarSystem::load`, [StarSystem.cpp:148](../../src/Server/Space/StarSystem.cpp#L148)): the system file is opened and every `[Object]` section is created as a solar via `CSolar::ReadObj` (keys in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#system-file-object-sections-through-the-solar-archetypes-csolarreadobj)). In single player the server reuses the solars and asteroid fields the client already built and reads nothing from the system file.
 
 ### Asteroid fields on the server
@@ -164,11 +164,11 @@ Each section reads `at_t` plus the keys below; unknown keys are ignored. Names a
 | `[damage_hp_attachment]` | `hardpoint` | cstr | empty | Hardpoint whose attachment is damaged. | [L652](../../src/Server/ServerFuse.cpp#L652) |
 | | `damage_type` | `absolute` or other | can kill | `absolute` (case-sensitive) = cannot kill. | [L656](../../src/Server/ServerFuse.cpp#L656) |
 | | `hitpoints` | int | 0 | Hit points removed. | [L666](../../src/Server/ServerFuse.cpp#L666) |
-| `[impulse]` | `hardpoint` | cstr | empty | Hardpoint the impulse is applied at. | [L728](../../src/Server/ServerFuse.cpp#L728) |
-| | `force` | float | 0.0 | Impulse magnitude. | [L732](../../src/Server/ServerFuse.cpp#L732) |
-| | `radius` | float | 0.0 | Radius of effect. | [L736](../../src/Server/ServerFuse.cpp#L736) |
-| | `damage` | float | 0.0 | Damage dealt. | [L740](../../src/Server/ServerFuse.cpp#L740) |
-| | `pos_offset` | float x3 | 0, 0, 0 | Offset from the hardpoint. | [L744](../../src/Server/ServerFuse.cpp#L744) |
+| `[impulse]` | `hardpoint` | cstr | empty | Hardpoint the impulse is applied at. | [L726](../../src/Server/ServerFuse.cpp#L726) |
+| | `force` | float | 0.0 | Impulse magnitude. | [L730](../../src/Server/ServerFuse.cpp#L730) |
+| | `radius` | float | 0.0 | Radius of effect. | [L734](../../src/Server/ServerFuse.cpp#L734) |
+| | `damage` | float | 0.0 | Damage dealt. | [L738](../../src/Server/ServerFuse.cpp#L738) |
+| | `pos_offset` | float x3 | 0, 0, 0 | Offset from the hardpoint. | [L742](../../src/Server/ServerFuse.cpp#L742) |
 | `[tumble]` | `ang_drag_scale` | float | 1.0 | Scale of angular drag while tumbling. | [L849](../../src/Server/ServerFuse.cpp#L849) |
 | | `turn_throttle_x`, `_y`, `_z` | float `[0]` low, float `[1]` high | 0..1 | Random range of the turn input on that axis. | [L853](../../src/Server/ServerFuse.cpp#L853), [L858](../../src/Server/ServerFuse.cpp#L858), [L863](../../src/Server/ServerFuse.cpp#L863) |
 | | `throttle` | float `[0]` low, float `[1]` high | 0, 0 | Random range of the throttle. | [L868](../../src/Server/ServerFuse.cpp#L868) |
@@ -184,7 +184,7 @@ Each section reads `at_t` plus the keys below; unknown keys are ignored. Names a
 
 Character saves, `Restart.fl`, `AutoSave.fl`, the new-character templates and `NewPlayer.fl` are INI **text** parsed with `INI_Reader::open_memory`; the BINI format is not recognised for them. Details of how the files are written and which controller sections they contain: [saves-and-initial-world.md](saves-and-initial-world.md). This section lists what `Server.dll` itself reads.
 
-**Container.** The first four bytes select the format ([CharacterFile.cpp:324](../../src/Server/CharacterFile.cpp#L324)): `FLS1` = scrambled text (the rest of the file is XOR-ed byte by byte with a key derived from the string "Gene..." and the byte index, `mask = (key[i & 3] + i) | 0x80`; [SaveGame.cpp:31](../../src/Server/SaveGame.cpp#L31)); `FLSG` = refused (the load fails); anything else = plain text from byte 0.
+**Container.** The first four bytes select the format ([CharacterFile.cpp:324](../../src/Server/CharacterFile.cpp#L324)): `FLS1` = scrambled text (the rest of the file is XOR-ed byte by byte with a key derived from the string "Gene..." and the byte index, `mask = (key[i & 3] + i) | 0x80`; [SaveGame.cpp:32](../../src/Server/SaveGame.cpp#L32)); `FLSG` = refused (the load fails); anything else = plain text from byte 0.
 
 **Locations.** Character saves are `<hash>.fl` (the hash is derived from the character name) under `<user data>\Accts[\MultiPlayer]\<account directory>`; `Restart.fl` and `AutoSave.fl` are in the same directory. `NewCharacter.fl` (single player), `MPNewCharacter.fl` (multiplayer) and `NewPlayer.fl` are looked up **beside the executable** (`bin\`; the build copies `mpnewcharacter.fl`).
 
@@ -194,32 +194,32 @@ Only `[Player]` sections are read (other sections belong to the controller DLLs)
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `name` | hex text or plain text (whole value) | empty | Character name. If every character is a hex digit it is decoded as UTF-16 code units of four hex digits each (`0041` = `A`), otherwise it is read as plain multibyte text. | [L381](../../src/Server/CharacterFile.cpp#L381) |
-| `description` | as `name` | empty | Save-game description. | [L387](../../src/Server/CharacterFile.cpp#L387) |
-| `descrip_strid` | int | 0 | String id of a built-in description. | [L393](../../src/Server/CharacterFile.cpp#L393) |
-| `tstamp` | int `[0]` high, int `[1]` low | 0, 0 | File-time stamp; both required, else both 0. | [L397](../../src/Server/CharacterFile.cpp#L397) |
-| `ship_archetype` | decimal id **or** nickname (whole value) | none | Ship. A value that parses as a non-zero integer is the archetype id, otherwise it is hashed. Must precede `collision_group` lines. | [L407](../../src/Server/CharacterFile.cpp#L407) |
-| `system` | system nickname | 0 | Current system; unknown name logs "invalid system name". | [L423](../../src/Server/CharacterFile.cpp#L423) |
-| `base` | base nickname | 0 | Docked base; unknown name logs an error. | [L433](../../src/Server/CharacterFile.cpp#L433) |
-| `last_base` | base nickname | not reset | Last base visited; unknown name logs an error. | [L443](../../src/Server/CharacterFile.cpp#L443) |
-| `location` | int | 0 | Location id inside the base (a "Deck2" location is mapped to "Deck"). | [L453](../../src/Server/CharacterFile.cpp#L453) |
-| `rank` | int | not reset | Player rank. | [L457](../../src/Server/CharacterFile.cpp#L457) |
-| `group` or `initial_rep` | group nickname (whole value, 15 chars) | - | Builds the player's relations to every reputation group from the group's feelings; a feeling of 1.0 or more is replaced by 0.95. Clears earlier `house` entries. | [L461](../../src/Server/CharacterFile.cpp#L461) |
-| `rep_group` | group nickname (`[0]`) | - | The player's own group; an empty value means the empty group. | [L471](../../src/Server/CharacterFile.cpp#L471) |
-| `house` | float `[0]` feeling, str `[1]` group | - | Adds one reputation entry (repeat). | [L479](../../src/Server/CharacterFile.cpp#L479) |
-| `voice` | str (whole value, 31 chars) | empty | Voice nickname. | [L488](../../src/Server/CharacterFile.cpp#L488) |
+| `name` | hex text or plain text (whole value) | empty | Character name. If every character is a hex digit it is decoded as UTF-16 code units of four hex digits each (`0041` = `A`), otherwise it is read as plain multibyte text. | [L379](../../src/Server/CharacterFile.cpp#L379) |
+| `description` | as `name` | empty | Save-game description. | [L385](../../src/Server/CharacterFile.cpp#L385) |
+| `descrip_strid` | int | 0 | String id of a built-in description. | [L391](../../src/Server/CharacterFile.cpp#L391) |
+| `tstamp` | int `[0]` high, int `[1]` low | 0, 0 | File-time stamp; both required, else both 0. | [L395](../../src/Server/CharacterFile.cpp#L395) |
+| `ship_archetype` | decimal id **or** nickname (whole value) | none | Ship. A value that parses as a non-zero integer is the archetype id, otherwise it is hashed. Must precede `collision_group` lines. | [L405](../../src/Server/CharacterFile.cpp#L405) |
+| `system` | system nickname | 0 | Current system; unknown name logs "invalid system name". | [L421](../../src/Server/CharacterFile.cpp#L421) |
+| `base` | base nickname | 0 | Docked base; unknown name logs an error. | [L431](../../src/Server/CharacterFile.cpp#L431) |
+| `last_base` | base nickname | not reset | Last base visited; unknown name logs an error. | [L441](../../src/Server/CharacterFile.cpp#L441) |
+| `location` | int | 0 | Location id inside the base (a "Deck2" location is mapped to "Deck"). | [L451](../../src/Server/CharacterFile.cpp#L451) |
+| `rank` | int | not reset | Player rank. | [L455](../../src/Server/CharacterFile.cpp#L455) |
+| `group` or `initial_rep` | group nickname (whole value, 15 chars) | - | Builds the player's relations to every reputation group from the group's feelings; a feeling of 1.0 or more is replaced by 0.95. Clears earlier `house` entries. | [L459](../../src/Server/CharacterFile.cpp#L459) |
+| `rep_group` | group nickname (`[0]`) | - | The player's own group; an empty value means the empty group. | [L469](../../src/Server/CharacterFile.cpp#L469) |
+| `house` | float `[0]` feeling, str `[1]` group | - | Adds one reputation entry (repeat). | [L477](../../src/Server/CharacterFile.cpp#L477) |
+| `voice` | str (whole value, 31 chars) | empty | Voice nickname. | [L486](../../src/Server/CharacterFile.cpp#L486) |
 | `com_body`, `com_head`, `com_lefthand`, `com_righthand`, `com_accessory`, `com_costume` | str (whole value) | - | Comm-window costume: body/head/hand part names from `bodyparts.ini`, accessory name (repeat), or a whole costume nickname. Unknown parts log warnings. **Matching of these key names is case-sensitive.** `com_hair` logs "hair is no longer a valid bodypart". | [L207](../../src/Server/CharacterFile.cpp#L207) |
 | `body`, `head`, `lefthand`, `righthand`, `accessory`, `costume`, `hair` | as above | - | The same keys without the `com_` prefix describe the in-base costume (`hair` is warned about and ignored). | [L209](../../src/Server/CharacterFile.cpp#L209) |
-| `money` | float truncated to int | 1968 | Credits. | [L517](../../src/Server/CharacterFile.cpp#L517) |
+| `money` | float truncated to int | 1968 | Credits. | [L515](../../src/Server/CharacterFile.cpp#L515) |
 | `num_kills`, `num_misn_successes`, `num_misn_failures` | float truncated to int | 0 | Statistics. | [L519](../../src/Server/CharacterFile.cpp#L519) |
-| `pos` | float x3 | 0, 0, 0 | Position in space. | [L525](../../src/Server/CharacterFile.cpp#L525) |
-| `rotate` | float x3, degrees | identity | Euler angles. | [L529](../../src/Server/CharacterFile.cpp#L529) |
+| `pos` | float x3 | 0, 0, 0 | Position in space. | [L523](../../src/Server/CharacterFile.cpp#L523) |
+| `rotate` | float x3, degrees | identity | Euler angles. | [L526](../../src/Server/CharacterFile.cpp#L526) |
 | `starting_ring` | id (whole value) | 0 | Trade-lane ring the player starts in. | [L532](../../src/Server/CharacterFile.cpp#L532) |
-| `equip`, `base_equip` | `[0]` item, optional `[1]` hardpoint, optional `[2]` health | - | Mounted equipment in space / at the base (repeat); same line format as a loadout `equip` ([goods-loadouts-constants.md](goods-loadouts-constants.md#loadout-files-loadout)). | [L538](../../src/Server/CharacterFile.cpp#L538), [L540](../../src/Server/CharacterFile.cpp#L540) |
-| `cargo`, `base_cargo` | `[0]` item, `[1]` count, `[2]` hardpoint, `[3]` health, `[4]` mission flag | - | Cargo in space / at the base (repeat); same format as a loadout `cargo`. | [L542](../../src/Server/CharacterFile.cpp#L542), [L544](../../src/Server/CharacterFile.cpp#L544) |
-| `collision_group`, `base_collision_group` | `[0]` group `obj` name, `[1]` float health | - | Damage state of one ship collision group (repeat). Before `ship_archetype`, or for a name the ship does not have, a warning is logged and the line is skipped. | [L546](../../src/Server/CharacterFile.cpp#L546), [L548](../../src/Server/CharacterFile.cpp#L548) |
+| `equip`, `base_equip` | `[0]` item, optional `[1]` hardpoint, optional `[2]` health | - | Mounted equipment in space / at the base (repeat); same line format as a loadout `equip` ([goods-loadouts-constants.md](goods-loadouts-constants.md#loadout-files-loadout)). | [L534](../../src/Server/CharacterFile.cpp#L534), [L536](../../src/Server/CharacterFile.cpp#L536) |
+| `cargo`, `base_cargo` | `[0]` item, `[1]` count, `[2]` hardpoint, `[3]` health, `[4]` mission flag | - | Cargo in space / at the base (repeat); same format as a loadout `cargo`. | [L538](../../src/Server/CharacterFile.cpp#L538), [L540](../../src/Server/CharacterFile.cpp#L540) |
+| `collision_group`, `base_collision_group` | `[0]` group `obj` name, `[1]` float health | - | Damage state of one ship collision group (repeat). Before `ship_archetype`, or for a name the ship does not have, a warning is logged and the line is skipped. | [L542](../../src/Server/CharacterFile.cpp#L542), [L544](../../src/Server/CharacterFile.cpp#L544) |
 | `wg` | raw line | - | Weapon-group text; each line is appended with a newline (repeat). | [L546](../../src/Server/CharacterFile.cpp#L546) |
-| `hull_status`, `base_hull_status` | float | not reset | Hull state in space / at the base. | [L554](../../src/Server/CharacterFile.cpp#L554) |
+| `hull_status`, `base_hull_status` | float | not reset | Hull state in space / at the base. | [L550](../../src/Server/CharacterFile.cpp#L550) |
 | `visit` | int `[0]` id, int `[1]` flags (8 bit) | - | Visited system/base/hole entry (repeat). | [L554](../../src/Server/CharacterFile.cpp#L554) |
 | `interface` | int | 3 | Interface-state bits. | [L559](../../src/Server/CharacterFile.cpp#L559) |
 | `log` | `[0]` mad-lib id, `[1]` count, then count x (data, tag, flags) | - | One mission-log entry (repeat). A tag of 0x21 starts a nested entry whose parameters follow in the same line. | [L561](../../src/Server/CharacterFile.cpp#L561) |
@@ -242,4 +242,4 @@ Only `[Player]` sections are read (other sections belong to the controller DLLs)
 
 The faction/package/pilot/base data comes from the character database listed as `[Data] NewCharDB` ([data-driven-files.md](data-driven-files.md)). If any of the four choices is missing, no file is created; if the template cannot be opened or is a `FLSG` file an empty file is written. A key with no values reprints the previous key's joined value (retail behaviour).
 
-`NewPlayer.fl` is the template of `Restart.fl`: `PlayerDB::create_restart_file` copies it to `Restart.fl` and appends the whole text of the initial-world file ([PlayerDB.cpp:1260](../../src/Server/PlayerDB.cpp#L1260)).
+`NewPlayer.fl` is the template of `Restart.fl`: `PlayerDB::create_restart_file` copies it to `Restart.fl` and appends the whole text of the initial-world file ([PlayerDB.cpp:1270](../../src/Server/PlayerDB.cpp#L1270)).

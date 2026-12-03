@@ -4,7 +4,7 @@
 //
 // The forwarder is a port helper that keeps the float bit-exact under the modern compiler.
 //
-// Retail: freelancer.exe, FUN_00447f50 (the engine setter, a member of ObjectShip).
+// Retail: freelancer.exe, Client\Gf\ObjectShip.cpp (FUN_00447f50, the engine setter).
 
 #include "AlchemyFloatForward.h"
 #include "GameFlow/ObjectShip.h"

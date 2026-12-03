@@ -1113,8 +1113,8 @@ long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, floa
     return 1;
 }
 
-// RVA 0x4a680, ?ComputeExplosiveImpulses@@YAXJAAVVector@@00@Z (Ghidra's decompile of it is
-// garbled by x87 / stack-slot reuse). GetInstanceRelative returns the joint block, whose Type
+// RVA 0x4a680, ?ComputeExplosiveImpulses@@YAXJAAVVector@@00@Z (heavy x87 and stack-slot
+// reuse). GetInstanceRelative returns the joint block, whose Type
 // the first branch tests and whose two vectors it rotates.
 // The math engine is cached in DAT_063fc2e4. Neither engine pointer is tested.
 namespace

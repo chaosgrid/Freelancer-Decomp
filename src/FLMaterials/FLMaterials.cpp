@@ -2,7 +2,7 @@
 // g_FLAppearance component), the visible geometry counters, and the FDUMP wrapper the materials
 // use.
 //
-// Retail: flmaterials.dll.
+// Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp.
 
 #include "FLMaterialsInternal.h"
 #include "Port/TextOrEmpty.h"
@@ -40,7 +40,7 @@ void FlmFdump(int flags, const char* file, int line, const char* kind, const cha
         format = "%s(%d) : NOTICE:General:%s";
     (void)kind;
     if (g_Fdump != nullptr)
-        g_Fdump(flags, format, file != nullptr ? file : "flmaterials.cpp", line,
+        g_Fdump(flags, format, file != nullptr ? file : "FLMaterials.cpp", line,
               TextOrEmpty(message));
 }
 

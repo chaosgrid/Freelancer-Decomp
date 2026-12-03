@@ -5,7 +5,7 @@
 // its do_simulation_controller callback. The classes are declared in Steering.h; shared
 // helpers are in EquipInternal.h (namespace CmnCequip).
 //
-// Retail: Common.dll; CStrafeEngine is Common\CStrafeEngine.cpp.
+// Retail: Common.dll, Common\CStrafeEngine.cpp (class CStrafeEngine).
 
 #include "Common/Equip.h"
 #include "X86Math/X86Math.h"
@@ -79,7 +79,7 @@ CPhysControllerEquip& CPhysControllerEquip::operator=(CPhysControllerEquip const
 
 bool CPhysControllerEquip::ControlObject(CObject* object)
 {
-    // Ghidra @ 0x3b090
+    // 0x3b090
     if (!m_ControllerEnabled)
     {
         m_ControllerEnabled = true;
@@ -91,7 +91,7 @@ bool CPhysControllerEquip::ControlObject(CObject* object)
 
 bool CPhysControllerEquip::DisableController()
 {
-    // Ghidra @ 0x3b0c0
+    // 0x3b0c0
     if (m_ControllerEnabled)
     {
         m_ControllerEnabled = false;
@@ -155,7 +155,7 @@ bool CSteering::EnableController()
 
 bool CSteering::Activate(bool on)
 {
-    // Ghidra @ 0x3bd0
+    // 0x3bd0
     m_Active = on;
     return m_Active;
 }
@@ -417,7 +417,7 @@ StrafeDir CStrafeEngine::GetStrafe() const
 
 void CStrafeEngine::SetStrafe(StrafeDir dir)
 {
-    // Ghidra @ 0x5b940
+    // 0x5b940
     if (dir == m_CurrentStrafe)
         return;
 

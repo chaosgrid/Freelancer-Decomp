@@ -4,7 +4,7 @@
 // The class is declared in InstantTradeLaneBehavior.h; it calls go_tradelane and
 // request_exit_tradelane on the ship.
 //
-// Retail: Common.dll, class InstantTradeLaneBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class InstantTradeLaneBehavior.
 
 #include "InstantTradeLaneBehavior.h"
 #include "Common/Object.h"  // CObject::m_ObjectClass, CShip::request_exit_tradelane

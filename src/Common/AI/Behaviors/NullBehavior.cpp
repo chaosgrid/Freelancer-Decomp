@@ -2,7 +2,7 @@
 //
 // The class is declared in NullBehavior.h.
 //
-// Retail: Common.dll, class NullBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class NullBehavior.
 
 #include "NullBehavior.h"
 

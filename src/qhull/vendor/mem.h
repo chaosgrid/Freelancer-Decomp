@@ -160,7 +160,7 @@ struct qhmemT {               /* global memory management variables */
 #endif
 
 /*-------------------------------------------------------------
-  ivp_message (src/Common/common_stubs.cpp): the IVP message printf
+  ivp_message (src/IVP/ivp_utility/ivp_message_router.cpp): the IVP message printf
     (vsprintf into a stack buffer, OutputDebugStringA).
 
   notes:

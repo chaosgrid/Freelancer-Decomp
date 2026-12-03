@@ -1,10 +1,10 @@
 // The document of the XML reader: the element nodes, the field accessors messages read
 // through, the tree writer, and the element building the parse handler calls.
-// Declared in XmlDocument.h.
+// Declared in XMLDocument.h.
 //
 // Retail: gundll.dll, 0x1001cca0 and 0x1001d100..0x1001dadf.
 
-#include "XmlDocument.h"
+#include "XMLDocument.h"
 
 #include "GunMemory.h"
 #include "Text.h"

@@ -4,7 +4,7 @@
 // Holds a MoveIdea, a FaceIdea, a SplineMoveIdea, a proximity watcher (laid out as ProximityWatcher,
 // ProximityWatcher.h) and a DirectiveGotoOp. The RTTI, constructor and destructor notes are below the includes.
 //
-// Retail: Common.dll, class GotoBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class GotoBehavior.
 
 #pragma once
 

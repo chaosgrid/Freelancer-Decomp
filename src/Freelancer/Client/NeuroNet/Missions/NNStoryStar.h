@@ -1,5 +1,5 @@
 // The mission log and the mission-objective banner: the history list of log lines and objectives
-// (NeuroNetStoryStar), the fading banner for new objectives (MissionObjectiveWindow) and the two
+// (CNNStoryStar), the fading banner for new objectives (MissionObjectiveWindow) and the two
 // windows that fly the log icon to and from its button.
 //
 // Server messages reach the lists through IClient slot 70 (FUN_004b9c60) and slot 97
@@ -11,7 +11,7 @@
 
 // The data model is two VC6 std::list<FmtStr> (0x20-byte nodes {next, prev, FmtStr}):
 //   the HISTORY  (alloc byte DAT_00672330, head DAT_00672334, size DAT_00672338) -- the log the
-//                NeuroNetStoryStar window lists; entries whose text starts with '*' are log
+//                CNNStoryStar window lists; entries whose text starts with '*' are log
 //                lines, the others mission objectives (static init LAB_004b9950, atexit
 //                LAB_004b9990);
 //   the PENDING  (DAT_00672324 / DAT_00672328 / DAT_0067232c) -- objectives waiting to be shown
@@ -112,7 +112,7 @@ static_assert(sizeof(void*) != 4 || offsetof(CMissionObjectiveWindow, m_Text) ==
               "CMissionObjectiveWindow +0x33c");
 
 // ---------------------------------------------------------------------------------------------
-// NeuroNetStoryStar (RTTI .?AVNeuroNetStoryStar@@ : WinControl), 0x390 bytes.
+// CNNStoryStar (RTTI .?AVNeuroNetStoryStar@@ : WinControl), 0x390 bytes.
 //
 // vftable 0x005d5b74 -- WinControl's with six overrides:
 //   0 FUN_004bb760 (scalar deleting dtor around FUN_004bb780), 9 FUN_004bb810 Create,
@@ -252,7 +252,7 @@ extern FmtStr g_StoryStarLastObjective;
 extern unsigned char g_StoryStarHasLastObjective;
 // DAT_00672400 -- the MissionObjectiveWindow (ctor sets, dtor FUN_004bb1e0 clears).
 extern CMissionObjectiveWindow* g_MissionObjectiveWindow;
-// DAT_006723fc -- the NeuroNetStoryStar (ctor sets, dtor FUN_004bb780 clears).
+// DAT_006723fc -- the CNNStoryStar (ctor sets, dtor FUN_004bb780 clears).
 extern CNNStoryStar* g_NNStoryStar;
 // DAT_00672408 -- seconds with nothing to show (FUN_004bc990); the banner's Create compares it
 // with 0.5 to decide whether the log icon flies back out.

@@ -25,6 +25,7 @@
 // Forward declarations
 struct IFileSystem;
 struct FmtStr;
+// Parts of a split header, included in place.
 #include "Common/Geometry.h"
 namespace Universe { struct IZone; }
 struct CObject;
@@ -115,6 +116,7 @@ COMMON_API _GUID* __cdecl ParseGUID(char const* text, _GUID* out);
 // FUN_062df7f0 (the unexported fast inverse square root) is ported next to its only two
 // callers as FastInvSqrtX87 in AIRaycast.cpp.
 
+// Parts of a split header, included in place.
 #include "Common/File.h"
 
 #include "Common/Heap.h"
@@ -228,6 +230,7 @@ COMMON_API void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem**
 // retail: DAEngine_release_filesystem
 COMMON_API void __cdecl DAEngineReleaseFilesystem(IFileSystem** filesys);
 
+// Parts of a split header, included in place.
 #include "Render/ICamera.h"
 
 // Common.dll 06304320: the intersection volume of two spheres whose centres are Dist apart.

@@ -17,7 +17,7 @@
 // +0x17c, SetPriority's +0x10c). Parse writes them before any reader runs; the port starts
 // them at 0 so no member is indeterminate.
 
-#include "Missions/ObjListDirective.h"
+#include "ObjListDirective.h"
 #include "Common/PubAI.h"       // pub::AI ops
 #include "Common/FixedString.h"   // TString
 

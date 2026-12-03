@@ -778,7 +778,7 @@ extern float g_DeformRate;
 // DeformablePartArchetype.cpp
 extern const char* const g_ParentNode;
 
-// Deformable2Helpers.cpp
+// VmeshWrapper.cpp
 int FsFindFirst(IFileSystem* fs, const char* pattern, WIN32_FIND_DATAA* findData);
 int FsFindNext(IFileSystem* fs, int finder, WIN32_FIND_DATAA* findData);
 void FsFindClose(IFileSystem* fs, int finder);

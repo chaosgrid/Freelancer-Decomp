@@ -6,7 +6,7 @@
 //
 // Retail: Content.dll, TU31 tail (06efc9b0-06efe100).
 
-#include "Encounters/Formations.h"
+#include "Formations.h"
 
 #include "Core/ContentInternal.h"
 #include "Core/StaticIDs.h"   // static-init thunks

@@ -46,16 +46,16 @@ void NNSystemInit(bool createMainButton);
 
 // FUN_0045a140 (cdecl) -- NN_MainButton Destroy + delete, the trade window's 0xef02, the
 // KnowledgeMap / InfocardMap frees, NN_ArrivalText teardown, the story star reset
-// (FUN_004b9bb0) and the NeuroNetMissionMessage teardown (FUN_0048a130). Callers: GF
+// (FUN_004b9bb0) and the CNNMissionMessage teardown (FUN_0048a130). Callers: GF
 // Destroy 0x004372c8, the MissionBriefing state 0x0043d337 / 0x0043d52d, the space teardown
 // 0x0054aff1, the client teardown 0x005b2232.
 void NNSystemShutdown();
 
-// DAT_00671ff4 -- the NeuroNetMissionMessage window (ctor 0x0048b20d sets it, dtor 0x0048a46c
-// clears it). The class is NeuroNetMissionMessage (NNMissionMessage.h).
+// DAT_00671ff4 -- the CNNMissionMessage window (ctor 0x0048b20d sets it, dtor 0x0048a46c
+// clears it). The class is CNNMissionMessage (NNMissionMessage.h).
 extern CWinControl* g_NNMissionMessage;
 
-// FUN_0048a130 (cdecl) -- with a NeuroNetMissionMessage window: DAT_0067dcc8 = 0 and the
+// FUN_0048a130 (cdecl) -- with a CNNMissionMessage window: DAT_0067dcc8 = 0 and the
 // window's subtree deleted (FUN_0043d2a0 per child, slot 10, deleting dtor).
 void NNMissionMessageDestroy();
 

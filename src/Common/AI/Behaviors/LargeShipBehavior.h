@@ -3,7 +3,7 @@
 // Holds a MoveIdea at +0x30 and a FaceIdea at +0xa8; retail size 0x180. The RTTI and constructor
 // notes are below the includes.
 //
-// Retail: Common.dll, class LargeShipBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LargeShipBehavior.
 
 #pragma once
 
@@ -46,7 +46,7 @@ public:
     // The rest are Behavior's entries or ICF stubs.
     // ------------------------------------------------------------------
     //
-    // Slot 7, LAB_062d0050 (`SUB ESP,0xd4`, 684 instructions, no Ghidra decompile).
+    // Slot 7, LAB_062d0050 (`SUB ESP,0xd4`, 684 instructions).
     // Entry guard: Handle = Sys->Targeting.GetTarget() (FUN_062ed5a0); Handle is also the
     // second argument of the immediate-threat probe. Then two cooldown gates
     // (m_ThreatCooldown, m_AvoidanceScanCooldown) and the avoidance scan, which runs when

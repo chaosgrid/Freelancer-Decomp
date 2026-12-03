@@ -2,7 +2,7 @@
 // the map meshes, grid labels, the zoom on a click, the universe and system rebuilds and the
 // sliding of the side panels. See NNNavMap.h.
 //
-// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
+// Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
 #include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830)

@@ -3,8 +3,8 @@
 //
 // Retail: Content.dll, TU38 (06f0e000-06f24080).
 
-#include "Missions/MissionNNPath.h"
-#include "Missions/MissionObject.h"   // CMissionObject (the path's owner)
+#include "MissionNNPath.h"
+#include "MissionObject.h"   // CMissionObject (the path's owner)
 
 #include "Core/ContentInternal.h"    // g_ContentNextUniqueID (DAT_06fce76c), ID_VALUE_MASK
 #include "Core/ContentPlayerState.h"

@@ -3,7 +3,7 @@
 //
 // A single-inheritance child of Behavior. The RTTI and layout notes are below the includes.
 //
-// Retail: Common.dll, class FaceBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FaceBehavior.
 
 #pragma once
 

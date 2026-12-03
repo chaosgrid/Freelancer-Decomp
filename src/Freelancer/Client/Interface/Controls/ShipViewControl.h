@@ -2,7 +2,7 @@
 // ship-dealer windows. The ship mesh in its own camera and light rig, with the mounted
 // equipment shown on the hardpoints. RTTI .?AUShipViewControl@@ : WinControl.
 //
-// Retail: freelancer.exe, class ShipViewControl.
+// Retail: freelancer.exe, Client\Interface\ShipViewControl.cpp, class ShipViewControl.
 
 #pragma once
 

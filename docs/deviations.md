@@ -64,7 +64,7 @@ Module: freelancer.exe (`src/Freelancer/Client/Core/Main.cpp`, `WinMain` and `Cl
 ### Common, RemoteClient: the server's log says which client filled the string pool
 
 Status: permanent. Port-only log line and export, with no build switch.
-Module: Common.dll (`src/Common/Text/StringCache.cpp`, `StringAlloc` and the export `StringCacheSetSource`), RemoteClient.dll (`src/RemoteClient/RemoteClientTransport.cpp`, `CRemoteClientProxy::OnReceive`).
+Module: Common.dll (`src/Common/Text/StringCache.cpp`, `StringAlloc` and the export `StringCacheSetSource`), RemoteClient.dll (`src/RemoteClient/Transport.cpp`, `CRemoteClientProxy::OnReceive`).
 
 **Retail.** `StringAlloc` (Common `06333ca0`) copies every new name into one static pool of 0x180000 bytes. When the pool is full it writes "StringCache overflow! (1536 KB)" to the log on every failing call (`06333dc5` for interned names, `06333d02` for temporary ones) and returns the shared empty string. The line does not say where the names came from.
 **Port.** Common counts, per source, the strings copied into the pool and their bytes. Source 0 is everything not attributed to a client: the game's own data, the whole of single player and the client process. Sources 1 to 128 are the connection ids of RemoteClient.dll, which sets the source with `StringCacheSetSource` while it decodes and handles one client's message and sets it back to 0 afterwards (a scope object in `OnReceive`; the source is per thread, so FLServer's window thread is never counted against a client). The original's line is written as before. The first time the pool is found full in a process, one more line follows through the same log function and level: `StringCache full: game data <bytes> bytes in <n> strings, clients <bytes> bytes in <n> strings; most from client <id>: <bytes> bytes in <n> strings`, with up to two further clients in descending order of bytes. `StringAlloc`'s results, the pool and its cursors are unchanged; the tally is touched only when a string is copied into the pool.
@@ -225,7 +225,7 @@ Read by code:
 - freelancer.exe, `FUiPageDesc::LoadFromFile` (`src/Freelancer/Client/Interface/UIPage/UIPageDesc.cpp`): the float after the caption of a `UITextMsgButton` line starts at 0 before the first line. As in retail, a later line without the value keeps the previous line's; for the first line retail has stack contents.
 - freelancer.exe, `PlayUiSoundSlotFlag1` (`src/Freelancer/Client/Interface/UISounds.cpp`) and `NnVoicePlay` (`src/Freelancer/Client/NeuroNet/NNMessaging.cpp`): the upper bits of the play key, read for every such sound.
 - freelancer.exe, `ChatTextInputDisplay::ChatTextInputDisplay` (`src/Freelancer/Client/NeuroNet/Chat/ChatTextInputDisplay.cpp`): `+0x534`, which `Create` does not write and `Update` compares with the channel table's generation.
-- freelancer.exe, `NeuroNetStoryStar::NeuroNetStoryStar` (`src/Freelancer/Client/NeuroNet/Missions/NNStoryStar.cpp`) and `NeuroNetMissionMessage::NeuroNetMissionMessage` (`src/Freelancer/Client/NeuroNet/Missions/NNMissionMessage.cpp`): the control pointers that `SetProperty` compares the clicked control against.
+- freelancer.exe, `CNNStoryStar::CNNStoryStar` (`NeuroNetStoryStar` in the original; `src/Freelancer/Client/NeuroNet/Missions/NNStoryStar.cpp`) and `CNNMissionMessage::CNNMissionMessage` (`NeuroNetMissionMessage` in the original; `src/Freelancer/Client/NeuroNet/Missions/NNMissionMessage.cpp`): the control pointers that `SetProperty` compares the clicked control against.
 - freelancer.exe, `NnPreferences::RefreshRows` (`src/Freelancer/Client/NeuroNet/NNPreferences.cpp`): the level text is blanked outside the known values; the level comes from the performance options without a clamp.
 - freelancer.exe, `FAsteroidBillboardBlock::ComputeLighting` (`src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp`): the direction and colour before the first accepted light, read when the first light is off.
 - freelancer.exe, `FClientShipGameobj::AttachPilotMesh` (`src/Freelancer/Client/Space/Objects/ClientShipGameobj.cpp`): the hardpoint record, which retail reads whether or not the look-up filled it.
@@ -288,15 +288,15 @@ Known places in Common.dll (files under `src/Common/`):
 - `log_comment` (same file, `FUN_0630b540`): retail formats into 0x100 bytes with `vsprintf`. The port formats into 0x400 bytes and cuts there; lines shorter than 0x100 bytes are identical.
 - `CFLIDMaker::CreateStaticID`, `MakeLocationID`, `MakeId` (`Core/FLIDMaker.cpp`): the 0x100-, 0x100- and 0x80-byte stack buffers.
 - `CEquip::IdentifyEquipment` (`Equipment/Equip.cpp`): the `sprintf` into 0x40 bytes.
-- `File::open`, `File::set_name` (`Ini/File.cpp`): the name into 0x80 bytes.
-- `INI_Reader::FBiniFile::JoinParams` (`Ini/INIReader.cpp`, buffer in `src/include/Common/INIReader.h`): the buffer that joins the parameters of a binary ini value with ", " holds 0x1000 characters (retail 0x100) and is filled with bounded appends. Retail overruns into `bBini` and past the object when a joined value reaches 0x100 characters. The larger buffer moves `bBini` from `+0x1564` to `+0x2464`; every module that uses the reader is built from the same header.
+- `File::open`, `File::set_name` (`INI/File.cpp`): the name into 0x80 bytes.
+- `INI_Reader::FBiniFile::JoinParams` (`INI/INIReader.cpp`, buffer in `src/include/Common/INIReader.h`): the buffer that joins the parameters of a binary ini value with ", " holds 0x1000 characters (retail 0x100) and is filled with bounded appends. Retail overruns into `bBini` and past the object when a joined value reaches 0x100 characters. The larger buffer moves `bBini` from `+0x1564` to `+0x2464`; every module that uses the reader is built from the same header.
 - `CEqObj::init` (`Objects/EqObj.cpp`): at most eight accessory ids. Retail stores the count unclamped and copies without a bound, so a count above 8 writes over the following members.
 - `CostumeDescriptions::load_costumes` (`Reputation/CostumeDescriptions.cpp`): at most eight accessories. In retail a ninth line overwrites the count.
 - `XMLReader::read_file` (`Text/XMLReader.cpp`): a converted file name of 999 characters gets a terminator; retail leaves it unterminated.
 - `ParseRdlxNumber` (`Text/XMLReader.cpp`, `FUN_0632bd50`): retail copies `Len + 1` characters into a stack buffer without a terminator, so its parse can run on into the stack. The port copies the same characters and terminates them.
-- The BINI line buffer `GBiniLineScratch` (`Ini/INIReader.cpp`, retail `DAT_0658e800`): 0x2000 bytes (retail 0x100); the port cuts a longer value there.
-- `StringIndex` (`Ini/INIReader.cpp`, `0631be30`): the field copy stops at 0x3ff bytes.
-- `INI_Reader::FBiniFile::ReportMissingParam` (`Ini/INIReader.cpp`): the `sprintf` into 0x100 bytes.
+- The BINI line buffer `GBiniLineScratch` (`INI/INIReader.cpp`, retail `DAT_0658e800`): 0x2000 bytes (retail 0x100); the port cuts a longer value there.
+- `StringIndex` (`INI/INIReader.cpp`, `0631be30`): the field copy stops at 0x3ff bytes.
+- `INI_Reader::FBiniFile::ReportMissingParam` (`INI/INIReader.cpp`): the `sprintf` into 0x100 bytes.
 
 Known places in Content.dll (files under `src/Content/`):
 

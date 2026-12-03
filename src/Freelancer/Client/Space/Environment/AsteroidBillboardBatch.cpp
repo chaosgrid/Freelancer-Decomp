@@ -25,7 +25,7 @@
 
 #include <math.h>
 #include <string.h>
-#include "../../Common/ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 namespace
 {

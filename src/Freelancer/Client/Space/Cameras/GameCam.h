@@ -1,6 +1,6 @@
 // The two intermediate camera classes every concrete in-flight camera derives from.
 //
-// Retail: freelancer.exe, Gamecam.cpp.
+// Retail: freelancer.exe, Client\space\Gamecam.cpp.
 
 #pragma once
 

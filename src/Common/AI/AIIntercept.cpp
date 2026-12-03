@@ -152,7 +152,7 @@ double GetInterceptClearance(AITarget* elem, AITarget* target)
         : EstimateLeadInterceptDistance(elem, target->m_Iface);
 }
 
-// FUN_062e4500 (Ghidra misses all three parameters). The overload of
+// FUN_062e4500 (three arguments). The overload of
 // IsWithinInterceptRange for callers holding only the target's interface: the
 // target's flags, position and radius are fetched fresh every call (no cache byte),
 // and the direct path is also taken when the target's flags have any of 0x207 set,
@@ -202,8 +202,8 @@ bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIfac
     return clearance <= threshold;
 }
 
-// FUN_062e4bb0, __cdecl (Elem, TargetIface). Ghidra cannot assign either parameter
-// because both home slots are reused as float scratch. IsWithinInterceptRangeOfIface
+// FUN_062e4bb0, __cdecl (Elem, TargetIface). Both argument slots are reused as float
+// scratch inside the body. IsWithinInterceptRangeOfIface
 // minus the final compare: the direct path returns the clearance clamped at zero,
 // the fallback returns EstimateLeadInterceptDistance unclamped.
 double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface)
@@ -295,7 +295,7 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
     return dot < cosThreshold;
 }
 
-// FUN_062e5190, __cdecl, three arguments (Ghidra lists two; every call site cleans
+// FUN_062e5190, __cdecl, three arguments (every call site cleans
 // 0xc, e.g. 062d9384). The two-object sibling of IsPointOutsideHeadingCone: same
 // clamp and final compare, but the point is Elem's cached centre, the cone belongs
 // to TargetIface, and the two headings must also agree (dot > 0).
@@ -481,7 +481,7 @@ double GetIfaceVectorMagnitude(IObjInspect const* iface)
     return std::sqrt((x * x + y * y) + z * z);
 }
 
-// FUN_062e4910 (Ghidra misses parameters; see AISteerInternal.h). Retail unrolls eight
+// FUN_062e4910 (parameters: see AISteerInternal.h). Retail unrolls eight
 // blocks, one per corner of [Min, Max] in 3-bit order (X high, Z low), each transformed
 // by the math engine's TransformXform (+0x28). Each block re-acquires the engine
 // (DAT_063fca48), hence the call inside the loop.
@@ -500,7 +500,7 @@ void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
     }
 }
 
-// FUN_062e55b0 (Ghidra's corruptions are false positives; see AISteerInternal.h).
+// FUN_062e55b0 (parameters: see AISteerInternal.h).
 // A dodge direction around Target, biased by the obstacle's shape and returned in
 // world space.
 Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target)
@@ -593,7 +593,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
     return out;
 }
 
-// FUN_062e5c00 (Ghidra's corruptions are false positives; see AISteerInternal.h). The
+// FUN_062e5c00 (parameters: see AISteerInternal.h). The
 // result is returned unrounded (the MoveIdea caller compares it before storing).
 double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed)

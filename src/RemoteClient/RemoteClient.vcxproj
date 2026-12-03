@@ -57,8 +57,8 @@
     <ClCompile Include="FLServerPacketHandler.cpp" />
     <ClCompile Include="ClientImpl.cpp" />
     <ClCompile Include="ClientImplServerChannel.cpp" />
-    <ClCompile Include="RemoteClientTransport.cpp" />
-    <ClCompile Include="RemoteClientPackets.cpp" />
+    <ClCompile Include="Transport.cpp" />
+    <ClCompile Include="Packets.cpp" />
     <ClCompile Include="..\RemoteCommon\PacketCodecs.cpp" />
     <ClCompile Include="..\RemoteCommon\ServerChannelCodecs.cpp" />
     <ClCompile Include="..\RemoteCommon\ServerChannelCodecs01To1F.cpp" />

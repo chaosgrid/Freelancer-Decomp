@@ -4,9 +4,9 @@
 // Retail: Content.dll, TU53 (06f5c760-06f6b840); the voice properties are TU63
 // (FUN_06fa6760..FUN_06fa6e50).
 
-#include "Comms/Voices.h"
+#include "Voices.h"
 
-#include "Comms/Gcs.h"            // VoiceRole (VOICE_ROLE_*)
+#include "Gcs.h"            // VoiceRole (VOICE_ROLE_*)
 #include "Core/Sort.h"   // ContentSort (the VC6 std::sort of LoadVoiceLines)
 #include "Common/INIReader.h"
 #include "Server/Pub.h"

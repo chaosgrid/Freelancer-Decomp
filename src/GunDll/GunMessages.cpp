@@ -8,7 +8,7 @@
 
 #include "GunMemory.h"
 #include "Text.h"
-#include "XmlDocument.h"
+#include "XMLDocument.h"
 #include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 

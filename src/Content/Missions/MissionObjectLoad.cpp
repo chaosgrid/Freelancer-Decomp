@@ -4,12 +4,12 @@
 //
 // Retail: Content.dll, TU38 (06f0e000-06f24080).
 
-#include "Missions/MissionObject.h"
+#include "MissionObject.h"
 
 #include "Core/ContentInternal.h"    // ContentMathEngine (DAT_06fd070c), OpenContentDataINI
 #include "Guides/Guides.h"             // CContentGuide (mission ship slot +0x68), LoadMetaBehavior
-#include "Missions/MissionDialogs.h"     // TU28 g_MissionDialogs / MissionDialog ([Dialog])
-#include "Missions/MissionObjList.h"     // LoadObjList (TU40 FUN_06f25260), CObjListDirective
+#include "MissionDialogs.h"     // TU28 g_MissionDialogs / MissionDialog ([Dialog])
+#include "MissionObjList.h"     // LoadObjList (TU40 FUN_06f25260), CObjListDirective
 #include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
 #include "Encounters/RandomEncounters.h"   // CreateRandEncParams / CreateRandEncPopulator (TU31)
 #include "Universe/SystemInfo.h"         // FindSystemInfo (FUN_06f75f30)

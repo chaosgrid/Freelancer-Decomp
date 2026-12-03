@@ -4,13 +4,13 @@
 //
 // Retail: Content.dll, TU21 (06eb7360-06ed3d90).
 
-#include "Missions/MissionNag.h"
+#include "MissionNag.h"
 
 #include "Core/ContentInternal.h"    // g_ContentNextUniqueID, ID_VALUE_MASK
 #include "Comms/Gcs.h"                // PickVoiceLine (FUN_06eeb010)
 #include "Core/ContentPlayerState.h"
 #include "NPCs/ContentNpcShip.h"            // CContentNpcShip
-#include "Missions/MissionScript.h"
+#include "MissionScript.h"
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"

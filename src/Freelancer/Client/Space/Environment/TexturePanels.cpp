@@ -5,7 +5,7 @@
 // The classes are described in TexturePanels.h. The cloud objects it links are in
 // Space/Environment/NebulaEffect.h.
 //
-// Retail: freelancer.exe, TexturePanels / PlanetaryRings::PlanetRing (0050a040..0050bfa0).
+// Retail: freelancer.exe, Client\Space\PlanetRing.cpp (PlanetRing, 0050a040..0050bfa0).
 
 #include "TexturePanels.h"
 #include "Port/BitCast.h"

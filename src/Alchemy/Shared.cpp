@@ -2,7 +2,7 @@
 // prototypes, field defaults, the module's component pointers and the 3D-math engine.
 // Declared in Shared.h.
 //
-// Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp.
+// Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp and FxNodeLibrary.cpp.
 
 #include "Shared.h"
 #include "Port/BitCast.h"

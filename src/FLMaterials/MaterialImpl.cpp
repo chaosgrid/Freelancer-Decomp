@@ -2,7 +2,7 @@
 // bind, submit and teardown through the fixed-function pipeline for each material class declared
 // in FLMaterialsInternal.h.
 //
-// Retail: flmaterials.dll, Src\FLMaterials\FLMaterials.cpp and WireMaterial2.cpp.
+// Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp, WireMaterial2.cpp and shadows_inl.h.
 
 #include "FLMaterialsInternal.h"
 #include "Port/BitCast.h"

@@ -4,7 +4,7 @@
 // The declarations and their descriptions are in ClientSoundArch.h; the archetype interface is
 // in ISound.h and the audio settings it reads are in SoundConfig.h.
 //
-// Retail: freelancer.exe, Client\cmn\SoundArch.cpp and Client\cmn\Sound.cpp.
+// Retail: freelancer.exe, Client\cmn\SoundArch.cpp, Sound.cpp and Sound.h.
 
 #include "ClientSoundArch.h"
 #include "Port/BitCast.h"

@@ -62,19 +62,19 @@ MinSpecLOD = 1
 
 ## 2. Keys accepted by every record (`FCliObj::ReadUnknown`)
 
-[CliArch.cpp:1352](../../src/Freelancer/Client/Common/CliArch.cpp#L1352).
+[CliArch.cpp:1351](../../src/Freelancer/Client/Common/CliArch.cpp#L1351).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `material_library` | str (whole value), optional int `[2]` | none | Adds a material library (path) to load for the model; repeatable. If a third parameter is present it is read as the library id (otherwise -1), but the **whole value text, commas included,** is still used as the path. | [L1355](../../src/Freelancer/Client/Common/CliArch.cpp#L1355) |
-| `LODranges`, `MinSpecLOD` | see section 1 | - | Same as in a `[LOD]` block. | [L1365](../../src/Freelancer/Client/Common/CliArch.cpp#L1365) |
-| `distance_render` | float | -1 | Stored (and copied by `inherit`), but no code in `src/` reads it back. Not validated. | [L1368](../../src/Freelancer/Client/Common/CliArch.cpp#L1368) |
-| `envmap_material` | str (whole value) | empty | Name of the environment-map material; a non-empty value enables environment mapping for the model ([ObjectShip.cpp:399](../../src/Freelancer/Client/GameFlow/ObjectShip.cpp#L399)). | [L1374](../../src/Freelancer/Client/Common/CliArch.cpp#L1374) |
-| `surface_hit_effects` | float, then ids (`str[1..]`) | - | `surface_hit_effects = <threshold>, <effect>, <effect>, ...`: one record per key (repeatable). The effects are `[Effect]` nicknames. The record is chosen by comparing a damage value (the damage of a collision, or the `hull_damage` of a munition that hits the object) with the thresholds: the records are scanned in file order and the last one whose threshold is not above the value is used, so list them in ascending order; a value below the first threshold plays nothing; one effect of the chosen record is picked at random ([CliArch.cpp:1696](../../src/Freelancer/Client/Common/CliArch.cpp#L1696), [GameObj.cpp:555](../../src/Freelancer/Client/Space/Objects/GameObj.cpp#L555)). | [L1380](../../src/Freelancer/Client/Common/CliArch.cpp#L1380) |
+| `material_library` | str (whole value), optional int `[2]` | none | Adds a material library (path) to load for the model; repeatable. If a third parameter is present it is read as the library id (otherwise -1), but the **whole value text, commas included,** is still used as the path. | [L1354](../../src/Freelancer/Client/Common/CliArch.cpp#L1354) |
+| `LODranges`, `MinSpecLOD` | see section 1 | - | Same as in a `[LOD]` block. | [L1364](../../src/Freelancer/Client/Common/CliArch.cpp#L1364) |
+| `distance_render` | float | -1 | Stored (and copied by `inherit`), but no code in `src/` reads it back. Not validated. | [L1367](../../src/Freelancer/Client/Common/CliArch.cpp#L1367) |
+| `envmap_material` | str (whole value) | empty | Name of the environment-map material; a non-empty value enables environment mapping for the model ([ObjectShip.cpp:395](../../src/Freelancer/Client/GameFlow/ObjectShip.cpp#L395)). | [L1373](../../src/Freelancer/Client/Common/CliArch.cpp#L1373) |
+| `surface_hit_effects` | float, then ids (`str[1..]`) | - | `surface_hit_effects = <threshold>, <effect>, <effect>, ...`: one record per key (repeatable). The effects are `[Effect]` nicknames. The record is chosen by comparing a damage value (the damage of a collision, or the `hull_damage` of a munition that hits the object) with the thresholds: the records are scanned in file order and the last one whose threshold is not above the value is used, so list them in ascending order; a value below the first threshold plays nothing; one effect of the chosen record is picked at random ([CliArch.cpp:1695](../../src/Freelancer/Client/Common/CliArch.cpp#L1695), [GameObj.cpp:555](../../src/Freelancer/Client/Space/Objects/GameObj.cpp#L555)). | [L1379](../../src/Freelancer/Client/Common/CliArch.cpp#L1379) |
 
 ## 3. `[Ship]`
 
-[FCliShip::ReadUnknown, L1808](../../src/Freelancer/Client/Common/CliArch.cpp#L1808). The three turn angles are given in degrees, clamped to `0..90` and stored in radians ([CliArch.cpp:39](../../src/Freelancer/Client/Common/CliArch.cpp#L39)); a NaN is kept.
+[FCliShip::ReadUnknown, L1808](../../src/Freelancer/Client/Common/CliArch.cpp#L1808). The three turn angles are given in degrees, clamped to `0..90` and stored in radians ([CliArch.cpp:47](../../src/Freelancer/Client/Common/CliArch.cpp#L47)); a NaN is kept.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

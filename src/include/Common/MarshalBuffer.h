@@ -54,7 +54,7 @@ static_assert(sizeof(MPCritSec) == 0x1C, "MPCritSec size");
 
 // ---------------------------------------------------------------------------
 // MarshalBuffer — binary serialization buffer
-// Layout from Ghidra (ctor writes 5 DWORDs + 1 byte):
+// Layout (the ctor writes 5 DWORDs + 1 byte):
 //   +0x00  m_BufferBase     (unsigned char*)
 //   +0x04  BufferSize     (int)
 //   +0x08  Cursor         (unsigned char*)

@@ -626,7 +626,7 @@ namespace
 }
 
 // FUN_062dc440, cdecl (Out, From, To, Angle). See AISteer.h for the algorithm and the
-// Ghidra call-argument-corruption note. 0.999 is double DAT_0639fd40; Axis x and y stay
+// shapes of the two math-engine calls. 0.999 is double DAT_0639fd40; Axis x and y stay
 // unrounded, z is rounded to float. The math engine is used with no null test.
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle)
 {

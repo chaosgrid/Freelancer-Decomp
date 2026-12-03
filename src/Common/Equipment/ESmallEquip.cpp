@@ -147,7 +147,7 @@ float CERepairDroid::GetHitPoints() const
 void CERepairDroid::SetHitPoints(float hit)
 {
     // RVA 0x3fc50: the virtual call is Activate(false) (vtable +0x30), not a recursive
-    // SetHitPoints as Ghidra suggests.
+    // SetHitPoints.
     m_HitPts = hit;
     if (hit <= 0.0f)
         Activate(false);

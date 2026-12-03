@@ -7,7 +7,7 @@
 // retail's RTTI names where it has any; BaseEntry, RoomEntry, RecordList, SessionList and
 // HandlePool are the port's. Implemented in src/Server/GF/BaseDB.cpp.
 //
-// Retail: Server.dll, gf/BaseDB.cpp.
+// Retail: Server.dll, Server\gf\BaseDB.cpp.
 
 #pragma once
 

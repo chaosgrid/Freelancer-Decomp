@@ -3,7 +3,7 @@
 // The class is declared in TrailBehavior.h. It owns a MatchThrottle2, Face, Move and
 // Afterburner idea; OnApplyDirective takes a DirectiveTrailOp.
 //
-// Retail: Common.dll, class TrailBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class TrailBehavior.
 
 #include "TrailBehavior.h"
 

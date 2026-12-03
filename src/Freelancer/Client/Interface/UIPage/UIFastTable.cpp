@@ -1,7 +1,7 @@
 // UIFastTable and UIScrollTable: cell storage, layout into one rich-text surface, row and
 // column edge dragging, selection, hover and tool tips. Declared in UIFastTable.h.
 //
-// Retail: freelancer.exe, UIFastTable.cpp.
+// Retail: freelancer.exe, Client\Interface\UIFastTable.cpp.
 
 #include "UIFastTable.h"
 

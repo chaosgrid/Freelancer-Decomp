@@ -903,7 +903,7 @@ static bool DeliverGFMissionVendorWhyEmpty(const CServerGFMissionVendorWhyEmptyP
 
 // ===========================================================================
 // The four container types of channel 2, closed by the serializer in
-// rpc_containers.{h,cpp}.
+// Containers.{h,cpp}.
 //
 // 0x24 SETEQUIPMENT   sender 0x06d884a0  receiver caseD_24 @0x06d817be  SendServerSetEquipment (+0x060)
 // 0x25 SETCARGO       sender 0x06d88530  receiver caseD_25 @0x06d8171f  SendServerSetCargo (+0x064)

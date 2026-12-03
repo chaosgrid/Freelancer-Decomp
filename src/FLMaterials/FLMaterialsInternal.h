@@ -3,7 +3,7 @@
 // glass, cloak, wire, shadow, backdrop, env map, planet water and others), and the aggregation
 // wrapper CFlmMaterialObject.
 //
-// Retail: flmaterials.dll, Src\FLMaterials\FLMaterials.cpp.
+// Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp and libs\include\IMaterialImpl.h.
 
 #pragma once
 

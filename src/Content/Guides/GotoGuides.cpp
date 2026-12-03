@@ -3,7 +3,7 @@
 //
 // Retail: Content.dll, TU37 (06f07de0-06f0aa00).
 
-#include "Guides/GuidesInternal.h"
+#include "GuidesInternal.h"
 #include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip, GetManeuverBehaviorID / GetManeuverTargetID
 #include "Comms/Gcs.h"                  // PickVoiceLine
 #include "Missions/MissionObject.h"        // NNPathLeg, MissionDirectiveList

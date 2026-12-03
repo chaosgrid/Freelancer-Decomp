@@ -40,7 +40,7 @@ public:
 
     virtual void CachePhysicalProps() override;  // retail: cache_physical_props
     virtual float GetMass() const override;  // 0x0629ad00; retail: get_mass
-    // 0x0629ac70 (Ghidra's decompile is corrupt; ported from the listing). Same
+    // 0x0629ac70. Same
     // object-space-to-world rotation as CObject::get_angular_velocity, gated on m_TypeBits & 7.
     virtual Vector GetAngularVelocity() const override;  // retail: get_angular_velocity
     // .text:063623d0 (ICF-folded with CAsteroid::get_velocity): always the zero vector.

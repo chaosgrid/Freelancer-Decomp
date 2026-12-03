@@ -29,10 +29,10 @@ Every directive keeps the **entire source line** (up to 255 characters) so that 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
 | `Avoidance` | 0: flag | str | `false` | Switches obstacle avoidance. The compare is `stricmp(value, "true")`: only the word `true` enables it, every other string (including `1`) disables it. Also applied to the ship's formation mates. | [L241](../../src/Content/Missions/MissionObjList.cpp#L241) |
-| `BreakFormation` | none | - | - | Removes the ship from its formation. | [L1187](../../src/Content/Missions/MissionObjList.cpp#L1187) |
-| `CancelObjective` | none | - | - | Cancels the ship's current directives (or leaves its formation). | [L1201](../../src/Content/Missions/MissionObjList.cpp#L1201) |
+| `BreakFormation` | none | - | - | Removes the ship from its formation. | [L1177](../../src/Content/Missions/MissionObjList.cpp#L1177) |
+| `CancelObjective` | none | - | - | Cancels the ship's current directives (or leaves its formation). | [L1191](../../src/Content/Missions/MissionObjList.cpp#L1191) |
 | `Delay` | 0: seconds | float | 0.0 | Wait for that many seconds. | [L272](../../src/Content/Missions/MissionObjList.cpp#L272) |
-| `Idle` | none | - | - | Submits an idle directive (the ship does nothing until it is cancelled). | [L299](../../src/Content/Missions/MissionObjList.cpp#L299) |
+| `Idle` | none | - | - | Submits an idle directive (the ship does nothing until it is cancelled). | [L290](../../src/Content/Missions/MissionObjList.cpp#L290) |
 | `Dock` | 0: dock object nickname<br>1: second nickname or `NONE` (optional)<br>2: object name (optional)<br>3,4: ints (optional with 2) | nick<br>nick<br>str (47)<br>int, int | 0<br>0<br>empty | Dock with the object. Value 1 and later are read only while the previous value is present; `NONE` gives 0. The two numbers go to `TetherNearRange`/`TetherFarRange` of the dock op. If value 2 names an object it must resolve at execution time or the directive is skipped. | [L1235](../../src/Content/Missions/MissionObjList.cpp#L1235) |
 | `InstantTradelane` | 0: lane ring nickname<br>1: second nickname (optional) | nick<br>nick | 0<br>0 | Puts the ship into a trade lane instantly. | [L1276](../../src/Content/Missions/MissionObjList.cpp#L1276) |
 | `Launch` | 0: launch object nickname<br>1: int<br>2: berth kind | nick<br>int<br>str | 0<br>0<br>0 | Launch from a dock. Kind (stricmp): `NONE` 0, `BERTH` 1, `PAD` 2, `MOOR_SMALL` 3, `MOOR_MEDIUM` 4, `MOOR_LARGE` 5, `RING` 6, `JUMP_GATE` 7; other words keep 0. If the object is unset (0) or value 1 is -1 the engine picks a free docking spot for the ship. | [L1322](../../src/Content/Missions/MissionObjList.cpp#L1322) |

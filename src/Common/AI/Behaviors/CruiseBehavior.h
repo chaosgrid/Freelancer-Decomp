@@ -3,7 +3,7 @@
 // A single-inheritance child of Behavior with no field of its own; slots 3 and 4 call
 // ThrustManager::engage_cruise. The vtable notes are below the includes.
 //
-// Retail: Common.dll, class CruiseBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class CruiseBehavior.
 
 #pragma once
 

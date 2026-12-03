@@ -75,7 +75,7 @@
     <ClInclude Include="GunMessages.h" />
     <ClInclude Include="GunMessageTable.h" />
     <ClInclude Include="XMLParser.h" />
-    <ClInclude Include="XmlDocument.h" />
+    <ClInclude Include="XMLDocument.h" />
     <ClInclude Include="XMLWriter.h" />
     <ClInclude Include="GunClassFactory.h" />
     <ClInclude Include="GunConnection.h" />
@@ -98,7 +98,7 @@
     <ClCompile Include="GunMessageFields.cpp" />
     <ClCompile Include="GunMessages.cpp" />
     <ClCompile Include="XMLParser.cpp" />
-    <ClCompile Include="XmlDocument.cpp" />
+    <ClCompile Include="XMLDocument.cpp" />
     <ClCompile Include="XMLWriter.cpp" />
     <ClCompile Include="GunBrowser.cpp" />
     <ClCompile Include="GunClassFactory.cpp" />

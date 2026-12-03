@@ -586,7 +586,7 @@ AsteroidCube* AsteroidField::FindCube(unsigned long cubeIDValue)
 
 void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& candidate, float distSqThreshold)
 {
-    // FUN_062a5ab0 (no Ghidra .c). An exclusion zone's "empty_cube_frequency" (returned through
+    // FUN_062a5ab0. An exclusion zone's "empty_cube_frequency" (returned through
     // is_excluded's out value) overrides m_EmptyFreq when it is >= 0 (NaN does not). An existing
     // cube that is not Active/Near is marked Near when within the threshold; a new cube is
     // created when within the threshold and the zone immersion is nonzero.

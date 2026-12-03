@@ -2,7 +2,7 @@
 // builds a packet and hands it to PushToServer, and Update() drains the server-bound queue into
 // Server.dll. Startup, Shutdown, ElapseTime, Connect and DisConnect call Server.dll directly.
 //
-// Retail: rpclocal.dll, class IServerImpl.
+// Retail: rpclocal.dll, RPCLocal\RPCServer.cpp, class IServerImpl.
 
 #include "Server/Pub.h"
 #include "Transport.h"      // CDAPacket, the registry and the queues
@@ -19,7 +19,7 @@
 
 // Retail rpclocal is a bidirectional RPC proxy: freelancer.exe asks it for IServer,
 // Server.dll asks it for IClient, and every call in either direction becomes a CDAPacket on
-// one of three channels. The transport is in rpc_transport.{h,cpp}, the 162 packet types in
+// one of three channels. The transport is in Transport.{h,cpp}, the 162 packet types in
 // PacketRegistry.cpp, the exported 126-slot IClient in LocalClientProxy.cpp and
 // HandlePacket below.
 //

@@ -50,7 +50,7 @@ CSplineMoveIdea::CSplineMoveIdea()
 }
 
 // Own vtable slot 0 override -- FUN_062d9c80, RET 0xc. All three context pointers
-// go to both embedded members (Ghidra shows two arguments; the listing pushes three).
+// go to both embedded members (the caller pushes all three).
 bool CSplineMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
 {
     if (inObject == nullptr || inHandle == nullptr)

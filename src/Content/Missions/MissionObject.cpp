@@ -8,7 +8,7 @@
 //
 // Retail: Content.dll, TU38 (06f0e000-06f24080).
 
-#include "Missions/MissionObject.h"
+#include "MissionObject.h"
 
 // TU38 static IDs 06f0e000..06f0e1e0, then "default" 06f0e200.
 #include "Core/StaticIDs.h"

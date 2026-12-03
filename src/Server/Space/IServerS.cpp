@@ -5,7 +5,7 @@
 // The class is declared in IServerImpl.h; startup, login and base requests are in
 // IServerImpl.cpp.
 //
-// Retail: Server.dll, class IServerImpl.
+// Retail: Server.dll, Server\space\IServerS.cpp, class IServerImpl.
 
 #include "Server/Pub.h"
 #include "Server/IServerImpl.h"   // IServerImpl, Server

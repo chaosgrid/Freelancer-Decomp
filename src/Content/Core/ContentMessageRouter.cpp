@@ -2,8 +2,8 @@
 //
 // Retail: Content.dll, TU36 (06f056d0-06f05d00).
 
-#include "Core/ContentMessageRouter.h"
-#include "Core/ContentInternal.h"
+#include "ContentMessageRouter.h"
+#include "ContentInternal.h"
 #include "StaticIDs.h" // TU36 static IDs 06f056d0..06f058b0 (DAT_06fd0638..DAT_06fd05fc)
 
 CContentMessageRouter* g_MessageRouter = nullptr;

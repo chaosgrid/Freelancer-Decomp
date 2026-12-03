@@ -66,5 +66,5 @@ void KnowledgeMapReveal(unsigned key);
 // value: 's' the raw ids, 'S' the system's strid_name, 'B' the base's strid_name, 'F' the
 // faction's name, 'Z' a found zone's name; a nested FmtStr ('!') recurses.
 void KnowledgeMapRevealFmtStr(FmtStr const* text);
-// FUN_00459ad0 (cdecl) -- Resolve on the singleton; false without one. Caller: gf_script.
+// FUN_00459ad0 (cdecl) -- Resolve on the singleton; false without one. Caller: ScriptSequence.cpp.
 bool KnowledgeMapLookupFmtStr(FmtStr const* text, unsigned* outID, unsigned char* outFlags);

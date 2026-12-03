@@ -16,7 +16,7 @@ This page documents the INI-style tables that the Content module (`Content.dll`,
 |---|---|---|---|
 | `missions\pilots_population.ini`, `missions\pilots_story.ini` | 16 block sections + `[Pilot]` | [PilotPersonalities.cpp](../../src/Content/NPCs/PilotPersonalities.cpp#L994) | this page |
 | `missions\formations.ini` | `[Formation]` | [Formations.cpp](../../src/Content/Encounters/Formations.cpp#L113) | this page |
-| encounter parameter files named by system files | `[EncounterFormation]`, `[Creation]` | [EncounterParameters.cpp](../../src/Content/Encounters/EncounterParameters.cpp#L345) | this page |
+| encounter parameter files named by system files | `[EncounterFormation]`, `[Creation]` | [EncounterParameters.cpp](../../src/Content/Encounters/EncounterParameters.cpp#L346) | this page |
 | `[MsnRandEnc]` of mission files, `[RandomEncounter]` of save data | populator keys | [RandomEncounters.cpp](../../src/Content/Encounters/RandomEncounters.cpp#L1054) | this page, [missions.md](missions.md) |
 | `RandomMissions\KillableSolars.ini`, `RandomMissions\VignetteCriticalLoot.ini` | `[KillableSolar]`, `[critical_loot]` | [RandomMissionLoot.cpp](../../src/Content/RandomMissions/RandomMissionLoot.cpp#L244) | this page, [random-missions.md](random-missions.md) |
 | `missions\faction_prop.ini` | `[FactionProps]` | [FactionProps.cpp](../../src/Content/NPCs/FactionProps.cpp#L695) | this page |
@@ -289,11 +289,11 @@ pos = 60, 0, -40
 
 ## 3. Encounter parameter files
 
-An encounter parameter file defines what a zone can spawn. The file name is given by the `[EncounterParameters]` section of a system file (second value line, see [systems-and-bases.md](systems-and-bases.md#31-encounterparameters)), the path is relative to the Data path, and the file is parsed by the constructor of `FEncounterParameters` ([EncounterParameters.cpp:345](../../src/Content/Encounters/EncounterParameters.cpp#L345)) once per `[EncounterParameters]` entry. The file must contain at least one `[EncounterFormation]` section; without one the code indexes an empty array (undefined behaviour, as in retail). A zone then selects an encounter with `encounter = id, level, chance` (see [systems-and-bases.md](systems-and-bases.md#34-zone-sections-systemzoneenumeratorcpp-and-zonepopulationcpp)).
+An encounter parameter file defines what a zone can spawn. The file name is given by the `[EncounterParameters]` section of a system file (second value line, see [systems-and-bases.md](systems-and-bases.md#31-encounterparameters)), the path is relative to the Data path, and the file is parsed by the constructor of `FEncounterParameters` ([EncounterParameters.cpp:346](../../src/Content/Encounters/EncounterParameters.cpp#L346)) once per `[EncounterParameters]` entry. The file must contain at least one `[EncounterFormation]` section; without one the code indexes an empty array (undefined behaviour, as in retail). A zone then selects an encounter with `encounter = id, level, chance` (see [systems-and-bases.md](systems-and-bases.md#34-zone-sections-systemzoneenumeratorcpp-and-zonepopulationcpp)).
 
 ### 3.1 `[EncounterFormation]`
 
-Parser: [EncounterParameters.cpp:115](../../src/Content/Encounters/EncounterParameters.cpp#L115), defaults set in the constructor at [:94](../../src/Content/Encounters/EncounterParameters.cpp#L94). One section per formation that the encounter can create. Ship lines are collected in file order; `make_class` and `pilot_job` always modify the **most recent** ship line.
+Parser: [EncounterParameters.cpp:116](../../src/Content/Encounters/EncounterParameters.cpp#L116), defaults set in the constructor at [:95](../../src/Content/Encounters/EncounterParameters.cpp#L95). One section per formation that the encounter can create. Ship lines are collected in file order; `make_class` and `pilot_job` always modify the **most recent** ship line.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -317,7 +317,7 @@ Parser: [EncounterParameters.cpp:115](../../src/Content/Encounters/EncounterPara
 
 ### 3.2 `[Creation]`
 
-Parser: [EncounterParameters.cpp:401](../../src/Content/Encounters/EncounterParameters.cpp#L401).
+Parser: [EncounterParameters.cpp:402](../../src/Content/Encounters/EncounterParameters.cpp#L402).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -360,7 +360,7 @@ The populator then reads the same section again with the keys below ([TL: Random
 | `tl_attack_chance_read_in` | int | 20 | Sets only the restore value. |
 | `saved_formation` | int id, float, int, int, pairs | - | Like `formation`, but value 0 is a raw numeric id (used by saved games). |
 
-### 4.3 `SP_Attack` only (open-space ambush; [RandomEncounters.cpp:1396](../../src/Content/Encounters/RandomEncounters.cpp#L1396))
+### 4.3 `SP_Attack` only (open-space ambush; [RandomEncounters.cpp:1378](../../src/Content/Encounters/RandomEncounters.cpp#L1378))
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -509,7 +509,7 @@ Describes how many units of a good drop from a destroyed NPC. A good with no rec
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `nickname` | id | none | Good nickname (matched against the good of the dropped cargo). |
-| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1-5 are integers consumed by the loot generator ([SpaceSupport.cpp:415](../../src/Content/SpaceSupport/SpaceSupport.cpp#L415)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied. These meanings are inferred from the arithmetic of the code that uses the values. The port has no names for them. |
+| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1-5 are integers consumed by the loot generator ([SpaceSupport.cpp:410](../../src/Content/SpaceSupport/SpaceSupport.cpp#L410)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied. These meanings are inferred from the arithmetic of the code that uses the values. The port has no names for them. |
 
 ### 7.2 `[PhantomLoot]`
 

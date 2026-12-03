@@ -4,7 +4,7 @@
 // The class is declared in GuideBehavior.h. It drives the manager's Goto and Follow
 // behaviors from the DirectiveGotoOp and DirectiveFollowOp it embeds.
 //
-// Retail: Common.dll, class GuideBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class GuideBehavior.
 
 #include "GuideBehavior.h"
 #include "GotoBehavior.h"   // GotoKind

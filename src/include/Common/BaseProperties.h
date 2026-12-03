@@ -53,7 +53,7 @@ struct MissionVendorOfferDescription
     // (FUN_06d14dc0, .text:06d14dcb `MOV EAX,[EDI+0x4]`) looks up in the BASE map.
     unsigned baseID;
     // +0x04 / +0x08: the offer id and kind (2 = vendor offer) the client sends back in
-    // IServer::MissionResponse (nn_mission_vendor) and Content reads as
+    // IServer::MissionResponse (ScriptSequence.cpp) and Content reads as
     // FMissionOfferAcceptMsg {OfferId, Kind} (BaseSupport msg 0x2c).
     unsigned offerID;
     unsigned offerKind;
@@ -209,7 +209,7 @@ public:
     bool m_Autoselect;           // +0x09  from NewsBroadcastDescription::bAutoselect (+2 bytes padding follows)
     unsigned m_Icon;              // +0x0C  from NewsBroadcastDescription::Icon
     FmtStr m_CategoryName;        // +0x10
-    FmtStr m_Headline;            // +0x28  the list entry and the story title (freelancer nn_news)
+    FmtStr m_Headline;            // +0x28  the list entry and the story title (freelancer NNNews.cpp)
     FmtStr m_Text;                // +0x40  the story text
     char* m_LogoTexture;          // +0x58  heap-owned (malloc_strcpy/malloc_strfree); nullptr => fall back to "genericnews"
     unsigned m_AudioID;           // +0x5C  CreateID() of NewsBroadcastDescription::audioName

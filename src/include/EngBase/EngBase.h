@@ -484,4 +484,5 @@ struct IChannelArchetype : IDAComponent
                                              unsigned long* count) = 0;                // 10
 };
 
+// Parts of a split header, included in place.
 #include "Deformable2/IDeformable.h"

@@ -17,7 +17,7 @@
 #include "Guides/Guides.h"             // ContentGuideHandle (mission ship slot +0x68)
 #include "NPCs/ContentNpcShip.h"           // CContentNpcShip (TU43): the mission's NPC ships
 #include "NPCs/NpcArchetypes.h"           // NpcShipArchMap (TU42): the mission's npc_ship_file table
-#include "Missions/ObjListDirective.h"   // MissionDirectiveList (ref-owning directive list)
+#include "ObjListDirective.h"   // MissionDirectiveList (ref-owning directive list)
 #include "Encounters/RandomEncounters.h"   // RandEncShipChoice (TU31): the +0x8c record's ship choices
 #include "Core/ContentRef.h"          // RefHandle ([MsnRandEnc] Params / Populator)
 #include "Server/SpaceObjInfo.h"     // pub::SpaceObj::LootInfo ([MsnLoot] record)
@@ -297,8 +297,9 @@ struct MissionRandEncRespawn
     int hitPoints;                                    // +0x68 the leader's hit points ("hit_pts")
 };
 
-#include "Missions/MissionObjective.h"
-#include "Missions/MissionNNPath.h"
+// Parts of a split header, included in place.
+#include "MissionObjective.h"
+#include "MissionNNPath.h"
 
 // Mission player record held in +0x3c (0x3c bytes, vtable 06fb85b8: 0 06f0e2b0 deleting dtor,
 // 1 FUN_06f1d3d0, 2 LAB_06f1d420). Constructed inline by slot 2 FUN_06f1b6d0.

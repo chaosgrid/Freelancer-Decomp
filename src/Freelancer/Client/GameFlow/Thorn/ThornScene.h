@@ -25,7 +25,7 @@
 
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "ThornComponent.h"
-#include "../../Common/ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 // FUN_00556f20(r, g, b) (cdecl, three floats by value): the scene ambient. With the LIGHTING
 // game option off it is full white; otherwise each channel is floor(c * 255 + 0.5) truncated to

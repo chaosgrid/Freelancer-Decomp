@@ -8,10 +8,10 @@
 //
 // Retail: Content.dll, TU47 (06f4a780-06f4ed80) and TU51 (06f57cb0-06f5a2e0).
 
-#include "RandomMissions/RandomMissionDB.h"
+#include "RandomMissionDB.h"
 
-#include "RandomMissions/RandomMission.h"
-#include "RandomMissions/RandomMissionInternal.h"   // AppendUnique, AppendUniqueInt
+#include "RandomMission.h"
+#include "RandomMissionInternal.h"   // AppendUnique, AppendUniqueInt
 #include "Core/ContentInternal.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"

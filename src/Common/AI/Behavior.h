@@ -99,7 +99,7 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
 
 // FUN_062e59b0. Chains Behavior_GetSpeed with the GetTimeToAccelerate /
 // GetDistanceTravelled pair (DAT_06399410 = 1.0, DAT_0639c430 = 0.0, DAT_0639c9f0 = 0.001).
-// Ghidra's unaff_retaddr is the Radius parameter (entry ESP+8).
+// Radius is read from the stack at entry ESP+8.
 float Behavior_QueryChainedRadiusEffect(IObjInspect const* obj, float radius, int selector);
 
 // FUN_062e5ab0. Null-guards Obj, returns 0.0f if Speed < 0.001f (DAT_0639e6c8); otherwise
@@ -213,8 +213,8 @@ enum AvoidanceMask
 // (PTR_FUN_063a0244) has the same 0x6c extent.
 //
 // "folds" = how many vtable slots DLL-wide point at that address; anything in the double
-// digits is /OPT:ICF collapsing a trivial body, so Ghidra's label names some class that
-// shares the code, never the receiver.
+// digits is /OPT:ICF collapsing a trivial body, so the address's symbol names some class
+// that shares the code, never the receiver.
 //
 //  #  off   target                              retail body                                RET n  folds
 //  0  0x00  LAB_062d2060                        scalar-deleting dtor                       RET 4      1

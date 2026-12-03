@@ -5,7 +5,7 @@
 // re-derives the pixel height when the layout generation moved; glyph metrics come from GDI on the
 // font's own memory DC (+0xd8). Vtable addresses are below.
 //
-// Retail: freelancer.exe, Font.cpp (IFont, FontImp).
+// Retail: freelancer.exe, Client\cmn\Font.cpp (IFont, FontImp).
 
 #pragma once
 

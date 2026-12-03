@@ -3,7 +3,7 @@
 //
 // The classes are declared in Objects/Munition.h; the base classes are in GameObj.cpp.
 //
-// Retail: freelancer.exe, Client\space\Munition.cpp and Loot.cpp.
+// Retail: freelancer.exe, Client\Space\Munition.cpp and Loot.cpp.
 
 #include "Munition.h"
 #include "Port/BitCast.h"

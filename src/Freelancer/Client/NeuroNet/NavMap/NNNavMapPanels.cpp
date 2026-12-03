@@ -1,7 +1,7 @@
 // The nav map's side panels (objectives, mission info, filters) and the universe view's jump
 // links. See NNNavMap.h.
 //
-// Retail: freelancer.exe, Client\Interface\NeuroNet\NavMap.cpp, class NeuroNetNavMap.
+// Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
 #include "NeuroNet/Chat/ChatInit.h"                 // TEXT_STYLE_BODY

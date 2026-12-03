@@ -2,12 +2,12 @@
 // the leader's formation. Derives from BaseFollowerBehavior; sizeof is 0x2b8. The vtable notes
 // are below the includes.
 //
-// Retail: Common.dll, class FormationBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FormationBehavior.
 
 #pragma once
 
 #include "Common/Exports.h"
-#include "AI/Behaviors/BaseFollowerBehavior.h"  // BaseFollowerBehavior
+#include "BaseFollowerBehavior.h"  // BaseFollowerBehavior
 
 #include <cstddef>
 

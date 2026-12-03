@@ -3,7 +3,7 @@
 //
 // The state ids and the entry points are declared in ClientState.h.
 //
-// Retail: freelancer.exe, Client\main.cpp and the IntroFocus class.
+// Retail: freelancer.exe, Client\main.cpp and Client\Interface\Intro.cpp (class IntroFocus).
 
 #include "ClientState.h"
 

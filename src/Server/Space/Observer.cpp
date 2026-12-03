@@ -2,7 +2,7 @@
 // update and destroy records, within the bandwidth budget), and the Observer entry points
 // StarSystem calls.
 //
-// Retail: Server.dll, class Observer.
+// Retail: Server.dll, Server\space\Observer.cpp, class Observer.
 
 #include "Server/Pub.h"
 #include "Server/PlayerData.h"
@@ -528,8 +528,8 @@ void CObserver::Update(double dt)
         g_ClientInterface->SendCommonUpdateObject(playerID, msg);
 
         // The same sample goes to the record's own simulation (CRemotePhysicsSimulation
-        // vt+4) as (position, quaternion, ElapsedTime). The decompiler shows the
-        // orientation as arg 0; a stack-adjusted read at .text:06cf5fdf makes it the
+        // vt+4) as (position, quaternion, ElapsedTime): the stack-adjusted read at
+        // .text:06cf5fdf makes arg 0 the
         // position. The quaternion is the one the packet carries; the clock goes as a
         // double here, unlike the float on the wire.
         record->simulation.RemoteUpdate(position, orient, m_ElapsedTime);
@@ -765,7 +765,7 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 // FUN_06cf6950 -- the per-player DAMAGEOBJECT gate, and the only writer of the deferred-
 // damage set at View+0x14. The send takes `(PlayerId, ObjId, record)`, where `record` is
 // the PRIMARY list on the visible path and the DEFERRED one on the deferred-but-non-empty
-// path -- two arguments reaching one PUSH, which Ghidra's `piVar7` hides.
+// path -- both reach the call through one PUSH.
 void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
                              DamageList* deferredRecord)
 {

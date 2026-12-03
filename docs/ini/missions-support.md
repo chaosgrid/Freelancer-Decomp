@@ -4,7 +4,7 @@ Supporting INI files read by `Content.dll` for the mission layer: bar RTC script
 
 ## File location / how it is found
 
-All files are opened with `OpenContentDataIni(relative path)` ([DataPath.cpp:16](../../src/Content/Core/DataPath.cpp#L16)), i.e. relative to the Data directory from `freelancer.ini` ([freelancer-ini.md](freelancer-ini.md)). The fixed-name tables are loaded once at start-up by `LoadContentGameTables` ([GameTables.cpp:36](../../src/Content/Core/GameTables.cpp#L36)) in this order: `audio\voices_space_male.ini`, `audio\voices_space_female.ini`, `audio\voices_recognizable.ini` (each read twice: once for `[Voice]`/`[Sound]`, once for `[mVoiceProp]`), `missions\empathy.ini`, `missions\voice_properties.ini`, `missions\formations.ini`, `missions\pilots_*.ini`, `missions\npcships*.ini`, `missions\faction_prop.ini`, `equipment\commodities_per_faction.ini`, `missions\shipclasses.ini`, `ships\shiparch.ini` (second pass), `missions\lootprops.ini`, `scripts\GCS\GCSExcl.ini`, `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`. The open result is not tested: a missing file just loads nothing. Entries covered by this document: voices, voice_properties, GCSExcl, PTough; the rest are described in [ai-and-encounters.md](ai-and-encounters.md), [random-missions.md](random-missions.md) and [systems-and-bases.md](systems-and-bases.md). `missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp:177](../../src/Content/Bases/BaseSupport.cpp#L177)).
+All files are opened with `OpenContentDataIni(relative path)` ([DataPath.cpp:16](../../src/Content/Core/DataPath.cpp#L16)), i.e. relative to the Data directory from `freelancer.ini` ([freelancer-ini.md](freelancer-ini.md)). The fixed-name tables are loaded once at start-up by `LoadContentGameTables` ([GameTables.cpp:36](../../src/Content/Core/GameTables.cpp#L36)) in this order: `audio\voices_space_male.ini`, `audio\voices_space_female.ini`, `audio\voices_recognizable.ini` (each read twice: once for `[Voice]`/`[Sound]`, once for `[mVoiceProp]`), `missions\empathy.ini`, `missions\voice_properties.ini`, `missions\formations.ini`, `missions\pilots_*.ini`, `missions\npcships*.ini`, `missions\faction_prop.ini`, `equipment\commodities_per_faction.ini`, `missions\shipclasses.ini`, `ships\shiparch.ini` (second pass), `missions\lootprops.ini`, `scripts\GCS\GCSExcl.ini`, `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`. The open result is not tested: a missing file just loads nothing. Entries covered by this document: voices, voice_properties, GCSExcl, PTough; the rest are described in [ai-and-encounters.md](ai-and-encounters.md), [random-missions.md](random-missions.md) and [systems-and-bases.md](systems-and-bases.md). `missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp:210](../../src/Content/Bases/BaseSupport.cpp#L210)).
 
 Parsing is by `INI_Reader` (see [parsers.md](parsers.md)); keys and headers are case-insensitive, repeated keys are all delivered.
 
@@ -74,12 +74,12 @@ Valid `set_segment` names ([GenericScripts.cpp:40](../../src/Content/Bases/Gener
 
 ## `GCSExcl.ini`
 
-`scripts\GCS\GCSExcl.ini` lists scripts a given voice must not be given. Read by `LoadGcsExclusions` ([GenericScripts.cpp:704](../../src/Content/Bases/GenericScripts.cpp#L704)); only `[GCS_Exclusions]` sections are read.
+`scripts\GCS\GCSExcl.ini` lists scripts a given voice must not be given. Read by `LoadGcsExclusions` ([GenericScripts.cpp:702](../../src/Content/Bases/GenericScripts.cpp#L702)); only `[GCS_Exclusions]` sections are read.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `voice` | 0: voice nickname | str | - | Starts (or continues) the exclusion list of this voice (`pub::GetVoiceID`). An empty name leaves the previous voice's id in use. | [L724](../../src/Content/Bases/GenericScripts.cpp#L724) |
-| `script` | 0: script name | str | - | Script excluded for the current voice (repeatable). Comparison against `genericScripts.ini` names is case-insensitive and whole-name. A `script` before any `voice` writes through an invalid iterator (retail behavior; real files start with `voice`). | [L735](../../src/Content/Bases/GenericScripts.cpp#L735) |
+| `voice` | 0: voice nickname | str | - | Starts (or continues) the exclusion list of this voice (`pub::GetVoiceID`). An empty name leaves the previous voice's id in use. | [L722](../../src/Content/Bases/GenericScripts.cpp#L722) |
+| `script` | 0: script name | str | - | Script excluded for the current voice (repeatable). Comparison against `genericScripts.ini` names is case-insensitive and whole-name. A `script` before any `voice` writes through an invalid iterator (retail behavior; real files start with `voice`). | [L733](../../src/Content/Bases/GenericScripts.cpp#L733) |
 
 ## Voices: `audio\voices_*.ini`, `missions\voice_properties.ini`
 
@@ -95,22 +95,22 @@ Read by `LoadVoiceLines` ([Voices.cpp:36](../../src/Content/Comms/Voices.cpp#L36
 
 ### Voice properties (`[mVoiceProp]`)
 
-Read from the same three voice files **and** from `missions\voice_properties.ini` by `LoadVoiceProperties` ([Voices.cpp:104](../../src/Content/Comms/Voices.cpp#L104)). A section for a voice that already has a record updates that record; flags and counts are merged.
+Read from the same three voice files **and** from `missions\voice_properties.ini` by `LoadVoiceProperties` ([Voices.cpp:101](../../src/Content/Comms/Voices.cpp#L101)). A section for a voice that already has a record updates that record; flags and counts are merged.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `voice` | 0: voice nickname | str | none | Selects the record. **Must be the first key** of the section: later keys write through the record that `voice` created (a section without `voice` dereferences a null record, as retail). | [L122](../../src/Content/Comms/Voices.cpp#L122) |
-| `gender` | 0 | str | no flag | `male` (case-insensitive) sets flag 0x1; `female` (**case-sensitive**) sets 0x2; other words do nothing. | [L149](../../src/Content/Comms/Voices.cpp#L149) |
-| `supports_roles` | 0...: role words | str | none | Case-sensitive words, each ORs flags: `combat_lev_1` 0x4000, `combat_lev_2` 0x4, `combat_lev_3` 0xc004, `scan` 0x8, `hail_hailee` 0x10, `hail_dock` 0x20, `dockrequest_dock` 0x40, `dockrequest_docker` 0x80, `behavior` 0x100, `misc_chatter` 0x200, `fidget` 0x400, `combat_dock` 0x800, `random_mission_ship` 0x1000, `mission_commission` 0x2000. Other words are ignored. | [L158](../../src/Content/Comms/Voices.cpp#L158) |
-| `permutation_count` | 0: message nickname<br>1: count | nick<br>int | none | How many variants (permutations) of that message exist for the voice; a repeated nickname keeps the first count. | [L194](../../src/Content/Comms/Voices.cpp#L194) |
+| `voice` | 0: voice nickname | str | none | Selects the record. **Must be the first key** of the section: later keys write through the record that `voice` created (a section without `voice` dereferences a null record, as retail). | [L119](../../src/Content/Comms/Voices.cpp#L119) |
+| `gender` | 0 | str | no flag | `male` (case-insensitive) sets flag 0x1; `female` (**case-sensitive**) sets 0x2; other words do nothing. | [L146](../../src/Content/Comms/Voices.cpp#L146) |
+| `supports_roles` | 0...: role words | str | none | Case-sensitive words, each ORs flags: `combat_lev_1` 0x4000, `combat_lev_2` 0x4, `combat_lev_3` 0xc004, `scan` 0x8, `hail_hailee` 0x10, `hail_dock` 0x20, `dockrequest_dock` 0x40, `dockrequest_docker` 0x80, `behavior` 0x100, `misc_chatter` 0x200, `fidget` 0x400, `combat_dock` 0x800, `random_mission_ship` 0x1000, `mission_commission` 0x2000. Other words are ignored. | [L155](../../src/Content/Comms/Voices.cpp#L155) |
+| `permutation_count` | 0: message nickname<br>1: count | nick<br>int | none | How many variants (permutations) of that message exist for the voice; a repeated nickname keeps the first count. | [L191](../../src/Content/Comms/Voices.cpp#L191) |
 
 ## `PTough.ini`
 
-`missions\PTough.ini` maps a player's net worth to his rank ("toughness"). Read by `LoadPlayerToughnessScale` ([ContentPlayerStateLoad.cpp:131](../../src/Content/Core/ContentPlayerStateLoad.cpp#L131)): only the first `[PlayerToughnessScale]` section is read.
+`missions\PTough.ini` maps a player's net worth to his rank ("toughness"). Read by `LoadPlayerToughnessScale` ([ContentPlayerStateLoad.cpp:128](../../src/Content/Core/ContentPlayerStateLoad.cpp#L128)): only the first `[PlayerToughnessScale]` section is read.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); the toughness is clamped to 1..40 (0x28). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L148](../../src/Content/Core/ContentPlayerStateLoad.cpp#L148) |
+| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); the toughness is clamped to 1..40 (0x28). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L145](../../src/Content/Core/ContentPlayerStateLoad.cpp#L145) |
 
 ## Base NPC records (`bribe`, `know`, `rumor`)
 

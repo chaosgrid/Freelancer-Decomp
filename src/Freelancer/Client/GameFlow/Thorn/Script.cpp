@@ -5,7 +5,7 @@
 // The classes are declared in Script.h; the sequence and the manager are in
 // ScriptSequence.cpp, entity spawning is in ScriptSpawn.cpp.
 //
-// Retail: freelancer.exe, Client\Gf\Script.cpp and Client\Gf\MirrorDatabase.cpp.
+// Retail: freelancer.exe, Client\Gf\Script.cpp and Client\Gf\MirrorDatabase.h.
 
 #include "Script.h"
 

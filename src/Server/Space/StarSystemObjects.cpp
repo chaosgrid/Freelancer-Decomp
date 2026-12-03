@@ -2,7 +2,7 @@
 // guided missiles, bullets, asteroids, solars and ships, object destruction, explosions,
 // collisions and damage, and the IObjDB object walk (GetNext).
 //
-// Retail: Server.dll, class StarSystem (members within 06d08940..06d0df32, and
+// Retail: Server.dll, Server\space\StarSys.cpp, class StarSystem (within 06d08940..06d0df32, and
 // ResolveCollisionSide / ProcessCollisions at 06ce3360..06ce36ee).
 
 #include "Server/Pub.h"
@@ -786,7 +786,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
         if (slot != nullptr && slot->GetShipObjectID() == objID)
         {
             slot->TerminateTrade();
-            // Retail passes true (lost as `unaff_BL` in Ghidra): the partner's inbound
+            // Retail passes true: the partner's inbound
             // entry is dropped too.
             slot->CancelTradeRequest(/*bDropPartnerEntry*/true);
             // Only Kind == 1 zeroes the health.

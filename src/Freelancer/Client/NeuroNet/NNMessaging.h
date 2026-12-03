@@ -1,8 +1,8 @@
 // The NeuroNet voice queue: a short FIFO of voice lines ("insufficient credits", "incoming
 // missile", "scanning cargo") played one after the other through the NNVoice profile.
 //
-// The same retail file's NeuroNetMissionMessage pop-up (00489fe0..0048b280) is
-// NNMissionMessage.h / .cpp.
+// The same retail file's mission message pop-up (00489fe0..0048b280) is CNNMissionMessage,
+// in NNMissionMessage.h / .cpp.
 //
 // Retail: freelancer.exe, Client\nn\NN_Messaging.cpp (00489a50..00489f70).
 

@@ -3,11 +3,12 @@
 //
 // What is here: the object layout, all twenty interface slots, the mode dispatch and the camera
 // install. The eight derived cameras retail embeds in the in-flight controller at
-// +0x00c / retail +0x1b0 / retail +0x3c8 / retail +0x500 / retail +0x60c / retail +0x760 / retail +0x9a4 / retail +0xa9c live in their own files
-// (space_camera_first/third/turret/rear/death/script/static/docking) and are members of the
-// controller SpaceApp (SpaceApp.h).
+// +0x00c / +0x1b0 / +0x3c8 / +0x500 / +0x60c / +0x760 / +0x9a4 / +0xa9c live in their own files
+// (FirstPersonCamera, ThirdPersonCamera, TurretCamera, RearViewCamera, DeathCamera, ScriptCamera,
+// StaticCamera, DockingCamera) and are members of the controller CSpaceApp (SpaceApp.h).
 //
-// Retail: freelancer.exe, the camera base class (ctor 0x0040f150, vtable 0x005c8944).
+// Retail: freelancer.exe, the camera base class (ctor 0x0040f150, vtable 0x005c8944) and
+// Client\space\space.cpp (the mode dispatch, the install and the camera accessors).
 
 #include "SpaceCamera.h"
 #include "ThirdPersonCamera.h"
@@ -176,7 +177,7 @@ void CSpaceCamera::SetFovY(float fovYDeg)
 
 void CSpaceCamera::SetNearFar(float zNear, float zFar)
 {
-    // FUN_0040fb60 — write ZNear (+0xa4) and ZFar (+0xa8). No test of `this`.
+    // FUN_0040fb60 -- write ZNear (+0xa4) and ZFar (+0xa8). No test of `this`.
     m_ZNear = zNear;
     m_ZFar = zFar;
 }

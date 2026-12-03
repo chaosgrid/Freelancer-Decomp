@@ -17,8 +17,8 @@
 // stores before its routing header (e.g. ch2 0x02 LOGINRESPONSE, ctor FUN_06d9c860,
 // vtable 06db4ffc = { FUN_06d9af50, LAB_06da82e0, LAB_06da83c0, GetServerStats }).
 //
-// Ghidra's XREF headers under-report (LAB_06db0310 prints 21 referents, .rdata holds 30;
-// LAB_06db03f0 33), so the type lists below come from the .rdata scan.
+// The type lists below come from the vtables in .rdata (30 references to LAB_06db0310,
+// 33 to LAB_06db03f0).
 //
 // A shared body proves the wire format and payload offsets its types have in common,
 // nothing beyond. It matches the per-type structs, e.g. PayloadServerBlob {size, buffer}

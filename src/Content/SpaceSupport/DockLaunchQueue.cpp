@@ -3,13 +3,13 @@
 //
 // Retail: Content.dll, TU53 (FUN_06f60340, FUN_06f603d0, FUN_06f607e0).
 
-#include "SpaceSupport/DockLaunchQueue.h"
+#include "DockLaunchQueue.h"
 
 #include "Comms/Gcs.h"                 // CGcsLaunchEvent, CGcsDockHailHandler, GetGcsHandler, g_GcsConversations
 #include "Core/ContentInternal.h"
 #include "Missions/MissionObjList.h"   // CreateObjListDirective, CObjListDelay, CObjListLaunch
 #include "NPCs/ContentNpcShip.h"
-#include "SpaceSupport/DockQueues.h"   // CheckDockPermission, DockQueueEntry, g_DockingShips
+#include "DockQueues.h"   // CheckDockPermission, DockQueueEntry, g_DockingShips
 #include "Universe/SystemInfo.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"         // pub::Controller::_SendMessage

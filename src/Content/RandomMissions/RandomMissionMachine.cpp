@@ -8,7 +8,7 @@
 #include "Core/StaticIDs.h"       // TU61's 16 static-init thunks
 #include "Core/DefaultID.h"       // TU61 LAB_06f84260: CreateID("default") -> DAT_06fd3bc4
 
-#include "RandomMissions/RandomMissionMachine.h"
+#include "RandomMissionMachine.h"
 
 #include "Core/ContentInternal.h"        // SubtractVectors
 #include "SpaceSupport/SpacePop.h"     // the SpacePop flag and sphere accessors
@@ -25,7 +25,7 @@
 #include "NPCs/ContentNpcShip.h"                // CContentNpcShip, ApplyNpcShipArchByID, ApplyNpcShipFaction
 #include "Core/ContentRef.h"              // RefHandle
 #include "Encounters/RandomEncounters.h"       // RmKillableSolar, RmCriticalLoot
-#include "RandomMissions/RandomMissionObject.h"    // CRandomMissionObject
+#include "RandomMissionObject.h"    // CRandomMissionObject
 #include "SpaceSupport/SpacePaths.h"             // BuildNNPath
 #include "Universe/SystemInfo.h"             // CSystemInfo, FindSystemInfo
 #include "Common/Csys.h"            // Transform (pub::SpaceObj::GetEmptyPos)

@@ -5,7 +5,7 @@
 // The ini loader reads four keys and nothing else. Its secondary input vptr is 0x005dbcb8, whose
 // single method is 0x0051ac20, its own unlike the rear-view camera which reuses HUDCamera's.
 //
-// Retail: freelancer.exe, the turret camera.
+// Retail: freelancer.exe, Client\space\Cockpit.cpp (the turret camera).
 
 #pragma once
 

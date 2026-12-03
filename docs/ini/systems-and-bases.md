@@ -4,7 +4,7 @@ This page documents the parts of system files and the fixed-name tables that `Co
 
 **File location / how it is found.** A system file is `Systems\<Xx##>\<Xx##>.ini` inside the universe directory. The `file` key of the system's `[system]` section in `universe\universe.ini` names it (`universe` key of `[Data]` in `freelancer.ini`, see [freelancer-ini.md](freelancer-ini.md) and [world-data.md](world-data.md)).
 
-Content does not build that path itself. It asks the server for a reader on the system file with `pub::BuildSystemReader` ([PubMisc.cpp:545](../../src/Server/PubMisc.cpp#L545)). It asks the server to walk the zones with `pub::System::EnumerateZones` ([Pub.cpp:357](../../src/Server/Pub.cpp#L357)).
+Content does not build that path itself. It asks the server for a reader on the system file with `pub::BuildSystemReader` ([PubMisc.cpp:543](../../src/Server/PubMisc.cpp#L543)). It asks the server to walk the zones with `pub::System::EnumerateZones` ([Pub.cpp:356](../../src/Server/Pub.cpp#L356)).
 
 All other files on this page have fixed names and are opened with `OpenContentDataIni` ([DataPath.cpp:16](../../src/Content/Core/DataPath.cpp#L16)). The name is joined to the Data directory (`data path` in `[Freelancer]` of `freelancer.ini`).
 
@@ -32,7 +32,7 @@ All other files on this page have fixed names and are opened with `OpenContentDa
 
 ### 3.1 `[EncounterParameters]`
 
-Read by `FSystemInfo::LoadFromReader` ([SystemInfo.cpp:49](../../src/Content/Universe/SystemInfo.cpp#L49)) only when encounters are loaded. The section is read **positionally**: the first value line is taken as the encounter id and the second value line as the file name, whatever their keys are called. Conventionally they are written as follows:
+Read by `FSystemInfo::LoadFromReader` ([SystemInfo.cpp:50](../../src/Content/Universe/SystemInfo.cpp#L50)) only when encounters are loaded. The section is read **positionally**: the first value line is taken as the encounter id and the second value line as the file name, whatever their keys are called. Conventionally they are written as follows:
 
 ```
 [EncounterParameters]
@@ -51,14 +51,14 @@ A repeated id keeps its slot and replaces the parameters. The parameter objects 
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `local_faction` | string | group 0 | Reputation group nickname of the system's local faction. Both header spellings `[System]` and `[SystemInfo]` are accepted. | [SystemInfo.cpp:79](../../src/Content/Universe/SystemInfo.cpp#L79) |
+| `local_faction` | string | group 0 | Reputation group nickname of the system's local faction. Both header spellings `[System]` and `[SystemInfo]` are accepted. | [SystemInfo.cpp:80](../../src/Content/Universe/SystemInfo.cpp#L80) |
 | `rpop_solar_detection` | bool | true | Only read from `[SystemInfo]` (by `LoadSolarNpcs`, single player only passes it on to the random-population module): whether solar objects are used to detect the player for random population. | [SystemInfo.cpp:337](../../src/Content/Universe/SystemInfo.cpp#L337) |
 
 ### 3.3 `[Object]` sections: solar NPC keys
 
 Two independent passes read every `[Object]` section.
 
-**Pass A: jump gates, jump holes and trade-lane rings** (`LoadFromReader`, [SystemInfo.cpp:49](../../src/Content/Universe/SystemInfo.cpp#L49)). Keys are processed in file order; **the first `archetype` whose value is not one of the three recognised words ends the section** (its remaining keys are not read, so an object whose archetype is none of the three is not recorded).
+**Pass A: jump gates, jump holes and trade-lane rings** (`LoadFromReader`, [SystemInfo.cpp:50](../../src/Content/Universe/SystemInfo.cpp#L50)). Keys are processed in file order; **the first `archetype` whose value is not one of the three recognised words ends the section** (its remaining keys are not read, so an object whose archetype is none of the three is not recorded).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -227,7 +227,7 @@ A bar/base character. Stored under `CreateID(nickname)` (first definition wins).
 
 ## 6. `missions\news.ini`
 
-Read by `LoadNewsItems` ([BaseSupport.cpp:177](../../src/Content/Bases/BaseSupport.cpp#L177)); each `[NewsItem]` section is appended to the list in file order (no duplicate check). Which items a base shows depends on `base` and `rank`.
+Read by `LoadNewsItems` ([BaseSupport.cpp:178](../../src/Content/Bases/BaseSupport.cpp#L178)); each `[NewsItem]` section is appended to the list in file order (no duplicate check). Which items a base shows depends on `base` and `rank`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|

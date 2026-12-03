@@ -11,8 +11,8 @@
 
 #include "Bases/BaseDB.h"
 #include "Core/ContentRef.h"       // CContentRefObject
-#include "RandomMissions/RandomMissionGen.h"
-#include "RandomMissions/RandomMissionOffer.h"     // CRmOffer (the +0x7c offers, RmRef<CRmOffer>)
+#include "RandomMissionGen.h"
+#include "RandomMissionOffer.h"     // CRmOffer (the +0x7c offers, RmRef<CRmOffer>)
 #include "Server/Controller.h"
 #include "Common/Text.h"
 
@@ -30,7 +30,7 @@ struct MissionVendorOfferDescription;
 // deleting dtor FUN_06f4d370). pub::Controller::CreateParms at +0 (vtable 06fbb388:
 // [0] deleting dtor, [1] Save FUN_06f4d390, [2] LoadValue FUN_06f4d420) and the ref-counted
 // interface at +4 (vtable 06fbb37c: AddRef FUN_06eacd40, Release FUN_06eacd50, this-4 thunk
-// FUN_06f4ed50 to the deleting dtor), count 1 at +8. Bodies in RandomMissionDB.cpp.
+// FUN_06f4ed50 to the deleting dtor), count 1 at +8. Bodies in RandomMission.cpp.
 // ---------------------------------------------------------------------------------------
 class CRmMissionDataBase : public pub::Controller::CCreateParms, public CContentRefObject
 {

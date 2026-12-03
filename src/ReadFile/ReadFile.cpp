@@ -6,7 +6,7 @@
 // CSearchPathInstance tries a list of roots separated by ';'. The ABI (IFileSystem, ISearchPath,
 // IDataBuffer) is src/include/ReadFile/ReadFile.h; the object contracts are in docs/re/readfile.md.
 //
-// Retail: ReadFile.dll.
+// Retail: ReadFile.dll, Src\DOSFile\ReadFile\BaseUTF.cpp (the UTF file system).
 
 #include "ReadFile/ReadFile.h"
 

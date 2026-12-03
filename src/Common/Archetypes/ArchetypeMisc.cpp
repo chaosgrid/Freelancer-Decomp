@@ -100,7 +100,7 @@ namespace Archetype
 
     void MotorData::Redefine(MotorData const& other)
     {
-        // FUN_062f7ba0 (vtable 063a1ecc slot 1; not disassembled by Ghidra). Unequal or
+        // FUN_062f7ba0 (vtable 063a1ecc slot 1). Unequal or
         // unordered copies; the nickname is not touched.
         if (other.m_Accel != m_Accel)
             m_Accel = other.m_Accel;

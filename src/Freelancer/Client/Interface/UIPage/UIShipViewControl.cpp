@@ -1,7 +1,7 @@
 // UIShipViewControl: creation and transform of the PAGE_*.page ship preview widget. Declared
 // in UIShipViewControl.h.
 //
-// Retail: freelancer.exe, UIWin.cpp.
+// Retail: freelancer.exe, Client\Interface\UIWin.cpp.
 
 #include "UIShipViewControl.h"
 

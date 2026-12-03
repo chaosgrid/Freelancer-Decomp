@@ -2,7 +2,7 @@
 // lists, the gun sub-targets, the fire and equipment messages) and the list types it embeds.
 // The base classes are in GameObj.h.
 //
-// Retail: freelancer.exe, Client\space\EquippedObj.cpp.
+// Retail: freelancer.exe, Client\Space\EquippedObj.cpp.
 
 #pragma once
 

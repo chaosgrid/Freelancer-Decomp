@@ -2,7 +2,7 @@
 // opcode, rebuilds the arguments of the call from the packet and calls the matching method of
 // the local IServer.
 //
-// Retail: RemoteClient.dll.
+// Retail: RemoteClient.dll, Network\FLServerPacketHandler.cpp.
 
 #include <windows.h>
 #include "ClientImpl.h"

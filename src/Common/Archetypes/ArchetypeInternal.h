@@ -1,7 +1,7 @@
 // Helpers shared by the Archetype translation units; internal to Common.dll, none of it exported.
 //
-// Defined in Archetype.cpp and used by ArchetypeShips.cpp, _equipment.cpp,
-// _weapons.cpp and _misc.cpp, and (g_ArchetypeSource only) by ArchetypeLoader.cpp. They are
+// Defined in Archetype.cpp and used by ArchetypeShips.cpp, ArchetypeEquipment.cpp,
+// ArchetypeWeapons.cpp, ArchetypeMisc.cpp and (g_ArchetypeSource only) ArchetypeLoader.cpp. They are
 // the hp-type name table lookup, the loot appearance key reader and the hp-type array copies.
 //
 // Retail: Common.dll, Common\Archetype.cpp (one translation unit there).

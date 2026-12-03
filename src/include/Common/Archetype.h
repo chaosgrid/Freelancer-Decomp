@@ -360,7 +360,7 @@ namespace Archetype
         // unless ext is .sph. Increments m_LoadCount (retail +0x3C).
         virtual bool Load();  // retail: load
 
-        // Slot 4. Ghidra mislabels Root's thunk as RDLNode; map name is get_class_type.
+        // Slot 4. Map name: get_class_type.
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
         bool IsLoaded() const;  // retail: is_loaded
@@ -602,6 +602,7 @@ namespace Archetype
 
 }
 
+// Parts of a split header, included in place.
 #include "Common/EqObjArchetype.h"
 
 #include "Common/EquipmentArchetype.h"

@@ -2,7 +2,7 @@
 // lookup cache, the table of objects in transit between systems, the queue of ships that have
 // exited a dock, and the teardown steps that PlayerDB::cleanup and logout share.
 //
-// Retail: Server.dll.
+// Retail: Server.dll, Server\space\ServerSpace.cpp.
 
 #include "Server/Pub.h"
 #include "Common/Net.h"

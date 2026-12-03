@@ -1,6 +1,6 @@
 // The 162 retail packet classes (and the two shared bases), one per packet type. Each class is
 // its constructor's stores, its destructor and its vtable slots; the codec bodies of the classes
-// that have their own are defined in rpc_wire_*.cpp, rpc_payload_*.cpp, Containers.cpp and
+// that have their own are defined in Wire*.cpp, PayloadChannel*.cpp, Containers.cpp and
 // PacketDump.cpp. Registered by PacketRegistry.cpp.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.

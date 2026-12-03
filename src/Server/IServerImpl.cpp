@@ -229,8 +229,8 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
     if (result == LOGIN_ACCEPTED) Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
     // IClient slot 12, FLPACKET_SERVER_LOGINRESPONSE; the status byte travels by reference.
     g_ClientInterface->SendServerLoginResponse(sessionID, result);
-    // Retail reads back the stored login result here (Ghidra shows it as the high byte of
-    // param_2).
+    // Retail reads back the stored login result here
+    // before the statistics are counted.
     if (result == LOGIN_ACCEPTED) {
         g_ServerStats.loginSuccessCount++;
     } else {

@@ -98,7 +98,7 @@ void NNToolTipHideGlobal();
 bool NNToolTipWasFedThisFrame();
 
 // FUN_004be2f0 (cdecl) -- with a singleton, its live hover into *Out (CNNToolTipControl::
-// ReadHover) and true; false (Out untouched) without one. Callers: NeuroNetNavMap::Update
+// ReadHover) and true; false (Out untouched) without one. Callers: CNNNavMap::Update
 // (0x00494f48, 0x00495131, 0x004954cc, 0x00495729).
 bool NNToolTipReadHover(ToolTipHoverInfo* out);
 

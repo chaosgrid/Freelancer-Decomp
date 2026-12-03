@@ -107,8 +107,8 @@ public:
     // ENGINE_CRUISE_STATE_CHANGED notifications, then (Flags bit 0 clear) PhySys::Controller::wakeup
     // when the ship throttle changed to a non-zero value; always CEquip::Update.
     virtual bool Update(float dt, unsigned flags) override;
-    // .text:06296250..062963db. Non-virtual. Notify codes are ints 3/2/1/0 (Ghidra shows their
-    // bit patterns as tiny floats); every state change ends in PhySys::Controller::wakeup.
+    // .text:06296250..062963db. Non-virtual. Notify codes are ints 3/2/1/0 (integer values, not
+    // floats); every state change ends in PhySys::Controller::wakeup.
     bool EngageCruise(bool engage, bool instant);
     // .text:062961a0: if IsActive() (vtbl+4), the virtual ControlObject(Owner) of the
     // CPhysControllerEquip base (vtbl+0x28 of the table at +0x20); else false.

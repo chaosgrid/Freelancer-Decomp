@@ -4,7 +4,7 @@
 //
 // CSphereMeshPlugin derives from CRenderPlugin (RenderPlugin.h) and keeps its own instance map.
 //
-// Retail: RendComp.dll, Src\RendComp\g_SphereMesh\SphereMeshArchetype.cpp.
+// Retail: RendComp.dll, Src\RendComp\SphereMesh\SphereMeshArchetype.cpp.
 
 #include "RendCompInternal.h"
 #include "Port/BitCast.h"

@@ -2,7 +2,7 @@
 // the dock queue, the notifications to the clients (mine explosions, object activation, comms,
 // tradelanes, weapons, equipment, targets, fuses, tractors, groups) and cargo.
 //
-// Retail: Server.dll, class StarSystem (members within 06d09270..06d0f1e7).
+// Retail: Server.dll, Server\space\StarSys.cpp, class StarSystem (within 06d09270..06d0f1e7).
 
 #include "Server/Pub.h"
 #include "Common/Net.h"   // BaseWatcher (the dock queue)
@@ -900,7 +900,7 @@ void CStarSystem::RemoveCargo(CSrvGameObject* obj, unsigned short equipID, int c
     EquipDesc wire;
     cargo->GetEquipDesc(wire);
 
-    // Ghidra passes param_2 here; the raw bytes load the THIRD argument.
+    // The count is the THIRD argument (see StarSystem.h, RemoveCargo).
     cargo->RemoveFromStack((unsigned)count);
 
     // ...then patched with what is left.

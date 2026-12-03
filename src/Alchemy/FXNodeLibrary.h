@@ -2,7 +2,7 @@
 // g_FXNodeLibrary component: an unsigned-key map owns the node prototypes, and the nodes' own
 // Next/Prev links form the borrowed insertion-order list used for enumeration and saving.
 //
-// Retail: alchemy.dll, Src\Alchemy\FXNodeLibrary.cpp.
+// Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
 #pragma once
 

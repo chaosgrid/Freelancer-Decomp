@@ -143,7 +143,7 @@ void ThrustManager::SetEngineActive(bool active)
         OwnerShip()->GetEquipmentStatus(status, id);
         unsigned char const statusByte = status.flags;
 
-        // Gate on the status byte just written (Ghidra conflates it with bActive): not
+        // Gate on the status byte just written (not the bActive argument): not
         // destroyed and the active bit differs from the request.
         if ((statusByte & EQUIP_STATUS_FLAG_DESTROYED) == 0 &&
             ((statusByte & EQUIP_STATUS_FLAG_ACTIVE) != 0) != active)
@@ -321,7 +321,7 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
     }
 }
 
-// FUN_062e8e60 (Ghidra's decompile of it has bogus `unaff_ESI`/`unaff_EDI`).
+// FUN_062e8e60.
 
 // .data:063ec6ac: in .data, but only ever read (three times, all here) -- a fixed tuning
 // constant.

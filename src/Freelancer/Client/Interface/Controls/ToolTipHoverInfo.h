@@ -44,7 +44,7 @@ struct ToolTipHoverInfo
 
     // FUN_004963a0 (thiscall on the record) -- Ids -1, m_IDsAlt 0, m_AuxField 0, the caption emptied
     // when it has a non-empty buffer, m_Live 0. WorldPos / m_HalfExtents / Text are untouched.
-    // Callers: NeuroNetNavMap::Update, CUIFastTable and one more site.
+    // Callers: CNNNavMap::Update, CUIFastTable and one more site.
     void Reset();
 
     // FUN_00444ee0, the record's destructor: the Font::String at +0x10, then the caption buffer at

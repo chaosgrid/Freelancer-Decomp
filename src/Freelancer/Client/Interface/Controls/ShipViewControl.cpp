@@ -1,7 +1,7 @@
 // ShipViewControl: the ship mesh, camera and light rig, mounted equipment and hardpoint
 // markers of the rotating ship preview. Declared in ShipViewControl.h.
 //
-// Retail: freelancer.exe, class ShipViewControl.
+// Retail: freelancer.exe, Client\Interface\ShipViewControl.cpp, class ShipViewControl.
 
 #include "ShipViewControl.h"
 

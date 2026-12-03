@@ -4,7 +4,7 @@
 // The decorated exports match retail Common.dll (linked into freelancer.exe). The object layout is
 // not retail-compatible (no MSVCP60 std::string). See docs/re/common.md (INI).
 //
-// Retail: Common.dll, Ini.cpp.
+// Retail: Common.dll, Common\Ini.cpp.
 
 #pragma once
 

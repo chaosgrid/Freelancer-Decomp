@@ -459,7 +459,7 @@
     <ClCompile Include="Archetypes\NewCharDB.cpp">
       <Filter>Archetypes</Filter>
     </ClCompile>
-    <ClCompile Include="Core\RtcSlider.cpp">
+    <ClCompile Include="Core\RTCSlider.cpp">
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="AI\PubStateGraph.cpp">
@@ -842,7 +842,7 @@
     <ClInclude Include="..\include\Common\NewCharDB.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\Common\RtcSlider.h">
+    <ClInclude Include="..\include\Common\RTCSlider.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\PubStateGraph.h">

@@ -5,7 +5,7 @@
 // SmoothPCurve, StepPCurve, ...); ThornCreateParamCurve, called by the factories in Thorn.cpp,
 // picks the evaluator. The architecture is described in docs/re/thorn.md.
 //
-// Retail: Thorn.dll, IParamCurve.
+// Retail: Thorn.dll, Src\THORN\ParamCurve.cpp, IParamCurve.
 
 #include "ThornInternal.h"
 #include "SplineMath.h"

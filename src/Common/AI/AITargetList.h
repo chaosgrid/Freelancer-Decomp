@@ -32,7 +32,7 @@
 // table ctor FUN_062e6af0). FUN_062e7580 returns a pointer to that vector (`LEA EAX,[ESI+0xc]`
 // at 0x062e77cb); callers read `[EAX+4]` / `[EAX+8]` as begin / end.
 //
-// Ghidra's local_9c in FUN_062e7580 is get_scanlist's out-parameter (`LEA EAX,[ESP+0x18];
+// The [ESP+0x18] local in FUN_062e7580 is get_scanlist's out-parameter (`LEA EAX,[ESP+0x18];
 // PUSH EAX; CALL [EDX+0x104]` at 0x062e766e), so `[ECX+0x800]` is ScanList::Count.
 // ============================================================================
 

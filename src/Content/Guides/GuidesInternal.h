@@ -19,7 +19,7 @@
 //   06fb854c CPatrolRoute  (0x1c)              06fb8520 CCargoScanRoute (0x64)
 //   06fb857c CGcsScanEvent (Gcs.h; the scanner's GCS events 0x11..0x18)
 
-#include "Guides/Guides.h"
+#include "Guides.h"
 #include "Comms/Gcs.h"                  // CGcsScanEvent
 #include "Missions/MissionObject.h"        // NNPathLeg
 #include "Missions/ObjListDirective.h"     // MissionDirectiveList

@@ -367,8 +367,8 @@ unsigned long CDPClient::GetPingDelay()
     return elapsed;
 }
 
-// Retail DALib.dll.c CDPClient::GetSendQueueSize @ 0x2c10. Returns the GetSendQueueInfo message
-// count; the decompiled C's client-pointer return value is a decompiler artifact.
+// Retail DALib.dll CDPClient::GetSendQueueSize @ 0x2c10. Returns the GetSendQueueInfo message
+// count.
 unsigned long CDPClient::GetSendQueueSize()
 {
     if (g_ActiveClient == nullptr || g_ActiveClient->m_Client == nullptr)

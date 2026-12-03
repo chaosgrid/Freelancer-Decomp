@@ -264,8 +264,8 @@ void RPCBuildHardpointDictionary();
 // when there is one (use count not incremented), otherwise builds and publishes a new one
 // (null included). Retail quirk: nothing ever clears DAT_06dbbe38, so after
 // IServerImpl::Shutdown releases the object the cache dangles; harmless because
-// freelancer.exe FreeLibrary()s the module right after Shutdown (ShutdownLocalServer in
-// src/Freelancer/Client/Network/ServerConnect.cpp).
+// freelancer.exe FreeLibrary()s the module right after Shutdown (ShutdownServerConnection and
+// FreeServerModule in src/Freelancer/Client/Network/ServerConnect.cpp).
 // Callers: IServerImpl::Startup and IClient slot 10 (storing it at this+0x08), and
 // IServerImpl::DumpPacketStats / IClient slot 125.
 CPacketFactory* RPCGetPacketFactory();
@@ -375,7 +375,7 @@ private:
 // Retail defect, reproduced: IServerImpl::Shutdown frees the object and clears only
 // DAT_06dbbd58, so a second Connect in the same load would get the freed pointer back.
 // freelancer.exe never does that: it FreeLibrary()s the module right after Shutdown
-// (ShutdownLocalServer, src/Freelancer/Client/Network/ServerConnect.cpp).
+// (ShutdownServerConnection, FreeServerModule; src/Freelancer/Client/Network/ServerConnect.cpp).
 extern RPCConnection* g_RPCConnection;
 // The packet-type registry is not a module global: IServerImpl and the IClient proxy each
 // hold it at this+0x08, filled from RPCGetPacketFactory().

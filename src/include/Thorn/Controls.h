@@ -20,8 +20,8 @@
 // then calls slots on them. freelancer.exe implements them, as several facets of one attach
 // object -- Client/Gf/ScriptBase.cpp in retail; here Thorn_Component
 // (src/Freelancer/Client/GameFlow/Thorn/ThornComponent.cpp) and its per-entity-type subclasses in
-// gf_thorn_*.cpp. A second, much smaller implementation of IGeoTransformControl alone lives in
-// ScriptCamera.cpp.
+// Thorn*.cpp and Script{Light,Psys,Sound}.cpp. A second, much smaller implementation of
+// IGeoTransformControl alone lives in ScriptCamera.cpp.
 //
 // WHERE THE SIGNATURES COME FROM. thorn.dll's side of this contract is ported, so a Thorn call
 // site is a trace of what retail pushes; where the freelancer side's slot shape disagreed, the

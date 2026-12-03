@@ -13,7 +13,7 @@ namespace CmnAsteroid
 
 // CAsteroid: static asteroid rock spawned by CmnAsteroid::CAsteroidCube. A CSimple subclass
 // (ObjectClass 0x1003): its ctor (0x062a2840) calls CSimple::CSimple(this, 0x1003) and the
-// factory allocates 0xfc. CLoot calls that Ghidra shows as "CAsteroid::asteroidarch" are the
+// factory allocates 0xfc. CLoot calls to the symbol "CAsteroid::asteroidarch" are the
 // shared ICF fold of every `MOV EAX,[this+0x88]` arch() accessor, not inheritance.
 //
 // CDynamicAsteroid (below) is unrelated: its ctor calls CObject::CObject(this, 0x4001)

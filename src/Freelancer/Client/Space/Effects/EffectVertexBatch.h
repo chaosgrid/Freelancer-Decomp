@@ -1,7 +1,7 @@
 // A growable XYZ|DIFFUSE|TEX1 (FVF 0x142, stride 0x18) vertex batch with 16-bit indices, used by
 // the beam, particle and tunnel effects.
 //
-// Distinct from screen_quad_state (DAT_00616498 FlashLight/HUD path) and from win3d_immediate
+// Distinct from ScreenQuadState (DAT_00616498 FlashLight/HUD path) and from OpenGL.h
 // (fixed 0x3000 OpenGL emulator). Do not merge. Object layout at DAT_00674c7c (Effect.cpp
 // static); retail functions FUN_0046eab0 / FUN_0046ecd0 / FUN_0046ebc0 / FUN_004fc9a0 /
 // FUN_004fca50 / FUN_004fcb40.

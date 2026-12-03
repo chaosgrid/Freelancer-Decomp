@@ -4,7 +4,7 @@
 // The class is declared in EvadeBehavior.h. It owns a Dodge, m_BreakAway, m_DodgeMissile,
 // Face and Afterburner idea; m_EvadeMode records which one is active.
 //
-// Retail: Common.dll, class EvadeBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class EvadeBehavior.
 
 #include "EvadeBehavior.h"
 

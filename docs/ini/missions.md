@@ -163,10 +163,10 @@ Type-specific values (value 0 is the type itself):
 
 | `type` | Name | Values | Source |
 |---|---|---|---|
-| 1 | `base` | 1: base nickname or number (number if it starts with a digit or `-`; else `pub::GetBaseID`), 2: string-table id | [L223](../../src/Content/Missions/MissionObjective.cpp#L223) |
-| 2 | `navmarker` | 1: system nickname or number, 2: string id, 3: int (stored; role not identified in source), 4,5,6: x,y,z (float) | [L270](../../src/Content/Missions/MissionObjective.cpp#L270) |
-| 3 | `ids` | 1: string id | [L316](../../src/Content/Missions/MissionObjective.cpp#L316) |
-| 4 | `rep_inst` | 1: system, 2: string id, 3: int, 4,5,6: x,y,z, 7: label (47 chars) | [L358](../../src/Content/Missions/MissionObjective.cpp#L358) |
+| 1 | `base` | 1: base nickname or number (number if it starts with a digit or `-`; else `pub::GetBaseID`), 2: string-table id | [L211](../../src/Content/Missions/MissionObjective.cpp#L211) |
+| 2 | `navmarker` | 1: system nickname or number, 2: string id, 3: int (stored; role not identified in source), 4,5,6: x,y,z (float) | [L258](../../src/Content/Missions/MissionObjective.cpp#L258) |
+| 3 | `ids` | 1: string id | [L304](../../src/Content/Missions/MissionObjective.cpp#L304) |
+| 4 | `rep_inst` | 1: system, 2: string id, 3: int, 4,5,6: x,y,z, 7: label (47 chars) | [L346](../../src/Content/Missions/MissionObjective.cpp#L346) |
 | 5, 6 | (unnamed) | 1: string id, 2: system id (number), 3: rep instance (int), 4,5: ints (marker data), 6,7,8: floats. The three floats are stored in reverse order (value 8 first), so a save written by the game reloads with x and z swapped; this mirrors retail. | [L124](../../src/Content/Missions/MissionObjective.cpp#L124) |
 | 7, 8 | (unnamed) | no values are parsed | [L441](../../src/Content/Missions/MissionObjective.cpp#L441) |
 
@@ -186,14 +186,14 @@ Pass 2 ([MissionScript.cpp:878](../../src/Content/Missions/MissionScript.cpp#L87
 
 ## `[MetaBehavior]`
 
-A named list of "guide" behaviors that can be handed to an NPC (`init_metabehavior =`, `Act_GiveMB`). Read by `LoadMetaBehavior` ([Guides.cpp:172](../../src/Content/Guides/Guides.cpp#L172)).
+A named list of "guide" behaviors that can be handed to an NPC (`init_metabehavior =`, `Act_GiveMB`). Read by `LoadMetaBehavior` ([Guides.cpp:170](../../src/Content/Guides/Guides.cpp#L170)).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0: name | id | `CreateID("")` | Id of the list; a duplicate id keeps the first list. | [Guides.cpp:177](../../src/Content/Guides/Guides.cpp#L177) |
-| `system` | - | - | - | Recognised and ignored. | [Guides.cpp:182](../../src/Content/Guides/Guides.cpp#L182) |
-| `MB_GotoGuide` | see below | | | Creates a goto guide (type 5). Any other key name is ignored. The key name is tested with `stricmp`. | [Guides.cpp:187](../../src/Content/Guides/Guides.cpp#L187) |
-| `MB_DockGuide` | see below | | | Creates a dock guide (type 6). | [Guides.cpp:192](../../src/Content/Guides/Guides.cpp#L192) |
+| `nickname` | 0: name | id | `CreateID("")` | Id of the list; a duplicate id keeps the first list. | [Guides.cpp:175](../../src/Content/Guides/Guides.cpp#L175) |
+| `system` | - | - | - | Recognised and ignored. | [Guides.cpp:180](../../src/Content/Guides/Guides.cpp#L180) |
+| `MB_GotoGuide` | see below | | | Creates a goto guide (type 5). Any other key name is ignored. The key name is tested with `stricmp`. | [Guides.cpp:185](../../src/Content/Guides/Guides.cpp#L185) |
+| `MB_DockGuide` | see below | | | Creates a dock guide (type 6). | [Guides.cpp:190](../../src/Content/Guides/Guides.cpp#L190) |
 
 `MB_GotoGuide` ([Guides.cpp:129](../../src/Content/Guides/Guides.cpp#L129)):
 

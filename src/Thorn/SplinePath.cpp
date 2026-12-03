@@ -7,7 +7,7 @@
 // Thorn.cpp call; the arithmetic is in SplineMath.h. See docs/re/thorn.md. The comment below
 // lists the retail entry points of the evaluators.
 //
-// Retail: Thorn.dll, CV_CRSplinePath and CV_CROrientationSplinePath.
+// Retail: Thorn.dll, Src\THORN\SplinePath.cpp, CV_CRSplinePath and CV_CROrientationSplinePath.
 
 #include "ThornInternal.h"
 #include "Port/BitCast.h"

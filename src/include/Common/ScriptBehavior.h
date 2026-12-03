@@ -126,9 +126,9 @@ public:
     unsigned m_IDArray[32];         // +0x18
     char* m_StringArray[32];        // +0x98
     int m_IDArrayCount;             // +0x118
-    // Second pair of arrays -- corrected against ScriptBehavior::init/marshal/unmarshal/operator=
-    // decompilation (@ 0xCE530/0xCDF90/0xCE160/0xCE370). The previous "Opaque11c[0xa0]" guess
-    // was oversized and mis-sited StringArray2; retail actually keeps:
+    // Second pair of arrays, as ScriptBehavior::init/marshal/unmarshal/operator= access them
+    // (@ 0xCE530/0xCDF90/0xCE160/0xCE370); StringArray2 starts at +0x11C.
+    // Retail keeps:
     //   strings at +0x11C..+0x19B (32*4), a per-entry dword at +0x19C..+0x21B (32*4), count at +0x21C.
     char* m_StringArray2[32];         // +0x11C
     unsigned m_StringArray2Dword[32]; // +0x19C  per-entry value paired with StringArray2[i] -- retail

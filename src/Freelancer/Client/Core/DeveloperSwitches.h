@@ -10,11 +10,11 @@
 
 #pragma once
 
-// nav_map_teleport -- what NeuroNetNavMap's show handler stores to bDebugTeleportMode (+0x818),
+// nav_map_teleport -- what CNNNavMap's show handler stores to bDebugTeleportMode (+0x818),
 // where retail stores 0 (0x00494627).
 extern unsigned char g_DevNavMapTeleport;
 
-// nav_map_zone_outlines -- what the NeuroNetNavMap constructor stores to bDrawZoneOutlines
+// nav_map_zone_outlines -- what the CNNNavMap constructor stores to bDrawZoneOutlines
 // (+0x898), where retail stores 0 (0x0048e337).
 extern unsigned char g_DevNavMapZoneOutlines;
 

@@ -119,7 +119,7 @@ Archetype::CMunitionArchetype const* CBeam::Munitionarch() const
 
 Archetype::CMunitionArchetype const* CMunition::Munitionarch() const
 {
-    // FUN_06262d50, folded with the other arch accessors (Ghidra labels it
+    // FUN_06262d50, folded with the other arch accessors (among them
     // CAsteroid::asteroidarch). No null check.
     return static_cast<Archetype::CMunitionArchetype const*>(m_Archetype);
 }

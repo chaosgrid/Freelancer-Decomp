@@ -4,9 +4,9 @@
 
 #pragma once
 
-// CShip::get_gun_stats return structure. From disasm at 0x514f0/0x514b0/0x51290.
+// CShip::get_gun_stats return structure (code at 0x514f0/0x514b0/0x51290).
 // Retail traverses EQUIP_TYPE_GUN equips and reads each Archetype::Gun through an ICF-folded
-// "return this->Arch" accessor (Ghidra names CEArmor::ArmorArch or
+// "return this->Arch" accessor (shared with CEArmor::ArmorArch and
 // CECounterMeasureDropper::CounterMeasureArch). Guns whose munition Seeker == 0 accumulate into m_ActiveGunCount / m_AvgMuzzleVelocity /
 // m_MaxMunitionRange below; seeker guns (missiles/torpedoes, Munition::Seeker != 0) accumulate
 // into m_ActiveMissileCount / m_MaxActiveMissileRange instead.

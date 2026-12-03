@@ -4,7 +4,7 @@
 // The class is declared in Objects/ClientShipGameobj.h; the base classes are in
 // GameObj.cpp and EquippedObj.cpp.
 //
-// Retail: freelancer.exe, Client\space\ship.cpp.
+// Retail: freelancer.exe, Client\space\ship.cpp and Client\space\createeffect.h.
 
 #include "ClientShipGameobj.h"
 #include "ClientSolarGameobj.h" // CClientSolarGameobj (the jump gate solar)

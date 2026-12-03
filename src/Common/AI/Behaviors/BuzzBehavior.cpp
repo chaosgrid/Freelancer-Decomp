@@ -4,7 +4,7 @@
 // The class is declared in BuzzBehavior.h. It owns a Move, Face, Afterburner, Dodge and
 // m_BreakAway idea and steps through m_BuzzState (head away, head toward, pass by).
 //
-// Retail: Common.dll, class BuzzBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class BuzzBehavior.
 
 #include "BuzzBehavior.h"
 #include "Common/CmnMisc.h"  // RandomVector
@@ -16,8 +16,8 @@
 #include <cstdlib>  // rand()
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// BuzzBehavior; layout and RTTI notes are in BuzzBehavior.h. Update() has no Ghidra
-// decompilation and is read off the raw listing.
+// BuzzBehavior. Layout and RTTI notes are in BuzzBehavior.h;
+// Update()'s notes are with its declaration there.
 
 // ----------------------------------------------------------------------------
 // FUN_062c5af0. FUN_062d2020 is Behavior's ctor; the five Ideas are constructed in
@@ -323,7 +323,7 @@ void CBuzzBehavior::ApplySteeringFate(int fate, float interval, float intervalVa
 }
 
 // ----------------------------------------------------------------------------
-// Slot 7, LAB_062c62a0 (no Ghidra function; read off the listing). m_BuzzState: 0 head away,
+// Slot 7, LAB_062c62a0. m_BuzzState: 0 head away,
 // 1 head toward, 2 pass by.
 // ----------------------------------------------------------------------------
 int CBuzzBehavior::Update()

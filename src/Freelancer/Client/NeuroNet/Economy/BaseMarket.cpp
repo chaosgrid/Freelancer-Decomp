@@ -1,7 +1,7 @@
 // The client market's fill from the base data, its price and trade-rule lookups and the buy and
 // sell requests to the server. Declared in BaseMarket.h.
 //
-// Retail: freelancer.exe, Gf\LocationController.cpp.
+// Retail: freelancer.exe, Client\Gf\LocationController.cpp.
 
 #include "BaseMarket.h"
 

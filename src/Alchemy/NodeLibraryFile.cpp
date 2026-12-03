@@ -2,7 +2,7 @@
 // writers of node properties.
 // Declared in NodeLibraryFile.h.
 //
-// Retail: alchemy.dll, Src\Alchemy\FXNodeLibrary.cpp.
+// Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
 #include "Shared.h"
 #include "NodeLibraryFile.h"

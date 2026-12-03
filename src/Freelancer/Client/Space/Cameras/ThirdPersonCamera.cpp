@@ -4,7 +4,7 @@
 // The ini loader is almost entirely validation: [m_ThirdPerson] is obsolete and no key is read
 // from it. The class is declared in ThirdPersonCamera.h.
 //
-// Retail: freelancer.exe, the third-person camera (ctor 0x00518600).
+// Retail: freelancer.exe, Client\space\Cockpit.cpp (the third-person camera, ctor 0x00518600).
 
 #include "ThirdPersonCamera.h"
 #include "Space/SceneObjDraw.h"

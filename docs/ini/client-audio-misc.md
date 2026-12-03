@@ -201,10 +201,10 @@ Files that are loaded as shape databases:
 |---|---|---|
 | `mouse.ini` (also holds `[Cursor]`, see [client-ui-config.md](client-ui-config.md#6-mouse-cursors-mouseini)) | fixed name | [Mouse.cpp:1109](../../src/Freelancer/Client/Common/Mouse.cpp#L1109) |
 | `Interface\ButtonTextures.ini` | fixed name | [ButtonMontage.cpp:44](../../src/Freelancer/Client/Interface/Controls/ButtonMontage.cpp#L44) |
-| `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [NNNavMap.cpp:1047](../../src/Freelancer/Client/NeuroNet/NavMap/NNNavMap.cpp#L1047) |
-| `Interface\UI\UITextures.ini` | fixed name | [UIScroll.cpp:156](../../src/Freelancer/Client/Interface/UIPage/UIScroll.cpp#L156) |
+| `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [NNNavMap.cpp:1023](../../src/Freelancer/Client/NeuroNet/NavMap/NNNavMap.cpp#L1023) |
+| `Interface\UI\UITextures.ini` | fixed name | [UIScroll.cpp:154](../../src/Freelancer/Client/Interface/UIPage/UIScroll.cpp#L154) |
 | `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [StarSphere.cpp:2521](../../src/Freelancer/Client/Space/Environment/StarSphere.cpp#L2521) |
-| the `shapes` file of `[HUD]` in `hud.ini` | [client-ui-config-windows.md](client-ui-config-windows.md#41-hud) | [HUD.cpp:453](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L453) |
+| the `shapes` file of `[HUD]` in `hud.ini` | [client-ui-config-windows.md](client-ui-config-windows.md#41-hud) | [HUD.cpp:451](../../src/Freelancer/Client/Space/HUD/HUD.cpp#L451) |
 | every `[Data] effect_shapes` file | `Freelancer.ini` | [DataConfigProgress.cpp:135](../../src/Freelancer/Client/Core/DataConfigProgress.cpp#L135), [ShapeDB.cpp:721](../../src/Freelancer/Client/Common/Graphics/ShapeDB.cpp#L721) |
 | every `file =` of a `[TexturePanels]` section in system, nebula and asteroid-field files | [systems-and-bases.md](systems-and-bases.md), [client-world-fx.md](client-world-fx.md) | [StarSys.cpp:421](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L421), [TexturePanels.cpp:961](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L961) |
 
@@ -261,33 +261,33 @@ Applied by `FTexShape::SetRect` ([ShapeDB.cpp:143](../../src/Freelancer/Client/C
 
 ## 6. Debris (`[Debris]`)
 
-`[Data] debris = <file>`; loaded by `LoadDebrisArchFile` ([Debris.cpp:151](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L151)); only `[Debris]` sections are read, each parsed by `ReadDebrisArch` ([Debris.cpp:76](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L76)). A file that cannot be opened logs `Failed to open debris file`. A section without `nickname` is dropped. When a nickname already exists, the **first** definition is kept and the later one is discarded (the log text `First overwritten with second` is misleading).
+`[Data] debris = <file>`; loaded by `LoadDebrisArchFile` ([Debris.cpp:151](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L151)); only `[Debris]` sections are read, each parsed by `ReadDebrisArch` ([Debris.cpp:74](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L74)). A file that cannot be opened logs `Failed to open debris file`. A section without `nickname` is dropped. When a nickname already exists, the **first** definition is kept and the later one is discarded (the log text `First overwritten with second` is misleading).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | nickname | none (required) | Name by which other files (for example explosion definitions) refer to this debris type. | [Debris.cpp:85](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L85) |
-| `trail` | nickname | none | Effect archetype attached as a trail to each piece. | [Debris.cpp:89](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L89) |
-| `lifetime` | number [, number] | min `0`, max `3.4e38` | `lifetime = <min>[, <max>]` in seconds. One value sets min and max to it; if the second value is below the first, max becomes min. | [Debris.cpp:93](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L93) |
-| `explosion` | nickname | none | Explosion archetype created when a piece dies by exploding. | [Debris.cpp:104](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L104) |
-| `death_method` | string | `vanishing` | `exploding` or `vanishing` (case-insensitive). Any other value leaves the previous setting (the default, `vanishing`). A vanishing piece may be removed as soon as it has lived longer than the minimum lifetime. | [Debris.cpp:108](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L108) |
-| `linear_drag` | number | `0` | Linear drag. Not validated. | [Debris.cpp:122](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L122) |
-| `angular_drag` | number ×3 | `0, 0, 0` | Angular drag per axis. Not validated. | [Debris.cpp:126](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L126) |
+| `nickname` | nickname | none (required) | Name by which other files (for example explosion definitions) refer to this debris type. | [Debris.cpp:83](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L83) |
+| `trail` | nickname | none | Effect archetype attached as a trail to each piece. | [Debris.cpp:87](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L87) |
+| `lifetime` | number [, number] | min `0`, max `3.4e38` | `lifetime = <min>[, <max>]` in seconds. One value sets min and max to it; if the second value is below the first, max becomes min. | [Debris.cpp:91](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L91) |
+| `explosion` | nickname | none | Explosion archetype created when a piece dies by exploding. | [Debris.cpp:102](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L102) |
+| `death_method` | string | `vanishing` | `exploding` or `vanishing` (case-insensitive). Any other value leaves the previous setting (the default, `vanishing`). A vanishing piece may be removed as soon as it has lived longer than the minimum lifetime. | [Debris.cpp:106](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L106) |
+| `linear_drag` | number | `0` | Linear drag. Not validated. | [Debris.cpp:120](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L120) |
+| `angular_drag` | number ×3 | `0, 0, 0` | Angular drag per axis. Not validated. | [Debris.cpp:124](../../src/Freelancer/Client/Space/Objects/Debris.cpp#L124) |
 
 ---
 
 ## 7. Dynamic asteroids (`[DynamicAsteroids]`)
 
-A `[DynamicAsteroids]` section sits inside an asteroid-field file (the rest of the field file, `[Field]`, `[Band]`, billboards and so on, is in [client-world-fx.md](client-world-fx.md)); it is dispatched from `ParseFieldSection` ([CliAsteroid.cpp:746](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L746)) and parsed by `FCliDynamicAsteroid::ParseIni` ([CliDynamicAsteroidGameobj.cpp:381](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L381)). It configures a pool of asteroids that are spawned around the camera and recycled. A field can contain several such sections; each creates its own pool.
+A `[DynamicAsteroids]` section sits inside an asteroid-field file (the rest of the field file, `[Field]`, `[Band]`, billboards and so on, is in [client-world-fx.md](client-world-fx.md)); it is dispatched from `ParseFieldSection` ([CliAsteroid.cpp:744](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L744)) and parsed by `FCliDynamicAsteroid::ParseIni` ([CliDynamicAsteroidGameobj.cpp:378](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L378)). It configures a pool of asteroids that are spawned around the camera and recycled. A field can contain several such sections; each creates its own pool.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `asteroid` | string | none | Nickname of a *dynamic asteroid archetype* (hashed). Not found: warning `dynamic asteroid archetype ... not found` and the pool stays empty. | [CliDynamicAsteroidGameobj.cpp:387](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L387) |
-| `count` | number → int | `10` | Pool size before detail scaling; the real pool is `int(count * detail_scale + 0.5)`, where the detail scale is `(1 - d) * 0.5 + d` for the global asteroid detail `d` (the `Asteroids` performance option, `1` by default, i.e. a scale between 0.5 and 1). Not validated (a negative value gives an invalid allocation). | [CliDynamicAsteroidGameobj.cpp:406](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L406), [CliAsteroid.cpp:946](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L946) |
-| `placement_radius` | number | `150` | Radius around the camera in which asteroids are placed; the inner radius is set to `0.7 *` this value (default inner `75`). | [CliDynamicAsteroidGameobj.cpp:410](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L410) |
-| `max_velocity` | number | `50` | Upper bound of the random initial speed. | [CliDynamicAsteroidGameobj.cpp:417](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L417) |
-| `max_angular_velocity` | number | `5` | Upper bound of the random spin. | [CliDynamicAsteroidGameobj.cpp:421](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L421) |
-| `color_shift` | number ×3 | `1, 1, 1` | Per-channel colour multiplier applied to the asteroids. | [CliDynamicAsteroidGameobj.cpp:425](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L425) |
-| `zone` | string | the field's zone | Zone nickname (in the active system) in which the pool spawns. Read in a second pass by the parent ([CliAsteroid.cpp:960](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L960)); an unknown zone logs `linked to missing Zone`; with no valid `zone` the field's own zone is used. | [CliAsteroid.cpp:960](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L960) |
+| `asteroid` | string | none | Nickname of a *dynamic asteroid archetype* (hashed). Not found: warning `dynamic asteroid archetype ... not found` and the pool stays empty. | [CliDynamicAsteroidGameobj.cpp:384](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L384) |
+| `count` | number → int | `10` | Pool size before detail scaling; the real pool is `int(count * detail_scale + 0.5)`, where the detail scale is `(1 - d) * 0.5 + d` for the global asteroid detail `d` (the `Asteroids` performance option, `1` by default, i.e. a scale between 0.5 and 1). Not validated (a negative value gives an invalid allocation). | [CliDynamicAsteroidGameobj.cpp:403](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L403), [CliAsteroid.cpp:946](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L946) |
+| `placement_radius` | number | `150` | Radius around the camera in which asteroids are placed; the inner radius is set to `0.7 *` this value (default inner `75`). | [CliDynamicAsteroidGameobj.cpp:407](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L407) |
+| `max_velocity` | number | `50` | Upper bound of the random initial speed. | [CliDynamicAsteroidGameobj.cpp:414](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L414) |
+| `max_angular_velocity` | number | `5` | Upper bound of the random spin. | [CliDynamicAsteroidGameobj.cpp:418](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L418) |
+| `color_shift` | number ×3 | `1, 1, 1` | Per-channel colour multiplier applied to the asteroids. | [CliDynamicAsteroidGameobj.cpp:422](../../src/Freelancer/Client/Space/Environment/CliDynamicAsteroidGameobj.cpp#L422) |
+| `zone` | string | the field's zone | Zone nickname (in the active system) in which the pool spawns. Read in a second pass by the parent ([CliAsteroid.cpp:958](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L958)); an unknown zone logs `linked to missing Zone`; with no valid `zone` the field's own zone is used. | [CliAsteroid.cpp:958](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L958) |
 
 Dynamic asteroids are only simulated while the game option `DYN_ASTEROIDS` is on.
 
@@ -309,7 +309,7 @@ Each `[IGraph]` section has the shape `nickname`, `type`, then a list of `point`
 
 ## 9. Mission-created solars: `Universe\MissionCreatedSolars.ini`
 
-Fixed name, relative to the Data path; loaded once, on first use ([MissionCreatedSolars.cpp:16](../../src/Freelancer/Client/Space/Environment/MissionCreatedSolars.cpp#L16)). It gives position and info-card text for bases that missions create at run time and which therefore have no `[Object]` in a system file; the navigation map uses it ([NNNavMapUpdate.cpp:229](../../src/Freelancer/Client/NeuroNet/NavMap/NNNavMapUpdate.cpp#L229)). A missing file means no entries.
+Fixed name, relative to the Data path; loaded once, on first use ([MissionCreatedSolars.cpp:16](../../src/Freelancer/Client/Space/Environment/MissionCreatedSolars.cpp#L16)). It gives position and info-card text for bases that missions create at run time and which therefore have no `[Object]` in a system file; the navigation map uses it ([NNNavMapUpdate.cpp:227](../../src/Freelancer/Client/NeuroNet/NavMap/NNNavMapUpdate.cpp#L227)). A missing file means no entries.
 
 `[MissionCreatedSolar]` (repeated section):
 
@@ -350,4 +350,4 @@ A solar object in a system file can name a ring with `ring = <zone nickname>, <f
 
 ### 10.3 `[Clouds]` (repeated)
 
-Adds a layer of cloud panels to the ring. The keys are those of a nebula `[Clouds]` section, parsed by the nebula code ([NebulaEffect.cpp:1564](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1564)); see [client-world-fx.md](client-world-fx.md). Each section creates one cloud layer.
+Adds a layer of cloud panels to the ring. The keys are those of a nebula `[Clouds]` section, parsed by the nebula code ([NebulaEffect.cpp:815](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L815)); see [client-world-fx.md](client-world-fx.md). Each section creates one cloud layer.

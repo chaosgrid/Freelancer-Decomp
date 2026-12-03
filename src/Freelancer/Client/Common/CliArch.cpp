@@ -4,7 +4,7 @@
 //
 // The classes and the type-to-class table are declared in CliArch.h.
 //
-// Retail: freelancer.exe, the Archetype::Cli* classes and their factory.
+// Retail: freelancer.exe, Client\cmn\CliArch.cpp, ArchLod.cpp and MaterialLib.cpp.
 
 #include "CliArch.h"
 
@@ -2262,7 +2262,7 @@ namespace Archetype
         m_Color[0] = 0xff;
     }
 
-    // LAB_0040b320 (inside Ghidra's FUN_0040b0a0 span).
+    // LAB_0040b320 (inside FUN_0040b0a0's address range).
     bool CCliTractorArchetype::ReadUnknown(INIReader* reader)
     {
         if (CCliObjArchetype::ReadUnknown(reader))

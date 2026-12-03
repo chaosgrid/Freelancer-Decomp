@@ -10,19 +10,19 @@
 //
 // Retail: Content.dll, TU53 (06f61350-06f661f0).
 
-#include "SpaceSupport/SpawnPlacement.h"
+#include "SpawnPlacement.h"
 
 #include "Core/ContentInternal.h"        // SubtractVectors (06eeaee0), FastReciprocalSqrt (06f5aeb0)
 #include "Core/ContentPlayerState.h"     // CContentPlayerState, CContentPlayerShip (TU46)
 #include "Core/StaticIDs.h"       // TU53's static ids (can_use_berths / *_moors)
-#include "SpaceSupport/DockQueues.h"             // GetSpaceMathEngine (DAT_06fd1c70)
+#include "DockQueues.h"             // GetSpaceMathEngine (DAT_06fd1c70)
 #include "Guides/Guides.h"                 // CGuideDescBase, SpawnPlan
 #include "Missions/MissionObjList.h"         // CreateObjListDirective, CObjListGotoVec, CObjListInstantTradelane
 #include "NPCs/ContentNpcShip.h"                // CContentNpcShipParams (TU43)
 #include "Encounters/EncounterParameters.h"         // EArrivalMethod
 #include "Encounters/PatrolPath.h"            // PatrolPath, PatrolPathSegment
-#include "SpaceSupport/SpacePop.h"             // SpawnRequest, SpacePopExclusionSphere, SpacePopGetSolarDetection
-#include "SpaceSupport/SpacePaths.h"             // IsSegmentClear (FUN_06f60e10)
+#include "SpacePop.h"             // SpawnRequest, SpacePopExclusionSphere, SpacePopGetSolarDetection
+#include "SpacePaths.h"             // IsSegmentClear (FUN_06f60e10)
 #include "Universe/SystemInfo.h"             // CSystemInfo, SystemZone, TradeLaneRing, DistanceSquaredToSegment
 #include "Common/CmnMisc.h"            // random_inside_cylinder
 #include "Server/Pub.h"

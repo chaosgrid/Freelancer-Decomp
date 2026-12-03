@@ -3,7 +3,7 @@
 //
 // Retail: Content.dll, TU37 (06f0aa10-06f0dd07).
 
-#include "Guides/GuidesInternal.h"
+#include "GuidesInternal.h"
 #include "NPCs/ContentShipBase.h"         // CContentShipBase
 #include "Core/ContentInternal.h"     // ObjectType
 #include "Core/ContentPlayerState.h"   // FindContentPlayerState(ByShip)

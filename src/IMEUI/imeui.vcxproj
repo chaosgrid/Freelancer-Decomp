@@ -51,12 +51,12 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="ImeUiFont.h" />
+    <ClInclude Include="IMEUIFont.h" />
     <ClInclude Include="IMEUICore.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Caret.cpp" />
-    <ClCompile Include="ImeUiFont.cpp" />
+    <ClCompile Include="IMEUIFont.cpp" />
     <ClCompile Include="InputBox.cpp" />
     <ClCompile Include="IMEInputBox.cpp" />
     <ClCompile Include="IMEFocus.cpp" />

@@ -2,7 +2,7 @@
 // .rdata 0x005dbb14, retail size 0x218 (the gap to the turret camera at retail + 0x3c8); the
 // port's is 0x214.
 //
-// Retail: freelancer.exe, the third-person camera.
+// Retail: freelancer.exe, Client\space\Cockpit.cpp (the third-person camera).
 
 #pragma once
 

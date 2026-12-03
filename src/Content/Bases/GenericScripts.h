@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "Bases/BaseDB.h"     // BarCharacterList
+#include "BaseDB.h"     // BarCharacterList
 
 #include <map>
 #include <string>

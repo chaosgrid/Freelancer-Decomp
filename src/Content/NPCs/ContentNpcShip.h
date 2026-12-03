@@ -192,7 +192,7 @@ public:
     // +0x1bc params +0x104: the life m_LifeTime is refilled to while a player is near or the
     // ship flies in a formation; -1 = never expires (CSystemInfo::UpdateNpcShipLives).
     float m_Longevity;
-    // +0x1c0: params +0x10c (ctor FUN_06f336a0); no reader in the Ghidra C export.
+    // +0x1c0: params +0x10c (ctor FUN_06f336a0); no known reader.
     float Field_0x1c0;
     unsigned int m_Loadout;                          // +0x1c4 params +0x7c
     // +0x1c8 params +0x108: the remaining life; run down by UpdateNpcShipLives at

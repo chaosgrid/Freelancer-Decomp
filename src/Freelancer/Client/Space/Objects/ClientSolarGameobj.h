@@ -8,7 +8,7 @@
 #include "EquippedObj.h" // CClientEquippedObj
 #include "Common/FixedString.h"        // FixedString (+0xe8)
 #include "Common/FLIDMaker.h"          // IDString (+0x200)
-#include "../../Common/ColorRGB.h"     // ColorRGB (+0x1f4)
+#include "Common/ColorRGB.h"     // ColorRGB (+0x1f4)
 
 class CClientSolarGameobj : public CClientEquippedObj
 {

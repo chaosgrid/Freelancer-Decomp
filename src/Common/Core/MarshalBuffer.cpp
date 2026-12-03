@@ -448,7 +448,7 @@ FmtStr MarshalBuffer::GetFmtStr()
 // ---------------------------------------------------------------------------
 // MarshalBuffer::put_EquipDescList / get_EquipDescList (0xb2ea0 / 0xb2ff0).
 //
-// Ghidra names several of get_EquipDescList's setter calls after unrelated classes
+// Several of get_EquipDescList's setter calls carry symbol names of unrelated classes
 // (SetSourcePlayerID, SetOwner, set_cause, set_destroyed): these are /OPT:ICF folds of
 // one-line field stores. The real targets: 0x06309b30 m_ArchID (+0x4), 0x06309b40 Hardpoint
 // (+0x8), 0x0633bad0 Count (+0x14), 0x06332f50 Health (+0x10), 0x06309b20 Id (+0x2, u16),

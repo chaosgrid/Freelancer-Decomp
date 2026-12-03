@@ -3,7 +3,7 @@
 //
 // The class is declared in DirectiveOps.h; FaceKind selects the target kind.
 //
-// Retail: Common.dll, class FaceBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FaceBehavior.
 
 #include "FaceBehavior.h"
 #include "Common/PathfindManager.h" // PathfindManager (IBehaviorManager+0x0C)
@@ -434,7 +434,7 @@ int CFaceBehavior::Update()
         break;
     case FACE_KIND_AHEAD:
     {
-        // The jump-table caseD_4 at 062c90c3, not the shared tail Ghidra gives the same name.
+        // The jump-table case 4 entry at 062c90c3, not the shared tail.
         Vector const col2 = MatrixColumn2(
             sys->m_SelfTarget.m_Iface->GetTransform().rotation);
         Vector negCol2;

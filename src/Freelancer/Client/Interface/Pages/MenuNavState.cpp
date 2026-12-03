@@ -144,7 +144,7 @@ namespace
 
     // Case 18's five chrome statics are members of PageCharacterSelectSingle (DAT_0067ae10,
     // +0xf4..+0x104); case 18 stores them absolutely (DAT_0067af04..DAT_0067af14), the page's
-    // methods read them through `this`. Ghidra leaves this range undisassembled.
+    // methods read them through `this`.
     struct Case18Static
     {
         char const* nickname;

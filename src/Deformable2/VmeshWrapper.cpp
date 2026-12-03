@@ -64,7 +64,7 @@ CVmeshWrapper::CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart
         part->AddRef();
 }
 
-// FUN_06600de0: CreateInstance "3DMathEngine" (the decompiler's ICOManager return type is wrong).
+// FUN_06600de0: CreateInstance "3DMathEngine".
 // Retail keeps one lazily-filled cache per call site (DAT_06603170, DAT_066031a4, ...); the port
 // shares one.
 CI3DMathEngine* AcquireMathEngine()

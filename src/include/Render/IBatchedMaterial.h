@@ -1,7 +1,7 @@
 // IBatchedMaterial ("1.11_IBatchedMaterial"): the batched face a material can be asked for.
 //
 // In its own header rather than in Shading/Shading.h because flmaterials queries for it too: every
-// Candidate dance in flmaterials/MaterialImpl.cpp queries the material out of Context+0x1C for
+// Candidate dance in FLMaterials/MaterialImpl.cpp queries the material out of Context+0x1C for
 // this IID and, on success, binds, tears down and draws through slots 6 / 7 / 8 instead of the
 // material's own 8 / 9 / 10.
 //
@@ -16,7 +16,7 @@ struct MaterialSubmitContext;
 // IBatchedMaterial ("1.11_IBatchedMaterial") -- the batched face a material can be asked for.
 //
 // It lives in its own header rather than inside Shading/Shading.h because flmaterials queries
-// for it too: every Candidate dance in flmaterials/MaterialImpl.cpp QIs the material out of
+// for it too: every Candidate dance in FLMaterials/MaterialImpl.cpp QIs the material out of
 // Context+0x1C for this IID and, on success, binds/tears down/draws through slots 6/7/8
 // instead of the material's own 8/9/10.
 

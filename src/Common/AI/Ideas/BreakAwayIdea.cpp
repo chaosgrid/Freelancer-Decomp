@@ -93,8 +93,8 @@ CBreakAwayIdea::CBreakAwayIdea()
     m_Picker.m_AlongWatchedHeading = 1;   // the one constant that differs from DodgeIdea
 }
 
-// Own vtable slot 1 -- LAB_062d8a50 (no Ghidra decompile; ported from the raw
-// listing). Receiver settled by RTTI: slot 1 of BreakAwayIdea's vtable
+// Own vtable slot 1 -- LAB_062d8a50.
+// Receiver settled by RTTI: slot 1 of BreakAwayIdea's vtable
 // (.rdata:063a04fc) is its only xref. Context is the IBehaviorManager (used both as
 // the Pathfind owner and as get_ship_up_direction's receiver).
 //

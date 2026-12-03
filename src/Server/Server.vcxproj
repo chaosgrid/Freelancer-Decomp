@@ -88,7 +88,7 @@
     <ClCompile Include="GF\BaseDB.cpp" />
     <ClCompile Include="PlayerDB.cpp" />
     <ClCompile Include="PlayerData.cpp" />
-    <ClCompile Include="Space\ServerSpace.cpp" />
+    <ClCompile Include="Space\ObjectLookup.cpp" />
     <ClCompile Include="Space\SrvAsteroid.cpp" />
     <ClCompile Include="Space\StarSystem.cpp" />
     <ClCompile Include="Space\StarSystemObjects.cpp" />

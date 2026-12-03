@@ -4,7 +4,7 @@
 // The class is declared in GotoBehavior.h and is the base of FreeFlightBehavior.
 // OnApplyDirective takes a DirectiveGotoOp.
 //
-// Retail: Common.dll, class GotoBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class GotoBehavior.
 
 #include "GotoBehavior.h"
 #include "Common/IObjInspectImpl.h"   // IObjInspect / IObjRW, ObjInspectOf, ObjRwFromWatchable

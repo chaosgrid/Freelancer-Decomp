@@ -178,8 +178,8 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
     slot->phase = (float)(-(double)neg * unit + neg);
 }
 
-// FUN_062e9770. Ghidra mis-scopes the stack slot reused as every get_equipment_val's
-// out-parameter as the iteration counter and as param_1; it is one reused scratch slot.
+// FUN_062e9770. One stack slot serves as every get_equipment_val's out-parameter; it is
+// a reused scratch slot, not the iteration counter or a parameter.
 int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs, int maxCount,
                                                 GunGroupSlot* slots, bool mineDroppers)
 {
@@ -301,7 +301,7 @@ bool SystemManagerGunGroupManager::ResolveHardpoints()
     return true;
 }
 
-// FUN_062e9a60, RET 4 (Ghidra's "unaff_ESI" is the stack argument). True even when
+// FUN_062e9a60, RET 4 (one stack argument). True even when
 // find_equipment fails.
 bool SystemManagerGunGroupManager::SetShieldActive(int mode)
 {

@@ -23,8 +23,8 @@
 // denied, 2 no terminal fits the ship, 3 every fitting terminal is busy / the target moves,
 // 4 proceed, 5 the target has no terminal (or, from FUN_06f6d820, the ship is unknown).
 
-#include "SpaceSupport/DockLaunchQueue.h" // QueueDockLaunch, LaunchQueuedShips, g_DockLaunchQueues
-#include "SpaceSupport/ShipFormations.h"  // the formation helpers
+#include "DockLaunchQueue.h" // QueueDockLaunch, LaunchQueuedShips, g_DockLaunchQueues
+#include "ShipFormations.h"  // the formation helpers
 #include "Server/Pub.h"           // DOCK_HOST_RESPONSE
 
 #include <list>

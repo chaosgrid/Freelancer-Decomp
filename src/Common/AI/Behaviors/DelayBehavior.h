@@ -3,7 +3,7 @@
 // Same shape as IdleBehavior (an IdleIdea at +0x2c) plus two floats at +0x40 / +0x44. The RTTI and
 // constructor notes are below the includes.
 //
-// Retail: Common.dll, class DelayBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DelayBehavior.
 
 #pragma once
 

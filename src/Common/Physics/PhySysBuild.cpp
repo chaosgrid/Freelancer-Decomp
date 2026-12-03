@@ -351,8 +351,8 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
 // PhySys::Attach / Detach
 // ============================================================================
 //
-// Ghidra's decompilation of this cluster is corrupted (the recursive helpers' stack arguments
-// are misread); everything below follows the listing. The two IVP calls are
+// The recursive helpers of this cluster pass their arguments on the stack.
+// The two IVP calls are
 //   FUN_06343700(ParentBody, ChildBody, -1.0f) -- IVP_Merge_Object_Into_Core (Attach / weld);
 //   FUN_06343940(Body, &Template)              -- IVP_Split_Object_From_Core.
 
@@ -656,8 +656,8 @@ void __cdecl PhySys::DeactivatePhysics(CObject* object)
 }
 
 // FUN_06285490 (cdecl Object, Instance), the companion DeactivatePhysicsR calls when a child
-// instance belongs to Object itself. Ghidra's decompilation of it is corrupted; this follows
-// the listing. A child object other than Object gets the inlined DeactivatePhysics body and is
+// instance belongs to Object itself.
+// A child object other than Object gets the inlined DeactivatePhysics body and is
 // recursed into with its own instance; a child that is Object itself is recursed into with the
 // raw child instance. Neither the engine nor the child object is tested.
 static void PhySys_DeactivatePhysicsSelfLoop(CObject* object, long instance)

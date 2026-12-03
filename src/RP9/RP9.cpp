@@ -7,7 +7,9 @@
 // claim that the D3D9 calls are retail. Where Direct3D 9 cannot reproduce retail exactly the
 // code says "RP9-GAP:"; docs/re/rp9.md lists them with the D3D8 -> D3D9 translation table.
 //
-// Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp.
+// Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp, dx8_texture.h, dx8_index_buffer.h,
+// dx8_vertex_buffer.h, dx8_shader_inl.h, Src\RenderPipeline\StateCache.cpp and
+// Src\RenderPipeline\RPUL\Pixel.cpp.
 
 #include "RP9Internal.h"
 #include "Port/BitCast.h"

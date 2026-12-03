@@ -130,8 +130,8 @@ enum RayBoxHit
     RAY_BOX_INSIDE = 1,   // the ray origin is inside the box: only the exit point is written
     RAY_BOX_ENTER = 2,    // entered from outside: entry and exit points
 };
-// FUN_062dfd80. Ray-vs-oriented-box (Box is VectorOps.h's OrientedBox; Ghidra
-// mistypes it as float). Transforms
+// FUN_062dfd80. Ray-vs-oriented-box (Box is VectorOps.h's OrientedBox).
+// Transforms
 // RayOrigin (recentered on the box) and RayDir into box-local space via dot
 // products against each axis row, then defers to RayAABBIntersect with
 // TMin=0/TMax=FLT_MAX. On a hit, writes:
@@ -144,7 +144,7 @@ enum RayBoxHit
 // Vector3s (6 floats) even though only one is guaranteed written.
 bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, OrientedBox const& box, int* outHitType, Vector* outPoints);
 
-// FUN_062dffd0 (no Ghidra decompile; read from the listing). The helper calls are
+// FUN_062dffd0. The helper calls are
 // MatrixColumn0/1/2 (FUN_062e0480/FUN_062e04a0/FUN_062d3af0), and local_64..local_2c
 // are one OrientedBox plus dot products.
 //
@@ -176,7 +176,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
 // construction: Out1's other two components are built from
 // FastInvSqrt(sum-of-squares) of Z plus whichever of X/Y was KEPT, making
 // Out1 unit-length and perpendicular to Dir; Out2 = cross(Dir, Out1)
-// completes the basis. Ghidra's extraout_EDX locals are just Dir. Only caller is
+// completes the basis. EDX holds Dir across the helper calls. Only caller is
 // RaySegmentCapsuleIntersect.
 void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alreadyNormalized);
 
@@ -261,7 +261,7 @@ bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
 // BearingAngleToIface additionally queries Target's centre (first, before Self's).
 double BearingAngleToIface(IObjInspect const* self, IObjInspect const* target);
 
-// Ghidra counts one parameter; the point is read at 062e1d02 (entry ESP + 8), and all
+// Two parameters: the point is read at 062e1d02 (entry ESP + 8), and all
 // three callers push two dwords.
 double BearingAngleToPoint(IObjInspect const* self, Vector const& comparisonPoint);
 
@@ -292,7 +292,7 @@ double BearingAngleToPoint(IObjInspect const* self, Vector const& comparisonPoin
 // nullable input.
 void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& forward, Vector const* upHint);
 
-// FUN_062e2630. Ghidra's unaff_EBX / unaff_retaddr are Reference / SpreadAngle; all five
+// FUN_062e2630. Reference is held in EBX; SpreadAngle is a stack float; all five
 // callers clean 0x10 bytes (Out is the hidden return pointer, returned in EAX).
 // Observed arguments: SpreadAngle is the literal 0x3e490fdb (pi/16) at three of
 // the five sites and a caller variable at the other two; BankAngle is 0.0f at
@@ -350,8 +350,8 @@ double GetInterceptClearance(AITarget* elem, AITarget* target); // FUN_062e4d00 
 bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold); // FUN_062e4500
 
 // FUN_062e4bb0. Same body as IsWithinInterceptRangeOfIface, returning the clamped
-// clearance instead of comparing it (Ghidra shows both parameters "<UNASSIGNED>"
-// because their home slots are reused as scratch). MoveIdea::Update reaches it through
+// clearance instead of comparing it (both parameters' stack slots are reused as
+// scratch). MoveIdea::Update reaches it through
 // NavInterceptClearanceOfIface. Returns double: retail leaves the clearance in ST0.
 double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface); // FUN_062e4bb0
 
@@ -375,8 +375,8 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
 bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
                                           float cosThreshold); // FUN_062e53e0
 
-// FUN_062e5190. All four callers clean 0xc, so it takes three arguments (Ghidra lists
-// two; see the .cpp for where the third is read).
+// FUN_062e5190. All four callers clean 0xc, so it takes three arguments (see the .cpp
+// for where the third is read).
 //
 // The two-object sibling of IsPointOutsideHeadingCone: `Elem` is the nav block
 // (its owner at +0x84, its refresh byte at +0x7e and its cached centre/radius at
@@ -429,8 +429,8 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
 
  // FUN_062e6a80
 
-// FUN_062e6070, __cdecl. Ghidra's unaff_ESI / unaff_retaddr are the m_CachedRadius local
-// and the Target argument slot, which retail reuses as get_atmosphere_range's out-param.
+// FUN_062e6070, __cdecl. Retail reuses the Target argument slot as the out-param of
+// get_atmosphere_range.
 //
 // The AITarget sibling of Behavior_GetIfaceMaxScalarAttribute (FUN_062e6010,
 // Behavior.cpp): where that one re-queries the interface
@@ -442,10 +442,10 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
 float GetAITargetEffectiveRadius(AITarget* target); // FUN_062e6070
 
 // FAiTargetList, a.k.a. SystemManagerTimerTable (SystemManager.h) --
-// SystemManager+0x34. Forward-declared rather than included: the type carries
-// an 0xB0-byte blob that is really this file's own SustainedThresholdTimer, so
-// SystemManager.h deliberately does not include common_aisteer.h and
-// the dependency must not be closed in the other direction either.
+// SystemManager+0x34, defined in SystemManager.h together with the eleven
+// SustainedThresholdTimer entries (0xB0 bytes) it holds; this file includes
+// SystemManager.h, so the declaration below only repeats it. SystemManager.h does
+// not include AISteer.h, and AISteer.h does not include SystemManager.h.
 struct SystemManagerTimerTable;
 
  // FUN_062e7a30
@@ -459,8 +459,8 @@ void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface);
 // before the RET), and every caller compares that unrounded value.
 double GetIfaceVectorMagnitude(IObjInspect const* iface);
 
-// FUN_062e4910, __cdecl. Ghidra recovered two of four parameters (unaff_EBX is Xform,
-// unaff_retaddr is OutCorners). Sole caller is EstimateLeadInterceptDistance, which
+// FUN_062e4910, __cdecl, four parameters (Xform, Minimum, Maximum, OutCorners).
+// Sole caller is EstimateLeadInterceptDistance, which
 // passes Elem+0x1C as OutCorners. EAX at return is incidental.
 //
 // It writes the eight corners of the axis-aligned box [Min, Max], each pushed
@@ -474,9 +474,9 @@ double GetIfaceVectorMagnitude(IObjInspect const* iface);
 void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
                                             Vector const& maximum, Vector* outCorners); // FUN_062e4910
 
-// FUN_062e55b0, __cdecl (Out is the hidden struct return). Ghidra recovered one of three
-// parameters: unaff_EBP is Elem (used only as *(Elem+0x84)), unaff_ESI is Target, and
-// unaff_retaddr is Target's slot reused as scratch. Sole caller passes
+// FUN_062e55b0, __cdecl (Out is the hidden struct return), three parameters. Elem is
+// used only as *(Elem+0x84) and is held in EBP; Target is held in ESI, and its stack
+// slot is reused as scratch. Sole caller passes
 // SystemManager+0x14FC as Elem and SystemManagerTimerTable::FindClosestObstacleToAvoid's result as Target.
 //
 // What it computes -- a lateral dodge direction, in world space:
@@ -507,9 +507,9 @@ void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
 // the obstacle-avoidance path.
 Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target); // FUN_062e55b0
 
-// FUN_062e5c00, __cdecl. Ghidra recovered one of four parameters; its unaff_ESI is the
-// default-1.0f return slot, unaff_EBX the Radius out-param, unaff_retaddr / (float)param_1
-// the third / fourth parameters, and -(float)pfVar2 is -TurnRadius. Callers 062d563f
+// FUN_062e5c00, __cdecl, four parameters. ESI and EBX hold the default-1.0f return slot and
+// the Radius out-param; AngularSpeed and LinearSpeed are the third and fourth parameters,
+// and the negated term is -TurnRadius. Callers 062d563f
 // (passes cached *(Obj+0x60) / *(Obj+0x5c) as the speeds) and 062ddb91.
 //
 // What it computes -- a steering cost in radians for reaching Point:
@@ -539,7 +539,7 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed); // FUN_062e5c00
 
 // FUN_062e6200. Iface->get_type() (IObjInspect slot +0x88), or 0 on null Iface or
-// failure. Retail reuses its own argument slot as the out-param (Ghidra's unaff_retaddr).
+// failure. Retail reuses its own argument slot as the out-param.
 // Callers mask the result: 0x3 in FindObjectDockingAtBase, 0x30000 in
 // BuzzBehavior::EvaluateReadiness, 0x7f0000 in DockBehavior/FollowBehavior::
 // CheckClearanceProgress.
@@ -567,7 +567,7 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
 // from the iface's slot 0xc at ComputeBankedSteeringFrame's call site.
 Vector TransformVectorByMatrix(Matrix const& m, Vector const& v);
 
-// FUN_062e2c70 (no Ghidra pseudocode; AISteer.cpp carries the hand trace,
+// FUN_062e2c70 (AISteer.cpp carries the detailed notes, the
 // .rdata constants and the nine __cdecl arguments).
 //
 // Out = (m_P0 + m_P1) * Ratio + m_P2 * ZFactor, where m_P0/m_P1/m_P2 are Command's scalar
@@ -616,7 +616,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 // SustainedThresholdTimer (FUN_062e6a20) is declared in SystemManager.h, next to the
 // timer table that holds eleven of them.
 
-// FUN_062e60e0 (Ghidra's unaff_ESI is an artifact). Leaf helper with ~21 callers:
+// FUN_062e60e0. Leaf helper with ~21 callers:
 // fetches a position through Iface's vtable slot 0x2c (this, void** UnusedOut,
 // Vector* Out); the middle out-param lands in the stack copy of Iface and is never
 // read. If Iface is null, or the call returns non-zero (after which slot 0x20 is also

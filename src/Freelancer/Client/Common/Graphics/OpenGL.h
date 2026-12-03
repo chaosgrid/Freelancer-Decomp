@@ -8,7 +8,7 @@
 #pragma once
 
 #include "Math/Math3D.h"
-#include "../ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 // This is the layer the client draws all its flat geometry through: the fade quad, and anything
 // else that would have been a glBegin/glVertex/glEnd block. Vertices are accumulated into two
@@ -208,7 +208,7 @@ void Win3DOnPresentFrame();
 // Exposed because the projection setter is what writes it and glEnd is what reads it.
 extern Transform g_Win3DModelview;
 
-// FUN_004215b0 — write identity 3×3 into *Out (nine floats, no translation).
+// FUN_004215b0 -- write identity 3x3 into *Out (nine floats, no translation).
 void Win3DIdentityRotation3X3(Matrix* out);
 
 // FUN_00422690 — g_Win3DModelview = ObjectOrNull ? view(vt+0x40) * Xform : Xform;

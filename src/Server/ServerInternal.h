@@ -11,7 +11,7 @@ class CSrvGameObject;
 class RenderDisplayList;
 class CRDLNode;
 
-// FLChatServer.cpp (FLChatServer.cpp)
+// FLChatServer.cpp
 unsigned int MakeChatID(unsigned int id);
 // FUN_06d1b1b0's port (shared with the cheat report).
 void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node);
@@ -26,7 +26,7 @@ struct GroupMsgPayload {
     unsigned int param;
 };
 
-// ServerSpace.cpp (ServerSpace.cpp)
+// ObjectLookup.cpp
 void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID);
 
 // PlayerDB.cpp
@@ -36,10 +36,10 @@ void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID);
 // FUN_06d4a5d0 calls before Reputation::Vibe::Alloc (.text:06d4ace3).
 void Server_VibeID_Alloc(unsigned int* outID);
 
-// PlayerDB.cpp (PlayerDB.cpp)
+// PlayerDB.cpp
 unsigned short AccountNameFileXorKey();
 
-// SrvMisc.cpp (SrvMisc.cpp)
+// SrvMisc.cpp
 namespace pub {
 namespace SpaceObj {
 void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
@@ -52,8 +52,8 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
 // IServerImpl.cpp
 void Server_SaveSinglePlayerState(ISave* writer);
 
-// The controller list (dlls.cpp, Dlls.cpp) and pub::SetTimer's body (pubMisc.cpp,
-// PubMisc.cpp). Server_ControllerDispatch, pub::Controller::_SendMessage's dispatch
+// The controller list (Dlls.cpp) and pub::SetTimer's body (PubMisc.cpp).
+// Server_ControllerDispatch, pub::Controller::_SendMessage's dispatch
 // core, is declared in Controller.h.
 extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval);
 extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int param1,
@@ -75,7 +75,7 @@ void Server_ControllerCleanup();
 void Server_TimerTick(float dt);
 extern char g_DllPath[0x104]; // DAT_06d8f654, the path pub::DLL_LoadLibrary loads from
 
-// ServerSpace.cpp (ServerSpace.cpp)
+// ObjectLookup.cpp
 void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp);
 void Server_CleanupPhysics();
 void Server_PhysicsUpdate(float dt);

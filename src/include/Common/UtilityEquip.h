@@ -438,6 +438,7 @@ static_assert(sizeof(CEInternalFX) == 0x24, "CEInternalFX sizeof 0x24");
 
 #include "ActionDB.h"
 
+// Parts of a split header, included in place.
 #include "Common/Steering.h"
 
 

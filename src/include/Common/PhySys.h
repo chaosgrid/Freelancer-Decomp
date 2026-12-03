@@ -54,8 +54,8 @@ template <class T> class IVP_U_Vector;
 //   ?GetCurrentTime@PhySys@@YA?AVIVP_Time@@I@Z                     (defined in ivp_core.h)
 //   ?mindist_entered_volume@PhyCollisionStateManager@PhySys@@UAEXPAVIVP_Controller_Phantom@@PAVIVP_Mindist_Base@@@Z
 //   ?get_other_object@PhyCollisionStateManager@PhySys@@IAEPAVIVP_Real_Object@@PAVIVP_Mindist_Base@@@Z
-// Only the names are needed here: IVP_Mindist_Base is in src/IVP/ivp_physics/ivp_mindist.h,
-// IVP_Controller_Phantom in src/IVP/ivp_physics/ivp_phantom.h.
+// Only the names are needed here: IVP_Mindist_Base is in src/IVP/ivp_collision/ivp_mindist.h,
+// IVP_Controller_Phantom in src/include/IVP/ivp_phantom.h.
 class IVP_Time;
 class IVP_Mindist_Base;
 class IVP_Controller_Phantom;
@@ -74,7 +74,7 @@ class CFLControllerGolem;
 #include "IVP/ivp_controller.h"
 // IVP_Listener_Phantom -- PhyCollisionStateManager's base (RTTI COL 063a6948:
 // PhyCollisionStateManager, IVP_Listener_Phantom at 0).
-#include "../../IVP/ivp_physics/ivp_phantom.h"
+#include "IVP/ivp_phantom.h"
 // CheapSet<CObject*> -- PhyCollisionStateManager::get_intruding_cobjs' out set.
 #include "CheapSet.h"
 #include "Math/Math3D.h"

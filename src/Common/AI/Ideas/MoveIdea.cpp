@@ -52,7 +52,7 @@ namespace
 // MoveIdea
 // ----------------------------------------------------------------------------
 
-// FUN_062d4e60 (no Ghidra decompile). Field citations are in MoveIdea.h.
+// FUN_062d4e60. Field citations are in MoveIdea.h.
 CMoveIdea::CMoveIdea()
     : CBaseIdea()
     , m_Watcher()
@@ -73,7 +73,7 @@ CMoveIdea::CMoveIdea()
 {
 }
 
-// Own vtable slot 0 override -- LAB_062d4f20 (RET 0xc, no Ghidra decompile).
+// Own vtable slot 0 override -- LAB_062d4f20 (RET 0xc).
 bool CMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
 {
     if (inObject == nullptr || inHandle == nullptr)
@@ -100,7 +100,7 @@ bool CMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorM
     return true;
 }
 
-// Own vtable slot 1 override -- LAB_062d4fa0 (RET 4, no Ghidra decompile).
+// Own vtable slot 1 override -- LAB_062d4fa0 (RET 4).
 // Returns 3 (no Object), 1 (arrived, after Commit()), 2 (the cruise gate refused)
 // or 0. Retail pins EBP to the literal 2 at .text:062d51dc and uses it both as an
 // immediate argument and as that return value.
@@ -440,7 +440,7 @@ void CMoveIdea::SetDirectionFrom(Matrix const* src)
     NormalizeInPlace(m_Direction);
 }
 
-// FUN_062d5760, RET 4 (Ghidra's decompile is corrupt; ported from the listing).
+// FUN_062d5760, RET 4.
 void CMoveIdea::SetWatchObject(void const* object2)
 {
     // Retail captures the PathfindManager pointer before the null test.

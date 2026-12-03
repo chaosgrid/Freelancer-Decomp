@@ -7,8 +7,8 @@
 //
 // Retail: Content.dll, TU27 (06eef190-06ef0550).
 
-#include "RandomMissions/RandomMission.h"
-#include "RandomMissions/RandomMissionObject.h"
+#include "RandomMission.h"
+#include "RandomMissionObject.h"
 #include "Core/ContentMessageRouter.h"
 #include "Common/CmnMisc.h"
 #include "Common/Net.h"
@@ -20,9 +20,9 @@
 #include "Core/ContentPlayerState.h"
 #include "NPCs/FactionProps.h"
 #include "Encounters/RandomEncounters.h"
-#include "RandomMissions/RandomMissionDB.h"
-#include "RandomMissions/RandomMissionGen.h"
-#include "RandomMissions/RandomMissionMachine.h"   // CRmRuntimeMachine, CreateRmRuntimeMachine
+#include "RandomMissionDB.h"
+#include "RandomMissionGen.h"
+#include "RandomMissionMachine.h"   // CRmRuntimeMachine, CreateRmRuntimeMachine
 #include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"
 #include "Common/Goods.h"

@@ -6,7 +6,7 @@
 // names and looked up by CreateID. The sound heap plays an archetype (a SoundArch or a voice
 // message) through ISoundManager. This is the client side only, not SoundManager.dll internals.
 //
-// Retail: freelancer.exe, Client\cmn\SoundArch.cpp and Client\cmn\Sound.cpp.
+// Retail: freelancer.exe, Client\cmn\SoundArch.cpp, Sound.cpp and Sound.h.
 
 #pragma once
 

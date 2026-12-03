@@ -35,14 +35,16 @@ struct CSystemInfo;
 struct SystemZone;
 struct ZonePathLabel;
 
+// Parts of a split header, included in place.
 #include "Encounters/ZonePopulation.h"
-#include "Universe/SystemZoneEnumerator.h"
+#include "SystemZoneEnumerator.h"
 
 // ---------------------------------------------------------------------------------------
 // TU58 -- m_SystemInfo.
 // ---------------------------------------------------------------------------------------
 
-#include "Universe/TradeLane.h"
+// Parts of a split header, included in place.
+#include "TradeLane.h"
 
 // TU53 FUN_06f611a0 (cdecl): squared distance from Point to the segment Start-End;
 // OutClosest receives the nearest point of the segment. Lives here because the trade-lane

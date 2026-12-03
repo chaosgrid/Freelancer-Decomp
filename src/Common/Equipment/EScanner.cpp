@@ -130,8 +130,8 @@ void ScanList::Remove(IObjRW* obj)
     m_Count = writeIndex;
 }
 
-// FUN_062c2720 (follows the listing; Ghidra's output is wrecked by the __chkstk probe of the
-// 0x2030-byte frame). Two phases, each candidate gated through Filt->add_obj (no null check on
+// FUN_062c2720 (the 0x2030-byte frame is probed through __chkstk).
+// Two phases, each candidate gated through Filt->add_obj (no null check on
 // Filt): a spatial-bucket sphere query of up to 0x800 hits for the 0xfdff types, then a
 // get-next walk for the 0xffff0200 types tested strictly closer than Range. A full list ends
 // phase 1 but returns from phase 2. Returns the number appended.

@@ -1,4 +1,4 @@
-// The MissionBriefing client state: shows the briefing window with the NeuroNetNavMap in
+// The MissionBriefing client state: shows the briefing window with the CNNNavMap in
 // briefing mode and returns to space once the player continues. Declared in
 // MissionBriefing.h.
 //
@@ -215,7 +215,7 @@ namespace
             return;
         LeaveBriefing(state);
         StoryStarReset();
-        // The window's first child, the NeuroNetNavMap, gets the close message 0xef02.
+        // The window's first child, the CNNNavMap, gets the close message 0xef02.
         CWin3D* const navMap = state->m_ParentWindow->GetChildHead();
         if (navMap != nullptr)
             navMap->ProcessMessage(WIN_MSG_HIDE, 0, 0);

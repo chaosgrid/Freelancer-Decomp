@@ -211,8 +211,8 @@ void FormationLeaderState::Update(float dt)
 }
 
 // ============================================================================
-// FUN_062ebf50 -- ComputeFormationFollowerEnvelope. Translated from the raw listing; the
-// Ghidra decompile is unusable here (MSVC reuses several frame slots). See
+// FUN_062ebf50 -- ComputeFormationFollowerEnvelope. MSVC reuses several frame slots in
+// this function. See
 // Common/SystemManager.h for the call shape and the out-struct field table.
 //
 // x87 compares are written as plain `<` / `>`: false on NaN, the same branch retail takes.

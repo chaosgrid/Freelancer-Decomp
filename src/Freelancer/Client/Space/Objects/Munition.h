@@ -1,7 +1,7 @@
 // Declarations of the projectile game objects (projectile, munition, beam, mine,
 // countermeasure, guided) and the loot game object.
 //
-// Retail: freelancer.exe, Client\space\Munition.cpp and Loot.cpp.
+// Retail: freelancer.exe, Client\Space\Munition.cpp and Loot.cpp.
 
 #pragma once
 

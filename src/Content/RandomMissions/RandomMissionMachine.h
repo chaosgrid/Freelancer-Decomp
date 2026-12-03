@@ -10,9 +10,9 @@
 #pragma once
 
 #include "Missions/MissionObject.h"          // MissionObjectiveList, CMissionObject, CMissionPlayer
-#include "RandomMissions/RandomMission.h"          // RmRefAddRef / RmRefRelease (CRmOffer) for RmRef
-#include "RandomMissions/RandomMissionOffer.h"     // CRmOffer, CRmVignetteOffer, RmLootSpawn, RmSolarSpawn
-#include "RandomMissions/RandomMissionRuntime.h"   // CRmMachineGroup, CRmObjective, IRmTextParamSource
+#include "RandomMission.h"          // RmRefAddRef / RmRefRelease (CRmOffer) for RmRef
+#include "RandomMissionOffer.h"     // CRmOffer, CRmVignetteOffer, RmLootSpawn, RmSolarSpawn
+#include "RandomMissionRuntime.h"   // CRmMachineGroup, CRmObjective, IRmTextParamSource
 #include "Common/Net.h"
 #include "Common/FixedString.h"
 #include "X86Math/X86Math.h"

@@ -7,7 +7,7 @@
 
 #include "FontString.h"
 #include "Port/BitCast.h"
-#include "MsvcrtNumericFormat.h"
+#include "Port/MsvcrtNumericFormat.h"
 
 #include "FontAtlas.h"
 #include "FontImp.h"
@@ -478,7 +478,7 @@ void CFontStringChild::SetShadow(unsigned char value)
 
 void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
 {
-    // LAB_00412e50 (RET 0xc; no Ghidra function there). The second and third arguments are the
+    // LAB_00412e50 (RET 0xc). The second and third arguments are the
     // left and right trim of the string box (UIListBoxBase.cpp passes its overflow as the third).
     float const trimLeft = drawCtx;
     float const trimRight = drawArg;

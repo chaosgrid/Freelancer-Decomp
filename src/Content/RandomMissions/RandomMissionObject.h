@@ -13,7 +13,7 @@
 #pragma once
 
 #include "Missions/MissionObject.h"
-#include "RandomMissions/RandomMission.h"      // CRandomMissionData, RmRef
+#include "RandomMission.h"      // CRandomMissionData, RmRef
 #include "Common/Net.h"
 
 #include <map>

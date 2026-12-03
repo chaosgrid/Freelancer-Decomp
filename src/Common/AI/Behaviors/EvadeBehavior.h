@@ -4,7 +4,7 @@
 // Its constructor builds a DodgeIdea, a BreakAwayIdea, a DodgeMissileIdea, a FaceIdea and an
 // AfterburnerIdea. The RTTI and layout notes are below the includes.
 //
-// Retail: Common.dll, class EvadeBehavior.
+// Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class EvadeBehavior.
 
 #pragma once
 

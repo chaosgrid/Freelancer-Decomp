@@ -11,14 +11,14 @@
 // 06fcd54c).
 #include "Core/StaticIDs.h"
 
-#include "Bases/BaseSupport.h"
+#include "BaseSupport.h"
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStageNames.h"
-#include "Bases/GenericScripts.h"     // StartBarCharacterScript (FUN_06f00b60)
-#include "Bases/MissionVendorOffers.h" // BuildMissionVendorOffers / ClearMissionVendorOffers (TU35)
-#include "Bases/BasePop.h"                // BasePopHasPlayer (FUN_06eb3390)
+#include "GenericScripts.h"     // StartBarCharacterScript (FUN_06f00b60)
+#include "MissionVendorOffers.h" // BuildMissionVendorOffers / ClearMissionVendorOffers (TU35)
+#include "BasePop.h"                // BasePopHasPlayer (FUN_06eb3390)
 #include "RandomMissions/RandomMission.h"      // CRandomMissionLoader::CanAccept / Release
 #include "Common/INIReader.h"
 #include "Server/Pub.h"

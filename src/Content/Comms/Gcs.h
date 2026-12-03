@@ -171,7 +171,7 @@ public:
     std::vector<unsigned int> m_TextIDs;  // +0x18 (allocator byte +0x14)
     CSystemInfo* m_System;                // +0x24 null makes the line unplayable
     // +0x28: the IDS of the order the client plays the texts in (GcsPermutationIDs; the
-    // client's hud_comm reads it as an order string). Passed as SendSpaceComm's m_PermutationIDs.
+    // client's HUDComm.cpp reads it as an order string). Passed as SendSpaceComm's m_PermutationIDs.
     // CanPlay needs it non-zero.
     unsigned int m_PermutationIDs;
     // +0x2c: the IDS of the comm's caption (the client's m_CaptionIDs; 0 here, the random

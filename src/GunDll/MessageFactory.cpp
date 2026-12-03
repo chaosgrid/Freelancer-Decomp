@@ -13,7 +13,7 @@
 #include "GunMessages.h"
 #include "Text.h"
 #include "XMLParser.h"
-#include "XmlDocument.h"
+#include "XMLDocument.h"
 #include "GunDll/Protocol.h"
 
 #include <string.h>

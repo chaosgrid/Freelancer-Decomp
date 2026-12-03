@@ -5,7 +5,7 @@
 //
 // See src/Server/GF/BaseDB.h for the object model and the RTTI evidence.
 //
-// Retail: Server.dll, Server\GF\BaseDB.cpp.
+// Retail: Server.dll, Server\gf\BaseDB.cpp.
 
 #include "BaseDB.h"
 #include "Server/Pub.h"          // Players, PlayerDB

@@ -6,7 +6,7 @@
 // quaternion and matrix operations the other Thorn files need. Declarations are in ThornInternal.h and
 // the architecture in docs/re/thorn.md.
 //
-// Retail: Thorn.dll.
+// Retail: Thorn.dll, Src\THORN\Thorn.cpp and the DllMain parts of ParamCurve.cpp, SplinePath.cpp.
 
 #include "ThornInternal.h"
 #include "Port/BitCast.h"
@@ -34,7 +34,7 @@ void ThornFdump(const char* message)
     if (g_Fdump != nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\Thorn.cpp", 0,
+              "ThornEvent.cpp", 0,
               TextOrEmpty(message));
     }
 }

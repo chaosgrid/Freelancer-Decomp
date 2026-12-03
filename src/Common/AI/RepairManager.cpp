@@ -144,7 +144,7 @@ bool CRepairManager::Enumerate(unsigned short const& id, Archetype::CEquipmentAr
 // leaderMakesMeTougher applies) or else of the owner. Structural twin of
 // RefreshWeaponFireControlConfig (FUN_062eb6c0, AIFireControl.cpp), including the
 // Owner->m_LeaderParamsBorrowed = 1 latch. Retail does not test ExternalIface or the get_sys() result.
-// Ghidra names the get_sys() call CPlayerTradeOffer::GetTargetPlayerID (an ICF fold).
+// The get_sys() call target is an ICF fold shared with CPlayerTradeOffer::GetTargetPlayerID.
 // Returns true on every path.
 // ============================================================================
 bool CRepairManager::RefreshFromPersonality()

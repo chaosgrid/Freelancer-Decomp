@@ -3069,6 +3069,8 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         return StartPsysPropAnim(scene);
     if (&m_Desc == &m_AudioPropDesc.common)
         return StartAudioPropAnim(scene);
+    // Port-only check: the original has no such report, and the scene loop rejects event types
+    // outside 1..19 before it calls Start, so the scene loop never reaches this branch.
     if (m_Type < THORN_EVENT_TYPE_MIN || m_Type > THORN_EVENT_TYPE_MAX)
     {
         ThornFdump("Start attempted on event with unknown type\n");

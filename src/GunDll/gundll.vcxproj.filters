@@ -54,7 +54,7 @@
     <ClInclude Include="XMLParser.h">
       <Filter>Xml</Filter>
     </ClInclude>
-    <ClInclude Include="XmlDocument.h">
+    <ClInclude Include="XMLDocument.h">
       <Filter>Xml</Filter>
     </ClInclude>
     <ClInclude Include="XMLWriter.h">
@@ -119,7 +119,7 @@
     <ClCompile Include="XMLParser.cpp">
       <Filter>Xml</Filter>
     </ClCompile>
-    <ClCompile Include="XmlDocument.cpp">
+    <ClCompile Include="XMLDocument.cpp">
       <Filter>Xml</Filter>
     </ClCompile>
     <ClCompile Include="XMLWriter.cpp">

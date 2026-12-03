@@ -2,7 +2,7 @@
 // ship pads, steps the camera moves and buttons every frame, and draws the room. Declared in
 // RoomControl.h.
 //
-// Retail: freelancer.exe, Client\gf\RoomControl.cpp.
+// Retail: freelancer.exe, Client\gf\RoomControl.cpp and Client\cmn\MaterialLib.cpp.
 
 #include "RoomControl.h"
 #include "Port/BitCast.h"

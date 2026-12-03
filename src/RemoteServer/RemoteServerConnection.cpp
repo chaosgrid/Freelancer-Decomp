@@ -178,7 +178,7 @@ void CRemoteServerImpl::PushToServer(CDAPacket* packet)
     typedPacket->Release();
 }
 
-// 06bd9cd0 (no Ghidra function; LAB_06bd98a0 tail-jumps here). Retail skips only the 2-byte id
+// 06bd9cd0 (LAB_06bd98a0 tail-jumps here). Retail skips only the 2-byte id
 // of a packet that fails Allocate or Decode (06bd9d1d, 06bd9d2f JNE 06bd9d47) and leaks a
 // packet whose Decode failed, then reads the rest of its body as ids. The wire carries no
 // packet length, so the port keeps the skip only for an id it has no type for: a client packet

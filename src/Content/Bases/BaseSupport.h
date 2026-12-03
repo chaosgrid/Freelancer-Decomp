@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "Bases/BaseDB.h"             // BarMissionOfferData
+#include "BaseDB.h"             // BarMissionOfferData
 #include "Common/Archetype.h"   // CacheString
 #include "Common/Goods.h"       // NewsBroadcastDescription
 

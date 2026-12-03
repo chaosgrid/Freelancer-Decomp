@@ -43,14 +43,14 @@ Most modules copy the same routine to turn a value into a number (here called th
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L331), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L198), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L343), [TriMesh.cpp](../../src/RendComp/TriMesh.cpp#L41), [AppearancePool.cpp](../../src/Alchemy/AppearancePool.cpp#L471), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L628).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L334), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L199), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L341), [TriMesh.cpp](../../src/RendComp/TriMesh.cpp#L42), [AppearancePool.cpp](../../src/Alchemy/AppearancePool.cpp#L471), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L605).
 
 ---
 
 ## 2. Start-up sequence and the sections that drive it
 
 1. `DALib::Startup` loads the file (above) with `SetINIConfig(path, 0)`.
-2. `FCOManager::LoadConfiguration` ([DACOM.cpp](../../src/DACOM/DACOM.cpp#L570)) reads `[DACOM]` and then loads the DLLs in `[Libraries]`. It runs once per process.
+2. `FCOManager::LoadConfiguration` ([DACOM.cpp](../../src/DACOM/DACOM.cpp#L571)) reads `[DACOM]` and then loads the DLLs in `[Libraries]`. It runs once per process.
 3. `DALib::Startup` creates the `SystemContainer`, which reads `[System]` and creates the listed components (section 5).
 4. The engine (`EngBase`) reads `[Engine]`; the render manager (`RendComp`) reads `[RenderManager]` (sections 6, 7). Each component reads its own section when it initialises (sections 8 to 13).
 
@@ -60,24 +60,24 @@ Failures in a component are logged and skipped rather than aborting, unless note
 
 ## 3. `[DACOM]`
 
-Read by `FCOManager::LoadConfiguration` ([DACOM.cpp](../../src/DACOM/DACOM.cpp#L570)).
+Read by `FCOManager::LoadConfiguration` ([DACOM.cpp](../../src/DACOM/DACOM.cpp#L571)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A relative value that starts with `.` but is not one of those forms (for example `.x` or a lone `.`) never advances and **hangs** (retail behaviour). | [DACOM.cpp](../../src/DACOM/DACOM.cpp#L586) |
-| `IgnoreDACOMEnv` | bool | false | Controls whether the environment variable `DACOM` may replace `DllPath`. A value whose first four characters are `true` (case-insensitive, so `trueish` also counts) ignores the variable. A value that does not start with `false` and whose `atoi` is non-zero (for example `1`) also ignores it. Everything else, including `yes` and an empty value, leaves the variable active. | [DACOM.cpp](../../src/DACOM/DACOM.cpp#L652) |
+| `DllPath` | path | none (empty: `SearchPath` uses its default order: exe directory, system directories, `PATH`) | Directory searched for the DLLs named in `[Libraries]`. An absolute value (first character `\` or `/`, or second character `:`) is used as is. Any other value is relative to the **directory of the executable**: leading `.\` (or `./`) segments are skipped and each leading `..\` (or `../`) climbs one directory, then the remainder is appended (`.\` gives the exe directory itself). A relative value that starts with `.` but is not one of those forms (for example `.x` or a lone `.`) never advances and **hangs** (retail behaviour). | [DACOM.cpp](../../src/DACOM/DACOM.cpp#L587) |
+| `IgnoreDACOMEnv` | bool | false | Controls whether the environment variable `DACOM` may replace `DllPath`. A value whose first four characters are `true` (case-insensitive, so `trueish` also counts) ignores the variable. A value that does not start with `false` and whose `atoi` is non-zero (for example `1`) also ignores it. Everything else, including `yes` and an empty value, leaves the variable active. | [DACOM.cpp](../../src/DACOM/DACOM.cpp#L653) |
 
-**Environment variable `DACOM`.** Unless ignored as above, if the process environment contains `DACOM`, its text **replaces** `DllPath` entirely (it is used verbatim as the search directory, whatever the INI said). It is read with `getenv("DACOM")` ([DACOM.cpp](../../src/DACOM/DACOM.cpp#L663)); there is no other environment variable.
+**Environment variable `DACOM`.** Unless ignored as above, if the process environment contains `DACOM`, its text **replaces** `DllPath` entirely (it is used verbatim as the search directory, whatever the INI said). It is read with `getenv("DACOM")` ([DACOM.cpp](../../src/DACOM/DACOM.cpp#L664)); there is no other environment variable.
 
 ---
 
 ## 4. `[Libraries]`
 
-Loaded by `FCOManager::LoadLibraries` ([DACOM.cpp](../../src/DACOM/DACOM.cpp#L684)) and `AddLibrary` ([DACOM.cpp](../../src/DACOM/DACOM.cpp#L399)).
+Loaded by `FCOManager::LoadLibraries` ([DACOM.cpp](../../src/DACOM/DACOM.cpp#L685)) and `AddLibrary` ([DACOM.cpp](../../src/DACOM/DACOM.cpp#L400)).
 
 | Entry | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| one DLL per line | bare word | none | Repeatable and ordered: the DLLs are loaded in file order, and the order is observable (a module's factories are registered from its `DllMain`; later sections create components by name from them). The first word of the line is the name; anything after the first blank, tab or `;` is cut. The name must carry its extension (`ReadFile.dll`) because no default extension is added, and cannot contain spaces. It is resolved with `SearchPathA(DllPath, name)`: a bare name is searched in `DllPath`; a name given as an absolute path is used as is. The file in `bin\` lists bare names and sets `DllPath = .\`, which resolves to the executable's directory, so the DLLs built from `src/` are the ones loaded. A name that is not found logs "unable to find dll" and is skipped; a DLL that fails to load logs "unable to load dll" and is skipped. The component manager is considered initialised when at least one DLL loaded. Lines are read into a 260-byte buffer. | [DACOM.cpp](../../src/DACOM/DACOM.cpp#L687) |
+| one DLL per line | bare word | none | Repeatable and ordered: the DLLs are loaded in file order, and the order is observable (a module's factories are registered from its `DllMain`; later sections create components by name from them). The first word of the line is the name; anything after the first blank, tab or `;` is cut. The name must carry its extension (`ReadFile.dll`) because no default extension is added, and cannot contain spaces. It is resolved with `SearchPathA(DllPath, name)`: a bare name is searched in `DllPath`; a name given as an absolute path is used as is. The file in `bin\` lists bare names and sets `DllPath = .\`, which resolves to the executable's directory, so the DLLs built from `src/` are the ones loaded. A name that is not found logs "unable to find dll" and is skipped; a DLL that fails to load logs "unable to load dll" and is skipped. The component manager is considered initialised when at least one DLL loaded. Lines are read into a 260-byte buffer. | [DACOM.cpp](../../src/DACOM/DACOM.cpp#L685) |
 
 If the section is missing the manager logs "[Libraries] group not found" and stays uninitialised (`SetINIConfig` still reports success, so `DALib::Startup` goes on without any library). **No fallback**: a name that cannot be resolved through `DllPath` is never looked up anywhere else.
 
@@ -91,7 +91,7 @@ Read by `FSystemContainer::LoadSystemComponents` ([SystemContainer.cpp](../../sr
 |---|---|---|---|---|
 | `Name` or `Name = extra` | component name + optional text | none | One system component per line, in order; an absent section means no components. Each name is passed to `CreateInstance` as an aggregate description together with the optional text after `=`. A line that is empty or whose first character is `;` is skipped; the name is cut at the first blank or tab. The result of every line is logged as a notice (`OK` or `FAILED`); a failed component is dropped and the next line is still processed. After the last line all components are initialised (`Initialize`), and a component whose initialisation fails is removed. The line buffer is 256 characters. Names are the component names registered by the loaded libraries and are not validated. | [SystemContainer.cpp](../../src/System/SystemContainer.cpp#L336) |
 
-The component that is created reads the `extra` text. The only component documented here that uses it is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/RP9/RP9.cpp#L1255)).
+The component that is created reads the `extra` text. The only component documented here that uses it is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/RP9/RP9.cpp#L1257)).
 
 Component names used in the files shipped with the game and in `bin/DACOM.INI` (the retail files name the Direct3D 8 pipeline `DirectX8`, the port's RP9 registers `DirectX9`): `DirectX9`, `TextureLibrary`, `MaterialLibrary`, `MaterialBatcher`, `SoundManager`, `SoundStreamer`, `Alchemy`, `VMeshLibrary`, `MaterialAnimation`, `FxRuntime`.
 
@@ -99,11 +99,11 @@ Component names used in the files shipped with the game and in `bin/DACOM.INI` (
 
 ## 6. `[Engine]`
 
-Read by `FEngineObject::LoadEngineComponents` ([EngineObject.cpp](../../src/EngBase/EngineObject.cpp#L656)); line parser `ParseEngineProfileLine` ([EngineObject.cpp](../../src/EngBase/EngineObject.cpp#L605)).
+Read by `FEngineObject::LoadEngineComponents` ([EngineObject.cpp](../../src/EngBase/EngineObject.cpp#L639)); line parser `ParseEngineProfileLine` ([EngineObject.cpp](../../src/EngBase/EngineObject.cpp#L605)).
 
 | Entry | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `Name` or `Name = value` | component name + optional token | none | One engine sub-component per line, in order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the shipped files). The line is split on blanks and tabs: the first token is the name; a token `=` followed by one more token supplies the value handed to the component (only a single token, no spaces); a token starting with `;` ends the line. Each component is created by name and aggregated into the engine; a creation failure is logged and the line skipped. In a second pass every created component is initialised; one whose initialisation fails is removed again (warning). | [EngineObject.cpp](../../src/EngBase/EngineObject.cpp#L656) |
+| `Name` or `Name = value` | component name + optional token | none | One engine sub-component per line, in order (`Animation`, `Hardpoint`, `Deformable`, `RenderManager`, `FLAppearance`, `VMeshWire` in the shipped files). The line is split on blanks and tabs: the first token is the name; a token `=` followed by one more token supplies the value handed to the component (only a single token, no spaces); a token starting with `;` ends the line. Each component is created by name and aggregated into the engine; a creation failure is logged and the line skipped. In a second pass every created component is initialised; one whose initialisation fails is removed again (warning). | [EngineObject.cpp](../../src/EngBase/EngineObject.cpp#L674) |
 
 If `[Engine]` is missing the engine silently loads no sub-components. If the profile parser cannot be acquired, loading fails.
 
@@ -117,39 +117,39 @@ Read by `FRenderManager::LoadPlugins` ([RenderManager.cpp](../../src/RendComp/Re
 
 | Entry | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `PluginName` | bare word | none | One render plug-in per line, created in the listed order (`VMesh`, `TriMesh`, `SphereMesh`). Lines beginning with `;` are skipped; the name is cut at the first blank, tab or `;`. The order is significant: the shipped file notes that `TriMesh` must come before `SphereMesh` because "subsystems attempt to create objects in order listed". A plug-in that cannot be created is skipped silently. | [RenderManager.cpp](../../src/RendComp/RenderManager.cpp#L336) |
+| `PluginName` | bare word | none | One render plug-in per line, created in the listed order (`VMesh`, `TriMesh`, `SphereMesh`). Lines beginning with `;` are skipped; the name is cut at the first blank, tab or `;`. The order is significant: the shipped file notes that `TriMesh` must come before `SphereMesh` because "subsystems attempt to create objects in order listed". A plug-in that cannot be created is skipped silently. | [RenderManager.cpp](../../src/RendComp/RenderManager.cpp#L324) |
 
 A missing section logs "[RenderManager] section not found!" and the manager fails to initialise.
 
 ### 7.2 `[TriMesh]`
 
-Read by `TriMeshPluginReadProfile` ([TriMesh.cpp](../../src/RendComp/TriMesh.cpp#L41)).
+Read by `TriMeshPluginReadProfile` ([TriMesh.cpp](../../src/RendComp/TriMesh.cpp#L42)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `Tristrips` | bool / retail integer | 1 | Non-zero keeps triangle-strip rendering enabled, 0 disables it. Value parsed as in 1.1. The key spelling in the code is `Tristrips`; the files in `bin\` write `tristrips` (matching is case-insensitive). | [TriMesh.cpp](../../src/RendComp/TriMesh.cpp#L66) |
+| `Tristrips` | bool / retail integer | 1 | Non-zero keeps triangle-strip rendering enabled, 0 disables it. Value parsed as in 1.1. The key spelling in the code is `Tristrips`; the files in `bin\` write `tristrips` (matching is case-insensitive). | [TriMesh.cpp](../../src/RendComp/TriMesh.cpp#L67) |
 
 ---
 
 ## 8. `[RenderPipeline]` (RP9, the Direct3D 9 pipeline)
 
-The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of retail's RP8 (Direct3D 8) pipeline, read in the same order. All keys are read once in `FDirectX9::Startup` ([RP9.cpp](../../src/RP9/RP9.cpp#L2797)) with the retail integer parser (1.1) unless stated. `Pipeline->Startup(nullptr)` is how the client starts it.
+The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of retail's RP8 (Direct3D 8) pipeline, read in the same order. All keys are read once in `FDirectX9::Startup` ([RP9.cpp](../../src/RP9/RP9.cpp#L2790)) with the retail integer parser (1.1) unless stated. `Pipeline->Startup(nullptr)` is how the client starts it.
 
 ### 8.1 Device creation and flags
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Read (up to 127 characters) when the section name differs from the previously started one; the value is **not used afterwards** in the port. | [RP9.cpp](../../src/RP9/RP9.cpp#L2805) |
+| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Read (up to 127 characters) when the section name differs from the previously started one; the value is **not used afterwards** in the port. | [RP9.cpp](../../src/RP9/RP9.cpp#L2807) |
 | `DeviceType` | string | `Hardware` | Read like `DeviceId`; **not used afterwards**. | same |
 | `DeviceTypeFallback` | int | 0 | Read like `DeviceId`; **not used afterwards**. | same |
-| `MGSDB` | path | empty | Hardware-quirk database (e.g. `FLConfigDatabase.txt`); up to 127 characters, used as written. An empty value skips the database. The file uses its own syntax, not INI. | [RP9.cpp](../../src/RP9/RP9.cpp#L2816) |
-| `FPU_PRESERVE` | bool | 0 | Non-zero adds `D3DCREATE_FPU_PRESERVE` (0x2). | [RP9.cpp](../../src/RP9/RP9.cpp#L2827) |
+| `MGSDB` | path | empty | Hardware-quirk database (e.g. `FLConfigDatabase.txt`); up to 127 characters, used as written. An empty value skips the database. The file uses its own syntax, not INI. | [RP9.cpp](../../src/RP9/RP9.cpp#L2818) |
+| `FPU_PRESERVE` | bool | 0 | Non-zero adds `D3DCREATE_FPU_PRESERVE` (0x2). | [RP9.cpp](../../src/RP9/RP9.cpp#L2829) |
 | `MULTITHREADED` | bool | 0 | Non-zero adds `D3DCREATE_MULTITHREADED` (0x4). | same |
 | `PUREDEVICE` | bool | 0 | Non-zero adds `D3DCREATE_PUREDEVICE` (0x10). | same |
-| `SOFTWARE_VERTEXPROCESSING` | bool | 0 | Checked first: non-zero selects software vertex processing (0x20). | [RP9.cpp](../../src/RP9/RP9.cpp#L2835) |
+| `SOFTWARE_VERTEXPROCESSING` | bool | 0 | Checked first: non-zero selects software vertex processing (0x20). | [RP9.cpp](../../src/RP9/RP9.cpp#L2837) |
 | `MIXED_VERTEXPROCESSING` | bool | 0 | Checked only if the software key is 0: non-zero selects mixed (0x80). | same |
 | `HARDWARE_VERTEXPROCESSING` | bool | 0 | Read, but **hardware processing (0x40) is chosen whenever neither of the two keys above is non-zero, whatever this key says.** The vertex-processing keys are mutually exclusive in this priority order. | same |
-| `LOCKABLE_BACKBUFFER` | bool | 0 | Allow locking the back buffer. (The retail `DACOM.INI` comment misspells it `LOCAKABLE_BACKBUFFER`; the misspelling is never read.) | [RP9.cpp](../../src/RP9/RP9.cpp#L2851) |
+| `LOCKABLE_BACKBUFFER` | bool | 0 | Allow locking the back buffer. (The retail `DACOM.INI` comment misspells it `LOCAKABLE_BACKBUFFER`; the misspelling is never read.) | [RP9.cpp](../../src/RP9/RP9.cpp#L2853) |
 | `USE_SYSLOCK` | bool | 0 | Take the Windows-wide lock while resources are in use. | same |
 | `HANDLE_SWAPLOSS` | bool | **1** | Handle device loss inside the pipeline. | same |
 
@@ -165,17 +165,17 @@ The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherNam
 | `TEXTURE_ALLOW_DXT` (5) | 0x1 | `BROKEN_FLIP` (13) | 0x0 |
 | `BROKEN_MULTITEXTURE` (6) | 0x1 | `VIEWSPACE_LIGHTS` (7) | 0x1 |
 
-Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L113), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2862). Each value is stored in the pipeline-state slot of that id. When `TEXTURE_ALLOW_8BIT`, `TEXTURE_ALLOW_32BIT` or `TEXTURE_ALLOW_DXT` is 0, the texture-format check rejects 8-bit palettised, 32-bit-per-pixel or DXT formats respectively.
+Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L116), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2864). Each value is stored in the pipeline-state slot of that id. When `TEXTURE_ALLOW_8BIT`, `TEXTURE_ALLOW_32BIT` or `TEXTURE_ALLOW_DXT` is 0, the texture-format check rejects 8-bit palettised, 32-bit-per-pixel or DXT formats respectively.
 
 ### 8.3 Device ability overrides (honoured only when the key is present)
 
-These keys override the capabilities derived from the Direct3D device caps (and from the MGSDB database). Each is read **only if the key exists** in the section; absent keys leave the detected value untouched. The value is a retail integer. Table and ability index: [RP9.cpp](../../src/RP9/RP9.cpp#L131).
+These keys override the capabilities derived from the Direct3D device caps (and from the MGSDB database). Each is read **only if the key exists** in the section; absent keys leave the detected value untouched. The value is a retail integer. Table and ability index: [RP9.cpp](../../src/RP9/RP9.cpp#L134).
 
 `DEVICE_GEOMETRY` (4), `TEXTURE_SQUARE_ONLY` (5), `TEXTURE_MAX_WIDTH` (6), `TEXTURE_MAX_HEIGHT` (7), `TEXTURE_CUBEMAPS` (8), `DEPTH_BIAS` (9), `FOG_VERTEX` (10), `FOG_PIXEL` (11), `FOG_RANGE` (12), `FOG_W` (13), `RASTER_ANTIALIASEDGES` (14), `DEVICE_SUPPORT_LEVEL` (15), `TEXTURE_TRILINEAR` (16), `DEVICE_BAD_MODE` (17), `DEVICE_BAD_4444` (18). Meaning of the numbers beyond "0 = off / non-zero = on or a limit" is not validated.
 
 ### 8.4 Direct3D render states (default applies when absent)
 
-Every name below is read and applied as the initial value of the Direct3D render state of the same name; the value is the raw DWORD handed to the device (no validation; float-typed states take the float's bit pattern in hex). Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L150), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2910). Defaults in parentheses.
+Every name below is read and applied as the initial value of the Direct3D render state of the same name; the value is the raw DWORD handed to the device (no validation; float-typed states take the float's bit pattern in hex). Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L153), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2912). Defaults in parentheses.
 
 `ZENABLE` (0x1), `FILLMODE` (0x3), `SHADEMODE` (0x2), `LINEPATTERN` (0x0), `ZWRITEENABLE` (0x1), `ALPHATESTENABLE` (0x0), `LASTPIXEL` (0x1), `SRCBLEND` (0x2), `DESTBLEND` (0x1), `CULLMODE` (0x1), `ZFUNC` (0x2), `ALPHAREF` (0x0), `ALPHAFUNC` (0x8), `DITHERENABLE` (0x0), `ALPHABLENDENABLE` (0x0), `FOGENABLE` (0x0), `SPECULARENABLE` (0x0), `ZVISIBLE` (0x1), `FOGCOLOR` (0x0), `FOGTABLEMODE` (0x1), `FOGSTART` (0x0), `FOGEND` (0x0), `FOGDENSITY` (0x0), `EDGEANTIALIAS` (0x0), `ZBIAS` (0x0), `RANGEFOGENABLE` (0x0), `STENCILENABLE` (0x0), `STENCILFAIL` (0x1), `STENCILZFAIL` (0x1), `STENCILPASS` (0x1), `STENCILFUNC` (0x8), `STENCILREF` (0xFFFFFFFF), `STENCILMASK` (0xFFFFFFFF), `STENCILWRITEMASK` (0xFFFFFFFF), `TEXTUREFACTOR` (0x0), `WRAP0` to `WRAP7` (0x0), `CLIPPING` (0x1), `LIGHTING` (0x0), `AMBIENT` (0x0), `FOGVERTEXMODE` (0x0), `COLORVERTEX` (0x0), `LOCALVIEWER` (0x0), `NORMALIZENORMALS` (0x0), `DIFFUSEMATERIALSOURCE` (0x1), `SPECULARMATERIALSOURCE` (0x2), `AMBIENTMATERIALSOURCE` (0x2), `EMISSIVEMATERIALSOURCE` (0x0), `VERTEXBLEND` (0x0), `CLIPPLANEENABLE` (0x0), `SOFTWAREVERTEXPROCESSING` (0x0), `POINTSIZE` (0x3F800000), `POINTSIZE_MIN` (0x3F800000), `POINTSPRITEENABLE` (0x0), `POINTSCALEENABLE` (0x0), `POINTSCALE_A` (0x3F800000), `POINTSCALE_B` (0x0), `POINTSCALE_C` (0x0), `MULTISAMPLEANTIALIAS` (0x1), `MULTISAMPLEMASK` (0xFFFFFFFF), `PATCHEDGESTYLE` (0x0), `PATCHSEGMENTS` (0x0), `DEBUGMONITORTOKEN` (0x0), `POINTSIZE_MAX` (0x3F800000), `INDEXEDVERTEXBLENDENABLE` (0x0), `COLORWRITEENABLE` (0xF), `TWEENFACTOR` (0x0), `BLENDOP` (0x1), `POSITIONORDER` (0x1), `NORMALORDER` (0x1).
 
@@ -187,11 +187,11 @@ Notes:
 
 ### 8.5 `[TextureFormatClasses]` (optional)
 
-Read by `FDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/RP9/RP9.cpp#L1814)); the section is optional and not present in the file in `bin\`s. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
+Read by `FDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/RP9/RP9.cpp#L1816)); the section is optional and not present in the file in `bin\`s. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
 
 | Line | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `CLASS = fmt, fmt, ...` | text line, repeatable | built-in lists | The first four bytes of the left-hand token are the class key (any four characters; short tokens read stale bytes). The right-hand side is a comma-separated candidate list; each candidate is `bits:red:green:blue:alpha` (five integers, `sscanf "%d:%d:%d:%d:%d"`). Candidates that match no known pixel format are dropped. A line for an existing class **replaces** its candidate list. `;` starts a comment. | [RP9.cpp](../../src/RP9/RP9.cpp#L1886) |
+| `CLASS = fmt, fmt, ...` | text line, repeatable | built-in lists | The first four bytes of the left-hand token are the class key (any four characters; short tokens read stale bytes). The right-hand side is a comma-separated candidate list; each candidate is `bits:red:green:blue:alpha` (five integers, `sscanf "%d:%d:%d:%d:%d"`). Candidates that match no known pixel format are dropped. A line for an existing class **replaces** its candidate list. `;` starts a comment. | [RP9.cpp](../../src/RP9/RP9.cpp#L1893) |
 | `clear` | bare line | n/a | A line starting with `cle` (the code compares only the first three characters, case-insensitive) empties the whole catalogue, including the built-in classes. | same |
 
 ---
@@ -263,7 +263,7 @@ Read by `FDeformableObject::ApplyCreateInstanceInit` ([Deformable.cpp](../../src
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DeformRate` | int | 0 | `N` gives a per-instance deformation rate of `1/N` as a float; 0 (or the key absent) gives rate 0. Each new instance then gets a random phase scaled by that rate. Not validated. | [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L695) |
+| `DeformRate` | int | 0 | `N` gives a per-instance deformation rate of `1/N` as a float; 0 (or the key absent) gives rate 0. Each new instance then gets a random phase scaled by that rate. Not validated. | [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L672) |
 
 ---
 
@@ -271,21 +271,21 @@ Read by `FDeformableObject::ApplyCreateInstanceInit` ([Deformable.cpp](../../src
 
 ### 12.1 `[MaterialBatcher]`
 
-Read by `FMaterialBatcher::StartupFromOuter` ([MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L395)).
+Read by `FMaterialBatcher::StartupFromOuter` ([MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L393)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `BufferSize` | int | 0x100000 (1 MiB) | Size in bytes of the batcher's scratch buffer. Not validated. | [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L441) |
-| `Bin1SortOrder` | int | 2 | Sort mode of the second bin. Values 2 to 5 are processed; 6 and 7 print "sort order unimplemented" and draw nothing; 1 prints a warning ("sort state not well implemented"); any other value does nothing. | [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L451) |
+| `BufferSize` | int | 0x100000 (1 MiB) | Size in bytes of the batcher's scratch buffer. Not validated. | [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L439) |
+| `Bin1SortOrder` | int | 2 | Sort mode of the second bin. Values 2 to 5 are processed; 6 and 7 print "sort order unimplemented" and draw nothing; 1 prints a warning ("sort state not well implemented"); any other value does nothing. | [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L449) |
 
 ### 12.2 `[BatchedMaterials]`
 
-Read by `FMaterialBatcher::ParseBatchedMaterials` ([MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L476)); repeatable lines, evaluated in file order.
+Read by `FMaterialBatcher::ParseBatchedMaterials` ([MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L474)); repeatable lines, evaluated in file order.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `Type` | regular expression | none | Repeatable. A material whose (remapped) type string matches the expression is created as a batched material. Key compared with `_stricmp`. | [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L509) |
-| `Name` | regular expression | none | Repeatable. Same, matched against the lower-cased material name. | [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L511) |
+| `Type` | regular expression | none | Repeatable. A material whose (remapped) type string matches the expression is created as a batched material. Key compared with `_stricmp`. | [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L507) |
+| `Name` | regular expression | none | Repeatable. Same, matched against the lower-cased material name. | [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L509) |
 
 Any other key is ignored. A line must contain `=`. The expression language is the small Henry-Spencer-style engine in `Shading/MaterialRegex.cpp` (see the shipped example `Type = .*OcOt`). The first rule that matches wins.
 
@@ -295,19 +295,19 @@ Read by `FMaterialLibrary::ParseMaterialMap` ([MaterialLibrary.cpp](../../src/Sh
 
 | Line form | Meaning | Source |
 |---|---|---|
-| `TypePattern = NewType` | One `=`: a *type* rule. When the material's type string matches `TypePattern`, its type becomes `NewType`. | [MaterialLibrary.cpp](../../src/Shading/MaterialLibrary.cpp#L1074) |
+| `TypePattern = NewType` | One `=`: a *type* rule. When the material's type string matches `TypePattern`, its type becomes `NewType`. | [MaterialLibrary.cpp](../../src/Shading/MaterialLibrary.cpp#L1082) |
 | `name = NamePattern = NewType` | Two `=`: the word before the first `=` selects the kind. The selector `name` (case-insensitive) makes it a *name* rule (the pattern is matched against the material name); any other selector makes it a type rule. The pattern is the text between the first and last `=` (so a pattern cannot contain `=`). | same |
 
 `NewType` is cut to 63 characters. Each rule logs an "Adding material map" notice. Example (synthetic): `name = ^glass_.* = SomeGlassMaterial`.
 
 ### 12.4 `[TextureLibrary]`
 
-Read in the `FTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L656)) with the retail integer parser. A retail comment in `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-audio-misc.md](client-audio-misc.md)).
+Read in the `FTextureLibrary` start-up ([TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L657)) with the retail integer parser. A retail comment in `DACOM.INI` states that the client's `PerfOptions.ini` overrides these settings (see [client-audio-misc.md](client-audio-misc.md)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode (generic slot 0). | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L677) |
-| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load (generic slot 4), e.g. 128. | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L685) |
+| `TEXTURE_LOD_LOAD` | int | 1 | Texture level-of-detail load mode (generic slot 0). | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L676) |
+| `TEXTURE_LOD_LOAD_MIN` | int | 0 | Smallest LOD edge to load (generic slot 4), e.g. 128. | [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L684) |
 
 ### 12.5 `[TextureFormatMaps]` (optional)
 

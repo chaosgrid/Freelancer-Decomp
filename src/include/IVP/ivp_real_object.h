@@ -31,8 +31,8 @@ class IVP_OV_Element; // src/IVP/ivp_physics/ivp_ov_element.h -- IVP_Real_Object
 // synapse_list_head (+0x20) heads. Only a pointer is needed here.
 class IVP_Synapse_Real;
 struct IVP_Synapse_Friction; // src/IVP/ivp_physics/ivp_mindist.h -- IVP_Real_Object::mindist_list (+0x28).
-class IVP_Controller_Phantom; // src/IVP/ivp_physics/ivp_phantom.h
-class IVP_Template_Phantom;   // src/IVP/ivp_physics/ivp_phantom.h
+class IVP_Controller_Phantom; // IVP/ivp_phantom.h
+class IVP_Template_Phantom;   // IVP/ivp_phantom.h
 
 #pragma pack(push, 4)
 

@@ -9,7 +9,7 @@
 #pragma once
 
 #include "Math/Math3D.h"
-#include "../ColorRGB.h"
+#include "Common/ColorRGB.h"
 
 // Retail allocates it with `operator new(200)` in FUN_00556fd0 and drives it through
 // FUN_00410ca0 (ctor), FUN_00411120 (set the D3DLIGHT8), FUN_00410ef0 (set position),

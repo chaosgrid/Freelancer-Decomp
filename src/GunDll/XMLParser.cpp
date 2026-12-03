@@ -1,5 +1,5 @@
 // The XML reader: lexer and grammar, and the handler that builds the element tree of a
-// document (XmlDocument.cpp).
+// document (XMLDocument.cpp).
 //
 // Retail: gundll.dll, driver and handler (0x1001cb50, 0x1001ccc0..0x1001d0ff), lexer
 // (0x1002e2a0..0x1002ef2f).
@@ -8,7 +8,7 @@
 
 #include "GunMemory.h"
 #include "Text.h"
-#include "XmlDocument.h"
+#include "XMLDocument.h"
 #include "GunDll/Protocol.h"
 
 #include <stdio.h>

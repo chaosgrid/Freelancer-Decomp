@@ -3,7 +3,7 @@
 // they end in (SerializeToFile and its helpers), and the record-to-live-slot copy that
 // CharacterSelect runs.
 //
-// Retail: Server.dll, class PlayerData.
+// Retail: Server.dll, Server\PlayerDB.cpp, class PlayerData.
 
 #include "Common/PubAI.h"
 #include "Server/Pub.h"          // Players (PlayerDB::operator[])
@@ -837,7 +837,7 @@ static void Server_CopyCostumeCounted(Costume& dst, Costume const& src) {
 // PlayerData::SerializeToFile -- retail FUN_06d4ccd0 (.text:06d4ccd0 .. .text:06d4ea4f).
 //
 // Signature: thiscall with three dword stack arguments (every exit is `RET 0xc`),
-// returning AL; Ghidra's 15-parameter prototype is wrong. FileName is a base file name
+// returning AL. FileName is a base file name
 // (_makepath's `fname`), Description a wchar_t* (WideToHex'd into `description`),
 // DescripStrId is printed as `descrip_strid`. The autosave call site agrees.
 //
