@@ -114,6 +114,32 @@ Outside the convention:
 - names looked up as text at run time (see above);
 - placeholder names made from an offset (`Field_0x10`).
 
+## Files
+
+- A file is named after the class or record it mainly holds, in that name's spelling without the
+  `C` (`CShip` is in `Ship.h` and `Ship.cpp`), or after its topic in capitalised words
+  (`ObjectLookup.cpp`). Abbreviations keep their capitals (`XMLReader.cpp`). A class name with an
+  underscore keeps it (`HUD_Status.cpp`).
+- The folder states the module. A file name has no module prefix. Where two modules have a class
+  for the same thing, the class names differ and the files with them
+  (`Common/Objects/Ship.cpp`, `Server/Space/SrvShip.cpp`).
+- A header and its source file have the same base name. A header that only its own module
+  includes ends in `Internal` (`ObjectInternal.h`) and is never included from another module.
+- A header that more than one module includes is under `src/include/<Module>/`. Every class and
+  function that a DLL exports is declared there.
+- Include lines: a shared header by module and name (`#include "Common/Ship.h"`), a header of
+  the file's own folder by its name alone (`#include "ObjectInternal.h"`), a header of the own
+  module in another folder from the module's root (`#include "AI/BehaviorInternal.h"`). No
+  include reaches `src/include` through `../`.
+- The first comment of a file says what the file holds and, where it is known, names the
+  original's binary and source file in one line (`// Retail: Common.dll, Common\CShip.cpp.`).
+  The original's path is written as the binary spells it.
+- In a project file, the order of the source files is the link order and the order in which
+  globals with constructors are initialised. A new file is added at the place that keeps this
+  order; the list is never sorted. Moving a global with a constructor to another file is a code
+  change and is checked as one.
+- Third-party source in the tree (the physics library, Lua, zlib, qhull) keeps its file names.
+
 ## Comments
 
 Keep comments short. Say what the reader cannot see from the code itself:
