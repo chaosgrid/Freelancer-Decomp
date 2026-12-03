@@ -3,7 +3,7 @@
 //
 // execute draws or measures the list through a TextRenderContext and update steps its nodes
 // (optimize is empty, as in retail). The node classes are in RDLNodes.cpp, the
-// readers and writers in common_rdlio.cpp.
+// readers and writers in XMLReader.cpp and BinaryRDLReader.cpp.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 

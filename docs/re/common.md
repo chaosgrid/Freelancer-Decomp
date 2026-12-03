@@ -28,7 +28,7 @@ There is one translation unit per class of the original, or a small group that t
 | Equipment | `Equip` (`CEquip`, manager, traversal) and one file per class: `E*.cpp`, `AttachedEquip`, `TractorArm`, `Steering`, `LaneAction`, `LaunchAction`, `DamageList`, `SubObjectID` |
 | Physics | `PhySys*`, `Collision`, `PhysicalSystem`, `PhyController`, `PhyCollisionStateManager`, `AnimDB`, `Csys`, `Spatial`, `ICRSplineSegment`, `FLControllerGolem`, `Phantom`, `SphereIntruderChecker`; IVP is in `src/IVP/` |
 | AI and the `pub::` interface | `Behavior*`, `IBehaviorManager`, `*Behavior.cpp`, `ProximityWatcher`, `*Idea.cpp`, `AI*`, `AITargetList` (also the `FAiTarget` record), `SystemManagerFormationLeader`, `ObstacleAvoidance`, `ThrustManager`, `SystemManager*`, `TargetManager`, `RepairManager`, `PathfindManager`, `AISteer`, `Personality` and `DirectiveOps` (the `pub::AI` structures and operations), `IObjInspectImpl`, `ActionDB` |
-| Text and RDL | `Rect`, `TextRenderContext`, `RDLNodes`, `RenderDisplayList`, `common_rdlio`, `BinaryRDLReader` |
+| Text and RDL | `Rect`, `TextRenderContext`, `RDLNodes`, `RenderDisplayList`, `XMLReader`, `BinaryRDLReader` |
 | Network-related | `MarshalBuffer`, `StateMachine`, `Watchable` (`Watchable`, `BaseWatcher`, `CommReferrable`), `MPCritSec`, `PlayerAccount`, `ExclusionZoneMgr`, `DeadReckonedVector`, `RemotePhysics`, `PlayerTradeOffer` |
 
 ## Data loading: `DataConfig`

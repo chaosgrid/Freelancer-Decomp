@@ -2,7 +2,7 @@
 // projectile wraps), CClientSimpleGameobj, and the explosion archetype reference counting.
 // Its effect list is in Effects/EffectCompanion.cpp.
 //
-// The classes are declared in client_gameobj.h. EquippedObj and Solar are in
+// The classes are declared in GameObj.h. EquippedObj and Solar are in
 // EquippedObj.cpp,
 // the ship in ClientShipGameobj.cpp, projectiles, munitions and loot in Munition.cpp;
 // equipment effect wrappers are in Effects/ClientEquipFX.cpp, the scene draw and the
@@ -10,7 +10,7 @@
 //
 // Retail: freelancer.exe, Client\space\Gameobj.cpp.
 
-#include "Space/client_gameobj.h"
+#include "GameObj.h"
 #include "EquippedObj.h" // CClientEquippedObj (CreateOpenConnect)
 #include "Port/BitCast.h"
 

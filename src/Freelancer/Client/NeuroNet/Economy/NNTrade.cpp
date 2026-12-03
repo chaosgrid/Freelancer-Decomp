@@ -11,7 +11,7 @@
 #include "Core/Player.h" // GetPlayerEquipDescListRetail (FUN_004c4060),
                                     // FindPlayerNonMissionEquipRetail (FUN_004c45d0),
                                     // GetPlayerCharacterNameRetail (DAT_006732f0)
-#include "Space/client_gameobj.h"         // CClientGameobj -> IObjRW
+#include "Space/Objects/GameObj.h"         // CClientGameobj -> IObjRW
 #include "Common/Graphics/MeshHolder.h"       // CMeshHolder::HasInstance (FUN_00420d60)
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
 #include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)

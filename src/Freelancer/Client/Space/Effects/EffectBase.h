@@ -19,7 +19,7 @@ struct VisEffectArch;
 struct CSpaceCamera;
 struct CGameLight;   // Common/Graphics/GameLight.h
 struct ISoundSource; // SoundManager.h
-class CClientGameobj; // Space/client_gameobj.h
+class CClientGameobj; // Space/Objects/GameObj.h
 
 // CEffectBase::m_EffectFlags (+0x08).
 enum EffectFlag

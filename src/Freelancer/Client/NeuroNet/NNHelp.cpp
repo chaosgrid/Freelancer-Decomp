@@ -13,7 +13,7 @@
 #include "NeuroNet/Economy/BaseMarket.h"     // ClientMarketFill (FUN_00437de0),
                                     // ClientMarketCollectCategory (FUN_00437f70),
                                     // ClientMarketGetPrice (FUN_00438060)
-#include "Space/client_gameobj.h"         // CClientGameobj
+#include "Space/Objects/GameObj.h"         // CClientGameobj
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
 #include "Space/HUD/HUD_Core.h"        // HUDSampleShieldHitPoints (FUN_004d4b50)
 #include "Space/HUD/HUDTarget.h"             // HUDObjectVisitFlags (FUN_004d4d00), HUDObjectTypeIDs

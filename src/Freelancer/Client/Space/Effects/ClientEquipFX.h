@@ -8,7 +8,7 @@
 #include "Common/Equip.h" // INotify, CEquip, Archetype::Explosion
 
 class CClientGameobj;
-struct ClientCollisionRecord; // client_gameobj.h
+struct ClientCollisionRecord; // Objects/GameObj.h
 
 // Retail ClientEquip: the base of every equip-FX wrapper on EquippedObj +0xb8 (vtable
 // PTR_FUN_005de13c). The slot order is retail's -- 0 notify (FUN_00531b20), 1 scalar deleting

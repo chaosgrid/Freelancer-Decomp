@@ -480,7 +480,7 @@
     <ClCompile Include="Text\RenderDisplayList.cpp">
       <Filter>Text</Filter>
     </ClCompile>
-    <ClCompile Include="Text\common_rdlio.cpp">
+    <ClCompile Include="Text\XMLReader.cpp">
       <Filter>Text</Filter>
     </ClCompile>
     <ClCompile Include="Text\BinaryRDLReader.cpp">

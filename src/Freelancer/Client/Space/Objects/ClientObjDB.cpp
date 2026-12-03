@@ -7,7 +7,7 @@
 
 #include "ClientObjDB.h"
 
-#include "Space/client_gameobj.h"
+#include "GameObj.h"
 #include "Common/Archetype.h"
 #include "Common/Equip.h"    // CEShield (FUN_0052fe60)
 #include "Common/Csys.h"      // Acquire3DMathEngine (FUN_005b73e0)

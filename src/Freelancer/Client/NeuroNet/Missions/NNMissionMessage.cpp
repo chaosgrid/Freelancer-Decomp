@@ -7,7 +7,7 @@
 
 #include "Core/Player.h" // GetPlayerEquipDescListRetail (FUN_004c4060),
                                     // FindPlayerNonMissionEquipRetail (FUN_004c45d0)
-#include "Space/client_gameobj.h"         // CClientGameobj
+#include "Space/Objects/GameObj.h"         // CClientGameobj
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
 #include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Space/HUD/HUDTarget.h"             // GetShipPilotName (FUN_005472d0), HUDWideText

@@ -1,12 +1,12 @@
 // Declarations of the equipped game object (CClientEquippedObj: the equipment-effect and fuse
 // lists, the gun sub-targets, the fire and equipment messages) and the list types it embeds.
-// The base classes are in client_gameobj.h.
+// The base classes are in GameObj.h.
 //
 // Retail: freelancer.exe, Client\space\EquippedObj.cpp.
 
 #pragma once
 
-#include "Space/client_gameobj.h" // CClientSimpleGameobj, ClientCollisionRecord
+#include "GameObj.h" // CClientSimpleGameobj, ClientCollisionRecord
 #include "Common/CmnMisc.h"       // SUBOBJ_ID_NONE, DamageList
 #include "Common/Equip.h"         // INotify
 

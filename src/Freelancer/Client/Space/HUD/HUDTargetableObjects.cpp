@@ -18,7 +18,7 @@
 #include "Interface/Controls/NNToolTipControl.h"       // NNToolTipWasFedThisFrame (FUN_004be2d0)
 #include "Interface/Controls/ToolTipHoverInfo.h"    // ToolTipHoverInfo, NNToolTipFeedHover (FUN_004be370)
 #include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830)
-#include "Space/client_gameobj.h"   // CClientGameobj::IsDead (player slot +0x158)
+#include "Space/Objects/GameObj.h"   // CClientGameobj::IsDead (player slot +0x158)
 #include "Common/Graphics/MeshHolder.h"
 #include "Space/Objects/ClientObjDB.h"     // GetClientObjDB (DAT_00678a2c)
 #include "Common/FLIDMaker.h"        // CreateID

@@ -208,7 +208,7 @@ public:
     CWinControl* m_BatteryCountText;  // +0x5b0 (retail +0x5b4) "m_BatteryCountText"
     unsigned char m_UsingTradeLane;         // +0x5b4 (retail +0x5b8) ctor 0
     // +0x5b5 (retail +0x5b9): the turret view is up. Flipped by the space state's command switch
-    // (0x0054a655), not by OnEvent. Read by HUD_Steer::Render, client_gameobj,
+    // (0x0054a655), not by OnEvent. Read by HUD_Steer::Render, ClientShipGameobj.cpp,
     // UpdateSpecialModeCaptions and OnEvent 0xb7..0xba.
     unsigned char m_TurretView;
     // +0x5b6 (retail +0x5ba): the rear view is up -- the key-down byte of the command record,

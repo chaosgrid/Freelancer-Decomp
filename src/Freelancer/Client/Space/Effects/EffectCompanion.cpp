@@ -2,7 +2,7 @@
 // object's effect list of companions: insert, remove, sweep, clear, the part detach, the
 // payload copy, the list destructors and erase, the list constructor and the stop helper.
 //
-// EffectCompanion is declared in EffectBase.h, the list in client_gameobj.h, the two Cli*
+// EffectCompanion is declared in EffectBase.h, the list in Objects/GameObj.h, the two Cli*
 // helpers in CliLauncher.h. The members are in retail address order.
 //
 // Retail: freelancer.exe, no single file (FUN_004fcea0..FUN_004fd480 follow Effect.cpp's
@@ -10,7 +10,7 @@
 // FUN_0053aab0 in Gameobj.cpp's; FUN_00502d90's file is not known).
 
 #include "EffectBase.h"       // EffectCompanion, EffectListNode, CEffectBase
-#include "Space/client_gameobj.h"            // GameobjEffectListStorage, GameobjEffectList, CClientGameobj
+#include "Space/Objects/GameObj.h"            // GameobjEffectListStorage, GameobjEffectList, CClientGameobj
 #include "CliLauncher.h"      // CliEffectListCopyPayload, CliEffectCompanionArmStop
 #include "Common/Graphics/GameLight.h"       // CGameLight, GameLightVirtualDisable
 #include "Common/Graphics/VisEffectArch.h" // EffectArch::m_EffectType

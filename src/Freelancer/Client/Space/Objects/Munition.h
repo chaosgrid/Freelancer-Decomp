@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "Space/client_gameobj.h"     // CClientSimpleGameobj, ClientCollisionRecord
+#include "GameObj.h"     // CClientSimpleGameobj, ClientCollisionRecord
 #include "Space/Effects/EffectBase.h" // EffectCompanion (+0xb0, Beam +0xc0)
 
 // ===========================================================================

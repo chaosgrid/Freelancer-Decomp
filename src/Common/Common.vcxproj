@@ -341,7 +341,7 @@
     <ClCompile Include="Text\TextRenderContext.cpp" />
     <ClCompile Include="Text\RDLNodes.cpp" />
     <ClCompile Include="Text\RenderDisplayList.cpp" />
-    <ClCompile Include="Text\common_rdlio.cpp" />
+    <ClCompile Include="Text\XMLReader.cpp" />
     <ClCompile Include="Text\BinaryRDLReader.cpp" />
     <ClCompile Include="Core\Watchable.cpp" />
     <ClCompile Include="Core\MPCritSec.cpp" />

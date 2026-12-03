@@ -14,7 +14,7 @@
 // torn off an EquippedObj) or created from a simple archetype (FUN_005306e0: explosion
 // innards).
 
-#include "Space/client_gameobj.h"
+#include "GameObj.h"
 #include "Common/Archetype.h"
 #include "Common/FLIDMaker.h"
 

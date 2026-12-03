@@ -8,7 +8,7 @@
 #include "HUDComm.h"
 
 #include "GameFlow/CharacterInfoDB.h"   // GetCharacterInfoDB (FUN_004356c0), AcquireScriptByName (FUN_00434e90)
-#include "Space/client_gameobj.h"   // CClientGameobj : IObjInspectImpl
+#include "Space/Objects/GameObj.h"   // CClientGameobj : IObjInspectImpl
 #include "Space/Objects/ClientObjDB.h"     // ClientObjDB_FindObject (FUN_005416c0)
 #include "Common/Graphics/EngineCharacter.h" // g_EngineCharacterCache (DAT_006735b4), EngineCharacterBody
 #include "Common/Graphics/EngineLight.h"

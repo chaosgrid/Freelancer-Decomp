@@ -1,13 +1,13 @@
 # EquippedObj: client equipment FX
 
-For every piece of equipment, the client game object of a ship or solar creates a small notifier wrapper (`ClientEquip`) and puts it into the list of the object (`+0xb8`, count at `+0xbc`). The game object is `FClientGameobj` (`src/Freelancer/Client/Space/client_gameobj.h`, `src/Freelancer/Client/Space/Objects/GameObj.cpp`; `Client\Space\EquippedObj.cpp` in the original). The wrappers react to equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and particles.
+For every piece of equipment, the client game object of a ship or solar creates a small notifier wrapper (`ClientEquip`) and puts it into the list of the object (`+0xb8`, count at `+0xbc`). The game object is `FClientGameobj` (`src/Freelancer/Client/Space/Objects/GameObj.h`, `src/Freelancer/Client/Space/Objects/GameObj.cpp`; `Client\Space\EquippedObj.cpp` in the original). The wrappers react to equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and particles.
 
 This page describes the structure. Facts about single functions are in the comments at the functions.
 
 Port files, under `src/Freelancer/Client/Space/`:
 
 - `Effects/ClientEquipFX.{h,cpp}`: factory, cleanup, rebuild.
-- `client_gameobj.h`, `Objects/GameObj.cpp`: list initialisation.
+- `Objects/GameObj.h`, `Objects/GameObj.cpp`: list initialisation.
 - `Objects/EquippedObj.cpp`: equipment messages.
 - `Effects/CliLauncher.*`: firing, activation, explosion.
 - `Effects/CliTractorBeam.cpp`.

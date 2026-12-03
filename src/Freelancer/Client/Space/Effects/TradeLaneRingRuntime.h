@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "Space/client_gameobj.h"
+#include "Space/Objects/GameObj.h"
 #include "Common/Goods.h"
 #include "X86Math/X86Math.h"
 

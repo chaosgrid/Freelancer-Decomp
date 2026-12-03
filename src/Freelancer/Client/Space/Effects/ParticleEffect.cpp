@@ -10,7 +10,7 @@
 #include "Common/Graphics/AlchemyFloatForward.h"
 
 #include "CliLauncher.h"
-#include "Space/client_gameobj.h"
+#include "Space/Objects/GameObj.h"
 #include "EffectBase.h"
 #include "EffectTypes.h"
 #include "EffectTypeBucket.h"

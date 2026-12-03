@@ -9,7 +9,7 @@
 
 #include "NeuroNet/Missions/BestPath.h"               // BestPath* (FUN_004c4fb0 / 004c4ff0 / 004c5110 / 004c52d0)
 #include "Core/Player.h"  // GetPlayerStarSystemIDRetail (FUN_004c4830), character name
-#include "Space/client_gameobj.h"          // CClientGameobj, GameobjWatchList (DAT_0066d33c)
+#include "Space/Objects/GameObj.h"          // CClientGameobj, GameobjWatchList (DAT_0066d33c)
 #include "Common/Graphics/MeshHolder.h"        // Win3DModelCachePreload (FUN_0059e980)
 #include "Space/Objects/ClientObjDB.h"            // ClientObjDb_* (FUN_00540fc0 / 00540a00 / 005416c0 ...)
 #include "Common/Fonts/FontImp.h"                // FindMenuFontImp (FUN_004177b0)

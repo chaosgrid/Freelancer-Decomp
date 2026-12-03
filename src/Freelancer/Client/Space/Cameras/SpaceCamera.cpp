@@ -20,7 +20,7 @@
 #include "DeathCamera.h"
 #include "Space/SpaceApp.h"       // g_SpaceApp (DAT_00678b98)
 #include "Space/PlayerSpawn.h"
-#include "Space/client_gameobj.h" // CloseRearAndTurretViewsForDocking (FUN_00549e30)
+#include "Space/Objects/GameObj.h" // CloseRearAndTurretViewsForDocking (FUN_00549e30)
 #include "Network/ServerConnect.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/Mouse.h"

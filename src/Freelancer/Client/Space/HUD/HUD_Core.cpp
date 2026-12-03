@@ -9,7 +9,7 @@
 #include "Port/BitCast.h"
 
 #include "Core/Player.h"
-#include "Space/client_gameobj.h"
+#include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/Archetype.h"
 #include "Common/Equip.h"

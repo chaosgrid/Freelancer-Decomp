@@ -14,7 +14,7 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "NNGroupControl.h"
 
-#include "Space/client_gameobj.h"
+#include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"      // ClientObjDB_FindObject (FUN_005416c0)
 #include "Space/HUD/HUD_Maneuvers.h"     // GetHUDManeuvers (DAT_00674a58), RequestManeuver (FUN_004d8e20)
 #include "Common/Fonts/IDsRdl.h"

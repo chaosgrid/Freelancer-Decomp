@@ -6,7 +6,7 @@
 #include "BestPath.h"
 
 #include "Core/Player.h" // GetPlayerStarSystemIDRetail (FUN_004c4830 -> DAT_00673354)
-#include "Space/client_gameobj.h"         // CClientGameobj
+#include "Space/Objects/GameObj.h"         // CClientGameobj
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_GetKindHead / ClientObjDB_FindEqObjByVibeID
 #include "Common/Object.h"         // CObject, CEqObj::DockingBaseId
 #include "Common/Goods.h"           // BaseWatcher

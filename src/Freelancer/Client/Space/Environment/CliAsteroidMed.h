@@ -13,7 +13,7 @@
 // GameObject's size, and bWatchListed (+0xa8) carries the CmnAsteroid bInstantKill flag.
 // Slots other than 91, 104, 107, 108 and the new 111 are GameObject's (vtable 005de7ec).
 
-#include "Space/client_gameobj.h"
+#include "Space/Objects/GameObj.h"
 #include "Common/AsteroidSystem.h"
 #include "Common/Csys.h" // Matrix, Vector
 

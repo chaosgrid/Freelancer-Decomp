@@ -293,7 +293,7 @@
     <ClInclude Include="Client\Space\Effects\ClientEquipFX.h" />
     <ClInclude Include="Client\Space\Effects\ClientFuse.h" />
     <ClInclude Include="Client\Space\Environment\NebulaEffect.h" />
-    <ClInclude Include="Client\Space\client_gameobj.h" />
+    <ClInclude Include="Client\Space\Objects\GameObj.h" />
     <ClInclude Include="Client\Space\Objects\EquippedObj.h" />
     <ClInclude Include="Client\Space\Objects\ClientSolarGameobj.h" />
     <ClInclude Include="Client\Space\Objects\ClientShipGameobj.h" />

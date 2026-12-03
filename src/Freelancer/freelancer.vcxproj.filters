@@ -1502,8 +1502,8 @@
     <ClInclude Include="Client\Space\Environment\NebulaEffect.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\client_gameobj.h">
-      <Filter>Space</Filter>
+    <ClInclude Include="Client\Space\Objects\GameObj.h">
+      <Filter>Space\Objects</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Objects\EquippedObj.h">
       <Filter>Space\Objects</Filter>

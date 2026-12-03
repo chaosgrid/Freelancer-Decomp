@@ -1,5 +1,5 @@
 // Declarations shared by the rich text translation units (TextRenderContext.cpp,
-// RDLNodes.cpp, RenderDisplayList.cpp and common_rdlio.cpp); internal to
+// RDLNodes.cpp, RenderDisplayList.cpp, XMLReader.cpp and BinaryRDLReader.cpp); internal to
 // Common.dll, none of it exported.
 //
 // Retail keeps them in one translation unit, Common\RichDisplayList.cpp.
@@ -25,7 +25,7 @@ namespace CmnText
     void InsertRdlCloneBefore(RenderDisplayList& rdl, RdlListNode* where, CRDLNode* const& value);
 
     // The append sequence of every RDLX tag and binary RDL record (clone, insert a clone of the
-    // clone, delete the first clone). Defined in common_rdlio.cpp.
+    // clone, delete the first clone). Defined in XMLReader.cpp.
     void RdlxAppendNode(RenderDisplayList& rdl, CRDLNode const& node);
 }
 

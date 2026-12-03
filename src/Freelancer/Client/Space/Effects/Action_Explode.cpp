@@ -10,7 +10,7 @@
 #include "DALib/DALib.h"
 #include "Common/CliArch.h"         // Archetype::HookUpInstanceTreeMaterials (FUN_00425480)
 #include "Space/Objects/Debris.h"         // DebrisArch, the Debris gameobj factories
-#include "Space/client_gameobj.h"
+#include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"          // ClientObjDB_GetKindHead (FUN_00540fc0)
 #include "Common/CmnMisc.h"           // random_on_unit_sphere / random_inside_sphere
 #include "Common/PhySys.h"

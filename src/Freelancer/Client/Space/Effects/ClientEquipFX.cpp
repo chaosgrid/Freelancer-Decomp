@@ -235,7 +235,7 @@ namespace
     static_assert(offsetof(CCliLightEquipFX, m_Companion) == 0x10, "CliLightEquipFx +0x10");
 
     // FUN_00536100 / FUN_00536170 are ExplosionArchAddRef / ExplosionArchRelease
-    // (client_gameobj.h).
+    // (Objects/GameObj.h).
 
     // ---- CliEquipLight (Client\space\FlashLight.cpp) -------------------------------------
 

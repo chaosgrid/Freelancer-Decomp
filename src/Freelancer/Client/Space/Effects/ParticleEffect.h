@@ -16,7 +16,7 @@
 #include <cstddef>
 
 struct CGameLight; // GameLight.h
-class CClientGameobj; // client_gameobj.h
+class CClientGameobj; // Objects/GameObj.h
 
 // Retail ParticleEffect — RTTI / Effect.cpp. Vtable PTR_FUN_005d9ad4.
 // Same 0x84 footprint as BeamEffect, but +0x04 = m_VisEffect*, +0x6c = IFxEffect*,

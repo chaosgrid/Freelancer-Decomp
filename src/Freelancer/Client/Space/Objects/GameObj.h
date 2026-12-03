@@ -18,7 +18,7 @@
 #include "Common/CmnMisc.h" // DamageList
 #include "Common/FixedString.h" // TString (Solar +0xe8)
 #include "Common/Fonts/FontString.h" // FontString (GameObject +0x48)
-#include "../Common/ColorRGB.h"
+#include "../../Common/ColorRGB.h"
 
 #include <cstddef>
 #include <cstdint>

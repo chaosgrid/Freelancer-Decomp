@@ -292,8 +292,8 @@ Known places in Common.dll (files under `src/Common/`):
 - `INI_Reader::FBiniFile::JoinParams` (`Ini/INIReader.cpp`, buffer in `src/include/Common/INIReader.h`): the buffer that joins the parameters of a binary ini value with ", " holds 0x1000 characters (retail 0x100) and is filled with bounded appends. Retail overruns into `bBini` and past the object when a joined value reaches 0x100 characters. The larger buffer moves `bBini` from `+0x1564` to `+0x2464`; every module that uses the reader is built from the same header.
 - `CEqObj::init` (`Objects/EqObj.cpp`): at most eight accessory ids. Retail stores the count unclamped and copies without a bound, so a count above 8 writes over the following members.
 - `CostumeDescriptions::load_costumes` (`Reputation/CostumeDescriptions.cpp`): at most eight accessories. In retail a ninth line overwrites the count.
-- `XMLReader::read_file` (`Text/common_rdlio.cpp`): a converted file name of 999 characters gets a terminator; retail leaves it unterminated.
-- `ParseRdlxNumber` (`Text/common_rdlio.cpp`, `FUN_0632bd50`): retail copies `Len + 1` characters into a stack buffer without a terminator, so its parse can run on into the stack. The port copies the same characters and terminates them.
+- `XMLReader::read_file` (`Text/XMLReader.cpp`): a converted file name of 999 characters gets a terminator; retail leaves it unterminated.
+- `ParseRdlxNumber` (`Text/XMLReader.cpp`, `FUN_0632bd50`): retail copies `Len + 1` characters into a stack buffer without a terminator, so its parse can run on into the stack. The port copies the same characters and terminates them.
 - The BINI line buffer `GBiniLineScratch` (`Ini/INIReader.cpp`, retail `DAT_0658e800`): 0x2000 bytes (retail 0x100); the port cuts a longer value there.
 - `StringIndex` (`Ini/INIReader.cpp`, `0631be30`): the field copy stops at 0x3ff bytes.
 - `INI_Reader::FBiniFile::ReportMissingParam` (`Ini/INIReader.cpp`): the `sprintf` into 0x100 bytes.

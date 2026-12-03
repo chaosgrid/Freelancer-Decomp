@@ -23,8 +23,8 @@
 
 #include <cstddef>
 
-class CClientGameobj;     // client_gameobj.h
-struct GameobjEffectListStorage; // client_gameobj.h
+class CClientGameobj;     // Objects/GameObj.h
+struct GameobjEffectListStorage; // Objects/GameObj.h
 struct IObjAffect; // IObjInspectImpl.h
 class CClientBeamGameobj; // Objects/Munition.h -- retail Beam (0xd4, FUN_0052dde0 alloc)
 struct CParticleEffect;   // ParticleEffect.h

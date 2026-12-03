@@ -13,7 +13,7 @@
 // the new 111 are GameObject's (vtable 005de7ec).
 
 #include "CliAsteroid.h"
-#include "Space/client_gameobj.h"
+#include "Space/Objects/GameObj.h"
 #include "Common/FLIDMaker.h"
 
 struct CSpaceCamera;

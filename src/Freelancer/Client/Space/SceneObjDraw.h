@@ -24,7 +24,7 @@ class CClientEquippedObj;
 // DAT_006789d0 -- Gameobj.cpp's math engine, acquired (FUN_005b73e0) on first use.
 CI3DMathEngine* GameobjMathEngine();
 
-struct GameobjEffectList; // client_gameobj.h
+struct GameobjEffectList; // Objects/GameObj.h
 
 // FUN_004f70c0 (cdecl) -- 1.0 - the generic effect perf (DAT_006129c8), left unrounded on the
 // FPU. Callers include FUN_00539b40 and the first-person cockpit pass.
