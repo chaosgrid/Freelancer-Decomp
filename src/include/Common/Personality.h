@@ -1,7 +1,7 @@
 // pub::AI::Personality, the AI tuning record read from the personality ini files, with the use
 // structs it is made of.
 //
-// Implemented in AI/common_personality.cpp.
+// Implemented in AI/Personality.cpp.
 //
 // Retail: Common.dll, class pub::AI::Personality.
 

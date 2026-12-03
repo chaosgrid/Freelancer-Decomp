@@ -20,7 +20,7 @@ class SystemManager;
 struct IObjRW;
 
 // ============================================================================
-// LootBehavior -- behavior type 16 ("Loot", g_DescLoot in common_behaviortypes.cpp), factory body
+// LootBehavior -- behavior type 16 ("Loot", g_DescLoot in BehaviorTypes.cpp), factory body
 // .text:062d1df7 (`PUSH 0x180; CALL operator_new; ... CALL FUN_062ce400`). RTTI: the COL at
 // vftable-4 of .rdata:0639fdbc names ".?AVLootBehavior@@", single inheritance from Behavior.
 //

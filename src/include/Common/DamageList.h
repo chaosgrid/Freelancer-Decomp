@@ -99,7 +99,7 @@ static_assert(sizeof(DamageEntry) == 0xC, "DamageEntry sizeof 0xC (retail, see c
 
 // Retail Common.dll exports every member of this STL instantiation (VC6 std::list, 55
 // members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The port
-// exports the modern MSVC instantiation instead: the definition is in common_damagelist.cpp; other modules
+// exports the modern MSVC instantiation instead: the definition is in DamageList.cpp; other modules
 // import it through this declaration. It must precede the first use that would implicitly
 // instantiate the class, which is why it sits directly after the element type.
 #ifndef COMMON_EXPORTS
@@ -124,7 +124,7 @@ extern template class COMMON_API std::list<DamageEntry>;
 // list node, with no 8-entry cap. It also auto-sets bDestroyed when SubObjId==1 (the
 // root/hull entry) reaches HitPts<=0. get_hit_pts_left (0x5bbd0) returns the first (only)
 // matching entry's HitPts, or -1.0f (not 0) if the SubObjId isn't present. Per this
-// codebase's "no retail ABI" convention (see dalib_net.h CDPMsgList, engine_character.h) the list is
+// codebase's "no retail ABI" convention (see Net.h CDPMsgList, EngineCharacter.h) the list is
 // ported as std::list<DamageEntry> rather than reproducing the VC6 node layout.
 struct COMMON_API DamageList
 {

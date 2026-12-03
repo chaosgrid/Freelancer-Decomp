@@ -3,7 +3,7 @@
 // PlayerData members that share its statics: the cheat report and the destructor.
 //
 // The other PlayerData members are in PlayerData.cpp; saving and loading characters is in
-// server_characterfile.cpp.
+// CharacterFile.cpp.
 //
 // Retail: Server.dll, Server\PlayerDB.cpp (class PlayerDB and two PlayerData members).
 
@@ -22,7 +22,7 @@
 #include "DALib/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
 #include "ReadFile/ReadFile.h"       // IFileSystem::GetFileSysPath (+0x84), create_restart_file
 #include "Server/CharacterSet.h" // CharacterSet (FUN_06d499c0)
-#include "gf/BaseDB.h"
+#include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "ServerInternal.h"
 #include <windows.h>
@@ -47,12 +47,12 @@
 
 // ===========================================================================
 // The account-path helpers the save-file writer uses: retail FUN_06d460f0 and FUN_06d46370.
-// The writer (FUN_06d46930, FUN_06d4ccd0) is in server_characterfile.cpp.
+// The writer (FUN_06d46930, FUN_06d4ccd0) is in CharacterFile.cpp.
 // ===========================================================================
 
 // Server_GetAccountsRoot -- retail FUN_06d460f0. Returns one static 0x104 buffer
 // (DAT_06d90158), so a caller can pass the result as _makepath's `dir` and reuse its
-// own locals. Declared in server_savefile.h (also used by server_characterfile.cpp).
+// own locals. Declared in SaveGame.h (also used by CharacterFile.cpp).
 static char g_AccountsRoot[260];
 
 // g_CheatMessage / LoadCheatMessage -- retail .data:06d8d160 and FUN_06d46150, the last
@@ -61,7 +61,7 @@ static char g_AccountsRoot[260];
 // PlayerData::ReportCheat below.
 static wchar_t g_CheatMessage[0x50] = L"Possible cheating detected: ";
 
-// Retail DAT_06d902f8, see server_savefile.h.
+// Retail DAT_06d902f8, see SaveGame.h.
 char g_ServerLastSavePath[0x104];
 
 char const* Server_GetAccountsRoot() {
@@ -137,7 +137,7 @@ namespace {
 // Server_AccountCRC -- reset/update/finalize over the DAT_06d8fd38 engine: reset to
 // XorIn, FUN_06d46850 (block update; FUN_06d466f0 is the one-byte step), FUN_06d467b0
 // (finalize). Only the reflect-in + table branch is live in retail: the two flags are
-// written solely by the static initializer (both 1). Declared in server_savefile.h.
+// written solely by the static initializer (both 1). Declared in SaveGame.h.
 unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCount) {
     AccountCRCBuildTable();
 
@@ -157,7 +157,7 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
     return folded;
 }
 
-// Declared in server_savefile.h.
+// Declared in SaveGame.h.
 void Server_AccountDirName(char* out, wchar_t const* accountName) {
     // No null check in retail.
     unsigned int const length = (unsigned int)wcslen(accountName);
@@ -179,7 +179,7 @@ void Server_AccountDirName(char* out, wchar_t const* accountName) {
 // ===========================================================================
 
 // The one PlayerDB, `?Players@@3VPlayerDB@@A` (ordinal 352, .data:06d90260, CRT initializer
-// 0x06d50b10), defined near the bottom of this file and declared in server_pub.h.
+// 0x06d50b10), defined near the bottom of this file and declared in Pub.h.
 
 static void LoadCheatMessage() {
     if (SinglePlayer()) {
@@ -565,7 +565,7 @@ static void InitServerAccount(CPlayerAccount& serverAccount, unsigned int& outSe
 // CAccount (operator new(0x38), InitFromFolder) in the name map; every "<dir>\*.fl" save
 // is registered lower-cased in the character-id map and its character NAME pushed onto the
 // account's list. Map values are bare CAccount* (flags at CAccount+0x30..+0x32, see
-// server_pub.h).
+// Pub.h).
 void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
     Free();
     m_AllowNewPlayers = allowNewPlayers;
@@ -851,7 +851,7 @@ void PlayerDB::DeleteAccount(CiWString& accountName) {
     delete account;
 }
 
-// Account/character hashes use Server_AccountCRC (server_playerdb.cpp, server_savefile.h):
+// Account/character hashes use Server_AccountCRC (PlayerDB.cpp, SaveGame.h):
 // retail's CRC engine DAT_06d8fd38 -- width 31, poly 0x8005, reflected, XorIn/XorOut 0 --
 // NOT the standard CRC-32, formatted "%02x-%08x" (length, hash).
 
@@ -1473,7 +1473,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
     PlayerData& slot = m_PlayerArray[sessionID - 1];
 
     // (1) MP only: FUN_06d4c430, the save-game writer (PlayerData::AutoSave,
-    //     server_characterfile.cpp) -- flush this session's character to disk before tearing
+    //     CharacterFile.cpp) -- flush this session's character to disk before tearing
     //     the slot down. Its own gates decide whether anything is written.
     if (!SinglePlayer()) {
         slot.AutoSave();

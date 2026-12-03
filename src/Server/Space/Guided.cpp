@@ -1,8 +1,8 @@
 // The Guided (missile) and Bullet (gun round) object wrappers: creation, arming, seeking a
 // target, update, collision and damage. The two damage bodies Guided shares with Mine are in
-// server_mine.cpp, and the out-of-line Vector helpers of retail are inlined here.
+// SrvMine.cpp, and the out-of-line Vector helpers of retail are inlined here.
 //
-// The classes are declared in server_gameobject.h.
+// The classes are declared in SrvGameObject.h.
 //
 // Retail: Server.dll, classes Guided and Bullet (06cf3ce0..06cf4ecf).
 

@@ -2,7 +2,7 @@
 //
 // IAction has its own operator new and delete. ActionDB adds, updates each frame, removes and
 // finds actions by name. The action classes (LaneAction, CLaunchAction, CJumpInAction) are declared
-// in common_cequip.h.
+// in LaneAction.h and LaunchAction.h.
 //
 // Retail: Common.dll.
 

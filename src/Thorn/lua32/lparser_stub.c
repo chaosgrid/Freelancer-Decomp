@@ -6,4 +6,4 @@
 ** this translation unit supplies it to Thorn with Thorn's own Lua headers and
 ** runtime objects, without importing any VC6 ABI or STL layout.
 */
-#include "../../luaprofile/lua32/src/lparser.c"
+#include "../../LuaProfile/lua32/src/lparser.c"

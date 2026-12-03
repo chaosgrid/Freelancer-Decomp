@@ -1,7 +1,7 @@
 // weighted_vector<T>: Common.dll's vector of weighted choices with a weighted random Pick.
 //
-// On its own so that common_universe.h can hold the zone population without including
-// common_goods.h, which includes common_net.h, which includes common_universe.h. Retail
+// On its own so that Universe.h can hold the zone population without including
+// Goods.h, which includes Net.h, which includes Universe.h. Retail
 // instantiates and exports it only for T = unsigned int (nine exports). Retail's layout is a VC6
 // std::vector<std::pair<T, float>>; the port keeps a modern one.
 //
@@ -9,9 +9,9 @@
 
 #pragma once
 
-// A header of its own so common_universe.h can hold the zone population (IZone::Population)
-// without including common_goods.h, which includes common_net.h, which includes
-// common_universe.h. common_goods.h includes this header.
+// A header of its own so Universe.h can hold the zone population (IZone::Population)
+// without including Goods.h, which includes Net.h, which includes
+// Universe.h. Goods.h includes this header.
 
 #include "Exports.h"
 
@@ -122,7 +122,7 @@ public:
 };
 
 // Retail Common.dll exports the unsigned int instantiation. The explicit instantiation
-// definition is in common_equipdesc.cpp; importing modules take it from Common.dll.
+// definition is in EquipDesc.cpp; importing modules take it from Common.dll.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API WeightedVector<unsigned int>;
 #endif

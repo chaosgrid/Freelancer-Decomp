@@ -1,9 +1,9 @@
 // The texture library service: loads the "Texture library" node of a file (DDS and TGA mip
 // levels, cube maps, animated frames), chooses pixel formats from the texture format table,
 // uploads the levels through the render pipeline, and finds textures by name CRC. Declared in
-// g_TextureLibrary.h.
+// TextureLibrary.h.
 //
-// Retail: Shading.dll, Src\Shading\g_TextureLibrary\g_TextureLibrary.cpp.
+// Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp.
 
 #include "TextureLibrary.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates

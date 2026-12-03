@@ -3,15 +3,15 @@
 //
 // Retail: Content.dll, TU57.
 
-#include "Core/ContentStaticIds.h"       // TU57's 16 static-init thunks
+#include "Core/StaticIDs.h"       // TU57's 16 static-init thunks
 
 #include "RandomMissions/RandomMissionRuntime.h"
 
-#include "NPCs/ShipBase.h"           // CContentShipBase (CContentPlayerShip's base)
+#include "NPCs/ContentShipBase.h"           // CContentShipBase (CContentPlayerShip's base)
 #include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance
 #include "Core/ContentMessageRouter.h"   // g_MessageRouter (DAT_06fcf254)
 #include "Core/ContentPlayerState.h"     // CContentPlayerState, CContentPlayerShip
-#include "NPCs/NpcBase.h"                // CContentSpaceObj::GetPosition
+#include "NPCs/ContentSpaceObj.h"                // CContentSpaceObj::GetPosition
 #include "Universe/SystemInfo.h"             // CSystemInfo::SystemId
 #include "Common/CmnMisc.h"            // SMM_TIMEOUT
 #include "Common/Net.h"

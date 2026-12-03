@@ -1,8 +1,8 @@
 // The material classes of Shading.dll: parameter schemas and property tables, bind, submit and
 // teardown of every material type through the fixed-function pipeline, and the render-state tables
-// they apply. Declared in Material.h; g_BatchedMaterial is in g_BatchedMaterial.cpp.
+// they apply. Declared in Material.h; BatchedMaterial is in BatchedMaterial.cpp.
 //
-// Retail: Shading.dll, Src\Shading\Materials\g_AtmosphereMaterial.cpp.
+// Retail: Shading.dll, Src\Shading\Materials\AtmosphereMaterial.cpp.
 
 #include "Material.h"
 #include "Port/BitCast.h"

@@ -8,8 +8,8 @@
 #include "StdAfx.h"
 
 #include "FLServerDoc.h"
-#include "CntrItem.h"
-#include "FLServer.h"
+#include "FLServerCntrItem.h"
+#include "FLServerApp.h"
 
 // IMPLEMENT_DYNCREATE(CFLServerDoc, CRichEditDoc): retail CRuntimeClass .rdata:0041d2bc
 // {"CFLServerDoc", 0x234, 0xffff, CreateObject 0040d800, _GetBaseClass 0040d8c0};

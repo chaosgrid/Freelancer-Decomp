@@ -3,7 +3,7 @@
 // bounding spheres.
 //
 // Also the module's shared constants and ids such as SUBOBJ_ID_NONE and DEATH_COMM_FUSE. The
-// declarations are in common_misc.h.
+// declarations are in CmnMisc.h.
 //
 // Retail: Common.dll, Common\CmnMisc.cpp.
 
@@ -59,7 +59,7 @@ COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec
 }
 
 // ============================================================================
-// CRT-heap string helpers (malloc_strcpy family; StringAlloc is the StringCache in common_stringcache.cpp)
+// CRT-heap string helpers (malloc_strcpy family; StringAlloc is the StringCache in StringCache.cpp)
 // ============================================================================
 
 // CRT-heap string helpers. Unlike StringAlloc (StringCache pool, never freed) these strings
@@ -366,7 +366,7 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
     return out;
 }
 
-// FrustumCull / SphereCull and their helpers live in common_zone.cpp (Systems.cpp in retail).
+// FrustumCull / SphereCull and their helpers live in Zone.cpp (Systems.cpp in retail).
 
 // ============================================================================
 // Global constants (initialized from retail .data values)
@@ -788,7 +788,7 @@ namespace
     // DAT_063fce0c
     bool g_IsMPServer = false;
 
-    // Desc layout is asserted once, in readfile.h (DOS/UTF prefix 0x34, MEM tail to 0x40).
+    // Desc layout is asserted once, in ReadFile.h (DOS/UTF prefix 0x34, MEM tail to 0x40).
 
     void CallIfsGetRootPath(IFileSystem* filesys, char* out, unsigned long maxChars)
     {

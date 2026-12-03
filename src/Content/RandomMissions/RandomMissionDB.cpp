@@ -1,45 +1,32 @@
 // The random-mission static databases: the story stage names, the rank to difficulty table,
-// the random mission data and loader, the systems loaded for random missions, and the ship
-// classes, ship mission properties and solar formations.
+// the systems loaded for random missions, and the ship classes, ship mission properties and
+// solar formations.
 //
-// Declared in RandomMissionDB.h and RandomMission.h. The bonus loot, killable solar and
-// critical loot tables are in RandomMissionLoot.cpp, CRandomMissionObject in
-// RandomMissionObject.cpp.
+// Declared in RandomMissionDB.h. The bonus loot, killable solar and critical loot tables are in
+// RandomMissionLoot.cpp, CRandomMissionObject in RandomMissionObject.cpp, the random mission
+// data and loader in RandomMission.cpp.
 //
 // Retail: Content.dll, TU47 (06f4a780-06f4ed80) and TU51 (06f57cb0-06f5a2e0).
 
 #include "RandomMissions/RandomMissionDB.h"
 
 #include "RandomMissions/RandomMission.h"
-#include "RandomMissions/RandomMissionObject.h"
 #include "RandomMissions/RandomMissionInternal.h"   // AppendUnique, AppendUniqueInt
 #include "Core/ContentInternal.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
-#include "Core/ContentSort.h"        // ContentSort (VC6 std::sort, FUN_06f4a9f0's tail)
+#include "Core/Sort.h"        // ContentSort (VC6 std::sort, FUN_06f4a9f0's tail)
 #include "Core/ContentStageNames.h"
-#include "Core/ContentStaticIds.h"
-#include "NPCs/Cargo.h"              // PickFactionShipLineArch (TU44)
-#include "SpaceSupport/DockQueues.h"         // PlaceFormationBlocks (TU53)
-#include "Encounters/EncounterParams.h"    // EncounterShip
-#include "Encounters/Formations.h"         // SetMatrixIdentity
+#include "Core/StaticIDs.h"
 #include "NPCs/FactionProps.h"
-#include "Missions/MissionObjList.h"     // CreateObjListDirective, CObjListGotoShip (TU40)
-#include "NPCs/NpcNames.h"           // NpcNameRequest / BuildNpcName (TU42)
-#include "NPCs/NpcShip.h"            // CContentNpcShipParams (TU43)
-#include "NPCs/NpcArchetypes.h"           // NpcShipArch
 #include "Missions/ObjListDirective.h"
 #include "Encounters/RandomEncounters.h"   // TU31 classes
-#include "Core/ContentRef.h"          // RefHandle (FUN_06f28e10 holders)
-#include "SpaceSupport/SpacePaths.h"         // BuildNNPath (FUN_06f5ea40)
 #include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Common/Csys.h"        // Transform, Matrix (pub::SpaceObj::GetEmptyPos / GetLocation)
-#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::IsPosEmpty / GetEmptyPos
 #include "Resources/StringIDs.h"
 
 #include <algorithm>
@@ -272,100 +259,6 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     return (float)((double)windowHigh -
                               spread * ((double)windowHigh -
                                         (double)low));
-}
-
-// =======================================================================================
-// TU47 -- random mission data base (RandomMission.h)
-// =======================================================================================
-
-// FUN_06ef0570 (TU27 COMDAT): ~FmtStr at +0x24, then the base dtors (vptrs 06fb43f8 /
-// 06fb4338). The deleting dtor FUN_06f4d370 and the this-4 thunk FUN_06f4ed50 are the
-// compiler's.
-CRmMissionDataBase::~CRmMissionDataBase()
-{
-}
-
-// FUN_06f4d390.
-void CRmMissionDataBase::Save(FILE* file)
-{
-    fprintf(file, "offer_group = %d\n", m_OfferGroup);
-    fprintf(file, "offer_base = %u\n", m_OfferBase);
-    fprintf(file, "offer_ids = %d\n", m_OfferIDs);
-    fprintf(file, "reward = %d\n", m_Reward);
-    fprintf(file, "rep_reward = %g\n", (double)m_RepReward);
-    fprintf(file, "rep_hit = %g\n", (double)m_RepHit);
-    fprintf(file, "difficulty = %g\n", (double)m_Difficulty);
-    fprintf(file, "jump_pref = %d\n", m_JumpPref);
-}
-
-// FUN_06f4d420.
-void CRmMissionDataBase::LoadValue(INIReader* reader)
-{
-    if (reader->IsValue("offer_group"))
-    {
-        m_OfferGroup = reader->GetValueInt(0);
-        return;
-    }
-    if (reader->IsValue("offer_base"))
-    {
-        m_OfferBase = (unsigned int)reader->GetValueInt(0);
-        return;
-    }
-    if (reader->IsValue("offer_ids"))
-    {
-        m_OfferIDs = reader->GetValueInt(0);
-        return;
-    }
-    if (reader->IsValue("reward"))
-    {
-        m_Reward = reader->GetValueInt(0);
-        return;
-    }
-    if (reader->IsValue("rep_reward"))
-    {
-        m_RepReward = reader->GetValueFloat(0);
-        return;
-    }
-    if (reader->IsValue("rep_hit"))
-    {
-        m_RepHit = reader->GetValueFloat(0);
-        return;
-    }
-    if (reader->IsValue("difficulty"))
-    {
-        m_Difficulty = reader->GetValueFloat(0);
-        return;
-    }
-    if (reader->IsValue("jump_pref"))
-        m_JumpPref = reader->GetValueInt(0);
-}
-
-// =======================================================================================
-// TU47 -- the random-mission loader (RandomMission.h)
-// =======================================================================================
-
-// FUN_06f4d220: operator new(0xc); returns 1 even when new fails.
-bool __cdecl CreateRandomMissionLoader(char const* /*MissionType*/,
-                                       CRandomMissionLoader** outLoader)
-{
-    *outLoader = new (std::nothrow) CRandomMissionLoader();
-    return true;
-}
-
-// FUN_06f4d280: the mission is released through its interface at +0x04. The deleting dtor
-// FUN_06f4d260 is the compiler's.
-CRandomMissionLoader::~CRandomMissionLoader()
-{
-    if (m_Mission != nullptr)
-    {
-        m_Mission->Release();
-        m_Mission = nullptr;
-    }
-}
-
-// FUN_06ebf6f0: empty (ICF-shared slot).
-void CRandomMissionLoader::ReleaseMission(CRandomMissionData* /*Mission*/)
-{
 }
 
 // =======================================================================================

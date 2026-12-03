@@ -22,7 +22,7 @@ class SystemManager;
 struct IObjRW;
 
 // ============================================================================
-// TrailBehavior -- behavior type 3 ("Trail", g_DescTrail in common_behaviortypes.cpp). Single-
+// TrailBehavior -- behavior type 3 ("Trail", g_DescTrail in BehaviorTypes.cpp). Single-
 // inheritance child of Behavior (RTTI).
 //
 // Constructor FUN_062ca350 builds, in this order:

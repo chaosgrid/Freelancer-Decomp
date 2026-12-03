@@ -1,7 +1,7 @@
 // The weapon modifier database: the damage modifier of each weapon type against each shield
 // type, read from the weapon mod INI.
 //
-// The declarations are in common_weaponmoddb.h.
+// The declarations are in WeaponModDB.h.
 //
 // Retail: Common.dll, Common\WeaponModDB.cpp.
 

@@ -1,7 +1,7 @@
 // The InstantTradeLane behavior: the state machine that puts an NPC ship into a trade lane at
 // its entrance ring and takes it out at the exit ring.
 //
-// The class is declared in common_itlbehavior.h; it calls go_tradelane and
+// The class is declared in InstantTradeLaneBehavior.h; it calls go_tradelane and
 // request_exit_tradelane on the ship.
 //
 // Retail: Common.dll, class InstantTradeLaneBehavior.

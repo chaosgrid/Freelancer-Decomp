@@ -3,13 +3,13 @@
 //
 // The retail object is 0x10c bytes (FUN_06f46b90), kept in a map keyed by player id. Offsets
 // below are the retail ones; containers are current std types (no retail ABI). The class is
-// implemented in m_PlayerState.cpp (state, save, access) and PlayerStateLoad.cpp (load, stats, rank).
+// implemented in ContentPlayerState.cpp (state, save, access) and ContentPlayerStateLoad.cpp (load, stats, rank).
 //
 // Retail: Content.dll, TU46 (06f46940-06f4a780).
 
 #pragma once
 
-#include "NPCs/ShipBase.h"    // CContentShipBase (TU50)
+#include "NPCs/ContentShipBase.h"    // CContentShipBase (TU50)
 #include "Core/ContentRef.h" // CContentRefObject (vtable 06fb43f8)
 
 #include <cstdio>
@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-struct IDString;   // common_id.h
+struct IDString;   // FLIDMaker.h
 class INIReader;
 
 // VnpcRecord::MissionState: the outcome of the mission a bar character gave
@@ -122,7 +122,7 @@ struct CContentPlayerShipParams : public CContentShipParams
 // Player ship controller owned by the player state at +0x10 (0x190 bytes). Created by
 // GameSupport message 0x36 (player launch). Vtables 06fbb044 {FUN_06f472c0 deleting dtor,
 // the TU50 slots 1-4} and 06fbb040 {FUN_06f57820} at +0x118.
-struct CSystemInfo;   // m_SystemInfo.h (TU58), the value of DAT_06fd3a5c
+struct CSystemInfo;   // SystemInfo.h (TU58), the value of DAT_06fd3a5c
 
 class CContentPlayerShip : public CContentShipBase
 {
@@ -388,31 +388,4 @@ void UpdateAllContentPlayerTimes(float deltaTime);
 
 // Content.dll FUN_06f49c50 — load [PlayerToughnessScale] / ptough_graph_pt.
 void LoadPlayerToughnessScale(INIReader* reader);
-
-// TU53 locked gates (DAT_06fd1ca8, ordered {gate, players}); live in SpaceSupport.cpp.
-// FUN_06f6d400.
-void RegisterContentGateLock(unsigned int playerID, unsigned int gateID);
-// FUN_06f6d2b0: gates locked for this player or for player 0, in table order, unique.
-void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& outGates);
-// FUN_06f6ce90: the gate is locked for this player or for player 0.
-bool IsContentGateLocked(unsigned int const* playerID, unsigned int const* gateID);
-// FUN_06f6d1c0: NPC gate lock (DAT_06fd1cbc), unique.
-void RegisterContentNpcGateLock(unsigned int const* gateID);
-// FUN_06f6d280 (cdecl; callers TU58): *GateId is in the NPC lock list.
-bool IsContentNpcGateLocked(unsigned int const* gateID);
-// FUN_06f6d220 (cdecl; callers TU21, SpaceSupport msg 0x39): the first NPC lock of *GateId
-// is removed.
-void RemoveContentNpcGateLock(unsigned int const* gateID);
-// FUN_06f6d5d0 (cdecl; callers TU21, SpaceSupport msg 0x39 with player 0): *PlayerId 0 drops the whole lock of *GateId; *GateId 0
-// drops the player from every lock; otherwise from the lock of *GateId. In single player the
-// player-0 entry of a touched lock goes too, and a lock left without players is removed.
-void UnregisterContentGateLock(unsigned int const* playerID, unsigned int const* gateID);
-// FUN_06f6cf20 (cdecl, by value; caller TU53 FUN_06f6c920): a player's ship asks
-// IsContentGateLocked; an NPC ship only when it belongs to SpacePop (or is not a known
-// ship of the gate's system) and the gate is in the NPC list.
-bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID);
-// FUN_06f67cd0: [locked_gates] of a save (GameSupport msg 0x40).
-void LoadContentGateLocks(INIReader* reader);
-// FUN_06f67bc0: write [locked_gates] (GameSupport msg 0x41).
-void SaveContentGateLocks(FILE* file);
 

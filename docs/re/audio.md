@@ -2,7 +2,7 @@
 
 Sound in Freelancer is two DACOM plugins on top of DirectSound and MSACM32. `SoundManager.dll` plays short sounds (effects, spatial sources, EAX). `SoundStreamer.dll` streams music and voice-over (WAV and MP3 through ACM).
 
-This page is meant for anyone who changes the audio code or connects the sound subsystems of the client. The sources are in `src/SoundManager/` and `src/SoundStreamer/`. The public interfaces are `src/include/soundmanager.h` and `src/include/soundstreamer.h`. Slots and addresses are in the comments of those headers and of the `.cpp` files (`SoundManager.cpp`, `WavLib.cpp`, `SoundStreamer.cpp`). The differences from the original are in [deviations.md](../deviations.md).
+This page is meant for anyone who changes the audio code or connects the sound subsystems of the client. The sources are in `src/SoundManager/` and `src/SoundStreamer/`. The public interfaces are `src/include/SoundManager/SoundManager.h` and `src/include/SoundStreamer/SoundStreamer.h`. Slots and addresses are in the comments of those headers and of the `.cpp` files (`SoundManager.cpp`, `WavLib.cpp`, `SoundStreamer.cpp`). The differences from the original are in [deviations.md](../deviations.md).
 
 The original uses neither Miles nor `mss32`, and it has no separate wrapper over `dsound.dll`. Both DLLs create `CLSID_DirectSound` through `CoCreateInstance`. The video intro (`movie.dll`, DirectShow) is not part of this stack.
 
@@ -49,11 +49,11 @@ The mixer is `MixerTick` (slot 46, `+0xB8`). The client calls it every frame. It
 
 Lost buffers (`DSERR_BUFFERLOST`) are logged as an error and not restored. Instance Play and Stop are slots 47 and 48. Looping comes from the source object of the client.
 
-**Play key.** The manager does not create sources itself. The client (`src/freelancer/Client/Common/Audio/sound_arch.cpp`) passes its own `ISoundSource` object (`AttachPlayKey`). The mixer polls it every tick for position, volume, range and whether it is alive. Slot 33 (WAV) takes an `IFileSystem*` and not a path.
+**Play key.** The manager does not create sources itself. The client (`src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp`) passes its own `ISoundSource` object (`AttachPlayKey`). The mixer polls it every tick for position, volume, range and whether it is alive. Slot 33 (WAV) takes an `IFileSystem*` and not a path.
 
 **EAX.** EAX is set through `IKsPropertySet`. The four `reverb*` keys go out in a single `Set` (`DSPROPSETID_EAX20_BufferProperties`, `ulId = 0`, 16 bytes). `reverbMix` is read and not used anywhere. Listener parameters are written to `DSPROPSETID_EAX20_ListenerProperties`.
 
-**GUIDs that differ from the SDK.** The last bytes of the IIDs `IDirectSound`, `IDirectSound3DListener` and `IDirectSound3DBuffer` in the original are `E5 60`. The SDK header `dsound.h` has `A7 70`. The CLSID matches the SDK. The port copies the 16 bytes of the original (`SoundManagerInternal.h`, `audio/dsound8.h`) and does not use the SDK macros. `IKsPropertySet` has the same difference.
+**GUIDs that differ from the SDK.** The last bytes of the IIDs `IDirectSound`, `IDirectSound3DListener` and `IDirectSound3DBuffer` in the original are `E5 60`. The SDK header `dsound.h` has `A7 70`. The CLSID matches the SDK. The port copies the 16 bytes of the original (`SoundManagerInternal.h`, `SDK/DSound8.h`) and does not use the SDK macros. `IKsPropertySet` has the same difference.
 
 ## SoundStreamer
 
@@ -77,7 +77,7 @@ The object (`0x7C` bytes) provides `IStreamer2` (15 slots; `IStreamer` is the sa
 
 ## Client layer and data
 
-In the original, the client part is `Client/cmn/Sound.cpp`, `Gf/ScriptSound.cpp` and `Voice.cpp`. In the port it is in `src/freelancer/Client/` (`Common/Audio/sound_arch.cpp`, `Common/Audio/sound_config.cpp`, `Common/Audio/voice_profiles.cpp`, `GameFlow/Thorn/gf_thorn_sound.cpp`). It calls interface methods, not slot numbers.
+In the original, the client part is `Client/cmn/Sound.cpp`, `Gf/ScriptSound.cpp` and `Voice.cpp`. In the port it is in `src/Freelancer/Client/` (`Common/Audio/ClientSoundArch.cpp`, `Common/Audio/SoundConfig.cpp`, `Common/Audio/Voice.cpp`, `GameFlow/Thorn/ScriptSound.cpp`). It calls interface methods, not slot numbers.
 
 Thorn asks scene objects for `ISoundControl`. The client implements it, not these DLLs.
 
@@ -86,6 +86,6 @@ The catalogs of sounds and voice-over are listed in `freelancer.ini` (`[Startup]
 ## Known limits
 
 - The archetype storage in SoundManager is a linear array. The original uses a `std::map`. The difference is not visible through the interface.
-- The client moves the listener through `SetOrientationFromMatrix`, `SetListenerPosition` and `SetListenerVelocity`, then calls `MixerTick(nullptr)`, as the original does. `ISoundListenerPose` (camera pose, velocity, coefficients) has no implementation in the port or in the original (`sound_arch.cpp`, `soundmanager.h`).
+- The client moves the listener through `SetOrientationFromMatrix`, `SetListenerPosition` and `SetListenerVelocity`, then calls `MixerTick(nullptr)`, as the original does. `ISoundListenerPose` (camera pose, velocity, coefficients) has no implementation in the port or in the original (`ClientSoundArch.cpp`, `SoundManager.h`).
 - If the manager did not start, the Streamer creates its own DirectSound, as in the original. Two DirectSound objects then exist on one window.
 - The remaining per-function facts are in the comments in `src/SoundManager/SoundManager.cpp`, `src/SoundManager/WavLib.cpp` and `src/SoundStreamer/SoundStreamer.cpp`, and in the SoundManager and SoundStreamer entries of [deviations.md](../deviations.md).

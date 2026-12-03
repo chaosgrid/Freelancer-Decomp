@@ -1,5 +1,5 @@
 // Internal declaration of RPCHandleServerPacket, the server packet receiver that RemoteServer's
-// packet handler calls (implemented in RemoteServer_serverchannel.cpp).
+// packet handler calls (implemented in ServerPacketReceivers.cpp).
 //
 // Retail: RemoteServer.dll.
 

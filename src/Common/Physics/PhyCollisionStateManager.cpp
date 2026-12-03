@@ -2,7 +2,7 @@
 // are intruding on it, and turns collisions on or off to match.
 //
 // It listens to the object's phantom and to the Ipion mindist enter and leave events. The class
-// is declared in common_physys.h.
+// is declared in PhySys.h.
 //
 // Retail: Common.dll, Common\PhyCollisionStateManager.cpp.
 

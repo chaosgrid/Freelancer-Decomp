@@ -7,7 +7,7 @@
 
 #pragma once
 
-// server_savefile.h -- the ini-writer object retail's character serializer
+// SaveGame.h -- the ini-writer object retail's character serializer
 // builds on its own stack, and the "FLS1" container every saved character file
 // is wrapped in.
 //
@@ -192,7 +192,7 @@ private:
 // The "FLS1" container.
 //
 // EVERY saved character file is wrapped, not just multiplayer ones -- see the
-// note on Server_FLS1Transform in server_savefile.cpp for the proof.
+// note on Server_FLS1Transform in SaveGame.cpp for the proof.
 //
 // .rdata:DAT_06d6b30c is the four bytes "FLS1". Retail passes it to fprintf as the whole
 // format string, with no arguments (.text:06d4df8f).
@@ -244,8 +244,8 @@ struct CSaveFileBuffer : public CSaveGame {
 void Server_FLS1Transform(char* data, int length);
 
 // ---------------------------------------------------------------------------
-// The account-path helpers and the last-written-path global (server_playerdb.cpp), used by
-// the serializer and the save wrappers (server_characterfile.cpp).
+// The account-path helpers and the last-written-path global (PlayerDB.cpp), used by
+// the serializer and the save wrappers (CharacterFile.cpp).
 // ---------------------------------------------------------------------------
 
 // Retail FUN_06d460f0: GetUserDataPath + "Accts" / "Accts\MultiPlayer" into the

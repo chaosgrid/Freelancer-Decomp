@@ -1,8 +1,8 @@
 // The base-side records: the mission vendor, news broadcast, character and ambient script
 // properties and their descriptions, AmbientScriptInfo, BaseHint, CostumeHint and CBase.
 //
-// Network-serializable property bags, using FmtStr (common_text.h). Implemented in
-// Bases/common_baseproperties.cpp.
+// Network-serializable property bags, using FmtStr (FmtStr.h). Implemented in
+// Bases/BaseProperties.cpp.
 //
 // Retail: Common.dll.
 
@@ -21,7 +21,7 @@ struct CObject;
 
 // ---------------------------------------------------------------------------
 // MissionVendorProperties / NewsBroadcastProperties / CharacterProperties
-// Network-serializable property bags. Use FmtStr (common_text.h).
+// Network-serializable property bags. Use FmtStr (FmtStr.h).
 // ---------------------------------------------------------------------------
 
 // The mission class of a vendor offer (MissionVendorOfferDescription / MissionVendorProperties::
@@ -68,7 +68,7 @@ struct MissionVendorOfferDescription
     unsigned filter;
 
     // Content.dll FUN_06f04ab0, run after the three FmtStr default constructors: every field
-    // zero, each FmtStr destroyed and its 0x18 bytes zeroed (Content's LootProps.cpp).
+    // zero, each FmtStr destroyed and its 0x18 bytes zeroed (Content's MissionVendorOffers.cpp).
     void Init();
 };
 
@@ -155,7 +155,7 @@ static_assert(sizeof(MissionVendorProperties) == 0x60, "MissionVendorProperties 
 
 // Retail Common.dll class carrying a client's accept/decline response (with an optional
 // FmtStr reason) to a mission vendor offer. Not to be confused with the
-// unrelated free function pub::GF::MissionVendorAcceptance (server_pub.cpp), which sends
+// unrelated free function pub::GF::MissionVendorAcceptance (PubGF.cpp), which sends
 // this same data (handle/accepted/reason/session) over the wire but does not use this
 // class's marshal format directly.
 class COMMON_API MissionVendorAcceptanceInfo  // retail: MissionVendorAcceptance
@@ -266,7 +266,7 @@ public:
 // Retail: ?AmbientScriptCreate@GF@pub@@YAKABUAmbientScriptDescription@@@Z (Server.dll 0x384e0).
 // Layout from AmbientScriptProperties::init (three dwords and a raw char const* at +0x0c)
 // and pub::GF::AmbientScriptCreate (the session filter at +0x10). Nothing reads past it.
-// Lives here (not server_pub.h) because it pairs with the other pub::GF
+// Lives here (not Pub.h) because it pairs with the other pub::GF
 // property-bag classes below.
 struct AmbientScriptDescription
 {
@@ -282,7 +282,7 @@ struct AmbientScriptDescription
 
 // Ctor 0xbb7a0, dtor/destroy 0xbb7c0, clear 0xbb7f0,
 // marshal 0xbb810, unmarshal 0xbb880, operator= 0xbb8e0, init 0xbb930). Backs
-// Server.dll's pub::GF::AmbientScriptCreate (see server_pub.cpp / BaseDB::CreateAmbientScript).
+// Server.dll's pub::GF::AmbientScriptCreate (see PubGF.cpp / BaseDB::CreateAmbientScript).
 // Same small "network property bag" shape as MissionVendorProperties/NewsBroadcastProperties
 // above, just simpler: no FmtStr members -- Name is a plain heap string copied out of
 // AmbientScriptDescription::Name's raw head pointer.
@@ -413,7 +413,7 @@ static_assert(offsetof(CCostumeHint, m_Cost) == 0x08, "CCostumeHint+0x08 costume
 // ---------------------------------------------------------------------------
 // CBase — lightweight CObject-holding base. Retail ctor/copy-ctor (0x48250/0x48260)
 // only ever touch this+4 (Object); sizeof is vtable+Object == 8 bytes, confirmed by
-// IObjInspectImpl (common_iface.h) embedding it inline at +0x0C (CBase vtable) /
+// IObjInspectImpl (IObjInspectImpl.h) embedding it inline at +0x0C (CBase vtable) /
 // +0x10 (CObject* delegate) with no room for anything past Object. advise()/
 // notify_of_destruction() are real CBase methods but retail ICF-folds them to a
 // shared empty-body stub (ICF group @ 0x8d730) — ports as no-ops.

@@ -1,6 +1,6 @@
 // Declarations shared by the three translation units of retail's Systems.cpp cluster:
-// common_universe.cpp (loader, Universe:: API, registries), common_universe_system.cpp (CSystem)
-// and common_universe_base.cpp (BASE). Internal to Common.dll, none of it exported.
+// Universe.cpp (loader, Universe:: API, registries), UniverseSystem.cpp (CSystem)
+// and UniverseBase.cpp (BASE). Internal to Common.dll, none of it exported.
 
 #pragma once
 
@@ -60,7 +60,7 @@ namespace CmnUniverse
     };
 
     // Common.dll BASE (vftable .rdata:063a4d5c): Universe::IBase's implementation. Every slot
-    // is a single load or store of the field named in common_universe.h.
+    // is a single load or store of the field named in Universe.h.
     struct CBase : public Universe::IBase
     {
         CBase();
@@ -95,7 +95,7 @@ namespace CmnUniverse
     };
 
     // The shared [Object] record pool of ISystem slots 15/16 and the CSystem whose file it
-    // holds; with their loader, defined in common_universe.cpp.
+    // holds; with their loader, defined in Universe.cpp.
     extern std::vector<Universe::SystemObject> g_SystemObjectPool;
     extern CSystem const* g_SystemObjectPoolOwner;
     bool LoadSystemObjectPool(char const* relFile);

@@ -16,7 +16,7 @@
 #include "Common/Object.h"
 #include "Server/PlayerData.h"
 #include "Server/Exports.h"
-#include "gf/BaseDB.h"
+#include "GF/BaseDB.h"
 #include "Server/SpaceObjInfo.h"
 #include "Common/PhySys.h"
 #include "Space/SrvGameObject.h"
@@ -54,7 +54,7 @@ static unsigned int g_VibeBitmap[128] = {};
 static unsigned int g_VibeBitmapHint = 0;
 
 // Server_VibeID_Alloc -- retail FUN_06d45b60, cdecl. Callers: PlayerData::ApplySavedCharacter
-// (FUN_06d4a5d0, server_characterfile.cpp) and pub::Reputation below. Scans from hint + 1; the
+// (FUN_06d4a5d0, CharacterFile.cpp) and pub::Reputation below. Scans from hint + 1; the
 // wrap to 0 skips the hint test, and arriving back at the hint fails whatever its bit
 // says (the hint slot itself is never tried). Failure writes 0xffffffff.
 void Server_VibeID_Alloc(unsigned int* outID)
@@ -99,7 +99,7 @@ namespace pub {
 // Server_NotifyRepChange -- retail FUN_06d5f130, cdecl (int const* Vibe, unsigned int
 // SessionId). Called by pub::Reputation's Alloc, SetAffiliation, SetReputation, SetAttitude
 // and the group-pair SetReputation. Both branches send IClient +0x108
-// (FLPACKET_SERVER_SETREPUTATION) with a ServerSetReputationInfo (rpc_iclient_args.h).
+// (FLPACKET_SERVER_SETREPUTATION) with a ServerSetReputationInfo (IClientArgs.h).
 // SP: Vibe::Get fills the record and it goes to every active player.
 // MP: only to SessionId itself (not the slot's +0x348), with AttitudeTowards the player's
 // vibe (+0x318).

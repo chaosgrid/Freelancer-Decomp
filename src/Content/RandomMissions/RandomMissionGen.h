@@ -3,9 +3,9 @@
 //
 // TU63. The generator root (DAT_06fd3c78; its ctor FUN_06f9d550 does all RandomMissions table
 // loads), the vignette node tree (VignetteParams.ini), the NpcRankToDiff / Diff2Money tables,
-// the "all groups" enumerator, the voice-properties database, the solar formation pick, the
+// the "all groups" enumerator, the solar formation pick, the
 // offer walk (offer node, tree paths, path filters) and the building of the TU61 offer (the
-// offer classes are in RandomMissionOffer.h).
+// offer classes are in RandomMissionOffer.h; the voice properties are in Comms/Voices.h).
 //
 // Retail: Content.dll, TU63.
 
@@ -561,39 +561,3 @@ struct CRandomMissionGenerator : private CRmGeneratorRegistration
 };
 
 extern CRandomMissionGenerator* g_RandomMissionGenerator;  // DAT_06fcf25c
-
-// ---------------------------------------------------------------------------------------
-// TU63 -- voice properties (missions\voice_properties.ini and the audio\voices_*.ini files).
-// DAT_06fd3d90: vector of 0x1c-byte records, static init LAB_06fa66e0, atexit FUN_06fa6710
-// (record dtor FUN_06fa6d20).
-// ---------------------------------------------------------------------------------------
-// The gender bits of VoiceProperties::Flags ("gender = male / female" of voice_properties.ini).
-enum VoiceGender : unsigned int
-{
-    VOICE_GENDER_MALE = 0x1,
-    VOICE_GENDER_FEMALE = 0x2
-};
-
-struct VoiceProperties                             // retail 0x1c bytes
-{
-    unsigned int m_VoiceID;                           // +0x00 pub::GetVoiceID("voice")
-    unsigned int m_Flags;                             // +0x04 gender: male 1, female 2;
-                                                    //       supports_roles: combat_lev_1 0x4000,
-                                                    //       combat_lev_2 0x4, combat_lev_3 0xc004,
-                                                    //       scan 0x8, hail_hailee 0x10,
-                                                    //       hail_dock 0x20, dockrequest_dock 0x40,
-                                                    //       dockrequest_docker 0x80, behavior 0x100,
-                                                    //       misc_chatter 0x200, fidget 0x400,
-                                                    //       combat_dock 0x800,
-                                                    //       random_mission_ship 0x1000,
-                                                    //       mission_commission 0x2000
-    std::map<unsigned int, int> m_PermutationCounts;  // +0x08 nickname id -> permutation count
-
-    int GetPermutationCount(unsigned int const* nicknameID) const;              // FUN_06fa6de0
-    bool SupportsRoles(unsigned int mask) const;                                // FUN_06fa6e30
-};
-
-extern std::vector<VoiceProperties> g_VoiceProperties;
-
-void __cdecl LoadVoiceProperties(INIReader* reader);                            // FUN_06fa6760
-VoiceProperties* __cdecl FindVoiceProperties(unsigned int const* voiceID);      // FUN_06fa6e50

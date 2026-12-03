@@ -1,7 +1,7 @@
 // The Evade behavior: each tick picks a dodge, a break-away or a missile dodge from the
 // personality's evade settings and runs it with the matching idea.
 //
-// The class is declared in common_evadebehavior.h. It owns a Dodge, m_BreakAway, m_DodgeMissile,
+// The class is declared in EvadeBehavior.h. It owns a Dodge, m_BreakAway, m_DodgeMissile,
 // Face and Afterburner idea; m_EvadeMode records which one is active.
 //
 // Retail: Common.dll, class EvadeBehavior.
@@ -22,7 +22,7 @@
 #include "Math/X87Trig.h" // X87CosF (OnEngage's FCOS)
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// EvadeBehavior; see common_evadebehavior.h. FUN_062e74a0 is
+// EvadeBehavior; see EvadeBehavior.h. FUN_062e74a0 is
 // SystemManagerTimerTable::FindVerifiedObject.
 
 namespace

@@ -2,7 +2,7 @@
 // asteroids, explosions and the rest, and the teardown of each map.
 //
 // Each Load* creates the archetype records through the client companion factory and inserts them
-// into the maps declared in common_archetype.h (namespace Archetype); Free releases them.
+// into the maps declared in Archetype.h (namespace Archetype); Free releases them.
 //
 // Retail: Common.dll, Common\Archetype.cpp (LoadSimples through Free and the map teardowns,
 // 062f1000..062fbe10; LoadExplosion and FreeExplosions, 0630bd60..0630c080).

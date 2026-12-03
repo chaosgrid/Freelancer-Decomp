@@ -2,8 +2,8 @@
 // with the sustained-threshold timers, the candidate scan, the missile-reaction tests and
 // FindClosestObstacleToAvoid.
 //
-// The class is declared in common_systemmanager.h; the hostile candidate list it builds is in
-// common_aitargetlist.cpp.
+// The class is declared in SystemManager.h; the hostile candidate list it builds is in
+// AITargetList.cpp.
 //
 // Retail: Common.dll (062e6af0..062e8970).
 
@@ -84,7 +84,7 @@ IObjRW* SystemManagerTimerTable::FindObjectDockingAtBase(IObjInspect const* base
 
     // The 3-dword {cursor, cursor, TypeMask} walk state IObjDB's slot 0 owns
     // and updates in place. Identical layout to ScanList::add_in_range's own
-    // FIterState (common_cescanner.cpp) and CAsteroidSystem::update's.
+    // FIterState (EScanner.cpp) and CAsteroidSystem::update's.
     struct ObjDBIterState
     {
         unsigned cursor0;
@@ -130,7 +130,7 @@ IObjRW* SystemManagerTimerTable::FindVerifiedObject(unsigned const* id) const
 // FUN_062e74e0, thiscall, RET 8. Ghidra's decompile of it is wrong (`unaff_ESI` is the
 // get_equipment_status out-buffer, `unaff_retaddr` the second stack argument). Callers pass
 // per-call filter masks (0xfd58 here, 0x7f0000 and 0x10000000 at 062ce790/062ce948).
-// Callers: ClassifyShipObstaclePhase (common_obstacleavoidance.cpp) and LootBehavior.
+// Callers: ClassifyShipObstaclePhase (ObstacleAvoidance.cpp) and LootBehavior.
 bool SystemManagerTimerTable::GetOwnScanList(ScanList const*& outList, unsigned filterMask)
 {
     // No test on Owner itself; the watched own ship (raw and raw - 8) is the only gate.
@@ -157,7 +157,7 @@ bool SystemManagerTimerTable::GetOwnScanList(ScanList const*& outList, unsigned 
     return result == 0;
 }
 
-// FUN_062e8910 / 062e8940 / 062e8970 -- see common_behavior.h. Each needs Best > 0, then is
+// FUN_062e8910 / 062e8940 / 062e8970 -- see Behavior.h. Each needs Best > 0, then is
 // true on less or equal (false on greater or unordered).
 bool SystemManagerTimerTable::MissileWithinReaction00() const
 {
@@ -364,7 +364,7 @@ bool SystemManagerTimerTable::Arm(SystemManager* owner)
 
 // ============================================================================
 // FUN_062e72d0 -- rebuild the timer thresholds from Personality. `this` is
-// &SystemManager::Timers, not the ThrustManager (see common_systemmanager.h).
+// &SystemManager::Timers, not the ThrustManager (see SystemManager.h).
 // Each slot gets m_TriggerThreshold = <percent> * m_DecayRate and Duration = <time>
 // (1.0f for slots 0-2); the slot index follows from the write offset.
 // ============================================================================
@@ -617,7 +617,7 @@ namespace
     // get_scanlist's `Type` and the per-candidate type re-test; retail spells it twice.
     unsigned const AVOID_SCAN_TYPE_MASK = 0x207f8010;
 
-    // SystemManager+0x14FC -- the owner's own AITarget. Duplicates common_aitargetlist.cpp's
+    // SystemManager+0x14FC -- the owner's own AITarget. Duplicates AITargetList.cpp's
     // OwnerElementOf(), which has internal linkage there.
     AITarget* AITargetOwnerElementOf(SystemManager* sys)
     {
@@ -633,7 +633,7 @@ namespace
 
     // Lazily cached type flags, inlined three times in SystemManagerTimerTable::FindClosestObstacleToAvoid. Unlike
     // AITarget::RefreshPos, the guard is raised after the vcall (as in the copies in
-    // common_largeshipbehavior.cpp and common_aitargetlist.cpp). No null test on Iface.
+    // LargeShipBehavior.cpp and AITargetList.cpp). No null test on Iface.
     void RefreshAITargetFlags(AITarget& self)
     {
         if (self.m_FlagsValid != 0)
@@ -643,7 +643,7 @@ namespace
     }
 }
 
-// FUN_062e7a30. See common_aisteer.h for the receiver identification, the inverted reject
+// FUN_062e7a30. See AISteerInternal.h for the receiver identification, the inverted reject
 // tests and the swapped geometry arms.
 IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned excludeID,
                                                                  unsigned typeMask)
@@ -662,7 +662,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
 
     // ---- the owner's frame and swept radius ----
     // Retail calls slot 4 (get_orientation), an /OPT:ICF fold of get_transform (see
-    // common_iface.h), and reads the Transform off it.
+    // IObjInspectImpl.h), and reads the Transform off it.
     Transform const& ownerXform = ownerElem->m_Iface->GetTransform();
     ownerElem->RefreshPos(); // FUN_062c47c0
     float const ownerRadiusScaled = ownerElem->m_CachedRadius * AI_OBSTACLE_RADIUS_SCALE;

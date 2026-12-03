@@ -2,7 +2,7 @@
 // handles forced targets and attack orders, and answers scan queries.
 //
 // It is embedded in SystemManager at +0x142C. Only submit_forced_target, remove_forced_target
-// and set_player_enemy_clamp are exported. The class is declared in common_iface.h.
+// and set_player_enemy_clamp are exported. The class is declared in IObjInspectImpl.h.
 //
 // Retail: Common.dll, class TargetManager (062ed570..062eec50).
 
@@ -154,7 +154,7 @@ void CTargetManager::SetAttackState(int newState)
     }
 }
 
-// FUN_062e77e0 is SystemManagerTimerTable::ResetAITargetList (common_aitargetlist.cpp); FUN_062ee390 is
+// FUN_062e77e0 is SystemManagerTimerTable::ResetAITargetList (AITargetList.cpp); FUN_062ee390 is
 // TargetManager::GetHostilePowerRatio (below).
 
 // TargetManager's two enemy-count clamp bounds, .data dwords initialised to 2. Written only by

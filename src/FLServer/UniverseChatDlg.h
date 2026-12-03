@@ -2,7 +2,7 @@
 // typed into the input box goes out as universe chat; universe chat arrives through
 // Server.dll's g_pUniverseChatHook while the window exists.
 //
-// Opened by the app's universe chat command (FLServer.cpp).
+// Opened by the app's universe chat command (FLServerApp.cpp).
 //
 // Retail: FLServer.exe, class CUniverseChatDlg.
 

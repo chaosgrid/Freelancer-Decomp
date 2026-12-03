@@ -1,0 +1,589 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="DebugASan|Win32">
+      <Configuration>DebugASan</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{7E2C0A19-8B3C-4D4E-9516-A7B8C9D0E1F2}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>freelancer</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugASan|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)Client;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- FREELANCER_EXPORTS selects the declarations freelancer.exe exports itself
+           (retail FreeLancer.exe carries a 69-name export table, no .def): see the
+           export macros in src/include/rpc_iclient.h and src/include/common_exports.h. -->
+      <PreprocessorDefinitions>FREELANCER_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <!-- /sdl makes the compiler give every dllexport class with data members an
+           exported __autoclassinit2 member (bin\Server.dll showed 12 before Server.vcxproj
+           turned it off). Retail FreeLancer.exe exports none, and the exe must export
+           exactly the names retail exports. -->
+      <SDLCheck>false</SDLCheck>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='DebugASan|Win32'">true</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\bin;$(ProjectDir)..\..\bin;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>dacom.lib;DALib.lib;Common.lib;imeui.lib;movie.lib;ole32.lib;gdi32.lib;user32.lib;advapi32.lib;shell32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)resources;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="Client\Core\Globals.h" />
+    <ClInclude Include="Client\Core\RenderMgr.h" />
+    <ClInclude Include="Client\Core\FrameTimer.h" />
+    <ClInclude Include="Client\Interface\FLIMEInputBox.h" />
+    <ClInclude Include="Client\NeuroNet\Chat\ChatTextInputDisplay.h" />
+    <ClInclude Include="Client\NeuroNet\Chat\ChatControl.h" />
+    <ClInclude Include="Client\Core\GameOptions.h" />
+    <ClInclude Include="Client\Core\DeveloperSwitches.h" />
+    <ClInclude Include="Client\Space\Effects\GateTunnel.h" />
+    <ClInclude Include="Client\Core\IEnvironment.h" />
+    <ClInclude Include="Client\Core\ClientState.h" />
+    <ClInclude Include="Client\NeuroNet\NNPreferences.h" />
+    <ClInclude Include="Client\Interface\WinControl.h" />
+    <ClInclude Include="Client\Interface\Win3D.h" />
+    <ClInclude Include="Client\Interface\Controls\TextWin.h" />
+    <ClInclude Include="Client\Interface\Pages\TypeSelect.h" />
+    <ClInclude Include="Client\Interface\Pages\PageOptions.h" />
+    <ClInclude Include="Client\Interface\Pages\PageAccountSelect.h" />
+    <ClInclude Include="Client\Interface\Controls\WinObject.h" />
+    <ClInclude Include="Client\Interface\Controls\UIListBoxBase.h" />
+    <ClInclude Include="Client\Interface\Controls\RichDisplay.h" />
+    <ClInclude Include="Client\Interface\Controls\ToolTipHoverInfo.h" />
+    <ClInclude Include="Client\Interface\UIPage\UIPageDesc.h" />
+    <ClInclude Include="Client\Interface\UIPage\UIPage.h" />
+    <ClInclude Include="Client\Interface\UIPage\UIRichTextWin.h" />
+    <ClInclude Include="Client\Interface\WinFactory.h" />
+    <ClInclude Include="Client\Interface\UIPage\UIStaticText.h" />
+    <ClInclude Include="Client\Interface\UIPage\UIListBox.h" />
+    <ClInclude Include="Client\Interface\UIPage\UIScroll.h" />
+    <ClInclude Include="Client\Interface\Controls\NNButtonControl.h" />
+    <ClInclude Include="Client\Interface\Controls\NNStaticControl.h" />
+    <ClInclude Include="Client\Interface\Controls\ButtonMontage.h" />
+    <ClInclude Include="Client\Interface\Controls\NNTextControl.h" />
+    <ClInclude Include="Client\Interface\Controls\WireControls.h" />
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNPrompt.h" />
+    <ClInclude Include="Client\NeuroNet\NNModal.h" />
+    <ClInclude Include="Client\NeuroNet\NNMainButton.h" />
+    <ClInclude Include="Client\GameFlow\NavBar.h" />
+    <ClInclude Include="Client\NeuroNet\Economy\InfocardMap.h" />
+    <ClInclude Include="Client\NeuroNet\Missions\KnowledgeMap.h" />
+    <ClInclude Include="Client\NeuroNet\NNMessaging.h" />
+    <ClInclude Include="Client\NeuroNet\Missions\NNMissionMessage.h" />
+    <ClInclude Include="Client\Common\Audio\ISound.h" />
+    <ClInclude Include="Client\GameFlow\CharacterInfoDB.h" />
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNExit.h" />
+    <ClInclude Include="Client\NeuroNet\NNHelp.h" />
+    <ClInclude Include="Client\NeuroNet\NNPlayerInfo.h" />
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNOfferDialog.h" />
+    <ClInclude Include="Client\NeuroNet\NNPause.h" />
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNConfirm.h" />
+    <ClInclude Include="Client\NeuroNet\NNLoadSave.h" />
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNNetworkOperation.h" />
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNError.h" />
+    <ClInclude Include="Client\NeuroNet\Dialogs\BlockingDialog.h" />
+    <ClInclude Include="Client\Interface\Controls\UIPulse.h" />
+    <ClInclude Include="Client\Interface\UIPage\UITextMsgButton.h" />
+    <ClInclude Include="Client\Interface\UIPage\UITextEdit.h" />
+    <ClInclude Include="Client\Interface\UIPage\UIWinDeform.h" />
+    <ClInclude Include="Client\Interface\UIPage\UIShipViewControl.h" />
+    <ClInclude Include="Client\Common\Vc6Sort.h" />
+    <ClInclude Include="Client\Common\ColorRGB.h" />
+    <ClInclude Include="Client\Interface\UIPage\UIWinObject.h" />
+    <ClInclude Include="Client\Interface\UIPage\UITable.h" />
+    <ClInclude Include="Client\Interface\UIPage\UIFastTable.h" />
+    <ClInclude Include="Client\Interface\MissionBriefing.h" />
+    <ClInclude Include="Client\Core\FrameTick.h" />
+    <ClInclude Include="Client\Core\Widescreen.h" />
+    <ClInclude Include="Client\Network\ConnectHandshake.h" />
+    <ClInclude Include="Client\Network\LoginMgr.h" />
+    <ClInclude Include="Client\Space\CockpitLoad.h" />
+    <ClInclude Include="Client\Interface\UISounds.h" />
+    <ClInclude Include="Client\Common\Fonts\RichFonts.h" />
+    <ClInclude Include="Client\Common\Fonts\FontAtlas.h" />
+    <ClInclude Include="Client\Common\Fonts\FontImp.h" />
+    <ClInclude Include="Client\Common\Fonts\FontString.h" />
+    <ClInclude Include="Client\Common\Fonts\IDsStrings.h" />
+    <ClInclude Include="Client\Common\Fonts\MsvcrtNumericFormat.h" />
+    <ClInclude Include="Client\NeuroNet\Economy\DealerEquipStats.h" />
+    <ClInclude Include="Client\Space\PlayerBehavior.h" />
+    <ClInclude Include="Client\Space\PlayerSpawn.h" />
+    <ClInclude Include="Client\Space\Environment\StarSphere.h" />
+    <ClInclude Include="Client\Space\Environment\StarSys.h" />
+    <ClInclude Include="Client\Space\Effects\EffectVertexBatch.h" />
+    <ClInclude Include="Client\Space\Effects\EffectBase.h" />
+    <ClInclude Include="Client\Space\Effects\BeamEffect.h" />
+    <ClInclude Include="Client\Space\Effects\CliLauncher.h" />
+    <ClInclude Include="Client\Space\Effects\CliTractorBeam.h" />
+    <ClInclude Include="Client\Common\Graphics\FLFXMesh.h" />
+    <ClInclude Include="Client\Space\Objects\Debris.h" />
+    <ClInclude Include="Client\Space\Effects\Action_Explode.h" />
+    <ClInclude Include="Client\Space\ActionLand.h" />
+    <ClInclude Include="Client\Space\Effects\ParticleEffect.h" />
+    <ClInclude Include="Client\Common\Graphics\AlchemyFloatForward.h" />
+    <ClInclude Include="Client\Space\Effects\EffectTypes.h" />
+    <ClInclude Include="Client\Space\Effects\EffectTypeBucket.h" />
+    <ClInclude Include="Client\Space\Effects\TradeLaneRingRuntime.h" />
+    <ClInclude Include="Client\Space\Environment\CliAsteroid.h" />
+    <ClInclude Include="Client\Space\Environment\CliDynamicAsteroidGameobj.h" />
+    <ClInclude Include="Client\Space\Environment\CliAsteroidMed.h" />
+    <ClInclude Include="Client\Space\Environment\AsteroidBillboardBatch.h" />
+    <ClInclude Include="Client\Common\Graphics\PartCache.h" />
+    <ClInclude Include="Client\Interface\KeyMap.h" />
+    <ClInclude Include="Client\Common\Graphics\ScreenQuadState.h" />
+    <ClInclude Include="Client\Core\Player.h" />
+    <ClInclude Include="Client\Space\Environment\SpaceDust.h" />
+    <ClInclude Include="Client\Space\SceneObjDraw.h" />
+    <ClInclude Include="Client\Interface\Win3DRenderables.h" />
+    <ClInclude Include="Client\Network\IntroConnect.h" />
+    <ClInclude Include="Client\NeuroNet\Economy\NNRepair.h" />
+    <ClInclude Include="Client\NeuroNet\Missions\NNStoryStar.h" />
+    <ClInclude Include="Client\NeuroNet\Economy\NNShipTrader.h" />
+    <ClInclude Include="Client\NeuroNet\Economy\NNTrade.h" />
+    <ClInclude Include="Client\Interface\Controls\CargoBarControl.h" />
+    <ClInclude Include="Client\Space\Effects\EquipVisualSet.h" />
+    <ClInclude Include="Client\Interface\Controls\ScrollControl.h" />
+    <ClInclude Include="Client\NeuroNet\Economy\TradeEquipList.h" />
+    <ClInclude Include="Client\Interface\Controls\ShipViewControl.h" />
+    <ClInclude Include="Client\NeuroNet\Economy\NNInventory.h" />
+    <ClInclude Include="Client\NeuroNet\Economy\InventoryShipModel.h" />
+    <ClInclude Include="Client\NeuroNet\Economy\NNDealer.h" />
+    <ClInclude Include="Client\NeuroNet\Economy\NNCommodityByBase.h" />
+    <ClInclude Include="Client\NeuroNet\Economy\BaseMarket.h" />
+    <ClInclude Include="Client\Common\Graphics\SwappedMaterial.h" />
+    <ClInclude Include="Client\GameFlow\MirrorPropertyBucket.h" />
+    <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h" />
+    <ClInclude Include="Client\NeuroNet\Missions\NNNews.h" />
+    <ClInclude Include="Client\NeuroNet\NavMap\NNNavMap.h" />
+    <ClInclude Include="Client\Space\Environment\MissionCreatedSolars.h" />
+    <ClInclude Include="Client\NeuroNet\NNScanner.h" />
+    <ClInclude Include="Client\Interface\Controls\TextScratch.h" />
+    <ClInclude Include="Client\Core\MainCommandHandler.h" />
+    <ClInclude Include="Client\Interface\Pages\MenuNavState.h" />
+    <ClInclude Include="Client\Interface\Pages\Image.h" />
+    <ClInclude Include="Client\Interface\LoadingScreen.h" />
+    <ClInclude Include="Client\Common\Graphics\PixelFormat.h" />
+    <ClInclude Include="Client\GameFlow\LocationController.h" />
+    <ClInclude Include="Client\GameFlow\RoomControl.h" />
+    <ClInclude Include="Client\GameFlow\RoomControlHotspot.h" />
+    <ClInclude Include="Client\GameFlow\AnimScriptSet.h" />
+    <ClInclude Include="Client\Space\Effects\FlashLight.h" />
+    <ClInclude Include="Client\GameFlow\GF.h" />
+    <ClInclude Include="Client\GameFlow\Hotspot.h" />
+    <ClInclude Include="Client\GameFlow\ObjectProp.h" />
+    <ClInclude Include="Client\GameFlow\RoomCamera.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\Script.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\ThornComponent.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\ThornCompound.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\ThornDeformable.h" />
+    <ClInclude Include="Client\GameFlow\CharacterObject.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\ThornCamera.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\ScriptLight.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\ThornMarker.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\ScriptPsys.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\ThornScene.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\ScriptSound.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\ScriptInternal.h" />
+    <ClInclude Include="Client\GameFlow\Thorn\ScriptSequence.h" />
+    <ClInclude Include="Client\GameFlow\ObjectShip.h" />
+    <ClInclude Include="Client\Space\Effects\FLightsCameraParticles.h" />
+    <ClInclude Include="Client\Common\Audio\ClientSoundArch.h" />
+    <ClInclude Include="Client\Common\Graphics\EngineLight.h" />
+    <ClInclude Include="Client\Common\Graphics\GameLight.h" />
+    <ClInclude Include="Client\Common\ClientMath.h" />
+    <ClInclude Include="Client\Common\Graphics\GraphLibrary.h" />
+    <ClInclude Include="Client\Common\MiscUtil.h" />
+    <ClInclude Include="Client\Common\Graphics\ShapeDB.h" />
+    <ClInclude Include="Client\Space\Environment\TexturePanels.h" />
+    <ClInclude Include="Client\Common\Graphics\VisEffectArch.h" />
+    <ClInclude Include="Client\Space\HUD\HUD.h" />
+    <ClInclude Include="Client\Interface\EventHandler.h" />
+    <ClInclude Include="Client\Space\HUD\HUDComm.h" />
+    <ClInclude Include="Client\Space\HUD\HUDTargetableObjects.h" />
+    <ClInclude Include="Client\Interface\Controls\ButtonMover.h" />
+    <ClInclude Include="Client\Space\HUD\HUDTarget.h" />
+    <ClInclude Include="Client\Space\HUD\HUDTargetBase.h" />
+    <ClInclude Include="Client\Space\HUD\WeaponGroups.h" />
+    <ClInclude Include="Client\Space\HUD\HUD_CruiseProgress.h" />
+    <ClInclude Include="Client\Space\HUD\HUD_ContactList.h" />
+    <ClInclude Include="Client\Space\HUD\HUD_DamageIndicator.h" />
+    <ClInclude Include="Client\Space\HUD\HUD_Maneuvers.h" />
+    <ClInclude Include="Client\Space\HUD\HUD_Waypoint.h" />
+    <ClInclude Include="Client\Space\HUD\WidescreenHUDShiftScope.h" />
+    <ClInclude Include="Client\Space\Effects\JumpEffect.h" />
+    <ClInclude Include="Client\NeuroNet\Missions\BestPath.h" />
+    <ClInclude Include="Client\Common\CliArch.h" />
+    <ClInclude Include="Client\Common\CliVc6Vector.h" />
+    <ClInclude Include="Client\Common\Graphics\MeshHolder.h" />
+    <ClInclude Include="Client\Common\Graphics\EngineCharacter.h" />
+    <ClInclude Include="Client\Space\HUD\HUDButton.h" />
+    <ClInclude Include="Client\Space\HUD\HUD_Core.h" />
+    <ClInclude Include="Client\Space\HUD\HUD_Status.h" />
+    <ClInclude Include="Client\Space\HUD\HUDStatusInternal.h" />
+    <ClInclude Include="Client\Common\Mouse.h" />
+    <ClInclude Include="Client\Core\PerfOptions.h" />
+    <ClInclude Include="Client\Common\Audio\Voice.h" />
+    <ClInclude Include="Client\Common\Audio\SoundConfig.h" />
+    <ClInclude Include="Client\Network\ConnectFlow.h" />
+    <ClInclude Include="Client\Network\ServerConnect.h" />
+    <ClInclude Include="Client\Interface\ServerFilter.h" />
+    <ClInclude Include="Client\Core\RegKeyStack.h" />
+    <ClInclude Include="Client\Interface\Pages\PageServerSelect.h" />
+    <ClInclude Include="Client\Interface\ServerFilterDialog.h" />
+    <ClInclude Include="Client\Interface\Pages\IntroPageUtil.h" />
+    <ClInclude Include="Client\Interface\Pages\PageCharacterCreate.h" />
+    <ClInclude Include="Client\Interface\Pages\PageCharacterSelect.h" />
+    <ClInclude Include="Client\Interface\Pages\PageCharacterSelectSingle.h" />
+    <ClInclude Include="Client\Common\Fonts\IDsRdl.h" />
+    <ClInclude Include="Client\Common\Graphics\FadeToBlack.h" />
+    <ClInclude Include="Client\Core\DataConfigProgress.h" />
+    <ClInclude Include="Client\Interface\ClientIMEFocus.h" />
+    <ClInclude Include="Client\Interface\Win3DEngineSubmit.h" />
+    <ClInclude Include="Client\Common\Graphics\OpenGL.h" />
+    <ClInclude Include="Client\NeuroNet\Chat\ChatInit.h" />
+    <ClInclude Include="Client\NeuroNet\Chat\MsgWin.h" />
+    <ClInclude Include="Client\NeuroNet\NNArrivalText.h" />
+    <ClInclude Include="Client\NeuroNet\NNGroupControl.h" />
+    <ClInclude Include="Client\Interface\Controls\NNRolloverControl.h" />
+    <ClInclude Include="Client\Interface\Controls\NNToolTipControl.h" />
+    <ClInclude Include="Client\Space\Cameras\SpaceCamera.h" />
+    <ClInclude Include="Client\Space\Cameras\DeathCamera.h" />
+    <ClInclude Include="Client\Space\Cameras\DockingCamera.h" />
+    <ClInclude Include="Client\Space\Cameras\FirstPersonCamera.h" />
+    <ClInclude Include="Client\Space\Cameras\GameCam.h" />
+    <ClInclude Include="Client\Space\Cameras\RearViewCamera.h" />
+    <ClInclude Include="Client\Space\Cameras\ScriptCamera.h" />
+    <ClInclude Include="Client\Space\Cameras\StaticCamera.h" />
+    <ClInclude Include="Client\Space\Cameras\ThirdPersonCamera.h" />
+    <ClInclude Include="Client\Space\Cameras\TurretCamera.h" />
+    <ClInclude Include="Client\Space\Effects\ClientEquipFX.h" />
+    <ClInclude Include="Client\Space\Effects\ClientFuse.h" />
+    <ClInclude Include="Client\Space\Environment\NebulaEffect.h" />
+    <ClInclude Include="Client\Space\client_gameobj.h" />
+    <ClInclude Include="Client\Space\Objects\EquippedObj.h" />
+    <ClInclude Include="Client\Space\Objects\ClientSolarGameobj.h" />
+    <ClInclude Include="Client\Space\Objects\ClientShipGameobj.h" />
+    <ClInclude Include="Client\Space\Objects\Munition.h" />
+    <ClInclude Include="Client\Space\Objects\ClientObjDB.h" />
+    <ClInclude Include="Client\Space\SpaceApp.h" />
+    <ClInclude Include="Client\Space\Letterbox.h" />
+    <ClInclude Include="Client\Space\PlayerGroup.h" />
+    <ClInclude Include="Client\Space\Objects\GameObjInternal.h" />
+    <ClInclude Include="Client\Space\Environment\SolarWorld.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Client\Core\ClientState.cpp" />
+    <ClCompile Include="Client\Common\Audio\Voice.cpp" />
+    <ClCompile Include="Client\Common\Audio\SoundConfig.cpp" />
+    <ClCompile Include="Client\NeuroNet\NNPreferences.cpp" />
+    <ClCompile Include="Client\Interface\WinControl.cpp" />
+    <ClCompile Include="Client\Interface\Win3D.cpp" />
+    <ClCompile Include="Client\Interface\Controls\TextWin.cpp" />
+    <ClCompile Include="Client\Interface\Pages\TypeSelect.cpp" />
+    <ClCompile Include="Client\Interface\Pages\PageOptions.cpp" />
+    <ClCompile Include="Client\Interface\Pages\PageAccountSelect.cpp" />
+    <ClCompile Include="Client\Interface\Controls\WinObject.cpp" />
+    <ClCompile Include="Client\Interface\Controls\UIListBoxBase.cpp" />
+    <ClCompile Include="Client\Interface\Controls\RichDisplay.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UIPageDesc.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UIPage.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UIRichTextWin.cpp" />
+    <ClCompile Include="Client\Interface\WinFactory.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UIStaticText.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UIListBox.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UIScroll.cpp" />
+    <ClCompile Include="Client\Interface\Controls\NNButtonControl.cpp" />
+    <ClCompile Include="Client\Interface\Controls\NNStaticControl.cpp" />
+    <ClCompile Include="Client\Interface\Controls\ButtonMontage.cpp" />
+    <ClCompile Include="Client\Interface\Controls\NNTextControl.cpp" />
+    <ClCompile Include="Client\Interface\Controls\WireControls.cpp" />
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNPrompt.cpp" />
+    <ClCompile Include="Client\NeuroNet\NNModal.cpp" />
+    <ClCompile Include="Client\NeuroNet\NNArrivalText.cpp" />
+    <ClCompile Include="Client\NeuroNet\NNMainButton.cpp" />
+    <ClCompile Include="Client\GameFlow\NavBar.cpp" />
+    <ClCompile Include="Client\NeuroNet\Economy\InfocardMap.cpp" />
+    <ClCompile Include="Client\NeuroNet\Missions\KnowledgeMap.cpp" />
+    <ClCompile Include="Client\NeuroNet\NNMessaging.cpp" />
+    <ClCompile Include="Client\NeuroNet\Missions\NNMissionMessage.cpp" />
+    <ClCompile Include="Client\GameFlow\CharacterInfoDB.cpp" />
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNExit.cpp" />
+    <ClCompile Include="Client\NeuroNet\NNHelp.cpp" />
+    <ClCompile Include="Client\NeuroNet\NNPlayerInfo.cpp" />
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNOfferDialog.cpp" />
+    <ClCompile Include="Client\NeuroNet\NNPause.cpp" />
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNConfirm.cpp" />
+    <ClCompile Include="Client\NeuroNet\NNLoadSave.cpp" />
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNNetworkOperation.cpp" />
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNError.cpp" />
+    <ClCompile Include="Client\NeuroNet\Dialogs\BlockingDialog.cpp" />
+    <ClCompile Include="Client\Interface\WinControlChildren.cpp" />
+    <ClCompile Include="Client\Interface\Controls\UIPulse.cpp" />
+    <ClCompile Include="Client\Interface\Controls\NNToolTipControl.cpp" />
+    <ClCompile Include="Client\Interface\Controls\NNRolloverControl.cpp" />
+    <ClCompile Include="Client\NeuroNet\NNGroupControl.cpp" />
+    <ClCompile Include="Client\Common\Fonts\FontString.cpp" />
+    <ClCompile Include="Client\Common\Fonts\FontImp.cpp" />
+    <ClCompile Include="Client\Common\Fonts\FontAtlas.cpp" />
+    <ClCompile Include="Client\Interface\Pages\MenuNavState.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UITextMsgButton.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UITextEdit.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UIWinDeform.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UIShipViewControl.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UIWinObject.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UITable.cpp" />
+    <ClCompile Include="Client\Interface\UIPage\UIFastTable.cpp" />
+    <ClCompile Include="Client\Interface\MissionBriefing.cpp" />
+    <ClCompile Include="Client\Core\FrameTick.cpp" />
+    <ClCompile Include="Client\Network\ConnectHandshake.cpp" />
+    <ClCompile Include="Client\Network\LoginMgr.cpp" />
+    <ClCompile Include="Client\Space\CockpitLoad.cpp" />
+    <ClCompile Include="Client\Space\PlayerBehavior.cpp" />
+    <ClCompile Include="Client\Space\PlayerGroup.cpp" />
+    <ClCompile Include="Client\Space\PlayerSpawn.cpp" />
+    <ClCompile Include="Client\Space\Objects\ClientObjDB.cpp" />
+    <ClCompile Include="Client\Space\Objects\GameObj.cpp" />
+    <ClCompile Include="Client\Space\Objects\EquippedObj.cpp" />
+    <ClCompile Include="Client\Space\Objects\ClientShipGameobj.cpp" />
+    <ClCompile Include="Client\Space\Objects\Munition.cpp" />
+    <ClCompile Include="Client\Space\Objects\Debris.cpp" />
+    <ClCompile Include="Client\Space\Effects\Action_Explode.cpp" />
+    <ClCompile Include="Client\Space\ActionLand.cpp" />
+    <ClCompile Include="Client\Core\Player.cpp" />
+    <ClCompile Include="Client\Space\Effects\ClientEquipFX.cpp" />
+    <ClCompile Include="Client\Space\Effects\ClientFuse.cpp" />
+    <ClCompile Include="Client\Space\Effects\TradeLaneRingRuntime.cpp" />
+    <ClCompile Include="Client\Space\Effects\EffectBase.cpp" />
+    <ClCompile Include="Client\Space\Effects\EffectVertexBatch.cpp" />
+    <ClCompile Include="Client\Space\Effects\BeamEffect.cpp" />
+    <ClCompile Include="Client\Space\Effects\EffectCompanion.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliLauncher.cpp" />
+    <ClCompile Include="Client\Space\Effects\CliTractorBeam.cpp" />
+    <ClCompile Include="Client\Common\Graphics\FLFXMesh.cpp" />
+    <ClCompile Include="Client\Space\Effects\ParticleEffect.cpp" />
+    <ClCompile Include="Client\Common\Graphics\AlchemyFloatForward.cpp">
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <Optimization>MaxSpeed</Optimization>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <SupportJustMyCode>false</SupportJustMyCode>
+      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\EffectTypes.cpp" />
+    <ClCompile Include="Client\Space\Effects\EffectTypeBucket.cpp" />
+    <ClCompile Include="Client\Space\Cameras\SpaceCamera.cpp" />
+    <ClCompile Include="Client\Space\Cameras\ThirdPersonCamera.cpp" />
+    <ClCompile Include="Client\Space\Cameras\GameCam.cpp" />
+    <ClCompile Include="Client\Space\Cameras\RearViewCamera.cpp" />
+    <ClCompile Include="Client\Space\Cameras\TurretCamera.cpp" />
+    <ClCompile Include="Client\Space\Cameras\FirstPersonCamera.cpp" />
+    <ClCompile Include="Client\Space\Cameras\ScriptCamera.cpp" />
+    <ClCompile Include="Client\Space\Letterbox.cpp" />
+    <ClCompile Include="Client\Common\Graphics\FadeToBlack.cpp" />
+    <ClCompile Include="Client\Space\Cameras\StaticCamera.cpp" />
+    <ClCompile Include="Client\Space\Cameras\DockingCamera.cpp" />
+    <ClCompile Include="Client\Space\Cameras\DeathCamera.cpp" />
+    <ClCompile Include="Client\Common\Graphics\OpenGL.cpp" />
+    <ClCompile Include="Client\Space\Environment\CliAsteroid.cpp" />
+    <ClCompile Include="Client\Space\Environment\CliDynamicAsteroidGameobj.cpp" />
+    <ClCompile Include="Client\Space\Environment\CliAsteroidMed.cpp" />
+    <ClCompile Include="Client\Space\Environment\AsteroidBillboardBatch.cpp" />
+    <ClCompile Include="Client\Space\Environment\NebulaEffect.cpp" />
+    <ClCompile Include="Client\Space\Environment\TexturePanels.cpp" />
+    <ClCompile Include="Client\Space\Environment\StarSphere.cpp" />
+    <ClCompile Include="Client\Space\Environment\StarSys.cpp" />
+    <ClCompile Include="Client\Common\Graphics\PartCache.cpp" />
+    <ClCompile Include="Client\Space\Environment\SpaceDust.cpp" />
+    <ClCompile Include="Client\Space\SceneObjDraw.cpp" />
+    <ClCompile Include="Client\Space\Environment\SolarWorld.cpp" />
+    <ClCompile Include="Client\Space\SpaceApp.cpp" />
+    <ClCompile Include="Client\Interface\Win3DEngineSubmit.cpp" />
+    <ClCompile Include="Client\Interface\Win3DRenderables.cpp" />
+    <ClCompile Include="Client\Network\IntroConnect.cpp" />
+    <ClCompile Include="Client\Interface\Pages\Image.cpp" />
+    <ClCompile Include="Client\Interface\LoadingScreen.cpp" />
+    <ClCompile Include="Client\Common\Graphics\PixelFormat.cpp" />
+    <ClCompile Include="Client\GameFlow\LocationController.cpp" />
+    <ClCompile Include="Client\GameFlow\RoomControl.cpp" />
+    <ClCompile Include="Client\GameFlow\RoomControlHotspot.cpp" />
+    <ClCompile Include="Client\GameFlow\AnimScriptSet.cpp" />
+    <ClCompile Include="Client\Space\Effects\FlashLight.cpp" />
+    <ClCompile Include="Client\GameFlow\GF.cpp" />
+    <ClCompile Include="Client\GameFlow\Hotspot.cpp" />
+    <ClCompile Include="Client\GameFlow\ObjectProp.cpp" />
+    <ClCompile Include="Client\GameFlow\RoomCamera.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\Script.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\ScriptSequence.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\ThornComponent.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\ThornCompound.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\ThornDeformable.cpp" />
+    <ClCompile Include="Client\GameFlow\CharacterObject.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\ScriptSpawn.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\ThornCamera.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\ScriptLight.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\ThornMarker.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\ScriptPsys.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\ThornScene.cpp" />
+    <ClCompile Include="Client\GameFlow\Thorn\ScriptSound.cpp" />
+    <ClCompile Include="Client\GameFlow\ObjectShip.cpp" />
+    <ClCompile Include="Client\Space\Effects\FLightsCameraParticles.cpp" />
+    <ClCompile Include="Client\Common\Audio\ClientSoundArch.cpp" />
+    <ClCompile Include="Client\Common\Graphics\EngineLight.cpp" />
+    <ClCompile Include="Client\Common\Graphics\GameLight.cpp" />
+    <ClCompile Include="Client\Common\Graphics\GraphLibrary.cpp" />
+    <ClCompile Include="Client\Common\MiscUtil.cpp" />
+    <ClCompile Include="Client\Common\Graphics\ShapeDB.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUD.cpp" />
+    <ClCompile Include="Client\Interface\EventHandler.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUDComm.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUDTargetableObjects.cpp" />
+    <ClCompile Include="Client\Interface\Controls\ButtonMover.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUDTargetBase.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUDTarget.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUD_Core.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUD_Status.cpp" />
+    <ClCompile Include="Client\Space\HUD\WeaponGroups.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUD_CruiseProgress.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUD_ContactList.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUD_DamageIndicator.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUD_Maneuvers.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUD_Waypoint.cpp" />
+    <ClCompile Include="Client\Space\HUD\WidescreenHUDShiftScope.cpp" />
+    <ClCompile Include="Client\Space\Effects\JumpEffect.cpp" />
+    <ClCompile Include="Client\NeuroNet\Missions\BestPath.cpp" />
+    <ClCompile Include="Client\Common\CliArch.cpp" />
+    <!-- Static-init order (retail XC table): the material cache (client_cliobj.cpp, slot
+         0x0060f0bc) is built before the VisEffect map (vis_effect_arch.cpp, slot 0x0060f19c), so
+         ~FVisEffectArch (FUN_0042edb0) still finds it at exit. MSVC runs .CRT$XCU in link order,
+         which is this order: keep vis_effect_arch.cpp after client_cliobj.cpp. -->
+    <ClCompile Include="Client\Common\Graphics\VisEffectArch.cpp" />
+    <ClCompile Include="Client\Common\Graphics\MeshHolder.cpp" />
+    <ClCompile Include="Client\Common\Graphics\EngineCharacter.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUDButton.cpp" />
+    <ClCompile Include="Client\Common\Mouse.cpp" />
+    <ClCompile Include="Client\Interface\ClientIMEFocus.cpp" />
+    <ClCompile Include="Client\Interface\FLIMEInputBox.cpp" />
+    <ClCompile Include="Client\NeuroNet\Chat\ChatTextInputDisplay.cpp" />
+    <ClCompile Include="Client\NeuroNet\Chat\ChatControl.cpp" />
+    <ClCompile Include="Client\Core\PerfOptions.cpp" />
+    <ClCompile Include="Client\NeuroNet\Economy\NNRepair.cpp" />
+    <ClCompile Include="Client\NeuroNet\Missions\NNStoryStar.cpp" />
+    <ClCompile Include="Client\NeuroNet\Economy\NNShipTrader.cpp" />
+    <ClCompile Include="Client\NeuroNet\Economy\NNTrade.cpp" />
+    <ClCompile Include="Client\Interface\Controls\CargoBarControl.cpp" />
+    <ClCompile Include="Client\Space\Effects\EquipVisualSet.cpp" />
+    <ClCompile Include="Client\Interface\Controls\ScrollControl.cpp" />
+    <ClCompile Include="Client\NeuroNet\Economy\TradeEquipList.cpp" />
+    <ClCompile Include="Client\Interface\Controls\ShipViewControl.cpp" />
+    <ClCompile Include="Client\NeuroNet\Economy\NNInventory.cpp" />
+    <ClCompile Include="Client\NeuroNet\Economy\InventoryShipModel.cpp" />
+    <ClCompile Include="Client\NeuroNet\Economy\NNDealer.cpp" />
+    <ClCompile Include="Client\NeuroNet\Economy\NNCommodityByBase.cpp" />
+    <ClCompile Include="Client\NeuroNet\Economy\BaseMarket.cpp" />
+    <ClCompile Include="Client\Common\Graphics\SwappedMaterial.cpp" />
+    <ClCompile Include="Client\NeuroNet\Missions\NNMissionVendor.cpp" />
+    <ClCompile Include="Client\NeuroNet\Missions\NNNews.cpp" />
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMap.cpp" />
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapPanels.cpp" />
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapUpdate.cpp" />
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapBuild.cpp" />
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapView.cpp" />
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapDraw.cpp" />
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapInput.cpp" />
+    <ClCompile Include="Client\Space\Environment\MissionCreatedSolars.cpp" />
+    <ClCompile Include="Client\NeuroNet\NNScanner.cpp" />
+    <ClCompile Include="Client\Interface\Controls\TextScratch.cpp" />
+    <ClCompile Include="Client\Core\MainCommandHandler.cpp" />
+    <ClCompile Include="Client\Interface\KeyMap.cpp" />
+    <ClCompile Include="Client\Common\Graphics\ScreenQuadState.cpp" />
+    <ClCompile Include="Client\Network\ConnectFlow.cpp" />
+    <ClCompile Include="Client\Core\ClientExports.cpp" />
+    <ClCompile Include="Client\Network\IClientImpl.cpp" />
+    <ClCompile Include="Client\Space\IClientS.cpp" />
+    <ClCompile Include="Client\Core\Main.cpp" />
+    <ClCompile Include="Client\Core\Window.cpp" />
+    <ClCompile Include="Client\Core\MessagePump.cpp" />
+    <ClCompile Include="Client\Core\EngineInit.cpp" />
+    <ClCompile Include="Client\Interface\UISounds.cpp" />
+    <ClCompile Include="Client\Core\DataConfigProgress.cpp" />
+    <ClCompile Include="Client\Common\Fonts\RichFonts.cpp" />
+    <ClCompile Include="Client\Common\Fonts\IDsStrings.cpp" />
+    <ClCompile Include="Client\Common\Fonts\IDsRdl.cpp" />
+    <ClCompile Include="Client\NeuroNet\Economy\DealerEquipStats.cpp" />
+    <ClCompile Include="Client\NeuroNet\Chat\ChatInit.cpp" />
+    <ClCompile Include="Client\NeuroNet\Chat\MsgWin.cpp" />
+    <ClCompile Include="Client\Core\GameOptions.cpp" />
+    <ClCompile Include="Client\Core\DeveloperSwitches.cpp" />
+    <ClCompile Include="Client\Space\Effects\GateTunnel.cpp" />
+    <ClCompile Include="Client\Core\FrameTimer.cpp" />
+    <ClCompile Include="Client\Network\ServerConnect.cpp" />
+    <ClCompile Include="Client\Interface\ServerFilter.cpp" />
+    <ClCompile Include="Client\Core\RegKeyStack.cpp" />
+    <ClCompile Include="Client\Interface\Pages\PageServerSelect.cpp" />
+    <ClCompile Include="Client\Interface\ServerFilterDialog.cpp" />
+    <ClCompile Include="Client\Interface\Pages\IntroPageUtil.cpp" />
+    <ClCompile Include="Client\Interface\Pages\PageCharacterCreate.cpp" />
+    <ClCompile Include="Client\Interface\Pages\PageCharacterSelect.cpp" />
+    <ClCompile Include="Client\Interface\Pages\PageCharacterSelectSingle.cpp" />
+    <ClCompile Include="Client\Core\Config.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Resources\freelancer.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Resources\ICON103_1.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DACOM\dacom.vcxproj">
+      <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\DALib\DALib.vcxproj">
+      <Project>{9A4B2C31-0D5E-4F60-B728-C9DAE1F20415}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Common\Common.vcxproj">
+      <Project>{C0A4E8B1-2D5F-4A17-9C36-E8B0D1F2A405}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\IMEUI\imeui.vcxproj">
+      <Project>{D3E4F5A6-B7C8-4D90-8E12-3F4A5B6C7D8E}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Movie\movie.vcxproj">
+      <Project>{ABEDC862-E944-9257-C6D9-CF679785D867}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <!-- PlayerDB creates Restart.fl from NewPlayer.fl beside the executable: it is tracked in bin\
+       and copied into bin_debug\ / binasan\ by copy_dev_ini.py (Directory.Build.targets). -->
+</Project>

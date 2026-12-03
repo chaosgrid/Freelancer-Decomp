@@ -4,7 +4,7 @@
 // CSoundStreamer implements IStreamer2; each stream is an StreamingSound that moves through the
 // states idle, ready, priming, playing, draining and ended. If no DirectSound object is passed to
 // InitializeDevice the streamer creates its own. The classes are in SoundStreamerInternal.h, the
-// ABI in src/include/soundstreamer.h.
+// ABI in src/include/SoundStreamer/SoundStreamer.h.
 //
 // Retail: SoundStreamer.dll, Src\SoundStreamer\SoundStreamer.cpp and NewStream.cpp.
 

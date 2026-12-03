@@ -3,7 +3,7 @@
 //
 // PhySys::Startup, Shutdown and Update drive it. Also the PhyPerfCounter that every
 // PhysicalSystem hands to its environment, which does nothing. The class is declared in
-// common_physys_internal.h.
+// PhySysInternal.h.
 //
 // Retail: Common.dll, class PhysicalSystem.
 

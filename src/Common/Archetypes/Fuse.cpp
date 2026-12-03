@@ -1,8 +1,8 @@
 // Fuses: Fuse and FuseAction (lifetime, timed actions with per sub-object triggers, burn and
 // unburn) and FuseDB, which remembers the fuse INI paths.
 //
-// The petal and weapon modifier databases that used to share this file are in common_petaldb.cpp
-// and common_weaponmoddb.cpp.
+// The petal and weapon modifier databases that used to share this file are in PetalInterfaceDatabase.cpp
+// and WeaponModDB.cpp.
 //
 // Retail: Common.dll, the Fuse classes.
 
@@ -433,6 +433,6 @@ bool CFuse::OverrideLifetime(float newLifetime)
 // Explicit STL instantiation exported like retail's. Retail Common.dll exports all 47
 // members of its VC6 std::vector<unsigned short>, the type of FuseAction's
 // sub-object id list (copy ctor 0x5d460, operator= 0x5d4e0). The element is a real
-// unsigned short, not a VC6 wide character. Importing declaration: common_fuses.h.
+// unsigned short, not a VC6 wide character. Importing declaration: Fuse.h.
 // ===========================================================================
 template class COMMON_API std::vector<unsigned short>;

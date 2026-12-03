@@ -2,8 +2,8 @@
 // targeting, tradelanes, docking, jettison and mining, player-to-player trade, hail and comm,
 // and the single-player collision and object-update reports (SP*).
 //
-// The class is declared in server_iserverimpl.h; startup, login and base requests are in
-// server_iserverimpl.cpp.
+// The class is declared in IServerImpl.h; startup, login and base requests are in
+// IServerImpl.cpp.
 //
 // Retail: Server.dll, class IServerImpl.
 
@@ -18,7 +18,7 @@
 #include "Server/PlayerData.h"
 #include "Server/Controller.h"
 #include "Server/StarSystem.h"
-#include "../gf/BaseDB.h"
+#include "../GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
 #include "Common/PhySys.h"
@@ -361,7 +361,7 @@ void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionI
     if (system == nullptr) return;
     if (g_Players.IsValid(sessionID)) {
         // FUN_06d498f0 reads only its first stack argument; the port's helper takes
-        // just that one (server_playerdata.h).
+        // just that one (PlayerData.h).
         if (!g_Players[sessionID].CheckPositionBound(&info.position))
             return;
     }
@@ -602,11 +602,11 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& 
 }
 
 // Slots 0..8 -- the object-command handlers. Each opens with FUN_06d006c0
-// (Server_FindObject, server_gameobject.h): found flag, the IObjRW and its owning
+// (Server_FindObject, SrvGameObject.h): found flag, the IObjRW and its owning
 // StarSystem. Handlers that only keep the object use Server_LookupGameObject (null ==
 // not found); the ones that test the SYSTEM out call Server_FindObject itself (for an
 // in-transit object that out is 0, not m_OwnerSystem). The IObjAffect sub-object is at
-// obj + 4; its slots are declared in common_iface.h. None of these sends a
+// obj + 4; its slots are declared in IObjInspectImpl.h. None of these sends a
 // pub::Controller message.
 // Retail acts on whatever object a client names; the port carries a plain ship command out
 // only for the sender's own ship (PlayerDB::is_valid_ship_owner) and ignores it otherwise.
@@ -691,7 +691,7 @@ void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, i
         unsigned char visitFlags = ptr[4];
         ptr += 5;
         // FUN_06d508a0: OR the flags into the visited MAP at +0x3a0 (PlayerData::m_VisitMap),
-        // not the pending queue at +0x3b8 (see server_playerdata.h).
+        // not the pending queue at +0x3b8 (see PlayerData.h).
         p->MergeVisitFlags(systemID, visitFlags);
     }
 }
@@ -1073,7 +1073,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, enterEvent);
 }
 
-// Trade system. The offers are Common.dll's CPlayerTradeOffer (common_tradeoffer.h,
+// Trade system. The offers are Common.dll's CPlayerTradeOffer (PlayerTradeOffer.h,
 // retail sizeof 0x24). Server.dll imports its ctor/dtor and setters and reads +8 / +0xc /
 // +0x10 / +0x1c / +0x20 inline; the port uses the exported accessors. No null test on
 // the IClient pointer anywhere in the family.

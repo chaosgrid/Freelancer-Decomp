@@ -3,10 +3,10 @@
 // g_TriMesh factory's CreateInstance.
 //
 // CRenderPlugin, the base class, is declared in RenderPlugin.h and its instance-map methods are
-// defined here. The g_TriMesh archetype data is declared in g_TriMesh.h and loaded in
-// TriMeshArchetype.cpp.
+// defined here. The TriMesh archetype data is declared in TriMeshArch.h and loaded in
+// TriMeshArch.cpp.
 //
-// Retail: RendComp.dll, Src\RendComp\g_TriMesh\g_TriMesh.cpp.
+// Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp.
 
 #include "RendCompInternal.h"
 #include "Port/BitCast.h"

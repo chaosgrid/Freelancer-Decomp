@@ -30,7 +30,7 @@ enum DodgeStyle
 //
 // Vtable .rdata:063a04c8:
 //   0 LAB_062d7920  BaseIdea::SetContext
-//   1 LAB_062d7950  Update (1163 instructions, common_dodgeidea.cpp)
+//   1 LAB_062d7950  Update (1163 instructions, DodgeIdea.cpp)
 //   3 LAB_062d9be0  `MOV AX,0x12; RET`
 //   4 LAB_062d8830  Commit
 //   2 / 5           BaseIdea's shared stubs

@@ -30,7 +30,7 @@ public:
 
     // 0x062b0270, IAction slot 1 (PTR_LAB_0639e5a4). Does work only when m_LaunchFlags & 0x20
     // (the immediate physical launch); on the AI-directive path it just returns
-    // !m_UpdateComplete. See common_launchaction.cpp.
+    // !m_UpdateComplete. See LaunchAction.cpp.
     virtual bool Update(float dt) override;
 
     // 0x062b01f0, DirectiveCallback slot 0 (PTR_FUN_0639e57c). Called by IBehaviorManager

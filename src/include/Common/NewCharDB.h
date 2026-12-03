@@ -87,7 +87,7 @@ class INIReader;
 // (.text:06314ba8 .. 06314c3c); Shutdown clears it after Factions. Its record,
 // read off LAB_063146c0, is `{ ID_String Key; std::basic_string<char> Value; }` --
 // the node constructor (FUN_06316330) default-inits the key via
-// `ID_String::clear` (see common_id.h: ID_String is Common's own 4-byte
+// `ID_String::clear` (see FLIDMaker.h: ID_String is Common's own 4-byte
 // nickname-id wrapper, sizeof 4), the comparator FUN_062fcfb0 does a plain
 // unsigned dword compare, and the insert path inlines std::basic_string::
 // assign to copy Value. So Key follows the exact same CreateID()-style

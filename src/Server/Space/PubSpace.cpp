@@ -868,7 +868,7 @@ SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int pa
 }
 
 // SpaceObj::RequestSpaceScript -- retail 0x19b40. One 0x118-byte
-// ServerRequestSpaceScriptInfo (rpc_iclient_args.h) handed to
+// ServerRequestSpaceScriptInfo (IClientArgs.h) handed to
 // IClient::SendServerRequestSpaceScript (+0xf8) for client_id (Content's Act_CallThorn
 // passes the mission's player id). Neither the client interface nor the name is tested.
 SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Vector& pos,
@@ -1388,21 +1388,21 @@ SERVER_API int __cdecl LightFuse(const unsigned int& objIDRef, const char* fuseN
 } // namespace SpaceObj
 } // namespace pub
 
-// CDeadReckonedVector -- declared once, in common_cobject.h. Server.dll's own copies of its
+// CDeadReckonedVector -- declared once, in DeadReckonedVector.h. Server.dll's own copies of its
 // members (copy ctor .text:06ce2020, operator= 06ce2180, CalcError 06ce1f40, GetSample
 // 06ce1f70, NormalizeProjectedPosition 06ce1f80, NormalizeTrackedPosition 06ce1fd0, ??_7
 // .rdata:06d64f10) are the header's inline bodies; this module defines nothing for it.
 
-// CRemotePhysicsSimulation -- declared once in server_pub.h; the class is Common.dll's.
+// CRemotePhysicsSimulation -- declared once in Pub.h; the class is Common.dll's.
 // The eight members retail emits into every module (copy ctor ord 8, operator= ord 27,
 // CalcPositionError 70, GetLatestUpdate 200, GetSample 258, GetSampleCount 259,
 // GetSimulationTime 273, SetLogging 420, Server's own ??_7 ord 38) are inline in that header
 // (SHARED_INLINE_API; Server's copies .text:06ce2380 .. 06ce29b0). The seven Common-only
 // members resolve through Common.lib, as retail Server.dll imports them; their only bodies
-// are in src/Common/common_physys.cpp. Do not add a body for any of them to this file.
+// are in src/Common/Physics/RemotePhysics.cpp. Do not add a body for any of them to this file.
 
 // OwnerList<pub::SpaceObj::CargoDesc> -- the template's members are defined in
-// server_pub.h. This explicit instantiation makes Server.dll export the members retail's
+// Pub.h. This explicit instantiation makes Server.dll export the members retail's
 // Server.dll exports: ??0 (ord 2), copy ??0 (ord 1), ??1 (ord 18), ??4 (ord 23), ??_7 (ord
 // 34, .rdata:06d64f24) and free (ord 483). ??_7 is the one retail export this cannot emit.
 OWNERLIST_CARGODESC_EXPORTS

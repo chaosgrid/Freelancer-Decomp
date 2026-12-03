@@ -4,8 +4,8 @@
 // Startup reads the universe file and every system file into the system, base, zone and gate
 // maps; Shutdown clears them. The accessors (get_system, get_base, get_zone, first_zone /
 // next_zone, GetFirst* / GetNext*, get_gate_system, the archetype id lookups) read those maps.
-// CSystem is in common_universe_system.cpp, BASE in common_universe_base.cpp, ZONE in
-// common_zone.cpp.
+// CSystem is in UniverseSystem.cpp, BASE in UniverseBase.cpp, ZONE in
+// Zone.cpp.
 //
 // Retail: Common.dll, Common\Systems.cpp.
 
@@ -115,7 +115,7 @@ namespace
     }
 
     // Inlined in Startup: a DOS file system rooted at the universe directory. DALib::g_Dacom is
-    // not null-checked. The Desc layout is asserted in readfile.h.
+    // not null-checked. The Desc layout is asserted in ReadFile.h.
     void CreateUniverseDirFs(char const* directory)
     {
         FileSystemDesc desc;
@@ -1289,4 +1289,4 @@ namespace Universe
     }
 }
 
-// NewSpatial / FreeSpatial and the spatial partitions live in common_spatial.cpp.
+// NewSpatial / FreeSpatial and the spatial partitions live in Spatial.cpp.

@@ -103,7 +103,7 @@ namespace
     }
 }
 
-// Helpers shared by several CObject-family TUs; declared in common_cobject_internal.h.
+// Helpers shared by several CObject-family TUs; declared in ObjectInternal.h.
 namespace CmnCobject
 {
 

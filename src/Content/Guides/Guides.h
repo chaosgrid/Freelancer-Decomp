@@ -22,10 +22,10 @@
 
 class CContentGuide;
 class INIReader;
-class CContentNpcShip;    // NpcShip.h (TU43)
+class CContentNpcShip;    // ContentNpcShip.h (TU43)
 struct CContentBase;      // BaseDB.h (TU17)
-struct NNPathLeg;        // MissionObject.h (TU38; built by the TU53 path builder, SpacePaths.h)
-struct PatrolPath;       // PatrolPaths.h (the zone path of SpawnPlan kind 7)
+struct NNPathLeg;        // MissionNNPath.h (TU38; built by the TU53 path builder, SpacePaths.h)
+struct PatrolPath;       // PatrolPath.h (the zone path of SpawnPlan kind 7)
 
 // The guide types (CGuideDescBase::Type, CContentGuide::Type), named after the behavior
 // names of ParseGuideBehavior. CreateGuide builds 1..6; type 7 gets no guide.
@@ -69,7 +69,7 @@ public:
 };
 
 // The member handle that holds one reference on a guide description: CContentNpcShipParams
-// +0xfc (NpcShip.h), destroyed in the member order of FUN_06ef4bb0. The users (encounter spawn
+// +0xfc (ContentNpcShip.h), destroyed in the member order of FUN_06ef4bb0. The users (encounter spawn
 // 06ef47c7, mission spawn 06f167ad) do their own AddRef / Release around raw assignments.
 using GuideDescHandle = RefHandle<CGuideDescBase>;
 // The same holder for a guide (e.g. the mission ship's +0x68 guide).

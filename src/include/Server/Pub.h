@@ -1,9 +1,9 @@
 // The shared Server.dll interface: the declarations behind its pub:: exports (GF, System, Zone,
 // Market, Audio, Phantom, AI, Player, SpaceObj) and CPlayerGroup. CRemotePhysicsSimulation is in
-// common_remotephysics.h, which this header includes.
+// RemotePhysics.h, which this header includes.
 //
 // The types must match the retail mangled names exactly. CRemotePhysicsSimulation is emitted by
-// retail into Common.dll, Server.dll and freelancer.exe alike (see common_exports.h). Content.dll
+// retail into Common.dll, Server.dll and freelancer.exe alike (see Exports.h). Content.dll
 // and FLServer.exe call these exports.
 //
 // Retail: Server.dll, pub:: exports; Common.dll, CRemotePhysicsSimulation.
@@ -15,12 +15,12 @@
 #include "Common/Csys.h"
 #include "IServerTypes.h"
 #include "Controller.h"
-// common_net.h: CPlayerAccount by value (PlayerDB embeds one at +0x10, ctor 0x06d50b10).
+// Net.h: CPlayerAccount by value (PlayerDB embeds one at +0x10, ctor 0x06d50b10).
 #include "Common/MetaList.h"
 #include "Common/Net.h"
 #include "Common/Exports.h"
 #include "Exports.h"
-// common_cobject.h: CDeadReckonedVector complete, for CRemotePhysicsSimulation's inline
+// Object.h: CDeadReckonedVector complete, for CRemotePhysicsSimulation's inline
 // copy ctor / operator= below.
 #include "Common/Object.h"
 #include "DACOM/DACOM.h"
@@ -44,12 +44,12 @@
 struct FmtStr;
 struct CBaseHint;
 struct AmbientScriptDescription;
-struct CharacterBehaviorDescription; // common_iface.h (pub::GF::CharacterBehaviorCreate)
-struct NewsBroadcastDescription; // common_goods.h (pub::GF::NewsBroadcastCreate)
-struct MissionVendorOfferDescription; // common_goods.h (pub::GF::MissionVendorOfferCreate)
-struct EquipDescVector; // common_goods.h (pub::GetLoadout / pub::Player::SetShipAndLoadout)
+struct CharacterBehaviorDescription; // IObjInspectImpl.h (pub::GF::CharacterBehaviorCreate)
+struct NewsBroadcastDescription; // Goods.h (pub::GF::NewsBroadcastCreate)
+struct MissionVendorOfferDescription; // Goods.h (pub::GF::MissionVendorOfferCreate)
+struct EquipDescVector; // Goods.h (pub::GetLoadout / pub::Player::SetShipAndLoadout)
 class Transform;
-// AmbientScriptDescription / AmbientScriptProperties are defined in common_goods.h.
+// AmbientScriptDescription / AmbientScriptProperties are defined in Goods.h.
 
 // MissionMessageType — used in Player::DisplayMissionMessage
 // The client (StoryStarOnMissionMessage, FUN_004b9c60) acts on the value: 0 and 1 queue the
@@ -108,7 +108,7 @@ enum DockHostResponse {  // retail: DOCK_HOST_RESPONSE
     DOCK_HOST_RESPONSE_NO_TERMINAL = 5,
 };
 
-// EQInfo and TerminalInfo are declared in server_cobject.h under pub::SpaceObj namespace
+// EQInfo and TerminalInfo are declared in SpaceObjInfo.h under pub::SpaceObj namespace
 
 // ZoneShape — used in Zone::GetShape, which answers IZone::Shape: the values are
 // Universe::IZone's ZoneShape (the zone "shape" keyword table, 0 = invalid).
@@ -128,7 +128,7 @@ enum MVEmptyReason {
     MV_EMPTY_REASON_2 = 2,
 };
 
-// Defined in common_weighted_vector.h.
+// Defined in WeightedVector.h.
 template <typename T>
 class WeightedVector;
 
@@ -136,7 +136,7 @@ class WeightedVector;
 // pub::CargoEnumerator — the sink pub::SpaceObj::EnumerateCargo (.text:06cf95f0) and
 // pub::Player::EnumerateCargo (.text:06d54d20) call through slot 0 with (&GoodId, Count,
 // Id): the good id by reference to a stack local. Not the same type as
-// IObjInspect::CargoEnumerator (common_iface.h), whose order is (Id, ArchId, Count).
+// IObjInspect::CargoEnumerator (IObjInspectImpl.h), whose order is (Id, ArchId, Count).
 // ---------------------------------------------------------------------------
 namespace pub {
 struct CCargoEnumerator {  // retail: CargoEnumerator
@@ -144,8 +144,8 @@ struct CCargoEnumerator {  // retail: CargoEnumerator
 };
 } // namespace pub
 
-struct Costume; // common_reputation.h
-struct CharacterDescription; // common_goods.h
+struct Costume; // Costume.h
+struct CharacterDescription; // Goods.h
 
 // pub::Reputation::Enumerator
 namespace pub {
@@ -252,7 +252,7 @@ SERVER_API unsigned int __cdecl CharacterCreate(CharacterDescription const& desc
 SERVER_API void __cdecl CharacterDestroy(unsigned int* handle);
 // Server.dll .text:06d17fe0.
 SERVER_API void __cdecl CharacterSetBehavior(unsigned int characterID, unsigned long behaviorHandle);
-// Server.dll .text:06d18000 (struct in common_iface.h).
+// Server.dll .text:06d18000 (struct in IObjInspectImpl.h).
 SERVER_API unsigned long __cdecl CharacterBehaviorCreate(CharacterBehaviorDescription const& description);
 // Server.dll .text:06d18090.
 SERVER_API void __cdecl CharacterBehaviorDestroy(unsigned long* handle);
@@ -386,18 +386,18 @@ SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID);
 } // namespace pub
 
 // IServer (92 slots), IChatServer, GetServerInterface / GetChatServerInterface and the three
-// chat hooks live in server_iserver.h, whose closure avoids common_cobject.h so FLServer.exe's
+// chat hooks live in IServer.h, whose closure avoids Object.h so FLServer.exe's
 // MFC TUs can include it.
 #include "IServer.h"
 
 // FUN_06d18ea0 (Server.dll internal, cdecl): format, wrap as StyleNode(Style) +
 // TextNode(text) rich text, encode into the chat command buffer and send it to Target from
-// the console id. Defined in src/Server/server_chat.cpp.
+// the console id. Defined in src/Server/FLChatServer.cpp.
 void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
                                    const wchar_t* fmt, ...);
 
 // ci traits, CiString / CiWString, CAccount, PlayerDB and `Players` live in
-// server_playerdb.h (its closure avoids common_cobject.h, so MFC TUs of FLServer.exe
+// PlayerDB.h (its closure avoids Object.h, so MFC TUs of FLServer.exe
 // can include it).
 #include "PlayerDB.h"
 
@@ -411,7 +411,7 @@ namespace CmnAsteroid {
 
 namespace SrvAsteroid {
     // One server-side record per CmnAsteroid::CAsteroidField: retail's 0x20-byte
-    // "field entry" (operator new(0x20)). Defined in src/Server/server_srvasteroid.cpp.
+    // "field entry" (operator new(0x20)). Defined in src/Server/Space/SrvAsteroid.cpp.
     struct SrvAsteroidField;
 
     // Retail layout (.text:06d03710) in member order; the port does not reproduce the
@@ -484,14 +484,14 @@ namespace BaseGroupMessage {
 // FUN_06d19110 (cdecl): the same 8-byte control payload { MsgType, Param & 0xffff } sent
 // to every active player, each addressed by CHAT_ID{slot client id}. Only caller: EqObj's
 // destroy override FUN_06ce8080 (MsgType 0x14 with the dead player's id).
-// Defined in server_chat.cpp.
+// Defined in FLChatServer.cpp.
 void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param);
 
 struct MissionObjectives {  // retail: CMissionObjectives
     void* data;
 };
 
-// Layout ({FmtStr Text; uint Type;}, 0x1c bytes) in rpc_iclient_args.h.
+// Layout ({FmtStr Text; uint Type;}, 0x1c bytes) in IClientArgs.h.
 struct SetMissionMessageInfo;
 
 // Retail layout (0x30 bytes), from the default ctor at 0x06d5b320:
@@ -751,15 +751,15 @@ namespace Player {
 #include "Common/RemotePhysics.h"  // CRemotePhysicsSimulation, CRemotePhysicsController
 
 // ============================================================================
-// OwnerList<pub::SpaceObj::CargoDesc> (templates in common_metalist.h). Retail exports
+// OwnerList<pub::SpaceObj::CargoDesc> (templates in MetaList.h). Retail exports
 // the six OwnerList<CargoDesc> members (default and copy ctor, dtor, operator=, vftable,
 // free) from Common.dll, Server.dll and freelancer.exe with identical bodies, so each
-// module expands OWNERLIST_CARGODESC_EXPORTS once (common_goodinfo.cpp,
-// Space/server_pubspace.cpp, client_objdb.cpp).
+// module expands OWNERLIST_CARGODESC_EXPORTS once (GoodList.cpp,
+// Space/PubSpace.cpp, ClientObjDB.cpp).
 // ============================================================================
 namespace pub {
 namespace SpaceObj {
-    // Full definition in server_cobject.h; OwnerList frees Data with operator delete.
+    // Full definition in SpaceObjInfo.h; OwnerList frees Data with operator delete.
     struct CargoDesc;
 
     // Server.dll .text:06cf8700. Content passes a duration stored in its list node.

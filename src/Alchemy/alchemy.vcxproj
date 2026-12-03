@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="DebugASan|Win32">
+      <Configuration>DebugASan</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{B7E4D91A-3C5F-4A82-9E16-F2C8D0A1B405}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>alchemy</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugASan|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ItemDefinitionGroup>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalDependencies>dacom.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="AlchemyInternal.h" />
+    <ClInclude Include="AlDrawContext.h" />
+    <ClInclude Include="AppearancePool.h" />
+    <ClInclude Include="NodePropertySet.h" />
+    <ClInclude Include="..\include\Alchemy\Alchemy.h" />
+    <ClInclude Include="Shared.h" />
+    <ClInclude Include="NodeLibraryFile.h" />
+    <ClInclude Include="MathKernels.h" />
+    <ClInclude Include="Alchemy.h" />
+    <ClInclude Include="FXRuntime.h" />
+    <ClInclude Include="FXEffectArchetype.h" />
+    <ClInclude Include="FXEffectObject.h" />
+    <ClInclude Include="FXEffectLibrary.h" />
+    <ClInclude Include="GenericFXObjectBase.h" />
+    <ClInclude Include="Fields.h" />
+    <ClInclude Include="Emitters.h" />
+    <ClInclude Include="Appearances.h" />
+    <ClInclude Include="Ramp.h" />
+    <ClInclude Include="FXNodeLibrary.h" />
+    <ClInclude Include="ComponentFactory.h" />
+    <ClInclude Include="FALMaterial.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="AlchemyMain.cpp" />
+    <ClCompile Include="ALEChunk.cpp" />
+    <ClCompile Include="Shared.cpp" />
+    <ClCompile Include="AppearancePool.cpp" />
+    <ClCompile Include="AlDrawContext.cpp" />
+    <ClCompile Include="NodeLibraryFile.cpp" />
+    <ClCompile Include="MathKernels.cpp">
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <Optimization>MaxSpeed</Optimization>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <FloatingPointModel>Fast</FloatingPointModel>
+      <EnableEnhancedInstructionSet>NoExtensions</EnableEnhancedInstructionSet>
+      <SupportJustMyCode>false</SupportJustMyCode>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+    </ClCompile>
+    <ClCompile Include="Alchemy.cpp" />
+    <ClCompile Include="FXRuntime.cpp" />
+    <ClCompile Include="FXEffectArchetype.cpp" />
+    <ClCompile Include="FXEffectObject.cpp" />
+    <ClCompile Include="FloatForward.cpp">
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <Optimization>MaxSpeed</Optimization>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <SupportJustMyCode>false</SupportJustMyCode>
+      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="FXEffectLibrary.cpp" />
+    <ClCompile Include="GenericFXObjectBase.cpp" />
+    <ClCompile Include="Fields.cpp" />
+    <ClCompile Include="Emitters.cpp" />
+    <ClCompile Include="Appearances.cpp" />
+    <ClCompile Include="Ramp.cpp" />
+    <ClCompile Include="FXNodeLibrary.cpp" />
+    <ClCompile Include="ComponentFactory.cpp" />
+    <ClCompile Include="FALMaterial.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="alchemy.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DACOM\dacom.vcxproj">
+      <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

@@ -1,10 +1,10 @@
 // The object interfaces of Common.dll: IObjAffect, IObjRW and their implementation
-// IObjInspectImpl; it also gathers common_objinspect.h (IObjInspect), common_targetmanager.h,
-// common_behaviormanager.h and common_scriptbehavior.h.
+// IObjInspectImpl; it also gathers IObjInspect.h (IObjInspect), TargetManager.h,
+// IBehaviorManager.h and ScriptBehavior.h.
 //
 // IObjInspect is the read side through which the AI and the HUD look at an object, IObjAffect the
 // write side (requests and events), IObjRW both. IBehaviorManager owns a ship's behaviors and
-// SystemManager (common_systemmanager.h) is its AI core.
+// SystemManager (SystemManager.h) is its AI core.
 //
 // Retail: Common.dll.
 
@@ -21,7 +21,7 @@
 #include "Goods.h" // CBase, the second base of IObjInspectImpl
 #include "Text.h"
 #include "PubAI.h" // Wave 4: pub::AI types (Personality, callbacks, directives)
-// common_systemmanager.h is included further down, right after TargetManager: SystemManager
+// SystemManager.h is included further down, right after TargetManager: SystemManager
 // embeds a TargetManager at +0x142C, and TargetManager derives from
 // IObjInspect::SubtargetEnumerator, so the header can only be read once IObjInspect and
 // TargetManager exist. Everything above that point needs SystemManager only by pointer.
@@ -29,7 +29,7 @@
 #include <cstddef>
 
 class SystemManager;
-class PathfindManager; // common_pathfind.h -- IBehaviorManager+0x0C
+class PathfindManager; // PathfindManager.h -- IBehaviorManager+0x0C
 
 
 #include "IObjInspect.h"
@@ -53,8 +53,8 @@ inline IObjInspect const* ObjInspectOf(void const* object)
 }
 
 // `Watchable` is IObjRW's third base and sits at +8, so the `- 8` the AI state machines
-// do on a watcher target is a downcast to the whole object. The AI TUs (common_aisteer.cpp,
-// common_behaviormanager.cpp, common_targetmanager.cpp, ...) all spell it out by hand; this names it.
+// do on a watcher target is a downcast to the whole object. The AI TUs (AISteer.cpp,
+// IBehaviorManager.cpp, TargetManager.cpp, ...) all spell it out by hand; this names it.
 inline IObjRW* ObjRwFromWatchable(void* watchableSubObject)
 {
     if (watchableSubObject == nullptr)
@@ -465,7 +465,7 @@ public:
     bool IsDying() const override;  // retail: is_dying
 
     // The port's delegate-cast helpers (CSimple / CShip / CEqObj by m_ObjectClass mask) are
-    // file-local functions in common_iobjinspectimpl.cpp: retail inlines those tests and exports no
+    // file-local functions in IObjInspectImpl.cpp: retail inlines those tests and exports no
     // such members.
 };
 

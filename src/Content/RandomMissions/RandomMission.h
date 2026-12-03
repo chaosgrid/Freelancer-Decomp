@@ -3,8 +3,7 @@
 //
 // Two classes: the data base of TU47 and the random mission of TU27 (retail DestroyMission.cpp),
 // plus the TU47 loader. Also used by the bar mission offers (FUN_06ea8370), TU35 (FUN_06f041c0)
-// and the player state load (FUN_06f483d0). Bodies are in RandomMissionDB.cpp and
-// DestroyMission.cpp.
+// and the player state load (FUN_06f483d0). Bodies are in RandomMission.cpp.
 //
 // Retail: Content.dll, TU47 and TU27.
 
@@ -144,8 +143,8 @@ struct RmMissionRequest
 // dtor FUN_06f4d280 resets the vptr to the ref-counted base 06fb43f8 = CContentRefObject).
 // Slots: [0] AddRef FUN_06eacd40, [1] Release FUN_06eacd50, [2] deleting dtor FUN_06f4d260,
 // [3] CreateMission FUN_06ef1c70, [4] Load LAB_06ef0b00, [5] FUN_06ebf6f0 (empty),
-// [6] FUN_06ef0be0, [7] LAB_06ef0dc0. Slots 3/4/6/7 and their helpers are
-// in DestroyMission.cpp (TU27), the ctor / dtor in RandomMissionDB.cpp (TU47).
+// [6] FUN_06ef0be0, [7] LAB_06ef0dc0. Slots 3/4/6/7 and their helpers are TU27
+// code, the ctor / dtor TU47; all are in RandomMission.cpp.
 // ---------------------------------------------------------------------------------------
 class CRandomMissionLoader : public CContentRefObject
 {

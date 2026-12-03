@@ -36,7 +36,7 @@ class CFreeFlightBehavior : public CGotoBehavior  // retail: FreeFlightBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (19, "FreeFlight"); it is forwarded to GotoBehavior.
-    // See Behavior::TypeId in common_behavior.h.
+    // See Behavior::TypeId in Behavior.h.
     explicit CFreeFlightBehavior(int inTypeID);
     ~CFreeFlightBehavior() override;
 

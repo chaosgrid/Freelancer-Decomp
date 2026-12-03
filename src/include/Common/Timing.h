@@ -2,7 +2,7 @@
 // helper.
 //
 // GetMachineSpeed measures the CPU's clock speed in Hz on first call and caches it. Free functions
-// are __cdecl; the Delta methods are __thiscall. Defined in src/Common/Core/common_timing.cpp.
+// are __cdecl; the Delta methods are __thiscall. Defined in src/Common/Core/Timing.cpp.
 //
 // Retail: Common.dll, CTiming.cpp.
 
@@ -12,7 +12,7 @@
 
 #include <cstddef>
 
-// Timing -- retail CTiming.cpp, defined in common_timing.cpp.
+// Timing -- retail CTiming.cpp, defined in Timing.cpp.
 // Free functions: __cdecl (MSVC mangle YA...). Delta methods: __thiscall (QAE...).
 
 namespace Timing

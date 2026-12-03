@@ -5,12 +5,13 @@
 //
 // Retail: Content.dll, TU61.
 
-#include "Core/ContentStaticIds.h"       // TU61's 16 static-init thunks
-#include "Core/ContentDefaultId.h"       // TU61 LAB_06f84260: CreateID("default") -> DAT_06fd3bc4
+#include "Core/StaticIDs.h"       // TU61's 16 static-init thunks
+#include "Core/DefaultID.h"       // TU61 LAB_06f84260: CreateID("default") -> DAT_06fd3bc4
 
 #include "RandomMissions/RandomMissionMachine.h"
 
-#include "Core/ContentInternal.h"        // SubtractVectors, SpacePopRemoveExclusionSphere
+#include "Core/ContentInternal.h"        // SubtractVectors
+#include "SpaceSupport/SpacePop.h"     // the SpacePop flag and sphere accessors
 #include "Core/ContentMessageRouter.h"   // g_MessageRouter (DAT_06fcf254)
 #include "Core/ContentPlayerState.h"     // CContentPlayerState
 #include "SpaceSupport/DockQueues.h"             // PlaceFormationBlocks
@@ -19,9 +20,9 @@
 #include "Guides/Guides.h"                 // CGuideDesc
 #include "Missions/MissionObject.h"          // CreateMissionObjective, CNNObjectiveType7
 #include "Missions/MissionObjList.h"         // CreateObjListDirective, CObjListStayInRange, CObjListGotoVec
-#include "NPCs/NpcBase.h"                // CContentSpaceObj::GetPosition
+#include "NPCs/ContentSpaceObj.h"                // CContentSpaceObj::GetPosition
 #include "NPCs/NpcNames.h"               // NpcNameRequest, BuildNpcName, Create*Reputation
-#include "NPCs/NpcShip.h"                // CContentNpcShip, ApplyNpcShipArchByID, ApplyNpcShipFaction
+#include "NPCs/ContentNpcShip.h"                // CContentNpcShip, ApplyNpcShipArchByID, ApplyNpcShipFaction
 #include "Core/ContentRef.h"              // RefHandle
 #include "Encounters/RandomEncounters.h"       // RmKillableSolar, RmCriticalLoot
 #include "RandomMissions/RandomMissionObject.h"    // CRandomMissionObject

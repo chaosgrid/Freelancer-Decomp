@@ -3,7 +3,7 @@
 //
 // CMissionScript is built over the mission object (MissionObject.h). GenericMission and
 // Mission_01a..13 (StoryMissions.cpp) derive from it; the conditions are in MissionCnd.h and
-// the actions in MissionAct.h.
+// the actions in MissionAct.h and MissionNag.h.
 //
 // Retail: Content.dll, TU21 (06eb7360-06ed3d90).
 
@@ -78,7 +78,7 @@ struct MissionTimer
     CAct* action;
 };
 
-// The 0x54-byte object FUN_06eb8a20 news for a started RTC script (TU23, m_RTCScripts.h).
+// The 0x54-byte object FUN_06eb8a20 news for a started RTC script (TU23, RtcScripts.h).
 struct CharacterEncounter;
 
 // One RTC script of the mission's +0x2f0 list (0x90 bytes at node+8, node 0x98, FUN_06ed0f20;
@@ -213,7 +213,7 @@ struct CMissionScript : CMissionObject
     std::list<MissionTimer> m_Timers;                          // +0x1f8 delayed actions
     // +0x204: map<id, nag object> (ctor FUN_06f1f4f0, unique keys; Act_NagGreet /
     // Act_NagDistTowards / Act_NagDistLeaving insert, Act_NagOff erases, FUN_06ecef10 gets the
-    // messages, slot 22 / the dtor delete every value). MissionAct.h.
+    // messages, slot 22 / the dtor delete every value). MissionNag.h.
     std::map<unsigned int, CMissionNag*> m_Nags;
     unsigned char m_NagClamp = 0;                               // +0x218 (ctor 0)
     MissionNNPath m_NNPath;                                    // +0x21c (0x88 bytes)

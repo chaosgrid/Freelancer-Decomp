@@ -40,7 +40,7 @@ struct CShip;
 class CAttachedEquip;
 struct IObjRW;
 struct IObjInspect;
-struct EquipStatus;  // common_iface.h (included there after common_cequip.h -- forward decl only)
+struct EquipStatus;  // IObjInspectImpl.h (included there after Equip.h -- forward decl only)
 
 // Retail nests this enum inside a global IObject, and the mangling says so:
 // ?get_speed@IObjInspectImpl@@UBEMMW4ThrustEquipType@IObject@@@Z. Whether IObjInspect actually
@@ -70,7 +70,7 @@ ThrustEquipType const THRUST_EQUIP_CRUISE = IObject::THRUST_EQUIP_CRUISE;
 ThrustEquipType const THRUST_EQUIP_COUNT = IObject::THRUST_EQUIP_COUNT;
 
 // FORMATION_RTYPE (global, returned by CShip::add_formation_follower) is declared
-// once, in common_pubai.h, which this header includes.
+// once, in PubAI.h, which this header includes.
 
 // Retail's name for retail CShip+0x2ac (?get_bay_state@CShip@@QBE?AW4BayState@@XZ). The enumerator
 // names are the port's, read off the transitions in CShip::update / open_bay / close_bay:

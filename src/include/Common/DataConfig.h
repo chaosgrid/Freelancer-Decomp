@@ -3,7 +3,7 @@
 //
 // startup takes the ini path, the client-companion factory (null on the server) and a progress
 // callback (ProgressCB) that freelancer.exe implements; shutdown releases the tables. Defined in
-// src/Common/Core/common_dataconfig.cpp.
+// src/Common/Core/DataConfig.cpp.
 //
 // Retail: Common.dll, namespace DataConfig.
 
@@ -11,7 +11,7 @@
 
 #include "Exports.h"
 
-// DataConfig -- defined in common_dataconfig.cpp.
+// DataConfig -- defined in DataConfig.cpp.
 namespace Archetype
 {
     struct ICliObjFactory;

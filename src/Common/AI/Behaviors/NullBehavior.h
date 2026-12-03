@@ -30,7 +30,7 @@ class CNullBehavior : public CBehavior  // retail: NullBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (0, "NULL"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
+    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
     explicit CNullBehavior(int inTypeID);
     ~CNullBehavior() override;
 

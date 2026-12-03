@@ -2,9 +2,9 @@
 // formatted lines to.
 //
 // A channel is a real file or one of the virtual "$Text" / "$Window" sinks. activate() installs
-// the subsystem as the process-wide dacom.h FDUMP hook and can seed channels from the "log = Name"
+// the subsystem as the process-wide DACOM.h FDUMP hook and can seed channels from the "log = Name"
 // lines of an ini file's [Error] section; deactivate() tears everything down and restores the
-// previous FDUMP hook. Defined in src/Common/Core/common_errorhandler.cpp.
+// previous FDUMP hook. Defined in src/Common/Core/ErrorHandler.cpp.
 //
 // Retail: Common.dll, namespace ErrorHandler.
 
@@ -16,7 +16,7 @@
 // ErrorHandler — retail's FDUMP backend. A small set of named "log" channels
 // (real files, or the virtual "$Text"/"$Window" sinks) that log_comment()
 // broadcasts formatted lines to. ErrorHandler::activate() installs this
-// subsystem as the process-wide dacom.h FDUMP hook and optionally seeds
+// subsystem as the process-wide DACOM.h FDUMP hook and optionally seeds
 // channels from an ini file's [Error] "log = Name" lines; deactivate() tears
 // everything down and restores whatever FDUMP was installed before.
 // ============================================================================
@@ -35,10 +35,10 @@ enum SeverityLevel
 namespace ErrorHandler
 {
     // 0x0630ad30. Installs the FDUMP hook
-    // (LAB_0630abd0, common_errorhandler.cpp FdumpHook): each FDUMP call goes to every
+    // (LAB_0630abd0, ErrorHandler.cpp FdumpHook): each FDUMP call goes to every
     // active channel whose LogId is -1 or equals flags >> 4 and whose severity limit
     // is not below the flags' low nibble. A non-null AssertHandler is stored into
-    // PTR_LAB_063ed214 (common_errorhandler.cpp g_ErrorAssertHandler, default = the
+    // PTR_LAB_063ed214 (ErrorHandler.cpp g_ErrorAssertHandler, default = the
     // MessageBoxA wrapper LAB_0630ab90); retail Common never reads that pointer back.
     // retail: activate
     COMMON_API void __cdecl Activate(char const* iniPath,

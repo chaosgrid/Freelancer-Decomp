@@ -28,7 +28,7 @@ static const int THORN_PLAYBACK_PLAY = 6;
 static const int THORN_PLAYBACK_LOOP = 7;
 
 // The entity / event type constants, ThornLightProps, ThornMotionPathDesc and
-// ThornEntitySnap are in src/include/thorn_iface.h (through Thorn.h).
+// ThornEntitySnap are in src/include/Thorn/Thorn.h (through ThornInternal.h).
 
 static const int THORN_TARGET_ROOT = 0;
 static const int THORN_TARGET_HARDPOINT = 1;
@@ -660,21 +660,21 @@ public:
     ThornSoundEventDesc m_SoundDesc;
     void PackSoundDesc();
 
-    // START_MOTION's published descriptor (thorn_iface.h ThornMotionEventDesc): retail keeps
+    // START_MOTION's published descriptor (Thorn.h ThornMotionEventDesc): retail keeps
     // the common words and motion fields contiguous at event +0x28 and hands that to
     // ICompoundControl slots 3 / 4 and IScriptEngine slots 15 / 16. PackMotionDesc refreshes
     // it before each use.
     ThornMotionEventDesc m_MotionDesc;
     void PackMotionDesc();
 
-    // START_IK's published descriptor (thorn_iface.h ThornStartIkDesc), the IK twin of
+    // START_IK's published descriptor (Thorn.h ThornStartIkDesc), the IK twin of
     // m_MotionDesc: retail FUN_06f43f40 lays the IK fields out after the common words at event
     // +0x28, with the event's own address at +0x2c, and IIKControl slots 3 / 4 / 5 and
     // IScriptEngine slots 15 / 16 receive that. Refreshed by PackIkDesc before each use.
     ThornStartIkDesc m_IkDesc;
     void PackIkDesc();
 
-    // CONNECT_HARDPOINTS' published descriptor (thorn_iface.h ThornConnectEventDesc): retail
+    // CONNECT_HARDPOINTS' published descriptor (Thorn.h ThornConnectEventDesc): retail
     // keeps the common words and the two hardpoint name pointers contiguous at event +0x28
     // (+0x54 / +0x58 = desc +0x2c / +0x30) and hands event +0x28 to ICompoundControl slot 7
     // (LAB_06f48340) and slot 8 (LAB_06f483c0). Refreshed by PackConnectDesc before each use.

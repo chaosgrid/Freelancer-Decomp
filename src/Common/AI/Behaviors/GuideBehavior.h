@@ -32,7 +32,7 @@ class CGuideBehavior : public CBehavior  // retail: GuideBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (14, "Guide"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
+    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
     explicit CGuideBehavior(int inTypeID);
     ~CGuideBehavior() override;
 
@@ -70,7 +70,7 @@ public:
     bool OnApplyDirective(void* directiveOp) override;
 
     // ------------------------------------------------------------------
-    // Slot 7, LAB_062cf5f0 (575 instructions), body in common_guidebehavior.cpp.
+    // Slot 7, LAB_062cf5f0 (575 instructions), body in GuideBehavior.cpp.
     //
     // The per-tick brain of the "guide/escort" behavior: an NPC leads
     // the watched object (m_EscortWatcher, in practice the player) along a course, hands the actual

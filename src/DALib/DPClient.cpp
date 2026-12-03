@@ -1,7 +1,7 @@
 // DirectPlay8 client used by the game client: connects to a server, enumerates hosts, sends
 // messages and tracks ping and link quality.
 //
-// Class CDPClient is declared in dalib_net.h. Incoming DirectPlay messages arrive in
+// Class CDPClient is declared in Net.h. Incoming DirectPlay messages arrive in
 // HandleClientMsg and are queued; the game calls DispatchMsgs to pull them out (decompressing
 // each) and to send the periodic ping.
 //

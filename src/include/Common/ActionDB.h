@@ -1,7 +1,7 @@
 // IAction and ActionDB, the registry of ship actions, with the launch timing constants. The
 // actions themselves are private to Common (Objects/LaneAction.h, Objects/LaunchAction.h).
 //
-// Implemented in Objects/common_actiondb.cpp.
+// Implemented in Objects/ActionDB.cpp.
 //
 // Retail: Common.dll, classes IAction and ActionDB.
 

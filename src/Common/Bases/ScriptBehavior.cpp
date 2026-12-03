@@ -3,7 +3,7 @@
 //
 // It holds the ids, strings and dialogue and offer settings of one character behavior record
 // (pub::GF::CharacterBehaviorCreate); it is not one of the AI behaviors. The class is declared
-// in common_iface.h.
+// in IObjInspectImpl.h.
 //
 // Retail: Common.dll, class ScriptBehavior.
 

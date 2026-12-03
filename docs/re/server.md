@@ -14,7 +14,7 @@ Slots, argument layouts and addresses in the original are in the `src/include/` 
 | Module | Sources | Role |
 |--------|---------|------|
 | `Server.dll` | `src/Server/` | Game logic: players, ships, bases, missions, `pub::*` for Content |
-| `rpclocal.dll` | `src/rpclocal/` | SP local transport: the `IServer` proxy for the client and the `IClient` proxy for the server, packets in queues |
+| `rpclocal.dll` | `src/RPCLocal/` | SP local transport: the `IServer` proxy for the client and the `IClient` proxy for the server, packets in queues |
 | `RemoteServer.dll` | `src/RemoteServer/` | Loaded by the **client**: `IServer` over DirectPlay (from the client's point of view, the "remote server") |
 | `RemoteClient.dll` | `src/RemoteClient/` | Loaded by the **server**: `IClient`/`IChatClient` over DirectPlay (remote clients) |
 | `FLServer.exe` | `src/FLServer/` | MFC shell of the dedicated server |
@@ -27,7 +27,7 @@ The DLL names can mislead: `RemoteServer` is on the client side and `RemoteClien
 
 Content.dll imports about two hundred `pub::` symbols from Server: object creation, players, market, sound, AI, controllers, phantoms and player groups. They connect the game logic to the mission scripts.
 
-Game objects and databases (`PlayerDB`, `CObject`/`CEqObj`/`CShip`, `DataConfig`, `Reputation`, timers) are in `Common.dll`, and Server imports them. The port's headers for them are `src/include/server_*.h` and `server_pub*.h`. Details are in [common.md](common.md).
+Game objects and databases (`PlayerDB`, `CObject`/`CEqObj`/`CShip`, `DataConfig`, `Reputation`, timers) are in `Common.dll`, and Server imports them. The port's headers for them are `src/include/Server/*.h`. Details are in [common.md](common.md).
 
 `IServerImpl::Startup(SStartupInfo)` does the following:
 
@@ -44,7 +44,7 @@ Initial state in single player: `Restart.fl` is assembled from the `NewPlayer.fl
 ## Single player: how the client connects to the server
 
 ```
-freelancer.exe  (server_connect.cpp)
+freelancer.exe  (ServerConnect.cpp)
   LoadLibrary("rpclocal.dll")  -> GetServerInterface() -> IServerImpl (rpclocal)
   IServer::Startup(SStartupInfo)                     [rpclocal]
     remembers the exe path from SStartupInfo (+0x000)
@@ -124,21 +124,21 @@ FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the port) with
 - **Crash report.** An unhandled exception closes the DP session and starts `dw15.exe` with a shared block. The client filter in `freelancer.exe` does the same. The code exists twice, with no shared library.
 - **Chat.** The chat windows (account, system, the whole universe) send `IServerImpl::SubmitChat` with a two-node rich-text list in `BinaryRDLWriter`. The receive hooks are installed at initialisation.
 - **Code that the original builds but never calls** is not ported, or is carried over as a class only. This covers the "Server Settings" dialog (130), the second `motd.dat` loader and two `CFLServerApp` functions. `CCreateAccountDlg` and `CServerInfoDlg` exist as classes with no constructors in the call graph.
-- **Header split.** `server_iserver.h` (`IServer`, `IChatServer`, chat hooks) and `server_iserverimpl.h` (the `IServerImpl` of Server.dll) are separate, so that MFC code does not pull in Freelancer's `CObject` and the DX8 headers. `server_pub.h` must not include `server_iserverimpl.h`, because rpclocal declares its own `IServerImpl`.
+- **Header split.** `IServer.h` (`IServer`, `IChatServer`, chat hooks) and `IServerImpl.h` (the `IServerImpl` of Server.dll) are separate, so that MFC code does not pull in Freelancer's `CObject` and the DX8 headers. `Pub.h` must not include `IServerImpl.h`, because rpclocal declares its own `IServerImpl`.
 
 ## The character save file (`FUN_06d4ccd0`)
 
-`PlayerData::serialize_to_file` (`FUN_06d4ccd0` in the original, `.text:06d4ccd0..06d4ea4f`, `RET 0xc`: `FileName`, `Description`, `DescripStrId`; port `src/Server/server_playerdb.cpp`) writes the character file. The file format and the other files are described in [saves-and-initial-world.md](../ini/saves-and-initial-world.md).
+`PlayerData::serialize_to_file` (`FUN_06d4ccd0` in the original, `.text:06d4ccd0..06d4ea4f`, `RET 0xc`: `FileName`, `Description`, `DescripStrId`; port `src/Server/CharacterFile.cpp`) writes the character file. The file format and the other files are described in [saves-and-initial-world.md](../ini/saves-and-initial-world.md).
 
 - The file is `key = value` text (`fprintf` through `.rdata:s_%s_=_%s_06d6b578`). The magic is `"FLS1"` (`.rdata:06d6b30c`), followed by the XOR-encoded text.
 - The function does not write when the cheat check fired.
-- The position and orientation of the player's ship (`.text:06d4d635..06d4d6aa`) come from `IObjInspect` slot 0 in single player. Otherwise they come from `cobject()` (only for `(ObjectClass & 0x503) == 0x503`), then `__RTDynamicCast` to `CRemotePhysicsController` (`.text:06d4d672`). The port uses `dynamic_cast<CRemotePhysicsController*>` in `src/Server/server_playerdb.cpp` (line ~1546). When the cast fails, the locals are not written (the original zeroes them at `.text:06d4d427..06d4d43d`).
+- The position and orientation of the player's ship (`.text:06d4d635..06d4d6aa`) come from `IObjInspect` slot 0 in single player. Otherwise they come from `cobject()` (only for `(ObjectClass & 0x503) == 0x503`), then `__RTDynamicCast` to `CRemotePhysicsController` (`.text:06d4d672`). The port uses `dynamic_cast<CRemotePhysicsController*>` in `src/Server/CharacterFile.cpp` (line ~1084). When the cast fails, the locals are not written (the original zeroes them at `.text:06d4d427..06d4d43d`).
 - `FUN_06d4ccd0` does not create the account directory. When `fopen` fails, it logs an FDUMP (`PlayerDB.cpp` `0xad4`) and returns `AL = 0` (`.text:06d4cf96..06d4cfb1`). Four calls of `COMMON.DLL::BuildDirectory` in `PlayerDB` create the directory (`.text:06d511b6`, `06d51944`, `06d524da`, `06d53ee0`). The port has no `_mkdir`.
 
 ## Known limits
 
-- `IServer` has exactly 92 slots (`+0x000..+0x16c`). The 93rd slot, `PushToServer` (`+0x170`), belongs to each `IServerImpl` and not to the interface. Argument layouts (`XFireWeaponInfo`, `SSPObjUpdateInfo`, …) and signatures are in `server_pub.h`, `server_types.h` and `server_iserver.h`.
+- `IServer` has exactly 92 slots (`+0x000..+0x16c`). The 93rd slot, `PushToServer` (`+0x170`), belongs to each `IServerImpl` and not to the interface. Argument layouts (`XFireWeaponInfo`, `SSPObjUpdateInfo`, …) and signatures are in `Pub.h`, `IServerTypes.h` and `IServer.h`.
 - Where a `pub::SpaceObj` or `pub::Player` function differs from the original on purpose, the difference is described in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
-- All 162 packet types have their payload layout in `src/rpclocal/rpc_payload_ch*.cpp` (see [rpclocal.md](rpclocal.md)).
+- All 162 packet types have their payload layout in `src/RPCLocal/PayloadChannel*.cpp` (see [rpclocal.md](rpclocal.md)).
 - For each type, the SERVER-channel network paths need a check of sender, codec and receiver. A class in the registry does not prove that the type matches the original.
 - The game logic of `IServer` stays in `Server.dll`. Loading `RemoteServer.dll` or the local single-player transport does not replace it.

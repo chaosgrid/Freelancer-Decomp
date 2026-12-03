@@ -1,7 +1,7 @@
 // The records inside a room description: RoomCameraInfo, SetpointProperties, SetpointInfo,
 // CharPlaceInfo, ShipPlaceInfo, RoomButtonInfo, RoomLightInfo, RoomPropInfo and ExhaustNozzleInfo.
 //
-// RoomData (common_roomdata.cpp) owns lists of these.
+// RoomData (RoomData.cpp) owns lists of these.
 //
 // Retail: Common.dll, Common\SetpointProperties.cpp and Common\RoomData.cpp.
 

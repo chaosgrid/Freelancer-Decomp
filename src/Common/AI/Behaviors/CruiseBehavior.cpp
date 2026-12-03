@@ -1,6 +1,6 @@
 // The Cruise behavior: engages the ship's cruise engine on engage and shuts it down on disengage.
 //
-// The class is declared in common_cruisebehavior.h; it has no state of its own and calls
+// The class is declared in CruiseBehavior.h; it has no state of its own and calls
 // ThrustManager::engage_cruise.
 //
 // Retail: Common.dll, class CruiseBehavior.
@@ -8,7 +8,7 @@
 #include "CruiseBehavior.h"
 #include "Common/SystemManager.h"  // SystemManager::Thrust -- ThrustManager::engage_cruise
 
-// CruiseBehavior; layout notes are in common_cruisebehavior.h.
+// CruiseBehavior; layout notes are in CruiseBehavior.h.
 
 // ----------------------------------------------------------------------------
 // FUN_062ce360. Only FUN_062d2020 (Behavior's ctor) and the vptr; no own field is written.

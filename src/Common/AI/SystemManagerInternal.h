@@ -1,4 +1,4 @@
-// Helpers shared by common_systemmanager.cpp and common_sysmgr_gungroups.cpp, in namespace
+// Helpers shared by SystemManager.cpp and SystemManagerGunGroups.cpp, in namespace
 // CmnSysMgr: the "watcher holds a live object" test and the watched-object accessor.
 //
 // Port-only: the helpers are retail inline code shared here to avoid repeating it.

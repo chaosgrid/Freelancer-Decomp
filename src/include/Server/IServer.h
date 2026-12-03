@@ -1,9 +1,9 @@
 // IServer (the 92-slot server interface), IChatServer, Server.dll's two C factories and its three
 // chat-hook data exports.
 //
-// Separate from server_pub.h (which includes it) so that FLServer.exe's MFC code, whose CObject
-// clashes with Freelancer's, can name IServer without seeing common_cobject.h. Closure:
-// server_types.h and server_exports.h.
+// Separate from Pub.h (which includes it) so that FLServer.exe's MFC code, whose CObject
+// clashes with Freelancer's, can name IServer without seeing Object.h. Closure:
+// IServerTypes.h and Exports.h.
 //
 // Retail: Server.dll, interface IServer.
 
@@ -24,7 +24,7 @@
 //     06d65d3c (COLs 06d65bc8 / 06d65d40 -> 93 entries), rpclocal.dll .rdata:06db3450 ..
 //     06db35c0, byte-for-byte the same extent. The 93rd entry (+0x170) is
 //     PushToServer, IServerImpl's OWN virtual -- it is not declared here, but by each
-//     IServerImpl (src/include/server_iserverimpl.h, src/include/rpc_iserver.h).
+//     IServerImpl (src/include/Server/IServerImpl.h, src/include/RPC/IServerImpl.h).
 //   * every name and parameter list comes from the module's own mangled export
 //     comment; every arity was re-checked against the callee's RET n (n / 4 =
 //     dword arguments after `this`), and all agree.
@@ -364,7 +364,7 @@ public:
 // Retail Server.dll exports ordinals 485-487, zero-initialised .data words
 // (06d8f608 / 06d8f60c / 06d8f604) that nothing inside Server.dll ever writes: a
 // host installs them. IServerImpl::SubmitChat calls them, cdecl, with the decoded
-// chat text and a player or system id -- see src/Server/server_chat.cpp.
+// chat text and a player or system id -- see src/Server/FLChatServer.cpp.
 // FLServer.exe's chat dialogs install them (universe: .text:00418249..0041825a).
 // Retail mangles the text as `unsigned short*` (VC6 wchar); the port uses wchar_t.
 // retail: g_pPrivateChatHook

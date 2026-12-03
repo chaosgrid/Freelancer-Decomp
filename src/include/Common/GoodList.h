@@ -1,7 +1,7 @@
 // GoodDesc and GoodDescList, the good-item helpers, TradeResponseInfo, GoodInfo and
 // GoodInfoList, the GoodList_* entry points and the Good2Arch / Arch2Good lookups.
 //
-// Implemented in Archetypes/common_goodinfo.cpp. See docs/re/common.md (goods).
+// Implemented in Archetypes/GoodList.cpp. See docs/re/common.md (goods).
 //
 // Retail: Common.dll, Common\GoodList.cpp.
 
@@ -33,7 +33,7 @@ struct CGoodDescList;
 //
 // Retail's type hierarchy: MetaList<GoodDesc> (non-owning) <- OwnerList<GoodDesc>
 // (frees each Data, .text:0627ca20) <- GoodDescList (no members of its own). All
-// three are the templates in common_metalist.h; Common.dll exports the GoodDesc
+// three are the templates in MetaList.h; Common.dll exports the GoodDesc
 // instantiations of MetaList and OwnerList.
 // ---------------------------------------------------------------------------
 struct COMMON_API GoodDesc
@@ -65,7 +65,7 @@ inline void OwnerListDeleteData<GoodDesc>(GoodDesc* data)
 }
 
 // Importing modules take both instantiations from Common.dll; inside Common the explicit
-// instantiation definitions in common_goodinfo.cpp export them (dllexport + extern is C4910).
+// instantiation definitions in GoodList.cpp export them (dllexport + extern is C4910).
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API CMetaList<GoodDesc>;
 extern template class COMMON_API COwnerList<GoodDesc>;

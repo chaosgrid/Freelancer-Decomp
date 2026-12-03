@@ -144,7 +144,7 @@ void CStarSystem::Init(unsigned int systemID)
 }
 
 // StarSystem::load -- retail FUN_06d06ed0, a thiscall with no stack arguments (Ghidra's
-// void(void) is wrong). See server_sysdb.h.
+// void(void) is wrong). See StarSystem.h.
 void CStarSystem::Load()
 {
     // Tests for 1, not non-zero (AddPlayer's guard is the one that tests for zero).
@@ -210,7 +210,7 @@ void CStarSystem::Load()
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_LOADED, &eventData);
 }
 
-// FUN_06d07130. See server_sysdb.h.
+// FUN_06d07130. See StarSystem.h.
 void CStarSystem::Shutdown()
 {
     if (m_Loaded == 0)
@@ -226,7 +226,7 @@ void CStarSystem::Shutdown()
     Unload();
 }
 
-// StarSystem::LoadSolars -- retail FUN_06d07170. See server_sysdb.h.
+// StarSystem::LoadSolars -- retail FUN_06d07170. See StarSystem.h.
 void CStarSystem::LoadSolars()
 {
     int count = 0;
@@ -273,7 +273,7 @@ static void StarSystem_DeleteObject(CSrvGameObject* obj)
     delete static_cast<CBase*>(obj);
 }
 
-// StarSystem::AddPlayer -- retail FUN_06d07e20. See server_sysdb.h.
+// StarSystem::AddPlayer -- retail FUN_06d07e20. See StarSystem.h.
 void CStarSystem::AddPlayer(unsigned int sessionID)
 {
     // Tests for zero here, while load()'s own guard compares against 1.
@@ -547,7 +547,7 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
     }
 }
 
-// StarSystem::PlayerSwitchedOut -- retail FUN_06d087f0. See server_sysdb.h.
+// StarSystem::PlayerSwitchedOut -- retail FUN_06d087f0. See StarSystem.h.
 void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSystemID)
 {
     RemovePlayer(sessionID);
@@ -574,7 +574,7 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
     Unload();                                                   // FUN_06d072c0
 }
 
-// FUN_06d0bbc0. See server_sysdb.h for the map.
+// FUN_06d0bbc0. See StarSystem.h for the map.
 void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionID)
 {
     // Find the ship; its CSimple Id is read without a test on the (& 3) narrowing.
@@ -612,7 +612,7 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
     }
 }
 
-// The `Server` export (ordinal 524) is the IServerImpl object, defined in server_iserverimpl.cpp.
+// The `Server` export (ordinal 524) is the IServerImpl object, defined in IServerImpl.cpp.
 
 // StarSystem::count_players -- retail RVA 0x2BCB0, ordinal 476: the players whose id
 // (node+0x40) is not ExcludeId. No null test on the sentinel.
@@ -628,7 +628,7 @@ unsigned int CStarSystem::CountPlayers(unsigned int excludeID) const
     return count;
 }
 
-// FUN_06d0bcd0 (0x201c-byte frame). See server_sysdb.h for the map.
+// FUN_06d0bcd0 (0x201c-byte frame). See StarSystem.h for the map.
 unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCount, Vector const* pos,
                                       float radius, unsigned int typeMask)
 {
@@ -862,7 +862,7 @@ unsigned int CStarSystem::Update(float dt)
             CmnAsteroid::Update(this, curStep);
 
             // FUN_06d03480: runs FUN_06d04480 on each field of this system's entry in the
-            // SrvAsteroid::SrvAsteroidSystem map at DAT_06d8d980 (server_srvasteroid.cpp).
+            // SrvAsteroid::SrvAsteroidSystem map at DAT_06d8d980 (SrvAsteroid.cpp).
             SrvAsteroid::SrvAsteroid_UpdateSystem(this);
 
             m_MedAsteroids.Tick(curStep, deferred);
@@ -885,7 +885,7 @@ unsigned int CStarSystem::Update(float dt)
                 }
             }
 
-            // (b) The dock queue at +0x14 (server_sysdb.h, SystemDockNode), skipped while
+            // (b) The dock queue at +0x14 (StarSystem.h, SystemDockNode), skipped while
             // empty.
             if (m_DockQueueSize != 0)
             {
@@ -1015,7 +1015,7 @@ unsigned int CStarSystem::Update(float dt)
     return iterations;
 }
 
-// StarSystem::FindSolar -- retail FUN_06d0c7e0. See server_sysdb.h.
+// StarSystem::FindSolar -- retail FUN_06d0c7e0. See StarSystem.h.
 CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
 {
     CSrvGameObject* found = nullptr;
@@ -1170,7 +1170,7 @@ void CStarSystem::Unload()
     PhySys::Shutdown(m_SystemInfo->m_NicknameID);
 }
 
-// FUN_06d0f410. See server_sysdb.h.
+// FUN_06d0f410. See StarSystem.h.
 SystemDockNode* CStarSystem::EraseDocks(SystemDockNode* first, SystemDockNode* last)
 {
     while (first != last) {
@@ -1187,7 +1187,7 @@ SystemDockNode* CStarSystem::EraseDocks(SystemDockNode* first, SystemDockNode* l
 
 // FUN_06d0fb40 -- SysDB initialization: a StarSystem per Universe system, inserted as a
 // copy of a temporary and then init()ed (FUN_06d06ea0). The map holds the COPY, so every
-// entry's ObjectLists have m_UseHeap = 0 (server_sysdb.h). No "already initialised" latch,
+// entry's ObjectLists have m_UseHeap = 0 (StarSystem.h). No "already initialised" latch,
 // as in retail; its only caller runs once per server startup.
 void SysDB_Initialize() {
 

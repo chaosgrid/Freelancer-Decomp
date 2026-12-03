@@ -1,8 +1,8 @@
 // The pub::AI contract layer of Common.dll: the directive ops, the Personality, the callbacks and
 // the enums that cross the DLL boundaries between Content, Server and the RPC layer.
 //
-// The base types are in common_pubtypes.h, Personality in common_personality.h and BaseOp with the
-// directive ops in common_directiveops.h; this header includes them and declares ContentCallback
+// The base types are in PubTypes.h, Personality in Personality.h and BaseOp with the
+// directive ops in DirectiveOps.h; this header includes them and declares ContentCallback
 // and DirectiveCallback. FORMATION_RTYPE and the other global enums are retail's, with the port's
 // enumerator names.
 //

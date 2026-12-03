@@ -7,7 +7,7 @@
 
 // 06f00670-06f00850: TU34's own 16 static-ID initializers (DAT_06fcf474..DAT_06fcf438),
 // before g_GcsExclusions and g_GenericScripts.
-#include "Core/ContentStaticIds.h"
+#include "Core/StaticIDs.h"
 
 #include "Bases/GenericScripts.h"
 

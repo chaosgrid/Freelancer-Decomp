@@ -1,7 +1,7 @@
 // PhySys::Controller, the base class of the game's physics controllers: construction, copying
 // and the list of cores it controls.
 //
-// The class is declared in common_physys.h.
+// The class is declared in PhySys.h.
 //
 // Retail: Common.dll, class PhySys::Controller.
 

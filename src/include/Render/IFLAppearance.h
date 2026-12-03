@@ -2,7 +2,7 @@
 // lighting, override materials and appearance drawing.
 //
 // The override materials are indexed (GetOverrideMaterial); the backdrop and the starsphere use
-// them. Implemented in src/flmaterials/g_FLAppearance.cpp.
+// them. Implemented in src/FLMaterials/FLAppearance.cpp.
 //
 // Retail: flmaterials.dll, IFLAppearance.
 

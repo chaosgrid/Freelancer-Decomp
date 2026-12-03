@@ -20,8 +20,8 @@
 // The TU's data (the scan table DAT_06fd1d58 and DAT_06fd1d50) is private to
 // CombatReputation.cpp.
 
-class CContentSpaceObj;          // NpcBase.h (TU20)
-struct SubObjDamageEvent;       // server_gameobject.h (message 0xd)
+class CContentSpaceObj;          // ContentSpaceObj.h (TU20)
+struct SubObjDamageEvent;       // GameObjectEvents.h (message 0xd)
 
 // FUN_06f6ff90.
 void __cdecl HandleDamageReputation(SubObjDamageEvent const* event);

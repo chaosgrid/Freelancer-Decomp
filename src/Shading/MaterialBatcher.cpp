@@ -1,8 +1,8 @@
 // The material batcher: reads the [BatchedMaterials] rules, queues submits of matching
 // materials into two bins, sorts them on flush and draws them as merged batches. Declared in
-// g_MaterialBatcher.h.
+// MaterialBatcher.h.
 //
-// Retail: Shading.dll, Src\Shading\Materials\g_MaterialBatcher.cpp.
+// Retail: Shading.dll, Src\Shading\Materials\MaterialBatcher.cpp.
 
 #include "MaterialBatcher.h"
 #include "Port/BitCast.h"

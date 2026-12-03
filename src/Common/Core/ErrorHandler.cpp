@@ -2,7 +2,7 @@
 // channels (files, or the virtual "$Text" and "$Window" sinks).
 //
 // activate installs the hook and creates channels from the ini file's [Error] entries;
-// deactivate restores the previous hook. The declarations are in common_errorhandler.h.
+// deactivate restores the previous hook. The declarations are in ErrorHandler.h.
 //
 // Retail: Common.dll (0630ab90..0630b6e0).
 
@@ -37,7 +37,7 @@ namespace
         bool m_Text;        // +0x11  "$Text" virtual sink; FdumpHook upper-cases the line
                            //        for such a channel when severity <= 2
         bool m_Window;      // +0x12  "$Window" virtual sink
-        ::File m_File;       // +0x14  the exported File class (common_misc.h);
+        ::File m_File;       // +0x14  the exported File class (File.h);
                            //        File.Handle is node +0x94
 
         // FUN_0630b0d0: default-reset a freshly allocated node.
@@ -287,7 +287,7 @@ namespace ErrorHandler
     namespace
     {
         // LAB_0630abd0, installed as FDUMP by activate. Retail returns 0 in EAX; the port's
-        // FDUMP pointer type (dacom.h) is void.
+        // FDUMP pointer type (DACOM.h) is void.
         void __cdecl FdumpHook(int flags, char const* format, ...)
         {
             // Severity is the signed low nibble of Flags; 2 counts a warning, 1 an error.

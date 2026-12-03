@@ -70,7 +70,7 @@ public:
         // equipment vector and collision-group list empty. +0x74..+0x90 are not written. A
         // named member run on a freshly constructed record, whose std containers start empty
         // as retail's inline construction does. Callers: SetWaypoint and the multiplayer
-        // CREATESOLAR build FUN_0053ac10 (freelancer's hud_waypoint.cpp).
+        // CREATESOLAR build FUN_0053ac10 (freelancer's HUD_Waypoint.cpp).
         void SetDefaults();
     };
 
@@ -220,7 +220,7 @@ public:
                                       float& outReverse) const;
     // Listing 0x4a980. Resolves a docking/launch hardpoint by index to a world position and
     // orientation (spread-adjusted); false + this object's own transform when HardpointIndex
-    // is out of range. See common_ceqobj.cpp for the retail asm trace.
+    // is out of range. See EqObj.cpp for the retail asm trace.
     // retail: launch_pos
     bool LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) const;
     // Listing 0x4bd50. Lazily-cached bounding sphere used by the explosion-damage-impulse
@@ -288,9 +288,9 @@ protected:
     void ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const;
 
 private:
-    // 0x062aab50, private in retail. Called from update() every tick; see common_ceqobj.cpp.
+    // 0x062aab50, private in retail. Called from update() every tick; see EqObj.cpp.
     void UpdateDockingAnimations(float dt);  // retail: update_docking_animations
-    // 0x062abaa0, private in retail. Called by destroy_sub_objs(); see common_ceqobj.cpp.
+    // 0x062abaa0, private in retail. Called by destroy_sub_objs(); see EqObj.cpp.
     void DestroyEquipment(DamageList const& damage, bool param2);  // retail: destroy_equipment
 
 public:

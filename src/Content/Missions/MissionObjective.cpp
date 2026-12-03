@@ -2,7 +2,7 @@
 // nav marker, ids and rep_inst types), the objective factory with its load and save, and
 // MissionObjectiveList.
 //
-// Declared in MissionObject.h; the mission object that owns them is in MissionObject.cpp.
+// Declared in MissionObjective.h; the mission object that owns them is in MissionObject.cpp.
 //
 // Retail: Content.dll, TU38 (06f0e000-06f24080).
 
@@ -19,7 +19,6 @@
 #include "Encounters/Formations.h"         // FindFormation (TU31 FUN_06efd1a0)
 #include "NPCs/FactionProps.h"       // GetFactionProps (TU48 FUN_06f50650)
 #include "NPCs/NpcNames.h"           // TU42 NPC names (FUN_06f319b0 / 06f319d0 / 06f31910 / 06f31d40)
-#include "RandomMissions/RandomMissionGen.h"   // FindVoiceProperties (FUN_06fa6e50)
 #include "Encounters/RandomEncounters.h"   // TU31 CRandEncParams / CRandEncPopulator and their factories
 #include "Universe/SystemConnections.h"  // TU41 FUN_06f2a240 / FUN_06f2a190 / FUN_06f29c10
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)

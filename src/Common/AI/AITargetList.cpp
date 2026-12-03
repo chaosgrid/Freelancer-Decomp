@@ -2,7 +2,7 @@
 // closest hostile or trailing ship in it) and AITarget, the AI's cached record of one target.
 //
 // The list functions are members of SystemManagerTimerTable (SystemManager+0x34) and
-// AITargetVector; the class write-up is in common_aitargetlist.h. AITarget (the 0x88-byte
+// AITargetVector; the class write-up is in AITargetList.h. AITarget (the 0x88-byte
 // record) is declared in Common/SystemManager.h; its init, position and flag refresh, cached
 // attitude range and effective radius are defined here.
 //
@@ -20,7 +20,7 @@
 #include <cstring>
 #include <new>
 
-// See common_aitargetlist.h for the cluster writeup and per-function derivations.
+// See AITargetList.h for the cluster writeup and per-function derivations.
 
 // FUN_062d09b0. Sets +0x80 / +0x84 and clears the four guard bytes +0x7c..+0x7f (retail order
 // 7d, 7c, 7e, 7f; no observable difference).
@@ -386,7 +386,7 @@ void AITargetVector::InsertAITargets(AITarget* where, unsigned count, AITarget c
     m_End += count;
 }
 
-// FUN_062e7580. See common_aitargetlist.h.
+// FUN_062e7580. See AITargetList.h.
 AITargetVector* SystemManagerTimerTable::BuildAITargetList()
 {
     AITargetVector* const vec = &m_Targets;

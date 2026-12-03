@@ -6,8 +6,9 @@
 #include "Universe/SystemConnections.h"
 
 #include "Core/ContentInternal.h"    // OpenContentDataINI (FUN_06f24280)
-#include "Core/ContentPlayerState.h" // IsContentGateLocked (TU53 FUN_06f6ce90)
-#include "Core/ContentStaticIds.h"   // TU41's 16 static-init thunks
+#include "Core/ContentPlayerState.h"
+#include "SpaceSupport/GateLocks.h" // IsContentGateLocked (TU53 FUN_06f6ce90)
+#include "Core/StaticIDs.h"   // TU41's 16 static-init thunks
 #include "Universe/SystemInfo.h"         // g_SystemInfos, FindSystemInfo
 #include "Server/Pub.h"  // pub::System::EnumerateConnections, ConnectionEnumerator
 #include "Common/FixedString.h"     // TString

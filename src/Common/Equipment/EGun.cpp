@@ -1,6 +1,6 @@
 // CEGun: the gun equipment, with its JointChannel and the turret aiming helpers.
 //
-// Declared in common_cequip.h; shared helpers are in common_cequip_internal.h (namespace
+// Declared in ELauncher.h; shared helpers are in EquipInternal.h (namespace
 // CmnCequip).
 //
 // Retail: Common.dll, Common\CEGun.cpp.

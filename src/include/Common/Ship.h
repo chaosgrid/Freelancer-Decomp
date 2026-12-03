@@ -47,7 +47,7 @@ struct COMMON_API ShipGunStats
 
 static_assert(sizeof(ShipGunStats) == 0x14, "ShipGunStats sizeof 0x14");
 
-// AnimScriptRef (CShip::m_BayAnim, CSolar +0x1c0 / +0x1cc) is declared in common_cequip.h,
+// AnimScriptRef (CShip::m_BayAnim, CSolar +0x1c0 / +0x1cc) is declared in Equip.h,
 // next to its third owner CEInternalFX.
 
 struct COMMON_API CShip : public CEqObj, public PhySys::CController
@@ -66,7 +66,7 @@ public:
 
     CShip();
     // 0x06287bb0. Exported (dllexport class) but has no caller in any module; delegates to
-    // the CEqObj/PhySys::Controller copy ctors (see common_cship.cpp).
+    // the CEqObj/PhySys::Controller copy ctors (see Ship.cpp).
     CShip(CShip const& other);
     virtual ~CShip();
 
@@ -338,7 +338,7 @@ public:
     unsigned GetGroupNameID() const { return m_GroupNameID; }
 
     ObjRWWatcher const& GetFormationLeader() const { return m_FormationLeader; }
-    // Inline, defined in common_iface.h after IObjRW (the conversion needs the complete type).
+    // Inline, defined in IObjInspectImpl.h after IObjRW (the conversion needs the complete type).
     void SetFormationLeader(IObjRW* leader);
     Vector const& GetFormationOffset() const { return m_FormationOffset; }
     void SetFormationOffset(Vector const& offset) { m_FormationOffset = offset; }

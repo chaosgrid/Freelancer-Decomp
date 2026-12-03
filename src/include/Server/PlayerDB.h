@@ -1,17 +1,17 @@
 // Server.dll's account database: ci_char_traits and CiString, CAccount, PlayerDB and the `Players`
 // singleton.
 //
-// Separate from server_pub.h (which includes it) because FLServer.exe needs these types in MFC
+// Separate from Pub.h (which includes it) because FLServer.exe needs these types in MFC
 // translation units, where Freelancer's CObject collides with MFC's; this header's include closure
-// must stay free of common_cobject.h. PlayerData is in server_playerdata.h.
+// must stay free of Object.h. PlayerData is in PlayerData.h.
 //
 // Retail: Server.dll, classes CAccount and PlayerDB.
 
 // Server.dll's account database: ci_char_traits / ci_wchar_traits, CiString / CiWString,
-// CAccount, PlayerDB and the `Players` singleton. Separate from server_pub.h (which
+// CAccount, PlayerDB and the `Players` singleton. Separate from Pub.h (which
 // includes it) because FLServer.exe needs these types in MFC translation units, where
-// Freelancer's `class CObject` (common_cobject.h) collides with MFC's CObject. This
-// header's include closure must stay free of common_cobject.h.
+// Freelancer's `class CObject` (Object.h) collides with MFC's CObject. This
+// header's include closure must stay free of Object.h.
 #pragma once
 
 #include "Exports.h"         // SERVER_API
@@ -59,7 +59,7 @@ typedef std::basic_string<char, CaseInsensitiveCharTraits> CiString;
 // ============================================================================
 // Retail Server.dll exports exactly these CAccount members: the four special members,
 // the vftable, AppendCharacterNames, DeleteCharacterFromID, ForceLogout and
-// InitFromFolder. The data is public and server_account.cpp reads it directly, as
+// InitFromFolder. The data is public and PlayerDB.cpp reads it directly, as
 // retail's PlayerDB code does with raw offsets.
 class SERVER_API CAccount {
 public:
@@ -117,7 +117,7 @@ public:
 // ============================================================================
 // PlayerData & PlayerDB
 // ============================================================================
-// PlayerData is defined in server_playerdata.h.
+// PlayerData is defined in PlayerData.h.
 
 class SERVER_API PlayerDB {
 public:

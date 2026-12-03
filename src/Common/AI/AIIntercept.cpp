@@ -1,7 +1,7 @@
 // Intercept and clearance queries for the AI: intercept range and clearance, heading cones,
 // cached ranges and the shape-biased avoid direction.
 //
-// Also the turn-circle approach cost and GetIfacePositionOrZero. See common_aisteer.h for the
+// Also the turn-circle approach cost and GetIfacePositionOrZero. See AISteerInternal.h for the
 // subsystem write-up and the raw "Elem" layout note.
 //
 // Retail: Common.dll (062e4350..062e6200, 062e6a80).
@@ -17,7 +17,7 @@
 using namespace CmnAiSteer;
 
 // ============================================================================
-// Intercept-clearance cluster. See common_aisteer.h for the shared "Elem"
+// Intercept-clearance cluster. See AISteerInternal.h for the shared "Elem"
 // raw-layout note.
 // ============================================================================
 
@@ -243,7 +243,7 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
     return clearance;
 }
 
-// FUN_062e53e0, __cdecl, three arguments. See common_aisteer.h for the predicate's
+// FUN_062e53e0, __cdecl, three arguments. See AISteerInternal.h for the predicate's
 // meaning.
 bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
                                           float cosThreshold)
@@ -393,7 +393,7 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
     return (double)dist - elem->m_CachedRadius;
 }
 
-// FUN_062e4f60. See common_aisteer.h's declaration for the operand order; names
+// FUN_062e4f60. See AISteerInternal.h's declaration for the operand order; names
 // follow the call-site order, not retail's ESI/EDI assignment.
 bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosThreshold)
 {
@@ -481,7 +481,7 @@ double GetIfaceVectorMagnitude(IObjInspect const* iface)
     return std::sqrt((x * x + y * y) + z * z);
 }
 
-// FUN_062e4910 (Ghidra misses parameters; see common_aisteer.h). Retail unrolls eight
+// FUN_062e4910 (Ghidra misses parameters; see AISteerInternal.h). Retail unrolls eight
 // blocks, one per corner of [Min, Max] in 3-bit order (X high, Z low), each transformed
 // by the math engine's TransformXform (+0x28). Each block re-acquires the engine
 // (DAT_063fca48), hence the call inside the loop.
@@ -500,7 +500,7 @@ void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
     }
 }
 
-// FUN_062e55b0 (Ghidra's corruptions are false positives; see common_aisteer.h).
+// FUN_062e55b0 (Ghidra's corruptions are false positives; see AISteerInternal.h).
 // A dodge direction around Target, biased by the obstacle's shape and returned in
 // world space.
 Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspect* target)
@@ -593,7 +593,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
     return out;
 }
 
-// FUN_062e5c00 (Ghidra's corruptions are false positives; see common_aisteer.h). The
+// FUN_062e5c00 (Ghidra's corruptions are false positives; see AISteerInternal.h). The
 // result is returned unrounded (the MoveIdea caller compares it before storing).
 double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
                                       float angularSpeed, float linearSpeed)
@@ -711,7 +711,7 @@ unsigned GetObjectTypeOrZero(IObjInspect const* iface)
     return type;
 }
 
-// FUN_062e60e0. See common_aisteer.h.
+// FUN_062e60e0. See AISteerInternal.h.
 void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface)
 {
     if (iface != nullptr)

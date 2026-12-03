@@ -74,11 +74,11 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="StdAfx.h" />
-    <ClInclude Include="FLServer.h" />
-    <ClInclude Include="MainFrm.h" />
+    <ClInclude Include="FLServerApp.h" />
+    <ClInclude Include="MainFrame.h" />
     <ClInclude Include="FLServerDoc.h" />
     <ClInclude Include="FLServerView.h" />
-    <ClInclude Include="CntrItem.h" />
+    <ClInclude Include="FLServerCntrItem.h" />
     <ClInclude Include="ShutdownDlg.h" />
     <ClInclude Include="ServerControl.h" />
     <ClInclude Include="RichEditText.h" />
@@ -99,20 +99,20 @@
     <ClInclude Include="ServerConfigDlg.h" />
     <ClInclude Include="CreateAccountDlg.h" />
     <ClInclude Include="ServerInfoDlg.h" />
-    <ClInclude Include="ChatRdl.h" />
+    <ClInclude Include="ChatRdlNodeHolder.h" />
     <ClInclude Include="IFLListBox.h" />
     <ClInclude Include="ResourceStrings.h" />
     <ClInclude Include="UniverseChatDlg.h" />
     <ClInclude Include="FLSummaryForm.h" />
-    <ClInclude Include="FLServerCmdLine.h" />
+    <ClInclude Include="FLServerCommandLineInfo.h" />
     <ClInclude Include="CrashReport.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="FLServer.cpp" />
-    <ClCompile Include="MainFrm.cpp" />
+    <ClCompile Include="FLServerApp.cpp" />
+    <ClCompile Include="MainFrame.cpp" />
     <ClCompile Include="FLServerDoc.cpp" />
     <ClCompile Include="FLServerView.cpp" />
-    <ClCompile Include="CntrItem.cpp" />
+    <ClCompile Include="FLServerCntrItem.cpp" />
     <ClCompile Include="ShutdownDlg.cpp" />
     <ClCompile Include="ServerControl.cpp" />
     <ClCompile Include="RichEditText.cpp" />
@@ -130,14 +130,14 @@
     <ClCompile Include="ServerConfigDlg.cpp" />
     <ClCompile Include="CreateAccountDlg.cpp" />
     <ClCompile Include="ServerInfoDlg.cpp" />
-    <ClCompile Include="ChatRdl.cpp" />
+    <ClCompile Include="ChatRdlNodeHolder.cpp" />
     <ClCompile Include="ChatAccountDlg.cpp" />
     <ClCompile Include="ChatSystemDlg.cpp" />
     <ClCompile Include="ResourceStrings.cpp" />
     <ClCompile Include="StarSystemList.cpp" />
     <ClCompile Include="UniverseChatDlg.cpp" />
     <ClCompile Include="FLSummaryForm.cpp" />
-    <ClCompile Include="FLServerCmdLine.cpp" />
+    <ClCompile Include="FLServerCommandLineInfo.cpp" />
     <ClCompile Include="CrashReport.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -150,7 +150,7 @@
     <Image Include="res\ICON128_1.ico" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\dacom\dacom.vcxproj">
+    <ProjectReference Include="..\DACOM\dacom.vcxproj">
       <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
     </ProjectReference>
     <ProjectReference Include="..\DALib\DALib.vcxproj">

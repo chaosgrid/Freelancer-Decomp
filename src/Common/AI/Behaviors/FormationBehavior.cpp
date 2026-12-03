@@ -2,12 +2,12 @@
 //
 // The class is declared in FormationBehavior.h. This file has the
 // constructor, the slot overrides, UpdateFollowerSteering and GetRotatedOffset; the follower
-// helpers are in common_behavior.cpp (common_behavior_internal.h).
+// helpers are in Behavior.cpp (BehaviorInternal.h).
 //
 // Retail: Common.dll, class FormationBehavior.
 
 #include "FormationBehavior.h"
-#include "AI/BehaviorInternal.h" // CmnBehavior:: follower helpers (common_behavior.cpp)
+#include "AI/BehaviorInternal.h" // CmnBehavior:: follower helpers (Behavior.cpp)
 #include "Common/AISteer.h"
 #include "Common/SystemManager.h" // SystemManager -- m_SysMgr's real type
 #include "Common/CmnMisc.h" // SinglePlayer() -- evaluate()'s multiplayer group test

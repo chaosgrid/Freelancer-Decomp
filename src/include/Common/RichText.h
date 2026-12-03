@@ -66,7 +66,7 @@ static_assert(sizeof(Rect) == 0x10, "Rect must be 0x10");
 COMMON_API bool operator==(Rect const& a, Rect const& b);
 
 // RVA 0xBE390. Retail quirk kept: not !(A==B) -- its "non-empty" check tests Width > 0 &&
-// Height > 0 (signed), where operator== tests != 0 (see common_rect.cpp).
+// Height > 0 (signed), where operator== tests != 0 (see Rect.cpp).
 COMMON_API bool operator!=(Rect const& a, Rect const& b);
 
 // ============================================================================
@@ -112,7 +112,7 @@ class RenderDisplayList;
 // frames, as retail), measuring, splitting, wrapping, justifying and positioning each line into
 // OutRdl, with a single-line "truncate with an ellipsis" mode gated by bSingleLine. The edge-case
 // trim when the ellipsis itself does not fit and the meaning of the return value are judgment
-// calls (see common_renderdisplaylist.cpp).
+// calls (see RenderDisplayList.cpp).
 COMMON_API bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap);
 // retail: lex_compare
 COMMON_API int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive);

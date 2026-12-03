@@ -5,10 +5,10 @@
 #include "SpaceSupport/SpacePaths.h"
 
 #include "Bases/BaseDB.h"               // FindContentBaseInfo, CContentBase::FindFaction
-#include "NPCs/ShipBase.h"         // CContentShipBase (formation group +0x154)
+#include "NPCs/ContentShipBase.h"         // CContentShipBase (formation group +0x154)
 #include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
 #include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip (FUN_06f49bc0)
-#include "SpaceSupport/DockQueues.h"           // GetSpaceMathEngine (DAT_06fd1c70, shared with DockQueues)
+#include "SpaceSupport/DockQueues.h"           // GetSpaceMathEngine (DockLaunchQueue.h; DAT_06fd1c70, shared with DockQueues)
 #include "Encounters/Formations.h"           // SetMatrixIdentity (FUN_06efc7a0)
 #include "Missions/MissionObject.h"        // NNPathLeg, MissionDirectiveList
 #include "Missions/MissionObjList.h"       // CreateObjListDirective, CObjListDock, CObjListGotoVec
@@ -23,17 +23,6 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-
-// FUN_06f67050, also inlined in FUN_06f62120, FUN_06f62290 and FUN_06f62440. The original
-// leaves the position unset (it is read only when a ring is found); here it is zeroed.
-void TradeLaneRing::InitEmpty()
-{
-    m_ObjectID = 0;
-    m_Position = {0.0f, 0.0f, 0.0f};
-    SetMatrixIdentity(&m_Placement.rotation);
-    m_Placement.translation = {0.0f, 0.0f, 0.0f};
-    m_Reputation = 0xffffffff;
-}
 
 namespace
 {

@@ -3,7 +3,7 @@
 //
 // The passes are members of SystemManagerGunGroupManager, driven by SustainedThresholdTimer; the
 // countermeasure-dropper block at SystemManager+0x1344 is CmDropperWatcher. The classes are
-// declared in common_systemmanager.h.
+// declared in SystemManager.h.
 //
 // Retail: Common.dll (062e6a20, 062ea050..062ebb10).
 

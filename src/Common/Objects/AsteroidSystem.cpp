@@ -3,7 +3,7 @@
 // CAsteroidSystem keeps the asteroid fields of the universe and updates them around the
 // observers each frame; a CAsteroidCube is one cell of a field that creates its asteroids
 // (ids, positions, orientations) when an observer comes close. Fields are in
-// common_casteroidfield.cpp, the asteroid objects in common_casteroidobj.cpp.
+// AsteroidField.cpp, the asteroid objects in Asteroid.cpp.
 //
 // Retail: Common.dll, Common\CAsteroidSystem.cpp.
 
@@ -91,7 +91,7 @@ namespace
 
     // .data 063eb7f0: byte flag initialised to 1 and never written in the module; gates
     // CAsteroidSystem::update's observer scan (re-read per candidate). Its siblings 063eb7fc /
-    // 063eb7fd (g_AsteroidGridSearch / g_AsteroidAheadSearch) are in common_casteroidfield.cpp.
+    // 063eb7fd (g_AsteroidGridSearch / g_AsteroidAheadSearch) are in AsteroidField.cpp.
     bool g_AsteroidObserverScan = true;
 
     // DAT_063fc294 (header node DAT_063fc298): the system registry, built by the dynamic

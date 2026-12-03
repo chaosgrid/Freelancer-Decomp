@@ -2,7 +2,7 @@
 // ram, tractor, formation, evade, dock, launch, delay, guide, ...), with the parameter structs
 // SetFlagParams, SetPersonalityParams and SetZoneBehaviorParams.
 //
-// Implemented in AI/common_directiveops.cpp.
+// Implemented in AI/DirectiveOps.cpp.
 //
 // Retail: Common.dll, class pub::AI::BaseOp and its subclasses.
 
@@ -523,7 +523,7 @@ static_assert(offsetof(CSetPersonalityParams, m_SetPersonality) == 0x18, "CSetPe
 static_assert(offsetof(CSetPersonalityParams, m_Value) == 0x1C, "CSetPersonalityParams +0x1C");
 static_assert(sizeof(CSetPersonalityParams) == 0x3F4, "CSetPersonalityParams size");
 
-// Field names follow PathfindManager::UserZone (common_pathfind.h), which Server.dll
+// Field names follow PathfindManager::UserZone (PathfindManager.h), which Server.dll
 // pub::AI::SubmitState builds from these fields; Content's mission [ObjList]
 // "StayInRange" parser fills them.
 struct COMMON_API CSetZoneBehaviorParams : public CBaseOp  // retail: SetZoneBehaviorParams

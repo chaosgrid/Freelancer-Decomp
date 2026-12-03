@@ -1,7 +1,7 @@
 // The petal interface database: records of mesh and extra names per nickname for the room,
 // ship, solar, asteroid, equipment, cart and prop categories, read from the petal INI.
 //
-// PetalInterfaceDatabase is declared in common_petaldb.h; the one database instance is here.
+// PetalInterfaceDatabase is declared in PetalInterfaceDatabase.h; the one database instance is here.
 //
 // Retail: Common.dll, Common\PetalDB.cpp.
 

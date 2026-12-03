@@ -1,7 +1,7 @@
 // MPCritSec, the lazily initialised critical section, and MarshalBuffer, the binary
 // serialisation buffer of the network messages.
 //
-// Implemented in Core/common_mpcritsec.cpp and Core/common_marshalbuffer.cpp.
+// Implemented in Core/MPCritSec.cpp and Core/MarshalBuffer.cpp.
 //
 // Retail: Common.dll, classes MPCritSec and MarshalBuffer.
 
@@ -14,10 +14,10 @@
 #include <cstring>
 #include <windows.h>           // CRITICAL_SECTION (MPCritSec)
 
-struct FmtStr;          // common_text.h
-class EquipDescList;    // common_equipdesc.h
-struct CGoodDescList;    // common_goodinfo.h
-class INIReader;       // common_ini.h
+struct FmtStr;          // FmtStr.h
+class EquipDescList;    // EquipDesc.h
+struct CGoodDescList;    // GoodList.h
+class INIReader;       // INIReader.h
 
 // ---------------------------------------------------------------------------
 // MPCritSec — lazy-initialized CRITICAL_SECTION wrapper
@@ -126,7 +126,7 @@ public:
     void PutFLID(unsigned int id);  // retail: put_FL_ID
     unsigned int GetFLID();  // retail: get_FL_ID
 
-    // Complex types (common_marshalbuffer.cpp)
+    // Complex types (MarshalBuffer.cpp)
     void PutFmtStr(const FmtStr& fmt);  // retail: put_FmtStr
     FmtStr GetFmtStr();  // retail: get_FmtStr
 

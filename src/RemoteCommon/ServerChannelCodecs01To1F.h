@@ -115,7 +115,7 @@ public:
     }
     unsigned int m_ObjectID;
     unsigned char m_Activate; // Raw native byte, never normalized.
-    unsigned int m_ActivateParam; // Activate-state index (rpc_iclient_args.h).
+    unsigned int m_ActivateParam; // Activate-state index (IClientArgs.h).
 };
 
 // 0x0b FLPACKET_SERVER_LAND: RC 06b4b140 / ctor 06b4b180, RS 06be5c60 / 06be5ca0;
@@ -199,7 +199,7 @@ public:
     float m_Attitude;                      // +0xe4 Vibe::AttitudeTowards, 127-scale byte
     unsigned char m_MarkedBy;             // +0xe8 <- bMarkedBy (+0xa8)
 
-    // FUN_06b3f970. Defined in ClientImpl_serverchannel.cpp.
+    // FUN_06b3f970. Defined in ClientImplServerChannel.cpp.
     void SetDisplayName(const wchar_t* name);
 };
 

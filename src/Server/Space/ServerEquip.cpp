@@ -2,7 +2,7 @@
 // SrvLauncher, SrvMineDropper, SrvCounterMeasureDropper and SrvRepairDroid, which an EqObj
 // creates for its equipment.
 //
-// The classes are declared in server_gameobject.h, which also has the RTTI evidence behind the
+// The classes are declared in SrvGameObject.h, which also has the RTTI evidence behind the
 // GameObject hierarchy and the list of things this port does not model yet.
 //
 // Retail: Server.dll, class ServerEquip and subclasses.

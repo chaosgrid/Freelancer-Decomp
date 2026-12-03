@@ -29,7 +29,7 @@
 // Behavior) -- single inheritance like IdleBehavior, not BaseFollowerBehavior.
 // Vtable .rdata:0639f564 (dtor thunk FUN_062c5c00 at slot 0), ctor FUN_062c5af0.
 //
-// +0x04..+0x29 is Behavior's (common_behavior.h); slot 3 opens with
+// +0x04..+0x29 is Behavior's (Behavior.h); slot 3 opens with
 // FUN_062d20d0 and SetContext calls the binder FUN_062d2090.
 //
 // Five embedded Ideas follow, sizes from the ctor's LEA gaps:
@@ -38,7 +38,7 @@
 //   +0x164 Afterburner   size 0x14   ctor FUN_062da500  AfterburnerIdea
 //   +0x178 Dodge   size 0xe0   ctor FUN_062d77d0  DodgeIdea (vtable 063a04c8)
 //   +0x258 m_BreakAway   size 0x9c   ctor FUN_062d8970  BreakAwayIdea (vtable 063a04f8)
-// Identities come from each ctor's vtable literal and RTTI (common_idea.h). FUN_062d5980 is
+// Identities come from each ctor's vtable literal and RTTI (Idea.h). FUN_062d5980 is
 // called on Move by address but it is a MoveIdea, not a MatchThrottle2Idea.
 //
 // ----------------------------------------------------------------------------
@@ -60,7 +60,7 @@
 // private helpers. The port reproduces each effect on the correct receiver.
 // ----------------------------------------------------------------------------
 //
-// SysMgr (+0x24) is the SystemManager (common_systemmanager.h): +0x14fc its own
+// SysMgr (+0x24) is the SystemManager (SystemManager.h): +0x14fc its own
 // AITarget, +0x1364 the formation-leader block, +0x1584.. its pub::AI::Personality.
 // ============================================================================
 
@@ -92,7 +92,7 @@ class CBuzzBehavior : public CBehavior  // retail: BuzzBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (1, "Buzz"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
+    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
     explicit CBuzzBehavior(int inTypeID);
     ~CBuzzBehavior();
 
@@ -213,7 +213,7 @@ private:
 
     // Candidate-relative angular metric, .text:062c68bf-062c68de and its two
     // twins: retail's `FUN_062e1e20(Basis, &NavRecord.m_CachedPos, &CandidatePos)`
-    // is common_ini.h's AngleToBasisZColumn3; Basis is NavRecord.Iface->
+    // is VectorOps.h's AngleToBasisZColumn3; Basis is NavRecord.Iface->
     // get_transform(), fetched after both pointer pushes. Returns the unrounded
     // ST0 value the three FCOMP sites compare.
     static double ReadCandidateMetric(SystemManager* sysMgr, Vector const& candidatePos);
@@ -227,7 +227,7 @@ public:
     CFaceIdea m_Face;  // +0xa4.  Ctor FUN_062d6750 (their SubObjectB).
     CAfterburnerIdea m_Afterburner;  // +0x164. Ctor FUN_062da500; sizeof 0x14 == BaseIdea.
     // +0x178, size 0xe0. Ctor FUN_062d77d0, vtable PTR_LAB_063a04c8 (COL 063a9af4).
-    // Update LAB_062d7950 (common_dodgeidea.cpp); DirectionPicker base at +0x14.
+    // Update LAB_062d7950 (DodgeIdea.cpp); DirectionPicker base at +0x14.
     CDodgeIdea m_Dodge;
 
     // +0x258, size 0x9c. Ctor FUN_062d8970, vtable PTR_LAB_063a04f8 (COL 063a9b40).
@@ -252,7 +252,7 @@ public:
     // Names below +0x314 come from the personality keys RecomputeApproach() (.text:062c5dd0)
     // copies in: SysMgr+0x1584 is the SystemManager's pub::AI::Personality, so +0x1618.. is
     // its [BuzzHeadTowardBlock] (m_BuzzHeadParams) and +0x1678.. its [BuzzPassByBlock]
-    // (m_BuzzPassParams) -- the key names are Content's loader keys (common_pubai.h).
+    // (m_BuzzPassParams) -- the key names are Content's loader keys (PubAI.h).
 
     // +0x318. The buzz stage, 0/1/2. Ctor 0; RecomputeApproach() and the
     // pass-by timeout reset it to 0. Proof of the three meanings (Update(), .text:062c62a0):

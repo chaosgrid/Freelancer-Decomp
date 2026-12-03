@@ -4,9 +4,9 @@
 // CSoundManager implements ISoundManager and its status and parser-bind facets; the instance
 // list holds the playing sources, and a DirectSound notification thread wraps looping buffers
 // and retires finished one-shots. The WavLib WAV reader (WavLib.cpp) is linked in. The
-// classes are declared in SoundManagerInternal.h, the ABI in src/include/soundmanager.h.
+// classes are declared in SoundManagerInternal.h, the ABI in src/include/SoundManager/SoundManager.h.
 //
-// Retail: g_SoundManager.dll, Src\g_SoundManager\SoundMan.cpp.
+// Retail: SoundManager.dll, Src\SoundManager\SoundMan.cpp.
 
 #include "SoundManagerInternal.h"
 #include "Port/BitCast.h"

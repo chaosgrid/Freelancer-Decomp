@@ -2,8 +2,8 @@
 // default PhyArch part.
 //
 // The collision damage table and its functions are in Collision.cpp. Building bodies is in
-// common_physys_build.cpp, the object queries and impulses are in common_physys_query.cpp and
-// PhysicalSystem is in common_physicalsystem.cpp.
+// PhySysBuild.cpp, the object queries and impulses are in PhySysQuery.cpp and
+// PhysicalSystem is in PhysicalSystem.cpp.
 //
 // Retail: Common.dll, Common\physys.cpp.
 
@@ -26,7 +26,7 @@ namespace
 }
 
 // ============================================================================
-// PhySys constants -- read by common_constants.cpp ReadConstants.
+// PhySys constants -- read by Constants.cpp ReadConstants.
 // ============================================================================
 namespace PhySys
 {
@@ -99,7 +99,7 @@ namespace CmnPhySys
 
         IEngine* const engine = DALib::g_Engine;
 
-        // engbase.h types the result float*; it is the instance's 12-float Transform.
+        // EngBase.h types the result float*; it is the instance's 12-float Transform.
         Transform const* const parentTransform =
             engine->GetInstanceTransform(instance);
 

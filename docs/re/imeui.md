@@ -2,7 +2,7 @@
 
 `imeui.dll` is the IME (Input Method Editor) user-interface layer for CJK and multilingual text in the game. It provides the caret, the input buffer, the composition, reading and candidate windows, colours, fonts and the input-focus manager, on top of Windows IMM32 and TSF. This page is meant for anyone who changes input fields (chat, menu fields) or the handling of IME messages.
 
-The port is in `src/imeui/`. The public classes are in `src/include/imeui.h`. Whole classes are exported through `IMEUI_API`, so no `.def` is needed. Function addresses and notes on single functions are in the comments in `src/imeui/`.
+The port is in `src/IMEUI/`. The public classes are in `src/include/IMEUI/IMEUI.h`. Whole classes are exported through `IMEUI_API`, so no `.def` is needed. Function addresses and notes on single functions are in the comments in `src/IMEUI/`.
 
 The original exports 85 names: constructors, destructors, assignment operators, vftables and class methods. The port is compared with them by class, method and number of arguments, without VC6 decoration or ordinals.
 
@@ -13,9 +13,9 @@ The original exports 85 names: constructors, destructors, assignment operators, 
 - `IMEInputBox : CInputBox` positions the composition, reading and candidate windows. It holds the font (`LOGFONT` and `HFONT`), the IME state and the toolbar.
 - `IMEFocus` is a singleton. It holds the list of registered fields, the message dispatcher (`WndProc`, `OnChar`, `OnKeyDown`, `OnLButtonDown`, `OnKillFocus`), the colours (`_IMEUI_APPEARANCE`) and `Draw`.
 - `CImeUiFont_Base` and `CImeUiFont` are the GDI font and string metrics. The base class has five slots (`SetHeight`, `SetColor`, `SetPosition`, `GetTextExtent`, `Draw`) and no virtual destructor. The separate `FSymbolFont` adds a sixth slot, `SetSymbol`. Its empty height, position and draw functions and its zero metrics are the behaviour of the original.
-- The internal engine (`ImeUiCore.cpp`) handles IMM32 (`ImmGetCandidateList`, `ImmGetCompositionString`, `ImmNotifyIME`, `GetReadingString`), the reading of legacy Chinese IMEs, composition, candidates, TSF, and hiding and restoring the language bar (`ITfLangBarMgr`). The status bar and the `GDrawFan` geometry are in `ImeUiToolbar.cpp`.
+- The internal engine (`IMEUICore.cpp`) handles IMM32 (`ImmGetCandidateList`, `ImmGetCompositionString`, `ImmNotifyIME`, `GetReadingString`), the reading of legacy Chinese IMEs, composition, candidates, TSF, and hiding and restoring the language bar (`ITfLangBarMgr`). The status bar and the `GDrawFan` geometry are in `IMEUIToolbar.cpp`.
 
-The virtual method tables of `IMEFocus`, `CInputBox` and `IMEInputBox` have 12, 11 and 14 slots. The abstract draw and caret slots stay pure virtual. All public classes and the appearance structure are declared once in `src/include/imeui.h`, which the sources include directly.
+The virtual method tables of `IMEFocus`, `CInputBox` and `IMEInputBox` have 12, 11 and 14 slots. The abstract draw and caret slots stay pure virtual. All public classes and the appearance structure are declared once in `src/include/IMEUI/IMEUI.h`, which the sources include directly.
 
 ## Things that are easy to break
 

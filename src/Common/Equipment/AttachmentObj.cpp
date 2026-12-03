@@ -2,7 +2,7 @@
 // CAttachmentObj, CNonPhysAttachment and CPhysAttachment.
 //
 // Connect / Disconnect link or release the equipment's engine instance (optionally leaving debris
-// behind), and EnableCollisions switches its collisions. Declared in common_cequip.h; engine
+// behind), and EnableCollisions switches its collisions. Declared in Equip.h; engine
 // instances are IEngine void* handles that the attachments keep as long ids, as retail does.
 //
 // Retail: Common.dll.

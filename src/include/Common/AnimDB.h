@@ -2,7 +2,7 @@
 //
 // Retail exports two registration families: Add(int) / Rem(int) for freelancer.exe (muzzle joint,
 // bay, gates) and Add(VChannel*) / Rem(VChannel const*) for per-frame joint channels, plus Count,
-// Shutdown and Update. Defined in src/Common/Objects/common_animdb.cpp.
+// Shutdown and Update. Defined in src/Common/Objects/AnimDB.cpp.
 //
 // Retail: Common.dll, namespace AnimDB.
 

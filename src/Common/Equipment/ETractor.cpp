@@ -1,7 +1,7 @@
 // CETractor: the tractor beam equipment that pulls loot in.
 //
-// The individual arms are TractorArm, in common_tractorarm.cpp. Declared in common_cequip.h;
-// shared helpers are in common_cequip_internal.h.
+// The individual arms are TractorArm, in TractorArm.cpp. Declared in UtilityEquip.h;
+// shared helpers are in EquipInternal.h.
 //
 // Retail: Common.dll, class CETractor.
 

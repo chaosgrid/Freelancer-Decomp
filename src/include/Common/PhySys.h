@@ -65,7 +65,7 @@ class IVP_Event_Sim;
 
 // Retail's golem force controller, CObject+0x60. RTTI-confirmed global-scope class name (see
 // the FLControllerGolem block in namespace PhySys below for the COL trail). Defined in
-// common_controllergolem.cpp.
+// FLControllerGolem.cpp.
 class CFLControllerGolem;
 
 // IVP_Controller -- PhySys::Controller's base (retail CHD: PhySys::Controller,
@@ -81,7 +81,7 @@ class CFLControllerGolem;
 
 namespace PhySys
 {
-    // ---- Constants (defined in common_constants.cpp ReadConstants) ----
+    // ---- Constants (defined in Constants.cpp ReadConstants) ----
     // retail: PHYSICAL_SIM_RATE
     COMMON_API extern float g_PhysicalSimRate;                       // 0x18B318
     // retail: MAX_SPAWNED_MINDIST_COUNT
@@ -490,7 +490,7 @@ namespace PhySys
     // The class is a genuine IVP_Controller: its constructor registers itself into the body's
     // core via IVP_Core::register_controller (FUN_06349020 -> FUN_06349180) and its destructor
     // detaches via FUN_06349030 -> FUN_06349110. It therefore derives from IVP_Controller, and
-    // its full definition lives in common_controllergolem.cpp rather than here. Its two target
+    // its full definition lives in FLControllerGolem.cpp rather than here. Its two target
     // setters, set_target_position (FUN_06343580, RET 0xc) and set_target_quaternion
     // (FUN_06343670, RET 0x10), are members of the base IVP_Controller_Golem (ivp_controller.h);
     // AnimDB::Update calls them on the controller directly. None of the functions below is a
@@ -499,7 +499,7 @@ namespace PhySys
     // so it is NOT PhySys::FLControllerGolem.)
 
     // FUN_06343cc0 (.text:06343cc0-06343f63, __cdecl, 191 instructions). "Beam this body onto an absolute world pose by re-seating its
-    // fixed offset inside its own IVP_Core" -- see the definition in common_controllergolem.cpp for the
+    // fixed offset inside its own IVP_Core" -- see the definition in FLControllerGolem.cpp for the
     // full instruction-level derivation.
     //
     // Retail's argument list is (ReferenceBody, Body, Quat, Position, Unused). The fifth
@@ -523,7 +523,7 @@ namespace PhySys
     // FUN_06288e60 (.text:06288e60-062890cd, __cdecl). The per-child-part physics finalize:
     // switches on CreateParms::Type (+0x18), builds and primes the golem for mode 1, and for
     // mode 2 welds the child body into its root's core. See its definition in
-    // common_controllergolem.cpp for what is and is not ported.
+    // FLControllerGolem.cpp for what is and is not ported.
     void __cdecl AttachGolemController(CObject* object, CreateParms const& parms);
 
     // ---- Attach / Detach ----
@@ -664,6 +664,6 @@ private:
 // physics body (PhySys::Detach) and returns it. Otherwise the instance is a sub-part of the owner:
 // DetachInstanceInPlace erases the m_PartMap entries below it and destroys the instance,
 // DetachInstance splits it off into a new object (FUN_0628a0c0, PhySys_SplitInstance).
-// Bodies: src/Common/common_physys_build.cpp (end of file).
+// Bodies: src/Common/Physics/PhySysBuild.cpp (end of file).
 void __cdecl DetachInstanceInPlace(long instanceID);
 CObject* __cdecl DetachInstance(long instanceID, PhySys::DetachParms const& parms);

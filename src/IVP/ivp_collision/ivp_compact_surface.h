@@ -47,7 +47,7 @@ public:
 };
 static_assert(sizeof(IVP_Compact_Ledgetree_Node) == 0x1c, "IVP_Compact_Ledgetree_Node size");
 
-// `class`, not `struct`: common_phyarch.h forward-declares it as a class (Ipion's own spelling),
+// `class`, not `struct`: PhyArch.h forward-declares it as a class (Ipion's own spelling),
 // and MSVC mangles the two keywords differently.
 class IVP_Compact_Surface
 {

@@ -1,7 +1,7 @@
 // ReadConstants and the global tuning constants it fills (the constants.ini values), with the
 // engine, shield and thruster equipment constants.
 //
-// Implemented in Core/common_constants.cpp.
+// Implemented in Core/Constants.cpp.
 //
 // Retail: Common.dll.
 
@@ -24,7 +24,7 @@ COMMON_API extern float g_LootUnseenRadius;  // retail: LOOT_UNSEEN_RADIUS
 COMMON_API extern float g_MusicCrossFadeDelay;  // retail: MUSIC_CROSS_FADE_DELAY
 COMMON_API extern float g_JettisonedCargoVelocity;  // retail: JETTISONED_CARGO_VELOCITY
 // SND_CARGO_JETTISONED and FIRE_FAILED_SOUND are ?<name>@@3UID_String@@A in retail, not
-// unsigned; they are declared with the rest of the ID_String globals in common_misc.h.
+// unsigned; they are declared with the rest of the ID_String globals in CmnMisc.h.
 COMMON_API extern float g_MuzzleConeAngle;  // retail: MUZZLE_CONE_ANGLE
 COMMON_API extern float g_FireFailedDelay;  // retail: FIRE_FAILED_DELAY
 // retail: PLAYER_COLLISION_GROUP_HIT_PTS_SCALE

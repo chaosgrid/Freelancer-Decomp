@@ -173,7 +173,7 @@ void CFaceIdea::SetScale94(float value)
 // ============================================================================
 // FaceIdea::Update -- LAB_062d68b0, vtable 063a04ac slot 1 (settled by RTTI:
 // COL 063a9a90 names FaceIdea). DodgeIdea::Update (LAB_062d7950, vtable 063a04c8)
-// is its sibling in common_dodgeidea.cpp; both share common_aisteer_internal.h.
+// is its sibling in DodgeIdea.cpp; both share AISteerInternal.h.
 //
 // The idea family's 6-slot vtable (063a04ac FaceIdea / 063a04c8 DodgeIdea /
 // 063a04f8 BreakAwayIdea / 063a0524):

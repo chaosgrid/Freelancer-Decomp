@@ -120,7 +120,7 @@ public:
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CShieldArchetype const* ShieldArch() const;
     // 0x3c9b0: average, over Gens, of WeaponModDBGetShieldMod(WeaponType.Id,
-    // Gen->Arch->m_ShieldType.Id) -- see common_fuses.h. Defaults to 1.0 with no generators.
+    // Gen->Arch->m_ShieldType.Id) -- see Fuse.h. Defaults to 1.0 with no generators.
     // Returns double: retail leaves the average unrounded in ST0 (.text:0629ca29 FDIVR; RET).
     double GetWeaponModifier(IDString const& weaponType) const;
 

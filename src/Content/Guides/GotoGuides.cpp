@@ -8,8 +8,9 @@
 #include "Comms/Gcs.h"                  // PickVoiceLine
 #include "Missions/MissionObject.h"        // NNPathLeg, MissionDirectiveList
 #include "Missions/MissionObjList.h"       // the directive setters
-#include "NPCs/NpcShip.h"              // CContentNpcShip
+#include "NPCs/ContentNpcShip.h"              // CContentNpcShip
 #include "SpaceSupport/SpacePaths.h"           // BuildNNPath, BuildPathDirectives, FindEntryRing, FastLength
+#include "SpaceSupport/SpaceSupport.h"         // RegisterGuidedShip, UnregisterGuidedShip
 #include "Universe/SystemInfo.h"
 #include "Common/IObjInspectImpl.h"         // BEHAVIOR_DOCK
 #include "Server/Pub.h"        // pub::SpaceObj,pub::AI::lock_maneuvers, pub::GetNicknameId

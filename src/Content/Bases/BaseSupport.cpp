@@ -9,7 +9,7 @@
 // 06eb3ec0-06eb40a0: TU19's own 16 static-ID initializers (DAT_06fcef70..DAT_06fcef34),
 // before g_NewsItems (LAB_06eb4440, _initterm 06fcd548) and g_BaseVisits (LAB_06eb54a0,
 // 06fcd54c).
-#include "Core/ContentStaticIds.h"
+#include "Core/StaticIDs.h"
 
 #include "Bases/BaseSupport.h"
 
@@ -17,7 +17,7 @@
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStageNames.h"
 #include "Bases/GenericScripts.h"     // StartBarCharacterScript (FUN_06f00b60)
-#include "Bases/LootProps.h"          // BuildMissionVendorOffers / ClearMissionVendorOffers (TU35)
+#include "Bases/MissionVendorOffers.h" // BuildMissionVendorOffers / ClearMissionVendorOffers (TU35)
 #include "Bases/BasePop.h"                // BasePopHasPlayer (FUN_06eb3390)
 #include "RandomMissions/RandomMission.h"      // CRandomMissionLoader::CanAccept / Release
 #include "Common/INIReader.h"

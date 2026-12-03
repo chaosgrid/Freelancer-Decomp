@@ -3,8 +3,8 @@
 // the AI parts use.
 //
 // The timer table, gun groups, RepairManager and ThrustManager it holds are in
-// common_sysmgr_*.cpp, common_repairmanager.cpp and common_thrustmanager.cpp. The class is
-// declared in common_systemmanager.h.
+// common_sysmgr_*.cpp, RepairManager.cpp and ThrustManager.cpp. The class is
+// declared in SystemManager.h.
 //
 // Retail: Common.dll, class SystemManager.
 

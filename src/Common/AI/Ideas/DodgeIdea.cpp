@@ -126,7 +126,7 @@ namespace
 }
 
 // DodgeIdea::Update -- LAB_062d7950, vtable 063a04c8 slot 1. Shares its steering
-// helpers with FaceIdea::Update (common_aisteer_internal.h).
+// helpers with FaceIdea::Update (AISteerInternal.h).
 int CDodgeIdea::Update(float deltaTime)
 {
     if (m_Object == nullptr)

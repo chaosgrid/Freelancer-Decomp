@@ -4,7 +4,7 @@ The story missions of the campaign (`Mission_01a` … `Mission_13`, `GenericMiss
 
 This page describes the script format and the structure of the engine (TU21 and TU38 in [content.md](content.md)). The arguments of each opcode are in [missions-conditions.md](../ini/missions-conditions.md) and [missions-actions.md](../ini/missions-actions.md).
 
-Code: `src/Content/Missions/MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionObject.*`, `MissionObjective.cpp`, `MissionSave.cpp`, `MissionDialogs.*` and `src/Content/Bases/RtcScripts.*`.
+Code: `src/Content/Missions/MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionNag.*`, `MissionObject.*`, `MissionObjectLoad.cpp`, `MissionObjectSpawn.cpp`, `MissionPlayer.cpp`, `MissionNNPath.*`, `MissionObjective.*`, `MissionObjectSave.cpp`, `MissionDialogs.*` and `src/Content/Bases/RTCScripts.*`.
 
 ## Mission controller
 
@@ -56,7 +56,7 @@ Act_ChangeState = FAIL, 21960
 - Triggers are kept in a map by id. The active ones are in a list. The trigger states are `ACTIVE`, `INACTIVE` (the default) and `COMPLETE`. Message `0x1000` activates the triggers with `InitState = ACTIVE`. `Act_ActTrig` and `Act_DeactTrig` enable and disable a trigger by nickname. `Cnd_WatchTrigger` waits for another trigger.
 - A condition subscribes to a set of dispatcher message ids. For example, `Cnd_Destroyed` subscribes to the destruction of an object. When `Matches` is true, the `Act_*` list is executed. The key `repeatable` sets whether the trigger repeats. Deferred actions (`Act_ActTrig` with a delay, `Cnd_Timer`) tick on message `0x20`.
 - The `State` value of `Act_ChangeState` is the token `FAIL`, `SUCCEED` or `NO_STATE` (the numbers 0, 1 and 2; anything else is `-1`). It sets the desired state of the mission (`MissionState`, written to saves as `MissionStateNum`). Slot 30 shows the success or failure message according to the value, and reports the completion code to `Story`.
-- There are 44 `Cnd_*` and 85 `Act_*` opcodes. Each is a separate class (`Missions/MissionCnd.*`, `Missions/MissionAct.*`) with string parsing (`Parse`) and execution.
+- There are 44 `Cnd_*` and 85 `Act_*` opcodes. Each is a separate class (`Missions/MissionCnd.*`, `Missions/MissionAct.*`, `Missions/MissionNag.*`) with string parsing (`Parse`) and execution.
 
 ## Chapter numbers
 

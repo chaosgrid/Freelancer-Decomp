@@ -67,7 +67,7 @@ typedef HRESULT (WINAPI* PFNDPNMESSAGEHANDLER)(PVOID pvUserContext, DWORD dwMess
 #define DPNSUCCESS_PENDING ((HRESULT)0x0015800EL)
 #endif
 
-// The two connect failures freelancer.exe tells apart (connect_handshake.cpp): the SDK's
+// The two connect failures freelancer.exe tells apart (ConnectHandshake.cpp): the SDK's
 // MAKE_DPNHRESULT(0x410) / (0x610). Freelancer reports them with resources.dll 0x73f ("the
 // password you entered is not correct") and 0x73e ("that server is currently full").
 #ifndef DPNERR_INVALIDPASSWORD

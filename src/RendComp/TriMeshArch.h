@@ -1,7 +1,7 @@
 // Declarations of the g_TriMesh archetype: vertex streams, face groups, triangle classes and the
 // UV animation state of a g_TriMesh instance.
 //
-// Retail: RendComp.dll, Src\RendComp\g_TriMesh\TriMeshArchetype.cpp.
+// Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
 #pragma once
 
@@ -91,7 +91,7 @@ struct TriMeshGroup
     RpVertexStream* m_ExtraStreams;     // +0x38 new(0x50): four streams, IMesh channels 0x4000..
     unsigned long m_Bucket;              // +0x3C hook-up sort key 0..4 (IMaterial flags)
 
-    // FUN_06c25e30. Defined in TriMeshArchetype.cpp.
+    // FUN_06c25e30. Defined in TriMeshArch.cpp.
     const unsigned long** ChannelIndexArray(unsigned long channel);
 };
 
@@ -241,6 +241,6 @@ public:
     int DACOM_API AddFaceGroupChannels(unsigned long flags) override;                       // FUN_06c23970
     int DACOM_API RemoveFaceGroupChannels(unsigned long flags) override;                       // LAB_06c23bd0
 
-    // FUN_06c25730. Defined in TriMeshPlugin.cpp.
+    // FUN_06c25730. Defined in TriMesh.cpp.
     int CreateInstance(InstanceIndex instID, CTriMeshAnim** out);
 };

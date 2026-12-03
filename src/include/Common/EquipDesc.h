@@ -2,7 +2,7 @@
 // cargo on an object, and the collections of them.
 //
 // Also the extern declarations of the exported std::list / std::vector<EquipDesc> instantiations.
-// Implemented in Equipment/common_equipdesc.cpp. See docs/re/common.md (goods, loadouts).
+// Implemented in Equipment/EquipDesc.cpp. See docs/re/common.md (goods, loadouts).
 //
 // Retail: Common.dll.
 
@@ -101,7 +101,7 @@ static_assert(sizeof(EquipDesc) == 0x20, "EquipDesc sizeof 0x20");
 
 // Retail Common.dll exports every member of this STL instantiation (VC6 std::list, 55
 // members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The port
-// exports the modern MSVC instantiation instead: the definition is in common_equipdesc.cpp; other modules
+// exports the modern MSVC instantiation instead: the definition is in EquipDesc.cpp; other modules
 // import it through this declaration. It must precede the first use that would implicitly
 // instantiate the class, which is why it sits directly after the element type.
 #ifndef COMMON_EXPORTS
@@ -109,7 +109,7 @@ extern template class COMMON_API std::list<EquipDesc>;
 #endif
 // Retail Common.dll exports every member of this STL instantiation (VC6 std::vector, 47
 // members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The port
-// exports the modern MSVC instantiation instead: the definition is in common_equipdesc.cpp; other modules
+// exports the modern MSVC instantiation instead: the definition is in EquipDesc.cpp; other modules
 // import it through this declaration. It must precede the first use that would implicitly
 // instantiate the class, which is why it sits directly after the element type.
 #ifndef COMMON_EXPORTS

@@ -30,7 +30,7 @@ int RPCRegisterServerPackets(CPacketFactory* packetFactory);
 struct FmtStr;
 
 // The length-prefixed block decoder (RC 06b4eb30 / RS 06bec240) and the FmtStr flattened
-// size (RC 06b347e0) are remote_packet_codecs.h's RPCWireDecodeOwnedBlock and
+// size (RC 06b347e0) are PacketCodecs.h's RPCWireDecodeOwnedBlock and
 // RPCGetFlattenedFmtStrSize.
 
 // Attitude component quantizer: FLD float, FMUL double 127.0, MSVCRT _ftol (truncating

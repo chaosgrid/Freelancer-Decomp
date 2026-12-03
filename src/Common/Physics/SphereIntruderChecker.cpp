@@ -2,7 +2,7 @@
 // phantom and collecting the objects it reports.
 //
 // check_sphere is the entry point; added collects each intruder. The class is declared in
-// common_physys.h.
+// PhySys.h.
 //
 // Retail: Common.dll, class SphereIntruderChecker.
 

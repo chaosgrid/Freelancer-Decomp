@@ -130,48 +130,48 @@ The port's files are in the subdirectories `Core`, `Missions`, `RandomMissions`,
 
 | TU | Addresses | Subsystem | `src/Content/` |
 |---|---|---|---|
-| 0–14 | `06ea1000`–`06ea5c10` | `GenericMission`, `Mission_01a` … `Mission_13` | `StoryMissions.cpp`, `ContentStaticIds.h` |
+| 0–14 | `06ea1000`–`06ea5c10` | `GenericMission`, `Mission_01a` … `Mission_13` | `StoryMissions.cpp`, `StaticIDs.h` |
 | 15, 16 | `06ea5c10`–`06ea7750` | `Story`, `StoryLauncher` | `Story.cpp`, `StoryLauncher.cpp` |
-| 17, 22 | `06ea7750`–`06eb2670`, `06ed3d90`–`06ed4220` | `mbases.ini` base, GF_NPC records, ranks | `BaseDB.*`, `BaseNpcRecords.cpp` |
+| 17, 22 | `06ea7750`–`06eb2670`, `06ed3d90`–`06ed4220` | `mbases.ini` base, GF_NPC records, ranks | `BaseDB.*`, `BarCharacters.*`, `BaseNpcRecords.cpp` |
 | 18, 52 | `06eb2670`–`06eb3ec0`, `06f5a2e0`–`06f5c760` | `BasePop`, `SpacePop` | `BasePop.*`, `SpacePop.*` |
 | 19 | `06eb3ec0`–`06eb6c00` | `BaseSupport`, news | `BaseSupport.*` |
-| 20 | `06eb6c00`–`06eb7360` | space object base | `NpcBase.*` |
-| 21 | `06eb7360`–`06ed3d90` | mission trigger engine (`[Trigger]`, `Cnd_*`/`Act_*`) | `MissionScript.*`, `MissionCnd.*`, `MissionAct.*` |
-| 23 | `06ed4220`–`06ed5390` | `[CharacterEncounter]`, RTC scenes | `RtcScripts.*` |
+| 20 | `06eb6c00`–`06eb7360` | space object base | `ContentSpaceObj.*` |
+| 21 | `06eb7360`–`06ed3d90` | mission trigger engine (`[Trigger]`, `Cnd_*`/`Act_*`) | `MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionNag.*` |
+| 23 | `06ed4220`–`06ed5390` | `[CharacterEncounter]`, RTC scenes | `RTCScripts.*` |
 | 24 | `06ed5390`–`06ed5a70` | solar NPCs (`[Object]`) | `SolarNpc.*` |
-| 25 | `06ed5a70`–`06eeea30` | GCS (radio chatter) | `Gcs.*` |
+| 25 | `06ed5a70`–`06eeea30` | GCS (radio chatter) | `Gcs.*`, `GcsConversations.cpp`, `GcsInternal.h` |
 | 26 | `06eeea30`–`06eef190` | `CreateInstance`/`DestroyInstance` | `Content.cpp` |
-| 27 | `06eef190`–`06ef2070` | `DestroyMission` | `DestroyMission.cpp` |
+| 27 | `06eef190`–`06ef2070` | `DestroyMission` | `DestroyMission.cpp`, `RandomMission.cpp` |
 | 28 | `06ef2070`–`06ef3630` | mission dialogs | `MissionDialogs.*` |
-| 29, 30, 32 | `06ef3630`–`06efb350`, `06efe100`–`06efe8e0` | encounter parameters, zone population, `formations.ini` | `EncounterParams.*`, `ZonePopulation.cpp`, `Formations.*` |
+| 29, 30, 32 | `06ef3630`–`06efb350`, `06efe100`–`06efe8e0` | encounter parameters, zone population, `formations.ini` | `EncounterParameters.*`, `ZonePopulation.*`, `Formations.*` |
 | 31, 59, 60, 62 | `06efb350`–`06efe100`, `06f802b0`–`06f84060`, `06f94d10`–`06f97360` | `SPParams`/`TLParams`, `SP_Attack`/`TL_Attack`, `KillableSolar` | `RandomEncounters.*`, `RandomMissionLoot.*` |
 | 33 | `06efe8e0`–`06f00670` | `GameSupport`, the loader of the static game tables | `GameSupport.cpp`, `GameTables.*` |
 | 34 | `06f00670`–`06f03fa0` | GenericScripts, `GCS_Exclusions` | `GenericScripts.*` |
-| 35 | `06f03fa0`–`06f056d0` | loot properties | `LootProps.*` |
+| 35 | `06f03fa0`–`06f056d0` | loot properties | `LootProps.*`, `MissionVendorOffers.*` |
 | 36 | `06f056d0`–`06f05d00` | `StateMachine` message router | `ContentMessageRouter.*` |
 | 37 | `06f05d00`–`06f0e000` | guides (`MB_DOCKGUIDE`, `goto`, `patrol_path`, …) | `Guides.*`, `GotoGuides.cpp`, `PatrolGuides.cpp` |
-| 38 | `06f0e000`–`06f24080` | mission object: `HandleMessage`, `FMissionObject::LoadMission`, saving | `MissionObject.*`, `MissionObjective.cpp`, `MissionSave.cpp` |
-| 39 | `06f24080`–`06f24670` | data path (`pub::GetDataPath`) | `ContentDataPath.cpp` |
+| 38 | `06f0e000`–`06f24080` | mission object: `HandleMessage`, `FMissionObject::LoadMission`, saving | `MissionObject.*`, `MissionObjectLoad.cpp`, `MissionObjectSpawn.cpp`, `MissionPlayer.cpp`, `MissionNNPath.*`, `MissionObjective.*`, `MissionObjectSave.cpp` |
+| 39 | `06f24080`–`06f24670` | data path (`pub::GetDataPath`) | `DataPath.cpp` |
 | 40 | `06f24670`–`06f28f60` | `[ObjList]` directives | `MissionObjList.*`, `ObjListDirective.h` |
 | 41 | `06f28f60`–`06f31190` | system graph, jump paths | `SystemConnections.*` |
-| 42, 43 | `06f31190`–`06f34ef0` | `npcships.ini`, NPC names, NPC ship | `NpcArchetypes.*`, `NpcNames.*`, `NpcShip.*` |
+| 42, 43 | `06f31190`–`06f34ef0` | `npcships.ini`, NPC names, NPC ship | `NpcArchetypes.*`, `NpcNames.*`, `ContentNpcShip.*` |
 | 44 | `06f34ef0`–`06f36f10` | cargo, faction goods | `Cargo.*` |
-| 45 | `06f36f10`–`06f46940` | pilot personalities, patrol paths | `PilotPersonalities.*`, `PatrolPaths.*` |
-| 46 | `06f46940`–`06f4a780` | player state | `PlayerState.cpp`, `ContentPlayerState.h` |
-| 47, 49, 51, 63 | `06f4a780`–`06f4ed80`, `06f55e20`–`06f56f50`, `06f57cb0`–`06f5a2e0`, `06f97360`–`06fa75c0` | RankDiff, bonus loot, ship classes, random mission generator | `RandomMission.h`, `RandomMissionDB.*`, `RandomMissionObject.*`, `RandomMissionLoot.*`, `RandomMissionGen.*` |
+| 45 | `06f36f10`–`06f46940` | pilot personalities, patrol paths | `PilotPersonalities.*`, `PatrolPath.*` |
+| 46 | `06f46940`–`06f4a780` | player state | `ContentPlayerState.cpp`, `ContentPlayerState.h` |
+| 47, 49, 51, 63 | `06f4a780`–`06f4ed80`, `06f55e20`–`06f56f50`, `06f57cb0`–`06f5a2e0`, `06f97360`–`06fa75c0` | RankDiff, bonus loot, ship classes, random mission generator | `RandomMission.*`, `RandomMissionDB.*`, `RandomMissionObject.*`, `RandomMissionLoot.*`, `RandomMissionGen.*`, `Voices.cpp` |
 | 48 | `06f4ed80`–`06f55e20` | faction properties | `FactionProps.*` |
-| 50 | `06f56f50`–`06f57cb0` | NPC ship base (directives, damage) | `ShipBase.*` |
+| 50 | `06f56f50`–`06f57cb0` | NPC ship base (directives, damage) | `ContentShipBase.*` |
 | 54 | `06f6b840`–`06f6fa90` | access/docking control (`dock_disallowed`) | `DockQueues.*` |
-| 53 | `06f5c760`–`06f6b840` | `SpaceSupport`, docking queues, spawn, voices | `SpaceSupport.*`, `DockQueues.*`, `NpcShipEvents.cpp`, `SpawnPlacement.cpp`, `SpacePaths.*`, `Voices.*` |
+| 53 | `06f5c760`–`06f6b840` | `SpaceSupport`, docking queues, spawn, voices | `SpaceSupport.*`, `DockQueues.*`, `DockLaunchQueue.*`, `ShipFormations.*`, `GateLocks.h`, `NpcShipEventList.*`, `SpawnPlacement.*`, `SpacePaths.*`, `Voices.*` |
 | 55 | `06f6fa90`–`06f6fd90` | tradelane requests | `TradelaneRequests.*` |
 | 56 | `06f6fd90`–`06f70dd0` | combat reputation | `CombatReputation.*` |
 | 57, 61 | `06f70dd0`–`06f71fc0`, `06f84060`–`06f94d10` | random mission automata and runtime | `RandomMissionRuntime.*`, `RandomMissionMachine.*`, `RandomMissionTriggers.cpp`, `RandomMissionVignette.cpp`, `RandomMissionOffer.h` |
-| 58, 64 | `06f71fc0`–`06f802b0`, `06fa75c0`–`06fa9000` | `SystemInfo`, zones, shared STL helpers | `SystemInfo.*`, `Zones.cpp` |
+| 58, 64 | `06f71fc0`–`06f802b0`, `06fa75c0`–`06fa9000` | `SystemInfo`, zones, shared STL helpers | `SystemInfo.*`, `SystemInfoTradeLanes.cpp`, `TradeLane.h`, `SystemZoneEnumerator.*` |
 
 Shared STL instantiations (TU64, TU17 map nodes) are ordinary containers at the point of use in the port. They are not separate functions.
 
 ## Rules for working on the port
 
-- One class of the original is one class in the port. There are no shared base classes that the original lacks, and the VC6 STL layouts are not reproduced. Headers of the base classes `StateMachine`, `BaseOp` and `Personality` come only from `src/include/common*.h` and `src/include/server_*.h`. The public interface of the module is `src/include/content.h`.
+- One class of the original is one class in the port. There are no shared base classes that the original lacks, and the VC6 STL layouts are not reproduced. Headers of the base classes `StateMachine`, `BaseOp` and `Personality` come only from `src/include/Common/*.h` and `src/include/Server/*.h`. The public interface of the module is `src/include/Content/Content.h`.
 - Data parsing goes through `INI_Reader` and `pub::GetDataPath`, as in the original. The module contains no private `fopen` parsers and no port-only logs.
 - The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md).

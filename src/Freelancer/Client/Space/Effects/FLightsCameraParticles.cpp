@@ -1,0 +1,90 @@
+// Creation, destruction and camera-relative drawing of the Alchemy particle effect that a
+// LightsCamera holder keeps.
+//
+// The holder is described in FLightsCameraParticles.h.
+//
+// Retail: freelancer.exe, Client\supt\LightsCamera.cpp.
+
+#include "FLightsCameraParticles.h"
+
+#include "DALib/DALib.h"
+#include "Alchemy/Alchemy.h"
+#include "DACOM/DACOM.h"
+#include "Core/GameOptions.h"
+#include "Common/MiscUtil.h"
+#include "Common/Graphics/VisEffectArch.h"
+
+namespace
+{
+    char const* const g_LightsCameraFile = "E:\\FL\\Scratch\\Source\\Client\\supt\\LightsCamera.cpp";
+}
+
+// FUN_00557360.
+bool FLightsCameraParticles::Create(VisEffectArch* inVis)
+{
+    if (DALib::g_Alchemy == nullptr)
+        return false;
+
+    bool created = false;
+    m_Vis = inVis;
+    m_Vis->AddRef();
+
+    IDAComponent* node = nullptr;
+    Aggdesc desc = {8, "FxNode"};
+    bool failed = true;
+    if (DALib::g_Dacom->CreateInstance(&desc, reinterpret_cast<void**>(&node)) == GR_OK)
+    {
+        if (DALib::g_FxEffectLibrary->CreateEffect(node, reinterpret_cast<void*>(m_Vis->m_EffectCRC),
+                                                 &m_Effect) == GR_OK)
+        {
+            IDAComponent* root = nullptr;
+            DALib::g_Alchemy->GetRootNode(&root);
+            DALib::g_Alchemy->AttachNode(root, node);
+            root->Release();
+            created = true;
+            failed = false;
+        }
+    }
+    if (failed)
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ParticleEffect could not create Alchemy effect (%s)\n",
+              g_LightsCameraFile, 0x215, m_Vis->m_Nickname);
+        m_Vis->Release();
+        m_Vis = nullptr;
+    }
+    if (node != nullptr)
+        static_cast<IDAComponent*>(node)->Release();
+    return created;
+}
+
+// FUN_005574a0. No null test of Vis.
+void FLightsCameraParticles::Destroy()
+{
+    if (m_Effect == nullptr)
+        return;
+    m_Effect->DestroyNodes(reinterpret_cast<void*>(7));
+    static_cast<IDAComponent*>(m_Effect)->Release();
+    m_Effect = nullptr;
+    m_Vis->Release();
+    m_Vis = nullptr;
+}
+
+// FUN_005574d0. The 0x14-byte stack block is shared by slots 4 and 15 as in retail: the centre
+// at Scratch[1..3], the radius at Scratch[4].
+void FLightsCameraParticles::Draw(ICamera* camera)
+{
+    if (m_Effect == nullptr)
+        return;
+    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
+        return;
+    if (GetGameOption(GAME_OPT_PARTICLES) == 0)
+        return;
+
+    float scratch[5];
+    m_Effect->GetTransform(0, reinterpret_cast<Transform**>(&scratch[0]));
+    if (m_Effect->GetBoundingSphere(&scratch[1]) < 0)
+        return;
+    if (!MiscUtilSphereInView(camera, reinterpret_cast<Vector const*>(&scratch[1]), scratch[4]))
+        return;
+    m_Effect->Draw(camera);
+}

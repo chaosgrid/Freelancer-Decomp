@@ -4,7 +4,7 @@ This page describes how the graphics stack of the Freelancer client is organised
 
 Materials, textures and their factories are described in [shading.md](shading.md). Effects and particles are in [alchemy.md](alchemy.md).
 
-Facts about single functions, and their addresses in the original, are in the comments at each function in `src/RP9`, `src/RendComp`, `src/Shading`, `src/flmaterials` and `src/ximage`. The slot headers are in `src/include/render/`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
+Facts about single functions, and their addresses in the original, are in the comments at each function in `src/RP9`, `src/RendComp`, `src/Shading`, `src/flmaterials` and `src/ximage`. The slot headers are in `src/include/Render/`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 The pipeline built from `src/` is the Direct3D 9 port of the `rp8.dll` of the original (`RP9.dll`, described in [rp9.md](rp9.md)). The tree has no Direct3D 8 project.
 
@@ -15,10 +15,10 @@ The pipeline built from `src/` is the Direct3D 9 port of the `rp8.dll` of the or
 | `RP9.dll` | `src/RP9/` | Direct3D 9 wrapper (retail's `rp8.dll` is the Direct3D 8 original): device, textures, VB/IB, states, lights, draw. The `DirectX9` factory |
 | `Shading.dll` | `src/Shading/` | Texture and material libraries, batcher, material animation — see [shading.md](shading.md) |
 | `RendComp.dll` | `src/RendComp/` | `RenderManager` (the `IRenderer` interface), mesh plugins `VMesh` / `TriMesh` / `SphereMesh`, `VMeshLibrary`, `VMeshWire` |
-| `ximage.dll` | `src/ximage/` | `BigImage`: cuts a raster into texture tiles and hands them to the client callback |
-| `flmaterials.dll` | `src/flmaterials/` | Freelancer game materials and `FLAppearance` — see [shading.md](shading.md) |
+| `ximage.dll` | `src/XImage/` | `BigImage`: cuts a raster into texture tiles and hands them to the client callback |
+| `flmaterials.dll` | `src/FLMaterials/` | Freelancer game materials and `FLAppearance` — see [shading.md](shading.md) |
 
-All five are DACOM plugins without named exports. `DllMain` only registers factories (`RegisterComponent`), and objects are created later through `CreateInstance` by name. The DLLs do not link against each other. They connect through DACOM `QueryInterface` with string IIDs (`Iids::*` from `src/include/dacom_iids.h`). The public interfaces are declared once, in `src/include/render/` (`IRenderPipeline.h`, `shading.h`, `rendcomp.h`, `IMaterial.h`, `IFLAppearance.h`, `mesh_iface.h`) and in `src/include/ximage.h`.
+All five are DACOM plugins without named exports. `DllMain` only registers factories (`RegisterComponent`), and objects are created later through `CreateInstance` by name. The DLLs do not link against each other. They connect through DACOM `QueryInterface` with string IIDs (`Iids::*` from `src/include/DACOM/IIDs.h`). The public interfaces are declared once, in `src/include/Render/` (`IRenderPipeline.h`, `IMaterial.h`, `IFLAppearance.h`, `IMesh.h`), `src/include/Shading/Shading.h`, `src/include/RendComp/RendComp.h` and `src/include/XImage/XImage.h`.
 
 ## How the stack is assembled at startup
 
@@ -46,7 +46,7 @@ On demand (not in [System]/[Engine]):
 
 On the client, `[System]` has no separate `MaterialLibrary` entry. The material library lives inside `MaterialBatcher` (QI `IMaterialLibrary` returns the nested object). The server INI lists `MaterialLibrary` separately.
 
-The next table shows which component requests which interfaces in `Initialize`. The interface names are the `Iids::` names of `src/include/dacom_iids.h`. The IID string of the pipeline is `1.11_IRenderPipeline8B`.
+The next table shows which component requests which interfaces in `Initialize`. The interface names are the `Iids::` names of `src/include/DACOM/IIDs.h`. The IID string of the pipeline is `1.11_IRenderPipeline8B`.
 
 | Component | Takes |
 |-----------|-------|
@@ -58,9 +58,9 @@ The next table shows which component requests which interfaces in `Initialize`. 
 
 ## RP9: the Direct3D 9 pipeline
 
-A single `DirectX9` object (`FDirectX9`, `src/RP9/RP9.h`) provides eight interfaces at once. Each is its own sub-object with its own vtable: `IRenderPipeline`, `IVertexBufferManager`, `IRPDraw`, `IRPIndexBuffer`, `IRPVertexBuffer`, `IGammaControl`, `IRPTexture` and `IAggregateComponent`.
+A single `DirectX9` object (`FDirectX9`, `src/RP9/RP9Internal.h`) provides eight interfaces at once. Each is its own sub-object with its own vtable: `IRenderPipeline`, `IVertexBufferManager`, `IRPDraw`, `IRPIndexBuffer`, `IRPVertexBuffer`, `IGammaControl`, `IRPTexture` and `IAggregateComponent`.
 
-The main interface has 77 slots. Slot names, signatures and addresses in the original are in `src/include/render/IRenderPipeline.h` and `slots.h`, and in the `// RP8: <class>::<name>` comments on the members in `src/RP9/RP9.cpp`. The name of a method in the original is known only where the body of the original function contains an `FDUMP` string with it. For the differences between Direct3D 9 and what `rp8.dll` does with Direct3D 8, see [rp9.md](rp9.md).
+The main interface has 77 slots. Slot names, signatures and addresses in the original are in `src/include/Render/IRenderPipeline.h` and `Slots.h`, and in the `// RP8: <class>::<name>` comments on the members in `src/RP9/RP9.cpp`. The name of a method in the original is known only where the body of the original function contains an `FDUMP` string with it. For the differences between Direct3D 9 and what `rp8.dll` does with Direct3D 8, see [rp9.md](rp9.md).
 
 Device lifecycle:
 
@@ -76,7 +76,7 @@ The `[RenderPipeline]` keys configure the device: `DeviceId`, `DeviceType`, the 
 
 Things to know before editing RP9 code:
 
-- **Textures.** A texture handle is an 8-byte wrapper `{IDirect3DTexture9* | cube, kind}` (`FRp9TextureHandle`). File loading (`IRPTexture`) goes through `src/RP9/Rp9Image.*`. It replaces the D3DX 8.1 that the original links statically (the original has no `d3dx8.dll` import). The port needs no D3DX library or DLL. The file bytes are read through the supplied `IFileSystem` (map and view) and are not copied.
+- **Textures.** A texture handle is an 8-byte wrapper `{IDirect3DTexture9* | cube, kind}` (`FRp9TextureHandle`). File loading (`IRPTexture`) goes through `src/RP9/Image.*`. It replaces the D3DX 8.1 that the original links statically (the original has no `d3dx8.dll` import). The port needs no D3DX library or DLL. The file bytes are read through the supplied `IFileSystem` (map and view) and are not copied.
 - **States.** Requests for render and texture-stage states are deferred and merged in `FlushDrawState` before every draw, as in the original. `GetPipelineState` reads a separate mirror and does not read the queue. The light manager (`StateCache`) works as in the original: light entries, a pool of 64 indices and a deferred `LightEnable`.
 - **Vertex buffers.** `CreateVb` with the pool flag returns buffers by FVF from the shared pool of `IVertexBufferManager` (a `DISCARD` / `NOOVERWRITE` ring). The index buffer for `DrawIndexedPrimitiveVb` is an internal scratch IB. It is not the one `CreateIb` creates.
 - **Draw.** Slots 69–72 (`DrawPrimitive`, `DrawIndexedPrimitiveUp`, `DrawPrimitiveVb`, `DrawIndexedPrimitiveVb`) and `IRPDraw` slot 3 flush the deferred state before every draw (`FlushDrawState`: streams, matrices, lights). The matrices (`SetWorld`, `SetView`, `SetModelview`, `SetProjection`) accept 12 or 16 floats. `SetView` and `SetModelview` apply ZFlip.
@@ -97,7 +97,7 @@ Who draws GPU primitives:
 
 - `VMesh` and `SphereMesh` do not draw primitives themselves. The submit slot (10) of the material goes to pipeline slot 72 (`DrawIndexedPrimitiveVb`). If the submit has the flag `0x100` set (`VMesh` adds `0x10C`), it goes to `IRPDraw` slot 3.
 - Only `VMeshWire` (wireframe and collision, primitive `2`) and the client callback of `BigImage` (screen tiles) call `IRPDraw` directly.
-- The submit context is the structure `FMaterialSubmitContext` (0x24 bytes). Its fields are indices, the VB listing, an 8-byte scratch with the index base, and the replaced material. They are declared in `src/include/render/IMaterial.h` and filled by the plugins in the layout of the original.
+- The submit context is the structure `FMaterialSubmitContext` (0x24 bytes). Its fields are indices, the VB listing, an 8-byte scratch with the index base, and the replaced material. They are declared in `src/include/Render/IMaterial.h` and filled by the plugins in the layout of the original.
 
 ### Mesh formats read by RendComp
 
@@ -111,7 +111,7 @@ All are UTF nodes (`.cmp`, `.3db`, `.vms`), read through `IFileSystem` (ReadFile
 - `+0x0C`: FVF bit mask.
 - `+0x0E`: vertex count.
 
-After the header come the facegroups of 0xC bytes (material CRC, vertex range, index length), the `uint16` indices, and the vertices. The layout of the FVF mask and the offset tables are in `src/include/render/rendcomp.h` and `src/RendComp/VMeshLibrary.cpp`.
+After the header come the facegroups of 0xC bytes (material CRC, vertex range, index length), the `uint16` indices, and the vertices. The layout of the FVF mask and the offset tables are in `src/include/RendComp/RendComp.h` and `src/RendComp/FVMeshLibrary.cpp`.
 
 **TriMesh.** The `Mesh` node is required. Inside `Geometry` are the pools `Points` (3 floats), `Vertex_normals`, `UV0` and `UV1` (2 floats), `Color0` (ARGB), and the paired `*_indices`. The `*_indices` are `uint32` arrays of "corners" with a common count (a corner is an index into each pool). In `Face_groups`, `Count` is followed by `Group<N>`. Each group has `Material_name` (the CRC of the lower-cased name), `Tristrip_indices` (checked first) or `Face_indices` (`uint16`, corner numbers), and optionally `Edge_indices` and `Edge_angles`. UV animation uses `UV0_anim_lookup`, `UV0_frame_count`, `UV0_anim`, `UV0_fps` and `UV0_interpolate`. `[TriMesh] tristrips = 0` converts strips into triangle lists. The shipped `DATA/` has no `Mesh` or `Geometry` nodes, so this branch has not been tested with real content. Vertices are drawn from the locked memory of `IVertexBufferManager` (`CopyVertexData` every frame). TriMesh has no VB or IB of its own.
 
@@ -125,7 +125,7 @@ The module does not decode files. Shading reads TGA and DDS, and the decoded ras
 
 `Draw` computes UVs for a pair of rectangles. For each tile it calls the cdecl callback of the client (`FBigImageDrawTile`: handle, packed ARGB, 4 screen coordinates with a shift of `-0.5`, 8 UVs). The 2D batcher of the client does the drawing.
 
-The creation descriptor is `FBigImageDesc` (0x2C bytes). It is not the common 0x14-byte `AGGDESC`. See `src/include/ximage.h`. `IBigImage2` has 12 slots, and `IBigImage` is the same object. In the client, `Intro` (logo) and `RichDisplay` use it.
+The creation descriptor is `FBigImageDesc` (0x2C bytes). It is not the common 0x14-byte `AGGDESC`. See `src/include/XImage/XImage.h`. `IBigImage2` has 12 slots, and `IBigImage` is the same object. In the client, `Intro` (logo) and `RichDisplay` use it.
 
 ## Known limits
 

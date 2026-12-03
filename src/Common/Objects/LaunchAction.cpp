@@ -1,8 +1,8 @@
 // CLaunchAction and CJumpInAction: the controllers for a ship leaving a dock and for a ship
 // arriving at a jump point.
 //
-// Also LaunchActionVars. Declared in common_cequip.h; shared helpers are in
-// common_cequip_internal.h (namespace CmnCequip).
+// Also LaunchActionVars. Declared in LaunchAction.h; shared helpers are in
+// EquipInternal.h (namespace CmnCequip).
 //
 // Retail: Common.dll, classes CLaunchAction and CJumpInAction.
 
@@ -39,7 +39,7 @@
 
 using namespace CmnCequip;
 
-// Retail exports 3235/3236 (.rdata:0639e568 / 0639e564), see common_cequip.h.
+// Retail exports 3235/3236 (.rdata:0639e568 / 0639e564), see ActionDB.h.
 namespace LaunchActionVars
 {
     COMMON_API float const LAUNCH_COAST_TIME = 0.5f;

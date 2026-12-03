@@ -1,7 +1,7 @@
 // The Personality use structs of the pub::AI interface with their default values, and GSplinePath.
 //
 // These are the records that scripts and the server hand to the AI. The declarations are in
-// common_personality.h and common_pubtypes.h.
+// Personality.h and PubTypes.h.
 //
 // Retail: Common.dll, class pub::AI::Personality.
 
@@ -33,7 +33,7 @@ GSplinePath& GSplinePath::operator=(GSplinePath const& other)
 // Personality nested structs
 // ============================================================================
 
-// The default values are retail's default ctors (per-struct addresses in common_pubai.h);
+// The default values are retail's default ctors (per-struct addresses in PubAI.h);
 // operator= is a raw copy, as retail's dword-copy loops (all plain data, no pointers).
 
 Personality::EvadeDodgeUseStruct::EvadeDodgeUseStruct()
@@ -410,7 +410,7 @@ Personality::JobStruct& Personality::JobStruct::operator=(JobStruct const& other
 // ============================================================================
 
 // Export ordinal 1947, retail .rdata 0x063a05a8 = -1.0f. Seed for JobStruct::ScanChance
-// (loaded at 062da9c1 and stored to JobStruct+0x130); see common_pubai.h for the write-up.
+// (loaded at 062da9c1 and stored to JobStruct+0x130); see PubAI.h for the write-up.
 float const Personality::SCAN_CHANCE_DEFAULT = -1.0f;
 
 Personality::Personality()
@@ -433,7 +433,7 @@ Personality::Personality()
 {
 }
 
-// No user copy constructor: retail exports none (see common_pubai.h); the implicit one is the
+// No user copy constructor: retail exports none (see PubAI.h); the implicit one is the
 // same bitwise copy.
 
 Personality& Personality::operator=(Personality const& other)

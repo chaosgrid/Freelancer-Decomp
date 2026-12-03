@@ -1,7 +1,7 @@
 // The Face behavior: turns the ship to point at an object, a point or an orientation, including
 // the engine-kill manoeuvre tuned by the personality's m_EngineKillParams.
 //
-// The class is declared in common_facebehavior.h; FaceKind selects the target kind.
+// The class is declared in DirectiveOps.h; FaceKind selects the target kind.
 //
 // Retail: Common.dll, class FaceBehavior.
 
@@ -20,7 +20,7 @@
 
 // FUN_062e74a0 is SystemManagerTimerTable::FindVerifiedObject.
 
-// FaceBehavior, the engine-kill manoeuvre; layout notes are in common_facebehavior.h.
+// FaceBehavior, the engine-kill manoeuvre; layout notes are in FaceBehavior.h.
 
 // FUN_062c88e0. FUN_062d2020 (Behavior's ctor), then the MoveIdea (+0x68, FUN_062d4e60),
 // FaceIdea (+0xe0, FUN_062d6750) and AfterburnerIdea (+0x1a0, FUN_062da500) members, then the

@@ -1,7 +1,7 @@
 // Helpers shared by the Archetype translation units; internal to Common.dll, none of it exported.
 //
-// Defined in common_archetype.cpp and used by common_archetype_ships.cpp, _equipment.cpp,
-// _weapons.cpp and _misc.cpp, and (g_ArchetypeSource only) by common_archetypeloader.cpp. They are
+// Defined in Archetype.cpp and used by ArchetypeShips.cpp, _equipment.cpp,
+// _weapons.cpp and _misc.cpp, and (g_ArchetypeSource only) by ArchetypeLoader.cpp. They are
 // the hp-type name table lookup, the loot appearance key reader and the hp-type array copies.
 //
 // Retail: Common.dll, Common\Archetype.cpp (one translation unit there).
@@ -10,8 +10,8 @@
 
 #include "Common/Archetype.h"
 #include "Common/INIReader.h"     // INI_Reader
-#include "DALib/DALib.h"          // EngineName (via engine/engbase.h; DALib.h must come first, it
-                            // declares the distinct IEngine2 before engbase.h is seen)
+#include "DALib/DALib.h"          // EngineName (via EngBase/EngBase.h; DALib.h must come first, it
+                            // declares the distinct IEngine2 before EngBase.h is seen)
 #include "DACOM/CallDacomStricmp.h"
 
 namespace Archetype

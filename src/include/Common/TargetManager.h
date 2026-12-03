@@ -1,7 +1,7 @@
 // TargetManager, the AI target arbiter embedded in SystemManager at +0x142C.
 //
-// Implemented in AI/common_targetmanager.cpp. It derives from IObjInspect::SubtargetEnumerator,
-// so common_systemmanager.h can only be read after this header.
+// Implemented in AI/TargetManager.cpp. It derives from IObjInspect::SubtargetEnumerator,
+// so SystemManager.h can only be read after this header.
 //
 // Retail: Common.dll, class TargetManager.
 
@@ -23,7 +23,7 @@ class SystemManager;
 // class-level: no ctor / operator= exports). Server.dll's pub::AI::submit_forced_target /
 // remove_forced_target / set_player_enemy_clamp call them on
 // IBehaviorManager[+8] + 0x142c.
-// Members are defined in common_targetmanager.cpp; QueryZonePropertyLevels /
+// Members are defined in TargetManager.cpp; QueryZonePropertyLevels /
 // SelectAttackCandidate / UpdateAttackTargetOverride still read `this` as raw bytes at the
 // offsets this layout names. Field names come from those readers.
 struct AITarget; // Common/SystemManager.h -- TargetManager::MatchesAttackOrder's argument

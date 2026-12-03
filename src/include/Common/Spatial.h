@@ -2,7 +2,7 @@
 // behind them, BspPartition ("BSP") and LinearPartition ("Linear").
 //
 // The system's zone tree is built from SpatialEntry records. Implemented in
-// src/Common/Universe/common_spatial.cpp.
+// src/Common/Physics/Spatial.cpp.
 //
 // Retail: Common.dll.
 
@@ -13,9 +13,9 @@
 
 // Common.dll spatial partitions: NewSpatial / FreeSpatial and the two concrete partitions
 // behind them, BspPartition ("BSP") and LinearPartition ("Linear"). The implementation is
-// src/Common/common_spatial.cpp.
+// src/Common/Physics/Spatial.cpp.
 
-namespace Geometry { struct Sphere; struct Frustum; } // common_misc.h
+namespace Geometry { struct Sphere; struct Frustum; } // Geometry.h
 
 // The 0x14-byte entry the partitions store and Add (+0x10) / AddArray (+0x14) take. SYSTEM's
 // zone-tree build fills one per listed zone as {zone, zone->Pos, zone radius}
@@ -38,7 +38,7 @@ struct SpatialQueryResult
     void* items[0x800]; // +0x08
 
     // FUN_063311c0 (RET 4): append object when it is set and there is room (Common's
-    // common_spatial.cpp).
+    // Spatial.cpp).
     void Append(void* object);
 };
 

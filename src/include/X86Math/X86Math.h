@@ -2,7 +2,7 @@
 // vector, matrix and quaternion work for everything.
 //
 // The interface is declared here and nowhere else (docs/cross_dll_protocol.md). The vtable
-// order is from x86math.dll. Types are in math3d.h.
+// order is from x86math.dll. Types are in Math3D.h.
 //
 // Retail: x86math.dll.
 
@@ -17,7 +17,7 @@
 // Digital Anvil CI3DMathEngine — vtable order from EXE/Disasm/x86math.dll (PTR_FUN_06f73090).
 // Types are 3x3 row-major Matrix, Transform = Matrix + translation, Quaternion = (W,X,Y,Z).
 
-// GR_INVALID_PARMS / GR_INTERFACE_UNSUPPORTED are DACOM-wide result codes (dacom.h), not part
+// GR_INVALID_PARMS / GR_INTERFACE_UNSUPPORTED are DACOM-wide result codes (DACOM.h), not part
 // of this interface.
 
 struct MathDesc

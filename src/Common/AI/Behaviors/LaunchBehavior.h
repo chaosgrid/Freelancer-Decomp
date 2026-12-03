@@ -47,7 +47,7 @@ class CLaunchBehavior : public CBehavior  // retail: LaunchBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (8, "Launch"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
+    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
     explicit CLaunchBehavior(int inTypeID);
     ~CLaunchBehavior() override;
 
@@ -96,7 +96,7 @@ public:
     // Slot 10, FUN_062cdf30 (46 instructions). FUN_062e74a0(SysMgr+0x34,
     // &Op.m_LaunchObjectID) (FindVerifiedObject), adjusted by -8; if that differs from the
     // current m_Watcher168.Watched, re-points m_Watcher168 via
-    // `BaseWatcher::set_pointer` (already-ported, common_goods.h); copies
+    // `BaseWatcher::set_pointer` (already-ported, Goods.h); copies
     // Param->+0x10 into m_DockPortIndex; then re-derives the (possibly
     // just-updated) raw block from m_Watcher168 and, if non-null, sets Flags28
     // bit 0x2 and m_UpdateResult=1 and returns true, otherwise clears Flags28

@@ -1,7 +1,7 @@
 ﻿// FlashLightSetInfo: the per-object table of resolved flashlight hardpoint frames.
 //
 // Fills 64 hardpoint and setpoint names and Csys frames from a HardpointSummary and a RoomData,
-// either verbatim or interpolated along a line between two frames. Declared in common_goods.h.
+// either verbatim or interpolated along a line between two frames. Declared in Goods.h.
 //
 // Retail: Common.dll, Common\RoomData.cpp (06273bb0..06274120).
 

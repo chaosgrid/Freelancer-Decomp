@@ -45,13 +45,13 @@ struct CHardpointObject : IHardpoint, IEngineComponent
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;    // LAB_06626cf0 (+0x2C)
     int DACOM_API Notify(void* arg) override;                                                     // 06612160 (+0x30)
 
-    // FUN_06625c70. Defined in EngBaseHardPoint.cpp.
+    // FUN_06625c70. Defined in HardpointObject.cpp.
     void Construct();
 
-    // FUN_06625d00 (thiscall). Defined in EngBaseHardPoint.cpp.
+    // FUN_06625d00 (thiscall). Defined in HardpointObject.cpp.
     void Destroy();
 
 private:
-    // The cached lookup every IHardpoint / IEngineComponent method inlines (EngBaseHardPoint.cpp).
+    // The cached lookup every IHardpoint / IEngineComponent method inlines (HardpointObject.cpp).
     HardpointMap::iterator Lookup(ArchetypeHandle* handle);
 };

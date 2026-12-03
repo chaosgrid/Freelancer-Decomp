@@ -24,7 +24,7 @@ static const char* const g_NameSphereMesh = "SphereMesh";
 static const char* const g_NameVMeshLibrary = "VMeshLibrary";
 static const char* const g_NameVMeshWire = "VMeshWire";
 
-// IEngineComponent is declared in src/include/engine/engbase.h.
+// IEngineComponent is declared in src/include/EngBase/EngBase.h.
 
 // The Flags of IRenderer2::RenderInstance that g_RenderManager::RenderInstance (LAB_06c32a80)
 // acts on; the plugins' RenderInstance take further bits (0x200, 0x1000, 0x4000, 0x8000) that
@@ -40,7 +40,7 @@ enum RenderInstanceFlag
     DRAW_NO_CHILDREN = 0x2000,   // do not recurse into child instances
 };
 
-// ICamera is declared in common_misc.h (slot 16 +0x40 GetViewTransform is what RendComp reads).
+// ICamera is declared in ICamera.h (slot 16 +0x40 GetViewTransform is what RendComp reads).
 struct ICamera;
 
 struct IRenderer2 : IDAComponent
@@ -95,7 +95,7 @@ struct IRenderComponent : IDAComponent
     virtual int DACOM_API BindMeshInstance(InstanceIndex inst, void* handle) = 0; // slot 17
 };
 
-// IMesh — see render/mesh_iface.h (shared with flmaterials.h).
+// IMesh — see Render/IMesh.h (shared with FLMaterialsInternal.h).
 
 struct IMatHookUp : IDAComponent
 {
@@ -155,7 +155,7 @@ struct IVMeshLibrary : IDAComponent
     virtual void DACOM_API Unload(void* handle) = 0;                // +0x10
 };
 
-// IVMeshWire — see render/mesh_iface.h (shared with flmaterials.h).
+// IVMeshWire — see Render/IMesh.h (shared with FLMaterialsInternal.h).
 
 // VMeshData leaf header. Facegroups (0xC each) follow at +0x10, then Indices ushorts, then the
 // vertices (stride from Fvf). +0x01..+0x03 are unread (do not invent).

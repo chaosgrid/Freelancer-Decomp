@@ -1,7 +1,7 @@
 // CmnAsteroid: the asteroid field simulation of Common.dll, the grid of cubes that spawns and
 // culls asteroids.
 //
-// Distinct from the CAsteroid / CDynamicAsteroid object classes in common_cobject.h. Retail's VC6
+// Distinct from the CAsteroid / CDynamicAsteroid object classes in Asteroid.h. Retail's VC6
 // std::list / std::map node layouts are replaced by real std::map / std::list containers with the
 // same observable behavior, so most classes carry no layout static_assert.
 //
@@ -18,7 +18,7 @@
 #include <vector>
 
 // CmnAsteroid: the asteroid FIELD simulation (0x062a2ff0-0x062a6190). Distinct from the
-// CAsteroid / CDynamicAsteroid *object* classes in common_cobject.h -- this namespace owns
+// CAsteroid / CDynamicAsteroid *object* classes in Asteroid.h -- this namespace owns
 // the grid of cubes that spawn and cull them.
 //
 // No retail ABI: retail's VC6 std::list / std::map node layouts are replaced by real std::map /
@@ -142,7 +142,7 @@ namespace CmnAsteroid
         Archetype::CAsteroidArchetype* arch;   // node+0x08
         // Per-axis placement offset of this rock within the cube: INI values 1/2/3, clamped
         // to [-1,1], then pre-scaled by half the field's cube size at load() time (see the
-        // "asteroid" key's handling in CAsteroidField::load, common_casteroidfield.cpp). Combined
+        // "asteroid" key's handling in CAsteroidField::load, AsteroidField.cpp). Combined
         // with the cube's own Orient via CAsteroidCube::init's TransformMatrix-equivalent call
         // to get the rock's final world-space offset from the cube center.
         Vector extent;                // node+0x0c..0x14
@@ -457,7 +457,7 @@ namespace CmnAsteroid
     };
 
     // Global registry (CmnAsteroid::Load/Unload/Find/Update/CreateAsteroidField), keyed
-    // by universe SystemId: the file-scope std::map at DAT_063fc294 (common_casteroidsystem.cpp,
+    // by universe SystemId: the file-scope std::map at DAT_063fc294 (AsteroidSystem.cpp,
     // GAsteroidSystems).
     COMMON_API int __cdecl Load(unsigned systemID);
     COMMON_API int __cdecl Unload(unsigned systemID);

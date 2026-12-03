@@ -70,8 +70,8 @@ struct FmtStr
     // The 0x14-byte payload append_nav_marker copies into a node (tag 0x4E). Retail names it
     // FmtStr::NavMarker (?append_nav_marker@FmtStr@@QAEXABUNavMarker@1@@Z) and moves it with a
     // 5-dword REP MOVSD. The fields: Freelancer.exe's waypoint reader (the FUN_004c4ff0 caller
-    // in nn_navmap_update.cpp) takes +0x00 as the star system and +0x08 as the position;
-    // Content's type 5 / 6 objectives (MissionObject.cpp) load and save +0x04 as a signed int.
+    // in NNNavMapUpdate.cpp) takes +0x00 as the star system and +0x08 as the position;
+    // Content's type 5 / 6 objectives (MissionObjective.cpp) load and save +0x04 as a signed int.
     struct NavMarker
     {
         union
@@ -176,20 +176,20 @@ struct FmtStr
     COMMON_API int Unflatten(void* src, unsigned int size);  // retail: unflatten
 
     // Server.dll FUN_06d50850: the size of this entry in the mission-log block
-    // PlayerData::SendMissionLog sends (server_characterfile.cpp).
+    // PlayerData::SendMissionLog sends (CharacterFile.cpp).
     int MissionLogEntrySize() const;
 
     // freelancer.exe FUN_0041c940 (RET 8): the first Val whose m_TypeTag equals code and whose
-    // m_Flags (the per-kind running index) equals index, or null (freelancer's misc_util.cpp).
+    // m_Flags (the per-kind running index) equals index, or null (freelancer's MiscUtil.cpp).
     Val const* FindVal(unsigned char index, unsigned short code) const;
     // freelancer.exe FUN_0041c970 (RET 8; retail's FmtStr::sprintf): writes at most destChars
     // wide characters (terminator included) into dest and returns the number written,
-    // terminator excluded (freelancer's misc_util.cpp).
+    // terminator excluded (freelancer's MiscUtil.cpp).
     int Sprintf(wchar_t* dest, int destChars) const;
 
 private:
     // FUN_0630de20, the body operator= and the (id, list) constructor share: frees this chain,
-    // then deep-copies src node by node (common_fmtstr.cpp).
+    // then deep-copies src node by node (FmtStr.cpp).
     void CopyChain(Val const* src);
 };
 static_assert(sizeof(FmtStr) == 0x18, "FmtStr must be 0x18");

@@ -29,7 +29,7 @@
 //   Solar base array .rdata:06d6cdc4 = { Solar, EqObj, GameObject,
 //                                        IObjInspectImpl, ... }
 // i.e. GameObject : IObjInspectImpl, EqObj : GameObject, Ship/Solar : EqObj,
-// Loot : GameObject. IObjInspectImpl is Common.dll's (common_iface.h) and
+// Loot : GameObject. IObjInspectImpl is Common.dll's (IObjInspectImpl.h) and
 // already implements all 85 IObjInspect slots by delegating to the CObject it
 // holds in its CBase sub-object at +0x10 -- which is exactly why retail can get
 // away with such a thin wrapper.
@@ -64,16 +64,16 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/Object.h"
 #include "Common/Archetype.h"
-// EquipDescList (Ship::Jettison), EquipDesc. DamageList (common_misc.h)
-// for GetDamageList below; common_cobject.h already pulls it in, but say so.
+// EquipDescList (Ship::Jettison), EquipDesc. DamageList (DamageList.h)
+// for GetDamageList below; Object.h already pulls it in, but say so.
 #include "Common/Goods.h"
 #include "Common/CmnMisc.h"
 #include "Server/Exports.h"
 #include "Server/SpaceObjInfo.h"   // DestroyType (GameObject::destroy Kind)
 
-class CStarSystem;   // server_sysdb.h -- retail GameObject+0x28 points at one
+class CStarSystem;   // StarSystem.h -- retail GameObject+0x28 points at one
 class CSrvGameObject;
-struct PlayerData;  // server_playerdata.h (EqObj::PlayerOfShip)
+struct PlayerData;  // PlayerData.h (EqObj::PlayerOfShip)
 class CServerEquip;  // Server.dll's per-equipment listener (EqObj+0x70 list); defined below EqObj
 // ServerFuse (Fuse + 8 bytes, vtable .rdata:06d65724) is held BY VALUE in
 // EqObj's +0x7c list, so its full definition is needed here.
@@ -131,7 +131,7 @@ public:
     // +0x154. Base .text:06cef1c0:
     //     MOV EAX,[ECX+0x10] / <the standard (ObjectClass & 3) == 3 guard> /
     //     MOV EAX,[EAX+0xe0] / RET
-    // i.e. `return cobj()->m_TypeBits;` -- CSimple+0xe0, which common_cobject.h
+    // i.e. `return cobj()->m_TypeBits;` -- CSimple+0xe0, which Simple.h
     // already names m_TypeBits ("arch m_ObjectType after open"). Distinct from
     // IObjInspect::get_type(uint&) at slot 34.
     virtual unsigned int GetTypeBits() const;
@@ -340,15 +340,15 @@ public:
     // retail +0x28. The StarSystem this object lives in. Two independent reads
     // prove what it is:
     //   * .text:06d0b160 takes it in ECX and immediately walks `[ECX+0xc]` to
-    //     `[ECX+0xc]`'s sentinel -- StarSystem's player list (server_sysdb.h).
+    //     `[ECX+0xc]`'s sentinel -- StarSystem's player list (StarSystem.h).
     //   * .text:06cee6b3 hands it to CSimple::disconnect, whose parameter is an
     //     IObjDB*. Retail's StarSystem is an IObjDB (RTTI .?AVStarSystem@@,
-    //     single inheritance), and so is the port's (server_sysdb.h);
+    //     single inheritance), and so is the port's (StarSystem.h);
     //     DestroyNotify() makes that call.
     CStarSystem* m_OwnerSystem;
 
     // -- IObjAffect: GameObject's own table (.rdata:06d6576c), every entry a retail error
-    //    stub (-3 / -8 / 0, see server_gameobj.cpp). Ship and EqObj override most of
+    //    stub (-3 / -8 / 0, see SrvGameObject.cpp). Ship and EqObj override most of
     //    them (EqObj's six below, Ship's in its own class). ----------------------------
     int SetThrottle(float throttle) override;
     int SetAxisThrottle(Vector const& axisThrottle) override;
@@ -394,7 +394,7 @@ protected:
     bool FindOfClass(CObject::Class objectClass, unsigned int const& id);
 
     // The flush SetInDamageCallback and SetRelativeHealth both inline in retail.
-    // Defined in server_gameobj.cpp.
+    // Defined in SrvGameObject.cpp.
     void FlushPendingDamage(DamageList& pending);
 };
 
@@ -643,15 +643,15 @@ public:
     unsigned char m_DeathFuseLit;
 
     // FUN_06ce83c0 (only caller EqObj::destroy): the CSimple's OwnerPlayer. Defined in
-    // server_eqobj.cpp.
+    // SrvEqObj.cpp.
     unsigned int OwnerPlayer() const;
 
     // The slot of the connected player whose CURRENT ship this is, else null. Retail inlines
-    // the test at every difficulty-scale site. Defined in server_eqobj.cpp.
+    // the test at every difficulty-scale site. Defined in SrvEqObj.cpp.
     PlayerData* PlayerOfShip() const;
 
     // The CSolar narrowing retail inlines at the loot-visit sites; null for everything that
-    // is not a solar. Defined in server_eqobj.cpp.
+    // is not a solar. Defined in SrvEqObj.cpp.
     CSolar* AsSolar() const;
 
     // The light / unlight pass ApplyRootEntry and ApplyGroupEntry both inline in retail.
@@ -1024,7 +1024,7 @@ public:
     // These offsets are RETAIL's. This port's GameObject base is not
     // byte-compatible with retail's, so the members below reproduce the ORDER
     // and the types, not the absolute addresses. Names for what retail leaves
-    // anonymous are the port's own, as m_ShipGone is in server_sysdb.h.
+    // anonymous are the port's own, as m_ShipGone is in StarSystem.h.
     unsigned int m_DockedObjID;             // +0x90  the dock object's id; 0 == the live path
     float m_DockExitTimer;                  // +0x94  seconds; armed to 12.0f or 0.0f
     // +0x98 -- m_DockInUse / bWaitingForDock. FUN_06d01e80 sets it to
@@ -1120,7 +1120,7 @@ public:
     unsigned int GetTypeBits() const override;
 
     // Loot's own overrides (vtable .rdata:06d67df4): +0x158 FUN_06cf2660, +0x16c
-    // LAB_06cf24c0, +0x188 FUN_06cf2750. Bodies in src/Server/server_loot.cpp.
+    // LAB_06cf24c0, +0x188 FUN_06cf2750. Bodies in src/Server/Space/SrvLoot.cpp.
     bool Destroy(int kind, unsigned int objID) override;
     bool Update(float dt) override;
     void ApplyDamageList(DamageList& damage) override;
@@ -1165,7 +1165,7 @@ class CSrvProjectile : public CSrvGameObject  // retail: Projectile
 // GameObject chain), PhySys::Controller at +0x60 (COL offset 0x60, vtable
 // .rdata:06d6622c) and PhySys::CObjectCB at +0x70 (COL .rdata:06d6c700, offset
 // 0x70, vtable .rdata:06d65fd8 = {FUN_06cf3990, FUN_06cf3a50}).
-// Bodies in src/Server/server_mine.cpp. Primary vtable .rdata:06d6606c; against
+// Bodies in src/Server/Space/SrvMine.cpp. Primary vtable .rdata:06d6606c; against
 // GameObject's it overrides +0x154 (06cf3400), +0x158 (06cf3870), +0x164
 // (06cf34e0), +0x168 (06d02cb0), +0x16c (06cf36a0), +0x17c (06cf4230) and +0x180
 // (06cf4240) -- nothing else.
@@ -1240,7 +1240,7 @@ class CSrvMunition : public CSrvProjectile  // retail: Munition
 // (06cf3d70), +0x158 (06cf4450), +0x164 (06cf3e50), +0x168 (06cf3ed0), +0x16c
 // (06cf3f10), +0x17c (06cf4230), +0x180 (06cf4240), +0x1a4 (06cf4270) and adds
 // +0x1bc (06cf4310); IObjAffect table .rdata:06d664bc overrides +0x48 set_target
-// (06cf4c10). Bodies in src/Server/server_guided.cpp.
+// (06cf4c10). Bodies in src/Server/Space/Guided.cpp.
 // ---------------------------------------------------------------------------
 // retail: Guided
 class CSrvGuided : public CSrvMunition, public PhySys::CController, public PhySys::CObjectCB
@@ -1301,7 +1301,7 @@ public:
 // against GameObject's it overrides +0x154 (.text:06d09b90), +0x164 (06cf4d40), +0x168
 // (06d02cb0), +0x16c (06cf4dc0), +0x17c/+0x180/+0x184 (.text:06d28880 `RET 8`), +0x1a4
 // (06cf4e40) and adds +0x1bc (.text:06d28880 `RET 8`). Its CBase slot 0 is the
-// shared FUN_06d08ec0. Bodies in src/Server/server_guided.cpp.
+// shared FUN_06d08ec0. Bodies in src/Server/Space/Guided.cpp.
 // ---------------------------------------------------------------------------
 class CSrvBullet : public CSrvMunition  // retail: Bullet
 {
@@ -1335,7 +1335,7 @@ public:
 // (06d02cb0, Mine's), +0x16c (06ce6280) and puts .text:06cf4230 in BOTH +0x17c and
 // +0x180. Its IObjAffect table (.rdata:06d64f4c) is Bullet's entry for entry
 // (GameObject's bodies) and its CBase slot 0 is the shared FUN_06d08ec0.
-// Bodies in src/Server/server_countermeasure.cpp.
+// Bodies in src/Server/Space/SrvCounterMeasure.cpp.
 // ---------------------------------------------------------------------------
 class CSrvCounterMeasure : public CSrvProjectile  // retail: CounterMeasure
 {
@@ -1368,7 +1368,7 @@ public:
 // ".?AVMedMine@SrvAsteroid@@" (.data:06d88ac8). Created only by the StarSystem
 // factories FUN_06d09bb0 / FUN_06d09c80 on behalf of
 // SrvAsteroid::FSrvAsteroidCube::apply_marker (.text:06d04ab0) and kept in the
-// system's +0xc0 block (StarSystem::m_MedAsteroids). Bodies in server_srvasteroid.cpp.
+// system's +0xc0 block (StarSystem::m_MedAsteroids). Bodies in SrvAsteroid.cpp.
 //
 // Their vtables were dumped slot by slot against GameObject's (.rdata:06d657ec
 // main, .rdata:06d6576c IObjAffect, .rdata:06d65764 CBase). Everything not
@@ -1496,7 +1496,7 @@ void ShipForgetDockExited(CSrvShip* exitedShip);     // FUN_06d00180
 // CRT init LAB_06d002e0 builds it and registers FUN_06d00320 (its destructor)
 // with atexit. The system-transfer path (.text:06cfa4fa) parks an object here
 // when the target system is null; the lookup below searches it between the
-// cached system and SysDB::SysMap. Defined in src/Server/Space/server_serverspace.cpp.
+// cached system and SysDB::SysMap. Defined in src/Server/Space/ServerSpace.cpp.
 // ---------------------------------------------------------------------------
 struct InTransitObject
 {
@@ -1522,14 +1522,14 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
 
 // FUN_06cffdc0 (cdecl, no arguments; only caller FUN_06d001d0 at .text:06d001e2): the
 // pub::Phantom event pump -- controller events 0x2d / 0x2e for every id a phantom saw
-// enter / leave since the last tick. Defined in server_pubphantom.cpp next to the phantom record.
+// enter / leave since the last tick. Defined in PubPhantom.cpp next to the phantom record.
 void Server_PumpPhantomEvents();
 
 // ---------------------------------------------------------------------------
 // The object lookup by id. Server-internal: retail Server.dll exports neither.
 // ---------------------------------------------------------------------------
 // FUN_06d006c0 (cdecl, 21 call sites): the one-entry cache (g_LookupCacheObject /
-// g_LookupCacheSystem, server_sysdb.h), then the cached system's FindObject,
+// g_LookupCacheSystem, StarSystem.h), then the cached system's FindObject,
 // then g_InTransitObjects, then every other system in SysDB::SysMap. OutSys is
 // the system the object lives in, null for an in-transit object. On success
 // the cache is re-pointed at the result.
@@ -1542,12 +1542,12 @@ bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem
 
 // Server_FindObject for the callers that only keep the object: retail passes a
 // dummy for OutSys at those sites. A false return always leaves OutObj null,
-// so the object pointer carries the whole answer. Defined in src/Server/server_serverspace.cpp.
+// so the object pointer carries the whole answer. Defined in src/Server/Space/ServerSpace.cpp.
 CSrvGameObject* Server_LookupGameObject(unsigned int objID);
 
 // Retail FUN_06d00670 (.text:06d00670), __cdecl(unsigned int Flid): the lookup
 // above, then null when the object's own +0x160 (is_destroyed) answers true.
-// Defined in src/Server/server_serverspace.cpp.
+// Defined in src/Server/Space/ServerSpace.cpp.
 CSrvGameObject* Server_LookupLiveObject(unsigned int flid);
 
 // ---------------------------------------------------------------------------
@@ -1557,7 +1557,7 @@ CSrvGameObject* Server_LookupLiveObject(unsigned int flid);
 // OutObjId gets the object the ship launches from (0 when none), OutKind the
 // launch_pos index (-1 when the ship is not launched from an object), OutPos /
 // OutOrient the launch transform. Clears Players[PlayerId].m_ExitedBaseID when
-// the player was in a base. Defined in src/Server/server_serverspace.cpp.
+// the player was in a base. Defined in src/Server/Space/ServerSpace.cpp.
 // ---------------------------------------------------------------------------
 class Quaternion;
 void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int* outKind,
@@ -1565,5 +1565,5 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
 
 // DAT_06d8d900 -- the free-terminal mailbox pub::ReportFreeTerminal writes and
 // Server_GetLaunchPosition reads back after controller event 0x32. Defined in
-// src/Server/server_pub.cpp.
+// src/Server/Pub.cpp.
 extern int g_ReportedFreeTerminal;

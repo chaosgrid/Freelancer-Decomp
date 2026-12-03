@@ -4,7 +4,7 @@
 // std::list sub-object, and the PlaybackId collection, a unique-key tree (its insert returns
 // pair<iterator,bool> and Add(int) stops on false), ported as std::map<int, AnimSub>. The
 // sub-lists hold CObject* (the GetInstanceUserData result; Update reads each element's +4 as an
-// engine instance id). VChannel is declared in common_animdb.h.
+// engine instance id). VChannel is declared in AnimDB.h.
 //
 // Retail: Common.dll, namespace AnimDB.
 
@@ -28,7 +28,7 @@
 #include <vector>
 
 // AnimDB::VChannel (abstract, Tick slot 0 / GetId slot 1, both __thiscall) is declared in
-// common_animdb.h.
+// AnimDB.h.
 
 namespace AnimDB {
 
@@ -66,7 +66,7 @@ struct AnimEntry
 using PlayMap = std::map<int, AnimSub>;
 
 // ============================================================================
-// CObject fields AnimDB::Update reads (see common_cobject.h for how each was established).
+// CObject fields AnimDB::Update reads (see Object.h for how each was established).
 // ============================================================================
 
 static_assert(offsetof(CObject, m_PhysicsSystemID) == 0x50, "CObject+0x50 PhySys system id");
@@ -374,7 +374,7 @@ static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vect
 // descends on the child's instance id, so instances without a CObject are still traversed.
 static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<CObject*>& objs)
 {
-    // IEngine carries the instance id in a void* (engine/engbase.h).
+    // IEngine carries the instance id in a void* (EngBase/EngBase.h).
     long child = (long)(intptr_t)DALib::g_Engine->GetRelatedInstance(instanceID, 1,
                                                                    INVALID_INSTANCE_INDEX);
     while (child != -1)
@@ -419,7 +419,7 @@ void __cdecl Update(float dt)
         int const instanceID = sub.root->m_EngineInstanceID;
         if (InsertUnique(seenIDs, instanceID).second)
         {
-            // IAnimation2 slot 27. engbase.h calls the parameter "PlaybackId", but retail
+            // IAnimation2 slot 27. EngBase.h calls the parameter "PlaybackId", but retail
             // passes the root's engine instance id, not the map key.
             DALib::g_Anim->MixerWalk((unsigned long)instanceID, dt);
         }
@@ -501,7 +501,7 @@ void __cdecl Update(float dt)
         // Retail rotates the dwords by one slot: Quaternion (W,X,Y,Z) becomes IVP's (X,Y,Z,W).
         IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
 
-        // FUN_06343cc0(0, m_BodyPtr, IvpQuat, &Pos, 0), see common_controllergolem.cpp. The fifth
+        // FUN_06343cc0(0, m_BodyPtr, IvpQuat, &Pos, 0), see FLControllerGolem.cpp. The fifth
         // argument is never read by the callee, so the port drops it.
         PhySys::BeamBodyToWorldPose(nullptr, obj->m_BodyPtr, &ivpQuat, pos);
     }

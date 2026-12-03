@@ -28,7 +28,7 @@ class CDelayBehavior : public CBehavior  // retail: DelayBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (20, "Delay"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
+    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
     explicit CDelayBehavior(int inTypeID);
     ~CDelayBehavior() override;
 
@@ -42,7 +42,7 @@ public:
     //   6  (0x18) LAB_062cf5e0        `MOV EAX,2; RET 4` (14-way fold)
     //   7  (0x1c) FUN_062d0ae0        Update()
     //  10  (0x28) LAB_062d0b40        ApplyDirective()
-    // The rest are Behavior's base entries (see common_behavior.h).
+    // The rest are Behavior's base entries (see Behavior.h).
     // ------------------------------------------------------------------
 
     // Slot 1, LAB_062d0a70. The binder FUN_062d2090; on success

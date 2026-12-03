@@ -2,9 +2,9 @@
 // IFxEffectLibrary and the records of the .ale effect files.
 //
 // The declarations are at global scope on purpose: DALib exports ::IAlchemy, ::IFxRuntime and
-// ::IFxEffectLibrary under the retail mangled names, and alchemy_types.h pulls them into
+// ::IFxEffectLibrary under the retail mangled names, and AlchemyInternal.h pulls them into
 // AlchemyImpl with using-declarations so both sides mean one type. Node implementations, particle
-// pools and .ale chunks stay in src/alchemy/. See docs/re/alchemy.md.
+// pools and .ale chunks stay in src/Alchemy/. See docs/re/alchemy.md.
 //
 // Retail: alchemy.dll.
 
@@ -14,10 +14,10 @@
 #include "Math/Math3D.h"
 
 // alchemy.dll public ABI (docs/re/alchemy.md). Internal node implementations, particle pools
-// and .ale chunks stay in src/alchemy/.
+// and .ale chunks stay in src/Alchemy/.
 //
 // Declared at global scope on purpose: DALib exports ::IAlchemy* / ::IFxRuntime* /
-// ::IFxEffectLibrary* under the retail mangled names; alchemy_types.h pulls these into
+// ::IFxEffectLibrary* under the retail mangled names; AlchemyInternal.h pulls these into
 // AlchemyImpl with using-declarations so both sides mean one type.
 
 struct IAlchemy;

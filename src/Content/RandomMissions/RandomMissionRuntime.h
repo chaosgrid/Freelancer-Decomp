@@ -342,7 +342,7 @@ struct CRmParamText
 // (13 slots, CRmObjectiveType3) and 06fbc770 (12 slots, CRmObjectiveType4).
 // ---------------------------------------------------------------------------------------
 class CMissionObject;               // MissionObject.h
-class CMissionObjective;            // MissionObject.h
+class CMissionObjective;            // MissionObjective.h
 class CRmRuntimeMachine;            // RandomMissionMachine.h
 
 // The objective keys: CRmObjectiveText::Parse (FUN_06f99560) maps each VignetteParams.ini

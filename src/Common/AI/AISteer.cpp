@@ -2,7 +2,7 @@
 // a wanted direction into steering, and the angular throttle for a turn.
 //
 // Also the CmnAiSteer helpers that FaceIdea::Update and DodgeIdea::Update share
-// (common_aisteer_internal.h). See common_aisteer.h for the subsystem write-up.
+// (AISteerInternal.h). See AISteerInternal.h for the subsystem write-up.
 //
 // Retail: Common.dll (062e1f40..062e37e0).
 
@@ -20,7 +20,7 @@
 using namespace CmnAiSteer;
 
 // ----------------------------------------------------------------------------
-// BuildOrientationBasis (0x062e1f40) -- see common_aisteer.h for the writeup.
+// BuildOrientationBasis (0x062e1f40) -- see AISteerInternal.h for the writeup.
 // ----------------------------------------------------------------------------
 
 namespace
@@ -222,7 +222,7 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
     return true;
 }
 
-// FUN_062e2630. See common_aisteer.h.
+// FUN_062e2630. See AISteerInternal.h.
 // Parameters (all five call sites clean 0x10 bytes): Out is the hidden struct-return
 // pointer, returned again in EAX; Reference is held in EBX for the whole body (Ghidra's
 // `unaff_EBX`); SpreadAngle is the float Ghidra shows as `unaff_retaddr`; BankAngle is a
@@ -918,7 +918,7 @@ namespace CmnAiSteer
     }
 }
 
-// TurnHelper::get_angular_throttle, retail 0x062e28f0. See common_aisteer.h for the
+// TurnHelper::get_angular_throttle, retail 0x062e28f0. See AISteer.h for the
 // signature and constants.
 Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* outAngle)
 {

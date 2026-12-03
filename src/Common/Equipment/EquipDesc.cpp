@@ -3,9 +3,9 @@
 //
 // Also EquipDesc::CARGO_BAY_HP_NAME and the exported std::list / std::vector<EquipDesc> and
 // weighted_vector<unsigned int> instantiations. CARGO_BAY_HP_NAME is StringAlloc'd by a dynamic
-// initialiser, so common_stringcache.cpp (GStringCacheOwner) must precede this file; among the
-// goods files this one comes first (then common_constants.cpp, common_loadout.cpp,
-// common_goodinfo.cpp).
+// initialiser, so StringCache.cpp (GStringCacheOwner) must precede this file; among the
+// goods files this one comes first (then Constants.cpp, Loadout.cpp,
+// GoodList.cpp).
 //
 // Retail: Common.dll.
 
@@ -591,7 +591,7 @@ float EquipDescList::GetCargoSpaceOccupied() const
 // ===========================================================================
 // Retail Common.dll exports every member of its VC6 std::list<EquipDesc> (55) and
 // std::vector<EquipDesc> (47); FreeLancer.exe, Server.dll and rpclocal.dll import them by
-// name. The port exports the modern instantiations; importing declarations are in common_goods.h.
+// name. The port exports the modern instantiations; importing declarations are in Goods.h.
 // ===========================================================================
 template class COMMON_API std::list<EquipDesc>;
 template class COMMON_API std::vector<EquipDesc>;

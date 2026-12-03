@@ -44,7 +44,7 @@ class CFaceBehavior : public CBehavior  // retail: FaceBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (15, "Face"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
+    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
     explicit CFaceBehavior(int inTypeID);
 
     // ------------------------------------------------------------------

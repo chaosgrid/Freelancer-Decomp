@@ -190,7 +190,7 @@ void __cdecl PhySys::RCEnd(CSimple* object)
 // follows the listing.
 //
 // Helper leaves, expanded by hand below:
-//   FUN_0628b030  Vector(float X, float Y, float Z) -- Vec3Assign (common_ini.h).
+//   FUN_0628b030  Vector(float X, float Y, float Z) -- Vec3Assign (INIReader.h).
 //   FUN_06288800  Out = A - B.
 //   FUN_06347e60  |*This|.
 //   FUN_06391cf0  Acquire3DMathEngine().

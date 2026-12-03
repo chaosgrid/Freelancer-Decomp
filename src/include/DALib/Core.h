@@ -2,10 +2,10 @@
 // headers: the DALIB_API macro, the FileSystem AGGDESC, the two error hooks and Startup / OpenData
 // / CloseData / Shutdown.
 //
-// DALib.h includes it and adds the subsystem globals; dalib_net.h needs only this part. Split out
-// because render/IRenderPipeline.h pulls the DirectX 8 headers (d3d8types.h), and every MFC
+// DALib.h includes it and adds the subsystem globals; Net.h needs only this part. Split out
+// because Render/IRenderPipeline.h pulls the DirectX 8 headers (d3d8types.h), and every MFC
 // translation unit already has d3d9types.h through afxwin.h: the two define the same enums, so
-// FLServer.exe's MFC code can include this header and dalib_net.h, but never DALib.h.
+// FLServer.exe's MFC code can include this header and Net.h, but never DALib.h.
 //
 // Retail: DALib.dll.
 

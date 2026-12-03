@@ -1,7 +1,7 @@
 // Solar, the server wrapper for a solar object (a station, planet, gate or other fixed object):
 // creation, update, destruction and damage, and the choice of arrival location.
 //
-// The class is declared in server_gameobject.h.
+// The class is declared in SrvGameObject.h.
 //
 // Retail: Server.dll, class Solar.
 

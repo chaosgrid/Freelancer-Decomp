@@ -17,7 +17,7 @@
 #include "Common/Object.h"
 #include "Server/PlayerData.h"
 #include "Server/Exports.h"
-#include "gf/BaseDB.h"
+#include "GF/BaseDB.h"
 #include "Server/SpaceObjInfo.h"
 #include "Common/PhySys.h"
 #include "Space/SrvGameObject.h"
@@ -50,7 +50,7 @@ namespace pub {
 // ===========================================================================
 namespace AI {
 
-// OP_RTYPE values. Retail exports no enumerator names; the names in common_pubai.h are the
+// OP_RTYPE values. Retail exports no enumerator names; the names in PubAI.h are the
 // port's. The functions below return the literal retail values:
 //   0  SubmitState: personality applied / zone cleared
 //   1  SubmitDirective: accepted (sent to the player's client, or set on the AI)
@@ -61,7 +61,7 @@ namespace AI {
 
 // SubmitDirective builds the IDirectiveInfo at S+0x10: Kind (0 cancel, 1 behavior, 2 player
 // maneuver), Priority = BaseOp::Priority, BehaviorId (-1 until a branch sets it). Common's own
-// builders use the same three words (e.g. common_launchaction.cpp).
+// builders use the same three words (e.g. LaunchAction.cpp).
 static IDirectiveInfo Server_MakeDirectiveInfo(unsigned int kind, unsigned int opField08,
                                                unsigned int behaviorID) {
     IDirectiveInfo dir;
@@ -101,7 +101,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
         CSetZoneBehaviorParams* params = static_cast<CSetZoneBehaviorParams*>(op);
         PathfindManager* pathfind = behavior->m_Pathfind;                // IBehaviorManager+0x0c
 
-        // The inline ctor sets boxRotation = identity, boxCenter = 0 (common_pathfind.h).
+        // The inline ctor sets boxRotation = identity, boxCenter = 0 (PathfindManager.h).
         PathfindManager::UserZone zone;
         // Deviation: retail writes only the fields each zone kind uses and submits the rest
         // as stack residue (+0x08/+0x14/+0x54 for a box, +0x08 for kind 2, +0x00 for an
@@ -153,11 +153,11 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
         return (OpRtype)4;
     CSetFlagParams* params = static_cast<CSetFlagParams*>(op);
     if (params->m_FlagID == 0) {
-        // Byte PathfindManager+0x245 (common_pathfind.h m_ObstacleAvoidanceEnabled).
+        // Byte PathfindManager+0x245 (PathfindManager.h m_ObstacleAvoidanceEnabled).
         behavior->m_Pathfind->m_ObstacleAvoidanceEnabled = params->m_Value;
     } else if (params->m_FlagID == 1) {
         // Byte SystemManager+0x11c0 == m_GunGroups (+0x12c) + 0x1094, the "fire control
-        // active" byte common_aifirecontrol.cpp tests.
+        // active" byte AIFireControl.cpp tests.
         behavior->m_Sys->m_GunGroups.m_Enabled = params->m_Value;
     }
     return (OpRtype)4;
@@ -406,7 +406,7 @@ SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsign
 }
 
 // pub::AI::submit_forced_target -- retail 0x7ddc0. No message and no Flid mask. The
-// TargetManager is SystemManager+0x142C (SystemManager::Targeting, common_systemmanager.h);
+// TargetManager is SystemManager+0x142C (SystemManager::Targeting, SystemManager.h);
 // submit_forced_target (Common 0x062eec10) appends to an 8-entry id array.
 SERVER_API int __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int targetID) {
     CSrvGameObject* obj = Server_LookupLiveObject(shipID);

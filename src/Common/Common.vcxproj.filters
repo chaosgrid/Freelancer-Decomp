@@ -366,10 +366,10 @@
     <ClCompile Include="Text\StringCache.cpp">
       <Filter>Text</Filter>
     </ClCompile>
-    <ClCompile Include="Ini\TextFile.cpp">
+    <ClCompile Include="INI\TextFile.cpp">
       <Filter>Ini</Filter>
     </ClCompile>
-    <ClCompile Include="Ini\INIReader.cpp">
+    <ClCompile Include="INI\INIReader.cpp">
       <Filter>Ini</Filter>
     </ClCompile>
     <ClCompile Include="Core\CallDacomStricmp.cpp">
@@ -585,7 +585,7 @@
     <ClCompile Include="Core\CmnMisc.cpp">
       <Filter>Core</Filter>
     </ClCompile>
-    <ClCompile Include="Ini\File.cpp">
+    <ClCompile Include="INI\File.cpp">
       <Filter>Ini</Filter>
     </ClCompile>
     <ClCompile Include="Core\Heap.cpp">

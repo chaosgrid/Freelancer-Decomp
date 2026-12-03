@@ -1122,6 +1122,6 @@ namespace Archetype
 // Explicit STL instantiation exported like retail's. Retail Common.dll exports all 55
 // members of its VC6 std::list<CollisionGroupDesc>; FreeLancer.exe, Server.dll and
 // rpclocal.dll import them by name. The port exports the modern instantiation; the
-// importing declaration is in common_archetype.h.
+// importing declaration is in Archetype.h.
 // ===========================================================================
 template class COMMON_API std::list<CollisionGroupDesc>;

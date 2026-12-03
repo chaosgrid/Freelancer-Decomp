@@ -2,7 +2,7 @@
 // Euler and rotation matrix builders, column accessors and frame interpolation.
 //
 // Also the bridges to the engine, DALib_Engine_get_csys and set_csys, and Acquire3DMathEngine.
-// The classes are declared in common_csys.h.
+// The classes are declared in Csys.h.
 //
 // Retail: Common.dll, class Csys.
 

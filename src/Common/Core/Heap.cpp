@@ -1,6 +1,6 @@
 // Heap, a small pool allocator that hands out fixed-size blocks from a free list.
 //
-// The class is declared in common_misc.h.
+// The class is declared in Heap.h.
 //
 // Retail: Common.dll, class Heap.
 

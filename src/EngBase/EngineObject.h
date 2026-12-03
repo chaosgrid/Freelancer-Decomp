@@ -26,7 +26,7 @@ struct ConstraintRecord
 {
     ArchetypeChild* childPart;
     ArchetypeChild* parentPart;
-    unsigned long payload[ENGINE_JOINT_PAYLOAD_DWORDS];  // 0x17, engine/engbase.h
+    unsigned long payload[ENGINE_JOINT_PAYLOAD_DWORDS];  // 0x17, EngBase/EngBase.h
 };
 
 // Pooled archetype handle; destroy members before returning storage.
@@ -40,13 +40,13 @@ struct ArchetypeHandle
 
     explicit ArchetypeHandle(const ArchetypeName* source); // FUN_0661ea00
 
-    // FUN_0661eab0. Defined in EngBaseEngine.cpp.
+    // FUN_0661eab0. Defined in EngineObject.cpp.
     unsigned long AddRef(CEngineObject* engine);
 
-    // FUN_0661eaf0. Defined in EngBaseEngine.cpp.
+    // FUN_0661eaf0. Defined in EngineObject.cpp.
     unsigned long Release(CEngineObject* engine);
 
-    // FUN_0661eb30. Defined in EngBaseEngine.cpp.
+    // FUN_0661eb30. Defined in EngineObject.cpp.
     ArchetypeChild* FindChildByCRC(unsigned long crc);
 };
 
@@ -61,13 +61,13 @@ struct EngBaseFreeList
     long m_FreeLimit;
     long m_FreeCount;
 
-    // FUN_06625bd0. Defined in EngBaseEngine.cpp.
+    // FUN_06625bd0. Defined in EngineObject.cpp.
     void* Alloc();
 
-    // FUN_06625c00. Defined in EngBaseEngine.cpp.
+    // FUN_06625c00. Defined in EngineObject.cpp.
     void Free(void* element);
 
-    // FUN_06625c40. Defined in EngBaseEngine.cpp.
+    // FUN_06625c40. Defined in EngineObject.cpp.
     void Drain();
 };
 
@@ -121,7 +121,7 @@ struct CInstanceTransform : IEngineInstance
     Vector m_Center;               // +0x38
     unsigned long m_InstanceFlags; // +0x44
 
-    // FUN_0661f330. Defined in EngBaseEngine.cpp.
+    // FUN_0661f330. Defined in EngineObject.cpp.
     void Free();
 };
 
@@ -143,35 +143,35 @@ struct EngineInstance
     void* m_UserData;
     Transform m_Matrix;
     // FUN_06625560 applies it to Matrix.
-    EngineJointBlock m_Relative;  // 0x17 dwords, engine/engbase.h
+    EngineJointBlock m_Relative;  // 0x17 dwords, EngBase/EngBase.h
     float m_JointState[7];
     unsigned char m_WorldDirty;
     float m_Extent;
     Vector m_ExtentVec;
     ArchetypeChild* m_PartChild;
 
-    // FUN_0661ed40. Defined in EngBaseEngine.cpp.
+    // FUN_0661ed40. Defined in EngineObject.cpp.
     void TransformExtra(float* outExtent, Vector* outVec);
 
-    // FUN_0661ec90. Defined in EngBaseEngine.cpp.
+    // FUN_0661ec90. Defined in EngineObject.cpp.
     unsigned char ConnectChild(EngineInstance* child, const unsigned long* payload);
 
-    // FUN_0661ed60. Defined in EngBaseEngine.cpp.
+    // FUN_0661ed60. Defined in EngineObject.cpp.
     unsigned char InvalidateExtentChain(unsigned char fromThis);
 
-    // FUN_0661ece0. Defined in EngBaseEngine.cpp.
+    // FUN_0661ece0. Defined in EngineObject.cpp.
     void SetExtentAndInvalidate(float extent, const Vector* vec, unsigned char xform);
 
-    // FUN_0661ec30. Defined in EngBaseEngine.cpp.
+    // FUN_0661ec30. Defined in EngineObject.cpp.
     unsigned char UnlinkChild(EngineInstance* node);
 
-    // FUN_0661f250. Defined in EngBaseEngine.cpp.
+    // FUN_0661f250. Defined in EngineObject.cpp.
     unsigned char ComposeWorld();
 
-    // FUN_0661ed90. Defined in EngBaseEngine.cpp.
+    // FUN_0661ed90. Defined in EngineObject.cpp.
     void ComputeInstanceExtent(unsigned char recursive, float* outExtent, Vector* outVec);
 
-    // FUN_0661eb80 (thiscall). Defined in EngBaseEngine.cpp.
+    // FUN_0661eb80 (thiscall). Defined in EngineObject.cpp.
     EngineInstance* Init(ArchetypeHandle* handle);
 };
 
@@ -273,33 +273,33 @@ struct CEngineObject : IEngine
     void* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) override;
     unsigned long DACOM_API RejectOperation(void* a, void* b) override; // TODO: original operation purpose.
 
-    // FUN_0661f550. Defined in EngBaseEngine.cpp.
+    // FUN_0661f550. Defined in EngineObject.cpp.
     void Construct();
 
-    // FUN_0661f750. Defined in EngBaseEngine.cpp.
+    // FUN_0661f750. Defined in EngineObject.cpp.
     void Destruct();
 
-    // FUN_0661f8b0. Defined in EngBaseEngine.cpp.
+    // FUN_0661f8b0. Defined in EngineObject.cpp.
     ArchetypeHandle* LookupArchetype(ArchetypeName* name);
 
-    // FUN_06621710. Defined in EngBaseEngine.cpp.
+    // FUN_06621710. Defined in EngineObject.cpp.
     void DestroyInstanceBody(EngineInstance* instance);
 
-    // FUN_066201b0 (thiscall). Defined in EngBaseEngine.cpp.
+    // FUN_066201b0 (thiscall). Defined in EngineObject.cpp.
     Genresult LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs, unsigned long findHandle,
                                   IFileSystem* parentFs, ArchetypeChild* child);
 
-    // FUN_06620500 (thiscall). Defined in EngBaseEngine.cpp.
+    // FUN_06620500 (thiscall). Defined in EngineObject.cpp.
     Genresult ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem* cmpndFs, IFileSystem* parentFs);
 
-    // FUN_06622860 (thiscall). Defined in EngBaseEngine.cpp.
+    // FUN_06622860 (thiscall). Defined in EngineObject.cpp.
     EngineInstance* CreateInstanceTree(ArchetypeHandle* handle, IEngineInstance* callbacks);
 
 private:
-    // FUN_06621ea0 (thiscall). Defined in EngBaseEngine.cpp.
+    // FUN_06621ea0 (thiscall). Defined in EngineObject.cpp.
     void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* arg);
 
-    // Steps the retail functions named on each definition inline (EngBaseEngine.cpp).
+    // Steps the retail functions named on each definition inline (EngineObject.cpp).
     void ReplaceSearchPath(IDAComponent* newPath);
     void FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* fileSystem);
     void FanoutDuplicateArchetype(ArchetypeHandle* newHandle, ArchetypeHandle* oldHandle);

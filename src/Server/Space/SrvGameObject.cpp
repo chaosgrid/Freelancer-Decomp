@@ -3,7 +3,7 @@
 // relative health, formation and follow leaders, and the request entry points (thrusters, cruise,
 // tradelane, targeting, items) that EqObj and Ship override.
 //
-// The class is declared in server_gameobject.h.
+// The class is declared in SrvGameObject.h.
 //
 // Retail: Server.dll, class GameObject.
 
@@ -98,7 +98,7 @@ bool CSrvGameObject::IsDestroyed() const
 
 // ---------------------------------------------------------------------------
 // GameObject's extension slots +0x170 .. +0x1b8 (declaration order == retail
-// slot order, see server_gameobject.h).
+// slot order, see SrvGameObject.h).
 // ---------------------------------------------------------------------------
 
 // +0x170 -- .text:06cee6e0.
@@ -635,7 +635,7 @@ bool CSrvGameObject::FindOfClass(CObject::Class objectClass, unsigned int const&
 // IObjAffect -- GameObject's own table, .rdata:06d6576c (stored at +4 by the ctor).
 // Every GameObject entry is a one-instruction error stub (-3, -8, or 0 for
 // .text:06d567c0, ICF-folded with pub::Player::SetCostume); eleven of the thirteen
-// Server wrappers keep it slot for slot (table dumps in common_iface.h). The real
+// Server wrappers keep it slot for slot (table dumps in IObjInspectImpl.h). The real
 // bodies are Ship's (.rdata:06d6709c) and EqObj/Solar's (.rdata:06d651c4 /
 // .rdata:06d673ec) overrides: EqObj::slot_34/3c/40/44/4c/58 below and the Ship
 // items .text:06d01f30..06d02ad0.

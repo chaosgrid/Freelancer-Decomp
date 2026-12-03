@@ -44,7 +44,7 @@ static IChatClient* g_LoadedChatClientInterface = nullptr;  // .data:06d8f624
 static HMODULE g_ClientDll = nullptr;
 
     // Retail IServerImpl is twelve bytes and holds no player storage: IServer vptr at +0,
-    // IChatServer vptr at +4, one dword (Field_0x8, server_iserverimpl.h) at +8 (ctor
+    // IChatServer vptr at +4, one dword (Field_0x8, IServerImpl.h) at +8 (ctor
     // .text:06cef560; copy ctor 06cef580 and operator= 06cef5b0 copy that dword; `Server`,
     // ordinal 524, .data:06d8facc). The player table is the exported global `Players`.
 
@@ -176,7 +176,7 @@ typedef decltype(&DestroyInstance) ControllerDestroyInstanceFn;
 // (Server_SendMessage) only forwards with Flid 0. A zero (masked) Flid broadcasts to every
 // controller under the re-entrancy guard (DAT_06d8f764), draining the deferred-create
 // queue when it drops back to zero; otherwise the target is looked up (-2 when missing).
-// The interface is Content.dll's IDLL (content.h); slot 0, IDLL::HandleMessage, is the
+// The interface is Content.dll's IDLL (Content.h); slot 0, IDLL::HandleMessage, is the
 // only entry point Server.dll calls on it. Teardown goes through DestroyInstance, never
 // slot 1 (the destructor).
 
@@ -234,7 +234,7 @@ extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid) {
 
 // Controller DLL entry points CreateInstance(Flid, Name, Parms) and
 // DestroyInstance(Interface), both cdecl. Retail resolves them with GetProcAddress; the
-// only controller DLL ever named is Content.dll, so the pointer types come from content.h.
+// only controller DLL ever named is Content.dll, so the pointer types come from Content.h.
 typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
 
 // Linked list helpers

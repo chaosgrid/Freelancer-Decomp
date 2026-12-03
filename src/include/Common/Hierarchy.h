@@ -1,7 +1,7 @@
 // The engine-instance hierarchy helpers: GetRoot, IsDescendant, Hierarchy::GetDepth, the
 // hardpoint position queries, the CompoundInstance walkers, FindChild and ToggleIceCap.
 //
-// Implemented in Objects/common_hierarchy.cpp. Engine instance handles are long (-1 = none).
+// Implemented in Objects/Hierarchy.cpp. Engine instance handles are long (-1 = none).
 //
 // Retail: Common.dll.
 

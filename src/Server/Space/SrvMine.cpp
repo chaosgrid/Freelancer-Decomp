@@ -1,7 +1,7 @@
 // The Mine object wrapper: creation, arming, update, its simulation controller and damage. Also
 // the two damage overrides that its vtable shares with Guided.
 //
-// The class is declared in src/include/server_gameobject.h.
+// The class is declared in src/Server/Space/SrvGameObject.h.
 //
 // Retail: Server.dll, class Mine (06cf3330..06cf3c6f).
 

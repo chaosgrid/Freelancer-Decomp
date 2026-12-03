@@ -1,10 +1,10 @@
 // CPlayerAccount: the MD5-hashed player account kept in the registry, and its text key.
 //
-// CMD5Hash is in DALib (src/DALib/md5hash.cpp), not duplicated here.
+// CMD5Hash is in DALib (src/DALib/MD5Hash.cpp), not duplicated here.
 //
 // Retail: Common.dll, class CPlayerAccount.
 
-#pragma comment(lib, "winmm.lib")  // For timeGetTime() (also used by common_physys.cpp)
+#pragma comment(lib, "winmm.lib")  // For timeGetTime() (also used by PhysicalSystem.cpp)
 #pragma comment(lib, "rpcrt4.lib") // For UuidCreate() in SeedMachineHash
 
 #include "Common/Net.h"

@@ -1,8 +1,8 @@
 // RepairManager and its PotionHelper, HullHelper and ShieldHelper: the automatic use of repair
 // kits and shield batteries by AI ships.
 //
-// The manager is embedded in SystemManager at +0x14A8 (common_systemmanager.h). Implemented in
-// AI/common_repairmanager.cpp.
+// The manager is embedded in SystemManager at +0x14A8 (SystemManager.h). Implemented in
+// AI/RepairManager.cpp.
 //
 // Retail: Common.dll, class RepairManager.
 

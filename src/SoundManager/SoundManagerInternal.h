@@ -1,10 +1,10 @@
-// Declarations private to g_SoundManager.dll: the sound archetype, instance list nodes, the
+// Declarations private to SoundManager.dll: the sound archetype, instance list nodes, the
 // manager object and its factory, and the DirectSound and EAX identifiers it uses.
 //
-// The ABI that other modules see is src/include/soundmanager.h; the implementation is in
-// g_SoundManager.cpp.
+// The ABI that other modules see is src/include/SoundManager/SoundManager.h; the implementation is in
+// SoundManager.cpp.
 //
-// Retail: g_SoundManager.dll.
+// Retail: SoundManager.dll.
 
 #pragma once
 

@@ -1,7 +1,7 @@
 // The state machine family: StateMachine, StateMachineGroup and MessageHandler, with the
 // messages and event records they exchange.
 //
-// Implemented in Core/common_statemachine.cpp.
+// Implemented in Core/StateMachine.cpp.
 //
 // Retail: Common.dll, classes StateMachine, StateMachineMessage and MessageHandler.
 

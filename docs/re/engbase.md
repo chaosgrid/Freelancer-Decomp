@@ -7,12 +7,12 @@ This page describes the architecture and the shared formats. Addresses and detai
 The port is `src/EngBase/`:
 
 - `EngBase.cpp`: the factories and the module entry.
-- `EngBaseEngine.cpp`, `EngBaseAnim.cpp`, `EngBaseAnimComponent.cpp`, `EngBaseMixer.cpp`.
-- `EngBaseTypedChannel.cpp`: the typed channels.
-- `EngBaseChannelArch.cpp`, `EngBaseHardPoint.cpp`.
-- `EngBase.h` and `EngBaseInternal.h`: the shared declarations.
+- `EngineObject.cpp`, `Anim.cpp`, `AnimationObject.cpp`, `Mixer.cpp`.
+- `TypedChannel.cpp`: the typed channels.
+- `ChannelArch.cpp`, `HardpointObject.cpp`.
+- `EngBaseInternal.h`, `MathEngineCalls.h`, `EngineObject.h`, `AnimationObject.h`, `TypedChannel.h`, `HardpointObject.h` and `ChannelArch.h`: the shared declarations.
 
-The public interfaces are in `src/include/engine/engbase.h`.
+The public interfaces are in `src/include/EngBase/EngBase.h`.
 
 `DALib::Startup` creates `Engine`. `LoadEngineComponents` then reads the `[Engine]` section through the built-in INI parser of dacom (`luaprofile` is not involved), aggregates the listed components and builds the list of `IEngineComponent`. EngBase calls into other DLLs through `I3DMathEngine` (x86math) and `IFileSystem` (ReadFile).
 
@@ -89,7 +89,7 @@ Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The `"Event m
 ## Animation and the mixer
 
 - Playback: `std::map<long, FAnimPlayback>` (`Animation+0x14`). The playback identifier starts at `0xED` from the counter `Animation+0x10`. The `IAnimation2` methods that take a "script" (duration, `DestroyScript`, `FilterObjects`) work on the playback identifier. Animation names are a list sorted by CRC.
-- Mixer: `Animation+0x3C` is a map keyed by binding. It holds lists of nodes of the types leaf (0x18), blend (0x48) and overlay (0x34). Nodes are ticked through the vtable of the node. The time step is `Dt*Weight`. The scale of the type-6 family is `Scale*Field_0x30`, without the weight. The easing table index (256 values `(1-cos(i*pi/255))*0.5`) is `ftol(floor(InvDuration*Time*255))`, taken from the time of the blend node. Details of the numeric paths are in the comments in `src/EngBase/EngBaseMixer.cpp`.
+- Mixer: `Animation+0x3C` is a map keyed by binding. It holds lists of nodes of the types leaf (0x18), blend (0x48) and overlay (0x34). Nodes are ticked through the vtable of the node. The time step is `Dt*Weight`. The scale of the type-6 family is `Scale*Field_0x30`, without the weight. The easing table index (256 values `(1-cos(i*pi/255))*0.5`) is `ftol(floor(InvDuration*Time*255))`, taken from the time of the blend node. Details of the numeric paths are in the comments in `src/EngBase/Mixer.cpp`.
 - Passing over the end of a clip (wrap): `LoopFlags & 2` and a time position outside `[0, Duration]` are taken into account. The step is `(EndA - Now) + (L*F - EndB)`.
 
 ## Differences from the original and known gaps

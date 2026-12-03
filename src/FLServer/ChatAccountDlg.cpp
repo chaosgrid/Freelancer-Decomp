@@ -7,9 +7,9 @@
 
 #include "StdAfx.h"
 #include "ChatAccountDlg.h"
-#include "ChatRdl.h"
+#include "ChatRdlNodeHolder.h"
 #include "RichEditText.h"
-#include "FLServer.h"
+#include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 #include "Server/IServerImpl.h" // Server, g_pPrivateChatHook
 #include "Common/Text.h"        // StyleNode, TextNode, BinaryRDLWriter

@@ -1,8 +1,8 @@
 # alchemy.dll: effects system
 
-The module creates and updates effect graphs, stores node prototypes and archetypes, manages particle pools and hands geometry to the render pipeline. The sources are in `src/alchemy/`. The public types are in [`src/include/alchemy.h`](../../src/include/alchemy.h).
+The module creates and updates effect graphs, stores node prototypes and archetypes, manages particle pools and hands geometry to the render pipeline. The sources are in `src/Alchemy/`. The public types are in [`src/include/Alchemy/Alchemy.h`](../../src/include/Alchemy/Alchemy.h).
 
-This page describes the architecture and the formats. Addresses in the original, slots and source mappings are in the comments at the functions in `src/alchemy/`. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). The rules for declaring interfaces between modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
+This page describes the architecture and the formats. Addresses in the original, slots and source mappings are in the comments at the functions in `src/Alchemy/`. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). The rules for declaring interfaces between modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
 
 ## Loading and shared state
 
@@ -27,9 +27,9 @@ Local 3DMath caches keep independent state. An identical service name does not m
 
 After an external callback, read caches, property sets and links again, so that they hold the current value. An owning reference and a borrowed set cache may be updated at different moments of one operation. Derive the cache from the owner only if you have checked that order on all paths involved.
 
-Alchemy and FxRuntime have an inner unknown with its own reference counter and a reference to the owner. The public facets pass QI, AddRef and Release to the controlling outer object. For a standalone object, its own inner object is the controlling outer object. The aggregation descriptor uses the shared type from `dacom.h`. The creation descriptor of FxEffect is a different structure: archetype and root parent.
+Alchemy and FxRuntime have an inner unknown with its own reference counter and a reference to the owner. The public facets pass QI, AddRef and Release to the controlling outer object. For a standalone object, its own inner object is the controlling outer object. The aggregation descriptor uses the shared type from `DACOM.h`. The creation descriptor of FxEffect is a different structure: archetype and root parent.
 
-The effect library binding stores `IAlchemy*` for tree operations and `IFxNodeLibrary*` for prototype lookup, separately. The public header declares the shared node library interface, which is the base of `IAlchemy`. Load and save take `IFileSystem*`. The chunk uses the file descriptor from `readfile.h`.
+The effect library binding stores `IAlchemy*` for tree operations and `IFxNodeLibrary*` for prototype lookup, separately. The public header declares the shared node library interface, which is the base of `IAlchemy`. Load and save take `IFileSystem*`. The chunk uses the file descriptor from `ReadFile.h`.
 
 ## Object model
 
@@ -89,7 +89,7 @@ Issuing and returning pool memory does not release the COM references of the rec
 
 The emitter computes the frequency and the number of new items. The appearance applies fields, integration and its own transform and rotation rules. Begin, Apply and End of fields, and the order of ramp evaluation, are part of the graph. The math dispatch was checked against the actual users, not against the generic name "x87".
 
-Small numeric operations are in `alchemy_math.cpp`. In all configurations it is built with `/O2 /Oi /fp:fast /arch:IA32`. The compiler then emits direct x87 instructions and a single final `float` store. The rest of the arithmetic keeps the precise floating-point mode of the project. A conversion to integer changes only the x87 rounding to truncation for the moment, and restores it after a successful conversion. MXCSR is not touched.
+Small numeric operations are in `MathKernels.cpp`. In all configurations it is built with `/O2 /Oi /fp:fast /arch:IA32`. The compiler then emits direct x87 instructions and a single final `float` store. The rest of the arithmetic keeps the precise floating-point mode of the project. A conversion to integer changes only the x87 rounding to truncation for the moment, and restores it after a successful conversion. MXCSR is not touched.
 
 `BeginDraw` and `EndDraw` manage the draw protocol, VB recovery, saving and restoring of render states, the four batch lists and the counters. The material state block defines render states and texture-stage states. It is not a vertex-format declaration. When a buffer cannot be created, do not add a repeated SelectVB, and do not change InDraw in a way that differs from the original.
 

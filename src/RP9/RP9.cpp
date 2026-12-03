@@ -476,7 +476,7 @@ namespace
 
     // RP8's buffer lists (kOffVbList 0x22E4 / kOffIbList 0x22F0), the scratch IB node (+0x14C)
     // and the pipeline-state slots (kOffViewspaceLights 0x3A8, kOffStageCount 0x39C) are the
-    // named members m_VBList, m_IBList, m_ScratchIB and m_PipelineStates of CDirectX9 (RP9.h).
+    // named members m_VBList, m_IBList, m_ScratchIB and m_PipelineStates of CDirectX9 (RP9Internal.h).
 
     // FUN_06d1b480(0x200): Flags = 0x200|8 (D3DUSAGE_DYNAMIC|WRITEONLY).
     static const unsigned long VB_POOL_USAGE = D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY;
@@ -772,7 +772,7 @@ namespace
 
     // FUN_06d2b964: DAT_06d72848[0] = 0; D3DXGetErrorStringA(Hr, DAT_06d72848, 0x80) (the
     // statically linked d3dx8 FUN_06d3095a, stdcall); returns the static 0x80-byte buffer.
-    // RP9: Rp9HrToString (Rp9Image.cpp) gives the same kind of text (the HRESULT's symbolic
+    // RP9: Rp9HrToString (Image.cpp) gives the same kind of text (the HRESULT's symbolic
     // name), truncated into the same 0x80-byte buffer.
     // RP9-GAP: codes Rp9HrToString does not know read "Unknown" where D3DX 8.1 had its own wording.
     char g_HrText[0x80];
@@ -4489,7 +4489,7 @@ Genresult DACOM_API CDirectX9::GetTextureInterface(void* /*A*/, void* /*UnusedA*
     }
     return (Genresult)(0xFFFFFFF9);
 }
-// RP8: FDirectX8::SetTextureLevelData (D3DX 8.1 -> Rp9LoadSurfaceFromMemory of Rp9Image.cpp)
+// RP8: FDirectX8::SetTextureLevelData (D3DX 8.1 -> Rp9LoadSurfaceFromMemory of Image.cpp)
 Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int srcW, int srcH,
                                                    unsigned int pitch, unsigned int* srcFormat,
                                                    const void* pixels, void* /*A*/, void* palette)
@@ -4577,7 +4577,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
     return (Genresult)(hr);
 }
 // Blit through temporary surfaces; preserve release order on every failure.
-// RP8: FDirectX8::BlitTexture (D3DX 8.1 -> Rp9LoadSurfaceFromSurface of Rp9Image.cpp)
+// RP8: FDirectX8::BlitTexture (D3DX 8.1 -> Rp9LoadSurfaceFromSurface of Image.cpp)
 Genresult DACOM_API CDirectX9::BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel)
 {
     if (m_Device == nullptr)
@@ -6640,8 +6640,8 @@ namespace
     }
 }  // namespace
 
-// RP8: FDirectX8::LoadTexture (D3DX 8.1 -> Rp9CreateTextureFromFileInMemory of Rp9Image.cpp)
-// RP9-GAP: Rp9Image.cpp, not D3DX 8.1, decides the created format and mip chain for a file.
+// RP8: FDirectX8::LoadTexture (D3DX 8.1 -> Rp9CreateTextureFromFileInMemory of Image.cpp)
+// RP9-GAP: Image.cpp, not D3DX 8.1, decides the created format and mip chain for a file.
 Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* fileName,
                                            void** outHandle)
 {
@@ -6668,7 +6668,7 @@ Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* 
     else
     {
         // FUN_06d308fa = the statically linked D3DX 8.1 D3DXCreateTextureFromFileInMemory. RP9
-        // calls Rp9CreateTextureFromFileInMemory (Rp9Image.cpp) with the same arguments.
+        // calls Rp9CreateTextureFromFileInMemory (Image.cpp) with the same arguments.
         IDirect3DTexture9* texture = nullptr;
         hr = Rp9CreateTextureFromFileInMemory(m_Device,
                                               (const void*)(
@@ -6694,7 +6694,7 @@ Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* 
         fileSystem->Release();
     return (Genresult)(hr);
 }
-// RP8: FDirectX8::LoadSurfaceData (Rp9LoadSurfaceFromFileInMemory of Rp9Image.cpp, same arguments)
+// RP8: FDirectX8::LoadSurfaceData (Rp9LoadSurfaceFromFileInMemory of Image.cpp, same arguments)
 Genresult DACOM_API CDirectX9::LoadSurfaceData(void* handle, int level, unsigned int srcSize,
                                                const void* srcData)
 {
@@ -6749,7 +6749,7 @@ Genresult DACOM_API CDirectX9::GetImageInfo(_D3DXIMAGE_INFO* info, unsigned int 
     }
     return (Genresult)(Rp9GetImageInfoFromMemory(srcData, srcSize, info));
 }
-// RP8: FDirectX8::LoadCubemap (Rp9CreateCubeTextureFromFileInMemory of Rp9Image.cpp)
+// RP8: FDirectX8::LoadCubemap (Rp9CreateCubeTextureFromFileInMemory of Image.cpp)
 Genresult DACOM_API CDirectX9::LoadCubemap(IFileSystem* fileSystem, const char* fileName,
                                            void** outHandle)
 {

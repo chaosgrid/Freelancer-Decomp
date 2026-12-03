@@ -6,10 +6,10 @@
 #include "NPCs/FactionProps.h"
 
 #include "Core/ContentInternal.h"    // OpenContentDataINI, g_ContentNextUniqueID
-#include "Core/ContentSort.h"        // ContentSort (VC6 std::sort)
-#include "Core/ContentStaticIds.h"
+#include "Core/Sort.h"        // ContentSort (VC6 std::sort)
+#include "Core/StaticIDs.h"
 #include "NPCs/NpcArchetypes.h"           // ParseSpaceCostume
-#include "RandomMissions/RandomMissionGen.h"   // FindVoiceProperties, VoiceProperties
+#include "Comms/Voices.h"             // FindVoiceProperties, VoiceProperties
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"   // pub::SetTimer, pub::Controller::TimerExpired

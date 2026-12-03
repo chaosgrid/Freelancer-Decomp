@@ -3,7 +3,7 @@
 //
 // A FmtStr holds a string resource id plus typed values (numbers, strings, nav markers) that fill
 // the placeholders of the resource text; AppendMissionLogData, ExtractMissionLogData and
-// PackMissionLogData serialise one into the mission log buffer. Declared in common_text.h.
+// PackMissionLogData serialise one into the mission log buffer. Declared in RichText.h.
 //
 // Retail: Common.dll.
 
@@ -393,7 +393,7 @@ void FmtStr::CopyChain(Val const* src)
     }
 }
 
-// FmtStr::FmtStr() is inline in common_text.h and not exported -- see the note on the struct.
+// FmtStr::FmtStr() is inline in FmtStr.h and not exported -- see the note on the struct.
 
 FmtStr::FmtStr(const FmtStr& other)
 {

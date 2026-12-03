@@ -1,7 +1,7 @@
 // Declarations of the material batcher: queued batch records, the two bins and the
 // CMaterialBatcher component (IMaterialBatcher2) with the material library nested in it.
 //
-// Retail: Shading.dll, Src\Shading\Materials\g_MaterialBatcher.cpp.
+// Retail: Shading.dll, Src\Shading\Materials\MaterialBatcher.cpp.
 
 #pragma once
 

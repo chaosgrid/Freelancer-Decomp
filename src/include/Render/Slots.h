@@ -200,7 +200,7 @@ namespace Render
     };
 
     // IVertexBufferManager, IRPVertexBuffer, IRPIndexBuffer, IRPTexture and IGammaControl
-    // are declared as interfaces in render/IRenderPipeline.h; no slot enums here.
+    // are declared as interfaces in Render/IRenderPipeline.h; no slot enums here.
 
     // IMaterial — 29 slots (Shading + flmaterials). C++ name only for initialize / bind.
     enum MaterialSlot

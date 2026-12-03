@@ -1,6 +1,6 @@
 // The weapon modifier database: the damage modifier of each weapon type against each shield type.
 //
-// Implemented in Archetypes/common_weaponmoddb.cpp. See docs/re/common.md (WeaponMod).
+// Implemented in Archetypes/WeaponModDB.cpp. See docs/re/common.md (WeaponMod).
 //
 // Retail: Common.dll, Common\WeaponModDB.cpp.
 

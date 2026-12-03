@@ -2,7 +2,7 @@
 // thrust model about speed, throttle, turning and coasting.
 //
 // Also the two helpers the follower behaviors share, OwnerIsPlayer and ShipOrNull
-// (common_behavior_internal.h). The class is declared in common_behavior.h.
+// (BehaviorInternal.h). The class is declared in Behavior.h.
 //
 // Retail: Common.dll, class Behavior.
 
@@ -22,7 +22,7 @@
 #include <cstring>
 
 // FUN_062e5b70. Null-guarded IObjInspect slot 0xd4 (get_projected_throttle) trampoline. See
-// common_behavior.h.
+// Behavior.h.
 float Behavior_GetProjectedThrottle(IObjInspect const* obj, float value, ThrustEquipType type)
 {
     if (obj == nullptr)
@@ -31,7 +31,7 @@ float Behavior_GetProjectedThrottle(IObjInspect const* obj, float value, ThrustE
     return obj->GetProjectedThrottle(value, type);
 }
 
-// FUN_062d21c0. See common_behavior.h for the receiver. No null test, as retail: every call
+// FUN_062d21c0. See Behavior.h for the receiver. No null test, as retail: every call
 // site has already called through the same pointer.
 void CBehavior::ReleaseDirectiveTarget()
 {
@@ -75,7 +75,7 @@ float Behavior_GetIfaceMaxScalarAttribute(IObjInspect const* iface)
     return (atmosphereRange > radius) ? atmosphereRange : radius;
 }
 
-// FUN_062e5850. See common_behavior.h.
+// FUN_062e5850. See Behavior.h.
 float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float fromSpeed, float toSpeed,
                                    ThrustEquipType type)
 {
@@ -99,7 +99,7 @@ float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float
     return obj->GetTimeToAccelerate(throttle, fromSpeed, toSpeed, type);
 }
 
-// FUN_062e58f0. See common_behavior.h.
+// FUN_062e58f0. See Behavior.h.
 float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, float fromSpeed, float time,
                                     ThrustEquipType type)
 {
@@ -153,7 +153,7 @@ float Behavior_QueryChainedRadiusEffect(IObjInspect const* obj, float radius, in
     return inspect->GetDistanceTravelled(1.0f, radius, radiusResult, type);
 }
 
-// FUN_062e5ab0. See common_behavior.h.
+// FUN_062e5ab0. See Behavior.h.
 float Behavior_GetCoastDistance(IObjInspect const* obj, float speed)
 {
     if (obj == nullptr)
@@ -165,7 +165,7 @@ float Behavior_GetCoastDistance(IObjInspect const* obj, float speed)
     return Behavior_GetDistanceTravelled(obj, 0.0f, speed, 1000.0f, THRUST_EQUIP_ENGINE);
 }
 
-// FUN_062e5bc0. Slot 0xdc (get_initial_speed_to_coast_distance). See common_behavior.h.
+// FUN_062e5bc0. Slot 0xdc (get_initial_speed_to_coast_distance). See Behavior.h.
 float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float value)
 {
     if (obj == nullptr)
@@ -176,7 +176,7 @@ float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float valu
     return obj->GetInitialSpeedToCoastDistance(value, true);
 }
 
-// FUN_062e5b20. See common_behavior.h.
+// FUN_062e5b20. See Behavior.h.
 float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxSpeed)
 {
     if (obj == nullptr)
@@ -202,14 +202,14 @@ float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value)
 
 // FUN_062e61f0: a `Node->vtbl[0xc](Node)` tail-thunk, no null test. Slot 0xc is
 // get_transform(); slots 3 and 4 are COMDAT-folded onto one address, so the pointer this hands
-// back is equally the object's orientation Matrix (common_iface.h).
+// back is equally the object's orientation Matrix (IObjInspectImpl.h).
 Transform const* Behavior_GetTransform(IObjInspect const* node)
 {
     return &node->GetTransform();
 }
 
 // ============================================================================
-// Behavior -- the base class's own members (+0x04..+0x29, common_behavior.h).
+// Behavior -- the base class's own members (+0x04..+0x29, Behavior.h).
 // ============================================================================
 
 // FUN_062d2020, the vptr store aside; stores in retail order. Retail leaves m_BehaviorMgr and
@@ -333,7 +333,7 @@ void CBehavior::SlideStrafeBurst(StrafeDir dir)
 }
 
 // ============================================================================
-// Shared follower helpers (common_behavior_internal.h, namespace CmnBehavior). Neither is a
+// Shared follower helpers (BehaviorInternal.h, namespace CmnBehavior). Neither is a
 // retail function: both are inlined instruction sequences, on the SystemManager and on a
 // CObject.
 // ============================================================================

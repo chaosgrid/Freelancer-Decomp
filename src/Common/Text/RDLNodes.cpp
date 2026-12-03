@@ -2,7 +2,7 @@
 // display list.
 //
 // Each node type implements its own sizing, drawing and serialisation; Update is empty for all
-// but RDLRefNode. The list is in common_renderdisplaylist.cpp.
+// but RDLRefNode. The list is in RenderDisplayList.cpp.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 

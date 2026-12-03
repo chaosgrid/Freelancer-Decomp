@@ -3,7 +3,7 @@
 // Common-internal: nothing outside Common.dll constructs, destroys or names a ZONE. The universe
 // loader builds one on its stack per [Zone] block and copies it by value into the zone map, as
 // retail does. Retail keeps the zone's data on ZONE, the port keeps it on IZone, so ZONE adds no
-// members. Bodies are in src/Common/Universe/common_zone.cpp.
+// members. Bodies are in src/Common/Universe/Zone.cpp.
 //
 // Retail: Common.dll, struct ZONE.
 
@@ -12,18 +12,18 @@
 // Common.dll ZONE -- the one implementation of Universe::IZone (RTTI .?AUZONE@@ : IZone :
 // IZoneImmersion, vftable .rdata:063a5094, 37 slots). Common-internal: nothing outside
 // Common.dll constructs, destroys or names a ZONE; other modules see IZone only
-// (common_universe.h). The universe loader (common_universe.cpp) builds one on its stack per
+// (Universe.h). The universe loader (Universe.cpp) builds one on its stack per
 // [Zone] block and copies it by value into the zone map, as retail does.
 //
 // Retail keeps the zone's data on ZONE; the port keeps it on IZone (see the comment on
-// IZone), so ZONE adds no members of its own. Bodies: src/Common/common_zone.cpp.
+// IZone), so ZONE adds no members of its own. Bodies: src/Common/Universe/Zone.cpp.
 
 #include "Common/Universe.h"
 
 struct CZone : Universe::IZone  // retail: ZONE
 {
     CZone();
-    // FUN_0633e3f0: member-wise copy (common_zone.cpp).
+    // FUN_0633e3f0: member-wise copy (Zone.cpp).
     CZone(CZone const& other);
     // FUN_06339010. Non-virtual, as in retail: the vftable has no destructor slot.
     // Releases the mesh handle through DALib::g_Engine (vt+0x3c) and frees

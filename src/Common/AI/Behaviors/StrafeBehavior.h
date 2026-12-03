@@ -16,7 +16,7 @@
 
 #include <cstddef>
 
-struct IObjInspect;          // common_iface.h -- SelectStrafePoint's second argument
+struct IObjInspect;          // IObjInspectImpl.h -- SelectStrafePoint's second argument
 
 // ============================================================================
 // StrafeBehavior -- behavior type 13 ("Strafe"), factory body at .text:062d1cc0

@@ -1,7 +1,7 @@
 // AI obstacle avoidance: ObstacleAvoidance, the forward-raycast steering that PathfindManager
 // embeds, and the obstacle-candidate and heading-blend helpers.
 //
-// See common_aisteer.h for the subsystem write-up.
+// See AISteer.h for the subsystem write-up.
 //
 // Retail: Common.dll.
 
@@ -609,7 +609,7 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
 }
 
 // ----------------------------------------------------------------------------
-// Ship heading-blend classifier pair -- see common_aisteer.h for the field layout.
+// Ship heading-blend classifier pair -- see AISteer.h for the field layout.
 // ----------------------------------------------------------------------------
 
 namespace
@@ -625,7 +625,7 @@ namespace
     }
 }
 
-// FUN_062dc440, cdecl (Out, From, To, Angle). See common_aisteer.h for the algorithm and the
+// FUN_062dc440, cdecl (Out, From, To, Angle). See AISteer.h for the algorithm and the
 // Ghidra call-argument-corruption note. 0.999 is double DAT_0639fd40; Axis x and y stay
 // unrounded, z is rounded to float. The math engine is used with no null test.
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle)
@@ -657,7 +657,7 @@ Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle)
     return result;
 }
 
-// FUN_062dbfb0. See common_aisteer.h for the algorithm and field shapes.
+// FUN_062dbfb0. See AISteer.h for the algorithm and field shapes.
 namespace
 {
     // FUN_062dc3e0, cdecl, result left unrounded in ST0. Not the arithmetic of FUN_062df7f0

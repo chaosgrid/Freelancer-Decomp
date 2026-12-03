@@ -1,7 +1,7 @@
 // The writer that serialises a character to a save file (SaveGame_Writer, which prints ini
 // sections and keys) and the "FLS1" container that every saved character file is wrapped in.
 //
-// Vtable and layout evidence is in src/include/server_savefile.h.
+// Vtable and layout evidence is in src/Server/SaveGame.h.
 //
 // Retail: Server.dll, classes SaveGame and SaveGame_Writer.
 

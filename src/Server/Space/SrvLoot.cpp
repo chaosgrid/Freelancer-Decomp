@@ -1,7 +1,7 @@
 // The Loot object wrapper: creation, update, decay, stack splitting and damage of loot floating
 // in space.
 //
-// The class is declared in src/include/server_gameobject.h.
+// The class is declared in src/Server/Space/SrvGameObject.h.
 //
 // Retail: Server.dll, Server\Space\Loot.cpp (06cf24c0..06cf2c03).
 
@@ -70,7 +70,7 @@ CSrvLoot::CSrvLoot()
     // three Loot vtables.
 }
 
-// Loot::create (.text:06cf2440) lives in server_loot.cpp.
+// Loot::create (.text:06cf2440) lives in SrvLoot.cpp.
 
 bool CSrvLoot::Find(unsigned int const& id)
 {

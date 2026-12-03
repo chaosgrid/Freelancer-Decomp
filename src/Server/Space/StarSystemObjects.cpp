@@ -15,7 +15,7 @@
 #include "Server/StarSystem.h"
 #include "SrvGameObject.h"
 #include "Server/CreateInfo.h"
-#include "RPC/IClient.h"     // IClient, IChatClient (server_internal.h)
+#include "RPC/IClient.h"     // IClient, IChatClient (ServerInternal.h)
 #include "../ServerInternal.h"
 #include <cstring>
 #include <cmath>
@@ -25,7 +25,7 @@
 #include <algorithm>
 #include "Server/Controller.h"
 
-// FUN_06d08940. See server_sysdb.h.
+// FUN_06d08940. See StarSystem.h.
 bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
 {
     unsigned int const objID = obj->GetID();
@@ -440,7 +440,7 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
 }
 
 // StarSystem::CreateMedAsteroid / CreateMedMine -- retail FUN_06d09bb0 / FUN_06d09c80.
-// See server_sysdb.h. No test of find()'s answer: the object is entered either way.
+// See StarSystem.h. No test of find()'s answer: the object is entered either way.
 SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(unsigned int const& objID)
 {
     SrvAsteroid::CSrvMedAsteroid* const obj = new SrvAsteroid::CSrvMedAsteroid();
@@ -450,7 +450,7 @@ SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(unsigned int const&
     return obj;
 }
 
-// StarSystem::LoadObject -- retail FUN_06d09d60. See server_sysdb.h.
+// StarSystem::LoadObject -- retail FUN_06d09d60. See StarSystem.h.
 // Retail inlines the CreateParms ctor and dtor. Fields the inlined ctor leaves alone are
 // zeroed here (retail leaves stack garbage for CSolar::ReadObj to overwrite).
 // ContinualAnims (+0xe4) is filled by ReadObj, one name per "anim" key, and freed by the
@@ -507,7 +507,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     return wrapper;
 }
 
-// StarSystem::CreateSolar -- retail FUN_06d0a200. See server_sysdb.h.
+// StarSystem::CreateSolar -- retail FUN_06d0a200. See StarSystem.h.
 ::CSrvSolar* CStarSystem::CreateSolar(CSolarCreateInfo& req)
 {
     ::CSrvSolar* const wrapper = new ::CSrvSolar();
@@ -635,7 +635,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     return wrapper;
 }
 
-// StarSystem::CreateShip -- retail FUN_06d0a880. See server_sysdb.h.
+// StarSystem::CreateShip -- retail FUN_06d0a880. See StarSystem.h.
 ::CSrvShip* CStarSystem::CreateShip(CShipCreateRequest const& req)
 {
     ::CSrvShip* const wrapper = new ::CSrvShip();                           // FUN_06d00e80
@@ -769,7 +769,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     return wrapper;
 }
 
-// StarSystem::OnObjectDestroyed -- retail FUN_06d0b160. See server_sysdb.h.
+// StarSystem::OnObjectDestroyed -- retail FUN_06d0b160. See StarSystem.h.
 void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 {
     // No null test on Obj; OwnerPlayer read through the (& 3) narrowing unguarded.
@@ -810,7 +810,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
     }
 }
 
-// StarSystem::explode -- retail FUN_06d0b260. See server_sysdb.h for the outline.
+// StarSystem::explode -- retail FUN_06d0b260. See StarSystem.h for the outline.
 void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 {
     CSrvGameObject* const inflictor = FindObject(blast.inflictorID);
@@ -1028,7 +1028,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     }
 }
 
-// FUN_06d0d500 -- StarSystem::MunitionCollision. See server_sysdb.h for the record.
+// FUN_06d0d500 -- StarSystem::MunitionCollision. See StarSystem.h for the record.
 void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 {
     CSrvGameObject* const target = FindObject(info.objectID);
@@ -1271,7 +1271,7 @@ void CStarSystem::ProcessCollisions()
     }
 }
 
-// FUN_06d0d9b0. See server_sysdb.h for the map.
+// FUN_06d0d9b0. See StarSystem.h for the map.
 void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID,
                                   unsigned int contentsArchID, int count)
 {

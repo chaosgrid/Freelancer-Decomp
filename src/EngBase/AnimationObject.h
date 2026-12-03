@@ -23,7 +23,7 @@ struct AnimTrack
     ~AnimTrack();                          // FUN_066131d0
     AnimTrack& operator=(const AnimTrack&) = delete;
 
-    // FUN_06611350. Defined in EngBaseAnim.cpp.
+    // FUN_06611350. Defined in Anim.cpp.
     void LoadChannelNode(IFileSystem* fileSystem);
 };
 
@@ -42,11 +42,11 @@ struct AnimNameEntry
     std::vector<AnimTrack> m_Tracks;          // retail value +0x10 vector, in file order
 
     AnimNameEntry() = default;
-    ~AnimNameEntry();                       // FUN_066113c0 (EngBaseAnim.cpp)
+    ~AnimNameEntry();                       // FUN_066113c0 (Anim.cpp)
     AnimNameEntry(const AnimNameEntry&) = delete;
     AnimNameEntry& operator=(const AnimNameEntry&) = delete;
 
-    // FUN_06611440. Defined in EngBaseAnim.cpp.
+    // FUN_06611440. Defined in Anim.cpp.
     void LoadScriptMaps(const char* name, IFileSystem* fileSystem);
 };
 
@@ -110,11 +110,11 @@ struct MixerStack
     CMixerNode* m_Nodes[0x100];
     unsigned long m_Count;
 
-    // FUN_0661d0b0. Defined in EngBaseMixer.cpp.
+    // FUN_0661d0b0. Defined in Mixer.cpp.
     void Push(CMixerNode* node);
-    // FUN_0661d0d0. Defined in EngBaseMixer.cpp.
+    // FUN_0661d0d0. Defined in Mixer.cpp.
     CMixerNode* Pop();
-    // FUN_0661d0f0. Defined in EngBaseMixer.cpp.
+    // FUN_0661d0f0. Defined in Mixer.cpp.
     void Evaluate(float* out, unsigned long kind);
 };
 
@@ -127,7 +127,7 @@ struct MixerList
     unsigned long m_Count;
     float m_BlendDuration;
 
-    // Mixer list primitives (EngBaseMixer.cpp).
+    // Mixer list primitives (Mixer.cpp).
     void Unlink(CMixerNode* node);
     void UnlinkAndFree(CMixerNode* node);
     void FreeList();
@@ -219,52 +219,52 @@ struct AnimPlayback
     CTypedChannel* m_LongestTyped;          // +0x18: set by FUN_066124e0, 0 when none bound
     CAnimScript* m_Script;                  // +0x1C: set by LAB_06614920
 
-    // Playback overlay writers (EngBaseMixer.cpp). Inner is the playback root's entry in the
+    // Playback overlay writers (Mixer.cpp). Inner is the playback root's entry in the
     // mixer map (FUN_06614f70 on playback+4).
     void WriteOverlayPos(const Vector* pos, MixerDescMap* inner);
     void AddOverlayPos(const Vector* delta, MixerDescMap* inner);
 
-    // FUN_06612a00. Defined in EngBaseAnim.cpp.
+    // FUN_06612a00. Defined in Anim.cpp.
     void FreeTyped();
 
-    // FUN_06611f90. Defined in EngBaseAnim.cpp.
+    // FUN_06611f90. Defined in Anim.cpp.
     void CloneTypedChannels(AnimNameEntry* entry);
 
-    // FUN_06612250. Defined in EngBaseAnim.cpp.
+    // FUN_06612250. Defined in Anim.cpp.
     unsigned long FilterTyped(IChannel* filter);
 
-    // FUN_066122a0. Defined in EngBaseAnim.cpp.
+    // FUN_066122a0. Defined in Anim.cpp.
     unsigned long HasTyped(void* object);
 
-    // FUN_066122d0. Defined in EngBaseAnim.cpp.
+    // FUN_066122d0. Defined in Anim.cpp.
     unsigned long TouchMappedTyped(Vector* outPos, Vector* outSampledPos);
 
-    // FUN_066128f0. Defined in EngBaseAnim.cpp.
+    // FUN_066128f0. Defined in Anim.cpp.
     void StopTyped();
 
-    // FUN_06612920. Defined in EngBaseAnim.cpp.
+    // FUN_06612920. Defined in Anim.cpp.
     void ApplyTyped();
 
-    // FUN_066126e0. Defined in EngBaseAnim.cpp.
+    // FUN_066126e0. Defined in Anim.cpp.
     unsigned long EvalTyped(unsigned long flags, float start, float speed,
                             unsigned long blendDurationBits, unsigned long scaleBits,
                             unsigned long translationScaleBits, const ::Transform* transform);
 
-    // FUN_066127e0. Defined in EngBaseAnim.cpp.
+    // FUN_066127e0. Defined in Anim.cpp.
     unsigned long EvalStoredTyped();
 
-    // FUN_06612940. Defined in EngBaseAnim.cpp.
+    // FUN_06612940. Defined in Anim.cpp.
     CTypedChannel* FindTypedByHeader(const AnimBindOut* header);
 
-    // FUN_066129c0. Defined in EngBaseAnim.cpp.
+    // FUN_066129c0. Defined in Anim.cpp.
     void SetTypedTime(float time);
 
-    // FUN_066129f0. Defined in EngBaseAnim.cpp.
+    // FUN_066129f0. Defined in Anim.cpp.
     float StoredDuration();
 
     void WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner);
 
-    // FUN_066124e0 (thiscall). Defined in EngBaseAnim.cpp.
+    // FUN_066124e0 (thiscall). Defined in Anim.cpp.
     void BindTracks(EngineInstance* root, void* sink, void* sinkContext);
 };
 
@@ -362,8 +362,8 @@ struct CAnimationObject : CAnimation2Facet, IAggregateComponent, CAnimationChann
     unsigned long DACOM_API GetDurationIfNamed(unsigned long playbackID, float* out) override;
     unsigned long DACOM_API GetNamedDurationOut(void* script, const char* name, float* out) override;
     unsigned long DACOM_API FindObject(unsigned long playbackID, void* query) override;
-    unsigned long DACOM_API MixerWalk(unsigned long key, float dt) override;  // LAB_06616800 (+0x6C, EngBaseMixer.cpp)
-    unsigned long DACOM_API MixerWalkAll(float dt) override;                  // LAB_066157f0 (+0x70, EngBaseMixer.cpp)
+    unsigned long DACOM_API MixerWalk(unsigned long key, float dt) override;  // LAB_06616800 (+0x6C, Mixer.cpp)
+    unsigned long DACOM_API MixerWalkAll(float dt) override;                  // LAB_066157f0 (+0x70, Mixer.cpp)
     void* DACOM_API CreateEmptyScript() override;
     unsigned long DACOM_API AddScriptNames(void* script, IFileSystem* fileSystem, const char** names,
                                            int count) override;
@@ -384,7 +384,7 @@ struct CAnimationObject : CAnimation2Facet, IAggregateComponent, CAnimationChann
                                  float time, float speed, void* blendDuration, void* scale,
                                  float translationScale) override;
 
-    // Mixer maps on the Animation object (EngBaseMixer.cpp).
+    // Mixer maps on the Animation object (Mixer.cpp).
     MixerDescMap* MixerFindKey(long key);            // FUN_06614f70 (thiscall)
     MixerDescMap* MixerFindOrAddKey(long key);       // FUN_06614e20 (thiscall)
     void MixerDestroyAll();                           // FUN_06616d90 (+0x3C part)
@@ -395,7 +395,7 @@ struct CAnimationObject : CAnimation2Facet, IAggregateComponent, CAnimationChann
     // FUN_06615ec0 (thiscall).
     void MixerUnbindTyped(CTypedChannel* typed);
 
-    // Playbacks and channels (EngBaseAnimComponent.cpp). The facet classes call them, so they
+    // Playbacks and channels (AnimationObject.cpp). The facet classes call them, so they
     // are public.
     // FUN_06614580 (thiscall).
     unsigned char FindPlayback(unsigned long key, AnimPlayback** out);

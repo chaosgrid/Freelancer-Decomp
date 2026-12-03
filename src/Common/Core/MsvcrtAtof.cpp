@@ -2,7 +2,7 @@
 // mantissa arithmetic.
 //
 // Common's ini parsing depends on the old CRT's rounding. This version needs neither an old CRT
-// nor the x87 precision settings. See msvcrt_atof.h.
+// nor the x87 precision settings. See MsvcrtAtof.h.
 //
 // Port-only: replaces a call into the old MSVCRT so that ini values parse identically.
 

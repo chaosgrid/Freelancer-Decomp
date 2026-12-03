@@ -3,8 +3,8 @@
 // select, create and delete, base and location enter and exit, goods buy and sell, equipment
 // and cash requests, and save game.
 //
-// The class is declared in server_iserverimpl.h; the in-space requests are in
-// server_iservers.cpp.
+// The class is declared in IServerImpl.h; the in-space requests are in
+// IServerS.cpp.
 //
 // Retail: Server.dll, class IServerImpl.
 
@@ -23,7 +23,7 @@
 #include "Common/CmnMisc.h"      // safe_strcpy (CharacterSelect key)
 #include "Server/Controller.h"
 #include "Server/StarSystem.h"
-#include "gf/BaseDB.h"
+#include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
 #include "DALib/DALib.h"           // DALib::g_Data (FUN_06d44ca0)
@@ -50,10 +50,10 @@ IClient::IClient() {}
 IClient::IClient(const IClient& other) { (void)other; }
 IClient& IClient::operator=(const IClient& other) { (void)other; return *this; }
 
-// .data:06d8fb14 -- accessed by SendGroupID/SendSystemID in server_playerdb.cpp
+// .data:06d8fb14 -- accessed by SendGroupID/SendSystemID in PlayerDB.cpp
 IClient* g_ClientInterface = nullptr;
 // .data:06d8fb18 -- the IChatClient half of rpclocal's Client object; CPlayerGroup's
-// group/chat senders call its single slot (see server_playergroup.cpp). Nothing in retail
+// group/chat senders call its single slot (see PlayerGroup.cpp). Nothing in retail
 // writes it after Startup, so it outlives Shutdown with its stale value.
 IChatClient* g_ChatClientInterface = nullptr;
 // Retail's server clock is TWO doubles plus the Delta at .data:06d8f970: FUN_06d447b0
@@ -99,7 +99,7 @@ void Server_LoadSinglePlayerState(INIReader& reader) {
 }
 
 // .data:06d8f998, the 11-dword counter block GetServerStats copies out. Startup zero-fills
-// it; Login bumps +0x04 / +0x0c, PlayerDB::logout +0x08 (server_playerdb.cpp),
+// it; Login bumps +0x04 / +0x0c, PlayerDB::logout +0x08 (PlayerDB.cpp),
 // AbortMission +0x1c, EqObj::destroy +0x10 (.text:06ce825f).
 ServerStats g_ServerStats = {};
 // .data:DAT_06d8f9c8 -- [Freelancer] initial_world. Read also by
@@ -114,7 +114,7 @@ PlayerSlot* GetPlayerBySession(unsigned int sessionID) {
 }
 
 // IServerImpl and the exported object `Server` (ordinal 524) are declared in
-// src/include/server_iserverimpl.h; `Server` is defined at the end of this file.
+// src/include/Server/IServerImpl.h; `Server` is defined at the end of this file.
 
 // Retail .text:06d44b70. Retail writes no boot diagnostics here.
 bool IServerImpl::Startup(const StartupInfo& info) {
@@ -132,7 +132,7 @@ bool IServerImpl::Startup(const StartupInfo& info) {
     g_ChatClientInterface = Server_GetLoadedChatClientInterface();
     RefreshLoadingProgress();
     memset(&g_ServerStats, 0, sizeof(g_ServerStats));
-    // DataConfig::startup returns 0 on success (common_dataconfig.cpp keeps that
+    // DataConfig::startup returns 0 on success (DataConfig.cpp keeps that
     // convention); a failure skips the whole init block and is what Startup returns.
     // DataConfig::startup and FUN_06d448d0 take the INI path.
     const bool configOk = (DataConfig::Startup(info.iniPath, nullptr, nullptr) == 0);
@@ -765,7 +765,7 @@ static void Server_LoadWorldState() {
     Server_ControllerDispatch(0, pub::Controller::Message::LOAD_GAME, &reader);
 }
 
-// DAT_06d88a80 -- see server_sysdb.h. Initial value 1 (.data:06d88a80).
+// DAT_06d88a80 -- see StarSystem.h. Initial value 1 (.data:06d88a80).
 unsigned char g_AllowPvp = 1;
 
 // Server_FormatTString256 -- retail FUN_06d5f040 (cdecl varargs). Only caller: the timer
@@ -791,7 +791,7 @@ void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...) {
 // RemoteClient.dll import it by name and call members on it directly; inside Server.dll
 // retail calls through the global directly, the port's other TUs through
 // GetServerInterface()/GetChatServerInterface() (same dynamic type, same member).
-// Declared in src/include/server_iserverimpl.h.
+// Declared in src/include/Server/IServerImpl.h.
 extern "C" SERVER_API IServerImpl g_Server;
 IServerImpl g_Server;
 

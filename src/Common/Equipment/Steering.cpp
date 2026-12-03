@@ -2,15 +2,15 @@
 // CSteering, CNudgeEngine and CStrafeEngine.
 //
 // Each one holds a ship's axis throttle, nudge vector or strafe direction and applies it in
-// its do_simulation_controller callback. The classes are declared in common_cequip.h; shared
-// helpers are in common_cequip_internal.h (namespace CmnCequip).
+// its do_simulation_controller callback. The classes are declared in Steering.h; shared
+// helpers are in EquipInternal.h (namespace CmnCequip).
 //
 // Retail: Common.dll; CStrafeEngine is Common\CStrafeEngine.cpp.
 
 #include "Common/Equip.h"
 #include "X86Math/X86Math.h"
 
-#include "Common/AnimDB.h"  // AnimDB::Add/Rem (common_animdb.cpp)
+#include "Common/AnimDB.h"  // AnimDB::Add/Rem (AnimDB.cpp)
 
 #include "Common/Object.h"
 #include "Common/Csys.h"     // Acquire3DMathEngine (MatrixToQuaternionViaMathEngine)

@@ -3,7 +3,7 @@
 //
 // Load parses the sections inline (faction nickname, rep group, bases, packages, pilots, costume
 // parts) and hands each record to the database's insert slots; Shutdown frees them. The class is
-// declared in common_newchar.h.
+// declared in NewCharDB.h.
 //
 // Retail: Common.dll, Common\NewCharDB.cpp.
 

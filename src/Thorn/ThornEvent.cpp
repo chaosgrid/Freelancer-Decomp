@@ -490,7 +490,7 @@ namespace
             out->on = target->on;
     }
 
-    // Control calls go through the typed interfaces in src/include/thorn_controls.h.
+    // Control calls go through the typed interfaces in src/include/Thorn/Controls.h.
 
     void IdentityQuat4(Quaternion& output)
     {
@@ -2407,7 +2407,7 @@ void CThornEvent::PackConnectDesc()
 
 void CThornEvent::PackIkDesc()
 {
-    // FUN_06f43f40 (thorn_iface.h ThornStartIkDesc): the common words, then the event's own
+    // FUN_06f43f40 (Thorn.h ThornStartIkDesc): the common words, then the event's own
     // address at +0x2c, count_to_root +0x30, up +0x34, front +0x38, damping +0x3c,
     // point_at +0x40, move_to +0x41, transition_duration +0x44, the two name strings' c_str at
     // +0x48 / +0x4c (null without a name) and target_type +0x50.
@@ -2427,7 +2427,7 @@ void CThornEvent::PackIkDesc()
 
 void CThornEvent::PackMotionDesc()
 {
-    // FUN_06f43af0's layout (thorn_iface.h ThornMotionEventDesc): the common words, then
+    // FUN_06f43af0's layout (Thorn.h ThornMotionEventDesc): the common words, then
     // start_time +0x2c, trans_time +0x30, time_scale +0x34, weight +0x38, animation +0x3c,
     // the byte +0x40, heading +0x44, locked_bone +0x48, trans_scale +0x4c, +0x50.
     m_MotionDesc.common = m_Desc;

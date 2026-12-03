@@ -19,7 +19,7 @@
 
 #include <cstddef>
 
-struct IObjRW;  // common_iface.h -- get_target()'s result
+struct IObjRW;  // IObjInspectImpl.h -- get_target()'s result
 
 // ============================================================================
 // EvadeBehavior -- behavior type 5 ("Evade"), factory body .text:062d0e30 (`PUSH 0x2c0;

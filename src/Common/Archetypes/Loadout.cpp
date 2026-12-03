@@ -2,7 +2,7 @@
 //
 // Load / Free / Get / GetID, and the readers for the equip and cargo lines of a loadout.
 //
-// Retail: Common.dll, Common\Loadouts.cpp.
+// Retail: Common.dll, Common\Loadout.cpp.
 
 #include "Common/Goods.h"
 #include "Common/FLIDMaker.h"
@@ -17,7 +17,7 @@
 
 namespace
 {
-    const char g_LoadoutSource[] = "E:\\FL\\Scratch\\Source\\Common\\Loadouts.cpp";
+    const char g_LoadoutSource[] = "E:\\FL\\Scratch\\Source\\Common\\Loadout.cpp";
 
     // ReadEquipLine / ReadCargoLine: MSVCRT atoi of the token; when that is 0, CreateID of it
     // (through the identity Archetype::GetAsteroidID). No null or empty test.

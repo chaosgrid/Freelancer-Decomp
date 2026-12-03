@@ -1,7 +1,7 @@
 // TextRenderContext, DeviceTRC (fonts, images and GDI output) and the rich text font tables.
 //
 // The context that RenderDisplayList::execute draws or measures through; DeviceTRC is the GDI
-// implementation, with its WinFont cache. The display list is in common_renderdisplaylist.cpp.
+// implementation, with its WinFont cache. The display list is in RenderDisplayList.cpp.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 
@@ -374,7 +374,7 @@ static const RichFontCombination g_FontCombinations[SUB_ENTRIES_PER_FONT] = {
 static float g_RichTextFontScale = 1.0f;
 namespace CmnText
 {
-    float g_RichTextImageScale = 1.0f; // declared in common_text_internal.h (ImageNode reads it)
+    float g_RichTextImageScale = 1.0f; // declared in TextInternal.h (ImageNode reads it)
 }
 static bool g_RichTextInitialised = false;
 static bool g_RichTextOsAboveNt4 = false;

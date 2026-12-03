@@ -31,7 +31,7 @@
 //
 // "Csys::Csys" is retail's demangled name for the 0x40-byte frame whose
 // vector-ctor runs over the caches; it matches IVP_U_Matrix and is a retail
-// name collision with this project's own 0x30-byte Csys (common_csys.h).
+// name collision with this project's own 0x30-byte Csys (Csys.h).
 //
 // Shared callees:
 //   FUN_063484e0 == IVP_U_Matrix::vmult4 (rows dot p + vv; NOT vimult4 --

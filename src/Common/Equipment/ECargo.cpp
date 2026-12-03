@@ -1,6 +1,6 @@
 // CECargo: the cargo equipment object, a stack of a commodity or item held in the cargo hold.
 //
-// Declared in common_cequip.h; shared helpers are in common_cequip_internal.h.
+// Declared in Equip.h; shared helpers are in EquipInternal.h.
 //
 // Retail: Common.dll, Common\CECargo.cpp.
 

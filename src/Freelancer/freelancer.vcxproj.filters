@@ -1,0 +1,1549 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Space\Environment">
+      <UniqueIdentifier>{1b8e9b19-63bd-4598-8e33-300eca532041}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Interface\UIPage">
+      <UniqueIdentifier>{f435819e-e73d-4f2b-9022-e0b58696adb2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="NeuroNet\Missions">
+      <UniqueIdentifier>{f165f552-a02e-410c-9f98-64677b0a427a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="NeuroNet\Dialogs">
+      <UniqueIdentifier>{8878e511-dbef-484b-ae46-9a0da36fab69}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Common">
+      <UniqueIdentifier>{69EE06FF-3A60-5B4D-BFAE-E8D16662B53A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Common\Audio">
+      <UniqueIdentifier>{9162AD11-B862-541D-B290-58A41A4A3AA4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Common\Fonts">
+      <UniqueIdentifier>{E31EEE00-3F5F-53B0-80C1-1BEA37F16C36}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Common\Graphics">
+      <UniqueIdentifier>{FD955AB0-B0E8-58DC-9002-C29C440DD61F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core">
+      <UniqueIdentifier>{0481CDC7-327C-5B03-87C6-002777DE3C14}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="GameFlow">
+      <UniqueIdentifier>{0074D42D-2EA7-5235-A62B-BAF1BCF2E987}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="GameFlow\Thorn">
+      <UniqueIdentifier>{E3DDBB18-CC8D-51D9-8C45-0919DB2FB741}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Interface">
+      <UniqueIdentifier>{3E14F4FC-B6E1-54F7-A01E-FC3832BD280D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Interface\Pages">
+      <UniqueIdentifier>{FD43A7C4-2329-530B-9462-A4007CCF6B59}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Network">
+      <UniqueIdentifier>{9639E74B-F98A-5279-AE9A-C77F9EC88325}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="NeuroNet">
+      <UniqueIdentifier>{92D9C8C7-505E-540F-A495-70EAB7B7220C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="NeuroNet\Chat">
+      <UniqueIdentifier>{8787F180-13CF-5D90-B650-5F76790C8B23}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="NeuroNet\Economy">
+      <UniqueIdentifier>{A6FCE131-1DD2-5FB0-A080-5C9041842AFB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="NeuroNet\NavMap">
+      <UniqueIdentifier>{F4C77B72-36CF-5058-B511-308EA8AC6A5C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{A6E5CA0B-BB3C-5861-89DA-F85AAEFB62B4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Space">
+      <UniqueIdentifier>{3E3AE37F-D11A-54D4-A241-D3B0F829A26D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Space\Cameras">
+      <UniqueIdentifier>{12DEEEB5-87BA-5869-B93B-2D2FDA37E9C9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Space\Effects">
+      <UniqueIdentifier>{1F91B4BB-41CE-56AF-8CF0-BA6BD3C08756}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Space\HUD">
+      <UniqueIdentifier>{C6C6FB97-F385-5B52-A636-E115FE879121}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Space\Objects">
+      <UniqueIdentifier>{0DEFE402-5D73-444A-8211-08D62D9A2F9F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Interface\Controls">
+      <UniqueIdentifier>{6e0c3f52-2a8b-4d61-9b7e-3c41d0a95f17}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Client\Core\ClientState.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Audio\Voice.cpp">
+      <Filter>Common\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Audio\SoundConfig.cpp">
+      <Filter>Common\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNPreferences.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\WinControl.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Win3D.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\TextWin.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Pages\TypeSelect.cpp">
+      <Filter>Interface\Pages</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Pages\PageOptions.cpp">
+      <Filter>Interface\Pages</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Pages\PageAccountSelect.cpp">
+      <Filter>Interface\Pages</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\WinObject.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\UIListBoxBase.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\RichDisplay.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UIPageDesc.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UIPage.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UIRichTextWin.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\WinFactory.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UIStaticText.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UIListBox.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UIScroll.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\NNButtonControl.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\NNStaticControl.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\ButtonMontage.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\NNTextControl.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\WireControls.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNPrompt.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNModal.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNArrivalText.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNMainButton.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\NavBar.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\InfocardMap.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Missions\KnowledgeMap.cpp">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNMessaging.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Missions\NNMissionMessage.cpp">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\CharacterInfoDB.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNExit.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNHelp.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNPlayerInfo.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNOfferDialog.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNPause.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNConfirm.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNLoadSave.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNNetworkOperation.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Dialogs\NNError.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Dialogs\BlockingDialog.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\WinControlChildren.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\UIPulse.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\NNToolTipControl.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\NNRolloverControl.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNGroupControl.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Fonts\FontString.cpp">
+      <Filter>Common\Fonts</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Fonts\FontImp.cpp">
+      <Filter>Common\Fonts</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Fonts\FontAtlas.cpp">
+      <Filter>Common\Fonts</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Pages\MenuNavState.cpp">
+      <Filter>Interface\Pages</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UITextMsgButton.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UITextEdit.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UIWinDeform.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UIShipViewControl.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UIWinObject.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UITable.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UIPage\UIFastTable.cpp">
+      <Filter>Interface\UIPage</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\MissionBriefing.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\FrameTick.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Network\ConnectHandshake.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Network\LoginMgr.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\CockpitLoad.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\PlayerBehavior.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\PlayerGroup.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\PlayerSpawn.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Objects\ClientObjDB.cpp">
+      <Filter>Space\Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Objects\GameObj.cpp">
+      <Filter>Space\Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Objects\EquippedObj.cpp">
+      <Filter>Space\Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Objects\ClientShipGameobj.cpp">
+      <Filter>Space\Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Objects\Munition.cpp">
+      <Filter>Space\Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Objects\Debris.cpp">
+      <Filter>Space\Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\Action_Explode.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\ActionLand.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\Player.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\ClientEquipFX.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\ClientFuse.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\TradeLaneRingRuntime.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\EffectBase.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\EffectVertexBatch.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\BeamEffect.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\EffectCompanion.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliLauncher.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\CliTractorBeam.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\FLFXMesh.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\ParticleEffect.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\AlchemyFloatForward.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\EffectTypes.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\EffectTypeBucket.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Cameras\SpaceCamera.cpp">
+      <Filter>Space\Cameras</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Cameras\ThirdPersonCamera.cpp">
+      <Filter>Space\Cameras</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Cameras\GameCam.cpp">
+      <Filter>Space\Cameras</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Cameras\RearViewCamera.cpp">
+      <Filter>Space\Cameras</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Cameras\TurretCamera.cpp">
+      <Filter>Space\Cameras</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Cameras\FirstPersonCamera.cpp">
+      <Filter>Space\Cameras</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Cameras\ScriptCamera.cpp">
+      <Filter>Space\Cameras</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Letterbox.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\FadeToBlack.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Cameras\StaticCamera.cpp">
+      <Filter>Space\Cameras</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Cameras\DockingCamera.cpp">
+      <Filter>Space\Cameras</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Cameras\DeathCamera.cpp">
+      <Filter>Space\Cameras</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\OpenGL.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\CliAsteroid.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\CliDynamicAsteroidGameobj.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\CliAsteroidMed.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\AsteroidBillboardBatch.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\NebulaEffect.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\TexturePanels.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\StarSphere.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\StarSys.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\PartCache.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\SpaceDust.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\SceneObjDraw.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\SolarWorld.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\SpaceApp.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Win3DEngineSubmit.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Win3DRenderables.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Network\IntroConnect.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Pages\Image.cpp">
+      <Filter>Interface\Pages</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\LoadingScreen.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\PixelFormat.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\LocationController.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\RoomControl.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\RoomControlHotspot.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\AnimScriptSet.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\FlashLight.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\GF.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Hotspot.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\ObjectProp.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\RoomCamera.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\Script.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\ScriptSequence.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\ThornComponent.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\ThornCompound.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\ThornDeformable.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\CharacterObject.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\ScriptSpawn.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\ThornCamera.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\ScriptLight.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\ThornMarker.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\ScriptPsys.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\ThornScene.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\Thorn\ScriptSound.cpp">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\GameFlow\ObjectShip.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\FLightsCameraParticles.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Audio\ClientSoundArch.cpp">
+      <Filter>Common\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\EngineLight.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\GameLight.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\GraphLibrary.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\MiscUtil.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\ShapeDB.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUD.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\EventHandler.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUDComm.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUDTargetableObjects.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\ButtonMover.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUDTargetBase.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUDTarget.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUD_Core.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUD_Status.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\WeaponGroups.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUD_CruiseProgress.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUD_ContactList.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUD_DamageIndicator.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUD_Maneuvers.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUD_Waypoint.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\WidescreenHUDShiftScope.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\JumpEffect.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Missions\BestPath.cpp">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\CliArch.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\VisEffectArch.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\MeshHolder.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\EngineCharacter.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUDButton.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Mouse.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\ClientIMEFocus.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\FLIMEInputBox.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Chat\ChatTextInputDisplay.cpp">
+      <Filter>NeuroNet\Chat</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Chat\ChatControl.cpp">
+      <Filter>NeuroNet\Chat</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\PerfOptions.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\NNRepair.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Missions\NNStoryStar.cpp">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\NNShipTrader.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\NNTrade.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\CargoBarControl.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\EquipVisualSet.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\ScrollControl.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\TradeEquipList.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\ShipViewControl.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\NNInventory.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\InventoryShipModel.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\NNDealer.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\NNCommodityByBase.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\BaseMarket.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\SwappedMaterial.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Missions\NNMissionVendor.cpp">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Missions\NNNews.cpp">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMap.cpp">
+      <Filter>NeuroNet\NavMap</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapPanels.cpp">
+      <Filter>NeuroNet\NavMap</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapUpdate.cpp">
+      <Filter>NeuroNet\NavMap</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapBuild.cpp">
+      <Filter>NeuroNet\NavMap</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapView.cpp">
+      <Filter>NeuroNet\NavMap</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapDraw.cpp">
+      <Filter>NeuroNet\NavMap</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapInput.cpp">
+      <Filter>NeuroNet\NavMap</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\MissionCreatedSolars.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNScanner.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\TextScratch.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\MainCommandHandler.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\KeyMap.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\ScreenQuadState.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Network\ConnectFlow.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\ClientExports.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Network\IClientImpl.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\IClientS.cpp">
+      <Filter>Space</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\Main.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\Window.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\MessagePump.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\EngineInit.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\UISounds.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\DataConfigProgress.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Fonts\RichFonts.cpp">
+      <Filter>Common\Fonts</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Fonts\IDsStrings.cpp">
+      <Filter>Common\Fonts</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Fonts\IDsRdl.cpp">
+      <Filter>Common\Fonts</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\DealerEquipStats.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Chat\ChatInit.cpp">
+      <Filter>NeuroNet\Chat</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Chat\MsgWin.cpp">
+      <Filter>NeuroNet\Chat</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\GameOptions.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\DeveloperSwitches.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Effects\GateTunnel.cpp">
+      <Filter>Space\Effects</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\FrameTimer.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Network\ServerConnect.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\ServerFilter.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\RegKeyStack.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Pages\PageServerSelect.cpp">
+      <Filter>Interface\Pages</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\ServerFilterDialog.cpp">
+      <Filter>Interface</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Pages\IntroPageUtil.cpp">
+      <Filter>Interface\Pages</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Pages\PageCharacterCreate.cpp">
+      <Filter>Interface\Pages</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Pages\PageCharacterSelect.cpp">
+      <Filter>Interface\Pages</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Pages\PageCharacterSelectSingle.cpp">
+      <Filter>Interface\Pages</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\Config.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Client\Core\Globals.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\RenderMgr.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\FrameTimer.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\FLIMEInputBox.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Chat\ChatTextInputDisplay.h">
+      <Filter>NeuroNet\Chat</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Chat\ChatControl.h">
+      <Filter>NeuroNet\Chat</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\GameOptions.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\DeveloperSwitches.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\GateTunnel.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\IEnvironment.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\ClientState.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNPreferences.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\WinControl.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Win3D.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\TextWin.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Pages\TypeSelect.h">
+      <Filter>Interface\Pages</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Pages\PageOptions.h">
+      <Filter>Interface\Pages</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Pages\PageAccountSelect.h">
+      <Filter>Interface\Pages</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\WinObject.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\UIListBoxBase.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\RichDisplay.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\ToolTipHoverInfo.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UIPageDesc.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UIPage.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UIRichTextWin.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\WinFactory.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UIStaticText.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UIListBox.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UIScroll.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\NNButtonControl.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\NNStaticControl.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\ButtonMontage.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\NNTextControl.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\WireControls.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNPrompt.h">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNModal.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNMainButton.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\NavBar.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\InfocardMap.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Missions\KnowledgeMap.h">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNMessaging.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Missions\NNMissionMessage.h">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Audio\ISound.h">
+      <Filter>Common\Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\CharacterInfoDB.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNExit.h">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNHelp.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNPlayerInfo.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNOfferDialog.h">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNPause.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNConfirm.h">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNLoadSave.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNNetworkOperation.h">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Dialogs\NNError.h">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Dialogs\BlockingDialog.h">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\UIPulse.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UITextMsgButton.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UITextEdit.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UIWinDeform.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UIShipViewControl.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Vc6Sort.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\ColorRGB.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UIWinObject.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UITable.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UIPage\UIFastTable.h">
+      <Filter>Interface\UIPage</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\MissionBriefing.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\FrameTick.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\Widescreen.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Network\ConnectHandshake.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Network\LoginMgr.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\CockpitLoad.h">
+      <Filter>Space</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\UISounds.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Fonts\RichFonts.h">
+      <Filter>Common\Fonts</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Fonts\FontAtlas.h">
+      <Filter>Common\Fonts</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Fonts\FontImp.h">
+      <Filter>Common\Fonts</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Fonts\FontString.h">
+      <Filter>Common\Fonts</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Fonts\IDsStrings.h">
+      <Filter>Common\Fonts</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Fonts\MsvcrtNumericFormat.h">
+      <Filter>Common\Fonts</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\DealerEquipStats.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\PlayerBehavior.h">
+      <Filter>Space</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\PlayerSpawn.h">
+      <Filter>Space</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\StarSphere.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\StarSys.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\EffectVertexBatch.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\EffectBase.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\BeamEffect.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliLauncher.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\CliTractorBeam.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\FLFXMesh.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Objects\Debris.h">
+      <Filter>Space\Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\Action_Explode.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\ActionLand.h">
+      <Filter>Space</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\ParticleEffect.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\AlchemyFloatForward.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\EffectTypes.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\EffectTypeBucket.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\TradeLaneRingRuntime.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\CliAsteroid.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\CliDynamicAsteroidGameobj.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\CliAsteroidMed.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\AsteroidBillboardBatch.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\PartCache.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\KeyMap.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\ScreenQuadState.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\Player.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\SpaceDust.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\SceneObjDraw.h">
+      <Filter>Space</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Win3DRenderables.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Network\IntroConnect.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\NNRepair.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Missions\NNStoryStar.h">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\NNShipTrader.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\NNTrade.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\CargoBarControl.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\EquipVisualSet.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\ScrollControl.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\TradeEquipList.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\ShipViewControl.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\NNInventory.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\InventoryShipModel.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\NNDealer.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\NNCommodityByBase.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\BaseMarket.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\SwappedMaterial.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\MirrorPropertyBucket.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Missions\NNNews.h">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NavMap\NNNavMap.h">
+      <Filter>NeuroNet\NavMap</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\MissionCreatedSolars.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNScanner.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\TextScratch.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\MainCommandHandler.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Pages\MenuNavState.h">
+      <Filter>Interface\Pages</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Pages\Image.h">
+      <Filter>Interface\Pages</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\LoadingScreen.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\PixelFormat.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\LocationController.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\RoomControl.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\RoomControlHotspot.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\AnimScriptSet.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\FlashLight.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\GF.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Hotspot.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\ObjectProp.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\RoomCamera.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\Script.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\ThornComponent.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\ThornCompound.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\ThornDeformable.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\CharacterObject.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\ThornCamera.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\ScriptLight.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\ThornMarker.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\ScriptPsys.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\ThornScene.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\ScriptSound.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\ScriptInternal.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\Thorn\ScriptSequence.h">
+      <Filter>GameFlow\Thorn</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\ObjectShip.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\FLightsCameraParticles.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Audio\ClientSoundArch.h">
+      <Filter>Common\Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\EngineLight.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\GameLight.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\ClientMath.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\GraphLibrary.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\MiscUtil.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\ShapeDB.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\TexturePanels.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\VisEffectArch.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUD.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\EventHandler.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUDComm.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUDTargetableObjects.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\ButtonMover.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUDTarget.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUDTargetBase.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\WeaponGroups.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUD_CruiseProgress.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUD_ContactList.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUD_DamageIndicator.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUD_Maneuvers.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUD_Waypoint.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\WidescreenHUDShiftScope.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\JumpEffect.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Missions\BestPath.h">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\CliArch.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\CliVc6Vector.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\MeshHolder.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\EngineCharacter.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUDButton.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUD_Core.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUD_Status.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUDStatusInternal.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Mouse.h">
+      <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\PerfOptions.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Audio\Voice.h">
+      <Filter>Common\Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Audio\SoundConfig.h">
+      <Filter>Common\Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Network\ConnectFlow.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Network\ServerConnect.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\ServerFilter.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\RegKeyStack.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Pages\PageServerSelect.h">
+      <Filter>Interface\Pages</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\ServerFilterDialog.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Pages\IntroPageUtil.h">
+      <Filter>Interface\Pages</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Pages\PageCharacterCreate.h">
+      <Filter>Interface\Pages</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Pages\PageCharacterSelect.h">
+      <Filter>Interface\Pages</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Pages\PageCharacterSelectSingle.h">
+      <Filter>Interface\Pages</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Fonts\IDsRdl.h">
+      <Filter>Common\Fonts</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\FadeToBlack.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Core\DataConfigProgress.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\ClientIMEFocus.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Win3DEngineSubmit.h">
+      <Filter>Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\OpenGL.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Chat\ChatInit.h">
+      <Filter>NeuroNet\Chat</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Chat\MsgWin.h">
+      <Filter>NeuroNet\Chat</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNArrivalText.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNGroupControl.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\NNRolloverControl.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\NNToolTipControl.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Cameras\SpaceCamera.h">
+      <Filter>Space\Cameras</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Cameras\DeathCamera.h">
+      <Filter>Space\Cameras</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Cameras\DockingCamera.h">
+      <Filter>Space\Cameras</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Cameras\FirstPersonCamera.h">
+      <Filter>Space\Cameras</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Cameras\GameCam.h">
+      <Filter>Space\Cameras</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Cameras\RearViewCamera.h">
+      <Filter>Space\Cameras</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Cameras\ScriptCamera.h">
+      <Filter>Space\Cameras</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Cameras\StaticCamera.h">
+      <Filter>Space\Cameras</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Cameras\ThirdPersonCamera.h">
+      <Filter>Space\Cameras</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Cameras\TurretCamera.h">
+      <Filter>Space\Cameras</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\ClientEquipFX.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Effects\ClientFuse.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\NebulaEffect.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\client_gameobj.h">
+      <Filter>Space</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Objects\EquippedObj.h">
+      <Filter>Space\Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Objects\ClientSolarGameobj.h">
+      <Filter>Space\Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Objects\ClientShipGameobj.h">
+      <Filter>Space\Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Objects\Munition.h">
+      <Filter>Space\Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Objects\ClientObjDB.h">
+      <Filter>Space\Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\SpaceApp.h">
+      <Filter>Space</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Letterbox.h">
+      <Filter>Space</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\PlayerGroup.h">
+      <Filter>Space</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Objects\GameObjInternal.h">
+      <Filter>Space\Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Environment\SolarWorld.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Resources\freelancer.rc">
+      <Filter>Resources</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Resources\ICON103_1.ico">
+      <Filter>Resources</Filter>
+    </Image>
+  </ItemGroup>
+</Project>

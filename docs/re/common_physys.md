@@ -2,7 +2,7 @@
 
 In the original, Ipion Virtual Physics (IVP), statically linked into `Common.dll`, does the physics. `PhySys` is a thin layer between the game objects (`CObject`, `CShip`, `CBeam`, and others) and IVP.
 
-In the port, `PhySys` is in `src/Common/Physics/common_physys*.cpp`, and the world is in `common_physicalsystem.cpp` in the same directory. IVP itself is a separate tree, `src/IVP/`, linked into `Common.dll`. This page describes the structure of the layer. Addresses in the original and quirks of single functions are in the comments at the functions.
+In the port, `PhySys` is in `src/Common/Physics/PhySys*.cpp` and `Collision.cpp`, and the world is in `PhysicalSystem.cpp` in the same directory. IVP itself is a separate tree, `src/IVP/`, linked into `Common.dll`. This page describes the structure of the layer. Addresses in the original and quirks of single functions are in the comments at the functions.
 
 ## The world (`PhysicalSystem`)
 

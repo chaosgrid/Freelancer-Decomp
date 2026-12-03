@@ -1,7 +1,7 @@
 // PetalInterfaceDatabase and the PetalDB_* entry points: the petal records (mesh and extra names
 // per nickname) of the room, ship, solar, asteroid, equipment, cart and prop categories.
 //
-// Implemented in Archetypes/common_petaldb.cpp. See docs/re/common.md (Petal).
+// Implemented in Archetypes/PetalInterfaceDatabase.cpp. See docs/re/common.md (Petal).
 //
 // Retail: Common.dll, Common\PetalDB.cpp.
 

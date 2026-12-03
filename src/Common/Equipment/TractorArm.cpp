@@ -1,6 +1,6 @@
 ﻿// TractorArm: one grab arm of a CETractor, with its target, state, timer and error code.
 //
-// Declared in common_cequip.h; the tractor equipment itself is in common_cetractor.cpp.
+// Declared in UtilityEquip.h; the tractor equipment itself is in ETractor.cpp.
 //
 // Retail: Common.dll, class TractorArm (CETractor).
 

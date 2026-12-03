@@ -56,7 +56,7 @@ COMMON_API Csys __cdecl CsysIdentity();  // retail: Csys_identity
 COMMON_API Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient);  // retail: Csys_init
 COMMON_API Csys __cdecl operator*(Csys const& left, Csys const& right);
 
-// Port helper, not a retail export; Common.dll-internal (common_roomdata.cpp only).
+// Port helper, not a retail export; Common.dll-internal (RoomData.cpp only).
 void CsysFromPosOrient(Csys& out, Vector const& pos, Matrix const& orient);
 
 // 0x063038b0. Orthonormal 3x3: column 2 = -normalize(Dir).
@@ -111,10 +111,10 @@ COMMON_API Csys __cdecl CsysInterpolate(Csys a, Csys b, float t);  // retail: Cs
 COMMON_API void __cdecl DALibEngineSetCsys(long handle, Csys const& inCsys);
 
 // Returns x86math.dll's 3DMathEngine singleton (DACOM CreateInstance by component name).
-// The interface is in x86math.h, forward-declared here.
+// The interface is in X86Math.h, forward-declared here.
 //
 // Not exported: retail Common.dll's copy is the unexported FUN_06391cf0, and freelancer.exe
-// carries its own (FUN_005b73e0, defined in src/freelancer/Client/engine_init.cpp). This
+// carries its own (FUN_005b73e0, defined in src/Freelancer/Client/Core/EngineInit.cpp). This
 // declaration is shared; each module that calls it defines it.
 struct CI3DMathEngine;
 CI3DMathEngine* __cdecl Acquire3DMathEngine();

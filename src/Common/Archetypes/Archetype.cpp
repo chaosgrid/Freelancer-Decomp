@@ -2,8 +2,8 @@
 // wrappers.
 //
 // Root is the common part of every archetype record (INI read, copy, mesh and surface load and
-// release, companion object). The per-class leaves are in common_archetype_ships.cpp,
-// _equipment.cpp, _weapons.cpp and _misc.cpp; the table loaders are in common_archetypeloader.cpp.
+// release, companion object). The per-class leaves are in ArchetypeShips.cpp,
+// _equipment.cpp, _weapons.cpp and _misc.cpp; the table loaders are in ArchetypeLoader.cpp.
 // Also holds DecodeType and Archetype::GetId / GetIdCount, which dispatch on the class type.
 //
 // Retail: Common.dll, Common\Archetype.cpp.
@@ -118,7 +118,7 @@ namespace Archetype
     }
 
     // Helpers shared with the other Archetype TUs (common_archetype_ships / _equipment /
-    // _weapons / _misc.cpp); declared in common_archetype_internal.h.
+    // _weapons / _misc.cpp); declared in ArchetypeInternal.h.
     namespace CmnArchetype
     {
         CEquipmentArchetype* LookupLootAppearance(char const* name)
@@ -349,7 +349,7 @@ namespace Archetype
 
 // .text:062ef3d0, ?DecodeType@@YAIPBD@Z -- a global export. No match warns and answers 0; no
 // null test of Name in retail. Keys Collision::Load's damage-by-object-type map
-// (common_physys.cpp) and the archetype `type =` handler.
+// (Collision.cpp) and the archetype `type =` handler.
 unsigned __cdecl DecodeType(char const* name)
 {
     unsigned count = sizeof(Archetype::g_ObjectTypes) / sizeof(Archetype::g_ObjectTypes[0]);
@@ -968,5 +968,5 @@ namespace Archetype
 }
 
 // (ArchetypeLoadFromPath, a client-only port helper that used to be exported from here, now
-// lives in freelancer.exe: src/freelancer/Client/client_mesh_load.cpp. Retail Common.dll
+// lives in freelancer.exe: src/Freelancer/Client/Common/Graphics/MeshHolder.cpp. Retail Common.dll
 // exports no such function.)

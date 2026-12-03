@@ -52,7 +52,7 @@ Type codes are `0xSDKK`: S the service (1 connection, 7 hosting and browsing), D
 | `0x7104` | `Page` | client to server | `Cx`, `Vid`, `PageNo`, `Num`, `Str` | client |
 | `0x7204` | `PageRes` | server to client | `Cx`, `HR`, `Cnt`, `Vid`, `VIdx`, `VTotal`; `<Row/>` per row | client |
 
-The local events ConnectEv (`0x1300`), DisconnectEv (`0x1301`) and ConnectFailedEv (`0x1302`) never travel. The full table of element names (184 entries) is `GGunMessageNames` in `src/include/gun_protocol.h`; the fields of every class are in `src/gundll/GunMessageTable.h`. An element the client does not know is dropped (`0xC112000E`); a known element of another service reaches the game's reader, which ignores it. Neither affects the connection.
+The local events ConnectEv (`0x1300`), DisconnectEv (`0x1301`) and ConnectFailedEv (`0x1302`) never travel. The full table of element names (184 entries) is `GGunMessageNames` in `src/include/GunDll/Protocol.h`; the fields of every class are in `src/GunDll/GunMessageTable.h`. An element the client does not know is dropped (`0xC112000E`); a known element of another service reaches the game's reader, which ignores it. Neither affects the connection.
 
 The game never sends the other browsing requests `ViewList` (`0x7102`), `HdrRow` (`0x7103`) or `RowPg` (`0x7105`), nor any account, friends or chat request.
 
@@ -189,7 +189,7 @@ The client sends, when it is connected and the player asks for the Internet serv
 
 - `HR` in a response is an HRESULT, written `0x%x`. `0x0` is success.
 - The client acts on `HR` only in ConnectRes and ConInfoRes: below 0 it sets status 4 with that value as the last error and sends nothing more on the connection.
-- The library's own results (`0xC112xxxx`, facility `0x112`) are listed with the original's texts in `src/include/gun_protocol.h`. Those that follow from what a server sends: `0xC1121C00` to `0xC1121C06` (XML syntax, too many attributes, tag mismatch, missing child, nesting, bad entity), `0xC1120007` (a required attribute is missing), `0xC112000C` (a number or binary value that cannot be converted), `0xC112000E` (unknown element), `0xC1120401` (connect failed), `0xC112040C` to `0xC112040F` (the session ended, by reason). A message that fails to parse is dropped; the connection stays.
+- The library's own results (`0xC112xxxx`, facility `0x112`) are listed with the original's texts in `src/include/GunDll/Protocol.h`. Those that follow from what a server sends: `0xC1121C00` to `0xC1121C06` (XML syntax, too many attributes, tag mismatch, missing child, nesting, bad entity), `0xC1120007` (a required attribute is missing), `0xC112000C` (a number or binary value that cannot be converted), `0xC112000E` (unknown element), `0xC1120401` (connect failed), `0xC112040C` to `0xC112040F` (the session ended, by reason). A message that fails to parse is dropped; the connection stays.
 
 ## What a list server must do so that original and rebuilt clients work with it
 

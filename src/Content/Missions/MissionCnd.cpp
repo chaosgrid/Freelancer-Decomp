@@ -10,9 +10,9 @@
 #include "Universe/SystemInfo.h"
 #include "Missions/MissionAct.h"
 #include "Missions/MissionScript.h"
-#include "NPCs/NpcShip.h"            // CContentNpcShip : CContentShipBase (Cnd_InTradelane)
-#include "NPCs/ShipBase.h"       // CContentShipBase::HasField120
-#include "Bases/RtcScripts.h"
+#include "NPCs/ContentNpcShip.h"            // CContentNpcShip : CContentShipBase (Cnd_InTradelane)
+#include "NPCs/ContentShipBase.h"       // CContentShipBase::HasField120
+#include "Bases/RTCScripts.h"
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"

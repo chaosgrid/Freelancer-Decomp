@@ -10,7 +10,7 @@
 
 // Retail layout, sizeof 0x8C: operator= (06262e10) copies 0x23 dwords; File::File
 // (0630b270) zeroes Name[0], +0x80, +0x84, +0x88. The ErrorHandler log node embeds one at
-// +0x14 (common_errorhandler.cpp). The members are public because the ErrorHandler code in the
+// +0x14 (ErrorHandler.cpp). The members are public because the ErrorHandler code in the
 // same module reads Handle (+0x80 of the File, node +0x94) directly.
 class COMMON_API File
 {

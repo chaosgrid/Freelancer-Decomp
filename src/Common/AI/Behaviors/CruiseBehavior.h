@@ -32,7 +32,7 @@ class CCruiseBehavior : public CBehavior  // retail: CruiseBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (12, "Cruise"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
+    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
     explicit CCruiseBehavior(int inTypeID);
     ~CCruiseBehavior() override;
 
@@ -45,7 +45,7 @@ public:
     //   5  (0x14) LAB_062ce3c0        SetModeFromFlags() (ICF-shared w/ IdleBehavior)
     //   6  (0x18) LAB_062d1730        `return 1`
     //   7  (0x1c) LAB_062ce3e0        Update()
-    // The rest are Behavior's base entries (see common_behavior.h).
+    // The rest are Behavior's base entries (see Behavior.h).
     // ------------------------------------------------------------------
 
     // Slot 1, LAB_062cf3e0: the binder FUN_062d2090 (Behavior::BindContext).

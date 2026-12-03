@@ -2,7 +2,7 @@
 //
 // One object carries both interfaces: the IClient vptr at +0 and the IChatClient vptr at +4 (126
 // IClient entries); GetChatClientInterface returns the +4 sub-object of the same instance. The
-// object (`Client`, ordinal 66) and the two getters live in client_exports.cpp; the slot bodies
+// object (`Client`, ordinal 66) and the two getters live in ClientExports.cpp; the slot bodies
 // are split along retail's translation units, listed below.
 //
 // Retail: freelancer.exe, class IClientImpl (IClientS.cpp, 0053aaa0..0053e4a0).
@@ -17,18 +17,18 @@
 // .text:005b0840 stores the IClient vptr (.rdata:005e6674) at .data:Client+0, the IChatClient
 // vptr (.rdata:005e6668, one slot) at +4 and zero at +8, and GetChatClientInterface returns
 // Client+4 -- the IChatClient sub-object of the same instance, not a second object. The
-// object (`Client`, ordinal 66) and the two getters live in client_exports.cpp.
+// object (`Client`, ordinal 66) and the two getters live in ClientExports.cpp.
 //
 // The slot bodies are split along retail's translation units:
-//   client_iclient_space.cpp -- IClientS.cpp (.text:0053aaa0..0053e4a0, the FDUMP path string
+//   IClientS.cpp -- IClientS.cpp (.text:0053aaa0..0053e4a0, the FDUMP path string
 //                               .rdata:005dec60), the space side;
-//   client_iclient.cpp       -- everything else: the GF mirror forwards (.text:00437510..
+//   IClientImpl.cpp       -- everything else: the GF mirror forwards (.text:00437510..
 //                               00437b30), the player-state / chat / trade block (.text:
 //                               005a5a60..005a64f0), the login forwards (.text:005a81f0..
 //                               005a8240) and the three shared stubs (0052fba0, 00401e90,
 //                               0051ca40).
 //
-// The argument COUNT of every slot is retail's RET n / 4 (rpc_iclient.h); the first argument
+// The argument COUNT of every slot is retail's RET n / 4 (IClient.h); the first argument
 // is the client (connection) id, which almost no receiver reads.
 
 #include "RPC/IClient.h"
@@ -41,7 +41,7 @@ class IClientImpl : public IClient, public IChatClient
 public:
     IClientImpl();
 
-    // IClient, in slot order (rpc_iclient.h names each slot and its retail address).
+    // IClient, in slot order (IClient.h names each slot and its retail address).
     void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) override;
     void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) override;
     void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) override;

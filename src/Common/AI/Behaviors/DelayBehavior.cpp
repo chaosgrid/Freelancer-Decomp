@@ -1,13 +1,13 @@
 // The Delay behavior: waits a set time, then reports that the directive is finished.
 //
-// The class is declared in common_delaybehavior.h.
+// The class is declared in DelayBehavior.h.
 //
 // Retail: Common.dll, class DelayBehavior.
 
 #include "DelayBehavior.h"
 #include "Common/PathfindManager.h" // PathfindManager (IBehaviorManager+0x0C)
 
-// DelayBehavior; layout notes are in common_delaybehavior.h.
+// DelayBehavior; layout notes are in DelayBehavior.h.
 
 // FUN_062d0a10. FUN_062d2020 (Behavior's ctor), then the IdleIdea member.
 CDelayBehavior::CDelayBehavior(int inTypeID)

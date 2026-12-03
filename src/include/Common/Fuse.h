@@ -1,8 +1,8 @@
 // Declarations of the fuse database of Common.dll: Fuse, FuseAction and FuseDB, and the umbrella
-// over common_petaldb.h and common_weaponmoddb.h.
+// over PetalInterfaceDatabase.h and WeaponModDB.h.
 //
 // Linked into freelancer.exe; not MSVCP60 STL. Server.dll keeps its own subclasses of the Fuse and
-// FuseAction bases (server_fuse.h). See docs/re/common.md (Fuse, Petal, WeaponMod).
+// FuseAction bases (ServerFuse.h). See docs/re/common.md (Fuse, Petal, WeaponMod).
 //
 // Retail: Common.dll.
 
@@ -24,7 +24,7 @@
 
 // Retail Common.dll exports every member of this STL instantiation (VC6 std::vector, 47
 // members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The port
-// exports the modern MSVC instantiation instead: the definition is in common_fuses.cpp; other modules
+// exports the modern MSVC instantiation instead: the definition is in Fuse.cpp; other modules
 // import it through this declaration. It must precede the first use that would implicitly
 // instantiate the class, which is why it sits right after
 // the includes. Retail's user is FuseAction::m_TriggeredSubObjs (sub-object ids, copied by

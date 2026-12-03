@@ -1,6 +1,6 @@
-// Umbrella over the networking and state-machine headers of Common.dll: common_watchable.h,
-// common_marshalbuffer.h, common_statemachine.h, common_playeraccount.h and
-// common_exclusionzone.h.
+// Umbrella over the networking and state-machine headers of Common.dll: Watchable.h,
+// MarshalBuffer.h, StateMachine.h, PlayerAccount.h and
+// ExclusionZoneMgr.h.
 //
 // Kept so that existing includes keep working; the declarations are in the narrow headers.
 // IsMPServer and SetIsMPServer are declared here.
@@ -14,9 +14,9 @@
 // Common.dll NET batch — MarshalBuffer, Exclusion, StateMachine*, CPlayerAccount,
 // MPCritSec, MessageHandler, CommReferrable, Watchable, CMD5Hash (forward).
 //
-// CMD5Hash itself lives in src/include/md5hash.h (MD5HASH_API). We forward-declare only.
-// FmtStr (common_text.h), EquipDescList (common_equipdesc.h) and GoodDescList
-// (common_goodinfo.h) are forward-declared here.
+// CMD5Hash itself lives in src/include/DALib/MD5Hash.h (MD5HASH_API). We forward-declare only.
+// FmtStr (FmtStr.h), EquipDescList (EquipDesc.h) and GoodDescList
+// (GoodList.h) are forward-declared here.
 
 #include <cstddef>
 #include <cstring>
@@ -24,20 +24,20 @@
 #include <string>
 #include "Universe.h" // Universe::IZone
 #include "Reputation.h" // TString<N> (used by CommReferrable::GetMsgIdPrefix)
-#include <windows.h>           // CRITICAL_SECTION (MPCritSec); already reached via common_text.h
+#include <windows.h>           // CRITICAL_SECTION (MPCritSec); already reached via Common/Text.h
 
 // ---------------------------------------------------------------------------
 // Forward declarations for types used by MarshalBuffer
 // ---------------------------------------------------------------------------
 
-struct FmtStr;          // common_text.h
-class EquipDescList;    // common_equipdesc.h
-struct CGoodDescList;    // common_goodinfo.h
+struct FmtStr;          // FmtStr.h
+class EquipDescList;    // EquipDesc.h
+struct CGoodDescList;    // GoodList.h
 
-// Costume is already defined in common_reputation.h
+// Costume is already defined in Costume.h
 #include "Reputation.h"
 
-class INIReader;       // common_ini.h — full definition available at link time
+class INIReader;       // INIReader.h — full definition available at link time
 
 COMMON_API bool __cdecl IsMPServer();
 COMMON_API void __cdecl SetIsMPServer(bool isMPServer);

@@ -1,7 +1,7 @@
 // RtcSlider, the table of slider-controlled settings of the real-time cutscene scripts, and the
 // RTCSliderSetting record.
 //
-// Implemented in Core/common_rtcslider.cpp. See docs/re/common.md (RtcSlider).
+// Implemented in Core/RtcSlider.cpp. See docs/re/common.md (RtcSlider).
 //
 // Retail: Common.dll, namespace RtcSlider.
 

@@ -1,8 +1,8 @@
 // Declarations shared by the three translation units of retail's Reputation.cpp and
-// CharDescrip.cpp cluster: common_costume.cpp, common_reputation.cpp and common_vibe.cpp.
+// CharDescrip.cpp cluster: CostumeDescriptions.cpp, Reputation.cpp and Vibe.cpp.
 // Internal to Common.dll, none of it exported.
 //
-// Everything is defined in common_reputation.cpp.
+// Everything is defined in Reputation.cpp.
 
 #pragma once
 

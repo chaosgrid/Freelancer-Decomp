@@ -2,7 +2,7 @@
 // parent space variants, HardpointToWorld, and HardpointSummary, the enumeration of all the
 // hardpoints of an instance.
 //
-// Implemented in Objects/common_hierarchy.cpp.
+// Implemented in Objects/Hierarchy.cpp.
 //
 // Retail: Common.dll.
 
@@ -16,7 +16,7 @@
 // HardpointInfo — sizeof 0x48. From HardpointSummary::get_info stride.
 // HardpointToWorld (0xaeba0) and HardpointToObject (0xaec40) both copy nine dwords from
 // `Hp + 0x10` as the 3x3 and read the vector from `Hp + 0x04`.
-// The record is EngBase's HardpointData (engine/engbase.h): IHardpoint::GetHardpoint
+// The record is EngBase's HardpointData (EngBase/EngBase.h): IHardpoint::GetHardpoint
 // (FUN_06626350) copies it out whole (0x12 dwords), and the fields carry the same names.
 // ---------------------------------------------------------------------------
 struct HardpointInfo

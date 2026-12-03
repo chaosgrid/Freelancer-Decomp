@@ -2,7 +2,7 @@
 // dock, formation, ...), one class per directive type.
 //
 // The loader FUN_06f25260 reads an [m_ObjList] section into a list of directives; the factory
-// FUN_06f24870 builds one directive per type; the TU50 ship (ShipBase.h) runs them one
+// FUN_06f24870 builds one directive per type; the TU50 ship (ContentShipBase.h) runs them one
 // after the other through slot 3 (Execute). The TU37 guides build them through the factory
 // and the setters below. Every class derives from the abstract base of ObjListDirective.h
 // (vtable 06fb8314) and embeds one pub::AI op at +0x10c; slots 0-2 (AddRef / Release / sdd

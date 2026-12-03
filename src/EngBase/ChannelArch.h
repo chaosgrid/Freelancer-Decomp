@@ -35,24 +35,24 @@ struct CChannelArchetypeObject : IChannelArchetype
     Genresult DACOM_API CollectAt(float time, float* outKeys, unsigned long capacity,
                                      unsigned long* count) override;
 
-    // FUN_0661d730. Defined in EngBaseChannelArch.cpp.
+    // FUN_0661d730. Defined in ChannelArch.cpp.
     void InnerCtor();
 
-    // FUN_0661d750. Defined in EngBaseChannelArch.cpp.
+    // FUN_0661d750. Defined in ChannelArch.cpp.
     void Teardown();
 
-    // FUN_0661d7a0. Defined in EngBaseChannelArch.cpp.
+    // FUN_0661d7a0. Defined in ChannelArch.cpp.
     const unsigned char* FramePayload(unsigned long index) const;
 
-    // FUN_0661d820. Defined in EngBaseChannelArch.cpp.
+    // FUN_0661d820. Defined in ChannelArch.cpp.
     double FrameTime(unsigned long index) const;
 
-    // FUN_0661d820. Defined in EngBaseChannelArch.cpp.
+    // FUN_0661d820. Defined in ChannelArch.cpp.
     unsigned long FrameIndexAt(float time) const;
 
-    // FUN_0661db70. Defined in EngBaseChannelArch.cpp.
+    // FUN_0661db70. Defined in ChannelArch.cpp.
     void DecompressFrames();
 
-    // FUN_0661e3d0. Defined in EngBaseChannelArch.cpp.
+    // FUN_0661e3d0. Defined in ChannelArch.cpp.
     unsigned long RelocatedKey(unsigned long index) const;
 };

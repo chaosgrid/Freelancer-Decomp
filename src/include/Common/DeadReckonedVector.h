@@ -1,7 +1,7 @@
 // CDeadReckonedVector, the network dead reckoning of a remote object's position: a quadratic
 // fitted through the last three samples, blended into the previous track.
 //
-// Implemented in Physics/common_deadreckonedvector.cpp. Retail emits the inline members into
+// Implemented in Physics/DeadReckonedVector.cpp. Retail emits the inline members into
 // Common.dll and Server.dll alike; SHARED_INLINE_API reproduces that.
 //
 // Retail: Common.dll, class CDeadReckonedVector.

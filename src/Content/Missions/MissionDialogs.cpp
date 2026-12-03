@@ -4,7 +4,7 @@
 
 #include "Missions/MissionDialogs.h"
 
-#include "Core/ContentStaticIds.h"   // TU28's 16 static-init thunks 06ef2070-06ef2250
+#include "Core/StaticIDs.h"   // TU28's 16 static-init thunks 06ef2070-06ef2250
 #include "Core/ContentInternal.h"     // ID_VALUE_MASK
 #include "Core/ContentPlayerState.h" // FindContentPlayerState (FUN_06f49b00), ...ByShip (FUN_06f49bc0)
 #include "Universe/SystemInfo.h"         // CSystemInfo (TU58), FindSystemInfo (FUN_06f75f30)

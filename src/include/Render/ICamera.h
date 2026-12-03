@@ -20,7 +20,7 @@ enum SphereClass
 
 // "1.11_ICamera" -- the client camera. Two classes in freelancer.exe implement it:
 //   * the 20-slot table PTR_LAB_005c8944 (0x005c8944..0x005c8990), which is the one
-//     src/freelancer/Client/space_camera.h models as FSpaceCamera, and whose slot roles are
+//     src/Freelancer/Client/Space/Cameras/SpaceCamera.h models as FSpaceCamera, and whose slot roles are
 //     recovered one by one from their own bodies -- that is where the names below come from;
 //   * the 22-slot table 0x005e12a4 (and its sibling 0x005e1304), whose slot 0 LAB_00558600 is
 //     the QueryInterface that strcmps "1.11_ICamera". Its field layout is different, and only

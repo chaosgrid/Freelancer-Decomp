@@ -2,8 +2,8 @@
 // IdleIdea), the DirectionPicker base of DodgeIdea and BreakAwayIdea, and the weighted pick.
 //
 // Ideas are the low-level execution units that Behaviors embed (move, face, dodge and so on);
-// the layouts and the RTTI write-up are in common_idea.h. The other ideas each have their own
-// common_*idea.cpp, and the helpers they share are in common_idea_internal.h.
+// the layouts and the RTTI write-up are in Idea.h. The other ideas each have their own
+// common_*idea.cpp, and the helpers they share are in IdeaInternal.h.
 // GenericWeightedPick draws one of four directions from DirectionPicker's weights.
 //
 // Retail: Common.dll, class BaseIdea and its subclasses.
@@ -43,7 +43,7 @@ CBaseIdea::CBaseIdea()
 }
 
 // Slot 0 default implementation -- LAB_062d7920. Shared by 5 siblings (see
-// common_idea.h); StopIdea/MoveIdea/FaceIdea override it.
+// Idea.h); StopIdea/MoveIdea/FaceIdea override it.
 bool CBaseIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
 {
     if (inObject == nullptr || inHandle == nullptr)
@@ -192,7 +192,7 @@ void DirectionPicker::SetWeights(float left, float right, float up, float down)
     m_WeightDown = down;
 }
 
-// FUN_062d76d0. See common_aisteer.h for the declaration comment.
+// FUN_062d76d0. See AISteerInternal.h for the declaration comment.
 int GenericWeightedPick(int* state)
 {
     // Local copies of the four weights, the current tag's zeroed.

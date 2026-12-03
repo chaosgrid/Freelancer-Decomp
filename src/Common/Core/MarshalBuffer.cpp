@@ -1,7 +1,7 @@
 // MarshalBuffer, the network message serialiser: put and get for the plain types, strings, FmtStr
 // and costumes, and for EquipDescList and GoodDescList.
 //
-// The class is declared in common_net.h.
+// The class is declared in Net.h.
 //
 // Retail: Common.dll, class MarshalBuffer.
 

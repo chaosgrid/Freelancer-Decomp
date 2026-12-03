@@ -1,13 +1,13 @@
 // Implementation of the "Please wait while the server shuts down..." dialog: polls the app's
 // worker thread with a timer and closes when it has finished.
 //
-// The class is declared in m_ShutdownDlg.h.
+// The class is declared in ShutdownDlg.h.
 //
 // Retail: FLServer.exe, class CShutdownDlg.
 
 #include "StdAfx.h"
 #include "ShutdownDlg.h"
-#include "FLServer.h"
+#include "FLServerApp.h"
 
 namespace
 {

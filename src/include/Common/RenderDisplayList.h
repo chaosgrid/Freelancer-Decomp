@@ -534,7 +534,7 @@ public:
     {
     public:
         // FUN_0632a2f0, set_style(Id, Attrs)'s body: erases every node and appends one
-        // TRANode carrying attrs (common_renderdisplaylist.cpp).
+        // TRANode carrying attrs (RenderDisplayList.cpp).
         void ResetToAttributes(TextRenderAttributes const& attrs);
     };
 

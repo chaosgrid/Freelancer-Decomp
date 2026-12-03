@@ -1,7 +1,7 @@
 // The formations database: the [Formation] blocks of missions\formations.ini.
 //
 // The loader of the static game tables is in Core/GameTables.h; the zone population block
-// (ZonePopulation, TU30) is declared in m_SystemInfo.h and implemented in ZonePopulation.cpp.
+// (ZonePopulation, TU30) is declared in ZonePopulation.h and implemented in ZonePopulation.cpp.
 //
 // Retail: Content.dll, TU31 tail (06efc9b0-06efe100).
 

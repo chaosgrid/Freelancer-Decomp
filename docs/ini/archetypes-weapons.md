@@ -8,72 +8,72 @@ Weapon dependency order matters: a `Gun`'s `projectile_archetype` and a `Munitio
 
 ## Launcher keys (`Gun`, `MineDropper`, `CounterMeasureDropper`)
 
-All three sections are `Launcher` records: `Root` + `Equipment` + `AttachedEquipment` keys (see the equipment page) plus the keys below ([common_archetype_weapons.cpp:61](../../src/Common/Archetypes/common_archetype_weapons.cpp#L61)).
+All three sections are `Launcher` records: `Root` + `Equipment` + `AttachedEquipment` keys (see the equipment page) plus the keys below ([ArchetypeWeapons.cpp:61](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L61)).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `damage_per_fire` | float | 0.0 | Damage value of one shot (informational for AI/UI). | [L66](../../src/Common/Archetypes/common_archetype_weapons.cpp#L66) |
-| `power_usage` | float | 0.0 | Energy per shot. | [L72](../../src/Common/Archetypes/common_archetype_weapons.cpp#L72) |
-| `refire_delay` | float | 0.0 | Seconds between shots. | [L78](../../src/Common/Archetypes/common_archetype_weapons.cpp#L78) |
-| `muzzle_velocity` | float | 0.0 | Projectile launch speed. | [L84](../../src/Common/Archetypes/common_archetype_weapons.cpp#L84) |
-| `projectile_archetype` | id (whole value) | 0 | Nickname of the `Munition` / `Mine` / `CounterMeasure` fired. | [L90](../../src/Common/Archetypes/common_archetype_weapons.cpp#L90) |
-| `use_animation` | cstr (whole value) | empty | Animation script played when the launcher fires. | [L96](../../src/Common/Archetypes/common_archetype_weapons.cpp#L96) |
+| `damage_per_fire` | float | 0.0 | Damage value of one shot (informational for AI/UI). | [L66](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L66) |
+| `power_usage` | float | 0.0 | Energy per shot. | [L72](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L72) |
+| `refire_delay` | float | 0.0 | Seconds between shots. | [L78](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L78) |
+| `muzzle_velocity` | float | 0.0 | Projectile launch speed. | [L84](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L84) |
+| `projectile_archetype` | id (whole value) | 0 | Nickname of the `Munition` / `Mine` / `CounterMeasure` fired. | [L90](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L90) |
+| `use_animation` | cstr (whole value) | empty | Animation script played when the launcher fires. | [L96](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L96) |
 
 `MineDropper` has no other keys.
 
-## `[Gun]`  ([common_archetype_weapons.cpp:263](../../src/Common/Archetypes/common_archetype_weapons.cpp#L263))
+## `[Gun]`  ([ArchetypeWeapons.cpp:254](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L254))
 
 Launcher keys plus:
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `dispersion_angle` | float, degrees | 0.0 | Converted to radians (multiplied by 0.017453292) on read. | [L268](../../src/Common/Archetypes/common_archetype_weapons.cpp#L268) |
-| `auto_turret` | bool | false | Gun is a turret (its hardpoint type becomes `hp_turret`). | [L275](../../src/Common/Archetypes/common_archetype_weapons.cpp#L275) |
-| `turn_rate` | float, degrees/s | 15 deg (0.2617994 rad) | Converted to radians on read. | [L281](../../src/Common/Archetypes/common_archetype_weapons.cpp#L281) |
-| `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 (limits not valid) | Stored as given (no radian conversion). The limits become "valid" only if `max - min` is between 1 and 360 inclusive; otherwise the values are kept but the validity flag stays off. | [L288](../../src/Common/Archetypes/common_archetype_weapons.cpp#L288) |
-| `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 (limits not valid) | Same rule as `gun_azimuth`. | [L301](../../src/Common/Archetypes/common_archetype_weapons.cpp#L301) |
-| `hp_gun_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the gun fits, one per parameter up to the first empty one. A name that is not in the table is skipped silently. Repeated keys **append**. An empty list means the built-in list of 23 types (`hp_gun`, `hp_gun_special_1..10`, `hp_turret_special_1..10`, `hp_torpedo_special_1..2`). | [L313](../../src/Common/Archetypes/common_archetype_weapons.cpp#L313) |
+| `dispersion_angle` | float, degrees | 0.0 | Converted to radians (multiplied by 0.017453292) on read. | [L259](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L259) |
+| `auto_turret` | bool | false | Gun is a turret (its hardpoint type becomes `hp_turret`). | [L266](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L266) |
+| `turn_rate` | float, degrees/s | 15 deg (0.2617994 rad) | Converted to radians on read. | [L272](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L272) |
+| `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 (limits not valid) | Stored as given (no radian conversion). The limits become "valid" only if `max - min` is between 1 and 360 inclusive; otherwise the values are kept but the validity flag stays off. | [L279](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L279) |
+| `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 (limits not valid) | Same rule as `gun_azimuth`. | [L292](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L292) |
+| `hp_gun_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the gun fits, one per parameter up to the first empty one. A name that is not in the table is skipped silently. Repeated keys **append**. An empty list means the built-in list of 23 types (`hp_gun`, `hp_gun_special_1..10`, `hp_turret_special_1..10`, `hp_torpedo_special_1..2`). | [L304](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L304) |
 
 The *effective* hardpoint type reported for a gun is `hp_turret` when `auto_turret` is true, otherwise "none" when `projectile_archetype` is empty, else the `HpType` of its `Munition` (looked up through `projectile_archetype`, with no check for a missing record).
 
-## `[CounterMeasureDropper]`  ([L410](../../src/Common/Archetypes/common_archetype_weapons.cpp#L410))
+## `[CounterMeasureDropper]`  ([L400](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L400))
 
 Launcher keys plus:
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `ai_range` | float | 0.0 | AI trigger range; **stored squared** (`ai_range * ai_range`). | [L415](../../src/Common/Archetypes/common_archetype_weapons.cpp#L415) |
+| `ai_range` | float | 0.0 | AI trigger range; **stored squared** (`ai_range * ai_range`). | [L405](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L405) |
 
 ## Projectile keys (`Munition`, `Mine`, `CounterMeasure`)
 
-`Projectile` is a `Root` + `Equipment` record (not attached equipment) ([L456](../../src/Common/Archetypes/common_archetype_weapons.cpp#L456)).
+`Projectile` is a `Root` + `Equipment` record (not attached equipment) ([L444](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L444)).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `lifetime` | float | 0.0 | Seconds the projectile lives. | [L461](../../src/Common/Archetypes/common_archetype_weapons.cpp#L461) |
-| `owner_safe_time` | float | -1.0 | Seconds during which the projectile cannot hit its owner. | [L467](../../src/Common/Archetypes/common_archetype_weapons.cpp#L467) |
-| `requires_ammo` | bool | false (`Mine` and `CounterMeasure`: true) | Firing consumes ammunition. | [L473](../../src/Common/Archetypes/common_archetype_weapons.cpp#L473) |
-| `force_gun_ori` | bool | false | Projectile takes the gun's orientation. | [L479](../../src/Common/Archetypes/common_archetype_weapons.cpp#L479) |
-| `loot_appearance` | equipment nickname | none (the projectile itself) | Equipment whose model is shown as loot (resolved at read time). | [helper L151](../../src/Common/Archetypes/common_archetype.cpp#L151), [call L485](../../src/Common/Archetypes/common_archetype_weapons.cpp#L485) |
+| `lifetime` | float | 0.0 | Seconds the projectile lives. | [L449](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L449) |
+| `owner_safe_time` | float | -1.0 | Seconds during which the projectile cannot hit its owner. | [L455](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L455) |
+| `requires_ammo` | bool | false (`Mine` and `CounterMeasure`: true) | Firing consumes ammunition. | [L461](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L461) |
+| `force_gun_ori` | bool | false | Projectile takes the gun's orientation. | [L467](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L467) |
+| `loot_appearance` | equipment nickname | none (the projectile itself) | Equipment whose model is shown as loot (resolved at read time). | [helper L151](../../src/Common/Archetypes/Archetype.cpp#L151), [call L473](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L473) |
 
-## `[Munition]`  ([L541](../../src/Common/Archetypes/common_archetype_weapons.cpp#L541))
+## `[Munition]`  ([L526](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L526))
 
 Projectile keys plus the following. Object type is preset to `BULLET`.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `damage` or `hull_damage` | float | 0.0 | Hull damage. Both spellings set the same field. | [L546](../../src/Common/Archetypes/common_archetype_weapons.cpp#L546) |
-| `energy_damage` | float | 0.0 | Damage to shields/energy. | [L552](../../src/Common/Archetypes/common_archetype_weapons.cpp#L552) |
-| `weapon_type` | id (whole value) | 0 | Weapon-type record (damage multiplier table). | [L558](../../src/Common/Archetypes/common_archetype_weapons.cpp#L558) |
-| `motor` | id (whole value) | 0 | `[Motor]` nickname; empty means no motor (range = `lifetime * muzzle_velocity`). | [L564](../../src/Common/Archetypes/common_archetype_weapons.cpp#L564) |
-| `seeker` | `dumb` \| `lock` | none (0) | `dumb` = 1, `lock` = 2 (case-insensitive), any other value = 0 (not seeking). A non-zero seeker changes the object type to `GUIDED`, otherwise `BULLET`. | [L570](../../src/Common/Archetypes/common_archetype_weapons.cpp#L570) |
-| `time_to_lock` | float | 0.0 | Seconds needed to lock. | [L588](../../src/Common/Archetypes/common_archetype_weapons.cpp#L588) |
-| `seeker_range` | float | 0.0 | Lock range. | [L594](../../src/Common/Archetypes/common_archetype_weapons.cpp#L594) |
-| `seeker_fov_deg` | float, degrees | cos 0 = 1.0 | **Stored as the cosine** of the angle in radians. | [L600](../../src/Common/Archetypes/common_archetype_weapons.cpp#L600) |
-| `max_angular_velocity` | float | 100.0 | Turn rate limit of a guided projectile. | [L608](../../src/Common/Archetypes/common_archetype_weapons.cpp#L608) |
-| `detonation_dist` | float | 0.0 | Proximity fuse distance; **stored squared**. | [L614](../../src/Common/Archetypes/common_archetype_weapons.cpp#L614) |
-| `hp_type` | hardpoint-type name (`str[0]`) | `hp_gun` (4) | Hardpoint type the munition belongs to. A name that is not in the table also gives 4. | [L622](../../src/Common/Archetypes/common_archetype_weapons.cpp#L622) |
-| `cruise_disruptor` | bool | false | Munition disrupts cruise. | [L628](../../src/Common/Archetypes/common_archetype_weapons.cpp#L628) |
+| `damage` or `hull_damage` | float | 0.0 | Hull damage. Both spellings set the same field. | [L531](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L531) |
+| `energy_damage` | float | 0.0 | Damage to shields/energy. | [L537](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L537) |
+| `weapon_type` | id (whole value) | 0 | Weapon-type record (damage multiplier table). | [L543](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L543) |
+| `motor` | id (whole value) | 0 | `[Motor]` nickname; empty means no motor (range = `lifetime * muzzle_velocity`). | [L549](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L549) |
+| `seeker` | `dumb` \| `lock` | none (0) | `dumb` = 1, `lock` = 2 (case-insensitive), any other value = 0 (not seeking). A non-zero seeker changes the object type to `GUIDED`, otherwise `BULLET`. | [L555](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L555) |
+| `time_to_lock` | float | 0.0 | Seconds needed to lock. | [L573](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L573) |
+| `seeker_range` | float | 0.0 | Lock range. | [L579](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L579) |
+| `seeker_fov_deg` | float, degrees | cos 0 = 1.0 | **Stored as the cosine** of the angle in radians. | [L585](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L585) |
+| `max_angular_velocity` | float | 100.0 | Turn rate limit of a guided projectile. | [L593](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L593) |
+| `detonation_dist` | float | 0.0 | Proximity fuse distance; **stored squared**. | [L599](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L599) |
+| `hp_type` | hardpoint-type name (`str[0]`) | `hp_gun` (4) | Hardpoint type the munition belongs to. A name that is not in the table also gives 4. | [L607](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L607) |
+| `cruise_disruptor` | bool | false | Munition disrupts cruise. | [L613](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L613) |
 
 Example (synthetic):
 
@@ -90,31 +90,31 @@ lifetime = 6
 hp_type = hp_torpedo
 ```
 
-## `[Mine]`  ([L759](../../src/Common/Archetypes/common_archetype_weapons.cpp#L759))
+## `[Mine]`  ([L744](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L744))
 
 Projectile keys plus (object type preset to `MINE`):
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `linear_drag` | float | 0.0 | Drag. | [L764](../../src/Common/Archetypes/common_archetype_weapons.cpp#L764) |
-| `detonation_dist` | float | 0.0 | Detonation distance (stored as read, not squared). | [L770](../../src/Common/Archetypes/common_archetype_weapons.cpp#L770) |
-| `seek_dist` | float | 0.0 | Distance at which the mine starts to home in. | [L776](../../src/Common/Archetypes/common_archetype_weapons.cpp#L776) |
-| `acceleration` | float | -1.0 | Acceleration. | [L782](../../src/Common/Archetypes/common_archetype_weapons.cpp#L782) |
-| `top_speed` | float | 40.0 | Maximum speed. | [L788](../../src/Common/Archetypes/common_archetype_weapons.cpp#L788) |
+| `linear_drag` | float | 0.0 | Drag. | [L749](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L749) |
+| `detonation_dist` | float | 0.0 | Detonation distance (stored as read, not squared). | [L755](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L755) |
+| `seek_dist` | float | 0.0 | Distance at which the mine starts to home in. | [L761](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L761) |
+| `acceleration` | float | -1.0 | Acceleration. | [L767](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L767) |
+| `top_speed` | float | 40.0 | Maximum speed. | [L773](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L773) |
 
-## `[CounterMeasure]`  ([L844](../../src/Common/Archetypes/common_archetype_weapons.cpp#L844))
+## `[CounterMeasure]`  ([L829](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L829))
 
 Projectile keys plus:
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `linear_drag` | float | 0.0 | Drag. | [L849](../../src/Common/Archetypes/common_archetype_weapons.cpp#L849) |
-| `range` | float | 0.0 | Effect radius. | [L855](../../src/Common/Archetypes/common_archetype_weapons.cpp#L855) |
-| `diversion_pctg` | int (float truncated) | 0 | Chance (percent) that a missile is diverted. | [L861](../../src/Common/Archetypes/common_archetype_weapons.cpp#L861) |
+| `linear_drag` | float | 0.0 | Drag. | [L834](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L834) |
+| `range` | float | 0.0 | Effect radius. | [L840](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L840) |
+| `diversion_pctg` | int (float truncated) | 0 | Chance (percent) that a missile is diverted. | [L846](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L846) |
 
 ## Hardpoint-type names
 
-Table `HpTypeTable` ([common_archetype.cpp:47](../../src/Common/Archetypes/common_archetype.cpp#L47)); 63 entries, matched case-insensitively with the first match winning. Used by `Gun hp_gun_type`, `Munition hp_type`, `ShieldGenerator hp_type` / `hp_shield_type` and `Ship hp_type` (the ship's first parameter). The numeric value is stored in the record.
+Table `HpTypeTable` ([Archetype.cpp:47](../../src/Common/Archetypes/Archetype.cpp#L47)); 63 entries, matched case-insensitively with the first match winning. Used by `Gun hp_gun_type`, `Munition hp_type`, `ShieldGenerator hp_type` / `hp_shield_type` and `Ship hp_type` (the ship's first parameter). The numeric value is stored in the record.
 
 | Name | Value | Name | Value |
 |---|---|---|---|

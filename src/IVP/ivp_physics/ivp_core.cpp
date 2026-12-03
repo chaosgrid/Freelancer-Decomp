@@ -360,7 +360,7 @@ IVP_Core::IVP_Core(IVP_Real_Object* Owner, const IVP_U_Quat* InitialOrientation,
     // Step 7: initial position, zero pose delta, rotation-only matrix refresh,
     // then the matrix's own translation slot gets the same position again.
     // PosWorldFCore/DeltaWorldFCore are the plain 3-float `Vector` type
-    // (common_ini.h), not IVP_U_Point, hence the field-by-field copy.
+    // (VectorOps.h), not IVP_U_Point, hence the field-by-field copy.
     PosWorldFCore.x = InitialPosition->x;
     PosWorldFCore.y = InitialPosition->y;
     PosWorldFCore.z = InitialPosition->z;

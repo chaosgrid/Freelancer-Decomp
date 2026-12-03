@@ -1466,7 +1466,7 @@ bool IObjInspectImpl::IsDying() const
 
 // ===========================================================================
 // Retail Common.dll exports all 47 members of its VC6 std::vector<IObjInspect*>; the port
-// exports the modern instantiation. The importing declaration is in common_iface.h.
+// exports the modern instantiation. The importing declaration is in IObjInspectImpl.h.
 // ===========================================================================
 template class COMMON_API std::vector<IObjInspect*>;
 
@@ -1475,7 +1475,7 @@ template class COMMON_API std::vector<IObjInspect*>;
 // the low 3 bits of the flag byte and the low 29 bits of the next dword. Inlined in
 // HasReadyWeaponSlot and SetWatcherActive, where the port zero-initialises instead. No port
 // caller: its one retail caller, FUN_062e7a30 (SystemManagerTimerTable::FindClosestObstacleToAvoid,
-// common_obstacleavoidance.cpp), does not call it in the port. A named member rather than a
+// SystemManagerTimerTable.cpp), does not call it in the port. A named member rather than a
 // constructor, so EquipStatus has no user-provided constructor.
 // ---------------------------------------------------------------------------
 void EquipStatus::InitBits()

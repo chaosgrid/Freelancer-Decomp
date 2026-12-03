@@ -1,8 +1,8 @@
 // IBehaviorManager, the AI behavior control interface of a ship, with its notification queue
 // nodes, event records and score records, and the BehaviorTypes lookups and type ids.
 //
-// Implemented in AI/common_behaviormanager.cpp and AI/common_behaviortypes.cpp. SystemManager
-// (common_systemmanager.h) is its AI core.
+// Implemented in AI/IBehaviorManager.cpp and AI/BehaviorTypes.cpp. SystemManager
+// (SystemManager.h) is its AI core.
 //
 // Retail: Common.dll, class IBehaviorManager.
 
@@ -15,7 +15,7 @@
 #include <cstddef>
 
 class SystemManager;
-class PathfindManager; // common_pathfind.h -- IBehaviorManager+0x0C
+class PathfindManager; // PathfindManager.h -- IBehaviorManager+0x0C
 class CBehavior;
 COMMON_API CBehavior* __cdecl CreateBehavior(int typeID);  // retail: CREATE_BEHAVIOR
 
@@ -46,7 +46,7 @@ COMMON_API CBehavior* __cdecl CreateBehavior(int typeID);  // retail: CREATE_BEH
 // (.text:062d2bff-062d2c08), and SystemManager's ctor builds that sub-object with
 // FUN_062ed570 (.text:062e62bf). Its [ESI+4] is the back-pointer to SystemManager.
 class IBehaviorManager;
-class CBehavior;   // common_behavior.h -- what the dispatch table holds
+class CBehavior;   // Behavior.h -- what the dispatch table holds
 
 COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj);
 
@@ -106,7 +106,7 @@ static_assert(sizeof(NotificationNode) == 0x24, "NotificationNode sizeof 0x24");
 // pair with `FST [EBP]` / `MOV [EBP+4],EDI` on a cursor stepping by 8, and reads it back with
 // `FLD [EBX+ECX*8]` / `MOV EDX,[EBX+ECX*8+4]` -- a float followed by the int behavior index it
 // came from. Weight is the candidate's transition weight for this tick (see the scoring block in
-// common_behaviormanager.cpp for how it is derived), BehaviorIndex the index into m_BehaviorDispatchTable
+// IBehaviorManager.cpp for how it is derived), BehaviorIndex the index into m_BehaviorDispatchTable
 // that produced it.
 struct BehaviorScore
 {
@@ -408,7 +408,7 @@ public:
     // retail. Not exported: Server.dll reaches it through the vptr (`MOV EDX,[ECX]; CALL
     // [EDX]`).
     // Event->Type selects one of eight cases; Event->Data is a per-case payload block whose
-    // offsets are listed on the definition in common_behaviormanager.cpp. Types above 7, and any event
+    // offsets are listed on the definition in IBehaviorManager.cpp. Types above 7, and any event
     // while m_CurrentBehaviorIndex == -1, are ignored.
     virtual void OnEvent(BehaviorManagerEvent const* event); // vftable 063a037c +0x00
 
@@ -454,7 +454,7 @@ public:
     // +0x00 is the compiler's vptr (virtual Slot00 above), matching retail's vftable 063a037c.
     IStateGraph* m_StateGraph;            // +0x04
     SystemManager* m_Sys;                 // +0x08
-    // +0x0C: the owned PathfindManager (common_pathfind.h). The ctor allocates it
+    // +0x0C: the owned PathfindManager (PathfindManager.h). The ctor allocates it
     // (.text:062d2327-062d2369: operator_new(0x580) + FUN_062db3b0(this)), the dtor deletes it
     // (.text:062d2573-062d25c4); UpdateBehaviorTick ticks it through FUN_062dd760, and
     // Server.dll's pub::AI::SubmitState calls its user-zone exports through this word.
@@ -613,7 +613,7 @@ namespace BehaviorTypes
 
 // The behavior type ids get_behavior_id / get_behavior_name, IBehaviorManager::get_behavior_id
 // and pub::AI::get_behavior_id deal in: the order of the behavior registry (the
-// TBehaviorTypeDesc statics of common_behaviortypes.cpp, ctors 062d0bb0 .. 062d15b0).
+// TBehaviorTypeDesc statics of BehaviorTypes.cpp, ctors 062d0bb0 .. 062d15b0).
 enum BehaviorTypeID
 {
     BEHAVIOR_NULL = 0,

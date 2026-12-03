@@ -10,13 +10,14 @@
 #include "RandomMissions/RandomMissionMachine.h"
 
 #include "Bases/BaseDB.h"                 // CContentBase, FindContentBaseInfo
-#include "NPCs/ShipBase.h"           // CContentShipBase directives
-#include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance, SpacePop*
+#include "NPCs/ContentShipBase.h"           // CContentShipBase directives
+#include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance
+#include "SpaceSupport/SpacePop.h"     // the SpacePop flag and sphere accessors
 #include "Core/ContentPlayerState.h"     // CContentPlayerState, FindContentPlayerState*
 #include "SpaceSupport/DockQueues.h"             // RemoveFromFormation
 #include "Comms/Gcs.h"                    // g_GcsConversationManager
 #include "Missions/MissionObjList.h"         // CreateObjListDirective, CObjListStayInRange, CObjListGotoVec
-#include "NPCs/NpcShip.h"                // CContentNpcShip
+#include "NPCs/ContentNpcShip.h"                // CContentNpcShip
 #include "RandomMissions/RandomMissionObject.h"    // CRandomMissionObject
 #include "Core/ContentRef.h"              // RefHandle
 #include "Universe/SystemInfo.h"             // CSystemInfo::SystemId
@@ -89,7 +90,7 @@ namespace
     using pub::Controller::Message;
 
     // A controller event (type 4) of message MessageId. The event's int +0x08 (named
-    // ControllerId in common_net.h) is the controller message id, cast back after the type test.
+    // ControllerId in Net.h) is the controller message id, cast back after the type test.
     CSMControllerEvent const* RmControllerOf(CSMEventData const* event, Message messageID)
     {
         if (event->GetEventType() != SMET_CONTROLLER)

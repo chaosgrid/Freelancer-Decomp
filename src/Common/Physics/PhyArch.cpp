@@ -2,7 +2,7 @@
 // the map of PhyArch::Part records, one per part.
 //
 // Called from Archetype::Root::load after the mesh is bound. The Part type and GetDefaultPart
-// are declared in common_phyarch.h.
+// are declared in PhyArch.h.
 //
 // Retail: Common.dll, Common\PhyArch.cpp.
 
@@ -143,7 +143,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
     desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
     desc.m_FindHandle = 0xFFFFFFFF;
     IFileSystem* filesys = nullptr;
-    // FileSystemDesc begins with AGGDESC's {size, interface name} (readfile.h).
+    // FileSystemDesc begins with AGGDESC's {size, interface name} (ReadFile.h).
     if (DALib::g_Data->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&filesys)) != 0)
     {
         PhyArch_Release(filesys);

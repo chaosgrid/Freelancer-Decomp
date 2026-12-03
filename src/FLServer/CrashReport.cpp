@@ -1,7 +1,7 @@
 // FLServer.exe crash reporting: the unhandled-exception filter. It closes a hosted DirectPlay
 // session (CDPServer::CrashCleanup), runs dxdiag, and hands the crash report to Dr. Watson.
 //
-// Non-MFC translation unit on purpose: no StdAfx.h, so dalib_net.h and common_errorhandler.h
+// Non-MFC translation unit on purpose: no StdAfx.h, so Net.h and ErrorHandler.h
 // can be included without the MFC CObject clash. InstallCrashHandler is declared in
 // CrashReport.h.
 //

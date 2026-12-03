@@ -1,7 +1,7 @@
 // Helpers shared by the Equipment translation units (namespace CmnCequip); internal to
 // Common.dll, not part of the exported interface.
 //
-// The functions are defined in common_cequip.cpp. Retail calls the IEngine slots directly at
+// The functions are defined in Equip.cpp. Retail calls the IEngine slots directly at
 // every site, with no validity or null wrappers.
 
 #pragma once

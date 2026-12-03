@@ -32,7 +32,7 @@ using CServerRevertCameraPacket = CEmptyPacket<FLPACKET_SERVER_REVERT_CAMERA>;
 using CServerCancelMusicPacket = CEmptyPacket<FLPACKET_SERVER_CANCEL_MUSIC>;
 
 // 0x41 FLPACKET_SERVER_BURNFUSE. RC 06b4c710 / ctor 06b4c750, RS 06be7310 / 06be7350.
-// The argument is ServerBurnFuseInfo (rpc_iclient_args.h). Wire: three dwords, word,
+// The argument is ServerBurnFuseInfo (IClientArgs.h). Wire: three dwords, word,
 // two floats (x87 on encode, raw on decode), byte.
 class CServerBurnFusePacket : public CDAPacket {
 public:
@@ -169,7 +169,7 @@ public:
 
 // 0x51 FLPACKET_SERVER_USE_ITEM. RC 06b4cda0 / ctor 06b4cde0, RS 06be79a0 / 06be79e0;
 // the ctor zeroes all three fields. The argument is PayloadServerUseItem
-// (rpc_iclient_args.h). Wire: dword, word, word.
+// (IClientArgs.h). Wire: dword, word, word.
 class CServerUseItemPacket : public CDAPacket {
 public:
     CServerUseItemPacket() : CDAPacket(FLPACKET_SERVER_USE_ITEM), m_ObjectID(0), m_EquipID(0), m_Count(0) {}
@@ -312,7 +312,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCWirePacketFactory<CServerPlayerListPacket>(outPacket);
     }
-    unsigned int m_Kind;            // +0x20  PLAYER_LIST_KIND_* (rpc_iclient_args.h): 0 clear
+    unsigned int m_Kind;            // +0x20  PLAYER_LIST_KIND_* (IClientArgs.h): 0 clear
                                   //        (SendServerPlayerListClear), 1 entry
                                   //        (SendServerPlayerListAdd), 2 drop (SendServerPlayerListRemove)
     wchar_t* m_Name;                // +0x24  owned, CRT heap

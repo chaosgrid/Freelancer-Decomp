@@ -8,7 +8,7 @@
 // Retail: Content.dll, TU15 (06ea5c10-06ea6d50).
 
 #include "Core/ContentInternal.h"
-#include "Core/ContentStaticIds.h" // TU15 static IDs 06ea5c10..06ea5df0
+#include "Core/StaticIDs.h" // TU15 static IDs 06ea5c10..06ea5df0
 #include "Core/ContentPlayerState.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"

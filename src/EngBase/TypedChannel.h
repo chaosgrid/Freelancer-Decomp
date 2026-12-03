@@ -52,17 +52,17 @@ struct CTypedChannel
     // IChannel::StopGraph and the standalone pass of LAB_066157f0, cleared by FUN_06611f90.
     unsigned char m_PlayState;                         // +0x38
 
-    // Typed-channel members the mixer drives (EngBaseTypedChannel.cpp).
+    // Typed-channel members the mixer drives (TypedChannel.cpp).
     void ApplyFromArchetype();
     unsigned long Tick(float dt);
 
-    // FUN_0661af70. Defined in EngBaseTypedChannel.cpp.
+    // FUN_0661af70. Defined in TypedChannel.cpp.
     unsigned long DACOM_API TimePlayable(const float* time);
 
-    // FUN_0661ad90. Defined in EngBaseTypedChannel.cpp.
+    // FUN_0661ad90. Defined in TypedChannel.cpp.
     unsigned long DACOM_API TryBindIfTimeValid(const PlayHeader* header);
 
-    // FUN_0661b120. Defined in EngBaseTypedChannel.cpp.
+    // FUN_0661b120. Defined in TypedChannel.cpp.
     unsigned long Collect(float t0, float t1, unsigned long mode, float* buf, unsigned long cap,
                           unsigned long* count);
 
@@ -81,7 +81,7 @@ struct CTypedChannel
     }
 
 private:
-    // FUN_0661acd0 (thiscall), called by both constructors. Defined in EngBaseTypedChannel.cpp.
+    // FUN_0661acd0 (thiscall), called by both constructors. Defined in TypedChannel.cpp.
     void ResetPlayState();
 };
 
@@ -161,7 +161,7 @@ struct CPosQuatTypedChannel : CTypedChannel
     Quaternion m_AppliedQuat;                          // +0x84
 
 private:
-    // Steps the retail functions inline twice (EngBaseTypedChannel.cpp): one sampling pass of
+    // Steps the retail functions inline twice (TypedChannel.cpp): one sampling pass of
     // LAB_0661c320, and the scaled end frame of LAB_0661bd30.
     void SampleXform(float time, const float** keyA, const float** keyB, float* alpha, Vector* xformed);
     void ScaledFrame(unsigned char last, Vector* out);

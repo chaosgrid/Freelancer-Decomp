@@ -17,8 +17,8 @@
 #include <cstring>
 
 // Static-initialisation order: g_TestString and ThrusterEquipConsts::INTERIOR/EXTERIOR_SOUND_NAME
-// are dynamically initialised; this TU follows common_equipdesc.cpp and precedes
-// common_loadout.cpp and common_goodinfo.cpp.
+// are dynamically initialised; this TU follows EquipDesc.cpp and precedes
+// Loadout.cpp and GoodList.cpp.
 
 using CmnGoods::PATH_CHARS;
 

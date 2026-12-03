@@ -1,4 +1,4 @@
-// Implementation of IVP_Real_Object (declared in src/include/ivp_real_object.h): object
+// Implementation of IVP_Real_Object (declared in src/include/IVP/ivp_real_object.h): object
 // construction and teardown, transformation matrices, enabling collision detection, phantom
 // conversion, the narrow-phase cache and the default surface manager.
 //

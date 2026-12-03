@@ -45,7 +45,7 @@ static bool HasBandwidth(unsigned int playerID)
 }
 
 // ObserverTrackedList -- Observer+0x08, retail's std::list<SystemTrackedObject*>. See
-// server_sysdb.h.
+// StarSystem.h.
 
 // Inside FUN_06cf51e0.
 ObserverTrackedList::ObserverTrackedList()
@@ -568,13 +568,13 @@ void CObserver::Update(double dt)
         DamageList damage;
         damage.SetDestroyed(false);
         // Retail's DmgCauseToString returns "???" for every cause (.text:062bbce0); the
-        // enumerator name is the port's (common_misc.h).
+        // enumerator name is the port's (DamageList.h).
         damage.SetCause(DamageCause::INITIAL_SYNC);
         damage.SetInflictorID(0);
         damage.SetInflictorOwnerPlayer(0);
 
         // vt+0x1a8; the pushed 0x40000000 is the float 2.0f, not a bitmask (see
-        // GameObject::GetDamageList in server_gameobject.h).
+        // GameObject::GetDamageList in SrvGameObject.h).
         obj->GetDamageList(damage, 2.0f);
 
         if (!damage.m_Entries.empty()) {
@@ -621,7 +621,7 @@ void CObserver::SendObjectUpdate(CommonUpdateObjectInfo const* rec)
 
 // ===========================================================================
 // The five "create this object on that player's client" notifiers. Declared in
-// server_sysdb.h. Retail's source file for all five is Observer.cpp (.rdata:06d669dc),
+// StarSystem.h. Retail's source file for all five is Observer.cpp (.rdata:06d669dc),
 // not StarSys.cpp; RTTI .?AVObserver@@ names the class.
 // ===========================================================================
 
@@ -1074,7 +1074,7 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 {
     // No null test on the view or its list head; every Observer ctor allocates the sentinel.
 
-    // +0x04 is never written (see SystemTrackedObject in server_sysdb.h).
+    // +0x04 is never written (see SystemTrackedObject in StarSystem.h).
     SystemTrackedObject* const record = new SystemTrackedObject;
     record->object = nullptr;
     record->createdOnClient = false;
@@ -1112,7 +1112,7 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 
 // ===========================================================================
 // The per-player object tracker that hangs off StarSystem+0x0C. Structures are in
-// server_sysdb.h.
+// StarSystem.h.
 // ===========================================================================
 
 // FUN_06cf7260's squared view radii: 2500^2, 5000^2 and 10000^2.

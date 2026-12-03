@@ -19,7 +19,7 @@
 // A member that retail emits into BOTH Common.dll and Server.dll, each with its own
 // body and its own ordinal -- what a shared header or a shared .cpp compiled into both
 // modules produces (e.g. CRemotePhysicsSimulation; see its class comment in
-// server_pub.h). A single class-level macro cannot express "dllexport in both
+// Pub.h). A single class-level macro cannot express "dllexport in both
 // modules", so these carry their own.
 //
 // freelancer.exe is the third such module: retail FreeLancer.exe exports its own copies

@@ -1,7 +1,7 @@
 // Declarations private to SoundStreamer.dll: the streaming sound handle, the streamer object and
 // its factory, stream states and the DirectSound identifiers it uses.
 //
-// The ABI that other modules see is src/include/soundstreamer.h; the implementation is in
+// The ABI that other modules see is src/include/SoundStreamer/SoundStreamer.h; the implementation is in
 // SoundStreamer.cpp.
 //
 // Retail: SoundStreamer.dll.

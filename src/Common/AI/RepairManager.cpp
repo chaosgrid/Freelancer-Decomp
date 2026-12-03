@@ -26,7 +26,7 @@
 
 // ============================================================================
 // RepairManager / PotionHelper / HullHelper / ShieldHelper -- SystemManager+0x14A8.
-// RTTI-attested (see common_systemmanager.h).
+// RTTI-attested (see SystemManager.h).
 // ============================================================================
 CPotionHelper::CPotionHelper()
     : m_State(POTION_STATE_ARMED)  // +0x04
@@ -142,7 +142,7 @@ bool CRepairManager::Enumerate(unsigned short const& id, Archetype::CEquipmentAr
 // ============================================================================
 // FUN_062ecfb0. Copies the repair timings from the personality of the formation leader (when
 // leaderMakesMeTougher applies) or else of the owner. Structural twin of
-// RefreshWeaponFireControlConfig (FUN_062eb6c0, common_aifirecontrol.cpp), including the
+// RefreshWeaponFireControlConfig (FUN_062eb6c0, AIFireControl.cpp), including the
 // Owner->m_LeaderParamsBorrowed = 1 latch. Retail does not test ExternalIface or the get_sys() result.
 // Ghidra names the get_sys() call CPlayerTradeOffer::GetTargetPlayerID (an ICF fold).
 // Returns true on every path.

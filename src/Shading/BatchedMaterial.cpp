@@ -4,7 +4,7 @@
 //
 // The classes are declared in Material.h; the other material classes are in Material.cpp.
 //
-// Retail: Shading.dll, Src\Shading\Materials\g_BatchedMaterial.cpp.
+// Retail: Shading.dll, Src\Shading\Materials\BatchedMaterial.cpp.
 
 #include "Material.h"
 #include "Port/BitCast.h"

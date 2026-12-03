@@ -14,13 +14,13 @@
 
 #include <cstddef>
 
-// IRPTexture parameter types: the FileSystem interface is declared in readfile.h, the image
+// IRPTexture parameter types: the FileSystem interface is declared in ReadFile.h, the image
 // info record is the DirectX 8.1 SDK's D3DXIMAGE_INFO (d3dx8tex.h).
 struct IFileSystem;
 struct _D3DXIMAGE_INFO;
 
 
-// RP8-only names. IIDs are Iids::* (dacom_iids.h); IAggregateComponent is in dacom.h.
+// RP8-only names. IIDs are Iids::* (IIDs.h); IAggregateComponent is in DACOM.h.
 
 static const char g_Rp8ComponentName[] = "DirectX8";
 static const char g_Rp8DefaultSection[] = "RenderPipeline";

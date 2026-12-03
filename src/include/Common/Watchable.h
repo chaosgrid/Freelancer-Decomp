@@ -1,7 +1,7 @@
 // Watchable, the head of a chain of watchers, BaseWatcher, one link of that chain, and
 // CommReferrable, the holder of a message id prefix.
 //
-// Implemented in Core/common_watchable.cpp.
+// Implemented in Core/Watchable.cpp.
 //
 // Retail: Common.dll, classes Watchable, BaseWatcher and CommReferrable.
 
@@ -12,7 +12,7 @@
 
 #include <cstddef>
 
-class INIReader;       // common_ini.h
+class INIReader;       // INIReader.h
 
 // ---------------------------------------------------------------------------
 // Watchable — intrusive doubly-linked watcher list node

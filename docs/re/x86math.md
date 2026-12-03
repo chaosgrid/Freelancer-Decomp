@@ -2,7 +2,7 @@
 
 `x86math.dll` is a small DACOM module with fast 3D operations (matrices, transforms, quaternions, `InvSqrt`). EngBase, Common, RP9, RendComp, Shading, Thorn, alchemy, Deformable2, flmaterials, Content and Server use it.
 
-This page explains how to obtain the object, which types it has, and which numeric properties the port must keep. The port is `src/x86math/`. The public ABI is [src/include/x86math.h](../../src/include/x86math.h) (`I3DMathEngine`, `FMathDesc`). The types `Vector`, `Matrix`, `Transform` and `Quaternion` are in [src/include/math3d.h](../../src/include/math3d.h). The slots are described in the comments at the functions in `src/x86math/x86math.cpp`. The rules for calling interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
+This page explains how to obtain the object, which types it has, and which numeric properties the port must keep. The port is `src/X86Math/`. The public ABI is [src/include/X86Math/X86Math.h](../../src/include/X86Math/X86Math.h) (`I3DMathEngine`, `FMathDesc`). The types `Vector`, `Matrix`, `Transform` and `Quaternion` are in [src/include/Math/Math3D.h](../../src/include/Math/Math3D.h). The slots are described in the comments at the functions in `src/X86Math/X86Math.cpp`. The rules for calling interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
 
 ## How to obtain the object
 
@@ -25,7 +25,7 @@ The name is compared bytewise with `"3DMathEngine"` (13 bytes). `QueryInterface`
 - `Transform`: 48 bytes, a `Matrix` and the translation at `+0x24`.
 - `Quaternion`: 16 bytes `{W,X,Y,Z}` (scalar first).
 
-The slot order of `I3DMathEngine` does not match the reconstruction in the Liberty `3dMath.h`. The vtable of the original defines the order. The port's interface has the original's 26 slots; `QuatSlerp` (`+0x58`) takes the weight by value and reads it from its own stack slot, as in the original. The port's callers in alchemy.dll and thorn.dll push the weight as a raw dword, as the original's callers do, through the helper `I3DMathEngineQuatSlerpRaw` in `x86math.h`, which is not part of the interface.
+The slot order of `I3DMathEngine` does not match the reconstruction in the Liberty `3dMath.h`. The vtable of the original defines the order. The port's interface has the original's 26 slots; `QuatSlerp` (`+0x58`) takes the weight by value and reads it from its own stack slot, as in the original. The port's callers in alchemy.dll and thorn.dll push the weight as a raw dword, as the original's callers do, through the helper `I3DMathEngineQuatSlerpRaw` in `X86Math.h`, which is not part of the interface.
 
 ## Numeric behaviour that must not be simplified
 

@@ -29,7 +29,7 @@ enum FaceTargetKind
 // still null), +0x94 = 1.0f, +0x98 = 0.61f, +0x9c = pi/16, +0xa8 = pi,
 // +0xbc = 0.976563f. Other bytes are left uninitialized.
 //
-// Slot 0 LAB_062d6820, slot 1 LAB_062d68b0 (common_faceidea.cpp), slot 3
+// Slot 0 LAB_062d6820, slot 1 LAB_062d68b0 (FaceIdea.cpp), slot 3
 // LAB_062d74d0 (0x10), slot 4 LAB_062d74e0: Handle->Thrust.SetAxisThrottle(zero).
 //
 // Setters: GotoBehavior+0xa4 and BuzzBehavior+0xa4 are FaceIdeas (FUN_062d6750 on
@@ -57,8 +57,8 @@ public:
     // FUN_062e5b50 query, m_AngleWeight9c = pi/16 and m_UpValid = 0.
     bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext) override;
 
-    // Slot 1, LAB_062d68b0 (common_faceidea.cpp; helpers shared with
-    // DodgeIdea::Update in common_aisteer.cpp).
+    // Slot 1, LAB_062d68b0 (FaceIdea.cpp; helpers shared with
+    // DodgeIdea::Update in AISteer.cpp).
     int Update(float deltaTime) override;
 
     short GetKind() const override { return 0x10; }

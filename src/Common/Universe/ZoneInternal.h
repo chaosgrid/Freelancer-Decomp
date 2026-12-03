@@ -1,4 +1,4 @@
-// Helpers shared by common_zone.cpp and common_zone_cull.cpp: the zone geometry records (sphere,
+// Helpers shared by Zone.cpp and ZoneCull.cpp: the zone geometry records (sphere,
 // segment, frame, ellipsoid), the vector and math-engine wrappers and the ellipsoid radius helpers.
 //
 // Private to those two files. The functions are inline and the variable is an inline variable, so
@@ -24,7 +24,7 @@
 
 // .data:DAT_0658a9b0 -- Systems.cpp's own 3DMathEngine pointer, fetched through
 // FUN_06391cf0 the first time a zone function needs it (every use site tests it first).
-// Defined in common_zone.cpp.
+// Defined in Zone.cpp.
 inline CI3DMathEngine* g_ZoneMathEngine = nullptr;
 
 char const g_SystemsSource[] = "E:\\FL\\Scratch\\Source\\Common\\Systems.cpp";
@@ -55,7 +55,7 @@ struct ZoneFrame
     float m_Dim[3];       // +0x30
 
     // FUN_0633daa0 (thiscall, the frame's dim holding half extents): signed squared distance
-    // from Point to the box surface, negative inside (common_zone_cull.cpp).
+    // from Point to the box surface, negative inside (ZoneCull.cpp).
     double BoxSignedDistanceSq(Vector const& point) const;
 };
 static_assert(sizeof(ZoneFrame) == 0x3c, "FZoneFrame is 0x3c bytes");
@@ -66,7 +66,7 @@ struct CullPlane
     Vector m_Normal; // +0x00
     float m_D;       // +0x0c
 
-    // FUN_0632f8b0 (thiscall): the plane through Point with normal N (common_zone_cull.cpp).
+    // FUN_0632f8b0 (thiscall): the plane through Point with normal N (ZoneCull.cpp).
     void Set(Vector const& point, Vector const& n);
 };
 
@@ -129,10 +129,10 @@ struct ZoneEllipsoid
         return sqrt(product) / sum;
     }
 
-    // FUN_0633cb50: which side of Plane the ellipsoid lies (common_zone_cull.cpp).
+    // FUN_0633cb50: which side of Plane the ellipsoid lies (ZoneCull.cpp).
     int PlaneSide(CullPlane const& plane) const;
 
-    // FUN_0633dd10: Point's distance outside the surface (common_zone_cull.cpp).
+    // FUN_0633dd10: Point's distance outside the surface (ZoneCull.cpp).
     double SignedDistance(Vector const& point) const;
 };
 static_assert(sizeof(ZoneEllipsoid) == 0x60, "FZoneEllipsoid is 0x60 bytes");

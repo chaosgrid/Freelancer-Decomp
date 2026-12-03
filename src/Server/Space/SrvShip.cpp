@@ -1,7 +1,7 @@
 // Ship, the server wrapper for a ship: creation, per-frame update, zone damage, launch and
 // jump-in, throttle and strafe input, jettison of cargo, and formation and follow leaders.
 //
-// The class is declared in server_gameobject.h.
+// The class is declared in SrvGameObject.h.
 //
 // Retail: Server.dll, class Ship.
 
@@ -25,7 +25,7 @@
 // ---------------------------------------------------------------------------
 
 // .text:06d00e80. The Jettison EquipDescList (+0xA0..+0xA8) is built before
-// this body and the EquipIdMaker at +0xC4 last. See server_gameobject.h for the
+// this body and the EquipIdMaker at +0xC4 last. See SrvGameObject.h for the
 // layout.
 CSrvShip::CSrvShip()
 {
@@ -136,7 +136,7 @@ void CSrvShip::TickZoneDamage(float dt)
         return;
 
     // Retail builds the list inline and stores the cause directly. Cause 8 has
-    // no name in DamageCause (common_misc.h names 0..5 only).
+    // no name in DamageCause (DamageList.h names 0..5 only).
     DamageList damage;
     damage.m_Cause = DamageCause::ZONE_DAMAGE;
 
@@ -459,7 +459,7 @@ bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
     // cobject() call, and the ship's own id is fetched per follower.
     auto notifyFollower = [this](ObjRWWatcher const& entry)
     {
-        // W != 0 -> W - 8, tested for 0 (CShip's typed watcher, common_cobject.h).
+        // W != 0 -> W - 8, tested for 0 (CShip's typed watcher, Ship.h).
         IObjRW* const follower = entry.Get();
         if (follower == nullptr)
             return;

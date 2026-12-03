@@ -28,8 +28,8 @@ class INIReader;
 class CObjListDirective;
 struct CContentPlayerState;
 struct Formation;              // Formations.h (TU31 formations.ini record)
-struct CSystemInfo;             // m_SystemInfo.h (TU58)
-struct SystemZone;             // m_SystemInfo.h (TU64)
+struct CSystemInfo;             // SystemInfo.h (TU58)
+struct SystemZone;             // SystemZoneEnumerator.h (TU64)
 
 // =======================================================================================
 // TU31 (06efb550-06efc9a7) -- the parameters of a random encounter ([RandomEncounter] /
@@ -105,7 +105,7 @@ public:
     // DockTarget -> CSystemInfo::CreateNpcShips. False when the player has no system, no
     // formation is picked or no npc_ship arch fits a ship.
     // Choices / Names are the TU38 +0x8c record's lists at +0x3c / +0x48: the snapshot writer
-    // FUN_06f130b0 (MissionSave.cpp) builds Choices as {npc +0x128 class ids,
+    // FUN_06f130b0 (MissionObjectSave.cpp) builds Choices as {npc +0x128 class ids,
     // 1.0f} and Names as the npcs' TString<0x30> nicknames -- the types declared here.
     bool SpawnFormation(Transform const* placement, int count,
                         std::list<CObjListDirective*> const* directives,

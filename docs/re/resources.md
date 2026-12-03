@@ -2,7 +2,7 @@
 
 The client texts (IDS, infocard HTML, versions) are stored in resource DLLs that contain no code. The port rebuilds them from dumps of the original DLLs. This page explains where the sources come from, how the encoding is handled, and what counts as a resource project in the solution. The implementation is in `src/Resources/` (`import_decompiled_rc.py`, `ResourceDll.props`).
 
-The client IDS are in separate resource DLLs. `WinMain` calls `LoadLibrary("resources.dll")`, then `[Resources]` in `freelancer.ini` lists the others (`LoadClientIniData`, `dataconfig_progress.cpp`). The lookup uses `FindResourceExA(RT_STRING / RT_HTML)`.
+The client IDS are in separate resource DLLs. `WinMain` calls `LoadLibrary("resources.dll")`, then `[Resources]` in `freelancer.ini` lists the others (`LoadClientIniData`, `DataConfigProgress.cpp`). The lookup uses `FindResourceExA(RT_STRING / RT_HTML)`.
 
 ## Where the files come from
 

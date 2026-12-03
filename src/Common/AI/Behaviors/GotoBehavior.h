@@ -103,7 +103,7 @@ public:
     BaseWatcher m_Watcher310;      // +0x310 (8 bytes, ends +0x318). Zeroed by ctor;
                                   // unwatched via set(nullptr) by the real destructor.
     ICRSplineSegment m_Spline;    // +0x318 (ends +0x358). Real, already-ported type
-                                  // (common_aisteer.h).
+                                  // (ICRSplineSegment.h).
     float m_ArrivalRange;             // +0x358. Set to 200.0f by ctor (retail: 0x43480000).
     float m_MaxSpeed;               // +0x35c. Set to -1.0f by ctor (retail: 0xbf800000); OnApplyDirective: m_GotoOp.m_MaxSpeed.
     float m_MaxThrottle;                // +0x360. Set to 1.0f by ctor (retail: 0x3f800000).
@@ -146,13 +146,13 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 7 body, .text:062fdb80 (796 instructions). Returns the tri-state result (1/2/3)
-    // also stored in m_UpdateResult. See common_gotobehavior.cpp.
+    // also stored in m_UpdateResult. See GotoBehavior.cpp.
     int Update();
 
     // Slot 7: IBehaviorManager::UpdateBehaviorTick dispatches through vtable +0x1c.
     int OnUpdate() override { return Update(); }
 
-    // ---- Retail's own slots of .rdata:063a2284 (bodies in common_gotobehavior.cpp).
+    // ---- Retail's own slots of .rdata:063a2284 (bodies in GotoBehavior.cpp).
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;   //  1 LAB_062fd890 (RET 0xc)
     void OnEngage() override;                                             //  3 FUN_062fd920
     void OnDisengage() override;                                             //  4 FUN_062fd9c0

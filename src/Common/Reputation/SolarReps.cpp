@@ -3,7 +3,7 @@
 // SolarReps::LoadObjectVibesFromSystemINI runs over each system file before the Zone and Object
 // sections are parsed and seeds a Reputation::Vibe for every [Object] nickname, so that the
 // Vibe::Verify gate in CSolar::ReadObj can pass; FindSolarRep looks one up. The object database
-// itself (IObjDB) is declared in common_cobjdb.h.
+// itself (IObjDB) is declared in IObjDB.h.
 //
 // Retail: Common.dll.
 

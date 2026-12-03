@@ -1,7 +1,7 @@
 // Declarations of the texture library service: CTextureLibrary (ITextureLibrary2), texture
 // groups, and the playback state of animated textures.
 //
-// Retail: Shading.dll, Src\Shading\g_TextureLibrary\g_TextureLibrary.cpp.
+// Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp.
 
 #pragma once
 

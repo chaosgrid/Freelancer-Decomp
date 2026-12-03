@@ -9,7 +9,7 @@
 #pragma once
 
 // ===========================================================================
-// server_characterset.h -- the character-select list: the record Server.dll
+// CharacterSet.h -- the character-select list: the record Server.dll
 // builds for every saved character, the list IClient slot 13 (ch2 0x03
 // FLPACKET_SERVER_CHARACTERINFO) carries, and the ONE declaration Server.dll,
 // rpclocal.dll and freelancer.exe all read it through.
@@ -25,7 +25,7 @@
 // (.rdata:06d70924). freelancer.exe carries the same two descriptors
 // (.data:00615b24 / 00615b5c). So the record is `struct
 // CharacterSet::CharacterInfo` and the list is OwnerList<> of it -- the
-// template in common_metalist.h, whose MetaList<GoodDesc> bodies are
+// template in MetaList.h, whose MetaList<GoodDesc> bodies are
 // instruction-for-instruction what this instantiation compiled to:
 //   * CharacterInfoReq's teardown (.text:06d452c0 .. .text:06d45341) is
 //     OwnerList::free (record destructor FUN_06d45e50 + free, Data = 0, then

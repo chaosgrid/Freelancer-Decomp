@@ -3,7 +3,7 @@
 //
 // The controller sits at CObject+0x60 and integrates forces and torques each simulation step
 // (do_simulation_controller), or teleports the body when it is too far off (beam_to_target).
-// CRemotePhysicsController (common_remotephysics.cpp) is its other subclass.
+// CRemotePhysicsController (RemotePhysics.cpp) is its other subclass.
 //
 // Retail: Common.dll, class FLControllerGolem.
 
@@ -32,7 +32,7 @@ using namespace CmnPhySys;
 //   [7] +0x1c  beam_to_target -- LAB_06288950; _purecall in the abstract base (063a53dc). The
 //              integrator's teleport fallback (see beam_to_target).
 
-// FLControllerGolemParms is declared in common_physys_internal.h (PhySys::RCBegin builds one
+// FLControllerGolemParms is declared in PhySysInternal.h (PhySys::RCBegin builds one
 // too).
 
 // FUN_06342c40 + FUN_06343020: the two-stage default constructor of the tuning struct.

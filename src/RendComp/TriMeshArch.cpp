@@ -1,9 +1,9 @@
 // The g_TriMesh archetype (CTriMeshArch) and its face groups: reading the mesh from its UTF file
 // (vertex streams, corner indices), the face group editing interface (open a group, set its
 // material and indices, lock channels), edge angles, and triangle classification and clipping.
-// Declared in g_TriMesh.h.
+// Declared in TriMeshArch.h.
 //
-// Retail: RendComp.dll, Src\RendComp\g_TriMesh\TriMeshArchetype.cpp.
+// Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
 #include "TriMeshArch.h"
 

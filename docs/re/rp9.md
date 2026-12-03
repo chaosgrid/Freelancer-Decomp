@@ -6,7 +6,7 @@
 
 Build: `RP9.vcxproj` is part of the solution and builds `RP9.dll` into `bin\`, `bin_debug\` and `binasan\`. RP9 offers nothing that `rp8.dll` does not offer. The client has no code specific to Direct3D 9 and draws what it draws through the pipeline of the original.
 
-Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX9` in `[System]`. The name `DirectX8` is still declared in `src/include/render/factory_names.h` for the component of the original, but no module in the tree registers it.
+Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX9` in `[System]`. The name `DirectX8` is still declared in `src/include/Render/FactoryNames.h` for the component of the original, but no module in the tree registers it.
 
 ## Relation to rp8.dll
 
@@ -19,9 +19,9 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 ## Build and dependencies
 
 - RP9 is built with the Windows SDK only. No DirectX SDK is needed. `RP9.vcxproj` links `d3d9.lib`, `windowscodecs.lib`, `ddraw.lib`, `ole32.lib` and `version.lib`.
-- `RP_DIRECT3D9` (defined in `RP9.vcxproj`) selects the D3D9 branch of `render/d3d8_min.h`: `<d3d9.h>` instead of `d3d8.h`, `D3DLIGHT8 = D3DLIGHT9`, `D3DMATERIAL8 = D3DMATERIAL9` (identical layouts, checked by static_assert). `d3d8types.h` and `d3d9types.h` cannot be in one translation unit.
-- `src/RP9/Rp9Image.*` replaces the D3DX functions that `rp8.dll` links statically: `Rp9LoadSurfaceFromMemory`, `Rp9LoadSurfaceFromSurface`, `Rp9GetImageInfoFromMemory`, `Rp9LoadSurfaceFromFileInMemory`, `Rp9CreateTextureFromFileInMemory`, `Rp9CreateCubeTextureFromFileInMemory` and `Rp9SaveSurfaceToFileA`. They decode DDS, TGA and BMP themselves and use Windows Imaging Component for the other formats. No D3DX runtime DLL is needed next to the exe.
-- The error text for an HRESULT comes from `Rp9HrToString` (`Rp9Image.cpp`).
+- `RP_DIRECT3D9` (defined in `RP9.vcxproj`) selects the D3D9 branch of `SDK/D3D8Min.h`: `<d3d9.h>` instead of `d3d8.h`, `D3DLIGHT8 = D3DLIGHT9`, `D3DMATERIAL8 = D3DMATERIAL9` (identical layouts, checked by static_assert). `d3d8types.h` and `d3d9types.h` cannot be in one translation unit.
+- `src/RP9/Image.*` replaces the D3DX functions that `rp8.dll` links statically: `Rp9LoadSurfaceFromMemory`, `Rp9LoadSurfaceFromSurface`, `Rp9GetImageInfoFromMemory`, `Rp9LoadSurfaceFromFileInMemory`, `Rp9CreateTextureFromFileInMemory`, `Rp9CreateCubeTextureFromFileInMemory` and `Rp9SaveSurfaceToFileA`. They decode DDS, TGA and BMP themselves and use Windows Imaging Component for the other formats. No D3DX runtime DLL is needed next to the exe.
+- The error text for an HRESULT comes from `Rp9HrToString` (`Image.cpp`).
 
 ## The object and the data it hands out
 
@@ -58,7 +58,7 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 | `CopyRects(back → copy)` | no rect: `GetRenderTargetData`; with a window rect: `Rp9LoadSurfaceFromSurface(..., FILTER_NONE)` (the back buffer is lockable — lock_buffer requires it) |
 | `GetFrontBuffer(s)` | `GetFrontBufferData(0, s)` |
 | `Set/GetGammaRamp(...)` | `(0, ...)` — swap chain 0 |
-| D3DX 8.1 `CreateTexture/CubeTexture FromFileInMemory`, `LoadSurfaceFromMemory/FromSurface/FromFileInMemory`, `GetImageInfoFromFileInMemory`, `SaveSurfaceToFileA` | `Rp9CreateTextureFromFileInMemory`, `Rp9CreateCubeTextureFromFileInMemory`, `Rp9LoadSurfaceFromMemory`, `Rp9LoadSurfaceFromSurface`, `Rp9LoadSurfaceFromFileInMemory`, `Rp9GetImageInfoFromMemory`, `Rp9SaveSurfaceToFileA` (`Rp9Image.cpp`), with the same arguments and filters |
+| D3DX 8.1 `CreateTexture/CubeTexture FromFileInMemory`, `LoadSurfaceFromMemory/FromSurface/FromFileInMemory`, `GetImageInfoFromFileInMemory`, `SaveSurfaceToFileA` | `Rp9CreateTextureFromFileInMemory`, `Rp9CreateCubeTextureFromFileInMemory`, `Rp9LoadSurfaceFromMemory`, `Rp9LoadSurfaceFromSurface`, `Rp9LoadSurfaceFromFileInMemory`, `Rp9GetImageInfoFromMemory`, `Rp9SaveSurfaceToFileA` (`Image.cpp`), with the same arguments and filters |
 | `D3DXGetErrorStringA` | `Rp9HrToString` |
 | DirectDraw7 for the video-memory size | unchanged |
 
@@ -86,5 +86,5 @@ D3D8 returns every mode in one list, in runtime order. D3D9 enumerates per forma
 - The other `D3DCAPS9` dwords (apart from `RasterCaps` and `Caps2`) go into the D3D8 form with their D3D9 bits. RP8 does not read them, and `flconfigdatabase.txt` has no conditions on caps.
 - `WHQLLevel` is whatever D3D9 returns without `D3DENUM_WHQL_LEVEL`.
 - The HRESULT text in the logs comes from `Rp9HrToString` (`Unknown` for unknown codes) instead of D3DX 8.1.
-- Texture and cube-map loading: `Rp9Image.cpp` picks the format and the mip chain, and D3DX 8.1 does not.
+- Texture and cube-map loading: `Image.cpp` picks the format and the mip chain, and D3DX 8.1 does not.
 - `SetPipelineState` with an id outside 0..0xE writes nothing. RP8 writes into arbitrary object memory.

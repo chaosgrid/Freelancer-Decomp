@@ -4,25 +4,25 @@ Supporting INI files read by `Content.dll` for the mission layer: bar RTC script
 
 ## File location / how it is found
 
-All files are opened with `OpenContentDataIni(relative path)` ([ContentDataPath.cpp:16](../../src/Content/Core/ContentDataPath.cpp#L16)), i.e. relative to the Data directory from `freelancer.ini` ([freelancer-ini.md](freelancer-ini.md)). The fixed-name tables are loaded once at start-up by `LoadContentGameTables` ([GameTables.cpp:37](../../src/Content/Core/GameTables.cpp#L37)) in this order: `audio\voices_space_male.ini`, `audio\voices_space_female.ini`, `audio\voices_recognizable.ini` (each read twice: once for `[Voice]`/`[Sound]`, once for `[mVoiceProp]`), `missions\empathy.ini`, `missions\voice_properties.ini`, `missions\formations.ini`, `missions\pilots_*.ini`, `missions\npcships*.ini`, `missions\faction_prop.ini`, `equipment\commodities_per_faction.ini`, `missions\shipclasses.ini`, `ships\shiparch.ini` (second pass), `missions\lootprops.ini`, `scripts\GCS\GCSExcl.ini`, `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`. The open result is not tested: a missing file just loads nothing. Entries covered by this document: voices, voice_properties, GCSExcl, PTough; the rest are described in [ai-and-encounters.md](ai-and-encounters.md), [random-missions.md](random-missions.md) and [systems-and-bases.md](systems-and-bases.md). `missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp:177](../../src/Content/Bases/BaseSupport.cpp#L177)).
+All files are opened with `OpenContentDataIni(relative path)` ([DataPath.cpp:16](../../src/Content/Core/DataPath.cpp#L16)), i.e. relative to the Data directory from `freelancer.ini` ([freelancer-ini.md](freelancer-ini.md)). The fixed-name tables are loaded once at start-up by `LoadContentGameTables` ([GameTables.cpp:36](../../src/Content/Core/GameTables.cpp#L36)) in this order: `audio\voices_space_male.ini`, `audio\voices_space_female.ini`, `audio\voices_recognizable.ini` (each read twice: once for `[Voice]`/`[Sound]`, once for `[mVoiceProp]`), `missions\empathy.ini`, `missions\voice_properties.ini`, `missions\formations.ini`, `missions\pilots_*.ini`, `missions\npcships*.ini`, `missions\faction_prop.ini`, `equipment\commodities_per_faction.ini`, `missions\shipclasses.ini`, `ships\shiparch.ini` (second pass), `missions\lootprops.ini`, `scripts\GCS\GCSExcl.ini`, `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`. The open result is not tested: a missing file just loads nothing. Entries covered by this document: voices, voice_properties, GCSExcl, PTough; the rest are described in [ai-and-encounters.md](ai-and-encounters.md), [random-missions.md](random-missions.md) and [systems-and-bases.md](systems-and-bases.md). `missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp:177](../../src/Content/Bases/BaseSupport.cpp#L177)).
 
 Parsing is by `INI_Reader` (see [parsers.md](parsers.md)); keys and headers are case-insensitive, repeated keys are all delivered.
 
 ## RTC scripts (`[CharacterEncounter]` files)
 
-A "real-time cutscene" script drives a bar character: where it stands, which Thorn scripts it plays and what it offers. Files are started by `Act_AddRTC` and by the story ctor (`Mission_01b`: `missions\m01a\M001a_s006x_Li01_02_nrml.ini`, `missions\m01a\rtc_success.ini`). Parser: `FCharacterEncounter::Load` ([RtcScripts.cpp:43](../../src/Content/Bases/RtcScripts.cpp#L43)). If the file cannot be opened nothing is loaded.
+A "real-time cutscene" script drives a bar character: where it stands, which Thorn scripts it plays and what it offers. Files are started by `Act_AddRTC` and by the story ctor (`Mission_01b`: `missions\m01a\M001a_s006x_Li01_02_nrml.ini`, `missions\m01a\rtc_success.ini`). Parser: `FCharacterEncounter::Load` ([RTCScripts.cpp:43](../../src/Content/Bases/RTCScripts.cpp#L43)). If the file cannot be opened nothing is loaded.
 
 ### `[CharacterEncounter]`
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `Location` | 0: base nickname<br>1: room name | str (31)<br>str (63) | unset | Base and room the script belongs to (`pub::GetBaseID`, `pub::GF::FindLocation`). Later `relocate_player`/`start_room` default their base to this one. The script is only started if this base is the player's current base. | [L63](../../src/Content/Bases/RtcScripts.cpp#L63) |
-| `greet`, `walkup`, `action`, `offer`, `decision`, `accept`, `decline`, `reject` | 0: Thorn script name | str (63) | none | Script played at that stage of the encounter. Internal type codes: `greet` 0, `walkup` 1, `action` 2, `offer` 3, `decision` 4, `accept` 5, `decline`/`reject` 6 (both words give 6). The first matching entry of a type is used. | [L77](../../src/Content/Bases/RtcScripts.cpp#L77) |
-| `autoplay` | none | - | false | Presence of the key (any value) turns autoplay on. | [L90](../../src/Content/Bases/RtcScripts.cpp#L90) |
-| `mission_text_id` | 0: string id | int | 0 | Text of the mission the character offers. | [L94](../../src/Content/Bases/RtcScripts.cpp#L94) |
-| `nooffer_text_id` | 0: string id | int | 0 | Text shown when there is no offer. | [L100](../../src/Content/Bases/RtcScripts.cpp#L100) |
-| `relocate_player` | 0: room name or `Spaceflight`<br>1: base nickname (optional) | str (63)<br>str | 0 | Where the player is moved when the script runs; `Spaceflight` (case-insensitive) = launch to space. | [L104](../../src/Content/Bases/RtcScripts.cpp#L104) |
-| `start_room` | 0: room name<br>1: base nickname (optional) | str (63)<br>str | 0 | Room the script starts in. | [L120](../../src/Content/Bases/RtcScripts.cpp#L120) |
+| `Location` | 0: base nickname<br>1: room name | str (31)<br>str (63) | unset | Base and room the script belongs to (`pub::GetBaseID`, `pub::GF::FindLocation`). Later `relocate_player`/`start_room` default their base to this one. The script is only started if this base is the player's current base. | [L63](../../src/Content/Bases/RTCScripts.cpp#L63) |
+| `greet`, `walkup`, `action`, `offer`, `decision`, `accept`, `decline`, `reject` | 0: Thorn script name | str (63) | none | Script played at that stage of the encounter. Internal type codes: `greet` 0, `walkup` 1, `action` 2, `offer` 3, `decision` 4, `accept` 5, `decline`/`reject` 6 (both words give 6). The first matching entry of a type is used. | [L77](../../src/Content/Bases/RTCScripts.cpp#L77) |
+| `autoplay` | none | - | false | Presence of the key (any value) turns autoplay on. | [L90](../../src/Content/Bases/RTCScripts.cpp#L90) |
+| `mission_text_id` | 0: string id | int | 0 | Text of the mission the character offers. | [L94](../../src/Content/Bases/RTCScripts.cpp#L94) |
+| `nooffer_text_id` | 0: string id | int | 0 | Text shown when there is no offer. | [L100](../../src/Content/Bases/RTCScripts.cpp#L100) |
+| `relocate_player` | 0: room name or `Spaceflight`<br>1: base nickname (optional) | str (63)<br>str | 0 | Where the player is moved when the script runs; `Spaceflight` (case-insensitive) = launch to space. | [L104](../../src/Content/Bases/RTCScripts.cpp#L104) |
+| `start_room` | 0: room name<br>1: base nickname (optional) | str (63)<br>str | 0 | Room the script starts in. | [L120](../../src/Content/Bases/RTCScripts.cpp#L120) |
 
 Any other key is ignored (but still creates and discards an action record).
 
@@ -30,7 +30,7 @@ Any other key is ignored (but still creates and discards an action record).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `spot` | 0: placement name | str | none | A character placement ("spot") in the script's room that is reserved for the scene (`pub::GF::GetCharacterPlacementByName`); names that do not resolve are dropped. Repeatable. | [L144](../../src/Content/Bases/RtcScripts.cpp#L144) |
+| `spot` | 0: placement name | str | none | A character placement ("spot") in the script's room that is reserved for the scene (`pub::GF::GetCharacterPlacementByName`); names that do not resolve are dropped. Repeatable. | [L144](../../src/Content/Bases/RTCScripts.cpp#L144) |
 
 ### `[Char]`
 
@@ -38,10 +38,10 @@ One section per character role.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `actor` | 0: role name | str (31) | empty | Role name. Unless an `npc` was already given, a specific NPC (from `specific_npc.ini`) with the same nickname becomes the character. | [L163](../../src/Content/Bases/RtcScripts.cpp#L163) |
-| `spot` | 0: placement name | str | -1 | Placement the role stands at (the result of the lookup is not tested). | [L175](../../src/Content/Bases/RtcScripts.cpp#L175) |
-| `npc` | 0: specific NPC nickname | id | none | Selects the character from `specific_npc.ini`; replaces any earlier one. An unknown nickname is ignored. | [L181](../../src/Content/Bases/RtcScripts.cpp#L181) |
-| `fidget` | 0: fidget script name | str | empty | Idle animation script. | [L189](../../src/Content/Bases/RtcScripts.cpp#L189) |
+| `actor` | 0: role name | str (31) | empty | Role name. Unless an `npc` was already given, a specific NPC (from `specific_npc.ini`) with the same nickname becomes the character. | [L163](../../src/Content/Bases/RTCScripts.cpp#L163) |
+| `spot` | 0: placement name | str | -1 | Placement the role stands at (the result of the lookup is not tested). | [L175](../../src/Content/Bases/RTCScripts.cpp#L175) |
+| `npc` | 0: specific NPC nickname | id | none | Selects the character from `specific_npc.ini`; replaces any earlier one. An unknown nickname is ignored. | [L181](../../src/Content/Bases/RTCScripts.cpp#L181) |
+| `fidget` | 0: fidget script name | str | empty | Idle animation script. | [L189](../../src/Content/Bases/RTCScripts.cpp#L189) |
 
 ## `specific_npc.ini`
 
@@ -85,36 +85,36 @@ Valid `set_segment` names ([GenericScripts.cpp:40](../../src/Content/Bases/Gener
 
 ### Voice line durations (`voices_space_male.ini`, `voices_space_female.ini`, `voices_recognizable.ini`)
 
-Read by `LoadVoiceLines` ([Voices.cpp:30](../../src/Content/Comms/Voices.cpp#L30)) and sorted by (voice, message) so that comm lengths can be looked up. The three files share the voice table.
+Read by `LoadVoiceLines` ([Voices.cpp:36](../../src/Content/Comms/Voices.cpp#L36)) and sorted by (voice, message) so that comm lengths can be looked up. The three files share the voice table.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Voice]` `nickname` | 0: voice nickname | str | previous voice (0 at file start) | Selects the voice to which the following `[Sound]` sections belong (`pub::GetVoiceID`). | [L41](../../src/Content/Comms/Voices.cpp#L41) |
-| `[Sound]` `msg` | 0: message nickname | nick | 0 | Voice message id (`pub::GetNicknameId`). | [L51](../../src/Content/Comms/Voices.cpp#L51) |
-| `[Sound]` `duration` | 0: seconds | float | -1.0 | Length of the line. A `[Sound]` section whose duration stayed exactly -1.0 is dropped. | [L53](../../src/Content/Comms/Voices.cpp#L53) |
+| `[Voice]` `nickname` | 0: voice nickname | str | previous voice (0 at file start) | Selects the voice to which the following `[Sound]` sections belong (`pub::GetVoiceID`). | [L47](../../src/Content/Comms/Voices.cpp#L47) |
+| `[Sound]` `msg` | 0: message nickname | nick | 0 | Voice message id (`pub::GetNicknameId`). | [L57](../../src/Content/Comms/Voices.cpp#L57) |
+| `[Sound]` `duration` | 0: seconds | float | -1.0 | Length of the line. A `[Sound]` section whose duration stayed exactly -1.0 is dropped. | [L59](../../src/Content/Comms/Voices.cpp#L59) |
 
 ### Voice properties (`[mVoiceProp]`)
 
-Read from the same three voice files **and** from `missions\voice_properties.ini` by `LoadVoiceProperties` ([RandomMissionGen.cpp:1596](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1596)). A section for a voice that already has a record updates that record; flags and counts are merged.
+Read from the same three voice files **and** from `missions\voice_properties.ini` by `LoadVoiceProperties` ([Voices.cpp:104](../../src/Content/Comms/Voices.cpp#L104)). A section for a voice that already has a record updates that record; flags and counts are merged.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `voice` | 0: voice nickname | str | none | Selects the record. **Must be the first key** of the section: later keys write through the record that `voice` created (a section without `voice` dereferences a null record, as retail). | [L1614](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1614) |
-| `gender` | 0 | str | no flag | `male` (case-insensitive) sets flag 0x1; `female` (**case-sensitive**) sets 0x2; other words do nothing. | [L1641](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1641) |
-| `supports_roles` | 0...: role words | str | none | Case-sensitive words, each ORs flags: `combat_lev_1` 0x4000, `combat_lev_2` 0x4, `combat_lev_3` 0xc004, `scan` 0x8, `hail_hailee` 0x10, `hail_dock` 0x20, `dockrequest_dock` 0x40, `dockrequest_docker` 0x80, `behavior` 0x100, `misc_chatter` 0x200, `fidget` 0x400, `combat_dock` 0x800, `random_mission_ship` 0x1000, `mission_commission` 0x2000. Other words are ignored. | [L1650](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1650) |
-| `permutation_count` | 0: message nickname<br>1: count | nick<br>int | none | How many variants (permutations) of that message exist for the voice; a repeated nickname keeps the first count. | [L1686](../../src/Content/RandomMissions/RandomMissionGen.cpp#L1686) |
+| `voice` | 0: voice nickname | str | none | Selects the record. **Must be the first key** of the section: later keys write through the record that `voice` created (a section without `voice` dereferences a null record, as retail). | [L122](../../src/Content/Comms/Voices.cpp#L122) |
+| `gender` | 0 | str | no flag | `male` (case-insensitive) sets flag 0x1; `female` (**case-sensitive**) sets 0x2; other words do nothing. | [L149](../../src/Content/Comms/Voices.cpp#L149) |
+| `supports_roles` | 0...: role words | str | none | Case-sensitive words, each ORs flags: `combat_lev_1` 0x4000, `combat_lev_2` 0x4, `combat_lev_3` 0xc004, `scan` 0x8, `hail_hailee` 0x10, `hail_dock` 0x20, `dockrequest_dock` 0x40, `dockrequest_docker` 0x80, `behavior` 0x100, `misc_chatter` 0x200, `fidget` 0x400, `combat_dock` 0x800, `random_mission_ship` 0x1000, `mission_commission` 0x2000. Other words are ignored. | [L158](../../src/Content/Comms/Voices.cpp#L158) |
+| `permutation_count` | 0: message nickname<br>1: count | nick<br>int | none | How many variants (permutations) of that message exist for the voice; a repeated nickname keeps the first count. | [L194](../../src/Content/Comms/Voices.cpp#L194) |
 
 ## `PTough.ini`
 
-`missions\PTough.ini` maps a player's net worth to his rank ("toughness"). Read by `LoadPlayerToughnessScale` ([PlayerStateLoad.cpp:130](../../src/Content/Core/PlayerStateLoad.cpp#L130)): only the first `[PlayerToughnessScale]` section is read.
+`missions\PTough.ini` maps a player's net worth to his rank ("toughness"). Read by `LoadPlayerToughnessScale` ([ContentPlayerStateLoad.cpp:131](../../src/Content/Core/ContentPlayerStateLoad.cpp#L131)): only the first `[PlayerToughnessScale]` section is read.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); the toughness is clamped to 1..40 (0x28). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L147](../../src/Content/Core/PlayerStateLoad.cpp#L147) |
+| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); the toughness is clamped to 1..40 (0x28). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L148](../../src/Content/Core/ContentPlayerStateLoad.cpp#L148) |
 
 ## Base NPC records (`bribe`, `know`, `rumor`)
 
-These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (the section and its other keys - `misn`, `room`, appearance keys - belong to [systems-and-bases.md](systems-and-bases.md)); the parsers are in [BaseNpcRecords.cpp](../../src/Content/Bases/BaseNpcRecords.cpp), the loop in `LoadBaseNpc` ([BaseDB.cpp:57](../../src/Content/Bases/BaseDB.cpp#L57)). A record whose `Parse` returns false is **dropped silently**. Reputation levels (`level` below) index the threshold table 0.0, 0.2, 0.4, 0.6 ([BaseNpcRecords.cpp:41](../../src/Content/Bases/BaseNpcRecords.cpp#L41)): the player's feeling towards the NPC's faction must be at least that value.
+These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (the section and its other keys - `misn`, `room`, appearance keys - belong to [systems-and-bases.md](systems-and-bases.md)); the parsers are in [BaseNpcRecords.cpp](../../src/Content/Bases/BaseNpcRecords.cpp), the loop in `LoadBaseNpc` ([BaseDB.cpp:47](../../src/Content/Bases/BaseDB.cpp#L47)). A record whose `Parse` returns false is **dropped silently**. Reputation levels (`level` below) index the threshold table 0.0, 0.2, 0.4, 0.6 ([BaseNpcRecords.cpp:41](../../src/Content/Bases/BaseNpcRecords.cpp#L41)): the player's feeling towards the NPC's faction must be at least that value.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
@@ -124,7 +124,7 @@ These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (the s
 
 ## Story stage names
 
-Names used by `rumor`/`rumor_type2` and by `RankDiff.ini` (`rank_diff`); the table is `GContentStageNames` ([RandomMissionDB.cpp:58](../../src/Content/RandomMissions/RandomMissionDB.cpp#L58)). Values are the story stage numbers (the same numbers appear in `MissionNum` of the save game). Matching is case-insensitive.
+Names used by `rumor`/`rumor_type2` and by `RankDiff.ini` (`rank_diff`); the table is `GContentStageNames` ([RandomMissionDB.cpp:45](../../src/Content/RandomMissions/RandomMissionDB.cpp#L45)). Values are the story stage numbers (the same numbers appear in `MissionNum` of the save game). Matching is case-insensitive.
 
 | Name | Value | Name | Value | Name | Value |
 |---|---|---|---|---|---|

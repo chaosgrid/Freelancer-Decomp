@@ -1,4 +1,4 @@
-// The zone population block of a system zone (ZonePopulation, declared in m_SystemInfo.h):
+// The zone population block of a system zone (ZonePopulation, declared in ZonePopulation.h):
 // parsing a zone's "encounter" lines, validating them and spawning the encounters around a ship.
 //
 // Retail: Content.dll, TU30 (06ef8d40-06efb550).
@@ -17,7 +17,6 @@
 #include "NPCs/NpcArchetypes.h"
 #include "SpaceSupport/SpacePop.h"         // SpawnRequest
 #include "RandomMissions/RandomMissionDB.h"
-#include "RandomMissions/RandomMissionGen.h"
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
@@ -28,7 +27,7 @@
 #include <vector>
 
 // ---------------------------------------------------------------------------------------
-// TU30 -- the zone population block (m_SystemInfo.h). The ctor FUN_06ef8f90 is the member
+// TU30 -- the zone population block (ZonePopulation.h). The ctor FUN_06ef8f90 is the member
 // initialisers of ZonePopulation.
 // ---------------------------------------------------------------------------------------
 

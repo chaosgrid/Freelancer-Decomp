@@ -28,7 +28,7 @@
 // The channel/opcode pair and the FLPACKET_* name in each comment below come from the
 // retail packet registry FUN_06d960a0(packetFactory, channel << 16 | opcode,
 // "FLPACKET_...", factory); "size" is that packet class's operator new() size.
-// See src/rpclocal/rpc_packet_registry.cpp for the whole registry (protocol: docs/re/rpclocal.md).
+// See src/RPCLocal/PacketRegistry.cpp for the whole registry (protocol: docs/re/rpclocal.md).
 //
 // NAMES. Retail never decorated the IClient member names (rpclocal exports only the ctor,
 // operator= and vftable), so every name here is the port's, built by one rule:
@@ -64,7 +64,7 @@
 //   * byte blocks: `const unsigned char* data, unsigned int size` when the sender copies
 //     or borrows them; `unsigned char* data` when the packet TAKES the caller's
 //     operator-new block over and frees it in its destructor (ch1 0x13/0x17/0x19/0x1a/0x1c,
-//     see PayloadCommonBuffer in src/rpclocal/rpc_payloads.h).
+//     see PayloadCommonBuffer in src/RPCLocal/Payloads.h).
 #pragma once
 
 #include <list>
@@ -76,49 +76,49 @@ class CDAPacket;
 
 // Argument types. Every one is complete elsewhere; this header only names them, so the
 // class-key of each declaration matches its definition.
-class CharacterSet;                        // server_characterset.h
-class Vector;                               // common_ini.h
-struct CBaseHint;                            // common_goods.h (COMMON_API)
-struct ChatID;                             // server_types.h (by value)
-struct CollisionGroupDesc;                  // common_archetype.h (COMMON_API)
-struct Costume;                             // common_reputation.h (by value, 13 dwords)
-struct SetMissionMessageInfo;                  // rpc_iclient_args.h
-struct CShipCreateInfo;                     // server_createinfo.h
-struct CSolarCreateInfo;                    // server_createinfo.h
-struct DamageList;                          // common_misc.h (COMMON_API)
-struct EquipDesc;                           // common_goods.h (COMMON_API)
-struct EquipDescVector;                     // common_goods.h (COMMON_API)
-struct CommonUpdateObjectInfo;             // rpc_iclient_args.h
-struct MineExplosion;                      // server_sysdb.h
-struct FmtStr;                              // common_text.h
-struct PayloadServerActivateObject;        // rpc_iclient_args.h
-struct PayloadServerItemTractored;         // rpc_iclient_args.h
-struct PayloadServerSetDirective;          // rpc_iclient_args.h
-struct PayloadServerSystemSwitchIn;        // rpc_iclient_args.h
-struct PayloadServerUseItem;               // rpc_iclient_args.h
-struct ServerBurnFuseInfo;                 // rpc_iclient_args.h
-struct ServerCharSelectVerifiedInfo;       // rpc_iclient_args.h
-struct ServerCreateGuidedInfo;             // server_createinfo.h
-struct ServerCreateLootRequest;            // server_createinfo.h
-struct ServerCreateProjectileInfo;         // server_createinfo.h
-struct ServerLandInfo;                     // rpc_iclient_args.h
-struct ServerLaunchInfo;                   // rpc_iclient_args.h
-struct ServerMissionObjectiveStateInfo;    // rpc_iclient_args.h
-struct ServerReplaceMissionObjectiveInfo;  // rpc_iclient_args.h
-struct ServerRequestSpaceScriptInfo;       // rpc_iclient_args.h
-struct ServerSetGroupFeelingsInfo;         // rpc_iclient_args.h
-struct ServerSetMissionObjectivesInfo;     // rpc_iclient_args.h
-struct ServerSetReputationInfo;            // rpc_iclient_args.h
-struct ServerSystemSwitchOutInfo;          // rpc_iclient_args.h
-struct ActivateCruiseInfo;                     // server_types.h
-struct ActivateEquipInfo;                      // server_types.h
-struct ActivateThrustersInfo;                  // server_types.h
-struct FireWeaponInfo;                     // server_types.h
-struct GoTradelaneInfo;                        // server_types.h
-struct JettisonCargoInfo;                      // server_types.h
-struct SetTargetInfo;                          // server_types.h
-struct TractorObjectsInfo;                     // server_types.h
-// rpc_iclient_args.h:
+class CharacterSet;                        // CharacterSet.h
+class Vector;                               // INIReader.h
+struct CBaseHint;                            // Goods.h (COMMON_API)
+struct ChatID;                             // IServerTypes.h (by value)
+struct CollisionGroupDesc;                  // Archetype.h (COMMON_API)
+struct Costume;                             // Costume.h (by value, 13 dwords)
+struct SetMissionMessageInfo;                  // IClientArgs.h
+struct CShipCreateInfo;                     // CreateInfo.h
+struct CSolarCreateInfo;                    // CreateInfo.h
+struct DamageList;                          // DamageList.h (COMMON_API)
+struct EquipDesc;                           // Goods.h (COMMON_API)
+struct EquipDescVector;                     // Goods.h (COMMON_API)
+struct CommonUpdateObjectInfo;             // IClientArgs.h
+struct MineExplosion;                      // IClientArgs.h
+struct FmtStr;                              // FmtStr.h
+struct PayloadServerActivateObject;        // IClientArgs.h
+struct PayloadServerItemTractored;         // IClientArgs.h
+struct PayloadServerSetDirective;          // IClientArgs.h
+struct PayloadServerSystemSwitchIn;        // IClientArgs.h
+struct PayloadServerUseItem;               // IClientArgs.h
+struct ServerBurnFuseInfo;                 // IClientArgs.h
+struct ServerCharSelectVerifiedInfo;       // IClientArgs.h
+struct ServerCreateGuidedInfo;             // CreateInfo.h
+struct ServerCreateLootRequest;            // CreateInfo.h
+struct ServerCreateProjectileInfo;         // CreateInfo.h
+struct ServerLandInfo;                     // IClientArgs.h
+struct ServerLaunchInfo;                   // IClientArgs.h
+struct ServerMissionObjectiveStateInfo;    // IClientArgs.h
+struct ServerReplaceMissionObjectiveInfo;  // IClientArgs.h
+struct ServerRequestSpaceScriptInfo;       // IClientArgs.h
+struct ServerSetGroupFeelingsInfo;         // IClientArgs.h
+struct ServerSetMissionObjectivesInfo;     // IClientArgs.h
+struct ServerSetReputationInfo;            // IClientArgs.h
+struct ServerSystemSwitchOutInfo;          // IClientArgs.h
+struct ActivateCruiseInfo;                     // IServerTypes.h
+struct ActivateEquipInfo;                      // IServerTypes.h
+struct ActivateThrustersInfo;                  // IServerTypes.h
+struct FireWeaponInfo;                     // IServerTypes.h
+struct GoTradelaneInfo;                        // IServerTypes.h
+struct JettisonCargoInfo;                      // IServerTypes.h
+struct SetTargetInfo;                          // IServerTypes.h
+struct TractorObjectsInfo;                     // IServerTypes.h
+// IClientArgs.h:
 struct PayloadServerAdjustAttitude;        // slot 67
 struct PayloadServerCfgInterfaceNotification; // slot 76
 struct PayloadServerSetCamera;             // slot 88
@@ -126,21 +126,21 @@ struct ServerDestroyObjectInfo;            // slot 55
 struct ServerRepairObjectInfo;             // slot 84
 
 // ============================================================================
-// Export macros for rpclocal.dll (src/include/rpc_iserver.h uses both).
+// Export macros for rpclocal.dll (src/include/RPC/IServerImpl.h uses both).
 //
 // RPC_ICLIENT_API -- IClient is exported, never imported. Retail rpclocal.dll, Server.dll
 // and freelancer.exe each export their own ctor, copy ctor, operator= and vftable (126
 // entries of the module's own purecall thunk), and no retail module imports any of them.
 // So the macro is dllexport in those modules (and RemoteClient) and plain everywhere else
-// (Common.dll reaches this header through server_sysdb.h / server_basedb.h). Never
+// (Common.dll reaches this header through StarSystem.h / BaseDB.h). Never
 // dllimport: each module defines its own copies of the special members
-// (src/rpclocal/rpc_client_proxy.cpp, src/Server/server_iserverimpl.cpp,
-// src/freelancer/Client/client_exports.cpp). The vftable is exported from the TU whose
+// (src/RPCLocal/LocalClientProxy.cpp, src/Server/IServerImpl.cpp,
+// src/Freelancer/Client/Core/ClientExports.cpp). The vftable is exported from the TU whose
 // constructor stamps it.
 //
 // RPCLOCAL_API -- rpclocal's own exports (IServerImpl, g_Client, g_Server, Get*Interface).
-// rpc_iserver.h declares the proxy used by rpclocal and RemoteServer. RemoteClient
-// uses Server.dll's canonical server_iserverimpl.h instead. Import-library linkage
+// IServerImpl.h declares the proxy used by rpclocal and RemoteServer. RemoteClient
+// uses Server.dll's canonical IServerImpl.h instead. Import-library linkage
 // and dynamic Get*Interface lookup are separate from this proxy export macro.
 // ============================================================================
 #if defined(RPCLOCAL_EXPORTS) || defined(SERVER_EXPORTS) || defined(FREELANCER_EXPORTS) || defined(REMOTECLIENT_EXPORTS)
@@ -320,7 +320,7 @@ virtual void SendServerGFCompleteMissionComputerList(unsigned int clientID, unsi
 // data/size: a MarshalBuffer image (MissionVendorAcceptance); FUN_06d97b00 copies it.
     virtual void SendServerGFMissionVendorAcceptance(unsigned int clientID, const unsigned char* data, unsigned int size) = 0;
     // +0x0a8  0x06d88af0  ch2 op 0x5a  FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY (size 0x24)
-// reason is pub::GF::ReportWhyMissionVendorEmpty's MVEmptyReason (server_pub.h), which
+// reason is pub::GF::ReportWhyMissionVendorEmpty's MVEmptyReason (Pub.h), which
     // has no fixed underlying type and so cannot be forward-declared here; the sender keeps
     // its low byte (06d88b0d MOV DL,byte ptr [ESP+0x10]).
     virtual void SendServerGFMissionVendorWhyEmpty(unsigned int clientID, unsigned int reason) = 0;
@@ -549,7 +549,7 @@ virtual void SendServerScanNotify(unsigned int clientID, unsigned int scannerID,
     virtual void SendServerPlayerListClear(unsigned int clientID) = 0;
 
     // ---- ch2 op 0x54 FLPACKET_SERVER_MISCOBJUPDATE (size 0x6c): eight senders, each
-    //      setting its own bits of the flag word at packet+0x20 (rpc_payloads.h table).
+    //      setting its own bits of the flag word at packet+0x20 (Payloads.h table).
 
     // +0x1c4  0x06d8c1f0  flags 0x0009
     // groupID lands in the exe's retail CShip+0x1b4 (LAB_0053e2b0).

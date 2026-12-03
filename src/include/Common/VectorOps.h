@@ -7,7 +7,7 @@
 
 // 0x0628b030 -- the original's Vector(float, float, float) constructor (thiscall, RET 0xc,
 // returns this). Not exported. A function here because Vector stays an aggregate
-// (math3d.h).
+// (Math3D.h).
 inline void Vec3Assign(Vector* dst, float x, float y, float z)
 {
     dst->x = x;
@@ -76,7 +76,7 @@ inline double Distance3(Vector const* a, Vector const* b)
 
 // OrientedBox: the 15-float box (Center, the three axes as columns of the owning rotation,
 // HalfExtent) RayOrientedBoxIntersect (FUN_062dfd80) takes and FUN_062e04c0 (OBBIntersect,
-// file-local in src/Common/common_airaycast.cpp) tests pairwise.
+// file-local in src/Common/AI/AIRaycast.cpp) tests pairwise.
 struct OrientedBox
 {
     Vector center;

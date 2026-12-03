@@ -2,7 +2,7 @@
 //
 // ISystem and IZone describe a system and its zones, and Startup / Shutdown build and free the
 // tables. Maps are the port's std::map, not VC6's. The zone implementation is ZONE
-// (common_zone.h). See docs/re/common.md (Universe).
+// (Zone.h). See docs/re/common.md (Universe).
 //
 // Retail: Common.dll, Systems.cpp.
 
@@ -21,8 +21,8 @@
 
 #include <list>
 
-namespace Geometry { struct Sphere; struct Frustum; } // common_misc.h
-namespace CmnAsteroid { struct LootableZoneEntry; }   // common_casteroid.h
+namespace Geometry { struct Sphere; struct Frustum; } // Geometry.h
+namespace CmnAsteroid { struct LootableZoneEntry; }   // AsteroidSystem.h
 #include "Spatial.h"                           // ISpatialPartition, NewSpatial / FreeSpatial
 
 // ?DaysPerSecond@@3NA — not nested in Universe. Default 1/60 before [Time].
@@ -102,7 +102,7 @@ namespace Universe
 
     // Universe::ISystem -- the interface of Common.dll's SYSTEM (RTTI .?AUSYSTEM@@, primary
     // vftable .rdata:063a5144, 22 slots, no destructor slot). Retail ISystem carries no data;
-    // SYSTEM (src/Common/common_universe_internal.h, common_universe_system.cpp) is ISystem + CommReferrable + the tables the
+    // SYSTEM (src/Common/Universe/UniverseInternal.h, UniverseSystem.cpp) is ISystem + CommReferrable + the tables the
     // slots hand out. The data members below are the port's storage for the scalar slots
     // (0, 2, 3, 4, 5, 17, 18/19, 20): they stay on the interface because about seventy
     // readers across Common, Server and freelancer read them directly. SYSTEM's slots return
@@ -258,8 +258,8 @@ namespace Universe
     // .?AUZONE@@ : .?AUIZone@Universe@@ : .?AUIZoneImmersion@Universe@@, single inheritance,
     // one vftable .rdata:063a5094 of 37 slots +0x00..+0x90). There is NO destructor slot:
     // ZONE's destructor FUN_06339010 is non-virtual and is called directly. The concrete class
-    // is ZONE (src/include/common_zone.h,
-    // src/Common/common_zone.cpp); nothing outside Common.dll constructs one.
+    // is ZONE (src/Common/Universe/Zone.h,
+    // src/Common/Universe/Zone.cpp); nothing outside Common.dll constructs one.
     //
     // Retail interfaces carry no data. The data members below are the port's storage for the
     // getter slots: they stay on the interface, in retail ZONE's offset order, because about
@@ -414,4 +414,4 @@ namespace Universe
 }
 
 // ISpatialPartition, SpatialEntry, SpatialQueryResult, NewSpatial / FreeSpatial and the
-// SpatialFill helpers: common_spatial.h (included at the top).
+// SpatialFill helpers: Spatial.h (included at the top).

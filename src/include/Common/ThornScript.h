@@ -1,7 +1,7 @@
 // Thorn script glue of Common.dll: the entity descriptor types of thorn.dll and the ThornGet*
 // and ThornScript* accessors.
 //
-// The accessors are implemented in Bases/common_roomdata.cpp; thorn_iface.h publishes the layouts
+// The accessors are implemented in Bases/RoomData.cpp; Thorn.h publishes the layouts
 // of the descriptors.
 //
 // Retail: Common.dll, Common\ThornScript.cpp.
@@ -16,7 +16,7 @@
 // The retail names Common's exports give thorn.dll's entity descriptor (IScriptEngine slot 9)
 // and its two property tails, e.g. ?ThornGetRenderType@@YAKPBUThornEntity@@PBD@Z and
 // ?add_set_script_light@RoomData@@AAEXKABVCsys@@PBUThornLightProperties@@E@Z. The layouts are
-// the ones thorn_iface.h publishes; the names stay distinct types for the mangled signatures.
+// the ones Thorn.h publishes; the names stay distinct types for the mangled signatures.
 // ---------------------------------------------------------------------------
 struct ThornEntity : ThornEntitySnap
 {

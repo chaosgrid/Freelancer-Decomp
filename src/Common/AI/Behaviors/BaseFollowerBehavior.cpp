@@ -4,13 +4,13 @@
 // Holds the constructor, destructor and per-tick OnUpdate of BaseFollowerBehavior and its slot
 // overrides; the leader-relative steering itself is left to the subclasses'
 // UpdateFollowerSteering. The class is declared in BaseFollowerBehavior.h and the follower
-// helpers it calls are in common_behavior.cpp (common_behavior_internal.h).
+// helpers it calls are in Behavior.cpp (BehaviorInternal.h).
 //
 // Retail: Common.dll, class BaseFollowerBehavior.
 
 #include "BaseFollowerBehavior.h"
 #include "GotoBehavior.h"   // GotoKind
-#include "AI/BehaviorInternal.h" // CmnBehavior:: follower helpers (common_behavior.cpp)
+#include "AI/BehaviorInternal.h" // CmnBehavior:: follower helpers (Behavior.cpp)
 #include "Common/AISteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
 #include "Common/SystemManager.h" // SystemManager -- BaseFollowerBehavior::m_SysMgr's real type
 #include "Common/CmnMisc.h" // SinglePlayer() -- OnUpdate's multiplayer group test
@@ -101,7 +101,7 @@ CBaseFollowerBehavior::~CBaseFollowerBehavior()
 //   * GetRotatedOffset() (+0x70): hidden return buffer handed to FUN_062c50c0 -> Vector().
 // ============================================================================
 
-// FormationLeaderState members used here (common_sysmgr_formationleader.cpp): FUN_062ecaf0
+// FormationLeaderState members used here (SystemManagerFormationLeader.cpp): FUN_062ecaf0
 // GetCurrentLeader, 062ec5b0 TryGetLeaderDockTargetID, 062ec610 GetDirectiveOrder, 062ec650 SetLeaderExitGateID,
 // 062ec680 TryGetLeaderExitGateID, 062ecb20/062ecc00 FollowerDirectiveGateA/B. FUN_062e74a0 is
 // SystemManagerTimerTable::FindVerifiedObject; FUN_062c50c0 is DockBehavior::SetDestPointOffset.

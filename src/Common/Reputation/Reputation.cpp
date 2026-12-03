@@ -3,7 +3,7 @@
 //
 // Startup / Shutdown load and free the groups; get_id, get_nickname and get_name look a group up;
 // LoadFeelings, Save and the feelings setters keep the group-to-group attitudes. The per-object
-// vibe store is in common_vibe.cpp, the costume database in common_costume.cpp.
+// vibe store is in Vibe.cpp, the costume database in CostumeDescriptions.cpp.
 //
 // Retail: Common.dll, Common\Reputation.cpp.
 

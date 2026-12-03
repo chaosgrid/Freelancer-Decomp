@@ -205,6 +205,6 @@ char const* DamageList::DmgCauseToString(DamageCause cause)
 
 // ===========================================================================
 // Retail Common.dll exports all 55 members of its VC6 std::list<DamageEntry>; the port exports
-// the modern instantiation. The importing declaration is in common_misc.h.
+// the modern instantiation. The importing declaration is in DamageList.h.
 // ===========================================================================
 template class COMMON_API std::list<DamageEntry>;

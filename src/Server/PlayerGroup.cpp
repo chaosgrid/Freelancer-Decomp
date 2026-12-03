@@ -11,7 +11,7 @@
 #include "Common/CmnMisc.h"
 #include "Server/StarSystem.h"
 #include "Space/SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "gf/BaseDB.h"
+#include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h" // ServerSetReputationInfo / PayloadServerActivateObject (AddPlayer MP walk)
 #include "DALib/MD5Hash.h"      // MD5HASH_API: Server exports its implicit members like retail
@@ -28,11 +28,11 @@
 #include <wchar.h>
 #include <stdarg.h>
 
-// Forward declaration for IClient (defined in rpc_iclient.h)
+// Forward declaration for IClient (defined in IClient.h)
 class IClient;
 
 // Retail FUN_06d43650(msgId, payload) is a controller BROADCAST (retail 0x06d44080);
-// Server_ControllerDispatch (server_dlls.cpp, server_controller.h) is that walk.
+// Server_ControllerDispatch (Dlls.cpp, Controller.h) is that walk.
 
 // Retail reaches IServerImpl members through the exported `Server` object; this file takes
 // the same object from GetServerInterface() / GetChatServerInterface() (Server + 4).
@@ -319,7 +319,7 @@ void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData) {
 // CPlayerGroup::SetMissionObjectives -- retail 0x06d5bfd0: IClient slot 72
 // (FLPACKET_SERVER_SETMISSIONOBJECTIVES) per member, the member id passed by reference to
 // the set node's own value; no IClient null test. CMissionObjectives IS the 0x40-byte
-// ServerSetMissionObjectivesInfo (rpc_iclient_args.h); server_pub.h still declares it
+// ServerSetMissionObjectivesInfo (IClientArgs.h); Pub.h still declares it
 // as a one-pointer placeholder, so the reference is reinterpreted.
 void CPlayerGroup::SetMissionObjectives(MissionObjectives& objs) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();

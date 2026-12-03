@@ -1,6 +1,6 @@
 // ScanList and CEScanner: the scanner equipment and the list of objects it has in range.
 //
-// Declared in common_cequip.h; shared helpers are in common_cequip_internal.h.
+// Declared in UtilityEquip.h; shared helpers are in EquipInternal.h.
 //
 // Retail: Common.dll, class CEScanner.
 

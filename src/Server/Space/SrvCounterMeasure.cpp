@@ -1,7 +1,7 @@
 // The CounterMeasure object wrapper (a flare or decoy): creation, update, and diverting nearby
 // missiles. It has no fields of its own beyond GameObject's 0x60 bytes.
 //
-// The class is declared in server_gameobject.h.
+// The class is declared in SrvGameObject.h.
 //
 // Retail: Server.dll, class CounterMeasure.
 

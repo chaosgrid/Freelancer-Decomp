@@ -4,7 +4,7 @@
 // DllMain registers four factories. CDosFileSystem reads Win32 files, CUTFFileSystem walks the
 // archive formats (.cmp, .3db, .vms, .txm, .sph ...), CMemFileSystem serves a memory buffer and
 // CSearchPathInstance tries a list of roots separated by ';'. The ABI (IFileSystem, ISearchPath,
-// IDataBuffer) is src/include/readfile.h; the object contracts are in docs/re/readfile.md.
+// IDataBuffer) is src/include/ReadFile/ReadFile.h; the object contracts are in docs/re/readfile.md.
 //
 // Retail: ReadFile.dll.
 

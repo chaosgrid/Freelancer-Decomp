@@ -11,12 +11,12 @@ class CSrvGameObject;
 class RenderDisplayList;
 class CRDLNode;
 
-// FLChatServer.cpp (server_chat.cpp)
+// FLChatServer.cpp (FLChatServer.cpp)
 unsigned int MakeChatID(unsigned int id);
 // FUN_06d1b1b0's port (shared with the cheat report).
 void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node);
 // The group-control chat channel, 0x00010004 (.data:DAT_06d8f5dc), which CPlayerGroup's
-// senders in server_playergroup.cpp use too.
+// senders in PlayerGroup.cpp use too.
 extern const unsigned int GROUP_CHAT_SOURCE_ID;
 
 // The 8-byte block FUN_06d190d0 sends through IChatClient::SendCommonChatMsg: the message
@@ -26,20 +26,20 @@ struct GroupMsgPayload {
     unsigned int param;
 };
 
-// ServerSpace.cpp (server_serverspace.cpp)
+// ServerSpace.cpp (ServerSpace.cpp)
 void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID);
 
-// server_playerdb.cpp
+// PlayerDB.cpp
 void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID);
 
-// server_pubrep.cpp. Retail FUN_06d45b60 -- the vibe-id bitmap allocator
+// PubReputation.cpp. Retail FUN_06d45b60 -- the vibe-id bitmap allocator
 // FUN_06d4a5d0 calls before Reputation::Vibe::Alloc (.text:06d4ace3).
 void Server_VibeID_Alloc(unsigned int* outID);
 
-// PlayerDB.cpp (server_playerdb.cpp)
+// PlayerDB.cpp (PlayerDB.cpp)
 unsigned short AccountNameFileXorKey();
 
-// SrvMisc.cpp (server_srvmisc.cpp)
+// SrvMisc.cpp (SrvMisc.cpp)
 namespace pub {
 namespace SpaceObj {
 void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
@@ -49,12 +49,12 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
 } // namespace SpaceObj
 } // namespace pub
 
-// server_iserverimpl.cpp
+// IServerImpl.cpp
 void Server_SaveSinglePlayerState(ISave* writer);
 
-// The controller list (dlls.cpp, server_dlls.cpp) and pub::SetTimer's body (pubMisc.cpp,
-// server_pubmisc.cpp). Server_ControllerDispatch, pub::Controller::_SendMessage's dispatch
-// core, is declared in server_controller.h.
+// The controller list (dlls.cpp, Dlls.cpp) and pub::SetTimer's body (pubMisc.cpp,
+// PubMisc.cpp). Server_ControllerDispatch, pub::Controller::_SendMessage's dispatch
+// core, is declared in Controller.h.
 extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval);
 extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int param1,
                                                  unsigned int param2, float timeout);
@@ -64,7 +64,7 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
                                      unsigned int priority);
 void Server_ControllerDestroy(unsigned int flid);
 
-// dlls.cpp (server_dlls.cpp): the client DLL and the controller list, driven by
+// dlls.cpp (Dlls.cpp): the client DLL and the controller list, driven by
 // IServerImpl::Startup / Shutdown / Update.
 IClient* Server_LoadClientDll(const char* modulePath);
 void Server_FreeClientDll();
@@ -75,18 +75,18 @@ void Server_ControllerCleanup();
 void Server_TimerTick(float dt);
 extern char g_DllPath[0x104]; // DAT_06d8f654, the path pub::DLL_LoadLibrary loads from
 
-// ServerSpace.cpp (server_serverspace.cpp)
+// ServerSpace.cpp (ServerSpace.cpp)
 void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp);
 void Server_CleanupPhysics();
 void Server_PhysicsUpdate(float dt);
 
-// StarSys.cpp (server_starsys.cpp)
+// StarSys.cpp (StarSystem.cpp)
 void Server_StepSystems(float dt);
 
-// pubMisc.cpp (server_pubmisc.cpp)
+// pubMisc.cpp (PubMisc.cpp)
 void Server_TimerFiring(float dt);
 
-// server_iserverimpl.cpp
+// IServerImpl.cpp
 PlayerSlot* GetPlayerBySession(unsigned int sessionID);
 void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...);
 // The IClient / IChatClient halves of rpclocal's Client object (.data:DAT_06d8fb14 /

@@ -1,7 +1,7 @@
 // BASE: the Universe::IBase implementation, one base of the universe.
 //
 // Plain accessors for its nickname, system, file, ship and terrain ids and the visit state of its
-// space object. Records are created by the loader in common_universe.cpp.
+// space object. Records are created by the loader in Universe.cpp.
 //
 // Retail: Common.dll, Common\Systems.cpp.
 

@@ -17,8 +17,8 @@
 
 #include <cstddef>
 
-struct IObjDB; // common_cobjdb.h -- Behavior::ObjectDb (pointer-only use here)
-class SystemManager; // common_systemmanager.h -- Behavior::m_SysMgr (pointer-only use here)
+struct IObjDB; // IObjDB.h -- Behavior::ObjectDb (pointer-only use here)
+class SystemManager; // SystemManager.h -- Behavior::m_SysMgr (pointer-only use here)
 
 // Common.dll AI behavior family (Behavior and its subclasses), from the RTTI at each
 // vtable's [-4] slot:
@@ -29,17 +29,17 @@ class SystemManager; // common_systemmanager.h -- Behavior::m_SysMgr (pointer-on
 // |                          Mostly approach/rejoin/break-off maneuvering relative
 // |                          to the leader.
 // +-- FollowBehavior         COL @ 063a9004, vtable .rdata:0639fbe4, ctor
-//                            FUN_062ccaf0 (common_followbehavior.h).
+//                            FUN_062ccaf0 (FollowBehavior.h).
 //
 // IdleBehavior (COL @ 063a904c, vtable .rdata:0639fc5c, ctor FUN_062cd530) is not a
 // BaseFollowerBehavior subclass: its ClassHierarchyDescriptor has numBaseClasses=2
 // (self + Behavior). It still shares the +0x08..+0x29 field shape and the FUN_062d2090
 // context initializer -- a family layout convention, not a shared base
-// (common_idlebehavior.h).
+// (IdleBehavior.h).
 //
 // FormationBehavior/FollowBehavior share one ~29-slot vtable shape and both ctors call
 // the FUN_062cb2b0 base ctor. FUN_062c4900 / FUN_062c3d10 belong to DockBehavior
-// (size 0x470, factory .text:062d1a07), not FormationBehavior; see common_dockbehavior.h.
+// (size 0x470, factory .text:062d1a07), not FormationBehavior; see DockBehavior.h.
 
 // FormationMoveFx (ctor FUN_062d5aa0, vtable .rdata:063a047c) is retail's
 // MatchThrottle2Idea (MatchThrottle2Idea.h).
@@ -126,7 +126,7 @@ float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value);
 // ============================================================================
 // FUN_062e89a0 / 062e8c20 / 062e8ce0 / 062e8e60 / 062e9030 / 062e9120 / 062e91d0 are
 // ThrustManager members (every retail caller passes SystemManager + 0x18;
-// common_systemmanager.h, common_thrustmanager.cpp).
+// SystemManager.h, ThrustManager.cpp).
 // ============================================================================
 
 // FUN_062e61f0. Tail-thunk `Node->get_transform()` (IObjInspect slot 0xc), no null test.
@@ -135,14 +135,14 @@ Transform const* Behavior_GetTransform(IObjInspect const* node);
 
 // FUN_062ecb20 (FollowerDirectiveGateA), FUN_062ecc60 / FUN_062ecce0 (NotifyFormationLeader1 /
 // 2) and FUN_062ecc50 (SetFlagC3) are thiscall on the 0xC8-byte block at SystemManager+0x1364:
-// FormationLeaderState members (common_systemmanager.h, common_sysmgr_formationleader.cpp).
+// FormationLeaderState members (SystemManager.h, SystemManagerFormationLeader.cpp).
 // Notify callers: EvadeBehavior::OnUpdate (.text:062c7e80/062c7ebc, 062c7e98/062c7ed4) and
 // BuzzBehavior::Update (.text:062c64ec/062c67be, 062c6506/062c67d4); SetFlagC3's:
 // IBehaviorManager::QueueNotification cases 1 / 2 (.text:062d4949 / 062d496c).
 
 // The SystemManagerTimerTable (SystemManager+0x34) byte getters FUN_062e8810..8860 are
-// SystemManagerTimerTable::IsTimer0Active..IsTimer5Active (common_systemmanager.h,
-// common_sysmgr_timertable.cpp).
+// SystemManagerTimerTable::IsTimer0Active..IsTimer5Active (SystemManager.h,
+// SystemManagerTimerTable.cpp).
 
 // FUN_062e8910 / FUN_062e8940 / FUN_062e8970 (.text:062e8910-062e899e, RET 0 each), three
 // byte-identical bodies on the SystemManagerTimerTable (SystemManager+0x34) differing only in
@@ -314,7 +314,7 @@ public:
     // 16 +0x40. FUN_062d2110. Driven by IBehaviorManager::update_current_behavior_set_afterburner.
     // Queries IObjInspect::is_cruise_active (slot 0x5c) on the m_SysMgr's owner
     // (`[this+0x24] + 0x8` -> list head - 8), then calls FUN_062e9120 on m_SysMgr+0x18.
-    // See common_behavior.cpp.
+    // See Behavior.cpp.
     virtual void SetAfterburner(bool on);                                 // 16 +0x40
     // 17 +0x44. FUN_062d21b0: `MOV ECX,[ECX+0x24]; ADD ECX,0x18; JMP FUN_062e9030` --
     // forwards to the m_SysMgr's ThrustManager. The player's strafe burst reaches it via
@@ -404,7 +404,7 @@ static_assert(sizeof(CBehavior) == 0x2c, "Behavior size (CCruiseBehavior, which 
 
 // ============================================================================
 // FUN_062ec520 ("is WantedId among the owner's 32 formation-follower ids") is
-// FormationLeaderState::IsIDAmongOwnerFormationFollowers (common_systemmanager.h,
-// common_sysmgr_formationleader.cpp): both callers (GotoBehavior::Update, GuideBehavior::Update)
+// FormationLeaderState::IsIDAmongOwnerFormationFollowers (SystemManager.h,
+// SystemManagerFormationLeader.cpp): both callers (GotoBehavior::Update, GuideBehavior::Update)
 // pass m_SysMgr+0x1364 as the receiver.
 // ============================================================================

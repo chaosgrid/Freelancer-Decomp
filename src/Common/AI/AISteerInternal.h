@@ -1,13 +1,13 @@
 // Helpers shared by the AI steering source files, in namespace CmnAiSteer: the fast-length idiom
 // and small vector helpers.
 //
-// Used by common_obstacleavoidance.cpp, common_aiintercept.cpp, common_aifirecontrol.cpp,
-// common_airaycast.cpp, common_aisteer.cpp and the face, dodge and spline-move ideas. The small
-// ones are inline, the rest are defined in common_aisteer.cpp. Consumers write
+// Used by ObstacleAvoidance.cpp, AIIntercept.cpp, AIFireControl.cpp,
+// AIRaycast.cpp, AISteer.cpp and the face, dodge and spline-move ideas. The small
+// ones are inline, the rest are defined in AISteer.cpp. Consumers write
 // `using namespace CmnAiSteer;` after their includes.
 //
-// VectorLengthX87 (retail FUN_06347e60) is shared by common_obstacleavoidance.cpp and
-// common_sysmgr_timertable.cpp and sits in an anonymous namespace.
+// VectorLengthX87 (retail FUN_06347e60) is shared by ObstacleAvoidance.cpp and
+// SystemManagerTimerTable.cpp and sits in an anonymous namespace.
 //
 // Port-only: none of these is an export of retail's Common.dll.
 
@@ -130,7 +130,7 @@ enum RayBoxHit
     RAY_BOX_INSIDE = 1,   // the ray origin is inside the box: only the exit point is written
     RAY_BOX_ENTER = 2,    // entered from outside: entry and exit points
 };
-// FUN_062dfd80. Ray-vs-oriented-box (Box is common_ini.h's OrientedBox; Ghidra
+// FUN_062dfd80. Ray-vs-oriented-box (Box is VectorOps.h's OrientedBox; Ghidra
 // mistypes it as float). Transforms
 // RayOrigin (recentered on the box) and RayDir into box-local space via dot
 // products against each axis row, then defers to RayAABBIntersect with
@@ -267,7 +267,7 @@ double BearingAngleToPoint(IObjInspect const* self, Vector const& comparisonPoin
 
 // ----------------------------------------------------------------------------
 // BuildOrientationBasis / TransformedBoxesIntersect (0x062e0000-0x06301280).
-// OBBIntersect, OrientedBox and the Vec*3 primitives they use are in common_ini.h.
+// OBBIntersect, OrientedBox and the Vec*3 primitives they use are in VectorOps.h.
 // ----------------------------------------------------------------------------
 
 // FUN_062e1f40. "Look-at" orthonormal basis builder: given a Forward
@@ -335,8 +335,8 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
 bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Transform const& xformB, float const* aabbB);
 
 // ---------------------------------------------------------------------------
-// Intercept-clearance cluster (0x062e4350-0x062e4ea0), common_aiintercept.cpp. Every
-// "Elem" is an AITarget (common_systemmanager.h): the
+// Intercept-clearance cluster (0x062e4350-0x062e4ea0), AIIntercept.cpp. Every
+// "Elem" is an AITarget (SystemManager.h): the
 // own ship's SystemManager::m_SelfTarget or an element of the timer table's target
 // vector. The clearance is the distance between two cached centres minus the sum of
 // the cached radii, clamped to >= 0, through retail's inlined fast-length idiom; when
@@ -346,7 +346,7 @@ double GetInterceptClearance(AITarget* elem, AITarget* target); // FUN_062e4d00 
 
 // FUN_062e4500. Sibling of IsWithinInterceptRange for callers that hold only the
 // target's interface: it re-queries TargetIface's flags every call (no 0x7d cache), and
-// TargetFlags&0x207 alone also passes the gate. Details in common_aiintercept.cpp.
+// TargetFlags&0x207 alone also passes the gate. Details in AIIntercept.cpp.
 bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold); // FUN_062e4500
 
 // FUN_062e4bb0. Same body as IsWithinInterceptRangeOfIface, returning the clamped
@@ -433,7 +433,7 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
 // and the Target argument slot, which retail reuses as get_atmosphere_range's out-param.
 //
 // The AITarget sibling of Behavior_GetIfaceMaxScalarAttribute (FUN_062e6010,
-// common_behavior.cpp): where that one re-queries the interface
+// Behavior.cpp): where that one re-queries the interface
 // every call, this one goes through the record's m_PosValid cache. Returns the
 // larger of the object's physical radius (+0x18, refreshed through the same
 // slot-11 get_physical_radius guard RefreshPos uses) and its atmosphere range
@@ -441,10 +441,10 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
 // unordered compare -- yields the radius.
 float GetAITargetEffectiveRadius(AITarget* target); // FUN_062e6070
 
-// FAiTargetList, a.k.a. SystemManagerTimerTable (common_systemmanager.h) --
+// FAiTargetList, a.k.a. SystemManagerTimerTable (SystemManager.h) --
 // SystemManager+0x34. Forward-declared rather than included: the type carries
 // an 0xB0-byte blob that is really this file's own SustainedThresholdTimer, so
-// common_systemmanager.h deliberately does not include common_aisteer.h and
+// SystemManager.h deliberately does not include common_aisteer.h and
 // the dependency must not be closed in the other direction either.
 struct SystemManagerTimerTable;
 
@@ -545,7 +545,7 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
 // CheckClearanceProgress.
 unsigned GetObjectTypeOrZero(IObjInspect const* iface); // FUN_062e6200
 
-// FUN_062e7400 is SystemManagerTimerTable::FindObjectDockingAtBase (common_systemmanager.h):
+// FUN_062e7400 is SystemManagerTimerTable::FindObjectDockingAtBase (SystemManager.h):
 // given a moon/planet (type & 0x3), walks the IObjDB for docking rings (TypeMask 0x20)
 // and returns the one whose get_dock_target() equals the base's get_base() id -- the
 // fallback DockBehavior::RecomputeApproach uses when a planet has no dock hardpoints.
@@ -567,7 +567,7 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
 // from the iface's slot 0xc at ComputeBankedSteeringFrame's call site.
 Vector TransformVectorByMatrix(Matrix const& m, Vector const& v);
 
-// FUN_062e2c70 (no Ghidra pseudocode; common_aisteer.cpp carries the hand trace,
+// FUN_062e2c70 (no Ghidra pseudocode; AISteer.cpp carries the hand trace,
 // .rdata constants and the nine __cdecl arguments).
 //
 // Out = (m_P0 + m_P1) * Ratio + m_P2 * ZFactor, where m_P0/m_P1/m_P2 are Command's scalar
@@ -589,8 +589,8 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
                                             float referenceAngle, bool bankBlend);
 
 // ----------------------------------------------------------------------------
-// FUN_062e8e60 is ThrustManager::BlendNudgeDirection (common_systemmanager.h,
-// common_thrustmanager.cpp). Retail callers: DodgeIdea::Update (062d849e) and
+// FUN_062e8e60 is ThrustManager::BlendNudgeDirection (SystemManager.h,
+// ThrustManager.cpp). Retail callers: DodgeIdea::Update (062d849e) and
 // PathfindManager (062dd8f7).
 
 // ----------------------------------------------------------------------------
@@ -611,9 +611,9 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
 // unless the object is the player). The .cpp has the section-by-section addresses.
 bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix& workingFrame, Vector& bankVector, unsigned char mode);
 
-// LAB_062d9d00 is SplineMoveIdea::Update (SplineMoveIdea.h, common_splinemoveidea.cpp).
+// LAB_062d9d00 is SplineMoveIdea::Update (SplineMoveIdea.h, SplineMoveIdea.cpp).
 
-// SustainedThresholdTimer (FUN_062e6a20) is declared in common_systemmanager.h, next to the
+// SustainedThresholdTimer (FUN_062e6a20) is declared in SystemManager.h, next to the
 // timer table that holds eleven of them.
 
 // FUN_062e60e0 (Ghidra's unaff_ESI is an artifact). Leaf helper with ~21 callers:
@@ -624,9 +624,9 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface);
 
 // The AI fire-control functions FUN_062ea050..FUN_062ebb10 are members of
-// SystemManagerGunGroupManager / CmDropperWatcher (common_systemmanager.h); their
-// definitions are in common_aifirecontrol.cpp. FUN_062e8400 is
-// SystemManagerTimerTable::HasTargetInForwardArc (common_sysmgr_timertable.cpp).
+// SystemManagerGunGroupManager / CmDropperWatcher (SystemManager.h); their
+// definitions are in SystemManagerTimerTable.cpp. FUN_062e8400 is
+// SystemManagerTimerTable::HasTargetInForwardArc (SystemManagerTimerTable.cpp).
 
 // FUN_062eb020. A thiscall helper on a Transform, RET 8: *Out = the math engine's
 // InverseTransform (+0x3c) of *In by *Self (through a 12-byte local); returns Out.
@@ -634,7 +634,7 @@ Vector* TransformInversePoint(Transform const* self, Vector* out, Vector const* 
 
 // The SystemManager+0x1364 block's ctor / Update / SetFormationLeader / SetFollowLeader /
 // SyncFormationLeader (FUN_062ebbc0 / 062ebcb0 / 062ec870 / 062ec970 / 062ec6b0) are
-// FormationLeaderState members (common_systemmanager.h, common_sysmgr_formationleader.cpp).
+// FormationLeaderState members (SystemManager.h, SystemManagerFormationLeader.cpp).
 
 // FUN_062d76d0. rand()-weighted 4-way state picker: State[0] is
 // the current 1..4 tag (the entry matching it is treated as 0 rather than

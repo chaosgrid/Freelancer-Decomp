@@ -2,8 +2,8 @@
 // group, account, selected character, collision groups, ...).
 //
 // The offsets in the comments are retail's. PlayerDB, the account classes and the save-game entry
-// points are in server_playerdb.h; the character-file loader is
-// src/Server/server_characterfile.cpp.
+// points are in PlayerDB.h; the character-file loader is
+// src/Server/CharacterFile.cpp.
 //
 // Retail: Server.dll, class PlayerData.
 
@@ -20,11 +20,11 @@
 #include <string>
 #include <vector>
 
-class CPlayerTradeOffer;   // common_tradeoffer.h (PlayerData::m_TradeOffer, +0x3CC)
-class Vector;              // common_ini.h (PlayerData::CheckPositionBound)
-class CharacterSet;       // server_characterset.h (PlayerData::BuildCharacterSet)
-class CPlayerGroup;        // server_pub.h (PlayerData::m_Group)
-class CAccount;            // server_playerdb.h (PlayerData::m_Account)
+class CPlayerTradeOffer;   // PlayerTradeOffer.h (PlayerData::m_TradeOffer, +0x3CC)
+class Vector;              // INIReader.h (PlayerData::CheckPositionBound)
+class CharacterSet;       // CharacterSet.h (PlayerData::BuildCharacterSet)
+class CPlayerGroup;        // Pub.h (PlayerData::m_Group)
+class CAccount;            // PlayerDB.h (PlayerData::m_Account)
 
 // Why PlayerData::CheckForCheats reports a player. The values index the reason texts of
 // PlayerData::ReportCheat (.data:06d8d430).
@@ -43,7 +43,7 @@ enum CheatReason {
 // Retail keeps one player table in Server.dll: the exported `PlayerDB Players`
 // (.data:06d90260, ordinal 352) whose first member is a pointer to the heap array that
 // PlayerDB::init (0x06d510c0) allocates (count dword, then maxPlayers*0x418 bytes). The
-// port's single store lives in PlayerDB (src/Server/server_playerdb.cpp); `PlayerSlot`
+// port's single store lives in PlayerDB (src/Server/PlayerDB.cpp); `PlayerSlot`
 // below is a compatibility alias.
 //
 // Offsets in the comments are retail PlayerData offsets in the two bases Server.dll uses:
@@ -254,7 +254,7 @@ public:
     // FUN_06d4b270. Appends {Key, Flags} to the pending-visit vector.
     void QueueVisit(unsigned int key, unsigned char flags);
 
-    // FUN_06d4ccd0 (server_characterfile.cpp). FileName is a base file name, not a path: the
+    // FUN_06d4ccd0 (CharacterFile.cpp). FileName is a base file name, not a path: the
     // function builds the destination from GetUserDataPath, "Accts" / "Accts\MultiPlayer" and
     // the account directory, and appends ".fl" in single player. False when the cheat gate
     // fires or the file cannot be opened.
@@ -363,7 +363,7 @@ public:
     unsigned short NextEquipID();
 
     // FUN_06d4f570; its only caller is the cheat gate of the save. Defined in
-    // server_playerdb.cpp.
+    // PlayerDB.cpp.
     void ReportCheat(CheatReason reason);
 
     // FUN_06d49230: the slot teardown the destructor runs first. Defined in PlayerData.cpp.
@@ -375,7 +375,7 @@ public:
 
     // FUN_06d505a0 (thiscall, RET 8), IServerImpl::SetMissionLog's worker: op 0 clears the
     // log, op 1 pushes a signed count of entries to its front. Defined in
-    // server_characterfile.cpp.
+    // CharacterFile.cpp.
     void ApplyMissionLogUpdate(unsigned char* data, int dataLen);
 
     // ---------------------------------------------------------------------------
@@ -462,7 +462,7 @@ private:
     struct LayoutCheck;
 
     // .text:06d4ce2b / .text:06d4b64a / .text:06d4c8f9 inline these in retail. Defined in
-    // server_characterfile.cpp.
+    // CharacterFile.cpp.
     void BuildAccountDirName(char* out) const;
     void BuildAccountDir(char* out) const;
 
@@ -630,7 +630,7 @@ private:
     SubObjectID::EquipIDMaker m_EquipIDMaker; // +0x3C8
 
     // Trade state
-    // +0x3CC: the live trade offer (common_tradeoffer.h). IServerImpl::InitiateTrade
+    // +0x3CC: the live trade offer (PlayerTradeOffer.h). IServerImpl::InitiateTrade
     // allocates one per side; TerminateTrade deletes them through vtable[0](1).
     CPlayerTradeOffer* m_TradeOffer;
     unsigned int m_TradeRequestPartner; // +0x3D0: pending OUTBOUND trade request, partner session id
@@ -693,7 +693,7 @@ struct PlayerData::LayoutCheck {
 #endif
 
 // Port-only Server.dll-internal forwarder onto the single `Players` object (retail call
-// sites inline `Players.operator[]`). Defined in src/Server/server_playerdb.cpp.
+// sites inline `Players.operator[]`). Defined in src/Server/PlayerDB.cpp.
 PlayerSlot* __cdecl PlayerDB_GetPlayer(unsigned int sessionID);
 
 unsigned int __cdecl PlayerDB_GetMaxPlayers();

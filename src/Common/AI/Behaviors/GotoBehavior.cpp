@@ -1,7 +1,7 @@
 // The Goto behavior: flies the ship to a point or an object with the Move, Face and SplineMove
 // ideas.
 //
-// The class is declared in common_gotobehavior.h and is the base of FreeFlightBehavior.
+// The class is declared in GotoBehavior.h and is the base of FreeFlightBehavior.
 // OnApplyDirective takes a DirectiveGotoOp.
 //
 // Retail: Common.dll, class GotoBehavior.

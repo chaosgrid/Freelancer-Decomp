@@ -9,22 +9,22 @@
 #include "NPCs/Cargo.h"          // GetNpcClassFactions, GetVibeFeelingMask, FactionHasNpcClass
 #include "Core/ContentInternal.h"    // ContentAcquire3DMathEngine
 #include "Core/ContentPlayerState.h"
-#include "Core/ContentStaticIds.h"
+#include "Core/StaticIDs.h"
 #include "SpaceSupport/DockQueues.h"     // PlaceFormationBlocks (FUN_06f66c80)
-#include "Encounters/EncounterParams.h"    // EncounterShip
+#include "EncounterParameters.h"    // EncounterShip
 #include "Encounters/Formations.h"     // FindFormation (FUN_06efd1a0), SetMatrixIdentity
 #include "Guides/Guides.h"         // CGuideDesc, SpawnPlan
 #include "Missions/MissionObject.h"  // MissionDirectiveList
 #include "NPCs/NpcNames.h"       // PickNpcNameGender, BuildNpcName, CreateNpcNameReputation
-#include "NPCs/NpcShip.h"        // CContentNpcShipParams, ApplyNpcShipArch, ApplyNpcShipFaction
+#include "NPCs/ContentNpcShip.h"        // CContentNpcShipParams, ApplyNpcShipArch, ApplyNpcShipFaction
 #include "NPCs/NpcArchetypes.h"       // NpcShipArch
-#include "Encounters/PatrolPaths.h"    // PatrolPath::GetZoneSegments
+#include "PatrolPath.h"    // PatrolPath::GetZoneSegments
 #include "Core/ContentRef.h"      // RefHandle (FUN_06f28e10 holders)
 #include "Missions/MissionCnd.h"     // GetObjectDistanceSq (FUN_06f242e0)
 #include "Missions/MissionObjList.h" // CreateObjListDirective, CObjListDelay (TU40)
 #include "Missions/ObjListDirective.h"
 #include "RandomMissions/RandomMissionDB.h"
-#include "SpaceSupport/SpaceSupport.h"   // SetLeaderGuideTargets (TU53 FUN_06f63cc0)
+#include "SpaceSupport/SpawnPlacement.h"   // SetLeaderGuideTargets (TU53 FUN_06f63cc0)
 #include "Universe/SystemInfo.h"     // CSystemInfo, SystemZone
 #include "Common/Csys.h"    // Matrix (pub::SpaceObj::GetLocation)
 #include "Common/INIReader.h"

@@ -1,7 +1,7 @@
 ﻿// DataConfig: reads the [Data] section of the game's ini file at start-up, passes each entry to
 // its loader, and loads the AI state graphs; shutdown frees what was loaded.
 //
-// Start-up and shutdown are reference counted. The declarations are in common_dataconfig.h.
+// Start-up and shutdown are reference counted. The declarations are in DataConfig.h.
 //
 // Retail: Common.dll, Common\DataConfig.cpp.
 

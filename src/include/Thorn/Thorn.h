@@ -25,19 +25,19 @@ struct IMotionPath : IDAComponent
 
 // thorn.dll public ABI: IScriptEngine, the THN playback engine other modules drive.
 // Source: EXE/Disasm/thorn.dll, docs/re/thorn.md. The rest of the port's
-// Thorn internals stay in src/Thorn/Thorn.h.
+// Thorn internals stay in src/Thorn/ThornInternal.h.
 //
 // The file is thorn_iface.h and not thorn.h on purpose: NTFS is case-insensitive, so a
 // public "thorn.h" would be picked up instead of src/Thorn/Thorn.h by every include inside
 // the module itself.
 //
-// Common (common_roomdata.cpp) and freelancer's Gf script layer (gf_script / gf_script_object /
+// Common (RoomData.cpp) and freelancer's Gf script layer (gf_script / gf_script_object /
 // gf_script_spawn, the Thorn_* component classes in gf_thorn_*.cpp, gf_character_object,
 // space_camera_script) both drive this interface (docs/cross_dll_protocol.md).
 
 // ---------------------------------------------------------------------------------------
 // Entity and event records the slots below hand out and take in. Declared here once, for
-// thorn.dll (src/Thorn/ThornScene.h) and freelancer's Gf script layer (gf_script.h,
+// thorn.dll (src/Thorn/ThornScene.h) and freelancer's Gf script layer (Script.h,
 // gf_thorn_*.h); no module may keep a private copy.
 // ---------------------------------------------------------------------------------------
 

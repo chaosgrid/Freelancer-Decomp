@@ -4,14 +4,14 @@
 
 This page is meant for anyone who works on rooms, intros, `IScriptEngine` or the `.thn` format. The format itself is described in [thorn_thn_format.md](thorn_thn_format.md).
 
-The sources are in `src/Thorn/`. The public interfaces are `src/include/thorn_iface.h` and `thorn_controls.h`. The addresses in the original and the exact arithmetic of each function are in the comments at the function. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The rules for interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
+The sources are in `src/Thorn/`. The public interfaces are `src/include/Thorn/Thorn.h` and `Controls.h`. The addresses in the original and the exact arithmetic of each function are in the comments at the function. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The rules for interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
 
 | Part | Files |
 |------|-------|
-| DACOM factories and engine facets | `Thorn.cpp`, `Thorn.h` |
-| Lua/native boundary and descriptors | `ThornLua.cpp`, `lua32/` |
+| DACOM factories and engine facets | `Thorn.cpp`, `ThornInternal.h` |
+| Lua/native boundary and descriptors | `ThornLuaLoadParser.cpp`, `lua32/` |
 | Scene, entities, events, playback | `ThornScene.h`, `ThornScene.cpp` (scene, tick), `ThornEvent.cpp`, `ThornEntity.cpp`, `ThornSceneSave.cpp` (saving), `ThornSceneHelpers.cpp` and `ThornSceneInternal.h` (helpers the three share) |
-| Control-interface calls | `ThornControlCalls.h`, `ThornControlCalls.cpp` |
+| Control-interface calls | `ControlCalls.h`, `ControlCalls.cpp` |
 | Curves and paths | `ParamCurve.cpp`, `SplinePath.cpp`, `SplineMath.h` |
 
 ## Components
@@ -26,13 +26,13 @@ Factories are registered when the DLL loads. The component name selects the fact
 
 `LinearPCurve` is registered twice: the plain linear evaluator and a Hermite-based variant. The DACOM registry decides which is selected first. The second factory is in use.
 
-The engine and spline factories support a controlling outer object and a separate inner unknown. The curve factories do not use the aggregation fields of the descriptor. The internal descriptor `FAGGDESC14` (`dacom.h`) and the descriptor with an IID are different structures. Do not swap them because their sizes are equal.
+The engine and spline factories support a controlling outer object and a separate inner unknown. The curve factories do not use the aggregation fields of the descriptor. The internal descriptor `FAGGDESC14` (`DACOM.h`) and the descriptor with an IID are different structures. Do not swap them because their sizes are equal.
 
 Who uses it:
 
-- `Common` creates `IScriptEngine` through DACOM and gives it the file system (`src/Common/Bases/common_thornscript.cpp`).
-- `RoomData` (`src/Common/Bases/common_roomdata.cpp`) takes descriptors and properties from the engine to build a room, and then releases the engine.
-- The client script object (`src/freelancer/Client/GameFlow/Thorn/gf_script.cpp`, `gf_script_spawn.cpp`) holds the engine, creates external objects from descriptors, binds them to entities and passes the time.
+- `Common` creates `IScriptEngine` through DACOM and gives it the file system (`src/Common/Bases/ThornScript.cpp`).
+- `RoomData` (`src/Common/Bases/RoomData.cpp`) takes descriptors and properties from the engine to build a room, and then releases the engine.
+- The client script object (`src/Freelancer/Client/GameFlow/Thorn/Script.cpp`, `ScriptSpawn.cpp`) holds the engine, creates external objects from descriptors, binds them to entities and passes the time.
 
 ## Lua 3.2 and loading
 
@@ -69,7 +69,7 @@ The concrete descriptor owner type (`DescriptorOwnerType`) stays as it was set a
 
 Binding connects an entity created by the script to a DACOM object supplied by the client.
 
-- `FThornScene::Attach` finds the entity and requests the needed controls (`thorn_controls.h`) through `QueryInterface`. Events read the stored QI references. The raw `EngineObj` does not replace them and gets no `AddRef` because of `Attach`.
+- `FThornScene::Attach` finds the entity and requests the needed controls (`Controls.h`) through `QueryInterface`. Events read the stored QI references. The raw `EngineObj` does not replace them and gets no `AddRef` because of `Attach`.
 - `DescriptorOwnerType` chooses the set of controls.
 - A repeated bind releases the previous reference immediately before the QI. The references belong to the entity. A bind may be partial: one control present and the others absent.
 - `ATTACH_ENTITY` changes the link and the relative transform of entities that already exist. `CONNECT_HARDPOINTS` passes the names of two hardpoints through the compound control. These are different operations. `parent_hardpoint` belongs to CONNECT.

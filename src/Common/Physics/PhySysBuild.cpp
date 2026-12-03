@@ -2,7 +2,7 @@
 // them, and deactivates, remakes or splits them.
 //
 // Also the PhySurfaceManager and RaySolver_MaskedSurface that hide the ledges of detached
-// parts. Other PhySys source files are listed in common_physys.cpp.
+// parts. Other PhySys source files are listed in PhySys.cpp.
 //
 // Retail: Common.dll, Common\physys.cpp and Common\PhyObj.cpp.
 

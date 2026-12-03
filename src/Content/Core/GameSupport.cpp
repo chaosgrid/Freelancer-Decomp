@@ -10,8 +10,9 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
-#include "Core/ContentStaticIds.h"   // TU33 static IDs 06efe8e0..06efeac0
-#include "Core/ContentDefaultId.h"   // TU33 06efeae0 (CreateID("default") -> DAT_06fcf3e8)
+#include "SpaceSupport/GateLocks.h"
+#include "StaticIDs.h"   // TU33 static IDs 06efe8e0..06efeac0
+#include "DefaultID.h"   // TU33 06efeae0 (CreateID("default") -> DAT_06fcf3e8)
 #include "Bases/BaseDB.h"
 #include "SpaceSupport/DockQueues.h"         // AllocateFormationID (FUN_06efeb00)
 #include "Core/GameTables.h"
@@ -757,7 +758,7 @@ namespace
     unsigned int g_LastFormationID = 0;
 }
 
-// FUN_06efeb00 (06efeb00-06efeb0b). Declared in DockQueues.h.
+// FUN_06efeb00 (06efeb00-06efeb0b). Declared in ShipFormations.h.
 unsigned int __cdecl AllocateFormationID()
 {
     return ++g_LastFormationID;

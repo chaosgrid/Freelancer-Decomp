@@ -1,14 +1,14 @@
 // The DrasticEvade behavior: a timed emergency manoeuvre, either a nudge along a fixed offset or
 // full reverse thrust.
 //
-// The class is declared in common_drasticevadebehavior.h; the mode comes from the
+// The class is declared in DrasticEvadeBehavior.h; the mode comes from the
 // DirectiveDrasticEvadeOp.
 //
 // Retail: Common.dll, class DrasticEvadeBehavior.
 
 #include "DrasticEvadeBehavior.h"
 
-// DrasticEvadeBehavior; see common_drasticevadebehavior.h.
+// DrasticEvadeBehavior; see DrasticEvadeBehavior.h.
 
 // FUN_062c8730: FUN_062d2020(TypeId), +0x40 = 0, +0x30 = 4.0f, +0x34..+0x3c = 0. Retail leaves
 // +0x2c to OnEngage; the port zeroes it (OnEngage runs before OnUpdate reads it).

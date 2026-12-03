@@ -1,7 +1,7 @@
 // RoomData, the scene description of one room of a base, with the records it owns: setpoints,
 // cameras, character and ship placements, hotspots, lights, props, nozzles, and FlashLightSetInfo.
 //
-// Implemented in Bases/common_roominfo.cpp, common_flashlightsetinfo.cpp and common_roomdata.cpp.
+// Implemented in Bases/RoomInfo.cpp, FlashLightSetInfo.cpp and RoomData.cpp.
 // See docs/re/common.md (bases, rooms).
 //
 // Retail: Common.dll, Common\RoomData.cpp and Common\SetpointProperties.cpp.

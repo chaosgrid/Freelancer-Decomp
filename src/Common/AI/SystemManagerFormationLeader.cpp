@@ -4,7 +4,7 @@
 // It tracks the current leader, the leader's dock target and exit gate, and the gates on
 // follower directives, and folds the followers into the speed envelope the Goto behavior and
 // SplineMoveIdea hold to. Every function here is called with the record as its receiver. The
-// record is declared in common_systemmanager.h.
+// record is declared in SystemManager.h.
 //
 // Retail: Common.dll, class FormationLeaderState (062ebbc0..062ecd30; destructor 062d27d0).
 

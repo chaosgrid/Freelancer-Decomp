@@ -176,11 +176,11 @@ CDPServer* CreateRemoteClientHost();
 struct IServer;
 class IChatServer;
 
-// RemoteClient_transport.cpp: the server the received calls are handed to.
+// RemoteClientTransport.cpp: the server the received calls are handed to.
 IServer* RemoteClientGetServer();
 IChatServer* RemoteClientGetChatServer();
-// RemoteClient_transport.cpp: Server.dll accepted the login of clientID's connection; from now
+// RemoteClientTransport.cpp: Server.dll accepted the login of clientID's connection; from now
 // on its proxy lets every client packet type through, not only FLPACKET_CLIENT_LOGIN.
 void RemoteClientMarkLoginAccepted(unsigned int clientID);
-// RemoteClient_dispatch.cpp: decodes one received packet and makes the call.
+// FLServerPacketHandler.cpp: decodes one received packet and makes the call.
 void HandleClientPacket(unsigned int clientID, class CDAPacket* packet);

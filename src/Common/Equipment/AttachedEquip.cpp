@@ -2,8 +2,8 @@
 // attachment object (launchers, shields, thrusters, cargo pods and the cloaking device derive
 // from it).
 //
-// Declared in common_cequip.h; helpers shared with the sibling Equipment files are in
-// common_cequip_internal.h (namespace CmnCequip).
+// Declared in Equip.h; helpers shared with the sibling Equipment files are in
+// EquipInternal.h (namespace CmnCequip).
 //
 // Retail: Common.dll, Common\CAttachedEquip.cpp.
 

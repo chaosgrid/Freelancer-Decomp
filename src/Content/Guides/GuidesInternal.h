@@ -28,8 +28,8 @@
 #include <vector>
 
 class CObjListDirective;
-struct EquipDesc;                 // common_goods.h
-struct PatrolPath;               // PatrolPaths.h
+struct EquipDesc;                 // Goods.h
+struct PatrolPath;               // PatrolPath.h
 
 // TU37 globals (Guides.cpp): DAT_06fd0648 (10000 squared; trade and patrol route flee),
 // DAT_06fd0640 / DAT_06fd063c (the patrol scanner's attitude window).

@@ -16,7 +16,7 @@
 #include "Common/Object.h"
 #include "Server/PlayerData.h"
 #include "Server/Exports.h"
-#include "gf/BaseDB.h"
+#include "GF/BaseDB.h"
 #include "Server/SpaceObjInfo.h"
 #include "Common/PhySys.h"
 #include "Space/SrvGameObject.h"

@@ -3,7 +3,7 @@
 // mixer nodes and playbacks.
 //
 // Interface methods are __stdcall (this on the stack); the C helpers are __cdecl. The public
-// interfaces (IEngine, IAnimation2, IChannel, IHardpoint) are in src/include/engine/engbase.h.
+// interfaces (IEngine, IAnimation2, IChannel, IHardpoint) are in src/include/EngBase/EngBase.h.
 //
 // Retail: EngBase.dll.
 
@@ -165,22 +165,22 @@ struct CDacomFactory : IComponentFactory
 // slot 3 the component's CreateInstance (defined beside the component it creates).
 struct CEngineFactory : CDacomFactory
 {
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // LAB_06625380 (EngBaseEngine.cpp)
+    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // LAB_06625380 (EngineObject.cpp)
 };
 
 struct CAnimationFactory : CDacomFactory
 {
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // FUN_0661a750 (EngBaseAnimComponent.cpp)
+    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // FUN_0661a750 (AnimationObject.cpp)
 };
 
 struct CHardpointFactory : CDacomFactory
 {
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // FUN_06627c40 (EngBaseHardPoint.cpp)
+    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // FUN_06627c40 (HardpointObject.cpp)
 };
 
 struct CChannelArchetypeFactory : CDacomFactory
 {
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // LAB_0661e800 (EngBaseChannelArch.cpp)
+    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // LAB_0661e800 (ChannelArch.cpp)
 };
 
 // Nondelegating inner unknowns own the aggregate lifetime.
@@ -217,7 +217,7 @@ struct EngineChildNode
     // +0x38: an inner unknown (component list) or an IEngineComponent facet (engine-component list).
     IDAComponent* m_Object;
 
-    // FUN_066235d0. Defined in EngBaseEngine.cpp.
+    // FUN_066235d0. Defined in EngineObject.cpp.
     void Insert(unsigned long* count, const char* name, IDAComponent* object);
 };
 
@@ -288,12 +288,12 @@ void FileSystemFindClose(IFileSystem* fileSystem, int findHandle);
 void MathMulMatrix3(CI3DMathEngine* math, Matrix* out, const Matrix* left, const Matrix* right);
 void MathTransformVec(CI3DMathEngine* math, Vector* out, const Matrix* rotation, const Vector* in);
 
-// EngBaseTypedChannel.cpp
+// TypedChannel.cpp
 bool IsTypedChannelType(unsigned long type);
 CTypedChannel* NewTypedChannelWithOwner(unsigned long type, IChannelOwner* owner);
 CTypedChannel* NewTypedChannelWithArchetype(unsigned long type, CChannelArchetypeObject* archetype);
 
-// EngBaseAnim.cpp
+// Anim.cpp
 extern const char* const g_FdumpFileAnim;
 extern AnimHandleNode* g_AnimHandleHead;
 unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem);
@@ -304,15 +304,15 @@ bool FindAnimHandle(unsigned long key);
 unsigned long RegisterAnimHandle(unsigned long key);
 void UnregisterAnimHandle(unsigned long key);
 
-// EngBaseAnimComponent.cpp
+// AnimationObject.cpp
 Genresult InnerQueryTable(void* object, const char* iid, void** out,
                           const InnerIIDEntry* table);
 
-// EngBaseEngine.cpp
+// EngineObject.cpp
 extern ArchetypeHandle* const g_InvalidArchetype;
 void FillFileSystemDesc(EngBaseFileSystemDesc* desc, const char* path, const char* backend);
 
-// ---- Shared with EngBaseMixer.cpp -------------------------------------------------------------
+// ---- Shared with Mixer.cpp -------------------------------------------------------------
 
 // DAT_0662acec: the IEngine the Animation component QIs in LAB_06616d40.
 extern CEngineObject* g_AnimEngine;

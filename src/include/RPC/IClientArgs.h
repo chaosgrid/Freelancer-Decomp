@@ -1,6 +1,6 @@
 // The argument structures that Server.dll hands to the IClient slots.
 //
-// IClient's slots take every argument as a 4-byte placeholder (rpc_iclient.h); the structures here
+// IClient's slots take every argument as a 4-byte placeholder (IClient.h); the structures here
 // are what the pointer-typed ones point at. Server.dll builds them on its stack and rpclocal.dll's
 // senders read them field by field, so each is declared once, here.
 //
@@ -45,7 +45,7 @@ static_assert(sizeof(ServerSetReputationInfo) == 0x78,
 //
 // IServerImpl::CharacterSelect builds it: +0x00 = the SETREPUTATION struct's vibe handle,
 // +0x08 = the server clock (FUN_06d447b0). +0x04 is never written. rpclocal's sender reads
-// dwords 0, 2 and 3 (rpc_payload_ch2.cpp, MarshalCharSelectVerified).
+// dwords 0, 2 and 3 (PayloadChannel2.cpp, MarshalCharSelectVerified).
 // ---------------------------------------------------------------------------
 struct ServerCharSelectVerifiedInfo {
     int vibeHandle;                         // +0x00
@@ -118,7 +118,7 @@ static_assert(sizeof(PayloadServerUseItem) == 0x08, "USE_ITEM payload 0x08");
 // ---------------------------------------------------------------------------
 // IClient slot 60 (+0x0f0), ch2 op 0x07 FLPACKET_SERVER_LAUNCH -- the argument
 // struct (0x28). rpclocal's sender (0x06d8a080) reorders it into
-// PayloadServerLaunch (rpc_payloads.h) and the receiver (caseD_7) puts every dword back.
+// PayloadServerLaunch (Payloads.h) and the receiver (caseD_7) puts every dword back.
 // Server.dll's IServerImpl::PlayerLaunch builds it: the ship id, the object launched from
 // and its launch_pos index (Server_GetLaunchPosition's outputs, -1 without one), the
 // request's orientation as is, and the launch position minus the rotated HpMount offset.
@@ -163,7 +163,7 @@ static_assert(sizeof(CommonUpdateObjectInfo) == 0x2c, "UPDATEOBJECT arg struct 0
 // Default construction is inlined at every one of SubmitDirective's six case entries (and
 // is rpclocal's FUN_06d84100): +0x18 = -1, +0x40 = 3, every other field 0, +0x00 unseeded.
 // +0x00 is the directive kind SubmitDirective stores last, and each kind fills only its own
-// fields from the op (the op offsets are common_pubai.h's):
+// fields from the op (the op offsets are PubAI.h's):
 //   0 DirectiveCancelOp  nothing
 //   1 DirectiveDelayOp   +0x0c = op+0x0c
 //   2 DirectiveDockOp    +0x10 = op+0x0c, +0x14 = op+0x10, byte +0x08 = op+0x14,
@@ -180,7 +180,7 @@ static_assert(sizeof(CommonUpdateObjectInfo) == 0x2c, "UPDATEOBJECT arg struct 0
 // DirectiveGotoOp fields whose meaning is not recovered, so they stay three dwords.
 // ---------------------------------------------------------------------------
 // The three dwords are one point (a vector) in use, declared as dwords because every copy in and
-// out of them (server_pubai.cpp, client_iclient_space.cpp, the codecs) moves them from or to the
+// out of them (PubAI.cpp, IClientS.cpp, the codecs) moves them from or to the
 // uint32 fields of DirectiveGotoOp unchanged; as floats those copies would turn into float
 // moves and conversions.
 struct RPCDirectiveBlock {
@@ -361,7 +361,7 @@ struct ServerRequestSpaceScriptInfo {
     unsigned int posXBits;                       // +0x108  position x (float bits)
     unsigned int posYBits;                       // +0x10c  position y (float bits)
     unsigned int posZBits;                       // +0x110  position z (float bits)
-    unsigned int cameraMode;                       // +0x114  1 or 2; see rpc_payloads.h remap
+    unsigned int cameraMode;                       // +0x114  1 or 2; see Payloads.h remap
 };
 static_assert(sizeof(ServerRequestSpaceScriptInfo) == 0x118, "REQUESTSPACESCRIPT argument struct 0x118");
 
@@ -426,7 +426,7 @@ static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 // FLPACKET_SERVER_DESTROYOBJECT. Sender 0x06d89140 reads the dword at +0x00 and the byte
 // at +0x04 through its second argument; receiver caseD_6 at 0x06d81f6a stores them into
 // .data:0x06dbb824 / 0x06dbb828 and passes that address. The wire shape is
-// PayloadServerDestroyObject (rpc_payloads.h).
+// PayloadServerDestroyObject (Payloads.h).
 // ---------------------------------------------------------------------------
 struct ServerDestroyObjectInfo {
     unsigned int objectID;      // +0x00
@@ -439,7 +439,7 @@ static_assert(sizeof(ServerDestroyObjectInfo) == 0x08, "DESTROYOBJECT arg struct
 // IClient::SendServerRepairObject (slot 84, +0x150), ch2 op 0x3c
 // FLPACKET_SERVER_REPAIROBJECT. Sender 0x06d8bfe0 reads dword +0x00, word +0x04 (MOVZX)
 // and dword +0x08; receiver caseD_3c at 0x06d82b55 writes the word back as a word and
-// leaves +0x06 untouched. The wire shape is PayloadServerRepairObject (rpc_payloads.h).
+// leaves +0x06 untouched. The wire shape is PayloadServerRepairObject (Payloads.h).
 // ---------------------------------------------------------------------------
 struct ServerRepairObjectInfo {
     unsigned int objectID;

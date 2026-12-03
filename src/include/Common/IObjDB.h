@@ -1,8 +1,8 @@
 // IObjDB: the database of inspectable objects of a star system, as seen by Common.dll.
 //
 // Client: the static Object::IObjDBImpl in freelancer.exe (the port's GetClientObjDb in
-// Client/client_objdb.cpp). Server: retail's StarSystem is the per-system IObjDB (the port's
-// StarSystem in server_sysdb.h). There is no CObjDB class in Common.dll; CleanUpDatabases is a
+// Client/Space/Objects/ClientObjDB.cpp). Server: retail's StarSystem is the per-system IObjDB (the port's
+// StarSystem in StarSystem.h). There is no CObjDB class in Common.dll; CleanUpDatabases is a
 // 5-byte jump to Reputation::Vibe::FreeDynamic.
 //
 // Retail: Common.dll, interface IObjDB.
@@ -16,11 +16,11 @@
 //
 // Client (freelancer.exe): static DAT_00678a2c via PTR_DAT_00613ed0
 //   (RTTI Object::IObjDBImpl, vtable .rdata:005df8ac). Port: GetClientObjDb()
-//   in freelancer Client/client_objdb.cpp.
+//   in freelancer Client/Space/Objects/ClientObjDB.cpp.
 // Server: retail StarSystem (RTTI .?AVStarSystem@@, hierarchy StarSystem ->
 //   IObjDB, single inheritance) is the per-system IObjDB. Its constructor
 //   stores this base's vtable (.rdata:06d67cec) first and its own
-//   (.rdata:06d67cd0) last. Port: class StarSystem in server_sysdb.h.
+//   (.rdata:06d67cd0) last. Port: class StarSystem in StarSystem.h.
 //
 // There is no CObjDB class in Common.dll. CleanUpDatabases @ RVA 0xa4870 is a
 // 5-byte JMP to Reputation::Vibe::FreeDynamic (see common_reputation).

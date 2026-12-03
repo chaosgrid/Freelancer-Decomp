@@ -1,7 +1,7 @@
 // BaseData and BaseDataList, the bases of the universe with their markets, and MarketGoodInfo
 // and TransactionType.
 //
-// Implemented in Bases/common_basedata.cpp. See docs/re/common.md (bases).
+// Implemented in Bases/BaseData.cpp. See docs/re/common.md (bases).
 //
 // Retail: Common.dll, Common\BaseData.cpp.
 

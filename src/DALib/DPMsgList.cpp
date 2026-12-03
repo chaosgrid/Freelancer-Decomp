@@ -1,7 +1,7 @@
 // Thread-safe queue of network messages: a critical section around a list, plus an event that
 // is signalled while the list holds messages.
 //
-// Class CDPMsgList is declared in dalib_net.h; CDPClient, CDPServer and CDPClientProxy use it.
+// Class CDPMsgList is declared in Net.h; CDPClient, CDPServer and CDPClientProxy use it.
 //
 // Retail: DALib.dll, class CDPMsgList.
 

@@ -1,0 +1,95 @@
+// IntroFocus (MenuNavState): the main-menu client state, with its single static instance and
+// the state machine that moves between the menu pages.
+//
+// Retail: freelancer.exe, Client\Interface\Intro.cpp, class IntroFocus.
+
+#pragma once
+
+#include "Server/IServerTypes.h" // CHARACTER_ID
+#include "Image.h"
+
+#include <windows.h>
+
+// Retail Intro.cpp IntroFocus (RTTI .?AUIntroFocus@@, vftable 0x005e3034) -- the main-menu
+// client state. One static instance, DAT_0067a598 (static init LAB_00573790 -> ctor
+// FUN_00573840, atexit LAB_005737b0 -> dtor FUN_005737c0). Methods:
+//   slot 7  FUN_00517320 -- returns 2 (the environment type FUN_005b0880 tests)
+//   slot 12 FUN_00573860 -- Init (RET 4), ClientState.cpp
+//   slot 13 FUN_00573c00 -- Exit, ClientState.cpp
+//   slot 14 FUN_00573eb0 -- Update (RET 4): MenuNavState::Update
+//   FUN_005743a0 -- EnterState (19-entry jump table over state - 1): MenuNavState::EnterState
+//   FUN_005739c0 -- start the single-player session (Init and EnterState case 1)
+//
+// MenuNavState is the object after its vftable pointer; each comment gives the retail offset
+// from the object start (ClientState.cpp static_asserts them through struct IntroFocus).
+
+class CWinControl;
+struct CWin3D;
+
+// The IntroFocus states (MenuNavState::m_CurrentState, MenuNavState::EnterState's cases). The pages'
+// Result fields and the main-menu column's button commands are values of the same set.
+// 7, 8, 11 (the column's Exit command), 13 and 15 are listed only where their effect is plain.
+enum MenuState : int
+{
+    MENU_STATE_MAIN_MENU = 1,              // the TypeSelect column
+    MENU_STATE_LOGIN = 2,                 // SP -> 18; MP: account check and LoginToServer
+    MENU_STATE_LOAD_GAME = 3,              // the column's "Load Game": -> 2
+    MENU_STATE_MULTIPLAYER = 4,           // MP session set up -> 5 (or 6 without an account)
+    MENU_STATE_SERVER_SELECT = 5,          // PageServerSelect
+    MENU_STATE_ACCOUNT_SELECT = 6,         // PageAccountSelect
+    MENU_STATE_CHARACTER_SELECT = 9,       // PageCharacterSelect
+    MENU_STATE_OPTIONS = 10,              // PageOptions
+    MENU_STATE_EXIT = 11,                 // the column's Exit command (TypeSelect opens NN_Exit)
+    MENU_STATE_ENTER_GAME = 12,            // select the picked character -> 20
+    MENU_STATE_QUIT = 13,                 // the single-player start failed: client state 1
+    MENU_STATE_CHARACTER_CREATE = 14,      // CPageCharacterCreate
+    MENU_STATE_NEW_GAME = 16,              // the Restart.fl character -> 12
+    MENU_STATE_FLASHER = 17,              // runs Flasher.exe
+    MENU_STATE_SINGLE_CHARACTER_SELECT = 18, // PageCharacterSelectSingle
+    MENU_STATE_RETURN_FROM_GAME = 19,       // back from the game (intro latch 2 / 4)
+    MENU_STATE_IN_GAME = 20,               // the driver returns client state 3 (base) or 2
+};
+
+struct MenuNavState
+{
+    int m_CurrentState;           // +0x004
+    int m_PrevState;              // +0x008
+    // +0x00c -- the character the next state works on: case 16 copies the new-game record's
+    // id here, poll indices 3 / 8 copy the page's pick; case 12 selects it when
+    // m_HasCharacterPick is set.
+    CharacterID m_CharacterID;
+    unsigned char m_HasCharacterPick; // +0x20c -- m_CharacterID holds a pick (Init clears it)
+    // +0x210 -- the menu logo Image (vftable 0x005e2718, 0x18 bytes): Init loads DAT_0067bf4c
+    // into it, Exit releases it, the Update frame tail draws it.
+    CUIImage m_LogoImage;
+    CWin3D* m_ActivePage;          // +0x228 -- Destroy on it before every page change
+    unsigned char m_LoadingScreenSettled; // +0x22c -- the first settled frame hid the loading screen
+    unsigned char m_FromMultiplayer; // +0x22d -- case 4 (multiplayer) set it: case 1 restarts SP
+    // +0x230 -- the sub-millisecond rest of the script clock: Init zeroes it, the frame tail
+    // hands the whole milliseconds to the script manager and keeps the remainder here.
+    float m_ScriptTimeRemainder;
+
+    // FUN_005739c0 -- the single-player session start: SetMultiPlayer(0), +0x22d = 0, the
+    // "SinglePlayer" login, then ConnectToServer && LoginToServer && Reset / list copy /
+    // RequestCharacterInfo. False when any step fails.
+    bool StartSinglePlayer();
+
+    // FUN_005743a0 -- EnterState(State) on the IntroFocus.
+    void EnterState(int state);
+
+    // FUN_00573eb0 -- IntroFocus::Update(DeltaSeconds). Returns the client-state code (0 = stay).
+    int Update(float deltaSeconds);
+};
+
+// The Update poll reads the next-state fields of the ported intro pages directly:
+// PageServerSelect / PageAccountSelect +0xb4, PageCharacterSelect +0x2b4 (DAT_0067b434),
+// PageCharacterSelectSingle +0xb4 (DAT_0067aec4).
+int MenuNavGetIntroModeLatch(); // DAT_0067c1fc
+void MenuNavSetIntroModeRequest(int mode); // DAT_0067c200
+int MenuNavGetIntroModeRequest();          // DAT_0067c200 (FUN_00564b00 tests it for != 0)
+bool MenuNavIsServerSelectActive();        // FUN_00564b20 -- DAT_0067c204
+void MenuNavConsumeIntroModeRequest(); // latch = request; request = 0
+
+// The TypeSelect column (EnterState case 1) gets its input from the Win3D manager as in retail.
+
+void MenuEnterStateReleaseActivePage(MenuNavState* nav);

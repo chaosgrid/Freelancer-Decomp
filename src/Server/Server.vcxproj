@@ -62,7 +62,7 @@
     <ClInclude Include="ServerFuse.h" />
     <ClInclude Include="ServerInternal.h" />
     <ClInclude Include="Space\SrvGameObject.h" />
-    <ClInclude Include="gf\BaseDB.h" />
+    <ClInclude Include="GF\BaseDB.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="IServerImpl.cpp" />
@@ -85,7 +85,7 @@
     <ClCompile Include="Space\SrvMine.cpp" />
     <ClCompile Include="Space\Guided.cpp" />
     <ClCompile Include="Space\SrvCounterMeasure.cpp" />
-    <ClCompile Include="gf\BaseDB.cpp" />
+    <ClCompile Include="GF\BaseDB.cpp" />
     <ClCompile Include="PlayerDB.cpp" />
     <ClCompile Include="PlayerData.cpp" />
     <ClCompile Include="Space\ServerSpace.cpp" />
@@ -103,14 +103,14 @@
     <ClCompile Include="Dlls.cpp" />
     <ClCompile Include="SrvMisc.cpp" />
     <ClCompile Include="Space\PubSpace.cpp" />
-    <ClCompile Include="gf\PubGF.cpp" />
+    <ClCompile Include="GF\PubGF.cpp" />
   </ItemGroup>
   <ItemGroup>
     <!-- Retail Server.dll imports DACOM.DLL::FDUMP at 97 call sites
          (the thunk at 0x06d64a44), so the dependency is part of the module's
          real import table, not a convenience. Referenced as a project the same
          way Common, DALib, ReadFile and the rest do it. -->
-    <ProjectReference Include="..\dacom\dacom.vcxproj">
+    <ProjectReference Include="..\DACOM\dacom.vcxproj">
       <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
     </ProjectReference>
     <!-- Retail Server.dll imports DALIB.DLL::??1MD5Hash@@UAE@XZ: its own exported

@@ -2,8 +2,8 @@
 // vector helpers, the data-path helpers, the [Developer] switch of freelancer.ini, and the
 // factory function of every controller that CreateInstance builds.
 //
-// Definitions are spread over Content.cpp, GameSupport.cpp, ContentDataPath.cpp,
-// ContentDeveloper.cpp, BasePop.cpp, SpacePop.cpp and SpaceSupport.cpp, as the comment on each
+// Definitions are spread over Content.cpp, GameSupport.cpp, DataPath.cpp,
+// Developer.cpp, BasePop.cpp, SpacePop.cpp and SpaceSupport.cpp, as the comment on each
 // declaration says.
 //
 // Retail: Content.dll.
@@ -36,7 +36,7 @@ double __cdecl GetContentGameTime();
 // DAT_06fb78f0 when either time is the -1.0 sentinel. Callers: GCS, TU54, TU57.
 double __cdecl GetContentTimeDistance(double const* a, double const* b);
 
-class Vector;   // common_ini.h
+class Vector;   // INIReader.h
 
 // Retail FUN_06eeaee0 (cdecl, COMDAT emitted in TU25; SpacePop.cpp): A - B returned by
 // value, each component rounded to float. 34 call sites across TU25, TU37, TU40, TU45, TU46,
@@ -65,14 +65,14 @@ void __cdecl SpacePopSetGcsClampEnabled(unsigned char enabledByte);
 
 class INIReader;
 
-// Port-only (ContentDeveloper.cpp): freelancer.ini [Developer] missions_cannot_fail, 1 or 0, read
+// Port-only (Developer.cpp): freelancer.ini [Developer] missions_cannot_fail, 1 or 0, read
 // at the first call. The FMissionScript constructor stores it to bIgnoreFail.
 unsigned char ContentMissionsCannotFail();
 
-// FUN_06f24280 (ContentDataPath.cpp): pub::GetDataPath() + _makepath + INI_Reader::open(path, false).
+// FUN_06f24280 (DataPath.cpp): pub::GetDataPath() + _makepath + INI_Reader::open(path, false).
 bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader);
 
-// FUN_06f243d0 (ContentDataPath.cpp; callers TU31 06efc589, TU38 06f16339): Out's position is
+// FUN_06f243d0 (DataPath.cpp; callers TU31 06efc589, TU38 06f16339): Out's position is
 // Anchor * (cos Heading * Range, 0, -sin Heading * Range) and its rotation faces away from
 // Anchor's position (the z column points from the anchor to Out, y stays in the vertical plane).
 void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, float const* range,
@@ -102,14 +102,3 @@ IDLL* CreateMission10(char const* name, unsigned int controllerID, void const* p
 IDLL* CreateMission11(char const* name, unsigned int controllerID, void const* parms);
 IDLL* CreateMission12(char const* name, unsigned int controllerID, void const* parms);
 IDLL* CreateMission13(char const* name, unsigned int controllerID, void const* parms);
-
-// SpacePop exclusion spheres (retail DAT_06fd0e58/5c/60).
-void __cdecl SpacePopSetPopulationEnabled(unsigned char enabledByte);
-unsigned char __cdecl SpacePopGetPopulationEnabled();
-void __cdecl SpacePopSetEncounterEnabled(unsigned char enabledByte);
-unsigned char __cdecl SpacePopGetEncounterEnabled();
-void __cdecl SpacePopSetAttackClamp(unsigned char enabledByte);
-bool __cdecl SpacePopPositionIsExcluded(Vector const* position);
-void __cdecl SpacePopAddExclusionSphere(float x, float y, float z, float radius);
-void __cdecl SpacePopRemoveExclusionSphere(float x, float y, float z, float radius);
-void __cdecl SpacePopClearExclusionSpheres();

@@ -9,7 +9,7 @@
 #pragma once
 
 // ===========================================================================
-// server_createinfo.h -- the CREATE* record types Server.dll hands to IClient,
+// CreateInfo.h -- the CREATE* record types Server.dll hands to IClient,
 // the builders that fill them, and the ONE declaration rpclocal.dll and
 // freelancer.exe read the same records through.
 //
@@ -74,7 +74,7 @@
 // the lazily-acquired CI3DMathEngine singleton at .data:DAT_06d8da08 (acquire through
 // FUN_06d5ff70 when null, then slot +0x50 MatrixToQuaternion); every builder repeats
 // the preamble inline.
-// Server.dll-only; defined in src/Server/server_createinfo.cpp.
+// Server.dll-only; defined in src/Server/CreateInfo.cpp.
 // ---------------------------------------------------------------------------
 void Server_MatrixToQuat(Quaternion& out, Matrix const& in);
 
@@ -83,7 +83,7 @@ void Server_MatrixToQuat(Quaternion& out, Matrix const& in);
 // it on their request's +0x58 quaternion to rebuild CreateParms' 3x3:
 //   FUN_06d0a200 (solar)  .text:06d0a377 lazy fetch, .text:06d0a3b0 CALL [ECX+0x54]
 //   FUN_06d0a880 (ship)   .text:06d0aa9f lazy fetch, .text:06d0aaed CALL [ECX+0x54]
-// No null test on the engine in either. Defined in server_createinfo.cpp.
+// No null test on the engine in either. Defined in CreateInfo.cpp.
 void Server_QuatToMatrix(Matrix& out, Quaternion const& in);
 
 // ---------------------------------------------------------------------------
@@ -99,7 +99,7 @@ void Server_QuatToMatrix(Matrix& out, Quaternion const& in);
 //   .data:DAT_06d8da08  StarSys.cpp   (.text:06d076e5, 06d07997, 06d07c0a, ...)
 //   .data:DAT_06d902f0  pub::Player::SetCamera (.text:06d55ec3)
 // (and DAT_06d8d758 / DAT_06d8d868 / DAT_06d8d924 in three more files).
-// Server.dll-only; defined in src/Server/server_createinfo.cpp.
+// Server.dll-only; defined in src/Server/CreateInfo.cpp.
 // ---------------------------------------------------------------------------
 struct CI3DMathEngine;
 CI3DMathEngine* Server_Acquire3DMathEngine();
@@ -296,7 +296,7 @@ struct CEqObjCreateInfo
     //   +0x9c Cause, +0xa0 InflictorId, +0xa4 m_InflictorOwner
     //         (rpclocal .text:06d8cab4 / .text:06d8caba / .text:06d8cac1, the
     //         dwords at +0x10/+0x14/+0x18 of the same object)
-    // which is exactly common_misc.h's DamageList.
+    // which is exactly DamageList.h's DamageList.
     DamageList m_Damage;                  // +0x8c .. +0xa7
     unsigned char m_MarkedBy;            // +0xa8  GameObject::IsMarkedBy(PlayerId),
                                         //        .text:06cf58b8 / .text:06cf58c3 (ship),
@@ -452,7 +452,7 @@ struct CSolarCreateInfo : CEqObjCreateInfo
 
 // ===========================================================================
 // The four flat records: plain retail POD, one named member per store. rpclocal's codecs
-// (rpc_payload_ch2.cpp) read and rebuild these types for IClient::SendServerCreateLoot /
+// (PayloadChannel2.cpp) read and rebuild these types for IClient::SendServerCreateLoot /
 // CreateCounter / CreateMine / CreateGuided.
 // ===========================================================================
 
@@ -481,7 +481,7 @@ struct ServerLootDesc
 
     // FUN_06d08e80, retail's constructor. Its only retail caller runs it over raw storage
     // (StarSystem::CreateLoot), and the other places that make one do not call it, so it
-    // is an explicit member here rather than a C++ constructor. Defined in server_createinfo.cpp.
+    // is an explicit member here rather than a C++ constructor. Defined in CreateInfo.cpp.
     void Init();
 };
 

@@ -1,7 +1,7 @@
 // The asteroid and nebula exclusion zones and their managers (Exclusion::ExclusionZoneMgr and
 // its two derived classes).
 //
-// Implemented in Universe/common_exclusionzone.cpp.
+// Implemented in Universe/ExclusionZoneMgr.cpp.
 //
 // Retail: Common.dll, namespace Exclusion.
 
@@ -19,7 +19,7 @@
 // ---------------------------------------------------------------------------
 
 // Freelancer.exe's inlined copy of AsteroidExclusionZoneMgr::set_max_cliasteroid_exclusion_
-// distance (defined in cli_asteroid.cpp; befriended below, not exported).
+// distance (defined in CliAsteroid.cpp; befriended below, not exported).
 struct CliAsteroidExclusionInline;
 
 namespace Exclusion
@@ -50,10 +50,10 @@ struct COMMON_API AsteroidExclusionZone
     // config value: update_dist() (Common.dll.c 94101-94154) overwrites it every call with
     // (distance-to-observer minus zone radius)^2 (or 0 if inside/unrecognized shape), and
     // AsteroidExclusionZoneMgr::is_cliasteroid_excluded/is_cmnasteroid_excluded
-    // (common_exclusionzone.cpp) compare it against the Mgr's static m_MaxCliDist/m_MaxDynDist. Ctor default
+    // (ExclusionZoneMgr.cpp) compare it against the Mgr's static m_MaxCliDist/m_MaxDynDist. Ctor default
     // 10000000.0f (0x4b189680) is a "far away" sentinel before the first update_dist call.
     float         m_MaxDistSq;          // +0x04
-    unsigned char m_ExcludeBillboards; // +0x08 — read by is_billboard_excluded (common_exclusionzone.cpp)
+    unsigned char m_ExcludeBillboards; // +0x08 — read by is_billboard_excluded (ExclusionZoneMgr.cpp)
     // +0x09 — a second per-zone flag: is_dynamic_asteroid_excluded (0x062bc370) and the inlined
     // AsteroidExclusionZoneMgr::is_excluded case 3 (0x062bbe70) read byte[Zone+0x9] to gate the
     // InZone() test; the ctor (0x062bc480) and push_back's raw-alloc path (0x062bbde0) zero it.
@@ -94,7 +94,7 @@ struct COMMON_API NebulaExclusionZone
     // per-zone config limit here -- update_dist() (Common.dll.c 94511-94545) overwrites it every
     // call with the current shell-distance-squared (0 if inside the shell, computed distance^2
     // otherwise), and NebulaExclusionZoneMgr::is_in_exclusion_zone reads it back as a live proximity
-    // cache (`Zone->MaxDistSq <= 10.0f`, common_exclusionzone.cpp). Ctor default 10000000.0f
+    // cache (`Zone->MaxDistSq <= 10.0f`, ExclusionZoneMgr.cpp). Ctor default 10000000.0f
     // (0x4b189680) is just a "far away" sentinel before the first update_dist call.
     float         m_MaxDistSq;          // +0x04
     // "fog_far" from the nebula INI: get_fog_far .text:06261da0 (FLD [this+8]) and

@@ -2,7 +2,7 @@
 // target list (hostile contacts and nearby large ships) and flies there, clear of the other
 // targets' avoidance spheres.
 //
-// The class is declared in common_largeshipbehavior.h; Update does the scan and commits the
+// The class is declared in LargeShipBehavior.h; Update does the scan and commits the
 // Move and Face ideas.
 //
 // Retail: Common.dll, class LargeShipBehavior.
@@ -107,7 +107,7 @@ int CLargeShipBehavior::OnEvaluateReadiness(float value)
 // Update()'s AITarget helpers. Update()'s on-stack scratch is one ordinary AITarget
 // (0x88 bytes): the two arguments are pushed before the `LEA ECX,[ESP+0x60]`, so it and the
 // later `LEA ECX,[ESP+0x58]` are the same base. AITarget::Init (FUN_062d09b0) and
-// RefreshPos (FUN_062c47c0) are in common_aitargetlist.cpp.
+// RefreshPos (FUN_062c47c0) are in AITargetList.cpp.
 // ============================================================================
 
 // The lazily-cached type-flags fetch retail inlines at six sites in Update(). Unlike
@@ -197,7 +197,7 @@ int CLargeShipBehavior::Update()
         // The owning ship's own world position; no null test, as retail.
         Vector const selfPos = OwnerObjInspectOf(sys)->GetPosition();
 
-        // Rebuilt (or reused within one IBehaviorManager tick), see common_aitargetlist.h.
+        // Rebuilt (or reused within one IBehaviorManager tick), see AITargetList.h.
         Vector hostileCentre = {0.0f, 0.0f, 0.0f};
         int hostileCount = 0;
         AITargetVector* const list = GetAITargetList(sys)->BuildAITargetList();

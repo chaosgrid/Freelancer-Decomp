@@ -1,7 +1,7 @@
 // BaseOp and the Directive*Op classes of the pub::AI interface: default and copy constructors and
 // validate(), and the SetFlagParams, SetPersonalityParams and SetZoneBehaviorParams records.
 //
-// The declarations are in common_directiveops.h.
+// The declarations are in DirectiveOps.h.
 //
 // Retail: Common.dll, class pub::AI::BaseOp and its subclasses.
 
@@ -494,7 +494,7 @@ bool CDirectiveGuideOp::Validate()
 // Parameter structs
 // ============================================================================
 // SetFlagParams and SetZoneBehaviorParams derive from BaseOp too: their copy ctors
-// (RVA 0x48DA0 / 0x48D10) patch BaseOp's vftable, then their own. See common_pubai.h.
+// (RVA 0x48DA0 / 0x48D10) patch BaseOp's vftable, then their own. See PubAI.h.
 
 CSetFlagParams::CSetFlagParams()
     : CBaseOp(OP_TYPE_SET_FLAG_PARAMS)
@@ -581,7 +581,7 @@ bool CSetZoneBehaviorParams::Validate()
 }
 
 // ============================================================================
-// ContentCallback -- the ten virtuals are header-inline (common_pubai.h), as in
+// ContentCallback -- the ten virtuals are header-inline (PubAI.h), as in
 // retail, which compiled and exported them in each module that saw the header.
 // ============================================================================
 

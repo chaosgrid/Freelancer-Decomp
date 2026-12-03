@@ -1,7 +1,7 @@
 // The base types of the pub::AI contract layer: the global enums (FORMATION_RTYPE, GotoKind,
 // FormationExitMode), the pub::AI op, result, scan and priority enums, and GSplinePath.
 //
-// Used by common_personality.h, common_directiveops.h and common_pubai.h.
+// Used by Personality.h, DirectiveOps.h and PubAI.h.
 //
 // Retail: Common.dll, namespace pub::AI.
 

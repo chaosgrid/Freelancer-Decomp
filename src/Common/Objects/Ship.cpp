@@ -16,7 +16,7 @@
 #include "Common/PhySys.h"
 #include "Common/Spatial.h" // ISpatialPartition, SpatialQueryResult (CShip::update)
 #include "Common/Net.h"
-#include "Common/AnimDB.h"  // AnimDB::Add/Rem (common_animdb.cpp)
+#include "Common/AnimDB.h"  // AnimDB::Add/Rem (AnimDB.cpp)
 #include "Common/IObjInspectImpl.h"
 #include "Common/Universe.h"
 

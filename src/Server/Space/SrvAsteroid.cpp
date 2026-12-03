@@ -40,7 +40,7 @@
 // offset in a comment.
 //
 // The server objects are MedAsteroid (ctor FUN_06d04ba0, vtable .rdata:06d67894) and
-// MedMine (ctor FUN_06d04c70, vtable .rdata:06d67aec), declared in server_gameobject.h;
+// MedMine (ctor FUN_06d04c70, vtable .rdata:06d67aec), declared in SrvGameObject.h;
 // StarSystem makes them (CreateMedAsteroid / CreateMedMine, FUN_06d09bb0 /
 // FUN_06d09c80).
 // ===========================================================================
@@ -202,7 +202,7 @@ namespace {
 // .rdata:06d6777c -- the __FILE__ of SrvAsteroidSystem::load's FDUMP.
 char const* const g_SrvAsteroidSource = "E:\\FL\\Scratch\\Source\\Server\\Space\\SrvAsteroid.cpp";
 
-// FUN_06d03cf0 (cdecl); the same body is CopyBoundedString in server_characterfile.cpp.
+// FUN_06d03cf0 (cdecl); the same body is CopyBoundedString in CharacterFile.cpp.
 // SrvAsteroidSystem::load inlines the null arm itself.
 unsigned int SrvAsteroid_CopyBounded(char* dst, unsigned int size, char const* src) {
     unsigned int length = (unsigned int)strlen(src);
@@ -441,7 +441,7 @@ void SrvAsteroidCube::ApplyMarker(CmnAsteroid::AsteroidMarker const* marker) {
 
 // ---------------------------------------------------------------------------
 // MedAsteroid / MedMine. Declarations and the vtable dump in
-// src/include/server_gameobject.h.
+// src/Server/Space/SrvGameObject.h.
 // ---------------------------------------------------------------------------
 
 // FUN_06d04ba0 (vtables .rdata:06d67894 / 06d67814 / 06d67808).

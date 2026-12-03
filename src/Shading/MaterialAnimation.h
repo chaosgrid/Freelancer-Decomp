@@ -7,7 +7,7 @@
 
 #include "ShadingInternal.h"
 
-// Implementations of the animation interfaces declared in render/shading.h.
+// Implementations of the animation interfaces declared in Shading/Shading.h.
 
 class CImaData final : public IImaData
 {

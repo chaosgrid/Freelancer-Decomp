@@ -281,7 +281,7 @@ struct SPBadLandsObjCollisionInfo {  // retail: SSPBadLandsObjCollisionInfo
 static_assert(sizeof(SPBadLandsObjCollisionInfo) == 0xc, "SSPBadLandsObjCollisionInfo sizeof 0xc");
 
 // CollisionGroupDesc — 8 bytes ({ushort Id; ushort Pad; float Health}); ReqCollisionGroups
-// takes a std::list of them. Defined once, in common_archetype.h.
+// takes a std::list of them. Defined once, in Archetype.h.
 struct CollisionGroupDesc;
 
 // The status byte PlayerDB::login returns and IServerImpl::Login sends in
@@ -331,14 +331,14 @@ struct SetManeuverInfo {  // retail: XSetManeuver
 static_assert(sizeof(SetManeuverInfo) == 0xc, "SetManeuverInfo sizeof 0xc");
 
 // ---------------------------------------------------------------------------
-// CDAPacket — the RPC packet base, 0x20 bytes, defined in src/include/rpc_packet.h. The
+// CDAPacket — the RPC packet base, 0x20 bytes, defined in src/include/RPC/Packet.h. The
 // IServer / IClient interfaces only pass pointers to it. Registry:
-// src/rpclocal/rpc_packet_registry.cpp (protocol: docs/re/rpclocal.md).
+// src/RPCLocal/PacketRegistry.cpp (protocol: docs/re/rpclocal.md).
 // A class in retail (`PAV` in ?PushToServer@IServerImpl@@UAEXPAVCDAPacket@@@Z).
 // ---------------------------------------------------------------------------
 class CDAPacket;
 
-// Defined in common_goods.h; EquipDescList is a class in retail.
+// Defined in Goods.h; EquipDescList is a class in retail.
 class EquipDescList;
 struct EquipDesc;
 
@@ -348,7 +348,7 @@ struct EquipDesc;
 //   ctor 0x1030 (writes Buffer[0] = 0), is_valid 0x1040 (Buffer[0] != 0), invalidate 0x1050,
 //   operator= 0xce720 (strcpy), operator< / == / != 0xce740 / 0xce760 / 0xce780 (stricmp).
 // Server.dll imports operator= by name, so all seven are COMMON_API and defined out of line
-// in src/Common/common_id.cpp.
+// in src/Common/Core/FLIDMaker.cpp.
 struct CharacterID {  // retail: CHARACTER_ID
     char m_Buffer[0x200];
 
@@ -418,4 +418,4 @@ struct ChatID {  // retail: CHAT_ID
     unsigned short GetPlayerID() const { return (unsigned short)(m_ID & 0xFFFF); }
 };
 
-// DamageEntry is defined in common_misc.h.
+// DamageEntry is defined in DamageList.h.

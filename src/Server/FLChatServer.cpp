@@ -28,7 +28,7 @@
 #include "Space/SrvGameObject.h"
 #include "Server/FLChatServer.h"
 #include "Common/Goods.h"
-#include "gf/BaseDB.h"
+#include "GF/BaseDB.h"
 #include <cstdarg>
 #include <cstdlib>
 
@@ -47,7 +47,7 @@
 unsigned int MakeChatID(unsigned int id) { return id & 0xffff; }
 
 // The exported hook slots g_pPrivateChatHook / g_pSystemChatHook /
-// g_pUniverseChatHook are declared in server_pub.h and defined further down this
+// g_pUniverseChatHook are declared in Pub.h and defined further down this
 // file.
 
 // ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ static const unsigned int CHAT_ID_UNIVERSE = 0x00010000;
 static const unsigned int CHAT_ID_SYSTEM   = 0x00010001;
 static const unsigned int CHAT_ID_LOCAL    = 0x00010002;
 static const unsigned int CHAT_ID_GROUP    = 0x00010003;
-// server_playergroup.cpp's CPlayerGroup senders use the same global, hence extern.
+// PlayerGroup.cpp's CPlayerGroup senders use the same global, hence extern.
 extern const unsigned int GROUP_CHAT_SOURCE_ID = 0x00010004;
 
 // FUN_06d19110 (cdecl): the control block to every active slot, through the IChatClient
@@ -252,7 +252,7 @@ typedef bool (__cdecl* ChatCommandFn)(ChatCommandContext* ctx, std::vector<std::
 // tail (the insert clones AGAIN, FUN_06d1b4a0) and deletes the first clone; the net effect
 // is one clone at the tail, which this does with a single Clone. No null or allocation
 // tests, as in retail. Common.dll keeps its own copy, as retail does. Shared with
-// PlayerData::ReportCheat (server_playerdb.cpp).
+// PlayerData::ReportCheat (PlayerDB.cpp).
 void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node) {
     CRDLNode* copy = node.Clone();
     RdlListNode* sentinel = rdl.m_NodeList;
@@ -757,7 +757,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
 }
 
     // IChatServer::SubmitChat -- retail 0x06d191b0. Retail's FLChatServer.cpp lives in
-    // server_chat.cpp; the body touches no member of IServerImpl.
+    // FLChatServer.cpp; the body touches no member of IServerImpl.
 void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID) {
         Server_SubmitChat(sender, size, data, target, systemID);
     }

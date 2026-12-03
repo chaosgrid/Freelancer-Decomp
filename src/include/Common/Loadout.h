@@ -1,6 +1,6 @@
 // The Loadout namespace: the loadout map and the INI readers for equipment and cargo lines.
 //
-// Implemented in Archetypes/common_loadout.cpp.
+// Implemented in Archetypes/Loadout.cpp.
 //
 // Retail: Common.dll.
 

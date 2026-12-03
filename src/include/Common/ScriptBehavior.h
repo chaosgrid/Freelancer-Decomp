@@ -1,7 +1,7 @@
 // ScriptBehavior, the serializable description of a scripted character behavior, and its input
 // record CharacterBehaviorDescription.
 //
-// Implemented in Bases/common_scriptbehavior.cpp.
+// Implemented in Bases/ScriptBehavior.cpp.
 //
 // Retail: Common.dll, class ScriptBehavior.
 
@@ -137,7 +137,7 @@ public:
     unsigned m_DialogType;          // +0x220
     unsigned m_OfferID;             // +0x224
     unsigned m_OfferKind;           // +0x228
-    FmtStr m_NameFmtStr;            // +0x22C  (FmtStr is 0x18, common_text.h)
+    FmtStr m_NameFmtStr;            // +0x22C  (FmtStr is 0x18, FmtStr.h)
     FmtStr m_DescFmtStr;            // +0x244
     unsigned m_RTCID;                // +0x25C retail trailing dword (source: CharacterBehaviorDescription's
                                     // own trailing dword right after DescFmtStr).

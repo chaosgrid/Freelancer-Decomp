@@ -1,7 +1,7 @@
 // StarSystem: Server.dll's per-system database, the objects, players, docks and observers of one
 // star system, with Observer and the SysDB functions.
 //
-// StarSystem is the IObjDB of its system (common_cobjdb.h). It embeds the tracked-object lists and
+// StarSystem is the IObjDB of its system (IObjDB.h). It embeds the tracked-object lists and
 // creates ships, solars, loot, mines and projectiles for the clients.
 //
 // Retail: Server.dll, classes StarSystem and Observer.
@@ -20,34 +20,34 @@
 // tracker comment below for the `LEA ECX,[ESI + 0x8]` that settles it.
 #include "Pub.h"
 
-// server_gameobject.h -- what retail stores in the lists below. NOT SERVER_API:
+// SrvGameObject.h -- what retail stores in the lists below. NOT SERVER_API:
 // retail Server.dll exports no GameObject symbol at all (EXE/Server.dll's export
 // table has no ?...@GameObject@@ name), and a dllexport on this forward
 // declaration made the whole class dllexport -- which exported its implicit copy
 // constructor, operator= and all three ??_7 tables (5 names retail lacks).
 class CSrvGameObject;
-class CSrvEqObj;   // server_gameobject.h (StarSystem::TractorLoot)
-class CSrvLoot;    // server_gameobject.h; `::Loot` inside StarSystem, whose +0x48 block is named Loot
-class CSrvSolar;   // server_gameobject.h (StarSystem::CreateSolar)
-class CSrvShip;    // server_gameobject.h (StarSystem::CreateShip)
-struct CShipCreateRequest; // server_createinfo.h (StarSystem::CreateShip)
+class CSrvEqObj;   // SrvGameObject.h (StarSystem::TractorLoot)
+class CSrvLoot;    // SrvGameObject.h; `::Loot` inside StarSystem, whose +0x48 block is named Loot
+class CSrvSolar;   // SrvGameObject.h (StarSystem::CreateSolar)
+class CSrvShip;    // SrvGameObject.h (StarSystem::CreateShip)
+struct CShipCreateRequest; // CreateInfo.h (StarSystem::CreateShip)
 
-// common_misc.h's DamageList. Only ever used through a pointer here
+// DamageList.h's DamageList. Only ever used through a pointer here
 // (StarSystem::DamageObject below), so a declaration is enough and this header
 // stays cheap to include.
 struct DamageList;
 
-// server_gameobject.h -- StarSystem's asteroid factories hand these back, and
+// SrvGameObject.h -- StarSystem's asteroid factories hand these back, and
 // the explosion takes its record by reference. Pointer/reference only here.
 namespace SrvAsteroid {
 class CSrvMedAsteroid;
 class CSrvMedMine;
 }
 struct ExplosionDamageEvent;
-struct FLootRecord;   // server_gameobject.h, the 0x6c-byte loot element
-struct ServerLaunchRecord;  // server_gameobject.h, the ServerEquip launch record (0x54)
-struct ServerBulletRecord;  // server_gameobject.h, SrvGun::LaunchBullets' record (0x48)
-struct CommonUpdateObjectInfo;  // rpc_iclient_args.h, the IClient SendCommonUpdateObject argument (0x2c)
+struct FLootRecord;   // GameObjectEvents.h, the 0x6c-byte loot element
+struct ServerLaunchRecord;  // SrvGameObject.h, the ServerEquip launch record (0x54)
+struct ServerBulletRecord;  // SrvGameObject.h, SrvGun::LaunchBullets' record (0x48)
+struct CommonUpdateObjectInfo;  // IClientArgs.h, the IClient SendCommonUpdateObject argument (0x2c)
 
 #include "RPC/IClientArgs.h" // MineExplosion
 
@@ -64,18 +64,18 @@ struct CollisionDamageInfo {
 };
 static_assert(sizeof(CollisionDamageInfo) == 0x14, "CollisionDamageInfo is the 0x14-byte collision record");
 
-// rpc_iclient_args.h -- the IClient +0x15c (BURNFUSE) argument EqObj::LightFuse /
+// IClientArgs.h -- the IClient +0x15c (BURNFUSE) argument EqObj::LightFuse /
 // UnlightFuse build and StarSystem::BroadcastFuse fans out.
 struct ServerBurnFuseInfo;
 
-// server_createinfo.h's CREATESHIP record, the first argument of
+// CreateInfo.h's CREATESHIP record, the first argument of
 // Observer::CreateShipForPlayer below. Pointer-only here as well.
 struct CShipCreateInfo;
-struct Costume;           // common_reputation.h, 13 dwords (FLPACKET_SERVER_SENDCOMM)
-struct CSolarCreateInfo;  // server_createinfo.h, CREATESOLAR's record (FUN_06cf66f0)
-struct ServerCreateLootRequest;  // server_createinfo.h, CREATELOOT's 0x14-byte record
-struct ServerCreateProjectileInfo; // server_createinfo.h
-struct ServerCreateGuidedInfo;     // server_createinfo.h
+struct Costume;           // Costume.h, 13 dwords (FLPACKET_SERVER_SENDCOMM)
+struct CSolarCreateInfo;  // CreateInfo.h, CREATESOLAR's record (FUN_06cf66f0)
+struct ServerCreateLootRequest;  // CreateInfo.h, CREATELOOT's 0x14-byte record
+struct ServerCreateProjectileInfo; // CreateInfo.h
+struct ServerCreateGuidedInfo;     // CreateInfo.h
 
 // ---------------------------------------------------------------------------
 // ObjectList -- the type of StarSystem's ten dispatch blocks (+0x34 .. +0xFB).
@@ -86,7 +86,7 @@ struct ServerCreateGuidedInfo;     // server_createinfo.h
 // .data:06d88b1c is ".?AUObjectList@@"; its base is MetaList<GameObject>
 // (vtable .rdata:06d67d00 -> FUN_06d0f8f0, type descriptor .data:06d88af4
 // ".?AV?$MetaList@UGameObject@@@@"). So a block is exactly Common's
-// MetaList<T> (src/include/common_metalist.h): vptr +0x00, Head +0x04, Tail
+// MetaList<T> (src/include/Common/MetaList.h): vptr +0x00, Head +0x04, Tail
 // +0x08, m_UseHeap byte +0x0C, FreeList +0x10, nodes {Next, Prev, Data} of 0xC
 // bytes, NULL-terminated -- .text:06d08794 `MOV ESI,[EBP+0x38]` for the head,
 // `MOV ESI,[ESI]` to advance, `TEST ESI,ESI` to stop.
@@ -376,7 +376,7 @@ public:
     //   and reads -0x14 off that (.text:06cf72f9/.text:06cf72ff and
     //   .text:06cf731e/.text:06cf7324), and 0x418 - 0x14 = 0x404. It is only ever
     //   tested for zero and compared between two players, which is exactly what
-    //   server_playerdata.h already names PlayerData::m_Group, the
+    //   PlayerData.h already names PlayerData::m_Group, the
     //   CPlayerGroup*.
     bool ShouldBeVisible(CSrvGameObject* obj);
 
@@ -427,7 +427,7 @@ public:
     void DamageObject(unsigned int objID, DamageList* primaryRecord, DamageList* deferredRecord);
 
     // FUN_06cf53e0 (.text:06cf53e0, `RET 0x8` -- ONE stack argument, a `double`).
-    // The per-frame observer update (src/Server/server_observer.cpp). Ghidra types the
+    // The per-frame observer update (src/Server/Space/Observer.cpp). Ghidra types the
     // argument as two `undefined4`s; it is one double.
     //
     // Everything below the top-level `if (SinglePlayer()) return;`
@@ -463,7 +463,7 @@ public:
     // client or the object is this player's own ship, sends FLPACKET_SERVER_LAND (IClient
     // +0x0ec == SendServerLand) with the payload {*ObjId, *Arg2, *Arg3}; outside single
     // player the player's own ship landing first autosaves the slot (FUN_06d4c430). Its only
-    // caller is the per-system step FUN_06d0be50 (StarSystem::update in server_starsys.cpp),
+    // caller is the per-system step FUN_06d0be50 (StarSystem::update in StarSystem.cpp),
     // walking the dock queue (SystemDockNode below). Arg2 is the id from a vtable +0x20
     // get_id (0 if none) and Arg3 is the dock node's +0x18.
     void OnObjectLanded(unsigned int const* objID, unsigned int const* arg2,
@@ -483,7 +483,7 @@ public:
     //   FUN_06cf6c50  line 0x256  "Loot(%d) 'dea..."          -> IClient +0x0c0
     //   FUN_06cf6cf0  (none)                                  -> IClient +0x0c8
     //   FUN_06cf6d60  line 0x28a  "Mine(%d) 'd..."            -> IClient +0x0c4
-    // and those five vtable offsets are, in rpc_iclient.h's own table,
+    // and those five vtable offsets are, in IClient.h's own table,
     // SendServerCreateShip, SendServerCreateCounter, SendServerCreateLoot,
     // SendServerCreateGuided and SendServerCreateMine. The FDUMP text and the packet name agree independently in
     // all four cases that have both, which is what fixes FUN_06cf6cf0 as the guided
@@ -498,12 +498,12 @@ public:
     //      Observer::ShouldBeVisible(View, Obj);
     //   5. mark the record createdOnClient and hand the payload to the IClient slot.
     // The ship one (FUN_06cf6630) is the odd one out and does NOT follow 4/5 -- see
-    // its own comment in server_observer.cpp.
+    // its own comment in Observer.cpp.
     //
     // The first argument is the record the packet carries. Retail builds it in the
     // caller (FUN_06d07690 for ships, FUN_06d07b90 for loot, ...) and these five
     // only forward it. All five record types are published in
-    // src/include/server_createinfo.h, the one declaration rpclocal's marshallers
+    // src/include/Server/CreateInfo.h, the one declaration rpclocal's marshallers
     // read too. The ship notifier writes a field of its record (+0xd4,
     // .text:06cf66a0); the other four only forward theirs.
     void CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj);
@@ -544,11 +544,11 @@ public:
     void SendMineExplosion(MineExplosion* rec);
 
     // The tracked-list search by get_id(), inlined in FUN_06cf6820. Defined in
-    // server_observer.cpp.
+    // Observer.cpp.
     SystemTrackedNode* FindByID(unsigned int objID);
 
     // The tracked-list search by object pointer, inlined in FUN_06cf73d0. Defined in
-    // server_observer.cpp.
+    // Observer.cpp.
     SystemTrackedNode* FindByPointer(CSrvGameObject* obj);
 };
 
@@ -778,7 +778,7 @@ public:
 
     // PlayerSwitchedOut -- retail FUN_06d087f0 (.text:06d087f0, thiscall,
     // RET 8; the name is the port's). The system-switch twin of FUN_06d08890
-    // (PlayerDB_LeaveSystem in server_serverspace.cpp). Only caller:
+    // (PlayerDB_LeaveSystem in ServerSpace.cpp). Only caller:
     // IServerImpl::SystemSwitchOutComplete (.text:06cef848), pushing
     // (SessionId, the destination system id).
     //   .text:06d087f6 .. 06d087fd  RemovePlayer(SessionId) (FUN_06d08740)
@@ -1498,7 +1498,7 @@ public:
     // object's owning container, .text:06d54f10 `LEA EDX,[ESP+0x4]`); this port
     // has no owner chain in its FLID registry, so pub::Player:: calls these
     // through GameObject::m_OwnerSystem, which is the same StarSystem -- see the
-    // member's own comment in server_gameobject.h.
+    // member's own comment in SrvGameObject.h.
     // ------------------------------------------------------------------
     unsigned short AddCargo(CSrvGameObject* obj, unsigned int archID, unsigned int count,
                              float health, bool mission);
@@ -1515,7 +1515,7 @@ public:
     // The first pass is not a "notification": .text:06d072fe reads the vtable at
     // Data+0x0c, sets `this` to Data+0x0c and calls slot 0 with the deleting
     // flag 1. Data+0x0c is the CBase sub-object of the IObjRW wrapper (see
-    // server_gameobject.h's layout note), so that line destroys the whole
+    // SrvGameObject.h's layout note), so that line destroys the whole
     // object through a secondary base -- `delete static_cast<CBase*>(Obj)`.
     //
     // The whole body, in order:
@@ -1627,15 +1627,15 @@ public:
     void ResolveCollisionSide(CObject* part, unsigned int partID, CSrvGameObject** outObj,
                                 unsigned short* outSubObjID);
 
-    // FUN_06d0be50: one system's update for Dt seconds. Defined in server_starsys.cpp.
+    // FUN_06d0be50: one system's update for Dt seconds. Defined in StarSystem.cpp.
     unsigned int Update(float dt);
 
     // The tail of FUN_06d0be50, after the per-player view update; not a function of its own in
-    // retail. Defined in server_starsys.cpp.
+    // retail. Defined in StarSystem.cpp.
     void SendChangedAffiliations();
 
     // FUN_06d0be50's ship-proximity pass; not a function of its own in retail. Defined in
-    // server_starsys.cpp.
+    // StarSystem.cpp.
     void UpdateNearShips(float step);
 };
 
@@ -1683,15 +1683,15 @@ void SysDB_Shutdown();
 // Server.dll does not name it; FLServer.exe does: its Server Configuration dialog
 // (.text:00406b70 -> FServerControl .text:00402390) fills info +0x210 from the
 // "Allow Players to Harm Other Players" checkbox, and the three readers drop
-// player-on-player damage while it is 0. Defined in src/Server/server_iserverimpl.cpp.
+// player-on-player damage while it is 0. Defined in src/Server/IServerImpl.cpp.
 extern unsigned char g_AllowPvp;
 
 // The one-entry cache of FUN_06d006c0 (the object lookup by id; see
-// server_gameobject.h, Server_LookupGameObject). Retail's storage, defined in
-// src/Server/server_serverspace.cpp. Readers and writers: FUN_06d006c0 (Server_FindObject),
+// SrvGameObject.h, Server_LookupGameObject). Retail's storage, defined in
+// src/Server/Space/ServerSpace.cpp. Readers and writers: FUN_06d006c0 (Server_FindObject),
 // FUN_06d005d0 (Server_LookupCacheForget), FUN_06d00380 / FUN_06d00410
-// (Server_TakeInTransit / Server_DestroyInTransit), all in server_serverspace.cpp,
-// and FUN_06cffff0 (Server_CleanupPhysics, server_serverspace.cpp).
+// (Server_TakeInTransit / Server_DestroyInTransit), all in ServerSpace.cpp,
+// and FUN_06cffff0 (Server_CleanupPhysics, ServerSpace.cpp).
 //   DAT_06d8d8ec  watcher on the last object found (its Watchable, IObjRW+8);
 //                 FUN_06d006c0 .text:06d006dc reads it, -8 back to the IObjRW.
 //                 CRT init LAB_06cfff90 (FUN_06d00d50(0): both dwords zero),

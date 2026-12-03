@@ -1,6 +1,6 @@
 // CEEngine: the engine equipment, an internal equipment that is also a physics controller.
 //
-// Declared in common_cequip.h; shared helpers are in common_cequip_internal.h.
+// Declared in EngineEquip.h; shared helpers are in EquipInternal.h.
 //
 // Retail: Common.dll, class CEEngine.
 

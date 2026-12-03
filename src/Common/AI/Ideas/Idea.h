@@ -3,7 +3,7 @@
 // BreakAwayIdea. MoveIdea, MatchThrottle2Idea, FaceIdea, SplineMoveIdea, DodgeIdea, BreakAwayIdea
 // and DodgeMissileIdea have their own headers beside this one.
 //
-// Every Behavior (common_behavior.h) embeds ideas as its low-level execution primitives (MoveIdea
+// Every Behavior (Behavior.h) embeds ideas as its low-level execution primitives (MoveIdea
 // drives toward a point, FaceIdea orients, ...). The vtable-to-class map, the BaseIdea slots and
 // the layout notes are below the includes.
 //

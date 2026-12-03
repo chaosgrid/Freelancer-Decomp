@@ -1,7 +1,7 @@
 // Server-side proxy for one connected DirectPlay client: queues outgoing messages and sends
 // them coalesced, and keeps per-client activity and send history.
 //
-// Class CDPClientProxy is declared in dalib_net.h; CDPServer creates and owns the proxies.
+// Class CDPClientProxy is declared in Net.h; CDPServer creates and owns the proxies.
 //
 // Retail: DALib.dll, class CDPClientProxy.
 

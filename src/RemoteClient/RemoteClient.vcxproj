@@ -70,7 +70,7 @@
     <ProjectReference Include="..\Server\Server.vcxproj">
       <Project>{B1C2D3E4-F5A6-7890-BCDE-F12345678901}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\dacom\dacom.vcxproj">
+    <ProjectReference Include="..\DACOM\dacom.vcxproj">
       <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
     </ProjectReference>
     <!-- Common.lib, rpclocal.lib and DALib.lib are linked above; the references make MSBuild
@@ -79,7 +79,7 @@
     <ProjectReference Include="..\Common\Common.vcxproj">
       <Project>{C0A4E8B1-2D5F-4A17-9C36-E8B0D1F2A405}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\rpclocal\rpclocal.vcxproj">
+    <ProjectReference Include="..\RPCLocal\rpclocal.vcxproj">
       <Project>{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}</Project>
     </ProjectReference>
     <ProjectReference Include="..\DALib\DALib.vcxproj">

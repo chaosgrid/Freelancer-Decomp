@@ -24,7 +24,7 @@ IVertexBufferManager* g_VBManager = nullptr;
 IMaterialLibrary* g_MaterialLibrary = nullptr;
 IEngine* g_Engine = nullptr;
 
-// The per-caller 3DMathEngine caches (RendComp.h, MathEngineCached).
+// The per-caller 3DMathEngine caches (RendCompInternal.h, MathEngineCached).
 CI3DMathEngine* g_MathTriMeshDraw = nullptr; // DAT_06c37cc0
 CI3DMathEngine* g_MathSphere = nullptr;      // DAT_06c37cc8
 CI3DMathEngine* g_MathVMesh = nullptr;       // DAT_06c37d44

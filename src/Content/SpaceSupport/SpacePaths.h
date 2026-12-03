@@ -1,10 +1,10 @@
 // The path and route helpers: the NN path builder over trade lanes, the path directives, the
-// obstacle and clear-segment tests, and the registry of guided ships.
+// obstacle and clear-segment tests.
 //
 // Used by the TU37 guides, the mission NN path (TU38) and the random missions (TU47). The NN
 // path builder (BuildNNPath, FUN_06f5ea40) plans a trip through a system over its trade lanes:
 // each lane is a leg of kind 0 between its two end rings, the free flight before / after the
-// lanes a leg of kind 1. The legs are NNPathLeg (MissionObject.h).
+// lanes a leg of kind 1. The legs are NNPathLeg (MissionNNPath.h).
 //
 // Retail: Content.dll, TU53 (SpaceSupport's translation unit, 06f5c760-06f6b840).
 
@@ -16,17 +16,10 @@
 #include <vector>
 
 class CContentNpcShip;
-struct CSystemInfo;          // m_SystemInfo.h (TU58)
+struct CSystemInfo;          // SystemInfo.h (TU58)
 class CObjListDirective;      // ObjListDirective.h
-struct NNPathLeg;            // MissionObject.h
-struct TradeLaneRing;        // m_SystemInfo.h
-
-// FUN_06f60d60 (cdecl): g_SpaceSupportGuidedShips.push_back(Ship) (SpaceSupport.h): the ship's
-// guide wants every SpaceSupport message.
-void __cdecl RegisterGuidedShip(CContentNpcShip* ship);
-// FUN_06f60da0 (cdecl): the first g_SpaceSupportGuidedShips entry equal to Ship is set to
-// null (SpaceSupport erases null entries after forwarding a message).
-void __cdecl UnregisterGuidedShip(CContentNpcShip* ship);
+struct NNPathLeg;            // MissionNNPath.h
+struct TradeLaneRing;        // TradeLane.h
 
 // FUN_06f60e10 (cdecl): false when a space object (pub::System::ScanObjects around the
 // middle of the segment, radius max(length, 2000), type mask 0xfdff) lies closer to the
@@ -76,7 +69,7 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector
                                  std::list<CObjListDirective*>* directives, int flags,
                                  float const* range);
 
-class CContentShipBase;       // ShipBase.h
+class CContentShipBase;       // ContentShipBase.h
 
 // FUN_06f68270 (cdecl; callers TU37): OtherId is a ship of Ship's system
 // (FindShip) that flies in Ship's formation group (+0x154, not -1) or is Ship itself; false

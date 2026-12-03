@@ -3,7 +3,7 @@
 // is in Deformable2/IDeformable.h, included at the end.
 //
 // EngineName is the name wrapper (handle at +0, CRC at +4) that CreateCompound and FindArchetype
-// take. IEngineInstance and the instance and archetype indices are in engine_instance.h.
+// take. IEngineInstance and the instance and archetype indices are in IEngineInstance.h.
 //
 // Retail: EngBase.dll and Deformable2.dll.
 
@@ -83,7 +83,7 @@ struct EngineJointBlock
             // +0x54 / +0x58 are never written by FUN_062940c0 (stack garbage in retail); a
             // revolute joint does not use them.
             // min2 / max2: second limit pair, low and high (Cyl: slide); never written for Rev
-            // (FUN_062940c0). Declared as dwords: common_cattachment.cpp zeroes them with integer
+            // (FUN_062940c0). Declared as dwords: AttachmentObj.cpp zeroes them with integer
             // stores, and a float store of 0 compiles to a different instruction sequence there.
             unsigned long min2;   // +0x54
             unsigned long max2;   // +0x58
@@ -261,7 +261,7 @@ inline void* AsOpaqueDword(unsigned long value)
 }
 
 // The other direction: a dword a caller is carrying as void* going into one of the slots
-// engbase.h types as float (EvalPlayback's Time / Scale).
+// EngBase.h types as float (EvalPlayback's Time / Scale).
 inline float FloatFromOpaqueDword(void* value)
 {
     return BitCast<float>(value);

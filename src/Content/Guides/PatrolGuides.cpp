@@ -4,7 +4,7 @@
 // Retail: Content.dll, TU37 (06f0aa10-06f0dd07).
 
 #include "Guides/GuidesInternal.h"
-#include "NPCs/ShipBase.h"         // CContentShipBase
+#include "NPCs/ContentShipBase.h"         // CContentShipBase
 #include "Core/ContentInternal.h"     // ObjectType
 #include "Core/ContentPlayerState.h"   // FindContentPlayerState(ByShip)
 #include "SpaceSupport/DockQueues.h"           // GetShipDockingTarget, CollectFormationMembers
@@ -12,9 +12,10 @@
 #include "Comms/Gcs.h"                  // CGcsScanEvent, g_GcsConversations
 #include "Missions/MissionObjList.h"       // CreateObjListDirective and the directive setters
 #include "Missions/MissionScript.h"        // g_MissionScanClamp
-#include "NPCs/NpcShip.h"              // CContentNpcShip
-#include "Encounters/PatrolPaths.h"          // PatrolPath
-#include "SpaceSupport/SpacePaths.h"           // Register/UnregisterGuidedShip, IsSameShipOrFormation, ...
+#include "NPCs/ContentNpcShip.h"              // CContentNpcShip
+#include "Encounters/PatrolPath.h"          // PatrolPath
+#include "SpaceSupport/SpacePaths.h"           // IsSameShipOrFormation, ...
+#include "SpaceSupport/SpaceSupport.h"         // RegisterGuidedShip, UnregisterGuidedShip
 #include "Universe/SystemInfo.h"
 #include "Common/Goods.h"         // EquipDesc, EquipDescVector
 #include "Server/Pub.h"

@@ -353,7 +353,7 @@ public:
 // Common's SUBOBJ_ID_NONE and Orientation with {w=1,0,0,0}. Wire: four dwords, word,
 // Orientation (one 16-byte reservation), three Vectors (one 12-byte reservation
 // each), all integer copies (RC 06b39ec0 / 06b3a160). The sender's argument is
-// ServerCreateProjectileInfo (server_createinfo.h); member comments name its field.
+// ServerCreateProjectileInfo (CreateInfo.h); member comments name its field.
 class CServerCreateCounterPacket : public CDAPacket {
 public:
     CServerCreateCounterPacket();
@@ -406,7 +406,7 @@ public:
 
 // One loot record, the value of a VC6 std::list node (operator new(0x50): next, prev,
 // then these 0x48 bytes; RC 06b44b40 / 06b44bd0, RS 06bde900). The sender fills it from
-// a ServerLootDesc (server_createinfo.h), the RS receiver copies it back into one.
+// a ServerLootDesc (CreateInfo.h), the RS receiver copies it back into one.
 struct RPCServerLootRecord {
     unsigned int lootID;            // +0x00 desc +0x00
     unsigned int contentsNickname;  // +0x04 desc +0x04; a small id (u16) on the wire

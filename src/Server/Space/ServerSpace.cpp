@@ -100,7 +100,7 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
 }
 
 // ---------------------------------------------------------------------------
-// The dock-exited ship list (server_gameobject.h). FUN_06d00090 / FUN_06d000d0 are
+// The dock-exited ship list (SrvGameObject.h). FUN_06d00090 / FUN_06d000d0 are
 // this definition's construction and atexit destruction.
 // ---------------------------------------------------------------------------
 std::list<CSrvShip*> g_DockExitedShips;
@@ -152,14 +152,14 @@ CStarSystem* SysDB_LookupSystem(unsigned int systemID) {
 }
 
 // ---------------------------------------------------------------------------
-// The objects between systems and the object lookup by id. See server_gameobject.h.
+// The objects between systems and the object lookup by id. See SrvGameObject.h.
 // ---------------------------------------------------------------------------
 
 // Retail's CRT init LAB_06d002e0 / atexit FUN_06d00320 pair is this global std::list's
 // constructor and destructor.
 std::list<InTransitObject> g_InTransitObjects;
 
-// FUN_06d006c0's one-entry lookup cache -- see server_sysdb.h. LAB_06cfff90 / FUN_06cfffb0
+// FUN_06d006c0's one-entry lookup cache -- see StarSystem.h. LAB_06cfff90 / FUN_06cfffb0
 // are the watcher's CRT constructor and atexit destructor.
 BaseWatcher g_LookupCacheObject;           // DAT_06d8d8ec
 
@@ -224,7 +224,7 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
     g_InTransitObjects.push_back(entry);
 }
 
-// FUN_06d005d0 (cdecl). See server_sysdb.h. Forgets the lookup cache when it holds ObjId
+// FUN_06d005d0 (cdecl). See StarSystem.h. Forgets the lookup cache when it holds ObjId
 // (the cached object's CSimple id read unguarded).
 void Server_LookupCacheForget(unsigned int const& objID)
 {
@@ -335,7 +335,7 @@ CSrvGameObject* Server_LookupGameObject(unsigned int objID) {
 // The liveness test is slot +0x160 of the wrapper's own vtable (GameObject::is_destroyed,
 // .text:06cee6d0 in all thirteen Server.dll vtables), not an IObjInspect slot (those end
 // at +0x150). Retail does not test the CObject's class here; callers that need it apply
-// the guard themselves. Declared in server_gameobject.h.
+// the guard themselves. Declared in SrvGameObject.h.
 CSrvGameObject* Server_LookupLiveObject(unsigned int flid) {
     CSrvGameObject* obj = Server_LookupGameObject(flid);
     if (obj == nullptr) return nullptr;

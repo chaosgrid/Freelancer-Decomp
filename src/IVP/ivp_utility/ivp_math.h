@@ -230,7 +230,7 @@ inline double IVP_InvSqrtFloat(float Value)
 
 // FUN_0628bed0: Out = A x B, one rounding per component; every operand is read before
 // the first store (alias-safe). The PhySys copy of the same retail function is
-// PhySys_Vec3Cross (common_physys.cpp, on Vector).
+// PhySys_Vec3Cross (Phantom.cpp, on Vector).
 inline void IVP_U_Point::calc_cross_product(const IVP_U_Point* A, const IVP_U_Point* B)
 {
     const double Ax = A->k[0], Ay = A->k[1], Az = A->k[2];
@@ -768,7 +768,7 @@ static_assert(sizeof(IVP_U_Matrix) == 0x40, "IVP_U_Matrix size mismatch");
 static_assert(sizeof(IVP_U_Quat) == 0x10, "IVP_U_Quat size mismatch");
 
 // FUN_06350a60: out = 2 * asin(in) per component, each stored before the next is read.
-// CRT asin matches retail _CIasin (same SSE2 core, see x87_trig.h).
+// CRT asin matches retail _CIasin (same SSE2 core, see X87Trig.h).
 inline void IVP_DoubleAsinVector(const IVP_U_Point *In, IVP_U_Point *Out)
 {
     double A = asin((double)(In->k[0]));

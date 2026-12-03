@@ -19,7 +19,7 @@ public:
 
     // FUN_063011b0, a std::vector<std::pair<float,float>>::reserve instantiation that
     // load_bodyparts calls with Count 0x10. Not a retail member, hence a friend free function
-    // (common_costume.cpp) rather than a member of this exported class.
+    // (CostumeDescriptions.cpp) rather than a member of this exported class.
     friend void DetailSwitchTableReserve(DetailSwitchTable& target, std::size_t count);
     // Retail hand-inlines a vector-of-pairs copy/assign; defaulted members reproduce it.
     DetailSwitchTable(DetailSwitchTable const&) = default;
@@ -48,7 +48,7 @@ private:
     float m_SizeX;    // retail +0x14, "sizex" -- stored, never read
 };
 
-// TString<N> (retail length-prefixed fixed string) lives in common_tstring.h.
+// TString<N> (retail length-prefixed fixed string) lives in FixedString.h.
 #include "FixedString.h"
 
 // bodypart -- one [Head]/[Body]/[LeftHand]/[RightHand] entry of bodyparts.ini. Layout from

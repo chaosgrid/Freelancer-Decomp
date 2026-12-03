@@ -44,7 +44,7 @@
 #include <vector>
 
 // The character-file entry points of Server.dll: PlayerData members, declared in
-// server_playerdata.h. Server-internal, not exported. One port per retail function:
+// PlayerData.h. Server-internal, not exported. One port per retail function:
 //
 //   FUN_06d47120  PlayerData::LoadSaveRecord       the character-file parser
 //   FUN_06d48d50  PlayerData::LoadSavedCharacter   login scan: one file -> record
@@ -91,7 +91,7 @@ unsigned int CopyBoundedString(char* dst, unsigned int size, char const* src) {
 }
 
 // CSaveFileBuffer (a SaveGame with a closing destructor) and SaveGame's methods
-// (FUN_06d48960 ReadTail, FUN_06d48b60 Encode) are in server_savefile.h/.cpp.
+// (FUN_06d48960 ReadTail, FUN_06d48b60 Encode) are in SaveGame.h/.cpp.
 
 } // namespace
 
@@ -810,7 +810,7 @@ static void Server_FormatMissionLogEntry(char* out, FmtStr const& entry) {
                 (unsigned int)node->m_TypeTag,
                 (unsigned int)node->m_Flags);
 
-        // TAG_FMT_STR = nested FmtStr (common_text.h): bare ',' then recurse after it.
+        // TAG_FMT_STR = nested FmtStr (FmtStr.h): bare ',' then recurse after it.
         if (node->m_TypeTag == FmtStr::TAG_FMT_STR) {
             char* const tail = out + strlen(out);
             *tail = ',';
@@ -1689,7 +1689,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
     _strlwr(hashName);
 
     // NewChar::TheDB find slots 0, 1, 3, 2 (Common.dll's Load, .text:063149d0, fills
-    // [Faction], [Package], [Pilot] and every faction `base`); common_newchar.h
+    // [Faction], [Package], [Pilot] and every faction `base`); NewCharDB.h
     // declares them in slot order.
     NewChar::IDatabase const* database = NewChar::g_TheDB;
     NewCharFaction const* faction = database->FindFaction(info.factionID);

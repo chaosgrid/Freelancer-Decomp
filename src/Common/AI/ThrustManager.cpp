@@ -1,7 +1,7 @@
 // ThrustManager, the AI's control of a ship's engines (SystemManager+0x18): throttle, axis
 // throttle, cruise, engine and thruster switches, nudge and strafe.
 //
-// The class is declared in common_systemmanager.h.
+// The class is declared in SystemManager.h.
 //
 // Retail: Common.dll, class ThrustManager.
 
@@ -28,7 +28,7 @@
 #include "AISteerInternal.h"  // the free AI geometry functions
 
 // ============================================================================
-// ThrustManager -- SystemManager+0x18. See common_systemmanager.h for the
+// ThrustManager -- SystemManager+0x18. See SystemManager.h for the
 // layout derivation.
 // ============================================================================
 

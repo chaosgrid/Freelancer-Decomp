@@ -45,8 +45,8 @@ struct TextRenderAttributes
     unsigned long packed;   // +0x00  packed attributes (font/style/color)
 };
 
-// LineParser32 and TextFile32 (INI infrastructure) are declared in common_ini.h and
-// ported in common_textfile.cpp.
+// LineParser32 and TextFile32 (INI infrastructure) are declared in INIReader.h and
+// ported in TextFile.cpp.
 
 // ============================================================================
 // TextRenderContext — base class for text rendering. Has vtable. Size 0x3C.
@@ -234,7 +234,7 @@ public:
 
         // FUN_063277f0 (thiscall on the WinFont) -- FontDesc to LOGFONTA. lfHeight is the UNSCALED
         // size (+0x3C); the caller rescales it. No null guard on Desc.Name. Defined in
-        // common_textrender.cpp.
+        // TextRenderContext.cpp.
         void BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc);
 
         LOGFONTA m_LogFont;           // +0x00
@@ -279,7 +279,7 @@ private:
     friend COMMON_API void __cdecl ShutdownRichText();
 
     // The concrete image create_image returns (RTTI .?AVBMPImage@DeviceTRC@@, vftable
-    // .rdata:063a4608); nothing of it is exported, so it is defined in common_textrender.cpp.
+    // .rdata:063a4608); nothing of it is exported, so it is defined in TextRenderContext.cpp.
     class CBMPImage;
 
     // Private static data, exported: mDropShadowX (.data:063ed670), mDropShadowY

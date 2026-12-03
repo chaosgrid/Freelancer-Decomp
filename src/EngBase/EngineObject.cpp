@@ -516,7 +516,7 @@ void CEngineObject::Construct()
     m_Initialized = 0;
 }
 
-// ---- Fixed-size free lists (see EngBaseFreeList in EngBase.h) ----
+// ---- Fixed-size free lists (see EngBaseFreeList in EngineObject.h) ----
 // Element sizes 0x38 / 0xEC / 0x48 (static_asserts above), limit 0x40 and the empty list are
 // the values LAB_0661f6a0 / LAB_0661f6e0 / LAB_0661f720 store.
 static EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0}; // DAT_0662b168

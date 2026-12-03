@@ -3,7 +3,7 @@
 // shield helpers).
 //
 // AITarget is the 0x88-byte AI-target cache record; one is embedded in SystemManager at +0x14FC
-// for the ship itself. The steering helpers are in common_aisteer.h and the ideas in
+// for the ship itself. The steering helpers are in AISteer.h and the ideas in
 // src/Common/AI/Ideas/.
 //
 // Retail: Common.dll, class SystemManager.
@@ -13,7 +13,7 @@
 #include "Exports.h"
 #include "Goods.h"   // BaseWatcher
 #include "PubAI.h"     // pub::AI::Personality
-// TargetManager (SystemManager+0x142C, by value). common_iface.h includes this header right
+// TargetManager (SystemManager+0x142C, by value). IObjInspectImpl.h includes this header right
 // after TargetManager's definition, so whichever of the two a translation unit names first,
 // TargetManager is complete before SystemManager is read.
 #include "IObjInspectImpl.h"
@@ -22,8 +22,8 @@
 
 class SystemManager;    // forward decl: SystemManagerTimerTable::Owner back-pointer
 class IBehaviorManager; // forward decl: SystemManager::Owner back-pointer (pointer-only use here)
-struct IObjDB;          // common_cobjdb.h -- SystemManager::m_ObjectDB (pointer-only use here)
-struct IObjInspect;     // common_iface.h -- AITarget's two interface pointers
+struct IObjDB;          // IObjDB.h -- SystemManager::m_ObjectDB (pointer-only use here)
+struct IObjInspect;     // IObjInspectImpl.h -- AITarget's two interface pointers
 
 // ============================================================================
 // AITarget -- the 0x88-byte AI-target cache record. One instance is embedded in
@@ -120,7 +120,7 @@ static_assert(offsetof(AITarget, m_Iface) == 0x84, "AITarget+0x84 Iface");
 //                     0x40-slot, 0x20-stride gun-group arrays plus LauncherFireCacheSlot[16]
 //                     at m_GunGroups+0x1098.
 //   +0x1364 (0xC8)  FormationLeaderState m_FormationLeaders -- ctor FUN_062ebbc0.
-//   +0x142C (0x6C)  TargetManager Targeting (common_iface.h) -- ctor FUN_062ed570; vftable
+//   +0x142C (0x6C)  TargetManager Targeting (IObjInspectImpl.h) -- ctor FUN_062ed570; vftable
 //                     .rdata:063a0888 (base IObjInspect::SubtargetEnumerator).
 //   +0x1498         SystemManager* m_TractorOwner -- not written by the ctor; the loot tractor
 //                     record's first dword (SystemManager::Init stores the SystemManager into it).
@@ -135,7 +135,7 @@ static_assert(offsetof(AITarget, m_Iface) == 0x84, "AITarget+0x84 Iface");
 //   +0x1584 (0x3D8) pub::AI::Personality m_PersonalityData -- the last member.
 //
 // Retail has no out-of-line destructor: ~IBehaviorManager (FUN_062d2530) inlines it as
-// the member unwind (see ~SystemManager in common_systemmanager.cpp).
+// the member unwind (see ~SystemManager in SystemManager.cpp).
 // ============================================================================
 
 // The Mode argument of ThrustManager::SetThrottle (FUN_062e89a0); any other value does nothing.
@@ -152,7 +152,7 @@ enum ThrottleMode
 // +0x19..+0x1B are never touched, so the record pads to 0x1C, where Timers begins.
 // SystemManager+0x18 holds the SystemManager itself because it is ThrustManager::Owner.
 // Every method is __thiscall on the ThrustManager in retail (callers form
-// `ECX = Sys + 0x18`). Definitions: common_thrustmanager.cpp.
+// `ECX = Sys + 0x18`). Definitions: ThrustManager.cpp.
 // ---------------------------------------------------------------------------
 struct ThrustManager
 {
@@ -271,7 +271,7 @@ void InitThrustManager(ThrustManager* self, SystemManager* owner);
 // ---------------------------------------------------------------------------
 // AITargetVector — retail's `std::vector<AITarget>` layout, embedded at
 // SystemManagerTimerTable+0x0C (absolute SystemManager+0x40). Defined here so the timer
-// table can hold it by value; common_aitargetlist.h's FAiTargetList aliases the table.
+// table can hold it by value; AITargetList.h's FAiTargetList aliases the table.
 // ---------------------------------------------------------------------------
 struct AITargetVector
 {
@@ -310,7 +310,7 @@ struct SustainedThresholdTimer
 
     // FUN_062e6a20. Latches when Level > 0 and Level > m_TriggerThreshold; while latched,
     // accumulates DeltaTime and answers true until the unrounded sum exceeds Duration, which
-    // clears the latch and answers false. Definition: common_aifirecontrol.cpp.
+    // clears the latch and answers false. Definition: AIFireControl.cpp.
     bool Update(float deltaTime, float level);
 };
 static_assert(sizeof(SustainedThresholdTimer) == 0x10, "SustainedThresholdTimer must match retail's 16-byte raw layout");
@@ -369,7 +369,7 @@ struct SystemManagerTimerTable
 
     // +0x28..+0xD8: 11 SustainedThresholdTimer records, each constructed to {Active=0,
     // m_TriggerThreshold=100.0f, Duration=1.0f, Accumulator=0.0f}. Thresholds and durations are
-    // loaded in SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality (common_sysmgr_timertable.cpp).
+    // loaded in SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality (SystemManagerTimerTable.cpp).
     enum TimerChannel : int
     {
         TIMER_EVADE_BREAK_DAMAGE = 0,
@@ -405,7 +405,7 @@ struct SystemManagerTimerTable
     // the Targets buffer and zeroes its pointers.
     ~SystemManagerTimerTable();
 
-    // The Active byte of Timers[0..5] (+0x28 + 0x10 * N). common_sysmgr_timertable.cpp.
+    // The Active byte of Timers[0..5] (+0x28 + 0x10 * N). SystemManagerTimerTable.cpp.
     bool IsTimer0Active() const;    // FUN_062e8810
     bool IsTimer1Active() const;    // FUN_062e8820
     bool IsTimer2Active() const;    // FUN_062e8860
@@ -419,19 +419,19 @@ struct SystemManagerTimerTable
 
     // FUN_062e7400: for a moon/planet base (type & 3), walks m_ObjectDB's docking rings (type
     // mask 0x20) and returns the first whose get_dock_target equals the base's get_base id;
-    // null otherwise. Defined in common_sysmgr_timertable.cpp.
+    // null otherwise. Defined in SystemManagerTimerTable.cpp.
     IObjRW* FindObjectDockingAtBase(IObjInspect const* baseIface) const;
 
     // FUN_062e8400. True when some target of SystemManagerTimerTable::BuildAITargetList with a type in 0x7f0000 lies
     // ahead of the own ship (Owner's +0x14FC record) within MaxRange, moves faster than 10,
     // heads the same way (forward dot > 0.95f), is hostile (attitude <= -0.6f) and lies within
-    // MaxAngle radians of the own forward axis. Definition: common_sysmgr_timertable.cpp.
+    // MaxAngle radians of the own forward axis. Definition: SystemManagerTimerTable.cpp.
     bool HasTargetInForwardArc(float maxAngle, float maxRange);
 
     // FUN_062e74e0. Unless the own ship (Owner->Watcher) is missing or its scanner
     // (m_ScannerEquipID) reports EQUIP_STATUS_FLAG_DESTROYED, OutList = the ship's
     // get_scanlist(FilterMask, m_KeepCache); true when that answered 0. Callers test OutList.
-    // Definition: common_sysmgr_timertable.cpp.
+    // Definition: SystemManagerTimerTable.cpp.
     bool GetOwnScanList(ScanList const*& outList, unsigned filterMask);
 
     void Construct();
@@ -592,7 +592,7 @@ static_assert(offsetof(SystemManagerTimerTable, m_BestCandidateWatcherBytes) == 
     "SystemManagerTimerTable+0xE8 BestCandidateWatcher (a real BaseWatcher)");
 static_assert(offsetof(SystemManagerTimerTable, m_BestValueSoFar) == 0xF4, "SystemManagerTimerTable+0xF4 BestValueSoFar");
 
-// SystemManagerTimerTable-scoped free functions (common_sysmgr_timertable.cpp).
+// SystemManagerTimerTable-scoped free functions (SystemManagerTimerTable.cpp).
 
 // ---------------------------------------------------------------------------
 // SystemManagerGunGroupManager -- SystemManager+0x12C, 0x1238 bytes; ctor FUN_062e9330.
@@ -883,7 +883,7 @@ static_assert(offsetof(SystemManagerGunGroupManager, m_CmDroppers) == 0x1218, "G
 // ---------------------------------------------------------------------------
 // SystemManager+0x1364, the 0xC8-byte formation / follow-leader record (its ctor is
 // FUN_062ebbc0). Every function on it is reached with ECX = Sys + 0x1364; definitions in
-// common_sysmgr_formationleader.cpp unless noted.
+// SystemManagerFormationLeader.cpp unless noted.
 //
 // Its destructor is FUN_062d27d0 (reached from the SystemManager ctor's EH unwind;
 // IBehaviorManager's dtor inlines it): the BaseWatcher at +0x14, then the one at +0x0C --
@@ -1101,7 +1101,7 @@ public:
     SystemManagerTimerTable m_Timers;                    // +0x34
     SystemManagerGunGroupManager m_GunGroups;            // +0x12C
     FormationLeaderState m_FormationLeaders;            // +0x1364 (ctor FUN_062ebbc0)
-    CTargetManager m_Targeting;                           // +0x142C (FUN_062ed570, common_iface.h)
+    CTargetManager m_Targeting;                           // +0x142C (FUN_062ed570, IObjInspectImpl.h)
     // +0x1498..+0x14A7: the loot tractor record LootBehavior hands to FUN_062ecd90 /
     // FUN_062ece40 as Sys+0x1498. m_TractorOwner is a SystemManager back-pointer written only by
     // SystemManager::Init; m_TractorTargetWatcher (zeroed by the ctor, cleared first by the owning
@@ -1171,7 +1171,7 @@ static_assert(offsetof(SystemManager, m_Repair) == 0x14A8, "SystemManager+0x14A8
 static_assert(offsetof(SystemManager, m_SelfTarget) == 0x14FC, "SystemManager+0x14FC SelfTarget");
 static_assert(offsetof(SystemManager, m_PersonalityData) == 0x1584, "SystemManager+0x1584 PersonalityData");
 
-// SystemManager-scoped free functions (common_systemmanager.cpp).
+// SystemManager-scoped free functions (SystemManager.cpp).
 
 // FUN_062e92d0 / FUN_062e92e0 are ThrustManager::SetSteeringFallbackFlag /
 // CheckSteeringGate (declared on the struct above).

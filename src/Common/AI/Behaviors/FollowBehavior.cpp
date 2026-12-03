@@ -1,7 +1,7 @@
 // The Follow behavior: the ship follows a leader at a set distance, engaging or releasing
 // intercept steering as the leader goes in and out of range.
 //
-// The class is declared in common_followbehavior.h; it adds the follow distance and ranges to
+// The class is declared in FollowBehavior.h; it adds the follow distance and ranges to
 // BaseFollowerBehavior and supplies UpdateFollowerSteering and OnApplyDirective.
 //
 // Retail: Common.dll, class FollowBehavior.

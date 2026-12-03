@@ -2,7 +2,7 @@
 //
 // Reads a room's INI (cameras, setpoints, characters, ships, props, lights, hotspots) and its
 // Thorn script. Also the room record templates and the FlashLightSet / FlashLightLine key reader.
-// The Thorn script glue it reads rooms through is in common_thornscript.cpp.
+// The Thorn script glue it reads rooms through is in ThornScript.cpp.
 //
 // Retail: Common.dll, Common\RoomData.cpp.
 

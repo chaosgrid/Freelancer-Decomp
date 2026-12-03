@@ -1,7 +1,7 @@
 // DllMain and component registration (Engine, Animation, Hardpoint, g_ChannelArchetype), the
 // factory base class and the 3DMathEngine accessor.
 //
-// The typed animation channels are in EngBaseTypedChannel.cpp.
+// The typed animation channels are in TypedChannel.cpp.
 //
 // Retail: EngBase.dll.
 
@@ -22,7 +22,7 @@
 #pragma comment(lib, "dacom.lib")
 
 // Thin wrappers over the 3DMathEngine calls the channel and joint code makes (the others are
-// in EngBaseInternal.h and EngBaseTypedChannel.cpp).
+// in MathEngineCalls.h and TypedChannel.cpp).
 Genresult MathQuatToMatrix(CI3DMathEngine* math, Matrix* dst, const Quaternion* a)
 {
     return math->QuaternionToMatrix(*dst, *a);
@@ -147,7 +147,7 @@ CI3DMathEngine* Create3DMathEngine()
     return static_cast<CI3DMathEngine*>(created);
 }
 
-// Shared with EngBaseMixer.cpp; see EngBase.h for the per-site caches retail keeps instead.
+// Shared with Mixer.cpp; see EngBaseInternal.h for the per-site caches retail keeps instead.
 CI3DMathEngine* Acquire3DMathEngine()
 {
     if (g_MathEngine == nullptr)

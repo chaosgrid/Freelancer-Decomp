@@ -4,19 +4,19 @@
 
 The library is one in-process COM object that connects over DirectPlay 8 to a list server and exchanges XML text messages with it. The service it was written for also has accounts, friends lists, chat rooms and other parts; Freelancer uses only the connection, the host registration and the server list.
 
-The port is `src/gundll/`. The interfaces as callers see them are in `src/include/gun_api.h`, the type codes, element and attribute names and result codes in `src/include/gun_protocol.h`. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. The built file is `gundll.dll` in the output folder of its configuration; the Release build also copies it to the repository's `EXE\` folder, which is what the path names for a game started from an output folder. The copy's target folder is the build property `FlGunDllGameDir`. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
+The port is `src/GunDll/`. The interfaces as callers see them are in `src/include/GunDll/GunDll.h`, the type codes, element and attribute names and result codes in `src/include/GunDll/Protocol.h`. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. The built file is `gundll.dll` in the output folder of its configuration; the Release build also copies it to the repository's `EXE\` folder, which is what the path names for a game started from an output folder. The copy's target folder is the build property `FlGunDllGameDir`. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
 
 ## The original file
 
 - PE32 DLL, image base `0x10000000`, built with Visual C++ 6 and its static C runtime. No RTTI, no ATL or MFC, no standard library containers: the COM plumbing, the hash tables, the pools and the XML reader and writer are the library's own code. All cryptography goes to CryptoAPI.
 - Exports at ordinals 1 to 4: `DllRegisterServer` (`0x10001020`), `DllUnregisterServer` (`0x10001030`), `DllCanUnloadNow` (`0x100010a0`, always `S_FALSE`), `DllGetClassObject` (`0x100010b0`).
 - One class, "GUN 2.0 API Object" (class table `0x10050040`, threading model "Both"), `CLSID {76633332-52A2-4460-B089-3541A8443C9A}`. The game does not use the registry: DALib loads the file with `LoadLibrary` and calls `DllGetClassObject` itself.
-- Eight interfaces `{EEEEEExx-85EA-40F7-8157-CD07A138B49F}`, xx = 21 to 28: 21 `IGunConnection` (object `+0x00`), 22 an HTTP request (`+0x04`), 23 accounts (`+0x08`), 25 chat rooms (`+0x0c`), 24 friends (`+0x10`), 26 `IGunHost` (`+0x14`), 27 `IGunBrowser` (`+0x18`), 28 row helpers (`+0x1c`). `QueryInterface` (`0x10001810`) hands out all eight. The names `IGunConnection`, `IGunHost`, `IGunBrowser`, `Gun2::GUNQueueMessage` and `Gun2::IGUNQueueRead` are the original's (decorated names and type information in the game's modules); the other names in `gun_api.h` describe what the code does.
+- Eight interfaces `{EEEEEExx-85EA-40F7-8157-CD07A138B49F}`, xx = 21 to 28: 21 `IGunConnection` (object `+0x00`), 22 an HTTP request (`+0x04`), 23 accounts (`+0x08`), 25 chat rooms (`+0x0c`), 24 friends (`+0x10`), 26 `IGunHost` (`+0x14`), 27 `IGunBrowser` (`+0x18`), 28 row helpers (`+0x1c`). `QueryInterface` (`0x10001810`) hands out all eight. The names `IGunConnection`, `IGunHost`, `IGunBrowser`, `Gun2::GUNQueueMessage` and `Gun2::IGUNQueueRead` are the original's (decorated names and type information in the game's modules); the other names in `GunDll.h` describe what the code does.
 - DirectPlay 8 is not imported. The library creates `CLSID_DirectPlay8Client` and `CLSID_DirectPlay8Address` through `CoCreateInstance`; WinSock is used only to find a free local UDP port.
 
 ## How the game uses it
 
-The game uses three interfaces: it creates the object as `IGunConnection` through the class factory, and asks for `IGunHost` and `IGunBrowser` with `QueryInterface` once the status is 2 (connected). DALib's `CGunWrapper` (`src/DALib/CGunWrapper.cpp`) does this for both programs. DALib, `FLServer.exe` and `freelancer.exe` contain the ids of these three interfaces and of the class only.
+The game uses three interfaces: it creates the object as `IGunConnection` through the class factory, and asks for `IGunHost` and `IGunBrowser` with `QueryInterface` once the status is 2 (connected). DALib's `CGunWrapper` (`src/DALib/GunWrapper.cpp`) does this for both programs. DALib, `FLServer.exe` and `freelancer.exe` contain the ids of these three interfaces and of the class only.
 
 `IGunConnection` methods: `Initialize(AppGuid, GameVersion, Locale, KeyName)`, `Connect(Host, Port)`, `Disconnect`, `GetStatus` (0 before the first `Connect`, 1 connecting, 2 connected, 3 disconnected, 4 failed), `GetLastError` (the failure result in status 4) and `DispatchQueue(Reader)`.
 
@@ -40,7 +40,7 @@ The game uses three interfaces: it creates the object as `IGunConnection` throug
 
 ### The client
 
-`CLoginMgr` (`src/freelancer/Client/Network/login_mgr.cpp`):
+`CLoginMgr` (`src/Freelancer/Client/Network/LoginMgr.cpp`):
 
 - `CreateGun` (`0x005ab4c0`), when the Internet server list is chosen: a wrapper with the same library path, Freelancer's application GUID, the `[ListServer]` host and port, and no version text (`"0"`).
 - `PumpServerList` (`0x005ac9d0`), every frame of the server list page: `DispatchQueue` with the login manager as reader, then `Update`.
@@ -58,20 +58,20 @@ One source file per part of the original, in the original's address order. The r
 
 | Files | Contents | Original |
 |---|---|---|
-| `gundll_main.cpp`, `gundll.def` | `DllMain`, the exports | `0x10001000..0x1000117f` |
+| `GunDllMain.cpp`, `gundll.def` | `DllMain`, the exports | `0x10001000..0x1000117f` |
 | `GunClassFactory.*` | class factory and class table | `0x10001180..0x100012bf`, `0x10050040` |
 | `GunConnection.*` | `CGunConnection` (0x9c bytes, nine base vtables in the original's order): creation, `QueryInterface`, reference count, the `IGunConnection` methods, the internal sink of the event queue, sending, the field encryption, the handshake | `0x10001560..0x10001d1f`, `0x10002880..0x10002ba4`, `0x10006e90..0x1000746d`, `0x10008070..0x100080c4` |
 | `GunHost.*` | the `IGunHost` methods, the host tables, the HostData difference and its flush | `0x10004790..0x1000601f`, `0x1001b800..0x1001c17f` |
 | `GunBrowser.cpp` | the `IGunBrowser` methods | `0x10006bc0..0x10006e3c` |
 | `GunUnused.cpp` | the HTTP, account, chat, friends and row helper interfaces | `0x10002bb0`, `0x100030f0..0x1000478f`, `0x10006e40..0x10006e7f` |
-| `GunCrypto.*` | `CCryptContext`, `CCryptKey` (CryptoAPI wrappers) | `0x10007470..0x1000806f` |
-| `GunMemory.*`, `GunText.*` | operator new and delete, heap blocks, pools, blobs; string copies, code page conversion, GUID text, number parsing, the 64-character coding | `0x10001d20..0x1000287f`, `0x1000c140..0x1000c64f`, `0x1001ac80..0x1001af1f` |
+| `Crypto.*` | `CCryptContext`, `CCryptKey` (CryptoAPI wrappers) | `0x10007470..0x1000806f` |
+| `GunMemory.*`, `Text.*` | operator new and delete, heap blocks, pools, blobs; string copies, code page conversion, GUID text, number parsing, the 64-character coding | `0x10001d20..0x1000287f`, `0x1000c140..0x1000c64f`, `0x1001ac80..0x1001af1f` |
 | `GunHashTable.h`, `GunAttributes.*` | hash tables, attribute records and tables, item lists | `0x10004af0..0x10004b3f`, `0x10006020..0x10006bbf`, `0x1001b030..0x1001b7a0` |
-| `GunXmlParser.*`, `GunXmlWriter.*` | lexer, grammar, document; formatting and escaping | `0x1001c660`, `0x1001cb50..0x1001dadf`, `0x1002af80`, `0x1002e2a0..0x1002ef2f` |
-| `GunMessages.*`, `GunMessageFields.*`, `GunMessageTable.h`, `GunMessageFactory.*` | message base classes, the message classes of Freelancer's paths, the generic message, field encodings, the table of all 179 classes, name lookup and factory | `0x1000cba0..0x1000db51`, `0x10019250..0x1001a8cc`, `0x1001c190..0x1001ca6f`, `0x1002af80..0x1002e29f`, `0x10008de0`, `0x10008e60`, `0x10008f80..0x1000c0af`, `0x1001b110` |
-| `GunNetQueue.*`, `GunNetAllocator.*` | the event queue; the transport's heap allocator | `0x1002ef30..0x1002f84f`, `0x10008dc0` |
-| `GunNetGlue.*` | the network sink and the client glue between a connection and its DirectPlay client | `0x100080d0..0x1000846f`, `0x10008900..0x100089df`, `0x10008c00..0x10008dbf`, `0x1000c960..0x1000cb9f` |
-| `GunNetClient.*`, `GunNetEndpoint.*`, `GunNetShared.*` | the DirectPlay 8 client, the send buffer, transport records, clock, event log | `0x1002f850..0x10031050`, `0x10033230..0x100340df`, `0x10034340..0x100343df` |
+| `XMLParser.*`, `XmlDocument.*`, `XMLWriter.*` | lexer, grammar, document; formatting and escaping | `0x1001c660`, `0x1001cb50..0x1001dadf`, `0x1002af80`, `0x1002e2a0..0x1002ef2f` |
+| `GunMessages.*`, `GunMessageFields.*`, `GunMessageTable.h`, `MessageFactory.*` | message base classes, the message classes of Freelancer's paths, the generic message, field encodings, the table of all 179 classes, name lookup and factory | `0x1000cba0..0x1000db51`, `0x10019250..0x1001a8cc`, `0x1001c190..0x1001ca6f`, `0x1002af80..0x1002e29f`, `0x10008de0`, `0x10008e60`, `0x10008f80..0x1000c0af`, `0x1001b110` |
+| `GunEventQueue.*`, `GunAllocator.*` | the event queue; the transport's heap allocator | `0x1002ef30..0x1002f84f`, `0x10008dc0` |
+| `NetGlue.*` | the network sink and the client glue between a connection and its DirectPlay client | `0x100080d0..0x1000846f`, `0x10008900..0x100089df`, `0x10008c00..0x10008dbf`, `0x1000c960..0x1000cb9f` |
+| `GunDP8Client.*`, `GunEndpoint.*`, `GunNetShared.*` | the DirectPlay 8 client, the send buffer, transport records, clock, event log | `0x1002f850..0x10031050`, `0x10033230..0x100340df`, `0x10034340..0x100343df` |
 
 The layouts the game reads (the message header, PageRes and its rows, the queue item) and the object's member offsets are checked with `static_assert`s.
 

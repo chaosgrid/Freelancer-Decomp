@@ -8,7 +8,7 @@
 
 #include "NPCs/PilotPersonalities.h"
 
-#include "Core/ContentStaticIds.h"
+#include "Core/StaticIDs.h"
 #include "Common/INIReader.h"
 
 #include <cstdlib>

@@ -4,7 +4,7 @@
 // Retail exports the whole class and the object itself as the undecorated data export `Server`.
 // FLServer.exe calls the members directly with ECX = &Server (Startup, Shutdown, Update, ...) or
 // &Server + 4, the IChatServer subobject (SubmitChat). rpclocal.dll exports a different struct of
-// the same name (rpc_iserver.h); the two never meet in one translation unit.
+// the same name (IServerImpl.h); the two never meet in one translation unit.
 //
 // Retail: Server.dll, class IServerImpl.
 
@@ -16,14 +16,14 @@
 // IChatServer subobject (SubmitChat from the chat dialogs).
 //
 // rpclocal.dll exports a DIFFERENT struct of the same name and layout prefix
-// (src/include/rpc_iserver.h). The two never meet in one translation unit: this header is for
-// Server.dll and its direct importers (FLServer.exe / RemoteClient.dll), rpc_iserver.h
+// (src/include/RPC/IServerImpl.h). The two never meet in one translation unit: this header is for
+// Server.dll and its direct importers (FLServer.exe / RemoteClient.dll), IServerImpl.h
 // for the rpclocal / RemoteServer proxies.
-// That is also why server_pub.h does not include this header.
+// That is also why Pub.h does not include this header.
 //
-// Closure: server_iserver.h (IServer, IChatServer, SERVER_API) and server_types.h
-// (ServerStats, the parameter structs). It must never reach server_pub.h /
-// common_cobject.h, so MFC translation units can include it.
+// Closure: IServer.h (IServer, IChatServer, SERVER_API) and IServerTypes.h
+// (ServerStats, the parameter structs). It must never reach Pub.h /
+// Object.h, so MFC translation units can include it.
 #pragma once
 
 #include "IServer.h"
@@ -47,12 +47,12 @@
 // IServerImpl -- retail .data:Server (06d8facc), TWELVE bytes: IServer vptr at +0x00
 // (??_7IServerImpl@@6BIServer@@@, .rdata:06d65bcc, 93 entries -- IServer's 92 plus
 // PushToServer), IChatServer vptr at +0x04 (??_7IServerImpl@@6BIChatServer@@@, one entry,
-// SubmitChat), one dword at +0x08. Bodies: src/Server/server_iserverimpl.cpp, server_iservers.cpp
-// and server_chat.cpp (SubmitChat).
+// SubmitChat), one dword at +0x08. Bodies: src/Server/IServerImpl.cpp, IServerS.cpp
+// and FLChatServer.cpp (SubmitChat).
 // ===========================================================================
 struct SERVER_ISERVERIMPL_API IServerImpl : public IServer, public IChatServer {
 public:
-    // --- IServer, slot order (server_iserver.h) ---
+    // --- IServer, slot order (IServer.h) ---
     void FireWeapon(unsigned int playerID, const FireWeaponInfo& info) override;
     void ActivateEquip(unsigned int playerID, const ActivateEquipInfo& info) override;
     void ActivateCruise(unsigned int playerID, const ActivateCruiseInfo& info) override;

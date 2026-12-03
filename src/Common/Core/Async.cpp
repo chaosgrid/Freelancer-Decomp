@@ -3,7 +3,7 @@
 //
 // Startup and Shutdown only count references. Without m_DeleteWhenDone the Action keeps an event
 // that AddWork signals after the run, for a caller that waits on it. DumpWorkQueue and
-// WorkQueueSize are empty stubs. The declarations are in common_async.h.
+// WorkQueueSize are empty stubs. The declarations are in Async.h.
 //
 // Retail: Common.dll (062fd400..062fd5e0).
 

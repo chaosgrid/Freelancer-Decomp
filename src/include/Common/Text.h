@@ -29,4 +29,4 @@
 
 #include "Common/RenderDisplayList.h"
 
-// MetaList<GoodDesc> is the real MetaList<T> template (common_metalist.h).
+// MetaList<GoodDesc> is the real MetaList<T> template (MetaList.h).

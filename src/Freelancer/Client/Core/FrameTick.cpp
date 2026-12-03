@@ -1,0 +1,293 @@
+// The per-frame tick: runs the timers, the server disconnect check, the Win3D roots, the local
+// server and the client state machine, and brackets the render frame (begin scene, end scene,
+// present).
+//
+// The entry points are declared in FrameTick.h.
+//
+// Retail: freelancer.exe, Client\main.cpp (the frame function and the render frame helpers).
+
+#include "FrameTick.h"
+
+#include "Space/Effects/ClientEquipFX.h"
+#include "ClientState.h"
+#include "Space/CockpitLoad.h"
+#include "GameFlow/GF.h"
+#include "Common/Audio/ClientSoundArch.h"
+#include "GameFlow/LocationController.h"
+#include "Common/Audio/SoundConfig.h"
+#include "GameOptions.h"
+#include "Globals.h"
+#include "RenderMgr.h"
+#include "FrameTimer.h"
+#include "Space/HUD/HUD.h"
+#include "Network/LoginMgr.h"             // g_Server (DAT_0067ecd0), DAT_0067ecbe / DAT_0067ecbf
+#include "MainCommandHandler.h"  // DAT_0067ecbd (FUN_005b2c50 / FUN_005b2c60)
+#include "Interface/Pages/MenuNavState.h"      // FUN_00564b10 / FUN_00564b20
+#include "NeuroNet/Dialogs/NNError.h"              // FUN_00473cb0
+#include "Space/PlayerBehavior.h"
+#include "Network/ServerConnect.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Space/SceneObjDraw.h"
+#include "Common/Graphics/EngineLight.h"
+#include "Space/Environment/StarSys.h"
+#include "Space/Effects/TradeLaneRingRuntime.h"
+#include "Interface/Win3D.h"
+#include "Common/Graphics/OpenGL.h"
+#include "Interface/Win3DRenderables.h"
+
+#include "DALib/DALib.h"
+#include "Alchemy/Alchemy.h"
+#include "Common/AnimDB.h"
+#include "Common/PhySys.h"
+#include "Common/CmnMisc.h"   // SinglePlayer
+#include "Common/Timing.h" // Timing::UpdateGlobalTime
+#include "DACOM/DACOM.h"
+#include "Render/IRenderPipeline.h"
+#include "Shading/Shading.h"
+#include "Resources/StringIDs.h"
+
+#include <float.h>
+#include <stdio.h>
+#include <windows.h>
+
+namespace
+{
+    // DAT_0061085c / DAT_00610860 are RenderMgr.cpp globals: g_RenderDither (the DitherControl
+    // apply LAB_00424630) and g_RenderMipFilter (the MipFilterControlCallback apply
+    // LAB_004246d0), defined in EngineInit.cpp.
+
+    // DAT_0067ecb0 -- the IServer* the frame saw last. Only FUN_005b2890 touches it.
+    IServer* g_FrameLastServer = nullptr;
+
+    IRenderPipeline* FramePipeline()
+    {
+        // Every pipeline call in FUN_00424f30 / FUN_00425080 / FUN_00425140 re-reads the DALib
+        // import -- no null test anywhere.
+        return DALib::g_Pipeline;
+    }
+
+    // FUN_00424f30, cdecl, returns DAT_006679f8.
+    bool TryBeginFrame()
+    {
+        g_RenderFrameBegun = false;
+        // Retail draws no frame while the application is inactive (DAT_00610865). The port's
+        // ClientAppDrawsFrames also lets an inactive windowed single-player game with
+        // [Developer] run_when_inactive draw; without that switch it is DAT_00610865.
+        if (!ClientAppDrawsFrames())
+            return false;
+
+        // FUN_005b27c0(0) behind DAT_0067ecbc.
+        if (g_FpExceptionTrap)
+            SetFpuExceptionTrap(false);
+
+        // When the device changed the precision (DAT_0061084c differs from DAT_00610848), the
+        // frame runs with the one the device left (DAT_0061084c).
+        if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
+        {
+            if (g_FpuPrecisionFound == 24)
+                _control87(_PC_24, _MCW_PC);
+            else if (g_FpuPrecisionFound == 53)
+                _control87(_PC_53, _MCW_PC);
+            else
+                _control87(0, 0);
+        }
+
+        if (g_RenderPostCreate)
+            g_RenderFrameBegun = FramePipeline()->BeginScene() >= 0;
+
+        if (!g_RenderFrameBegun)
+        {
+            // Device recovery: FUN_004249c0 recreates the buffers; only a non-negative swap is
+            // followed by BeginScene.
+            Sleep(1000);
+            if (RenderMgrCreateBuffers(g_RenderMgrWindow, &g_Display, &g_Display))
+            {
+                FramePipeline()->ClearBuffers(3, nullptr);
+                if (FramePipeline()->SwapBuffers() >= 0)
+                    g_RenderFrameBegun = FramePipeline()->BeginScene() >= 0;
+            }
+            if (!g_RenderFrameBegun)
+                return false;
+        }
+
+        // m_ColorBpp is DAT_00679bd0, g_RenderDither DAT_0061085c.
+        const int ditherEnable = (g_Display.m_ColorBpp == 16 && g_RenderDither != 0) ? 1 : 0;
+        FramePipeline()->SetRenderState(D3DRS_DITHERENABLE, ditherEnable);
+        FramePipeline()->SetTextureStageState(0, D3DTSS_MIPFILTER, g_RenderMipFilter); // DAT_00610860
+
+        return g_RenderFrameBegun;
+    }
+
+    // FUN_00425080 -- flush the material batcher, EndScene, put the render states the next
+    // frame starts from back, re-arm the FP trap, restore the FPU precision. Unconditional: its
+    // callers only reach it when FUN_00424f30 returned true.
+    void EndSceneHalf()
+    {
+        DALib::g_MaterialBatcher->FlushAll(1); // no null test
+
+        FramePipeline()->EndScene(); // result not read
+
+        // The state the next frame starts from, through the OpenGL.cpp layer.
+        Win3DDisable(WIN3D_FOG);            // FUN_00421ed0(0xb60)
+        Win3DSetDepthWrite(1);              // FUN_00422190(1)
+        Win3DDisable(WIN3D_BLEND);          // FUN_00421ed0(0xbe2)
+        Win3DEnable(WIN3D_DEPTH_TEST);       // FUN_00421dd0(0xb71)
+        Win3DSetDepthFunc(4);               // FUN_00422120(4)
+        Win3DEnable(WIN3D_CULL_FACE);        // FUN_00421dd0(0xb44)
+
+        // FUN_005b27c0(1) behind DAT_0067ecbc.
+        if (g_FpExceptionTrap)
+            SetFpuExceptionTrap(true);
+
+        // When the precision FUN_004249c0 found (DAT_0061084c) differs from the one the renderer
+        // wants (DAT_00610848), put the wanted one back: 24-bit, 53-bit, or the (0, 0) query for
+        // anything else.
+        if (g_FpuPrecisionFound == g_FpuPrecisionWanted)
+            return;
+
+        if (g_FpuPrecisionWanted == 24)
+            _control87(_PC_24, _MCW_PC);
+        else if (g_FpuPrecisionWanted == 53)
+            _control87(_PC_53, _MCW_PC);
+        else
+            _control87(0, 0);
+    }
+
+    // FUN_00425140.
+    void PresentHalf()
+    {
+        Win3DOnPresentFrame(); // FUN_004214a0
+        // DAT_00610864 = (result == 0), not (result >= 0).
+        g_RenderPostCreate = FramePipeline()->SwapBuffers() == 0;
+    }
+}
+
+// FUN_005b2890, cdecl(double dt) -- WinMain passes FUN_0042d680 read before the message pump.
+// Every state (space LAB_0054b000, GF FUN_00558c10, IntroFocus FUN_00573eb0, MissionBriefing
+// LAB_0043d360) begins, draws and presents its own frame inside its slot 14; the frame function
+// only runs the timers, the disconnect check, the Win3D roots, the local server and the state
+// machine.
+void TickClientFrame(double deltaSeconds)
+{
+    // FUN_0042d740.
+    if (!ShouldSkipLocalServerTick())
+        Timing::UpdateGlobalTime(deltaSeconds);
+
+    // The server pointer changed since the last frame (DAT_0067ecb0 against DAT_0067ecd0).
+    bool serverChanged = false;
+    if (g_FrameLastServer != g_Server)
+    {
+        serverChanged = true;
+        g_FrameLastServer = g_Server;
+    }
+
+    // No quit pending (DAT_0067ecbd), multiplayer, and the server dropped us (DAT_0067ecbe): the
+    // "connection lost" box FUN_00473cb0(0x737, 0, 0) when the connect response had arrived
+    // (DAT_0067ecbf); FUN_005a8260; unless the server select page is up (FUN_00564b20), the
+    // intro mode request 3 (FUN_00564b10) and the quit flag.
+    if (!ClientQuitRequested() && !SinglePlayer() && g_ServerDisconnected)
+    {
+        if (g_ServerConnected)
+            NNErrorRunModal(IDS_ERR_CONNECTION_LOST, false, nullptr);
+        g_ServerDisconnected = false;
+        g_ServerConnected = false;
+        ShutdownServerConnection();
+        if (!MenuNavIsServerSelectActive())
+        {
+            MenuNavSetIntroModeRequest(3);
+            SetClientQuitRequested(true);
+        }
+    }
+
+    // FUN_0059e080(dt) -- the only per-frame Update of the registered Win3D roots (modal
+    // dialogs included); the NN modal loops call it themselves.
+    Win3DUpdateAll(deltaSeconds);
+
+    // IServer slot 11 Update and slot 12 ElapseTime, both inside TickLocalServer.
+    TickLocalServer((float)deltaSeconds);
+
+    // NextState 0 = stay; CurrentState is DAT_0067ecac as last read.
+    int nextState = 0;
+    IEnvironment* currentState = g_Client.currentState;
+    bool forceIntro = false;
+
+    // The server went away this frame while the current state is not the IntroFocus
+    // (FUN_00575430): in multiplayer the intro mode request 3, then back to the intro.
+    if (serverChanged && g_Server == nullptr && currentState != GetIntroFocusState())
+    {
+        if (!SinglePlayer())
+            MenuNavSetIntroModeRequest(3);
+        forceIntro = true;
+    }
+    else
+    {
+        // A live state runs its slot 14 unless a quit is pending; DAT_0067ecac is read again
+        // after it.
+        if (currentState != nullptr)
+        {
+            if (ClientQuitRequested())
+            {
+                forceIntro = true;
+            }
+            else
+            {
+                nextState = currentState->Update((float)deltaSeconds);
+                currentState = g_Client.currentState;
+            }
+        }
+        // A quit pending now (set before or by the slot 14) forces the intro.
+        if (!forceIntro && ClientQuitRequested())
+            forceIntro = true;
+    }
+
+    // State 6 is IntroFocus.
+    if (forceIntro)
+    {
+        nextState = CLIENT_STATE_MENU;
+        SetClientQuitRequested(false);
+    }
+
+    // A state queued by FUN_005b2c70 (DAT_0067ecc4) wins and is cleared.
+    nextState = ConsumePendingClientState(nextState);
+
+    // FUN_005b2a30.
+    if (nextState != 0)
+    {
+        currentState = EnterClientState(nextState, currentState);
+        g_Client.currentState = currentState;
+    }
+
+    if (currentState == nullptr)
+        PostQuitMessage(0);
+}
+
+void TickMaterialAnimationPlayback(float deltaSeconds)
+{
+    // FUN_0041b2e0. No null tests: both DALib globals are live from engine init on.
+    DALib::g_TextureLib->TickAllPlayback(0, deltaSeconds);   // slot 0x20 (0, dt)
+    DALib::g_MatAnimLibrary->TickAnimationInstances(-1, deltaSeconds);         // slot 0x18 (-1, dt)
+}
+
+void EndClientRenderScene()
+{
+    EndSceneHalf();
+}
+
+void PresentClientRenderFrame()
+{
+    // FUN_00425140 -- every retail caller sits inside its FUN_00424f30 success branch.
+    PresentHalf();
+}
+
+bool BeginClientRenderFrame()
+{
+    // FUN_00424f30; the result is DAT_006679f8 (g_RenderFrameBegun).
+    return TryBeginFrame();
+}
+
+void EndClientRenderFrame()
+{
+    // FUN_00425080 + FUN_00425140 back to back.
+    EndSceneHalf();
+    PresentHalf();
+}

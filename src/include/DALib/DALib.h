@@ -2,8 +2,8 @@
 // g_Pipeline, g_Sound, g_Alchemy, ...) through which the game modules reach the engine, the
 // renderer, the sound system and the effect runtime.
 //
-// The pointers are set up by Startup / OpenData (dalib_core.h, included here). The DirectPlay 8
-// network classes are in dalib_net.h.
+// The pointers are set up by Startup / OpenData (Core.h, included here). The DirectPlay 8
+// network classes are in Net.h.
 //
 // Retail: DALib.dll.
 
@@ -12,7 +12,7 @@
 #include "DACOM/DACOM.h"
 
 // Keep IEngine2 a distinct incomplete type so DALib::g_Engine2 mangles as PAUIEngine2
-// (engbase.h would otherwise alias it to IEngine).
+// (EngBase.h would otherwise alias it to IEngine).
 struct IEngine2;
 #define FREELANCER_IENGINE2_DEFINED
 #include "EngBase/EngBase.h"
@@ -42,7 +42,7 @@ struct IVMeshLibrary;
 namespace DALib
 {
     // The DirectPlay8 network classes (CDPClient, CDPServer, CDPMsgList, CGunWrapper, ...) are
-    // published in dalib_net.h; freelancer.exe calls CDPServer::CrashCleanup() and
+    // published in Net.h; freelancer.exe calls CDPServer::CrashCleanup() and
     // CDPClient::SetSourcePort() directly, as retail does.
 
     DALIB_API extern ICOManager* g_Dacom;  // retail: Dacom

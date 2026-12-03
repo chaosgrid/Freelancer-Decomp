@@ -46,7 +46,7 @@ class CDrasticEvadeBehavior : public CBehavior  // retail: DrasticEvadeBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (18, "DrasticEvade"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
+    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
     explicit CDrasticEvadeBehavior(int inTypeID);
     ~CDrasticEvadeBehavior() override;
 

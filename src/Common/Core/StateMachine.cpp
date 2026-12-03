@@ -1,7 +1,7 @@
 // State machines: SMEventData and its events, StateMachineMessage and SMMChangeState,
 // StateMachine, MessageHandler, StateMachineMessageHandler and StateMachineGroup.
 //
-// The classes are declared in common_net.h.
+// The classes are declared in Net.h.
 //
 // Retail: Common.dll.
 
@@ -227,7 +227,7 @@ CSMMChangeState::CSMMChangeState(int newStateVal)
     : CStateMachineMessage()
     , m_NewState(newStateVal)
 {
-    // Retail loads the global SMM_CHANGE_STATE (a runtime-assigned id, see common_misc.cpp),
+    // Retail loads the global SMM_CHANGE_STATE (a runtime-assigned id, see CmnMisc.cpp),
     // not a literal.
     m_MessageType = SMM_CHANGE_STATE;
 }

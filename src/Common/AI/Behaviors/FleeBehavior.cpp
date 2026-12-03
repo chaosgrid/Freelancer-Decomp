@@ -1,7 +1,7 @@
 // The Flee behavior: breaks off combat and runs, either to a destination or to a dock, and
 // answers whether the ship should flee at all.
 //
-// The class is declared in common_fleebehavior.h. OnEvaluateReadiness decides from the ship's
+// The class is declared in FleeBehavior.h. OnEvaluateReadiness decides from the ship's
 // health and shield and from the formation leader's state; the flight itself is delegated to
 // the Goto, Dock and Formation behaviors of the same manager.
 //
@@ -16,7 +16,7 @@
 
 #include <cstdio>   // std::sprintf -- the dead diagnostics retail formats into stack buffers
 
-// FleeBehavior; see common_fleebehavior.h.
+// FleeBehavior; see FleeBehavior.h.
 
 using pub::AI::CContentCallback;
 

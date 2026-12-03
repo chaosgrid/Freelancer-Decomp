@@ -41,7 +41,7 @@ namespace Archetype
         // OutDescs then appends one CollisionGroupDesc per CollisionGroup in the +0x5C
         // chain, each with Health forced to 1.0f -- the archetype has no damage state, so
         // "undamaged" just means every group at full health. See CEqObj::get_collision_
-        // group_description (common_cobject.h) for the per-instance, real-health version.
+        // group_description (EqObj.h) for the per-instance, real-health version.
         // retail: get_undamaged_collision_group_list
         bool GetUndamagedCollisionGroupList(std::list<CollisionGroupDesc>& outDescs) const;
 
@@ -63,9 +63,9 @@ namespace Archetype
         // which the client and the server iterate as a vector; the two words after it are the
         // rest of retail's list and are not used.
         // Consumers: freelancer.exe FUN_00533e10 (EquippedObjScanFuseIgnitions,
-        // client_equip_fx.cpp) compares HitPts against these thresholds and ignites the named
-        // fuse; Server.dll's EqObj sweep (server_serverequip.cpp) does the same against
-        // ServerFuseDB (FUN_06cfd4b0, server_fuse.cpp).
+        // ClientEquipFX.cpp) compares HitPts against these thresholds and ignites the named
+        // fuse; Server.dll's EqObj sweep (ServerEquip.cpp) does the same against
+        // ServerFuseDB (FUN_06cfd4b0, ServerFuse.cpp).
         std::vector<GroupFuse>* m_Fuses;           // +0x74 heap
         unsigned m_FusesHeadSlot;                  // +0x78 retail: the list's head node*
         unsigned m_FusesSize;                      // +0x7c retail: the list's size

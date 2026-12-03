@@ -29,7 +29,7 @@
 static const unsigned int NO_AFFILIATION = 0xffffffff;
 
 class INIReader;
-// The save writer Reputation::Save writes through. Declared once, in server_savefile.h
+// The save writer Reputation::Save writes through. Declared once, in ISave.h
 // (Server implements it); retail's export spells it `struct ISave` at global scope.
 struct ISave;
 
@@ -84,7 +84,7 @@ namespace Reputation
     // on top of the static Relation matrix above (GetGroupFeelingsTowards/AttitudeTowards fall
     // back to Reputation::get_feelings_towards when a group has no override of its own).
     //
-    // Retail keeps these records in TWO stores, and so does the port (common_vibe.cpp):
+    // Retail keeps these records in TWO stores, and so does the port (Vibe.cpp):
     //  - the static store, a std::vector of {int key; VibeValue} slots (DAT_064018b4), filled
     //    while the universe loads (BeginStaticLoad .. EndStaticLoad: Alloc appends, lookups
     //    scan linearly), then sorted and binary-searched with a one-slot cache (DAT_06401938);
@@ -127,7 +127,7 @@ namespace Reputation
             // auto-affiliation pass FUN_0631fdd0 and SetAffiliation's MP-notify path; the
             // attitude blend FUN_0631ff70 reads its +0x20 (feelings map), null = "no base
             // relation". Opaque because the record type is private to Common
-            // (CmnReputation::FGroup, src/Common/Universe/common_reputation_internal.h).
+            // (CmnReputation::FGroup, src/Common/Reputation/ReputationInternal.h).
             void const* m_AffiliationGroup;          // +0x0c
             FmtStr m_Name1;                          // +0x10
             FmtStr m_Name2;                           // +0x28
@@ -150,7 +150,7 @@ namespace Reputation
             void CopyFieldsFrom(VibeValue const& other);
 
             // FUN_0631fdd0: the player-only auto-affiliation pass that ends Vibe::Set and
-            // Vibe::SetGroupFeelingsTowards (common_vibe.cpp).
+            // Vibe::SetGroupFeelingsTowards (Vibe.cpp).
             void UpdatePlayerAffiliation();
             // FUN_0631ff30: m_GroupFeelings' feeling for sourceAffiliation, 0 when absent or
             // when sourceAffiliation is NO_AFFILIATION. Called only by Vibe::AdjustAttitude.
@@ -242,7 +242,7 @@ namespace Reputation
         COMMON_API int __cdecl Set(int const& groupID, unsigned affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name1, FmtStr const& name2, wchar_t const* displayName);
 
         // AttitudeTowards (.text:063217c0) and AttitudeTowardsSymmetrical (.text:06321a70) are
-        // both FUN_063217e0 (AttitudeTowardsCore in common_vibe.cpp): -2 if From has no
+        // both FUN_063217e0 (AttitudeTowardsCore in Vibe.cpp): -2 if From has no
         // entry, -3 if To has none (Out1 = 0 first; Out2 untouched on failure), otherwise the
         // blend FUN_0631ff70 per direction, clamped to [-1, 1] and rounded to hundredths
         // (DAT_06401918 / DAT_06401920).

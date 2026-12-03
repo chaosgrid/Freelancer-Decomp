@@ -1,7 +1,7 @@
 // The VMesh part archetype (IVMeshPart: claim, hook-up to materials, prepare, draw).
 //
-// The classes are declared in VMeshPart.h; the VMesh render plugin that creates and draws the part
-// is in VMeshPlugin.cpp.
+// The classes are declared in FVMeshPart.h; the VMesh render plugin that creates and draws the part
+// is in FVMeshPlugin.cpp.
 //
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMPartArch.cpp (06c308c0..06c31e35).
 

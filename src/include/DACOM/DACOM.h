@@ -3,7 +3,7 @@
 // dacom.dll.
 //
 // C exports are __cdecl; interface methods are __stdcall (this on the stack). Interface ids are
-// strings such as "1.11_ICOManager", not COM GUIDs; they are collected in dacom_iids.h.
+// strings such as "1.11_ICOManager", not COM GUIDs; they are collected in IIDs.h.
 //
 // Retail: dacom.dll.
 

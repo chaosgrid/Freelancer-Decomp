@@ -50,7 +50,7 @@ static const unsigned long TSS_ADDRESS_V = D3DTSS_ADDRESSV;
 static const unsigned long g_CullFlip[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL_CW};
 
 // ShadingPropertyValue / ShadingPropertyRecord (FUN_06eb28f0, stride 0x4C) live in
-// render/shading.h because freelancer.exe's SwappedMaterial reads them.
+// Shading/Shading.h because freelancer.exe's SwappedMaterial reads them.
 
 inline void PipeSetRs(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state, unsigned long value)
 {
@@ -350,7 +350,7 @@ struct TextureFrame
 static_assert(sizeof(TextureFrame) == 0x14, "Texture frame file payload");
 
 // Canonical name record: own GPU handle, frame descriptors and child pointers.
-// Playback state is independently owned by TexturePlayback in g_TextureLibrary.h.
+// Playback state is independently owned by TexturePlayback in TextureLibrary.h.
 struct TextureEntry
 {
     int m_RefCount;
@@ -477,7 +477,7 @@ class CMaterialAnimation;
 
 void RegisterShadingComponents();
 
-// Shared by Material.cpp and g_BatchedMaterial.cpp.
+// Shared by Material.cpp and BatchedMaterial.cpp.
 static CI3DMathEngine* AcquireMathEngine()
 {
     // FUN_06ed0b10 creates on every call; each caller owns its lazy global.

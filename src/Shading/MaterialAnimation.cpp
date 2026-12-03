@@ -1,5 +1,5 @@
 // The material animation service: loads UV animation data from the MaterialAnim nodes of a
-// file, creates instances and advances them on the tick. Declared in g_MaterialAnimation.h.
+// file, creates instances and advances them on the tick. Declared in MaterialAnimation.h.
 //
 // Retail: Shading.dll, g_MaterialAnimation.
 

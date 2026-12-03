@@ -3,7 +3,7 @@
 //
 // Members defined in the header are exported from DALib and from each module that retail exports
 // its own copies from (freelancer.exe, RemoteClient.dll, remoteserver.dll); static accessors are
-// kept out of line. Only DALIB_API is needed from dalib_core.h, so FLServer.exe's MFC code can
+// kept out of line. Only DALIB_API is needed from Core.h, so FLServer.exe's MFC code can
 // include this header without the DirectX 8 render headers.
 //
 // Retail: DALib.dll.
@@ -11,7 +11,7 @@
 #pragma once
 
 // Only DALIB_API (and g_CriticalWarningFn for the DALib bodies) is needed here; DALib.h would
-// drag the DirectX 8 render headers into FLServer.exe's MFC code (see dalib_core.h).
+// drag the DirectX 8 render headers into FLServer.exe's MFC code (see Core.h).
 #include "Core.h"
 
 #include <windows.h>

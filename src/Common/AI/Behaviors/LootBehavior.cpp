@@ -1,6 +1,6 @@
 // The Loot behavior: picks the nearest collectable loot and flies to it to collect it.
 //
-// The class is declared in common_lootbehavior.h. It skips nearly empty containers already
+// The class is declared in LootBehavior.h. It skips nearly empty containers already
 // claimed by another ship's Loot behavior.
 //
 // Retail: Common.dll, class LootBehavior.

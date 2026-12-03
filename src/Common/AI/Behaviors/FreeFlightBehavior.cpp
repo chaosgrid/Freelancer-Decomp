@@ -1,7 +1,7 @@
 // The FreeFlight behavior: a GotoBehavior with no real destination, flown along a steering axis
 // and throttle that are set from outside.
 //
-// The class is declared in common_freeflightbehavior.h; only the constructor and a few slots
+// The class is declared in FreeFlightBehavior.h; only the constructor and a few slots
 // differ from GotoBehavior. Obstacle avoidance follows ThrustManager's auto-avoidance flag.
 //
 // Retail: Common.dll, class FreeFlightBehavior.

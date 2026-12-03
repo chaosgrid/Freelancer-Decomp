@@ -1,7 +1,7 @@
 ﻿// CPlayerTradeOffer: one player's side of a trade in progress (money offered, accepted flag and
 // the source player).
 //
-// Declared in common_tradeoffer.h.
+// Declared in PlayerTradeOffer.h.
 //
 // Retail: Common.dll, class CPlayerTradeOffer.
 

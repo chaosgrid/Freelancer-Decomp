@@ -1,20 +1,20 @@
-// The SpacePop controller's entry points that other Content files use: the exclusion
-// spheres and the population request.
+// The SpacePop controller's entry points that other Content files use: the flag and sphere
+// accessors, the exclusion spheres and the population request.
 //
-// The SpacePop flag and sphere accessors are declared in ContentInternal.h.
+// SpacePopSetGcsClampEnabled is declared in ContentInternal.h (defined in Content.cpp).
 //
 // Retail: Content.dll, TU52 (06f5a2e0-06f5c760).
 
 #pragma once
 
-#include "NPCs/NpcBase.h"          // SpaceObjPlacement, Vector
+#include "NPCs/ContentSpaceObj.h"          // SpaceObjPlacement, Vector
 
 #include <vector>
 
 class CContentPlayerShip;     // ContentPlayerState.h (TU46)
-struct CContentNpcShipParams; // NpcShip.h (TU43)
-struct CSystemInfo;           // m_SystemInfo.h (TU58)
-struct SystemZone;           // m_SystemInfo.h (TU64)
+struct CContentNpcShipParams; // ContentNpcShip.h (TU43)
+struct CSystemInfo;           // SystemInfo.h (TU58)
+struct SystemZone;           // SystemZoneEnumerator.h (TU64)
 
 // One exclusion sphere of SpacePop (16 bytes; FUN_06f5a840 adds, FUN_06f5aaf0 removes).
 struct SpacePopExclusionSphere
@@ -92,6 +92,17 @@ unsigned char __cdecl SpacePopGetHostileClamp();
 void __cdecl SpacePopSetSolarDetection(unsigned char enabledByte);
 unsigned char __cdecl SpacePopGetSolarDetection();
 
+// SpacePop exclusion spheres (retail DAT_06fd0e58/5c/60).
+void __cdecl SpacePopSetPopulationEnabled(unsigned char enabledByte);
+unsigned char __cdecl SpacePopGetPopulationEnabled();
+void __cdecl SpacePopSetEncounterEnabled(unsigned char enabledByte);
+unsigned char __cdecl SpacePopGetEncounterEnabled();
+void __cdecl SpacePopSetAttackClamp(unsigned char enabledByte);
+bool __cdecl SpacePopPositionIsExcluded(Vector const* position);
+void __cdecl SpacePopAddExclusionSphere(float x, float y, float z, float radius);
+void __cdecl SpacePopRemoveExclusionSphere(float x, float y, float z, float radius);
+void __cdecl SpacePopClearExclusionSpheres();
+
 // FUN_06f5a5d0 (cdecl; caller TU29, once per created block): with the attack clamp
 // DAT_06fd1c78 off only when the player's flags have bit 2: the ship's block and every NPC
 // ship / player ship of the system that belongs to the other side (SpacePop vs not) get their
@@ -108,3 +119,11 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
                                   std::vector<SystemZone*>* outAtShip,
                                   std::vector<SystemZone*>* outNear,
                                   std::vector<SystemZone*>* outAhead, bool* outBlocked);
+
+// FUN_06f616e0 (cdecl; callers SpacePop with (1, 0), TU53): Position against the spheres (a point is
+// inside a sphere when its distance is strictly below the radius). No vector -> true.
+// bAll && bInside: inside every sphere; bAll && !bInside: outside every sphere; !bAll &&
+// bInside: inside at least one; !bAll && !bInside: outside at least one.
+bool __cdecl TestExclusionSpheres(Vector const* position,
+                                  std::vector<SpacePopExclusionSphere> const* spheres,
+                                  bool const* all, bool const* inside);

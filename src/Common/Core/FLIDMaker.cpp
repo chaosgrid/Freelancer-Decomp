@@ -1,7 +1,7 @@
 // Name ids: CFLIDMaker, the CRC hash that turns a name into an id, CreateID, MakeId and
 // MakeLocationID, and the ID_String and CHARACTER_ID types.
 //
-// The declarations are in common_id.h.
+// The declarations are in FLIDMaker.h.
 //
 // Retail: Common.dll, Common\FLIDMaker.cpp.
 
@@ -335,7 +335,7 @@ char const* IDString::GetString() const
 
 // ---------------------------------------------------------------------------
 // CHARACTER_ID — the seven symbols retail Common.dll exports. See the export
-// table transcribed in server_types.h; all seven are COMMON_API there,
+// table transcribed in IServerTypes.h; all seven are COMMON_API there,
 // so all seven must have exactly one out-of-line definition, here.
 // ---------------------------------------------------------------------------
 

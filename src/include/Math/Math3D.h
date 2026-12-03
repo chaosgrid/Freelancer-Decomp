@@ -1,6 +1,6 @@
 // The 3D math types every module shares: Vector, Matrix, Transform and Quaternion.
 //
-// The 3DMathEngine interface (x86math.h), the engine and render interfaces and Common's exported
+// The 3DMathEngine interface (X86Math.h), the engine and render interfaces and Common's exported
 // classes are all spelled in terms of them. Retail's decorated names carry the class names
 // (?get_transform@Csys@@QBE?AVTransform@@XZ, ...ABVVector@@..., ...ABVMatrix@@...). Matrix is
 // 3x3 row-major, Transform is Matrix then translation, Quaternion is (w, x, y, z).
@@ -11,7 +11,7 @@
 
 // An aggregate (no constructor): `Vector V = {1, 2, 3};` and `= {}` are used everywhere. The
 // original's three-float constructor (Common .text:0628b030, thiscall, RET 0xc, returns this) is
-// Vec3Assign in common_ini.h for that reason.
+// Vec3Assign in INIReader.h for that reason.
 class Vector
 {
 public:

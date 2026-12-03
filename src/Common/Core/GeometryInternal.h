@@ -1,6 +1,6 @@
 // Oriented-box helpers shared by the PathfindManager user-zone probe and the zone shapes.
 //
-// Both helpers are defined in common_pathfind.cpp and used by common_zone.cpp.
+// Both helpers are defined in PathfindManager.cpp and used by Zone.cpp.
 //
 // Port-only: shared declarations; retail exports neither helper.
 
@@ -16,7 +16,7 @@
 void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector const* src);
 
 // The 0x3c-byte oriented box FUN_062dba00 works on: PathfindManager's UserZone
-// {boxRotation, boxCenter, boxHalfExtent} and common_zone.cpp's FZoneFrame have this layout.
+// {boxRotation, boxCenter, boxHalfExtent} and Zone.cpp's FZoneFrame have this layout.
 // Only HalfExtent is read.
 struct OrientedBoxDesc
 {
@@ -24,7 +24,7 @@ struct OrientedBoxDesc
     float m_HalfExtent[3];  // +0x30
 
     // FUN_062dba00 (thiscall, RET 8): Dst = Src snapped onto the box surface; returns whether
-    // Src was outside (common_pathfind.cpp).
+    // Src was outside (PathfindManager.cpp).
     bool ClampPointToBoxSurface(Vector const* src, Vector* dst) const;
 };
 static_assert(offsetof(OrientedBoxDesc, m_HalfExtent) == 0x30, "OrientedBoxDesc::HalfExtent offset");

@@ -2,8 +2,8 @@
 // records and enums of its method signatures (EquipStatus, EquipmentVal, TERMINAL_TYPE, ...) and
 // IDirectiveInfo.
 //
-// IObjAffect and IObjRW are in common_iface.h; IObjInspectImpl is implemented in
-// Objects/common_iobjinspectimpl.cpp.
+// IObjAffect and IObjRW are in IObjInspectImpl.h; IObjInspectImpl is implemented in
+// Objects/IObjInspectImpl.cpp.
 //
 // Retail: Common.dll, class IObjInspect.
 
@@ -28,7 +28,7 @@
 // "IUStateGraph" here was an invented name for the same pointer.
 struct IStateGraph;
 
-// SystemManager is defined in common_systemmanager.h (ctor FUN_062e6260, size
+// SystemManager is defined in SystemManager.h (ctor FUN_062e6260, size
 // 0x195C; IBehaviorManager's ctor allocates it into +0x08).
 
 // IDirectiveInfo — directive info struct (12 bytes). Retail exports no member of it (it is
@@ -75,7 +75,7 @@ struct EquipStatus
     unsigned equipFlags;        // +0x04  0x2 / 0x4 / 0x8 from CELauncher::GetStatus
 
     // FUN_062e8270, retail's out-of-line default constructor: clears the low 3 bits of flags
-    // and the low 29 bits of equipFlags (common_iobjinspectimpl.cpp). Not called in the port.
+    // and the low 29 bits of equipFlags (IObjInspectImpl.cpp). Not called in the port.
     void InitBits();
 };
 
@@ -164,7 +164,7 @@ enum EvaluateResult
 struct IObjRW;
 
 // ScanList (?get_scanlist@IObjInspectImpl@@UBEHAAPBUScanList@@I_N@Z) is declared in
-// common_cequip.h, next to CEScanner, whose +0x24 member it is.
+// UtilityEquip.h, next to CEScanner, whose +0x24 member it is.
 
 // IObjInspect -- pure virtual query methods on game objects, 85 slots in retail order, all
 // __thiscall const.
@@ -315,7 +315,7 @@ struct IObjInspect
 // Retail Common.dll exports every member of std::vector<IObjInspect*> (VC6 vector, 47
 // members). Its bodies are /OPT:ICF-folded with every other pointer vector, so the retail
 // user cannot be pinned from the addresses; the export itself is what the port reproduces.
-// The definition is in common_iobjinspectimpl.cpp; other modules import it through this declaration.
+// The definition is in IObjInspectImpl.cpp; other modules import it through this declaration.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::vector<IObjInspect*>;
 #endif

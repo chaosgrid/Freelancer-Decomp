@@ -1,7 +1,7 @@
 // MPCritSec, a Win32 critical section created on first lock; lock and unlock do nothing in
 // single player.
 //
-// The class is declared in common_net.h.
+// The class is declared in Net.h.
 //
 // Retail: Common.dll, class MPCritSec.
 

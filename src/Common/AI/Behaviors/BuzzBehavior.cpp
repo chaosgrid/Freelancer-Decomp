@@ -1,7 +1,7 @@
 // The Buzz behavior: an NPC pilot makes head-toward and pass-by runs at a target, drawing the
 // style of each run from the personality's weights.
 //
-// The class is declared in common_buzzbehavior.h. It owns a Move, Face, Afterburner, Dodge and
+// The class is declared in BuzzBehavior.h. It owns a Move, Face, Afterburner, Dodge and
 // m_BreakAway idea and steps through m_BuzzState (head away, head toward, pass by).
 //
 // Retail: Common.dll, class BuzzBehavior.
@@ -16,7 +16,7 @@
 #include <cstdlib>  // rand()
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// BuzzBehavior; layout and RTTI notes are in common_buzzbehavior.h. Update() has no Ghidra
+// BuzzBehavior; layout and RTTI notes are in BuzzBehavior.h. Update() has no Ghidra
 // decompilation and is read off the raw listing.
 
 // ----------------------------------------------------------------------------
@@ -785,7 +785,7 @@ bool CBuzzBehavior::CheckNavHelperFlagB(SystemManager* sysMgr)
     return sysMgr->m_Timers.IsTimer4Active();   // FUN_062e8850
 }
 
-// FUN_062e1e20 = AngleToBasisZColumn3 (common_ini.h), cdecl. The lead point is the own
+// FUN_062e1e20 = AngleToBasisZColumn3 (VectorOps.h), cdecl. The lead point is the own
 // m_SelfTarget.m_CachedPos itself (SysMgr+0x1508), not a copy.
 double CBuzzBehavior::ReadCandidateMetric(SystemManager* sysMgr, Vector const& candidatePos)
 {

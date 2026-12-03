@@ -2,7 +2,7 @@
 
 `luaprofile.dll` is a DACOM plugin with an embedded Lua 3.2. It registers a single component, `"ILua"`. In the original it takes no part in the game: it is not in `[Libraries]`, no module of the original creates `"ILua"`, and INI loading goes through the built-in parser of dacom.
 
-This page helps to tell this module apart from `IProfileParser` and from the Lua in Thorn. The port is `src/luaprofile/` (with a separate private Lua VM in `src/luaprofile/lua32/`). The public ABI is `src/include/luaprofile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `FSectionEnumCallback`). Addresses in the original are in the comments at the functions in `src/luaprofile/luaprofile.cpp`.
+This page helps to tell this module apart from `IProfileParser` and from the Lua in Thorn. The port is `src/LuaProfile/` (with a separate private Lua VM in `src/LuaProfile/lua32/`). The public ABI is `src/include/LuaProfile/LuaProfile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `FSectionEnumCallback`). Addresses in the original are in the comments at the functions in `src/LuaProfile/LuaProfile.cpp`.
 
 ## Role and boundaries
 
@@ -18,7 +18,7 @@ This page helps to tell this module apart from `IProfileParser` and from the Lua
 - `+0xC`: the `IUnknown**` for the inner one (object `+0x1C`).
 - `+0x10`: not read.
 
-This is the same layout as `SystemContainer`. The comment in `dacom.h` about the "IID at `+8`" refers to a different descriptor.
+This is the same layout as `SystemContainer`. The comment in `DACOM.h` about the "IID at `+8`" refers to a different descriptor.
 
 The result is the object base (the `ILua` facet at +0), not the parser facet. The parser is obtained through QI on the inner object: the `IProfileParser` facet is at `+4` and `IAggregateComponent` at `+8`. Out of memory gives `0xFFFFFFFC`. A wrong size or name gives `0xFFFFFFFD`.
 

@@ -1,6 +1,6 @@
 // The Trail behavior: the ship tails a target at a set distance, matching its throttle.
 //
-// The class is declared in common_trailbehavior.h. It owns a MatchThrottle2, Face, Move and
+// The class is declared in TrailBehavior.h. It owns a MatchThrottle2, Face, Move and
 // Afterburner idea; OnApplyDirective takes a DirectiveTrailOp.
 //
 // Retail: Common.dll, class TrailBehavior.

@@ -12,16 +12,16 @@ Binary compatibility with the original DLLs is not a goal. The `std::string` lay
 
 | What | Where |
 |---|---|
-| `MsvcrtAtoi`, `MsvcrtWtoi` (+ `MsvcrtWideCharToDigit`, `MsvcrtIsWideSpace`) | `src/include/msvcrt_compat.h` |
-| `MsvcrtAtof` (decimal branch, integer mantissa) | `src/Common/Core/msvcrt_atof.{h,cpp}` |
-| `MsvcrtLegacyVsnprintf`, `MsvcrtFormatLuaNumber`, `MsvcrtNumericVsnprintf` | `src/include/msvcrt_numeric_format.h` |
+| `MsvcrtAtoi`, `MsvcrtWtoi` (+ `MsvcrtWideCharToDigit`, `MsvcrtIsWideSpace`) | `src/include/Port/MsvcrtCompat.h` |
+| `MsvcrtAtof` (decimal branch, integer mantissa) | `src/Common/Core/MsvcrtAtof.{h,cpp}` |
+| `MsvcrtLegacyVsnprintf`, `MsvcrtFormatLuaNumber`, `MsvcrtNumericVsnprintf` | `src/Freelancer/Client/Common/Fonts/MsvcrtNumericFormat.h` |
 
 Where they are used:
 
 - `MsvcrtAtoi`, `MsvcrtWtoi`: every direct decimal integer parse in the game sources. A ported call of the old runtime's `atoi` / `atol` / `_wtoi` / `_wtol` is written as `MsvcrtAtoi` / `MsvcrtWtoi`; `atoi` and `std::atoi` are forbidden. Where the original calls something else at that place (`strtoul`, its own parser), exactly that is ported. `src/Content` and `src/imeui` contain no bare `atoi` / `atol` / `_wtoi`; `src/RP9` has not been checked for them.
 - `MsvcrtAtof`: Common `ValueNum`, the decimal branch of `ParseNumber`, and the conversion of BINI strings to float.
 - `MsvcrtFormatLuaNumber`: `luaV_tostring` in Thorn and luaprofile (`lvm.c`).
-- `MsvcrtNumericVsnprintf`: `NumberStringChild::Printf` and `FormatFloat` (`font_string.cpp`).
+- `MsvcrtNumericVsnprintf`: `NumberStringChild::Printf` and `FormatFloat` (`FontString.cpp`).
 
 ## Behaviour that is reproduced
 
@@ -90,7 +90,7 @@ To check a new CRT or STL function that a module of the original calls:
 
 1. Write a separate Win32 exe (a real MSBuild project, not `cl /Zs`). It loads the system MSVCRT/MSVCP60 only as a reference and compares it with the current runtime on test vectors: boundary values, `errno`, `endptr`, state. Do not pass objects of one side to the other, and do not mix their `FILE` or heap.
 2. Check the code in the original that uses the result. A difference that this code cannot reach is not a defect of the game.
-3. If the code depends on the difference, add a helper in `src/include/msvcrt_*.h` (or `src/Common/Core`) and check the call again against the original.
+3. If the code depends on the difference, add a helper in `src/include/Port/Msvcrt*.h` (or `src/Common/Core`) and check the call again against the original.
 
 ## Limits of the coverage
 

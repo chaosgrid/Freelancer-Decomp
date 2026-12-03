@@ -2,7 +2,7 @@
 // classes: ignite, destroy or damage the root or a group, destroy or damage a hardpoint
 // attachment, impulse, tumble, make invincible, dump cargo.
 //
-// See src/include/server_fuse.h for what is and is not ported.
+// See src/Server/ServerFuse.h for what is and is not ported.
 //
 // Retail: Server.dll, classes ServerFuse, ServerFuseDB and the ServerFuseAction subclasses.
 

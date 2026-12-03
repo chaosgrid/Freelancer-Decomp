@@ -30,7 +30,7 @@ namespace Universe { struct IZone; }
 struct CObject;
 
 // ============================================================================
-// CRT-heap string helpers (malloc_strcpy family; StringAlloc lives in common_ini.h)
+// CRT-heap string helpers (malloc_strcpy family; StringAlloc lives in StringCache.h)
 // ============================================================================
 
 // Retail exports only ??4option_spec@@QAEAAU0@ABU0@@Z (ord 882, .text:06280ee0, the
@@ -113,7 +113,7 @@ COMMON_API _GUID* __cdecl ParseGUID(char const* text, _GUID* out);
 // ============================================================================
 
 // FUN_062df7f0 (the unexported fast inverse square root) is ported next to its only two
-// callers as FastInvSqrtX87 in common_airaycast.cpp.
+// callers as FastInvSqrtX87 in AIRaycast.cpp.
 
 #include "Common/File.h"
 
@@ -135,14 +135,14 @@ COMMON_API extern bool g_PlayerTrailAvailable; // DAT_063ece0d; retail: PlayerTr
 
 // ID_String constants. The real definition, not a local forward declaration: these four are
 // ?<name>@@3UID_String@@A in retail, and a bare "struct ID_String;" here would disagree with
-// common_id.h's dllimport-decorated one (C2371).
+// FLIDMaker.h's dllimport-decorated one (C2371).
 COMMON_API extern IDString g_DeathCommFuse;  // retail: DEATH_COMM_FUSE
 COMMON_API extern IDString g_FireFailedSound;  // retail: FIRE_FAILED_SOUND
 COMMON_API extern IDString g_SndCargoJettisoned;  // retail: SND_CARGO_JETTISONED
 COMMON_API extern IDString g_SpaceflightLocationID;  // retail: SpaceflightLocationID
 
 // Constants
-// Values: NONE=0, ROOT=1, POWER=2 -- see common_misc.cpp for the retail-address verification note.
+// Values: NONE=0, ROOT=1, POWER=2 -- see CmnMisc.cpp for the retail-address verification note.
 COMMON_API extern unsigned short const SUBOBJ_ID_NONE;   // .rdata:063a4aa4
 COMMON_API extern unsigned short const SUBOBJ_ID_ROOT;   // .rdata:063a4aa6
 COMMON_API extern unsigned short const SUBOBJ_ID_POWER;  // .rdata:063a4aa8
@@ -151,7 +151,7 @@ COMMON_API extern unsigned short const SUBOBJ_ID_POWER;  // .rdata:063a4aa8
 // `unsigned int const` (?SMM_TIMEOUT@@3IB ord 1949, ?SMM_CHANGE_STATE@@3IB ord 1948) but leaves
 // the .data slots uninitialised in the image and fills them from a CRT static initialiser that
 // inlines StateMachineMessage::GenerateUniqueMessageType() (.text:06332f70). Values are pinned
-// to 1 and 2 by CRT-table slot order -- see the derivation note in common_misc.cpp, where the
+// to 1 and 2 by CRT-table slot order -- see the derivation note in CmnMisc.cpp, where the
 // definition order is load-bearing.
 COMMON_API extern unsigned const SMM_TIMEOUT;            // .data:0640a764 (assigned 2)
 COMMON_API extern unsigned const SMM_CHANGE_STATE;       // .data:0640a768 (assigned 1)
@@ -193,7 +193,7 @@ COMMON_API void __cdecl BuildDirectory(char const* path);
 COMMON_API void __cdecl DebugPrint(char const* format, ...);
 
 // CmnMisc.cpp file-system paths, single-player flag and CleanUpDatabases, defined in
-// common_misc.cpp. (SetIsMPServer / IsMPServer are declared in common_net.h.)
+// CmnMisc.cpp. (SetIsMPServer / IsMPServer are declared in Net.h.)
 struct IFileSystem;
 
 // Common.dll.c @ 0xa3220 / 0xa3210 — not Timing. Default g_SinglePlayer = true (.data 01h).

@@ -1,7 +1,7 @@
 // The g_VMeshWire component: archetypes that hold the wire (line) data of a mesh and draw it
 // as lines through IRPDraw.
 //
-// Retail: RendComp.dll, Src\RendComp\VMesh\g_VMeshWire.cpp (06c2f4e0..06c308b0).
+// Retail: RendComp.dll, Src\RendComp\VMesh\VMeshWire.cpp (06c2f4e0..06c308b0).
 
 #include "RendCompInternal.h"
 

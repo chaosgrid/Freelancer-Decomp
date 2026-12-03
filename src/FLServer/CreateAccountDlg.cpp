@@ -9,7 +9,7 @@
 
 #include "CreateAccountDlg.h"
 #include "ErrorDlg.h"
-#include "FLServer.h"           // LockServer / UnlockServer
+#include "FLServerApp.h"           // LockServer / UnlockServer
 #include "RichEditText.h"
 #include "Server/PlayerDB.h"    // Players, CiWString
 

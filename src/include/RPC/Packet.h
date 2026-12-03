@@ -6,7 +6,7 @@
 // (`MOV ECX,[EBP+0x8]` / CALL FUN_06be1750), whose body is the same as rpclocal's
 // FUN_06d96300 (null out -> 4, (channel << 16 | opcode) map lookup, miss -> 0x19,
 // else the factory's answer). Nothing here is exported: each module links its own member
-// bodies (src/rpclocal/Transport.cpp, src/RemoteClient/RemoteClientPackets.cpp,
+// bodies (src/RPCLocal/Transport.cpp, src/RemoteClient/RemoteClientPackets.cpp,
 // src/RemoteServer/RemoteServerPackets.cpp).
 //
 // Ground truth: docs/re/rpclocal.md, EXE/Disasm/rpclocal.dll.txt.
@@ -20,8 +20,8 @@
 #include <string>
 
 class CDAPacket;
-class RPCWireStream;                // RemoteCommon (remote_packet_codecs.h)
-struct RPCServerCreateObjectFields; // RemoteCommon (remote_server_channel_codecs.h)
+class RPCWireStream;                // RemoteCommon (PacketCodecs.h)
+struct RPCServerCreateObjectFields; // RemoteCommon (ServerChannelCodecs.h)
 
 // ===========================================================================
 // Protocol packet ids (all 161 unique opcodes / 162 packet classes)
@@ -335,10 +335,10 @@ public:
 //     [+0x04] = 1 ; [+0x08] = 0 ; [+0x10] = 0 ; [+0x1c] = 0 ; [+0x0c] = m_PacketID
 // and leaves +0x14 / +0x18 alone.
 //
-// The 162 concrete classes derive from this one -- see src/rpclocal/rpc_packet_registry.cpp. The
+// The 162 concrete classes derive from this one -- see src/RPCLocal/PacketRegistry.cpp. The
 // payload is theirs and starts at +0x20.
 //
-// src/include/server_types.h declares the class without its body for the users of the
+// src/include/Server/IServerTypes.h declares the class without its body for the users of the
 // IServer / IClient interfaces, which only pass CDAPacket pointers.
 // ===========================================================================
 class CDAPacket : public CRPCRefObject {
@@ -359,7 +359,7 @@ public:
                                 unsigned int* outLength);
     // +0x0c dump/trace slot taking a std::ostream& (the twelve real bodies stream into
     // it). The other 150 types share one no-op body, ICF-folded onto
-    // IServerImpl::GetServerStats; see src/rpclocal/rpc_packet_dump.cpp.
+    // IServerImpl::GetServerStats; see src/RPCLocal/PacketDump.cpp.
     virtual void Dump(std::ostream& out) const;
 
     unsigned int GetChannel() const { return m_PacketID >> 16; }
@@ -384,10 +384,10 @@ public:
 protected:
     // The shared codec bodies: in the original one Encode / Decode body sits in the vtables
     // of several packet classes (this = the packet); each class's own override calls the
-    // one it shares. Defined in rpclocal (rpc_wire_generic.cpp, rpc_wire_fields.cpp).
+    // one it shares. Defined in rpclocal (WireGeneric.cpp, WireFields.cpp).
 
     // =======================================================================================
-    // The shape-only codec slots transcribed in rpc_wire_generic.cpp: the fifteen below and
+    // The shape-only codec slots transcribed in WireGeneric.cpp: the fifteen below and
     // the six after the field-list slots.
     //
     // These are NOT per-type codecs: retail folds the small packet classes onto shared
@@ -439,7 +439,7 @@ protected:
     unsigned int DecodeWireThreeDwords(const unsigned char* buffer,
                                        unsigned int size, unsigned int* outLength);
     // =======================================================================================
-    // The plain field-list slots, transcribed in rpc_wire_fields.cpp: seventeen more retail
+    // The plain field-list slots, transcribed in WireFields.cpp: seventeen more retail
     // slot pairs covering twenty-three types, of which the six below serve two types each;
     // the retail Encode/Decode addresses head each one.
     // Attribution is the constructor -> vtable -> slot scan described at the top of that file.
@@ -475,7 +475,7 @@ protected:
     unsigned int DecodeWireDwordTwoBytes(const unsigned char* buffer,
                                          unsigned int size, unsigned int* outLength);
 
-    // The rest of rpc_wire_generic.cpp's shape-only slots.
+    // The rest of WireGeneric.cpp's shape-only slots.
     // 0x06db14f0 / 0x06dad820 -- a dword then one twelve-byte run (FUN_06d8f510).
     unsigned int EncodeWireDwordBlock12(unsigned char** bufferHolder,
                                         unsigned int capacity, unsigned int* outLength);
@@ -495,7 +495,7 @@ protected:
                                        unsigned int size, unsigned int* outLength);
 
     // The object block that CREATESHIP's and CREATESOLAR's Encode / Decode write right after
-    // their header (RemoteCommon's remote_server_channel_codecs.cpp). RC 06b50e50 / RS
+    // their header (RemoteCommon's ServerChannelCodecs.cpp). RC 06b50e50 / RS
     // 06c08640 (instruction-identical) and RC 06b51750 / RS 06c08f40 (the RC decoder checks
     // the id array and a hardpoint text run before it allocates them, and returns 5 when that
     // allocation fails; the port follows RC). Run on the packet's own marshal scratch; retail
@@ -508,7 +508,7 @@ protected:
 public:
     // --- layout of the original's CDAPacket (m_UsageCount +0x04 is CRPCRefObject's) ---
     // +0x08 -- every retail packet constructor zeroes it, but the connection queues (VC6
-    // std::deque<CDAPacket*>, CPacketQueue in src/rpclocal/rpc_transport.h) do not use it.
+    // std::deque<CDAPacket*>, CPacketQueue in src/RPCLocal/Transport.h) do not use it.
     // TODO: no reader of this field has been found anywhere in rpclocal; semantics unknown.
     CDAPacket* Field_0x08;    // +0x08  zeroed by every packet ctor; no reader in rpclocal, RemoteClient or
                                 // RemoteServer
@@ -535,7 +535,7 @@ static_assert(sizeof(CDAPacket) == 0x20, "CDAPacket must be 0x20 bytes, as the o
 // FLPACKET_COMMON_FIREWEAPON's, FUN_06d9af70, is the model for all 162 (__cdecl, one
 // CDAPacket** argument): *out = 0; operator new(size) -- the size lives here, not in the
 // registry; null -> 5; ctor; *out = packet; return 0. The generated body is
-// RPCPacketFactory<T> in src/rpclocal/rpc_packet_registry.cpp.
+// RPCPacketFactory<T> in src/RPCLocal/PacketRegistry.cpp.
 typedef int (*PacketFactoryFn)(CDAPacket** outPacket);
 
 // Retail's two factory return codes.
@@ -566,7 +566,7 @@ const unsigned int PACKET_NO_MEMORY = 5;
 // The table is a std::map keyed on the packet id, at factory+0x08. The mapped value is
 // a pointer to a 0x14-byte record: the factory at +0x00 and a MSVCP60 std::string name at
 // +0x04. No size and no counter: the counters live in g_RPCPacketStats
-// (src/rpclocal/rpc_transport.h).
+// (src/RPCLocal/Transport.h).
 // ===========================================================================
 struct PacketTypeInfo {
     PacketFactoryFn factory;    // +0x00

@@ -24,7 +24,7 @@ namespace CmnIdea
     // (`[this+8] + 0x14fc`) and Thrust (`[this+8] + 0x18`) with plain ADDs and never
     // tests Handle.
 
-    // FUN_062e4bb0 (GetInterceptClearanceOfIface, common_aiintercept.cpp). Both retail
+    // FUN_062e4bb0 (GetInterceptClearanceOfIface, AIIntercept.cpp). Both retail
     // sites (062d50a2, 062d92ea) pass m_SelfTarget and the watched object untested and
     // keep the ST0 return unrounded, so this forwards unguarded and returns double.
     inline double NavInterceptClearanceOfIface(AITarget* navBlock, IObjInspect const* targetIface)

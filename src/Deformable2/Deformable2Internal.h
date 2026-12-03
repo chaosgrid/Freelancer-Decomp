@@ -3,7 +3,7 @@
 //
 // CDeformable is the DACOM component (IDeformable plus IEngineComponent) that EngBase attaches
 // to an engine; CDeformInstance is one drawn character. Mesh data is shared through the name
-// CRC cache of CDeformMesh. The public interfaces are in src/include/engine/engbase.h.
+// CRC cache of CDeformMesh. The public interfaces are in src/include/EngBase/EngBase.h and src/include/Deformable2/IDeformable.h.
 //
 // Retail: Deformable2.dll.
 
@@ -35,7 +35,7 @@ static const char* const g_Name3DMathEngine = "3DMathEngine";
 static const int MAX_BONE_COUNT = 150;
 
 // The 0x34 FileSystem AGGDESC (FUN_065f3e80 / FUN_065f36c0) and IFileSystem come from
-// readfile.h.
+// ReadFile.h.
 
 // FUN_065f7c70 face group 0x24. +0x10/+0x14 min/max after FUN_065f7e00.
 struct UVDeformBinding;
@@ -55,7 +55,7 @@ struct FaceGroup
     // FUN_065f7c70. Defined in DeformablePartArchetype.cpp.
     void Construct();
 
-    // FUN_065f7340. Defined in DeformablePart.cpp.
+    // FUN_065f7340. Defined in DeformPart.cpp.
     int Draw(MaterialSubmitContext* context, int startIndex);
 };
 
@@ -173,10 +173,10 @@ struct CDeformMesh
     virtual unsigned char Draw(ICamera* camera, DeformPart* part) = 0;       // 5 +0x14
     virtual ~CDeformMesh();                                                   // 6 +0x18
 
-    // FUN_065f28e0. Defined in DeformableMesh.cpp.
+    // FUN_065f28e0. Defined in DeformMesh.cpp.
     void AddRef();
 
-    // FUN_065f28f0. Defined in DeformableMesh.cpp.
+    // FUN_065f28f0. Defined in DeformMesh.cpp.
     int Release();
 };
 
@@ -649,19 +649,19 @@ struct DeformPart
     unsigned char BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count); // FUN_065f67f0
     void Reset(); // FUN_065f6760
 
-    // FUN_065f6930. Defined in DeformablePart.cpp.
+    // FUN_065f6930. Defined in DeformPart.cpp.
     bool SelectLOD(int lodIndex);
 
-    // FUN_065f69c0. Defined in DeformablePart.cpp.
+    // FUN_065f69c0. Defined in DeformPart.cpp.
     void MarkSkinDirty();
 
-    // FUN_065f6720. Defined in DeformablePart.cpp.
+    // FUN_065f6720. Defined in DeformPart.cpp.
     void Construct();
 
-    // FUN_065f68c0. Defined in DeformablePart.cpp.
+    // FUN_065f68c0. Defined in DeformPart.cpp.
     unsigned char BoundSphere(float* outRadius, Vector* outCenter);
 
-    // FUN_065f69d0. Defined in DeformablePart.cpp.
+    // FUN_065f69d0. Defined in DeformPart.cpp.
     unsigned char DrawLive(ICamera* camera, void* /*Unused*/);
 };
 
@@ -694,43 +694,43 @@ struct CDeformInstance : IChannelSink
     void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
                           void* context) override;                           // LAB_065f52b0
 
-    // FUN_065f4c80. Defined in DeformableObject.cpp.
+    // FUN_065f4c80. Defined in DeformInstance.cpp.
     void DestroyAllList();
 
-    // FUN_065f5950 (thiscall; `this` is not read). Defined in DeformableObject.cpp.
+    // FUN_065f5950 (thiscall; `this` is not read). Defined in DeformInstance.cpp.
     void StopAimNode(IkListNode* node);
 
-    // FUN_065f4d30. Defined in DeformableObject.cpp.
+    // FUN_065f4d30. Defined in DeformInstance.cpp.
     void DestroyListByHandle(int handle);
 
-    // FUN_065f4de0. Defined in DeformableObject.cpp.
+    // FUN_065f4de0. Defined in DeformInstance.cpp.
     void SweepExpiredList();
 
-    // FUN_065f5400. Defined in DeformableObject.cpp.
+    // FUN_065f5400. Defined in DeformInstance.cpp.
     IkListNode* AllocAimEvent(const unsigned char* desc, void* playExtra);
 
-    // FUN_065f3650. Defined in DeformableObject.cpp.
+    // FUN_065f3650. Defined in DeformInstance.cpp.
     void ConstructBody();
 
-    // FUN_065f36c0. Defined in DeformableObject.cpp.
+    // FUN_065f36c0. Defined in DeformInstance.cpp.
     bool ConnectParts(DeformPartTable* parts, void* arg3, void* arg4);
 
-    // FUN_065f3ed0. Defined in DeformableObject.cpp.
+    // FUN_065f3ed0. Defined in DeformInstance.cpp.
     void Teardown();
 
-    // FUN_065f4070. Defined in DeformableObject.cpp.
+    // FUN_065f4070. Defined in DeformInstance.cpp.
     void DrawParts(void* /*Unused*/, ICamera* camera, int* outLOD, void* renderArg,
                    unsigned long flags);
 
-    // FUN_065f41d0. Defined in DeformableObject.cpp.
+    // FUN_065f41d0. Defined in DeformInstance.cpp.
     int PlayAnim(void* name, void* extra, void* argC, void* argD, void* argE, void* argF,
                  void* argG, void* argH, void* scriptOrNull);
 
-    // FUN_065f4660. Defined in DeformableObject.cpp.
+    // FUN_065f4660. Defined in DeformInstance.cpp.
     int PlayAnimChain(void* name, void* extra, void* argC, void* argD, void* argE, void* argF,
                       void* argG, void* argH, InstanceIndex joint);
 
-    // FUN_065f59d0. Defined in DeformableObject.cpp.
+    // FUN_065f59d0. Defined in DeformInstance.cpp.
     unsigned char WalkHardpoints(HardpointUserFn userFn, void* userData);
 };
 
@@ -784,15 +784,15 @@ int FsFindNext(IFileSystem* fs, int finder, WIN32_FIND_DATAA* findData);
 void FsFindClose(IFileSystem* fs, int finder);
 CI3DMathEngine* AcquireMathEngine();
 
-// DeformablePart.cpp
+// DeformPart.cpp
 void BuildVertexRemap(CMeshArchetype* arch);
 void BindUVBoneIDsToFaceGroups(CMeshArchetype* arch);
 
-// DeformableMesh.cpp
+// DeformMesh.cpp
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
                             unsigned char skinned);
 
-// DeformableObject.cpp
+// DeformInstance.cpp
 void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat);
 InstanceIndex FirstBoneInstance(CDeformInstance* instance);
 void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll);

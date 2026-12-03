@@ -1,7 +1,7 @@
 // IVP_Priority_Pool and IVP_Hull_Manager: the priority pool of the hull listeners, its insert,
 // remove and shift, and the manager that walks and drains the active entries.
 //
-// Both classes are declared in src/include/ivp_real_object.h.
+// Both classes are declared in src/include/IVP/ivp_real_object.h.
 //
 // Retail: Common.dll (Ipion physics), IVP_Hull_Manager (06362ef0..06363280).
 

@@ -1,7 +1,7 @@
 // CAsteroidField: one asteroid field, read from its INI section and updated each frame.
 //
 // load parses the field and update creates and frees its cubes around the observers. Declared in
-// common_casteroid.h (namespace CmnAsteroid).
+// AsteroidSystem.h (namespace CmnAsteroid).
 //
 // Retail: Common.dll, Common\CAsteroidSystem.cpp (062a3270..062a6100).
 
@@ -29,7 +29,7 @@ namespace
 {
     // .data 063eb7fc / 063eb7fd: byte flags initialised to 1 and never written in the module;
     // they gate populate_asteroids' grid and look-ahead candidates. 063eb7f0
-    // (g_AsteroidObserverScan) is in common_casteroidsystem.cpp.
+    // (g_AsteroidObserverScan) is in AsteroidSystem.cpp.
     bool g_AsteroidGridSearch = true;
     bool g_AsteroidAheadSearch = true;
 }
@@ -116,7 +116,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
                         if (arch->m_Companion != nullptr)
                             Archetype::CliObjLoad(arch->m_Companion, 0);
 
-                        // See the entry's comment in common_casteroid.h for the release that
+                        // See the entry's comment in AsteroidSystem.h for the release that
                         // balances Root::load.
                         archList.push_back(AsteroidCubeArchEntry());
                         AsteroidCubeArchEntry& entry = archList.back();
@@ -385,7 +385,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
 
 namespace
 {
-    // The nudge-then-ftol idiom (see NudgeTruncate in common_casteroidsystem.cpp). Takes double
+    // The nudge-then-ftol idiom (see NudgeTruncate in AsteroidSystem.cpp). Takes double
     // because populate_asteroids nudges one coordinate that is still unrounded on the x87 stack.
     inline int TruncWithEpsilon(double v)
     {

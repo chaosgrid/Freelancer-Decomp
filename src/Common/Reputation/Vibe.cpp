@@ -3,7 +3,7 @@
 // A vibe is keyed by group (object nickname) id. While the universe loads, vibes go into a static
 // store that is sorted afterwards; later ones go into a dynamic map. Also the attitude between
 // groups (AttitudeTowards, AdjustAttitude, the feelings getters and setters) and the
-// client-id and affiliation change maps. Declared in common_reputation.h.
+// client-id and affiliation change maps. Declared in Reputation.h.
 //
 // Retail: Common.dll, Common\Reputation.cpp.
 
@@ -31,7 +31,7 @@ using CmnReputation::g_StoryFactionIDs;
 namespace
 {
     // Reputation::Vibe keeps its records in two stores (see the note on Reputation::Vibe in
-    // common_reputation.h).
+    // Reputation.h).
     //
     // The static store: retail's std::vector at DAT_064018b4 (ctor LAB_06320210, atexit
     // LAB_06320240), 0x90-byte elements. Filled while the universe loads (BeginStaticLoad ..
@@ -764,7 +764,7 @@ int __cdecl Reputation::Vibe::Get(int const& groupID, unsigned& affiliationOut, 
     rankOut = v->m_Rank;
 
     // Single-byte counter: wraps at 256 like retail's (see the declaration in
-    // common_reputation.h).
+    // Reputation.h).
     countOut = 0;
     for (std::size_t i = 0; i < v->m_GroupFeelings.size(); ++i)
     {
@@ -787,7 +787,7 @@ int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsi
     if (v == nullptr)
         return -2;
 
-    // .text:06320d0d (see the declaration in common_reputation.h).
+    // .text:06320d0d (see the declaration in Reputation.h).
     v->m_Affiliation = affiliation;
     // NPC entries cache the new affiliation's group record (null when not registered); player
     // entries leave m_AffiliationGroup as it was.

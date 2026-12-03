@@ -4,7 +4,7 @@ An archetype is a game-data record (ship, solar, equipment, asteroid, explosion)
 
 This page describes the file formats, the rules for inserting into the databases, and the interface to the client "companions" (`ICliObj`) that crosses the boundary between `Common.dll` and `freelancer.exe`.
 
-Code: `src/include/common_archetype.h`, `src/include/common_cliobj.h`, `src/Common/Archetypes/common_archetype*.cpp` and `common_archetypeloader.cpp` in the same directory. The client side is described in [freelancer_cliobj.md](freelancer_cliobj.md).
+Code: `src/include/Common/Archetype.h`, `src/include/Common/ICliObjFactory.h`, `src/Common/Archetypes/Archetype*.cpp` and `ArchetypeLoader.cpp` in the same directory. The client side is described in [freelancer_cliobj.md](freelancer_cliobj.md).
 
 ## Classes
 
@@ -75,7 +75,7 @@ Common keys of `Root::read`: `nickname`, `DA_archetype` and `attachment_archetyp
 
 ## The `ICliObjFactory` and `ICliObj` interfaces
 
-The client factory is the single `ICliObjFactory` object (in the exe, `src/freelancer/Client/Common/client_cliobj.*`). It has one slot, `Create(int TypeId, ICliObj** Out)`. Server passes `nullptr`. In that case `Root::Companion == nullptr` and all companion branches are skipped.
+The client factory is the single `ICliObjFactory` object (in the exe, `src/Freelancer/Client/Common/CliArch.*`). It has one slot, `Create(int TypeId, ICliObj** Out)`. Server passes `nullptr`. In that case `Root::Companion == nullptr` and all companion branches are skipped.
 
 The companion is the client part of a record (materials, LOD, hit effects, camera settings). The `ICliObj` slots are `AddRef`, `Release`, `ReadUnknown`, `Lod` (`[LOD]`), `Redefine`, `Bind` (after insertion into the database), `FreeResources`, `Inherit` and `Load`. Slots 9 to 13 follow: `ScalarDeletingDtor`, `RealizeMaterials`, `ReleaseResources`, `LoadHitEffects` and `ReleaseHitEffects`. The type identifiers are:
 

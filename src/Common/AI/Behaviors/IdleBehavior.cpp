@@ -1,6 +1,6 @@
 // The Idle behavior: holds the ship idle; each tick only runs an IdleIdea.
 //
-// The class is declared in common_idlebehavior.h.
+// The class is declared in IdleBehavior.h.
 //
 // Retail: Common.dll, class IdleBehavior.
 

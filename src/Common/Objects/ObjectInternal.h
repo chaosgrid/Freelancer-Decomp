@@ -1,8 +1,8 @@
-// Helpers shared by the CObject family translation units (common_cobject.cpp,
-// common_engineobject.cpp, common_csimple.cpp, common_cprojectile.cpp, common_cship.cpp,
-// common_csolar.cpp, common_cmine.cpp and common_cloot.cpp); internal to Common.dll, not exported.
+// Helpers shared by the CObject family translation units (Object.cpp,
+// EngineObject.cpp, Simple.cpp, Projectile.cpp, Ship.cpp,
+// Solar.cpp, Mine.cpp and Loot.cpp); internal to Common.dll, not exported.
 //
-// Defined in common_cobject.cpp.
+// Defined in Object.cpp.
 
 #pragma once
 

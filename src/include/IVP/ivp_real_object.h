@@ -60,7 +60,7 @@ class IVP_Template_Phantom;   // src/IVP/ivp_physics/ivp_phantom.h
 // matching IVP_Hull_Manager's +0x20-relative map (hull+0x24 -> pool+0x04, ...).
 //
 // Member names keep the `Pool...` spelling that IVP_Hull_Manager and
-// src/Common/common_physys.cpp use.
+// src/Common/Physics/FLControllerGolem.cpp use.
 // ============================================================================
 class IVP_Priority_Pool
 {
@@ -207,7 +207,7 @@ public:
 
     // The seven fields above are an IVP_Priority_Pool (retail calls the pool functions on
     // `this+0x20`, .text:0635217e ctor, 063521d8 dtor). They stay spelled out because
-    // common_physys.cpp reads Hull.PoolEntries / PoolLiveIndex / PoolMinKey by name;
+    // FLControllerGolem.cpp reads Hull.PoolEntries / PoolLiveIndex / PoolMinKey by name;
     // Pool() is the bridge and the static_asserts below pin the aliasing.
     // TODO: replace them with an `IVP_Priority_Pool Pool;` member.
     IVP_Priority_Pool& Pool() { return *reinterpret_cast<IVP_Priority_Pool*>(&PoolCapacity); }
@@ -389,7 +389,7 @@ struct IVP_RealObjectConstructionTemplate
     // (.text:06345b46-06345b72) while building the LocalCsys for Self->vtable[2]
     // (LAB_06344de0, ApplyLocalCsys): when non-null its +0x30/+0x34/+0x38 floats become
     // LocalCsys.vv; when null surface_manager->vtable[1] computes it. Both writers
-    // (common_physys_build.cpp, ivp_environment.cpp) store an IVP_U_Matrix.
+    // (PhySysBuild.cpp, ivp_environment.cpp) store an IVP_U_Matrix.
     const IVP_U_Matrix* OptionalComOverride; // +0x50
 
     void* ClientData; // +0x54: -> IVP_Real_Object::client_data (+0xA4), .text:0634523c-06345240.

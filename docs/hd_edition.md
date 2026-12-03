@@ -11,7 +11,7 @@ The "Hor+" mode is always on:
 - The corner HUD windows are moved towards the screen edges by a camera shift.
 - The resolution list of the settings page starts with the device's resolutions of the desktop's aspect ratio, up to and above the desktop resolution, followed by the original's 4:3 resolutions. A fullscreen start without a saved size uses the desktop resolution when the desktop is at least 800×600 and at least as wide as 4:3 and the device has more than 16 MB of video memory.
 
-The code is in `Core/widescreen.h` and `Space/HUD/hud_widescreen.*`. The port has its own mechanism for this. It replaces the widescreen recalculation of `jflp.dll` and the HUD shift of `HudShift.dll`, and does not repeat their byte patches.
+The code is in `Core/Widescreen.h` and `Space/HUD/WidescreenHUDShiftScope.*`. The port has its own mechanism for this. It replaces the widescreen recalculation of `jflp.dll` and the HUD shift of `HudShift.dll`, and does not repeat their byte patches.
 
 The mechanism is described in [re/freelancer.md](re/freelancer.md) and in the first entry of [deviations.md](deviations.md).
 

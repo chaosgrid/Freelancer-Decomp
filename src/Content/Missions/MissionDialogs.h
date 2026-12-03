@@ -11,7 +11,7 @@
 
 #pragma once
 
-#include "NPCs/NpcBase.h"            // SpaceObjPendingComm (the +0x6c part of a line)
+#include "NPCs/ContentSpaceObj.h"            // SpaceObjPendingComm (the +0x6c part of a line)
 #include "Common/FixedString.h"
 
 #include <cstring>

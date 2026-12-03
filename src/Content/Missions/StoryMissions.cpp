@@ -9,10 +9,11 @@
 // Retail: Content.dll, TU0-TU14 (06ea1000-06ea5c10).
 
 #include "Core/ContentInternal.h"
+#include "SpaceSupport/SpacePop.h"     // the SpacePop flag and sphere accessors
 // TU0-14 static IDs (06ea1000..06ea58c0: 16 ids + "default" per retail TU; the port merges
 // the 15 mission TUs into this file, so one copy stands for all 15).
-#include "Core/ContentStaticIds.h"
-#include "Core/ContentDefaultId.h"
+#include "Core/StaticIDs.h"
+#include "Core/DefaultID.h"
 #include "Bases/BaseDB.h"
 #include "Core/ContentPlayerState.h"
 #include "Missions/MissionScript.h"

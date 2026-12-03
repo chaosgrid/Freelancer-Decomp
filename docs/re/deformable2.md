@@ -1,6 +1,6 @@
 # Deformable2.dll
 
-Deformable2 combines the skeleton, animation, deformable meshes and character materials. DACOM registers the `Deformable` component, and EngBase attaches it as a child engine component. The shared interfaces and part descriptions are in `src/include/engine/engbase.h`. The internal models are in `src/Deformable2/`. EyeMaterial is a separate `IMaterial` implementation in the same module.
+Deformable2 combines the skeleton, animation, deformable meshes and character materials. DACOM registers the `Deformable` component, and EngBase attaches it as a child engine component. The shared interfaces and part descriptions are in `src/include/EngBase/EngBase.h`. The internal models are in `src/Deformable2/`. EyeMaterial is a separate `IMaterial` implementation in the same module.
 
 ## Component and dependencies
 

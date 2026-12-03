@@ -2,13 +2,13 @@
 // Get*Interface factories.
 //
 // Retail's rpclocal.dll exports 113 names; the list is below. IServerImpl here is a different
-// struct of the same name as Server.dll's (server_iserverimpl.h).
+// struct of the same name as Server.dll's (IServerImpl.h).
 //
 // Retail: rpclocal.dll, class IServerImpl.
 
 // Retail EXE\rpclocal.dll exports 113 names (dumpbin -exports), all of them the shape
 // `__declspec(dllexport)` on a class produces, plus five C names:
-//   1-6     ??0 / ??4 of IClient (rpc_iclient.h) and IServerImpl
+//   1-6     ??0 / ??4 of IClient (IClient.h) and IServerImpl
 //   7-9     ??_7IClient@@6B@, ??_7IServerImpl@@6BIChatServer@@@, ??_7IServerImpl@@6BIServer@@@
 //   10-107  98 IServerImpl members: the 92 IServer slots, PushToServer (IServerImpl's own
 //           virtual, slot 92), SubmitChat (IChatServer), and four
@@ -24,7 +24,7 @@
 // that is what fixes `struct` here (?..@IServerImpl@@QAE@ABU0@@Z: `U`), CHAT_ID, ServerStats,
 // `class` CDAPacket / EquipDescList / CDAPCharacterInfo / CDAPDamageSpaceObj.
 //
-// Server.dll exports a different IServerImpl (server_iserverimpl.h), also used by
+// Server.dll exports a different IServerImpl (IServerImpl.h), also used by
 // RemoteClient. This proxy declaration is used by rpclocal and RemoteServer;
 // the two IServerImpl declarations must never meet in one translation unit.
 #pragma once
@@ -36,11 +36,11 @@
 // RemoteCommon define them.
 class CDAPCharacterInfo;
 class CDAPDamageSpaceObj;
-// The packet-type registry (src/include/rpc_packet.h); only a pointer to it is part of
+// The packet-type registry (src/include/RPC/Packet.h); only a pointer to it is part of
 // IServerImpl's layout, so a forward declaration is enough here.
 class CPacketFactory;
 
-// C4275: IServer / IChatServer are interfaces from server_pub.h and are not exported
+// C4275: IServer / IChatServer are interfaces from Pub.h and are not exported
 // themselves -- exactly as in retail, which exports no IServer / IChatServer symbol.
 #pragma warning(push)
 #pragma warning(disable : 4275)
@@ -59,7 +59,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
     IServerImpl(const IServerImpl& other);
     IServerImpl& operator=(const IServerImpl& other);
 
-    // --- IServer, slot order (server_pub.h) ---
+    // --- IServer, slot order (Pub.h) ---
     void FireWeapon(unsigned int playerID, const FireWeaponInfo& info) override;
     void ActivateEquip(unsigned int playerID, const ActivateEquipInfo& info) override;
     void ActivateCruise(unsigned int playerID, const ActivateCruiseInfo& info) override;
@@ -189,7 +189,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
 //   g_Server (ordinal 113) -- the IServerImpl above; GetServerInterface (0x06d8f1c0) is
 //          MOV EAX,.data:Server / RET, GetChatServerInterface (0x06d8f1d0) returns
 //          .data:0x06dbbd2c == Server + 4.
-//   g_Client (ordinal 108) -- rpclocal's IClient proxy (src/rpclocal/rpc_client_proxy.cpp);
+//   g_Client (ordinal 108) -- rpclocal's IClient proxy (src/RPCLocal/LocalClientProxy.cpp);
 //          its concrete class is private to that file, so it is declared there, not here.
 // ===========================================================================
 // RemoteServer defines its concrete network subclass in its owning translation unit.
@@ -199,7 +199,7 @@ extern "C" RPCLOCAL_API IServerImpl g_Server;  // retail: Server
 #endif
 
 // ===========================================================================
-// Factories, __cdecl, undecorated. server_pub.h already declares GetServerInterface /
+// Factories, __cdecl, undecorated. Pub.h already declares GetServerInterface /
 // GetChatServerInterface as SERVER_API (Server.dll exports the same two names), which is
 // dllimport inside rpclocal; redeclaring them dllexport here raises C4273 and the
 // dllexport wins -- that is the intent, rpclocal defines its own.

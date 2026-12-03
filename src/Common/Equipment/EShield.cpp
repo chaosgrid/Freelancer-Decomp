@@ -1,6 +1,6 @@
 // The shield equipment: CEShieldGenerator, CEShield and CEShieldIntruderChecker.
 //
-// Declared in common_cequip.h; shared helpers are in common_cequip_internal.h (namespace
+// Declared in EShield.h; shared helpers are in EquipInternal.h (namespace
 // CmnCequip).
 //
 // Retail: Common.dll, Common\CEShield.cpp.

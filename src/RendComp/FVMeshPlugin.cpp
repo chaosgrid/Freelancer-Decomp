@@ -1,7 +1,7 @@
 // The VMesh render plugin: an IRenderComponent that hands a VMesh part out as its LOD handle and
 // draws it, and the factory that creates the plugin.
 //
-// The part archetype is declared in VMeshPart.h and implemented in VMeshPart.cpp.
+// The part archetype is declared in FVMeshPart.h and implemented in FVMeshPart.cpp.
 //
 // Retail: RendComp.dll, the VMesh render plugin.
 

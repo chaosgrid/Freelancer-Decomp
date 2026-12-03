@@ -4,13 +4,13 @@
 
 This page describes the architecture and the data formats. It is meant for anyone who edits the module. Facts about single functions, and the address of every function in the original, are in the comments at the functions in `src/Common`. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
-Related pages: [common_archetype.md](common_archetype.md) (archetypes and client companions), [common_physys.md](common_physys.md) (physics), [cross_dll_protocol.md](../cross_dll_protocol.md). The `IBehaviorManager` and `IObjInspect` interfaces are declared in `src/include/common_behaviormanager.h` and `common_objinspect.h` (both reached through `common_iface.h`).
+Related pages: [common_archetype.md](common_archetype.md) (archetypes and client companions), [common_physys.md](common_physys.md) (physics), [cross_dll_protocol.md](../cross_dll_protocol.md). The `IBehaviorManager` and `IObjInspect` interfaces are declared in `src/include/Common/IBehaviorManager.h` and `IObjInspect.h` (both reached through `IObjInspectImpl.h`).
 
 ## Linking and conventions
 
 - Common is not a DACOM component. It does not call `RegisterComponent`, and it is not in `[Libraries]` of `bin/DACOM.INI`. `freelancer.exe`, `Server.dll`, `Content.dll`, `rpclocal.dll`, `RemoteClient.dll` and `FLServer.exe` link `Common.lib` through an ordinary import. The original exports about 3860 names, and the exe uses about 830 of them.
 - Free functions are `__cdecl` and class methods are `__thiscall`. DACOM `__stdcall` is not used here.
-- The public interface is in flat headers `src/include/common_<subsystem>.h` (`COMMON_API`). Declarations that are shared only between several translation units of one subsystem are in `common_<subsystem>_internal.h`, next to those files in the subdirectory of `src/Common/`.
+- The public interface is in flat headers `src/include/Common/<Subsystem>.h` (`COMMON_API`). Declarations that are shared only between several translation units of one subsystem are in `<Subsystem>Internal.h`, next to those files in the subdirectory of `src/Common/`.
 - The port does not reproduce the VC6 STL layouts or the heap of the original. Containers are modern. Field offsets are kept wherever other modules read them, and `static_assert` checks them. Offsets that lie after a container are correct only with the `std::` size in Debug and with `_ITERATOR_DEBUG_LEVEL=1` in Release (see `src/Directory.Build.targets`).
 - `DllMain` initialises nothing (`DisableThreadLibraryCalls`). The real startup is the calls `Async::Startup`, `Timing::init`, `DataConfig::startup` and `PhySys::Startup` from the exe or Server.
 
@@ -20,16 +20,16 @@ There is one translation unit per class of the original, or a small group that t
 
 | Subsystem | `src/Common/` files |
 |---|---|
-| Time, async, heap, errors | `common_timing`, `common_async`, `common_heap`, `common_errorhandler`, `common_constants` (`ReadConstants`), `common_misc` (paths, `SinglePlayer`, math, `DllMain`), `common_dacom_stricmp`, `msvcrt_atof` |
-| IDs and INI | `common_id`, `common_ini`, `common_file`, `common_textfile` (`FileMap`, `LineParser32`, `TextFile32`), `common_stringcache`, `common_fmtstr` |
-| Data loading | `common_dataconfig`, `common_archetypeloader`, `common_goodinfo`, `common_loadout`, `common_equipdesc`, `common_basedata`, `common_baseproperties`, `common_roomdata`, `common_roominfo`, `common_thornscript` (the Thorn glue of rooms), `common_scriptbehavior` (a base character behaviour record), `common_flashlightsetinfo` (all in `Bases`), `common_universe*`, `common_zone`, `common_zone_cull`, `common_reputation`, `common_vibe`, `common_solarreps`, `common_costume` (the last four in `Reputation`), `common_fuses`, `common_petaldb`, `common_weaponmoddb`, `common_newchar`, `common_rtcslider`, `common_pubstategraph` |
-| Archetypes | `common_archetype`, `common_archetype_ships/_equipment/_weapons/_misc`, `common_phyarch` |
-| Objects | `common_cobject`, `common_engineobject`, `common_csimple`, `common_ceqobj`, `common_cship`, `common_csolar`, `common_cloot`, `common_cmine`, `common_cprojectile`, `common_cattachment`, `common_carchgroup`, `common_casteroid*`, `common_hierarchy` (instance hierarchy and `HardpointSummary`) |
-| Equipment | `common_cequip` (`CEquip`, manager, traversal) and one file per class: `common_ce*.cpp`, `common_cattachedequip`, `common_tractorarm`, `common_csteering`, `common_laneaction`, `common_launchaction`, `common_damagelist`, `common_subobjectid` |
-| Physics | `common_physys*`, `common_physicalsystem`, `common_phycontroller`, `common_phycollisionstate`, `common_animdb`, `common_csys`, `common_spatial`, `common_crspline`, `common_controllergolem`, `common_phantom`, `common_sphereintruder`; IVP is in `src/IVP/` |
-| AI and the `pub::` interface | `common_behavior*`, `common_*behavior.cpp`, `common_*idea.cpp`, `common_ai*`, `common_aitargetlist` (also the `FAiTarget` record), `common_sysmgr_formationleader`, `common_obstacleavoidance`, `common_thrustmanager`, `common_systemmanager*`, `common_sysmgr_*`, `common_targetmanager`, `common_repairmanager`, `common_pathfind`, `common_aisteer`, `common_personality` and `common_directiveops` (the `pub::AI` structures and operations), `common_iobjinspectimpl`, `common_actiondb` |
-| Text and RDL | `common_rect`, `common_textrender`, `common_rdlnodes`, `common_renderdisplaylist`, `common_rdlio` |
-| Network-related | `common_marshalbuffer`, `common_statemachine`, `common_watchable` (`Watchable`, `BaseWatcher`, `CommReferrable`), `common_mpcritsec`, `common_playeraccount`, `common_exclusionzone`, `common_deadreckonedvector`, `common_remotephysics`, `common_tradeoffer` |
+| Time, async, heap, errors | `Timing`, `Async`, `Heap`, `ErrorHandler`, `Constants` (`ReadConstants`), `CmnMisc` (paths, `SinglePlayer`, math, `DllMain`), `CallDacomStricmp`, `MsvcrtAtof` |
+| IDs and INI | `FLIDMaker`, `INIReader`, `File`, `TextFile` (`FileMap`, `LineParser32`, `TextFile32`), `StringCache`, `FmtStr` |
+| Data loading | `DataConfig`, `ArchetypeLoader`, `GoodList`, `Loadout`, `EquipDesc`, `BaseData`, `BaseProperties`, `RoomData`, `RoomInfo`, `ThornScript` (the Thorn glue of rooms), `ScriptBehavior` (a base character behaviour record), `FlashLightSetInfo` (all in `Bases`), `Universe*`, `Zone`, `ZoneCull`, `Reputation`, `Vibe`, `SolarReps`, `CostumeDescriptions` (the last four in `Reputation`), `Fuse`, `PetalInterfaceDatabase`, `WeaponModDB`, `NewCharDB`, `RtcSlider`, `PubStateGraph` |
+| Archetypes | `Archetype`, `ArchetypeShips/Equipment/Weapons/Misc`, `PhyArch` |
+| Objects | `Object`, `EngineObject`, `Simple`, `EqObj`, `Ship`, `Solar`, `Loot`, `Mine`, `Projectile`, `AttachmentObj`, `ArchGroupManager`, `Asteroid*`, `Hierarchy` (instance hierarchy and `HardpointSummary`) |
+| Equipment | `Equip` (`CEquip`, manager, traversal) and one file per class: `E*.cpp`, `AttachedEquip`, `TractorArm`, `Steering`, `LaneAction`, `LaunchAction`, `DamageList`, `SubObjectID` |
+| Physics | `PhySys*`, `Collision`, `PhysicalSystem`, `PhyController`, `PhyCollisionStateManager`, `AnimDB`, `Csys`, `Spatial`, `ICRSplineSegment`, `FLControllerGolem`, `Phantom`, `SphereIntruderChecker`; IVP is in `src/IVP/` |
+| AI and the `pub::` interface | `Behavior*`, `IBehaviorManager`, `*Behavior.cpp`, `ProximityWatcher`, `*Idea.cpp`, `AI*`, `AITargetList` (also the `FAiTarget` record), `SystemManagerFormationLeader`, `ObstacleAvoidance`, `ThrustManager`, `SystemManager*`, `TargetManager`, `RepairManager`, `PathfindManager`, `AISteer`, `Personality` and `DirectiveOps` (the `pub::AI` structures and operations), `IObjInspectImpl`, `ActionDB` |
+| Text and RDL | `Rect`, `TextRenderContext`, `RDLNodes`, `RenderDisplayList`, `common_rdlio`, `BinaryRDLReader` |
+| Network-related | `MarshalBuffer`, `StateMachine`, `Watchable` (`Watchable`, `BaseWatcher`, `CommReferrable`), `MPCritSec`, `PlayerAccount`, `ExclusionZoneMgr`, `DeadReckonedVector`, `RemotePhysics`, `PlayerTradeOffer` |
 
 ## Data loading: `DataConfig`
 
@@ -72,7 +72,7 @@ DataConfig ignores the other keys (`fonts`, `sounds`, `voices`, `effects`, `HUD`
 - Section and key names are compared case-insensitively.
 - The parameters of a value are a comma-separated list (`get_value_string(i)`). `is_value_empty(i)` checks for an empty parameter.
 - The pointer from `get_value_string` is valid only until the next `read_value()`. Loaders must copy strings at once. Costumes and rooms failed because of this.
-- The original writes into several 0x100-byte buffers without bounds. The port keeps whole strings and truncates only beyond large limits (see the comments on the buffers in `src/Common/Ini/common_ini.cpp`).
+- The original writes into several 0x100-byte buffers without bounds. The port keeps whole strings and truncates only beyond large limits (see the comments on the buffers in `src/Common/INI/INIReader.cpp`).
 - The field layout of `INI_Reader` is that of the original: the text half at `+0`, the BINI half at `+0x1428`, the format flag at `+0x1564`. The sizes differ.
 
 ## File system and paths
@@ -120,7 +120,7 @@ For every system, its `file=` is opened (relative to the universe directory). It
 - `[Zone]`: `nickname`, `pos`, `rotate`, `shape` (sphere, ellipsoid, box, cylinder, ring or mesh), `size`, `edge_fraction`, `property_flags`, `drag_modifier`, `damage`, `interference`, `music`, `spacedust`, `path_label`, `visit`, `ids_name`/`ids_info`.
 - `[Object]`: `nickname`, `archetype`, `pos`, `base`, `dock_with`, `goto`, `reputation`, `next_ring`/`prev_ring`, `star`, `visit`.
 
-`goto` puts the object into the gate map (`get_gate_system`). The gate type is taken from the `OBJECT_TYPE` of the solar archetype. The zones of a system are gathered into a BSP partition (`ISpatialPartition`, `common_spatial.cpp`, built in `SYSTEM::BuildZoneTree`).
+`goto` puts the object into the gate map (`get_gate_system`). The gate type is taken from the `OBJECT_TYPE` of the solar archetype. The zones of a system are gathered into a BSP partition (`ISpatialPartition`, `Spatial.cpp`, built in `SYSTEM::BuildZoneTree`).
 
 Queries: `get_system`, `get_base`, `get_zone` (+`_id`), `GetFirst/NextSystem/Base`, `first_zone/next_zone`.
 
@@ -141,7 +141,7 @@ Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and oth
 
 ## Fuse, Petal, WeaponMod
 
-- **FuseDB**: Common holds only the base classes `Fuse` and `FuseAction` and a list of paths (`m_FuseINIFiles`). The fuse files themselves are read by the client (`client_fuse.*`) and by Server.
+- **FuseDB**: Common holds only the base classes `Fuse` and `FuseAction` and a list of paths (`m_FuseINIFiles`). The fuse files themselves are read by the client (`ClientFuse.*`) and by Server.
 - **PetalDB** (`[ObjectTable]`): the value name decides the category (`room`=0, `cart`=5, `prop`=6). Parameter 0 is the nickname, parameter 1 the mesh, and up to 16 more follow. `PetalInterfaceDatabase::get_category` accepts the case-sensitive names `Room/Spaceship/Solar/Asteroid/Equipment/Equipment Cart/Prop`.
 - **WeaponModDB** (`[WeaponType]`): `nickname`, then `shield_mod = shield_nick, float`. A lookup that finds nothing returns 1.0.
 
@@ -175,9 +175,9 @@ Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and oth
 
 ## Parsing and matrix helpers
 
-- **`ParseGUID`** (`0631b9c3..0631bb64`, `src/Common/Core/common_misc.cpp`) parses the text form of a GUID. It returns NULL when the result equals the null GUID. At `0631b9c3` and `0631bb4d` the original compares the result with 16 zero bytes (`DAT_06401750`, `CMPSD.REPE`, then `SETZ`/`DEC`/`AND`), and the port does the same (`kNullGuidText`). Data1 is kept at `[S+0x18]`, Data2 at `[S+0x14]`, Data4 at `[S+0xc..0x13]` and the pair buffer at `[S+8]`. The `strcpy` of the rest of the string into the stack buffer at `[S+0x1c]` (`0631b9e7`) is not ported. See the safety fix in [deviations.md](../deviations.md).
-- **`ValueNum`** (`0631bee0`) converts with `MsvcrtAtof` (`src/Common/Core/msvcrt_atof.cpp`), a decimal emulation of MSVCRT `atof`. `"0x10"` gives 0, as in the original.
-- **`RotateMatrix`** (`src/Common/Physics/common_csys.cpp`, `06303fe0`) goes through the math engine.
+- **`ParseGUID`** (`0631b9c3..0631bb64`, `src/Common/Core/CmnMisc.cpp`) parses the text form of a GUID. It returns NULL when the result equals the null GUID. At `0631b9c3` and `0631bb4d` the original compares the result with 16 zero bytes (`DAT_06401750`, `CMPSD.REPE`, then `SETZ`/`DEC`/`AND`), and the port does the same (`kNullGuidText`). Data1 is kept at `[S+0x18]`, Data2 at `[S+0x14]`, Data4 at `[S+0xc..0x13]` and the pair buffer at `[S+8]`. The `strcpy` of the rest of the string into the stack buffer at `[S+0x1c]` (`0631b9e7`) is not ported. See the safety fix in [deviations.md](../deviations.md).
+- **`ValueNum`** (`0631bee0`) converts with `MsvcrtAtof` (`src/Common/Core/MsvcrtAtof.cpp`), a decimal emulation of MSVCRT `atof`. `"0x10"` gives 0, as in the original.
+- **`RotateMatrix`** (`src/Common/Physics/Csys.cpp`, `06303fe0`) goes through the math engine.
 
 ## Objects and equipment
 
@@ -198,7 +198,7 @@ Equipment: `CEquip` → `CInternalEquip` (power, engine, scanner, armour, tradel
 
 ## AI and the `pub::` interface
 
-`IBehaviorManager` (behaviours, ideas, `SystemManager`) and `pub::AI::*` (the `Personality` structures, the `Directive*Op` operations, `ContentCallback` and `DirectiveCallback`) are shared by Common, Server and Content. They are declared in `src/include/common_pubai.h` (the umbrella of `common_pubtypes.h`, `common_personality.h` and `common_directiveops.h`) and in `common_behaviormanager.h`.
+`IBehaviorManager` (behaviours, ideas, `SystemManager`) and `pub::AI::*` (the `Personality` structures, the `Directive*Op` operations, `ContentCallback` and `DirectiveCallback`) are shared by Common, Server and Content. They are declared in `src/include/Common/PubAI.h` (the umbrella of `PubTypes.h`, `Personality.h` and `DirectiveOps.h`) and in `IBehaviorManager.h`.
 
 Content supplies its own `ContentCallback` (see [content.md](content.md)). Server calls `set_content_callback` from `pub::AI::SubmitState`.
 

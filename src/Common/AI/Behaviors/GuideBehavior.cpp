@@ -1,7 +1,7 @@
 // The Guide behavior: an NPC leads the player along a course, flying to each point and waiting
 // for the escort to keep up, and reports guide events to the manager's notification callback.
 //
-// The class is declared in common_guidebehavior.h. It drives the manager's Goto and Follow
+// The class is declared in GuideBehavior.h. It drives the manager's Goto and Follow
 // behaviors from the DirectiveGotoOp and DirectiveFollowOp it embeds.
 //
 // Retail: Common.dll, class GuideBehavior.
@@ -21,7 +21,7 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// FUN_062cf230. Embedded ops: m_GotoOp at +0x68, m_FollowOp at +0xd8 (common_pubai.h).
+// FUN_062cf230. Embedded ops: m_GotoOp at +0x68, m_FollowOp at +0xd8 (PubAI.h).
 CGuideBehavior::CGuideBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_EscortWatcher()
@@ -206,7 +206,7 @@ IObjRW const* CGuideBehavior::GetTarget()
 
 // ===========================================================================
 // Slot 7 Update() (LAB_062cf5f0) and its notification path IBehaviorManager::NotifyGuideEvent
-// (FUN_062d2a70). The layout and per-step reasoning are in common_guidebehavior.h.
+// (FUN_062d2a70). The layout and per-step reasoning are in GuideBehavior.h.
 // ===========================================================================
 
 // Shared body of Update()'s eight guide-event sites; only the event code differs.

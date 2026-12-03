@@ -2,7 +2,7 @@
 // shared VMesh data, group and key types, the retail FDUMP source paths, and the shared helper
 // and global declarations (render pipeline, material library, math engine accessors).
 //
-// The g_TriMesh types are in g_TriMesh.h. The public interfaces are in src/include/render/rendcomp.h.
+// The TriMesh types are in TriMeshArch.h. The public interfaces are in src/include/RendComp/RendComp.h.
 //
 // Retail: RendComp.dll.
 
@@ -65,13 +65,13 @@ struct CDacomFactory : IComponentFactory
     const char* m_Name;
 };
 
-// Table 06c367e8, registered inline in DllMain FUN_06c34080. CreateInstance in g_RenderManager.cpp.
+// Table 06c367e8, registered inline in DllMain FUN_06c34080. CreateInstance in RenderManager.cpp.
 struct CRenderManagerFactory final : CDacomFactory
 {
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, FUN_06c34b90
 };
 
-// Table 06c360b0, registrar FUN_06c21a90. CreateInstance in TriMeshPlugin.cpp.
+// Table 06c360b0, registrar FUN_06c21a90. CreateInstance in TriMesh.cpp.
 struct CTriMeshFactory final : CDacomFactory
 {
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c22210
@@ -83,19 +83,19 @@ struct CSphereMeshFactory final : CDacomFactory
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2a3d0
 };
 
-// Table 06c36414, registrar FUN_06c2dae0. CreateInstance in VMeshPlugin.cpp.
+// Table 06c36414, registrar FUN_06c2dae0. CreateInstance in FVMeshPlugin.cpp.
 struct CVMeshPluginFactory final : CDacomFactory
 {
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2db50
 };
 
-// Table 06c364ac, registrar FUN_06c2ecf0. CreateInstance in g_VMeshLibrary.cpp.
+// Table 06c364ac, registrar FUN_06c2ecf0. CreateInstance in FVMeshLibrary.cpp.
 struct CVMeshLibraryFactory final : CDacomFactory
 {
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2ed50
 };
 
-// Table 06c36520, registrar FUN_06c2f490. CreateInstance in g_VMeshWire.cpp.
+// Table 06c36520, registrar FUN_06c2f490. CreateInstance in FVMeshWire.cpp.
 struct CVMeshWireFactory final : CDacomFactory
 {
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2f4e0
@@ -174,15 +174,15 @@ struct VmeshData
     float m_SizeKib;              // +0x30 leaf size * (1/1024), "Memory_VMeshData" LogEvent
     VmeshDataHeader* m_Header;   // +0x34 the whole VMeshData leaf, owned
 
-    // FUN_06c2dfe0. Defined in VMeshData.cpp.
+    // FUN_06c2dfe0. Defined in VmeshData.cpp.
     int AddRef();
 
     int Release();
 
-    // FUN_06c2df60. Defined in VMeshData.cpp.
+    // FUN_06c2df60. Defined in VmeshData.cpp.
     VmeshData* Construct(const char* name, unsigned long size);
 
-    // FUN_06c2df00. Defined in VMeshData.cpp.
+    // FUN_06c2df00. Defined in VmeshData.cpp.
     void Destruct();
 };
 
@@ -204,13 +204,13 @@ struct VmeshGroup
     void DestroyVB();
     void DestroyIB();
 
-    // FUN_06c2d460. Defined in VMeshLibrary.cpp.
+    // FUN_06c2d460. Defined in FVMeshLibrary.cpp.
     void ReleaseBuffers();
 
-    // FUN_06c2d330. Defined in VMeshLibrary.cpp.
+    // FUN_06c2d330. Defined in FVMeshLibrary.cpp.
     bool Add(VmeshData* data);
 
-    // FUN_06c2d3b0. Defined in VMeshLibrary.cpp.
+    // FUN_06c2d3b0. Defined in FVMeshLibrary.cpp.
     int Remove(VmeshData* data);
 
     int EnsureIB(unsigned long baseVertex);
@@ -260,7 +260,7 @@ void VectorNegate3(const Vector* src, Vector* dest);                     // FUN_
 Matrix* TransposeXform3X3(const Transform* src, Matrix* dest);             // FUN_06c330b0
 Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* point); // FUN_06c33100
 
-// VMeshData layer (src/RendComp/VMeshData.cpp).
+// VMeshData layer (src/RendComp/VmeshData.cpp).
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);   // FUN_06c2dd20
 VmeshData* VMeshDataFind(const VmeshKey* key);                  // FUN_06c2e720
 

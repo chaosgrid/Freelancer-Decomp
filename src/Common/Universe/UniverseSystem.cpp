@@ -2,7 +2,7 @@
 //
 // Accessors for its identity, position, zones, connections and objects, the zone tree and the
 // zone queries by point or sphere (smallest zone, zone properties), plus its visit state, nav
-// map scale and space music. Records are created by the loader in common_universe.cpp.
+// map scale and space music. Records are created by the loader in Universe.cpp.
 //
 // Retail: Common.dll, Common\Systems.cpp.
 
@@ -37,7 +37,7 @@
 
 namespace CmnUniverse
 {
-    // The zone slots CSystem calls go through Universe::IZone's vtable (common_universe.h):
+    // The zone slots CSystem calls go through Universe::IZone's vtable (Universe.h):
     //   zone vt+0x10 GetPos, vt+0x1c GetProperties, vt+0x30 GetRadius,
     //   vt+0x34 InZone (CSystem slots 10-12 always pass Margin 0), vt+0x54 HasPhysicalEffect.
 

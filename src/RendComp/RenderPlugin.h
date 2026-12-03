@@ -1,10 +1,10 @@
 // The base class of the g_TriMesh and g_SphereMesh render plugins: the IRenderComponent plumbing, the
 // instance map with its last-hit cache and the tick helpers.
 //
-// Methods that touch CTriMeshAnim are defined in TriMeshPlugin.cpp; CSphereMeshPlugin
+// Methods that touch CTriMeshAnim are defined in TriMesh.cpp; CSphereMeshPlugin
 // derives from this class too.
 //
-// Retail: RendComp.dll, Src\RendComp\g_TriMesh\g_TriMesh.cpp.
+// Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp.
 
 #pragma once
 
@@ -131,7 +131,7 @@ public:
         return 0;
     }
 
-    // Defined in TriMeshPlugin.cpp, after CTriMeshAnim.
+    // Defined in TriMesh.cpp, after CTriMeshAnim.
     int DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out) override;
 
     int DACOM_API UpdateMeshInstances(void* /*InstId*/) override

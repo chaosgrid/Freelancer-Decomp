@@ -9,7 +9,7 @@
 
 #include "NPCs/NpcArchetypes.h"
 
-#include "Core/ContentStaticIds.h"
+#include "Core/StaticIDs.h"
 #include "Common/INIReader.h"
 #include "Common/NewCharDB.h"
 #include "Server/Pub.h"

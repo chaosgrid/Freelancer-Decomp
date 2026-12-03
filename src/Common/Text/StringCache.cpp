@@ -5,7 +5,7 @@
 // source (the game, a client) put into the pool, logged once when the pool is first found full
 // (StringCacheSetSource). g_StringCacheOwner must be constructed (its atexit destructor
 // registered) before the CacheString globals of the goods files (EquipDesc::CARGO_BAY_HP_NAME),
-// so this file keeps common_ini.cpp's slot in Common.vcxproj, first among its siblings.
+// so this file keeps INIReader.cpp's slot in Common.vcxproj, first among its siblings.
 //
 // Retail: Common.dll, Common\StringCache.cpp.
 

@@ -118,7 +118,7 @@ protected:
 
     Transform m_HPXform;               // +0x20  beam source hardpoint, parent(ship)-space
     std::vector<TractorArm> m_Arms;    // +0x50  (TractorArm is completed right after CETractor)
-    // The +0x50 offset check lives in the CETractor(CShip*, ...) ctor body in common_cetractor.cpp:
+    // The +0x50 offset check lives in the CETractor(CShip*, ...) ctor body in ETractor.cpp:
     // Arms is protected, and a member function added here only for the check would be exported
     // with the class (retail Common.dll exports no such member).
 };
@@ -128,7 +128,7 @@ protected:
 // dtor 0x3dbd0, GetTarget 0x3d870, SetTarget 0x3ded0, TurnOff 0x3dea0, Update 0x3dc40,
 // GetTipPos 0x3df10. Update/GetTipPos both compose the owner ship's world Transform with
 // CETractor's m_HPXform through the 3DMathEngine's MulTransform (ResolveTractorSourceXform in
-// common_cetractor.cpp); DAT_063fc22c is this cluster's cached Acquire3DMathEngine() slot.
+// ETractor.cpp); DAT_063fc22c is this cluster's cached Acquire3DMathEngine() slot.
 class COMMON_API TractorArm
 {
 public:
@@ -162,7 +162,7 @@ public:
     TractorFailureCode m_ErrorCode; // +0x20
 
 protected:
-    // Retail `protected: static float const` exports (defined in common_tractorarm.cpp).
+    // Retail `protected: static float const` exports (defined in TractorArm.cpp).
     // ACQUIRE_DELAY (ordinal 1174, 0x0639d80c = 1.0f) is moved into Timer (+0x1c) at 0629de02
     // when State becomes 2 -- the countdown before the towed CLoot is consumed.
     // GRAB_TOLERANCE_SQUARED (ordinal 1481, 0x0639d810 = 1.0f) has no reader in Common.dll.
@@ -432,9 +432,9 @@ public:
 
 static_assert(sizeof(CEInternalFX) == 0x24, "CEInternalFX sizeof 0x24");
 
-// ShipGunStats is declared once, in common_cobject.h (beside CShip::get_gun_stats).
+// ShipGunStats is declared once, in Ship.h (beside CShip::get_gun_stats).
 // The retail "engine object" wrapper (ctor 0xa98a0, sizeof 0x4c) is EngineObject in
-// common_cobject.h.
+// Ship.h.
 
 #include "ActionDB.h"
 

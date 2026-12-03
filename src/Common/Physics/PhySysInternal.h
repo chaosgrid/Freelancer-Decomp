@@ -57,7 +57,7 @@
 #include <utility>
 #include <vector>
 
-#include <mmsystem.h>  // timeGetTime; winmm is linked by common_playeraccount.cpp
+#include <mmsystem.h>  // timeGetTime; winmm is linked by PlayerAccount.cpp
 
 // Win32 macro conflict: PhySys::GetCurrentTime vs windows.h GetCurrentTime()
 #ifdef GetCurrentTime
@@ -135,7 +135,7 @@ struct FLControllerGolemParms : public IVP_Controller_Motion_Parms
     float Field_0x34;              // +0x34  default 5.0f; only copied to IVP_Controller_Golem+0xcc (never read there)
 
     // FUN_06342c40 + FUN_06343020: the base and the derived default constructor
-    // (common_controllergolem.cpp).
+    // (FLControllerGolem.cpp).
     FLControllerGolemParms();
 };
 
@@ -150,9 +150,9 @@ namespace CmnPhySys
     const char g_PhySysSource[] = "E:\\FL\\Scratch\\Source\\Common\\physys.cpp";
     const char g_PhyObjSource[] = "E:\\FL\\Scratch\\Source\\Common\\PhyObj.cpp";
 
-    // DAT_063fc0bc, the game's single IVP material (common_physys.cpp).
+    // DAT_063fc0bc, the game's single IVP material (PhySys.cpp).
     extern IVP_Material* g_PhySysMaterial;
-    // DAT_063fc098, the world map (common_physys.cpp).
+    // DAT_063fc098, the world map (PhySys.cpp).
     extern std::map<unsigned, CPhysicalSystem> g_PhysicalSystems;
 
     // The system a SystemId names, looked up as retail's world-map readers do. Retail quirk
@@ -195,16 +195,16 @@ namespace CmnPhySys
         return DALib::g_Engine->GetInstanceParent(instance);
     }
 
-    // FUN_062883c0: re-pose Object's jointed child instances (common_physys.cpp).
+    // FUN_062883c0: re-pose Object's jointed child instances (PhySys.cpp).
     void PhySys_UpdateJointedChildren(long instance, CObject* object);
     // The MatrixToQuaternion pose conversion of the body builders and CreatePhantom
-    // (common_physicalsystem.cpp).
+    // (PhysicalSystem.cpp).
     void PhySys_OrientationToIvpQuat(Matrix const& orientation, IVP_U_Quat& out);
-    // FUN_06345450 on an old body pointer (common_physys_build.cpp).
+    // FUN_06345450 on an old body pointer (PhySysBuild.cpp).
     void PhySys_DeleteBody(IVP_Real_Object* body);
-    // FUN_0628be60: Dst = A + B * Scale (common_phantom.cpp).
+    // FUN_0628be60: Dst = A + B * Scale (Phantom.cpp).
     void PhySys_Vec3AddMul(Vector& dst, Vector const& a, Vector const& b, float scale);
-    // FUN_0628b740 / FUN_0628b6e0: a phantom handle's position (common_phantom.cpp).
+    // FUN_0628b740 / FUN_0628b6e0: a phantom handle's position (Phantom.cpp).
     int PhySys_GetPhantomPosition(void* handle, Vector* outPosition);
     int PhySys_SetPhantomPosition(void* handle, Vector const* newPosition);
 }

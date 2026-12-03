@@ -1,7 +1,7 @@
 // Geometry tests for the AI: ray against sphere, box and capsule, swept-sphere collision time
 // and bearing angles to an object or a point.
 //
-// See common_aisteer.h for the per-function write-up.
+// See AISteerInternal.h for the per-function write-up.
 //
 // Retail: Common.dll (062df830..062e1c90).
 
@@ -147,7 +147,7 @@ bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Tran
 }
 
 // ----------------------------------------------------------------------------
-// Ray-intersection cluster. See common_aisteer.h for the per-function writeup.
+// Ray-intersection cluster. See AISteerInternal.h for the per-function writeup.
 // ----------------------------------------------------------------------------
 
 namespace
@@ -303,7 +303,7 @@ bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, Orie
     return true;
 }
 
-// FUN_062dffd0 (no Ghidra decompile; reconstructed from the listing). See common_aisteer.h.
+// FUN_062dffd0 (no Ghidra decompile; reconstructed from the listing). See AISteerInternal.h.
 bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
                                             Transform const& xform, float const* aabbMinMax,
                                             Vector* outPoint, bool* outStartsInside)
@@ -408,7 +408,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
     return true;
 }
 
-// BuildPerpendicularBasis is FUN_062e0cf0; see common_aisteer.h.
+// BuildPerpendicularBasis is FUN_062e0cf0; see AISteerInternal.h.
 namespace
 {
     // FUN_062df7f0, cdecl, one float, result left unrounded in ST0; only called from
@@ -462,7 +462,7 @@ void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alrea
     out2->z = z;
 }
 
-// FUN_062e0e10, ray vs capsule. See common_aisteer.h.
+// FUN_062e0e10, ray vs capsule. See AISteerInternal.h.
 int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, float* outT)
 {
@@ -645,7 +645,7 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
     return count;
 }
 
-// FUN_062e1330. Returns the first hit, not the last; see common_aisteer.h.
+// FUN_062e1330. Returns the first hit, not the last; see AISteerInternal.h.
 bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, Vector* outPoint)
 {
@@ -678,7 +678,7 @@ bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, fl
     return validCount > 0;
 }
 
-// FUN_062e1410, point vs capsule. See common_aisteer.h.
+// FUN_062e1410, point vs capsule. See AISteerInternal.h.
 bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, Vector const& segDir)
 {
     // Retail takes the same 7-dword capsule record as RaySegmentCapsuleFirstHit; the port
@@ -732,7 +732,7 @@ double ClampedDot3(Vector const& a, Vector const& b)
     return dot;
 }
 
-// FUN_062e18f0, swept sphere vs swept sphere. See common_aisteer.h.
+// FUN_062e18f0, swept sphere vs swept sphere. See AISteerInternal.h.
 bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
                                           float radiusB, Vector const& b0, Vector const& b1, float* outT)
 {

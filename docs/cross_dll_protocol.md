@@ -9,7 +9,7 @@ To find out which module an original address belongs to, see the table in [dll_i
 ## 1. Declaring an interface
 
 - **Naming a slot.** Write the name in the interface declaration, with a `// +0xNN` comment and the address of the function in the original. If the name is not known, leave `SlotNN` and the `// +0xNN` comment. Names are not invented.
-- **A type that crosses a DLL boundary** is declared once, in the flat header `src/include/<module>.h`. Models: `src/include/dacom.h` and `src/include/readfile.h`. `src/include` is already on the include path of every project through `Directory.Build.props`. Do not create `src/<Mod>/include/`.
+- **A type that crosses a DLL boundary** is declared once, in a header under `src/include/<Module>/`. Models: `src/include/DACOM/DACOM.h` and `src/include/ReadFile/ReadFile.h`. `src/include` is already on the include path of every project through `Directory.Build.props`. Do not create `src/<Mod>/include/`.
 - **Never declare another module's interface with a body of your own.** Only `#include` it. Two bodies of one interface let the slot order drift apart, and then a call reaches the wrong method.
 - **Do not call a slot by number** (`Vtable[5]`) if you can call a method. While raw calls and typed calls use the same table, the indices in the header must match the numbers in the raw lines. Convert an interface all at once.
 - **The public interface** consists of interfaces, descriptor structures and IIDs. Names that only the module needs are not exported. This avoids constant name collisions between DLLs.
@@ -18,13 +18,13 @@ To find out which module an original address belongs to, see the table in [dll_i
 
 ## 2. IID strings: only `Iids::`
 
-Do not write the string `"1.11_IFoo"` in code. All IID strings are in `src/include/dacom_iids.h` (namespace `Iids`, visible everywhere through `dacom.h`).
+Do not write the string `"1.11_IFoo"` in code. All IID strings are in `src/include/DACOM/IIDs.h` (namespace `Iids`, visible everywhere through `DACOM.h`).
 
 The constant name is the IID without `1.11_` and without the leading `I`: `Object->QueryInterface(Iids::FileSystem, &Out)`.
 
 Add a new IID only with the exact string that the original uses (in `.rdata`, or pushed before `QueryInterface`). The build does not catch a refused `QueryInterface` at run time.
 
-Factory registration names (`"VMeshLibrary"`, `"DirectX8"`) are a different set of strings. They are in `src/include/render/factory_names.h` (`Render::Factory`).
+Factory registration names (`"VMeshLibrary"`, `"DirectX8"`) are a different set of strings. They are in `src/include/Render/FactoryNames.h` (`Render::Factory`).
 
 In comments an IID is written as a string.
 
@@ -45,4 +45,4 @@ These are mistakes that have occurred in the port.
 
 | File | What is in it |
 |------|-----------|
-| `src/include/dacom_iids.h` | all IID strings in namespace `Iids` |
+| `src/include/DACOM/IIDs.h` | all IID strings in namespace `Iids` |

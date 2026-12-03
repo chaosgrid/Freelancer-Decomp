@@ -1,6 +1,6 @@
 // The loading half of CMeshArchetype, the deformable mesh read from a part's UTF file: face
 // groups, geometry (points, normals, UVs, bone weights), the UV deformation tables, and the
-// size and vertex stream queries. Skinning and drawing are in DeformablePart.cpp.
+// size and vertex stream queries. Skinning and drawing are in DeformPart.cpp.
 //
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePartArchetype.cpp.
 

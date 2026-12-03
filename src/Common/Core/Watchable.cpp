@@ -3,7 +3,7 @@
 // CommReferrable, the holder of a message id prefix.
 //
 // Watchable's destructor and unwatch detach every watcher still pointing at the object. Watchable
-// and CommReferrable are declared in common_net.h, BaseWatcher in common_goods.h.
+// and CommReferrable are declared in Watchable.h, BaseWatcher in Watchable.h.
 //
 // Retail: Common.dll, classes Watchable, BaseWatcher and CommReferrable.
 

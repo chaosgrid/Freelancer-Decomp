@@ -3,7 +3,7 @@
 //
 // A setting is enabled when the slider is above (or below) its threshold. get_fps_cap picks 20,
 // 30 or 200 frames per second from the fps_20_cap and fps_30_cap settings. The declarations are
-// in common_newchar.h.
+// in NewCharDB.h.
 //
 // Retail: Common.dll, Common\RtcSlider.cpp.
 

@@ -1,5 +1,5 @@
-// Declarations shared by the rich text translation units (common_textrender.cpp,
-// common_rdlnodes.cpp, common_renderdisplaylist.cpp and common_rdlio.cpp); internal to
+// Declarations shared by the rich text translation units (TextRenderContext.cpp,
+// RDLNodes.cpp, RenderDisplayList.cpp and common_rdlio.cpp); internal to
 // Common.dll, none of it exported.
 //
 // Retail keeps them in one translation unit, Common\RichDisplayList.cpp.
@@ -17,8 +17,8 @@ namespace CmnText
     static const unsigned long DEFAULT_TEXT_ATTRIBS_PACKED = 0xFFFFFF00;
 
     // DAT_063ed66c, the image scale (screen height / 600) InitializeRichText sets. Defined in
-    // common_textrender.cpp; DeviceTRC::execute_image and ImageNode::GetVisualSize
-    // (common_rdlnodes.cpp) scale both image axes by it.
+    // TextRenderContext.cpp; DeviceTRC::execute_image and ImageNode::GetVisualSize
+    // (RDLNodes.cpp) scale both image axes by it.
     extern float g_RichTextImageScale;
 
     // FUN_0632c490: links a new cell before Where and stores Value->Clone() in it.

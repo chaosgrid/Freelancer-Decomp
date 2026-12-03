@@ -2,7 +2,7 @@
 // from the group pseudo-id 0x00010004).
 //
 // The client sends the first three (invite, leave, join) to the server; the server answers each
-// with one of the rest. The client's handler is nn_group_control.cpp, which names the text each
+// with one of the rest. The client's handler is NNGroupControl.cpp, which names the text each
 // one shows.
 //
 // Retail: Server.dll.
@@ -13,7 +13,7 @@
 // group pseudo-id 0x00010004, GGroupChatSourceId). The client sends the first three to the
 // server, the server answers each with one of the rest (ChatGroup_Invite / _Join / _Leave,
 // FUN_06d19f20 / FUN_06d1a2e0 / FUN_06d1a6b0); the client's handler for them is
-// nn_group_control.cpp, which names the text each one shows.
+// NNGroupControl.cpp, which names the text each one shows.
 enum GroupChatMsg
 {
     GROUP_MSG_INVITE = 0,                // client -> server: invite the player in the second dword

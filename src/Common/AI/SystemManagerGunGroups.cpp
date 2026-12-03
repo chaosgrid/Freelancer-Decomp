@@ -2,8 +2,8 @@
 // construction, slot timing, hardpoint resolution, the auto-turret target scan and the
 // per-tick timers.
 //
-// The fire passes are in common_aifirecontrol.cpp; the class is declared in
-// common_systemmanager.h.
+// The fire passes are in AIFireControl.cpp; the class is declared in
+// SystemManager.h.
 //
 // Retail: Common.dll.
 

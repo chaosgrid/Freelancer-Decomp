@@ -62,7 +62,7 @@ CPacketFactory::~CPacketFactory() {
 }
 
 // Retail remoteserver.dll FUN_06be1750, the same body as rpclocal's FUN_06d96300
-// (src/rpclocal/rpc_transport.cpp). The base constructor leaves m_PacketFactory null; the
+// (src/RPCLocal/Transport.cpp). The base constructor leaves m_PacketFactory null; the
 // concrete network Server's Startup creates it and installs the packet registries.
 int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket)
 {

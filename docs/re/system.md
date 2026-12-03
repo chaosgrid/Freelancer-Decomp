@@ -2,7 +2,7 @@
 
 `system.dll` is a DACOM aggregate that owns the components of the `[System]` section of `DACOM.INI` (the render pipeline, sound, textures, Alchemy and others). `DALib::Startup` creates one instance and obtains the engine interfaces from it through `QueryInterface`.
 
-This page describes how aggregation works, the layout of the object and the load order. The port is `src/system/system.cpp`. Slot addresses are in the comments at the functions in that file.
+This page describes how aggregation works, the layout of the object and the load order. The port is `src/System/SystemContainer.cpp`. Slot addresses are in the comments at the functions in that file.
 
 The DLL has no named PE exports. Only `DllMain` exists. It registers the `"SystemContainer"` factory with `ICOManager` at priority `0x40000000`. The factory answers QI only for `"1.11_IComponentFactory"` (case-sensitive comparison, including the NUL).
 
@@ -16,7 +16,7 @@ The DLL has no named PE exports. Only `DllMain` exists. It registers the `"Syste
 
 Out of memory gives `0xFFFFFFFC`.
 
-This is `FAGGDESC14` from `src/include/dacom.h`. The flat two-field `AGGDESC` is for ordinary factories. For other components (ILua) the `+8` field may mean something else, so `system.cpp` has its own local `FSystemAggDesc`.
+This is `FAGGDESC14` from `src/include/DACOM/DACOM.h`. The flat two-field `AGGDESC` is for ordinary factories. For other components (ILua) the `+8` field may mean something else, so `SystemContainer.cpp` has its own local `FSystemAggDesc`.
 
 ## Object (`0x28` bytes, `calloc`)
 

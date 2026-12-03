@@ -13,19 +13,21 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
-#include "Core/ContentSort.h"        // ContentSort (the VC6 std::sort FUN_06f6ab00)
+#include "SpaceSupport/GateLocks.h"
+#include "Core/Sort.h"        // ContentSort (the VC6 std::sort FUN_06f6ab00)
 #include "SpaceSupport/DockQueues.h"
 #include "NPCs/FactionProps.h"       // HandleFactionNameTimer (FUN_06f513c0)
 #include "Comms/Gcs.h"                // g_GcsHandlers, g_GcsConversations, the category setters
 #include "Guides/Guides.h"             // CContentGuide::SetShip (slot +0x20)
 #include "Bases/LootProps.h"          // FindLootProps & co., CollectPhantomLoot (TU35)
 #include "Missions/MissionObject.h"      // NNPathLeg
-#include "NPCs/NpcShip.h"
+#include "NPCs/ContentNpcShip.h"
+#include "SpaceSupport/NpcShipEventList.h"
 #include "SpaceSupport/SpacePaths.h"         // BuildNNPath (FUN_06f5ea40)
 #include "SpaceSupport/SpacePop.h"         // SpacePopExclusionSphere
 #include "RandomMissions/RandomMissionDB.h"    // GetShipMissionProperties (TU51 FUN_06f587d0)
 #include "Universe/SystemInfo.h"
-#include "Universe/TradelaneRequests.h"  // HandleTradelaneRequest / Release (TU55, msgs 0x14 / 0x15)
+#include "TradelaneRequests.h"  // HandleTradelaneRequest / Release (TU55, msgs 0x14 / 0x15)
 #include "Common/Goods.h"       // EquipDesc
 #include "Common/IObjInspectImpl.h"       // BEHAVIOR_FORMATION
 #include "Common/INIReader.h"

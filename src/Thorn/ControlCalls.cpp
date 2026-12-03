@@ -1,4 +1,4 @@
-// The two control-interface calls declared in ThornControlCalls.h: SetReverb with the packet's
+// The two control-interface calls declared in ControlCalls.h: SetReverb with the packet's
 // four values, and SetFloorHeight with the stored height.
 //
 // Retail: Thorn.dll.

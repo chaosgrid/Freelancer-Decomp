@@ -3,7 +3,7 @@
 //
 // Also holds the IScriptEngine object (with its IGeoTransformControl and IScriptControl facets),
 // the factory that creates it, and the wrappers that call the x86math 3DMathEngine for the
-// quaternion and matrix operations the other Thorn files need. Declarations are in Thorn.h and
+// quaternion and matrix operations the other Thorn files need. Declarations are in ThornInternal.h and
 // the architecture in docs/re/thorn.md.
 //
 // Retail: Thorn.dll.
@@ -33,7 +33,8 @@ void ThornFdump(const char* message)
         OutputDebugStringA(message);
     if (g_Fdump != nullptr)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "Thorn.cpp", 0,
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+              "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\Thorn.cpp", 0,
               TextOrEmpty(message));
     }
 }
@@ -62,7 +63,7 @@ CI3DMathEngine* ThornAcquire3DMathEngine()
 
 namespace
 {
-    // Lua 3.2 process state: ThornLua.cpp (FUN_06f24c80 / FUN_06f24cb0).
+    // Lua 3.2 process state: ThornLuaLoadParser.cpp (FUN_06f24c80 / FUN_06f24cb0).
 
     class CThornDefaultSaveParser final : public IThornSaveParser
     {

@@ -6,7 +6,7 @@
 #include "SetPasswordDlg.h"
 #include "OperationCompleteDlg.h"
 #include "RichEditText.h"
-#include "FLServer.h"
+#include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 
 // .text:00415af0

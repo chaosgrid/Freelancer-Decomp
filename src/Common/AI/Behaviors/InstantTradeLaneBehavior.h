@@ -76,7 +76,7 @@ public:
     //                                                       // IObjInspect slot 84
     //   CShip* Ship = (Obj && (Obj->m_ObjectClass & 0x503) == 0x503)
     //                     ? (CShip*)Obj : nullptr;          // +0x4c IS CObject::
-    //                                                       // m_ObjectClass, common_cobject.h
+    //                                                       // m_ObjectClass, Object.h
     //   Ship->request_exit_tradelane();                     // called unconditionally
     void RequestExitTradeLane();
 

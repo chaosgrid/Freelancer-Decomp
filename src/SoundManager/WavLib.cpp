@@ -1,11 +1,11 @@
-// The WavLib WAV reader linked into g_SoundManager.dll: RIFF/WAVE parsing of a file mapped through
+// The WavLib WAV reader linked into SoundManager.dll: RIFF/WAVE parsing of a file mapped through
 // an IFileSystem, and whole-file ACM decoding of compressed sounds.
 //
 // WavLibLoad hands the PCM to an CWavSink while the mapping is still open. Sink and entry point
 // are declared in SoundManagerInternal.h; CSoundArchetype::FillFromWav is the caller. FDUMP
 // sites report the retail source path of wavlib.cpp.
 //
-// Retail: g_SoundManager.dll, Src\WavLib\wavlib.cpp.
+// Retail: SoundManager.dll, Src\WavLib\wavlib.cpp.
 
 #include "SoundManagerInternal.h"
 #include "ReadFile/ReadFile.h"
@@ -29,7 +29,7 @@ namespace
         g_Fdump((int)flags, fmt, g_WavLibSource, line, message);
     }
 
-    // ---- WavLib (statically linked into g_SoundManager.dll, 06ee8660..06ee8d4d) ----
+    // ---- WavLib (statically linked into SoundManager.dll, 06ee8660..06ee8d4d) ----
 
     HACMDRIVER g_WavLibDriver = nullptr; // DAT_06eeaf7c
 

@@ -31,7 +31,7 @@ class CLargeShipBehavior : public CBehavior  // retail: LargeShipBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (11, "Large Ship (move)"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
+    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
     explicit CLargeShipBehavior(int inTypeID);
     ~CLargeShipBehavior() override;
 

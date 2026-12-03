@@ -1,9 +1,11 @@
 // The per-system information table: for each system its zones, trade lanes, solar NPCs, paths,
 // players and space objects.
 //
-// m_SystemInfo (DAT_06fd3a5c, map<system id, m_SystemInfo>) is TU58, plus the pieces of TU30 (the
-// zone population block) and TU64 (the zone enumerator) that fill its zones. The code is in
-// m_SystemInfo.cpp and Zones.cpp.
+// CSystemInfo (DAT_06fd3a5c, map<system id, CSystemInfo>) is TU58. The pieces of TU30 (the zone
+// population block, ZonePopulation.h) and TU64 (the zones and their enumerator,
+// SystemZoneEnumerator.h) that fill its zones, and its jump gates and trade lanes (TradeLane.h),
+// are in their own headers, included here. The code is in SystemInfo.cpp,
+// SystemInfoTradeLanes.cpp and SystemZoneEnumerator.cpp.
 //
 // Retail: Content.dll, TU58.
 
@@ -14,9 +16,9 @@
 #include "Common/INIReader.h"     // Vector
 #include "Server/Pub.h"  // pub::System::ZoneEnumerator
 #include "X86Math/X86Math.h"        // Matrix
-#include "Encounters/PatrolPaths.h"    // PatrolPath (CSystemInfo +0x50)
+#include "Encounters/PatrolPath.h"    // PatrolPath (CSystemInfo +0x50)
 #include "NPCs/SolarNpc.h"      // CSolarNpc (CSystemInfo +0x88)
-#include "Encounters/EncounterParams.h" // ZoneEncounter (zone +0x38), EncounterParameters (+0x120)
+#include "Encounters/EncounterParameters.h" // ZoneEncounter (zone +0x38), EncounterParameters (+0x120)
 
 #include <cstdlib>
 #include <list>
@@ -25,247 +27,22 @@
 #include <vector>
 
 class INIReader;
-class CContentNpcShip;              // NpcShip.h (TU43)
+class CContentNpcShip;              // ContentNpcShip.h (TU43)
 class CContentPlayerShip;           // ContentPlayerState.h (TU46)
-struct CContentNpcShipParams;       // NpcShip.h (TU43)
+struct CContentNpcShipParams;       // ContentNpcShip.h (TU43)
 struct SpawnRequest;               // SpacePop.h (the SpacePop population request)
 struct CSystemInfo;
 struct SystemZone;
 struct ZonePathLabel;
 
-// ---------------------------------------------------------------------------------------
-// TU30 -- the zone population block (zone +0x18, retail 0x44 bytes).
-// ---------------------------------------------------------------------------------------
-
-// "density_restriction = count, type" list element (8 bytes; FUN_06f305b0 copies it).
-struct DensityRestriction
-{
-    int maxCount;               // +0x00 get_value_int(0)
-    IDString type;             // +0x04 CreateID(get_value_string(1))
-};
-
-// Ctor FUN_06ef8f90, value parser FUN_06ef9000, validation FUN_06ef9dd0.
-struct ZonePopulation
-{
-    int m_Density = 0;                                    // +0x00 zone "density" (FUN_06fa7980)
-    float m_RepopTime = 10.0f;                            // +0x04 zone "repop_time"
-    bool m_Valid = false;                                // +0x08 FUN_06ef9dd0 result
-    bool m_HasPopulationKeys = false;                    // +0x09 set by every key FUN_06ef9000 takes
-    float m_TradelaneAttack = 0.0f;                       // +0x0c "tradelane_attack" * 0.01
-    std::list<DensityRestriction> m_DensityRestrictions; // +0x10 "density_restriction"
-    // +0x1c / +0x30 (3.0f / -1.0f): written only by the ctor FUN_06ef8f90; the TU30 population
-    // functions (FUN_06ef9000, FUN_06ef95d0, FUN_06ef9dd0) do not read them.
-    float Field_0x1c = 3.0f;
-    // +0x20 "encounter" (EncounterParams.h); element dtor FUN_06ef93c0 / its twin
-    // FUN_06ef94e0, insert FUN_06efa050.
-    std::vector<ZoneEncounter> m_Encounters;
-    float Field_0x30 = -1.0f;                           // +0x30 -1.0f from the ctor FUN_06ef8f90 only; see +0x1c
-    bool m_PopulationAdditive = true;                    // +0x34 "population_additive"
-    int m_MaxBattleSize = 0;                              // +0x38 "max_battle_size"
-    float m_ReliefTime = 15.0f;                           // +0x3c "relief_time"
-    CSystemInfo* m_System = nullptr;                      // +0x40 written by FUN_06ef9000
-
-    // FUN_06ef9000: one [Zone] value; false when the key is not a population key.
-    bool ParseValue(INIReader* reader, CSystemInfo* inSystem, SystemZone* zone);
-    // FUN_06ef9dd0: bValid = every encounter passes FUN_06ef52d0(0).
-    bool Validate();
-
-    // FUN_06ef95d0 (caller SpacePop FUN_06f5b690): every encounter refreshes at *Time
-    // (failures are erased; bValid drops when none is left) and spawns its starred
-    // formations; then, when RollSpawnChance allows, encounters are drawn by chance (rand)
-    // until one spawns. Returns the number of ships created.
-    int Populate(SpawnRequest const* request, float const* time, float const* densityScale,
-                 unsigned int const* maxDensity);
-    // FUN_06ef9940: the chance of a spawn -- clamp((MaxDensity * Scale - ships
-    // within the density radius) / (m_RepopTime / Scale), 0, 1) -- against rand(). MaxDensity -1
-    // means the zone's own density. False (without rand) when the zone is already full.
-    bool RollSpawnChance(SpaceObjPlacement const* placement, float const* densityScale,
-                         unsigned int const* maxDensity);
-    // FUN_06ef9a60 (caller SpacePop FUN_06f5beb0): as Populate without the chance roll; the
-    // draw repeats (a successful encounter stays in the pool) until the ships created reach
-    // *MaxCount or the pool empties.
-    int PopulateUpTo(SpawnRequest const* request, float const* time, unsigned int const* maxCount);
-    // FUN_06ef9dc0: the density; the callers compare it unsigned and widen it to 64 bits
-    // before converting it to floating point.
-    unsigned int GetDensity() const
-    {
-        return (unsigned int)m_Density;
-    }
-};
-
-// TU30 static-init globals (LAB_06ef8f40 / 8f50 / 8f70 / 8f80).
-extern float g_EncounterDensityRadiusSP;     // DAT_06fcf300 = 3750 (single-player density radius)
-extern float g_EncounterDensityRadiusMP;     // DAT_06fcf2fc = 850 * 2 + 7500 = 9200
-extern float g_EncounterRestrictionCone;     // DAT_06fcf2f8 = 3750 (density_restriction cone range)
-// DAT_06fcf2f4 = 2700: read by TU53 (SpawnPlacement.cpp): the search range of the
-// non-arrival spawn placement points.
-extern float g_EncounterPlacementRange;
-
-// ---------------------------------------------------------------------------------------
-// TU64 -- zones.
-// ---------------------------------------------------------------------------------------
-
-// SystemZone::m_VignetteType, the "vignette_type" of the zone, also the bits of a random
-// mission node's allowable_zone_types (FRmMissionParams::AllowableZoneTypes).
-enum VignetteZoneType
-{
-    VIGNETTE_ZONE_OPEN = 1,        // the default ("open")
-    VIGNETTE_ZONE_FIELD = 2,       // "field"
-    VIGNETTE_ZONE_EXCLUSION = 4    // "exclusion"
-};
-
-// m_SystemInfo +0x60 vector element, retail 0x5c bytes. Built on the stack by the zone
-// enumerator FUN_06fa77c0 and parsed by FUN_06fa7980; operator= FUN_06fa7e40, dtor
-// FUN_06f30830 (both member-wise).
-struct SystemZone
-{
-    unsigned int m_ZoneID = 0;            // +0x00 the enumerated zone
-    IDString m_Nickname;                 // +0x04 CreateID("nickname")
-    CSystemInfo* m_System = nullptr;      // +0x08 the owning system
-    PatrolPath* m_Path = nullptr;        // +0x0c the path of the zone's path_label (FUN_06f76380)
-    // +0x10: 1 by default; on an encounter load, 1 only when the zone has neither
-    // population keys nor a path_label. Such a zone with no mission_type is dropped.
-    bool m_Unpopulated = true;
-    bool m_Tradelane = false;            // +0x11 "Tradelane" ring zone, 10x longer than wide
-    bool m_Lawful = false;               // +0x12 mission_type lawful, or a "vignette" nickname
-    bool m_Unlawful = false;             // +0x13 mission_type unlawful
-    unsigned int m_VignetteType = 1;      // +0x14 1 default, 2 "field", 4 "exclusion"
-    ZonePopulation m_Population;         // +0x18
-
-    SystemZone() = default;
-    // FUN_06f302a0 (cdecl construct-in-place used by the zone vector): every member, +0x14
-    // included -- the implicit copy.
-    SystemZone(SystemZone const& other) = default;
-    // FUN_06fa7e40: member-wise, EXCEPT m_VignetteType (+0x14), which keeps the
-    // destination's value. Retail only reaches it through the zone vector's shifting copies,
-    // which neither the loader's push_back at the end nor the full clear performs.
-    SystemZone& operator=(SystemZone const& other);
-
-    // FUN_06fa7ff0: the zone's centre moved by +/- half its y size along its own y axis.
-    // Always true.
-    bool GetPathEnds(Vector* outFirst, Vector* outSecond);
-    // FUN_06fa8120.
-    void SetPath(PatrolPath* inPath);
-    // FUN_06fa8130 (ICF-folded getter).
-    PatrolPath* GetPath();
-    // FUN_06fa7fb0: pub::Zone::GetPopulation(ZoneId) -- the zone's faction weights (the
-    // result code is ignored).
-    WeightedVector<unsigned int> const* GetPopulationFactions();
-    // FUN_06fa7fd0 (x87 result): 0 for an unpopulated zone, else Population.m_TradelaneAttack.
-    float GetTradelaneAttack() const;
-
-    // FUN_06fa7980: parse one [Zone] section into Zone / PathLabel; false = drop.
-    bool Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEncounters);
-};
-
-// "path_label" record the enumerator collects for FUN_06f76380 (retail 0x38 bytes; the
-// loader's local vector, element dtor = the vector at +0x08).
-struct ZonePathLabel
-{
-    unsigned int zoneID = 0;            // +0x00 0 = the zone had no path_label
-    IDString label;                    // +0x04 CreateID(value 0)
-    std::vector<int> indices;           // +0x08 values 1.., unique, in first-seen order
-    // +0x18 / +0x24: the zone's two path ends, written by the PatrolPath ctor through
-    // SystemZone::GetPathEnds; the enumerator leaves them unset (uninitialised in retail).
-    Vector start = {};
-    Vector end = {};
-    unsigned int usage = 0;             // +0x30 "usage": trade 0x10, patrol 0x01
-    bool missionEligible = false;      // +0x34 "mission_eligible"
-};
-
-// The ZoneEnumerator FUN_06f74ae0 hands to pub::System::EnumerateZones; vtable 06fbbf44,
-// slot 0 = FUN_06fa77c0.
-struct CSystemZoneEnumerator : public pub::System::CZoneEnumerator
-{
-    CSystemInfo* m_System;                        // +0x04
-    bool m_LoadEncounters;                       // +0x08
-    std::vector<SystemZone>* m_Zones;            // +0x0c
-    std::vector<ZonePathLabel>* m_PathLabels;    // +0x10
-
-    // FUN_06fa77c0.
-    void OnZone(unsigned int const* zoneID, INIReader* reader) override;
-};
+#include "Encounters/ZonePopulation.h"
+#include "Universe/SystemZoneEnumerator.h"
 
 // ---------------------------------------------------------------------------------------
 // TU58 -- m_SystemInfo.
 // ---------------------------------------------------------------------------------------
 
-// A jump gate / jump hole of the system ([Object] archetype jumpgate / jumphole), +0x10c
-// vector element, retail 0x1c bytes (plain copy).
-struct SystemJump
-{
-    unsigned int objectID;      // +0x00 pub::GetNicknameId(nickname)
-    int type;                   // +0x04 1 = jumpgate, 2 = jumphole
-    Vector position;            // +0x08 "pos"
-    unsigned int gotoSystem;    // +0x14 "goto" value 0 (pub::GetSystemID)
-    unsigned int gotoObject;    // +0x18 "goto" value 1 (pub::GetNicknameId)
-};
-
-// A Trade_Lane_Ring [Object], value of the loader's local map keyed by the ring nickname
-// (retail 0x4c bytes); consumed by FUN_06f76b10.
-struct TradeLaneRingInfo
-{
-    unsigned int objectID;          // +0x00
-    Vector position;                // +0x04 "pos"
-    // +0x10: 0x30-byte transform copied whole (FUN_06f594c0). Rotation = "rotate" (identity
-    // when absent); the loader zeroes the translation and never sets it.
-    Transform placement;
-    unsigned int prevRing;          // +0x40 "prev_ring"
-    unsigned int nextRing;          // +0x44 "next_ring"
-    unsigned int reputation;        // +0x48 "reputation" (uninitialised when absent)
-};
-
-// One ring of a trade lane, retail 0x44 bytes (member-wise copy FUN_06f31000). Built by
-// FUN_06f76b10 from the loader's ring map and by FUN_06f77090 from the live ring objects.
-struct TradeLaneRing
-{
-    unsigned int m_ObjectID;          // +0x00
-    Vector m_Position;                // +0x04
-    Transform m_Placement;           // +0x10 translation always zero
-    unsigned int m_Reputation;        // +0x40 ring "reputation"; -1 from FUN_06f77090
-
-    // FUN_06f67050 (the default constructor in the original, also inlined in FUN_06f62120,
-    // FUN_06f62290 and FUN_06f62440): id 0, identity rotation, zero translation,
-    // reputation -1.
-    void InitEmpty();
-};
-
-// +0x88 element of TradeLane, retail 0x18 bytes (dtor FUN_06f98760): the zones around one
-// ring whose population can attack the lane. Only FUN_06f77090 writes it, from FUN_06f778e0.
-struct TradeLaneRingCandidates
-{
-    int ringIndex = 0;                                         // +0x00 index into Rings
-    // +0x04: {patrol zone, its tradelane_attack} for the zones near the ring with a patrol
-    // path whose population is partly hostile to the ring's faction.
-    std::vector<std::pair<SystemZone*, float>> candidates;
-    float maxWeight = 0.0f;                                    // +0x14 max of .second
-};
-
-// A trade lane of the system, m_SystemInfo +0xe8 element, retail 0x98 bytes: copy ctor
-// FUN_06f2ff40, dtor FUN_06f305d0 (member-wise). Default values from FUN_06f76b10 /
-// FUN_06f77090.
-struct TradeLane
-{
-    std::vector<TradeLaneRing> rings;          // +0x00 prev_ring -> next_ring order
-    Vector startPosition;                       // +0x10 ring with no prev_ring (else unset)
-    Vector endPosition;                         // +0x1c ring with no next_ring (else unset)
-    Transform placement;                       // +0x28 rotation of the first ring taken
-    // +0x58 / +0x68 (copy FUN_06eb6560): the ids of the ships travelling the lane forward
-    // (towards the last ring) / backward. FUN_06f78110 appends (GameSupport msg 0x16),
-    // FUN_06f78dd0 removes (GameSupport msg 0x17, SpaceSupport).
-    std::vector<unsigned int> forwardShips;
-    std::vector<unsigned int> backwardShips;
-    // +0x78 / +0x7c: the game time a ship last left forwardShips / backwardShips
-    // (FUN_06f78dd0); -1 until then.
-    float lastForwardLeaveTime = -1.0f;
-    float lastBackwardLeaveTime = -1.0f;
-    float maxWeight = 0.0f;                     // +0x80 FUN_06f77090: max over ringCandidates
-    // +0x84: the game time of the last trade-lane attack roll (FUN_06f782e0); 0 = never.
-    float lastAttackTime = 0.0f;
-    std::vector<TradeLaneRingCandidates> ringCandidates;  // +0x88 FUN_06f77090
-
-    TradeLane();
-};
+#include "Universe/TradeLane.h"
 
 // TU53 FUN_06f611a0 (cdecl): squared distance from Point to the segment Start-End;
 // OutClosest receives the nearest point of the segment. Lives here because the trade-lane
@@ -449,7 +226,7 @@ struct CSystemInfo : public CCommReferrable
     // (System = this). Without a dock target: new CContentNpcShip, *OutShip = it (when
     // OutShip), appended to m_SpaceObjs, controller 0 gets message 0x1010 with the ship;
     // returns 0. With one (DockTarget & 0x3fffffff): the result of the dock launch queue
-    // TU53 FUN_06f60340 (QueueDockLaunch, DockQueues.h).
+    // TU53 FUN_06f60340 (QueueDockLaunch, DockLaunchQueue.h).
     int CreateNpcShip(CContentNpcShipParams const* params, unsigned int dockTarget,
                       CContentNpcShip** outShip);
     // FUN_06f73810 (callers TU29, TU31, TU38, TU59, TU61): CreateNpcShip for every block of

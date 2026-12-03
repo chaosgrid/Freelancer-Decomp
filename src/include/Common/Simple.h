@@ -39,7 +39,7 @@ public:
     // Default argument: CSimple::`default constructor closure' (.text:06281440) pushes 0x3.
     explicit CSimple(Class objectClass = CLASS_SIMPLE);
     // 0x062811b0. CObject(Other), then CSimple's own fields including m_AttachedDamageObjs;
-    // see common_csimple.cpp.
+    // see Simple.cpp.
     CSimple(CSimple const& other);
     virtual ~CSimple();
 

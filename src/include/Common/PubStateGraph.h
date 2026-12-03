@@ -1,6 +1,6 @@
 // The AI state graph records (IStateGraph) and the pub::StateGraph lookups over state_graph.db.
 //
-// Implemented in AI/common_pubstategraph.cpp. See docs/re/common.md (StateGraph).
+// Implemented in AI/PubStateGraph.cpp. See docs/re/common.md (StateGraph).
 //
 // Retail: Common.dll, pub::StateGraph.
 

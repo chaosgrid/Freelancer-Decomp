@@ -1,7 +1,7 @@
 // COM wrapper around the external gundll.dll connection object (IGunConnection): loads the
 // DLL, connects to a server name and port with a cd-key, and passes its messages on.
 //
-// Class CGunWrapper is declared in dalib_net.h. Worker threads release references, and
+// Class CGunWrapper is declared in Net.h. Worker threads release references, and
 // Shutdown joins them.
 //
 // Retail: DALib.dll, class CGunWrapper.

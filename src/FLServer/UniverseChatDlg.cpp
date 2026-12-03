@@ -7,9 +7,9 @@
 
 #include "StdAfx.h"
 #include "UniverseChatDlg.h"
-#include "ChatRdl.h"
+#include "ChatRdlNodeHolder.h"
 #include "RichEditText.h"
-#include "FLServer.h"
+#include "FLServerApp.h"
 #include "Server/IServerImpl.h" // Server, g_pUniverseChatHook
 #include "Common/Text.h"        // StyleNode, TextNode, BinaryRDLWriter
 

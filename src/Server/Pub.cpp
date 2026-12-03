@@ -15,7 +15,7 @@
 #include "Common/Object.h"
 #include "Server/PlayerData.h"
 #include "Server/Exports.h"
-#include "gf/BaseDB.h"
+#include "GF/BaseDB.h"
 #include "Server/SpaceObjInfo.h"
 #include "Common/PhySys.h"
 #include "Space/SrvGameObject.h"
@@ -478,7 +478,7 @@ SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID,
 
 // pub::Market::GetPrice -- retail 0x38610 (helper FUN_06d12cd0). Returns the stored price
 // (mapped +0x04); Common computes and ftol-truncates it once at load time (MarketGoodInfo,
-// common_goods.h), nothing is recomputed here.
+// Goods.h), nothing is recomputed here.
 SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float& outPrice) {
     if ((baseID & 0x3fffffff) == 0 || (goodID & 0x3fffffff) == 0) return -4;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);

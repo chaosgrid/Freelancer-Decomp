@@ -1,6 +1,6 @@
 // CELauncher: the launcher equipment, base of the gun, mine and countermeasure droppers.
 //
-// Declared in common_cequip.h; shared helpers are in common_cequip_internal.h.
+// Declared in ELauncher.h; shared helpers are in EquipInternal.h.
 //
 // Retail: Common.dll, Common\CELauncher.cpp.
 

@@ -1,9 +1,9 @@
 // DirectPlay8 server used by the game server: hosts a session on a port, accepts players,
 // sends to them and reports connection statistics.
 //
-// Class CDPServer is declared in dalib_net.h. HandleDPServerMsg receives the DirectPlay
+// Class CDPServer is declared in Net.h. HandleDPServerMsg receives the DirectPlay
 // callbacks (player created or destroyed, data received) and queues them; DispatchMsgs hands
-// them to the server. The per-client state is a CDPClientProxy (CDPClientProxy.cpp).
+// them to the server. The per-client state is a CDPClientProxy (DPClientProxy.cpp).
 //
 // Retail: DALib.dll, class CDPServer.
 

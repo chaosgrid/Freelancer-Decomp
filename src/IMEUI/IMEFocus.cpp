@@ -1,0 +1,589 @@
+// The IME input-focus manager: the list of registered input boxes, which one has focus, window
+// message routing, the default IME appearance and the symbol font.
+//
+// IMEFocus is a singleton; it forwards keyboard, character and mouse messages to the focused box
+// and to the ImeUi_* engine, and can suppress and restore the operating system language bar.
+// The class is declared in src/include/IMEUI/IMEUI.h.
+//
+// Retail: imeui.dll, class IMEFocus.
+
+#include "IMEUI/IMEUI.h"
+#include "ImeUiFont.h"
+#include "IMEUICore.h"
+#include <ctfutb.h>
+#include <cstring>
+#include <cwchar>
+
+static IMEFocus* g_IMEFocusSingleton = NULL;
+// Separate symbol-font table 06717140: height/draw/position are retail no-ops.
+class CSymbolFont : public CImeUiFont_Base
+{
+public:
+    CSymbolFont() : m_Symbol{0}, m_Color(0xffffffff) {}
+    void SetHeight(int) override {}
+    void SetColor(unsigned inColor) override { m_Color = inColor; }
+    void SetPosition(int, int) override {}
+    void GetTextExtent(const wchar_t*, int* width, int* height) override
+    {
+        *width = 0;
+        *height = 0;
+    }
+    void Draw(const wchar_t*) override {}
+    virtual void SetSymbol(const wchar_t* text)
+    {
+        wcsncpy(m_Symbol, text, 5);
+        m_Symbol[4] = 0;
+    }
+    wchar_t m_Symbol[5];
+    unsigned m_Color;
+};
+static CSymbolFont g_SymbolFont; // DAT_06719390
+static ImeuiAppearance g_DefaultAppearance;
+static bool g_DefaultAppearanceReady = false;
+static wchar_t g_ResourceStrings[4][1024];
+static int g_ResourceStringIndex = -1;
+
+// Constructor unwind 06716cc0 destroys the completed list subobject via 06711a00.
+struct IMEListConstructionGuard
+{
+    explicit IMEListConstructionGuard(IMEFocus* inOwner) : owner(inOwner), complete(false) {}
+    ~IMEListConstructionGuard()
+    {
+        if (complete)
+            return;
+        IMEBoxNode* node = owner->m_ListHead->next;
+        while (node != owner->m_ListHead)
+        {
+            IMEBoxNode* next = node->next;
+            node->prev->next = next;
+            next->prev = node->prev;
+            delete node;
+            --owner->m_NumBoxes;
+            node = next;
+        }
+        delete owner->m_ListHead;
+        owner->m_ListHead = nullptr;
+        owner->m_NumBoxes = 0;
+    }
+    IMEFocus* owner;
+    bool complete;
+};
+
+// FUN_067121e0: invalid hex characters repeat the preceding digit.
+static unsigned ParseAppearanceNumber(const wchar_t* text)
+{
+    unsigned value = 0;
+    if (text == nullptr)
+        return value;
+    if (text[0] == L'0' && (text[1] == L'x' || text[1] == L'X'))
+    {
+        text += 2;
+        unsigned digit = 0;
+        while (*text != 0)
+        {
+            wchar_t const character = *text++;
+            if (character >= L'0' && character <= L'9')
+                digit = character - L'0';
+            else if (character >= L'A' && character <= L'F')
+                digit = character - L'A' + 10;
+            else if (character >= L'a' && character <= L'f')
+                digit = character - L'a' + 10;
+            value = (value << 4) + digit;
+        }
+    }
+    else
+    {
+        while (*text >= L'0' && *text <= L'9')
+            value = value * 10 + (unsigned)(*text++ - L'0');
+    }
+    return value;
+}
+
+static const wchar_t* LoadAppearanceString(HMODULE module, unsigned id)
+{
+    if (module == nullptr)
+        return nullptr;
+    if (++g_ResourceStringIndex == 4)
+        g_ResourceStringIndex = 0;
+    wchar_t* text = g_ResourceStrings[g_ResourceStringIndex];
+    if (LoadStringW(module, id, text, 2048) == 0)
+        wsprintfW(text, L"%d Not defined", id);
+    return text;
+}
+
+static void StaticDrawRect(int x1, int y1, int x2, int y2, DWORD color)
+{
+    if (g_IMEFocusSingleton)
+        g_IMEFocusSingleton->DrawRect(x1, y1, x2, y2, color);
+}
+
+// Bridges ImeUiCore's fan callback to retail DrawTextW's arity. Count == 1
+// skips the underline loop in the client's LAB_00563cf0.
+static void StaticDrawFan(void* layout, unsigned count)
+{
+    if (g_IMEFocusSingleton != nullptr)
+        g_IMEFocusSingleton->DrawTextW(g_SymbolFont.m_Symbol, g_SymbolFont.m_Color, layout, count);
+}
+
+static void StaticSendChar(unsigned character)
+{
+    if (g_IMEFocusSingleton != nullptr)
+        g_IMEFocusSingleton->OnChar(character & 0xffff);
+}
+
+static void StaticSendKey(unsigned key)
+{
+    if (g_IMEFocusSingleton != nullptr)
+        g_IMEFocusSingleton->OnKeyDown(key);
+}
+
+// FUN_06712310/06712380: suppress and restore the operating-system language bar.
+// GUIDs are the raw bytes at retail 06717494 and 06717804.
+static const CLSID LANG_BAR_CLASS = {0xebb08c45,0x6c4a,0x4fdc,{0xae,0x53,0x4e,0xb8,0xc4,0xc7,0xdb,0x8e}};
+static DWORD g_LangBarStatus = 0;
+
+static void HideLanguageBar()
+{
+    ITfLangBarMgr* manager = nullptr;
+    HRESULT const result = CoCreateInstance(LANG_BAR_CLASS, nullptr, CLSCTX_INPROC_SERVER,
+        __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
+    if (FAILED(result) || manager == nullptr)
+        return;
+
+    DWORD status;
+    if (SUCCEEDED(manager->GetShowFloatingStatus(&status)))
+        g_LangBarStatus = status;
+    if ((g_LangBarStatus & TF_SFT_DESKBAND) == 0)
+        manager->ShowFloating(TF_SFT_HIDDEN);
+    manager->Release();
+}
+
+static void RestoreLanguageBar()
+{
+    ITfLangBarMgr* manager = nullptr;
+    HRESULT const result = CoCreateInstance(LANG_BAR_CLASS, nullptr, CLSCTX_INPROC_SERVER,
+        __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
+    if (SUCCEEDED(result) && manager != nullptr)
+    {
+        if (g_LangBarStatus != 0)
+            manager->ShowFloating(g_LangBarStatus);
+        manager->Release();
+    }
+}
+
+static bool CheckAnyIME()
+{
+    UINT count = GetKeyboardLayoutList(0, NULL);
+    if (count == 0)
+        return false;
+    HKL* layouts = new HKL[count];
+    count = GetKeyboardLayoutList(count, layouts);
+    bool hasIME = false;
+    for (UINT index = 0; index < count; ++index)
+    {
+        if (ImmIsIME(layouts[index]))
+        {
+            hasIME = true;
+            break;
+        }
+    }
+    delete[] layouts;
+    return hasIME;
+}
+
+IMEFocus::IMEFocus(HWND window)
+{
+    // Retail IMEFocus::IMEFocus @ 067112c0 — field order through +0x17.
+    m_ListAllocator = (BYTE)reinterpret_cast<UINT_PTR>(window);
+
+    IMEBoxNode* dummy = new IMEBoxNode();
+    dummy->next = dummy;
+    dummy->prev = dummy;
+    dummy->box = NULL;
+    m_ListHead = dummy;
+    m_NumBoxes = 0;
+    IMEListConstructionGuard constructionGuard(this);
+    m_ActiveInputBox = NULL;
+    m_Flag14 = false;
+    m_RevertLevel3Drawing = false;
+    m_UIInitOk = false;
+    m_IMEAvailable = false;
+
+    g_DrawRect = StaticDrawRect;
+    g_DrawFan = StaticDrawFan;
+    g_SendChar = StaticSendChar;
+    g_SendKey = StaticSendKey;
+    g_IMEFocusSingleton = this;
+
+    bool initOk = IMEUI_Initialize(window, false);
+    m_IMEAvailable = initOk;
+    if (initOk)
+        m_IMEAvailable = CheckAnyIME();
+
+    IMEUI_SetSupportLevel(2);
+    HideLanguageBar();
+
+    m_UIInitOk = IsWindowUnicode(window) != FALSE;
+    RECT rc;
+    GetClientRect(window, &rc);
+    IMEUI_SetScreenSize(rc.right, rc.bottom);
+    constructionGuard.complete = true;
+}
+
+IMEFocus::IMEFocus(const IMEFocus& other)
+{
+    m_ListAllocator = other.m_ListAllocator;
+    IMEBoxNode* dummy = new IMEBoxNode();
+    dummy->next = dummy;
+    dummy->prev = dummy;
+    dummy->box = NULL;
+    m_ListHead = dummy;
+    m_NumBoxes = 0;
+    for (IMEBoxNode* source = other.m_ListHead->next; source != other.m_ListHead; source = source->next)
+    {
+        IMEBoxNode* node = new IMEBoxNode{dummy, dummy->prev, source->box};
+        dummy->prev->next = node;
+        dummy->prev = node;
+        ++m_NumBoxes;
+    }
+    m_ActiveInputBox = other.m_ActiveInputBox;
+    m_Flag14 = other.m_Flag14;
+    m_RevertLevel3Drawing = other.m_RevertLevel3Drawing;
+    m_UIInitOk = other.m_UIInitOk;
+    m_IMEAvailable = other.m_IMEAvailable;
+
+}
+
+IMEFocus::~IMEFocus() noexcept(false)
+{
+    IMEListConstructionGuard destructionGuard(this);
+    SetFocus(nullptr, false);
+    IMEBoxNode* node = m_ListHead->next;
+    while (node != m_ListHead)
+    {
+        IMEBoxNode* next = node->next;
+        node->prev->next = next;
+        next->prev = node->prev;
+        delete node;
+        --m_NumBoxes;
+        node = next;
+    }
+    g_IMEFocusSingleton = nullptr;
+    RestoreLanguageBar();
+    delete m_ListHead;
+    m_ListHead = NULL;
+    m_NumBoxes = 0;
+    destructionGuard.complete = true;
+}
+
+IMEFocus& IMEFocus::operator=(const IMEFocus& other)
+{
+    if (this != &other)
+    {
+        IMEBoxNode* node = m_ListHead->next;
+        IMEBoxNode* source = other.m_ListHead->next;
+        while (node != m_ListHead && source != other.m_ListHead)
+        {
+            node->box = source->box;
+            node = node->next;
+            source = source->next;
+        }
+        while (node != m_ListHead)
+        {
+            IMEBoxNode* next = node->next;
+            node->prev->next = next;
+            next->prev = node->prev;
+            delete node;
+            --m_NumBoxes;
+            node = next;
+        }
+        while (source != other.m_ListHead)
+        {
+            IMEBoxNode* added = new IMEBoxNode{m_ListHead, m_ListHead->prev, source->box};
+            m_ListHead->prev->next = added;
+            m_ListHead->prev = added;
+            ++m_NumBoxes;
+            source = source->next;
+        }
+    }
+    m_ActiveInputBox = other.m_ActiveInputBox;
+    m_Flag14 = other.m_Flag14;
+    m_RevertLevel3Drawing = other.m_RevertLevel3Drawing;
+    m_UIInitOk = other.m_UIInitOk;
+    m_IMEAvailable = other.m_IMEAvailable;
+    return *this;
+}
+
+void IMEFocus::OnSize(HWND window, UINT message, LPARAM messageData)
+{
+    (void)window;
+    (void)message;
+    IMEUI_SetScreenSize(LOWORD(messageData), HIWORD(messageData));
+}
+
+void IMEFocus::OnSetFocus()
+{
+    if (m_ActiveInputBox)
+        m_ActiveInputBox->OnSetFocus();
+}
+
+void IMEFocus::OnKillFocus()
+{
+    if (m_ActiveInputBox)
+        m_ActiveInputBox->OnKillFocus();
+}
+
+bool IMEFocus::OnLButtonDown(HWND window, UINT message, LPARAM messageData)
+{
+    (void)window;
+    (void)message;
+    (void)messageData;
+    return false;
+}
+
+bool IMEFocus::OnLButtonUp(HWND window, UINT message, LPARAM messageData)
+{
+    (void)window;
+    (void)message;
+    (void)messageData;
+    return false;
+}
+
+bool IMEFocus::OnMouseMove(HWND window, UINT message, LPARAM messageData)
+{
+    (void)window;
+    (void)message;
+    (void)messageData;
+    return false;
+}
+
+bool IMEFocus::OnChar(UINT character)
+{
+    if (m_ActiveInputBox)
+        return m_ActiveInputBox->HandleWideChar((wchar_t)character);
+    return false;
+}
+
+bool IMEFocus::OnKeyDown(UINT key)
+{
+    if (m_ActiveInputBox)
+        return m_ActiveInputBox->HandleKey(key);
+    return false;
+}
+
+void IMEFocus::SetFocus(IMEInputBox* inputBox, bool force)
+{
+    if (!force && m_ActiveInputBox == inputBox)
+        return;
+
+    if (m_ActiveInputBox)
+        m_ActiveInputBox->OnKillFocus();
+    m_ActiveInputBox = inputBox;
+    if (m_ActiveInputBox)
+        m_ActiveInputBox->OnSetFocus();
+}
+
+void IMEFocus::Draw(void* context)
+{
+    if (m_RevertLevel3Drawing)
+        IMEUI_Render(true, false);
+    IMEBoxNode* node = m_ListHead->next;
+    while (node != m_ListHead)
+    {
+        node->box->Draw(context);
+        node = node->next;
+    }
+    IMEUI_Render(!m_RevertLevel3Drawing, true);
+}
+
+const IMEUIAPPEARANCE* IMEFocus::GetDefaultAppearance()
+{
+    if (g_DefaultAppearanceReady)
+        return &g_DefaultAppearance;
+
+    memset(&g_DefaultAppearance, 0, sizeof(g_DefaultAppearance));
+    g_DefaultAppearanceReady = true;
+    HMODULE module = LoadLibraryW(L"ImeUi.dll");
+    if (module == nullptr)
+        module = LoadLibraryA("ImeUi.dll");
+    g_DefaultAppearance.symbolFont = &g_SymbolFont;
+    g_DefaultAppearance.symbolOnColor = ParseAppearanceNumber(LoadAppearanceString(module, 1));
+    g_DefaultAppearance.symbolOffColor = ParseAppearanceNumber(LoadAppearanceString(module, 2));
+    g_DefaultAppearance.symbolBackgroundColor = ParseAppearanceNumber(LoadAppearanceString(module, 3));
+    g_DefaultAppearance.symbolHeight = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 4));
+    g_DefaultAppearance.symbolPosition = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 5));
+    g_DefaultAppearance.symbolAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 6));
+    g_DefaultAppearance.candidateTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 7));
+    g_DefaultAppearance.candidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 8));
+    g_DefaultAppearance.candidateColor = ParseAppearanceNumber(LoadAppearanceString(module, 9));
+    g_DefaultAppearance.compositionInputColor = ParseAppearanceNumber(LoadAppearanceString(module, 10));
+    g_DefaultAppearance.compositionTargetColor = ParseAppearanceNumber(LoadAppearanceString(module, 11));
+    g_DefaultAppearance.compositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 12));
+    g_DefaultAppearance.compositionTargetConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 13));
+    g_DefaultAppearance.compositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(module, 14));
+    g_DefaultAppearance.compositionAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 15));
+    g_DefaultAppearance.compositionColor = ParseAppearanceNumber(LoadAppearanceString(module, 16));
+    return &g_DefaultAppearance;
+}
+
+IMEInputBox* IMEFocus::GetFocus() const
+{
+    return m_ActiveInputBox;
+}
+
+IMEInputBox* IMEFocus::GetInputBox(int index) const
+{
+    if (index < 0)
+        return NULL;
+    IMEBoxNode* node = m_ListHead->next;
+    while (node != m_ListHead)
+    {
+        if (--index < 0)
+            return node->box;
+        node = node->next;
+    }
+    return NULL;
+}
+
+CImeUiFont_Base* IMEFocus::GetSymbolFont()
+{
+    return &g_SymbolFont;
+}
+
+bool IMEFocus::HasRevertedLevel3Drawing() const
+{
+    return m_RevertLevel3Drawing;
+}
+
+bool IMEFocus::IgnoreHotKey(const MSG* message) const
+{
+    return m_NumBoxes != 0 && IMEUI_IgnoreHotKey(message);
+}
+
+bool IMEFocus::IsIMEAvailable() const
+{
+    return m_IMEAvailable;
+}
+
+int IMEFocus::NumInputBoxes() const
+{
+    return m_NumBoxes;
+}
+
+IMEInputBox* IMEFocus::RegisterInputBox(IMEInputBox* inputBox)
+{
+    // Retail 06711480 — insert before list head (push_back on circular list).
+    if (inputBox == NULL)
+        return NULL;
+    if (m_ActiveInputBox == NULL)
+        SetFocus(inputBox, false);
+
+    IMEBoxNode* head = m_ListHead;
+    IMEBoxNode* prev = head->prev;
+    IMEBoxNode* node = new IMEBoxNode();
+    node->next = head;
+    node->prev = prev;
+    head->prev = node;
+    prev->next = node;
+    node->box = inputBox;
+    ++m_NumBoxes;
+    return inputBox;
+}
+
+IMEInputBox* IMEFocus::RemoveInputBox(int index)
+{
+    if (index < 0)
+        return NULL;
+    IMEBoxNode* head = m_ListHead;
+    IMEBoxNode* node = head->next;
+    while (node != head)
+    {
+        IMEInputBox* box = node->box;
+        if (--index < 0)
+        {
+            if (m_ActiveInputBox == box)
+            {
+                if (box != NULL)
+                    box->OnKillFocus();
+                m_ActiveInputBox = NULL;
+            }
+            node->prev->next = node->next;
+            node->next->prev = node->prev;
+            delete node;
+            --m_NumBoxes;
+            return box;
+        }
+        node = node->next;
+    }
+    return NULL;
+}
+
+IMEInputBox* IMEFocus::RemoveInputBox(IMEInputBox* inputBox)
+{
+    if (inputBox == NULL || m_ListHead == NULL)
+        return NULL;
+    IMEBoxNode* head = m_ListHead;
+    IMEBoxNode* node = head->next;
+    while (node != head)
+    {
+        if (node->box == inputBox)
+        {
+            if (m_ActiveInputBox == inputBox)
+            {
+                inputBox->OnKillFocus();
+                m_ActiveInputBox = NULL;
+            }
+            node->prev->next = node->next;
+            node->next->prev = node->prev;
+            delete node;
+            --m_NumBoxes;
+            return inputBox;
+        }
+        node = node->next;
+    }
+    return NULL;
+}
+
+void IMEFocus::RevertLevel3Drawing(bool revert)
+{
+    m_RevertLevel3Drawing = revert;
+}
+
+void IMEFocus::SetSupportLevel(int level)
+{
+    IMEUI_SetSupportLevel((DWORD)level);
+}
+
+bool IMEFocus::WndProc(HWND window, UINT message, WPARAM messageParam, LPARAM messageData, int* handledResult)
+{
+    BOOL handled = FALSE;
+    int result = 0;
+    if (m_NumBoxes != 0)
+    {
+        result = IMEUI_ProcessMessage(window, message, messageParam, messageData, &handled);
+        if (!handled)
+            result = 0;
+        switch (message)
+        {
+        case WM_SIZE:
+            OnSize(window, (UINT)messageParam, messageData);
+            break;
+        case WM_ACTIVATE:
+            IMEUI_SetActive(LOWORD(messageParam) == 0);
+            break;
+        case WM_SETFOCUS:
+            OnSetFocus();
+            break;
+        case WM_KILLFOCUS:
+            OnKillFocus();
+            break;
+        }
+    }
+    *handledResult = result;
+    return handled != FALSE;
+}
+
+IMEFocus* IMEFocus::GetSingleton()
+{
+    return g_IMEFocusSingleton;
+}

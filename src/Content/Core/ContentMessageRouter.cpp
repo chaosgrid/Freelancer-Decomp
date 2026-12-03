@@ -4,7 +4,7 @@
 
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentInternal.h"
-#include "Core/ContentStaticIds.h" // TU36 static IDs 06f056d0..06f058b0 (DAT_06fd0638..DAT_06fd05fc)
+#include "StaticIDs.h" // TU36 static IDs 06f056d0..06f058b0 (DAT_06fd0638..DAT_06fd05fc)
 
 CContentMessageRouter* g_MessageRouter = nullptr;
 

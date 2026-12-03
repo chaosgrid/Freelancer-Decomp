@@ -1,7 +1,7 @@
 // The Launch behavior: the fly-out an NPC ship performs when it launches from an object, with
 // its shields down and a time limit.
 //
-// The class is declared in common_launchbehavior.h. The behavior has no name, so no directive
+// The class is declared in LaunchBehavior.h. The behavior has no name, so no directive
 // can ask for it; StartLaunchSequence sets it up and Update steps through m_ModeState164.
 //
 // Retail: Common.dll, class LaunchBehavior.

@@ -1,7 +1,7 @@
 // The Strafe behavior: attack runs at a target, flying at it and then veering off to the side to
 // a strafe point, over and over.
 //
-// The class is declared in common_strafebehavior.h. SelectStrafePoint picks the point;
+// The class is declared in StrafeBehavior.h. SelectStrafePoint picks the point;
 // m_StrafeMode48 says whether the ship is running at the target or away from it.
 //
 // Retail: Common.dll, class StrafeBehavior.
@@ -52,7 +52,7 @@ namespace
         return WatchedObject(sys->m_Watcher);
     }
 
-    // The SystemManager+0x14fc self record (an AITarget, see common_aitargetlist.cpp).
+    // The SystemManager+0x14fc self record (an AITarget, see AITargetList.cpp).
     AITarget* SelfRecord(SystemManager* sys)
     {
         return &sys->m_SelfTarget;

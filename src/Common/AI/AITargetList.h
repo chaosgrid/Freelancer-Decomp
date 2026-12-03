@@ -13,7 +13,7 @@
 #include "Common/IObjInspectImpl.h"          // IObjInspect
 #include "Common/SystemManager.h"  // SystemManagerTimerTable / AITargetVector -- this
                                    // cluster's container IS that struct (see below).
-                                   // common_systemmanager.h stays independent of THIS
+                                   // SystemManager.h stays independent of THIS
                                    // header, so the dependency runs one way only.
 
 #include <cstddef>
@@ -42,7 +42,7 @@ inline constexpr std::size_t g_ElemStride = 0x88;
 
 // ----------------------------------------------------------------------------
 // The object at SystemManager+0x34; its fields (Owner, m_ScannerEquipID, Targets, m_Built,
-// m_KeepCache) are declared on SystemManagerTimerTable in common_systemmanager.h.
+// m_KeepCache) are declared on SystemManagerTimerTable in SystemManager.h.
 // ----------------------------------------------------------------------------
 using AITargetList = SystemManagerTimerTable;
 

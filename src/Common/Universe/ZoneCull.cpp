@@ -1,7 +1,7 @@
 // FrustumCull and SphereCull, the culling of a zone against a view frustum or a sphere, with the
 // plane, quaternion and ellipsoid helpers they use.
 //
-// Declared in common_misc.h (namespace Geometry). A non-ellipsoid zone is culled as its bounding
+// Declared in Geometry.h (namespace Geometry). A non-ellipsoid zone is culled as its bounding
 // sphere; an ellipsoid is tested against the frustum planes and the swept far cap.
 //
 // Retail: Common.dll, Common\Systems.cpp (0633c6d0 FrustumCull, 0633d770 SphereCull).

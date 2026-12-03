@@ -2,7 +2,7 @@
 // every BSP node is allocated from.
 //
 // The partitions answer sphere, frustum and ray queries over a set of objects. The classes are
-// declared in common_spatial.h.
+// declared in Spatial.h.
 //
 // Retail: Common.dll.
 

@@ -3,8 +3,8 @@
 //
 // Also the good-item helpers (add / remove / find), TradeResponseInfo, the GoodList_* entry
 // points, and the exported OwnerList<CargoDesc>, MetaList<GoodDesc> and OwnerList<GoodDesc>
-// instantiations. g_GoodInfoList is dynamically initialised: this file follows common_equipdesc.cpp,
-// common_constants.cpp and common_loadout.cpp in static-initialisation order.
+// instantiations. g_GoodInfoList is dynamically initialised: this file follows EquipDesc.cpp,
+// Constants.cpp and Loadout.cpp in static-initialisation order.
 //
 // Retail: Common.dll, Common\GoodList.cpp.
 
@@ -38,7 +38,7 @@ namespace
 // ---------------------------------------------------------------------------
 // GoodDesc / GoodDescList. GoodDescList is
 // OwnerList<GoodDesc> plus retail's own copy members; the list operations are
-// the MetaList<T> / OwnerList<T> templates (common_metalist.h).
+// the MetaList<T> / OwnerList<T> templates (MetaList.h).
 // ---------------------------------------------------------------------------
 
 // ??2GoodDesc (0x9d560): JMP msvcrt!malloc.
@@ -630,19 +630,19 @@ bool __cdecl ArchIsCombinable(unsigned int archID)
 
 // ===========================================================================
 // OwnerList<pub::SpaceObj::CargoDesc> -- template defined in src/include/
-// server_pub.h. This explicit instantiation definition makes Common.dll emit
+// Pub.h. This explicit instantiation definition makes Common.dll emit
 // and export the six members retail's Common.dll exports: ??0 (ord 4,
 // .text:062ed4d0), copy ??0 (ord 3, .text:062ed4f0), ??1 (ord 495, .text:062eed20),
 // ??4 (ord 697, .text:062ed500, ICF-shared with OwnerList<GoodDesc>::operator= and
 // others), ??_7 (ord 962, .rdata:063a0880) and free (ord 2562, .text:062eecb0).
 // Server.dll and freelancer.exe carry the same instantiation.
 // ===========================================================================
-// Member-level export (server_pub.h): ??_7 is the one retail export this cannot emit.
+// Member-level export (Pub.h): ??_7 is the one retail export this cannot emit.
 OWNERLIST_CARGODESC_EXPORTS
 
 // MetaList<GoodDesc> and OwnerList<GoodDesc>: Common.dll exports every member of both
 // (MetaList .text:0627bde0 ??_F, 0627c5c0-0627ca17, getters 062a66a0 / 062d1ad0,
 // operator= 062ed730; OwnerList 0627be00, 0627be20, 0627be50, 062ed500, 0627ca20).
-// The importing declarations are in common_goods.h.
+// The importing declarations are in Goods.h.
 template class COMMON_API CMetaList<GoodDesc>;
 template class COMMON_API COwnerList<GoodDesc>;

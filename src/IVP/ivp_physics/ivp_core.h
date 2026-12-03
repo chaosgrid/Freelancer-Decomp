@@ -224,7 +224,7 @@ public:
     // two cores carry different stamps. An int held in a pointer-sized slot.
     uint32_t MindistEventStamp;              // +0x1B8
 
-    // Not a retail function: the port's PhySys (common_physys.cpp,
+    // Not a retail function: the port's PhySys (PhySysBuild.cpp,
     // BuildIVP_Real/BuildIVP_Sphere) builds cores with `new IVP_Core()` and fills
     // every field itself. Only the two vector headers are initialised.
     IVP_Core() = default;

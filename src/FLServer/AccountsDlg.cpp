@@ -9,7 +9,7 @@
 #include "AccountsDlg.h"
 #include "AreYouSureDlg.h"
 #include "EditAccountDlg.h"
-#include "FLServer.h"
+#include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 
 namespace

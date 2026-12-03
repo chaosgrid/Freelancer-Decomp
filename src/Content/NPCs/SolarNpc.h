@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "NPCs/NpcBase.h"
+#include "ContentSpaceObj.h"
 #include "Core/ContentPlayerState.h"   // CContentPlayerStateBase
 #include "Common/Net.h"           // CommReferrable
 #include "Common/PubAI.h"           // pub::AI::Personality, pub::AI::ContentCallback

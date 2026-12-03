@@ -303,8 +303,8 @@
     <ClCompile Include="Objects\LaunchAction.cpp" />
     <ClCompile Include="Core\FLIDMaker.cpp" />
     <ClCompile Include="Text\StringCache.cpp" />
-    <ClCompile Include="Ini\TextFile.cpp" />
-    <ClCompile Include="Ini\INIReader.cpp" />
+    <ClCompile Include="INI\TextFile.cpp" />
+    <ClCompile Include="INI\INIReader.cpp" />
     <ClCompile Include="Core\CallDacomStricmp.cpp" />
     <ClCompile Include="Core\MsvcrtAtof.cpp" />
     <ClCompile Include="Archetypes\Archetype.cpp" />
@@ -376,7 +376,7 @@
     <ClCompile Include="AI\RepairManager.cpp" />
     <ClCompile Include="AI\ThrustManager.cpp" />
     <ClCompile Include="Core\CmnMisc.cpp" />
-    <ClCompile Include="Ini\File.cpp" />
+    <ClCompile Include="INI\File.cpp" />
     <ClCompile Include="Core\Heap.cpp" />
     <ClCompile Include="Equipment\DamageList.cpp" />
     <ClCompile Include="AI\Behavior.cpp" />
@@ -475,7 +475,7 @@
     <ClInclude Include="Core\MsvcrtAtof.h" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\dacom\dacom.vcxproj">
+    <ProjectReference Include="..\DACOM\dacom.vcxproj">
       <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
     </ProjectReference>
     <ProjectReference Include="..\DALib\DALib.vcxproj">

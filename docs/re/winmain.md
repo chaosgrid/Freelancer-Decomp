@@ -1,6 +1,6 @@
 # WinMain: client start-up order
 
-This page describes how `freelancer.exe` reaches the game loop, and in which order it uses the other modules. The original is `WinMain` (`FUN_005b2f50`, source file `E:\FL\Scratch\Source\Client\main.cpp`). The port is in `src/freelancer/Client/Core/main.cpp` and `src/freelancer/Client/Core/engine_init.cpp`. Facts about single functions are in the comments at the functions in those files. Ranges of the exe without a function entry are in [freelancer.md](freelancer.md).
+This page describes how `freelancer.exe` reaches the game loop, and in which order it uses the other modules. The original is `WinMain` (`FUN_005b2f50`, source file `E:\FL\Scratch\Source\Client\main.cpp`). The port is in `src/Freelancer/Client/Core/Main.cpp` and `src/Freelancer/Client/Core/EngineInit.cpp`. Facts about single functions are in the comments at the functions in those files. Ranges of the exe without a function entry are in [freelancer.md](freelancer.md).
 
 ## Order
 

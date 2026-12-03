@@ -1,7 +1,7 @@
 // The g_VMeshLibrary component (IVMeshLibrary): loads VMeshData for the caller and packs them
 // into shared vertex/index buffer groups (VmeshGroup) that are created on demand.
 //
-// Retail: RendComp.dll, Src\RendComp\VMesh\g_VMeshLibrary.cpp.
+// Retail: RendComp.dll, Src\RendComp\VMesh\VMeshLibrary.cpp.
 
 #include "RendCompInternal.h"
 

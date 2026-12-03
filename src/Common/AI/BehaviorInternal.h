@@ -1,7 +1,7 @@
 // Helpers shared by the follower behavior source files, in namespace CmnBehavior.
 //
-// Used by common_behavior.cpp, common_basefollowerbehavior.cpp, common_formationbehavior.cpp and
-// common_sysmgr_formationleader.cpp; defined in common_behavior.cpp.
+// Used by Behavior.cpp, BaseFollowerBehavior.cpp, FormationBehavior.cpp and
+// SystemManagerFormationLeader.cpp; defined in Behavior.cpp.
 //
 // Port-only: the helpers are retail inline code shared here to avoid repeating it.
 
@@ -9,7 +9,7 @@
 
 #include "Common/SystemManager.h" // SystemManager, IObjRW, CObject
 
-struct CShip; // common_cobject.h
+struct CShip; // Ship.h
 
 namespace CmnBehavior
 {

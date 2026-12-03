@@ -128,11 +128,11 @@ Everything else on this page is stated from the code and the original's machine 
 
 | Part | File |
 |---|---|
-| Client reader (all client keys but `allow_multiple_instances`) | [developer_switches.cpp](../src/freelancer/Client/Core/developer_switches.cpp) |
-| `allow_multiple_instances` | [main.cpp](../src/freelancer/Client/Core/main.cpp), `ClientAllowsMultipleInstances` and `WinMain` |
-| `run_when_inactive` | [window.cpp](../src/freelancer/Client/Core/window.cpp), `OnActivateApp`, `ClientAppDrawsFrames`, `RenderMgrFrameReadyToDraw`; their callers in [client_frame_tick.cpp](../src/freelancer/Client/Core/client_frame_tick.cpp) (`TryBeginFrame`) and [loading_screen.cpp](../src/freelancer/Client/Interface/loading_screen.cpp) (`LoadingScreen::Update`) |
-| `missions_cannot_fail` | [ContentDeveloper.cpp](../src/Content/Core/ContentDeveloper.cpp) |
-| `server_traffic_panes` | [MainFrm.cpp](../src/FLServer/MainFrm.cpp), `ReadServerTrafficPanesSwitch`, `CMainFrame::OnCreate` and the message map; the notice in `WriteServerTrafficPanesNotice`, called from `CFLServerApp::InitInstance` in [FLServer.cpp](../src/FLServer/FLServer.cpp) |
-| The option table | [game_options.cpp](../src/freelancer/Client/Core/game_options.cpp) |
-| `DISABLE_COLLIDE` | [client_ship_gameobj.cpp](../src/freelancer/Client/Space/client_ship_gameobj.cpp), `FClientShipGameobj::update` |
-| Layout frames | [ui_page.cpp](../src/freelancer/Client/Interface/UIPage/ui_page.cpp), `UiPageDrawLayoutFrame`, and the `Draw` functions of the `ui_*.cpp` files beside it |
+| Client reader (all client keys but `allow_multiple_instances`) | [DeveloperSwitches.cpp](../src/Freelancer/Client/Core/DeveloperSwitches.cpp) |
+| `allow_multiple_instances` | [Main.cpp](../src/Freelancer/Client/Core/Main.cpp), `ClientAllowsMultipleInstances` and `WinMain` |
+| `run_when_inactive` | [Window.cpp](../src/Freelancer/Client/Core/Window.cpp), `OnActivateApp`, `ClientAppDrawsFrames`, `RenderMgrFrameReadyToDraw`; their callers in [FrameTick.cpp](../src/Freelancer/Client/Core/FrameTick.cpp) (`TryBeginFrame`) and [LoadingScreen.cpp](../src/Freelancer/Client/Interface/LoadingScreen.cpp) (`LoadingScreen::Update`) |
+| `missions_cannot_fail` | [Developer.cpp](../src/Content/Core/Developer.cpp) |
+| `server_traffic_panes` | [MainFrame.cpp](../src/FLServer/MainFrame.cpp), `ReadServerTrafficPanesSwitch`, `CMainFrame::OnCreate` and the message map; the notice in `WriteServerTrafficPanesNotice`, called from `CFLServerApp::InitInstance` in [FLServerApp.cpp](../src/FLServer/FLServerApp.cpp) |
+| The option table | [GameOptions.cpp](../src/Freelancer/Client/Core/GameOptions.cpp) |
+| `DISABLE_COLLIDE` | [ClientShipGameobj.cpp](../src/Freelancer/Client/Space/Objects/ClientShipGameobj.cpp), `FClientShipGameobj::update` |
+| Layout frames | [UIPage.cpp](../src/Freelancer/Client/Interface/UIPage/UIPage.cpp), `UiPageDrawLayoutFrame`, and the `Draw` functions of the `UI*.cpp` files beside it |

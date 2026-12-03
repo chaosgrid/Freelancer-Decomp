@@ -117,8 +117,8 @@ namespace
     }
 }
 
-// The two pose helpers below are declared in common_physys_internal.h; their caller,
-// PhySys_BeamObject, is in common_physys_query.cpp.
+// The two pose helpers below are declared in PhySysInternal.h; their caller,
+// PhySys_BeamObject, is in PhySysQuery.cpp.
 namespace CmnPhySys
 {
     // FUN_0628b740: null handle -> 1; else the body's position (the quaternion is dropped), 0.
@@ -423,7 +423,7 @@ static double PhySys_Vec3Dot(Vector const& a, Vector const& b)
 }
 
 // FUN_0628be60(this=Dst; A, B, Scale): Dst = A + B * Scale. Retail passes Scale == -1.0f for a
-// plain subtraction. Declared in common_physys_internal.h (BeamBodyToWorldPose uses it too).
+// plain subtraction. Declared in PhySysInternal.h (BeamBodyToWorldPose uses it too).
 void CmnPhySys::PhySys_Vec3AddMul(Vector& dst, Vector const& a, Vector const& b, float scale)
 {
     // x87: one rounding per component.

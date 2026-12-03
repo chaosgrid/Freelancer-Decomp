@@ -1,8 +1,8 @@
 // The Thorn script glue: ThornGetUserString / Int / Float, ThornGetRenderType, ThornScriptLoad,
 // ThornScriptDestroy and ThornScriptGetCsys.
 //
-// RoomData reads a room's scene through these (common_roomdata.cpp). Declared in
-// common_thornscript.h.
+// RoomData reads a room's scene through these (RoomData.cpp). Declared in
+// ThornScript.h.
 //
 // Retail: Common.dll, Common\ThornScript.cpp.
 

@@ -2,7 +2,7 @@
 // the CRT's declaration of the same POSIX name.
 //
 // Retail's Common.dll imports DACOM.DLL!stricmp for the StringCache intern tree and many other
-// lookups. See common_dacom_stricmp.h.
+// lookups. See CallDacomStricmp.h.
 //
 // Retail: Common.dll, import of DACOM.DLL!stricmp.
 

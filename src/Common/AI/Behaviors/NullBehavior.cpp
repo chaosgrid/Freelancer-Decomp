@@ -1,6 +1,6 @@
 // The Null behavior (type 0): the no-op placeholder used when a ship has no behavior to run.
 //
-// The class is declared in common_nullbehavior.h.
+// The class is declared in NullBehavior.h.
 //
 // Retail: Common.dll, class NullBehavior.
 

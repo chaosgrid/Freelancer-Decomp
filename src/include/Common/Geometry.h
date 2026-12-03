@@ -27,7 +27,7 @@ namespace Geometry
         float distance;  // +0x38
 
         // FUN_0633cc20: side index (0 near, 1 far, 2 to 5 the sides) as a plane; Common's
-        // zone culling only (common_zone_cull.cpp).
+        // zone culling only (ZoneCull.cpp).
         CullPlane GetPlane(unsigned index) const;
     };
     static_assert(sizeof(Frustum) == 0x3C, "Geometry::Frustum size is 0x3C");

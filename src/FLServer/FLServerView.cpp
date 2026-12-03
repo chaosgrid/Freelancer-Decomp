@@ -10,7 +10,7 @@
 
 #include "FLServerView.h"
 #include "FLServerDoc.h"
-#include "FLServer.h"
+#include "FLServerApp.h"
 
 #include "DACOM/DACOM.h"
 

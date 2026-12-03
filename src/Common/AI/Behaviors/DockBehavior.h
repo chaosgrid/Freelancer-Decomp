@@ -276,7 +276,7 @@ public:
     };
     GotoDirectiveHandle m_GotoDirective; // +0x2dc
 
-    pub::AI::CDirectiveDockOp m_DockOp;   // +0x2f4. Real, already-ported type (common_pubai.h). Ends at +0x320.
+    pub::AI::CDirectiveDockOp m_DockOp;   // +0x2f4. Real, already-ported type (PubAI.h). Ends at +0x320.
 
     int m_ModeState320;          // +0x320. Zeroed by ctor; the EnterState() state.
     BaseWatcher m_Watcher324;    // +0x324 (ends +0x32c). Ctor zeroes both dwords; the dtor

@@ -12,7 +12,7 @@
 #include "Common/Reputation.h"
 #include "Space/SrvGameObject.h" // Server_LookupLiveObject, CSrvGameObject::Destroy (FUN_06d498f0)
 #include "Server/CharacterSet.h" // CharacterSet (FUN_06d499c0)
-#include "gf/BaseDB.h"
+#include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "ServerInternal.h"
 #include <windows.h>
@@ -563,7 +563,7 @@ void PlayerData::DeselectCharacter(unsigned int sessionID) {
 
 // PlayerData::SelectCharacter -- retail FUN_06d4a5d0 (thiscall), only caller
 // IServerImpl::CharacterSelect. This is the head and the MP-only front; the shared tail is
-// PlayerData::LoadSelectedCharacter (server_characterfile.cpp). Players[sid] is recomputed from
+// PlayerData::LoadSelectedCharacter (CharacterFile.cpp). Players[sid] is recomputed from
 // the argument rather than using `this`.
 bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) {
     std::map<CharacterID, PlayerData::SavedCharacter>::iterator found =
@@ -1087,7 +1087,7 @@ bool PlayerData::CheckForCheats() {
 // ===========================================================================
 // PlayerData's equipment-list family -- retail FUN_06d4ec10 / FUN_06d4eeb0 / FUN_06d4efc0 /
 // FUN_06d4f100 / FUN_06d4f170 / FUN_06d4fc30, thiscall members of PlayerData spelled as free
-// functions (declared in server_playerdata.h). Four of the six open with the MP gate
+// functions (declared in PlayerData.h). Four of the six open with the MP gate
 // `!IsMPServer() || m_SelectedCharacter[0] != 0`.
 // ===========================================================================
 bool PlayerData::EquipGateOpen() const {

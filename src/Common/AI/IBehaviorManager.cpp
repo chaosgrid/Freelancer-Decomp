@@ -3,7 +3,7 @@
 //
 // The exported behavior-control API, UpdateBehaviorTick, the notification queue and the one
 // virtual OnEvent are here, and ConnectObjectDB. The class is declared in
-// common_iface.h.
+// IObjInspectImpl.h.
 //
 // Retail: Common.dll, Common\Ai\IBehaviorManager.cpp.
 
@@ -833,7 +833,7 @@ void IBehaviorManager::UpdateLevelCamera(bool enable)
 // IBehaviorManager — notification / delayed-callback queue
 // ============================================================================
 //
-// See NotificationNode (common_iface.h) for the layout. The queue's alloc/link/unlink
+// See NotificationNode (IObjInspectImpl.h) for the layout. The queue's alloc/link/unlink
 // primitives, the per-tick expiry walk, and the two delayed-op kinds
 // (QueueNotification/InsertNotification) a node's Mode selects.
 
@@ -1185,7 +1185,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // SetCurrentBehavior.
     // ========================================================================
 
-    // m_BehaviorTimerA/B/C accumulators (see common_iface.h). A's sum is stored first, then
+    // m_BehaviorTimerA/B/C accumulators (see IObjInspectImpl.h). A's sum is stored first, then
     // wrapped with fmod once it reaches 3.0f (DAT_063a0340). The new C is kept in a local for
     // OnEvaluateReadiness. Unordered does not wrap; fmod runs on the rounded value.
     bool timerAWrapped = false;

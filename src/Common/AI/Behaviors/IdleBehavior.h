@@ -33,7 +33,7 @@ class CIdleBehavior : public CBehavior  // retail: IdleBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (6, "Idle"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in common_behavior.h.
+    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
     explicit CIdleBehavior(int inTypeID);
     ~CIdleBehavior() override;
 

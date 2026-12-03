@@ -4,7 +4,7 @@
 // steering-frame builders are private to Common (AI/AISteerInternal.h).
 //
 // The idea classes (BaseIdea and its subclasses) are in src/Common/AI/Ideas/; SystemManager,
-// ThrustManager, AITarget and the timer table are in common_systemmanager.h. The definitions are
+// ThrustManager, AITarget and the timer table are in SystemManager.h. The definitions are
 // spread over src/Common/AI/ (the list is in the comment below the includes).
 //
 // Retail: Common.dll (062d6000..062ee000).
@@ -28,24 +28,24 @@
 // the steering-frame builders (BuildOrientationBasis, ComputeBankedSteeringFrame,
 // TurnHelper) and GenericWeightedPick. The idea classes themselves (BaseIdea and its
 // eleven subclasses) are in src/Common/AI/Ideas/; SystemManager, its ThrustManager, AITarget
-// and the timer table are in common_systemmanager.h.
+// and the timer table are in SystemManager.h.
 //
-// Definitions (src/Common/AI/): common_obstacleavoidance.cpp (ObstacleAvoidance, obstacle
-// candidates / heading blend, SystemManagerTimerTable::FindClosestObstacleToAvoid), common_crspline.cpp
-// (ICRSplineSegment), common_aiintercept.cpp (intercept / clearance / heading cones /
-// GetIfacePositionOrZero), common_aifirecontrol.cpp (SustainedThresholdTimer, weapon fire
-// control, the CM-dropper watcher), common_airaycast.cpp (ray / box / capsule tests,
-// bearings), common_aisteer.cpp (steering frames, TurnHelper), common_aitargetlist.cpp
-// (AITarget), common_sysmgr_formationleader.cpp (the SystemManager+0x1364 block), the idea
-// Update bodies in common_faceidea.cpp / common_dodgeidea.cpp / common_splinemoveidea.cpp,
-// and common_idea.cpp (GenericWeightedPick). Shared file-local helpers:
-// common_aisteer_internal.h.
+// Definitions (src/Common/AI/): SystemManagerTimerTable.cpp (ObstacleAvoidance, obstacle
+// candidates / heading blend, SystemManagerTimerTable::FindClosestObstacleToAvoid), ICRSplineSegment.cpp
+// (ICRSplineSegment), AIIntercept.cpp (intercept / clearance / heading cones /
+// GetIfacePositionOrZero), SystemManagerTimerTable.cpp (SustainedThresholdTimer, weapon fire
+// control, the CM-dropper watcher), AIRaycast.cpp (ray / box / capsule tests,
+// bearings), AISteer.cpp (steering frames, TurnHelper), AITargetList.cpp
+// (AITarget), SystemManagerFormationLeader.cpp (the SystemManager+0x1364 block), the idea
+// Update bodies in FaceIdea.cpp / DodgeIdea.cpp / SplineMoveIdea.cpp,
+// and Idea.cpp (GenericWeightedPick). Shared file-local helpers:
+// AISteerInternal.h.
 // ============================================================================
 
 // ----------------------------------------------------------------------------
 // ObstacleAvoidance -- per-ship forward-raycast obstacle steering.
 //
-// PathfindManager embeds it at +0x268 (common_pathfind.h; 0x268 + 0x318 == 0x580,
+// PathfindManager embeds it at +0x268 (PathfindManager.h; 0x268 + 0x318 == 0x580,
 // PathfindManager's size). Its ctor is inlined into PathfindManager's (FUN_062db3b0),
 // which also calls AttachOwner with the owning IBehaviorManager.
 // ----------------------------------------------------------------------------
@@ -222,17 +222,17 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
 // box, transformed to world space. Always returns true.
 bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& outSlot);
 
-// FUN_062e74e0 is SystemManagerTimerTable::GetOwnScanList (common_systemmanager.h), defined in
-// common_sysmgr_timertable.cpp. FUN_062dc840 / FUN_062dc590 are
+// FUN_062e74e0 is SystemManagerTimerTable::GetOwnScanList (SystemManager.h), defined in
+// SystemManagerTimerTable.cpp. FUN_062dc840 / FUN_062dc590 are
 // PathfindManager::ClassifyObstaclePhase /
-// UpdateHeadingBlend (common_pathfind.h). Both are defined in
-// common_obstacleavoidance.cpp.
+// UpdateHeadingBlend (PathfindManager.h). Both are defined in
+// ObstacleAvoidance.cpp.
 
 #include "Common/ICRSplineSegment.h"
 
 // LAB_062d68b0 and LAB_062d7950 are FaceIdea::Update and DodgeIdea::Update
-// (common_faceidea.cpp / common_dodgeidea.cpp); the steering helpers they share are in
-// common_aisteer.cpp (common_aisteer_internal.h).
+// (FaceIdea.cpp / DodgeIdea.cpp); the steering helpers they share are in
+// AISteer.cpp (AISteerInternal.h).
 
 // ----------------------------------------------------------------------------
 // TurnHelper::get_angular_throttle -- retail 0x062e28f0,

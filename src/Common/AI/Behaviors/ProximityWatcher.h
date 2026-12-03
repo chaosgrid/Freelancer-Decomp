@@ -39,7 +39,7 @@ struct ProximityWatcher
 
     // FUN_062c2af0. Recomputes the +0x14 zone flags for this tick. `sysMgr` is the Behavior
     // family's SysMgr; retail only ever uses `SysMgr + 0x14FC`, the AI steering element
-    // common_aisteer.h's GetSignedRadialClearanceToPoint / GetInterceptClearanceOfIface operate
+    // AISteerInternal.h's GetSignedRadialClearanceToPoint / GetInterceptClearanceOfIface operate
     // on. `refPoint` is the world point the zones are measured against (GotoBehavior passes
     // its m_ActiveTargetPos).
     void RecomputeZoneFlags(SystemManager* sysMgr, Vector const& refPoint);

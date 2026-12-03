@@ -7,10 +7,10 @@
 
 #include "StdAfx.h"
 #include "ChatSystemDlg.h"
-#include "ChatRdl.h"
+#include "ChatRdlNodeHolder.h"
 #include "RichEditText.h"
 #include "StarSystemList.h"     // GetSystemName
-#include "FLServer.h"
+#include "FLServerApp.h"
 #include "Server/IServerImpl.h" // Server, g_pSystemChatHook
 #include "Common/Text.h"        // StyleNode, TextNode, BinaryRDLWriter
 

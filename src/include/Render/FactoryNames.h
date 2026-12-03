@@ -1,12 +1,12 @@
 // Factory registration names of the RENDER DLLs: the strings RegisterComponent and CreateInstance
-// take, not interface ids (those are in dacom_iids.h).
+// take, not interface ids (those are in IIDs.h).
 //
 // Sources: docs/re/render.md and docs/re/shading.md. The names are retail's; none were invented.
 
 #pragma once
 
 // Factory registration names for RENDER DLLs -- the strings RegisterComponent /
-// CreateInstance take, not interface ids (those are in dacom_iids.h).
+// CreateInstance take, not interface ids (those are in IIDs.h).
 // Sources: docs/re/render.md, docs/re/shading.md.
 // Do not invent names.
 

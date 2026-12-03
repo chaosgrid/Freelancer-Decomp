@@ -1,7 +1,7 @@
 // The receivers of the server packets: each rebuilds the arguments of the call from
 // the packet and calls the matching IClient method in the game.
 //
-// RPCHandleServerPacket is the entry point (declared in RemoteServer_serverchannel_private.h).
+// RPCHandleServerPacket is the entry point (declared in ServerPacketReceivers.h).
 //
 // Retail: RemoteServer.dll.
 

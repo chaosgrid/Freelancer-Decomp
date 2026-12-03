@@ -36,7 +36,7 @@ extern "C"
 
 namespace
 {
-    const char* const g_LuaParserCpp = "LuaScriptParser.cpp";
+    const char* const g_LuaParserCpp = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp";
 
     lua_State* g_ThornLuaState = nullptr;
     bool g_LuaOpened = false;

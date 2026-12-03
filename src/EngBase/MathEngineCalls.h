@@ -1,4 +1,4 @@
-// Declarations shared by EngBase.cpp and EngBaseTypedChannel.cpp: the 3DMathEngine call wrappers
+// Declarations shared by EngBase.cpp and TypedChannel.cpp: the 3DMathEngine call wrappers
 // that both the channel code and the module entry file use.
 
 #pragma once

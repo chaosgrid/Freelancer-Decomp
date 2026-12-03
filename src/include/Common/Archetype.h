@@ -21,7 +21,7 @@
 
 #include <cstddef>
 
-// ?create_instance@Root@Archetype@@QBEJPAUIEngineInstance@@@Z. Defined in common_cobject.h;
+// ?create_instance@Root@Archetype@@QBEJPAUIEngineInstance@@@Z. Defined in Object.h;
 // declared here so archetypes do not have to include the object layer.
 struct IEngineInstance;
 #include <list>
@@ -31,7 +31,7 @@ struct IEngineInstance;
 
 struct IFileSystem;
 
-// Defined here rather than in common_cobject.h so that PlayerData (server_playerdata.h,
+// Defined here rather than in Object.h so that PlayerData (PlayerData.h,
 // +0x26c) can hold a std::list<CollisionGroupDesc> without the object layer.
 // sizeof 8; GetCollisionGroupDesc writes ushort id + float health.
 struct COMMON_API CollisionGroupDesc
@@ -114,7 +114,7 @@ static_assert(sizeof(SubObjectID::ShieldIDMaker) == 2, "ShieldIDMaker sizeof 2")
 
 // Retail Common.dll exports every member of this STL instantiation (VC6 std::list, 55
 // members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The port
-// exports the modern MSVC instantiation instead: the definition is in common_archetype_ships.cpp; other modules
+// exports the modern MSVC instantiation instead: the definition is in ArchetypeShips.cpp; other modules
 // import it through this declaration. It must precede the first use that would implicitly
 // instantiate the class, which is why it sits directly after the element type.
 #ifndef COMMON_EXPORTS
@@ -126,7 +126,7 @@ class INIReader;
 // 4-byte holder of a StringAlloc'd (StringCache-interned) string. Not MSVCP60 std::string.
 // Retail exports only clear() (no class-level export: no operator=). clear (06333e30) stores
 // the StringCache pool's shared empty string (DAT_0640a810) -- the pointer StringAlloc(null/"")
-// also returns -- so it is defined next to the pool in common_stringcache.cpp.
+// also returns -- so it is defined next to the pool in StringCache.cpp.
 struct CacheString
 {
     char const* m_Value;
@@ -350,7 +350,7 @@ namespace Archetype
         // mangled name does.
         CRootArchetype const& operator=(CRootArchetype const& other);
 
-        // Slot 1. INI_Reader API is the ported text/BINI reader (common_ini.h).
+        // Slot 1. INI_Reader API is the ported text/BINI reader (INIReader.h).
         virtual bool Read(INIReader& reader);  // retail: read
 
         // Slot 2.
@@ -632,14 +632,14 @@ namespace Archetype
     //
     // The per-map teardown (062fabb0 / 062facf0 / 062fae00 and the inline walks in
     // 062fa980) -- release loop, "%s has %d dangling references" FDUMP, scalar deleting
-    // dtor -- lives in Archetype::Free's per-record callbacks (common_archetypeloader.cpp);
+    // dtor -- lives in Archetype::Free's per-record callbacks (ArchetypeLoader.cpp);
     // ArchDB::Clear only empties the map.
     //
     // FUN_062fb1e0 / FUN_062fb260 (0x14-byte-element array copy / dtor) are likewise replaced
-    // by Loadout::Map's std::vector<EquipDesc> (common_goods.h).
+    // by Loadout::Map's std::vector<EquipDesc> (Goods.h).
     // ------------------------------------------------------------------------
 
-    // ArchDB's out-of-line pieces (common_archetype.cpp): the three dumps and the small-id
+    // ArchDB's out-of-line pieces (Archetype.cpp): the three dumps and the small-id
     // registry shared by every map.
     void ArchDBDumpNoNickname(char const* kindName);      // line 0x84
     void ArchDBDumpMiss(unsigned nicknameID);             // line 0x3c
@@ -817,7 +817,7 @@ namespace Archetype
     // retail: Load
     COMMON_API bool __cdecl LoadMesh(IFileSystem* filesys, long* engineIndex, int* animIndex);
 
-    // Table loaders (common_archetypeloader.cpp). int = ArchDB insert delta (0 = open fail /
+    // Table loaders (ArchetypeLoader.cpp). int = ArchDB insert delta (0 = open fail /
     // nothing added).
     // bool = reload (true → redefine on duplicate nickname). DataConfig passes false.
     COMMON_API int __cdecl LoadEquipment(char const* path, bool reload, ICliObjFactory* factory);

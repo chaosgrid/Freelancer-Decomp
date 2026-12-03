@@ -21,7 +21,6 @@
 #include "NPCs/NpcArchetypes.h"
 #include "SpaceSupport/SpacePop.h"         // SpawnRequest
 #include "RandomMissions/RandomMissionDB.h"
-#include "RandomMissions/RandomMissionGen.h"
 #include "Encounters/Formations.h"      // LoadFormation, ClearFormations
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"

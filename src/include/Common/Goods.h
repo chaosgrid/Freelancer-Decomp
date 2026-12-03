@@ -1,7 +1,7 @@
 // Umbrella over the headers of the goods, equipment, base and room declarations of Common.dll:
-// common_thornscript.h, common_hardpoint.h, common_roomdata.h, common_baseproperties.h,
-// common_equipdesc.h, common_goodinfo.h, common_basedata.h, common_loadout.h and
-// common_constants.h.
+// ThornScript.h, Hardpoint.h, RoomData.h, BaseProperties.h,
+// EquipDesc.h, GoodList.h, BaseData.h, Loadout.h and
+// Constants.h.
 //
 // Kept so that existing includes keep working; the declarations are in the narrow headers.
 // Linked into freelancer.exe; not MSVCP60 STL. See docs/re/common.md (goods, loadouts, bases,
@@ -38,9 +38,9 @@ struct CObject;
 struct CGoodDescList;
 class EquipDescList;
 
-// weighted_vector<T> lives in common_weighted_vector.h (included above).
+// weighted_vector<T> lives in WeightedVector.h (included above).
 
-// thorn.dll IScriptEngine: declared in thorn_iface.h (included above).
+// thorn.dll IScriptEngine: declared in Thorn.h (included above).
 
 #include "ThornScript.h"
 #include "Hardpoint.h"

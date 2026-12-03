@@ -50,14 +50,14 @@ namespace SpaceObj {
 //
 // Every placed member is proven by a load in pub::SpaceObj::Create (ESI = &info,
 // .text:06cf7cf7). Create copies them into its CShipCreateInfo request (built on
-// the stack, CEqObjCreateInfo ctor .text:06cf7d23, server_createinfo.h) and hands
+// the stack, CEqObjCreateInfo ctor .text:06cf7d23, CreateInfo.h) and hands
 // that to FUN_06d0a880, which copies it again (FUN_06d0af00) and fills
 // CShip::CreateParms from the copy. The "request +N" and "Parms +N" columns below
 // name those two hops. Retail offsets throughout; the last load is +0xbc, so the
 // retail size is at least 0xc0. Members Create never reads are placeholders.
 
 // CargoDesc -- one element of ShipInfo's cargo list (forward-declared in
-// server_pub.h for the OwnerList<CargoDesc> exports). Only the two dwords
+// Pub.h for the OwnerList<CargoDesc> exports). Only the two dwords
 // FUN_06d5f990 reads are known; retail's full size is not recovered, and
 // nothing in the port allocates one.
 struct CargoDesc {
@@ -68,7 +68,7 @@ struct CargoDesc {
 };
 
 struct ShipInfo {
-    // FUN_06d43820 (Server_ControllerExists, server_dlls.cpp) is called with &info
+    // FUN_06d43820 (Server_ControllerExists, Dlls.cpp) is called with &info
     // (.text:06cf7f60) and dereferences it as the controller's FLID; the same
     // dword is stored into the new controller-map entry's +0x10 (.text:06cf7fe1).
     unsigned int controllerID;       // +0x00
@@ -105,7 +105,7 @@ struct ShipInfo {
     // An INTEGER: FUN_06d0a880 FILDs the request copy (.text:06d0aa6d) into
     // Parms +0x0c HitPts.
     int hitPts;                      // +0xb0  request +0x68 (.text:06cf7ed4)
-    // +0xb4  not read by Create; Content's NPC ship spawn (NpcShip.cpp) writes 0.
+    // +0xb4  not read by Create; Content's NPC ship spawn (ContentNpcShip.cpp) writes 0.
     unsigned int Field_0xb4; // +0xb4  not read by pub::SpaceObj::Create; Content's NPC ship spawn writes 0
     // +0xb8  request +0xe8 (.text:06cf7ee1); when `& 0x3fffffff` is nonzero, FUN_06d0a880
     // passes it to FUN_06cef3b0(Id, 1) (.text:06d0ad30 / 06d0ad36), the mark list
@@ -118,12 +118,12 @@ struct ShipInfo {
 // (?CreateSolar@SpaceObj@pub@@YAHAAIABUSolarInfo@12@@Z, .text:06cf80d0).
 //
 // Placed from the loads in pub::SpaceObj::CreateSolar (ESI = &info, .text:06cf80ed)
-// into its CSolarCreateInfo request (server_createinfo.h) and from there by
+// into its CSolarCreateInfo request (CreateInfo.h) and from there by
 // FUN_06d0a200 into CSolar::CreateParms (FUN_06d0a770 ctor). Retail offsets; the last
 // load is +0xcc.
 struct SolarInfo {
     // +0x00  not read by CreateSolar. Both Content writers store the creating mission's
-    // controller id (MissionObject.cpp solar spawn, RandomMissionMachine.cpp), as ShipInfo's
+    // controller id (MissionObjectSpawn.cpp solar spawn, RandomMissionMachine.cpp), as ShipInfo's
     // +0x00 holds the controller id pub::SpaceObj::Create checks (.text:06cf7f60).
     unsigned int controllerID;
     unsigned int solarArchID;        // +0x04  request +0x08 (.text:06cf818c), Archetype::GetSolar (.text:06cf8254)
@@ -156,7 +156,7 @@ struct SolarInfo {
 };
 
 // LootInfo — passed to pub::SpaceObj::CreateLoot (.text:06cf84a0), which copies it
-// field by field into one 0x6c-byte FLootRecord (server_gameobject.h) and hands that to
+// field by field into one 0x6c-byte FLootRecord (GameObjectEvents.h) and hands that to
 // StarSystem::CreateLoot (FUN_06d08a40) in mode 4. The names follow the record slot each
 // field lands in (.text:06cf8503-06cf85c6); highest offset read is +0x64.
 struct LootInfo {

@@ -1,7 +1,7 @@
 // The Thorn entity control interfaces: the small DACOM facets that thorn.dll queries off the
 // object a script is attached to (transform, camera, script, compound, IK, light).
 //
-// thorn.dll queries them by IID (Iids::g_GeoTransformControl and friends, in dacom_iids.h) and calls
+// thorn.dll queries them by IID (Iids::g_GeoTransformControl and friends, in IIDs.h) and calls
 // slots on them. freelancer.exe implements them, as several facets of one attach object
 // (Client/Gf/ScriptBase.cpp in retail; here Thorn_Component and its per-entity-type subclasses).
 //
@@ -16,12 +16,12 @@
 //
 // A Thorn scene drives the world through small DACOM facets QI'd off whatever object the
 // script is attached to: one for the transform, one for the camera, one for lights, and so on.
-// thorn.dll QIs them by IID (Iids::g_GeoTransformControl and friends, all in dacom_iids.h) and
+// thorn.dll QIs them by IID (Iids::g_GeoTransformControl and friends, all in IIDs.h) and
 // then calls slots on them. freelancer.exe implements them, as several facets of one attach
 // object -- Client/Gf/ScriptBase.cpp in retail; here Thorn_Component
-// (src/freelancer/Client/gf_thorn_component.cpp) and its per-entity-type subclasses in
+// (src/Freelancer/Client/GameFlow/Thorn/ThornComponent.cpp) and its per-entity-type subclasses in
 // gf_thorn_*.cpp. A second, much smaller implementation of IGeoTransformControl alone lives in
-// space_camera_script.cpp.
+// ScriptCamera.cpp.
 //
 // WHERE THE SIGNATURES COME FROM. thorn.dll's side of this contract is ported, so a Thorn call
 // site is a trace of what retail pushes; where the freelancer side's slot shape disagreed, the
@@ -90,7 +90,7 @@ struct IScriptControl : IDAComponent
 
 // "1.11_ICompoundControl" -- compound and deformable entities: motions, hardpoints, floor
 // height. Ten slots (Thorn_Component 0x005cc6e0..0x005cc704); the identity table continues
-// with the Thorn object's own thiscall virtuals (gf_thorn_component.h), not with this interface.
+// with the Thorn object's own thiscall virtuals (ThornComponent.h), not with this interface.
 // Thorn_Compound 0x005ccf78.., Thorn_Deformable 0x005cd1f8.. implement it.
 struct ICompoundControl : IDAComponent
 {
@@ -100,7 +100,7 @@ struct ICompoundControl : IDAComponent
     // therefore has a name of its own: recovered from the retail bodies where they say what the
     // slot does, the facet's prefix plus the slot number where they do not.
     //
-    // 3 / 4: START_MOTION / its stop, with the motion descriptor (thorn_iface.h
+    // 3 / 4: START_MOTION / its stop, with the motion descriptor (Thorn.h
     // ThornMotionEventDesc). Compound FUN_004513b0 / FUN_00451450, Deformable LAB_00452240 /
     // LAB_004523a0.
     virtual Genresult DACOM_API StartMotion(void* desc) = 0;  // 3
@@ -186,7 +186,7 @@ struct ILightControl : IDAComponent
 // (a D3DLIGHT8) out of the engine light, 8 LAB_00453420 reads the direction back. ThornScene
 // passes the light props' +0x20 (On), +0x28 (the embedded D3DLIGHT8) and +0x0c (Direction) to
 // exactly these. The D3DLIGHT8 travels as void*: freelancer keeps its own FD3dLight8 layout
-// (engine_light.h) and Thorn only forwards the blob.
+// (EngineLight.h) and Thorn only forwards the blob.
 struct ID3DLightControl : IDAComponent
 {
     virtual Genresult DACOM_API SetOn(int on) = 0;                   // 3
@@ -202,13 +202,13 @@ struct ID3DLightControl : IDAComponent
 // a scene entity puts the fog table there instead of the D3D light table.
 // Ten slots; the widths are Thorn_Component's defaults (0x005cc5b4..0x005cc5d8): 3..6 and
 // 11..12 LAB_00454190 (one argument), 7..8 LAB_0044fcd0 (three), 9..10 LAB_0044fce0 (two).
-// Thorn_Scene's table 0x005cdec0 is the one implementation (FThorn_Scene, gf_thorn_scene.cpp).
+// Thorn_Scene's table 0x005cdec0 is the one implementation (FThorn_Scene, ThornScene.cpp).
 // Names and argument types read off that table (LAB_00454450..FUN_00454690): the colour is
 // three ints whose low bytes are kept (LAB_00454500), and slots 11 / 12 exchange the 0x20-byte
 // block {+0 on, +1 table, +4 int colour[3], +0x10 mode, +0x14 start, +0x18 end, +0x1c density}
-// (ThornFog8, thorn_iface.h) through the facet's own slots 3/5/7/9 and 4/6/8/10. thorn.dll FUN_06f43140 passes the colour
+// (ThornFog8, Thorn.h) through the facet's own slots 3/5/7/9 and 4/6/8/10. thorn.dll FUN_06f43140 passes the colour
 // ints straight from that block (0x06f431bb ADD ESI,0x13c; PUSH ESI).
-struct ThornFog8; // thorn_iface.h
+struct ThornFog8; // Thorn.h
 struct IFogControl : IDAComponent
 {
     virtual Genresult DACOM_API SetOn(unsigned char on) = 0;                          // 3

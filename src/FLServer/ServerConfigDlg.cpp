@@ -12,7 +12,7 @@
 #include <imm.h>
 
 #include "ServerConfigDlg.h"
-#include "FLServer.h"           // g_App, ServerControl
+#include "FLServerApp.h"           // g_App, ServerControl
 #include "RichEditText.h"
 #include "Port/MsvcrtCompat.h"      // MsvcrtAtoi
 #include "Server/PlayerDB.h"    // Players

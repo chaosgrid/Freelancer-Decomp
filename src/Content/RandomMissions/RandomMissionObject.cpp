@@ -14,16 +14,16 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
-#include "Core/ContentSort.h"        // ContentSort (VC6 std::sort, FUN_06f4a9f0's tail)
+#include "Core/Sort.h"        // ContentSort (VC6 std::sort, FUN_06f4a9f0's tail)
 #include "Core/ContentStageNames.h"
 #include "NPCs/Cargo.h"              // PickFactionShipLineArch (TU44)
 #include "SpaceSupport/DockQueues.h"         // PlaceFormationBlocks (TU53)
-#include "Encounters/EncounterParams.h"    // EncounterShip
+#include "Encounters/EncounterParameters.h"    // EncounterShip
 #include "Encounters/Formations.h"         // SetMatrixIdentity
 #include "NPCs/FactionProps.h"
 #include "Missions/MissionObjList.h"     // CreateObjListDirective, CObjListGotoShip (TU40)
 #include "NPCs/NpcNames.h"           // NpcNameRequest / BuildNpcName (TU42)
-#include "NPCs/NpcShip.h"            // CContentNpcShipParams (TU43)
+#include "NPCs/ContentNpcShip.h"            // CContentNpcShipParams (TU43)
 #include "NPCs/NpcArchetypes.h"           // NpcShipArch
 #include "Missions/ObjListDirective.h"
 #include "Encounters/RandomEncounters.h"   // TU31 classes
@@ -187,7 +187,7 @@ void CRandomMissionObject::AddPlayerName(std::wstring const& name)
 void CRandomMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
                                                 void const* messageParms)
 {
-    // SMControllerEvent (common_net.h, Common.dll's export) keeps the message id as a plain int
+    // SMControllerEvent (Net.h, Common.dll's export) keeps the message id as a plain int
     // in its +0x08 field (named ControllerId there); the readers in OnStateEvent cast it back.
     CSMControllerEvent event((int)messageID, messageParms);
     Process(&event);

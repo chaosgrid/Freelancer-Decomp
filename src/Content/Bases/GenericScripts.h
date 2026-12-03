@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-struct CharacterBehaviorDescription;   // common_iface.h
+struct CharacterBehaviorDescription;   // IObjInspectImpl.h
 
 // The [GenericScripts] set_segment names: the .data 06fce380 {value, name} table that
 // FUN_06f01d70 matches (stricmp); each value is its index. The codes are retail's own.

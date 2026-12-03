@@ -8,7 +8,7 @@
 #include "StdAfx.h"
 
 #include "FLSummaryForm.h"
-#include "FLServer.h"           // g_App
+#include "FLServerApp.h"           // g_App
 #include "FLServerDoc.h"        // CFLServerDoc::GetAverageLoad / GetStats
 #include "ResourceStrings.h"    // LoadResourceString
 #include "RichEditText.h"       // SetRichEditText

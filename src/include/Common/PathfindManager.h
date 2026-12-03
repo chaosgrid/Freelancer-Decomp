@@ -1,7 +1,7 @@
 // PathfindManager: the AI path-finding and obstacle-avoidance manager of Common.dll, with its user
 // zones and avoidance records.
 //
-// PathfindManager+0x268 holds the ObstacleAvoidance (common_aisteer.h).
+// PathfindManager+0x268 holds the ObstacleAvoidance (AISteer.h).
 //
 // Retail: Common.dll, class PathfindManager.
 
@@ -48,8 +48,8 @@ enum AvoidRecordKind
 //
 // Layout: every field below is placed from the ctor's own stores and, where named, from the
 // readers cited on the field. Offset-named members are fields whose type is confirmed but
-// whose meaning is not recovered. Definitions: common_pathfind.cpp and
-// common_obstacleavoidance.cpp.
+// whose meaning is not recovered. Definitions: PathfindManager.cpp and
+// ObstacleAvoidance.cpp.
 // ============================================================================
 class PathfindManager
 {
@@ -65,7 +65,7 @@ public:
     //   Invert     the probe's answer is flipped when non-zero (tested as a whole dword);
     //   targetKey  an object id; mode 2 looks it up with Owner->ObjectDb->FindByID(&targetKey).
     // Its one builder, Server.dll pub::AI::SubmitState (.text:06d5c957..06d5cb56), fills
-    // exactly these fields from SetZoneBehaviorParams (see server_pub.cpp).
+    // exactly these fields from SetZoneBehaviorParams (see Pub.cpp).
     struct UserZone
     {
         // Not exported: every module compiles its own copy. Common's is FUN_062db740
@@ -162,7 +162,7 @@ public:
     // (padded by 750 / 250 and m_CoastDistanceFrom300) holds the ship and lies closest to the target from
     // the own scan list and a 20000-radius spatial query; commits a State 1 escape or asks
     // NudgeObstaclePathPoint for a deflection point (State 0). 4 = nothing reacts, 0 = a commit,
-    // otherwise NudgeObstaclePathPoint's non-zero result. Definition: common_obstacleavoidance.cpp.
+    // otherwise NudgeObstaclePathPoint's non-zero result. Definition: ObstacleAvoidance.cpp.
     int ClassifyObstaclePhase();
 
     // FUN_062dc590, RET 4.
@@ -170,13 +170,13 @@ public:
     // an expired timer or a clear m_BlendEnabled reset Reaction (State 3, Heading 0); otherwise
     // Reaction.Heading turns from m_BlendStart towards TargetPosition by the elapsed fraction of
     // the blend (snapping when within acos(0.999)), State 2. Definition:
-    // common_obstacleavoidance.cpp.
+    // ObstacleAvoidance.cpp.
     void UpdateHeadingBlend(float dt);
 
     // The sub-record at +0x16C. Its ctor is inlined into PathfindManager's: the member at
     // record+0x1C gets the ICF-folded empty ctor 0x06261260 (`MOV EAX,ECX; RET`), then
     // FUN_062db7a0 (ResetState) runs on the record; it is also called from .text:062dd87b.
-    // Field names follow common_aisteer.h's heading-blend table (readers
+    // Field names follow AISteer.h's heading-blend table (readers
     // ClassifyObstaclePhase / UpdateHeadingBlend, PathfindManager+0x16C..+0x19F).
     struct ObstacleReaction
     {
@@ -322,5 +322,5 @@ static_assert(sizeof(PathfindManager) == 0x580,
 // ObjectDb->GetZoneDB()->slot 0() -- retail makes the GetZoneDB / slot-0 pair twice and keeps
 // the second result (.text:062db7cc-062db7e6). Without one: m_PhysSystemID = 0. The zone
 // database's type has no published interface; its slot 0 is the PhySys system id getter the
-// launcher line-of-fire probe also calls (common_aifirecontrol.cpp).
+// launcher line-of-fire probe also calls (AIFireControl.cpp).
 struct IObjDB;

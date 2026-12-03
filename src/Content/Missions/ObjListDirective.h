@@ -62,7 +62,7 @@ public:
 // the head); FUN_06ecfa90 is that teardown as an unwind action.
 // Used by the mission ship slot (+0x58), the [m_ObjList] map (+0x100), the guides' directive
 // lists and the ship base's queue (CContentShipBase::Directives, +0x158). Lives here rather
-// than in MissionObject.h so that ShipBase.h can hold one.
+// than in MissionObject.h so that ContentShipBase.h can hold one.
 class MissionDirectiveList
 {
 public:

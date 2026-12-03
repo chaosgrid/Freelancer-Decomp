@@ -1,16 +1,16 @@
 # EquippedObj: client equipment FX
 
-For every piece of equipment, the client game object of a ship or solar creates a small notifier wrapper (`ClientEquip`) and puts it into the list of the object (`+0xb8`, count at `+0xbc`). The game object is `FClientGameobj` (`src/freelancer/Client/Space/client_gameobj.*`; `Client\Space\EquippedObj.cpp` in the original). The wrappers react to equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and particles.
+For every piece of equipment, the client game object of a ship or solar creates a small notifier wrapper (`ClientEquip`) and puts it into the list of the object (`+0xb8`, count at `+0xbc`). The game object is `FClientGameobj` (`src/Freelancer/Client/Space/client_gameobj.h`, `src/Freelancer/Client/Space/Objects/GameObj.cpp`; `Client\Space\EquippedObj.cpp` in the original). The wrappers react to equipment events (firing, a hit, switching on), are updated every frame, and play sounds, lights and particles.
 
 This page describes the structure. Facts about single functions are in the comments at the functions.
 
-Port files, under `src/freelancer/Client/Space/`:
+Port files, under `src/Freelancer/Client/Space/`:
 
-- `Effects/client_equip_fx.{h,cpp}`: factory, cleanup, rebuild.
-- `client_gameobj.*`: list initialisation.
-- `client_equipped_obj.cpp`: equipment messages.
-- `Effects/cli_launcher.*`: firing, activation, explosion.
-- `Effects/cli_tractor_beam.cpp`.
+- `Effects/ClientEquipFX.{h,cpp}`: factory, cleanup, rebuild.
+- `client_gameobj.h`, `Objects/GameObj.cpp`: list initialisation.
+- `Objects/EquippedObj.cpp`: equipment messages.
+- `Effects/CliLauncher.*`: firing, activation, explosion.
+- `Effects/CliTractorBeam.cpp`.
 
 ## Structure
 
@@ -68,5 +68,5 @@ The client entry of firing is `FClientEquippedObj::HandleEquipMsg` (operations `
 
 ## Known gaps
 
-- The ammo of the launchers of the player is taken out of the inventory item after each shot (`FCliLauncherFx::TryFire`, through `RemovePlayerEquipRetail` in `Core/player_state.cpp`).
-- Where the port still differs from the original in this area, the comments at the functions in `client_equip_fx.cpp`, `cli_launcher.cpp`, `client_gameobj.cpp` and `client_equipped_obj.cpp` say so. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- The ammo of the launchers of the player is taken out of the inventory item after each shot (`FCliLauncherFx::TryFire`, through `RemovePlayerEquipRetail` in `Core/Player.cpp`).
+- Where the port still differs from the original in this area, the comments at the functions in `ClientEquipFX.cpp`, `CliLauncher.cpp`, `GameObj.cpp` and `EquippedObj.cpp` say so. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

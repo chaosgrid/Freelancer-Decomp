@@ -1,7 +1,7 @@
 // The Dock behavior: the state machine that flies an NPC ship to a base, ship or trade lane and
 // docks with it.
 //
-// The class is declared in common_dockbehavior.h. States run from the goto leg and the approach
+// The class is declared in DockBehavior.h. States run from the goto leg and the approach
 // through the dock request and reply to the final move onto the dock hardpoints (EnterState,
 // UpdateApproachTail); the request reply arrives through the IObjAffect::RequestCB base.
 //
@@ -26,9 +26,9 @@
 
 // Retail pushes float parameters to the MoveIdea/FaceIdea setters as raw dword
 // bit patterns (`PUSH 0x3eb2b8c3`), so the call sites below reinterpret rather
-// than convert (BitCast) -- the same convention common_idea.cpp uses.
+// than convert (BitCast) -- the same convention Idea.cpp uses.
 
-// DockBehavior; layout notes are in common_dockbehavior.h. Ghidra misreads register reuse in
+// DockBehavior; layout notes are in DockBehavior.h. Ghidra misreads register reuse in
 // this neighbourhood, so the raw listing is the source.
 
 // ----------------------------------------------------------------------------

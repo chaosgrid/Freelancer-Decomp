@@ -2,7 +2,7 @@
 // zone shapes that ZONE::Intersect calls.
 //
 // A zone has a shape (sphere, ellipsoid, box, cylinder, ring or mesh), a transform, properties
-// and an immersion test for a point. Declared in common_zone.h.
+// and an immersion test for a point. Declared in Zone.h.
 //
 // Floating point: retail evaluates on the x87 stack at 53-bit precision and rounds only where it
 // stores a float. A value retail keeps on the stack is a double here, a value retail stores to a
@@ -10,7 +10,7 @@
 // +0x3c, +0x40, +0x48) return double. Comparisons are written (`!(a >= b)` and the like) so that
 // an unordered (NaN) operand takes the same branch as retail.
 //
-// The frustum and sphere culling is in common_zone_cull.cpp.
+// The frustum and sphere culling is in ZoneCull.cpp.
 //
 // Retail: Common.dll, Common\Systems.cpp (RTTI .?AUZONE@@).
 

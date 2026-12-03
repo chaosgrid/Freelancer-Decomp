@@ -11,7 +11,7 @@
 #include "Common/CmnMisc.h"
 #include "Server/StarSystem.h"
 #include "Space/SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "gf/BaseDB.h"
+#include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h" // ServerSetReputationInfo / PayloadServerActivateObject (AddPlayer MP walk)
 #include "DALib/MD5Hash.h"      // MD5HASH_API: Server exports its implicit members like retail
@@ -30,7 +30,7 @@
 
 #pragma comment(lib, "winmm.lib")
 
-// Forward declaration for IClient (defined in rpc_iclient.h)
+// Forward declaration for IClient (defined in IClient.h)
 class IClient;
 
 // ===========================================================================

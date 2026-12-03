@@ -68,7 +68,7 @@ void CStarSystem::RemoveDockingSolar(CSrvGameObject* obj)
     }
 }
 
-// FUN_06d0c970. See server_sysdb.h.
+// FUN_06d0c970. See StarSystem.h.
 void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
 {
     ::CSrvShip* const dockingShip = static_cast< ::CSrvShip*>(shipObj);
@@ -154,7 +154,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
         dockingShip->m_DockExitTimer = 0.0f;
 }
 
-// FUN_06d0cc00. See server_sysdb.h.
+// FUN_06d0cc00. See StarSystem.h.
 void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vector const& pos, Matrix const& orient)
 {
     unsigned int bits = 0;
@@ -222,7 +222,7 @@ void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigne
     }
 }
 
-// FUN_06d0cee0. See server_sysdb.h.
+// FUN_06d0cee0. See StarSystem.h.
 void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dockPortIndex)
 {
     if (shipObj->Csimple()->m_OwnerPlayer != 0)
@@ -244,7 +244,7 @@ void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dock
     static_cast< ::CSrvShip*>(shipObj)->ApplyLaunchInvincibility();  // FUN_06d01110
 }
 
-// Four StarSystem members GameObject / EqObj reach through m_OwnerSystem; see server_sysdb.h.
+// Four StarSystem members GameObject / EqObj reach through m_OwnerSystem; see StarSystem.h.
 
 // FUN_06d0cfa0: ships first, then solars.
 void CStarSystem::NotifyObjectLeft(unsigned int objID)
@@ -257,7 +257,7 @@ void CStarSystem::NotifyObjectLeft(unsigned int objID)
         node->data->OnObjectLeftSystem(objID);
 }
 
-// FUN_06d0d000. See server_sysdb.h.
+// FUN_06d0d000. See StarSystem.h.
 void CStarSystem::RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms)
 {
     // Read unguarded.
@@ -292,7 +292,7 @@ void CStarSystem::RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms)
     obj->LeaveSystem(outParms);
 }
 
-// FUN_06d0d100. See server_sysdb.h.
+// FUN_06d0d100. See StarSystem.h.
 void CStarSystem::AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vector const& pos, Matrix const& orient)
 {
     parms->systemID = m_SystemInfo->m_NicknameID;
@@ -327,7 +327,7 @@ void CStarSystem::AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vecto
 }
 
 // ===========================================================================
-// The dock queue at StarSystem+0x14 (server_sysdb.h, SystemDockNode).
+// The dock queue at StarSystem+0x14 (StarSystem.h, SystemDockNode).
 // ===========================================================================
 
 // Retail's `[watcher] - 8` back to the wrapper, with its null test. The Watchable is a
@@ -340,7 +340,7 @@ CSrvGameObject* SystemDockEntry::WatchedObject(BaseWatcher const& watcher)
     return static_cast<CSrvGameObject*>(static_cast<IObjRW*>(const_cast<CWatchable*>(target)));
 }
 
-// FUN_06d0d370. See server_sysdb.h.
+// FUN_06d0d370. See StarSystem.h.
 void CStarSystem::QueueDock(CSrvGameObject* object, CSrvGameObject* target,
                             unsigned int const* baseID, bool const* land)
 {
@@ -365,7 +365,7 @@ void CStarSystem::QueueDock(CSrvGameObject* object, CSrvGameObject* target,
     ++m_DockQueueSize;
 }
 
-// FUN_06d0d8a0. See server_sysdb.h for the map.
+// FUN_06d0d8a0. See StarSystem.h for the map.
 bool CStarSystem::ActivateObject(CSrvGameObject* obj, bool on, unsigned int index)
 {
     CSrvEqObj* const eq = dynamic_cast<CSrvEqObj*>(obj);
@@ -724,7 +724,7 @@ void CStarSystem::BroadcastFuse(ServerBurnFuseInfo const& info)
     }
 }
 
-// FUN_06d0e7a0. See server_sysdb.h for the map.
+// FUN_06d0e7a0. See StarSystem.h for the map.
 void CStarSystem::SendTractorObjects(unsigned int const& skipPlayerID, TractorObjectsInfo const& info)
 {
     // Every player but SkipPlayerId that sees the tractoring object gets the target ids it
@@ -922,7 +922,7 @@ void CStarSystem::RemoveCargo(CSrvGameObject* obj, unsigned short equipID, int c
     }
 }
 
-// FUN_06d0ed40. See server_sysdb.h for the map.
+// FUN_06d0ed40. See StarSystem.h for the map.
 void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int space, unsigned short tractorID)
 {
     // Not null-tested before use.
@@ -1015,7 +1015,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     cl->m_Units = 0;
 }
 
-// FUN_06d0efe0. See server_sysdb.h for the map.
+// FUN_06d0efe0. See StarSystem.h for the map.
 void CStarSystem::UseItem(CSrvGameObject* obj, unsigned short equipID, int count)
 {
     // The (& 3) narrowing is not null-tested.

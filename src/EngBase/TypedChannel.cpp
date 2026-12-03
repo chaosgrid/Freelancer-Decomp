@@ -1,7 +1,7 @@
 // The typed animation channels: scalar, vector, quaternion and position+quaternion channels with
 // their play-header binding, interpolation, ticking, sampling and overlay handling.
 //
-// The classes are declared in EngBase.h; the mixer and the engine create channels through
+// The classes are declared in TypedChannel.h; the mixer and the engine create channels through
 // NewTypedChannelWithOwner and NewTypedChannelWithArchetype.
 //
 // Retail: EngBase.dll, the typed channel classes.

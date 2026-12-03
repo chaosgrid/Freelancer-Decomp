@@ -14,10 +14,10 @@
 #include <vector>
 
 struct BaseCommodity;          // BaseDB.h (TU17 market list element, 8 bytes)
-struct CContentNpcShipParams;   // NpcShip.h (TU43)
-struct EncounterShip;          // EncounterParams.h (TU29 ship line, 0x38)
+struct CContentNpcShipParams;   // ContentNpcShip.h (TU43)
+struct EncounterShip;          // EncounterParameters.h (TU29 ship line, 0x38)
 struct NpcShipArch;            // NpcArchetypes.h (TU42)
-struct CSystemInfo;             // m_SystemInfo.h (TU58)
+struct CSystemInfo;             // SystemInfo.h (TU58)
 
 // A cargo candidate of the TU44 generator, retail 12 bytes (element copy FUN_06f36ef0).
 struct CargoPick

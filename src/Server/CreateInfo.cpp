@@ -2,7 +2,7 @@
 // create records), plus the math-engine helpers of StarSys.cpp (matrix and quaternion
 // conversion), and ServerLootDesc::Init, the loot record's constructor.
 //
-// The create-info constructors, destructor and clear() are inline in server_createinfo.h, which
+// The create-info constructors, destructor and clear() are inline in CreateInfo.h, which
 // also documents the records.
 //
 // Retail: Server.dll.
@@ -20,7 +20,7 @@
 
 // Ghidra loses the register-held quaternion dwords in FUN_06d07690 (`unaff_EBX` /
 // `unaff_ESI` are the math engine's out-parameter); trust the disassembly.
-// FUN_06d5ff70. See server_createinfo.h. Neither the manager nor the result is tested.
+// FUN_06d5ff70. See CreateInfo.h. Neither the manager nor the result is tested.
 // Retail never initialises the out slot; the port seeds it with null rather than stack
 // residue (every caller dereferences the result either way).
 CI3DMathEngine* Server_Acquire3DMathEngine()
@@ -67,7 +67,7 @@ void Server_QuatToMatrix(Matrix& out, Quaternion const& in)
 }
 
 // CEqObjCreateInfo / CShipCreateInfo / CSolarCreateInfo's ctor, dtor and clear() are INLINE
-// in server_createinfo.h: retail compiled them from a shared header into both Server.dll
+// in CreateInfo.h: retail compiled them from a shared header into both Server.dll
 // and rpclocal.dll.
 
 // FUN_06d07690 -- CShipCreateInfo fill (cdecl).

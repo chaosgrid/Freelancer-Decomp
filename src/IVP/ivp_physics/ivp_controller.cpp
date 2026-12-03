@@ -156,7 +156,7 @@ void IVP_Controller_Reconcile_Associated_Cores(IVP_Environment* const* Environme
 
 // ============================================================================
 // IVP_Controller_Independent / IVP_Controller_Motion (declared, with their RTTI and
-// vftables, in ivp_controller.h). IVP_Controller_Golem (common_physys.cpp) derives
+// vftables, in ivp_controller.h). IVP_Controller_Golem (FLControllerGolem.cpp) derives
 // from Motion.
 // ============================================================================
 
@@ -243,7 +243,7 @@ IVP_CONTROLLER_PRIORITY IVP_Controller_Motion::get_controller_priority()
 }
 
 // Vftable slot 4, LAB_06342d60 (RET 8). The same PD servo as IVP_Controller_Golem's slot 4
-// (LAB_06343150, common_physys.cpp) minus its extrapolation step, body-shift correction,
+// (LAB_06343150, FLControllerGolem.cpp) minus its extrapolation step, body-shift correction,
 // error accumulator and both teleport gates, and with one different term: the angular
 // damping uses AngularDampFactor (+0x50) where the golem uses DampFactor. Retail never
 // dispatches it on a live golem (the golem overrides slot 4), but the class is concrete.

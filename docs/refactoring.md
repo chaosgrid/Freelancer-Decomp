@@ -140,7 +140,7 @@ the original module the code comes from, or says that the file exists only in th
   floating-point conversion keeps `static_cast` where `(type)x` makes the compiler compute or
   store intermediate values differently (about 1,800 places).
 - Read the bits of a value as another type with `BitCast`, and store bits into an existing object
-  with `BitCopy` (`src/include/bit_cast.h`). A float result of `BitCast` can pass through the x87
+  with `BitCopy` (`src/include/Port/BitCast.h`). A float result of `BitCast` can pass through the x87
   unit, so use it only for bits that are a float value; where a float object receives bits that
   may be anything (an integer or a pointer kept in a float slot, a field read from a file or a
   packet), use `BitCopy`, which is exact for every bit pattern.
@@ -163,7 +163,7 @@ the original module the code comes from, or says that the file exists only in th
 
 - Replace a bare number by an existing enum or named constant when its meaning is certain.
   Keep its width and sign. Do not merge values of different kinds into one enum.
-- A string resource id is an enumerator of `StringID` (`src/include/string_ids.h`), which
+- A string resource id is an enumerator of `StringID` (`src/include/Resources/StringIDs.h`), which
   carries the original text. A new id gets an enumerator there.
 
 ## Functions and classes
@@ -181,9 +181,9 @@ the original module the code comes from, or says that the file exists only in th
   destroyed later than before. The rewrite stays when the behaviour is the same (see
   [Closeness to the original](#closeness-to-the-original)).
 - Use the shared helpers in place of their long forms: `ObjectCast<T>` and `IsObjectClass`
-  (`common_cobject.h`) for a class test of a `CObject`, `WatchedObject` (`common_iface.h`) for
-  the object a watcher holds, `MatrixSetIdentity` and `TransformSetIdentity` (`math3d.h`),
-  `TextOrEmpty` (`text_or_empty.h`) for a text that may be null, and the `Hide`, `Show`,
+  (`Object.h`) for a class test of a `CObject`, `WatchedObject` (`IObjInspectImpl.h`) for
+  the object a watcher holds, `MatrixSetIdentity` and `TransformSetIdentity` (`Math3D.h`),
+  `TextOrEmpty` (`TextOrEmpty.h`) for a text that may be null, and the `Hide`, `Show`,
   `Disable` and `Enable` members of `CWinControl` for a constant visibility or state.
 - A vector or matrix set from constants is one braced assignment (`pos = {0.0f, 0.0f, 0.0f};`).
   Common's physics and AI code writes the components one by one where a braced assignment would
@@ -229,7 +229,7 @@ not yet listed:
 - A fix for a case that can almost never occur and that changes nothing observable gets at most
   a comment at the place, and no row in the lists.
 - A fix that changes how the unmodified game looks or plays is optional: it sits behind a switch
-  in `src/include/optional_fixes.h` and is off by default.
+  in `src/include/Port/OptionalFixes.h` and is off by default.
 - Where the code behaves differently from the original for another reason, the difference is
   listed in [deviations.md](deviations.md); a difference only in source form or compiled code is
   not listed.

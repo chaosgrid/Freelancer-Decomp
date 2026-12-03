@@ -1,11 +1,11 @@
 // FLServer.exe crash reporting: an unhandled-exception filter that closes a hosted DirectPlay
 // session and hands the crash to Dr. Watson (dw15.exe).
 //
-// MFC-free header: CrashReport.cpp is a non-MFC translation unit (dalib_net.h,
-// common_errorhandler.h).
+// MFC-free header: CrashReport.cpp is a non-MFC translation unit (Net.h,
+// ErrorHandler.h).
 //
 // Retail: FLServer.exe. The same code is in freelancer.exe (the client's copy is in
-// src/freelancer/Client/main.cpp); retail links two copies, so does the port.
+// src/Freelancer/Client/Core/Main.cpp); retail links two copies, so does the port.
 
 #pragma once
 

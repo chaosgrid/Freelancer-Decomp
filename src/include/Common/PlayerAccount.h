@@ -1,6 +1,6 @@
 // CPlayerAccount, the player account record with its MD5 name and verification hashes.
 //
-// Implemented in Core/common_playeraccount.cpp.
+// Implemented in Core/PlayerAccount.cpp.
 //
 // Retail: Common.dll, class CPlayerAccount.
 
@@ -18,7 +18,7 @@
 // Static: g_dwAccountIndex at RVA 0x19CEB4
 // ---------------------------------------------------------------------------
 
-class CMD5Hash; // md5hash.h (DALib)
+class CMD5Hash; // MD5Hash.h (DALib)
 
 class COMMON_API CPlayerAccount
 {

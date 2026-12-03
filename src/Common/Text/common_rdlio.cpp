@@ -2,8 +2,8 @@
 // XMLReader and XMLWriter.
 //
 // They convert between text markup and a RenderDisplayList; the binary streams are in
-// BinaryRDLReader.cpp. The node classes are in common_rdlnodes.cpp, the list itself in
-// common_renderdisplaylist.cpp.
+// BinaryRDLReader.cpp. The node classes are in RDLNodes.cpp, the list itself in
+// RenderDisplayList.cpp.
 //
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 

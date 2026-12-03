@@ -2,7 +2,7 @@
 
 Every archetype record that `Common.dll` loads on the client gets a "companion". This is a client-side object with data that only `freelancer.exe` needs: materials and LODs, hit effects, ship camera settings, sounds and equipment lights.
 
-The factory and all companions are code of the exe (`src/freelancer/Client/Common/client_cliobj.*`; `Client\cmn\CliArch.cpp` and `ArchLod.cpp` in the original). Only the `ICliObj` interfaces (`src/include/common_archetype.h`) and `ICliObjFactory` (`src/include/common_cliobj.h`) cross the boundary between the exe and Common. [common_archetype.md](common_archetype.md) describes the Common side: which `TypeId` belongs to which section, and when which slot is called.
+The factory and all companions are code of the exe (`src/Freelancer/Client/Common/CliArch.*`; `Client\cmn\CliArch.cpp` and `ArchLod.cpp` in the original). Only the `ICliObj` interfaces (`src/include/Common/Archetype.h`) and `ICliObjFactory` (`src/include/Common/ICliObjFactory.h`) cross the boundary between the exe and Common. [common_archetype.md](common_archetype.md) describes the Common side: which `TypeId` belongs to which section, and when which slot is called.
 
 The exe has another `Cli*` family: runtime objects in space (`FClientEquip`, `FCliGunFx`, `FCliLauncherFx`, `SpaceDust`, and others; `Client\Space\*.cpp` in the original). These are live objects and not `Root+0x04` companions (see [equip_fx_factory.md](equip_fx_factory.md)).
 
@@ -89,4 +89,4 @@ The record copy `Root::operator=` must call `AddRef` on the new companion and `R
 ## Known gaps
 
 - The first load of a VisEffect `.ale` (`AleLibLoad`) belongs to VisEffectArch and alchemy. EffectArch only follows the reference counting.
-- Types `0x20` and `0x21` (`Mine`, `CounterMeasure`) get a plain `FCliProj`, like the shared case of the original. Notes on `Inherit` and `Load` of the individual `CliEQ*` classes are in the comments in `src/freelancer/Client/Common/client_cliobj.cpp`.
+- Types `0x20` and `0x21` (`Mine`, `CounterMeasure`) get a plain `FCliProj`, like the shared case of the original. Notes on `Inherit` and `Load` of the individual `CliEQ*` classes are in the comments in `src/Freelancer/Client/Common/CliArch.cpp`.

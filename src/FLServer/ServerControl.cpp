@@ -1,7 +1,7 @@
 // Implementation of the server-host settings object: the setters for the ini and module paths,
 // log file and levels, console limits, list-server address and server name, and the log writer.
 //
-// The class is declared in m_ServerControl.h.
+// The class is declared in ServerControl.h.
 //
 // Retail: FLServer.exe, class ServerControl.
 

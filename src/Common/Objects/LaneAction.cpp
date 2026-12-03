@@ -1,6 +1,6 @@
 // LaneAction: the controller that carries a ship through a trade lane between two rings.
 //
-// Declared in common_cequip.h. Builds the transform of each ring, approaches the entrance,
+// Declared in LaneAction.h. Builds the transform of each ring, approaches the entrance,
 // projects the traveller onto the lane segment and hops from ring to ring until the exit.
 //
 // Retail: Common.dll, class LaneAction.
@@ -282,7 +282,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         return;
     }
 
-    // Slot 4 shares slot 3's body (common_iface.h), so this is the full transform; read by
+    // Slot 4 shares slot 3's body (IObjInspectImpl.h), so this is the full transform; read by
     // the formation-leader check below.
     Transform const snapshot = TradelaneObj()->GetTransform();
 
@@ -355,7 +355,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         {
             if (TradelaneObj()->IsPlayer())
             {
-                // IObjAffect slot 27, unnamed (see common_iface.h).
+                // IObjAffect slot 27, unnamed (see IObjInspectImpl.h).
                 TradelaneObj()->Slot6C(SHIP_VOICE_TRADE_LANE_DISRUPTED, 0);
             }
 

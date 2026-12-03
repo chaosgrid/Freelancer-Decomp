@@ -5,14 +5,15 @@
 
 #include "Missions/MissionObjList.h"
 
-#include "NPCs/ShipBase.h"
+#include "NPCs/ContentShipBase.h"
 #include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip, CContentPlayerShip
 #include "SpaceSupport/DockQueues.h"           // RemoveFromFormation (FUN_06f67090), SetDockEquipment
 #include "Encounters/Formations.h"           // Formation, FindFormation
-#include "NPCs/NpcShip.h"              // CContentNpcShip, g_NpcShipEvents
+#include "NPCs/ContentNpcShip.h"              // CContentNpcShip
+#include "SpaceSupport/NpcShipEventList.h"
 #include "Core/ContentRef.h"            // RefHandle (LoadObjList's local directive handle)
 #include "Universe/SystemInfo.h"
-#include "Core/ContentStaticIds.h"     // TU40's 16 static-init thunks 06f24670-06f24850
+#include "Core/StaticIDs.h"     // TU40's 16 static-init thunks 06f24670-06f24850
 #include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
 #include "Common/DirectiveOps.h"   // FACE_KIND_OBJECT / FACE_KIND_POINT
 #include "Common/INIReader.h"

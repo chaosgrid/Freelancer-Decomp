@@ -1,7 +1,7 @@
 // Implementation of the image helpers: native DDS and TGA decoders, the Windows Imaging
 // Component for BMP, PNG, JPG and other formats, pixel format conversion between D3D formats,
 // texture creation with the stored mip levels, and the HRESULT name table. Declared in
-// Rp9Image.h.
+// Image.h.
 //
 // Port-only: replaces the D3DX and DxErr calls of retail's renderer.
 

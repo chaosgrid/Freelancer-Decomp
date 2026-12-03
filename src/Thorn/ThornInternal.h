@@ -2,7 +2,7 @@
 // helper, the math-engine wrappers and the spline and curve factory entry points.
 //
 // CThornInnerUnknown is the non-delegating inner unknown that the spline path and the script
-// engine embed. The public contracts are in src/include/thorn_iface.h. DACOM_API methods are
+// engine embed. The public contracts are in src/include/Thorn/Thorn.h. DACOM_API methods are
 // stdcall unless noted (IScriptEngine slot 20 is thiscall). docs/re/thorn.md has the architecture.
 //
 // Retail: Thorn.dll.
@@ -104,7 +104,7 @@ IDAComponent* ThornCreateParamCurve(const char* factoryName, bool deadSecondLine
 IDAComponent* ThornCreateSplinePath(const char* factoryName, bool orientation, IDAComponent* outer,
                                     IDAComponent** outInnerUnknown);
 
-// Lua 3.2 (DllMain FUN_06f24c80 / slot 4 FUN_06f250e0). See ThornLua.cpp.
+// Lua 3.2 (DllMain FUN_06f24c80 / slot 4 FUN_06f250e0). See ThornLuaLoadParser.cpp.
 class ThornScene;
 
 bool ThornLuaOpen();

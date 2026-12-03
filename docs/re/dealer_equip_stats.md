@@ -2,7 +2,7 @@
 
 When the player selects an item in the buy or sell window (equipment, ship), the window updates the description panel: name, IDS text and a block of statistics.
 
-`NnInventory::ShowInfoCard(ArchId, Ids)` handles the selection (`src/freelancer/Client/NeuroNet/Economy/nn_inventory.cpp`, `FUN_0047ba90` in the original; the trade window is `NN_Inventory` or `NN_Dealer`). `BuildDealerEquipmentStatText` builds the statistics text (`src/freelancer/Client/NeuroNet/Economy/dealer_equip_stats.{h,cpp}`, `FUN_00484090` in the original). Notes on single functions are in the comments at those functions. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+`NnInventory::ShowInfoCard(ArchId, Ids)` handles the selection (`src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp`, `FUN_0047ba90` in the original; the trade window is `NN_Inventory` or `NN_Dealer`). `BuildDealerEquipmentStatText` builds the statistics text (`src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.{h,cpp}`, `FUN_00484090` in the original). Notes on single functions are in the comments at those functions. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 ## Panel layout
 
@@ -20,7 +20,7 @@ The two-column path is used for the classes `ShieldGenerator`, `Thruster`, `Gun`
 
 For ships (`+0x4e0 != 0`), the description comes from `IdsInfo1/2/3` of the ship, and no statistics block is built.
 
-`AppendCommodityTradeReport` builds the block that compares the prices of a commodity at all bases (`Economy/commodity_by_base.cpp`, `FUN_004704d0` in the original).
+`AppendCommodityTradeReport` builds the block that compares the prices of a commodity at all bases (`Economy/NNCommodityByBase.cpp`, `FUN_004704d0` in the original).
 
 ## Statistics generator
 
@@ -40,4 +40,4 @@ The hardpoint type gives the class and level of a weapon or shield. The ranges G
 
 The port reproduces a quirk of the original. For a guided munition (`Munition.Motor` lifetime greater than zero), the first range shows `SeekerRange`. This value is the leftover on the FPU stack after the `FSTP` of the full formula, and not the computed value.
 
-The IDS labels (`0x6cf`…`0x6e0`, `0x3b1`, `0x3c6`, `0x3d1`) are laid out in a table in `dealer_equip_stats.cpp`, which is the only source. The field offsets of `Launcher`, `Munition`, `Mine`, `CounterMeasure`, `ShieldGenerator`, `Thruster`, `Explosion` and `MotorData` are in `src/include/common_archetype.h`.
+The IDS labels (`0x6cf`…`0x6e0`, `0x3b1`, `0x3c6`, `0x3d1`) are laid out in a table in `DealerEquipStats.cpp`, which is the only source. The field offsets of `Launcher`, `Munition`, `Mine`, `CounterMeasure`, `ShieldGenerator`, `Thruster`, `Explosion` and `MotorData` are in `src/include/Common/Archetype.h`.

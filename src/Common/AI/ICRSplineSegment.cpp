@@ -1,7 +1,7 @@
 // ICRSplineSegment: Catmull-Rom spline evaluation, arc length and parameter search for one
 // spline segment.
 //
-// The segment layout is described in common_aisteer.h; SplineMoveIdea flies along these
+// The segment layout is described in ICRSplineSegment.h; SplineMoveIdea flies along these
 // segments.
 //
 // Retail: Common.dll, class ICRSplineSegment (063327f0..06332df0).

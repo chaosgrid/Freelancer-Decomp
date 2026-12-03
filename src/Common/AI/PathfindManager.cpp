@@ -2,8 +2,8 @@
 // user-zone submit and query calls.
 //
 // Also the user-zone probe pair and the two oriented-box helpers that the probe and the zone
-// shapes (common_zone.cpp) share. The class is declared in common_pathfind.h and the
-// obstacle half is in common_obstacleavoidance.cpp.
+// shapes (Zone.cpp) share. The class is declared in PathfindManager.h and the
+// obstacle half is in ObstacleAvoidance.cpp.
 //
 // Retail: Common.dll, class PathfindManager.
 
@@ -28,7 +28,7 @@
 using CmnAiSteer::PathfindOwnerObject;
 
 // ============================================================================
-// PathfindManager (common_pathfind.h)
+// PathfindManager (PathfindManager.h)
 // ============================================================================
 
 void PathfindManager::ObstacleReaction::ResetState()
@@ -531,7 +531,7 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
 //   +0x020 float  Radius        -- mode 0's sphere radius / distance bias
 //   +0x024 Matrix boxRotation, +0x048 Vector BoxCenter, +0x054 Vector boxHalfExtent --
 //                                  a 0x3C-byte oriented box in matrix-first order (not
-//                                  common_ini.h's OrientedBox, which puts Center first)
+//                                  VectorOps.h's OrientedBox, which puts Center first)
 //   +0x060 Zone.targetKey       -- an object id; its address goes to IObjDB::FindByID
 //   +0x1C0 IBehaviorManager* Owner
 // FUN_06288800 (Vec3Sub) and FUN_0628b030 (Vec3Assign) are written out inline.
@@ -540,7 +540,7 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
 // FUN_062dbb90, cdecl (Out, M, Src). Rotates a world-space delta into the box's local frame
 // via CI3DMathEngine::TransposeTransform (+0x38, stdcall), cached per call site in
 // DAT_063FC994. The bounce through Scratch is retail's, so Out/Src aliasing is harmless.
-// Also called directly by the zone shapes in common_zone.cpp. Retail has no null guard.
+// Also called directly by the zone shapes in Zone.cpp. Retail has no null guard.
 void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector const* src)
 {
     CI3DMathEngine* const engine = Acquire3DMathEngine();
@@ -555,7 +555,7 @@ void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector 
 // clamped to the face and latches "outside". A point strictly inside still has its nearest
 // face axis (largest overshoot; ties resolve as in the chain below) snapped onto the surface,
 // but returns false. So the result means "the input was outside", while Dst always lies on
-// the surface; both callers rely on that. Also called by the zone box shape (common_zone.cpp).
+// the surface; both callers rely on that. Also called by the zone box shape (Zone.cpp).
 bool OrientedBoxDesc::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 {
     float const* const extent = m_HalfExtent;

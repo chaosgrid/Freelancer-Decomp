@@ -21,7 +21,7 @@
 #include <map>
 #include <vector>
 
-class CContentNpcShip;              // m_NpcShip.h
+class CContentNpcShip;              // ContentNpcShip.h
 class CRandomMissionObject;         // RandomMissionObject.h
 struct CContentPlayerState;         // ContentPlayerState.h
 

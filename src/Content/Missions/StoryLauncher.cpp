@@ -5,7 +5,7 @@
 // Retail: Content.dll, TU16 (06ea6d50-06ea7750).
 
 #include "Core/ContentInternal.h"  // OpenContentDataINI (FUN_06f24280), g_ContentModule
-#include "Core/ContentStaticIds.h" // TU16 static IDs 06ea6d50..06ea6f30
+#include "Core/StaticIDs.h" // TU16 static IDs 06ea6d50..06ea6f30
 #include "NPCs/NpcArchetypes.h"         // NpcCharacterDesc, LoadNpcCharacterDesc, g_SpecificNpcs (DAT_06fd081c)
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"

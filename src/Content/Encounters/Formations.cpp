@@ -9,7 +9,7 @@
 #include "Encounters/Formations.h"
 
 #include "Core/ContentInternal.h"
-#include "Core/ContentStaticIds.h"   // static-init thunks
+#include "Core/StaticIDs.h"   // static-init thunks
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 

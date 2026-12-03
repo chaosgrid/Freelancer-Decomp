@@ -1,6 +1,6 @@
 // CEThruster: the thruster equipment.
 //
-// Declared in common_cequip.h; shared helpers are in common_cequip_internal.h.
+// Declared in UtilityEquip.h; shared helpers are in EquipInternal.h.
 //
 // Retail: Common.dll, class CEThruster.
 

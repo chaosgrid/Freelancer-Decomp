@@ -441,7 +441,7 @@ IRenderPipeline* g_Pipeline = nullptr;
 // EngBase's IAnimation2, acquired by QI (Iids::g_Animation2).
 IAnimation2* g_Animation = nullptr;
 // EngBase's IChannel, the facet at Animation+8. All five slots this module drives
-// (3, 5, 6, 7, 15) match engbase.h's declaration argument for argument.
+// (3, 5, 6, 7, 15) match EngBase.h's declaration argument for argument.
 IChannel* g_Channel = nullptr;
 IRenderer2* g_Renderer = nullptr;
 

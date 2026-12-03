@@ -912,7 +912,7 @@ void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat)
                                             *quat); // +0x54
 }
 
-// The StartAim descriptor FUN_065f5400 reads is DeformAimDesc (engbase.h); +0x00 is not read,
+// The StartAim descriptor FUN_065f5400 reads is DeformAimDesc (IDeformable.h); +0x00 is not read,
 // rootPart is the chain root (the walk stops there), endPart the end joint (the walk starts
 // there), TargetPos the point or direction, TargetOrient the orientation target. LockCount
 // joint ids follow the struct at +0x20.

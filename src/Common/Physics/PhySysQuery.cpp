@@ -2,7 +2,7 @@
 // state and group, centre of mass and radius, and the ray, sphere and beam collision searches.
 //
 // Each function takes the CObject whose Ipion body it reads or changes. Other PhySys source
-// files are listed in common_physys.cpp.
+// files are listed in PhySys.cpp.
 //
 // Retail: Common.dll, Common\physys.cpp and Common\PhyObj.cpp.
 

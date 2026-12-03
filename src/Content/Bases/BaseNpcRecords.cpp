@@ -3,11 +3,11 @@
 //
 // The record types are in BaseDB.h; their loader (FUN_06ea7f60) is in BaseDB.cpp. The unit
 // opens with its own 16 static-ID initializers 06ed3d90..06ed3f70 (DAT_06fcf058..DAT_06fcf01c),
-// which are ContentStaticIds.h.
+// which are StaticIDs.h.
 //
 // Retail: Content.dll, TU22 (06ed3d90-06ed4220).
 
-#include "Core/ContentStaticIds.h"
+#include "Core/StaticIDs.h"
 
 #include "Bases/BaseDB.h"
 #include "Core/ContentPlayerState.h"

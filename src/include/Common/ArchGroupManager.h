@@ -1,7 +1,7 @@
 // CArchGroup, a destructible group of sub-objects of a ship or solar, CArchGrpTraverser, which
 // walks one, and CArchGroupManager, the per-object map of groups.
 //
-// Implemented in Objects/common_carchgroup.cpp.
+// Implemented in Objects/ArchGroupManager.cpp.
 //
 // Retail: Common.dll, classes CArchGroup and CArchGroupManager.
 
@@ -19,8 +19,8 @@
 struct CObject;
 struct CEqObj;
 
-// SubObjectID and CollisionGroupDesc are declared in common_archetype.h, so that PlayerData
-// (server_playerdata.h) can hold them by value without this header.
+// SubObjectID and CollisionGroupDesc are declared in Archetype.h, so that PlayerData
+// (PlayerData.h) can hold them by value without this header.
 
 class COMMON_API ArchGroup  // retail: CArchGroup
 {

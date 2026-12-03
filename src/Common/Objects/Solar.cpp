@@ -11,7 +11,7 @@
 #include "Common/Goods.h"
 #include "Common/FLIDMaker.h"
 #include "Common/PhySys.h"
-#include "Common/AnimDB.h"  // AnimDB::Add/Rem (common_animdb.cpp)
+#include "Common/AnimDB.h"  // AnimDB::Add/Rem (AnimDB.cpp)
 #include "Common/Universe.h"
 #include "Common/CmnMisc.h"    // SinglePlayer()
 

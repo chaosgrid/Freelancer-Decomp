@@ -1,7 +1,7 @@
 // Star-system name lookup and list filling for the star-system dialogs (declared in
 // StarSystemList.h).
 //
-// Non-MFC translation unit on purpose: SysDB::SysMap needs server_sysdb.h, whose closure
+// Non-MFC translation unit on purpose: SysDB::SysMap needs StarSystem.h, whose closure
 // declares Freelancer's CObject (clashes with MFC CObject). So no StdAfx.h and no afx headers
 // here.
 //
@@ -16,7 +16,7 @@
 
 #include <cwchar>
 
-// FLServer.cpp; FLServer.h cannot be included here (it is MFC).
+// FLServerApp.cpp; FLServerApp.h cannot be included here (it is MFC).
 void LockServer();
 void UnlockServer();
 

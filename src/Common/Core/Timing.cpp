@@ -2,7 +2,7 @@
 // measured CPU speed.
 //
 // Delta takes QueryPerformanceCounter readings and falls back to GetTickCount when the two
-// disagree by more than 50 ms. The declarations are in common_timing.h.
+// disagree by more than 50 ms. The declarations are in Timing.h.
 //
 // Retail: Common.dll, Common\CTiming.cpp (06307f20..063089d0).
 
