@@ -2,14 +2,20 @@
 // payload layout, used by the code that sends a message and by every receiver of it. A
 // message whose payload is a single value (an id, a float, a FILE*, an object passed by
 // address) has no record: its senders pass the value's address and its receivers read it
-// through a pointer to that type. The records of the Server.dll object events (0x0d, 0x13,
-// 0x18, 0x38, 0x39) are in GameObjectEvents.h.
+// through a pointer to that type. The records of the Server.dll object events
+// (ObjectDamagedMessage 0x0d, EquipDropLootMessage 0x13, LootAcquiredMessage 0x18,
+// DeathFuseLitMessage 0x38, ObjectDestroyedMessage 0x39) are in GameObjectEvents.h, beside the
+// equipment types they hold; TIMER_EXPIRED's record, TimerExpired, is in Controller.h (it is
+// part of pub::SetTimer's exported signature).
 //
 // No record (a single value): PLAYER_WORTH_CHANGED (0x00), PLAYER_LOGIN (0x07), PLAYER_LOGOUT
 // (0x08), GROUP_MEMBER_LEFT (0x09), GROUP_MEMBER_JOINED (0x0a), CONTROLLER_DESTROYED (0x0c),
 // REQUEST_PLAYER_STATS (0x33), PLAYER_SHIP_ARCH_SET (0x35), SYSTEM_LOADED (0x3c) and
 // SYSTEM_UNLOADED (0x3d) pass an id; HEARTBEAT (0x20) a float; LOAD_GAME (0x40) an INIReader
 // object; SAVE_GAME (0x41) a FILE object. MISSION_START (0x1000) has no payload.
+//
+// TRADE_RESPONSE (0x3f)'s record, TradeResponseMessage, is in IServerImpl.cpp, its only user: it
+// holds two goods lists, and no controller reads the message.
 //
 // Offsets in the comments are byte offsets into the payload; a member whose purpose is not
 // known keeps a placeholder name (Field_0x..).
@@ -67,6 +73,18 @@ struct PlayerLaunchMessage
     unsigned int exitedBaseID;  // +0x04 the base the player just left; no receiver reads it
 };
 
+// COMM_COMPLETE (0x0b): a comm line finished playing. IServerImpl::CommComplete sends the
+// client's report to every controller; Content's conversation manager
+// (CGcsConversationManager::Update) sends its own lines to SpaceSupport.
+struct CommCompleteMessage
+{
+    unsigned int listenerID;    // +0x00 the object spoken to
+    unsigned int systemID;      // +0x04 the listener's system, else the speaker's
+    unsigned int speakerID;     // +0x08
+    unsigned int lastTextID;    // +0x0c the id of the line's last text
+    unsigned int result;        // +0x10 CommResult (0 success); the conversation manager sends 0
+};
+
 // DOCK_CANCEL (0x10): CSrvShip::RequestCancel for a dock request.
 struct DockCancelMessage
 {
@@ -116,12 +134,68 @@ struct ShipRequestMessage
     unsigned int systemID;      // +0x08
 };
 
+// TRADELANE_ENTER (0x16) and TRADELANE_EXIT (0x17): CStarSystem::NotifyGoTradelane /
+// NotifyStopTradelane, a ship entered or left a trade lane.
+struct TradelaneMessage
+{
+    unsigned int shipID;            // +0x00
+    unsigned int entranceRingID;    // +0x04 the ring the ship entered at
+    unsigned int exitRingID;        // +0x08 the ring it travels to
+    unsigned int systemID;          // +0x0c
+};
+
 // GF_OBJ_SELECT (0x1b): IServerImpl::GFObjSelect, a player on a base selected an object of
 // the base (a bar character).
 struct BarCharacterSelectMessage
 {
     unsigned int characterID;   // +0x00
     unsigned int playerID;      // +0x04
+};
+
+// GF_GOOD_BUY (0x1c): IServerImpl::GFGoodBuy, a player bought a good on a base. No controller
+// reads it.
+struct GoodBuyMessage
+{
+    unsigned int baseID;        // +0x00
+    unsigned int Field_0x04;    // +0x04 GFGoodBuyInfo::null04, 0 from the client
+    unsigned int goodID;        // +0x08
+    unsigned int count;         // +0x0c
+    unsigned int playerID;      // +0x10
+};
+
+// GF_GOOD_SELL (0x1d): IServerImpl::GFGoodSell, a player sold a good on a base. No controller
+// reads it.
+struct GoodSellMessage
+{
+    unsigned int baseID;        // +0x00
+    unsigned int goodID;        // +0x04
+    unsigned int count;         // +0x08
+    unsigned int playerID;      // +0x0c
+};
+
+// GF_GOOD_VAPORIZED (0x1e): IServerImpl::GFGoodVaporized, the three words of
+// GFGoodVaporizedInfo and the player. No controller reads it.
+struct GoodVaporizedMessage
+{
+    unsigned int Field_0x00;    // +0x00
+    unsigned int Field_0x04;    // +0x04
+    unsigned int Field_0x08;    // +0x08
+    unsigned int playerID;      // +0x0c
+};
+
+// HAIL (0x1f): IServerImpl::Hail, a player hailed an object.
+struct HailMessage
+{
+    unsigned int shipID;        // +0x00 the player's ship
+    unsigned int targetID;      // +0x04 the hailed object
+    unsigned int systemID;      // +0x08
+};
+
+// INTERFACE_ITEM_USED (0x21): IServerImpl::InterfaceItemUsed. No controller reads it.
+struct InterfaceItemUsedMessage
+{
+    unsigned int playerID;      // +0x00
+    unsigned int itemID;        // +0x04
 };
 
 // RTC_DONE (0x22): IServerImpl::RTCDone, a player's cut scene ended.
@@ -131,11 +205,33 @@ struct RTCDoneMessage
     unsigned int rtcID;         // +0x04 the cut scene's sequence id
 };
 
+// CARGO_JETTISONED (0x23): CSrvShip::JettisonCargo, a ship dropped cargo.
+struct CargoJettisonedMessage
+{
+    unsigned int shipID;        // +0x00
+    unsigned short equipID;     // +0x04 the cargo's equipment id
+    unsigned short Field_0x06;  // +0x06 retail leaves it unwritten, the port writes 0
+    unsigned int goodID;        // +0x08
+    unsigned int count;         // +0x0c the amount dropped
+};
+
 // ABORT_MISSION (0x24): IServerImpl::AbortMission, a player abandons the mission.
 struct AbortMissionMessage
 {
     unsigned int playerID;      // +0x00
     unsigned int missionID;     // +0x04 the client's mission id; no receiver reads it
+};
+
+// SHIP_LEFT_SYSTEM (0x25): a ship left its system. IServerImpl::SystemSwitchOutComplete sends
+// it for a jump; Server_PhysicsUpdate for every ship that finished leaving through its dock
+// object.
+struct ShipLeftSystemMessage
+{
+    unsigned int shipID;        // +0x00
+    // +0x04 the jump gate of a jump; for a dock exit the ship's m_DockedObjID, which
+    // CSrvShip::Update clears when it queues the ship, so 0.
+    unsigned int gateID;
+    unsigned int systemID;      // +0x08 the system left
 };
 
 // JUMP_IN_COMPLETE (0x26): CSrvShip::JumpInComplete, a ship finished its jump in.
@@ -155,6 +251,36 @@ struct DockEventMessage
     bool land;                  // +0x0c; +0x0d..+0x0f are not written
 };
 
+// LOOT_SPAWNED (0x2b): CStarSystem::CreateLoot, a loot object was created.
+struct LootSpawnedMessage
+{
+    unsigned int lootID;        // +0x00
+    unsigned int sourceObjID;   // +0x04 the object that dropped it
+    unsigned int goodID;        // +0x08
+    int count;                  // +0x0c
+};
+
+// MISSION_RESPONSE (0x2c): a player answered a mission offer. IServerImpl::MissionResponse
+// sends the client's answer; Content's bar characters send an accept to a mission controller
+// just created, and BaseSupport passes a vendor offer's answer on to the mission it created.
+struct MissionResponseMessage
+{
+    unsigned int offerID;       // +0x00 controller id / bar character id / vendor offer id
+    unsigned int kind;          // +0x04 MissionOfferKind
+    unsigned char accepted;     // +0x08 the client's byte, passed on unchanged
+    unsigned int playerID;      // +0x0c
+};
+static_assert(sizeof(MissionResponseMessage) == 0x10, "MissionResponse message size");
+
+// PHANTOM_ENTER (0x2d) and PHANTOM_EXIT (0x2e): Server_PumpPhantomEvents, an object entered
+// or left a phantom (pub::Phantom).
+struct PhantomMessage
+{
+    unsigned int objectID;      // +0x00
+    void* phantom;              // +0x04 the phantom's handle (pub::Phantom::Create)
+    unsigned int systemID;      // +0x08
+};
+
 // PLAYER_MANEUVER (0x2f): IServerImpl::SetManeuver in single player, the maneuver the
 // player picked on the HUD.
 struct PlayerManeuverMessage
@@ -170,6 +296,19 @@ struct PopUpDialogMessage
     unsigned int playerID;      // +0x00
     unsigned int buttons;       // +0x04 the button pressed (pub::Player::PopUpDialog bits)
 };
+
+// REQUEST_BEST_PATH (0x31): IServerImpl::RequestBestPath, a player asks for the best path
+// between two points; GameSupport answers with pub::Player::ReturnBestPath.
+struct BestPathRequestMessage
+{
+    unsigned int playerID;      // +0x00
+    unsigned int clientCookie;  // +0x04 the client's request word, echoed in the reply header
+    unsigned int fromSystemID;  // +0x08
+    Vector fromPosition;        // +0x0c
+    Vector toPosition;          // +0x18
+    unsigned int toSystemID;    // +0x24
+};
+static_assert(sizeof(BestPathRequestMessage) == 0x28, "retail msg 0x31 parms are 0x28 bytes");
 
 // FREE_TERMINAL_REQUEST (0x32): the launch position search of the server asks Content for a
 // free terminal of a dock target that is not a docking ring.

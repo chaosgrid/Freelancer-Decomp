@@ -21,6 +21,7 @@
 #include "Universe/SystemInfo.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"       // pub::SpaceObj::EQInfo, ActivateEquipment
+#include "Server/GameObjectEvents.h"   // the records of controller messages 0x18, 0x39
 
 #include <algorithm>
 #include <cmath>
@@ -549,53 +550,57 @@ void CCargoScanRoute::QueueScanEvent(int type, unsigned int lootTakerID, unsigne
     g_GcsConversations.QueueConversation(&event);                        // FUN_06ee8d70
 }
 
-// LAB_06f0cbc0 (RET 8). Message words:
-//   0x0b (a line was spoken {listener, ?, speaker, ...}): state 5 -> 4, state 7 -> 8 (after
+// LAB_06f0cbc0 (RET 8). Messages:
+//   0x0b (CommCompleteMessage, a line was spoken): state 5 -> 4, state 7 -> 8 (after
 //        pub::AI::get_scan_response, result unused) when it is this scan's line.
-//   0x18 ({loot, taker}) in states 0xb / 0xc for known loot: taken by the scanner itself in
+//   0x18 (LootAcquiredMessage) in states 0xb / 0xc for known loot: taken by the scanner itself in
 //        state 0xb -> 0xc once the hold is full (occupied / hold, integer DIV, above 0.7);
 //        taken by a ship outside the scanner's formation -> event 0x18 and hostility.
 //   0x20 (timer): HandleTimer.
-//   0x23 ({ship, ?, good, count}): the scanned player's answer: jettisoned the demanded cargo
+//   0x23 (CargoJettisonedMessage): the scanned player's answer: jettisoned the demanded cargo
 //        -> state 0xa, then the timer step once with null parms.
-//   0x2b ({loot, ship, good}) in states 0xb / 0xc: the scanned ship's jettisoned cargo is
+//   0x2b (LootSpawnedMessage) in states 0xb / 0xc: the scanned ship's jettisoned cargo is
 //        recorded; the loot timer (3.1 s DAT_06fb8128) starts.
-//   0x39 ({loot, taker, ?, ?, reason}): loot gone: the target itself -> Reset; a recorded loot
+//   0x39 (ObjectDestroyedMessage): loot gone: the target itself -> Reset; a recorded loot
 //        is dropped (none left -> Reset), then a taker outside the formation -> event 0x18
 //        (reason 0..2) and hostility.
-//   0x3a ({?, ?, player}): that player's ship is the target -> Reset.
-//   0x1001 ({type 0, ship}): the scanner's combat state in states 2..7 -> Reset.
+//   0x3a (SystemExitMessage): the player's ship is the target -> Reset.
+//   0x1001 (CombatStateMessage, type 0): the scanner's combat state in states 2..7 -> Reset.
 int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
     using pub::Controller::Message;
-    unsigned int const* words = static_cast<unsigned int const*>(parms);
     switch (msgID)
     {
     case Message::COMM_COMPLETE:
+    {
         // 06f0cc0e.
+        pub::Controller::CommCompleteMessage const* const done =
+            static_cast<pub::Controller::CommCompleteMessage const*>(parms);
         if (m_State == SCAN_WAIT_STAND_BY)
         {
-            if (words[2] == m_CommSpeakerID && words[0] == m_TargetID)
+            if (done->speakerID == m_CommSpeakerID && done->listenerID == m_TargetID)
                 m_State = SCAN_CLOSING_IN_AGAIN;
         }
         else if (m_State == SCAN_WAIT_DEMAND)
         {
-            if (words[2] == m_CommSpeakerID && words[0] == m_TargetID)
+            if (done->speakerID == m_CommSpeakerID && done->listenerID == m_TargetID)
             {
                 pub::AI::GetScanResponse(m_Ship->m_SpaceObjID, m_TargetID, m_CargoGoodID);
                 m_State = SCAN_WAIT_ANSWER;
             }
         }
         break;
+    }
 
     case Message::LOOT_ACQUIRED:
     {
         // 06f0d6c6, 06f0db02.
         if (m_State != SCAN_TRACTORING && m_State != SCAN_COLLECTING)
             break;
-        if (!Contains(m_LootIDs, words[0]))
+        LootAcquiredMessage const* const acquired = static_cast<LootAcquiredMessage const*>(parms);
+        if (!Contains(m_LootIDs, acquired->lootID))
             break;
-        if (words[1] == m_Ship->m_SpaceObjID)
+        if (acquired->shipID == m_Ship->m_SpaceObjID)
         {
             if (m_State != SCAN_TRACTORING)
                 break;
@@ -607,11 +612,11 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
                 m_State = SCAN_COLLECTING;
             break;
         }
-        if (IsSameShipOrFormation(m_Ship, words[1]))                      // FUN_06f68270
+        if (IsSameShipOrFormation(m_Ship, acquired->shipID))              // FUN_06f68270
             break;
-        QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, words[1], 0, 1);
-        SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->m_SpaceObjID, words[1], true, true,
-                              -1.0f);                                   // FUN_06f67d80
+        QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, acquired->shipID, 0, 1);
+        SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->m_SpaceObjID, acquired->shipID, true,
+                              true, -1.0f);                             // FUN_06f67d80
         break;
     }
 
@@ -632,13 +637,15 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         }
         if (m_TargetID == 0)
             break;
-        if (words[0] != m_TargetID)
+        pub::Controller::CargoJettisonedMessage const* const jettisoned =
+            static_cast<pub::Controller::CargoJettisonedMessage const*>(parms);
+        if (jettisoned->shipID != m_TargetID)
             break;
         if (FindContentPlayerStateByShip(&m_TargetID) == nullptr)
             break;
-        if (m_CargoGoodID != words[2])
+        if (m_CargoGoodID != jettisoned->goodID)
             break;
-        if (words[3] != (unsigned int)m_CargoCount)
+        if (jettisoned->count != (unsigned int)m_CargoCount)
             break;
         m_State = SCAN_JETTISONED;
         HandleEvent(Message::HEARTBEAT, nullptr);                      // slot 3
@@ -650,11 +657,13 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         // 06f0d7b9.
         if (m_State != SCAN_TRACTORING && m_State != SCAN_COLLECTING)
             break;
-        if (words[1] != m_TargetID)
+        pub::Controller::LootSpawnedMessage const* const spawned =
+            static_cast<pub::Controller::LootSpawnedMessage const*>(parms);
+        if (spawned->sourceObjID != m_TargetID)
             break;
-        if (words[2] != m_CargoGoodID)
+        if (spawned->goodID != m_CargoGoodID)
             break;
-        AppendUnique(&m_LootIDs, words[0]);                               // FUN_06f937c0
+        AppendUnique(&m_LootIDs, spawned->lootID);                        // FUN_06f937c0
         if (m_State != SCAN_TRACTORING)
             break;
         // Here the occupied space is rounded to float first and divided in floating point,
@@ -680,7 +689,9 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         // 06f0d987.
         if (m_State == SCAN_IDLE || m_State == SCAN_OFF)
             break;
-        if (words[0] == m_TargetID)
+        ObjectDestroyedMessage const* const destroyed =
+            static_cast<ObjectDestroyedMessage const*>(parms);
+        if (destroyed->objID == m_TargetID)
         {
             Reset();
             break;
@@ -688,7 +699,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         if (m_LootIDs.empty())
             break;
         std::vector<unsigned int>::iterator loot =
-            std::find(m_LootIDs.begin(), m_LootIDs.end(), words[0]);
+            std::find(m_LootIDs.begin(), m_LootIDs.end(), destroyed->objID);
         if (loot == m_LootIDs.end())
             break;
         m_LootIDs.erase(loot);
@@ -704,12 +715,12 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         {
             Reset();
         }
-        unsigned int const taker = words[1];
+        unsigned int const taker = destroyed->killerID;
         if (taker == 0)
             break;
         if (IsSameShipOrFormation(m_Ship, taker))
             break;
-        int const reason = (int)words[4];
+        int const reason = destroyed->kind;
         if (reason >= 0 && reason <= 2)
             QueueScanEvent(GCS_EVENT_SCAN_LOOT_TAKEN, taker, 0, 1);
         SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->m_SpaceObjID, taker, true, true, -1.0f);

@@ -38,6 +38,7 @@
 #include "Server/Controller.h"
 #include "Common/Csys.h"        // Transform, Matrix (pub::SpaceObj::GetEmptyPos / GetLocation)
 #include "Server/SpaceObjInfo.h"     // pub::SpaceObj::IsPosEmpty / GetEmptyPos
+#include "Server/GameObjectEvents.h" // ObjectDestroyedMessage
 #include "Resources/StringIDs.h"
 #include "Port/BitCast.h"
 
@@ -684,8 +685,9 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return true;
     case Message::OBJECT_DESTROYED:
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
-        if (m_PlayerStateMap.find(parms[3]) == m_PlayerStateMap.end())
+        ObjectDestroyedMessage const* destroyed =
+            static_cast<ObjectDestroyedMessage const*>(controller->m_DataPtr);
+        if (m_PlayerStateMap.find(destroyed->ownerPlayer) == m_PlayerStateMap.end())
             return true;
         if (DecrementPlayerCount() > 0)
             return true;

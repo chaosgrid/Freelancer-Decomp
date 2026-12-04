@@ -486,12 +486,12 @@ void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID
         if (obj->GetID() == shipID)
         {
             skipPlayer = obj->Csimple()->m_OwnerPlayer;
-            unsigned int msg[4];
-            msg[0] = shipID;
-            msg[1] = entranceID;
-            msg[2] = exitID;
-            msg[3] = m_SystemInfo->m_NicknameID;
-            Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_ENTER, msg);
+            pub::Controller::TradelaneMessage msg;
+            msg.shipID = shipID;
+            msg.entranceRingID = entranceID;
+            msg.exitRingID = exitID;
+            msg.systemID = m_SystemInfo->m_NicknameID;
+            Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_ENTER, &msg);
             CObject* const raw = obj->m_Object;
             if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SHIP))
                 static_cast<CShip*>(raw)->UseTradelane(true);
@@ -555,12 +555,12 @@ void CStarSystem::NotifyStopTradelane(unsigned int shipID, unsigned int entrance
         if (obj->GetID() == shipID)
         {
             skipPlayer = obj->Csimple()->m_OwnerPlayer;
-            unsigned int msg[4];
-            msg[0] = shipID;
-            msg[1] = entranceID;
-            msg[2] = exitID;
-            msg[3] = m_SystemInfo->m_NicknameID;
-            Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_EXIT, msg);
+            pub::Controller::TradelaneMessage msg;
+            msg.shipID = shipID;
+            msg.entranceRingID = entranceID;
+            msg.exitRingID = exitID;
+            msg.systemID = m_SystemInfo->m_NicknameID;
+            Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_EXIT, &msg);
             CObject* const raw = obj->m_Object;
             if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SHIP))
                 static_cast<CShip*>(raw)->UseTradelane(false);
@@ -966,7 +966,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     unsigned short const subObjID = AddCargo(ship, contentsArchID, take, health, cl->m_Temporary);
 
     // Controller event 0x18. The word at +0x0a is never written.
-    FLootAcquiredEvent msg18;
+    LootAcquiredMessage msg18;
     msg18.lootID = lootObj->GetID();
     msg18.shipID = ship->GetID();
     msg18.goodID = Arch2Good(contentsArchID);

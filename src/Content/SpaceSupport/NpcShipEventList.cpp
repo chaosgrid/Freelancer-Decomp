@@ -24,6 +24,7 @@
 #include "Common/NewCharDB.h"       // pub::m_StateGraph::get_state_graph
 #include "Server/Pub.h"
 #include "Server/Controller.h"
+#include "Server/GameObjectEvents.h"   // ObjectDestroyedMessage
 
 #include <cstring>
 
@@ -49,17 +50,20 @@ namespace
     }
 }
 
-// FUN_06f683e0. Each message acts on the first matching record only. Parms[4] of the 0xb
-// that the GCS manager sends itself (FUN_06ee8c50) is an unwritten stack word in retail;
-// the port writes 0 there (CGcsConversationManager::Update, Gcs.cpp), so for those
-// messages the Words[4] test always passes.
-void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, unsigned int const* words)
+// FUN_06f683e0. Each message acts on the first matching record only. The result of the
+// COMM_COMPLETE that the GCS manager sends itself (FUN_06ee8c50) is an unwritten stack word in
+// retail; the port writes 0 there (CGcsConversationManager::Update, Gcs.cpp), so for those
+// messages the result test always passes.
+void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const* parms)
 {
     if (msgID == pub::Controller::Message::COMM_COMPLETE)
     {
+        pub::Controller::CommCompleteMessage const* done =
+            static_cast<pub::Controller::CommCompleteMessage const*>(parms);
         for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
         {
-            if (it->ship->m_SpaceObjID == words[2] && it->commLineID == words[3] && words[4] == 0)
+            if (it->ship->m_SpaceObjID == done->speakerID && it->commLineID == done->lastTextID &&
+                done->result == 0)
             {
                 it->ship->OnCommLineDone();
                 return;
@@ -69,9 +73,10 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, unsigned in
     }
     if (msgID == pub::Controller::Message::OBJECT_DESTROYED)
     {
+        ObjectDestroyedMessage const* destroyed = static_cast<ObjectDestroyedMessage const*>(parms);
         for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
         {
-            if (it->ship->m_SpaceObjID == words[0])
+            if (it->ship->m_SpaceObjID == destroyed->objID)
             {
                 m_Events.erase(it);
                 return;
@@ -82,9 +87,11 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, unsigned in
     if (msgID != pub::Controller::Message::TIMER_EXPIRED)
         return;
 
+    pub::Controller::TimerExpired const* timer =
+        static_cast<pub::Controller::TimerExpired const*>(parms);
     for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
     {
-        if (it->timerID != words[0])
+        if (it->timerID != timer->param1)
             continue;
         CContentNpcShip* ship = it->ship;
         switch (it->kind)

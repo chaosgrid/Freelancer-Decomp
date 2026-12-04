@@ -33,6 +33,7 @@
 #include <vector>
 
 class INIReader;
+struct ObjectDestroyedMessage;  // Server/GameObjectEvents.h (controller message 0x39)
 class CContentGuide;            // Guides.h (TU37): the refcounted guide of a mission ship slot
 class CObjListDirective;        // ObjListDirective.h (TU40)
 class CMetaBehavior;            // Guides.h (TU37 [MetaBehavior] object)
@@ -476,12 +477,11 @@ public:
     // FUN_06f14980: the +0x1c jumper entry whose NPC nickname equals Nickname (strcmp), or
     // null.
     MissionJumper* FindJumperNpc(FixedString<0x30> const* nickname);
-    // HandleMissionMessage's OBJECT_DESTROYED case (parms[0] the SpaceObj that left space,
-    // parms[2] the other object of the event, parms[3] a player id): the NPC's ship slot gets its
-    // jumper flag back, the jumper entry, random-encounter arm, system mission object, NPC or
-    // solar / loot record and label entries of that SpaceObj go, then the player and
-    // group-member death fail tests.
-    void OnObjectDestroyed(unsigned int const* parms);
+    // HandleMissionMessage's OBJECT_DESTROYED case: the NPC's ship slot gets its jumper flag
+    // back, the jumper entry, random-encounter arm, system mission object, NPC or solar / loot
+    // record and label entries of the destroyed SpaceObj go, then the player and group-member
+    // death fail tests on the owning player.
+    void OnObjectDestroyed(ObjectDestroyedMessage const* destroyed);
     // HandleMissionMessage's FORMATION_LEADER_CHANGED case: when the old leader is an NPC of
     // this mission, a visible rep_inst objective that names the new leader renumbers every
     // player's objectives.
@@ -490,7 +490,7 @@ public:
     // is marked ([MarkObj]), becomes a jumper, joins its random encounter and its labels go into
     // the label multimap.
     void OnNpcShipCreated(void const* messageParms);
-    // FUN_06f149f0 (message 0x25, parms = the jumping ship's id): the player's ship -> its jump
+    // FUN_06f149f0 (SHIP_LEFT_SYSTEM, the ship that left): the player's ship -> its jump
     // target into m_JumpSystemID / m_JumpGateID and every state-0 jumper leaves its system (state
     // 2); a mission NPC -> its jumper entry (by nickname) leaves its system (state 1).
     void OnShipJump(unsigned int const* shipID);
@@ -535,8 +535,8 @@ public:
     // FUN_06f22f50 (the comparator object is the mission): both ships' NPCs exist (FUN_06f15710)
     // and A's formation slot (+0x14c) is below B's (signed).
     bool IsShipBeforeInFormation(CMissionShip const* a, CMissionShip const* b);
-    // FUN_06f14c10 (message 0x3b, parms[0] a system id, parms[3] the object the player
-    // launched from): every state-1 jumper is placed next to that object (a jump gate / hole:
+    // FUN_06f14c10 (SYSTEM_ENTER: systemID the system entered, arrivalObjID the object the
+    // player arrives at): every state-1 jumper is placed next to that object (a jump gate / hole:
     // 700 above it; a dock (0x800): at it; else at the player's ship, GetEmptyPos selection 3),
     // relocated into the system, loses its directives, slot 28 gets {npc id, system id, object
     // id}, state 0; a state-2 jumper sets m_JumpPending.

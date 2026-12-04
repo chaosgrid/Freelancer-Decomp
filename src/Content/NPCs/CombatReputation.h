@@ -21,14 +21,14 @@
 // CombatReputation.cpp.
 
 class CContentSpaceObj;          // ContentSpaceObj.h (TU20)
-struct SubObjDamageEvent;       // GameObjectEvents.h (message 0xd)
+struct ObjectDamagedMessage;       // GameObjectEvents.h (message 0xd)
 
 // FUN_06f6ff90.
-void __cdecl HandleDamageReputation(SubObjDamageEvent const* event);
+void __cdecl HandleDamageReputation(ObjectDamagedMessage const* event);
 
 // FUN_06f70490: a thiscall member of the SpaceSupport controller in retail (this not read).
 // FSpaceSupport is private to SpaceSupport.cpp, so the port has it as a free function.
-void __cdecl OnDamageReputation(SubObjDamageEvent const* event);
+void __cdecl OnDamageReputation(ObjectDamagedMessage const* event);
 
 // FUN_06f704a0: a thiscall member of the SpaceSupport controller in retail (this not read).
 // KillerId is the killer (or the top damaging player) chosen by the caller.

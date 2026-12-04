@@ -36,6 +36,7 @@
 #include "Common/PubAI.h"             // SetZoneBehaviorParams, SetPersonalityParams
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"         // SolarInfo, LootInfo, CreateSolar, CreateLoot
+#include "Server/GameObjectEvents.h"     // the records of controller messages 0x18, 0x39
 #include "Resources/StringIDs.h"
 
 #include <cstdlib>
@@ -635,7 +636,8 @@ bool CRmSolarMachine::OnStateEvent(CSMEventData const* event, int const& state)
         RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
     if (controller == nullptr)
         return false;
-    unsigned int const id = *static_cast<unsigned int const*>(controller->m_DataPtr);
+    unsigned int const id =
+        static_cast<ObjectDestroyedMessage const*>(controller->m_DataPtr)->objID;
     CRmSpawnRecord* record = m_Records.FindByID(id);
     if (record == nullptr)
         return true;
@@ -687,7 +689,8 @@ bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
         RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
     if (controller == nullptr)
         return false;
-    unsigned int const id = *static_cast<unsigned int const*>(controller->m_DataPtr);
+    unsigned int const id =
+        static_cast<ObjectDestroyedMessage const*>(controller->m_DataPtr)->objID;
     CRmShipRecord* record = static_cast<CRmShipRecord*>(m_Records.FindByID(id));
     if (record == nullptr)
         return true;
@@ -843,14 +846,15 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     using pub::Controller::Message;
     CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
 
-    // Message 0x39 {id, ..., +0x10 cause}: the loot is gone.
+    // OBJECT_DESTROYED: the loot is gone.
     if (IsRmControllerEvent(event, Message::OBJECT_DESTROYED))
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
-        CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Records.FindByID(parms[0]));
+        ObjectDestroyedMessage const* destroyed =
+            static_cast<ObjectDestroyedMessage const*>(controller->m_DataPtr);
+        CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Records.FindByID(destroyed->objID));
         if (record == nullptr)
             return true;
-        int const cause = (int)parms[4];
+        int const cause = destroyed->kind;
         if (cause == DESTROY_FUSE || cause == DESTROY_VANISH)
             record->m_State = RM_RECORD_DESTROYED;
         else
@@ -875,23 +879,25 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         }
         if (noneLeft)
         {
-            CRmLootMessage message(RM_MSG_CRITICAL_LOOT_GONE, record->m_ObjectID, parms[1]);
+            CRmLootMessage message(RM_MSG_CRITICAL_LOOT_GONE, record->m_ObjectID,
+                                   destroyed->killerID);
             SendImmediateMessage(&message, m_OwnerID);
         }
         return true;
     }
 
-    // Message 0x18 {id, ship, word slot, good, units}: picked up.
+    // LOOT_ACQUIRED: picked up.
     if (IsRmControllerEvent(event, Message::LOOT_ACQUIRED))
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
-        CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Records.FindByID(parms[0]));
+        LootAcquiredMessage const* acquired =
+            static_cast<LootAcquiredMessage const*>(controller->m_DataPtr);
+        CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Records.FindByID(acquired->lootID));
         if (record == nullptr)
             return true;
-        record->m_Units -= (int)parms[4];
-        record->m_GoodID = parms[3];
-        record->m_CargoSlot = *reinterpret_cast<unsigned short const*>(&parms[2]);
-        unsigned int const* shipID = &parms[1];
+        record->m_Units -= (int)acquired->count;
+        record->m_GoodID = acquired->goodID;
+        record->m_CargoSlot = acquired->subObjID;
+        unsigned int const* shipID = &acquired->shipID;
         record->m_HolderID = FindContentPlayerStateByShip(shipID)->m_PlayerID;
         if (record->m_Units != 0)
             return true;

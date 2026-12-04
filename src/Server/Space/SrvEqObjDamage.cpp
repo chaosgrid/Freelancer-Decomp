@@ -569,7 +569,7 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                 EquipDesc desc;
                 if (fate == DamageEntry::SubObjFate::LOOT)
                 {
-                    EquipLootEvent event;
+                    EquipDropLootMessage event;
                     event.systemID = 0;
                     event.inflictorID = 0;
                     event.objID = 0;
@@ -675,7 +675,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                 EquipDesc desc;
                 if (fate == DamageEntry::SubObjFate::LOOT)
                 {
-                    EquipLootEvent event;
+                    EquipDropLootMessage event;
                     event.systemID = 0;
                     event.inflictorID = 0;
                     event.objID = 0;
@@ -1264,7 +1264,7 @@ void CSrvEqObj::SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadH
 // event 0xd record, re-ordered, as behavior event 0. EquipType and
 // CollisionGroupType are passed in because each site writes one of them from
 // the event and zeroes the other with an immediate.
-static void EqObj_NotifyBehaviorOfDamage(IBehaviorManager* behavior, SubObjDamageEvent const& ev,
+static void EqObj_NotifyBehaviorOfDamage(IBehaviorManager* behavior, ObjectDamagedMessage const& ev,
                                          EquipType equipType,
                                          Archetype::CollisionGroup::GroupType collisionGroupType)
 {
@@ -1292,7 +1292,7 @@ void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entr
     CEqObj* const ce = Ceqobj();
 
     // Controller event 0xd.
-    SubObjDamageEvent ev;
+    ObjectDamagedMessage ev;
     ev.objID = 0;
     ev.systemID = 0;
     ev.inflictorID = 0;
@@ -1354,7 +1354,7 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
     }
 
     // Controller event 0xd.
-    SubObjDamageEvent ev;
+    ObjectDamagedMessage ev;
     ev.objID = 0;
     ev.systemID = 0;
     ev.inflictorID = 0;
@@ -1432,7 +1432,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
     }
 
     // Controller event 0xd.
-    SubObjDamageEvent ev;
+    ObjectDamagedMessage ev;
     ev.objID = 0;
     ev.systemID = 0;
     ev.inflictorID = 0;
@@ -1487,7 +1487,7 @@ void CSrvEqObj::ApplyPowerEntry(DamageList const& damage, DamageEntry const& ent
 
     // Controller event 0xd; EquipType 0x40000, the ratios over
     // CEqObj::m_MaxPower (+0x19c) with no zero test.
-    SubObjDamageEvent ev;
+    ObjectDamagedMessage ev;
     ev.objID = 0;
     ev.systemID = 0;
     ev.inflictorID = 0;

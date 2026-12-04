@@ -102,12 +102,11 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
         return;
     }
 
-    // Controller event 0x25 {ship, gate, the system being left}.
-    unsigned int msg25[3];
-    msg25[0] = shipID;
-    msg25[1] = *gateIDField;
-    msg25[2] = sys->m_SystemInfo->m_NicknameID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, msg25);
+    pub::Controller::ShipLeftSystemMessage msg25;
+    msg25.shipID = shipID;
+    msg25.gateID = *gateIDField;
+    msg25.systemID = sys->m_SystemInfo->m_NicknameID;
+    Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &msg25);
 
     // The transit CreateParms. The bytes retail never writes (+0x1f .. +0x25, +0x27) are
     // stack contents there; the port zero-initialises them.
@@ -436,26 +435,28 @@ void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, un
 
 // Hail -- retail .text:06cf0800. Only the found flag is tested. All three arguments are
 // serialized by rpclocal -- no session id.
-void IServerImpl::Hail(unsigned int objectID, unsigned int arg1, unsigned int arg2) {
-    if (Server_LookupGameObject(objectID) == nullptr)
+void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID) {
+    if (Server_LookupGameObject(shipID) == nullptr)
         return;
-    unsigned int msgData[3] = { objectID, arg1, arg2 };
-    Server_ControllerDispatch(0, pub::Controller::Message::HAIL, msgData);
+    pub::Controller::HailMessage msgData = { shipID, targetID, systemID };
+    Server_ControllerDispatch(0, pub::Controller::Message::HAIL, &msgData);
 }
 
-// CommComplete -- retail .text:06cf0850. The system comes from arg1's object, else
-// arg0's. When neither resolves, retail sends whatever the stack held in payload+4; the
+// CommComplete -- retail .text:06cf0850. The system comes from the listener's object, else
+// the speaker's. When neither resolves, retail sends whatever the stack held in payload+4; the
 // port sends 0 (safety fix, deviations.md "indeterminate stack bytes are written as zeros").
-void IServerImpl::CommComplete(unsigned int arg0, unsigned int arg1, unsigned int arg2, CommResult result) {
+void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
+                               CommResult result) {
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     unsigned int systemRef = 0;
-    if (Server_FindObject(arg1, obj, sys) && sys != nullptr)
+    if (Server_FindObject(listenerID, obj, sys) && sys != nullptr)
         systemRef = sys->m_SystemInfo->m_NicknameID;
-    else if (Server_FindObject(arg0, obj, sys) && sys != nullptr)
+    else if (Server_FindObject(speakerID, obj, sys) && sys != nullptr)
         systemRef = sys->m_SystemInfo->m_NicknameID;
-    unsigned int msgData[5] = { arg1, systemRef, arg0, arg2, (unsigned int)result };
-    Server_ControllerDispatch(0, pub::Controller::Message::COMM_COMPLETE, msgData);
+    pub::Controller::CommCompleteMessage msgData = { listenerID, systemRef, speakerID, lastTextID,
+                                                     (unsigned int)result };
+    Server_ControllerDispatch(0, pub::Controller::Message::COMM_COMPLETE, &msgData);
 }
 
 // RequestEvent -- retail .text:06cf08e0: IObjAffect +0x5c with no RequestCB. retail never
@@ -700,18 +701,14 @@ void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, i
     if (dataLen < 0x34) return;
 
     // Retail's field order.
-    unsigned int msgData[10];
-    msgData[0] = sessionID;
-    msgData[1] = *(unsigned int*)(data + 0x00);
-    msgData[2] = *(unsigned int*)(data + 0x1c);
-    msgData[3] = *(unsigned int*)(data + 0x0c);
-    msgData[4] = *(unsigned int*)(data + 0x10);
-    msgData[5] = *(unsigned int*)(data + 0x14);
-    msgData[6] = *(unsigned int*)(data + 0x20);
-    msgData[7] = *(unsigned int*)(data + 0x24);
-    msgData[8] = *(unsigned int*)(data + 0x28);
-    msgData[9] = *(unsigned int*)(data + 0x30);
-    Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_BEST_PATH, msgData);
+    pub::Controller::BestPathRequestMessage msgData;
+    msgData.playerID = sessionID;
+    msgData.clientCookie = *(unsigned int*)(data + 0x00);
+    msgData.fromSystemID = *(unsigned int*)(data + 0x1c);
+    msgData.fromPosition = *(Vector const*)(data + 0x0c);
+    msgData.toPosition = *(Vector const*)(data + 0x20);
+    msgData.toSystemID = *(unsigned int*)(data + 0x30);
+    Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_BEST_PATH, &msgData);
 }
 
 // RequestPlayerStats — retail 0x10fa0: validates player, sends message 0x33

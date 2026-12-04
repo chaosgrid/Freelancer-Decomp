@@ -914,7 +914,7 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
             if (kind == DESTROY_FUSE)
             {
                 // Controller event 0x38.
-                DeathFuseEvent ev;
+                DeathFuseLitMessage ev;
                 ev.systemID = 0;
                 ev.objID = 0;
                 ev.objType = 0;
@@ -962,7 +962,7 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
     Csimple()->SetHitPts(0.0f);
 
     // Controller event 0x39.
-    ObjectDestroyedEvent ev;
+    ObjectDestroyedMessage ev;
     ev.objID = GetID();
     ev.killerID = objID;
     ev.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
@@ -1385,7 +1385,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
             {
                 // The first fuse that destroys the root: controller event 0x38.
                 m_DeathFuseLit = 1;
-                DeathFuseEvent ev;
+                DeathFuseLitMessage ev;
                 ev.systemID = 0;
                 ev.objID = 0;
                 ev.objType = 0;

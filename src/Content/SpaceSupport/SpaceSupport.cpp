@@ -33,7 +33,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/SpaceObjInfo.h"     // pub::SpaceObj::Destroy, DestroyType
-#include "Server/GameObjectEvents.h"  // ObjectDestroyedEvent, SubObjDamageEvent, EquipLootEvent
+#include "Server/GameObjectEvents.h"  // the records of controller messages 0x0d, 0x13, 0x39
 #include "Port/BitCast.h"
 
 #include <cmath>
@@ -73,7 +73,7 @@ namespace
         // FUN_06f5cda0.
         void InitGcs();
         // Case 0x39 of HandleMessage.
-        void OnObjectDestroyed(ObjectDestroyedEvent* event);
+        void OnObjectDestroyed(ObjectDestroyedMessage* event);
         // FUN_06f5cfa0 (RET 0x10; this is not read): the loot of ShipId in Items --
         // duplicates merged, counts scaled by the worth of the players near the ship, a
         // random health, and with bAddPhantomLoot the [PhantomLoot] of its rank.
@@ -82,7 +82,7 @@ namespace
         // FUN_06f68960 (RET 4; this is not read; caller msg 0x36 in multiplayer):
         // every solar of the system takes the launching player's feeling towards its
         // affiliation as its attitude towards him when the two differ by more than 0.01.
-        void SyncSolarAttitudes(unsigned int const* msg);
+        void SyncSolarAttitudes(pub::Controller::SpaceEnterMessage const* spaceEnter);
         // FUN_06f5e680 (RET 8; this and System are not read; caller OnObjectDestroyed for a
         // destroyed NPC ship): a destroyed formation leader hands its
         // formation, directives and guide to a new leader (true), or with no NPC wingman
@@ -94,11 +94,11 @@ namespace
         CContentShipBase* PickFormationLeader(std::list<CContentShipBase*>* ships);
     };
 
-    // FUN_06f68960 (06f68960-06f68ab9). Msg = {system, player, ...} of message 0x36.
-    void CSpaceSupport::SyncSolarAttitudes(unsigned int const* msg)
+    // FUN_06f68960 (06f68960-06f68ab9), on SPACE_ENTER.
+    void CSpaceSupport::SyncSolarAttitudes(pub::Controller::SpaceEnterMessage const* spaceEnter)
     {
         unsigned int shipID = 0;
-        pub::Player::GetShip(msg[1], shipID);
+        pub::Player::GetShip(spaceEnter->playerID, shipID);
         if (shipID == 0)
             return;
 
@@ -108,7 +108,7 @@ namespace
         unsigned int count = 0;
         Vector origin;
         origin = {0.0f, 0.0f, 0.0f};
-        pub::System::ScanObjects(msg[0], objects, 0x3e8, origin, 3.40282347e+38f,
+        pub::System::ScanObjects(spaceEnter->systemID, objects, 0x3e8, origin, 3.40282347e+38f,
                                  OBJ_SOLAR_NO_WAYPOINT_MASK, count);
 
         int playerRep = -1;
@@ -487,7 +487,8 @@ namespace
         }
     }
 
-    // FUN_06f5d560 (06f5d560-06f5e44b, RET 8). Parms is the message's dword array (Msg).
+    // FUN_06f5d560 (06f5d560-06f5e44b, RET 8). Msg reads the payload of a message that carries
+    // a single value (the heartbeat's time, a system id).
     // Order: some ids first go to the GCS set DAT_06fd1bf0 (FUN_06ee9900) and to the NPC ship
     // event list (FUN_06f683e0); then the main switch; then a tail run for every id: 0x3c /
     // 0x3d to the GCS set, ApplyDockTerminalStates (FUN_06f6bc20) unless 0x1007, and every
@@ -523,22 +524,25 @@ namespace
 
         if (messageID == Message::COMM_COMPLETE || messageID == Message::OBJECT_DESTROYED ||
             messageID == Message::TIMER_EXPIRED)
-            g_NpcShipEvents.HandleMessage(messageID, msg);                     // FUN_06f683e0
+            g_NpcShipEvents.HandleMessage(messageID, parms);                   // FUN_06f683e0
 
         switch (messageID)
         {
         case Message::COMM_COMPLETE:
         {
-            // A comm line ended {sender?, system, Arg1, Key}.
-            CSystemInfo* system = FindSystemInfo(&msg[1]);
+            // A comm line ended.
+            pub::Controller::CommCompleteMessage const* done =
+                static_cast<pub::Controller::CommCompleteMessage const*>(parms);
+            CSystemInfo* system = FindSystemInfo(&done->systemID);
             if (system != nullptr)
-                system->SendPendingComms(msg[2], msg[0], msg[3]);             // FUN_06f72980
-            g_GcsConversations.OnMessage(msg);                                 // FUN_06ee8bd0
+                system->SendPendingComms(done->speakerID, done->listenerID,
+                                         done->lastTextID);                     // FUN_06f72980
+            g_GcsConversations.OnMessage(done);                                // FUN_06ee8bd0
             break;
         }
         case Message::OBJECT_DAMAGED:
         {
-            SubObjDamageEvent const* event = static_cast<SubObjDamageEvent const*>(parms);
+            ObjectDamagedMessage const* event = static_cast<ObjectDamagedMessage const*>(parms);
             OnDamageReputation(event);                                        // FUN_06f70490
             CSystemInfo* system = FindSystemInfo(&event->systemID);           // not null-tested
             CContentShipBase* ship =
@@ -586,8 +590,8 @@ namespace
         {
             // Equipment about to drop as loot (Server copies Desc back and loots that). Not
             // inflicted by a player's ship -> the count becomes 0.
-            EquipLootEvent* event =
-                static_cast<EquipLootEvent*>(const_cast<void*>(parms));
+            EquipDropLootMessage* event =
+                static_cast<EquipDropLootMessage*>(const_cast<void*>(parms));
             if (FindContentPlayerStateByShip(&event->inflictorID) == nullptr)
             {
                 event->desc.SetCount(0);
@@ -683,11 +687,13 @@ namespace
         }
         case Message::SHIP_LEFT_SYSTEM:
         {
-            // {object, ?, system}: an object of the system's list is destroyed.
-            CSystemInfo* system = FindSystemInfo(&msg[2]);
-            if (system == nullptr || system->FindSpaceObj(msg[0]) == nullptr) // FUN_06f73990
+            // An object of the system's list is destroyed.
+            pub::Controller::ShipLeftSystemMessage const* left =
+                static_cast<pub::Controller::ShipLeftSystemMessage const*>(parms);
+            CSystemInfo* system = FindSystemInfo(&left->systemID);
+            if (system == nullptr || system->FindSpaceObj(left->shipID) == nullptr) // FUN_06f73990
                 break;
-            pub::SpaceObj::Destroy(msg[0], DESTROY_VANISH);
+            pub::SpaceObj::Destroy(left->shipID, DESTROY_VANISH);
             break;
         }
         case Message::Msg0x27:
@@ -748,21 +754,23 @@ namespace
         }
         case Message::SPACE_ENTER:
         {
-            // Player launch {system, player, dock target, terminal}.
+            // Player launch.
+            pub::Controller::SpaceEnterMessage const* spaceEnter =
+                static_cast<pub::Controller::SpaceEnterMessage const*>(parms);
             if (!pub::SinglePlayer())
-                SyncSolarAttitudes(msg);
+                SyncSolarAttitudes(spaceEnter);
             unsigned int targetType;
-            if (pub::SpaceObj::GetType(msg[2], targetType) != 0)
+            if (pub::SpaceObj::GetType(spaceEnter->launchObjID, targetType) != 0)
                 break;
             if ((targetType & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING |
                                OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL |
                                OBJ_MINING)) == 0)   // 0x600de0
                 break;
             DockQueueEntry entry;                                            // FUN_06f6bbf0
-            entry.systemID = msg[0];
-            entry.dockTargetID = msg[2];
-            entry.dockIndex = (int)msg[3];
-            pub::Player::GetShip(msg[1], entry.shipID);
+            entry.systemID = spaceEnter->systemID;
+            entry.dockTargetID = spaceEnter->launchObjID;
+            entry.dockIndex = spaceEnter->launchIndex;
+            pub::Player::GetShip(spaceEnter->playerID, entry.shipID);
             entry.finishOnClear = true;
             g_DockingShips.push_back(entry);
             if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
@@ -775,8 +783,8 @@ namespace
             }
             // The type 3 launch event (the player state lookup's result is dropped).
             CGcsLaunchEvent event;
-            event.m_System = FindSystemInfo(&msg[0]);
-            FindContentPlayerState(msg[1]);                                   // FUN_06f49b00
+            event.m_System = FindSystemInfo(&spaceEnter->systemID);
+            FindContentPlayerState(spaceEnter->playerID);                      // FUN_06f49b00
             pub::SpaceObj::TerminalInfo info;
             pub::SpaceObj::GetTerminalInfo(entry.dockTargetID, entry.dockIndex, info);
             event.m_Speaker = entry.dockTargetID;
@@ -788,33 +796,40 @@ namespace
         }
         case Message::SPACE_EXIT:
         {
-            // {system, player}: no system or an empty one drops every launch queue.
-            if ((msg[0] & ID_VALUE_MASK) == 0 || !IsContentSystemOccupied(msg[0]))
+            // No system or an empty one drops every launch queue.
+            pub::Controller::SpaceExitMessage const* spaceExit =
+                static_cast<pub::Controller::SpaceExitMessage const*>(parms);
+            if ((spaceExit->systemID & ID_VALUE_MASK) == 0 ||
+                !IsContentSystemOccupied(spaceExit->systemID))
                 EraseAllDockLaunchQueues();                                   // FUN_06f694b0
-            CSystemInfo* system = FindSystemInfo(&msg[0]);
+            CSystemInfo* system = FindSystemInfo(&spaceExit->systemID);
             if (system != nullptr)
-                system->OnPlayerChanged(FindContentPlayerState(msg[1]));      // FUN_06f72c90
+                system->OnPlayerChanged(
+                    FindContentPlayerState(spaceExit->playerID));             // FUN_06f72c90
             break;
         }
         case Message::OBJECT_DESTROYED:
-            OnObjectDestroyed(static_cast<ObjectDestroyedEvent*>(const_cast<void*>(parms)));
+            OnObjectDestroyed(static_cast<ObjectDestroyedMessage*>(const_cast<void*>(parms)));
             break;
         case Message::SYSTEM_EXIT:
         {
-            // {system, dock target, player}.
-            if ((msg[0] & ID_VALUE_MASK) == 0 || !IsContentSystemOccupied(msg[0]))
+            pub::Controller::SystemExitMessage const* systemExit =
+                static_cast<pub::Controller::SystemExitMessage const*>(parms);
+            if ((systemExit->systemID & ID_VALUE_MASK) == 0 ||
+                !IsContentSystemOccupied(systemExit->systemID))
                 EraseAllDockLaunchQueues();
-            CSystemInfo* system = FindSystemInfo(&msg[0]);
+            CSystemInfo* system = FindSystemInfo(&systemExit->systemID);
             if (system == nullptr)
                 break;
-            CContentPlayerState* player = FindContentPlayerState(msg[2]);     // not null-tested
+            // Not null-tested.
+            CContentPlayerState* player = FindContentPlayerState(systemExit->playerID);
             if (player->m_ShipObject != nullptr)
             {
-                // The docking entry of the ship is finished unless its SYSTEM (entry +0, not
-                // the dock target) is Msg[1].
+                // The docking entry of the ship is finished unless its system is the one the
+                // player goes to.
                 std::list<DockQueueEntry>::iterator it =
                     FindDockingShip(player->m_ShipObject->m_SpaceObjID);
-                if (it != g_DockingShips.end() && it->systemID != msg[1])
+                if (it != g_DockingShips.end() && it->systemID != systemExit->toSystemID)
                     FinishDocking(&it);
             }
             system->RemovePlayer(player);                                     // FUN_06f72c30
@@ -822,11 +837,12 @@ namespace
         }
         case Message::SYSTEM_ENTER:
         {
-            // {system, ?, player, arrival object}.
-            CSystemInfo* system = FindSystemInfo(&msg[0]);
+            pub::Controller::SystemEnterMessage const* systemEnter =
+                static_cast<pub::Controller::SystemEnterMessage const*>(parms);
+            CSystemInfo* system = FindSystemInfo(&systemEnter->systemID);
             if (system != nullptr)
             {
-                CContentPlayerState* player = FindContentPlayerState(msg[2]);
+                CContentPlayerState* player = FindContentPlayerState(systemEnter->playerID);
                 system->AddPlayer(player);                                    // FUN_06f72a20
                 if (player->m_ShipObject != nullptr)
                 {
@@ -836,16 +852,17 @@ namespace
             }
             // Arriving through an airlock (type & 0x400): the player's ship enters the docking
             // list as launched.
-            if (msg[3] == 0)
+            if (systemEnter->arrivalObjID == 0)
                 break;
             unsigned int arrivalType;
-            if (pub::SpaceObj::GetType(msg[3], arrivalType) != 0 || (arrivalType & OBJ_AIRLOCK_GATE) == 0)
+            if (pub::SpaceObj::GetType(systemEnter->arrivalObjID, arrivalType) != 0 ||
+                (arrivalType & OBJ_AIRLOCK_GATE) == 0)
                 break;
             DockQueueEntry entry;
-            entry.systemID = msg[0];
-            entry.dockTargetID = msg[3];
+            entry.systemID = systemEnter->systemID;
+            entry.dockTargetID = systemEnter->arrivalObjID;
             entry.dockIndex = 0;
-            pub::Player::GetShip(msg[2], entry.shipID);
+            pub::Player::GetShip(systemEnter->playerID, entry.shipID);
             entry.finishOnClear = true;
             g_DockingShips.push_back(entry);                                   // FUN_06f690a0
             break;
@@ -924,7 +941,7 @@ namespace
     }
 
     // Case 0x39 of FUN_06f5d560: an object was destroyed.
-    void CSpaceSupport::OnObjectDestroyed(ObjectDestroyedEvent* event)
+    void CSpaceSupport::OnObjectDestroyed(ObjectDestroyedMessage* event)
     {
         unsigned int objectID = event->objID;
 

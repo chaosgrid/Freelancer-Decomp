@@ -45,17 +45,6 @@ extern std::vector<NewsItem> g_NewsItems;
 // FUN_06eb44c0: one record per [NewsItem] section, appended to g_NewsItems.
 void __cdecl LoadNewsItems(INIReader* reader);
 
-// BaseSupport message 0x2c (mission offer accepted), 0x10 bytes. Read by LAB_06eb4ba0
-// 06eb5087; sent with Kind 0 by BarOffer::Accept (06ea8ec2) and re-sent as is to the
-// new mission controller (06eb51dc).
-struct MissionOfferAcceptMsg
-{
-    unsigned int offerID;           // +0x00 controller id / bar character id / vendor offer id
-    unsigned int kind;              // +0x04 pub::Controller::MissionOfferKind
-    unsigned char accepted;        // +0x08 raw message byte, forwarded unchanged
-    unsigned int playerID;          // +0x0c
-};
-
 // A mission vendor offer of a docked player (list element, node +8). Built by TU35
 // FUN_06f047e0 from pub::GF::MissionVendorOfferCreate and the generated mission (copied
 // with FUN_06eb2060, the loader reference moves in); released by FUN_06f04a40 or by an
@@ -64,7 +53,7 @@ struct BaseVendorOffer
 {
     unsigned long vendorHandle;             // +0x00 MissionVendorOfferCreate
     unsigned int offerID;                   // +0x04 the description's id after Create;
-                                            // matched with BaseSupport msg 0x2c +0
+                                            // matched with MissionResponseMessage::offerID
     BarMissionOfferData data;              // +0x08 loader, mission, type
 };
 

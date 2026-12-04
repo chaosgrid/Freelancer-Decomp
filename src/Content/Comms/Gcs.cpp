@@ -26,6 +26,7 @@
 #include "Universe/SystemInfo.h"         // FindSystemInfo (FUN_06f75f30), CSystemInfo
 #include "Server/Pub.h"
 #include "Server/Controller.h"   // pub::SetTimer, pub::Controller
+#include "Server/GameObjectEvents.h" // the records of controller messages 0x0d, 0x38, 0x39
 
 #include <algorithm>
 #include <cmath>
@@ -185,7 +186,7 @@ bool CGcsConversationManager::Add(CRmConversationBase* conversation)
     return true;
 }
 
-void CGcsConversationManager::OnMessage(unsigned int const* parms)
+void CGcsConversationManager::OnMessage(pub::Controller::CommCompleteMessage const* done)
 {
     // FUN_06ee8bd0.
     if (!m_Enabled)
@@ -193,7 +194,7 @@ void CGcsConversationManager::OnMessage(unsigned int const* parms)
     for (std::list<CGcsConversation*>::iterator it = m_Conversations.begin();
          it != m_Conversations.end(); ++it)
     {
-        if (!(*it)->OnMessage(parms))
+        if (!(*it)->OnMessage(done))
             continue;
         if ((*it)->IsFinished())
         {
@@ -211,7 +212,7 @@ void CGcsConversationManager::Update(float deltaTime)
     if (pub::SinglePlayer())
         return;
 
-    std::vector<GcsSentMessage> due;
+    std::vector<pub::Controller::CommCompleteMessage> due;
     std::vector<GcsDelayedMessage>::iterator it = m_DelayedMessages.begin();
     while (it != m_DelayedMessages.end())
     {
@@ -223,18 +224,19 @@ void CGcsConversationManager::Update(float deltaTime)
             ++it;
             continue;
         }
-        // Retail leaves the fifth word unwritten; the port zeroes it.
-        GcsSentMessage message;
-        message.words[0] = it->listener;
-        message.words[1] = it->systemID;
-        message.words[2] = it->speaker;
-        message.words[3] = it->lastTextID;
-        message.words[4] = 0;
+        // Retail leaves the result unwritten; the port zeroes it.
+        pub::Controller::CommCompleteMessage message;
+        message.listenerID = it->listener;
+        message.systemID = it->systemID;
+        message.speakerID = it->speaker;
+        message.lastTextID = it->lastTextID;
+        message.result = 0;
         due.insert(due.end(), 1, message);
         it = m_DelayedMessages.erase(it);
     }
 
-    for (std::vector<GcsSentMessage>::iterator send = due.begin(); send != due.end(); ++send)
+    for (std::vector<pub::Controller::CommCompleteMessage>::iterator send = due.begin();
+         send != due.end(); ++send)
         pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::COMM_COMPLETE,
                                       &*send);
 }
@@ -387,16 +389,16 @@ void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void cons
         return;
     }
 
-    // Parms {ship, object, system}.
-    unsigned int const* words = static_cast<unsigned int const*>(parms);
+    pub::Controller::HailMessage const* hail =
+        static_cast<pub::Controller::HailMessage const*>(parms);
     CGcsPlayerObjectEvent event;
-    event.m_System = FindSystemInfo(&words[2]);
-    event.m_Player = FindContentPlayerStateByShip(&words[0]);
+    event.m_System = FindSystemInfo(&hail->systemID);
+    event.m_Player = FindContentPlayerStateByShip(&hail->shipID);
     // Retail calls FindSpaceObj on the record without a test (06ee996b); the system id comes
     // from the client, so the port drops a hail for a system without a record.
     if (event.m_System == nullptr)
         return;
-    event.m_Object = event.m_System->FindSpaceObj(words[1]);
+    event.m_Object = event.m_System->FindSpaceObj(hail->targetID);
     if (event.m_Player != nullptr && event.m_Object != nullptr)
         g_GcsConversations.QueueConversation(&event);
 }
@@ -464,9 +466,10 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     }
 
     // A ship touched a phantom.
-    GcsPhantomTouch const* touch = static_cast<GcsPhantomTouch const*>(parms);
+    pub::Controller::PhantomMessage const* touch =
+        static_cast<pub::Controller::PhantomMessage const*>(parms);
     std::map<unsigned int, std::map<void*, unsigned int>>::iterator systemIt =
-        m_Phantoms.find(touch->system);
+        m_Phantoms.find(touch->systemID);
     if (systemIt == m_Phantoms.end())
         return;
 
@@ -474,7 +477,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     for (std::list<std::pair<void*, unsigned int>>::iterator it = m_RecentHails.begin();
          it != m_RecentHails.end(); ++it)
     {
-        if ((it->first == touch->phantom || it->first == nullptr) && it->second == touch->ship)
+        if ((it->first == touch->phantom || it->first == nullptr) && it->second == touch->objectID)
             return;
     }
 
@@ -483,7 +486,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
         return;
 
     // Remembered for 30 s.
-    m_RecentHails.push_back(std::make_pair(touch->phantom, touch->ship));
+    m_RecentHails.push_back(std::make_pair(touch->phantom, touch->objectID));
     pub::Controller::TimerExpired timer;
     timer.param1 = GCS_DOCK_HAIL_TIMER_ID;
     timer.param2 = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
@@ -492,8 +495,8 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     // Only a SpacePop NPC ship outside a formation group is hailed (the system record is
     // not null-tested).
     CGcsDockHailEvent event;
-    event.m_System = FindSystemInfo(&touch->system);
-    CContentSpaceObj* const object = event.m_System->FindSpaceObj(touch->ship);
+    event.m_System = FindSystemInfo(&touch->systemID);
+    CContentSpaceObj* const object = event.m_System->FindSpaceObj(touch->objectID);
     if (object == nullptr)
         return;
     CContentNpcShip* const ship = static_cast<CContentNpcShip*>(object);
@@ -502,7 +505,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     if (!ship->IsSpacePopShip())
         return;
     event.m_Speaker = phantomIt->second;
-    event.m_Listener = touch->ship;
+    event.m_Listener = touch->objectID;
     g_GcsConversations.QueueConversation(&event);
 }
 
@@ -583,54 +586,57 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
 {
     using pub::Controller::Message;
     // LAB_06eea160. Every other message id does nothing.
-    unsigned int const* const words = static_cast<unsigned int const*>(parms);
     switch (messageID)
     {
     case Message::DEATH_FUSE_LIT:
     {
-        // {system, ship, ?, out float}: a ship died -- the victim's side speaks (type 7,
-        // A = 0); the conversation's result goes to word 3 of the sender's block.
-        CSystemInfo* const system = FindSystemInfo(&words[0]);
-        if (system->FindShip(words[1]) == nullptr)
+        // A ship died: the victim's side speaks (type 7, A = 0); the conversation's length
+        // goes back to the sender as the fuse lifetime.
+        DeathFuseLitMessage* const fuse =
+            static_cast<DeathFuseLitMessage*>(const_cast<void*>(parms));
+        CSystemInfo* const system = FindSystemInfo(&fuse->systemID);
+        if (system->FindShip(fuse->objID) == nullptr)
             return;
-        if (!IsGcsCommAllowed(GCS_EVENT_KILLED, system, 0, words[1]))
+        if (!IsGcsCommAllowed(GCS_EVENT_KILLED, system, 0, fuse->objID))
             return;
         CGcsCombatEvent event;
         event.m_System = system;
         event.m_ObjectA = 0;
-        event.m_ObjectB = words[1];
+        event.m_ObjectB = fuse->objID;
         event.m_Type = GCS_EVENT_KILLED;
         float const duration = g_GcsConversations.QueueConversation(&event);
-        *reinterpret_cast<float*>(const_cast<unsigned int*>(&words[3])) = duration;
-        RecordGcsComm(GCS_EVENT_KILLED, system, 0, words[1]);
+        fuse->lifetime = duration;
+        RecordGcsComm(GCS_EVENT_KILLED, system, 0, fuse->objID);
         return;
     }
     case Message::OBJECT_DAMAGED:
     {
-        // {victim, system, attacker, ?, ?, kind, amount}: only an amount above 0 (ordered).
-        float const amount = *reinterpret_cast<float const*>(&words[6]);
+        // Only an amount above 0 (ordered).
+        ObjectDamagedMessage const* const damaged =
+            static_cast<ObjectDamagedMessage const*>(parms);
+        float const amount = damaged->damage;
         if (!(amount > 0.0f))
             return;
-        DamageCause const kind = (DamageCause)words[5];
+        DamageCause const kind = damaged->cause;
         if (kind < DamageCause::GUN || (kind > DamageCause::MISSILE_TORPEDO && kind != DamageCause::MINE))
             return;
-        CSystemInfo* const system = FindSystemInfo(&words[1]);
+        CSystemInfo* const system = FindSystemInfo(&damaged->systemID);
         unsigned int victimType = 0;
-        if (pub::SpaceObj::GetType(words[0], victimType) != 0)
+        if (pub::SpaceObj::GetType(damaged->objID, victimType) != 0)
             return;
-        if (!IsGcsCommAllowed(GCS_EVENT_DAMAGED, system, words[2], words[0]))
+        if (!IsGcsCommAllowed(GCS_EVENT_DAMAGED, system, damaged->inflictorID, damaged->objID))
             return;
         // Relative health (status not tested; a failure gives 0) below DAT_06fb5810 (1.0);
         // unordered fails.
         float health = 0.0f;
-        pub::SpaceObj::GetRelativeHealth(words[0], health);
+        pub::SpaceObj::GetRelativeHealth(damaged->objID, health);
         if (!(health < 1.0f))
             return;
-        RecordGcsComm(GCS_EVENT_DAMAGED, system, words[2], words[0]);
+        RecordGcsComm(GCS_EVENT_DAMAGED, system, damaged->inflictorID, damaged->objID);
         CGcsCombatDamageEvent event;
         event.m_System = system;
-        event.m_ObjectA = words[2];
-        event.m_ObjectB = words[0];
+        event.m_ObjectA = damaged->inflictorID;
+        event.m_ObjectB = damaged->objID;
         event.m_Type = GCS_EVENT_DAMAGED;
         event.m_Health = health;
         g_GcsConversations.QueueConversation(&event);
@@ -638,14 +644,16 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     }
     case Message::OBJECT_DESTROYED:
     {
-        // {victim, killer, system, ?, flag}: with flag 1 the killer brags (type 7, B = 0) --
-        // unless it is a player whose group feelings towards the NPC victim's faction are at
-        // least -0.2 (DAT_06fb6218).
-        if (words[4] != 1)
+        // Only a kill (DESTROY_FUSE): the killer brags (type 7, B = 0) -- unless it is a
+        // player whose group feelings towards the NPC victim's faction are at least -0.2
+        // (DAT_06fb6218).
+        ObjectDestroyedMessage const* const destroyed =
+            static_cast<ObjectDestroyedMessage const*>(parms);
+        if (destroyed->kind != DESTROY_FUSE)
             return;
-        CSystemInfo* const system = FindSystemInfo(&words[2]);
-        CContentSpaceObj* const killer = system->FindShip(words[1]);
-        CContentSpaceObj* const victim = system->FindShip(words[0]);
+        CSystemInfo* const system = FindSystemInfo(&destroyed->systemID);
+        CContentSpaceObj* const killer = system->FindShip(destroyed->killerID);
+        CContentSpaceObj* const victim = system->FindShip(destroyed->objID);
         if (killer == nullptr)
             return;
         if (victim != nullptr)
@@ -663,15 +671,15 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
                     return;
             }
         }
-        if (!IsGcsCommAllowed(GCS_EVENT_KILLED, system, words[1], words[0]))
+        if (!IsGcsCommAllowed(GCS_EVENT_KILLED, system, destroyed->killerID, destroyed->objID))
             return;
         CGcsCombatEvent event;
         event.m_System = system;
-        event.m_ObjectA = words[1];
+        event.m_ObjectA = destroyed->killerID;
         event.m_ObjectB = 0;
         event.m_Type = GCS_EVENT_KILLED;
         g_GcsConversations.QueueConversation(&event);
-        RecordGcsComm(GCS_EVENT_KILLED, system, words[1], words[0]);
+        RecordGcsComm(GCS_EVENT_KILLED, system, destroyed->killerID, destroyed->objID);
         return;
     }
     case Message::COMBAT_STATE:

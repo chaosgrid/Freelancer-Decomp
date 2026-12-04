@@ -567,24 +567,18 @@ void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID) {
 // GFGoodVaporized -- retail .text:06d17c30: no session test; the struct's three dwords
 // plus the session id go out as message 0x1e. The field semantics are unidentified.
 void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int sessionID) {
-    unsigned int msgData[4] = { info.Field_0x00, info.Field_0x04, info.Field_0x08, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_VAPORIZED, msgData);
+    pub::Controller::GoodVaporizedMessage msgData = { info.Field_0x00, info.Field_0x04,
+                                                       info.Field_0x08, sessionID };
+    Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_VAPORIZED, &msgData);
 }
 // Retail .text:06d45770 writes a BYTE at +8; bytes +9..+b stay unwritten.
 void IServerImpl::MissionResponse(unsigned int offerID, unsigned long offerKind,
                                  unsigned char accepted, unsigned int sessionID) {
-    struct MissionResponseMessage {
-        unsigned int offerID;
-        unsigned long offerKind;
-        unsigned char accepted;
-        unsigned int sessionID;
-    };
-    static_assert(sizeof(MissionResponseMessage) == 0x10, "MissionResponse message size");
-    MissionResponseMessage message;
-    message.offerKind = offerKind;
+    pub::Controller::MissionResponseMessage message;
+    message.kind = offerKind;
     message.offerID = offerID;
     message.accepted = accepted;
-    message.sessionID = sessionID;
+    message.playerID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::MISSION_RESPONSE, &message);
 }
 // TradeResponse -- retail .text:06d45840. No session or size test. Message 0x3f carries
@@ -618,14 +612,14 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
 
 // GFGoodBuy -- retail .text:06d17bb0: no session test; message 0x1c.
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID) {
-    unsigned int msgData[5] = { info.baseID, info.null04, info.goodID,
-                                 info.count, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_BUY, msgData);
+    pub::Controller::GoodBuyMessage msgData = { info.baseID, info.null04, info.goodID,
+                                                 info.count, sessionID };
+    Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_BUY, &msgData);
 }
 // GFGoodSell -- retail .text:06d17bf0: no session test; message 0x1d.
 void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID) {
-    unsigned int msgData[4] = { info.baseID, info.goodID, info.count, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_SELL, msgData);
+    pub::Controller::GoodSellMessage msgData = { info.baseID, info.goodID, info.count, sessionID };
+    Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_SELL, &msgData);
 }
 
 void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description,
@@ -649,8 +643,8 @@ void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID) 
 
 // InterfaceItemUsed -- retail .text:06d457b0: no branch; message 0x21.
 void IServerImpl::InterfaceItemUsed(unsigned int sessionID, unsigned int itemID) {
-    unsigned int msgData[2] = { sessionID, itemID };
-    Server_ControllerDispatch(0, pub::Controller::Message::INTERFACE_ITEM_USED, msgData);
+    pub::Controller::InterfaceItemUsedMessage msgData = { sessionID, itemID };
+    Server_ControllerDispatch(0, pub::Controller::Message::INTERFACE_ITEM_USED, &msgData);
 }
 void IServerImpl::AbortMission(unsigned int sessionID, unsigned int missionID) {
     // Retail .text:06d45810.

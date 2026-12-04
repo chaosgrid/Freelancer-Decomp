@@ -176,7 +176,7 @@ struct CContentPlayerState : CContentPlayerStateBase
     CSystemInfo* m_SystemRecord = nullptr;                      // +0x18 FUN_06f75f30 result
     CContentBase* m_BaseRecord = nullptr;                       // +0x1c
     // +0x20: 0 from the ctor; GameSupport msg 0x39 sets 1 when the player's ship is
-    // destroyed (Server ObjectDestroyedEvent, ship id = event +0). No reader in Content.
+    // destroyed (Server ObjectDestroyedMessage, ship id = event +0). No reader in Content.
     unsigned char m_ShipDestroyed = 0;
     unsigned char m_CanDock;                                   // +0x21
     std::vector<unsigned int> m_DockExceptions;                 // +0x24
@@ -320,11 +320,11 @@ struct CContentPlayerState : CContentPlayerStateBase
     void CountRandomMissionFailed(unsigned char missionType);
 
     // SpaceSupport support.
-    // FUN_06f48c20 (RET 4): +0xe4 = Value (SpaceSupport FORMATION_LEAVE with 0,
-    // PLAYER_MANEUVER with parms[2]).
+    // FUN_06f48c20 (RET 4): +0xe4 = value (SpaceSupport FORMATION_LEAVE with 0,
+    // PLAYER_MANEUVER with PlayerManeuverMessage::behaviorID).
     void SetManeuverBehaviorID(unsigned int value);
-    // FUN_06f48c40 (RET 4): +0xe8 = Value (SpaceSupport msg 0x39 with 0 when it holds the
-    // destroyed object, PLAYER_MANEUVER with parms[1]).
+    // FUN_06f48c40 (RET 4): +0xe8 = value (SpaceSupport msg 0x39 with 0 when it holds the
+    // destroyed object, PLAYER_MANEUVER with PlayerManeuverMessage::targetID).
     void SetManeuverTargetID(unsigned int value);
     // FUN_06f48c10 (callers SpaceSupport, TU37 goto guide): +0xe4. With
     // GetManeuverTargetID the goto guide reads the pair PLAYER_MANEUVER stores.

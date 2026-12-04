@@ -164,11 +164,11 @@ struct CMissionScript : CMissionObject
     // FUN_06eb8f50 case 0x2a -> FUN_06eba530: location exit.
     void OnLocationExit(pub::Controller::LocationMessage const* location);
     // FUN_06eb8f50 case 0x2c -> FUN_06eba030: the player's answer to the offer.
-    void OnOfferResponse(void const* messageParms);
+    void OnOfferResponse(pub::Controller::MissionResponseMessage const* response);
     // FUN_06eb8f50 case 0x36 -> FUN_06eba720: space enter (dialog costume hints).
     void OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter);
     // FUN_06eb8f50 case 0x39 -> FUN_06ebaae0: object destroyed.
-    void OnObjectDestroyed(unsigned int const* parms);
+    void OnObjectDestroyed(ObjectDestroyedMessage const* destroyed);
     // FUN_06eb8f50 case 0x3b -> FUN_06eba860: system enter.
     void OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter);
     // FUN_06eb8f50 case 0x3b -> FUN_06eba1f0: the reputation offer pop-up.

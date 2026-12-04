@@ -104,7 +104,7 @@ public:
     void PlayerLaunch(unsigned int shipID, unsigned int sessionID) override;
     void LaunchComplete(unsigned int baseObjID, unsigned int objectID) override;
     void JumpInComplete(unsigned int systemID, unsigned int objectID) override;
-    void Hail(unsigned int objectID, unsigned int arg1, unsigned int arg2) override;
+    void Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID) override;
     void SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID) override;
     void SPMunitionCollision(const SPMunitionCollisionInfo& info, unsigned int sessionID) override;
     void SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info, unsigned int sessionID) override;
@@ -116,7 +116,8 @@ public:
     void RequestEvent(int eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, unsigned long flag, unsigned int sessionID) override;
     void RequestCancel(int eventType, unsigned int objectID, unsigned int targetID, unsigned long arg3, unsigned int sessionID) override;
     void MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) override;
-    void CommComplete(unsigned int arg0, unsigned int arg1, unsigned int arg2, CommResult result) override;
+    void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
+                      CommResult result) override;
     void RequestCreateShip(unsigned int sessionID) override;
     void SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID, unsigned int sessionID) override;
     void SetManeuver(unsigned int sessionID, const SetManeuverInfo& info) override;

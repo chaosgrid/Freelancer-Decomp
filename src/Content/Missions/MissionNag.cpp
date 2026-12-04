@@ -163,15 +163,16 @@ CMissionNagGreet::CMissionNagGreet()
     m_MessageIDs.push_back(pub::Controller::Message::LAUNCH_COMPLETE);
 }
 
-// FUN_06ecf310: the player's ship (parms+4) greeted by a speaker of the player's system.
+// FUN_06ecf310: the player's ship, at its launch, greeted by a speaker of the player's system.
 bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*MessageId*/, void const* messageParms)
 {
-    unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
+    pub::Controller::LaunchCompleteMessage const* launch =
+        static_cast<pub::Controller::LaunchCompleteMessage const*>(messageParms);
     CSystemInfo* const system = FindSystemInfo(&m_SystemID);
     CContentPlayerState* const state = FindContentPlayerState(m_PlayerID);
     if ((m_SpeakerID & ID_VALUE_MASK) == 0 || system == nullptr || state == nullptr)
         return true;
-    if (state->GetShipID() != parms[1])
+    if (state->GetShipID() != launch->shipID)
         return true;
     if ((state->GetShipID() & ID_VALUE_MASK) == 0)
         return true;
@@ -264,7 +265,6 @@ namespace
 bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
     using pub::Controller::Message;
-    unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
     CSystemInfo* const system = FindSystemInfo(&m_SystemID);
     if (system == nullptr)
         return true;
@@ -302,13 +302,15 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     }
     if (messageID == Message::COMM_COMPLETE)
     {
-        // The speaker's (or an anonymous) comm of the last line finished (parms +0x10 == 0)
-        // spends a nag.
-        if (m_SpeakerID != parms[2] && (parms[2] & ID_VALUE_MASK) != 0)
+        // The speaker's (or an anonymous) comm of the last line finished (result 0) spends a
+        // nag.
+        pub::Controller::CommCompleteMessage const* done =
+            static_cast<pub::Controller::CommCompleteMessage const*>(messageParms);
+        if (m_SpeakerID != done->speakerID && (done->speakerID & ID_VALUE_MASK) != 0)
             return true;
-        if (m_LineID != parms[3])
+        if (m_LineID != done->lastTextID)
             return true;
-        if (parms[4] != 0)
+        if (done->result != 0)
             return true;
         return CountDown();
     }
@@ -318,7 +320,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         // check and is still farther than Distance (unordered disarms); otherwise disarm.
         if (m_Armed == 0)
             return true;
-        if (parms[0] != m_TimerID)
+        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->param1 != m_TimerID)
             return true;
         float const lastX = (float)((double)m_LastPosition.x - m_Position.x);
         float const lastY = (float)((double)m_LastPosition.y - m_Position.y);
@@ -405,10 +407,12 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     }
     if (messageID == Message::TRADELANE_ENTER)
     {
-        // The player's ship entered the trade lane target.
-        if (m_TargetID != parms[1])
+        // The player's ship entered the trade lane at the target.
+        pub::Controller::TradelaneMessage const* lane =
+            static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
+        if (m_TargetID != lane->entranceRingID)
             return true;
-        if (state->GetShipID() != parms[0])
+        if (state->GetShipID() != lane->shipID)
             return true;
         m_Done = 1;
         return true;

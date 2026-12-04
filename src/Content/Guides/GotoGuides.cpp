@@ -15,6 +15,7 @@
 #include "Common/IObjInspectImpl.h"         // BEHAVIOR_DOCK
 #include "Server/Pub.h"        // pub::SpaceObj,pub::AI::lock_maneuvers, pub::GetNicknameId
 #include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
+#include "Server/GameObjectEvents.h"   // ObjectDestroyedMessage
 
 #include <cstdint>
 #include <vector>
@@ -410,22 +411,29 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         SetState(GOTO_DESTINATION);
 
     double const approachSquared = (double)approachRange * approachRange;
-    unsigned int const* ids = static_cast<unsigned int const*>(parms);
 
     switch (msgID)
     {
     case Message::TRADELANE_EXIT:
-        if (ids[0] == m_TargetID)
+    {
+        pub::Controller::TradelaneMessage const* const lane =
+            static_cast<pub::Controller::TradelaneMessage const*>(parms);
+        if (lane->shipID == m_TargetID)
             pub::AI::LockManeuvers(m_TargetID, false);
         // Skipped when r^2 >= distance or NaN.
-        if (ids[0] == m_Ship->m_SpaceObjID && m_State == GOTO_TRADE_LANE &&
+        if (lane->shipID == m_Ship->m_SpaceObjID && m_State == GOTO_TRADE_LANE &&
             approachSquared < DistanceSquaredZyx(GetShipPosition(m_Ship), leg.pointB))
             SetState(GOTO_WAIT_FOR_TARGET);
         break;
+    }
     case Message::TRADELANE_ENTER:
-        if (ids[0] == m_TargetID && IsTargetOnPath(BEHAVIOR_DOCK, ids[1]))
+    {
+        pub::Controller::TradelaneMessage const* const lane =
+            static_cast<pub::Controller::TradelaneMessage const*>(parms);
+        if (lane->shipID == m_TargetID && IsTargetOnPath(BEHAVIOR_DOCK, lane->entranceRingID))
             pub::AI::LockManeuvers(m_TargetID, true);
         break;
+    }
     case Message::TRADELANE_REQUEST:
     {
         pub::Controller::TradelaneRequestMessage const* const request =
@@ -449,11 +457,14 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         break;
     }
     case Message::OBJECT_DESTROYED:
+    {
         if (m_State != GOTO_COMBAT)
             break;
+        ObjectDestroyedMessage const* const destroyed =
+            static_cast<ObjectDestroyedMessage const*>(parms);
         for (std::list<unsigned int>::iterator it = m_CombatIDs.begin(); it != m_CombatIDs.end(); ++it)
         {
-            if (*it == ids[0])
+            if (*it == destroyed->objID)
             {
                 m_CombatIDs.erase(it);
                 break;
@@ -471,6 +482,7 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             }
         }
         break;
+    }
     case Message::COMBAT_STATE:
     {
         pub::Controller::CombatStateMessage const* const msg =
@@ -869,7 +881,6 @@ void CDockGuide::RefreshTarget()
 void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
     using pub::Controller::Message;
-    unsigned int const* ids = static_cast<unsigned int const*>(parms);
     bool forward = false;
     switch (msgID)
     {
@@ -947,18 +958,22 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         break;
     }
     case Message::TRADELANE_ENTER:
+    {
         if (m_State != GOTO_DOCK_GUIDE_DOCKING)
         {
             forward = true;
             break;
         }
-        if (ids[0] == m_Ship->m_SpaceObjID && ids[1] == m_DockTargetID)
+        pub::Controller::TradelaneMessage const* const lane =
+            static_cast<pub::Controller::TradelaneMessage const*>(parms);
+        if (lane->shipID == m_Ship->m_SpaceObjID && lane->entranceRingID == m_DockTargetID)
         {
             m_PrevState = GOTO_DOCK_GUIDE_DOCKING;
             m_State = GOTO_DOCK_GUIDE_DOCKED;
             m_DockRestart = true;
         }
         break;
+    }
     default:
         forward = true;
         break;

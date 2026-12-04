@@ -99,7 +99,7 @@ void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 
 // +0x180 .text:06d02d90. A destructible solar, or a hit on a sub-object, takes
 // the EqObj body (FUN_06ce9350). A root hit on an indestructible solar only
-// reports: an SubObjDamageEvent with no damage and full relative health (system
+// reports: an ObjectDamagedMessage with no damage and full relative health (system
 // id read first) to controller event 0xd, the same nine dwords as a type-0
 // behavior event (through the unguarded 0x303 narrowing), then DamagePower with
 // the munition's m_EnergyDamage.
@@ -116,7 +116,7 @@ void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
         return;
     }
 
-    SubObjDamageEvent event = {};
+    ObjectDamagedMessage event = {};
     event.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
     event.inflictorID = damage.m_InflictorID;
     event.objID = GetID();
@@ -158,7 +158,7 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
         return;
     }
 
-    SubObjDamageEvent event = {};
+    ObjectDamagedMessage event = {};
     event.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
     event.inflictorID = out.m_InflictorID;
     event.objID = GetID();

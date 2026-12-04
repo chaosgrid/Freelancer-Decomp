@@ -155,7 +155,7 @@ bool CSrvLoot::Destroy(int kind, unsigned int objID)
 {
     // Controller message 0x39 with an empty drop list; read order is id, system id
     // (FUN_06d06cd0), position.
-    ObjectDestroyedEvent event;
+    ObjectDestroyedMessage event;
     event.objID = GetID();
     event.killerID = objID;
     event.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;

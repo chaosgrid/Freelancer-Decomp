@@ -839,15 +839,16 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 
     if (messageID == pub::Controller::Message::TRADELANE_ENTER)
     {
-        // A ship entered a trade lane: {ship, entry ring, exit ring, system}.
+        // A ship entered a trade lane.
         if (m_AttackArmed)
             return trigger;
-        unsigned int const* const parms = static_cast<unsigned int const*>(messageParms);
+        pub::Controller::TradelaneMessage const* const entered =
+            static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
         std::vector<TradeLaneRing> rings;
 
         // Only the encounter player's ship.
         CContentPlayerShip* const ship = lane->m_Player->m_ShipObject;
-        if (ship == nullptr || parms[0] != ship->m_SpaceObjID)
+        if (ship == nullptr || entered->shipID != ship->m_SpaceObjID)
             return trigger;
 
         if (lane->m_TargetTradelane == 0)
@@ -860,9 +861,9 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
                 lane->m_TlAttackChance += 15;
                 return trigger;
             }
-            lane->m_EntryRing = parms[1];
-            lane->m_ExitRing = parms[2];
-            CSystemInfo* const system = FindSystemInfo(&parms[3]);
+            lane->m_EntryRing = entered->entranceRingID;
+            lane->m_ExitRing = entered->exitRingID;
+            CSystemInfo* const system = FindSystemInfo(&entered->systemID);
             lane->m_System = system;
             system->GetTradeLaneRingsByRing(&lane->m_EntryRing, &rings);     // FUN_06f77bd0
             TrimTravelledRings(lane, &rings);
@@ -882,9 +883,9 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             // A scripted ring keeps its id; the direction is still derived from the lane of
             // that ring (the trimmed rings are not read afterwards).
             lane->m_TargetObjectID = lane->m_TargetTradelane;
-            lane->m_EntryRing = parms[1];
-            lane->m_ExitRing = parms[2];
-            CSystemInfo* const system = FindSystemInfo(&parms[3]);
+            lane->m_EntryRing = entered->entranceRingID;
+            lane->m_ExitRing = entered->exitRingID;
+            CSystemInfo* const system = FindSystemInfo(&entered->systemID);
             lane->m_System = system;
             system->GetTradeLaneRingsByRing(&lane->m_TargetTradelane, &rings);
             TrimTravelledRings(lane, &rings);

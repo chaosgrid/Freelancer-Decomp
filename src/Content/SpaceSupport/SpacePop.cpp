@@ -474,7 +474,6 @@ namespace
     void CSpacePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
         using pub::Controller::Message;
-        unsigned int const* msg = static_cast<unsigned int const*>(parms);
         switch (messageID)
         {
         case Message::HEARTBEAT:
@@ -510,12 +509,13 @@ namespace
         }
         case Message::TRADELANE_ENTER:
         {
-            // {ship, entry ring, exit ring, system}.
-            CSystemInfo* system = FindSystemInfo(&msg[3]);                    // not null-tested
-            if (system->FindShip(msg[0]) == nullptr)                         // FUN_06f73930
+            pub::Controller::TradelaneMessage const* entered =
+                static_cast<pub::Controller::TradelaneMessage const*>(parms);
+            CSystemInfo* system = FindSystemInfo(&entered->systemID);         // not null-tested
+            if (system->FindShip(entered->shipID) == nullptr)                // FUN_06f73930
                 break;
             TradeLane* lane;
-            system->FindTradeLaneByRing(&msg[1], &lane);                     // FUN_06f77e00
+            system->FindTradeLaneByRing(&entered->entranceRingID, &lane);    // FUN_06f77e00
             // Retail reads the lane without a test; the port skips a ring that has no lane.
             if (lane == nullptr)
                 break;
@@ -526,13 +526,13 @@ namespace
             for (std::vector<TradeLaneRing>::size_type index = 0; index < lane->rings.size(); ++index)
             {
                 unsigned int const ringID = lane->rings[index].m_ObjectID;
-                if (ringID == msg[1])
+                if (ringID == entered->entranceRingID)
                 {
                     entryIndex = (int)index;
                     if (exitIndex != -1)
                         break;
                 }
-                else if (ringID == msg[2])
+                else if (ringID == entered->exitRingID)
                 {
                     exitIndex = (int)index;
                     if (entryIndex != -1)
@@ -541,7 +541,7 @@ namespace
             }
             if (g_SpacePopPopulationEnabled == 0)
                 break;
-            CContentPlayerState* state = FindContentPlayerStateByShip(&msg[0]);   // FUN_06f49bc0
+            CContentPlayerState* state = FindContentPlayerStateByShip(&entered->shipID); // FUN_06f49bc0
             if (state == nullptr)
                 break;
             CContentPlayerShip* ship = state->m_ShipObject;

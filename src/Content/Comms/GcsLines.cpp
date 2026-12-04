@@ -389,11 +389,11 @@ void CGcsLine::Play()
     g_GcsConversations.m_DelayedMessages.insert(g_GcsConversations.m_DelayedMessages.end(), 1, entry);
 }
 
-bool CGcsLine::IsDone(unsigned int const* words)
+bool CGcsLine::IsDone(pub::Controller::CommCompleteMessage const* done)
 {
-    // LAB_06ed67c0: {+0 listener, +4 system id, +8 speaker, +0xc last text}.
-    return m_System->m_SystemID == words[1] && m_Listener == words[0] && m_Speaker == words[2] &&
-           m_TextIDs.back() == words[3];
+    // LAB_06ed67c0.
+    return m_System->m_SystemID == done->systemID && m_Listener == done->listenerID &&
+           m_Speaker == done->speakerID && m_TextIDs.back() == done->lastTextID;
 }
 
 float CGcsLine::GetDuration()
@@ -531,14 +531,14 @@ void CGcsPlayerListLine::Play()
     g_GcsConversations.m_DelayedMessages.insert(g_GcsConversations.m_DelayedMessages.end(), 1, entry);
 }
 
-bool CGcsPlayerListLine::IsDone(unsigned int const* words)
+bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done)
 {
-    // FUN_06ed6560. The ship lookup of word 0 is repeated for every player id.
+    // FUN_06ed6560. The listener's ship lookup is repeated for every player id.
     for (std::vector<unsigned int>::iterator it = m_PlayerIDs.begin(); it != m_PlayerIDs.end(); ++it)
     {
-        CContentPlayerState* const state = FindContentPlayerStateByShip(&words[0]);
-        if (state != nullptr && state->m_PlayerID == *it && m_Speaker == words[2] &&
-            m_TextIDs.back() == words[3])
+        CContentPlayerState* const state = FindContentPlayerStateByShip(&done->listenerID);
+        if (state != nullptr && state->m_PlayerID == *it && m_Speaker == done->speakerID &&
+            m_TextIDs.back() == done->lastTextID)
             return true;
     }
     return false;

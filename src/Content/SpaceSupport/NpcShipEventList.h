@@ -50,7 +50,7 @@ class NpcShipEventList
 public:
     // FUN_06f683e0: SpaceSupport messages 0x3e (timer), 0x39 (object destroyed), 0xb (comm
     // line finished).
-    void HandleMessage(pub::Controller::Message msgID, unsigned int const* words);
+    void HandleMessage(pub::Controller::Message msgID, void const* parms);
     // FUN_06f68570.
     void SetCommLine(CContentNpcShip* ship, unsigned int commLineID);
     // FUN_06f68600.

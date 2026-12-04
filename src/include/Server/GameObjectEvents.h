@@ -118,15 +118,16 @@ struct FLootRecord
 };
 static_assert(sizeof(FLootRecord) == 0x6c, "FLootRecord is the 0x6c-byte loot element");
 
-// Controller message 0x39 (FUN_06d43650, the port's Server_ControllerDispatch
+// OBJECT_DESTROYED (0x39) (FUN_06d43650, the port's Server_ControllerDispatch
 // broadcast): "this object was destroyed". Built on the stack by EqObj::destroy
-// (.text:06ce8291-06ce8339) and Loot::destroy (.text:06cf2684-06cf26fc); the
-// dispatcher only forwards the pointer.
-struct ObjectDestroyedEvent
+// (.text:06ce8291-06ce8339), Loot::destroy (.text:06cf2684-06cf26fc) and
+// Server_DestroyInTransit (only the object id set); the dispatcher only forwards the pointer.
+// SpaceSupport may rewrite the dropped equipment; EqObj::destroy drops the list it is left with.
+struct ObjectDestroyedMessage
 {
     unsigned int objID;                      // +0x00  get_id()
     unsigned int killerID;                   // +0x04  destroy()'s second argument
-    unsigned int systemID;                   // +0x08  FUN_06d06cd0(m_OwnerSystem)
+    unsigned int systemID;                   // +0x08  FUN_06d06cd0(m_OwnerSystem); 0 in transit
     unsigned int ownerPlayer;                // +0x0c  EqObj: CSimple+0xb4; Loot: 0
     int kind;                                // +0x10  destroy()'s first argument
     Vector position;                         // +0x14  get_position()
@@ -135,12 +136,13 @@ struct ObjectDestroyedEvent
     std::vector<EquipDesc> droppedEquip;
 };
 
-// Controller message 0xd (FUN_06d43650): "a sub-object's hit points were
+// OBJECT_DAMAGED (0x0d) (FUN_06d43650): "a sub-object's hit points were
 // applied". Built on the stack by EqObj's four apply_*_entry slots
 // (root .text:06ceb576..06ceb603, equip .text:06ceb895..06ceb940, power
 // .text:06cebd66..06cebdf3, group .text:06cebae5..06cebb9b): nine dwords
-// zeroed, then filled per field below.
-struct SubObjDamageEvent
+// zeroed, then filled per field below. Solar::MunitionHit and ExplosionHitHull send it for an
+// indestructible solar's root with no damage and relative health 1.
+struct ObjectDamagedMessage
 {
     unsigned int objID;                      // +0x00  get_id()
     unsigned int systemID;                   // +0x04  FUN_06d06cd0(m_OwnerSystem)
@@ -153,15 +155,15 @@ struct SubObjDamageEvent
     float relativeDamage;                    // +0x1c  Damage / max hit points
     float relativeHealth;                    // +0x20  Entry.HitPts / max hit points
 };
-static_assert(sizeof(SubObjDamageEvent) == 0x24, "FSubObjDamageEvent is nine dwords");
+static_assert(sizeof(ObjectDamagedMessage) == 0x24, "ObjectDamagedMessage is nine dwords");
 
-// Controller message 0x13 (FUN_06d43650): "this equipment is about to be
+// EQUIP_DROP_LOOT (0x13) (FUN_06d43650): "this equipment is about to be
 // dropped as loot". Built by EqObj::DestroyEquip (.text:06cea0b2..06cea109)
 // and EqObj::DestroyCargo (.text:06ce9d55..06ce9da2) for fate 4 only: the four
 // dwords, then CEquip vt+0x28 GetEquipDesc into Desc. After the dispatch retail
 // copies Desc back out (REP MOVSD, 8 dwords) and loots THAT copy, so a handler
 // may rewrite it.
-struct EquipLootEvent
+struct EquipDropLootMessage
 {
     unsigned int systemID;                   // +0x00
     unsigned int inflictorID;                // +0x04
@@ -169,32 +171,32 @@ struct EquipLootEvent
     DamageCause cause;                       // +0x0c
     EquipDesc desc;                          // +0x10
 };
-static_assert(sizeof(EquipLootEvent) == 0x30, "FEquipLootEvent is 0x30 bytes");
+static_assert(sizeof(EquipDropLootMessage) == 0x30, "EquipDropLootMessage is 0x30 bytes");
 
-// Controller message 0x38 (FUN_06d43650), raised the first time a death fuse is
+// DEATH_FUSE_LIT (0x38) (FUN_06d43650), raised the first time a death fuse is
 // lit: by EqObj::LightFuse (.text:06cec62c..06cec66a) and EqObj::destroy
 // (.text:06ce80e4..06ce812a). The handler may write a lifetime into +0x0c; the
 // caller reads it back after the dispatch.
-struct DeathFuseEvent
+struct DeathFuseLitMessage
 {
     unsigned int systemID;                   // +0x00
     unsigned int objID;                      // +0x04
     unsigned int objType;                    // +0x08  IObjInspect slot 34 get_type
     float lifetime;                          // +0x0c  zeroed before the dispatch
 };
-static_assert(sizeof(DeathFuseEvent) == 0x10, "FDeathFuseEvent is four dwords");
+static_assert(sizeof(DeathFuseLitMessage) == 0x10, "DeathFuseLitMessage is four dwords");
 
-// Controller message 0x18 (LOOT_ACQUIRED), built on the stack by StarSystem's TractorLoot after
+// LOOT_ACQUIRED (0x18), built on the stack by StarSystem's TractorLoot after
 // AddCargo (StarSystemEvents.cpp). The word at +0x0a is never written. Content's mission script
-// copies SubObjId into its loot record.
-struct FLootAcquiredEvent
+// copies subObjID into its loot record.
+struct LootAcquiredMessage
 {
     unsigned int lootID;          // +0x00
     unsigned int shipID;          // +0x04
     unsigned short subObjID;      // +0x08  AddCargo's result
-    unsigned short Pad0a;         // +0x0a
+    unsigned short Field_0x0a;    // +0x0a
     unsigned int goodID;          // +0x0c
     unsigned int count;           // +0x10  Take
 };
-static_assert(offsetof(FLootAcquiredEvent, subObjID) == 0x08, "FLootAcquiredEvent sub-object +0x08");
-static_assert(sizeof(FLootAcquiredEvent) == 0x14, "FLootAcquiredEvent is five dwords");
+static_assert(offsetof(LootAcquiredMessage, subObjID) == 0x08, "LootAcquiredMessage sub-object +0x08");
+static_assert(sizeof(LootAcquiredMessage) == 0x14, "LootAcquiredMessage is five dwords");

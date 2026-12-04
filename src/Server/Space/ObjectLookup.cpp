@@ -135,11 +135,11 @@ void Server_PhysicsUpdate(float dt) {
 
     for (std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin(); it != g_DockExitedShips.end(); ++it) {
         CSrvShip* const exited = *it;
-        unsigned int event[3];
-        event[2] = exited->m_OwnerSystem->m_SystemInfo->m_NicknameID;
-        event[0] = exited->GetID();
-        event[1] = exited->m_DockedObjID;                           // +0x90, the dock object
-        Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, event);
+        pub::Controller::ShipLeftSystemMessage event;
+        event.systemID = exited->m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        event.shipID = exited->GetID();
+        event.gateID = exited->m_DockedObjID;                       // +0x90, the dock object
+        Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &event);
     }
     g_DockExitedShips.clear();
 }
@@ -203,7 +203,7 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
     if (cached == obj)
         g_LookupCacheObject.Set(nullptr);
 
-    ObjectDestroyedEvent event;
+    ObjectDestroyedMessage event;
     event.killerID = 0;
     event.systemID = 0;
     event.ownerPlayer = 0;

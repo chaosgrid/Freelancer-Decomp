@@ -210,9 +210,9 @@ struct IServer {
     virtual void JumpInComplete(unsigned int systemID, unsigned int objectID) = 0;
 
     // Slot 51 (+0x0cc) — RET 12. All three arguments are serialized (ch3 op 0x3f);
-    // Server.dll resolves the object from Arg0.
-    // TODO: Arg1/Arg2 semantics unproven.
-    virtual void Hail(unsigned int objectID, unsigned int arg1, unsigned int arg2) = 0;
+    // Server.dll resolves the object from ShipID. The client passes the player's ship, the
+    // hailed object and the player's system.
+    virtual void Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID) = 0;
 
     // Slot 52 (+0x0d0) — RET 8
     virtual void SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID) = 0;
@@ -251,7 +251,8 @@ struct IServer {
     virtual void MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) = 0;
 
     // Slot 63 (+0x0fc) — RET 16
-    virtual void CommComplete(unsigned int arg0, unsigned int arg1, unsigned int arg2, CommResult result) = 0;
+    virtual void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
+                              CommResult result) = 0;
 
     // Slot 64 (+0x100) — RET 4
     virtual void RequestCreateShip(unsigned int sessionID) = 0;

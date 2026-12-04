@@ -25,7 +25,7 @@
 #include "Common/CmnMisc.h"            // SMM_TIMEOUT
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"         // pub::SpaceObj::GetHealth
-#include "Server/GameObjectEvents.h"      // SubObjDamageEvent (controller message 0xd)
+#include "Server/GameObjectEvents.h"      // the records of controller messages 0x0d, 0x39
 
 #include <cstring>
 
@@ -163,7 +163,8 @@ bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
         return false;
 
     // The record of the damaged object, of this trigger's kind.
-    SubObjDamageEvent const* damage = static_cast<SubObjDamageEvent const*>(controller->m_DataPtr);
+    ObjectDamagedMessage const* damage =
+        static_cast<ObjectDamagedMessage const*>(controller->m_DataPtr);
     CRmSpawnRecord* record = nullptr;
     for (std::list<CRmSpawnRecord*>::iterator it = m_Records->m_Records.begin();
          it != m_Records->m_Records.end(); ++it)
@@ -642,17 +643,19 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // Controller message 0x39 {.., player +0xc, position +0x14}: a mapped player's ship
-    // destroyed inside 1e8 squared of the area (DAT_06fbc2f4) counts the players down; at 0
-    // the mission fails (reason 2 single player, 3 multiplayer).
+    // OBJECT_DESTROYED: a mapped player's ship destroyed inside 1e8 squared of the area
+    // (DAT_06fbc2f4) counts the players down; at 0 the mission fails (reason 2 single player, 3
+    // multiplayer).
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DESTROYED))
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
+        ObjectDestroyedMessage const* destroyed =
+            static_cast<ObjectDestroyedMessage const*>(controller->m_DataPtr);
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
-        std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(parms[3]);
+        std::map<unsigned int, CContentPlayerState*>::iterator it =
+            playerMap->find(destroyed->ownerPlayer);
         if (it == playerMap->end())
             return true;
-        Vector const* killed = reinterpret_cast<Vector const*>(&parms[5]);
+        Vector const* killed = &destroyed->position;
         Vector const delta = SubtractVectors(*killed, m_Position);
         // x87 sum in retail's order.
         double const distanceSq = ((double)delta.x * delta.x +
@@ -1517,18 +1520,19 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         return true;
     }
 
-    // Controller message 0x39 of a mapped player (parms +0xc) holding the first critical loot.
-    // False either way. Retail reads the first record without an empty test: in state 12 a
-    // critical loot record exists.
+    // OBJECT_DESTROYED of a ship of a mapped player holding the first critical loot. False
+    // either way. Retail reads the first record without an empty test: in state 12 a critical
+    // loot record exists.
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DESTROYED))
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
+        ObjectDestroyedMessage const* destroyed =
+            static_cast<ObjectDestroyedMessage const*>(controller->m_DataPtr);
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
-        if (playerMap->find(parms[3]) == playerMap->end())
+        if (playerMap->find(destroyed->ownerPlayer) == playerMap->end())
             return false;
         CRmRecordList critical = m_Loot->Query(0, 2, 0, 0, 0);
         CRmLootRecord* const first = static_cast<CRmLootRecord*>(critical.m_Records.front());
-        if (first->m_State == RM_RECORD_TRACTORED && first->m_HolderID == parms[3])
+        if (first->m_State == RM_RECORD_TRACTORED && first->m_HolderID == destroyed->ownerPlayer)
         {
             m_FailReason = 9;
             SetState(RM_STATE_FAILED);

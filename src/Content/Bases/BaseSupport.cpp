@@ -242,17 +242,18 @@ namespace
         {
         case pub::Controller::Message::BASE_ENTER:
         {
-            // A player entered base Msg[0].
-            unsigned int const* msg = static_cast<unsigned int const*>(parms);
-            CContentPlayerState* state = FindContentPlayerState(msg[1]);      // FUN_06f49b00
-            CContentBase* base = FindContentBaseInfo(&msg[0]);                // FUN_06eac0c0
+            // A player entered a base.
+            pub::Controller::BaseMessage const* msg =
+                static_cast<pub::Controller::BaseMessage const*>(parms);
+            CContentPlayerState* state = FindContentPlayerState(msg->playerID); // FUN_06f49b00
+            CContentBase* base = FindContentBaseInfo(&msg->baseID);           // FUN_06eac0c0
             // Retail uses both below without a test; the port records no visit for a player
             // Content has no state for or a base it has no record of.
             if (state == nullptr || base == nullptr)
                 break;
             // Left unset by retail when the query fails.
             unsigned int shipID = 0;
-            pub::Player::GetShipID(msg[1], shipID);
+            pub::Player::GetShipID(msg->playerID, shipID);
             BaseVisit visit;
             if (shipID != 0)
                 BuildMissionVendorOffers(base, &visit, state);                // FUN_06f047e0
@@ -273,17 +274,18 @@ namespace
             }
             // The offers are copied without a reference; a second record for the player is
             // dropped.
-            g_BaseVisits.insert(std::pair<unsigned int const, BaseVisit>(msg[1], visit));
+            g_BaseVisits.insert(std::pair<unsigned int const, BaseVisit>(msg->playerID, visit));
             break;
         }
 
         case pub::Controller::Message::BASE_EXIT:
         {
-            // A player left base Msg[0].
-            unsigned int const* msg = static_cast<unsigned int const*>(parms);
-            FindContentPlayerState(msg[1]);                                   // result unused
-            CContentBase* base = FindContentBaseInfo(&msg[0]);
-            std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(msg[1]);
+            // A player left a base.
+            pub::Controller::BaseMessage const* msg =
+                static_cast<pub::Controller::BaseMessage const*>(parms);
+            FindContentPlayerState(msg->playerID);                            // result unused
+            CContentBase* base = FindContentBaseInfo(&msg->baseID);
+            std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(msg->playerID);
             // Retail executes INT3 (an assertion) when the player has no visit record
             // (06eb4dbc), then goes on to the Base test. Without a debugger the INT3 ends the
             // process in retail; the port goes on without it.
@@ -299,7 +301,7 @@ namespace
             }
             if (base == nullptr)
                 break;
-            if (BasePopHasPlayer(msg[1]))
+            if (BasePopHasPlayer(msg->playerID))
             {
                 // Retail executes INT3 here (06eb4dd5, an assertion: BasePop must have let the
                 // player go), which ends the process without a debugger; with one it unloads
@@ -322,7 +324,7 @@ namespace
                 break;
             BarCharacterList::iterator character;
             BaseRoomState* room = nullptr;
-            if (!base->FindBarCharacter(&character, &room, select->characterID))            // FUN_06ea95e0
+            if (!base->FindBarCharacter(&character, &room, select->characterID)) // FUN_06ea95e0
                 break;
             state->RecordVnpcTalk(base->m_BaseID, character->m_Nickname.m_ID);       // FUN_06f48ca0
             character->CountTalk();                                            // FUN_06ea7ee0
@@ -361,7 +363,8 @@ namespace
         case pub::Controller::Message::MISSION_RESPONSE:
         {
             // A mission offer was answered.
-            MissionOfferAcceptMsg const* msg = static_cast<MissionOfferAcceptMsg const*>(parms);
+            pub::Controller::MissionResponseMessage const* msg =
+                static_cast<pub::Controller::MissionResponseMessage const*>(parms);
             if (!msg->accepted)
                 break;
             CContentPlayerState* state = FindContentPlayerState(msg->playerID);
@@ -399,7 +402,7 @@ namespace
                             IDString noVnpc;
                             noVnpc.Clear();
                             state->JoinMissionAsGroup(controller, 0, &noVnpc, false, 0);
-                            MissionOfferAcceptMsg forward = *msg;
+                            pub::Controller::MissionResponseMessage forward = *msg;
                             pub::Controller::_SendMessage(controller, pub::Controller::Message::MISSION_RESPONSE, &forward);
                         }
                     }

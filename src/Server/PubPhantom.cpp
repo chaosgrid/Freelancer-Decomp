@@ -107,8 +107,8 @@ std::list<CServerPhantom*>::iterator FindPhantom(void* handle)
 } // namespace
 
 // FUN_06cffdc0, called once per server physics tick from FUN_06d001d0. With the busy
-// latch set, dispatches controller events 0x2d (enter) / 0x2e (exit) with
-// {id, phantom, SystemId} for every queued id, emptying both lists.
+// latch set, dispatches controller events 0x2d (enter) / 0x2e (exit) with a PhantomMessage
+// for every queued id, emptying both lists.
 void Server_PumpPhantomEvents()
 {
     g_PhantomPumpBusy = true;
@@ -116,20 +116,20 @@ void Server_PumpPhantomEvents()
         CServerPhantom* const ph = *it;
         for (std::list<unsigned int>::iterator id = ph->m_Entered.begin();
              id != ph->m_Entered.end(); ++id) {
-            unsigned int event[3];
-            event[0] = *id;
-            event[1] = (unsigned int)reinterpret_cast<uintptr_t>(ph);
-            event[2] = ph->m_SystemID;
-            Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_ENTER, event);
+            pub::Controller::PhantomMessage event;
+            event.objectID = *id;
+            event.phantom = ph;
+            event.systemID = ph->m_SystemID;
+            Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_ENTER, &event);
         }
         ph->m_Entered.clear();
         for (std::list<unsigned int>::iterator id = ph->m_Left.begin();
              id != ph->m_Left.end(); ++id) {
-            unsigned int event[3];
-            event[0] = *id;
-            event[1] = (unsigned int)reinterpret_cast<uintptr_t>(ph);
-            event[2] = ph->m_SystemID;
-            Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_EXIT, event);
+            pub::Controller::PhantomMessage event;
+            event.objectID = *id;
+            event.phantom = ph;
+            event.systemID = ph->m_SystemID;
+            Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_EXIT, &event);
         }
         ph->m_Left.clear();
     }

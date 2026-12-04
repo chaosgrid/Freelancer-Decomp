@@ -46,21 +46,21 @@ A broadcast has `controllerId & 0x3FFFFFFF == 0` and goes to all loaded controll
 | 6 | `PlayerLaunch` (payload `PlayerLaunchMessage`) | missions |
 | 7 | player login (`Login`, character change, MP logout) | StoryLauncher |
 | 8 | MP logout | GameSupport |
-| 0xB | `CommComplete` | SpaceSupport |
-| 0x16 / 0x17 | tradelane entry | GameSupport, SpacePop (0x16) |
+| 0xB | `CommComplete` (payload `CommCompleteMessage`) | SpaceSupport |
+| 0x16 / 0x17 | trade lane entry / exit (payload `TradelaneMessage`) | GameSupport, SpacePop (0x16) |
 | 0x1B | `GFObjSelect` (payload `BarCharacterSelectMessage`) | BaseSupport |
 | 0x20 | heartbeat (`float dt`) | all with an interval `> 0` |
-| 0x25 | gate/jump assignment | GameSupport, SpaceSupport |
+| 0x25 | a ship left its system through a gate or its dock (payload `ShipLeftSystemMessage`) | GameSupport, SpaceSupport |
 | 0x29 / 0x2A | `LocationEnter` / `LocationExit` (payload `LocationMessage` `{locationID, playerID}`) | GameSupport, BaseSupport, BasePop |
-| 0x31 | `RequestBestPath` | GameSupport |
+| 0x31 | `RequestBestPath` (payload `BestPathRequestMessage`) | GameSupport |
 | 0x32 / 0x36 | free terminal request (`FreeTerminalRequestMessage`); tail of `PlayerLaunch` (`SpaceEnterMessage`) | SpaceSupport, SpacePop (0x36) |
 | 0x33 | `RequestPlayerStats` | GameSupport |
 | 0x37 | a player's ship left space (`SpaceExitMessage`) | GameSupport |
-| 0x39 | an object was destroyed (`ObjectDestroyedEvent`, `GameObjectEvents.h`) | GameSupport, SpaceSupport |
+| 0x39 | an object was destroyed (`ObjectDestroyedMessage`, `GameObjectEvents.h`) | GameSupport, SpaceSupport |
 | 0x3A / 0x3B | system change (`SystemExitMessage` / `SystemEnterMessage`) | GameSupport; 0x3B — SpacePop |
 | 0x40 / 0x41 | save load/store after `Reputation` | GameSupport |
 
-Messages `0x1000` and above come from Content.dll. Controller 0 reaches every controller. To the story mission (`g_StoryMissionController`, from `Story`): `0x1000`, which activates the initial triggers of a mission. To SpaceSupport: `0x1002`, `0x1003`, `0x1004`, `0x100E`. To the NPC ship's own controller (its mission): `0x1006`, `0x1008`, `0x100A`, `0x1011`. To the sending mission's own controller: `0x100C` (`CMissionObject`, `m_ControllerID`). To controller 0: `0x1001`, `0x1005`, `0x1007`, `0x1009`, `0x100B`, `0x100D`, `0x1010`. `0x100F` is never sent: the mission script makes it for its own trigger conditions. The payload records are in `src/include/Server/ControllerMessages.h`: `CombatStateMessage` (`0x1001`, the combat state with its `CSNType`), `NpcShipSystemMessage` (`0x1002`, `0x100A`), `ObjectPairMessage` (`0x1003`, `0x100E` "ship in sights"), `FleeRequestMessage` (`0x1004`), `DamageReputationMessage` (`0x1005`), `GuideNotFollowedMessage` (`0x1006`, the NPC ship played its fifth call-back comm line: the mission fails), `LeadObjectMessage` (`0x1008`), `FormationLeaderChangedMessage` (`0x1009`), `PlayerMissionChangedMessage` (`0x100B`), `RumorHeardMessage` (`0x100D`), `NpcSystemEnterMessage` (`0x100F`) and `TetherObjectMessage` (`0x1011`). `0x1007` carries a dock target id, `0x100C` a list of encounter ids and `0x1010` the address of the new NPC ship. No controller handles `0x1008`.
+Messages `0x1000` and above come from Content.dll. Controller 0 reaches every controller. To the story mission (`g_StoryMissionController`, from `Story`): `0x1000`, which activates the initial triggers of a mission. To SpaceSupport: `0x1002`, `0x1003`, `0x1004`, `0x100E`. To the NPC ship's own controller (`m_ControllerID`, set by whoever spawned the ship: a mission, the controller of an encounter, the space population): `0x1006`, `0x1008`, `0x100A`, `0x1011`. To the sending mission's own controller: `0x100C` (`CMissionObject`, `m_ControllerID`). To controller 0: `0x1001`, `0x1005`, `0x1007`, `0x1009`, `0x100B`, `0x100D`, `0x1010`. `0x100F` is never sent: the mission script makes it for its own trigger conditions. The payload records are in `src/include/Server/ControllerMessages.h`: `CombatStateMessage` (`0x1001`, the combat state with its `CSNType`), `NpcShipSystemMessage` (`0x1002`, `0x100A`), `ObjectPairMessage` (`0x1003`, `0x100E` "ship in sights"), `FleeRequestMessage` (`0x1004`), `DamageReputationMessage` (`0x1005`), `GuideNotFollowedMessage` (`0x1006`, the NPC ship played its fifth call-back comm line: the mission fails), `LeadObjectMessage` (`0x1008`), `FormationLeaderChangedMessage` (`0x1009`), `PlayerMissionChangedMessage` (`0x100B`), `RumorHeardMessage` (`0x100D`), `NpcSystemEnterMessage` (`0x100F`) and `TetherObjectMessage` (`0x1011`). `0x1007` carries a dock target id, `0x100C` a list of encounter ids and `0x1010` the address of the new NPC ship. No controller handles `0x1008`.
 
 ## Story and campaign
 

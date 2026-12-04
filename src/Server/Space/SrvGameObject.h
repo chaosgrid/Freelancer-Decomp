@@ -1516,7 +1516,7 @@ extern std::list<InTransitObject> g_InTransitObjects;
 bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms);
 
 // FUN_06d00410 (cdecl): as above without the copy, then controller message 0x39
-// (ObjectDestroyedEvent, only ObjId set) and the wrapper is deleted. False when
+// (ObjectDestroyedMessage, only ObjId set) and the wrapper is deleted. False when
 // Obj is not in the list. Only caller: pub::SpaceObj::Destroy (.text:06cf864d).
 bool Server_DestroyInTransit(CSrvGameObject* obj);
 

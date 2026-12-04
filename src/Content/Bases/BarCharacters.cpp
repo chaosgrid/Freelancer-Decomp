@@ -6,7 +6,7 @@
 #include "BarCharacters.h"
 
 #include "BaseDB.h"              // CContentBase, BaseNpc
-#include "BaseSupport.h"         // MissionOfferAcceptMsg, RefreshMissionVendorOffers
+#include "BaseSupport.h"         // RefreshMissionVendorOffers
 #include "Core/ContentPlayerState.h"
 #include "Core/RandomIndex.h"
 #include "NPCs/FactionProps.h"         // GetFactionHostileGroups (TU48 FUN_06f50e10)
@@ -293,7 +293,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
                 "content.dll", data->type.data, data->mission, pub::Controller::ABOVE_NORMAL);
             state->JoinMissionAsGroup(controller, state->GetBaseRecord()->m_BaseID,
                                       &character->m_Nickname, false, 0);     // FUN_06f488b0
-            MissionOfferAcceptMsg msg;
+            pub::Controller::MissionResponseMessage msg;
             msg.offerID = controller;
             msg.kind = pub::Controller::MISSION_OFFER_CONTROLLER;
             msg.accepted = true;

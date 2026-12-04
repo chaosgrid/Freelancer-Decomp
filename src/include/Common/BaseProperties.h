@@ -52,8 +52,8 @@ struct MissionVendorOfferDescription
     // (FUN_06d14dc0, .text:06d14dcb `MOV EAX,[EDI+0x4]`) looks up in the BASE map.
     unsigned baseID;
     // +0x04 / +0x08: the offer id and kind (2 = vendor offer) the client sends back in
-    // IServer::MissionResponse (ScriptSequence.cpp) and Content reads as
-    // FMissionOfferAcceptMsg {OfferId, Kind} (BaseSupport msg 0x2c).
+    // IServer::MissionResponse (ScriptSequence.cpp) and Content reads as the offerID and kind
+    // of the MISSION_RESPONSE message (pub::Controller::MissionResponseMessage).
     unsigned offerID;
     unsigned offerKind;
     unsigned missionClass;

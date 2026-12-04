@@ -625,17 +625,10 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
     if (!(amount < cargo->m_Count))
         amount = cargo->m_Count;
 
-    struct ControllerMsg23
-    {
-        unsigned int objID;
-        unsigned short equipID;
-        unsigned short pad;       // not written by retail
-        unsigned int goodID;
-        unsigned int count;
-    } msg;
-    msg.objID = GetID();
+    pub::Controller::CargoJettisonedMessage msg;
+    msg.shipID = GetID();
     msg.equipID = equipID;
-    msg.pad = 0;
+    msg.Field_0x06 = 0;
     msg.goodID = Arch2Good(cargo->EquipArch()->GetID());
     msg.count = amount;
     Server_ControllerDispatch(0, pub::Controller::Message::CARGO_JETTISONED, &msg);

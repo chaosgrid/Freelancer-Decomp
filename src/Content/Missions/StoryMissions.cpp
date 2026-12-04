@@ -100,7 +100,7 @@ namespace
         using pub::Controller::Message;
         if (messageID == Message::BASE_ENTER)
         {
-            // Parms {BaseId, PlayerId}.
+            // BaseMessage {baseID, playerID}.
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
             pub::Controller::BaseMessage const* baseEnter =
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);
@@ -198,7 +198,7 @@ namespace
         using pub::Controller::Message;
         if (messageID == Message::BASE_ENTER)
         {
-            // Parms {BaseId, PlayerId}.
+            // BaseMessage {baseID, playerID}.
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
             pub::Controller::BaseMessage const* baseEnter =
                 static_cast<pub::Controller::BaseMessage const*>(messageParms);

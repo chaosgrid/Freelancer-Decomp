@@ -30,7 +30,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Server/GameObjectEvents.h"       // FLootAcquiredEvent (controller message 0x18)
+#include "Server/GameObjectEvents.h"       // the records of controller messages 0x18, 0x39
 
 #include <cmath>
 #include <cstddef>
@@ -926,7 +926,6 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
 
-    unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
     Message eventID = messageID;
     bool baseBody = true;
 
@@ -1032,17 +1031,23 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     }
     case Message::LOOT_ACQUIRED:
     {
-        // The trigger event, then word parms+8 into the loot record's +0xf8.
+        // The trigger event, then the cargo sub-object into the loot record.
+        LootAcquiredMessage const* const acquired =
+            static_cast<LootAcquiredMessage const*>(messageParms);
         DispatchTriggerEvent(&eventID, messageParms);
-        MissionLoot* found = FindLootByID(parms);
+        MissionLoot* found = FindLootByID(&acquired->lootID);
         if (found != nullptr)
-            found->m_SubObjID = static_cast<FLootAcquiredEvent const*>(messageParms)->subObjID;
+            found->m_SubObjID = acquired->subObjID;
         break;
     }
     case Message::GF_OBJ_SELECT:
-        if (m_PlayerID == static_cast<pub::Controller::BarCharacterSelectMessage const*>(messageParms)->playerID)
-            OnCharacterSelect(static_cast<pub::Controller::BarCharacterSelectMessage const*>(messageParms));
+    {
+        pub::Controller::BarCharacterSelectMessage const* const select =
+            static_cast<pub::Controller::BarCharacterSelectMessage const*>(messageParms);
+        if (m_PlayerID == select->playerID)
+            OnCharacterSelect(select);
         break;
+    }
     case Message::HEARTBEAT:
     {
         // Event 0x20 gets a local copy of dt, event 0x1011 no parms, the TU38 body the real
@@ -1083,16 +1088,23 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     }
     case Message::MISSION_RESPONSE:
-        if (parms[3] == m_PlayerID && parms[0] == m_ControllerID)
-            OnOfferResponse(messageParms);
+    {
+        pub::Controller::MissionResponseMessage const* const response =
+            static_cast<pub::Controller::MissionResponseMessage const*>(messageParms);
+        if (response->playerID == m_PlayerID && response->offerID == m_ControllerID)
+            OnOfferResponse(response);
         break;
+    }
     case Message::POP_UP_DIALOG:
+    {
         // The answer to the reputation pop-up.
-        if (static_cast<pub::Controller::PopUpDialogMessage const*>(messageParms)->playerID == m_PlayerID)
+        pub::Controller::PopUpDialogMessage const* const dialog =
+            static_cast<pub::Controller::PopUpDialogMessage const*>(messageParms);
+        if (dialog->playerID == m_PlayerID)
         {
             if (m_RepPopUpShown != 0)
             {
-                if ((static_cast<pub::Controller::PopUpDialogMessage const*>(messageParms)->buttons & 1) != 0)
+                if ((dialog->buttons & 1) != 0)
                 {
                     int playerRep = -1;
                     pub::Player::GetRep(m_PlayerID, playerRep);
@@ -1106,13 +1118,18 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
             DispatchTriggerEvent(&eventID, messageParms);
         }
         break;
+    }
     case Message::SPACE_ENTER:
+    {
         // The TU38 body first.
         CMissionObject::HandleMissionMessage(messageID, messageParms);
-        if (static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms)->playerID == m_PlayerID)
-            OnSpaceEnter(static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms));
+        pub::Controller::SpaceEnterMessage const* const spaceEnter =
+            static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
+        if (spaceEnter->playerID == m_PlayerID)
+            OnSpaceEnter(spaceEnter);
         baseBody = false;
         break;
+    }
     case Message::SPACE_EXIT:
         // The TU38 body first.
         CMissionObject::HandleMissionMessage(messageID, messageParms);
@@ -1121,19 +1138,23 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         baseBody = false;
         break;
     case Message::OBJECT_DESTROYED:
-        OnObjectDestroyed(parms);
+        OnObjectDestroyed(static_cast<ObjectDestroyedMessage const*>(messageParms));
         break;
     case Message::SYSTEM_EXIT:
         if (static_cast<pub::Controller::SystemExitMessage const*>(messageParms)->playerID == m_PlayerID)
             DispatchTriggerEvent(&eventID, messageParms);
         break;
     case Message::SYSTEM_ENTER:
+    {
         // The TU38 body first.
         CMissionObject::HandleMissionMessage(messageID, messageParms);
-        OnSystemEnter(static_cast<pub::Controller::SystemEnterMessage const*>(messageParms));
-        OnSystemEnterPopUp(static_cast<pub::Controller::SystemEnterMessage const*>(messageParms));
+        pub::Controller::SystemEnterMessage const* const systemEnter =
+            static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
+        OnSystemEnter(systemEnter);
+        OnSystemEnterPopUp(systemEnter);
         baseBody = false;
         break;
+    }
     case Message::MISSION_START:
         ActivateInitialMissionTriggers(this);
         baseBody = false;
@@ -1343,13 +1364,12 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* loca
 }
 
 // FUN_06eba030.
-void CMissionScript::OnOfferResponse(void const* messageParms)
+void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage const* response)
 {
     Message eventID = Message::MISSION_RESPONSE;
-    unsigned char const* parmsBytes = static_cast<unsigned char const*>(messageParms);
-    if (parmsBytes[8] == 0 || FindContentPlayerState(m_PlayerID) == nullptr)
+    if (response->accepted == 0 || FindContentPlayerState(m_PlayerID) == nullptr)
     {
-        DispatchTriggerEvent(&eventID, messageParms);
+        DispatchTriggerEvent(&eventID, response);
         return;
     }
     // An empty FmtStr shown with type 10, broadcast.
@@ -1358,7 +1378,7 @@ void CMissionScript::OnOfferResponse(void const* messageParms)
         pub::Player::DisplayMissionMessage(m_PlayerID, emptyMsg,
                                            MISSION_MSG_PRUNE_HISTORY, true);
     }
-    DispatchTriggerEvent(&eventID, messageParms);
+    DispatchTriggerEvent(&eventID, response);
     if (m_StoryEvents != nullptr)
         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_JoinedChapter, m_ControllerID);
     // Another live mission of the player is destroyed and left.
@@ -1416,15 +1436,15 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spac
 }
 
 // FUN_06ebaae0.
-void CMissionScript::OnObjectDestroyed(unsigned int const* parms)
+void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
 {
     Message eventID = Message::OBJECT_DESTROYED;
-    DispatchTriggerEvent(&eventID, parms);
+    DispatchTriggerEvent(&eventID, destroyed);
     // The first friendly-fire label naming the destroyed object is dropped.
     std::list<FixedString<0x30>>::iterator it = m_FriendlyFireOffLabels.begin();
     for (; it != m_FriendlyFireOffLabels.end(); ++it)
     {
-        if (GetLabelObjectID(&*it) == parms[0])
+        if (GetLabelObjectID(&*it) == destroyed->objID)
         {
             m_FriendlyFireOffLabels.erase(it);
             break;

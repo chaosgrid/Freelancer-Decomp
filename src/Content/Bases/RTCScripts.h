@@ -56,7 +56,7 @@ struct CharacterEncounter
     // FindLocation(base, room).
     unsigned int m_RelocateLocationID;
     unsigned int m_StartRoomLocationID;               // +0x3c start_room: FindLocation(base, room)
-    // +0x40 = FUN_06efeb00(); Cnd_RTCDone compares it with parms[1].
+    // +0x40 = FUN_06efeb00(); Cnd_RTCDone compares it with RTCDoneMessage::rtcID.
     unsigned int m_SequenceID;
     std::vector<CharacterEncounterAction> m_Actions; // +0x44 greet / walkup / action / ...
 

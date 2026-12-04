@@ -44,7 +44,6 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
     if (m_Active == 0)
         return m_State;
 
-    unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
     CMissionObject* owner = m_Mission;
     bool launched = false;
     switch (messageID)
@@ -57,22 +56,32 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
         return m_State;
 
     case Message::TRADELANE_ENTER:
+    {
         if (m_State != NN_PATH_TIMER_RUNNING || FindContentPlayerState(owner->m_PlayerID) == nullptr)
             return m_State;
-        if (parms[0] != owner->m_PlayerState->GetShipID() || (parms[0] & ID_VALUE_MASK) == 0)
+        pub::Controller::TradelaneMessage const* lane =
+            static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
+        if (lane->shipID != owner->m_PlayerState->GetShipID() ||
+            (lane->shipID & ID_VALUE_MASK) == 0)
             return m_State;
         m_State = NN_PATH_SUSPENDED;
         SendObjectives(true, false);
         return m_State;
+    }
 
     case Message::TRADELANE_EXIT:
+    {
         if (m_State != NN_PATH_SUSPENDED || FindContentPlayerState(owner->m_PlayerID) == nullptr)
             return m_State;
-        if (parms[0] != owner->m_PlayerState->GetShipID() || (parms[0] & ID_VALUE_MASK) == 0)
+        pub::Controller::TradelaneMessage const* lane =
+            static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
+        if (lane->shipID != owner->m_PlayerState->GetShipID() ||
+            (lane->shipID & ID_VALUE_MASK) == 0)
             return m_State;
         StartNNPathTimer(this);
         m_State = NN_PATH_TIMER_RUNNING;
         return m_State;
+    }
 
     case Message::HEARTBEAT:
         if (m_State != NN_PATH_STARTED)
@@ -126,7 +135,8 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
 
     case Message::TIMER_EXPIRED:
         // This path's timer, not while docked.
-        if (parms[0] != m_TimerID || m_State == NN_PATH_SUSPENDED)
+        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->param1 != m_TimerID ||
+            m_State == NN_PATH_SUSPENDED)
             return m_State;
         break;
 

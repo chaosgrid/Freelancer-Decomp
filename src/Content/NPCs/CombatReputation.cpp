@@ -16,7 +16,7 @@
 #include "Common/INIReader.h"           // Vector
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Server/GameObjectEvents.h"    // SubObjDamageEvent
+#include "Server/GameObjectEvents.h"    // ObjectDamagedMessage
 
 #include <algorithm>
 #include <cmath>
@@ -60,7 +60,7 @@ namespace
     // entry LAB_06f70570.
     float g_NpcAllyHostileAttitude = -0.6f;
 
-    void SendDamageReputation(unsigned int provoked, SubObjDamageEvent const& event,
+    void SendDamageReputation(unsigned int provoked, ObjectDamagedMessage const& event,
                               CSystemInfo const* system)
     {
         pub::Controller::DamageReputationMessage msg;
@@ -83,9 +83,9 @@ namespace
 }
 
 // FUN_06f6ff90.
-void __cdecl HandleDamageReputation(SubObjDamageEvent const* inEvent)
+void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
 {
-    SubObjDamageEvent event = *inEvent;
+    ObjectDamagedMessage event = *inEvent;
 
     // Causes Gun..Mine only.
     DamageCause const cause = event.cause;
@@ -243,7 +243,7 @@ void __cdecl HandleDamageReputation(SubObjDamageEvent const* inEvent)
 }
 
 // FUN_06f70490.
-void __cdecl OnDamageReputation(SubObjDamageEvent const* event)
+void __cdecl OnDamageReputation(ObjectDamagedMessage const* event)
 {
     HandleDamageReputation(event);
 }

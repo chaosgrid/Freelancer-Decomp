@@ -40,12 +40,12 @@ void CGcsConversation::Start()
         m_Lines.front()->Play();
 }
 
-bool CGcsConversation::OnMessage(unsigned int const* parms)
+bool CGcsConversation::OnMessage(pub::Controller::CommCompleteMessage const* done)
 {
     // FUN_06ee1f60.
     for (std::vector<CGcsLine*>::iterator it = m_Lines.begin(); it != m_Lines.end(); ++it)
     {
-        if (!(*it)->IsDone(parms))
+        if (!(*it)->IsDone(done))
             continue;
         if (*it != nullptr)
             delete *it;

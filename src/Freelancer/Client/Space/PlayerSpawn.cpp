@@ -126,9 +126,9 @@ void RequestBestPathRetail(Vector const& from, Vector const& to, unsigned tag, u
 {
     // FUN_004c4eb0: the 0x34-byte request through IServer slot 72. Port deviation: the
     // untouched bytes (+0x09..+0x0b) are stack garbage in retail; the port zeroes them.
-    // Server's RequestBestPath forwards +0x00, +0x1c, +0x0c, +0x20 and +0x30 as Content's
-    // FBestPathRequest {+0x04 cookie, FromSystemId, FromPosition, ToPosition, ToSystemId}; the
-    // cookie comes back in the reply header +0x00. +0x04 is not forwarded.
+    // Server's RequestBestPath forwards +0x00, +0x1c, +0x0c, +0x20 and +0x30 as the
+    // BestPathRequestMessage's clientCookie, fromSystemID, fromPosition, toPosition and
+    // toSystemID; the cookie comes back in the reply header +0x00. +0x04 is not forwarded.
     g_PlayerWaypointTailTag = tag;
     unsigned char request[0x34];
     memset(request, 0, sizeof(request));

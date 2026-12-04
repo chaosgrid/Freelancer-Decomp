@@ -128,14 +128,7 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
 
             spawned.push_back(obj);
 
-            // Controller message 0x2b. The field names are what the stores say; retail
-            // names none.
-            struct ControllerMsg2B {
-                unsigned int lootID;
-                unsigned int sourceObjID;
-                unsigned int goodID;
-                int count;
-            } msg;
+            pub::Controller::LootSpawnedMessage msg;
             msg.lootID = parms.id;
             msg.sourceObjID = sourceObjID;
             msg.goodID = Arch2Good(record->contentsArch->GetID());

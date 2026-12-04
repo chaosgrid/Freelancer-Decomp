@@ -154,9 +154,9 @@ public:
     // Slot 2, LAB_06ed6a40: sends the comm (SendSpaceComm); outside single player the
     // conversation manager also gets the delayed "line done" message 0xb.
     virtual void Play();
-    // Slot 3, LAB_06ed67c0 (RET 4): whether Parms (message 0xb {listener, system, speaker,
-    // last text}) is this line's.
-    virtual bool IsDone(unsigned int const* words);
+    // Slot 3, LAB_06ed67c0 (RET 4): whether the finished line of the COMM_COMPLETE message is
+    // this line (listener, system, speaker and last text).
+    virtual bool IsDone(pub::Controller::CommCompleteMessage const* done);
     // Slot 4, LAB_06ed69c0: the summed voice durations of the texts, 5.0 when one is unknown.
     // QueueConversation returns it for event type 7.
     virtual float GetDuration();
@@ -234,9 +234,9 @@ public:
     // Slot 2, LAB_06ed6200: the comm to every player's ship in the player's system; outside
     // single player the delayed "line done" message 0xb for the last such player.
     void Play() override;
-    // Slot 3, FUN_06ed6560 (RET 4): Parms' listener (word 0) is the ship of one of the
-    // players, and the speaker and last text match (the system is not compared).
-    bool IsDone(unsigned int const* words) override;
+    // Slot 3, FUN_06ed6560 (RET 4): the message's listener is the ship of one of the players,
+    // and the speaker and last text match (the system is not compared).
+    bool IsDone(pub::Controller::CommCompleteMessage const* done) override;
     // Slot 5, FUN_06ed65c0: new 0x40 copy.
     CGcsCloneableLine* Clone() override;
 
@@ -256,10 +256,10 @@ public:
     virtual void Start();
     // Slot 2: whether the conversation can take place (e.g. LAB_06ee8870: +0x18 != 0).
     virtual bool IsValid() = 0;
-    // FUN_06ee1f60 (RET 4): the first line that takes Parms is deleted and removed; the
-    // next one plays when it CanPlay, otherwise the conversation is finished.
-    // False when no line took Parms.
-    virtual bool OnMessage(unsigned int const* parms);
+    // FUN_06ee1f60 (RET 4): the first line that takes the COMM_COMPLETE message is deleted and
+    // removed; the next one plays when it CanPlay, otherwise the conversation is finished.
+    // False when no line took the message.
+    virtual bool OnMessage(pub::Controller::CommCompleteMessage const* done);
     // LAB_06ed6da0: +0x14.
     virtual bool IsFinished();
 
@@ -378,8 +378,8 @@ class CGcsPlayerObjectEvent : public CGcsEvent
 public:
     int GetType() const override;
 
-    CContentPlayerState* m_Player = nullptr;  // +0x08 FindContentPlayerStateByShip(&Parms[0])
-    CContentSpaceObj* m_Object = nullptr;     // +0x0c System->FindSpaceObj(Parms[1])
+    CContentPlayerState* m_Player = nullptr;  // +0x08 the state of the hailing ship's player
+    CContentSpaceObj* m_Object = nullptr;     // +0x0c the hailed object
 };
 
 // Types 6..0x10 (vtable 06fb74d4 = {FUN_06eea860}: the ICF getter returns +0x10), built on
@@ -456,23 +456,16 @@ public:
 // FUN_06ee8af0).
 // ---------------------------------------------------------------------------------------
 
-// A delayed controller message (0x18 bytes): four words, the time waited and the delay.
+// A delayed COMM_COMPLETE message ("line done", 0x18 bytes): the line, the time waited and the
+// delay. FUN_06ee8c50 sends it as a CommCompleteMessage.
 struct GcsDelayedMessage
 {
-    unsigned int systemID;            // +0x00 sent as message word 1
-    unsigned int speaker;            // +0x04 sent as message word 2
-    unsigned int listener;            // +0x08 sent as message word 0
-    unsigned int lastTextID;            // +0x0c sent as message word 3
+    unsigned int systemID;              // +0x00
+    unsigned int speaker;               // +0x04
+    unsigned int listener;              // +0x08
+    unsigned int lastTextID;            // +0x0c
     float elapsed;                      // +0x10 0 when queued
     float delay;                        // +0x14
-};
-
-// Message 0xb ("line done") as FUN_06ee8c50 sends it (0x14 bytes): {listener, system id,
-// speaker, last text, ?}, the layout CGcsLine::IsDone reads. Retail leaves the last word
-// uninitialised.
-struct GcsSentMessage
-{
-    unsigned int words[5];
 };
 
 // The empty base of CGcsConversationManager at +0x04 (sharing the address with bEnabled).
@@ -502,9 +495,9 @@ public:
                               unsigned int const* c, unsigned int const* d,
                               float const* delay);
 
-    // FUN_06ee8bd0 (RET 4): while enabled, the first conversation whose OnMessage takes
-    // Parms is deleted once it is finished. SpaceSupport 06f5dc4b.
-    void OnMessage(unsigned int const* parms);
+    // FUN_06ee8bd0 (RET 4): while enabled, the first conversation whose OnMessage takes the
+    // COMM_COMPLETE message is deleted once it is finished. SpaceSupport 06f5dc4b.
+    void OnMessage(pub::Controller::CommCompleteMessage const* done);
     // FUN_06ee8c50 (RET 4): outside single player, every delayed message whose time is up
     // is sent (message 0xb to the SpaceSupport controller). SpaceSupport heartbeat 06f5d722.
     void Update(float deltaTime);
@@ -546,14 +539,6 @@ public:
     virtual void HandleMessage(pub::Controller::Message messageID, void const* parms) = 0;
     // Slot 2.
     virtual int GetType() const = 0;
-};
-
-// Parms of message 0x2d as the dock hail handler reads them.
-struct GcsPhantomTouch
-{
-    unsigned int ship;                  // +0x00
-    void* phantom;                      // +0x04
-    unsigned int system;                // +0x08
 };
 
 // Handler 0 (0x24 bytes, vtable 06fb7488: FUN_06ee99b0, LAB_06ee9c10, LAB_06ea1450):

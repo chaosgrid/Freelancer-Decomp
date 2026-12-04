@@ -27,6 +27,7 @@
 #include "Server/Controller.h"
 #include "Port/MsvcrtCompat.h"
 #include "Server/SpaceObjInfo.h"
+#include "Server/GameObjectEvents.h"     // ObjectDestroyedMessage
 
 #include <algorithm>
 #include <cstdio>
@@ -647,7 +648,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     }
 
     case Message::SHIP_LEFT_SYSTEM:
-        OnShipJump(parms);
+        OnShipJump(&static_cast<pub::Controller::ShipLeftSystemMessage const*>(messageParms)->shipID);
         break;
 
     case Message::JUMP_IN_COMPLETE:
@@ -705,7 +706,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         break;
 
     case Message::OBJECT_DESTROYED:
-        OnObjectDestroyed(parms);
+        OnObjectDestroyed(static_cast<ObjectDestroyedMessage const*>(messageParms));
         break;
 
     case Message::SYSTEM_ENTER:
@@ -738,12 +739,10 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
 }
 
 // A HandleMissionMessage case (FUN_06f0f150).
-void CMissionObject::OnObjectDestroyed(unsigned int const* parms)
+void CMissionObject::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
 {
-    // A SpaceObj left space; parms[0] its id, parms[2] the other object of the event,
-    // parms[3] a player id.
     // A live mission NPC's ship slot gets its jumper flag back.
-    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.find(parms[0]);
+    std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.find(destroyed->objID);
     if (npcIt != m_NpcObjects.end() && npcIt->second != nullptr)
     {
         CMissionShip* ship = FindMissionShip(&npcIt->second->m_Nickname);
@@ -755,14 +754,14 @@ void CMissionObject::OnObjectDestroyed(unsigned int const* parms)
         std::list<MissionJumper>::iterator it = m_Jumpers.begin();
         for (; it != m_Jumpers.end(); ++it)
         {
-            if (it->npc->m_SpaceObjID == parms[0])
+            if (it->npc->m_SpaceObjID == destroyed->objID)
             {
                 m_Jumpers.erase(it);
                 break;
             }
         }
     }
-    RemoveRandEncMember(parms);
+    RemoveRandEncMember(&destroyed->objID);
     // RemoveMissionObject = FUN_06f74620, single player only.
     {
         CContentPlayerState* state = FindContentPlayerState(m_PlayerID);
@@ -770,16 +769,17 @@ void CMissionObject::OnObjectDestroyed(unsigned int const* parms)
         {
             CSystemInfo* system = m_PlayerState->GetSystemRecord();
             if (system != nullptr)
-                system->RemoveMissionObject(parms[0]);
+                system->RemoveMissionObject(destroyed->objID);
         }
     }
-    // An NPC leaves +0xa4 (deleted when there is no other object); otherwise a [MsnSolar] /
-    // [MsnLoot] record with that id is marked 2 (the loot walk only when no solar matched).
-    bool const noOther = (parms[2] & ID_VALUE_MASK) == 0;
-    npcIt = m_NpcObjects.find(parms[0]);
+    // An NPC leaves +0xa4 (its object deleted only when the event names no system: an object
+    // destroyed in transit); otherwise a [MsnSolar] / [MsnLoot] record with that id is marked 2
+    // (the loot walk only when no solar matched).
+    bool const noSystem = (destroyed->systemID & ID_VALUE_MASK) == 0;
+    npcIt = m_NpcObjects.find(destroyed->objID);
     if (npcIt != m_NpcObjects.end())
     {
-        if (noOther && npcIt->second != nullptr)
+        if (noSystem && npcIt->second != nullptr)
             delete npcIt->second;
         m_NpcObjects.erase(npcIt);
     }
@@ -789,7 +789,7 @@ void CMissionObject::OnObjectDestroyed(unsigned int const* parms)
         std::list<MissionSolar>::iterator solarIt = m_MissionSolars.begin();
         for (; solarIt != m_MissionSolars.end(); ++solarIt)
         {
-            if (solarIt->m_SpaceObjID != parms[0])
+            if (solarIt->m_SpaceObjID != destroyed->objID)
                 continue;
 
             solarIt->m_Spawned = 2;
@@ -802,7 +802,7 @@ void CMissionObject::OnObjectDestroyed(unsigned int const* parms)
             std::list<MissionLoot>::iterator lootIt = m_MissionLoots.begin();
             for (; lootIt != m_MissionLoots.end(); ++lootIt)
             {
-                if (lootIt->m_SpaceObjID == parms[0])
+                if (lootIt->m_SpaceObjID == destroyed->objID)
                 {
                     lootIt->m_Spawned = 2;
                     lootIt->m_SpaceObjID = 0;
@@ -816,14 +816,15 @@ void CMissionObject::OnObjectDestroyed(unsigned int const* parms)
         std::multimap<unsigned int, unsigned int>::iterator it = m_LabelObjects.begin();
         while (it != m_LabelObjects.end())
         {
-            if (it->second == parms[0])
+            if (it->second == destroyed->objID)
                 it = m_LabelObjects.erase(it);
             else
                 ++it;
         }
     }
     // Nothing more for a docked player (+0xdc): the ship's destruction is no mission failure.
-    if (std::find(m_DockedPlayerIDs.begin(), m_DockedPlayerIDs.end(), parms[3]) != m_DockedPlayerIDs.end())
+    if (std::find(m_DockedPlayerIDs.begin(), m_DockedPlayerIDs.end(), destroyed->ownerPlayer) !=
+        m_DockedPlayerIDs.end())
         return;
     if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
@@ -831,17 +832,19 @@ void CMissionObject::OnObjectDestroyed(unsigned int const* parms)
     unsigned int shipID = 0;
     if (m_PlayerState->m_ShipObject != nullptr)
         shipID = m_PlayerState->m_ShipObject->m_SpaceObjID;
-    if (m_PlayerID == parms[3] && shipID == parms[0] && FailOnPlayerDeath())
+    if (m_PlayerID == destroyed->ownerPlayer && shipID == destroyed->objID && FailOnPlayerDeath())
     {
         OnMissionFail();
         return;
     }
-    if (m_PlayerState->IsGroupMember(parms[3]) && FailOnGroupMemberDeath(parms[3]))
+    if (m_PlayerState->IsGroupMember(destroyed->ownerPlayer) &&
+        FailOnGroupMemberDeath(destroyed->ownerPlayer))
     {
         OnMissionFail();
         return;
     }
-    if (m_PlayerID == parms[3] && shipID == parms[0] && m_PlayerState->GetGroupSize() == 1 && FailOnSoloPlayerDeath())
+    if (m_PlayerID == destroyed->ownerPlayer && shipID == destroyed->objID &&
+        m_PlayerState->GetGroupSize() == 1 && FailOnSoloPlayerDeath())
         OnMissionFail();
 }
 

@@ -24,6 +24,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
+#include "Server/GameObjectEvents.h"   // ObjectDestroyedMessage
 
 #include "RandomMissions/RandomMissionDB.h"   // GetShipMissionProperties (TU51)
 
@@ -83,20 +84,6 @@ namespace
     };
     static_assert(sizeof(PlayerStatsBlock) == 0x34, "retail stats header is 0x34 bytes");
 
-    // GameSupport message 0x31 parms (0x28 bytes).
-    struct BestPathRequest
-    {
-        unsigned int playerID;                                // +0x00 the ReturnBestPath target
-        // +0x04: the client's request word (Server IServerImpl::RequestBestPath packs client
-        // data +0x00 here); Content only echoes it into the reply header +0.
-        unsigned int clientCookie;
-        unsigned int fromSystemID;                            // +0x08
-        Vector fromPosition;                                  // +0x0c
-        Vector toPosition;                                    // +0x18
-        unsigned int toSystemID;                              // +0x24
-    };
-    static_assert(sizeof(BestPathRequest) == 0x28, "retail msg 0x31 parms are 0x28 bytes");
-
     // Reply block of message 0x31 for pub::Player::ReturnBestPath: this 0xc-byte header, then
     // Count points.
     struct BestPathHeader
@@ -133,7 +120,7 @@ namespace
         // Message 0x36 body.
         static void OnPlayerLaunch(unsigned int const* playerID);
         // Message 0x31 body.
-        static void OnBestPathRequest(BestPathRequest const* request);
+        static void OnBestPathRequest(pub::Controller::BestPathRequestMessage const* request);
     };
 
     // The point loop shared by both halves of message 0x31: per leg, its start point unless
@@ -166,7 +153,7 @@ namespace
 
     // GameSupport message 0x31: the best path between two points, sent with
     // pub::Player::ReturnBestPath.
-    void CGameSupport::OnBestPathRequest(BestPathRequest const* request)
+    void CGameSupport::OnBestPathRequest(pub::Controller::BestPathRequestMessage const* request)
     {
         if (request->fromSystemID == request->toSystemID)
         {
@@ -566,9 +553,8 @@ namespace
         }
         case Message::OBJECT_DESTROYED:
         {
-            // Parms = ship id.
-            CContentPlayerState* state =
-                FindContentPlayerStateByShip(static_cast<unsigned int const*>(parms));
+            CContentPlayerState* state = FindContentPlayerStateByShip(
+                &static_cast<ObjectDestroyedMessage const*>(parms)->objID);
             if (state != nullptr)
             {
                 state->SetShipObject(nullptr);
@@ -621,37 +607,37 @@ namespace
         }
         case Message::TRADELANE_ENTER:
         {
-            // Parms = {ship, entry ring, target ring, system}. Retail tests neither System nor
-            // the lane; the port tests both.
-            unsigned int const* message = static_cast<unsigned int const*>(parms);
-            CSystemInfo* system = FindSystemInfo(&message[3]);                  // FUN_06f75f30
+            // Retail tests neither System nor the lane; the port tests both.
+            pub::Controller::TradelaneMessage const* lane =
+                static_cast<pub::Controller::TradelaneMessage const*>(parms);
+            CSystemInfo* system = FindSystemInfo(&lane->systemID);              // FUN_06f75f30
             // Retail calls FindShip on the record without a null test; the port skips a message
             // for a system without a record.
             if (system == nullptr)
                 break;
             CContentShipBase* ship =
-                static_cast<CContentShipBase*>(system->FindShip(message[0]));   // FUN_06f73930
+                static_cast<CContentShipBase*>(system->FindShip(lane->shipID));  // FUN_06f73930
             if (ship == nullptr)
                 break;
-            TradeLane* lane;
-            system->FindTradeLaneByRing(&message[1], &lane);                    // FUN_06f77e00
+            TradeLane* tradeLane;
+            system->FindTradeLaneByRing(&lane->entranceRingID, &tradeLane);     // FUN_06f77e00
             // Retail reads the lane without a test (06efed55..06efed9a); the entry ring comes from
             // the client, so the port skips a ring that has no lane.
-            if (lane == nullptr)
+            if (tradeLane == nullptr)
                 break;
-            std::vector<TradeLaneRing> const& rings = lane->rings;
+            std::vector<TradeLaneRing> const& rings = tradeLane->rings;
             unsigned int entryIndex = 0xffffffff;
             unsigned int targetIndex = 0xffffffff;
             for (unsigned int index = 0; index < rings.size(); ++index)
             {
                 unsigned int const ringID = rings[index].m_ObjectID;
-                if (ringID == message[1])
+                if (ringID == lane->entranceRingID)
                 {
                     entryIndex = index;
                     if (targetIndex != 0xffffffff)
                         break;
                 }
-                else if (ringID == message[2])
+                else if (ringID == lane->exitRingID)
                 {
                     targetIndex = index;
                     if (entryIndex != 0xffffffff)
@@ -662,43 +648,44 @@ namespace
             // Unsigned compare: forward when the entry comes first.
             if (entryIndex < targetIndex)
             {
-                ship->SetTradeLaneRings(&message[1], &rings.back().m_ObjectID);         // FUN_06f576f0
+                // FUN_06f576f0, FUN_06f78110.
+                ship->SetTradeLaneRings(&lane->entranceRingID, &rings.back().m_ObjectID);
                 int const direction = 1;
-                system->AddTradeLaneShip(&message[1], &direction, &shipID);     // FUN_06f78110
+                system->AddTradeLaneShip(&lane->entranceRingID, &direction, &shipID);
             }
             else
             {
-                ship->SetTradeLaneRings(&message[1], &rings.front().m_ObjectID);
+                ship->SetTradeLaneRings(&lane->entranceRingID, &rings.front().m_ObjectID);
                 int const direction = -1;
-                system->AddTradeLaneShip(&message[1], &direction, &shipID);
+                system->AddTradeLaneShip(&lane->entranceRingID, &direction, &shipID);
             }
             break;
         }
         case Message::TRADELANE_EXIT:
         {
-            // Parms = {ship, ring, ?, system}.
-            unsigned int const* message = static_cast<unsigned int const*>(parms);
-            CSystemInfo* system = FindSystemInfo(&message[3]);                  // FUN_06f75f30
+            pub::Controller::TradelaneMessage const* lane =
+                static_cast<pub::Controller::TradelaneMessage const*>(parms);
+            CSystemInfo* system = FindSystemInfo(&lane->systemID);              // FUN_06f75f30
             // Retail tests System only after FindShip used it (06efed1e-06efed2d); the port tests
             // it first.
             if (system == nullptr)
                 break;
             CContentShipBase* ship =
-                static_cast<CContentShipBase*>(system->FindShip(message[0]));   // FUN_06f73930
+                static_cast<CContentShipBase*>(system->FindShip(lane->shipID));  // FUN_06f73930
             if (ship == nullptr)
                 break;
             unsigned int const noRing = 0;                                      // DAT_06fb7d60
             ship->SetTradeLaneRings(&noRing, &noRing);                                // FUN_06f576f0
-            system->RemoveTradeLaneShip(&message[0], &message[1]);              // FUN_06f78dd0
+            system->RemoveTradeLaneShip(&lane->shipID, &lane->entranceRingID);  // FUN_06f78dd0
             break;
         }
         case Message::SHIP_LEFT_SYSTEM:
         {
-            // Parms = {ship, target}.
-            unsigned int const* message = static_cast<unsigned int const*>(parms);
-            CContentPlayerState* state = FindContentPlayerStateByShip(message);   // FUN_06f49bc0
+            pub::Controller::ShipLeftSystemMessage const* left =
+                static_cast<pub::Controller::ShipLeftSystemMessage const*>(parms);
+            CContentPlayerState* state = FindContentPlayerStateByShip(&left->shipID); // FUN_06f49bc0
             if (state != nullptr)
-                state->m_ShipObject->OnTargetChanged(message + 1);                  // FUN_06f47430
+                state->m_ShipObject->OnTargetChanged(&left->gateID);                // FUN_06f47430
             break;
         }
         case Message::SPACE_ENTER:
@@ -706,7 +693,7 @@ namespace
             OnPlayerLaunch(&static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->playerID);
             break;
         case Message::REQUEST_BEST_PATH:
-            OnBestPathRequest(static_cast<BestPathRequest const*>(parms));
+            OnBestPathRequest(static_cast<pub::Controller::BestPathRequestMessage const*>(parms));
             break;
         default:
             break;
