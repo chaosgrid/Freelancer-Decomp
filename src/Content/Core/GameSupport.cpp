@@ -121,6 +121,8 @@ namespace
         static void OnPlayerLaunch(unsigned int const* playerID);
         // Message 0x31 body.
         static void OnBestPathRequest(pub::Controller::BestPathRequestMessage const* request);
+        // Message 0x16 body.
+        static void OnTradelaneEnter(pub::Controller::TradelaneMessage const* lane);
     };
 
     // The point loop shared by both halves of message 0x31: per leg, its start point unless
@@ -468,6 +470,62 @@ namespace
         operator delete(data);
     }
 
+    // GameSupport message 0x16: a ship entered a trade lane; it travels to the lane's last ring
+    // on the side of its exit ring.
+    void CGameSupport::OnTradelaneEnter(pub::Controller::TradelaneMessage const* lane)
+    {
+        // Retail tests neither System nor the lane; the port tests both.
+        CSystemInfo* system = FindSystemInfo(&lane->systemID);              // FUN_06f75f30
+        // Retail calls FindShip on the record without a null test; the port skips a message
+        // for a system without a record.
+        if (system == nullptr)
+            return;
+        CContentShipBase* ship =
+            static_cast<CContentShipBase*>(system->FindShip(lane->shipID));  // FUN_06f73930
+        if (ship == nullptr)
+            return;
+        TradeLane* tradeLane;
+        system->FindTradeLaneByRing(&lane->entranceRingID, &tradeLane);     // FUN_06f77e00
+        // Retail reads the lane without a test (06efed55..06efed9a); the entry ring comes from
+        // the client, so the port skips a ring that has no lane.
+        if (tradeLane == nullptr)
+            return;
+        std::vector<TradeLaneRing> const& rings = tradeLane->rings;
+        unsigned int entryIndex = 0xffffffff;
+        unsigned int targetIndex = 0xffffffff;
+        for (unsigned int index = 0; index < rings.size(); ++index)
+        {
+            unsigned int const ringID = rings[index].m_ObjectID;
+            if (ringID == lane->entranceRingID)
+            {
+                entryIndex = index;
+                if (targetIndex != 0xffffffff)
+                    break;
+            }
+            else if (ringID == lane->exitRingID)
+            {
+                targetIndex = index;
+                if (entryIndex != 0xffffffff)
+                    break;
+            }
+        }
+        unsigned int shipID = ship->m_SpaceObjID;
+        // Unsigned compare: forward when the entry comes first.
+        if (entryIndex < targetIndex)
+        {
+            // FUN_06f576f0, FUN_06f78110.
+            ship->SetTradeLaneRings(&lane->entranceRingID, &rings.back().m_ObjectID);
+            int const direction = 1;
+            system->AddTradeLaneShip(&lane->entranceRingID, &direction, &shipID);
+        }
+        else
+        {
+            ship->SetTradeLaneRings(&lane->entranceRingID, &rings.front().m_ObjectID);
+            int const direction = -1;
+            system->AddTradeLaneShip(&lane->entranceRingID, &direction, &shipID);
+        }
+    }
+
     // LAB_06efec50 (06efec50-06effecd). Messages above 0x41 and the unlisted
     // ids in 0..0x41 fall through to the common return.
     void CGameSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
@@ -606,61 +664,8 @@ namespace
             break;
         }
         case Message::TRADELANE_ENTER:
-        {
-            // Retail tests neither System nor the lane; the port tests both.
-            pub::Controller::TradelaneMessage const* lane =
-                static_cast<pub::Controller::TradelaneMessage const*>(parms);
-            CSystemInfo* system = FindSystemInfo(&lane->systemID);              // FUN_06f75f30
-            // Retail calls FindShip on the record without a null test; the port skips a message
-            // for a system without a record.
-            if (system == nullptr)
-                break;
-            CContentShipBase* ship =
-                static_cast<CContentShipBase*>(system->FindShip(lane->shipID));  // FUN_06f73930
-            if (ship == nullptr)
-                break;
-            TradeLane* tradeLane;
-            system->FindTradeLaneByRing(&lane->entranceRingID, &tradeLane);     // FUN_06f77e00
-            // Retail reads the lane without a test (06efed55..06efed9a); the entry ring comes from
-            // the client, so the port skips a ring that has no lane.
-            if (tradeLane == nullptr)
-                break;
-            std::vector<TradeLaneRing> const& rings = tradeLane->rings;
-            unsigned int entryIndex = 0xffffffff;
-            unsigned int targetIndex = 0xffffffff;
-            for (unsigned int index = 0; index < rings.size(); ++index)
-            {
-                unsigned int const ringID = rings[index].m_ObjectID;
-                if (ringID == lane->entranceRingID)
-                {
-                    entryIndex = index;
-                    if (targetIndex != 0xffffffff)
-                        break;
-                }
-                else if (ringID == lane->exitRingID)
-                {
-                    targetIndex = index;
-                    if (entryIndex != 0xffffffff)
-                        break;
-                }
-            }
-            unsigned int shipID = ship->m_SpaceObjID;
-            // Unsigned compare: forward when the entry comes first.
-            if (entryIndex < targetIndex)
-            {
-                // FUN_06f576f0, FUN_06f78110.
-                ship->SetTradeLaneRings(&lane->entranceRingID, &rings.back().m_ObjectID);
-                int const direction = 1;
-                system->AddTradeLaneShip(&lane->entranceRingID, &direction, &shipID);
-            }
-            else
-            {
-                ship->SetTradeLaneRings(&lane->entranceRingID, &rings.front().m_ObjectID);
-                int const direction = -1;
-                system->AddTradeLaneShip(&lane->entranceRingID, &direction, &shipID);
-            }
+            OnTradelaneEnter(static_cast<pub::Controller::TradelaneMessage const*>(parms));
             break;
-        }
         case Message::TRADELANE_EXIT:
         {
             pub::Controller::TradelaneMessage const* lane =

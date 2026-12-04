@@ -177,6 +177,10 @@ namespace
         explicit CBaseSupport(unsigned int const& inControllerID);
         ~CBaseSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
+
+        // The long cases of HandleMessage.
+        void OnBaseEnter(pub::Controller::BaseMessage const* msg);
+        void OnMissionResponse(pub::Controller::MissionResponseMessage const* msg);
     };
 
     // FUN_06eb4ad0 (06eb4ad0-06eb4b28). No heartbeat is registered.
@@ -235,48 +239,133 @@ namespace
         }
     }
 
+    // Case BASE_ENTER of LAB_06eb4ba0: a player entered a base.
+    void CBaseSupport::OnBaseEnter(pub::Controller::BaseMessage const* msg)
+    {
+        CContentPlayerState* state = FindContentPlayerState(msg->playerID); // FUN_06f49b00
+        CContentBase* base = FindContentBaseInfo(&msg->baseID);           // FUN_06eac0c0
+        // Retail uses both below without a test; the port records no visit for a player
+        // Content has no state for or a base it has no record of.
+        if (state == nullptr || base == nullptr)
+            return;
+        // Left unset by retail when the query fails.
+        unsigned int shipID = 0;
+        pub::Player::GetShipID(msg->playerID, shipID);
+        BaseVisit visit;
+        if (shipID != 0)
+            BuildMissionVendorOffers(base, &visit, state);                // FUN_06f047e0
+        // No null test on Base or State in retail.
+        unsigned int const baseID = base->m_BaseID;
+        for (std::vector<NewsItem>::iterator item = g_NewsItems.begin();
+             item != g_NewsItems.end(); ++item)
+        {
+            // Signed stage bounds.
+            if (std::find(item->bases.begin(), item->bases.end(), baseID) == item->bases.end())
+                continue;
+            int const stage = (int)state->m_MissionNumber;
+            if (stage < item->fromStage || stage > item->toStage)
+                continue;
+            item->desc.baseID = baseID;
+            unsigned long const handle = pub::GF::NewsBroadcastCreate(item->desc);
+            visit.newsHandles.push_back(handle);                           // FUN_06eb5770
+        }
+        // The offers are copied without a reference; a second record for the player is
+        // dropped.
+        g_BaseVisits.insert(std::pair<unsigned int const, BaseVisit>(msg->playerID, visit));
+    }
+
+    // Case MISSION_RESPONSE of LAB_06eb4ba0: a mission offer was answered.
+    void CBaseSupport::OnMissionResponse(pub::Controller::MissionResponseMessage const* msg)
+    {
+        if (!msg->accepted)
+            return;
+        CContentPlayerState* state = FindContentPlayerState(msg->playerID);
+        if (msg->kind == pub::Controller::MISSION_OFFER_VENDOR)
+        {
+            // A vendor offer. Retail tests neither the visit lookup for end() nor State for
+            // null (06eb50b7..06eb50ce); the port ignores the answer of a player who is not on
+            // a base or has no state.
+            std::map<unsigned int, BaseVisit>::iterator visit =
+                g_BaseVisits.find(msg->playerID);
+            if (visit == g_BaseVisits.end() || state == nullptr)
+                return;
+            std::list<BaseVendorOffer>& offers = visit->second.vendorOffers;
+            std::list<BaseVendorOffer>::iterator offer = offers.begin();
+            for (; offer != offers.end(); ++offer)
+            {
+                if (offer->offerID == msg->offerID)
+                    break;
+            }
+            if (offer != offers.end())
+            {
+                FmtStr reason;
+                bool accept = false;
+                if (state->GetGroupLiveMission() == 0)                     // FUN_06f487d0
+                {
+                    // Loader slot 7 (+0x1c).
+                    int code = 0;
+                    accept = offer->data.loader->CanAccept(offer->data.mission, &reason,
+                                                             &code);
+                    if (accept)
+                    {
+                        unsigned int controller = pub::Controller::Create(
+                            "content.dll", offer->data.type.data, offer->data.mission,
+                            pub::Controller::ABOVE_NORMAL);
+                        IDString noVnpc;
+                        noVnpc.Clear();
+                        state->JoinMissionAsGroup(controller, 0, &noVnpc, false, 0);
+                        pub::Controller::MissionResponseMessage forward = *msg;
+                        pub::Controller::_SendMessage(controller, pub::Controller::Message::MISSION_RESPONSE, &forward);
+                    }
+                }
+                else
+                {
+                    reason.BeginMadLib(0x730);
+                    reason.EndMadLib();
+                }
+                pub::GF::MissionVendorAcceptance(offer->vendorHandle, accept, reason,
+                                                 msg->playerID);
+                if (accept)
+                {
+                    // No loader slot 5 (ReleaseMission) here, only Release.
+                    pub::GF::MissionVendorOfferDestroy(&offer->vendorHandle);
+                    offer->data.loader->Release();
+                    offers.erase(offer);
+                }
+            }
+        }
+        else if (msg->kind == pub::Controller::MISSION_OFFER_BAR_CHARACTER)
+        {
+            // A bar character's offer. Base and room are not null-tested here.
+            CContentBase* base = state->GetBaseRecord();
+            unsigned int roomID = state->m_LocationID;
+            BaseRoomState* room = base->FindRoomState(&roomID);
+            for (BarCharacterList::iterator it = room->m_Characters.begin();
+                 it != room->m_Characters.end(); ++it)
+            {
+                if (it->m_CharacterID != msg->offerID)
+                    continue;
+                if (it->m_Offer.Accept(state, &*it))                        // FUN_06ea8d50
+                {
+                    it->SetBehavior(0xffffffff);                          // FUN_06ea7ce0
+                    BarOffer noOffer;
+                    it->SetOffer(&noOffer);
+                }
+            }
+        }
+        if (state == nullptr)
+            return;
+        StartRoomCharacterScripts(state);
+    }
+
     // LAB_06eb4ba0 (06eb4ba0-06eb537a, RET 8): messages 1, 2, 0x1b, 0x29, 0x2c, 0x100b.
     void CBaseSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
         switch (messageID)
         {
         case pub::Controller::Message::BASE_ENTER:
-        {
-            // A player entered a base.
-            pub::Controller::BaseMessage const* msg =
-                static_cast<pub::Controller::BaseMessage const*>(parms);
-            CContentPlayerState* state = FindContentPlayerState(msg->playerID); // FUN_06f49b00
-            CContentBase* base = FindContentBaseInfo(&msg->baseID);           // FUN_06eac0c0
-            // Retail uses both below without a test; the port records no visit for a player
-            // Content has no state for or a base it has no record of.
-            if (state == nullptr || base == nullptr)
-                break;
-            // Left unset by retail when the query fails.
-            unsigned int shipID = 0;
-            pub::Player::GetShipID(msg->playerID, shipID);
-            BaseVisit visit;
-            if (shipID != 0)
-                BuildMissionVendorOffers(base, &visit, state);                // FUN_06f047e0
-            // No null test on Base or State in retail.
-            unsigned int const baseID = base->m_BaseID;
-            for (std::vector<NewsItem>::iterator item = g_NewsItems.begin();
-                 item != g_NewsItems.end(); ++item)
-            {
-                // Signed stage bounds.
-                if (std::find(item->bases.begin(), item->bases.end(), baseID) == item->bases.end())
-                    continue;
-                int const stage = (int)state->m_MissionNumber;
-                if (stage < item->fromStage || stage > item->toStage)
-                    continue;
-                item->desc.baseID = baseID;
-                unsigned long const handle = pub::GF::NewsBroadcastCreate(item->desc);
-                visit.newsHandles.push_back(handle);                           // FUN_06eb5770
-            }
-            // The offers are copied without a reference; a second record for the player is
-            // dropped.
-            g_BaseVisits.insert(std::pair<unsigned int const, BaseVisit>(msg->playerID, visit));
+            OnBaseEnter(static_cast<pub::Controller::BaseMessage const*>(parms));
             break;
-        }
 
         case pub::Controller::Message::BASE_EXIT:
         {
@@ -361,91 +450,8 @@ namespace
         }
 
         case pub::Controller::Message::MISSION_RESPONSE:
-        {
-            // A mission offer was answered.
-            pub::Controller::MissionResponseMessage const* msg =
-                static_cast<pub::Controller::MissionResponseMessage const*>(parms);
-            if (!msg->accepted)
-                break;
-            CContentPlayerState* state = FindContentPlayerState(msg->playerID);
-            if (msg->kind == pub::Controller::MISSION_OFFER_VENDOR)
-            {
-                // A vendor offer. Retail tests neither the visit lookup for end() nor State for
-                // null (06eb50b7..06eb50ce); the port ignores the answer of a player who is not on
-                // a base or has no state.
-                std::map<unsigned int, BaseVisit>::iterator visit =
-                    g_BaseVisits.find(msg->playerID);
-                if (visit == g_BaseVisits.end() || state == nullptr)
-                    break;
-                std::list<BaseVendorOffer>& offers = visit->second.vendorOffers;
-                std::list<BaseVendorOffer>::iterator offer = offers.begin();
-                for (; offer != offers.end(); ++offer)
-                {
-                    if (offer->offerID == msg->offerID)
-                        break;
-                }
-                if (offer != offers.end())
-                {
-                    FmtStr reason;
-                    bool accept = false;
-                    if (state->GetGroupLiveMission() == 0)                     // FUN_06f487d0
-                    {
-                        // Loader slot 7 (+0x1c).
-                        int code = 0;
-                        accept = offer->data.loader->CanAccept(offer->data.mission, &reason,
-                                                                 &code);
-                        if (accept)
-                        {
-                            unsigned int controller = pub::Controller::Create(
-                                "content.dll", offer->data.type.data, offer->data.mission,
-                                pub::Controller::ABOVE_NORMAL);
-                            IDString noVnpc;
-                            noVnpc.Clear();
-                            state->JoinMissionAsGroup(controller, 0, &noVnpc, false, 0);
-                            pub::Controller::MissionResponseMessage forward = *msg;
-                            pub::Controller::_SendMessage(controller, pub::Controller::Message::MISSION_RESPONSE, &forward);
-                        }
-                    }
-                    else
-                    {
-                        reason.BeginMadLib(0x730);
-                        reason.EndMadLib();
-                    }
-                    pub::GF::MissionVendorAcceptance(offer->vendorHandle, accept, reason,
-                                                     msg->playerID);
-                    if (accept)
-                    {
-                        // No loader slot 5 (ReleaseMission) here, only Release.
-                        pub::GF::MissionVendorOfferDestroy(&offer->vendorHandle);
-                        offer->data.loader->Release();
-                        offers.erase(offer);
-                    }
-                }
-            }
-            else if (msg->kind == pub::Controller::MISSION_OFFER_BAR_CHARACTER)
-            {
-                // A bar character's offer. Base and room are not null-tested here.
-                CContentBase* base = state->GetBaseRecord();
-                unsigned int roomID = state->m_LocationID;
-                BaseRoomState* room = base->FindRoomState(&roomID);
-                for (BarCharacterList::iterator it = room->m_Characters.begin();
-                     it != room->m_Characters.end(); ++it)
-                {
-                    if (it->m_CharacterID != msg->offerID)
-                        continue;
-                    if (it->m_Offer.Accept(state, &*it))                        // FUN_06ea8d50
-                    {
-                        it->SetBehavior(0xffffffff);                          // FUN_06ea7ce0
-                        BarOffer noOffer;
-                        it->SetOffer(&noOffer);
-                    }
-                }
-            }
-            if (state == nullptr)
-                break;
-            StartRoomCharacterScripts(state);
+            OnMissionResponse(static_cast<pub::Controller::MissionResponseMessage const*>(parms));
             break;
-        }
 
         default:
             break;
