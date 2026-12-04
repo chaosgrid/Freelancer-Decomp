@@ -529,9 +529,8 @@ void CBaseFollowerBehavior::SlideStrafeBurst(StrafeDir dir)
 }
 
 // Slot 21, LAB_062cf300.
-void CBaseFollowerBehavior::OnObjectLeftSystem(void* arg)
+void CBaseFollowerBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
-    unsigned int const leftID = (unsigned int)reinterpret_cast<uintptr_t>(arg);
     IObjRW* const lead = WatchedObject(m_LeadWatcher);
     if (lead == nullptr)
         return;
@@ -540,11 +539,10 @@ void CBaseFollowerBehavior::OnObjectLeftSystem(void* arg)
 }
 
 // Slot 22, FUN_062cbea0.
-void CBaseFollowerBehavior::OnEvent(void* arg)
+void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
 {
-    BehaviorManagerEvent const* const event = static_cast<BehaviorManagerEvent const*>(arg);
     if (m_DockDelegateActive != 0 && m_DockDelegate != nullptr)
-        m_DockDelegate->OnEvent(arg);
+        m_DockDelegate->OnEvent(event);
     if (event->type != BehaviorManagerEvent::EVENT_TRADELANE)
         return;
     BehaviorTradelaneEvent const* const lane =

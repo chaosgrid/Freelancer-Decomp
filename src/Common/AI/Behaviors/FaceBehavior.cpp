@@ -448,15 +448,15 @@ int CFaceBehavior::Update()
 }
 
 // Slot 10, LAB_062c8b30. Every failure path is the shared tail at 062c8bf2.
-bool CFaceBehavior::OnApplyDirective(void* message)
+bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
-    if (message == nullptr)
+    if (directiveOp == nullptr)
     {
         m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
         return false;
     }
 
-    pub::AI::CDirectiveFaceOp const* const op = static_cast<pub::AI::CDirectiveFaceOp const*>(message);
+    pub::AI::CDirectiveFaceOp const* const op = static_cast<pub::AI::CDirectiveFaceOp const*>(directiveOp);
     m_KillEngine = op->m_KillEngine;
     int const kind = op->m_Mode;
     m_TargetKind2c = kind;
@@ -550,12 +550,12 @@ void CFaceBehavior::SetThrottle(float throttle)
 }
 
 // Slot 21, LAB_062c89c0: drop the watch when the watched object is the one leaving.
-void CFaceBehavior::OnObjectLeftSystem(void* arg)
+void CFaceBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
     IObjRW* const watched = GetWatchedRawBlock();
     if (watched == nullptr)
         return;
-    if (watched->GetID() != (unsigned int)reinterpret_cast<uintptr_t>(arg))
+    if (watched->GetID() != leftID)
         return;
     m_Watcher30.Set(nullptr);
 }

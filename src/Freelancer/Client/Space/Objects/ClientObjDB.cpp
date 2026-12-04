@@ -73,13 +73,6 @@ namespace
         void Reap();
     };
 
-    struct ObjDBIterState
-    {
-        CClientGameobj* cursor;
-        GameobjList* listHead;
-        unsigned mask;
-    };
-
     struct CFIObjDB : public IObjDB
     {
         // Lists[1..10] are the m_ManagerKind buckets (FUN_00540fc0). Lists[0] is DAT_00678a54,
@@ -88,7 +81,7 @@ namespace
         GameobjList m_Lists[11];
         ISpatialPartition* m_Spatial; // DAT_00678ae0
 
-        IObjRW* __thiscall GetNext(void* iterStateRaw) override;
+        IObjRW* __thiscall GetNext(ObjDBCursor* iter) override;
         IObjRW* __thiscall FindByID(unsigned const* objectID) override;
         Universe::ISystem* __thiscall GetZoneDB() override;
         ISpatialPartition* __thiscall GetBucket(unsigned typeMask) override;
@@ -164,38 +157,38 @@ namespace
     // last three arms; the ECX it is handed is never read). A walk already parked in another
     // list yields nothing for this arm. Otherwise the saved cursor advances until a gameobj
     // whose CSimple has a m_TypeBits bit in Mask; the narrowed pointer is dereferenced without a
-    // test. The list's end clears the iterator and yields nothing.
-    CClientGameobj* WalkListArm(ObjDBIterState* iter, GameobjList* list, unsigned mask)
+    // test. The list's end clears the iterator and yields nothing. The cursor's node is a
+    // CClientGameobj, its list a GameobjList.
+    CClientGameobj* WalkListArm(ObjDBCursor* iter, GameobjList* list, unsigned mask)
     {
-        if (iter->listHead != nullptr && iter->listHead != list)
+        if (iter->list != nullptr && iter->list != list)
             return nullptr;
 
-        CClientGameobj* cursorScratch = iter->cursor;
+        CClientGameobj* cursorScratch = static_cast<CClientGameobj*>(iter->node);
         for (;;)
         {
             CClientGameobj* const go = list->AdvanceCursor(&cursorScratch);
             if (go == nullptr)
             {
-                iter->cursor = nullptr;
-                iter->listHead = nullptr;
+                iter->node = nullptr;
+                iter->list = nullptr;
                 return nullptr;
             }
             CObject* const obj = const_cast<CObject*>(go->Cobject());
             CSimple* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
             if ((simple->m_TypeBits & mask) == 0)
                 continue;
-            iter->cursor = cursorScratch;
-            iter->listHead = list;
+            iter->node = cursorScratch;
+            iter->list = list;
             return go;
         }
     }
 
-    IObjRW* __thiscall CFIObjDB::GetNext(void* iterStateRaw)
+    IObjRW* __thiscall CFIObjDB::GetNext(ObjDBCursor* iter)
     {
         // LAB_00541d60 (IObjDB slot 0). The mask is re-read before every arm, and an arm runs
         // only while nothing has been found. The first six arms are inline, the last three go
         // through FUN_005420a0. No null test on the iterator.
-        ObjDBIterState* const iter = static_cast<ObjDBIterState*>(iterStateRaw);
         CClientGameobj* hit = nullptr;
 
         if ((iter->mask & OBJ_SHIP_MASK) != 0)

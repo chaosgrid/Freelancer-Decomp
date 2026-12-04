@@ -131,7 +131,6 @@ namespace AlchemyImpl
 
     // ---- Generic COM/VB call-thunk helpers -----------------------------------
     Genresult CallSelectVB(IRPVertexBuffer* vb, void* handle);
-    Genresult CallGetRenderState(IRenderPipeline* pipeline, int state, int* out);
     Genresult CallSetRenderState(IRenderPipeline* pipeline, int state, int value);
     Genresult CallUnlockVB(IRPVertexBuffer* vb, void* handle);
     Genresult CallUnlockIB(IRPIndexBuffer* ib, void* handle);

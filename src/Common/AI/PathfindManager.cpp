@@ -9,7 +9,7 @@
 
 #include "Common/PathfindManager.h"
 #include "Common/Geometry.h"
-#include "Core/GeometryInternal.h" // ClampPointToBoxSurface, MathTransposeTransformVia3DMathEngine
+#include "Core/GeometryInternal.h" // MathTransposeTransformVia3DMathEngine
 #include "Common/AISteer.h"
 #include "Behavior.h"      // GetIfacePositionOrZero
 #include "Common/Equip.h"        // IObject::THRUST_EQUIP_ENGINE (PathfindManager ctor)
@@ -522,14 +522,15 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
 // ============================================================================
 // The AI proximity-volume probe family: FUN_062dbb90, FUN_062dba00, FUN_062db830,
 // FUN_062ddcd0. The receiver is `*(IBehaviorManager+0x0c)`, the PathfindManager (both
-// FUN_062ed780 call sites pass it). UserZone layout, as these bodies read it:
+// FUN_062ed780 call sites pass it). Receiver offsets, as these bodies read them (m_Zone, the
+// UserZone, starts at +0x00C):
 //   +0x008 bool   Active        -- probe disabled when clear
 //   +0x00C int    Mode          -- 0 = point+radius sphere, 1 = oriented box,
 //                                  2 = live-interface target, >=3 = inert
 //   +0x010 int    Invert        -- dword, tested as a whole (not a byte)
 //   +0x014 Vector TargetPoint   -- mode 0's target; mode 2 caches into it
 //   +0x020 float  Radius        -- mode 0's sphere radius / distance bias
-//   +0x024 Matrix boxRotation, +0x048 Vector BoxCenter, +0x054 Vector boxHalfExtent --
+//   +0x024 ZoneFrame box     -- rotation, centre +0x048, half extents +0x054:
 //                                  a 0x3C-byte oriented box in matrix-first order (not
 //                                  VectorOps.h's OrientedBox, which puts Center first)
 //   +0x060 Zone.targetKey       -- an object id; its address goes to IObjDB::FindByID
@@ -550,15 +551,15 @@ void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector 
     *out = scratch;
 }
 
-// FUN_062dba00, thiscall (Src, Dst), RET 8. The box is the 0x3C-byte block at UserZone+0x24
-// (half extents at Box+0x30). Each axis with |Src| - HalfExtent >= 0 (equality included) is
+// FUN_062dba00, thiscall (Src, Dst), RET 8. The box is the 0x3C-byte block at
+// PathfindManager+0x24 (m_Zone.box, UserZone+0x18; half extents at Box+0x30). Each axis with |Src| - HalfExtent >= 0 (equality included) is
 // clamped to the face and latches "outside". A point strictly inside still has its nearest
 // face axis (largest overshoot; ties resolve as in the chain below) snapped onto the surface,
 // but returns false. So the result means "the input was outside", while Dst always lies on
 // the surface; both callers rely on that. Also called by the zone box shape (Zone.cpp).
-bool OrientedBoxDesc::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
+bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 {
-    float const* const extent = m_HalfExtent;
+    float const* const extent = dim;
     float const* const in = reinterpret_cast<float const*>(src);
     float* const outAxis = reinterpret_cast<float*>(dst);
 
@@ -632,8 +633,8 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
     }
     else if (m_Zone.mode == pub::AI::CSetZoneBehaviorParams::ZONE_BOX)
     {
-        OrientedBoxDesc const* const box = reinterpret_cast<OrientedBoxDesc const*>(&m_Zone.boxRotation);
-        Vector const* const boxCenter = &m_Zone.boxCenter;
+        ZoneFrame const* const box = &m_Zone.box;
+        Vector const* const boxCenter = &m_Zone.box.xform.translation;
 
         Vector delta;
         delta.x = probePoint->x - boxCenter->x;
@@ -641,7 +642,7 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
         delta.z = probePoint->z - boxCenter->z;
 
         Vector local;
-        MathTransposeTransformVia3DMathEngine(&local, &m_Zone.boxRotation, &delta);
+        MathTransposeTransformVia3DMathEngine(&local, &m_Zone.box.xform.rotation, &delta);
 
         Vector clamped;
         bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);
@@ -751,8 +752,8 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     }
     else if (mode == pub::AI::CSetZoneBehaviorParams::ZONE_BOX)
     {
-        OrientedBoxDesc const* const box = reinterpret_cast<OrientedBoxDesc const*>(&m_Zone.boxRotation);
-        Vector const* const boxCenter = &m_Zone.boxCenter;
+        ZoneFrame const* const box = &m_Zone.box;
+        Vector const* const boxCenter = &m_Zone.box.xform.translation;
 
         Vector delta;
         delta.x = ownerPos.x - boxCenter->x;
@@ -760,7 +761,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         delta.z = ownerPos.z - boxCenter->z;
 
         Vector local;
-        MathTransposeTransformVia3DMathEngine(&local, &m_Zone.boxRotation, &delta);
+        MathTransposeTransformVia3DMathEngine(&local, &m_Zone.box.xform.rotation, &delta);
 
         Vector clamped;
         bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);

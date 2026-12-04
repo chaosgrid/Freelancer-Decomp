@@ -103,7 +103,7 @@ int CDrasticEvadeBehavior::OnUpdate()
 }
 
 // Slot 10, LAB_062c87c0.
-bool CDrasticEvadeBehavior::OnApplyDirective(void* directiveOp)
+bool CDrasticEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveDrasticEvadeOp const* const op =
         static_cast<pub::AI::CDirectiveDrasticEvadeOp const*>(directiveOp);

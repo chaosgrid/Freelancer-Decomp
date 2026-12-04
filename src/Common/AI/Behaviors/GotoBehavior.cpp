@@ -181,9 +181,8 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
 }
 
 // Slot 21, FUN_062c6d30.
-void CGotoBehavior::OnObjectLeftSystem(void* arg)
+void CGotoBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
-    unsigned int const leftID = (unsigned int)reinterpret_cast<uintptr_t>(arg);
     IObjRW* const dest = WatchedObject(m_Watcher310);
     if (dest != nullptr && dest->GetID() == leftID)
         m_Watcher310.Set(nullptr);
@@ -598,7 +597,7 @@ int CGotoBehavior::Update()
 }
 
 // Slot 10, LAB_062fe670: apply a pub::AI::DirectiveGotoOp.
-bool CGotoBehavior::OnApplyDirective(void* directiveOp)
+bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
     // The whole op (0x1c dwords, vptr included).

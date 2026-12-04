@@ -150,7 +150,7 @@ public:
     EvaluateResult Evaluate(unsigned int context) override;            //  6 LAB_062fda60 (RET 4)
     // 10 LAB_062fe670 (RET 4): applies a pub::AI::DirectiveGotoOp (0x70 bytes, copied into
     // m_GotoOp) and dispatches on its m_GotoKind.
-    bool OnApplyDirective(void* directiveOp) override;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     // FUN_062fe940 (thiscall, RET 4), not virtual: `REP MOVSD` of 0x1c dwords from m_GotoOp into
     // *Out, then `(StateFlags >> 1) & 1`. Sole caller FleeBehavior's perform (.text:062c748f).
     bool CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const;
@@ -159,7 +159,7 @@ public:
     void SetThrottle(float throttle) override;                        // 13 LAB_062feae0 (RET 4)
     void SetCruise(bool on) override;                                // 14 LAB_062feb00 (RET 4)
     void BrakeReverse(bool on) override;                             // 18 LAB_062feb60 (RET 4)
-    void OnObjectLeftSystem(void* arg) override;                                   // 21 FUN_062c6d30 (RET 4)
+    void OnObjectLeftSystem(unsigned int leftID) override;                         // 21 FUN_062c6d30 (RET 4)
     IObjRW const* GetTarget() override;                               // 24 LAB_062c6db0
 };
 

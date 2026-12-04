@@ -10,6 +10,7 @@
 #include "Exports.h"
 #include "INIReader.h"      // Vector
 #include "Csys.h"     // Matrix
+#include "Common/Geometry.h" // ZoneFrame (UserZone::box)
 #include "AISteer.h"  // ObstacleAvoidance, IBehaviorManager
 
 #include <cstddef>
@@ -70,23 +71,22 @@ public:
         // Not exported: every module compiles its own copy. Common's is FUN_062db740
         // (called on PathfindManager+0x24 == Zone+0x18 at .text:062db3da): the matrix at
         // +0x00..+0x20 of the record set to identity (+0x00/+0x10/+0x20 = 1.0f, the other
-        // six words 0) and the Vector at +0x24..+0x2C zeroed -- i.e. boxRotation = identity,
-        // boxCenter = 0. Server's copy is FUN_06d0a850 (identity matrix at S+0x6c) followed by
-        // three inline zero stores to the Vector (.text:06d5c969..06d5c97f). No other field
-        // is initialised.
+        // six words 0) and the Vector at +0x24..+0x2C zeroed -- i.e. the box's rotation =
+        // identity, its centre = 0. Server's copy is FUN_06d0a850 (identity matrix at S+0x6c)
+        // followed by three inline zero stores to the Vector (.text:06d5c969..06d5c97f). No
+        // other field is initialised.
         UserZone()
         {
-            MatrixSetIdentity(boxRotation);
-            boxCenter = {0.0f, 0.0f, 0.0f};
+            MatrixSetIdentity(box.xform.rotation);
+            box.xform.translation = {0.0f, 0.0f, 0.0f};
         }
 
         int mode;                // +0x00  0 sphere / 1 box / 2 live target
         int invert;              // +0x04  non-zero flips the probe result
         Vector targetPoint;      // +0x08  mode 0 centre (mode 2 caches the live position here)
         float radius;            // +0x14  sphere radius (modes 0 and 2)
-        Matrix boxRotation;      // +0x18  mode 1 box orientation
-        Vector boxCenter;        // +0x3C  mode 1 box centre
-        Vector boxHalfExtent;    // +0x48  mode 1 box half extents
+        // +0x18  mode 1 box: orientation +0x18, centre +0x3C, half extents (dim) +0x48
+        ZoneFrame box;
         unsigned int targetKey;  // +0x54  mode 2 object id (IObjDB::FindByID(&targetKey) via Owner+0xEC)
     };
 
@@ -270,9 +270,9 @@ public:
 static_assert(offsetof(PathfindManager::UserZone, invert) == 0x04, "UserZone+0x04 Invert");
 static_assert(offsetof(PathfindManager::UserZone, targetPoint) == 0x08, "UserZone+0x08 TargetPoint");
 static_assert(offsetof(PathfindManager::UserZone, radius) == 0x14, "UserZone+0x14 Radius");
-static_assert(offsetof(PathfindManager::UserZone, boxRotation) == 0x18, "UserZone+0x18 BoxRotation");
-static_assert(offsetof(PathfindManager::UserZone, boxCenter) == 0x3C, "UserZone+0x3C BoxCenter");
-static_assert(offsetof(PathfindManager::UserZone, boxHalfExtent) == 0x48, "UserZone+0x48 BoxHalfExtent");
+static_assert(offsetof(PathfindManager::UserZone, box) == 0x18, "UserZone+0x18 box rotation");
+static_assert(offsetof(PathfindManager::UserZone, box.xform.translation) == 0x3C, "UserZone+0x3C box centre");
+static_assert(offsetof(PathfindManager::UserZone, box.dim) == 0x48, "UserZone+0x48 box half extents");
 static_assert(offsetof(PathfindManager::UserZone, targetKey) == 0x54, "UserZone+0x54 TargetKey");
 static_assert(sizeof(PathfindManager::UserZone) == 0x58, "UserZone sizeof 0x58 (22-dword copy)");
 

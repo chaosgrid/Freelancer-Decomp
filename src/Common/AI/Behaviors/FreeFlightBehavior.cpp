@@ -75,7 +75,7 @@ EvaluateResult CFreeFlightBehavior::Evaluate(unsigned int context)
 }
 
 // Slot 10, LAB_062c6fd0 (argument unread; the op is not copied).
-bool CFreeFlightBehavior::OnApplyDirective(void* directiveOp)
+bool CFreeFlightBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     (void)directiveOp;
     m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED) | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);

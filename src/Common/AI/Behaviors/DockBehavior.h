@@ -119,8 +119,8 @@ public:
     int OnUpdate() override { return Update(); }
 
     // The other slots of the vftable (.rdata:0639f4a4).
-    bool OnApplyDirective(void* directiveOp) override;                              // 10 FUN_062c3370 (RET 4)
-    void OnObjectLeftSystem(void* arg) override;                                      // 21 FUN_062c2f60 (RET 4)
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;                // 10 FUN_062c3370 (RET 4)
+    void OnObjectLeftSystem(unsigned int leftID) override;                            // 21 FUN_062c2f60 (RET 4)
     void OnEngage() override { RecomputeApproach(); }                       // 3  LAB_062c3720
     void OnDisengage() override { Disengage(); }                               // 4  LAB_062c3910
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }             // 5  LAB_062c35c0 (RET 4)
@@ -136,7 +136,7 @@ public:
     // with this unchanged -- Behavior's own bodies, only while a pilot is attached.
     void SetAfterburner(bool on) override;
     void SlideStrafeBurst(StrafeDir dir) override;
-    void OnEvent(void* message) override { OnWatchedObjectDestroyed(message); } // 22 LAB_062c54b0
+    void OnEvent(BehaviorManagerEvent const* event) override { OnWatchedObjectDestroyed(event); } // 22 LAB_062c54b0
 
     // FUN_062c3590, `RET 4`, sole caller FleeBehavior::Perform (.text:062c7403):
     // `REP MOVSD` of 0xb dwords from this+0x2f4 (m_DockOp) into *Out, then
@@ -211,7 +211,7 @@ public:
     // against Payload+8. On a match, sets m_TradeLaneExited=1 and calls
     // `EnterState(0xc)`. Any other TypeCode, or a non-matching identity check, is a
     // silent no-op.
-    void OnWatchedObjectDestroyed(void* message);
+    void OnWatchedObjectDestroyed(BehaviorManagerEvent const* event);
 
     // FUN_062c3d10, the ten-case state entry; not a vtable slot. Callers: RecomputeApproach
     // (.text:062c375b, 062c38c4), OnResult (.text:062c5440..062c552e),

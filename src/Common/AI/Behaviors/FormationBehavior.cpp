@@ -181,7 +181,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
 }
 
 // Slot 10, LAB_062cd630.
-bool CFormationBehavior::OnApplyDirective(void* directiveOp)
+bool CFormationBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     (void)directiveOp;
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);

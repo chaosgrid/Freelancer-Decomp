@@ -339,13 +339,13 @@ public:
     // behavior-transition primitive, called from ten sites (four of them inside
     // UpdateBehaviorTick). Deactivates the outgoing m_BehaviorDispatchTable entry
     // (Behavior::Slot4, +0x10), activates the incoming one (Behavior::Slot3,
-    // +0x0c) and, when DirectiveArg is non-null, first offers it to the incoming
+    // +0x0c) and, when directiveArg is non-null, first offers it to the incoming
     // behavior through Behavior::Slot10 (+0x28) whose bool result becomes this
     // method's own return value. Returns false without transitioning when the
     // watched object is the player and the requested behavior is either masked out
     // by m_ManeuverMask or blocked by m_LockManeuversByte; returns true immediately
-    // when the requested index is already current and bForce is clear.
-    bool SetCurrentBehavior(int newIndex, bool force, void* directiveArg);
+    // when the requested index is already current and force is clear.
+    bool SetCurrentBehavior(int newIndex, bool force, pub::AI::CBaseOp const* directiveArg);
 
     // The m_DirectiveCallbacks[5] fan-out UpdateBehaviorTick runs at both of its
     // "transition completed" sites (two identical loops, unrolled by five in retail).

@@ -76,7 +76,7 @@ public:
     int OnUpdate() override;
     // Slot 8, LAB_062cb6d0.
     void PostUpdate() override;
-    bool OnApplyDirective(void* directiveOp) override = 0;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override = 0;
     // Slot 16, 062ed730: a bare `RET 4`.
     void SetAfterburner(bool on) override { (void)on; }
     // Slot 17, LAB_062cbfc0.
@@ -85,9 +85,9 @@ public:
     bool AllowHeadTracking() override { return false; }
     // Slot 21, LAB_062cf300 (RET 4). The argument is an object id (the manager's loop at
     // .text:062d405c hands every entry the dword at [Data+8]).
-    void OnObjectLeftSystem(void* arg) override;
+    void OnObjectLeftSystem(unsigned int leftID) override;
     // Slot 22, FUN_062cbea0 (RET 4). The argument is the manager's BehaviorManagerEvent.
-    void OnEvent(void* arg) override;
+    void OnEvent(BehaviorManagerEvent const* event) override;
     // Slots 27 and 28, _purecall here.
     virtual void UpdateFollowerSteering() = 0;
     virtual Vector GetRotatedOffset() = 0;

@@ -585,9 +585,8 @@ void CDockBehavior::SubmitGotoDirective(Vector const& referencePoint)
 }
 
 // Slot 22, LAB_062c54b0. The argument is a two-dword message {TypeCode, Payload}.
-void CDockBehavior::OnWatchedObjectDestroyed(void* message)
+void CDockBehavior::OnWatchedObjectDestroyed(BehaviorManagerEvent const* event)
 {
-    BehaviorManagerEvent const* const event = static_cast<BehaviorManagerEvent const*>(message);
     int const typeCode = event->type;
     void const* const payload = event->data;
 
@@ -1459,7 +1458,7 @@ float CDockBehavior::QueryHandleRange(void* handleField, int mode)
 
 // Slot 10, FUN_062c3370. The argument is a pub::AI::DirectiveDockOp. Always returns true.
 // FindVerifiedObject is FUN_062e74a0.
-bool CDockBehavior::OnApplyDirective(void* directiveOp)
+bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     SystemManagerTimerTable* const objDB = &m_SysMgr->m_Timers;
     // REP MOVSD of the whole op, vptr included.
@@ -1536,9 +1535,8 @@ bool CDockBehavior::OnApplyDirective(void* directiveOp)
 
 // Slot 21, FUN_062c2f60: release m_Watcher324, then the proximity watcher, when their object's
 // id is the one leaving (passed by the manager's loop at .text:062d405c).
-void CDockBehavior::OnObjectLeftSystem(void* arg)
+void CDockBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
-    unsigned int const leftID = (unsigned int)reinterpret_cast<uintptr_t>(arg);
     IObjRW* const watched = WatchedObject(m_Watcher324);
     if (watched != nullptr && watched->GetID() == leftID)
         m_Watcher324.Set(nullptr);

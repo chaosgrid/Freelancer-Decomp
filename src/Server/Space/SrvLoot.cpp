@@ -116,11 +116,8 @@ bool CSrvLoot::Update(float dt)
             // RadiusSq is rounded to float; the IObjDB cursor {0, 0, 0x7f0000} walks the
             // system's ships.
             float const radiusSq = g_LootUnseenRadius * g_LootUnseenRadius;
-            unsigned int cursor[3];
-            cursor[0] = 0;
-            cursor[1] = 0;
-            cursor[2] = OBJ_SHIP_MASK;
-            IObjRW* other = m_OwnerSystem->GetNext(cursor);
+            ObjDBCursor cursor(OBJ_SHIP_MASK);
+            IObjRW* other = m_OwnerSystem->GetNext(&cursor);
             while (other != nullptr)
             {
                 if (other->IsPlayer())
@@ -136,7 +133,7 @@ bool CSrvLoot::Update(float dt)
                     if (distSq < (double)radiusSq)
                         m_UnseenLife = g_LootUnseenLifeTime;
                 }
-                other = m_OwnerSystem->GetNext(cursor);
+                other = m_OwnerSystem->GetNext(&cursor);
             }
 
             // Expired loot is removed and the scan timer is left running; otherwise the

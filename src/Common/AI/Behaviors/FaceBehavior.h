@@ -104,7 +104,7 @@ public:
     // a Vector from +0x14 into m_TargetPosition5c; kind 3 a Matrix from +0x20 into
     // m_OrientMatrix38; kind 4 only sets the flag. Reached cases set StateFlags bit 0x2 and return
     // true; a null Message or an out-of-range kind clears it and returns false.
-    bool OnApplyDirective(void* directiveOp) override;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // Slot 12, FUN_062c93c0. The gate is `Dot(Offset, Offset) > 0.0f` (DAT_06399408 == 0.0f,
     // strictly greater). On the set path m_FaceAxisSet=1,
@@ -124,7 +124,7 @@ public:
     void SetAfterburner(bool on) override { (void)on; }
 
     // Slot 21, LAB_062c89c0: clears m_Watcher30 when its object's get_id() is Id.
-    void OnObjectLeftSystem(void* arg) override;
+    void OnObjectLeftSystem(unsigned int leftID) override;
 
     // Slot 24, LAB_062c8a00: m_Watcher30's watched pointer minus 8, or null.
     IObjRW const* GetTarget() override;

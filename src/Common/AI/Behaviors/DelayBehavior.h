@@ -78,13 +78,14 @@ public:
     // Slot 10, LAB_062d0b40. Sets both m_DelayDuration and m_DelayElapsed to Param->Field_0c
     // (retail quirk: not m_DelayElapsed = 0 as SetContext/ResetTickState do), sets Flags28
     // bit 0x2, returns true.
-    bool ApplyDirective(void const* param);
+    bool ApplyDirective(pub::AI::CDirectiveDelayOp const* op);
 
     // Slots 3/4/5/10 of the vftable (.rdata:0639ff9c); 5 and 10 are `RET 4`.
     void OnEngage() override { ResetTickState(); }                      // 3 FUN_062d0ac0
     void OnDisengage() override { Disengage(); }                           // 4 FUN_062cd5e0
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }         // 5 LAB_062ce3c0
-    bool OnApplyDirective(void* directiveOp) override { return ApplyDirective(directiveOp); } // 10
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override                                  // 10
+    { return ApplyDirective(static_cast<pub::AI::CDirectiveDelayOp const*>(directiveOp)); }
 
 public:
     // ------------------------------------------------------------------

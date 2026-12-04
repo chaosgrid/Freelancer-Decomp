@@ -1335,26 +1335,19 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
 // StarSystem as IObjDB -- the four slots of .rdata:06d67cd0.
 // ===========================================================================
 
-// The walk state Common hands to slot 0 ({0, 0, mask} at the start): the node last
-// returned, its list, and the type mask, which slot 0 re-reads before every list.
-struct StarSystemObjDBCursor {
-    SystemListNode* node;             // +0x00
-    CObjectList* list;                  // +0x04
-    unsigned int mask;                 // +0x08
-};
-
-// FUN_06d0dd50 (cdecl). A walk already running in ANOTHER list returns null at once,
-// cursor untouched. With bFilter, a non-zero get_type result or no common bit skips the
-// node (retail uses the bFilter stack slot as get_type's out parameter). A null Data ends
-// this list's walk like running off its end.
+// FUN_06d0dd50 (cdecl), on the two pointers of slot 0's ObjDBCursor: the node last returned
+// (a SystemListNode) and its list (a CObjectList). A walk already running in ANOTHER list
+// returns null at once, cursor untouched. With bFilter, a non-zero get_type result or no
+// common bit skips the node (retail uses the bFilter stack slot as get_type's out
+// parameter). A null Data ends this list's walk like running off its end.
 static CSrvGameObject* StarSystem_ObjDBStep(unsigned int mask, CObjectList* list,
-                                        SystemListNode** cursorNode,
-                                        CObjectList** cursorList, bool filter)
+                                        void** cursorNode,
+                                        void** cursorList, bool filter)
 {
     if (*cursorList != nullptr && *cursorList != list)
         return nullptr;
 
-    SystemListNode* node = *cursorNode;
+    SystemListNode* node = static_cast<SystemListNode*>(*cursorNode);
     CSrvGameObject* data = nullptr;
     for (;;) {
         node = (node == nullptr) ? list->m_Head : node->next;
@@ -1384,9 +1377,8 @@ static CSrvGameObject* StarSystem_ObjDBStep(unsigned int mask, CObjectList* list
 // Slot 0 -- FUN_06d0dde0. Each list is tried when its mask test passes, in this order; the
 // first object found wins. Ships and solars are filtered unless the mask covers their
 // whole group; the rest are unfiltered.
-IObjRW* __thiscall CStarSystem::GetNext(void* iterState)
+IObjRW* __thiscall CStarSystem::GetNext(ObjDBCursor* cursor)
 {
-    StarSystemObjDBCursor* const cursor = static_cast<StarSystemObjDBCursor*>(iterState);
     CSrvGameObject* found = nullptr;
 
     unsigned int mask = cursor->mask;

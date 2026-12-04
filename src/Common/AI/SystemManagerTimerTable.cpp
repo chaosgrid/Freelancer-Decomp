@@ -82,15 +82,7 @@ IObjRW* SystemManagerTimerTable::FindObjectDockingAtBase(IObjInspect const* base
     unsigned baseID = 0;
     baseIface->GetBase(baseID); // vtable +0x8c; retail ignores the result
 
-    // The 3-dword {cursor, cursor, TypeMask} walk state IObjDB's slot 0 owns
-    // and updates in place. Identical layout to ScanList::add_in_range's own
-    // FIterState (EScanner.cpp) and CAsteroidSystem::update's.
-    struct ObjDBIterState
-    {
-        unsigned cursor0;
-        unsigned cursor1;
-        unsigned typeMask;
-    } iterState = { 0, 0, 0x20u }; // OBJ_DOCKING_RING
+    ObjDBCursor iterState(0x20u); // OBJ_DOCKING_RING
 
     IObjDB* const objDB = m_ObjectDB;
 

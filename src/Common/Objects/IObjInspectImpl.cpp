@@ -74,8 +74,8 @@ IObjInspectImpl& IObjInspectImpl::operator=(IObjInspectImpl const& other)
 // IObjInspectImpl — helper accessors
 // ============================================================================
 
-// File-local, not IObjInspectImpl members: retail inlines these class-mask tests at each call
-// site and exports no GetSimple/GetShip/GetEqObj on IObjInspectImpl.
+// File-local, not IObjInspectImpl members: retail inlines these class-mask tests and the gun
+// lookup at each call site and exports no GetSimple/GetShip/GetEqObj on IObjInspectImpl.
 namespace
 {
     CSimple* InspectSimple(CObject const* object)
@@ -100,6 +100,24 @@ namespace
             return static_cast<CEqObj*>(const_cast<CObject*>(object));
         }
         return nullptr;
+    }
+
+    // The gun lookup of CanPointAt, IsPointingAt and GetTgtLeadFirePos: Gun = the equipment
+    // EquipID of Object when it is a live gun. Returns 0; -3 when Object is no CEqObj or the
+    // equipment is no gun; -2 when no equipment has the ID or it is destroyed (Gun untouched).
+    int FindLiveGun(CObject const* object, unsigned short const& equipID, CEGun*& gun)
+    {
+        CEqObj* eq = InspectEqObj(object);
+        if (eq == nullptr)
+            return -3;
+
+        CEquip* found = eq->m_EquipManager.FindByID(equipID);
+        if (found == nullptr || found->IsDestroyed())
+            return -2;
+        if (found->GetType() != EQUIP_TYPE_GUN)
+            return -3;
+        gun = static_cast<CEGun*>(found);
+        return 0;
     }
 }
 
@@ -929,16 +947,10 @@ int IObjInspectImpl::CanPointAt(bool& outCanPoint, unsigned short const& equipID
                                     Vector const& point, float angle) const
 {
     // FUN_062c0170
-    CEqObj* eq = InspectEqObj(m_Object);
-    if (eq == nullptr)
-        return -3;
-
-    CEquip* found = eq->m_EquipManager.FindByID(equipID);
-    if (found == nullptr || found->IsDestroyed())
-        return -2;
-    if (found->GetType() != EQUIP_TYPE_GUN)
-        return -3;
-    CEGun* gun = static_cast<CEGun*>(found);
+    CEGun* gun = nullptr;
+    int const result = FindLiveGun(m_Object, equipID, gun);
+    if (result != 0)
+        return result;
     outCanPoint = gun->CanPointAt(point, angle);
     return 0;
 }
@@ -947,16 +959,10 @@ int IObjInspectImpl::IsPointingAt(bool& outIsPointing, unsigned short const& equ
                                      float angle) const
 {
     // FUN_062c00e0
-    CEqObj* eq = InspectEqObj(m_Object);
-    if (eq == nullptr)
-        return -3;
-
-    CEquip* found = eq->m_EquipManager.FindByID(equipID);
-    if (found == nullptr || found->IsDestroyed())
-        return -2;
-    if (found->GetType() != EQUIP_TYPE_GUN)
-        return -3;
-    CEGun* gun = static_cast<CEGun*>(found);
+    CEGun* gun = nullptr;
+    int const result = FindLiveGun(m_Object, equipID, gun);
+    if (result != 0)
+        return result;
     outIsPointing = gun->CanSeeTargetObject(angle);
     return 0;
 }
@@ -964,16 +970,10 @@ int IObjInspectImpl::IsPointingAt(bool& outIsPointing, unsigned short const& equ
 int IObjInspectImpl::GetTgtLeadFirePos(unsigned short const& equipID, Vector& outPos) const
 {
     // FUN_062c0050
-    CEqObj* eq = InspectEqObj(m_Object);
-    if (eq == nullptr)
-        return -3;
-
-    CEquip* found = eq->m_EquipManager.FindByID(equipID);
-    if (found == nullptr || found->IsDestroyed())
-        return -2;
-    if (found->GetType() != EQUIP_TYPE_GUN)
-        return -3;
-    CEGun* gun = static_cast<CEGun*>(found);
+    CEGun* gun = nullptr;
+    int const result = FindLiveGun(m_Object, equipID, gun);
+    if (result != 0)
+        return result;
     bool computed = gun->ComputeTgtLeadPosition(outPos);
     return computed ? 0 : -1;
 }

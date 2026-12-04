@@ -391,7 +391,7 @@ void CFleeBehavior::OnDisengage()
 // ============================================================================
 // Slot 22, LAB_062c7710.
 // ============================================================================
-void CFleeBehavior::OnEvent(void* event)
+void CFleeBehavior::OnEvent(BehaviorManagerEvent const* event)
 {
     RefreshDelegates();
     if (m_FollowFleeingTarget != 0)

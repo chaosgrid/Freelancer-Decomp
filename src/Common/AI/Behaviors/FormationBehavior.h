@@ -40,7 +40,7 @@ public:
     EvaluateResult Evaluate(unsigned int context) override;
     // Slot 10, LAB_062cd630: `OR byte [ECX+0x28],0x2; MOV AL,1; RET 4` (shared with
     // IdleBehavior's slot 10).
-    bool OnApplyDirective(void* directiveOp) override;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     // Slot 12, LAB_062cc990 (RET 4).
     void SetDirection(Vector const& dir) override;
 

@@ -1,5 +1,5 @@
-// Helpers shared by Zone.cpp and ZoneCull.cpp: the zone geometry records (sphere,
-// segment, frame, ellipsoid), the vector and math-engine wrappers and the ellipsoid radius helpers.
+// Helpers shared by Zone.cpp and ZoneCull.cpp: the zone geometry records (segment, frame,
+// ellipsoid), the vector and math-engine wrappers and the ellipsoid radius helpers.
 //
 // Private to those two files. The functions are inline and the variable is an inline variable, so
 // that g_ZoneMathEngine, Systems.cpp's own 3DMathEngine pointer, exists once.
@@ -13,7 +13,8 @@
 
 #include "Common/Csys.h"  // Acquire3DMathEngine (FUN_06391cf0)
 #include "Common/CmnMisc.h"
-#include "Core/GeometryInternal.h" // MathTransposeTransformVia3DMathEngine, ClampPointToBoxSurface
+#include "Common/Geometry.h" // Geometry::Sphere, ZoneFrame
+#include "Core/GeometryInternal.h" // MathTransposeTransformVia3DMathEngine
 #include "X86Math/X86Math.h"
 
 #include "DALib/DALib.h"
@@ -30,14 +31,6 @@ inline CI3DMathEngine* g_ZoneMathEngine = nullptr;
 char const g_SystemsSource[] = "E:\\FL\\Scratch\\Source\\Common\\Systems.cpp";
 char const g_ZoneTypeNotSupported[] = "PCI - zone type not supported!\n";
 
-// FUN_06334ac0's first argument: a sphere {centre, radius}.
-struct ZoneSphere
-{
-    Vector center; // +0x00
-    float radius;  // +0x0c
-};
-static_assert(sizeof(ZoneSphere) == 0x10, "FZoneSphere is 0x10 bytes");
-
 // The segment every clip function takes: {start, end}.
 struct ZoneSegment
 {
@@ -45,20 +38,6 @@ struct ZoneSegment
     Vector end;   // +0x0c
 };
 static_assert(sizeof(ZoneSegment) == 0x18, "FZoneSegment is 0x18 bytes");
-
-// The oriented frame the box / cylinder / ring code builds on the stack: the zone's
-// transform followed by three dimensions. ClampPointToBoxSurface (FUN_062dba00) reads the
-// dimensions at +0x30 as half extents; the clip functions read them as their own sizes.
-struct ZoneFrame
-{
-    Transform m_Xform;    // +0x00
-    float m_Dim[3];       // +0x30
-
-    // FUN_0633daa0 (thiscall, the frame's dim holding half extents): signed squared distance
-    // from Point to the box surface, negative inside (ZoneCull.cpp).
-    double BoxSignedDistanceSq(Vector const& point) const;
-};
-static_assert(sizeof(ZoneFrame) == 0x3c, "FZoneFrame is 0x3c bytes");
 
 // The plane FUN_0632f8b0 builds: unit normal, then the offset along it.
 struct CullPlane
@@ -211,11 +190,11 @@ inline Vector EngineTransformMatrix(Matrix const& m, Vector const& src)
     return dst;
 }
 
-// 3DMathEngine vt+0x28 through DAT_0658a9b0: Dst = Frame.Xform.Rotation * Src + Frame.Xform.Translation.
+// 3DMathEngine vt+0x28 through DAT_0658a9b0: Dst = frame.xform.rotation * Src + frame.xform.translation.
 inline Vector EngineTransformXform(ZoneFrame const& frame, Vector const& src)
 {
     Vector dst;
-    ZoneMathEngine()->TransformXform(dst, frame.m_Xform, src);
+    ZoneMathEngine()->TransformXform(dst, frame.xform, src);
     return dst;
 }
 
@@ -227,10 +206,10 @@ inline Vector MathTransposeTransform(Matrix const& m, Vector const& src)
     return out;
 }
 
-// FUN_062dba00 on a frame whose Dim holds the half extents.
+// FUN_062dba00 on a frame whose dim holds the half extents.
 inline bool ClampToBoxSurface(ZoneFrame& frame, Vector const& src, Vector& dst)
 {
-    return reinterpret_cast<OrientedBoxDesc const*>(&frame)->ClampPointToBoxSurface(&src, &dst);
+    return frame.ClampPointToBoxSurface(&src, &dst);
 }
 
 // The frame every shape builds from the zone (its 12 dwords at +0x0c); retail's identity
@@ -238,11 +217,11 @@ inline bool ClampToBoxSurface(ZoneFrame& frame, Vector const& src, Vector& dst)
 inline ZoneFrame GetZoneFrame(Universe::IZone const& zone)
 {
     ZoneFrame frame;
-    frame.m_Xform.rotation = zone.m_Orientation;
-    frame.m_Xform.translation = zone.m_Pos;
-    frame.m_Dim[0] = 0.0f;
-    frame.m_Dim[1] = 0.0f;
-    frame.m_Dim[2] = 0.0f;
+    frame.xform.rotation = zone.m_Orientation;
+    frame.xform.translation = zone.m_Pos;
+    frame.dim[0] = 0.0f;
+    frame.dim[1] = 0.0f;
+    frame.dim[2] = 0.0f;
     return frame;
 }
 

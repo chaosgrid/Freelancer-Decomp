@@ -100,7 +100,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
         CSetZoneBehaviorParams* params = static_cast<CSetZoneBehaviorParams*>(op);
         PathfindManager* pathfind = behavior->m_Pathfind;                // IBehaviorManager+0x0c
 
-        // The inline ctor sets boxRotation = identity, boxCenter = 0 (PathfindManager.h).
+        // The inline ctor sets the box's rotation = identity, its centre = 0 (PathfindManager.h).
         PathfindManager::UserZone zone;
         // Deviation: retail writes only the fields each zone kind uses and submits the rest
         // as stack residue (+0x08/+0x14/+0x54 for a box, +0x08 for kind 2, +0x00 for an
@@ -109,7 +109,9 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
         zone.invert = 0;
         zone.targetPoint = {0.0f, 0.0f, 0.0f};
         zone.radius = 0.0f;
-        zone.boxHalfExtent = {0.0f, 0.0f, 0.0f};
+        zone.box.dim[0] = 0.0f;
+        zone.box.dim[1] = 0.0f;
+        zone.box.dim[2] = 0.0f;
         zone.targetKey = 0;
 
         if (params->m_InvertMode == CSetZoneBehaviorParams::INVERT_NORMAL) {
@@ -134,10 +136,10 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op) {
             float const centerX = (params->m_BoxMax.x + params->m_BoxMin.x) * 0.5f;
             float const centerY = (params->m_BoxMax.y + params->m_BoxMin.y) * 0.5f;
             float const centerZ = (params->m_BoxMax.z + params->m_BoxMin.z) * 0.5f;
-            zone.boxCenter = {centerX, centerY, centerZ};
-            zone.boxHalfExtent.x = std::fabs(params->m_BoxMin.x - centerX);
-            zone.boxHalfExtent.y = std::fabs(params->m_BoxMin.y - centerY);
-            zone.boxHalfExtent.z = std::fabs(params->m_BoxMin.z - centerZ);
+            zone.box.xform.translation = {centerX, centerY, centerZ};
+            zone.box.dim[0] = std::fabs(params->m_BoxMin.x - centerX);
+            zone.box.dim[1] = std::fabs(params->m_BoxMin.y - centerY);
+            zone.box.dim[2] = std::fabs(params->m_BoxMin.z - centerZ);
         } else if (params->m_Mode == CSetZoneBehaviorParams::ZONE_OBJECT) {
             zone.mode = CSetZoneBehaviorParams::ZONE_OBJECT;
             zone.radius = params->m_Radius;

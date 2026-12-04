@@ -514,7 +514,7 @@ int CEvadeBehavior::OnUpdate()
 // ----------------------------------------------------------------------------
 // Slot 10, LAB_062c8630.
 // ----------------------------------------------------------------------------
-bool CEvadeBehavior::OnApplyDirective(void* directiveOp)
+bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     SystemManager* const sys = m_SysMgr;
     void* target;
@@ -537,11 +537,11 @@ bool CEvadeBehavior::OnApplyDirective(void* directiveOp)
 // ----------------------------------------------------------------------------
 // Slot 21, LAB_062c7870.
 // ----------------------------------------------------------------------------
-void CEvadeBehavior::OnObjectLeftSystem(void* arg)
+void CEvadeBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
     if (!IsWatching(m_Watcher2a0))
         return;
-    if (WatchedObject(m_Watcher2a0)->GetID() != (unsigned int)reinterpret_cast<uintptr_t>(arg))
+    if (WatchedObject(m_Watcher2a0)->GetID() != leftID)
         return;
     m_Watcher2a0.Set(nullptr);
 }

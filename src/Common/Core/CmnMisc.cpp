@@ -373,28 +373,7 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
 // Global constants (initialized from retail .data values)
 // ============================================================================
 
-float g_ChatterMaxDist = 2000.0f;          // DAT_063ed1a4
-float g_ChatterMaxDistAtten = -20.0f;     // DAT_063ed1ac
-float g_ChatterStartAtten = -5.0f;         // DAT_063ed1a8
-float g_CollisionDamageFactor = 0.25f;     // DAT_063ed184
-int g_CommConflictPriorityCutoff = -2;    // DAT_063ed1b0 (retail default; ini can override)
-float g_CommPlayerFarDist = 2000.0f;      // DAT_063ed19c
-float g_CommPlayerFarDistAtten = -15.0f; // DAT_063ed1a0
 double g_DaysPerSecond = 1.0 / 60.0;         // DAT_063edb78 (1/60: the game's "day" is 60 real seconds)
-float g_FireFailedDelay = 1.0f;            // DAT_063ed1c8
-float g_JettisonedCargoVelocity = 10.0f;   // DAT_063ed194
-float g_LootOwnerSafeTime = 1.0f;         // DAT_063ed188
-float g_LootUnseenLifeTime = 60.0f;       // DAT_063ed18c
-float g_LootUnseenRadius = 2500.0f;        // DAT_063ed190
-int g_MaxPlayerAmmo = 50;                  // DAT_063ed1d4
-float g_MusicCrossFadeDelay = 30.0f;      // DAT_063ed198
-float g_MuzzleConeAngle = 90.0f;           // DAT_063ed1c4
-float g_PlayerAttachedEquipHitPtsScale = 1.0f; // DAT_063ed1d0
-float g_PlayerCollisionGroupHitPtsScale = 1.0f; // DAT_063ed1cc
-float g_WallaMaxDist = 2500.0f;            // DAT_063ed1b4
-float g_WallaMaxDistAtten = -26.0f;       // DAT_063ed1b8
-int g_WallaPriorityCutoff = -4;            // DAT_063ed1c0
-float g_WallaStartAtten = -8.0f;           // DAT_063ed1bc
 
 bool g_PlayerTrailAvailable = false;         // DAT_063fce0d
 

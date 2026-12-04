@@ -174,13 +174,6 @@ namespace AlchemyImpl
         return vb->SelectVB(handle);
     }
 
-    Genresult CallGetRenderState(IRenderPipeline* pipeline, int state, int* out)
-    {
-        if (pipeline == nullptr)
-            return GR_GENERIC;
-        return pipeline->GetRenderState((D3DRENDERSTATETYPE)state, out);
-    }
-
     Genresult CallSetRenderState(IRenderPipeline* pipeline, int state, int value)
     {
         if (pipeline == nullptr)

@@ -409,13 +409,7 @@ void AsteroidSystem::Update(IObjDB* objDB, float dt)
     // Observer scan, re-tested against DAT_063eb7f0 before every candidate.
     {
         // The IObjDB::GetNext cursor, built once.
-        struct IterState
-        {
-            unsigned unused0;
-            unsigned unused1;
-            unsigned mask;
-        };
-        IterState cursor = { 0, 0, OBJ_SHIP_MASK };
+        ObjDBCursor cursor(OBJ_SHIP_MASK);
 
         while (g_AsteroidObserverScan)
         {

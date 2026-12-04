@@ -116,17 +116,18 @@ public:
     void OnEngage() override { TurnOff(); }                                   // 3  FUN_062cef10
     void OnDisengage() override { RequestExitTradeLane(); }                      // 4  FUN_062cef40
     int OnEvaluateReadiness(float) override { return UpdateMode(); }                     // 5  LAB_062ceeb0 (RET 4)
-    bool OnApplyDirective(void* directiveOp) override { return AttachDirective(directiveOp); } // 10 LAB_062cf0f0
-    void OnEvent(void* event) override { HandleTargetEvent(event); }        // 22 LAB_062cf1d0
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override                                   // 10 LAB_062cf0f0
+    { return AttachDirective(static_cast<pub::AI::CDirectiveInstantTradelaneOp const*>(directiveOp)); }
+    void OnEvent(BehaviorManagerEvent const* event) override { HandleTargetEvent(event); } // 22 LAB_062cf1d0
 
     // Slot 10, LAB_062cf0f0: resolves m_EntranceRing / m_ExitRing through FUN_062e74a0
     // (SystemManagerTimerTable::FindVerifiedObject) on m_SysMgr+0x34, twice.
-    bool AttachDirective(void* directive);
+    bool AttachDirective(pub::AI::CDirectiveInstantTradelaneOp const* op);
 
     // Slot 22, LAB_062cf1d0: if the event's tag == 4, its first payload byte == 0 and
     // m_OwnerContext->get_id() equals payload +0xc, m_LaneState = 5 (regardless of m_EntranceRing);
     // then, with m_EntranceRing set, m_OwnerContext->RequestCancel(2, &m_EntranceRing->get_id(), 0).
-    void HandleTargetEvent(void* event);
+    void HandleTargetEvent(BehaviorManagerEvent const* event);
 
     // RequestCB slot 0, LAB_062cf150 (47 instructions): `this` arrives adjusted to +0x2c.
     // Param3 != -1 -> m_LaneRequestActive = 1, m_LaneState = 3; else m_LaneState = 6 and, with m_LaneRequestActive, the same

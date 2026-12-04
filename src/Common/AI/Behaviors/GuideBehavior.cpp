@@ -135,7 +135,7 @@ int CGuideBehavior::OnEvaluateReadiness(float value)
 
 // Slot 10, LAB_062cfc70. The argument is a pub::AI::DirectiveGuideOp. The escort is the goto's
 // tether object (op+0x68); its follow fields are read straight off the op (+0x8c..+0x98).
-bool CGuideBehavior::OnApplyDirective(void* directiveOp)
+bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveGuideOp const* const op = static_cast<pub::AI::CDirectiveGuideOp const*>(directiveOp);
     m_GotoDelegate = m_BehaviorMgr->m_BehaviorDispatchTable[2];
@@ -188,9 +188,8 @@ bool CGuideBehavior::OnApplyDirective(void* directiveOp)
 }
 
 // Slot 21, LAB_062cf300.
-void CGuideBehavior::OnObjectLeftSystem(void* arg)
+void CGuideBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
-    unsigned int const leftID = (unsigned int)reinterpret_cast<uintptr_t>(arg);
     IObjRW* const lead = WatchedObject(m_EscortWatcher);
     if (lead == nullptr)
         return;

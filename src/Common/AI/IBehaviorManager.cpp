@@ -464,7 +464,7 @@ bool IBehaviorManager::SetCurrentDirective(IDirectiveInfo const& dir,
     // discarded.
     if (stored[1] == 1 && incoming[0] == 1)
     {
-        SetCurrentBehavior(incoming[2], false, const_cast<pub::AI::CBaseOp*>(op));
+        SetCurrentBehavior(incoming[2], false, op);
         return true;
     }
 
@@ -475,7 +475,7 @@ bool IBehaviorManager::SetCurrentDirective(IDirectiveInfo const& dir,
     // A type-1 directive forces the behavior at +0xCC and returns SetCurrentBehavior's own
     // result.
     if (stored[0] == 1)
-        return SetCurrentBehavior(stored[2], true, const_cast<pub::AI::CBaseOp*>(op));
+        return SetCurrentBehavior(stored[2], true, op);
 
     SetCurrentBehavior((int)m_DefaultBehaviorIndex, false, nullptr);
     return true;
@@ -1644,7 +1644,7 @@ bool IBehaviorManager::NotifyGuideEvent(unsigned selfID, unsigned watchedID, int
     return false;
 }
 
-bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, void* directiveArg)
+bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBaseOp const* directiveArg)
 {
     // FUN_062d3420, RET 0xc. No null test on the iface.
     int effectiveIndex = newIndex;
@@ -1788,7 +1788,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
         {
             CBehavior* const entry = m_BehaviorDispatchTable[index];
             if (entry != nullptr)
-                entry->OnObjectLeftSystem(reinterpret_cast<void*>((uintptr_t)leftID));
+                entry->OnObjectLeftSystem(leftID);
         }
 
         if ((leftFlags & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
@@ -1806,8 +1806,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
                     rec->SetLeaderExitGateID(left->gateID);
             }
             // Behavior slot 22 (+0x58); the entry is not null-tested.
-            m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->OnEvent(
-                const_cast<BehaviorManagerEvent*>(event));
+            m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->OnEvent(event);
         }
 
         if ((leftFlags & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) == 0)
@@ -1838,8 +1837,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
                                        lane->fastExit,
                                        *reinterpret_cast<unsigned int const*>(&lane->speed));
         }
-        m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->OnEvent(
-            const_cast<BehaviorManagerEvent*>(event));
+        m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->OnEvent(event);
         return;
     }
 

@@ -66,7 +66,7 @@ public:
     // Slot 7, LAB_062ceb50. Result stored at +0x10 (except the "collected" exit).
     int OnUpdate() override;
     // Slot 10, FUN_062cedd0 (RET 4).
-    bool OnApplyDirective(void* directiveOp) override;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // FUN_062ce740 (RET 4, non-virtual): true unless the loot object is a nearly-empty
     // container already claimed by another ship's LootBehavior.

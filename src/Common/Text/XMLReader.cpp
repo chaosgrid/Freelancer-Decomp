@@ -185,6 +185,7 @@ namespace CmnText
     }
 }
 
+// Helpers local to this file.
 namespace
 {
     // FUN_0632bd10: single hex digit -> value, anything else -> 0.
@@ -227,20 +228,28 @@ namespace
         }
         return false;
     }
-}
 
-void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen,
-                          ISAXAttributesRdlx* attributes)
-{
-    if (wcsncmp(tagName, L"RDL", tagNameLen) == 0)
+    // The attribute walk of every RDLX tag that reads attributes: getLength, then per index
+    // getLocalName and getValue, in that order; Visit gets the name and the value with their
+    // lengths.
+    template <typename Visit>
+    void ForEachAttribute(ISAXAttributesRdlx* attributes, Visit visit)
     {
-        return;
+        int attrCount = 0;
+        attributes->getLength(&attrCount);
+        for (int i = 0; i < attrCount; ++i)
+        {
+            wchar_t const* name = nullptr; int nameLen = 0;
+            wchar_t const* value = nullptr; int valueLen = 0;
+            attributes->getLocalName(i, &name, &nameLen);
+            attributes->getValue(i, &value, &valueLen);
+            visit(name, nameLen, value, valueLen);
+        }
     }
 
-    // Ctx.Rdl is dereferenced at each append without a test.
-    RenderDisplayList* rdl = ctx.rdl;
-
-    if (wcsncmp(tagName, L"TRA", tagNameLen) == 0)
+    // The TRA tag of ParseRdlxTag: a TRANode from mask, def, data, color, font, bold, italic and
+    // underline.
+    void ParseTraTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
     {
         unsigned int mask = 0;    // which bit-ranges this node applies
         unsigned int defBits = 0; // which bit-ranges are inherited from context
@@ -255,15 +264,8 @@ void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName, unsigne
             defBits |= bit;
         };
 
-        int attrCount = 0;
-        attributes->getLength(&attrCount);
-        for (int i = 0; i < attrCount; ++i)
+        ForEachAttribute(attributes, [&](wchar_t const* name, int nameLen, wchar_t const* value, int valueLen)
         {
-            wchar_t const* name = nullptr; int nameLen = 0;
-            wchar_t const* value = nullptr; int valueLen = 0;
-            attributes->getLocalName(i, &name, &nameLen);
-            attributes->getValue(i, &value, &valueLen);
-
             bool explicitValue = (wcsncmp(value, L"default", valueLen) != 0);
 
             if (wcsncmp(name, L"mask", nameLen) == 0)
@@ -408,12 +410,94 @@ void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName, unsigne
                     applyDefaultBit(TEXT_ATTR_UNDERLINE);
                 }
             }
-        }
+        });
 
         TextRenderAttributes rawAttrs;
         rawAttrs.packed = attrsIn;
         CTRANode temp(rawAttrs, mask, defBits); // ctor masks Packed by Mask internally
         RdlxAppendNode(*rdl, temp);
+    }
+
+    // The POS tag: a PositionNode from v, h, relV and relH.
+    void ParsePosTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
+    {
+        CPositionNode temp;
+        float posH = 0.0f, posV = 0.0f;
+        ForEachAttribute(attributes, [&](wchar_t const* name, int nameLen, wchar_t const* value, int valueLen)
+        {
+            // "v"/"h": wcstol straight on the attribute pointer, no copy and no "0x" case.
+            if (wcsncmp(name, L"v", nameLen) == 0)
+            {
+                posV = (float)wcstol(value, nullptr, 10);
+            }
+            else if (wcsncmp(name, L"h", nameLen) == 0)
+            {
+                posH = (float)wcstol(value, nullptr, 10);
+            }
+            else if (wcsncmp(name, L"relV", nameLen) == 0)
+            {
+                temp.SetRelV(ParseRdlxBool(value, valueLen));
+            }
+            else if (wcsncmp(name, L"relH", nameLen) == 0)
+            {
+                temp.SetRelH(ParseRdlxBool(value, valueLen));
+            }
+        });
+        temp.SetPos(posH, posV);
+        RdlxAppendNode(*rdl, temp);
+    }
+
+    // The STYLE tag: a StyleNode from id. Retail also compares "name" but discards the result.
+    void ParseStyleTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
+    {
+        CStyleNode temp;
+        unsigned short styleID = 0;
+        ForEachAttribute(attributes, [&](wchar_t const* name, int nameLen, wchar_t const* value, int valueLen)
+        {
+            if (wcsncmp(name, L"id", nameLen) == 0)
+            {
+                styleID = (unsigned short)ParseRdlxNumber(value, valueLen);
+            }
+        });
+        temp.SetStyleID(styleID);
+        RdlxAppendNode(*rdl, temp);
+    }
+
+    // The JUST tag: a JustifyNode from loc's first character (C centre, R right, anything else
+    // left); the last loc wins.
+    void ParseJustTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
+    {
+        TextJustify mode = TEXT_JUSTIFY_LEFT;
+        ForEachAttribute(attributes, [&](wchar_t const* name, int nameLen, wchar_t const* value, int valueLen)
+        {
+            (void)valueLen;
+            if (wcsncmp(name, L"loc", nameLen) != 0)
+                return;
+
+            wchar_t c = value[0];
+            if (c == L'C' || c == L'c') mode = TEXT_JUSTIFY_CENTER;
+            else if (c == L'R' || c == L'r') mode = TEXT_JUSTIFY_RIGHT;
+            else mode = TEXT_JUSTIFY_LEFT;
+        });
+        CJustifyNode temp(mode);
+        RdlxAppendNode(*rdl, temp);
+    }
+}
+
+void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen,
+                          ISAXAttributesRdlx* attributes)
+{
+    if (wcsncmp(tagName, L"RDL", tagNameLen) == 0)
+    {
+        return;
+    }
+
+    // Ctx.Rdl is dereferenced at each append without a test.
+    RenderDisplayList* rdl = ctx.rdl;
+
+    if (wcsncmp(tagName, L"TRA", tagNameLen) == 0)
+    {
+        ParseTraTag(rdl, attributes);
         return;
     }
 
@@ -438,84 +522,19 @@ void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName, unsigne
 
     if (wcsncmp(tagName, L"POS", tagNameLen) == 0)
     {
-        CPositionNode temp;
-        float posH = 0.0f, posV = 0.0f;
-        int attrCount = 0;
-        attributes->getLength(&attrCount);
-        for (int i = 0; i < attrCount; ++i)
-        {
-            wchar_t const* name = nullptr; int nameLen = 0;
-            wchar_t const* value = nullptr; int valueLen = 0;
-            attributes->getLocalName(i, &name, &nameLen);
-            attributes->getValue(i, &value, &valueLen);
-
-            // "v"/"h": wcstol straight on the attribute pointer, no copy and no "0x" case.
-            if (wcsncmp(name, L"v", nameLen) == 0)
-            {
-                posV = (float)wcstol(value, nullptr, 10);
-            }
-            else if (wcsncmp(name, L"h", nameLen) == 0)
-            {
-                posH = (float)wcstol(value, nullptr, 10);
-            }
-            else if (wcsncmp(name, L"relV", nameLen) == 0)
-            {
-                temp.SetRelV(ParseRdlxBool(value, valueLen));
-            }
-            else if (wcsncmp(name, L"relH", nameLen) == 0)
-            {
-                temp.SetRelH(ParseRdlxBool(value, valueLen));
-            }
-        }
-        temp.SetPos(posH, posV);
-        RdlxAppendNode(*rdl, temp);
+        ParsePosTag(rdl, attributes);
         return;
     }
 
     if (wcsncmp(tagName, L"STYLE", tagNameLen) == 0)
     {
-        // Retail also compares "name" but discards the result.
-        CStyleNode temp;
-        unsigned short styleID = 0;
-        int attrCount = 0;
-        attributes->getLength(&attrCount);
-        for (int i = 0; i < attrCount; ++i)
-        {
-            wchar_t const* name = nullptr; int nameLen = 0;
-            wchar_t const* value = nullptr; int valueLen = 0;
-            attributes->getLocalName(i, &name, &nameLen);
-            attributes->getValue(i, &value, &valueLen);
-            if (wcsncmp(name, L"id", nameLen) == 0)
-            {
-                styleID = (unsigned short)ParseRdlxNumber(value, valueLen);
-            }
-        }
-        temp.SetStyleID(styleID);
-        RdlxAppendNode(*rdl, temp);
+        ParseStyleTag(rdl, attributes);
         return;
     }
 
     if (wcsncmp(tagName, L"JUST", tagNameLen) == 0)
     {
-        TextJustify mode = TEXT_JUSTIFY_LEFT;
-        int attrCount = 0;
-        attributes->getLength(&attrCount);
-        for (int i = 0; i < attrCount; ++i)
-        {
-            wchar_t const* name = nullptr; int nameLen = 0;
-            wchar_t const* value = nullptr; int valueLen = 0;
-            attributes->getLocalName(i, &name, &nameLen);
-            attributes->getValue(i, &value, &valueLen);
-            if (wcsncmp(name, L"loc", nameLen) != 0)
-                continue;
-
-            wchar_t c = value[0];
-            if (c == L'C' || c == L'c') mode = TEXT_JUSTIFY_CENTER;
-            else if (c == L'R' || c == L'r') mode = TEXT_JUSTIFY_RIGHT;
-            else mode = TEXT_JUSTIFY_LEFT;
-        }
-        CJustifyNode temp(mode);
-        RdlxAppendNode(*rdl, temp);
+        ParseJustTag(rdl, attributes);
         return;
     }
 

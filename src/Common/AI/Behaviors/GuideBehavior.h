@@ -66,7 +66,7 @@ public:
     int OnEvaluateReadiness(float value) override;
 
     // Slot 10, LAB_062cfc70 (RET 4): take a pub::AI::DirectiveGuideOp.
-    bool OnApplyDirective(void* directiveOp) override;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // ------------------------------------------------------------------
     // Slot 7, LAB_062cf5f0 (575 instructions), body in GuideBehavior.cpp.
@@ -143,7 +143,7 @@ public:
 
     // Slot 21, LAB_062cf300 (RET 4), the same body as BaseFollowerBehavior's slot 21 on this
     // class's own +0x2c: release m_EscortWatcher when its object id equals the argument.
-    void OnObjectLeftSystem(void* arg) override;
+    void OnObjectLeftSystem(unsigned int leftID) override;
 
     // Slot 24, LAB_062cf2f0: m_EscortWatcher's object (target - 8) or null.
     IObjRW const* GetTarget() override;

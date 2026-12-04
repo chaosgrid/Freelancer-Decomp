@@ -97,10 +97,10 @@ public:
 
     // Slot 10, LAB_062c8630 (RET 4): watch the op's target (FUN_062e74a0 on Sys+0x34) or,
     // with no op, the closest hostile (SystemManagerTimerTable::FindClosestHostileTarget); StateFlags |= 2; true.
-    bool OnApplyDirective(void* directiveOp) override;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // Slot 21, LAB_062c7870 (RET 4): drop the watched object when its id is Id.
-    void OnObjectLeftSystem(void* arg) override;
+    void OnObjectLeftSystem(unsigned int leftID) override;
 
     // Slot 24, LAB_062c78c0: the watched object (Watched - 8) or null.
     IObjRW const* GetTarget() override;

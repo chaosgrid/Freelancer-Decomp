@@ -45,7 +45,7 @@ public:
     // Slot 6, LAB_062ccc10 (RET 4, argument unread).
     EvaluateResult Evaluate(unsigned int context) override;
     // Slot 10, FUN_062cd3d0 (RET 4): take a pub::AI::DirectiveFollowOp.
-    bool OnApplyDirective(void* directiveOp) override;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     // Slot 27, LAB_062ccd30 (536 instructions): the per-tick follow work.
     void UpdateFollowerSteering() override;
     // Slot 28, LAB_062cd4c0: m_Offset290 rotated out of the leader's frame, by value.

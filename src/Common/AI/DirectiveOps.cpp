@@ -23,11 +23,7 @@ CBaseOp::CBaseOp(OpType type)
 {
 }
 
-CBaseOp::CBaseOp(CBaseOp const& other)
-    : m_OpType(other.m_OpType)
-    , m_Priority(other.m_Priority)
-{
-}
+CBaseOp::CBaseOp(CBaseOp const&) = default;
 
 // ============================================================================
 // Directive operations
@@ -52,24 +48,7 @@ CDirectiveGotoOp::CDirectiveGotoOp()
 {
 }
 
-CDirectiveGotoOp::CDirectiveGotoOp(CDirectiveGotoOp const& other)
-    : CBaseOp(other)
-    , m_GotoKind(other.m_GotoKind)
-    , m_Destination(other.m_Destination)
-    , m_TargetID(other.m_TargetID)
-    , m_SplineP1X(other.m_SplineP1X), m_SplineP1Y(other.m_SplineP1Y), m_SplineP1Z(other.m_SplineP1Z), m_SplineP2X(other.m_SplineP2X)
-    , m_SplineP2Y(other.m_SplineP2Y), m_SplineP2Z(other.m_SplineP2Z), m_SplineP0X(other.m_SplineP0X), m_SplineP0Y(other.m_SplineP0Y)
-    , m_SplineP0Z(other.m_SplineP0Z), m_SplineP3X(other.m_SplineP3X), m_SplineP3Y(other.m_SplineP3Y), m_SplineP3Z(other.m_SplineP3Z)
-    , m_ArrivalRange(other.m_ArrivalRange)
-    , m_MaxSpeed(other.m_MaxSpeed)
-    , m_FlyThrough(other.m_FlyThrough), m_Field59(other.m_Field59), m_GotoCruise(other.m_GotoCruise), m_GotoNoCruise(other.m_GotoNoCruise)
-    , m_TetherObjectID(other.m_TetherObjectID)
-    , m_TetherNearRange(other.m_TetherNearRange)
-    , m_TetherFarRange(other.m_TetherFarRange)
-    , m_TetherCruiseRatio(other.m_TetherCruiseRatio)
-    , m_DisableAvoidance(other.m_DisableAvoidance)
-{
-}
+CDirectiveGotoOp::CDirectiveGotoOp(CDirectiveGotoOp const&) = default;
 
 bool CDirectiveGotoOp::Validate()
 {
@@ -99,16 +78,7 @@ CDirectiveFollowOp::CDirectiveFollowOp()
 {
 }
 
-CDirectiveFollowOp::CDirectiveFollowOp(CDirectiveFollowOp const& other)
-    : CBaseOp(other)
-    , m_TargetID(other.m_TargetID)
-    , m_FollowDistance(other.m_FollowDistance)
-    , m_FollowOffsetX(other.m_FollowOffsetX)
-    , m_FollowOffsetY(other.m_FollowOffsetY)
-    , m_FollowOffsetZ(other.m_FollowOffsetZ)
-    , m_EngageRange(other.m_EngageRange)
-{
-}
+CDirectiveFollowOp::CDirectiveFollowOp(CDirectiveFollowOp const&) = default;
 
 bool CDirectiveFollowOp::Validate()
 {
@@ -127,17 +97,9 @@ CDirectiveFaceOp::CDirectiveFaceOp()
 {
 }
 
-CDirectiveFaceOp::CDirectiveFaceOp(CDirectiveFaceOp const& other)
-    // .text:062a8b70: BaseOp words, Mode, TargetId, m_FacePoint (3 dwords), Orientation
-    // (REP MOVSD 9), the byte at +0x44.
-    : CBaseOp(other)
-    , m_Mode(other.m_Mode)
-    , m_TargetID(other.m_TargetID)
-    , m_FacePoint(other.m_FacePoint)
-    , m_Orientation(other.m_Orientation)
-    , m_KillEngine(other.m_KillEngine)
-{
-}
+// .text:062a8b70: BaseOp words, Mode, TargetId, m_FacePoint (3 dwords), Orientation
+// (REP MOVSD 9), the byte at +0x44.
+CDirectiveFaceOp::CDirectiveFaceOp(CDirectiveFaceOp const&) = default;
 
 bool CDirectiveFaceOp::Validate()
 {
@@ -155,11 +117,7 @@ CDirectiveStrafeOp::CDirectiveStrafeOp()
 {
 }
 
-CDirectiveStrafeOp::CDirectiveStrafeOp(CDirectiveStrafeOp const& other)
-    : CBaseOp(other)
-    , m_TargetID(other.m_TargetID)
-{
-}
+CDirectiveStrafeOp::CDirectiveStrafeOp(CDirectiveStrafeOp const&) = default;
 
 bool CDirectiveStrafeOp::Validate()
 {
@@ -175,14 +133,7 @@ CDirectiveTrailOp::CDirectiveTrailOp()
 {
 }
 
-CDirectiveTrailOp::CDirectiveTrailOp(CDirectiveTrailOp const& other)
-    : CBaseOp(other)
-    , m_TargetID(other.m_TargetID)
-    , m_TrailDistance(other.m_TrailDistance)
-    , m_Field14(other.m_Field14)
-    , m_Field18(other.m_Field18)
-{
-}
+CDirectiveTrailOp::CDirectiveTrailOp(CDirectiveTrailOp const&) = default;
 
 bool CDirectiveTrailOp::Validate()
 {
@@ -195,11 +146,7 @@ CDirectiveRamOp::CDirectiveRamOp()
 {
 }
 
-CDirectiveRamOp::CDirectiveRamOp(CDirectiveRamOp const& other)
-    : CBaseOp(other)
-    , m_TargetID(other.m_TargetID)
-{
-}
+CDirectiveRamOp::CDirectiveRamOp(CDirectiveRamOp const&) = default;
 
 bool CDirectiveRamOp::Validate()
 {
@@ -212,11 +159,7 @@ CDirectiveTractorBeamOp::CDirectiveTractorBeamOp()
     , m_Field10(1){
 }
 
-CDirectiveTractorBeamOp::CDirectiveTractorBeamOp(CDirectiveTractorBeamOp const& other)
-    : CBaseOp(other)
-    , m_TargetID(other.m_TargetID)
-    , m_Field10(other.m_Field10){
-}
+CDirectiveTractorBeamOp::CDirectiveTractorBeamOp(CDirectiveTractorBeamOp const&) = default;
 
 bool CDirectiveTractorBeamOp::Validate()
 {
@@ -228,10 +171,7 @@ CDirectiveFormationOp::CDirectiveFormationOp()
 {
 }
 
-CDirectiveFormationOp::CDirectiveFormationOp(CDirectiveFormationOp const& other)
-    : CBaseOp(other)
-{
-}
+CDirectiveFormationOp::CDirectiveFormationOp(CDirectiveFormationOp const&) = default;
 
 bool CDirectiveFormationOp::Validate()
 {
@@ -244,11 +184,7 @@ CDirectiveEvadeOp::CDirectiveEvadeOp()
 {
 }
 
-CDirectiveEvadeOp::CDirectiveEvadeOp(CDirectiveEvadeOp const& other)
-    : CBaseOp(other)
-    , m_ThreatID(other.m_ThreatID)
-{
-}
+CDirectiveEvadeOp::CDirectiveEvadeOp(CDirectiveEvadeOp const&) = default;
 
 bool CDirectiveEvadeOp::Validate()
 {
@@ -267,17 +203,7 @@ CDirectiveDrasticEvadeOp::CDirectiveDrasticEvadeOp()
 {
 }
 
-CDirectiveDrasticEvadeOp::CDirectiveDrasticEvadeOp(CDirectiveDrasticEvadeOp const& other)
-    : CBaseOp(other)
-    , m_Mode(other.m_Mode)
-    , m_Nudge(other.m_Nudge)
-    , m_Duration(other.m_Duration)
-    , m_Field20(other.m_Field20)
-    , m_Field24(other.m_Field24)
-    , m_Field28(other.m_Field28)
-    , m_Field2C(other.m_Field2C)
-{
-}
+CDirectiveDrasticEvadeOp::CDirectiveDrasticEvadeOp(CDirectiveDrasticEvadeOp const&) = default;
 
 bool CDirectiveDrasticEvadeOp::Validate()
 {
@@ -296,17 +222,7 @@ CDirectiveDockOp::CDirectiveDockOp()
 {
 }
 
-CDirectiveDockOp::CDirectiveDockOp(CDirectiveDockOp const& other)
-    : CBaseOp(other)
-    , m_DockObjectID(other.m_DockObjectID)
-    , m_NextRingID(other.m_NextRingID)
-    , m_HasDockPortIndex(other.m_HasDockPortIndex)    , m_DockPortIndex(other.m_DockPortIndex)
-    , m_TetherObjectID(other.m_TetherObjectID)
-    , m_TetherNearRange(other.m_TetherNearRange)
-    , m_TetherFarRange(other.m_TetherFarRange)
-    , m_TetherCruiseRatio(other.m_TetherCruiseRatio)
-{
-}
+CDirectiveDockOp::CDirectiveDockOp(CDirectiveDockOp const&) = default;
 
 bool CDirectiveDockOp::Validate()
 {
@@ -328,13 +244,7 @@ CDirectiveLaunchOp::CDirectiveLaunchOp()
 {
 }
 
-CDirectiveLaunchOp::CDirectiveLaunchOp(CDirectiveLaunchOp const& other)
-    : CBaseOp(other)
-    , m_LaunchObjectID(other.m_LaunchObjectID)
-    , m_DockPortIndex(other.m_DockPortIndex)
-    , m_TerminalType(other.m_TerminalType)
-{
-}
+CDirectiveLaunchOp::CDirectiveLaunchOp(CDirectiveLaunchOp const&) = default;
 
 bool CDirectiveLaunchOp::Validate()
 {
@@ -354,13 +264,7 @@ CDirectiveInstantTradelaneOp::CDirectiveInstantTradelaneOp()
 {
 }
 
-CDirectiveInstantTradelaneOp::CDirectiveInstantTradelaneOp(CDirectiveInstantTradelaneOp const& other)
-    : CBaseOp(other)
-    , m_TradeLaneID(other.m_TradeLaneID)
-    , m_ExitRingID(other.m_ExitRingID)
-    , m_LaneSpeed(other.m_LaneSpeed)
-{
-}
+CDirectiveInstantTradelaneOp::CDirectiveInstantTradelaneOp(CDirectiveInstantTradelaneOp const&) = default;
 
 bool CDirectiveInstantTradelaneOp::Validate()
 {
@@ -373,11 +277,7 @@ CDirectiveDelayOp::CDirectiveDelayOp()
 {
 }
 
-CDirectiveDelayOp::CDirectiveDelayOp(CDirectiveDelayOp const& other)
-    : CBaseOp(other)
-    , m_DelaySeconds(other.m_DelaySeconds)
-{
-}
+CDirectiveDelayOp::CDirectiveDelayOp(CDirectiveDelayOp const&) = default;
 
 bool CDirectiveDelayOp::Validate()
 {
@@ -389,10 +289,7 @@ CDirectiveCancelOp::CDirectiveCancelOp()
 {
 }
 
-CDirectiveCancelOp::CDirectiveCancelOp(CDirectiveCancelOp const& other)
-    : CBaseOp(other)
-{
-}
+CDirectiveCancelOp::CDirectiveCancelOp(CDirectiveCancelOp const&) = default;
 
 bool CDirectiveCancelOp::Validate()
 {
@@ -406,12 +303,7 @@ CDirectiveWaitForShip::CDirectiveWaitForShip()
 {
 }
 
-CDirectiveWaitForShip::CDirectiveWaitForShip(CDirectiveWaitForShip const& other)
-    : CBaseOp(other)
-    , m_ShipID(other.m_ShipID)
-    , m_Field10(other.m_Field10)
-{
-}
+CDirectiveWaitForShip::CDirectiveWaitForShip(CDirectiveWaitForShip const&) = default;
 
 bool CDirectiveWaitForShip::Validate()
 {
@@ -424,11 +316,7 @@ CDirectiveWaitForPlayerManeuverOp::CDirectiveWaitForPlayerManeuverOp()
 {
 }
 
-CDirectiveWaitForPlayerManeuverOp::CDirectiveWaitForPlayerManeuverOp(CDirectiveWaitForPlayerManeuverOp const& other)
-    : CBaseOp(other)
-    , m_BehaviorName(other.m_BehaviorName)
-{
-}
+CDirectiveWaitForPlayerManeuverOp::CDirectiveWaitForPlayerManeuverOp(CDirectiveWaitForPlayerManeuverOp const&) = default;
 
 bool CDirectiveWaitForPlayerManeuverOp::Validate()
 {
@@ -442,10 +330,7 @@ CDirectiveIdleOp::CDirectiveIdleOp()
 {
 }
 
-CDirectiveIdleOp::CDirectiveIdleOp(CDirectiveIdleOp const& other)
-    : CBaseOp(other)
-{
-}
+CDirectiveIdleOp::CDirectiveIdleOp(CDirectiveIdleOp const&) = default;
 
 bool CDirectiveIdleOp::Validate()
 {
@@ -470,18 +355,7 @@ CDirectiveGuideOp::CDirectiveGuideOp()
 {
 }
 
-CDirectiveGuideOp::CDirectiveGuideOp(CDirectiveGuideOp const& other)
-    : CBaseOp(other)
-    , m_GotoParams(other.m_GotoParams)
-    , m_FollowParams(other.m_FollowParams)
-    , m_StartFollowing(other.m_StartFollowing)    , m_SampleInterval(other.m_SampleInterval)
-    , m_CourseAngleThreshold(other.m_CourseAngleThreshold)
-    , m_FieldAC(other.m_FieldAC)
-    , m_ProgressHighThreshold(other.m_ProgressHighThreshold)
-    , m_ProgressLowThreshold(other.m_ProgressLowThreshold)
-    , m_GuideRange(other.m_GuideRange)
-{
-}
+CDirectiveGuideOp::CDirectiveGuideOp(CDirectiveGuideOp const&) = default;
 
 bool CDirectiveGuideOp::Validate()
 {
@@ -502,11 +376,7 @@ CSetFlagParams::CSetFlagParams()
     , m_Value(0){
 }
 
-CSetFlagParams::CSetFlagParams(CSetFlagParams const& other)
-    : CBaseOp(other)
-    , m_FlagID(other.m_FlagID)
-    , m_Value(other.m_Value){
-}
+CSetFlagParams::CSetFlagParams(CSetFlagParams const&) = default;
 
 bool CSetFlagParams::Validate()
 {
@@ -523,15 +393,7 @@ CSetPersonalityParams::CSetPersonalityParams()
 {
 }
 
-CSetPersonalityParams::CSetPersonalityParams(CSetPersonalityParams const& other)
-    : CBaseOp(other)
-    , m_StateGraphID(other.m_StateGraphID)
-    , m_ContentCallbackObject(other.m_ContentCallbackObject)
-    , m_DirectiveCallbackObject(other.m_DirectiveCallbackObject)
-    , m_SetPersonality(other.m_SetPersonality)
-    , m_Value(other.m_Value)
-{
-}
+CSetPersonalityParams::CSetPersonalityParams(CSetPersonalityParams const&) = default;
 
 bool CSetPersonalityParams::Validate()
 {
@@ -552,17 +414,7 @@ CSetZoneBehaviorParams::CSetZoneBehaviorParams()
 {
 }
 
-CSetZoneBehaviorParams::CSetZoneBehaviorParams(CSetZoneBehaviorParams const& other)
-    : CBaseOp(other)
-    , m_Mode(other.m_Mode)
-    , m_InvertMode(other.m_InvertMode)
-    , m_TargetPoint(other.m_TargetPoint)
-    , m_TargetID(other.m_TargetID)
-    , m_BoxMin(other.m_BoxMin)
-    , m_BoxMax(other.m_BoxMax)
-    , m_Radius(other.m_Radius)
-{
-}
+CSetZoneBehaviorParams::CSetZoneBehaviorParams(CSetZoneBehaviorParams const&) = default;
 
 bool CSetZoneBehaviorParams::Validate()
 {

@@ -214,12 +214,10 @@ int CInstantTradeLaneBehavior::Update()
 
 // Slot 10, LAB_062cf0f0. Both lookups (FUN_062e74a0) go through the m_SysMgr (+0x24), not
 // the manager at +0x20.
-bool CInstantTradeLaneBehavior::AttachDirective(void* directive)
+bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradelaneOp const* op)
 {
     m_StateFlags &= ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED;
 
-    pub::AI::CDirectiveInstantTradelaneOp const* const op =
-        static_cast<pub::AI::CDirectiveInstantTradelaneOp const*>(directive);
     SystemManagerTimerTable const* const lookupThis = &m_SysMgr->m_Timers;
 
     m_EntranceRing = lookupThis->FindVerifiedObject(&op->m_TradeLaneID);
@@ -236,15 +234,13 @@ bool CInstantTradeLaneBehavior::AttachDirective(void* directive)
 }
 
 // Slot 22, LAB_062cf1d0. Proceeds only for Tag 4 with a zero first payload byte.
-void CInstantTradeLaneBehavior::HandleTargetEvent(void* event)
+void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* event)
 {
-    BehaviorManagerEvent const* ev = static_cast<BehaviorManagerEvent const*>(event);
-
-    if (ev->type != BehaviorManagerEvent::EVENT_TRADELANE ||
-        static_cast<BehaviorTradelaneEvent const*>(ev->data)->enteringLane != 0)                         // no null test
+    if (event->type != BehaviorManagerEvent::EVENT_TRADELANE ||
+        static_cast<BehaviorTradelaneEvent const*>(event->data)->enteringLane != 0)                         // no null test
         return;
 
-    if (m_OwnerContext->GetID() != static_cast<BehaviorTradelaneEvent const*>(ev->data)->shipID)
+    if (m_OwnerContext->GetID() != static_cast<BehaviorTradelaneEvent const*>(event->data)->shipID)
         return;
 
     // Set regardless of m_EntranceRing; its null test gates only the cancel below.

@@ -235,7 +235,7 @@ namespace
     // sides. The sides are built as FUN_0633cc20 builds them, except that cases 2 / 3 / 5 turn
     // the normal with FUN_0633d5d0 (case 4 keeps FUN_0633d150 + FUN_0633d040). Retail keeps the
     // six results in a local array nobody reads.
-    bool FrustumCullsSphere(Geometry::Frustum const& frustum, ZoneSphere const& sphere)
+    bool FrustumCullsSphere(Geometry::Frustum const& frustum, Geometry::Sphere const& sphere)
     {
         Vector const& apex = frustum.xform.translation;
         for (unsigned index = 0; index < 6; ++index)
@@ -302,40 +302,40 @@ namespace
 
 }
 
-// FUN_0633daa0 (thiscall on a frame whose Dim holds half extents): signed squared distance
+// FUN_0633daa0 (thiscall on a frame whose dim holds half extents): signed squared distance
 // from Point to the box surface, negative inside. Inside on all three axes, the axis with
 // the largest excess is snapped to the surface. The z coordinate stays on the stack.
 double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
 {
-    Vector const delta = MakeVector(point.x - m_Xform.translation.x, point.y - m_Xform.translation.y, point.z - m_Xform.translation.z);
-    Vector const local = EngineTransposeTransform(m_Xform.rotation, delta);
+    Vector const delta = MakeVector(point.x - xform.translation.x, point.y - xform.translation.y, point.z - xform.translation.z);
+    Vector const local = EngineTransposeTransform(xform.rotation, delta);
 
     bool outside = false;
     float closestX = local.x;
     float closestY = local.y;
     double closestZ = local.z;
 
-    double const rawX = fabs((double)local.x) - m_Dim[0];
+    double const rawX = fabs((double)local.x) - dim[0];
     float const excessX = (float)(rawX);
     if (rawX >= 0.0)
     {
-        closestX = (float)(copysign((double)(m_Dim[0]), (double)local.x));
+        closestX = (float)(copysign((double)(dim[0]), (double)local.x));
         outside = true;
     }
 
-    double const rawY = fabs((double)local.y) - m_Dim[1];
+    double const rawY = fabs((double)local.y) - dim[1];
     float const excessY = (float)(rawY);
     if (rawY >= 0.0)
     {
-        closestY = (float)(copysign((double)(m_Dim[1]), (double)local.y));
+        closestY = (float)(copysign((double)(dim[1]), (double)local.y));
         outside = true;
     }
 
-    double const rawZ = fabs((double)local.z) - m_Dim[2];
+    double const rawZ = fabs((double)local.z) - dim[2];
     float const excessZ = (float)(rawZ);
     if (rawZ >= 0.0)
     {
-        closestZ = copysign((double)m_Dim[2], (double)local.z);
+        closestZ = copysign((double)dim[2], (double)local.z);
         outside = true;
     }
     else if (!outside)
@@ -343,16 +343,16 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
         if (excessX >= excessY)
         {
             if (excessX >= excessZ)
-                closestX = (float)(copysign((double)(m_Dim[0]), (double)local.x));
+                closestX = (float)(copysign((double)(dim[0]), (double)local.x));
             else
-                closestZ = copysign((double)m_Dim[2], (double)local.z);
+                closestZ = copysign((double)dim[2], (double)local.z);
         }
         else
         {
             if (excessY >= excessZ)
-                closestY = (float)(copysign((double)(m_Dim[1]), (double)local.y));
+                closestY = (float)(copysign((double)(dim[1]), (double)local.y));
             else
-                closestZ = copysign((double)m_Dim[2], (double)local.z);
+                closestZ = copysign((double)dim[2], (double)local.z);
         }
     }
 
@@ -426,7 +426,7 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
 
     if (zone->GetShape() != Universe::ZONE_SHAPE_ELLIPSOID)
     {
-        ZoneSphere sphere;
+        Geometry::Sphere sphere;
         float const radius = zone->GetRadius();
         sphere.center = zone->GetPos();
         sphere.radius = radius;
@@ -528,11 +528,11 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
         Vector const half = MakeVector(size.x * CULL_HALF, size.y * CULL_HALF, size.z * CULL_HALF);
         Transform const& xform = zone->GetTransform();
         ZoneFrame frame;
-        frame.m_Xform.rotation = xform.rotation;
-        frame.m_Xform.translation = xform.translation;
-        frame.m_Dim[0] = half.x;
-        frame.m_Dim[1] = half.y;
-        frame.m_Dim[2] = half.z;
+        frame.xform.rotation = xform.rotation;
+        frame.xform.translation = xform.translation;
+        frame.dim[0] = half.x;
+        frame.dim[1] = half.y;
+        frame.dim[2] = half.z;
         return !(frame.BoxSignedDistanceSq(sphere.center) < radius * radius);
     }
 
@@ -545,13 +545,13 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
         float const dimY = (float)((double)(zone->GetSize().y) * 0.5);
         Transform const& xform = zone->GetTransform();
         ZoneFrame frame;
-        frame.m_Xform.rotation = xform.rotation;
-        frame.m_Xform.translation = xform.translation;
-        frame.m_Dim[0] = dimX;
-        frame.m_Dim[1] = dimY;
-        frame.m_Dim[2] = dimZ;
-        Vector const delta = Vec3Sub(sphere.center, frame.m_Xform.translation);
-        Vector const local = MathTransposeTransform(frame.m_Xform.rotation, delta);
+        frame.xform.rotation = xform.rotation;
+        frame.xform.translation = xform.translation;
+        frame.dim[0] = dimX;
+        frame.dim[1] = dimY;
+        frame.dim[2] = dimZ;
+        Vector const delta = Vec3Sub(sphere.center, frame.xform.translation);
+        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
         Vector clamped;
         bool const outside = ClampToBoxSurface(frame, local, clamped);
         Vector const diff = Vec3Sub(local, clamped);

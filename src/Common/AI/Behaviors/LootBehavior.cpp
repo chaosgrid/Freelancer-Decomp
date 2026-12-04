@@ -424,7 +424,7 @@ int CLootBehavior::OnUpdate()
 // ----------------------------------------------------------------------------
 // Slot 10, FUN_062cedd0.
 // ----------------------------------------------------------------------------
-bool CLootBehavior::OnApplyDirective(void* directiveOp)
+bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveTractorBeamOp const* const op = static_cast<pub::AI::CDirectiveTractorBeamOp const*>(directiveOp);
     void* const found = m_SysMgr->m_Timers.FindVerifiedObject(&op->m_TargetID);   // FUN_062e74a0

@@ -301,9 +301,9 @@ public:
     // directive op: IBehaviorManager::SetCurrentBehavior skips the call when it is null
     // (.text:062d3560) and consumes the bool; BaseFollowerBehavior::OnUpdate passes a
     // pub::AI::DirectiveGotoOp (.text:062cba08) or DirectiveDockOp (.text:062cbc28), and
-    // FollowBehavior's override (FUN_062cd3d0) reads a DirectiveFollowOp. The pointee type
-    // varies per subclass, hence void*.
-    virtual bool OnApplyDirective(void* directiveOp) { (void)directiveOp; return true; }
+    // FollowBehavior's override (FUN_062cd3d0) reads a DirectiveFollowOp. Each subclass reads
+    // the op as its own type derived from CBaseOp.
+    virtual bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) { (void)directiveOp; return true; }
     // 11 +0x2c. `XOR AL,AL; RET` -- returns false, no arguments.
     virtual bool AllowUserSteering() { return false; }
     virtual void SetDirection(Vector const& dir) { (void)dir; }             // 12 +0x30
@@ -326,9 +326,11 @@ public:
     // 20 +0x50. 062d43c0 tail-jumps here with the manager's CancelRequestType. Base body
     // LAB_062c2f40, `MOV AL,1; RET 4`.
     virtual bool CancelBehavior(CancelRequestType request) { (void)request; return true; }
-    // 21 +0x54, 22 +0x58. Empty `RET 4` bodies, one dword argument each.
-    virtual void OnObjectLeftSystem(void* arg) { (void)arg; }
-    virtual void OnEvent(void* arg) { (void)arg; }
+    // 21 +0x54, 22 +0x58. Empty `RET 4` bodies, one dword argument each: the id of the object
+    // leaving the system (IBehaviorManager::OnEvent's loop over every entry) and the manager's
+    // event, handed on unchanged.
+    virtual void OnObjectLeftSystem(unsigned int leftID) { (void)leftID; }
+    virtual void OnEvent(BehaviorManagerEvent const* event) { (void)event; }
     // 23 +0x5C. LAB_062c2f50, `AND byte ptr [ECX+0x28],0xfd; RET` -- clears the +0x28 bit
     // slot 10's derived override sets. All 21 Behavior vtables point here; no subclass
     // overrides it.

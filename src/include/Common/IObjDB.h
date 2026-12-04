@@ -31,13 +31,30 @@ struct IObjRW;
 struct ISpatialPartition;
 namespace Universe { struct ISystem; }
 
+// The walk state of IObjDB::GetNext (slot 0), 12 bytes on the caller's stack. A walk starts
+// from {0, 0, mask}; GetNext keeps in it the node it returned last and that node's list, each
+// as its own implementation's type (the client's CClientGameobj and GameobjList, the server's
+// SystemListNode and CObjectList), and re-reads the mask before every list.
+struct ObjDBCursor
+{
+    explicit ObjDBCursor(unsigned typeMask)
+        : node(nullptr)
+        , list(nullptr)
+        , mask(typeMask)
+    {
+    }
+
+    void* node;    // +0x00
+    void* list;    // +0x04
+    unsigned mask; // +0x08 the object types to visit
+};
+
 // Retail Object::IObjDBImpl vtable (.rdata:005df8ac) — four __thiscall slots.
-// Common CEScanner / CAsteroidSystem / CSimple call these through raw void**.
 struct IObjDB
 {
-    // +0x00 LAB_00541d60 — walk type-bucket lists; IterState =
-    //   {Cursor*, ListHead*, Mask}. Mask bits select which lists to visit.
-    virtual IObjRW* __thiscall GetNext(void* iterState) = 0;
+    // +0x00 LAB_00541d60 — walk type-bucket lists; the cursor's mask bits select which
+    // lists to visit.
+    virtual IObjRW* __thiscall GetNext(ObjDBCursor* cursor) = 0;
 
     // +0x04 LAB_00542130 — find Gameobj by object id (arg = unsigned* Id).
     virtual IObjRW* __thiscall FindByID(unsigned const* objectID) = 0;

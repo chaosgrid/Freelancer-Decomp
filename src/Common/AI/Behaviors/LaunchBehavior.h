@@ -100,7 +100,7 @@ public:
     // just-updated) raw block from m_Watcher168 and, if non-null, sets Flags28
     // bit 0x2 and m_UpdateResult=1 and returns true, otherwise clears Flags28
     // bit 0x2 and returns false.
-    bool ApplyDirective(void const* param);
+    bool ApplyDirective(pub::AI::CDirectiveLaunchOp const* op);
 
     // Slot 7, LAB_062cd950 (457 instructions): guards (m_CachedSystemID170 change -> 2,
     // m_TotalLaunchElapsed > m_LaunchTimeout -> 3), DeltaTime accumulation and the
@@ -116,13 +116,14 @@ public:
     void OnEngage() override { Engage(); }                        // 3 +0x0c FUN_062cd830
     void OnDisengage() override { Disengage(); }                     // 4 +0x10 FUN_062cd8b0
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }   // 5 +0x14 LAB_062cd910
-    bool OnApplyDirective(void* directiveOp) override { return ApplyDirective(directiveOp); } // 10 +0x28 FUN_062cdf30
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override                       // 10 +0x28 FUN_062cdf30
+    { return ApplyDirective(static_cast<pub::AI::CDirectiveLaunchOp const*>(directiveOp)); }
 
 private:
     // .text:062cd838-062cd846 / 062cd980-062cd98c: `ECX=[this+0x18]; CALL [[ECX]+8]` (IObjDB::
     // GetZoneDB, a Universe::ISystem*), then `CALL [[EAX]+0]` (ISystem slot 0, the system id).
     unsigned FetchSystemID() const;
-    static void* FindLaunchObject(SystemManager* sysMgr, void const* param); // FUN_062e74a0, ApplyDirective()'s own lookup
+    static void* FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op); // FUN_062e74a0, ApplyDirective()'s own lookup
 
     // ---- Update() (slot 7) payload helpers. SysMgr is the SystemManager. ----
 

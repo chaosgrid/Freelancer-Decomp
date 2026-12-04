@@ -87,9 +87,9 @@ int CDelayBehavior::Update()
 }
 
 // Slot 10, LAB_062d0b40.
-bool CDelayBehavior::ApplyDirective(void const* param)
+bool CDelayBehavior::ApplyDirective(pub::AI::CDirectiveDelayOp const* op)
 {
-    float value = static_cast<pub::AI::CDirectiveDelayOp const*>(param)->m_DelaySeconds;
+    float value = op->m_DelaySeconds;
 
     m_DelayDuration = value;
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);

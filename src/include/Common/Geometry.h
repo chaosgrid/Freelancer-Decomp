@@ -1,4 +1,5 @@
-// Geometry::Sphere and Geometry::Frustum and the culling helpers FrustumCull and SphereCull.
+// Geometry::Sphere and Geometry::Frustum, the culling helpers FrustumCull and SphereCull, and
+// ZoneFrame, the oriented frame of the zone shapes and the AI user zone's box.
 //
 // Retail: Common.dll.
 
@@ -6,6 +7,8 @@
 
 #include "Common/Exports.h"
 #include "Math/Math3D.h"
+
+#include <cstddef>
 
 namespace Universe { struct IZone; }  // FrustumCull / SphereCull
 
@@ -35,6 +38,25 @@ namespace Geometry
     };
     static_assert(sizeof(Frustum) == 0x3C, "Geometry::Frustum size is 0x3C");
 }
+
+// The oriented frame of a zone shape (0x3c bytes): a transform followed by three dimensions.
+// The box code reads the dimensions as half extents, the cylinder, ring and box clips as their
+// own sizes. PathfindManager::UserZone keeps its box in this form (Server.dll's
+// pub::AI::SubmitState fills it).
+struct ZoneFrame
+{
+    Transform xform; // +0x00 orientation, +0x24 centre
+    float dim[3];    // +0x30
+
+    // FUN_062dba00 (thiscall, RET 8; the dimensions holding half extents): Dst = Src snapped
+    // onto the box surface; returns whether Src was outside (PathfindManager.cpp).
+    bool ClampPointToBoxSurface(Vector const* src, Vector* dst) const;
+    // FUN_0633daa0 (thiscall; the dimensions holding half extents): signed squared distance
+    // from Point to the box surface, negative inside (ZoneCull.cpp).
+    double BoxSignedDistanceSq(Vector const& point) const;
+};
+static_assert(offsetof(ZoneFrame, dim) == 0x30, "ZoneFrame::dim offset");
+static_assert(sizeof(ZoneFrame) == 0x3c, "ZoneFrame size");
 
 // ============================================================================
 // Frustum/sphere culling (Universe::IZone intersection tests)

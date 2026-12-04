@@ -75,7 +75,7 @@ public:
     // Slots 4/5/10 as overrides; 5 and 10 are `RET 4` with the argument unread.
     void OnDisengage() override { Disengage(); }                           // 4 FUN_062cd5e0
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }         // 5 LAB_062ce3c0
-    bool OnApplyDirective(void*) override { return RequestFlag(); }            // 10 LAB_062cd630
+    bool OnApplyDirective(pub::AI::CBaseOp const*) override { return RequestFlag(); }            // 10 LAB_062cd630
 
 public:
     // ------------------------------------------------------------------

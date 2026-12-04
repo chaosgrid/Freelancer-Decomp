@@ -78,7 +78,7 @@ public:
 
     // Slot 10, LAB_062c96e0 (RET 4): Op non-null and FUN_062e74a0(Sys+0x34, &Op.TargetId) non-null
     // -> StateFlags |= 2, true; else StateFlags &= ~2, false.
-    bool OnApplyDirective(void* directiveOp) override;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // FUN_062c9810. Mode 0 aims at Target (or its subtarget),
     // mode 1 picks a point m_StrafeDistance34 off to the side; both arms hand the point to the

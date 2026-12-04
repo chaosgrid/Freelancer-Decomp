@@ -106,7 +106,7 @@ bool CStrafeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
 // ----------------------------------------------------------------------------
 // Slot 10, LAB_062c96e0.
 // ----------------------------------------------------------------------------
-bool CStrafeBehavior::OnApplyDirective(void* directiveOp)
+bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     if (directiveOp != nullptr)
     {

@@ -74,7 +74,7 @@ public:
     // Slot 8, LAB_062caa40 (RET 0): MatchThrottle2Idea::SetObjectDB(m_DeltaTime) while it drives.
     void PostUpdate() override;
     // Slot 10, LAB_062cb110 (RET 4): take the DirectiveTrailOp's target and distance.
-    bool OnApplyDirective(void* directiveOp) override;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     // Slot 12, FUN_062cb170 (RET 4).
     void SetDirection(Vector const& dir) override;
     // Slot 14, LAB_062cb2a0: `ADD ECX,0x2c; JMP FUN_062d6700` -- MatchThrottle2Idea::SetMatchCruise.

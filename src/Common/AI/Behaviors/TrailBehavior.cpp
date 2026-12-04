@@ -516,7 +516,7 @@ int CTrailBehavior::OnUpdate()
 // ----------------------------------------------------------------------------
 // Slot 10, LAB_062cb110.
 // ----------------------------------------------------------------------------
-bool CTrailBehavior::OnApplyDirective(void* directiveOp)
+bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     if (directiveOp != nullptr)
     {

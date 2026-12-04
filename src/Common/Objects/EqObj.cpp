@@ -19,6 +19,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/Universe.h"
 #include "Common/CmnMisc.h"
+#include "Common/Geometry.h" // Geometry::Sphere
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -929,11 +930,6 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
     // FUN_062abde0. Same scheme as CArchGroup::GetBoundingSphere, over the root group's
     // instances. Gathered in world space; only the final centre goes back to object space.
     // No null tests (DALib::g_Engine, the math engine).
-    struct ChildSphere
-    {
-        Vector center;   // +0x00 world centre of a root-group child
-        float radius;    // +0x0c its extent
-    };
 
     CI3DMathEngine* const math = Acquire3DMathEngine();     // DAT_063fc2e4 cache
     Transform const& xform = GetTransform();   // this+0x08
@@ -953,8 +949,8 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
     float maxZ = rootWorld.z + rootRadius;
 
     // Every related instance (IEngine +0xd8) in the root group. Bounds fold on the unrounded
-    // value; equal or NaN replaces.
-    std::vector<ChildSphere> children;
+    // value; equal or NaN replaces. Each child's world centre and extent is kept.
+    std::vector<Geometry::Sphere> children;
     for (long child = DALib::g_Engine->GetRelatedInstance(instance, 0, INVALID_INSTANCE_INDEX);
          child != -1;
          child = DALib::g_Engine->GetRelatedInstance(instance, 0, child))
@@ -967,7 +963,7 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
         DALib::g_Engine->GetInstanceExtent(child, 1, &childRadius, &childLocal);
         Transform const& childXform =
             *DALib::g_Engine->GetInstanceTransform(child);
-        ChildSphere sphere;
+        Geometry::Sphere sphere;
         math->TransformXform(sphere.center, childXform, childLocal);
         sphere.radius = childRadius;
         children.push_back(sphere);
@@ -1019,7 +1015,7 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
             outRadius = (float)(reach);
     }
 
-    for (std::vector<ChildSphere>::const_iterator it = children.begin(); it != children.end(); ++it)
+    for (std::vector<Geometry::Sphere>::const_iterator it = children.begin(); it != children.end(); ++it)
     {
         double const dx = (double)(it->center.x) - outCenter.x;
         double const dy = (double)(it->center.y) - outCenter.y;

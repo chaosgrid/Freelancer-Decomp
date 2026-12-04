@@ -75,7 +75,7 @@ public:
     // Slot 10, LAB_062c87c0, `RET 4`: takes a
     // pub::AI::DirectiveDrasticEvadeOp: m_EvadeMode = Op.Mode; when it is 0, m_NudgeOffset =
     // Op.m_Nudge; Flags28 |= 0x2; m_DurationThreshold30 = Op.Duration; returns true.
-    bool OnApplyDirective(void* directiveOp) override;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
 public:
     float m_StateTimer2c;        // +0x2c. OnUpdate accumulates the delta; OnEngage zeroes it. Not

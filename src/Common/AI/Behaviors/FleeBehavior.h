@@ -78,7 +78,7 @@ public:
     // Slot 22, LAB_062c7710, retail
     // "FleeBehavior::event_handler()". Same delegate refresh, then tail-jumps the event
     // into the active delegate's own slot 22.
-    void OnEvent(void* event) override;
+    void OnEvent(BehaviorManagerEvent const* event) override;
 
 private:
     // The delegate refresh all four of slots 3/4/5/22 begin with:

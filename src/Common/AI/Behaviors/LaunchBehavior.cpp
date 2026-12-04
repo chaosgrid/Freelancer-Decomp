@@ -155,17 +155,17 @@ int CLaunchBehavior::SetModeFromFlags()
 }
 
 // Slot 10, FUN_062cdf30.
-bool CLaunchBehavior::ApplyDirective(void const* param)
+bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
 {
     // FUN_062e74a0 on the op's m_LaunchObjectID; set_pointer only when the Watchable differs.
-    void* found = FindLaunchObject(m_SysMgr, param);
+    void* found = FindLaunchObject(m_SysMgr, op);
     void* adjusted = found ? (static_cast<unsigned char*>(found) + 8) : nullptr;
     CWatchable const* adjustedWatchable = static_cast<CWatchable const*>(adjusted);
 
     if (adjustedWatchable != m_Watcher168.Target())
         m_Watcher168.Set(adjustedWatchable);
 
-    m_DockPortIndex = static_cast<pub::AI::CDirectiveLaunchOp const*>(param)->m_DockPortIndex;
+    m_DockPortIndex = op->m_DockPortIndex;
 
     CWatchable const* watched168 = m_Watcher168.Target();
     void const* rawBlock = watched168 ? (reinterpret_cast<unsigned char const*>(watched168) - 8) : nullptr;
@@ -375,10 +375,9 @@ unsigned CLaunchBehavior::FetchSystemID() const
 }
 
 // FUN_062e74a0 on the op's m_LaunchObjectID.
-void* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, void const* param)
+void* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op)
 {
-    return sysMgr->m_Timers.FindVerifiedObject(
-        &static_cast<pub::AI::CDirectiveLaunchOp const*>(param)->m_LaunchObjectID);
+    return sysMgr->m_Timers.FindVerifiedObject(&op->m_LaunchObjectID);
 }
 
 // SetContext()'s m_LaunchTimeout selector: is_player() on SystemManager+0x1580 (retail spells

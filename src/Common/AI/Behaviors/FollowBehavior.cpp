@@ -97,11 +97,11 @@ EvaluateResult CFollowBehavior::Evaluate(unsigned int context)
 }
 
 // Slot 10, FUN_062cd3d0.
-bool CFollowBehavior::OnApplyDirective(void* param)
+bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
-    if (param != nullptr)
+    if (directiveOp != nullptr)
     {
-        pub::AI::CDirectiveFollowOp const* const op = static_cast<pub::AI::CDirectiveFollowOp const*>(param);
+        pub::AI::CDirectiveFollowOp const* const op = static_cast<pub::AI::CDirectiveFollowOp const*>(directiveOp);
 
         // FUN_062e74a0: the object whose id the op's TargetId holds, through the IObjDB at
         // SystemManager::Timers+0x00, only if that object reports the same id.

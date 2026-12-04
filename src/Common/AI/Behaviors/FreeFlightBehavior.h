@@ -50,7 +50,7 @@ public:
     void OnEngage() override;
     void OnDisengage() override;
     EvaluateResult Evaluate(unsigned int context) override;
-    bool OnApplyDirective(void* directiveOp) override;
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void EngageEngine(bool on) override;
 
     // +0x3fc: FreeFlightBehavior's one own byte, past GotoBehavior's 0x3fc. OnEngage clears it

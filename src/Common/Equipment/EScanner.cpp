@@ -173,12 +173,7 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
         }
     }
 
-    struct IterState
-    {
-        unsigned unused0;
-        unsigned unused1;
-        unsigned mask;
-    } iterState = { 0, 0, typeMask & ~OBJ_SOLAR_NO_WAYPOINT_MASK };
+    ObjDBCursor iterState(typeMask & ~OBJ_SOLAR_NO_WAYPOINT_MASK);
 
     IObjRW* candidate = db->GetNext(&iterState);
     while (candidate != nullptr)

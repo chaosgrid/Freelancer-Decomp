@@ -50,8 +50,8 @@ IDAComponent* ThornCreateParamCurve(const char* factoryName, bool deadSecondLine
 // *outInnerUnknown receives the embedded inner unknown, as for ThornCreateSplinePath.
 IDAComponent* ThornCreateScriptEngine(IDAComponent* outer, IDAComponent** outInnerUnknown);
 // LAB_06f37400 object construction + aggregation step: the new object's
-// controlling unknown becomes Outer (or its own inner unknown when Outer is
-// null); *OutInnerUnknown receives the embedded non-delegating inner unknown.
+// controlling unknown becomes outer (or its own inner unknown when outer is
+// null); *outInnerUnknown receives the embedded non-delegating inner unknown.
 IDAComponent* ThornCreateSplinePath(const char* factoryName, bool orientation, IDAComponent* outer,
                                     IDAComponent** outInnerUnknown);
 

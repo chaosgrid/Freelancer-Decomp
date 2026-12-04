@@ -14,6 +14,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/PhySys.h"
 #include "Common/CmnMisc.h"
+#include "Common/Geometry.h" // Geometry::Sphere
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -309,18 +310,6 @@ bool ArchGroup::GetVelocity(Vector& out) const
     return true;
 }
 
-namespace
-{
-    // The 16-byte element GetBoundingSphere collects (vector insert FUN_062a0ee0).
-    struct ArchGroupChildSphere
-    {
-        Vector center;
-        float radius;
-    };
-
-    static_assert(sizeof(ArchGroupChildSphere) == 0x10, "CArchGroup child-sphere element stride 0x10");
-}
-
 void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 {
     // FUN_062a07a0. An AABB in the root's
@@ -352,7 +341,8 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     float minZ = (float)((double)rootCenter.z - rootExtent);
     float maxZ = (float)((double)rootCenter.z + rootExtent);
 
-    std::vector<ArchGroupChildSphere> childSpheres;
+    // The child spheres, 16-byte elements (vector insert FUN_062a0ee0).
+    std::vector<Geometry::Sphere> childSpheres;
 
     for (long child = DALib::g_Engine->GetRelatedInstance(rootInst, 0,
                                                               INVALID_INSTANCE_INDEX);
@@ -373,7 +363,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
         Vector childCenter;
         math->TransformXform(childCenter, *childXform, childLocal);
 
-        ArchGroupChildSphere entry;
+        Geometry::Sphere entry;
         entry.center = childCenter;
         entry.radius = childExtent;
         childSpheres.push_back(entry);
@@ -428,7 +418,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     }
 
     // Grow to cover every child sphere.
-    std::vector<ArchGroupChildSphere>::const_iterator it = childSpheres.begin();
+    std::vector<Geometry::Sphere>::const_iterator it = childSpheres.begin();
     for (; it != childSpheres.end(); ++it)
     {
         double const dx = (double)it->center.x - outCenter.x;

@@ -7,9 +7,6 @@
 #include "PhySysInternal.h"
 #include "Common/Constants.h"
 
-// Defined with the other constants (declared in Common/Constants.h).
-extern float g_CollisionDamageFactor;
-
 namespace
 {
     // DAT_063fcc58, a std::map<unsigned, float> (not multi): DecodeType(name) -> damage.

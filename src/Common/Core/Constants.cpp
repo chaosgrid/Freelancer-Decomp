@@ -1,5 +1,5 @@
-// ReadConstants and the constants it fills: the engine, shield and thruster equipment
-// constants, the PhySys constants and the [Constants] test entries.
+// ReadConstants and the constants it fills: the [Constants] tuning values and test entries,
+// the engine, shield and thruster equipment constants and the PhySys constants.
 //
 // ReadConstants parses the constants ini file and warns about unknown keys per block.
 //
@@ -126,30 +126,6 @@ namespace
 // Constants
 // ---------------------------------------------------------------------------
 
-extern float g_CollisionDamageFactor ;
-extern float g_LootOwnerSafeTime ;
-extern float g_LootUnseenLifeTime ;
-extern float g_LootUnseenRadius ;
-extern float g_MusicCrossFadeDelay ;
-extern float g_JettisonedCargoVelocity ;
-extern IDString g_SndCargoJettisoned ;
-extern float g_MuzzleConeAngle ;
-extern IDString g_FireFailedSound ;
-extern float g_FireFailedDelay ;
-extern float g_PlayerCollisionGroupHitPtsScale ;
-extern float g_PlayerAttachedEquipHitPtsScale ;
-extern int g_MaxPlayerAmmo ;
-extern float g_CommPlayerFarDist ;
-extern float g_CommPlayerFarDistAtten ;
-extern float g_ChatterMaxDist ;
-extern float g_ChatterMaxDistAtten ;
-extern float g_ChatterStartAtten ;
-extern int g_CommConflictPriorityCutoff ;
-extern float g_WallaMaxDist ;
-extern float g_WallaMaxDistAtten ;
-extern float g_WallaStartAtten ;
-extern int g_WallaPriorityCutoff;
-
 namespace
 {
     // [Constants] TestValue: .data:063ed180. Written by ReadConstants, read by nothing.
@@ -190,6 +166,31 @@ namespace
 
     FixedString80 g_TestString = MakeTestString();
 }
+
+// [Constants] tuning values (declared in Common/Constants.h). The defaults are the original's
+// .data values, which follow TestValue without a gap. FIRE_FAILED_SOUND and SND_CARGO_JETTISONED
+// are ID_String globals defined in CmnMisc.cpp.
+float g_CollisionDamageFactor = 0.25f;          // DAT_063ed184
+float g_LootOwnerSafeTime = 1.0f;               // DAT_063ed188
+float g_LootUnseenLifeTime = 60.0f;             // DAT_063ed18c
+float g_LootUnseenRadius = 2500.0f;             // DAT_063ed190
+float g_JettisonedCargoVelocity = 10.0f;        // DAT_063ed194
+float g_MusicCrossFadeDelay = 30.0f;            // DAT_063ed198
+float g_CommPlayerFarDist = 2000.0f;            // DAT_063ed19c
+float g_CommPlayerFarDistAtten = -15.0f;        // DAT_063ed1a0
+float g_ChatterMaxDist = 2000.0f;               // DAT_063ed1a4
+float g_ChatterStartAtten = -5.0f;              // DAT_063ed1a8
+float g_ChatterMaxDistAtten = -20.0f;           // DAT_063ed1ac
+int g_CommConflictPriorityCutoff = -2;          // DAT_063ed1b0 (retail default; ini can override)
+float g_WallaMaxDist = 2500.0f;                 // DAT_063ed1b4
+float g_WallaMaxDistAtten = -26.0f;             // DAT_063ed1b8
+float g_WallaStartAtten = -8.0f;                // DAT_063ed1bc
+int g_WallaPriorityCutoff = -4;                 // DAT_063ed1c0
+float g_MuzzleConeAngle = 90.0f;                // DAT_063ed1c4
+float g_FireFailedDelay = 1.0f;                 // DAT_063ed1c8
+float g_PlayerCollisionGroupHitPtsScale = 1.0f; // DAT_063ed1cc
+float g_PlayerAttachedEquipHitPtsScale = 1.0f;  // DAT_063ed1d0
+int g_MaxPlayerAmmo = 50;                       // DAT_063ed1d4
 
 namespace EngineEquipConsts
 {

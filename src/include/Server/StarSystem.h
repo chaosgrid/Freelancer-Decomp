@@ -670,7 +670,7 @@ public:
     void Init(unsigned int systemID);
 
     // -- IObjDB ---------------------------------------------------------------
-    IObjRW* __thiscall GetNext(void* iterState) override;
+    IObjRW* __thiscall GetNext(ObjDBCursor* cursor) override;
     IObjRW* __thiscall FindByID(unsigned const* objectID) override;
     Universe::ISystem* __thiscall GetZoneDB() override;
     ISpatialPartition* __thiscall GetBucket(unsigned typeMask) override;
