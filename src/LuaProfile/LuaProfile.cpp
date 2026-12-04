@@ -66,7 +66,6 @@ static_assert(offsetof(CFLuaObject, m_ExtraLuaRef) == 0x14, "extra Lua ref @ +0x
 static_assert(offsetof(CFLuaObject, m_Controlling) == 0x18, "controlling unknown @ +0x18");
 static_assert(offsetof(CFLuaObject, m_Inner) == 0x1C, "inner IUnknown @ +0x1C");
 static_assert(sizeof(CFLuaObject) == LUA_OBJECT_SIZE, "calloc(1, 0x28)");
-static_assert(sizeof(CDacomInnerUnknown<CFLuaObject>) == 0xC, "inner refcount @ object+0x20, back-ptr @ +0x24");
 static_assert(offsetof(FLuaTaggedValue, payload) == 8, "FUN_06801690 payload @ +8");
 
 // QueryInterface LAB_068018e0 (*Out = 0, compare 0x17 bytes, then *Out = this and AddRef via

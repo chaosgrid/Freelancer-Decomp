@@ -9,12 +9,12 @@
 #pragma once
 
 #include "Exports.h"
-#include "EngBase/EngBase.h" // HardpointInfo
+#include "EngBase/HardpointInfo.h"
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "Csys.h"
 
 // ---------------------------------------------------------------------------
-// HardpointInfo (EngBase/EngBase.h), 0x48 bytes, also HardpointSummary::get_info's stride.
+// HardpointInfo (EngBase/HardpointInfo.h), 0x48 bytes, also HardpointSummary::get_info's stride.
 // HardpointToWorld (0xaeba0) and HardpointToObject (0xaec40) both copy nine dwords from
 // `Hp + 0x10` as the 3x3 and read the vector from `Hp + 0x04`.
 // ---------------------------------------------------------------------------

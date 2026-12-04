@@ -26,7 +26,6 @@
 #include "Common/NewCharDB.h"
 #include "Common/PubStateGraph.h"
 #include "X86Math/X86Math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
-#include "Server/CreateInfo.h" // Server_MathEngine (FUN_06d5ff70)
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
 #include "SaveGame.h"   // SaveGame_Writer / ISave / Server_FLS1Transform

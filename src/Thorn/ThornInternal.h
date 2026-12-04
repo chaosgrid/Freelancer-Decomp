@@ -2,8 +2,9 @@
 // helper, the math-engine wrappers and the spline and curve factory entry points.
 //
 // CDacomInnerUnknown (DACOM/DacomInnerUnknown.h) is the non-delegating inner unknown that the
-// spline path and the script engine embed. The public contracts are in src/include/Thorn/Thorn.h. DACOM_API methods are
-// stdcall unless noted (IScriptEngine slot 20 is thiscall). docs/re/thorn.md has the architecture.
+// spline path and the script engine embed. The public contracts are in src/include/Thorn/Thorn.h.
+// DACOM_API methods are stdcall unless noted (IScriptEngine slot 20 is thiscall).
+// docs/re/thorn.md has the architecture.
 //
 // Retail: Thorn.dll.
 
