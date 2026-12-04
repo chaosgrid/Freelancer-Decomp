@@ -2,7 +2,7 @@
 
 Every archetype record that `Common.dll` loads on the client gets a "companion". This is a client-side object with data that only `freelancer.exe` needs: materials and LODs, hit effects, ship camera settings, sounds and equipment lights.
 
-The factory and all companions are code of the exe (`src/Freelancer/Client/Common/CliArch.*`; `Client\cmn\CliArch.cpp` and `ArchLod.cpp` in the original). Only the `ICliObj` interfaces (`src/include/Common/Archetype.h`) and `ICliObjFactory` (`src/include/Common/ICliObjFactory.h`) cross the boundary between the exe and Common. [common_archetype.md](common_archetype.md) describes the Common side: which `TypeId` belongs to which section, and when which slot is called.
+The factory and all companions are code of the exe (`src/Freelancer/Client/Common/CliArch.*`, with the LOD ranges in `Graphics/ArchLod.*` and the material cache in `Graphics/MaterialLib.*`; `Client\cmn\CliArch.cpp`, `ArchLod.cpp` and `MaterialLib.cpp` in the original). Only the `ICliObj` interfaces (`src/include/Common/Archetype.h`) and `ICliObjFactory` (`src/include/Common/ICliObjFactory.h`) cross the boundary between the exe and Common. [common_archetype.md](common_archetype.md) describes the Common side: which `TypeId` belongs to which section, and when which slot is called.
 
 The exe has another `Cli*` family: runtime objects in space (`FClientEquip`, `FCliGunFx`, `FCliLauncherFx`, `SpaceDust`, and others; `Client\Space\*.cpp` in the original). These are live objects and not `Root+0x04` companions (see [equip_fx_factory.md](equip_fx_factory.md)).
 

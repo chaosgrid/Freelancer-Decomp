@@ -268,7 +268,7 @@ namespace
             scale = ((double)value - 0.75) * 4.0 + 1.0;
         g_LevelOfDetailScale = (float)scale;
 
-        Archetype::CliObjSetArchLODGlobals(low ? 1 : 0, g_LevelOfDetailScale); // FUN_004022b0
+        Archetype::SetArchLODGlobals(low ? 1 : 0, g_LevelOfDetailScale); // FUN_004022b0
 
         Archetype::EnumSimples(&g_LevelOfDetailEnumerator);
         Archetype::EnumShips(&g_LevelOfDetailEnumerator);

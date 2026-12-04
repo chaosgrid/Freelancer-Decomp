@@ -2,7 +2,7 @@
 // ship pads, steps the camera moves and buttons every frame, and draws the room. Declared in
 // RoomControl.h.
 //
-// Retail: freelancer.exe, Client\gf\RoomControl.cpp and Client\cmn\MaterialLib.cpp.
+// Retail: freelancer.exe, Client\gf\RoomControl.cpp.
 
 #include "RoomControl.h"
 #include "Port/BitCast.h"
@@ -31,6 +31,7 @@
 #include "RoomCamera.h"
 #include "RoomControlHotspot.h" // RoomButton family (Client\Gf\RoomControlHotspot.cpp)
 #include "Common/CliArch.h"
+#include "Common/Graphics/MaterialLib.h"   // RoomBatcherBegin / End / TagObject / UntagObject
 #include "Common/Graphics/EngineLight.h"
 #include "Core/PerfOptions.h"
 #include "Common/Graphics/OpenGL.h"
@@ -1845,133 +1846,8 @@ int const* CRoomObject::GetAmbientOverride() const
     return reinterpret_cast<int const*>(static_cast<unsigned char const*>(m_AmbientSource) + 0x6c);
 }
 
-// ---------------------------------------------------------------------------
-// The material-batcher sink (Client\cmn\MaterialLib.cpp unit).
-// ---------------------------------------------------------------------------
-
 namespace
 {
-    // DAT_006166d4 -- raised by FUN_0041a670, dropped by FUN_0041a6b0; nothing reads it.
-    unsigned char g_RoomBatchActive = 0;
-
-    // DAT_006166bc -- the one IMaterialBatcherEvents the exe implements: vptr 0x005c9230 and a
-    // reference count DAT_006166c0, both stored by the static initializer LAB_0041a610. While a
-    // room's slot-7 pass runs it is the batcher's observer, and every queued record it flushes
-    // relights its object (FUN_0044ae80) from the room and object stored with the record.
-    struct CRoomBatcherSink final : public IMaterialBatcherEvents
-    {
-        unsigned long m_RefCount; // +0x04 DAT_006166c0
-
-        CRoomBatcherSink()
-            : m_RefCount(1)
-        {
-        }
-
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-        {
-            // LAB_0041a750: the interface table 0x005c9268 holds this one entry.
-            if (strcmp(iid, Iids::g_MaterialBatcherEvents) == 0)
-            {
-                AddRef();
-                *out = static_cast<IMaterialBatcherEvents*>(this);
-                return GR_OK;
-            }
-            *out = nullptr;
-            return GR_INTERFACE_UNSUPPORTED;
-        }
-
-        unsigned long DACOM_API AddRef() override
-        {
-            // LAB_0051e8e0.
-            ++m_RefCount;
-            return m_RefCount;
-        }
-
-        unsigned long DACOM_API Release() override
-        {
-            // LAB_0041a800 (ICF-shared with FScriptCamSink::Release). Retail runs this body on
-            // the static DAT_006166bc, whose count starts at 1 and only sees the batcher's
-            // balanced AddRef / Release pairs, so the free is never reached; it is kept as retail.
-            if (m_RefCount > 0)
-                --m_RefCount;
-            if (m_RefCount != 0)
-                return m_RefCount;
-            m_RefCount = 1;
-            free(this);
-            return 0;
-        }
-
-        void DACOM_API BeginFlush(unsigned char /*Clear*/) override
-        {
-            // LAB_00451370.
-        }
-
-        void DACOM_API EndFlush(unsigned char /*Clear*/) override
-        {
-            // LAB_00451370.
-        }
-
-        void DACOM_API BeginRecord(void* /*Material*/, void* object, void* room) override;
-
-        void DACOM_API EndRecord(void* /*Material*/, void* /*Object*/, void* /*Room*/) override
-        {
-            // LAB_0041a630.
-        }
-    };
-
-    CRoomBatcherSink g_RoomBatcherSink;
-
-    // FUN_0041a670 -- observer on, the room pass flag up.
-    void RoomBatcherBegin()
-    {
-        IMaterialBatcher2* batcher = DALib::g_MaterialBatcher;
-        if (batcher == nullptr)
-            return;
-        g_RoomBatchActive = 1;
-        batcher->SetBinOrder(1, 1);
-        batcher->SetEvents(static_cast<IMaterialBatcherEvents*>(&g_RoomBatcherSink));
-    }
-
-    // FUN_0041a6b0 -- flag down, flush every bin (so the sink sees each record), observer off.
-    void RoomBatcherEnd()
-    {
-        IMaterialBatcher2* batcher = DALib::g_MaterialBatcher;
-        if (batcher == nullptr)
-            return;
-        g_RoomBatchActive = 0;
-        batcher->FlushAll(1);
-        batcher->SetEvents(nullptr);
-        batcher->SetBinOrder(1, -1);
-    }
-
-    // FUN_0041a6f0(room, object) -- tag the records queued from here on.
-    void RoomBatcherTagObject(CRoomRuntime* room, CRoomObject* object)
-    {
-        IMaterialBatcher2* batcher = DALib::g_MaterialBatcher;
-        if (batcher == nullptr)
-            return;
-        batcher->SetRecordTag(object);
-        batcher->SetRecordTagContext(room);
-    }
-
-    // FUN_0041a720 -- untag.
-    void RoomBatcherUntagObject()
-    {
-        IMaterialBatcher2* batcher = DALib::g_MaterialBatcher;
-        if (batcher == nullptr)
-            return;
-        batcher->SetRecordTag(nullptr);
-        batcher->SetRecordTagContext(nullptr);
-    }
-
-    void DACOM_API CRoomBatcherSink::BeginRecord(void* /*Material*/, void* object, void* room)
-    {
-        // LAB_0041a640. The record's two tags: the object and its room.
-        DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, 0);
-        if (object != nullptr)
-            static_cast<CRoomRuntime*>(room)->LightObject(static_cast<CRoomObject*>(object));
-    }
-
     // FUN_00558000 is DrawFlashlightFlares (FlashLight.cpp).
 
     // The FUN_0044b570 layer walk: every object of Room in DAT_00679a10 order whose layer byte

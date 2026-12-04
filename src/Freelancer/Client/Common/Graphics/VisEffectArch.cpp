@@ -83,7 +83,7 @@ namespace
     // entries and lookups are retail's). Only the iteration order differs, and only the exit
     // teardown walks it.
     // Teardown order as in retail's XC table: g_ALELib (slot 0x0060f010, above in this file)
-    // and the material cache (CliArch.cpp, slot 0x0060f0bc, linked before this file --
+    // and the material cache (MaterialLib.cpp, slot 0x0060f0bc, linked before this file --
     // see the note in freelancer.vcxproj) are built first, so both outlive this map, whose
     // ~VisEffectArch (FUN_0042edb0) releases through them.
     std::map<std::string, VisEffectArch, ALENameLess> g_VisEffects;

@@ -42,7 +42,7 @@ struct VisEffectArch
     VisEffectArch() = default;
     // FUN_0042edb0 (the map node pair's destructor, m_VisEffect at pair + 4): a m_VisEffect still
     // referenced gives back its texture slots and its .ale use first. Runs from the map's
-    // teardown (atexit LAB_0042d920 in retail), so the material cache (CliArch.cpp) and
+    // teardown (atexit LAB_0042d920 in retail), so the material cache (MaterialLib.cpp) and
     // the ALE registry must still be alive then -- see the note on g_VisEffects.
     ~VisEffectArch();
     // Only ever built in place in g_VisEffects; a copy would release the same slots twice.

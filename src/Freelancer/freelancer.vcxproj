@@ -245,6 +245,8 @@
     <ClInclude Include="Client\Space\Effects\JumpEffect.h" />
     <ClInclude Include="Client\NeuroNet\Missions\BestPath.h" />
     <ClInclude Include="Client\Common\CliArch.h" />
+    <ClInclude Include="Client\Common\Graphics\ArchLod.h" />
+    <ClInclude Include="Client\Common\Graphics\MaterialLib.h" />
     <ClInclude Include="Client\Common\CliVc6Vector.h" />
     <ClInclude Include="Client\Common\Graphics\MeshHolder.h" />
     <ClInclude Include="Client\Common\Graphics\EngineCharacter.h" />
@@ -482,10 +484,12 @@
     <ClCompile Include="Client\Space\Effects\JumpEffect.cpp" />
     <ClCompile Include="Client\NeuroNet\Missions\BestPath.cpp" />
     <ClCompile Include="Client\Common\CliArch.cpp" />
-    <!-- Static-init order (retail XC table): the material cache (client_cliobj.cpp, slot
-         0x0060f0bc) is built before the VisEffect map (vis_effect_arch.cpp, slot 0x0060f19c), so
+    <ClCompile Include="Client\Common\Graphics\ArchLod.cpp" />
+    <ClCompile Include="Client\Common\Graphics\MaterialLib.cpp" />
+    <!-- Static-init order (retail XC table): the material cache (MaterialLib.cpp, slot
+         0x0060f0bc) is built before the VisEffect map (VisEffectArch.cpp, slot 0x0060f19c), so
          ~FVisEffectArch (FUN_0042edb0) still finds it at exit. MSVC runs .CRT$XCU in link order,
-         which is this order: keep vis_effect_arch.cpp after client_cliobj.cpp. -->
+         which is this order: keep VisEffectArch.cpp after MaterialLib.cpp. -->
     <ClCompile Include="Client\Common\Graphics\VisEffectArch.cpp" />
     <ClCompile Include="Client\Common\Graphics\MeshHolder.cpp" />
     <ClCompile Include="Client\Common\Graphics\EngineCharacter.cpp" />

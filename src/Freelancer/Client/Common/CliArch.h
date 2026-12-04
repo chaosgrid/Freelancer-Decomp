@@ -8,66 +8,29 @@
 // get the bare CliRoot. Common.dll only sees ICliObjFactory (src/include/Common/ICliObjFactory.h);
 // nothing here is exported from any DLL.
 //
-// Retail: freelancer.exe, Client\cmn\CliArch.cpp, ArchLod.cpp and MaterialLib.cpp.
+// Retail: freelancer.exe, Client\cmn\CliArch.cpp.
 
 #pragma once
 
 #include "Common/ICliObjFactory.h"
 #include "ColorRGB.h"
 #include "CliVc6Vector.h"
+#include "Graphics/ArchLod.h"
+#include "Graphics/MaterialLib.h"
 
 #include <cstddef>
 
 // Retail exe DAT_006164a0 / FUN_0040ca50 is the factory; the bare CliRoot (0x54 bytes) is
 // FUN_004068d0 and the LOD list at +0x04 is FUN_004023f0. See docs/re/common_archetype.md.
 
-struct IFileSystem;
 struct EffectArch; // VisEffectArch.h
 struct EquipDescVector; // EquipDesc.h
 
 namespace Archetype
 {
-    // MaterialLib path-cache entry (Client\cmn\MaterialLib.cpp); layout in CliArch.cpp.
-    struct CliMaterialEntry;
-
-    // MaterialLib path pair (stride 8). First dword is char* path into FUN_0041aa50 /
-    // MaterialLib::Load — not a CreateID hash. Arg is FUN_0041aa50's third
-    // argument (-1 from FUN_00446160).
-    struct CliMaterialPathPair
-    {
-        char const* path;
-        unsigned arg;
-    };
-
-    static_assert(sizeof(CliMaterialPathPair) == 8, "material path pair stride 8");
-
     // FUN_0040d830 insert-at-end for a material path list (stride 8).
     void PushMaterialPathPair(CliVc6Vector<CliMaterialPathPair>* vec, char const* path,
                               unsigned arg);
-
-    // FUN_0041aa50 (cdecl) — find-or-load the MaterialLib cache entry for Path, ++RefCount.
-    // bForceApply = retail arg 2, Arg = retail arg 3 (-1 from FUN_00420dd0 / FUN_00420f30).
-    CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned arg);
-
-    // FUN_0041ade0 (cdecl) — the same cache lookup for a file system the caller already
-    // opened (FUN_0041c540 passes the .cmp's own): find-or-insert Path, and for a new entry
-    // load its textures, materials, material animations and meshes from Filesys.
-    CliMaterialEntry* ResolveMaterialEntryFromFs(IFileSystem* filesys, char const* path,
-                                                  bool forceApply, unsigned arg);
-
-    // FUN_0041af40 (cdecl) — resolve at most Max entries of Paths through FUN_0041aa50 (with
-    // bForceApply) into Out, FDUMP an error first when Paths holds more than Max. Returns the
-    // number written; 0 for a null Paths.
-    int ResolveMaterialEntryList(CliVc6Vector<CliMaterialPathPair> const* paths,
-                                 CliMaterialEntry** out, int maximum);
-
-    // FUN_0041b030 — DecRef a cache entry through its slot; frees libs + erases at 0.
-    int ReleaseMaterialEntrySlot(CliMaterialEntry** slot);
-
-    // FUN_0041b150 (cdecl) — WinMain teardown: give every cached entry's texture,
-    // material, material-animation and mesh handles back to their libraries regardless of the
-    // reference counts, empty the cache, return how many entries there were.
-    int FlushMaterialCache();
 
     // The companion (ICliObj) fields and methods other client code reads by raw offset in
     // retail: +0x10 the envmap material name (CacheString), +0x20 the material path list, and
@@ -82,30 +45,6 @@ namespace Archetype
     // FUN_00406c50 -- recompute the companion's m_LODPick from its bound archetype (kept as is
     // while that archetype is not loaded). Thiscall on the companion in retail.
     void CliObjRecomputeLODPick(ICliObj* companion, float const* blendSource);
-    // FUN_004022b0 (cdecl) -- store the two ArchLod globals: DAT_00616470 (byte) and
-    // DAT_006101d4 (float, the LOD distance scale). Caller: the level_of_detail apply
-    // LAB_005b4560.
-    void CliObjSetArchLODGlobals(unsigned char mute, float scale);
-    // FUN_004022d0 (cdecl) -- *OutScale = DAT_006101d4 when OutScale is not null; returns the
-    // byte DAT_00616470. Caller: the gameobj draw submit FUN_00539980.
-    unsigned char CliObjGetArchLODGlobals(float* outScale);
-
-    // freelancer.exe FUN_004023f0 node: 0x34, next at +0x30, CRC at +0x24.
-    struct FLODNode
-    {
-        float ranges[8];
-        float terminator;
-        unsigned objCRC;
-        unsigned char unk28;    // 0 at creation (FUN_00402310 / FUN_004023f0); 1 on the head and
-                                // the matched node once applied (.text:00401fbe); no reader found
-        int minSpecLOD;
-        FLODNode* next;
-    };
-
-    static_assert(sizeof(FLODNode) == 0x34, "LOD node sizeof 0x34");
-    static_assert(offsetof(FLODNode, objCRC) == 0x24, "LOD CRC +0x24");
-    static_assert(offsetof(FLODNode, minSpecLOD) == 0x2C, "MinSpecLOD +0x2C");
-    static_assert(offsetof(FLODNode, next) == 0x30, "LOD next +0x30");
 
     // Distance / FX record at +0x44 (stride 0x24). EffectArch id list + live instances.
     // Layout from FUN_00555810 / 00555860 / 005559c0 (not StarSys code).

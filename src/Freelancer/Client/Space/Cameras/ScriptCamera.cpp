@@ -163,7 +163,7 @@ unsigned long DACOM_API CScriptCamSink::AddRef()
 
 unsigned long DACOM_API CScriptCamSink::Release()
 {
-    // LAB_0041a800, shared with FRoomBatcherSink::Release (RoomControl.cpp). An UNSIGNED
+    // LAB_0041a800, shared with CRoomBatcherSink::Release (MaterialLib.cpp). An UNSIGNED
     // compare: only an exact zero skips the decrement.
     if (m_RefCount != 0)
         --m_RefCount;

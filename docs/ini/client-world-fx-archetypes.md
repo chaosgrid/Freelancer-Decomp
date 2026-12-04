@@ -37,13 +37,13 @@ The companion class is chosen by the section kind ([FCliObjFactory::Create, CliA
 
 ## 1. `[LOD]` section
 
-[ApplyLodSection, CliArch.cpp:177](../../src/Freelancer/Client/Common/CliArch.cpp#L177). Each `[LOD]` block describes the LOD ranges of one sub-object of the model.
+[ApplyLodSection, ArchLod.cpp:177](../../src/Freelancer/Client/Common/Graphics/ArchLod.cpp#L177). Each `[LOD]` block describes the LOD ranges of one sub-object of the model.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `obj` | str (whole value) | - | Starts a new LOD node for the sub-object with this name (its CRC-32 is stored). **Only the last `obj` of a block is kept**; earlier nodes of the same block are dropped. `LODranges` before the first `obj` apply to an anonymous node (CRC 0). | [L185](../../src/Freelancer/Client/Common/CliArch.cpp#L185) |
-| `LODranges` | up to 8 floats | - | Camera distances at which each successive LOD level of the model is used; the list is closed with -1 internally. At the end of a `[LOD]` block a node whose first range is negative is discarded. Fewer than three values set `MinSpecLOD` to 0. | [L146](../../src/Freelancer/Client/Common/CliArch.cpp#L146) |
-| `MinSpecLOD` | int | 1 | LOD level capped on minimum-spec machines; applies to the current node, so it must follow `obj`/`LODranges`. Ignored when there is no node yet. | [L166](../../src/Freelancer/Client/Common/CliArch.cpp#L166) |
+| `obj` | str (whole value) | - | Starts a new LOD node for the sub-object with this name (its CRC-32 is stored). **Only the last `obj` of a block is kept**; earlier nodes of the same block are dropped. `LODranges` before the first `obj` apply to an anonymous node (CRC 0). | [L185](../../src/Freelancer/Client/Common/Graphics/ArchLod.cpp#L185) |
+| `LODranges` | up to 8 floats | - | Camera distances at which each successive LOD level of the model is used; the list is closed with -1 internally. At the end of a `[LOD]` block a node whose first range is negative is discarded. Fewer than three values set `MinSpecLOD` to 0. | [L146](../../src/Freelancer/Client/Common/Graphics/ArchLod.cpp#L146) |
+| `MinSpecLOD` | int | 1 | LOD level capped on minimum-spec machines; applies to the current node, so it must follow `obj`/`LODranges`. Ignored when there is no node yet. | [L166](../../src/Freelancer/Client/Common/Graphics/ArchLod.cpp#L166) |
 
 `LODranges` and `MinSpecLOD` are also accepted directly inside a record (section 2) and then apply to the record's default node.
 

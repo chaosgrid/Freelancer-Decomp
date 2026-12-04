@@ -594,6 +594,12 @@
     <ClCompile Include="Client\Common\CliArch.cpp">
       <Filter>Common</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\ArchLod.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Graphics\MaterialLib.cpp">
+      <Filter>Common\Graphics</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Common\Graphics\VisEffectArch.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
@@ -1354,6 +1360,12 @@
     </ClInclude>
     <ClInclude Include="Client\Common\CliArch.h">
       <Filter>Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\ArchLod.h">
+      <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Graphics\MaterialLib.h">
+      <Filter>Common\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\CliVc6Vector.h">
       <Filter>Common</Filter>

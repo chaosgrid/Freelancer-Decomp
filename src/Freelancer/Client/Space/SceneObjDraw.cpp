@@ -16,7 +16,7 @@
 #include "Common/Heap.h"
 #include "Common/Solar.h"
 #include "Space/Objects/ClientShipGameobj.h"
-#include "Common/CliArch.h" // CliObjGetArchLODGlobals (FUN_004022d0), CliObjEnvmapMaterial
+#include "Common/CliArch.h" // CliObjEnvmapMaterial
 #include "Space/Environment/CliAsteroid.h"
 #include "Space/Environment/NebulaEffect.h"
 #include "Space/Effects/CliLauncher.h" // EffectCompanion::Clear (FUN_00502d90)

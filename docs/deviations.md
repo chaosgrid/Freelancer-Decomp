@@ -124,7 +124,7 @@ Code: freelancer.exe / SPACE_OBJ (`src/Freelancer/Client/Common/CliArch.cpp`).
 
 The base `Inherit` `LAB_00406970` (`FCliObj::Inherit`, `CliArch.cpp:1464`) first copies fields member by member (the donor's `+0x04` lands in the recipient). Then it calls `FUN_00402500(&this->LodHead, Src->LodHead)` (`0x00402500..0x00402575`). If this gives `*Dest == Source`, retail frees the donor's shared LOD chain (`0x00402510..0x00402520`) and then reads the freed nodes (`0x00402550`, `0x00402565`). This is a use-after-free, and its outcome depends on the MSVCRT heap. Either way the recipient is left with an empty chain (`*Dest` = null, the copies are lost) and the donor with a dangling pointer.
 
-The port (`CopyLodChain`, `CliArch.cpp:858`) does not free the chain in the only differing case, `*Dest == Source != null`. The recipient gets the same result (empty), and the donor keeps a live chain. The port builds no copies of the nodes at all, while retail builds them and loses them. Every caller still sees the same empty list, and nothing leaks.
+The port (`CopyLodChain`, `ArchLod.cpp:858`) does not free the chain in the only differing case, `*Dest == Source != null`. The recipient gets the same result (empty), and the donor keeps a live chain. The port builds no copies of the nodes at all, while retail builds them and loses them. Every caller still sees the same empty list, and nothing leaks.
 
 On every other path (`*Dest != Source`) the port frees the destination's chain and leaves the slot null. This is also retail's result: its copies are unreachable and leaked.
 
