@@ -75,7 +75,7 @@ struct ICameraControl : IDAComponent
 };
 
 // "1.11_IScriptControl" -- a sub-scene entity's control: thorn.dll's own script engine
-// answers it (FScriptEngine facet +8, offset 8 in the {IID, offset} table .rdata:06f5b010),
+// answers it (CScriptEngine facet +8, offset 8 in the {IID, offset} table .rdata:06f5b010),
 // and the parent scene drives the sub-scene through it (ThornScene.cpp). Seven slots: the
 // engine's abstract-base table .rdata:06f5ae04 and its final table .rdata:06f5ad18 both end
 // after slot 6 (the next dword is the following table). Slots 3..6 are adjustor thunks

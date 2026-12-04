@@ -215,7 +215,7 @@ Read by code:
 - Common.dll, `DeviceTRC::DeviceTRC` (`src/Common/Text/TextRenderContext.cpp`): `ClipRect`, which `get_clip_rect` returns when `GetClipRgn` fails or there is no device context.
 - ReadFile.dll, `SeekFile` (`src/ReadFile/FileSystemBase.cpp`): the high dword of the size for a seek from the end when `GetFileSize` fails.
 - RendComp.dll, `FLodSet::Resize` (`src/RendComp/RenderManager.cpp`, `FUN_06c31f30`): the switch floats; a multi-level set without a `Switch2` file reads `Switch[1]`.
-- RP9.dll, `FDirectX9::GetTextureDim` (`src/RP9/Texture.cpp`): the surface descriptor when `GetLevelDesc` fails.
+- RP9.dll, `CDirectX9::GetTextureDim` (`src/RP9/Texture.cpp`): the surface descriptor when `GetLevelDesc` fails.
 - RemoteServer.dll, `RPCHandleServerPacket` (`src/RemoteServer/ServerPacketReceivers.cpp`): `+0x1c` of `REPLACEMISSIONOBJECTIVE`, which the client stores as the objective's state.
 - Thorn.dll, `LoadPointsInternal` of the spline path (`src/Thorn/SplinePath.cpp`): for a path of one point, retail grows the point vector with an unwritten stack fill that the start point reads as its second point; the port's storage is zeros. The case of 0 points is listed in [retail_bugs_fixed.md](retail_bugs_fixed.md).
 - SoundManager.dll, `FSoundManager::StartupDevice` (`src/SoundManager/SoundManager.cpp`): retail copies the default algorithm name into its buffer only after it obtained a profile parser, so without a parser it compares an unwritten buffer. The port fills the buffer before it asks for the parser.

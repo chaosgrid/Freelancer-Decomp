@@ -220,7 +220,7 @@ Header dispatch:
 
 | Header | Handling | Source |
 |---|---|---|
-| `Room`, `Room_Info` | room information block (5.1) | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L391) |
+| `Room`, `Room_Info` | room information block (5.1) | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L390) |
 | `Room_Sound`, `Sound` | sound block (5.3) | same |
 | `Camera` | camera block (5.2) | same |
 | `CharacterPlacement` | start-script binding (5.4) | same |
@@ -236,13 +236,13 @@ Defaults come from `RoomData::clear()`: both loop flags true, ambient colour (1,
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `set_script` | path | none | Whole value; a Thorn scene script (`.thn`, not INI) loaded with `ThornScriptLoad`. Its entities supply the room's props, lights, cameras and setpoints (placements for characters whose setpoint names follow the `zs`/`zg` convention). No script means no props at all. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L779) |
+| `set_script` | path | none | Whole value; a Thorn scene script (`.thn`, not INI) loaded with `ThornScriptLoad`. Its entities supply the room's props, lights, cameras and setpoints (placements for characters whose setpoint names follow the `zs`/`zg` convention). No script means no props at all. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L778) |
 | `animation` | string | none | Repeatable. Appends a looping animation name. At most 32 are stored; a 33rd is not bounds-checked in retail. | same |
 | `animation_oneshot` | string | none | Repeatable. As `animation`, played once. | same |
 | `goodscart_script` | path[, priority] | none | `[0]` script, optional `[1]` priority name (hashed; passed through `RtcSlider::validate_setting`, which accepts everything). | same |
 | `cutoff_shadow_z` | float | off | `[0]`; presence turns the cut-off on. | same |
 | `extra_shadow_height_offset` | float | 0.0 | `[0]`. | same |
-| `scene` | list | none | Repeatable ambient script: `scene = [all,] ambient\|traffic\|once, script.thn [, priority]`. A leading `all` (case-insensitive) is dropped. After that exactly 2 or 3 values are required (else an error is logged and the line ignored). Type: `ambient` = 1, `traffic` = 2 (logged as obsolete but stored), `once` = 3; any other word logs an error and the line is ignored. Third value = priority name (hashed). Values are copied into 256-byte buffers without a length check. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L871) |
+| `scene` | list | none | Repeatable ambient script: `scene = [all,] ambient\|traffic\|once, script.thn [, priority]`. A leading `all` (case-insensitive) is dropped. After that exactly 2 or 3 values are required (else an error is logged and the line ignored). Type: `ambient` = 1, `traffic` = 2 (logged as obsolete but stored), `once` = 3; any other word logs an error and the line is ignored. Third value = priority name (hashed). Values are copied into 256-byte buffers without a length check. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L884) |
 | `mesh`, `background_script`, `background_script_oneshot`, `mission_vendor_type`, `goodscart_script_fighter`, `goodscart_script_elite`, `goodscart_script_freighter`, `is_outside` | any | n/a | Obsolete: warning only. | same |
 | `news_material` | any | n/a | Obsolete: logged as an **error**. | same |
 
@@ -250,14 +250,14 @@ Defaults come from `RoomData::clear()`: both loop flags true, ambient colour (1,
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `name` | string | none | Camera name chosen for the room. The names `debug_detailtest`, `debug_straight_up`, `debug_anim` install fixed built-in poses; any other name selects the first camera of that name found in the `set_script` scene. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1099) |
+| `name` | string | none | Camera name chosen for the room. The names `debug_detailtest`, `debug_straight_up`, `debug_anim` install fixed built-in poses; any other name selects the first camera of that name found in the `set_script` scene. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1098) |
 | `index`, `near_plane`, `far_plane` | any | n/a | Obsolete: warning only. | same |
 
 ### 5.3 `[Room_Sound]` / `[Sound]`
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `music` | id[, word] | none | `[0]` music id (hashed). `[1]`, if present and equal to `oneshot` (case-insensitive), turns looping off; any other `[1]` leaves looping on. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L978) |
+| `music` | id[, word] | none | `[0]` music id (hashed). `[1]`, if present and equal to `oneshot` (case-insensitive), turns looping off; any other `[1]` leaves looping on. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L977) |
 | `ambient` | id[, word] | none | As `music`, for the ambient sound. | same |
 
 ### 5.4 `[CharacterPlacement]`
@@ -266,7 +266,7 @@ Does not create a placement; it gives an existing setpoint-derived placement its
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `name` | string | none | Setpoint name (case-insensitive match; the last match wins). Missing logs an error. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1137) |
+| `name` | string | none | Setpoint name (case-insensitive match; the last match wins). Missing logs an error. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1136) |
 | `start_script` | string | none | Script name stored on the placement (replaces an earlier one). | same |
 | `zoom_in`, `zoom_out` | any | n/a | Obsolete: logged as errors. | same |
 
@@ -278,7 +278,7 @@ Every block appends one placement (even an empty one).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `name` | string | none | Setpoint name; its frame and name are copied into the placement. An unknown setpoint is an error. Both headers. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1137) |
+| `name` | string | none | Setpoint name; its frame and name are copied into the placement. An unknown setpoint is an error. Both headers. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1136) |
 | `landing_script` | string | none | Player-ship only. | same |
 | `launching_script` | string | none | Player-ship only. | same |
 
@@ -288,7 +288,7 @@ Every block appends one hotspot (button), even an empty one.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `name` | string | none | Hotspot name. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1137) |
+| `name` | string | none | Hotspot name. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1136) |
 | `behavior` | enum | -1 | Case-insensitive; only the first token (split at `,` `;` `/` space) is compared. Values: `ExitDoor`=1, `NewsVendor`=2, `MissionVendor`=3, `Launch`=4, `StartDealer`=5, `FrontDesk`=6, `StartShipDealer`=7, `StartEquipDealer`=8, `MoveRight`=9, `MoveLeft`=10, `VirtualRoom`=11, `Repair`=12. An unknown word stores -1 without any message. | same |
 | `room_switch` | string | none | Room to switch to. | same |
 | `virtual_room` | string | none | Virtual room name. | same |

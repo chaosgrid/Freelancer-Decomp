@@ -19,9 +19,9 @@
 // spawned object through identity slot 19; RoomObject's ambient override (FUN_00559590) reads the
 // colour at +0x6c of the scene it was given.
 //
-// NAME. The C++ name is the RTTI name, Thorn_Scene, with the F prefix. It is an exe-only class
+// NAME. The C++ name is the RTTI name, Thorn_Scene, with the C prefix. It is an exe-only class
 // (its RTTI and vtable live in freelancer.exe) and must not be confused with thorn.dll's own
-// scene, FThornScene (src/Thorn/ThornScene.h) -- nothing crosses between the two.
+// scene, ThornScene (src/Thorn/ThornScene.h) -- nothing crosses between the two.
 
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "ThornComponent.h"

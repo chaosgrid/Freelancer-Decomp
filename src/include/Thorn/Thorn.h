@@ -9,7 +9,7 @@
 #include "DACOM/DACOM.h"
 #include "Math/Math3D.h"
 
-// 8-slot IMotionPath (SplinePath.cpp FSplinePath). T is the path parameter.
+// 8-slot IMotionPath (SplinePath.cpp CSplinePath). T is the path parameter.
 struct IMotionPath : IDAComponent
 {
     virtual Genresult DACOM_API GetTransformAt(float t, Transform* outXform) = 0;      // 3  RET 0xC, 3x3 + pos

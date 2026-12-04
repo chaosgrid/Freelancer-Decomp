@@ -251,7 +251,7 @@ namespace AlchemyImpl
 
         // The class tables (+0x54, after the base table): basic 0x06255b70, rect
         // 0x06256aa0, perp 0x06256890, oriented 0x062565b8, dust 0x06255918, beam
-        // 0x062555c0, particle 0x06256780, mesh 0x06256298.
+        // 0x062555c0.
         const NodePropertyRow g_BasicPropertyRows[] = {
             {"Appearance_LODCurve", 0x0C53B008U, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 100.0f},
             {"BasicApp_TriTexture", 0xF863872E, FX_PROP_BOOL, 0.0f, 0.0f},

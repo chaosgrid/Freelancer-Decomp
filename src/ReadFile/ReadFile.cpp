@@ -10,7 +10,7 @@
 // the declarations are in ReadFileInternal.h. The ABI (IFileSystem, ISearchPath, IDataBuffer)
 // is src/include/ReadFile/ReadFile.h; the object contracts are in docs/re/readfile.md.
 //
-// Retail: ReadFile.dll, Src\DOSFile\ReadFile\BaseUTF.cpp (the UTF file system).
+// Retail: ReadFile.dll.
 
 #include "ReadFileInternal.h"
 

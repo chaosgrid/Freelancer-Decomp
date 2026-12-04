@@ -118,7 +118,18 @@ namespace
         }
         return MatchUTFStarQuestion(preparedName, preparedPattern);
     }
+} // namespace
 
+unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset)
+{
+    unsigned long value = 0;
+    std::memcpy(&value, base + offset, sizeof(value));
+    return value;
+}
+
+// Helpers local to this file.
+namespace
+{
     // A packed UTF time (low word = DOS date, high word = DOS time) through
     // DosDateTimeToFileTime, as LAB_06b71e30 and LAB_06b71c70 do; the BOOL result is ignored.
     void UTFPackedToFileTime(unsigned long packed, FILETIME* out)
@@ -137,13 +148,6 @@ namespace
         return nullptr;
     }
 } // namespace
-
-unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset)
-{
-    unsigned long value = 0;
-    std::memcpy(&value, base + offset, sizeof(value));
-    return value;
-}
 
 UTFWalker::UTFWalker(bool node2CIn)
     : m_Node2C(node2CIn), m_View(nullptr), m_RootHandle(nullptr), m_Strings(nullptr),

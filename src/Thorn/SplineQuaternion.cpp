@@ -1,7 +1,8 @@
 // The quaternion and look-at helpers of the Thorn spline paths: the quaternion log, exp and
 // squad control points behind EvalCrOrientation (the Catmull-Rom orientation evaluator), and
 // BuildLookAtFromTangent (the look-at frame of a tangent). CSplinePath (SplinePath.cpp) calls
-// the two; the quaternion core they use (AcquireSplineCoreMathEngine, CoreQuatSlerp) is there.
+// the two; the quaternion core they use (AcquireSplineCoreMathEngine, CoreQuatSlerp,
+// CoreQuatSlerpWithMath) is there.
 // Declared in ThornInternal.h.
 //
 // Retail: Thorn.dll, Src\THORN\SplinePath.cpp.

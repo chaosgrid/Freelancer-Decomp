@@ -58,7 +58,7 @@ The boundary between Lua and C++:
 
 ## Scene, events, ownership
 
-`FScriptEngine` owns `FThornScene`: the entity registry and the master collection of events. Pending and active events hold borrowed references. Separate time nodes own the stop times. The order of active events takes the dependencies between entities into account.
+`CScriptEngine` owns `ThornScene`: the entity registry and the master collection of events. Pending and active events hold borrowed references. Separate time nodes own the stop times. The order of active events takes the dependencies between entities into account.
 
 A callback may change the scene during traversal. The selected node, its payload and the saved receiver therefore have different lifetimes. Looking up by key again after a callback does not replace reading the selected node.
 
@@ -70,13 +70,13 @@ The concrete descriptor owner type (`DescriptorOwnerType`) stays as it was set a
 
 Binding connects an entity created by the script to a DACOM object supplied by the client.
 
-- `FThornScene::Attach` finds the entity and requests the needed controls (`Controls.h`) through `QueryInterface`. Events read the stored QI references. The raw `EngineObj` does not replace them and gets no `AddRef` because of `Attach`.
+- `ThornScene::Attach` finds the entity and requests the needed controls (`Controls.h`) through `QueryInterface`. Events read the stored QI references. The raw `EngineObj` does not replace them and gets no `AddRef` because of `Attach`.
 - `DescriptorOwnerType` chooses the set of controls.
 - A repeated bind releases the previous reference immediately before the QI. The references belong to the entity. A bind may be partial: one control present and the others absent.
 - `ATTACH_ENTITY` changes the link and the relative transform of entities that already exist. `CONNECT_HARDPOINTS` passes the names of two hardpoints through the compound control. These are different operations. `parent_hardpoint` belongs to CONNECT.
 - `Detach` does the specific unbind. `Attach(null)` does not replace it.
 - Unbinding and deleting an entity are different cleanup sequences. Unbinding CAMERA or MONITOR removes the mutual monitor links. Deletion separately owns the local nodes. The destructor is not a repeated `Detach`.
-- The scene coordinate system is a live owner, and entities and events hold borrowed references to it. It differs from the geo control of an external object. The geo and script facets of `FScriptEngine` share one identity, and they are not interchangeable.
+- The scene coordinate system is a live owner, and entities and events hold borrowed references to it. It differs from the geo control of an external object. The geo and script facets of `CScriptEngine` share one identity, and they are not interchangeable.
 
 ## Curves and paths
 
@@ -90,7 +90,7 @@ Curve data is in three places: a map by signed ID (`FParamKeyStorage`), a key li
 
 The calling event sets the wrapping period, not the curve. The public result is a `float`. Inside the port, the value between the evaluation and its user is passed as an extended value (`FThornExtendedProgress`). This is internal to the port and is not the layout of an object of the original.
 
-`FSplinePath` (`SplinePath.cpp`) stores control points separately from ghost points, lookup tables and orientation data. Changing the points or the OPEN/CLOSED mode requires a consistent rebuild. `IMotionPath` reads the path, and `IPersistString` loads and saves its string form. Both are facets of the same owner.
+`CSplinePath` (`SplinePath.cpp`) stores control points separately from ghost points, lookup tables and orientation data. Changing the points or the OPEN/CLOSED mode requires a consistent rebuild. `IMotionPath` reads the path, and `IPersistString` loads and saves its string form. Both are facets of the same owner.
 
 The MOTION_PATH entity stores the saved persist descriptor and the runtime `IMotionPath` reference separately. Do not merge them. They have different QI paths and different lifetimes.
 
