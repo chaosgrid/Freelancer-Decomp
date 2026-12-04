@@ -605,11 +605,11 @@ CMissionScript::CMissionScript(unsigned int const* inControllerID,
     // Retail stores 0 (06eb7793); the port stores freelancer.ini [Developer]
     // missions_cannot_fail (0 when absent).
     , m_IgnoreFail(ContentMissionsCannotFail())
-    , m_CampaignSlotCurrent(0)
-    , m_CampaignSlotSucceed(0)
+    , m_StartChapter(0)
+    , m_JoinedChapter(0)
     , m_StoryCue(0)
     , m_TitleStringID(0)
-    , m_AcceptedObjectiveIDs(0)
+    , m_JoinSaveStringID(0)
     , m_CutsceneActive(0)
     , m_RepPopUpShown(0)
     , m_RepPopUpArmed(0)
@@ -732,13 +732,13 @@ void CMissionScript::RevertStaticCam()
     SpacePopSetGcsClampEnabled(0);
 }
 
-void CMissionScript::SetChapter(int slotCurrent, int slotSucceed, unsigned int inTitleStringID,
-                                unsigned int value2c4)
+void CMissionScript::SetChapter(int startChapter, int joinedChapter, unsigned int titleStringID,
+                                unsigned int joinSaveStringID)
 {
-    m_CampaignSlotCurrent = slotCurrent;
-    m_CampaignSlotSucceed = slotSucceed;
-    m_TitleStringID = inTitleStringID;
-    m_AcceptedObjectiveIDs = value2c4;
+    m_StartChapter = startChapter;
+    m_JoinedChapter = joinedChapter;
+    m_TitleStringID = titleStringID;
+    m_JoinSaveStringID = joinSaveStringID;
 }
 
 void CMissionScript::LoadMissionINI(char const* iniPath)
@@ -781,7 +781,7 @@ void CMissionScript::ApplyDesiredMissionState()
         return;
     OnMissionSucceed();
     if (m_StoryEvents != nullptr)
-        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_SUCCEEDED, (unsigned int)m_CampaignSlotSucceed, m_ControllerID);
+        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_SUCCEEDED, (unsigned int)m_JoinedChapter, m_ControllerID);
 }
 
 // FUN_06eb9760: the default mad lib 1 becomes 0x4cf.
@@ -1338,7 +1338,7 @@ void CMissionScript::OnOfferResponse(void const* messageParms)
     }
     DispatchTriggerEvent(&eventID, messageParms);
     if (m_StoryEvents != nullptr)
-        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_CampaignSlotSucceed, m_ControllerID);
+        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_JoinedChapter, m_ControllerID);
     // Another live mission of the player is destroyed and left.
     unsigned int const liveMission = m_PlayerState->GetLiveMission();
     if ((liveMission & ID_VALUE_MASK) != 0 && liveMission != m_ControllerID)
@@ -1356,7 +1356,7 @@ void CMissionScript::OnOfferResponse(void const* messageParms)
     // The group joins this mission (FUN_06f488b0).
     IDString noVnpc;
     noVnpc.Clear();
-    m_PlayerState->JoinMissionAsGroup(m_ControllerID, 0, &noVnpc, true, m_AcceptedObjectiveIDs);
+    m_PlayerState->JoinMissionAsGroup(m_ControllerID, 0, &noVnpc, true, m_JoinSaveStringID);
 }
 
 // FUN_06eba720.
@@ -1667,7 +1667,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                     objectiveIDs.Clear();
                     m_PlayerState->JoinMissionAsGroup(m_ControllerID, 0, &objectiveIDs, false, 0);
                     if (m_StoryEvents != nullptr)
-                        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_CampaignSlotSucceed,
+                        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_JoinedChapter,
                                                     m_ControllerID);
                     continue;
                 }

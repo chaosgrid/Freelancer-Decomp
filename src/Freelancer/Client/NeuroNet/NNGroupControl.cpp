@@ -31,6 +31,7 @@
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
 #include "Server/Pub.h"
+#include "Server/GroupChat.h"   // BaseGroupMessage::Type (the group control messages)
 #include "Server/IServer.h"
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"

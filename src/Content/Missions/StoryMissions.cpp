@@ -221,7 +221,7 @@ namespace
             IDString vnpc;
             vnpc.Clear();
             m_PlayerState->JoinMissionAsGroup(m_ControllerID, 0, &vnpc, false, 0);
-            m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_CampaignSlotSucceed,
+            m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_JoinedChapter,
                                         m_ControllerID);
             SpacePopSetAttackClamp(1);                // DAT_06fd1c78 = 1
             m_BaseEnterHandled = 1;
@@ -272,7 +272,7 @@ namespace
         IDString vnpc;
         vnpc.Clear();
         m_PlayerState->JoinMissionAsGroup(m_ControllerID, 0, &vnpc, false, 0);
-        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_CampaignSlotSucceed,
+        m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, (unsigned int)m_JoinedChapter,
                                     m_ControllerID);
         SpacePopSetAttackClamp(1);                    // DAT_06fd1c78 = 1
         // CMissionScript::RemoveRTC = FUN_06eba430.
@@ -294,10 +294,10 @@ namespace
     // One of the chapters Mission_02 .. Mission_12: the four SetChapter values and the mission ini.
     struct StoryChapterRow
     {
-        int slotCurrent;
-        int slotSucceed;
+        int startChapter;
+        int joinedChapter;
         unsigned int titleStringID;
-        unsigned int value2c4;
+        unsigned int joinSaveStringID;
         char const* iniPath;
     };
 
@@ -327,7 +327,7 @@ namespace
                         StoryChapterRow const& row)
             : CMissionScript(id, parms)
         {
-            SetChapter(row.slotCurrent, row.slotSucceed, row.titleStringID, row.value2c4);
+            SetChapter(row.startChapter, row.joinedChapter, row.titleStringID, row.joinSaveStringID);
             LoadMissionINI(row.iniPath);
         }
     };

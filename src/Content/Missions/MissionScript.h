@@ -151,7 +151,8 @@ struct CMissionScript : CMissionObject
     virtual void ApplyDesiredMissionState();
 
     // The per-mission ctor stores (+0x2b4, +0x2b8, +0x2c0, +0x2c4).
-    void SetChapter(int slotCurrent, int slotSucceed, unsigned int inTitleStringID, unsigned int value2c4);
+    void SetChapter(int startChapter, int joinedChapter, unsigned int titleStringID,
+                    unsigned int joinSaveStringID);
     // The tail of every mission ctor: FUN_06f24280 (open the DATA-relative ini; the result is
     // not tested), then LoadMission.
     void LoadMissionINI(char const* iniPath);
@@ -225,14 +226,21 @@ struct CMissionScript : CMissionObject
     // [Developer] missions_cannot_fail there (ContentMissionsCannotFail).
     unsigned char m_IgnoreFail; // +0x2b0: when 1, SetDesiredMissionState drops FAIL requests (06eb9730); only the ctor
                                // writes it (0 in retail)
-    int m_CampaignSlotCurrent;                                  // +0x2b4 (mission ctor)
-    int m_CampaignSlotSucceed;                                  // +0x2b8 (mission ctor)
+    // +0x2b4 (mission ctor): the story chapter that starts this mission (CStory::StartMission's
+    // STORY_CHAPTER_MISSIONxx). No reader in content.dll.
+    int m_StartChapter;
+    // +0x2b8 (mission ctor): the chapter reported to the story (OnMissionEvent) when the group
+    // joins the mission and when it succeeds; CStory sets it as the mission number.
+    int m_JoinedChapter;
     int m_StoryCue;                                             // +0x2bc "story_cue" (ctor 0)
     // +0x2c0: 0x5528 + 0xc8 per story mission, written by each mission ctor (SetChapter,
     // 06ea18ec ..); no reader in content.dll.
     unsigned int m_TitleStringID; // +0x2c0: the story mission's title string id (21800 + 200 per mission), set by the
                                 // ctors; no reader
-    unsigned int m_AcceptedObjectiveIDs;                                 // +0x2c4 objective ids of the accepted offer
+    // +0x2c4 (mission ctor): string id of the description of the save made when the group joins
+    // the mission (JoinMissionAsGroup -> pub::Player::SetMsnID notify -> MISSIONSAVEA ->
+    // PlayerData::MissionSave's descripStrID); 32000 + 100 per story mission.
+    unsigned int m_JoinSaveStringID;
     // +0x2c8 (ctor 0): set with the cutscene clamps by Act_CallThorn / Act_StaticCam, cleared
     // by RevertStaticCam. No reader in TU21.
     unsigned char m_CutsceneActive;

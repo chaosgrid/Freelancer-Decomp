@@ -85,9 +85,10 @@ namespace
     };
 
     // FUN_06eeec50: stricmp chain in this order; each name has its own operator new
-    // size (GameSupport 8, SpaceSupport 4, BaseSupport 8, DestroyMission 0x29c,
-    // SpacePop 8, BasePop 0x1c, StoryLauncher 8, Story 0x3c, Mission_01a 0x440,
-    // Mission_01b 0x330, Mission_02..13 and GenericMission 0x32c) and its own ctor.
+    // size in the original (GameSupport 8, SpaceSupport 4, BaseSupport 8, DestroyMission
+    // 0x29c, SpacePop 8, BasePop 0x1c, StoryLauncher 8, Story 0x3c, Mission_01a 0x440,
+    // Mission_01b 0x330, Mission_02..13 and GenericMission 0x32c; the port's objects have
+    // their own sizes) and its own ctor.
     // A failed new or an unknown name returns 0; first match wins.
     FactoryEntry const g_Factories[] = {
         { "GameSupport", &CreateGameSupport },
