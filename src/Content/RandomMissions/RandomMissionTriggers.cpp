@@ -7,6 +7,7 @@
 
 #include "RandomMissionRuntime.h"
 
+#include "RandomMissionEvents.h"        // RmIsEnterEvent, RmControllerOf, RmMessageOf
 #include "NPCs/ContentShipBase.h"           // CContentShipBase (CContentPlayerShip's base)
 #include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance
 #include "Core/ContentMessageRouter.h"   // g_MessageRouter (DAT_06fcf254)
@@ -22,11 +23,6 @@ unsigned int const RM_MSG_TRIGGER_FIRED = CStateMachineMessage::GenerateUniqueMe
 
 namespace
 {
-    bool RmTriggerIsForCurrentState(CStateMachine const* machine, CStateMachineMessage const* message)
-    {
-        return message->m_DeliveryState == -1 || machine->GetState() == message->m_DeliveryState;
-    }
-
     // The inline squared distance of both proximity triggers, summed in retail's order on the
     // FPU.
     double RmTriggerDistanceSq(CContentPlayerState const* player, Vector const& center)
@@ -102,8 +98,7 @@ void CRmTrigger::SetActivator(unsigned int inActivator)
 // LAB_06f71100.
 bool CRmTrigger::OnIdle(CSMEventData const* event, int const& state)
 {
-    if (state == RM_TRIGGER_IDLE && event->GetEventType() < SMET_CONTROLLER &&
-        event->GetEventType() == SMET_ENTER)
+    if (state == RM_TRIGGER_IDLE && RmIsEnterEvent(event))
     {
         SetState(RM_TRIGGER_ARMED);
         return true;
@@ -114,8 +109,7 @@ bool CRmTrigger::OnIdle(CSMEventData const* event, int const& state)
 // LAB_06f71140. An unordered m_RearmDelay re-arms at once.
 bool CRmTrigger::OnFired(CSMEventData const* event, int const& state)
 {
-    if (state != RM_TRIGGER_FIRED || event->GetEventType() >= SMET_CONTROLLER ||
-        event->GetEventType() != SMET_ENTER)
+    if (state != RM_TRIGGER_FIRED || !RmIsEnterEvent(event))
         return false;
     Fire();
     if (m_OneShot)
@@ -134,11 +128,8 @@ bool CRmTrigger::OnFired(CSMEventData const* event, int const& state)
 // True for every heartbeat in state 3.
 bool CRmTrigger::OnRearmWait(CSMEventData const* event, int const& state)
 {
-    // A type 4 event's int +0x08 is the controller message id, cast back after the type test.
-    if (state != RM_TRIGGER_REARM_WAIT || event->GetEventType() != SMET_CONTROLLER ||
-        (pub::Controller::Message)(
-            static_cast<CSMControllerEvent const*>(event)->m_ControllerID) !=
-            pub::Controller::Message::HEARTBEAT)
+    if (state != RM_TRIGGER_REARM_WAIT ||
+        RmControllerOf(event, pub::Controller::Message::HEARTBEAT) == nullptr)
         return false;
     double const now = GetContentGameTime();
     double const delay = (double)m_RearmDelay;
@@ -185,11 +176,8 @@ CRmProximityTrigger::CRmProximityTrigger(unsigned int inCookie, unsigned int inO
 // LAB_06f713f0. The system record is not null-tested. True for every heartbeat in state 1.
 bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
-    // A type 4 event's int +0x08 is the controller message id, cast back after the type test.
-    if (state != RM_TRIGGER_ARMED || event->GetEventType() != SMET_CONTROLLER ||
-        (pub::Controller::Message)(
-            static_cast<CSMControllerEvent const*>(event)->m_ControllerID) !=
-            pub::Controller::Message::HEARTBEAT)
+    if (state != RM_TRIGGER_ARMED ||
+        RmControllerOf(event, pub::Controller::Message::HEARTBEAT) == nullptr)
         return false;
     for (std::vector<CContentPlayerState*>::const_iterator it = m_Players->begin();
          it != m_Players->end(); ++it)
@@ -223,16 +211,13 @@ bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_ARMED)
         return false;
-    if (event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_ENTER)
+    if (RmIsEnterEvent(event))
     {
         CStateMachineMessage timeout(SMM_TIMEOUT);
         SendDelayedMessageToMe(&timeout, m_Delay, SMMS_SELF, 0);
         return true;
     }
-    if (event->GetEventType() != SMET_MESSAGE)
-        return false;
-    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->m_Message;
-    if (RmTriggerIsForCurrentState(this, message) && message->m_MessageType == SMM_TIMEOUT)
+    if (RmMessageOf(this, event, SMM_TIMEOUT) != nullptr)
     {
         SetState(RM_TRIGGER_FIRED);
         return true;
@@ -259,11 +244,8 @@ CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
 // LAB_06f71740. 1e10 is DAT_06fb781c; unordered distances are neither inside nor kept.
 bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
-    // A type 4 event's int +0x08 is the controller message id, cast back after the type test.
-    if (state != RM_TRIGGER_ARMED || event->GetEventType() != SMET_CONTROLLER ||
-        (pub::Controller::Message)(
-            static_cast<CSMControllerEvent const*>(event)->m_ControllerID) !=
-            pub::Controller::Message::HEARTBEAT)
+    if (state != RM_TRIGGER_ARMED ||
+        RmControllerOf(event, pub::Controller::Message::HEARTBEAT) == nullptr)
         return false;
     CContentPlayerState* last = nullptr;
     for (std::vector<CContentPlayerState*>::const_iterator it = m_Players->begin();

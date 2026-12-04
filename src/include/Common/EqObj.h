@@ -73,6 +73,23 @@ public:
         // as retail's inline construction does. Callers: SetWaypoint and the multiplayer
         // CREATESOLAR build FUN_0053ac10 (freelancer's HUD_Waypoint.cpp).
         void SetDefaults();
+
+        // Server.dll FUN_06d0a770, the stores of its compiled default constructor of this
+        // record (CreateSolar and CreateShip; LoadObject inlines its own with VibeId 0): the
+        // marking player, docking base and voice 0, VibeId -1, the costume's four part ids and
+        // accessory count 0 (the accessory ids are not written).
+        void SetEqObjDefaults()
+        {
+            markedByPlayerID = 0;
+            dockingBaseID = 0;
+            vibeID = 0xffffffff;
+            spaceCostume.m_PartIDs[0] = 0;
+            spaceCostume.m_PartIDs[1] = 0;
+            spaceCostume.m_PartIDs[2] = 0;
+            spaceCostume.m_PartIDs[3] = 0;
+            spaceCostume.m_AccessoryCount = 0;
+            voiceID = 0;
+        }
     };
 
     static_assert(offsetof(CreateParms, dockingBaseID) == 0x5c, "CEqObj::CreateParms+0x5c");

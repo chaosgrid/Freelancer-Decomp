@@ -54,8 +54,7 @@ struct BarMissionOfferData
 
     BarMissionOfferData()
     {
-        type.length = 0;
-        type.data[0] = '\0';
+        type.Clear();
     }
 };
 

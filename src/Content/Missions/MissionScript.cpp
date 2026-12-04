@@ -536,7 +536,7 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
     std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
     for (; it != m_RTCScripts.end(); ++it)
     {
-        if (strcmp(it->path, path->data) != 0)
+        if (strcmp(it->path.data, path->data) != 0)
             continue;
         if (FindContentPlayerState(m_PlayerID) == nullptr)
             continue;
@@ -690,7 +690,7 @@ void CMissionScript::StartRTCScript(MissionRTC* rtc)
     {
         CContentBase* base = m_PlayerState->GetBaseRecord();
         // Load = FUN_06ed44a0; the script's base must be the player's.
-        if (base != nullptr && script->Load(rtc->path) && base->m_BaseID == script->m_BaseID)
+        if (base != nullptr && script->Load(rtc->path.data) && base->m_BaseID == script->m_BaseID)
         {
             // A mission text without a live mission takes the loaded text id.
             if (script->m_MissionTextID != 0 && (m_PlayerState->GetLiveMission() & ID_VALUE_MASK) == 0)
@@ -907,8 +907,7 @@ void CMissionScript::LoadMission(INIReader* reader)
             if (_stricmp(reader->GetValueString(1), "Player") != 0)
                 continue;
             FixedString<0x30> speaker;
-            speaker.length = 0;
-            speaker.data[0] = '\0';
+            speaker.Clear();
             speaker = reader->GetValueString(0);
             Costume* const speakerCostume = GetMissionCostume(&speaker);
             if (speakerCostume == nullptr)
@@ -1517,12 +1516,7 @@ void CMissionScript::OnPlayerMissionChanged(unsigned int const* parms)
             CContentBase* const base = m_PlayerState->GetBaseRecord();
             if (base == nullptr)
                 continue;
-            size_t pathLength = strlen(it->path);
-            if (pathLength >= 0x80)
-                pathLength = 0x7f;
-            memcpy(restart.path, it->path, pathLength);
-            restart.path[pathLength] = '\0';
-            restart.pathLength = (unsigned int)pathLength;
+            restart.path = it->path.data;
             restart.repeatable = it->repeatable;
             base->RemoveBarScene(it->barSceneHandle, nullptr);
             it->barSceneHandle = -1;
@@ -1531,7 +1525,7 @@ void CMissionScript::OnPlayerMissionChanged(unsigned int const* parms)
             m_RTCScripts.erase(it);
             break;
         }
-        if (restart.pathLength != 0)
+        if (restart.path.length != 0)
         {
             StartRTCScript(&restart);
             m_RTCScripts.push_back(restart);
@@ -1582,7 +1576,7 @@ void CMissionScript::SaveMissionState(FILE* file)
     {
         if (scriptIt->finished != 0)
             continue;
-        fprintf(file, "rtc = %s, %s\n", scriptIt->path, scriptIt->repeatable != 0 ? "true" : "false");
+        fprintf(file, "rtc = %s, %s\n", scriptIt->path.data, scriptIt->repeatable != 0 ? "true" : "false");
     }
     std::list<MissionAmbientScene>::iterator sceneIt = m_AmbientScenes.begin();
     for (; sceneIt != m_AmbientScenes.end(); ++sceneIt)
@@ -1625,10 +1619,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                     if (!rtcReleased)
                         ReleaseRTCScripts();
                     MissionRTC script;
-                    FixedString<0x80> path;
-                    path = reader->GetValueString(0);
-                    script.pathLength = path.length;
-                    memcpy(script.path, path.data, path.length + 1);
+                    script.path = reader->GetValueString(0);
                     script.repeatable = reader->GetValueBool(1) ? 1 : 0;
                     m_RTCScripts.push_back(script);
                     rtcReleased = true;
@@ -1639,8 +1630,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                     // Retail also fills an AmbientScriptDescription on the stack that is never
                     // passed anywhere.
                     MissionAmbientScene scene;
-                    scene.path.length = 0;
-                    scene.path.data[0] = '\0';
+                    scene.path.Clear();
                     scene.handle = -1;
                     scene.roomID = 0;
                     scene.baseID = 0;

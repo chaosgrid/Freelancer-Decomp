@@ -10,6 +10,7 @@
 
 #include "RandomMissionMachine.h"
 
+#include "RandomMissionEvents.h"       // RmControllerOf, RmMessageOf, RmIsEnterEvent
 #include "Core/ContentInternal.h"        // SubtractVectors
 #include "SpaceSupport/SpacePop.h"     // the SpacePop flag and sphere accessors
 #include "Core/ContentMessageRouter.h"   // g_MessageRouter (DAT_06fcf254)
@@ -556,8 +557,7 @@ CStateMachineMessage* CRmCookieMessage::Clone() const
 // FUN_06f866a0.
 CRmSpawnRecord::CRmSpawnRecord()
 {
-    m_Name.length = 0;
-    m_Name.data[0] = '\0';
+    m_Name.Clear();
 }
 
 // FUN_06f86700 / FUN_06f87bf0.
@@ -631,12 +631,9 @@ bool CRmSolarMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (state < 0 || state != 0)
         return false;
-    CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
-    // The type 4 event's int +0x08 is the controller message id (CRandomMissionObject::
-    // HandleMissionMessage), cast back after the type test.
-    if (event->GetEventType() != SMET_CONTROLLER ||
-        (pub::Controller::Message)controller->m_ControllerID !=
-            pub::Controller::Message::OBJECT_DESTROYED)
+    CSMControllerEvent const* controller =
+        RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
+    if (controller == nullptr)
         return false;
     unsigned int const id = *static_cast<unsigned int const*>(controller->m_DataPtr);
     CRmSpawnRecord* record = m_Records.FindByID(id);
@@ -686,11 +683,9 @@ bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (state < 0 || state != 0)
         return false;
-    CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
-    // The type 4 event's int +0x08 is the controller message id, cast back after the type test.
-    if (event->GetEventType() != SMET_CONTROLLER ||
-        (pub::Controller::Message)controller->m_ControllerID !=
-            pub::Controller::Message::OBJECT_DESTROYED)
+    CSMControllerEvent const* controller =
+        RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
+    if (controller == nullptr)
         return false;
     unsigned int const id = *static_cast<unsigned int const*>(controller->m_DataPtr);
     CRmShipRecord* record = static_cast<CRmShipRecord*>(m_Records.FindByID(id));
@@ -786,76 +781,70 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
 
     // Message DAT_06fd3b6c {+0x1c loot id, +0x20 ship id}: the loot is taken from its holder
     // and created again next to the ship. Record and player are not null-tested.
-    if (event->GetEventType() == SMET_MESSAGE)
+    CStateMachineMessage const* dropMessage = RmMessageOf(this, event, RM_MSG_DROP_LOOT);
+    if (dropMessage != nullptr)
     {
-        CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->m_Message;
-        if ((message->m_DeliveryState == -1 || message->m_DeliveryState == GetState()) &&
-            message->m_MessageType == RM_MSG_DROP_LOOT)
-        {
-            CRmLootMessage const* drop = static_cast<CRmLootMessage const*>(message);
-            unsigned int const* shipID = &drop->m_Value;
-            CContentPlayerState* player = FindContentPlayerStateByShip(shipID);
-            CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Records.FindByID(drop->m_ObjectID));
-            pub::Player::RemoveCargo(record->m_HolderID, record->m_CargoSlot, 1);
+        CRmLootMessage const* drop = static_cast<CRmLootMessage const*>(dropMessage);
+        unsigned int const* shipID = &drop->m_Value;
+        CContentPlayerState* player = FindContentPlayerStateByShip(shipID);
+        CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Records.FindByID(drop->m_ObjectID));
+        pub::Player::RemoveCargo(record->m_HolderID, record->m_CargoSlot, 1);
 
-            pub::SpaceObj::LootInfo info;
-            info.systemID = 0;
-            info.equipArchID = 0;
-            info.nameID = 0;
-            info.ownerObjID = 0;
-            info.velocity = Vector{0.0f, 0.0f, 0.0f};
-            info.position = Vector{0.0f, 0.0f, 0.0f};
-            info.angularVelocity = Vector{0.0f, 0.0f, 0.0f};
-            std::memset(&info.orientation, 0, sizeof(info.orientation));
-            info.orientation.e[0][0] = 1.0f;
-            info.orientation.e[1][1] = 1.0f;
-            info.orientation.e[2][2] = 1.0f;
-            info.units = 0;
-            info.hitPtsScale = 0.0f;
-            info.canAITractor = 1;
-            info.mission = 0;
-            info.markForPlayer = 0;
+        pub::SpaceObj::LootInfo info;
+        info.systemID = 0;
+        info.equipArchID = 0;
+        info.nameID = 0;
+        info.ownerObjID = 0;
+        info.velocity = Vector{0.0f, 0.0f, 0.0f};
+        info.position = Vector{0.0f, 0.0f, 0.0f};
+        info.angularVelocity = Vector{0.0f, 0.0f, 0.0f};
+        std::memset(&info.orientation, 0, sizeof(info.orientation));
+        info.orientation.e[0][0] = 1.0f;
+        info.orientation.e[1][1] = 1.0f;
+        info.orientation.e[2][2] = 1.0f;
+        info.units = 0;
+        info.hitPtsScale = 0.0f;
+        info.canAITractor = 1;
+        info.mission = 0;
+        info.markForPlayer = 0;
 
-            info.systemID = player->GetSystemRecord()->m_SystemID;
-            pub::SpaceObj::GetArchetypeID(record->m_GoodID, info.equipArchID);
-            unsigned int const playerShip = player->GetShipID();
-            info.ownerObjID = playerShip;
-            Vector linear;
-            Vector angular;
-            pub::SpaceObj::GetMotion(playerShip, linear, angular);
-            Vector shipPosition;
-            player->m_ShipObject->GetPosition(&shipPosition);
-            // 10.0 is DAT_06fb4438.
-            info.position = Vector{shipPosition.x, shipPosition.y + 10.0f, shipPosition.z};
-            info.velocity = Vector{linear.x, linear.y + 10.0f, linear.z};
-            info.angularVelocity = angular;
-            info.units = 1;
-            // 2^-15 is DAT_06fb4448, the double 0.5 DAT_06fb74e0.
-            int const roll = std::rand();
-            float const scaled = (float)roll * 3.0517578125e-05f;
-            info.hitPtsScale = (float)((double)scaled * 0.5 + 0.5);
-            info.canAITractor = 0;
-            info.mission = 1;
-            pub::SpaceObj::CreateLoot(record->m_ObjectID, info);
+        info.systemID = player->GetSystemRecord()->m_SystemID;
+        pub::SpaceObj::GetArchetypeID(record->m_GoodID, info.equipArchID);
+        unsigned int const playerShip = player->GetShipID();
+        info.ownerObjID = playerShip;
+        Vector linear;
+        Vector angular;
+        pub::SpaceObj::GetMotion(playerShip, linear, angular);
+        Vector shipPosition;
+        player->m_ShipObject->GetPosition(&shipPosition);
+        // 10.0 is DAT_06fb4438.
+        info.position = Vector{shipPosition.x, shipPosition.y + 10.0f, shipPosition.z};
+        info.velocity = Vector{linear.x, linear.y + 10.0f, linear.z};
+        info.angularVelocity = angular;
+        info.units = 1;
+        // 2^-15 is DAT_06fb4448, the double 0.5 DAT_06fb74e0.
+        int const roll = std::rand();
+        float const scaled = (float)roll * 3.0517578125e-05f;
+        info.hitPtsScale = (float)((double)scaled * 0.5 + 0.5);
+        info.canAITractor = 0;
+        info.mission = 1;
+        pub::SpaceObj::CreateLoot(record->m_ObjectID, info);
 
-            unsigned int const lootID = record->m_ObjectID;
-            record->m_State = RM_RECORD_ALIVE;
-            record->m_Units = (int)info.units;
-            record->m_HolderID = 0;
-            record->m_CargoSlot = SUBOBJ_ID_NONE;
-            CRmLootMessage reply(RM_MSG_LOOT_DROPPED, lootID, *shipID);
-            SendImmediateMessage(&reply, m_OwnerID);
-            return true;
-        }
+        unsigned int const lootID = record->m_ObjectID;
+        record->m_State = RM_RECORD_ALIVE;
+        record->m_Units = (int)info.units;
+        record->m_HolderID = 0;
+        record->m_CargoSlot = SUBOBJ_ID_NONE;
+        CRmLootMessage reply(RM_MSG_LOOT_DROPPED, lootID, *shipID);
+        SendImmediateMessage(&reply, m_OwnerID);
+        return true;
     }
 
     using pub::Controller::Message;
     CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
-    // A type 4 event's int +0x08 is the controller message id, cast back after the type test.
 
     // Message 0x39 {id, ..., +0x10 cause}: the loot is gone.
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)controller->m_ControllerID == Message::OBJECT_DESTROYED)
+    if (RmControllerOf(event, Message::OBJECT_DESTROYED) != nullptr)
     {
         unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
         CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Records.FindByID(parms[0]));
@@ -893,8 +882,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     }
 
     // Message 0x18 {id, ship, word slot, good, units}: picked up.
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)controller->m_ControllerID == Message::LOOT_ACQUIRED)
+    if (RmControllerOf(event, Message::LOOT_ACQUIRED) != nullptr)
     {
         unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
         CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Records.FindByID(parms[0]));
@@ -929,8 +917,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     }
 
     // Message 0x27 {ship, word 1}: the critical loot the player holds.
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)controller->m_ControllerID == Message::Msg0x27)
+    if (RmControllerOf(event, Message::Msg0x27) != nullptr)
     {
         unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
         CContentPlayerState* player = FindContentPlayerStateByShip(parms);
@@ -951,8 +938,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     }
 
     // Message 0x3d {system}: the first alive critical loot, if in that system, is destroyed.
-    if (event->GetEventType() != SMET_CONTROLLER ||
-        (Message)controller->m_ControllerID != Message::SYSTEM_UNLOADED)
+    if (RmControllerOf(event, Message::SYSTEM_UNLOADED) == nullptr)
         return false;
 
     unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
@@ -1198,8 +1184,7 @@ bool CRmRuntimeMachine::CanSave()
 // LAB_06f71100 (ICF with CRmTrigger::OnIdle).
 bool CRmRuntimeMachine::OnState0(CSMEventData const* event, int const& state)
 {
-    if (state == RM_STATE_IDLE && event->GetEventType() < SMET_CONTROLLER &&
-        event->GetEventType() == SMET_ENTER)
+    if (state == RM_STATE_IDLE && RmIsEnterEvent(event))
     {
         SetState(RM_STATE_WAIT_START);
         return true;
@@ -1210,12 +1195,7 @@ bool CRmRuntimeMachine::OnState0(CSMEventData const* event, int const& state)
 // LAB_06f8a610.
 bool CRmRuntimeMachine::OnState1(CSMEventData const* event, int const& state)
 {
-    if (state != RM_STATE_WAIT_START || event->GetEventType() != SMET_MESSAGE)
-        return false;
-    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->m_Message;
-    if (message->m_DeliveryState != -1 && GetState() != message->m_DeliveryState)
-        return false;
-    if (message->m_MessageType != RM_MSG_START_MACHINE)
+    if (state != RM_STATE_WAIT_START || RmMessageOf(this, event, RM_MSG_START_MACHINE) == nullptr)
         return false;
     SetState(RM_STATE_STARTED);
     return true;
@@ -1224,8 +1204,7 @@ bool CRmRuntimeMachine::OnState1(CSMEventData const* event, int const& state)
 // LAB_06f8a670.
 bool CRmRuntimeMachine::OnState2(CSMEventData const* event, int const& state)
 {
-    if (state == RM_STATE_STARTED && event->GetEventType() < SMET_CONTROLLER &&
-        event->GetEventType() == SMET_ENTER)
+    if (state == RM_STATE_STARTED && RmIsEnterEvent(event))
     {
         SetState(RM_STATE_START);
         return true;

@@ -243,6 +243,9 @@
     <ClCompile Include="Comms\Gcs.cpp">
       <Filter>Comms</Filter>
     </ClCompile>
+    <ClCompile Include="Comms\GcsLines.cpp">
+      <Filter>Comms</Filter>
+    </ClCompile>
     <ClCompile Include="Comms\GcsConversations.cpp">
       <Filter>Comms</Filter>
     </ClCompile>
@@ -330,6 +333,9 @@
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="RandomMissions\RandomMissionDB.h">
+      <Filter>RandomMissions</Filter>
+    </ClInclude>
+    <ClInclude Include="RandomMissions\RandomMissionEvents.h">
       <Filter>RandomMissions</Filter>
     </ClInclude>
     <ClInclude Include="RandomMissions\RandomMissionLoot.h">

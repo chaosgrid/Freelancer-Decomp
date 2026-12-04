@@ -82,27 +82,25 @@ struct MissionTimer
 struct CharacterEncounter;
 
 // One RTC script of the mission's +0x2f0 list (0x90 bytes at node+8, node 0x98, FUN_06ed0f20;
-// the +0x310 list shares the node allocator): +0 path length, +4 char[0x80] path, +0x84 bar
-// scene handle (-1), +0x88 the started script, +0x8c/+0x8d flags. Built on the stack by
+// the +0x310 list shares the node allocator): +0 path (TString<0x80>), +0x84 bar scene
+// handle (-1), +0x88 the started script, +0x8c/+0x8d flags. Built on the stack by
 // Mission_01b and copied in (0x24 dwords). The offset comments below are node offsets
 // (value offset + 8).
 struct MissionRTC
 {
-    unsigned int pathLength;
-    char path[0x80];
+    FixedString<0x80> path;
     int barSceneHandle;                // +0x8c bar scene of the RTC location slot (-1 none)
     CharacterEncounter* encounter;    // +0x90 the started script
     unsigned char finished;           // +0x94
     unsigned char repeatable;         // +0x95 "rtc = %s, true/false" (FUN_06ebabb0)
 
     MissionRTC()
-        : pathLength(0)
-        , barSceneHandle(-1)
+        : barSceneHandle(-1)
         , encounter(nullptr)
         , finished(0)
         , repeatable(0)
     {
-        path[0] = '\0';
+        path.Clear();
     }
 };
 

@@ -28,8 +28,7 @@ public:
 
     CObjListDirective()
     {
-        m_Name.length = 0;
-        m_Name.data[0] = '\0';
+        m_Name.Clear();
     }
 
     // Slot 2 (06f06eb0 -> FUN_06ea8cc0).

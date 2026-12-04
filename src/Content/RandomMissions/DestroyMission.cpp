@@ -9,6 +9,7 @@
 
 #include "RandomMission.h"
 #include "RandomMissionObject.h"
+#include "RandomMissionEvents.h"   // RmMessageOf, RmIsEnterEvent
 #include "Core/ContentMessageRouter.h"
 #include "Common/CmnMisc.h"
 
@@ -63,13 +64,6 @@ namespace
         if (handler == nullptr)
             return nullptr;
         return static_cast<CRmRuntimeMachine*>(handler);
-    }
-
-    // The recurring test of LAB_06eef740: a message for any state (delivery state -1) or for
-    // the machine's current state.
-    bool DmIsForCurrentState(CStateMachine const* machine, CStateMachineMessage const* message)
-    {
-        return message->m_DeliveryState == -1 || machine->GetState() == message->m_DeliveryState;
     }
 
     // Inline find + erase of the first element equal to Id, if any.
@@ -214,91 +208,79 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
     if (state < 0)
     {
         using pub::Controller::Message;
-        // A type 4 event's int +0x08 (SMControllerEvent::ControllerId) is the controller message
-        // id (CRandomMissionObject::HandleMissionMessage), cast back after the type test.
-        CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
-        CSMMessage const* wrapped = static_cast<CSMMessage const*>(event);
-        if (event->GetEventType() == SMET_CONTROLLER &&
-            (Message)controller->m_ControllerID == Message::HEARTBEAT)
+        if (event->GetEventType() == SMET_CONTROLLER)
         {
-            RefreshAllObjectives();
-            CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
-            return true;
+            // The type 4 event's int +0x08 (CSMControllerEvent::m_ControllerID) is the
+            // controller message id (CRandomMissionObject::HandleMissionMessage).
+            CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
+            switch ((Message)controller->m_ControllerID)
+            {
+            case Message::HEARTBEAT:
+                RefreshAllObjectives();
+                CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
+                return true;
+            case Message::OBJECT_DESTROYED:
+                if (m_RunningMachines.empty())
+                    CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
+                return true;
+            case Message::DOCK_REQUEST:
+            case Message::SHIP_LEFT_SYSTEM:
+                // Retail scans the players for one with a ship (FUN_06ef00d0) and never reads
+                // the result.
+                for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
+                {
+                    if (m_PlayerStates[index]->HasShip())
+                        break;
+                }
+                CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
+                return true;
+            case Message::Msg0x27:
+                CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
+                return true;
+            case Message::GROUP_MEMBER_LEFT:
+            {
+                CRmPlayerLeftMessage left(*static_cast<unsigned int const*>(controller->m_DataPtr));
+                for (int index = 0; index < (int)m_RunningMachines.size(); ++index)
+                    SendImmediateMessage(&left, m_RunningMachines[index]);
+                CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
+                return true;
+            }
+            case Message::PLAYER_SAVE:
+            {
+                unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
+                if (pub::SinglePlayer() && parms[0] == m_PlayerState->m_PlayerID)
+                {
+                    // CanSave: FUN_06f8a590.
+                    if (m_RunningMachines.empty() || DmLookupMachine(m_RunningMachines[0])->CanSave())
+                    {
+                        FILE* file = reinterpret_cast<FILE*>((uintptr_t)parms[1]);
+                        fprintf(file, "[RandomMission]\n");
+                        fprintf(file, "type = %s\n", "DestroyMission");
+                        m_MissionData->Save(file);
+                    }
+                }
+                CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
+                return true;
+            }
+            default:
+                CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
+                return true;
+            }
         }
-        if (event->GetEventType() == SMET_MESSAGE && DmIsForCurrentState(this, wrapped->m_Message) &&
-            wrapped->m_Message->m_MessageType == RM_MSG_MACHINE_STARTED)
+        CStateMachineMessage const* started = RmMessageOf(this, event, RM_MSG_MACHINE_STARTED);
+        if (started != nullptr)
         {
             if (m_RunningMachines.empty())
                 SetState(DM_STATE_RUNNING);
-            unsigned int const sender = wrapped->m_Message->m_Sender;
+            unsigned int const sender = started->m_Sender;
             DmEraseFirst(&m_StartingMachines, sender);
             AppendUnique(&m_RunningMachines, sender);
             return true;
         }
-        if (event->GetEventType() == SMET_MESSAGE && DmIsForCurrentState(this, wrapped->m_Message) &&
-            wrapped->m_Message->m_MessageType == RM_MSG_REFRESH_OBJECTIVES)
+        if (RmMessageOf(this, event, RM_MSG_REFRESH_OBJECTIVES) != nullptr)
         {
             Field_0x25c = 1;
             RefreshAllObjectives();
-            return true;
-        }
-        if (event->GetEventType() == SMET_CONTROLLER &&
-            (Message)controller->m_ControllerID == Message::OBJECT_DESTROYED)
-        {
-            if (m_RunningMachines.empty())
-                CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
-            return true;
-        }
-        if (event->GetEventType() == SMET_CONTROLLER &&
-            ((Message)controller->m_ControllerID == Message::DOCK_REQUEST ||
-             (Message)controller->m_ControllerID == Message::SHIP_LEFT_SYSTEM))
-        {
-            // Retail scans the players for one with a ship (FUN_06ef00d0) and never reads the
-            // result.
-            for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
-            {
-                if (m_PlayerStates[index]->HasShip())
-                    break;
-            }
-            CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
-            return true;
-        }
-        if (event->GetEventType() == SMET_CONTROLLER &&
-            (Message)controller->m_ControllerID == Message::Msg0x27)
-        {
-            CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
-            return true;
-        }
-        if (event->GetEventType() == SMET_CONTROLLER &&
-            (Message)controller->m_ControllerID == Message::GROUP_MEMBER_LEFT)
-        {
-            CRmPlayerLeftMessage left(*static_cast<unsigned int const*>(controller->m_DataPtr));
-            for (int index = 0; index < (int)m_RunningMachines.size(); ++index)
-                SendImmediateMessage(&left, m_RunningMachines[index]);
-            CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
-            return true;
-        }
-        if (event->GetEventType() == SMET_CONTROLLER &&
-            (Message)controller->m_ControllerID == Message::PLAYER_SAVE)
-        {
-            unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
-            if (pub::SinglePlayer() && parms[0] == m_PlayerState->m_PlayerID)
-            {
-                // CanSave: FUN_06f8a590.
-                if (m_RunningMachines.empty() || DmLookupMachine(m_RunningMachines[0])->CanSave())
-                {
-                    FILE* file = reinterpret_cast<FILE*>((uintptr_t)parms[1]);
-                    fprintf(file, "[RandomMission]\n");
-                    fprintf(file, "type = %s\n", "DestroyMission");
-                    m_MissionData->Save(file);
-                }
-            }
-            CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
-            return true;
-        }
-        if (event->GetEventType() == SMET_CONTROLLER)
-        {
-            CRandomMissionObject::OnStateEvent(event, DM_ANY_STATE);
             return true;
         }
         return false;
@@ -306,7 +288,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
 
     if (state == DM_STATE_BRIEF)
     {
-        if (event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_ENTER)
+        if (RmIsEnterEvent(event))
         {
             m_MissionTitle.Destroy();
             m_MissionTitle = FmtStr();
@@ -319,9 +301,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
             SendDelayedMessageToMe(&timeout, 1.1f, SMMS_SELF, 0);
             return true;
         }
-        CSMMessage const* wrapped = static_cast<CSMMessage const*>(event);
-        if (event->GetEventType() == SMET_MESSAGE && DmIsForCurrentState(this, wrapped->m_Message) &&
-            wrapped->m_Message->m_MessageType == SMM_TIMEOUT)
+        if (RmMessageOf(this, event, SMM_TIMEOUT) != nullptr)
         {
             SetState(DM_STATE_LAUNCH);
             return true;
@@ -331,7 +311,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
 
     if (state == DM_STATE_LAUNCH)
     {
-        if (event->GetEventType() >= SMET_CONTROLLER || event->GetEventType() != SMET_ENTER)
+        if (!RmIsEnterEvent(event))
             return false;
         CreateRuntimeMachines();
         if (m_PendingMachines.empty())
@@ -347,7 +327,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
 
     if (state == DM_STATE_SUCCEEDED)
     {
-        if (event->GetEventType() >= SMET_CONTROLLER || event->GetEventType() != SMET_ENTER)
+        if (!RmIsEnterEvent(event))
             return false;
         OnMissionSucceed();
         return true;
@@ -355,7 +335,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
 
     if (state == DM_STATE_FAILED)
     {
-        if (event->GetEventType() >= SMET_CONTROLLER || event->GetEventType() != SMET_ENTER)
+        if (!RmIsEnterEvent(event))
             return false;
         FailMission(m_FailReason);
         return true;
@@ -364,24 +344,20 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
     if (state != DM_STATE_RUNNING)
         return false;
 
-    if (event->GetEventType() != SMET_MESSAGE)
-        return false;
-    CSMMessage const* wrapped = static_cast<CSMMessage const*>(event);
-    CStateMachineMessage const* message = wrapped->m_Message;
-    if (DmIsForCurrentState(this, message) && message->m_MessageType == RM_MSG_MACHINE_FAILED)
+    CStateMachineMessage const* failed = RmMessageOf(this, event, RM_MSG_MACHINE_FAILED);
+    if (failed != nullptr)
     {
-        DmEraseFirst(&m_RunningMachines, message->m_Sender);
-        RemoveStateMachine(message->m_Sender);
-        m_FailReason = static_cast<CRmMachineFailedMessage const*>(message)->m_Reason;
+        DmEraseFirst(&m_RunningMachines, failed->m_Sender);
+        RemoveStateMachine(failed->m_Sender);
+        m_FailReason = static_cast<CRmMachineFailedMessage const*>(failed)->m_Reason;
         SetState(DM_STATE_FAILED);
         return true;
     }
-    if (event->GetEventType() != SMET_MESSAGE)
+    CStateMachineMessage const* succeeded = RmMessageOf(this, event, RM_MSG_MACHINE_SUCCEEDED);
+    if (succeeded == nullptr)
         return false;
-    if (!DmIsForCurrentState(this, message) || message->m_MessageType != RM_MSG_MACHINE_SUCCEEDED)
-        return false;
-    DmEraseFirst(&m_RunningMachines, message->m_Sender);
-    RemoveStateMachine(message->m_Sender);
+    DmEraseFirst(&m_RunningMachines, succeeded->m_Sender);
+    RemoveStateMachine(succeeded->m_Sender);
     if (!m_RunningMachines.empty() || !m_StartingMachines.empty())
         return true;
     if (m_PendingMachines.empty())

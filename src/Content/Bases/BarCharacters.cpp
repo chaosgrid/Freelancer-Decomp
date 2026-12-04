@@ -163,10 +163,8 @@ BarCharacterDesc::BarCharacterDesc()
     appearance.m_PartIDs[3] = 0;
     appearance.m_AccessoryCount = 0;
     placement = -1;
-    role.length = 0;
-    role.data[0] = '\0';
-    fidget.length = 0;
-    fidget.data[0] = '\0';
+    role.Clear();
+    fidget.Clear();
     nickname.Clear();
 }
 
@@ -175,8 +173,7 @@ BarCharacter::BarCharacter()
     : m_UseCount(1), m_Behavior(0xffffffff), m_CharacterID(0), m_RoomID(0), m_Affiliation(NO_AFFILIATION),
       m_Placement(-1), m_PlayerID(0), m_Gender(-1), m_Voice(0), m_TalkCount(0)
 {
-    m_Role.length = 0;
-    m_Role.data[0] = '\0';
+    m_Role.Clear();
     m_Nickname.Clear();
     ++g_BarCharacterCount;
 }

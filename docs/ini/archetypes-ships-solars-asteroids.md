@@ -121,7 +121,7 @@ Describes one destructible/detachable part of the nearest preceding record ([Arc
 
 ## System-file `[Object]` sections through the solar archetypes (`CSolar::ReadObj`)
 
-Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.ini`) is read by `CSolar::ReadObj` ([Solar.cpp:609](../../src/Common/Objects/Solar.cpp#L609)) when the solar is created, on the server in multiplayer ([StarSystemObjects.cpp:487](../../src/Server/Space/StarSystemObjects.cpp#L487)) and by the client. The system file contains many more sections and keys that belong to other readers ([systems-and-bases.md](systems-and-bases.md), [world-data.md](world-data.md)); only the keys below are consumed here, other keys of the section are skipped.
+Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.ini`) is read by `CSolar::ReadObj` ([Solar.cpp:609](../../src/Common/Objects/Solar.cpp#L609)) when the solar is created, on the server in multiplayer ([StarSystemObjects.cpp:516](../../src/Server/Space/StarSystemObjects.cpp#L516)) and by the client. The system file contains many more sections and keys that belong to other readers ([systems-and-bases.md](systems-and-bases.md), [world-data.md](world-data.md)); only the keys below are consumed here, other keys of the section are skipped.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

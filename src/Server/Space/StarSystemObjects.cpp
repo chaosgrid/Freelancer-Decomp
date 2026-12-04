@@ -459,6 +459,35 @@ SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(unsigned int const&
     return obj;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The loadout's items into the still-empty Equipment of CreateSolar's and CreateShip's
+    // parms: VC6's vector operator=, of which only the reallocating branch for a non-empty
+    // source can run (an exactly-sized new block, End = Cap). Loadout::Get's result is not
+    // tested; a zero id leaves Equipment empty.
+    void CopyLoadout(EquipDescVector& equipment, unsigned int loadoutID)
+    {
+        if (loadoutID == 0)
+            return;
+        Loadout::Map const* const map = Loadout::Get(loadoutID);
+        int const count = (int)map->items.size();
+        if (count <= 0)
+            return;
+        EquipDesc* const block =
+            static_cast<EquipDesc*>(::operator new((size_t)count * sizeof(EquipDesc)));
+        EquipDesc* dest = block;
+        for (int index = 0; index < count; ++index)
+        {
+            new (dest) EquipDesc(map->items[(size_t)index]);
+            ++dest;
+        }
+        equipment.m_Begin = block;
+        equipment.m_End = dest;
+        equipment.m_Cap = dest;
+    }
+}
+
 // StarSystem::LoadObject -- retail FUN_06d09d60. See StarSystem.h.
 // Retail inlines the CreateParms ctor and dtor. Fields the inlined ctor leaves alone are
 // zeroed here (retail leaves stack garbage for CSolar::ReadObj to overwrite).
@@ -532,15 +561,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 
     // FUN_06d0a770's values: VibeId -1, the accessory ids (+0x74..+0x93) not written.
     CSolar::CreateParms parms;
-    parms.markedByPlayerID = 0;
-    parms.dockingBaseID = 0;
-    parms.vibeID = 0xffffffff;
-    parms.spaceCostume.m_PartIDs[0] = 0;
-    parms.spaceCostume.m_PartIDs[1] = 0;
-    parms.spaceCostume.m_PartIDs[2] = 0;
-    parms.spaceCostume.m_PartIDs[3] = 0;
-    parms.spaceCostume.m_AccessoryCount = 0;
-    parms.voiceID = 0;
+    parms.SetEqObjDefaults();
 
     parms.nicknameSrc.Clear();
     parms.visitValue = 0;
@@ -577,27 +598,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     for (int index = 0; index < (int)parms.spaceCostume.m_AccessoryCount; ++index)
         parms.spaceCostume.m_AccessoryIDs[index] = req.m_CostumeAccessory[index];
 
-    // VC6's vector operator= into the still-empty Equipment: the reallocating branch for a
-    // non-empty source. Loadout::Get's result is not tested.
-    if (req.m_LoadoutID != 0)
-    {
-        Loadout::Map const* const map = Loadout::Get(req.m_LoadoutID);
-        int const count = (int)map->items.size();
-        if (count > 0)
-        {
-            EquipDesc* const block =
-                static_cast<EquipDesc*>(::operator new((size_t)count * sizeof(EquipDesc)));
-            EquipDesc* dest = block;
-            for (int index = 0; index < count; ++index)
-            {
-                new (dest) EquipDesc(map->items[(size_t)index]);
-                ++dest;
-            }
-            parms.equipment.m_Begin = block;
-            parms.equipment.m_End = dest;
-            parms.equipment.m_Cap = dest;
-        }
-    }
+    CopyLoadout(parms.equipment, req.m_LoadoutID);
     parms.equipment.Append(req.m_Equipment);
 
     parms.archGroupDescs = req.m_CollisionGroups;
@@ -674,15 +675,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         // FUN_06d0a770's values (see CreateSolar), then the CShip tail. The CEqObj tail
         // +0xb8 .. +0xe4 is stack garbage in retail; CShip::init does not read it.
         CShip::CreateParms parms;
-        parms.markedByPlayerID = 0;
-        parms.dockingBaseID = 0;
-        parms.vibeID = 0xffffffff;
-        parms.spaceCostume.m_PartIDs[0] = 0;
-        parms.spaceCostume.m_PartIDs[1] = 0;
-        parms.spaceCostume.m_PartIDs[2] = 0;
-        parms.spaceCostume.m_PartIDs[3] = 0;
-        parms.spaceCostume.m_AccessoryCount = 0;
-        parms.voiceID = 0;
+        parms.SetEqObjDefaults();
         parms.fieldE8 = 0;
         parms.groupNameID = 0;
         parms.rank = 0;
@@ -709,26 +702,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         for (int index = 0; index < (int)parms.spaceCostume.m_AccessoryCount; ++index)
             parms.spaceCostume.m_AccessoryIDs[index] = copy.m_CostumeAccessory[index];
 
-        // As in CreateSolar; no test on Loadout::Get.
-        if (copy.m_LoadoutID != 0)
-        {
-            Loadout::Map const* const map = Loadout::Get(copy.m_LoadoutID);
-            int const count = (int)map->items.size();
-            if (count > 0)
-            {
-                EquipDesc* const block =
-                    static_cast<EquipDesc*>(::operator new((size_t)count * sizeof(EquipDesc)));
-                EquipDesc* dest = block;
-                for (int index = 0; index < count; ++index)
-                {
-                    new (dest) EquipDesc(map->items[(size_t)index]);
-                    ++dest;
-                }
-                parms.equipment.m_Begin = block;
-                parms.equipment.m_End = dest;
-                parms.equipment.m_Cap = dest;
-            }
-        }
+        CopyLoadout(parms.equipment, copy.m_LoadoutID);
         parms.equipment.Append(copy.m_Equipment);
 
         parms.archGroupDescs = copy.m_CollisionGroups;

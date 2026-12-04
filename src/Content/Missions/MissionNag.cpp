@@ -135,8 +135,7 @@ void CMissionNag::Say(char const* name)
     }
     // A voice line of the speaker (DAT_06fb6064 = "-").
     FixedString<0x40> line;
-    line.length = 0;
-    line.data[0] = '\0';
+    line.Clear();
     if (PickVoiceLine(name, "-", m_VoiceID, &line) != 0)
         return;
     m_LineID = pub::GetNicknameID(line.data);
@@ -498,8 +497,7 @@ CActNagGreet::CActNagGreet(CMissionScript* inMission)
     : CAct(inMission)
     , m_NagID(0)
 {
-    m_Speaker.length = 0;
-    m_Speaker.data[0] = '\0';
+    m_Speaker.Clear();
 }
 
 // FUN_06ecc000.
@@ -543,10 +541,8 @@ CActNagDistLeaving::CActNagDistLeaving(CMissionScript* inMission)
     , m_NagInCombat(0)
     , m_NagOutOfCombat(1)
 {
-    m_Speaker.length = 0;
-    m_Speaker.data[0] = '\0';
-    m_Target.length = 0;
-    m_Target.data[0] = '\0';
+    m_Speaker.Clear();
+    m_Target.Clear();
 }
 
 // FUN_06ecb550: "position" (06fb4678) takes f3..f5 and the optional i6 / f7 / s8, a label
@@ -629,10 +625,8 @@ CActNagDistTowards::CActNagDistTowards(CMissionScript* inMission)
     , m_NagInCombat(0)
     , m_NagOutOfCombat(1)
 {
-    m_Speaker.length = 0;
-    m_Speaker.data[0] = '\0';
-    m_Target.length = 0;
-    m_Target.data[0] = '\0';
+    m_Speaker.Clear();
+    m_Target.Clear();
 }
 
 // LAB_06ecba90: s0 "OBJ" (06fb5e98) / "POS" (06fb5e94) picks the form, POS by default. The POS

@@ -92,6 +92,7 @@
     <ClInclude Include="RandomMissions\RandomMissionLoot.h" />
     <ClInclude Include="Encounters\RandomEncounters.h" />
     <ClInclude Include="RandomMissions\RandomMissionRuntime.h" />
+    <ClInclude Include="RandomMissions\RandomMissionEvents.h" />
     <ClInclude Include="RandomMissions\RandomMissionMachine.h" />
     <ClInclude Include="RandomMissions\RandomMissionGen.h" />
     <ClInclude Include="Encounters\Formations.h" />
@@ -213,6 +214,7 @@
     <ClCompile Include="NPCs\Cargo.cpp" />
     <ClCompile Include="Missions\MissionObjList.cpp" />
     <ClCompile Include="Comms\Gcs.cpp" />
+    <ClCompile Include="Comms\GcsLines.cpp" />
     <ClCompile Include="Comms\GcsConversations.cpp" />
     <ClCompile Include="SpaceSupport\SpacePaths.cpp" />
     <ClCompile Include="SpaceSupport\NpcShipEventList.cpp" />

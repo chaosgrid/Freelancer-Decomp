@@ -226,13 +226,7 @@ namespace
             SpacePopSetAttackClamp(1);                // DAT_06fd1c78 = 1
             m_BaseEnterHandled = 1;
             MissionRTC node;
-            char const* path = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
-            size_t length = strlen(path);
-            if (length >= 0x80)
-                length = 0x7f;
-            memcpy(node.path, path, length);
-            node.path[length] = '\0';
-            node.pathLength = (unsigned int)length;
+            node.path = "missions\\m01a\\M001a_s006x_Li01_02_nrml.ini";
             StartRTCScript(&node);
             m_RTCScripts.push_back(node);
             return;

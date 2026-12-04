@@ -955,6 +955,11 @@ public:
     // active state (SendServerActivateObject).
     // ------------------------------------------------------------------
     void AddPlayer(unsigned int sessionID);
+    // AddPlayer's steps, in its order: the multiplayer solar pass (SendSystemID first), the
+    // ships, the loot (the zero-count return). Defined in StarSystem.cpp.
+    void SyncSolarsToPlayer(unsigned int sessionID);
+    void SyncShipsToPlayer(CObserver* view, unsigned int sessionID, bool single);
+    void SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool single);
 
     // ------------------------------------------------------------------
     // load -- retail FUN_06d06ed0 (.text:06d06ed0). AddPlayer's first
@@ -1633,6 +1638,12 @@ public:
 
     // FUN_06d0be50: one system's update for Dt seconds. Defined in StarSystem.cpp.
     unsigned int Update(float dt);
+    // Update's step loop, after the Tick passes: (a) the deferred deletes, (b) the dock queue
+    // (while not empty), then in multiplayer with players the physics step. Defined in
+    // StarSystem.cpp.
+    void DeleteDeferredObjects();
+    void ProcessDockQueue();
+    void StepPhysics(float curStep);
 
     // The tail of FUN_06d0be50, after the per-player view update; not a function of its own in
     // retail. Defined in StarSystem.cpp.

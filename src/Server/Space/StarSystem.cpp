@@ -320,192 +320,204 @@ void CStarSystem::AddPlayer(unsigned int sessionID)
     // The multiplayer-only head is SKIPPED in single player.
     bool const single = SinglePlayer();
 
-    if (!single) {
-        // Retail pushes id-then-session, so the session is the FIRST parameter. m_SystemInfo
-        // is read unguarded.
-        g_Players.SendSystemID(sessionID, m_SystemInfo->m_NicknameID);
+    if (!single)
+        SyncSolarsToPlayer(sessionID);
 
-        // Unchecked raw slot; read back only by the AttitudeTowards call below.
-        int const playerRep = g_Players[sessionID].GetRepVibe();
+    SyncShipsToPlayer(view, sessionID, single);
 
-        // The walk is skipped when CountType finds nothing.
-        SystemListNode* const solarHead = m_Solars.m_Head;
-        if (m_Solars.CountType(0xffffffff) != 0) {
-            for (SystemListNode* solarNode = solarHead; solarNode != nullptr;
-                 solarNode = solarNode->next) {
-                // node->Data dereferenced unguarded.
-                CSrvGameObject* const obj = solarNode->data;
+    SyncLootToPlayer(view, sessionID, single);
+}
 
-                CObject* raw = const_cast<CObject*>(obj->Cobject());
-                CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
+// AddPlayer's multiplayer solar pass (.text:06d07ecf .. 06d082f5): SendSystemID, then per
+// solar its create or damage list, reputation, gun targets and activation states.
+void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
+{
+    // Retail pushes id-then-session, so the session is the FIRST parameter. m_SystemInfo
+    // is read unguarded.
+    g_Players.SendSystemID(sessionID, m_SystemInfo->m_NicknameID);
 
-                if (solar != nullptr && solar->m_Dynamic) {
-                    // A DYNAMIC solar gets CREATESOLAR and skips the damage list.
-                    CSolarCreateInfo info;
-                    CSolarCreateInfoFill(&info, solar);                // FUN_06d07950
-                    info.m_MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
-                    g_ClientInterface->SendServerCreateSolar(sessionID, info);
-                } else {
-                    // Everything else, a static solar included: its damage list, sent
-                    // only when non-empty.
-                    DamageList damage;
-                    damage.SetDestroyed(false);
-                    // The same cause the observer writes.
-                    damage.SetCause(DamageCause::INITIAL_SYNC);
-                    damage.SetInflictorID(0);
-                    damage.SetInflictorOwnerPlayer(0);
-                    obj->GetDamageList(damage, 1.0f);
-                    if (!damage.m_Entries.empty()) {
-                        g_ClientInterface->SendServerDamageObject(sessionID, obj->GetID(), damage);
-                    }
+    // Unchecked raw slot; read back only by the AttitudeTowards call below.
+    int const playerRep = g_Players[sessionID].GetRepVibe();
+
+    // The walk is skipped when CountType finds nothing.
+    SystemListNode* const solarHead = m_Solars.m_Head;
+    if (m_Solars.CountType(0xffffffff) != 0) {
+        for (SystemListNode* solarNode = solarHead; solarNode != nullptr;
+             solarNode = solarNode->next) {
+            // node->Data dereferenced unguarded.
+            CSrvGameObject* const obj = solarNode->data;
+
+            CObject* raw = const_cast<CObject*>(obj->Cobject());
+            CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
+
+            if (solar != nullptr && solar->m_Dynamic) {
+                // A DYNAMIC solar gets CREATESOLAR and skips the damage list.
+                CSolarCreateInfo info;
+                CSolarCreateInfoFill(&info, solar);                // FUN_06d07950
+                info.m_MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
+                g_ClientInterface->SendServerCreateSolar(sessionID, info);
+            } else {
+                // Everything else, a static solar included: its damage list, sent
+                // only when non-empty.
+                DamageList damage;
+                damage.SetDestroyed(false);
+                // The same cause the observer writes.
+                damage.SetCause(DamageCause::INITIAL_SYNC);
+                damage.SetInflictorID(0);
+                damage.SetInflictorOwnerPlayer(0);
+                obj->GetDamageList(damage, 1.0f);
+                if (!damage.m_Entries.empty()) {
+                    g_ClientInterface->SendServerDamageObject(sessionID, obj->GetID(), damage);
                 }
+            }
 
-                // The rest only for a solar, dynamic or not.
-                if (solar == nullptr)
+            // The rest only for a solar, dynamic or not.
+            if (solar == nullptr)
+                continue;
+
+            // SETREPUTATION for the solar's vibe. +0x0c is never written (stack residue
+            // in retail, zeroed here).
+            ServerSetReputationInfo rep;
+            rep.rank = 0;
+            rep.relations = nullptr;
+            rep.relationCount = 0;
+            rep.displayName[0] = L'\0';
+            rep.vibeHandle = (int)solar->m_VibeID;
+            ::Reputation::Vibe::AttitudeTowards(rep.vibeHandle, playerRep,
+                                                rep.attitude);
+            ::Reputation::Vibe::GetAffiliation(rep.vibeHandle, rep.affiliation,
+                                               false);
+            g_ClientInterface->SendServerSetReputation(sessionID, rep);
+
+            // Each functioning gun's target. No CEGun::cast: the traverser's mask
+            // already selects guns.
+            EquipTraverser walk(EQUIP_TYPE_GUN);
+            for (CEquip* equip = solar->m_EquipManager.Traverse(walk);
+                 equip != nullptr;
+                 equip = solar->m_EquipManager.Traverse(walk)) {
+                if (!equip->IsFunctioning())
                     continue;
-
-                // SETREPUTATION for the solar's vibe. +0x0c is never written (stack residue
-                // in retail, zeroed here).
-                ServerSetReputationInfo rep;
-                rep.rank = 0;
-                rep.relations = nullptr;
-                rep.relationCount = 0;
-                rep.displayName[0] = L'\0';
-                rep.vibeHandle = (int)solar->m_VibeID;
-                ::Reputation::Vibe::AttitudeTowards(rep.vibeHandle, playerRep,
-                                                    rep.attitude);
-                ::Reputation::Vibe::GetAffiliation(rep.vibeHandle, rep.affiliation,
-                                                   false);
-                g_ClientInterface->SendServerSetReputation(sessionID, rep);
-
-                // Each functioning gun's target. No CEGun::cast: the traverser's mask
-                // already selects guns.
-                EquipTraverser walk(EQUIP_TYPE_GUN);
-                for (CEquip* equip = solar->m_EquipManager.Traverse(walk);
-                     equip != nullptr;
-                     equip = solar->m_EquipManager.Traverse(walk)) {
-                    if (!equip->IsFunctioning())
-                        continue;
-                    CSimple* target = nullptr;
-                    unsigned short targetSub = SUBOBJ_ID_NONE;
-                    static_cast<CEGun*>(equip)->GetTarget(target, targetSub);
-                    if (target == nullptr)
-                        continue;
-                    // Retail never writes the two pad words.
-                    SetTargetInfo msg;
-                    msg.objectID = solar->m_ID;
-                    msg.subObjID = equip->m_ID;
-                    msg.Pad_0x06 = 0;
-                    msg.targetObjectID = target->m_ID;
-                    msg.targetSubObjID = targetSub;
-                    msg.Pad_0x0e = 0;
-                    g_ClientInterface->SendCommonSetTarget(sessionID, msg);
-                }
-
-                // One ACTIVATEOBJECT per active entry.
-                std::vector<bool> states;
-                if (!solar->GetActivateState(states))
+                CSimple* target = nullptr;
+                unsigned short targetSub = SUBOBJ_ID_NONE;
+                static_cast<CEGun*>(equip)->GetTarget(target, targetSub);
+                if (target == nullptr)
                     continue;
-                for (unsigned int index = 0;
-                     index < (unsigned int)states.size(); ++index) {
-                    if (!states[index])
-                        continue;
-                    PayloadServerActivateObject activate;
-                    activate.objectID = solar->m_ID;
-                    activate.activate = 1;
-                    activate.Pad_0x05[0] = 0;
-                    activate.Pad_0x05[1] = 0;
-                    activate.Pad_0x05[2] = 0;
-                    activate.activateParam = index;
-                    g_ClientInterface->SendServerActivateObject(sessionID, activate);
-                }
+                // Retail never writes the two pad words.
+                SetTargetInfo msg;
+                msg.objectID = solar->m_ID;
+                msg.subObjID = equip->m_ID;
+                msg.Pad_0x06 = 0;
+                msg.targetObjectID = target->m_ID;
+                msg.targetSubObjID = targetSub;
+                msg.Pad_0x0e = 0;
+                g_ClientInterface->SendCommonSetTarget(sessionID, msg);
+            }
+
+            // One ACTIVATEOBJECT per active entry.
+            std::vector<bool> states;
+            if (!solar->GetActivateState(states))
+                continue;
+            for (unsigned int index = 0;
+                 index < (unsigned int)states.size(); ++index) {
+                if (!states[index])
+                    continue;
+                PayloadServerActivateObject activate;
+                activate.objectID = solar->m_ID;
+                activate.activate = 1;
+                activate.Pad_0x05[0] = 0;
+                activate.Pad_0x05[1] = 0;
+                activate.Pad_0x05[2] = 0;
+                activate.activateParam = index;
+                g_ClientInterface->SendServerActivateObject(sessionID, activate);
             }
         }
     }
+}
 
-    // Ships: single player sends CREATESHIP at once; multiplayer only tracks the live ones.
-    {
-        SystemListNode* node2 = m_Ships.m_Head;
+// Ships: single player sends CREATESHIP at once; multiplayer only tracks the live ones.
+void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, bool single)
+{
+    SystemListNode* node2 = m_Ships.m_Head;
+    while (node2 != nullptr) {
+        SystemListNode* const next = node2->next;
+        CSrvGameObject* const obj = node2->data;
+        if (single) {
+            CObject* const raw = obj->Cobj();
+            CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
+            if (ship != nullptr) {
+                CShipCreateInfo info;
+                CShipCreateInfoFill(&info, ship);
+                info.m_MarkedBy =
+                    obj->IsMarkedBy(sessionID) ? 1u : 0u;
+                view->CreateShipForPlayer(&info, obj);
+            }
+        } else if (!obj->IsDestroyed()) {
+            view->AddTrackedObject(obj);           // FUN_06cf7140
+        }
+        node2 = next;
+    }
+}
+
+// Loot, counted the same way; both branches return at once on a zero count.
+void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool single)
+{
+    SystemListNode* const lootHead = m_Loot.m_Head;
+    unsigned int const lootCount = m_Loot.CountType(0xffffffff);
+    if (lootCount == 0)
+        return;
+
+    if (single) {
+        // Single player: one CREATELOOT for all of it. OwnerId stays 0 here (the
+        // observer's per-object path is the one that copies CLoot+0xe4).
+        std::vector<CSrvGameObject*> lootObjs;
+        lootObjs.reserve(lootCount);
+        ServerLootDesc* const descs = static_cast<ServerLootDesc*>(
+            ::operator new(sizeof(ServerLootDesc) * lootCount));
+        if (descs == nullptr)
+            return;
+        unsigned int filled = 0;
+        for (SystemListNode* lootNode = lootHead; lootNode != nullptr;
+             lootNode = lootNode->next) {
+            if (filled >= lootCount)
+                break;
+            CSrvGameObject* const obj = lootNode->data;
+            CObject* const raw = obj->Cobj();
+            CLoot* const loot = ObjectCast<CLoot>(raw, CObject::CLASS_LOOT);
+            ServerLootDesc* const desc = &descs[filled];
+            std::memset(desc, 0, sizeof(*desc));
+            desc->Field_0x44 = 1;
+            ServerLootDescFill(desc, loot);
+            desc->m_MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
+            lootObjs.push_back(obj);
+            ++filled;
+        }
+
+        ServerCreateLootRequest req;
+        req.ownerID = 0;
+        req.kind = 5;
+        req.markedBy = 0;
+        req.temporary = 0;
+        req.Pad0a[0] = 0;
+        req.Pad0a[1] = 0;
+        req.items = descs;
+        req.count = (unsigned char)filled;
+        req.Pad11[0] = 0;
+        req.Pad11[1] = 0;
+        req.Pad11[2] = 0;
+
+        if (filled > 0) {
+            view->CreateLootForPlayer(&req, &lootObjs[0], &lootObjs[0] + lootObjs.size());
+        }
+        ::operator delete(descs);
+    } else {
+        SystemListNode* node2 = lootHead;
         while (node2 != nullptr) {
             SystemListNode* const next = node2->next;
             CSrvGameObject* const obj = node2->data;
-            if (single) {
-                CObject* const raw = obj->Cobj();
-                CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
-                if (ship != nullptr) {
-                    CShipCreateInfo info;
-                    CShipCreateInfoFill(&info, ship);
-                    info.m_MarkedBy =
-                        obj->IsMarkedBy(sessionID) ? 1u : 0u;
-                    view->CreateShipForPlayer(&info, obj);
-                }
-            } else if (!obj->IsDestroyed()) {
-                view->AddTrackedObject(obj);           // FUN_06cf7140
+            if (!obj->IsDestroyed()) {
+                view->AddTrackedObject(obj);
             }
             node2 = next;
-        }
-    }
-
-    // Loot, counted the same way; both branches return at once on a zero count.
-    {
-        SystemListNode* const lootHead = m_Loot.m_Head;
-        unsigned int const lootCount = m_Loot.CountType(0xffffffff);
-        if (lootCount == 0)
-            return;
-
-        if (single) {
-            // Single player: one CREATELOOT for all of it. OwnerId stays 0 here (the
-            // observer's per-object path is the one that copies CLoot+0xe4).
-            std::vector<CSrvGameObject*> lootObjs;
-            lootObjs.reserve(lootCount);
-            ServerLootDesc* const descs = static_cast<ServerLootDesc*>(
-                ::operator new(sizeof(ServerLootDesc) * lootCount));
-            if (descs == nullptr)
-                return;
-            unsigned int filled = 0;
-            for (SystemListNode* lootNode = lootHead; lootNode != nullptr;
-                 lootNode = lootNode->next) {
-                if (filled >= lootCount)
-                    break;
-                CSrvGameObject* const obj = lootNode->data;
-                CObject* const raw = obj->Cobj();
-                CLoot* const loot = ObjectCast<CLoot>(raw, CObject::CLASS_LOOT);
-                ServerLootDesc* const desc = &descs[filled];
-                std::memset(desc, 0, sizeof(*desc));
-                desc->Field_0x44 = 1;
-                ServerLootDescFill(desc, loot);
-                desc->m_MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
-                lootObjs.push_back(obj);
-                ++filled;
-            }
-
-            ServerCreateLootRequest req;
-            req.ownerID = 0;
-            req.kind = 5;
-            req.markedBy = 0;
-            req.temporary = 0;
-            req.Pad0a[0] = 0;
-            req.Pad0a[1] = 0;
-            req.items = descs;
-            req.count = (unsigned char)filled;
-            req.Pad11[0] = 0;
-            req.Pad11[1] = 0;
-            req.Pad11[2] = 0;
-
-            if (filled > 0) {
-                view->CreateLootForPlayer(&req, &lootObjs[0], &lootObjs[0] + lootObjs.size());
-            }
-            ::operator delete(descs);
-        } else {
-            SystemListNode* node2 = lootHead;
-            while (node2 != nullptr) {
-                SystemListNode* const next = node2->next;
-                CSrvGameObject* const obj = node2->data;
-                if (!obj->IsDestroyed()) {
-                    view->AddTrackedObject(obj);
-                }
-                node2 = next;
-            }
         }
     }
 }
@@ -873,132 +885,17 @@ unsigned int CStarSystem::Update(float dt)
 
             m_MedAsteroids.Tick(curStep, deferred);
 
-            // (a) Drain the deferred block, which the passes above fill with the objects
-            // whose update() answered false. The node removed is always the head, so the
-            // next traverse starts from the head again.
-            {
-                SystemListNode* it = nullptr;
-                while (deferred->Traverse(it, true))
-                {
-                    CSrvGameObject* const data = it->data;
-                    if (data != nullptr)
-                    {
-                        // The deleting destructor through the CBase sub-object.
-                        delete static_cast<CBase*>(data);
-                    }
-                    it->data = nullptr;
-                    deferred->Remove(it);
-                }
-            }
+            // (a) Drain the deferred block.
+            DeleteDeferredObjects();
 
-            // (b) The dock queue at +0x14 (StarSystem.h, SystemDockNode), skipped while
-            // empty.
+            // (b) The dock queue at +0x14, skipped while empty.
             if (m_DockQueueSize != 0)
-            {
-                // The players whose ships land this step.
-                std::list<unsigned int> landed;
-
-                // The end test re-reads the head every pass.
-                SystemDockNode* node = m_DockQueueHead->next;
-                while (node != m_DockQueueHead)
-                {
-                    CSrvGameObject* const obj = SystemDockEntry::WatchedObject(node->entry.m_Object);
-                    CSrvGameObject* const dockTarget = SystemDockEntry::WatchedObject(node->entry.m_Target);
-
-                    // The target's id, but only when its CEqObj has no DockingBaseId
-                    // (+0x160). Retail reads +0x160 without a null test on the narrowed
-                    // CEqObj; every producer passes a CEqObj-backed wrapper or no target.
-                    unsigned int targetID = 0;
-                    if (dockTarget != nullptr)
-                    {
-                        CObject* const targetObject = dockTarget->m_Object;
-                        CEqObj* targetEq = ObjectCast<CEqObj>(targetObject, CObject::CLASS_EQ_OBJ);
-                        if (targetEq->m_DockingBaseID == 0)
-                            targetID = dockTarget->GetID();
-                    }
-
-                    if (node->entry.m_Land)
-                    {
-                        // Every player in the system is told (FLPACKET_SERVER_LAND, and the
-                        // multiplayer autosave of the owner's slot). ObjId is re-read for
-                        // each view.
-                        SystemPlayerNode* view = m_PlayerListHead->next;
-                        while (view != m_PlayerListHead)
-                        {
-                            unsigned int objID = obj->GetID();
-                            view->view.OnObjectLanded(&objID, &targetID,
-                                                        &node->entry.m_BaseID);
-                            view = view->next;
-                        }
-
-                        DockEventPayload event;
-                        event.objectID = obj->GetID();
-                        event.baseID = node->entry.m_BaseID;
-                        event.targetID = targetID;
-                        event.land = true;
-                        Server_ControllerDispatch(0, pub::Controller::Message::Msg0x27, &event);
-
-                        // CSimple::OwnerPlayer read without a null test.
-                        unsigned int const owner = obj->Csimple()->m_OwnerPlayer;
-                        if (owner == 0)
-                        {
-                            // Nobody owns it, it just goes.
-                            obj->Destroy(DESTROY_VANISH, 0);
-                        }
-                        else
-                        {
-                            landed.push_back(owner);
-                        }
-                    }
-                    else
-                    {
-                        DockEventPayload event;
-                        event.objectID = obj->GetID();
-                        event.baseID = node->entry.m_BaseID;
-                        event.targetID = targetID;
-                        event.land = false;
-                        Server_ControllerDispatch(0, pub::Controller::Message::Msg0x27, &event);
-                    }
-
-                    node = node->next;
-                }
-
-                // Every collected player leaves the system; in single player the system
-                // is also shut down.
-                for (std::list<unsigned int>::iterator it = landed.begin(); it != landed.end(); ++it)
-                {
-                    unsigned int const playerID = *it;
-                    RemovePlayer(playerID);
-                    g_Players[playerID].FlushPendingVisits();
-                    if (SinglePlayer())
-                        Shutdown();
-                }
-
-                landed.clear();
-                SystemDockNode* const dockHead = m_DockQueueHead;
-                EraseDocks(dockHead->next, dockHead);   // FUN_06d0f410
-            }
+                ProcessDockQueue();
 
             // Multiplayer only, and only while the system has players. SinglePlayer() is
             // called again here, not reused from the clamp.
             if (!SinglePlayer() && m_PlayerListSize != 0)
-            {
-                // CBeam::move is called even when the node does not narrow to a CBeam --
-                // retail has no test, so every object on this block is a beam there.
-                SystemListNode* beamNode = nullptr;
-                while (m_Beams.Traverse(beamNode, true))
-                {
-                    CSrvGameObject* const beamWrapper = beamNode->data;
-                    CObject* const beamObject =
-                        (beamWrapper != nullptr) ? beamWrapper->m_Object : nullptr;
-                    CBeam* beam = ObjectCast<CBeam>(beamObject, CObject::CLASS_BEAM);
-                    beam->Move(curStep);
-                }
-
-                PhySys::Update(m_SystemInfo->m_NicknameID, curStep);
-
-                ProcessCollisions();
-            }
+                StepPhysics(curStep);
 
             if (target - accum < (double)curStep)
                 curStep = (float)(target - accum);
@@ -1019,6 +916,135 @@ unsigned int CStarSystem::Update(float dt)
     SendChangedAffiliations();
 
     return iterations;
+}
+
+// Update's step (a). Drain the deferred block, which the passes above fill with the objects
+// whose update() answered false. The node removed is always the head, so the
+// next traverse starts from the head again.
+void CStarSystem::DeleteDeferredObjects()
+{
+    CObjectList* const deferred = &this->m_Deferred;
+    SystemListNode* it = nullptr;
+    while (deferred->Traverse(it, true))
+    {
+        CSrvGameObject* const data = it->data;
+        if (data != nullptr)
+        {
+            // The deleting destructor through the CBase sub-object.
+            delete static_cast<CBase*>(data);
+        }
+        it->data = nullptr;
+        deferred->Remove(it);
+    }
+}
+
+// Update's step (b): the dock queue at +0x14 (StarSystem.h, SystemDockNode); Update skips
+// it while empty. Lands or reports each entry, then the landed players leave the system.
+void CStarSystem::ProcessDockQueue()
+{
+    // The players whose ships land this step.
+    std::list<unsigned int> landed;
+
+    // The end test re-reads the head every pass.
+    SystemDockNode* node = m_DockQueueHead->next;
+    while (node != m_DockQueueHead)
+    {
+        CSrvGameObject* const obj = SystemDockEntry::WatchedObject(node->entry.m_Object);
+        CSrvGameObject* const dockTarget = SystemDockEntry::WatchedObject(node->entry.m_Target);
+
+        // The target's id, but only when its CEqObj has no DockingBaseId
+        // (+0x160). Retail reads +0x160 without a null test on the narrowed
+        // CEqObj; every producer passes a CEqObj-backed wrapper or no target.
+        unsigned int targetID = 0;
+        if (dockTarget != nullptr)
+        {
+            CObject* const targetObject = dockTarget->m_Object;
+            CEqObj* targetEq = ObjectCast<CEqObj>(targetObject, CObject::CLASS_EQ_OBJ);
+            if (targetEq->m_DockingBaseID == 0)
+                targetID = dockTarget->GetID();
+        }
+
+        if (node->entry.m_Land)
+        {
+            // Every player in the system is told (FLPACKET_SERVER_LAND, and the
+            // multiplayer autosave of the owner's slot). ObjId is re-read for
+            // each view.
+            SystemPlayerNode* view = m_PlayerListHead->next;
+            while (view != m_PlayerListHead)
+            {
+                unsigned int objID = obj->GetID();
+                view->view.OnObjectLanded(&objID, &targetID,
+                                            &node->entry.m_BaseID);
+                view = view->next;
+            }
+
+            DockEventPayload event;
+            event.objectID = obj->GetID();
+            event.baseID = node->entry.m_BaseID;
+            event.targetID = targetID;
+            event.land = true;
+            Server_ControllerDispatch(0, pub::Controller::Message::Msg0x27, &event);
+
+            // CSimple::OwnerPlayer read without a null test.
+            unsigned int const owner = obj->Csimple()->m_OwnerPlayer;
+            if (owner == 0)
+            {
+                // Nobody owns it, it just goes.
+                obj->Destroy(DESTROY_VANISH, 0);
+            }
+            else
+            {
+                landed.push_back(owner);
+            }
+        }
+        else
+        {
+            DockEventPayload event;
+            event.objectID = obj->GetID();
+            event.baseID = node->entry.m_BaseID;
+            event.targetID = targetID;
+            event.land = false;
+            Server_ControllerDispatch(0, pub::Controller::Message::Msg0x27, &event);
+        }
+
+        node = node->next;
+    }
+
+    // Every collected player leaves the system; in single player the system
+    // is also shut down.
+    for (std::list<unsigned int>::iterator it = landed.begin(); it != landed.end(); ++it)
+    {
+        unsigned int const playerID = *it;
+        RemovePlayer(playerID);
+        g_Players[playerID].FlushPendingVisits();
+        if (SinglePlayer())
+            Shutdown();
+    }
+
+    landed.clear();
+    SystemDockNode* const dockHead = m_DockQueueHead;
+    EraseDocks(dockHead->next, dockHead);   // FUN_06d0f410
+}
+
+// Update's multiplayer step, while the system has players: the beams move, PhySys steps
+// the system, then the collision pass.
+void CStarSystem::StepPhysics(float curStep)
+{
+    // CBeam::move is called even when the node does not narrow to a CBeam --
+    // retail has no test, so every object on this block is a beam there.
+    SystemListNode* beamNode = nullptr;
+    while (m_Beams.Traverse(beamNode, true))
+    {
+        CSrvGameObject* const beamWrapper = beamNode->data;
+        CObject* const beamObject =
+            (beamWrapper != nullptr) ? beamWrapper->m_Object : nullptr;
+        CBeam* beam = ObjectCast<CBeam>(beamObject, CObject::CLASS_BEAM);
+        beam->Move(curStep);
+    }
+
+    PhySys::Update(m_SystemInfo->m_NicknameID, curStep);
+
+    ProcessCollisions();
 }
 
 // StarSystem::FindSolar -- retail FUN_06d0c7e0. See StarSystem.h.

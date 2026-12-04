@@ -323,14 +323,10 @@ SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnu
     int const count = sys->GetObjectCount();
     for (int index = 0; index < count; ++index) {
         Universe::SystemObject record;
-        record.nickname.length = 0;
-        record.nickname.data[0] = '\0';
-        record.reputation.length = 0;
-        record.reputation.data[0] = '\0';
-        record.nextRing.length = 0;
-        record.nextRing.data[0] = '\0';
-        record.prevRing.length = 0;
-        record.prevRing.data[0] = '\0';
+        record.nickname.Clear();
+        record.reputation.Clear();
+        record.nextRing.Clear();
+        record.prevRing.Clear();
         sys->GetSystemObject((unsigned int)index, &record);
 
         SysObj object;

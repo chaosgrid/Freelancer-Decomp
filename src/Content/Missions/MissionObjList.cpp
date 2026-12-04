@@ -98,12 +98,6 @@ namespace
         if (_stricmp(kind, "goto_cruise") == 0)
             *cruise = 1;
     }
-
-    void ClearName(FixedString<0x30>* name)
-    {
-        name->length = 0;
-        name->data[0] = '\0';
-    }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -329,8 +323,8 @@ namespace
 // Inlined in factory case 3.
 CObjListGotoShip::CObjListGotoShip()
 {
-    ClearName(&m_TargetName);
-    ClearName(&m_ObjectName);
+    m_TargetName.Clear();
+    m_ObjectName.Clear();
 }
 
 // FUN_06f26040. A name that does not resolve finishes the directive.
@@ -402,7 +396,7 @@ void CObjListGotoShip::SetTarget(unsigned int const* targetID, float range, floa
 // Inlined in factory case 4.
 CObjListGotoSpline::CObjListGotoSpline()
 {
-    ClearName(&m_ObjectName);
+    m_ObjectName.Clear();
 }
 
 bool CObjListGotoSpline::Execute(CContentShipBase* ship)
@@ -458,7 +452,7 @@ int CObjListGotoSpline::GetType()
 // Inlined in factory case 5.
 CObjListGotoVec::CObjListGotoVec()
 {
-    ClearName(&m_ObjectName);
+    m_ObjectName.Clear();
 }
 
 bool CObjListGotoVec::Execute(CContentShipBase* ship)
@@ -518,7 +512,7 @@ void CObjListGotoVec::SetDestination(Vector const* destination, float range, flo
 // Inlined in factory case 6.
 CObjListTrail::CObjListTrail()
 {
-    ClearName(&m_TargetName);
+    m_TargetName.Clear();
 }
 
 // LAB_06f27520. Retail calls vtbl +4 (IsNpcShip) and drops the result. A name that does not
@@ -563,7 +557,7 @@ void CObjListTrail::SetTarget(unsigned int const* targetID, float distance)
 // Inlined in factory case 7.
 CObjListFollow::CObjListFollow()
 {
-    ClearName(&m_TargetName);
+    m_TargetName.Clear();
 }
 
 // LAB_06f27340. A name that does not resolve finishes the directive.
@@ -615,7 +609,7 @@ int CObjListFollow::GetType()
 // Inlined in factory case 8.
 CObjListGuide::CObjListGuide()
 {
-    ClearName(&m_TargetName);
+    m_TargetName.Clear();
 }
 
 // LAB_06f266a0. Retail calls vtbl +4 and drops the result. A name that does not resolve
@@ -703,8 +697,8 @@ void CObjListGuide::SetGuide(unsigned int const* targetID, Vector const* followO
 // Inlined in factory case 9.
 CObjListGuideShip::CObjListGuideShip()
 {
-    ClearName(&m_ObjectName);
-    ClearName(&m_TargetName);
+    m_ObjectName.Clear();
+    m_TargetName.Clear();
 }
 
 // LAB_06f26a90. Retail calls vtbl +4 and drops the result. No Length test here: an empty name
@@ -781,7 +775,7 @@ int CObjListGuideShip::GetType()
 // Inlined in factory case 0xa.
 CObjListFace::CObjListFace()
 {
-    ClearName(&m_TargetName);
+    m_TargetName.Clear();
 }
 
 // LAB_06f27150. Retail calls vtbl +4 and drops the result. A name that does not resolve
@@ -984,7 +978,7 @@ namespace
 // Inlined in factory case 0xd.
 CObjListStayInRange::CObjListStayInRange()
 {
-    ClearName(&m_ObjectName);
+    m_ObjectName.Clear();
 }
 
 bool CObjListStayInRange::Execute(CContentShipBase* ship)
@@ -1016,7 +1010,7 @@ void CObjListStayInRange::SetSphere(Vector const* center, float radius)
 // Inlined in factory case 0xe.
 CObjListStayOutOfRange::CObjListStayOutOfRange()
 {
-    ClearName(&m_ObjectName);
+    m_ObjectName.Clear();
 }
 
 bool CObjListStayOutOfRange::Execute(CContentShipBase* ship)
@@ -1211,7 +1205,7 @@ int CObjListCancelObjective::GetType()
 // Inlined in factory case 0x13.
 CObjListDock::CObjListDock()
 {
-    ClearName(&m_ObjectName);
+    m_ObjectName.Clear();
 }
 
 // FUN_06f27660. A name that does not resolve finishes the directive.

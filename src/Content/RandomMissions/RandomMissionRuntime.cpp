@@ -262,8 +262,7 @@ CRmLine::CRmLine()
     , m_TargetKind(0)
     , m_Prepared(0)
 {
-    m_Text.length = 0;
-    m_Text.data[0] = '\0';
+    m_Text.Clear();
 }
 
 // FUN_06f849c0; the base CanPlay (FUN_06ed6710) is called directly.
@@ -403,8 +402,7 @@ RmShipGroup::RmShipGroup()
 {
     MatrixSetIdentity(orientation);
     position = {0.0f, 0.0f, 0.0f};
-    name.length = 0;
-    name.data[0] = '\0';
+    name.Clear();
     formation.m_ID = CreateID("transport_liberty");
     ++g_RmShipGroupSerial;
     serial = g_RmShipGroupSerial;

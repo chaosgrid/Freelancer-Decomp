@@ -97,7 +97,7 @@ A missing initial-world file is not reported at the open call.
 
 ## System and base files on the server
 
-* `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and hand the reader (or one reader per zone) to it; they read no key themselves ([PubMisc.cpp:543](../../src/Server/PubMisc.cpp#L543), [:559](../../src/Server/PubMisc.cpp#L559), [:356](../../src/Server/Pub.cpp#L356)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
+* `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and hand the reader (or one reader per zone) to it; they read no key themselves ([PubMisc.cpp:546](../../src/Server/PubMisc.cpp#L546), [:562](../../src/Server/PubMisc.cpp#L562), [:351](../../src/Server/Pub.cpp#L351)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
 * **Multiplayer system load** (`StarSystem::load`, [StarSystem.cpp:148](../../src/Server/Space/StarSystem.cpp#L148)): the system file is opened and every `[Object]` section is created as a solar via `CSolar::ReadObj` (keys in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#system-file-object-sections-through-the-solar-archetypes-csolarreadobj)). In single player the server reuses the solars and asteroid fields the client already built and reads nothing from the system file.
 
 ### Asteroid fields on the server
@@ -184,11 +184,11 @@ Each section reads `at_t` plus the keys below; unknown keys are ignored. Names a
 
 Character saves, `Restart.fl`, `AutoSave.fl`, the new-character templates and `NewPlayer.fl` are INI **text** parsed with `INI_Reader::open_memory`; the BINI format is not recognised for them. Details of how the files are written and which controller sections they contain: [saves-and-initial-world.md](saves-and-initial-world.md). This section lists what `Server.dll` itself reads.
 
-**Container.** The first four bytes select the format ([CharacterFile.cpp:324](../../src/Server/CharacterFile.cpp#L324)): `FLS1` = scrambled text (the rest of the file is XOR-ed byte by byte with a key derived from the string "Gene..." and the byte index, `mask = (key[i & 3] + i) | 0x80`; [SaveGame.cpp:32](../../src/Server/SaveGame.cpp#L32)); `FLSG` = refused (the load fails); anything else = plain text from byte 0.
+**Container.** The first four bytes select the format ([CharacterFile.cpp:323](../../src/Server/CharacterFile.cpp#L323)): `FLS1` = scrambled text (the rest of the file is XOR-ed byte by byte with a key derived from the string "Gene..." and the byte index, `mask = (key[i & 3] + i) | 0x80`; [SaveGame.cpp:32](../../src/Server/SaveGame.cpp#L32)); `FLSG` = refused (the load fails); anything else = plain text from byte 0.
 
 **Locations.** Character saves are `<hash>.fl` (the hash is derived from the character name) under `<user data>\Accts[\MultiPlayer]\<account directory>`; `Restart.fl` and `AutoSave.fl` are in the same directory. `NewCharacter.fl` (single player), `MPNewCharacter.fl` (multiplayer) and `NewPlayer.fl` are looked up **beside the executable** (`bin\`; the build copies `mpnewcharacter.fl`).
 
-### `[Player]` section keys  ([PlayerData::load_save_record, CharacterFile.cpp:312](../../src/Server/CharacterFile.cpp#L312))
+### `[Player]` section keys  ([PlayerData::load_save_record, CharacterFile.cpp:311](../../src/Server/CharacterFile.cpp#L311))
 
 Only `[Player]` sections are read (other sections belong to the controller DLLs). Keys marked "repeat" may appear many times. Text between lines whose key is `/*` and `*/` is skipped (nesting is counted). At the start of every `[Player]` section the position, orientation, system, base, location, description, `descrip_strid`, weapon groups and visited list are reset, money is set to 1968 and `interface` to 3.
 
@@ -198,7 +198,7 @@ Only `[Player]` sections are read (other sections belong to the controller DLLs)
 | `description` | as `name` | empty | Save-game description. | [L385](../../src/Server/CharacterFile.cpp#L385) |
 | `descrip_strid` | int | 0 | String id of a built-in description. | [L391](../../src/Server/CharacterFile.cpp#L391) |
 | `tstamp` | int `[0]` high, int `[1]` low | 0, 0 | File-time stamp; both required, else both 0. | [L395](../../src/Server/CharacterFile.cpp#L395) |
-| `ship_archetype` | decimal id **or** nickname (whole value) | none | Ship. A value that parses as a non-zero integer is the archetype id, otherwise it is hashed. Must precede `collision_group` lines. | [L406](../../src/Server/CharacterFile.cpp#L406) |
+| `ship_archetype` | decimal id **or** nickname (whole value) | none | Ship. A value that parses as a non-zero integer is the archetype id, otherwise it is hashed. Must precede `collision_group` lines. | [L405](../../src/Server/CharacterFile.cpp#L405) |
 | `system` | system nickname | 0 | Current system; unknown name logs "invalid system name". | [L421](../../src/Server/CharacterFile.cpp#L421) |
 | `base` | base nickname | 0 | Docked base; unknown name logs an error. | [L431](../../src/Server/CharacterFile.cpp#L431) |
 | `last_base` | base nickname | not reset | Last base visited; unknown name logs an error. | [L441](../../src/Server/CharacterFile.cpp#L441) |
@@ -208,26 +208,26 @@ Only `[Player]` sections are read (other sections belong to the controller DLLs)
 | `rep_group` | group nickname (`[0]`) | - | The player's own group; an empty value means the empty group. | [L469](../../src/Server/CharacterFile.cpp#L469) |
 | `house` | float `[0]` feeling, str `[1]` group | - | Adds one reputation entry (repeat). | [L477](../../src/Server/CharacterFile.cpp#L477) |
 | `voice` | str (whole value, 31 chars) | empty | Voice nickname. | [L486](../../src/Server/CharacterFile.cpp#L486) |
-| `com_body`, `com_head`, `com_lefthand`, `com_righthand`, `com_accessory`, `com_costume` | str (whole value) | - | Comm-window costume: body/head/hand part names from `bodyparts.ini`, accessory name (repeat), or a whole costume nickname. Unknown parts log warnings. **Matching of these key names is case-sensitive.** `com_hair` logs "hair is no longer a valid bodypart". | [L207](../../src/Server/CharacterFile.cpp#L207) |
-| `body`, `head`, `lefthand`, `righthand`, `accessory`, `costume`, `hair` | as above | - | The same keys without the `com_` prefix describe the in-base costume (`hair` is warned about and ignored). | [L209](../../src/Server/CharacterFile.cpp#L209) |
-| `money` | float truncated to int | 1968 | Credits. | [L515](../../src/Server/CharacterFile.cpp#L515) |
-| `num_kills`, `num_misn_successes`, `num_misn_failures` | float truncated to int | 0 | Statistics. | [L519](../../src/Server/CharacterFile.cpp#L519) |
-| `pos` | float x3 | 0, 0, 0 | Position in space. | [L523](../../src/Server/CharacterFile.cpp#L523) |
-| `rotate` | float x3, degrees | identity | Euler angles. | [L526](../../src/Server/CharacterFile.cpp#L526) |
-| `starting_ring` | id (whole value) | 0 | Trade-lane ring the player starts in. | [L532](../../src/Server/CharacterFile.cpp#L532) |
-| `equip`, `base_equip` | `[0]` item, optional `[1]` hardpoint, optional `[2]` health | - | Mounted equipment in space / at the base (repeat); same line format as a loadout `equip` ([goods-loadouts-constants.md](goods-loadouts-constants.md#loadout-files-loadout)). | [L534](../../src/Server/CharacterFile.cpp#L534), [L536](../../src/Server/CharacterFile.cpp#L536) |
-| `cargo`, `base_cargo` | `[0]` item, `[1]` count, `[2]` hardpoint, `[3]` health, `[4]` mission flag | - | Cargo in space / at the base (repeat); same format as a loadout `cargo`. | [L538](../../src/Server/CharacterFile.cpp#L538), [L540](../../src/Server/CharacterFile.cpp#L540) |
-| `collision_group`, `base_collision_group` | `[0]` group `obj` name, `[1]` float health | - | Damage state of one ship collision group (repeat). Before `ship_archetype`, or for a name the ship does not have, a warning is logged and the line is skipped. | [L542](../../src/Server/CharacterFile.cpp#L542), [L544](../../src/Server/CharacterFile.cpp#L544) |
-| `wg` | raw line | - | Weapon-group text; each line is appended with a newline (repeat). | [L546](../../src/Server/CharacterFile.cpp#L546) |
-| `hull_status`, `base_hull_status` | float | not reset | Hull state in space / at the base. | [L550](../../src/Server/CharacterFile.cpp#L550) |
-| `visit` | int `[0]` id, int `[1]` flags (8 bit) | - | Visited system/base/hole entry (repeat). | [L554](../../src/Server/CharacterFile.cpp#L554) |
-| `interface` | int | 3 | Interface-state bits. | [L559](../../src/Server/CharacterFile.cpp#L559) |
-| `log` | `[0]` mad-lib id, `[1]` count, then count x (data, tag, flags) | - | One mission-log entry (repeat). A tag of 0x21 starts a nested entry whose parameters follow in the same line. | [L561](../../src/Server/CharacterFile.cpp#L561) |
-| `logid` | - | - | Tested and ignored. | [L566](../../src/Server/CharacterFile.cpp#L566) |
+| `com_body`, `com_head`, `com_lefthand`, `com_righthand`, `com_accessory`, `com_costume` | str (whole value) | - | Comm-window costume: body/head/hand part names from `bodyparts.ini`, accessory name (repeat), or a whole costume nickname. Unknown parts log warnings. **Matching of these key names is case-sensitive.** `com_hair` logs "hair is no longer a valid bodypart". | [L206](../../src/Server/CharacterFile.cpp#L206) |
+| `body`, `head`, `lefthand`, `righthand`, `accessory`, `costume`, `hair` | as above | - | The same keys without the `com_` prefix describe the in-base costume (`hair` is warned about and ignored). | [L207](../../src/Server/CharacterFile.cpp#L207) |
+| `money` | float truncated to int | 1968 | Credits. | [L513](../../src/Server/CharacterFile.cpp#L513) |
+| `num_kills`, `num_misn_successes`, `num_misn_failures` | float truncated to int | 0 | Statistics. | [L517](../../src/Server/CharacterFile.cpp#L517) |
+| `pos` | float x3 | 0, 0, 0 | Position in space. | [L521](../../src/Server/CharacterFile.cpp#L521) |
+| `rotate` | float x3, degrees | identity | Euler angles. | [L524](../../src/Server/CharacterFile.cpp#L524) |
+| `starting_ring` | id (whole value) | 0 | Trade-lane ring the player starts in. | [L530](../../src/Server/CharacterFile.cpp#L530) |
+| `equip`, `base_equip` | `[0]` item, optional `[1]` hardpoint, optional `[2]` health | - | Mounted equipment in space / at the base (repeat); same line format as a loadout `equip` ([goods-loadouts-constants.md](goods-loadouts-constants.md#loadout-files-loadout)). | [L532](../../src/Server/CharacterFile.cpp#L532), [L534](../../src/Server/CharacterFile.cpp#L534) |
+| `cargo`, `base_cargo` | `[0]` item, `[1]` count, `[2]` hardpoint, `[3]` health, `[4]` mission flag | - | Cargo in space / at the base (repeat); same format as a loadout `cargo`. | [L536](../../src/Server/CharacterFile.cpp#L536), [L538](../../src/Server/CharacterFile.cpp#L538) |
+| `collision_group`, `base_collision_group` | `[0]` group `obj` name, `[1]` float health | - | Damage state of one ship collision group (repeat). Before `ship_archetype`, or for a name the ship does not have, a warning is logged and the line is skipped. | [L540](../../src/Server/CharacterFile.cpp#L540), [L542](../../src/Server/CharacterFile.cpp#L542) |
+| `wg` | raw line | - | Weapon-group text; each line is appended with a newline (repeat). | [L544](../../src/Server/CharacterFile.cpp#L544) |
+| `hull_status`, `base_hull_status` | float | not reset | Hull state in space / at the base. | [L548](../../src/Server/CharacterFile.cpp#L548) |
+| `visit` | int `[0]` id, int `[1]` flags (8 bit) | - | Visited system/base/hole entry (repeat). | [L552](../../src/Server/CharacterFile.cpp#L552) |
+| `interface` | int | 3 | Interface-state bits. | [L557](../../src/Server/CharacterFile.cpp#L557) |
+| `log` | `[0]` mad-lib id, `[1]` count, then count x (data, tag, flags) | - | One mission-log entry (repeat). A tag of 0x21 starts a nested entry whose parameters follow in the same line. | [L559](../../src/Server/CharacterFile.cpp#L559) |
+| `logid` | - | - | Tested and ignored. | [L564](../../src/Server/CharacterFile.cpp#L564) |
 
 `PlayerDB::ReadCharacterName` ([PlayerDB.cpp:1129](../../src/Server/PlayerDB.cpp#L1129)) reads only `name` (same hex rule, same `/*` ... `*/` comment skipping) of the first `[Player]` section to build the character list; a file that cannot be loaded gives an empty name. After a load the selected character's reader is also given to the controllers as the `PlayerLoad` message.
 
-### New-character templates  ([PlayerData::create_new_character, CharacterFile.cpp:1673](../../src/Server/CharacterFile.cpp#L1673))
+### New-character templates  ([PlayerData::create_new_character, CharacterFile.cpp:1670](../../src/Server/CharacterFile.cpp#L1670))
 
 `NewCharacter.fl` / `MPNewCharacter.fl` is copied section by section into the new character's file: every header and every `key = value` line is rewritten, with parameters re-joined by `, ` and substitutions applied. Placeholders are matched case-insensitively against the **whole parameter**; the ones the code knows are:
 

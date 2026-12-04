@@ -117,8 +117,7 @@ int __cdecl ParseGuideBehavior(char const* name)
 CMbGotoGuide::CMbGotoGuide()
     : CMetaBehavior(GUIDE_TYPE_GOTO, nullptr)
 {
-    m_TargetName.length = 0;
-    m_TargetName.data[0] = '\0';
+    m_TargetName.Clear();
 }
 
 // FUN_06f06840 (called by the sdd 06f07c10): every leg node erased

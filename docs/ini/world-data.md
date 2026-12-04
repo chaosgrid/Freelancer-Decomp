@@ -444,7 +444,7 @@ Any other header or key is ignored.
 
 | Position | Expected key | Type | Default | Meaning | Source |
 |---|---|---|---|---|---|
-| 1 | `nickname` | string (<= 15 chars) | empty | Group nickname; hashed with the 16-bit `MakeId`. A group with an id already present reuses the existing record. | [Reputation.cpp](../../src/Common/Reputation/Reputation.cpp#L127) |
+| 1 | `nickname` | string (<= 15 chars) | empty | Group nickname; hashed with the 16-bit `MakeId`. A group with an id already present reuses the existing record. | [Reputation.cpp](../../src/Common/Reputation/Reputation.cpp#L130) |
 | 2 | `ids_name` | int | n/a | `[0]` truncated from float. | same |
 | 3 | `ids_info` | int | 0 | `[0]`. | same |
 | 4 | `ids_short_name` | int | 0 | `[0]`. | same |
@@ -453,7 +453,7 @@ Remaining lines of the block (for example `rep`) are ignored by `Startup`. The `
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `rep` | float, nickname | none | Repeatable `rep = value, other_group`: the group's feeling toward `other_group` (`MakeId`). A pair already present keeps its first value. A `[Group]` block with no `rep` line logs "save game has corrupted reputation data"; a group name that matches no loaded group skips its lines. | [Reputation.cpp](../../src/Common/Reputation/Reputation.cpp#L227) |
+| `rep` | float, nickname | none | Repeatable `rep = value, other_group`: the group's feeling toward `other_group` (`MakeId`). A pair already present keeps its first value. A `[Group]` block with no `rep` line logs "save game has corrupted reputation data"; a group name that matches no loaded group skips its lines. | [Reputation.cpp](../../src/Common/Reputation/Reputation.cpp#L225) |
 
 The saver writes the same block shape (`nickname`, then one `rep = <value>, <group>` per relation) through the save-game writer.
 

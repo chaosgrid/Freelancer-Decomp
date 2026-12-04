@@ -4,7 +4,7 @@ This page documents the parts of system files and the fixed-name tables that `Co
 
 **File location / how it is found.** A system file is `Systems\<Xx##>\<Xx##>.ini` inside the universe directory. The `file` key of the system's `[system]` section in `universe\universe.ini` names it (`universe` key of `[Data]` in `freelancer.ini`, see [freelancer-ini.md](freelancer-ini.md) and [world-data.md](world-data.md)).
 
-Content does not build that path itself. It asks the server for a reader on the system file with `pub::BuildSystemReader` ([PubMisc.cpp:543](../../src/Server/PubMisc.cpp#L543)). It asks the server to walk the zones with `pub::System::EnumerateZones` ([Pub.cpp:356](../../src/Server/Pub.cpp#L356)).
+Content does not build that path itself. It asks the server for a reader on the system file with `pub::BuildSystemReader` ([PubMisc.cpp:546](../../src/Server/PubMisc.cpp#L546)). It asks the server to walk the zones with `pub::System::EnumerateZones` ([Pub.cpp:351](../../src/Server/Pub.cpp#L351)).
 
 All other files on this page have fixed names and are opened with `OpenContentDataIni` ([DataPath.cpp:16](../../src/Content/Core/DataPath.cpp#L16)). The name is joined to the Data directory (`data path` in `[Freelancer]` of `freelancer.ini`).
 
@@ -15,8 +15,8 @@ All other files on this page have fixed names and are opened with `OpenContentDa
 | Step | Trigger | What is read |
 |---|---|---|
 | Game tables | `GameSupport` controller constructor | The fixed-name tables of [ai-and-encounters.md](ai-and-encounters.md) and `missions\news.ini` (section 6). |
-| Load game | `LoadGame` message with the save-file reader | `LoadDynBaseInfo` rebuilds the base table and reads the `[BaseFaction]` data of every base from `missions\mBases.ini` (`BuildContentBases`, [BaseDB.cpp:404](../../src/Content/Bases/BaseDB.cpp#L404)); `LoadDynSysInfo` rebuilds the system table; the `[DynBaseInfo]` / `[DynSysInfo]` sections are scanned (section 7); then the path tables (section 4). |
-| Player enters a base | `BaseEnter` message (`FContentBase::Load`, [BaseDB.cpp:242](../../src/Content/Bases/BaseDB.cpp#L242)) | The base's `[MVendor]`, `[GF_NPC]` and `[mRoom]` sections of `mBases.ini` (reference counted: read when the first player enters, dropped when the last leaves). |
+| Load game | `LoadGame` message with the save-file reader | `LoadDynBaseInfo` rebuilds the base table and reads the `[BaseFaction]` data of every base from `missions\mBases.ini` (`BuildContentBases`, [BaseDB.cpp:402](../../src/Content/Bases/BaseDB.cpp#L402)); `LoadDynSysInfo` rebuilds the system table; the `[DynBaseInfo]` / `[DynSysInfo]` sections are scanned (section 7); then the path tables (section 4). |
+| Player enters a base | `BaseEnter` message (`FContentBase::Load`, [BaseDB.cpp:240](../../src/Content/Bases/BaseDB.cpp#L240)) | The base's `[MVendor]`, `[GF_NPC]` and `[mRoom]` sections of `mBases.ini` (reference counted: read when the first player enters, dropped when the last leaves). |
 | System with encounters | `SystemLoaded` message (`FSystemInfo::LoadFull`, [SystemInfo.cpp:347](../../src/Content/Universe/SystemInfo.cpp#L347)) | The system file: solar NPCs, `[EncounterParameters]`, `[Object]`, zones with population keys. |
 | System without encounters | route planning and random missions (`FSystemInfo::Load(false)`) | The same file with encounters off: only `[System]`/`[SystemInfo]`, `[Object]` and the zone keys that do not belong to the population block. |
 
@@ -177,8 +177,8 @@ nickname = Bar
 fixture = example_npc, placement_name, fidget_script, role
 ```
 
-* **Pass 1** (`BuildContentBases`, [BaseDB.cpp:404](../../src/Content/Bases/BaseDB.cpp#L404); `FContentBase::LoadFactions`, [:167](../../src/Content/Bases/BaseDB.cpp#L167)): for every `[MBase]` the first value line must be `nickname` (base nickname, resolved with `GetBaseID`; read as the first line whatever its key), then the rest of that section, then the `[BaseFaction]` sections up to the next `[MBase]`. Other section kinds are skipped. If the nickname is not a known base the scan only continues when the next section is another `[MBase]`; any other next section ends the whole scan.
-* **Pass 2** (`FContentBase::Load`, [:242](../../src/Content/Bases/BaseDB.cpp#L242)): the file is opened again, the `[MBase]` whose `nickname` matches (case-insensitive) is found, and `[MVendor]`, `[GF_NPC]` and `[mRoom]` sections are read until the next `[MBase]`. The section kinds the pass does not know (`[BaseFaction]`) are skipped.
+* **Pass 1** (`BuildContentBases`, [BaseDB.cpp:402](../../src/Content/Bases/BaseDB.cpp#L402); `FContentBase::LoadFactions`, [:165](../../src/Content/Bases/BaseDB.cpp#L165)): for every `[MBase]` the first value line must be `nickname` (base nickname, resolved with `GetBaseID`; read as the first line whatever its key), then the rest of that section, then the `[BaseFaction]` sections up to the next `[MBase]`. Other section kinds are skipped. If the nickname is not a known base the scan only continues when the next section is another `[MBase]`; any other next section ends the whole scan.
+* **Pass 2** (`FContentBase::Load`, [:240](../../src/Content/Bases/BaseDB.cpp#L240)): the file is opened again, the `[MBase]` whose `nickname` matches (case-insensitive) is found, and `[MVendor]`, `[GF_NPC]` and `[mRoom]` sections are read until the next `[MBase]`. The section kinds the pass does not know (`[BaseFaction]`) are skipped.
 
 ### 5.1 `[MBase]` (pass 1, rest of the section after the nickname line)
 
@@ -248,7 +248,7 @@ The three template keys are stored in the slots listed above in the port's data 
 
 ## 7. Save-game sections `[DynBaseInfo]` and `[DynSysInfo]`
 
-On `LoadGame` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:436](../../src/Content/Bases/BaseDB.cpp#L436)) and `LoadDynSysInfo` ([SystemInfo.cpp:1314](../../src/Content/Universe/SystemInfo.cpp#L1314)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
+On `LoadGame` the Content module receives a reader on the save text and calls `LoadDynBaseInfo` ([BaseDB.cpp:434](../../src/Content/Bases/BaseDB.cpp#L434)) and `LoadDynSysInfo` ([SystemInfo.cpp:1314](../../src/Content/Universe/SystemInfo.cpp#L1314)). Each first rebuilds the whole base or system table from the universe, then scans for its section. The `nickname` value of the section is resolved and looked up in the table, but the result is discarded: no dynamic state is restored from these sections. The matching save-time functions (`SaveContentBases`, `VisitSystemInfos`) walk their tables with empty bodies, so nothing is written for them either.
 
 | Section | Key | Type | Meaning |
 |---|---|---|---|

@@ -195,8 +195,7 @@ struct CRepGroupRelationsCB : public ::Reputation::CRepGroupCB {
 // TString<16> from an INI string, the way every rep-group key builds it.
 FixedString<16> MakeGroupName(char const* text) {
     FixedString<16> name;
-    name.length = 0;
-    name.data[0] = '\0';
+    name.Clear();
     if (text != nullptr)
         name.length = CopyBoundedString(name.data, 0x10, text);
     return name;
@@ -487,8 +486,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
             if (reader.IsValue("voice")) {
                 char const* voice = reader.GetValueString();
                 if (voice == nullptr) {
-                    record.voice.length = 0;
-                    record.voice.data[0] = '\0';
+                    record.voice.Clear();
                 } else {
                     record.voice.length = CopyBoundedString(record.voice.data, 0x20, voice);
                 }
@@ -980,8 +978,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         // The bound is the byte counter Vibe::Get filled.
         for (unsigned int i = 0; i < (unsigned int)relationCount; ++i) {
             FixedString<16> groupNick;
-            groupNick.length = 0;
-            groupNick.data[0] = '\0';
+            groupNick.Clear();
             GlobalReputation::GetNickname(groupNick, relations[i].groupID);
             char houseBuf[256];
             sprintf_s(houseBuf, "%g, %s", (double)relations[i].feeling,
@@ -991,8 +988,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
         if (affiliation != NO_AFFILIATION) {
             FixedString<16> affilNick;
-            affilNick.length = 0;
-            affilNick.data[0] = '\0';
+            affilNick.Clear();
             GlobalReputation::GetNickname(affilNick, affiliation);
             fprintf(out, "%s = %s\n", "rep_group", affilNick.data);
         }

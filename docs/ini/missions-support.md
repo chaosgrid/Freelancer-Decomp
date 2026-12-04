@@ -16,13 +16,13 @@ A "real-time cutscene" script drives a bar character: where it stands, which Tho
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `Location` | 0: base nickname<br>1: room name | str (31)<br>str (63) | unset | Base and room the script belongs to (`pub::GetBaseID`, `pub::GF::FindLocation`). Later `relocate_player`/`start_room` default their base to this one. The script is only started if this base is the player's current base. | [L63](../../src/Content/Bases/RTCScripts.cpp#L63) |
-| `greet`, `walkup`, `action`, `offer`, `decision`, `accept`, `decline`, `reject` | 0: Thorn script name | str (63) | none | Script played at that stage of the encounter. Internal type codes: `greet` 0, `walkup` 1, `action` 2, `offer` 3, `decision` 4, `accept` 5, `decline`/`reject` 6 (both words give 6). The first matching entry of a type is used. | [L77](../../src/Content/Bases/RTCScripts.cpp#L77) |
-| `autoplay` | none | - | false | Presence of the key (any value) turns autoplay on. | [L90](../../src/Content/Bases/RTCScripts.cpp#L90) |
-| `mission_text_id` | 0: string id | int | 0 | Text of the mission the character offers. | [L94](../../src/Content/Bases/RTCScripts.cpp#L94) |
-| `nooffer_text_id` | 0: string id | int | 0 | Text shown when there is no offer. | [L100](../../src/Content/Bases/RTCScripts.cpp#L100) |
-| `relocate_player` | 0: room name or `Spaceflight`<br>1: base nickname (optional) | str (63)<br>str | 0 | Where the player is moved when the script runs; `Spaceflight` (case-insensitive) = launch to space. | [L104](../../src/Content/Bases/RTCScripts.cpp#L104) |
-| `start_room` | 0: room name<br>1: base nickname (optional) | str (63)<br>str | 0 | Room the script starts in. | [L120](../../src/Content/Bases/RTCScripts.cpp#L120) |
+| `Location` | 0: base nickname<br>1: room name | str (31)<br>str (63) | unset | Base and room the script belongs to (`pub::GetBaseID`, `pub::GF::FindLocation`). Later `relocate_player`/`start_room` default their base to this one. The script is only started if this base is the player's current base. | [L62](../../src/Content/Bases/RTCScripts.cpp#L62) |
+| `greet`, `walkup`, `action`, `offer`, `decision`, `accept`, `decline`, `reject` | 0: Thorn script name | str (63) | none | Script played at that stage of the encounter. Internal type codes: `greet` 0, `walkup` 1, `action` 2, `offer` 3, `decision` 4, `accept` 5, `decline`/`reject` 6 (both words give 6). The first matching entry of a type is used. | [L76](../../src/Content/Bases/RTCScripts.cpp#L76) |
+| `autoplay` | none | - | false | Presence of the key (any value) turns autoplay on. | [L89](../../src/Content/Bases/RTCScripts.cpp#L89) |
+| `mission_text_id` | 0: string id | int | 0 | Text of the mission the character offers. | [L93](../../src/Content/Bases/RTCScripts.cpp#L93) |
+| `nooffer_text_id` | 0: string id | int | 0 | Text shown when there is no offer. | [L99](../../src/Content/Bases/RTCScripts.cpp#L99) |
+| `relocate_player` | 0: room name or `Spaceflight`<br>1: base nickname (optional) | str (63)<br>str | 0 | Where the player is moved when the script runs; `Spaceflight` (case-insensitive) = launch to space. | [L103](../../src/Content/Bases/RTCScripts.cpp#L103) |
+| `start_room` | 0: room name<br>1: base nickname (optional) | str (63)<br>str | 0 | Room the script starts in. | [L119](../../src/Content/Bases/RTCScripts.cpp#L119) |
 
 Any other key is ignored (but still creates and discards an action record).
 
@@ -30,7 +30,7 @@ Any other key is ignored (but still creates and discards an action record).
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `spot` | 0: placement name | str | none | A character placement ("spot") in the script's room that is reserved for the scene (`pub::GF::GetCharacterPlacementByName`); names that do not resolve are dropped. Repeatable. | [L144](../../src/Content/Bases/RTCScripts.cpp#L144) |
+| `spot` | 0: placement name | str | none | A character placement ("spot") in the script's room that is reserved for the scene (`pub::GF::GetCharacterPlacementByName`); names that do not resolve are dropped. Repeatable. | [L143](../../src/Content/Bases/RTCScripts.cpp#L143) |
 
 ### `[Char]`
 
@@ -38,10 +38,10 @@ One section per character role.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `actor` | 0: role name | str (31) | empty | Role name. Unless an `npc` was already given, a specific NPC (from `specific_npc.ini`) with the same nickname becomes the character. | [L163](../../src/Content/Bases/RTCScripts.cpp#L163) |
-| `spot` | 0: placement name | str | -1 | Placement the role stands at (the result of the lookup is not tested). | [L175](../../src/Content/Bases/RTCScripts.cpp#L175) |
-| `npc` | 0: specific NPC nickname | id | none | Selects the character from `specific_npc.ini`; replaces any earlier one. An unknown nickname is ignored. | [L181](../../src/Content/Bases/RTCScripts.cpp#L181) |
-| `fidget` | 0: fidget script name | str | empty | Idle animation script. | [L189](../../src/Content/Bases/RTCScripts.cpp#L189) |
+| `actor` | 0: role name | str (31) | empty | Role name. Unless an `npc` was already given, a specific NPC (from `specific_npc.ini`) with the same nickname becomes the character. | [L161](../../src/Content/Bases/RTCScripts.cpp#L161) |
+| `spot` | 0: placement name | str | -1 | Placement the role stands at (the result of the lookup is not tested). | [L173](../../src/Content/Bases/RTCScripts.cpp#L173) |
+| `npc` | 0: specific NPC nickname | id | none | Selects the character from `specific_npc.ini`; replaces any earlier one. An unknown nickname is ignored. | [L179](../../src/Content/Bases/RTCScripts.cpp#L179) |
+| `fidget` | 0: fidget script name | str | empty | Idle animation script. | [L187](../../src/Content/Bases/RTCScripts.cpp#L187) |
 
 ## `specific_npc.ini`
 

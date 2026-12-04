@@ -4,8 +4,9 @@
 // Three parts: the handler set that SpaceSupport forwards its messages to, with the handler
 // registry GetGcsHandler; the conversation manager, which turns GCS events into conversations
 // and sends delayed controller messages; and the admission tables, which decide whether a comm
-// of a category may be spoken and remember where one was. The code is in Gcs.cpp and
-// GcsConversations.cpp; the line and conversation classes are private (GcsInternal.h).
+// of a category may be spoken and remember where one was. The code is in Gcs.cpp,
+// GcsLines.cpp and GcsConversations.cpp; the line and conversation classes are private
+// (GcsInternal.h).
 //
 // Retail: Content.dll, TU25 (06ed5a70-06eeea30).
 
@@ -189,10 +190,18 @@ protected:
     bool HasVoiceRoles(unsigned int roles);
     // The inline text appends of the line ctors (FUN_06eb5770 / FUN_06f937c0).
     void PushText(char const* name);
+    // The two stores that open a line of Count texts in every line ctor (e.g. 06edf862):
+    // +0x28 = IDS_COMM_ORDER_<Count> (0x4a38 + Count), then room for Count texts.
+    void BeginText(unsigned int count)
+    {
+        m_PermutationIDs = IDS_COMM_ORDER_1 - 1 + count;
+        m_TextIDs.reserve(count);
+    }
     // The one-name ctor body shared by the twelve lines whose listings differ only in the
     // vtable, the role mask and the name (06ee11c0, 06edc180, ...): HasVoiceRoles(Roles);
-    // rand() / 32768 == 0; +0x28 = IDS_COMM_ORDER_1; room for one text; the voice line of
-    // Name with "-" (DAT_06fb6064).
+    // rand() / 32768 == 0; BeginText(1); the voice line of Name (copied to a TString64 first,
+    // as these listings do) with "-" (DAT_06fb6064). The single-text ctors that pass the
+    // literal straight to the name builder (e.g. CGcsLineAck, 06edf7a0) are written out.
     void BuildSingleVoiceLine(unsigned int roles, char const* name);
 };
 

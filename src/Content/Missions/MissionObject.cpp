@@ -1208,8 +1208,7 @@ MissionSolar* CMissionObject::FindSolarByID(unsigned int const* objID)
 FixedString<0x30> CMissionObject::GetMissionObjectName(unsigned int const* objID)
 {
     FixedString<0x30> name;
-    name.length = 0;
-    name.data[0] = '\0';
+    name.Clear();
     std::map<unsigned int, CContentNpcShip*>::iterator npcIt = m_NpcObjects.find(*objID);
     if (npcIt != m_NpcObjects.end() && npcIt->second != nullptr)
     {
@@ -1551,8 +1550,7 @@ MissionRandEnc::MissionRandEnc()
     , formationIndex(0)
     , npcCount(0)
 {
-    nickname.length = 0;
-    nickname.data[0] = '\0';
+    nickname.Clear();
     nicknameID.Clear();
 }
 

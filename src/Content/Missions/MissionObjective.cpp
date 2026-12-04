@@ -106,8 +106,7 @@ namespace
     // before the number test.
     void CopyValue(FixedString<0x40>& out, INIReader* reader, unsigned int valueIndex)
     {
-        out.length = 0;
-        out.data[0] = '\0';
+        out.Clear();
         out = reader->GetValueString(valueIndex);
     }
 
@@ -338,8 +337,7 @@ CMissionObjective* CNNObjectiveIDs::Clone() { return new CNNObjectiveIDs(*this);
 CNNObjectiveRepInst::CNNObjectiveRepInst(CMissionObject* inMission)
     : CMissionObjective(inMission)
 {
-    m_Label.length = 0;
-    m_Label.data[0] = '\0';
+    m_Label.Clear();
 }
 
 // LAB_06f1ad30.

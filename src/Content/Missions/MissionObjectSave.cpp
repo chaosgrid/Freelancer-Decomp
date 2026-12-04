@@ -672,8 +672,7 @@ void CMissionObject::SaveMission(FILE* file)
         for (; shipIt != groupIt->ships.end(); ++shipIt)
         {
             FixedString<0x30> name;
-            name.length = 0;
-            name.data[0] = '\0';
+            name.Clear();
             name = shipIt->m_Nickname.data;
             names.push_back(name);
 

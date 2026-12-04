@@ -185,7 +185,7 @@ Read by code:
 - Content.dll, `ActLockDock::ActLockDock` (`+0x74`) and `ActSpawnShipRel::ActSpawnShipRel` (`+0xd8`) (`src/Content/Missions/MissionAct.cpp`): the mode starts at -1, a value `Execute` treats as no choice; read when the script gives a mode word the parser does not know.
 - Content.dll, `FContentBase::GetCommoditiesForSale`, `FContentBase::GetCommoditiesInDemand` (`src/Content/Bases/BaseDB.cpp`): the count and the minimum inventory when a market call fails.
 - Content.dll, `LoadGcsExclusions` (`src/Content/Bases/GenericScripts.cpp`): the voice id before the first `voice` line, read for an empty first voice.
-- Content.dll, `HasCombatVoiceRoles` (`src/Content/Comms/GcsConversations.cpp`): the type when `GetType` fails.
+- Content.dll, `HasCombatVoiceRoles` (`src/Content/Comms/GcsLines.cpp`): the type when `GetType` fails.
 - Content.dll, `FGcsConversationManager::Update` (`src/Content/Comms/Gcs.cpp`): the fifth word of the message the conversation manager sends itself, which `FNpcShipEventList::HandleMessage` (`src/Content/SpaceSupport/NpcShipEventList.cpp`) tests.
 - Content.dll, `FRandEncTLParams::Spawn` (`src/Content/Encounters/RandomEncounters.cpp`): the location when `GetLocation` fails.
 - Content.dll, `FCargoScanRoute::FCargoScanRoute` (`src/Content/Guides/PatrolGuides.cpp`): `+0x5c` of the copy starts at -1.0 ("off"); a guide cloned for a formation member reads it while it tractors or collects.

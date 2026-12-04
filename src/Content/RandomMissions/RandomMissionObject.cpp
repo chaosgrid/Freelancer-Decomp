@@ -626,22 +626,23 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return false;
     if (state >= 0)
         return false;
+    if (event->GetEventType() != SMET_CONTROLLER)
+        return false;
     using pub::Controller::Message;
-    // A type 4 event's +0x08 int is the controller message id (see HandleMissionMessage); it is
-    // read, and cast back to Message, only after the type test.
-    CSMControllerEvent const* message = static_cast<CSMControllerEvent const*>(event);
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)message->m_ControllerID == Message::SYSTEM_ENTER)
+    // The type 4 event's int +0x08 is the controller message id (see HandleMissionMessage).
+    CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
+    switch ((Message)controller->m_ControllerID)
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(message->m_DataPtr);
+    case Message::SYSTEM_ENTER:
+    {
+        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
         if (m_ElapsedTime <= m_Data->m_FlagTime)
             UpdatePlayerSystemFlags(parms[2], parms[0]);
         return true;
     }
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)message->m_ControllerID == Message::SPACE_ENTER)
+    case Message::SPACE_ENTER:
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(message->m_DataPtr);
+        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
         if (m_PlayerStateMap.find(parms[1]) != m_PlayerStateMap.end())
         {
             GetOrCreatePlayer(parms[1])->ClearObjectives();
@@ -651,8 +652,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
             UpdatePlayerSystemFlags(parms[1], parms[0]);
         return true;
     }
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)message->m_ControllerID == Message::HEARTBEAT)
+    case Message::HEARTBEAT:
     {
         bool count = false;
         if (pub::SinglePlayer() && m_PlayerState->m_ShipObject != nullptr)
@@ -663,7 +663,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         {
             if (!(m_ElapsedTime >= m_Data->m_FlagTime))
             {
-                m_ElapsedTime += *static_cast<float const*>(message->m_DataPtr);
+                m_ElapsedTime += *static_cast<float const*>(controller->m_DataPtr);
             }
             else
             {
@@ -673,20 +673,16 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
                                                  ~PLAYER_FLAG_MISSION_AREA);
             }
         }
-        CMissionObject::HandleMissionMessage((Message)message->m_ControllerID,
-                                             message->m_DataPtr);
+        CMissionObject::HandleMissionMessage((Message)controller->m_ControllerID,
+                                             controller->m_DataPtr);
         return true;
     }
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)message->m_ControllerID == Message::ABORT_MISSION)
-    {
-        OnPlayerLeftGroup(static_cast<unsigned int const*>(message->m_DataPtr));
+    case Message::ABORT_MISSION:
+        OnPlayerLeftGroup(static_cast<unsigned int const*>(controller->m_DataPtr));
         return true;
-    }
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)message->m_ControllerID == Message::OBJECT_DESTROYED)
+    case Message::OBJECT_DESTROYED:
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(message->m_DataPtr);
+        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
         if (m_PlayerStateMap.find(parms[3]) == m_PlayerStateMap.end())
             return true;
         if (DecrementPlayerCount() > 0)
@@ -697,49 +693,40 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
             FailMission(3);
         return true;
     }
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)message->m_ControllerID == Message::FORMATION_LEADER_CHANGED)
+    case Message::FORMATION_LEADER_CHANGED:
         return true;
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)message->m_ControllerID == Message::PLAYER_LOAD)
+    case Message::PLAYER_LOAD:
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(message->m_DataPtr);
+        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
         if (m_PlayerStateMap.find(parms[0]) == m_PlayerStateMap.end())
             return true;
         RejoinPlayer(parms[0]);
         return true;
     }
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)message->m_ControllerID == Message::GROUP_MEMBER_JOINED)
-    {
-        AddGroupMember(*static_cast<unsigned int const*>(message->m_DataPtr));
+    case Message::GROUP_MEMBER_JOINED:
+        AddGroupMember(*static_cast<unsigned int const*>(controller->m_DataPtr));
         return true;
-    }
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)message->m_ControllerID == Message::PLAYER_LOGOUT)
+    case Message::PLAYER_LOGOUT:
     {
-        unsigned int const leaving = *static_cast<unsigned int const*>(message->m_DataPtr);
+        unsigned int const leaving = *static_cast<unsigned int const*>(controller->m_DataPtr);
         if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
             RemoveMissionPlayer(leaving, 0xe);
-        CMissionObject::HandleMissionMessage((Message)message->m_ControllerID,
-                                             message->m_DataPtr);
+        CMissionObject::HandleMissionMessage((Message)controller->m_ControllerID,
+                                             controller->m_DataPtr);
         return true;
     }
-    if (event->GetEventType() == SMET_CONTROLLER &&
-        (Message)message->m_ControllerID == Message::GROUP_MEMBER_LEFT)
+    case Message::GROUP_MEMBER_LEFT:
     {
-        unsigned int const leaving = *static_cast<unsigned int const*>(message->m_DataPtr);
+        unsigned int const leaving = *static_cast<unsigned int const*>(controller->m_DataPtr);
         if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
             RemoveMissionPlayer(leaving, 1);
-        CMissionObject::HandleMissionMessage((Message)message->m_ControllerID,
-                                             message->m_DataPtr);
+        CMissionObject::HandleMissionMessage((Message)controller->m_ControllerID,
+                                             controller->m_DataPtr);
         return true;
     }
-    if (event->GetEventType() == SMET_CONTROLLER)
-    {
-        CMissionObject::HandleMissionMessage((Message)message->m_ControllerID,
-                                             message->m_DataPtr);
+    default:
+        CMissionObject::HandleMissionMessage((Message)controller->m_ControllerID,
+                                             controller->m_DataPtr);
         return true;
     }
-    return false;
 }

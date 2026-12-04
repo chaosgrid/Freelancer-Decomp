@@ -27,8 +27,7 @@ void MissionDialog::Load(INIReader* reader)
         if (reader->IsValue("line"))
         {
             FixedString<0x30> speakerName;
-            speakerName.length = 0;
-            speakerName.data[0] = '\0';
+            speakerName.Clear();
             speakerName = reader->GetValueString(0);
             // A new speaker is inserted with an empty vector and found again.
             std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess>::iterator
@@ -41,10 +40,8 @@ void MissionDialog::Load(INIReader* reader)
                 it = m_Speakers.find(speakerName);
             }
             MissionDialogLine line;
-            line.speaker.length = 0;
-            line.speaker.data[0] = '\0';
-            line.target.length = 0;
-            line.target.data[0] = '\0';
+            line.speaker.Clear();
+            line.target.Clear();
             line.Field_0x69 = 0;
             line.first = 0;
             line.comm.Field_0x0c = 0;

@@ -449,8 +449,7 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
 
     // On a failed pick LineId stays 0.
     FixedString<0x40> line;
-    line.length = 0;
-    line.data[0] = '\0';
+    line.Clear();
     switch ((int)status)
     {
     case TETHER_ENTER_NEAR:     // "bc_enter_near_teth" (PTR 06fce5a0)
@@ -501,8 +500,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
             pub::SpaceObj::GetVoiceID(shipID, voice);
 
             FixedString<0x40> line;
-            line.length = 0;
-            line.data[0] = '\0';
+            line.Clear();
             bool sendComm = true;
             switch ((int)progressValue)
             {

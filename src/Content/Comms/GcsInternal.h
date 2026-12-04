@@ -1,7 +1,7 @@
 // The GCS line classes the conversations speak and the conversation classes QueueConversation
 // builds; their bases CGcsLine and CGcsConversation are in Gcs.h.
 //
-// Private to Gcs.cpp and GcsConversations.cpp.
+// Private to Gcs.cpp, GcsLines.cpp and GcsConversations.cpp.
 //
 // Retail: Content.dll, TU25 (06ed5a70-06eeea30).
 
@@ -10,6 +10,12 @@
 #include "Gcs.h"
 
 #include <vector>
+
+class CContentGuide;
+
+// The guide of an NPC ship (FUN_06f34ca0), for the lines and conversations that tested its guide
+// type first. In GcsLines.cpp.
+CContentGuide* GetShipGuide(CContentSpaceObj* ship);
 
 // vtable 06fb66ec, ctor FUN_06ed9330 (RET 0x10): the dock hails a launching ship (speaker:
 // the dock, listener: the ship); needs voice role 0x40 (dockrequest_dock). Texts: the
@@ -746,6 +752,23 @@ public:
     CSystemInfo* m_System;                // +0x18 event +0x04
 
 private:
+    // The ctor's cases, one member per event type (the cases of FUN_06ee2c20).
+    // Case 6: inflicting or taking damage; both types are read, B first.
+    void AddDamagedLines(unsigned int objectA, unsigned int objectB, float health);
+    // Case 7: the killer brags, the victim screams, or its leader mourns it.
+    void AddKilledLines(unsigned int objectA, unsigned int objectB);
+    // Case 8: who is in whose sights.
+    void AddInSightsLines(unsigned int objectA, unsigned int objectB);
+    // Case 9: a station or a ship engages ObjectB; a leader may order the engagement.
+    void AddEngageLines(unsigned int objectA, unsigned int objectB);
+    // Case 0xa: all clear, rejoining the formation, or the leader's disengage order.
+    void AddCombatOverLines(CGcsCombatOverEvent const* event, unsigned int objectA);
+    // Case 0xb: a ship does not engage; a leader may order it.
+    void AddNoEngageLines(CGcsCombatNoEngageEvent const* event, unsigned int objectA);
+    // Case 0xc: A offers B help, or B asks A and A comes in.
+    void AddHelpLines(unsigned int objectA, unsigned int objectB);
+    // Case 0xe: a ship flees; a leader orders the retreat.
+    void AddFleeLines(CGcsCombatFleeEvent const* event, unsigned int objectA);
     // The ctor's common tail (e.g. 06ee2d40): a line that can play is appended (true);
     // otherwise it is deleted and System = null (false).
     bool AddLineOrClear(CGcsLine* line);

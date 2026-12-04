@@ -12,8 +12,7 @@
 // FUN_06eb7260. Nickname chars past [0] are left as they are.
 CContentSpaceObjParams::CContentSpaceObjParams()
 {
-    m_Nickname.length = 0;
-    m_Nickname.data[0] = '\0';
+    m_Nickname.Clear();
 }
 
 // FUN_06f28e10 (ICF-shared releasing-handle dtor) on +0.

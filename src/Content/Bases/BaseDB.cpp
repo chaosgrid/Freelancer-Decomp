@@ -100,10 +100,8 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
 CBaseFixture::CBaseFixture()
     : m_Npc(nullptr), m_Placement(0)
 {
-    m_Fidget.length = 0;
-    m_Fidget.data[0] = '\0';
-    m_Role.length = 0;
-    m_Role.data[0] = '\0';
+    m_Fidget.Clear();
+    m_Role.Clear();
 }
 
 // The copy inside the BaseRoom copy-construct FUN_06eb1ba0 (06eb1bf1-06eb1cae): an empty

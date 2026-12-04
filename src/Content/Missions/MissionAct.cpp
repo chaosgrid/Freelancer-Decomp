@@ -236,8 +236,7 @@ void CActRandomPopSphere::Parse(INIReader& reader)
     m_CenterZ = reader.GetValueFloat(2);
     m_Radius = reader.GetValueFloat(3);
     FixedString<0x40> modeName;
-    modeName.length = 0;
-    modeName.data[0] = '\0';
+    modeName.Clear();
     modeName = reader.GetValueString(4);
     if (_stricmp(modeName.data, "on") == 0)
     {
@@ -434,8 +433,7 @@ CActForceLand::CActForceLand(CMissionScript* inMission)
 void CActForceLand::Parse(INIReader& reader)
 {
     FixedString<0x20> name;
-    name.length = 0;
-    name.data[0] = '\0';
+    name.Clear();
     name = reader.GetValueString(0);
     pub::GetBaseID(m_BaseID, name.data);
 }
@@ -618,8 +616,7 @@ bool CActRevertCam::Execute()
 CActDebugMsg::CActDebugMsg(CMissionScript* inMission)
     : CAct(inMission)
 {
-    m_Text.length = 0;
-    m_Text.data[0] = '\0';
+    m_Text.Clear();
     m_Text = "";
 }
 
@@ -643,8 +640,7 @@ bool CActDebugMsg::Execute()
 CActDisableEnc::CActDisableEnc(CMissionScript* inMission)
     : CAct(inMission)
 {
-    m_Encounter.length = 0;
-    m_Encounter.data[0] = '\0';
+    m_Encounter.Clear();
     m_Encounter = "";
 }
 
@@ -671,8 +667,7 @@ bool CActDisableEnc::Execute()
 CActEnableEnc::CActEnableEnc(CMissionScript* inMission)
     : CAct(inMission)
 {
-    m_Encounter.length = 0;
-    m_Encounter.data[0] = '\0';
+    m_Encounter.Clear();
     m_Encounter = "";
 }
 
@@ -900,8 +895,7 @@ bool CActMovePlayer::Execute()
 CActRemoveRTC::CActRemoveRTC(CMissionScript* inMission)
     : CAct(inMission)
 {
-    m_RTCFile.length = 0;
-    m_RTCFile.data[0] = '\0';
+    m_RTCFile.Clear();
     m_RTCFile = "";
 }
 
@@ -1255,17 +1249,6 @@ bool CActSetInitialPlayerPos::Execute()
 // Objects, formations and scripts
 // =======================================================================================
 
-namespace
-{
-    // The inline TString construction of the Act ctors that assign DAT_06fb572c (""): {0, ""}.
-    template <unsigned n>
-    void ClearTString(FixedString<n>& text)
-    {
-        text.length = 0;
-        text.data[0] = '\0';
-    }
-}
-
 // ---------------------------------------------------------------------------------------
 // Act_AdjHealth
 // ---------------------------------------------------------------------------------------
@@ -1321,9 +1304,9 @@ CActCallThorn::CActCallThorn(CMissionScript* inMission)
     , m_Position{0.0f, 0.0f, 0.0f}
     , m_Mode(0)
 {
-    ClearTString(m_Target);
+    m_Target.Clear();
     m_Target = "";
-    ClearTString(m_Script);
+    m_Script.Clear();
     m_Script = "";
 }
 
@@ -1381,7 +1364,7 @@ CActCloak::CActCloak(CMissionScript* inMission)
     : CAct(inMission)
     , m_Cloak(0)
 {
-    ClearTString(m_Formation);
+    m_Formation.Clear();
 }
 
 // FUN_06ec5690.
@@ -1441,8 +1424,8 @@ CActLockDock::CActLockDock(CMissionScript* inMission)
     : CAct(inMission)
     , m_Mode(-1)
 {
-    ClearTString(m_Target);
-    ClearTString(m_Gate);
+    m_Target.Clear();
+    m_Gate.Clear();
     m_Target = "";
     m_Gate = "";
 }
@@ -1510,7 +1493,7 @@ CActDestroy::CActDestroy(CMissionScript* inMission)
     : CAct(inMission)
     , m_DestroyMode(DESTROY_FUSE)
 {
-    ClearTString(m_Label);
+    m_Label.Clear();
     m_Label = "";
 }
 
@@ -1547,9 +1530,9 @@ CActLightFuse::CActLightFuse(CMissionScript* inMission)
     : CAct(inMission)
     , m_Delay(0.0f)
 {
-    ClearTString(m_Label);
+    m_Label.Clear();
     m_Label = "";
-    ClearTString(m_Fuse);
+    m_Fuse.Clear();
     m_Fuse = "";
 }
 
@@ -1583,7 +1566,7 @@ CActAddAmbient::CActAddAmbient(CMissionScript* inMission)
     , m_RoomID(0)
     , m_BaseID(0)
 {
-    ClearTString(m_Path);
+    m_Path.Clear();
 }
 
 // LAB_06ec7b90.
@@ -1617,7 +1600,7 @@ bool CActAddAmbient::Execute()
 CActRemoveAmbient::CActRemoveAmbient(CMissionScript* inMission)
     : CAct(inMission)
 {
-    ClearTString(m_Path);
+    m_Path.Clear();
 }
 
 // FUN_06ec1be0 (shared with Cnd_RTCDone / Act_RemoveRTC).
@@ -1651,7 +1634,7 @@ CActAddRTC::CActAddRTC(CMissionScript* inMission)
     : CAct(inMission)
     , m_Repeatable(0)
 {
-    ClearTString(m_Path);
+    m_Path.Clear();
     m_Path = "";
 }
 
@@ -1667,8 +1650,7 @@ void CActAddRTC::Parse(INIReader& reader)
 bool CActAddRTC::Execute()
 {
     MissionRTC record;
-    record.pathLength = m_Path.length;
-    memcpy(record.path, m_Path.data, m_Path.length + 1);
+    record.path = m_Path;
     record.repeatable = m_Repeatable;
     m_Mission->StartRTCScript(&record);
     m_Mission->m_RTCScripts.push_back(record);
@@ -1698,7 +1680,7 @@ CActPilotParams::CActPilotParams(CMissionScript* inMission)
     : CAct(inMission)
     , m_FleeMode(0)
 {
-    ClearTString(m_Label);
+    m_Label.Clear();
 }
 
 // FUN_06ecd410: a miss leaves +0x0c.
@@ -1748,7 +1730,7 @@ void CActPopUpDialog::Parse(INIReader& reader)
     if (reader.IsValueEmpty(2))
         return;
     FixedString<0x40> kind;
-    ClearTString(kind);
+    kind.Clear();
     kind = reader.GetValueString(2);
     if (_stricmp(kind.data, "YES_NO") == 0)
     {
@@ -1833,8 +1815,8 @@ CActSetFlee::CActSetFlee(CMissionScript* inMission)
     , m_Distance(0.0f)
     , m_Flag(0)
 {
-    ClearTString(m_Npc);
-    ClearTString(m_Target);
+    m_Npc.Clear();
+    m_Target.Clear();
 }
 
 // LAB_06ec8b90. SET_POS reads the position in the order 4, 3, 2.
@@ -1897,7 +1879,7 @@ CActSetLifeTime::CActSetLifeTime(CMissionScript* inMission)
     : CAct(inMission)
     , m_LifeTime(1.0f)
 {
-    ClearTString(m_Label);
+    m_Label.Clear();
 }
 
 // FUN_06ec8e00.
@@ -1941,7 +1923,7 @@ CActGiveMb::CActGiveMb(CMissionScript* inMission)
     : CAct(inMission)
     , m_ListID(0)
 {
-    ClearTString(m_Npc);
+    m_Npc.Clear();
 }
 
 // FUN_06ecae40.
@@ -1978,7 +1960,7 @@ CActGiveObjList::CActGiveObjList(CMissionScript* inMission)
     : CAct(inMission)
     , m_ListID(0)
 {
-    ClearTString(m_Npc);
+    m_Npc.Clear();
     m_Npc = "";
 }
 
@@ -2032,7 +2014,7 @@ CActInvulnerable::CActInvulnerable(CMissionScript* inMission)
     , m_PlayerCanDamage(0)
     , m_MaxHPLoss(0.0f)
 {
-    ClearTString(m_Label);
+    m_Label.Clear();
 }
 
 // FUN_06ecb030.
@@ -2123,7 +2105,7 @@ CActMarkObj::CActMarkObj(CMissionScript* inMission)
     : CAct(inMission)
     , m_Mode(0)
 {
-    ClearTString(m_Label);
+    m_Label.Clear();
     m_Label = "";
 }
 
@@ -2159,7 +2141,7 @@ bool CActMarkObj::Execute()
     do
     {
         FixedString<0x30> name;
-        ClearTString(name);
+        name.Clear();
         CContentNpcShip* const npc = m_Mission->FindNpcByID(&member->second);
         if (npc != nullptr)
         {
@@ -2224,7 +2206,7 @@ bool CActJumper::Execute()
         if (m_Jumper != 0)
         {
             FixedString<0x30> name;
-            ClearTString(name);
+            name.Clear();
             name = npc->m_Nickname.data;
             if (m_Mission->FindJumperNpc(&name) == nullptr)
             {
@@ -2255,9 +2237,9 @@ CActSendComm::CActSendComm(CMissionScript* inMission)
     , m_CaptionIDs(0)
     , m_Duration(-1)
 {
-    ClearTString(m_Sender);
+    m_Sender.Clear();
     m_Sender = "";
-    ClearTString(m_Receiver);
+    m_Receiver.Clear();
     m_Receiver = "";
     memset(&m_SpeakerCostume, 0, sizeof(m_SpeakerCostume));
 }
@@ -2366,7 +2348,7 @@ CActEtherComm::CActEtherComm(CMissionScript* inMission)
     , m_TextID(0)
     , m_Duration(-1)
 {
-    ClearTString(m_Receiver);
+    m_Receiver.Clear();
     m_Receiver = "";
     memset(&m_SpeakerCostume, 0, sizeof(m_SpeakerCostume));
 }
@@ -2431,7 +2413,7 @@ bool CActEtherComm::Execute()
 CActSetOrient::CActSetOrient(CMissionScript* inMission)
     : CAct(inMission)
 {
-    ClearTString(m_Label);
+    m_Label.Clear();
     m_Orientation.w = 0.0f;
     m_Orientation.x = 0.0f;
     m_Orientation.y = 0.0f;
@@ -2520,7 +2502,7 @@ namespace
 CActRelocateForm::CActRelocateForm(CMissionScript* inMission)
     : CAct(inMission)
 {
-    ClearTString(m_Label);
+    m_Label.Clear();
     TransformSetIdentity(m_Placement);
 }
 
@@ -2572,7 +2554,7 @@ CActRelocateShip::CActRelocateShip(CMissionScript* inMission)
     : CAct(inMission)
 {
     TransformSetIdentity(m_Placement);
-    ClearTString(m_Label);
+    m_Label.Clear();
     m_Label = "";
 }
 
@@ -2628,7 +2610,7 @@ CActRemoveCargo::CActRemoveCargo(CMissionScript* inMission)
     : CAct(inMission)
     , m_Count(1)
 {
-    ClearTString(m_Loot);
+    m_Loot.Clear();
 }
 
 // FUN_06ece2d0.
@@ -2793,7 +2775,7 @@ CActNNPath::CActNNPath(CMissionScript* inMission)
     , m_TravelIDs(0)
     , m_TargetIDs(0)
 {
-    ClearTString(m_Label);
+    m_Label.Clear();
 }
 
 // LAB_06ecc420: a position form (slots 2..5) or a label form (s2, system s3).
@@ -2860,7 +2842,7 @@ CActPlayerForm::CActPlayerForm(CMissionScript* inMission)
     : CAct(inMission)
     , m_Formation(nullptr)
 {
-    ClearTString(m_Npc);
+    m_Npc.Clear();
     m_Npc = "";
 }
 
@@ -2894,8 +2876,8 @@ CActSetRep::CActSetRep(CMissionScript* inMission)
     , m_GroupID(0)
     , m_Value(0.0f)
 {
-    ClearTString(m_Label);
-    ClearTString(m_Faction);
+    m_Label.Clear();
+    m_Faction.Clear();
     m_Faction = "";
 }
 
@@ -2911,7 +2893,7 @@ void CActSetRep::Parse(INIReader& reader)
         return;
     }
     FixedString<0x40> name;
-    ClearTString(name);
+    name.Clear();
     name = reader.GetIndexedValue(2);
     m_Value = GetRepValueFromName(m_Mission, name);
 }
@@ -2947,8 +2929,8 @@ CActSetShipAndLoadout::CActSetShipAndLoadout(CMissionScript* inMission)
     : CAct(inMission)
     , m_ShipArchID(0)
 {
-    ClearTString(m_LoadoutName);
-    ClearTString(m_ShipName);
+    m_LoadoutName.Clear();
+    m_ShipName.Clear();
 }
 
 // FUN_06ec9940. m_LoadoutName takes value 0 again, as retail.
@@ -3012,7 +2994,7 @@ namespace
         if (IsNumberText(reader.GetValueString(index)))
             return reader.GetValueFloat(index);
         FixedString<0x40> name;
-        ClearTString(name);
+        name.Clear();
         name = reader.GetIndexedValue(index);
         return GetRepValueFromName(script, name);
     }
@@ -3055,9 +3037,9 @@ CActSetVibe::CActSetVibe(CMissionScript* inMission)
     , m_Lo(0.0f)
     , m_Hi(0.0f)
 {
-    ClearTString(m_LabelA);
+    m_LabelA.Clear();
     m_LabelA = "";
-    ClearTString(m_LabelB);
+    m_LabelB.Clear();
     m_LabelB = "";
 }
 
@@ -3153,7 +3135,7 @@ CActSetVibeLblToShip::CActSetVibeLblToShip(CMissionScript* inMission)
     , m_Hi(0.0f)
 {
     m_FormationID = CreateID(nullptr);
-    ClearTString(m_Ship);
+    m_Ship.Clear();
     m_Ship = "";
 }
 
@@ -3187,7 +3169,7 @@ CActSetVibeShipToLbl::CActSetVibeShipToLbl(CMissionScript* inMission)
     , m_Lo(0.0f)
     , m_Hi(0.0f)
 {
-    ClearTString(m_Ship);
+    m_Ship.Clear();
     m_Ship = "";
     m_FormationID = CreateID(nullptr);
 }
@@ -3333,9 +3315,9 @@ CActSpawnShip::CActSpawnShip(CMissionScript* inMission)
     , m_Rename(0)
     , m_ObjList(0)
 {
-    ClearTString(m_Name);
+    m_Name.Clear();
     m_Name = "";
-    ClearTString(m_NewNickname);
+    m_NewNickname.Clear();
     m_NewNickname = "";
     TransformSetIdentity(m_Placement);
 }
@@ -3399,9 +3381,9 @@ CActSpawnShipRel::CActSpawnShipRel(CMissionScript* inMission)
     , m_ObjList(0)
     , m_Heading(-1.0f)
 {
-    ClearTString(m_Name);
-    ClearTString(m_RelObj);
-    ClearTString(m_NewNickname);
+    m_Name.Clear();
+    m_RelObj.Clear();
+    m_NewNickname.Clear();
     TransformSetIdentity(m_Offset);
 }
 
@@ -3496,7 +3478,7 @@ CActSpawnSolar::CActSpawnSolar(CMissionScript* inMission)
     , m_Orientation(0)
 {
     TransformSetIdentity(m_Placement);
-    ClearTString(m_Name);
+    m_Name.Clear();
     m_Name = "";
 }
 
@@ -3536,7 +3518,7 @@ CActSpawnFormation::CActSpawnFormation(CMissionScript* inMission)
     , m_Orientation(0)
 {
     TransformSetIdentity(m_Placement);
-    ClearTString(m_Name);
+    m_Name.Clear();
     m_Name = "";
 }
 
@@ -3574,7 +3556,7 @@ CActSpawnLoot::CActSpawnLoot(CMissionScript* inMission)
     , m_Position(0)
     , m_Orientation(0)
 {
-    ClearTString(m_Name);
+    m_Name.Clear();
     TransformSetIdentity(m_Placement);
 }
 

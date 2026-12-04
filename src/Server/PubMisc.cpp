@@ -99,8 +99,7 @@ void Server_TimerFiring(float dt) {
             // Filling the 128th entry warns once (retail's text says 64).
             if (expiredCount == 128) {
                 FixedString<256> text;
-                text.length = 0;
-                text.data[0] = '\0';
+                text.Clear();
                 Server_FormatTString256(&text,
                     "%x timers are trying to fire on the same frame.  Only 64 will fire now.  "
                     "The next ones will fire on the next frame.",

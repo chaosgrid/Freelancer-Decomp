@@ -139,7 +139,7 @@ The port's files are in the subdirectories `Core`, `Missions`, `RandomMissions`,
 | 21 | `06eb7360`–`06ed3d90` | mission trigger engine (`[Trigger]`, `Cnd_*`/`Act_*`) | `MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionNag.*` |
 | 23 | `06ed4220`–`06ed5390` | `[CharacterEncounter]`, RTC scenes | `RTCScripts.*` |
 | 24 | `06ed5390`–`06ed5a70` | solar NPCs (`[Object]`) | `SolarNpc.*` |
-| 25 | `06ed5a70`–`06eeea30` | GCS (radio chatter) | `Gcs.*`, `GcsConversations.cpp`, `GcsInternal.h` |
+| 25 | `06ed5a70`–`06eeea30` | GCS (radio chatter) | `Gcs.*`, `GcsLines.cpp`, `GcsConversations.cpp`, `GcsInternal.h` |
 | 26 | `06eeea30`–`06eef190` | `CreateInstance`/`DestroyInstance` | `Content.cpp` |
 | 27 | `06eef190`–`06ef2070` | `DestroyMission` | `DestroyMission.cpp`, `RandomMission.cpp` |
 | 28 | `06ef2070`–`06ef3630` | mission dialogs | `MissionDialogs.*` |

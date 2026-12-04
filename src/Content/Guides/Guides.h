@@ -184,8 +184,7 @@ public:
     CMetaBehavior(int inType, CContentNpcShip* inShip)
         : CGuideDescBase(inType, inShip)
     {
-        m_Line.length = 0;
-        m_Line.data[0] = '\0';
+        m_Line.Clear();
     }
 
     // Slot 3 (+0x0c), base 06ebf6f0: nothing.

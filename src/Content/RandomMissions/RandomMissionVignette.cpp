@@ -9,6 +9,7 @@
 
 #include "RandomMissionMachine.h"
 
+#include "RandomMissionEvents.h"       // RmMessageOf, RmFiredTriggerOf, RmControllerOf, RmIsEnterEvent
 #include "Bases/BaseDB.h"                 // CContentBase, FindContentBaseInfo
 #include "NPCs/ContentShipBase.h"           // CContentShipBase directives
 #include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance
@@ -60,52 +61,7 @@ namespace
         return cookies;
     }
 
-    // The message test FUN_06f8c460 repeats for every message.
-    CStateMachineMessage const* RmMessageOf(CStateMachine const* machine, CSMEventData const* event,
-                                           unsigned int type)
-    {
-        if (event->GetEventType() != SMET_MESSAGE)
-            return nullptr;
-        CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->m_Message;
-        if (message->m_DeliveryState != -1 && machine->GetState() != message->m_DeliveryState)
-            return nullptr;
-        if (message->m_MessageType != type)
-            return nullptr;
-        return message;
-    }
-
-    // A trigger-fired message (DAT_06fd3a18) whose +0x1c is Cookie.
-    CRmTriggerFiredMessage const* RmFiredTriggerOf(CStateMachine const* machine,
-                                                   CSMEventData const* event, unsigned int cookie)
-    {
-        CStateMachineMessage const* message = RmMessageOf(machine, event, RM_MSG_TRIGGER_FIRED);
-        if (message == nullptr)
-            return nullptr;
-        CRmTriggerFiredMessage const* fired = static_cast<CRmTriggerFiredMessage const*>(message);
-        if (fired->m_Cookie != cookie)
-            return nullptr;
-        return fired;
-    }
-
     using pub::Controller::Message;
-
-    // A controller event (type 4) of message MessageId. The event's int +0x08 (named
-    // ControllerId in StateMachine.h) is the controller message id, cast back after the type test.
-    CSMControllerEvent const* RmControllerOf(CSMEventData const* event, Message messageID)
-    {
-        if (event->GetEventType() != SMET_CONTROLLER)
-            return nullptr;
-        CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
-        if ((Message)controller->m_ControllerID != messageID)
-            return nullptr;
-        return controller;
-    }
-
-    // The enter event test inlined in every state.
-    bool RmIsEnterEvent(CSMEventData const* event)
-    {
-        return event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_ENTER;
-    }
 
     // FUN_06f90b40 (and its inline copies).
     bool RmHasUnspawnedGroup(std::vector<RmShipGroup> const* groups)

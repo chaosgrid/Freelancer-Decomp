@@ -80,8 +80,7 @@ namespace
 {
     void ClearTString(FixedString<16>& dest)
     {
-        dest.length = 0;
-        dest.data[0] = '\0';
+        dest.Clear();
         unsigned index = 1;
         for (; index < 16; ++index)
             dest.data[index] = '\0';
@@ -408,8 +407,7 @@ void __cdecl Reputation::Set(FixedString<16> const& name, Relation* const rels, 
         // idsShortName (+0x14/+0x18/+0x1c) carry stack garbage into the registry; the port
         // value-initialises them to 0.
         Group record = Group();
-        record.nickname.length = 0;
-        record.nickname.data[0] = '\0';
+        record.nickname.Clear();
         it = g_Groups.insert(std::pair<unsigned const, Group>(id, record)).first;
     }
 

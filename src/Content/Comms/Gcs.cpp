@@ -1,6 +1,6 @@
 // Implementation of the GCS events, conversation manager, handler set and admission tables
-// declared in Gcs.h. The voice line names, the line classes and the conversations are in
-// GcsConversations.cpp.
+// declared in Gcs.h. The voice line names and the line classes are in GcsLines.cpp, the
+// conversations in GcsConversations.cpp.
 //
 // Retail: Content.dll, TU25 (06ed5a70-06eeea30).
 

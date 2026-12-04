@@ -16,6 +16,17 @@ struct FixedString  // retail: TString
     unsigned length;
     char data[n];
 
+    // The empty string: length 0, then the terminator at data[0]; the rest of data is left as
+    // it is. The original writes these two stores inline wherever it default-constructs a
+    // TString (Content.dll: the Act and Cnd constructors, FUN_06ed0160 / FUN_06ead6c0). A
+    // member function and not a constructor: FixedString stays an aggregate inside packet and
+    // save records.
+    void Clear()
+    {
+        length = 0;
+        data[0] = '\0';
+    }
+
     // freelancer.exe 0x004c9610 (inlined per-N template instantiation): compares Data against a
     // plain C string. Retail walks two bytes per loop iteration (an unrolled strcmp); this port
     // does the equivalent one byte at a time. A null Str matches only an empty TString.

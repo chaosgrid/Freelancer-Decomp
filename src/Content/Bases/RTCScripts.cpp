@@ -57,8 +57,7 @@ bool CharacterEncounter::Load(char const* path)
                 // The action record's text is emptied on every line; its type is written
                 // only by the action keys below.
                 CharacterEncounterAction action;
-                action.text.length = 0;
-                action.text.data[0] = '\0';
+                action.text.Clear();
                 bool actionFlag = true;
                 if (reader.IsValue("Location"))
                 {
@@ -152,8 +151,7 @@ bool CharacterEncounter::Load(char const* path)
         else if (reader.IsHeader("Char"))
         {
             RTCScriptRole role;
-            role.role.length = 0;
-            role.role.data[0] = '\0';
+            role.role.Clear();
             role.character = nullptr;
             role.spot = -1;
             if (reader.ReadValue())

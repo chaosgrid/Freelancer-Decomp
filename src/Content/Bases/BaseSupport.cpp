@@ -338,8 +338,7 @@ namespace
                 FixedString<32> role;
             } rumorMsg;
             rumorMsg.playerID = msg[1];
-            rumorMsg.role.length = 0;
-            rumorMsg.role.data[0] = '\0';
+            rumorMsg.role.Clear();
             rumorMsg.role = character->m_Role.data;
             unsigned int const noController = 0;
             pub::Controller::_SendMessage(noController, pub::Controller::Message::RUMOR_HEARD, &rumorMsg);

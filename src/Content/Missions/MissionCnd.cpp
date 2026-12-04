@@ -53,8 +53,7 @@ namespace
     void ParseBaseCondition(INIReader& reader, unsigned int& baseID)
     {
         FixedString<0x20> name;
-        name.length = 0;
-        name.data[0] = '\0';
+        name.Clear();
         name = reader.GetValueString(0);
         if (strcmp(name.data, "ANY") != 0)
             pub::GetBaseID(baseID, name.data);
@@ -115,14 +114,6 @@ namespace
         if (strcmp(name.data, "no_params") == 0)
             return;
         pub::GetSystemID(systemID, reader.GetValueString(0));
-    }
-
-    // TString ctor idiom: dword 0 / byte 0, then "" (FUN_06ed0160 / FUN_06ead6c0).
-    template <unsigned n>
-    void InitEmpty(FixedString<n>& value)
-    {
-        value.length = 0;
-        value.data[0] = '\0';
     }
 
     // The three x87 square-if-positive idioms of the distance parsers differ only in how
@@ -311,8 +302,8 @@ CCndCargoScanned::CCndCargoScanned(CMissionScript* inMission)
     , m_ScannerID(0)
     , m_ScannedID(0)
 {
-    InitEmpty(m_ScannerLabel);
-    InitEmpty(m_ScannedLabel);
+    m_ScannerLabel.Clear();
+    m_ScannedLabel.Clear();
 }
 
 // FUN_06ebf810: only when slots 0 and 1 are both present.
@@ -376,7 +367,7 @@ CCndCharSelect::CCndCharSelect(CMissionScript* inMission)
     , m_LocationID(0)
     , m_BaseID(0)
 {
-    InitEmpty(m_Character);
+    m_Character.Clear();
 }
 
 // FUN_06ebfa20.
@@ -421,7 +412,7 @@ CCndCommComplete::CCndCommComplete(CMissionScript* inMission)
     , m_CommID(0)
     , m_SourceObjID(0)
 {
-    InitEmpty(m_SourceLabel);
+    m_SourceLabel.Clear();
 }
 
 // FUN_06ec0ee0.
@@ -469,7 +460,7 @@ CCndCmpToPlane::CCndCmpToPlane(CMissionScript* inMission)
     , m_Side(CND_PLANE_INSIDE)
     , m_ObjectID(0)
 {
-    InitEmpty(m_ObjectLabel);
+    m_ObjectLabel.Clear();
 }
 
 // FUN_06ec0ff0.
@@ -532,7 +523,7 @@ CCndDestroyed::CCndDestroyed(CMissionScript* inMission)
     , m_KillerObjID(0)
     , m_Mode(CND_DESTROYED_ALL_IGNORE_LANDING)
 {
-    InitEmpty(m_KillerLabel);
+    m_KillerLabel.Clear();
 }
 
 // FUN_06ec0b90.
@@ -626,8 +617,8 @@ CCndDistCircle::CCndDistCircle(CMissionScript* inMission)
     , m_Radius(0.0f)
     , m_PlaneOffset(0.0f)
 {
-    InitEmpty(m_ObjectLabel);
-    InitEmpty(m_CircleObj);
+    m_ObjectLabel.Clear();
+    m_CircleObj.Clear();
     m_LastPosition.x = m_LastPosition.y = m_LastPosition.z = 0.0f;
     m_CircleCenter.x = m_CircleCenter.y = m_CircleCenter.z = 0.0f;
     m_Normal.x = m_Normal.y = m_Normal.z = 0.0f;
@@ -748,8 +739,8 @@ CCndDistShip::CCndDistShip(CMissionScript* inMission)
     , m_ObjectAID(0)
     , m_ObjectBID(0)
 {
-    InitEmpty(m_ObjectA);
-    InitEmpty(m_ObjectB);
+    m_ObjectA.Clear();
+    m_ObjectB.Clear();
 }
 
 // FUN_06ec0720.
@@ -858,7 +849,7 @@ CCndDistVec::CCndDistVec(CMissionScript* inMission)
     , m_LastDistanceSq(0.0f)
     , m_ObjectID(0)
 {
-    InitEmpty(m_ObjectLabel);
+    m_ObjectLabel.Clear();
 }
 
 // FUN_06ebfb60.
@@ -1161,8 +1152,8 @@ CCndHealthDec::CCndHealthDec(CMissionScript* inMission)
     , m_ObjectID(0)
     , m_AttackerID(0)
 {
-    InitEmpty(m_ObjectLabel);
-    InitEmpty(m_AttackerLabel);
+    m_ObjectLabel.Clear();
+    m_AttackerLabel.Clear();
 }
 
 // FUN_06ec2a90.
@@ -1274,7 +1265,7 @@ CCndInTradelane::CCndInTradelane(CMissionScript* inMission)
     : CCnd(inMission)
     , m_InLane(1)
 {
-    InitEmpty(m_ObjectLabel);
+    m_ObjectLabel.Clear();
 }
 
 // FUN_06ec2750.
@@ -1317,7 +1308,7 @@ CCndInZone::CCndInZone(CMissionScript* inMission)
     , m_ZoneFlags(0)
     , m_ObjectID(0)
 {
-    InitEmpty(m_ObjectLabel);
+    m_ObjectLabel.Clear();
 }
 
 // FUN_06ec2850.
@@ -1398,7 +1389,7 @@ CCndJumpgateAct::CCndJumpgateAct(CMissionScript* inMission)
     : CCnd(inMission)
     , m_GateID(0)
 {
-    InitEmpty(m_Jumpgate);
+    m_Jumpgate.Clear();
 }
 
 // FUN_06ec2cf0.
@@ -1458,8 +1449,8 @@ CCndLaunchComplete::CCndLaunchComplete(CMissionScript* inMission)
     , m_BaseID(0)
     , m_ShipID(0)
 {
-    InitEmpty(m_BaseNickname);
-    InitEmpty(m_ShipLabel);
+    m_BaseNickname.Clear();
+    m_ShipLabel.Clear();
 }
 
 // FUN_06ec2e20.
@@ -1550,7 +1541,7 @@ CCndLootAcquired::CCndLootAcquired(CMissionScript* inMission)
     , m_Count(0)
     , m_Needed(-1)
 {
-    InitEmpty(m_ShipLabel);
+    m_ShipLabel.Clear();
 }
 
 // FUN_06ec3010.
@@ -1825,8 +1816,7 @@ void CCndNpcSystemEnter::Load(INIReader* reader)
             while (slot < 0x32)
             {
                 NpcSystemEntry entry;
-                entry.label.length = 0;
-                entry.label.data[0] = '\0';
+                entry.label.Clear();
                 entry.label = reader->GetValueString((unsigned int)slot);
                 entry.systemID =
                     (unsigned int)reader->GetValueInt((unsigned int)(slot + 1));
@@ -1952,15 +1942,13 @@ void CCndNpcSystemExit::Load(INIReader* reader)
             continue;
         m_Pending.clear();
         FixedString<0x40> next;
-        next.length = 0;
-        next.data[0] = '\0';
+        next.Clear();
         next = reader->GetValueString(0);
         int slot = 0;
         while (next.length != 0 && slot < 0x32)
         {
             NpcSystemEntry entry;
-            entry.label.length = 0;
-            entry.label.data[0] = '\0';
+            entry.label.Clear();
             entry.label = reader->GetValueString((unsigned int)slot);
             // ftol: 64-bit truncation, low dword kept.
             entry.systemID = (unsigned int)(long long)(
@@ -2007,7 +1995,7 @@ CCndPlayerManeuver::CCndPlayerManeuver(CMissionScript* inMission)
     , m_Inverse(0)
     , m_TargetID(0)
 {
-    InitEmpty(m_TargetLabel);
+    m_TargetLabel.Clear();
 }
 
 // FUN_06ec1f50.
@@ -2117,8 +2105,8 @@ CCndProjHit::CCndProjHit(CMissionScript* inMission)
     , m_ShooterID(0)
     , m_Count(0)
 {
-    InitEmpty(m_TargetLabel);
-    InitEmpty(m_ShooterLabel);
+    m_TargetLabel.Clear();
+    m_ShooterLabel.Clear();
 }
 
 // FUN_06ec21f0.
@@ -2187,7 +2175,7 @@ CCndProjHitShipToLbl::CCndProjHitShipToLbl(CMissionScript* inMission)
     , m_ShooterID(0)
     , m_Count(0)
 {
-    InitEmpty(m_ShooterLabel);
+    m_ShooterLabel.Clear();
 }
 
 // FUN_06ec2400.
@@ -2249,7 +2237,7 @@ void CCndProjHitShipToLbl::Load(INIReader* reader)
 CCndRTCDone::CCndRTCDone(CMissionScript* inMission)
     : CCnd(inMission)
 {
-    InitEmpty(m_RTCFile);
+    m_RTCFile.Clear();
 }
 
 // FUN_06ec1be0.
@@ -2270,7 +2258,7 @@ bool CCndRTCDone::Matches(pub::Controller::Message /*EventId*/, void const* even
     {
         CharacterEncounter* script = it->encounter;
         if (script != nullptr && parms[1] == script->m_SequenceID &&
-            _stricmp(it->path, m_RTCFile.data) == 0)
+            _stricmp(it->path.data, m_RTCFile.data) == 0)
         {
             return true;
         }
@@ -2289,7 +2277,7 @@ CCndRumorHeard::CCndRumorHeard(CMissionScript* inMission)
     , m_LocationID(0)
     , m_BaseID(0)
 {
-    InitEmpty(m_Rumor);
+    m_Rumor.Clear();
 }
 
 // FUN_06ebfa20 (Cnd_CharSelect's parser).
@@ -2444,8 +2432,8 @@ CCndTetherBroke::CCndTetherBroke(CMissionScript* inMission)
     , m_ElapsedBeyond(0.0f)
     , m_LastCheckTime(0.0f)
 {
-    InitEmpty(m_ShipA);
-    InitEmpty(m_ShipB);
+    m_ShipA.Clear();
+    m_ShipB.Clear();
 }
 
 // FUN_06ec11c0.
@@ -2643,9 +2631,9 @@ CCndTlEntered::CCndTlEntered(CMissionScript* inMission)
     , m_RingAID(0)
     , m_RingBID(0)
 {
-    InitEmpty(m_ShipLabel);
-    InitEmpty(m_RingA);
-    InitEmpty(m_RingB);
+    m_ShipLabel.Clear();
+    m_RingA.Clear();
+    m_RingB.Clear();
 }
 
 // FUN_06ec1830.
@@ -2687,9 +2675,9 @@ CCndTlExited::CCndTlExited(CMissionScript* inMission)
     , m_RingBID(0)
     , m_RingAID(0)
 {
-    InitEmpty(m_ShipLabel);
-    InitEmpty(m_RingA);
-    InitEmpty(m_RingB);
+    m_ShipLabel.Clear();
+    m_RingA.Clear();
+    m_RingB.Clear();
 }
 
 // LAB_06ec1a20.
@@ -2803,8 +2791,8 @@ CCndWatchVibe::CCndWatchVibe(CMissionScript* inMission)
     , m_ObjectBID(0)
     , m_Value(0.0f)
 {
-    InitEmpty(m_ObjectA);
-    InitEmpty(m_ObjectB);
+    m_ObjectA.Clear();
+    m_ObjectB.Clear();
 }
 
 // LAB_06ec44d0.
@@ -2819,8 +2807,7 @@ void CCndWatchVibe::Parse(INIReader& reader)
     else
     {
         FixedString<0x40> repName;
-        repName.length = 0;
-        repName.data[0] = '\0';
+        repName.Clear();
         repName = reader.GetIndexedValue(2);
         m_Value = GetRepValueFromName(m_Mission, repName);
     }

@@ -417,8 +417,7 @@ MissionLoot::MissionLoot()
     , m_SubObjID(SUBOBJ_ID_NONE)
     , m_CannotJettison(0)
 {
-    m_Nickname.length = 0;
-    m_Nickname.data[0] = '\0';
+    m_Nickname.Clear();
     // FUN_06f18c10. Retail does not write LootInfo +0x62/+0x63.
     std::memset(&m_Info, 0, sizeof(m_Info));
     m_Info.orientation.e[0][0] = 1.0f;
@@ -426,8 +425,7 @@ MissionLoot::MissionLoot()
     m_Info.orientation.e[2][2] = 1.0f;
     m_Info.canAITractor = 1;
     m_Info.mission = 0;
-    m_RelPosObj.length = 0;
-    m_RelPosObj.data[0] = '\0';
+    m_RelPosObj.Clear();
     m_RelPosOffset = {0.0f, 0.0f, 0.0f};
 }
 
@@ -447,8 +445,7 @@ MissionSolar::MissionSolar()
     , m_CostumeID(0)
     , m_Visit(0)
 {
-    m_Nickname.length = 0;
-    m_Nickname.data[0] = '\0';
+    m_Nickname.Clear();
     std::memset(&m_Orientation, 0, sizeof(m_Orientation));
     m_Orientation.e[0][0] = 1.0f;
     m_Orientation.e[1][1] = 1.0f;
@@ -493,8 +490,7 @@ CMissionShip::CMissionShip()
     , m_OriginalHitPoints(-1)
     , m_Radius(7.0f)
 {
-    m_Nickname.length = 0;
-    m_Nickname.data[0] = '\0';
+    m_Nickname.Clear();
     m_NpcID.Clear();
     m_InitObjectives.Clear();
     m_InitMetaBehavior.Clear();
@@ -571,17 +567,14 @@ MissionShipGroup::MissionShipGroup()
     , arrivalObjID(0)
     , arrivalDockIndex(-1)
 {
-    nickname.length = 0;
-    nickname.data[0] = '\0';
+    nickname.Clear();
     std::memset(&orientation, 0, sizeof(orientation));
     orientation.e[0][0] = 1.0f;
     orientation.e[1][1] = 1.0f;
     orientation.e[2][2] = 1.0f;
     position = {0.0f, 0.0f, 0.0f};
-    relPosObj.length = 0;
-    relPosObj.data[0] = '\0';
-    arrivalObj.length = 0;
-    arrivalObj.data[0] = '\0';
+    relPosObj.Clear();
+    arrivalObj.Clear();
     formation.Clear();
     formation.m_ID = CreateID("transport_liberty");
 }

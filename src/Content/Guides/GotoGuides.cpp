@@ -43,8 +43,7 @@ namespace
         if (system == nullptr)
             return;
         FixedString<0x40> line;
-        line.length = 0;
-        line.data[0] = '\0';
+        line.Clear();
         if (PickVoiceLine(name, "-", voiceID, &line) != 0)
             return;
         system->SendComm(ship->m_SpaceObjID, targetID, pub::GetNicknameID(line.data), 0, 0,
