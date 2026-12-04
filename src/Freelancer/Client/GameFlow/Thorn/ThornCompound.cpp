@@ -44,21 +44,6 @@ namespace
         return g_ThornCompoundMath;
     }
 
-    Vector const& AsMathVector(Vector const& value)
-    {
-        return value;
-    }
-
-    Matrix const& AsMathMatrix(Matrix const& value)
-    {
-        return value;
-    }
-
-    Matrix const& AsMatrix(Matrix const& value)
-    {
-        return value;
-    }
-
     // The transposed copy LAB_004517b0 / LAB_00451930 / LAB_00451a00 build.
     Matrix Transposed(Matrix const& source)
     {
@@ -86,23 +71,23 @@ namespace
         Matrix const offsetTransposed = Transposed(self.m_Offset.m_Orient);
 
         Matrix product;
-        ThornCompoundMath()->MulMatrix(product, AsMathMatrix(localOrient),
-                                       AsMathMatrix(offsetTransposed));
+        ThornCompoundMath()->MulMatrix(product, localOrient,
+                                       offsetTransposed);
         Vector rotated;
-        ThornCompoundMath()->TransformMatrix(rotated, product, AsMathVector(self.m_Offset.m_Pos));
+        ThornCompoundMath()->TransformMatrix(rotated, product, self.m_Offset.m_Pos);
 
         outPos.x = localPos.x - rotated.x;
         outPos.y = localPos.y - rotated.y;
         outPos.z = localPos.z - rotated.z;
-        outOrient = AsMatrix(product);
+        outOrient = product;
     }
 
     // Local.Orient * Offset.Pos + Local.Pos (LAB_004514f0 / LAB_00451660).
     Vector InstancePosFromLocal(CThornCompound const& self)
     {
         Vector rotated;
-        ThornCompoundMath()->TransformMatrix(rotated, AsMathMatrix(self.m_Local.m_Orient),
-                                             AsMathVector(self.m_Offset.m_Pos));
+        ThornCompoundMath()->TransformMatrix(rotated, self.m_Local.m_Orient,
+                                             self.m_Offset.m_Pos);
         Vector world;
         world.x = rotated.x + self.m_Local.m_Pos.x;
         world.y = rotated.y + self.m_Local.m_Pos.y;
@@ -114,9 +99,9 @@ namespace
     Matrix InstanceOrientFromLocal(CThornCompound const& self)
     {
         Matrix product;
-        ThornCompoundMath()->MulMatrix(product, AsMathMatrix(self.m_Local.m_Orient),
-                                       AsMathMatrix(self.m_Offset.m_Orient));
-        return AsMatrix(product);
+        ThornCompoundMath()->MulMatrix(product, self.m_Local.m_Orient,
+                                       self.m_Offset.m_Orient);
+        return product;
     }
 }
 
@@ -274,17 +259,17 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
             Matrix const instOrient = *DALib::g_Engine->GetInstanceOrientation(hpInstance);
 
             Vector rotated;
-            ThornCompoundMath()->TransformMatrix(rotated, AsMathMatrix(instOrient),
-                                                 AsMathVector(info.position));
+            ThornCompoundMath()->TransformMatrix(rotated, instOrient,
+                                                 info.position);
             Vector world;
             world.x = rotated.x + instPos.x;
             world.y = rotated.y + instPos.y;
             world.z = rotated.z + instPos.z;
             Matrix product;
-            ThornCompoundMath()->MulMatrix(product, AsMathMatrix(instOrient),
-                                           AsMathMatrix(info.orient));
+            ThornCompoundMath()->MulMatrix(product, instOrient,
+                                           info.orient);
             out->translation = world;
-            out->rotation = AsMatrix(product);
+            out->rotation = product;
             return GR_OK;
         }
         else
@@ -373,9 +358,9 @@ Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
         *DALib::g_Engine->GetInstanceOrientation(inst));
     Matrix const offsetTransposed = Transposed(m_Offset.m_Orient);
     Matrix product;
-    ThornCompoundMath()->MulMatrix(product, AsMathMatrix(localOrient),
-                                   AsMathMatrix(offsetTransposed));
-    *outOrient9 = AsMatrix(product);
+    ThornCompoundMath()->MulMatrix(product, localOrient,
+                                   offsetTransposed);
+    *outOrient9 = product;
     return GR_OK;
 }
 

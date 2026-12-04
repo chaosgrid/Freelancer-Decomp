@@ -73,11 +73,6 @@ namespace
         return g_FirstPersonMathEngine;
     }
 
-    Matrix const& AsMatrix(const float* nine)
-    {
-        return *reinterpret_cast<Matrix const*>(nine);
-    }
-
     Vector const& AsVector(const Vector* three)
     {
         return *reinterpret_cast<Vector const*>(three);
@@ -125,7 +120,7 @@ void CFirstPersonCamera::Construct()
     SetIdentity(&m_HeadOrientation.e[0][0]);
 
     m_EyePosition = {0.0f, 0.0f, 0.0f};
-    SetIdentity(m_EyeOrientation);
+    SetIdentity(&m_EyeOrientation.e[0][0]);
 
     // Clears BOTH HUDCamera bytes retail +0xfc and retail +0xfd -- the only evidence retail +0xfd is a field rather
     // than padding. retail +0xfe keeps the 1 the HUDCamera ctor put there.
@@ -387,7 +382,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
             Matrix head;
             FirstPersonMathEngine()->MulMatrix(head, meshRot, m_HeadOrientation);
             const Matrix headCopy = head;
-            FirstPersonMathEngine()->MulMatrix(final, headCopy, AsMatrix(m_EyeOrientation));
+            FirstPersonMathEngine()->MulMatrix(final, headCopy, m_EyeOrientation);
         }
         else
         {
@@ -396,7 +391,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
             FirstPersonMathEngine()->MulMatrix(head, meshRot, m_HeadOrientation);
             const Matrix headCopy = head;
             Matrix offsetted;
-            FirstPersonMathEngine()->MulMatrix(offsetted, headCopy, AsMatrix(m_EyeOrientation));
+            FirstPersonMathEngine()->MulMatrix(offsetted, headCopy, m_EyeOrientation);
             const Matrix offsettedCopy = offsetted;
             FirstPersonMathEngine()->MulMatrix(final, offsettedCopy, rollMatrix);
         }

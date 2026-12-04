@@ -39,7 +39,7 @@ struct CFirstPersonCamera : CHUDCamera
     Vector m_HeadPosition;             // +0x12c (retail +0x130)  zeroed; loader fills it from IEngine slot 0x90
     Matrix m_HeadOrientation;          // +0x138 (retail +0x13c)  identity; loader fills it from IEngine slot 0x98
     Vector m_EyePosition;              // +0x15c (retail +0x160)  zeroed; the eye point the attach and update place
-    float m_EyeOrientation[9];         // +0x168 (retail +0x16c)  identity, never written again; the update
+    Matrix m_EyeOrientation;           // +0x168 (retail +0x16c)  identity, never written again; the update
                                      //         multiplies it onto the head orientation
 
     // FUN_00420d40 builds the cockpit mesh holder in place here; FUN_00420dd0

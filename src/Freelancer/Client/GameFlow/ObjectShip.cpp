@@ -84,16 +84,6 @@ namespace
         out.translation = negated;
     }
 
-    void ToFMatrix(Matrix& out, Matrix const& in)
-    {
-        out = in;
-    }
-
-    void ToFVector(Vector& out, Vector const& in)
-    {
-        out = in;
-    }
-
     // FUN_00447ec0 (cdecl Out, Format, ...) -- vsprintf into a 0x100-byte local, then
     // Out->Value = StringAlloc(Buffer, false). The previous value is not freed (retail).
     void FormatHardpointName(CacheString* out, char const* format, ...)
@@ -211,8 +201,8 @@ void ObjectShipEngineFX::Update(float delta)
 
     // The effect's frame = the instance's transform times the local frame.
     Transform local;
-    ToFMatrix(local.rotation, m_Orient);
-    ToFVector(local.translation, m_Pos);
+    local.rotation = m_Orient;
+    local.translation = m_Pos;
     Transform const* const instanceXform =
         DALib::g_Engine->GetInstanceTransform(m_Instance);
     Transform product;
@@ -924,17 +914,15 @@ void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
     }
     DALib::g_Engine->ReleaseHandle(archHandle);
 
-    Matrix mountRotation;
-    ToFMatrix(mountRotation, mount.orient);
-    Vector mountPos;
-    ToFVector(mountPos, mount.position);
+    Matrix const mountRotation = mount.orient;
+    Vector const mountPos = mount.position;
     Transform inverse;
     ShipInverseFrame(inverse, mountRotation, mountPos);
 
     // DAT_00668aac, this function's own math engine.
     Transform frameXform;
-    ToFMatrix(frameXform.rotation, frame->m_Orient);
-    ToFVector(frameXform.translation, frame->m_Pos);
+    frameXform.rotation = frame->m_Orient;
+    frameXform.translation = frame->m_Pos;
     Transform placed;
     ObjectShipMountMath()->MulTransform(placed, frameXform, inverse);
 
@@ -959,10 +947,8 @@ Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, Ins
     const InstanceIndex hpInstance =
         summary->GetInstance(index);
     HardpointInfo const info = summary->GetInfo(index);
-    Matrix localRotation;
-    ToFMatrix(localRotation, info.orient);
-    Vector localPos;
-    ToFVector(localPos, info.position);
+    Matrix const localRotation = info.orient;
+    Vector const localPos = info.position;
 
     Transform const* const hpXform =
         DALib::g_Engine->GetInstanceTransform(hpInstance);
