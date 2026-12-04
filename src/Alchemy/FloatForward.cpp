@@ -7,7 +7,8 @@
 
 #include "FXEffectObject.h"
 #include "AlDrawContext.h"
-#include "Appearances.h"
+#include "FXBillboardAppearance.h"
+#include "FXParticleAppearance.h"
 #include "Emitters.h"
 #include "Shared.h"
 

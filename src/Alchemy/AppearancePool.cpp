@@ -15,7 +15,7 @@
 // CGenericFXObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
 // included here rather than in AppearancePool.h to avoid an include cycle.
 #include "GenericFXObjectBase.h"
-#include "Appearances.h" // ParticleAppRecord (the g_PoolParticle record)
+#include "FXParticleAppearance.h" // ParticleAppRecord (the g_PoolParticle record)
 
 // The concrete ramp classes the node-lib readers construct with `new`, as retail does
 // (FUN_06229eb0 / FUN_06229f00 children, the FUN_06227c70 IAnimatedSingle children).
@@ -248,7 +248,7 @@ namespace AlchemyImpl
         particle->duration = duration;
         particle->invDuration = 1.0f / duration;
         // Mesh particles never come through here: CFXMeshAppearance overrides EmitOne with
-        // FUN_06224c20 (Appearances.cpp), which asks the mesh factory and fills
+        // FUN_06224c20 (FXMeshAppearance.cpp), which asks the mesh factory and fills
         // Extra2 +0x30 itself. Particle (0x74) records never come through here either:
         // CFXParticleAppearance::SpawnParticle (FUN_0622f6a0) allocates and fills them itself.
         //

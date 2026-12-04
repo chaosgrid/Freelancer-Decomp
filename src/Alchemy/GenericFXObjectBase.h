@@ -2,7 +2,7 @@
 // appearances): the shared COM and tree machinery, and the property set protocol. Each of the
 // 19 retail node types is its own leaf class with only the state it needs.
 //
-// The leaves are declared in Emitters.h, Fields.h and Appearances.h.
+// The leaves are declared in Emitters.h, Fields.h and one header per appearance leaf.
 //
 // Retail: alchemy.dll, Src\ALIL\ImpFxNode.cpp.
 
@@ -23,7 +23,7 @@
 //   CFXBasicAppearance/CFXParticleAppearance/
 //     CFXRectAppearance/CFXPerpAppearance/
 //     CFXMeshAppearance/CFXOrientedAppearance/
-//     CFLDustAppearance/CFLBeamAppearance                — Appearances.h
+//     CFLDustAppearance/CFLBeamAppearance                — FX*Appearance.h / FL*Appearance.h
 //
 // Construction: ComponentFactory.cpp's CreateComponent constructs the leaf class
 // by retail component name.
@@ -36,7 +36,7 @@
 //
 // BuildDefaultAppearanceRamps() is a non-virtual helper the perp and dust ctors call
 // after base construction; basic, rect, oriented and beam have their own builders in
-// Appearances.cpp.
+// FXBillboardAppearance.cpp.
 namespace AlchemyImpl
 {
     // The appearance texture path (FUN_06244b80 / FUN_06244df0) passes ITextureLibrary +0x30

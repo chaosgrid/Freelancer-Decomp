@@ -5,7 +5,6 @@
 // Retail: alchemy.dll, Src\ALIL\ImpFxNode.cpp and ImpFxAppearance.cpp.
 
 #include "GenericFXObjectBase.h"
-#include "Appearances.h"
 
 #include "Shared.h"
 #include "Ramp.h"
@@ -206,7 +205,7 @@ namespace AlchemyImpl
     }
 
     // The billboard builders zero +0x60 (Flags) and +0x64 (m_TextureCRC) and seed the blend
-    // pair {5, 2}; each class's builder in Appearances.cpp then builds its ramps.
+    // pair {5, 2}; each class's builder in FXBillboardAppearance.cpp then builds its ramps.
     CAppearanceRampDescriptor::CAppearanceRampDescriptor()
         : m_Flags(0), m_TextureCRC(0), m_SizeRamp(nullptr), m_ColorRamp(nullptr),
           m_PrimarySizeRamp(nullptr), m_TexFrameRamp(nullptr), m_AxisOverrideRamp(nullptr),

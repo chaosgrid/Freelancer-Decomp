@@ -45,10 +45,17 @@
   <ItemGroup>
     <ClInclude Include="..\include\ReadFile\ReadFile.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="ReadFileInternal.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CallDacomStricmp.cpp" />
     <ClCompile Include="ReadFile.cpp" />
+    <ClCompile Include="UTFWalker.cpp" />
+    <ClCompile Include="FileSystemBase.cpp" />
+    <ClCompile Include="DosFileSystem.cpp" />
+    <ClCompile Include="UTFFileSystem.cpp" />
+    <ClCompile Include="MemFileSystem.cpp" />
+    <ClCompile Include="SearchPathInstance.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DACOM\dacom.vcxproj">

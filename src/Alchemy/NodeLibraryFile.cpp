@@ -13,7 +13,7 @@
 // CGenericFXObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
 // included here rather than in NodeLibraryFile.h to avoid an include cycle.
 #include "GenericFXObjectBase.h"
-#include "Appearances.h" // ParticleAppRecord (the g_PoolParticle record)
+#include "FXParticleAppearance.h" // ParticleAppRecord (the g_PoolParticle record)
 
 // The concrete ramp classes the node-lib readers construct with `new`, as retail does
 // (FUN_06229eb0 / FUN_06229f00 children, the FUN_06227c70 IAnimatedSingle children).

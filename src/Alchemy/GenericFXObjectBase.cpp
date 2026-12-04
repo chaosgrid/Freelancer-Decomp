@@ -1,7 +1,7 @@
 // The method bodies of CGenericFXObjectBase (shared COM and tree machinery) and the trivial
-// FxNode leaf. The field, emitter and appearance leaves are in Fields.cpp, Emitters.cpp and
-// Appearances.cpp, the property sets in NodePropertySet.cpp and FXTextureWrapper in
-// FXTextureWrapper.cpp.
+// FxNode leaf. The field and emitter leaves are in Fields.cpp and Emitters.cpp, the appearance
+// leaves in one file each (FXBillboardAppearance.cpp and the files it names), the property sets
+// in NodePropertySet.cpp and FXTextureWrapper in FXTextureWrapper.cpp.
 //
 // Retail: alchemy.dll, Src\ALIL\ImpFxNode.cpp and ImpFxAppearance.cpp.
 

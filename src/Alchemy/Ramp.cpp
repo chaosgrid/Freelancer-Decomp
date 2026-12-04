@@ -6,7 +6,7 @@
 #include "Ramp.h"
 
 #include "Shared.h"
-#include "Appearances.h"
+#include "FXBillboardAppearance.h"
 #include "MathKernels.h"
 #include "Port/BitCast.h"
 #include "Port/OptionalFixes.h"  // FL_FIX_FX_COLOR_RAMP_WEIGHT, FL_FIX_FX_ANIMATED_TRANSFORM_KEYS

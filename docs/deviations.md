@@ -213,7 +213,7 @@ Read by code:
 - Common.dll, `PhyArch::LoadSurfaces` (`src/Common/Physics/PhyArch.cpp`): the chunk count of a `.sur` file that ends right after the first part id; it bounds the loop.
 - Common.dll, `BspPartition::SplitEntries` (`src/Common/Physics/Spatial.cpp`): the best plane when no candidate wins (more than eight entries, all close to the centroid).
 - Common.dll, `DeviceTRC::DeviceTRC` (`src/Common/Text/TextRenderContext.cpp`): `ClipRect`, which `get_clip_rect` returns when `GetClipRgn` fails or there is no device context.
-- ReadFile.dll, `SeekFile` (`src/ReadFile/ReadFile.cpp`): the high dword of the size for a seek from the end when `GetFileSize` fails.
+- ReadFile.dll, `SeekFile` (`src/ReadFile/FileSystemBase.cpp`): the high dword of the size for a seek from the end when `GetFileSize` fails.
 - RendComp.dll, `FLodSet::Resize` (`src/RendComp/RenderManager.cpp`, `FUN_06c31f30`): the switch floats; a multi-level set without a `Switch2` file reads `Switch[1]`.
 - RP9.dll, `FDirectX9::GetTextureDim` (`src/RP9/Texture.cpp`): the surface descriptor when `GetLevelDesc` fails.
 - RemoteServer.dll, `RPCHandleServerPacket` (`src/RemoteServer/ServerPacketReceivers.cpp`): `+0x1c` of `REPLACEMISSIONOBJECTIVE`, which the client stores as the objective's state.
@@ -306,7 +306,7 @@ Known places in Content.dll (files under `src/Content/`):
 
 Known places in Server.dll: `CAccount::InitFromFolder` (`src/Server/Account.cpp`). In retail the decoded name buffer lies directly below the raw one, so the terminator of a full 0x400-character read lands on the first raw character. The port's buffer has room for it. `Server_ReadWorldIni` (`src/Server/IServerImpl.cpp`): the `initial_world` value is copied with a bound.
 
-Known places in ReadFile.dll: `FindFirst` and `FindNext` of the file system (`src/ReadFile/ReadFile.cpp`): the directory part of the pattern into the 0x104-byte stack buffer, and the file name into `cFileName` (at most `MAX_PATH - 1` characters).
+Known places in ReadFile.dll: `FindFirst` and `FindNext` of the UTF walker (`src/ReadFile/UTFWalker.cpp`): the directory part of the pattern into the 0x104-byte stack buffer, and the file name into `cFileName` (at most `MAX_PATH - 1` characters).
 
 Known places in RP9.dll (retail rp8.dll): `ConvIndexedGeneric` and `ConvSeqGeneric` (`src/RP9/VertexConvert.cpp`, retail `FUN_06d21450` and its sequential counterpart), the generic vertex conversions. A vertex source descriptor has room for two texture coordinate sets. Retail loops over as many sets as the source format's count says and stores what it reads into two-element stack arrays, so a third set overwrites its own locals, among them the loop counter. The port stores into eight-element arrays and stops at eight; like retail, it reads the sets after the second from the memory behind the descriptor. With one or two sets, which is what the stock data uses on this path, both are identical.
 

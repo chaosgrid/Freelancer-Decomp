@@ -63,7 +63,7 @@ namespace AlchemyImpl
     // Extra2 +0x30 = COM (FUN_062257b0), not a 3x3.
     //
     // STRIDE_PARTICLE (0x74, g_PoolParticle / CFXParticleAppearance only): the tail
-    // past these 0x30 bytes is ParticleAppRecord (Appearances.h) -- +0x30
+    // past these 0x30 bytes is ParticleAppRecord (FXParticleAppearance.h) -- +0x30
     // and +0x4c float triples, +0x3c / +0x58 quaternions, +0x68 blend, and at
     // +0x6c / +0x70 the record's life and death child EFFECTS (IFxEffect from
     // IFxEffectLibrary::CreateEffect, keyed by ParticleApp_LifeName / m_DeathName). The

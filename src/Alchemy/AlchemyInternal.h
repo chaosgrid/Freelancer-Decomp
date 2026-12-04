@@ -139,9 +139,9 @@ namespace AlchemyImpl
     // m_SizeRamp +0x70 (BasicApp_Alpha), m_ColorRamp +0x74, m_PrimarySizeRamp +0x78, m_TexFrameRamp
     // +0x7c, m_AxisOverrideRamp +0x80, m_FrameRamp +0x84, m_CommonTexFrameRamp +0x88,
     // m_LocalTransform +0x8c (oriented, beam). Each class maps its own hashes onto these
-    // fields (Appearances.cpp); the ramp kinds differ per class.
+    // fields (FXBillboardAppearance.cpp); the ramp kinds differ per class.
     // CAppearanceRampDescriptor::Flags: the bits the bool properties of the six billboard
-    // classes set (the kFlags tables of Appearances.cpp); the names are the property
+    // classes set (the flag tables of FXBillboardAppearance.cpp); the names are the property
     // names. A bit is only meaningful in the classes whose table lists it.
     enum AppearanceFlag : unsigned long
     {
