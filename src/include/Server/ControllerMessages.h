@@ -136,8 +136,11 @@ struct DamageReputationMessage
 struct CommLinesDoneMessage
 {
     unsigned int shipID;            // +0x00
-    // +0x04: the dword at a fixed offset of the first queued directive, chosen by directive
-    // type (its bNoFailOnTimeout), or 0 without one; 0 fails the mission.
+    // +0x04: from the first queued directive by its GetType code, or 0 without one: the
+    // m_NoFailOnTimeout of GotoShip, GotoSpline, GotoVec and Follow (1 unless the line sets it);
+    // for Guide and GuideShip, which report GotoVec's code, the bits of the float
+    // m_Op.m_GotoParams.m_TetherFarRange. 0 fails the mission. Retail sends 0 here and the
+    // directive's value at +0x08 (CContentNpcShip::OnCommLineDone).
     unsigned int noFailOnTimeout;
     // +0x08: always 1; the mission maps 1 to the state message 0x5462 and takes any other
     // value as the message itself.

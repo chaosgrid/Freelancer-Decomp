@@ -579,10 +579,10 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     case Message::GROUP_MEMBER_LEFT:
     {
         RemovePlayerByID(parms[0]);
-        std::vector<unsigned int>::iterator dead =
-            std::find(m_DeadPlayerIDs.begin(), m_DeadPlayerIDs.end(), parms[0]);
-        if (dead != m_DeadPlayerIDs.end())
-            m_DeadPlayerIDs.erase(dead);
+        std::vector<unsigned int>::iterator docked =
+            std::find(m_DockedPlayerIDs.begin(), m_DockedPlayerIDs.end(), parms[0]);
+        if (docked != m_DockedPlayerIDs.end())
+            m_DockedPlayerIDs.erase(docked);
         bool fail = false;
         if (m_PlayerID == parms[0])
         {
@@ -655,13 +655,14 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
 
     case Message::Msg0x27:
     {
-        // The player whose ship docked (FUN_06f49bc0) is appended to +0xdc.
-        CContentPlayerState* dead =
+        // The player whose ship docked (FUN_06f49bc0, for a landing and for a mooring alike) is
+        // listed as docked: the ship leaves space without the player losing it.
+        CContentPlayerState* docked =
             FindContentPlayerStateByShip(&static_cast<pub::Controller::DockEventMessage const*>(messageParms)->shipID);
-        if (dead == nullptr)
+        if (docked == nullptr)
             break;
-        unsigned int deadID = dead->m_PlayerID;
-        m_DeadPlayerIDs.push_back(deadID);
+        unsigned int dockedID = docked->m_PlayerID;
+        m_DockedPlayerIDs.push_back(dockedID);
         break;
     }
 
@@ -669,10 +670,10 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     {
         // Single player: the respawn keeps the hit points unless the player launched from a
         // base (type 0x20 or 0x100).
-        std::vector<unsigned int>::iterator dead =
-            std::find(m_DeadPlayerIDs.begin(), m_DeadPlayerIDs.end(), parms[1]);
-        if (dead != m_DeadPlayerIDs.end())
-            m_DeadPlayerIDs.erase(dead);
+        std::vector<unsigned int>::iterator docked =
+            std::find(m_DockedPlayerIDs.begin(), m_DockedPlayerIDs.end(), parms[1]);
+        if (docked != m_DockedPlayerIDs.end())
+            m_DockedPlayerIDs.erase(docked);
         if (parms[1] != m_PlayerID)
             break;
         if (!pub::SinglePlayer())
@@ -816,8 +817,8 @@ void CMissionObject::OnObjectDestroyed(unsigned int const* parms)
                 ++it;
         }
     }
-    // Nothing more for a player in +0xdc.
-    if (std::find(m_DeadPlayerIDs.begin(), m_DeadPlayerIDs.end(), parms[3]) != m_DeadPlayerIDs.end())
+    // Nothing more for a docked player (+0xdc): the ship's destruction is no mission failure.
+    if (std::find(m_DockedPlayerIDs.begin(), m_DockedPlayerIDs.end(), parms[3]) != m_DockedPlayerIDs.end())
         return;
     if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
@@ -1735,13 +1736,13 @@ bool CMissionObject::HasObjectLabel(unsigned int objID, unsigned int const* labe
 }
 
 // FUN_06f15df0.
-bool CMissionObject::IsPlayerDead(unsigned int inPlayerID)
+bool CMissionObject::IsPlayerDocked(unsigned int inPlayerID)
 {
-    std::vector<unsigned int>::iterator it = m_DeadPlayerIDs.begin();
-    for (; it != m_DeadPlayerIDs.end(); ++it)
+    std::vector<unsigned int>::iterator it = m_DockedPlayerIDs.begin();
+    for (; it != m_DockedPlayerIDs.end(); ++it)
     {
         if (*it == inPlayerID)
             break;
     }
-    return it != m_DeadPlayerIDs.end();
+    return it != m_DockedPlayerIDs.end();
 }

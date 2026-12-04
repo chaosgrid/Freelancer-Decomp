@@ -573,8 +573,8 @@ public:
     // FUN_06f1b670: renumber the visible objectives of the player (all but the first get Type
     // 10), the hidden ones index -1, then resend.
     void RenumberObjectives(unsigned int inPlayerID);
-    // FUN_06f15df0: PlayerId is in m_DeadPlayerIDs (+0xdc).
-    bool IsPlayerDead(unsigned int inPlayerID);
+    // FUN_06f15df0: inPlayerID is in m_DockedPlayerIDs (+0xdc).
+    bool IsPlayerDocked(unsigned int inPlayerID);
     // FUN_06f15e20 (callers Act_SpawnShip / SpawnShipRel / SpawnFormation, TU38 respawn): one NPC
     // ship parameter block per ship slot
     // of Group (its [NPC] block: reputation from a generated name or the individual_name,
@@ -647,10 +647,12 @@ public:
     std::list<MissionShipGroup> m_MissionShips;        // +0xb8 [MsnShip] / [MsnFormation]
     std::list<MissionSolar> m_MissionSolars;           // +0xc4 [MsnSolar]
     std::list<MissionLoot> m_MissionLoots;             // +0xd0 [MsnLoot]
-    // +0xdc vector<uint>: FUN_06f0f150 message 0x27 appends the player whose ship is *parms,
-    // message 0x36 (space enter) erases parms[1], messages 8/9 erase parms[0]. The name is
-    // inferred from that use (a player whose ship was lost and who has not entered space again).
-    std::vector<unsigned int> m_DeadPlayerIDs;
+    // +0xdc: the players whose ship is docking or docked, for whom the ship's destruction is no
+    // mission failure. FUN_06f0f150 appends the player of the ship of every dock event (message
+    // 0x27, a landing or a mooring) and erases it again on space enter (0x36, parms[1]) and on
+    // logout and group leave (8/9, parms[0]); OnObjectDestroyed then fails no mission for its
+    // ship, and CMissionScript::OnObjectDestroyed does not end the mission.
+    std::vector<unsigned int> m_DockedPlayerIDs;
     // +0xec multimap (ctor FUN_06f1f4f0): mission label id -> SpaceObj id of each object
     // carrying it. Filled by message 0x1010 (the NPC's +0x17c ids, from the ship slot's labels),
     // the loot spawn FUN_06f16fa0 and the solar spawn FUN_06f169a0; read by FUN_06f14e80 (the

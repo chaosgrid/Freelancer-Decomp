@@ -30,9 +30,9 @@
 
 namespace
 {
-    // FUN_06f34100's read: the dword at a fixed byte offset of the directive, the offset
-    // chosen by its GetType() code alone (no cast in retail). MissionObjList.h pins every
-    // class's member at these offsets with static_asserts.
+    // FUN_06f34100's read for GetType 5: the dword at a fixed byte offset of the directive,
+    // whichever of the three classes that report 5 it is (no cast in retail). MissionObjList.h
+    // pins the members at that offset with static_asserts.
     unsigned int ReadDirectiveDword(CObjListDirective const* directive, size_t offset)
     {
         unsigned int value;
@@ -690,10 +690,13 @@ bool CContentNpcShip::IsCommMuted() const
     return m_CommMuted;
 }
 
-// FUN_06f34100. Retail reads the first directive's dword at a raw offset chosen by type
-// code, with no cast: GetType 5 is reported by GotoVec and also by the Guide / GuideShip
-// directives (shared vtable entry 06ee99a0), whose +0x17c is m_GotoParams.m_TetherFarRange (float
-// bits); no directive reports 8 or 9. The offsets are pinned in MissionObjList.h.
+// FUN_06f34100. Retail reads a dword of the first directive at an offset chosen by the type
+// code alone: 3, 4 and 7 are the m_NoFailOnTimeout of GotoShip, GotoSpline and Follow; 5 is
+// reported by GotoVec and also by Guide and GuideShip (shared vtable entry 06ee99a0), whose
+// +0x17c is m_Op.m_GotoParams.m_TetherFarRange (float bits); no directive reports 8 or 9, so
+// the m_NoFailOnTimeout of Guide and GuideShip is never read. Retail stores the value at
+// +0x08 of the message (06f34157..06f341b7) and leaves +0x04 0; this code stores it at +0x04
+// and 1 at +0x08.
 void CContentNpcShip::OnCommLineDone()
 {
     --m_CommLinesLeft;
@@ -708,13 +711,18 @@ void CContentNpcShip::OnCommLineDone()
     {
         CObjListDirective* first = m_Directives.m_Items.front();
         int directiveType = first->GetType();
-        if (directiveType == OBJLIST_GOTO_SHIP || directiveType == OBJLIST_GOTO_SPLINE ||
-            directiveType == OBJLIST_GOTO_VEC)
+        if (directiveType == OBJLIST_GOTO_SHIP)
+            msg.noFailOnTimeout = (unsigned int)static_cast<CObjListGotoShip*>(first)->m_NoFailOnTimeout;
+        else if (directiveType == OBJLIST_GOTO_SPLINE)
+            msg.noFailOnTimeout = (unsigned int)static_cast<CObjListGotoSpline*>(first)->m_NoFailOnTimeout;
+        else if (directiveType == OBJLIST_GOTO_VEC)
             msg.noFailOnTimeout = ReadDirectiveDword(first, 0x17c);
         else if (directiveType == OBJLIST_FOLLOW)
-            msg.noFailOnTimeout = ReadDirectiveDword(first, 0x10c);
-        else if (directiveType == OBJLIST_GUIDE || directiveType == OBJLIST_GUIDE_SHIP)
-            msg.noFailOnTimeout = ReadDirectiveDword(first, 0x1c8);
+            msg.noFailOnTimeout = (unsigned int)static_cast<CObjListFollow*>(first)->m_NoFailOnTimeout;
+        else if (directiveType == OBJLIST_GUIDE)
+            msg.noFailOnTimeout = (unsigned int)static_cast<CObjListGuide*>(first)->m_NoFailOnTimeout;
+        else if (directiveType == OBJLIST_GUIDE_SHIP)
+            msg.noFailOnTimeout = (unsigned int)static_cast<CObjListGuideShip*>(first)->m_NoFailOnTimeout;
     }
     unsigned int controller = m_ControllerID;
     pub::Controller::_SendMessage(controller, pub::Controller::Message::Msg0x1006, &msg);

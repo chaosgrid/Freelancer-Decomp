@@ -1427,7 +1427,7 @@ void CMissionScript::OnObjectDestroyed(unsigned int const* parms)
             break;
         }
     }
-    if (!IsPlayerDead(m_PlayerID) && FindContentPlayerState(m_PlayerID) != nullptr
+    if (!IsPlayerDocked(m_PlayerID) && FindContentPlayerState(m_PlayerID) != nullptr
         && m_PlayerState->m_ShipObject == nullptr)
         m_PendingDestroy = 1;
 }
