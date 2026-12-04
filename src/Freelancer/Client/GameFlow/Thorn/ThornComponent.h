@@ -1,5 +1,6 @@
 // Thorn_Component: the base class of every object a Thorn script entity is bound to. RTTI
-// .?AVThorn_Component@@. Thirteen classes derive from it (Thorn*.h, Script{Light,Psys,Sound}.h).
+// .?AVThorn_Component@@. Thirteen classes derive from it (Thorn*.h, Script{Light,Psys,Sound}.h),
+// the four references through CThornReference.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptBase.cpp.
 
@@ -187,4 +188,31 @@ struct CThornComponent : ICompoundControl,
     int m_Type;                 // +0x60 kThornEntity* (ThornEntitySnap +0x00)
     char* m_Name;               // +0x64 malloc'd copy of ThornEntitySnap +0x38
     unsigned char m_Reference; // +0x68 ThornEntitySnap +0x04 bit 0
+};
+
+// The base of the light, marker, sound and camera references: an entity that names an entity of
+// another running script and forwards to it. Retail shares the bodies of these slots between the
+// light, marker and sound references (one body per slot in all three vtables); a null target
+// answers THORN_REFERENCE_MISSING (GetEngineInstance: -1) without a message. The camera
+// reference replaces every forwarder with its own reporting one and shares only Stop.
+struct CThornReference : CThornComponent
+{
+    // The base constructor, +0x6c = 0 (the derived constructors or the spawn write the target).
+    CThornReference(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
+
+    // ICompoundControl
+    Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_00457c00
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;    // 12 LAB_00457c20
+
+    // IGeoTransformControl
+    Genresult DACOM_API SetPosition(const Vector* position) override;        // 3  LAB_00457bc0
+    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;      // 4  LAB_00457be0
+    Genresult DACOM_API GetPosition(Vector* outPosition) override;           // 5  LAB_00453560
+    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;         // 6  LAB_00453580
+
+    // identity tail
+    void Stop() override;                                                    // 14 LAB_00450cd0
+    InstanceIndex GetEngineInstance() override;                              // 17 LAB_00453550
+
+    CThornComponent* m_Target; // +0x6c the referenced entity, or null
 };

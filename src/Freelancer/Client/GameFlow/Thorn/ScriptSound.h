@@ -143,7 +143,7 @@ struct CThornPlayerEngineSound : CThornComponent
     float m_Attenuation; // +0x6c
 };
 
-struct CThornSoundReference : CThornComponent
+struct CThornSoundReference : CThornReference
 {
     // FUN_00457a80 (thiscall, RET 0xc).
     CThornSoundReference(Csys const& scriptFrame, GFScript* inOwner,
@@ -151,9 +151,7 @@ struct CThornSoundReference : CThornComponent
     // FUN_00457b70 (FUN_00457b50 is the scalar deleting destructor): +0x6c = 0, base dtor.
     ~CThornSoundReference() override;
 
-    // ICompoundControl
-    Genresult DACOM_API SetTransform(const Transform* transform12) override;   // 11 LAB_00457c00
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;      // 12 LAB_00457c20
+    // The transform slots, Stop and GetEngineInstance: CThornReference's.
 
     // ISoundControl (0x005ce6e8)
     Genresult DACOM_API StartSound(void* desc, int timeMs) override;        // 3  LAB_00457c40
@@ -165,15 +163,5 @@ struct CThornSoundReference : CThornComponent
     Genresult DACOM_API SetAudioProps(float const* props8, int mask) override; // 9  LAB_00457cf0
     Genresult DACOM_API GetAudioProps(float* props8, int mask) override;    // 10 LAB_00457d10
 
-    // IGeoTransformControl (0x005ce6ac)
-    Genresult DACOM_API SetPosition(const Vector* position) override;             // 3  LAB_00457bc0
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;           // 4  LAB_00457be0
-    Genresult DACOM_API GetPosition(Vector* outPosition) override;          // 5  LAB_00453560
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;        // 6  LAB_00453580
-
-    // identity tail
-    void Stop() override;                                                  // 14 LAB_00450cd0
-    InstanceIndex GetEngineInstance() override;                                    // 17 LAB_00453550
-
-    CThornComponent* m_Target; // +0x6c the created sound of that name, or null
+    // m_Target (+0x6c): the created sound of that name, or null.
 };

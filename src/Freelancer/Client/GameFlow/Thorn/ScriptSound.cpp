@@ -13,7 +13,6 @@
 #include "GameFlow/CharacterObject.h" // CCharacterObject::ResolveBgcsContextToken (FUN_00445720)
 #include "GameFlow/ObjectShip.h"
 #include "Script.h"
-#include "ScriptLight.h" // ThornReference* forwarders shared by every reference class
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/Audio/ISound.h"
 #include "Common/Audio/SoundConfig.h"
@@ -519,8 +518,7 @@ InstanceIndex CThornPlayerEngineSound::GetEngineInstance()
 // FUN_00457a80.
 CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* inOwner,
                                            ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
-      m_Target(nullptr)
+    : CThornReference(scriptFrame, inOwner, desc)
 {
     m_Target = g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_SOUND, desc->name);
     if (m_Target == nullptr)
@@ -534,18 +532,6 @@ CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* in
 CThornSoundReference::~CThornSoundReference()
 {
     m_Target = nullptr;
-}
-
-// LAB_00457c00.
-Genresult DACOM_API CThornSoundReference::SetTransform(const Transform* transform12)
-{
-    return ThornReferenceSetTransform(m_Target, transform12);
-}
-
-// LAB_00457c20.
-Genresult DACOM_API CThornSoundReference::GetTransform(Transform* outTransform12)
-{
-    return ThornReferenceGetTransform(m_Target, outTransform12);
 }
 
 // LAB_00457c40 -- a reference never starts its target.
@@ -606,40 +592,4 @@ Genresult DACOM_API CThornSoundReference::GetAudioProps(float* props8, int mask)
     if (m_Target == nullptr)
         return (Genresult)(-1);
     return static_cast<ISoundControl*>(m_Target)->GetAudioProps(props8, mask);
-}
-
-// LAB_00457bc0.
-Genresult DACOM_API CThornSoundReference::SetPosition(const Vector* position)
-{
-    return ThornReferenceSetPosition(m_Target, position);
-}
-
-// LAB_00457be0.
-Genresult DACOM_API CThornSoundReference::SetOrientation(const Matrix* orient9)
-{
-    return ThornReferenceSetOrientation(m_Target, orient9);
-}
-
-// LAB_00453560.
-Genresult DACOM_API CThornSoundReference::GetPosition(Vector* outPosition)
-{
-    return ThornReferenceGetPosition(m_Target, outPosition);
-}
-
-// LAB_00453580.
-Genresult DACOM_API CThornSoundReference::GetOrientation(Matrix* outOrient9)
-{
-    return ThornReferenceGetOrientation(m_Target, outOrient9);
-}
-
-// LAB_00450cd0.
-void CThornSoundReference::Stop()
-{
-    m_Target = nullptr;
-}
-
-// LAB_00453550.
-InstanceIndex CThornSoundReference::GetEngineInstance()
-{
-    return ThornReferenceGetEngineInstance(m_Target);
 }

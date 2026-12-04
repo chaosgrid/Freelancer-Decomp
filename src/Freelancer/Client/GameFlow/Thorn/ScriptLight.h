@@ -122,21 +122,13 @@ struct CThornLight : CThornComponent
     Vector m_Direction;         // +0x98 the light direction in Orient's frame (props +0x0c)
 };
 
-struct CThornLightReference : CThornComponent
+struct CThornLightReference : CThornReference
 {
     // FUN_00453480 (thiscall, RET 0xc).
     CThornLightReference(Csys const& scriptFrame, GFScript* inOwner,
                          ThornEntitySnap const* desc);
 
-    // ICompoundControl
-    Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_00457c00
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;    // 12 LAB_00457c20
-
-    // IGeoTransformControl
-    Genresult DACOM_API SetPosition(const Vector* position) override;           // 3  LAB_00457bc0
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;         // 4  LAB_00457be0
-    Genresult DACOM_API GetPosition(Vector* outPosition) override;        // 5  LAB_00453560
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;      // 6  LAB_00453580
+    // The transform slots, Stop and GetEngineInstance: CThornReference's.
 
     // ID3DLightControl
     Genresult DACOM_API SetOn(int on) override;                          // 3  LAB_004535a0
@@ -146,19 +138,5 @@ struct CThornLightReference : CThornComponent
     Genresult DACOM_API GetLight(void* outD3DLight8) override;           // 7  LAB_00453640
     Genresult DACOM_API GetDirection(Vector* outDir) override;           // 8  LAB_00453620
 
-    // identity tail
-    void Stop() override;                                                // 14 LAB_00450cd0
-    InstanceIndex GetEngineInstance() override;                                  // 17 LAB_00453550
-
-    CThornComponent* m_Target; // +0x6c the created light of that name, or null
+    // m_Target (+0x6c): the created light of that name, or null.
 };
-
-// The reference forwarders shared (ICF) by Thorn_LightReference, Thorn_MarkerReference and
-// Thorn_SoundReference: a null target answers -1 without a message.
-Genresult ThornReferenceSetPosition(CThornComponent* target, const Vector* position);       // 00457bc0
-Genresult ThornReferenceSetOrientation(CThornComponent* target, const Matrix* orient9);     // 00457be0
-Genresult ThornReferenceGetPosition(CThornComponent* target, Vector* outPosition);    // 00453560
-Genresult ThornReferenceGetOrientation(CThornComponent* target, Matrix* outOrient9);  // 00453580
-Genresult ThornReferenceSetTransform(CThornComponent* target, const Transform* xform12); // 00457c00
-Genresult ThornReferenceGetTransform(CThornComponent* target, Transform* outXform12);    // 00457c20
-InstanceIndex ThornReferenceGetEngineInstance(CThornComponent* target);                      // 00453550

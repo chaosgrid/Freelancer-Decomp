@@ -85,42 +85,6 @@ namespace Archetype
 
     namespace
     {
-        // Load* TypeIds pushed by Common.dll into exe FUN_0040ca50. Gaps 1/6/7/0x10/0x1E
-        // are not pushed by LoadEquipment/LoadAsteroids — default 0x54 if hit.
-        enum CliObjFactoryType
-        {
-            CLI_OBJ_TYPE_SIMPLE = 0,
-            CLI_OBJ_TYPE_SOLAR = 2,
-            CLI_OBJ_TYPE_SHIP = 3,
-            CLI_OBJ_TYPE_ASTEROID = 4,
-            CLI_OBJ_TYPE_DYN_ASTEROID = 5,
-            CLI_OBJ_TYPE_LOOT_CRATE = 8,
-            CLI_OBJ_TYPE_CARGO_POD = 9,
-            CLI_OBJ_TYPE_COMMODITY = 0xA,
-            CLI_OBJ_TYPE_POWER = 0xB,
-            CLI_OBJ_TYPE_ENGINE = 0xC,
-            CLI_OBJ_TYPE_SHIELD = 0xD,
-            CLI_OBJ_TYPE_SHIELD_GENERATOR = 0xE,
-            CLI_OBJ_TYPE_THRUSTER = 0xF,
-            CLI_OBJ_TYPE_GUN = 0x11,
-            CLI_OBJ_TYPE_MINE_DROPPER = 0x12,
-            CLI_OBJ_TYPE_CM_DROPPER = 0x13,
-            CLI_OBJ_TYPE_SCANNER = 0x14,
-            CLI_OBJ_TYPE_LIGHT = 0x15,
-            CLI_OBJ_TYPE_TRACTOR = 0x16,
-            CLI_OBJ_TYPE_ATTACHED_FX = 0x17,
-            CLI_OBJ_TYPE_INTERNAL_FX = 0x18,
-            CLI_OBJ_TYPE_REPAIR_DROID = 0x19,
-            CLI_OBJ_TYPE_REPAIR_KIT = 0x1A,
-            CLI_OBJ_TYPE_SHIELD_BATTERY = 0x1B,
-            CLI_OBJ_TYPE_CLOAKING_DEVICE = 0x1C,
-            CLI_OBJ_TYPE_TRADE_LANE = 0x1D,
-            CLI_OBJ_TYPE_MUNITION = 0x1F,
-            CLI_OBJ_TYPE_MINE = 0x20,
-            CLI_OBJ_TYPE_COUNTER_MEASURE = 0x21,
-            CLI_OBJ_TYPE_ARMOR = 0x22,
-        };
-
         FLODNode* MakeLODNode()
         {
             FLODNode* node = new FLODNode();
@@ -3622,136 +3586,137 @@ namespace Archetype
         return m_EffectRefCount;
     }
 
-    // FUN_0040ca50 (DAT_006164a0 vtable slot 0). Index = TypeId - 2 into the byte table
-    // 0040d1a0 (types 0/1 and >= 0x22 go to caseD_7). Every case stores the new object through
+    // FUN_0040ca50 (DAT_006164a0 vtable slot 0). TypeID is the record's AClassType, which the
+    // Load* functions of Common.dll push. Index = TypeID - 2 into the byte table 0040d1a0
+    // (types 0/1 and >= 0x22 go to caseD_7). Every case stores the new object through
     // Out with no null test and AddRefs it. Retail returns 0; the port's Create is void and no
     // caller reads it.
     void CCliObjFactoryArchetype::Create(int typeID, ICliObj** out)
     {
         switch (typeID)
         {
-        case CLI_OBJ_TYPE_SOLAR:
+        case A_CLASS_SOLAR:
         {
             CCliSolarArchetype* solar = new CCliSolarArchetype();
             AdoptCompanion(out, solar);
             return;
         }
 
-        case CLI_OBJ_TYPE_SHIP:
+        case A_CLASS_SHIP:
         {
             CCliShipArchetype* ship = new CCliShipArchetype();
             AdoptCompanion(out, ship);
             return;
         }
 
-        case CLI_OBJ_TYPE_ASTEROID:
+        case A_CLASS_ASTEROID:
         {
             // caseD_4 (CliAsteroid).
             NewCompanion<CCliAsteroidArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_DYN_ASTEROID:
+        case A_CLASS_DYNAMIC_ASTEROID:
         {
             // caseD_5 (CliDynamicAsteroid).
             NewCompanion<CCliDynamicAsteroidArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_ENGINE:
+        case A_CLASS_ENGINE:
         {
             // caseD_c (CliEQEngine).
             NewCompanion<CCliEngineArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_SHIELD:
+        case A_CLASS_SHIELD:
         {
             // caseD_d (CliEQShield).
             NewCompanion<CCliEQShieldArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_SHIELD_GENERATOR:
+        case A_CLASS_SHIELD_GENERATOR:
         {
             // caseD_e (CliEQShieldGenerator).
             NewCompanion<CCliShieldGeneratorArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_THRUSTER:
+        case A_CLASS_THRUSTER:
         {
             // caseD_f (CliEQThruster).
             NewCompanion<CCliEQThrusterArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_GUN:
+        case A_CLASS_GUN:
         {
             // caseD_11 (CliEQGun : CliEQLauncher).
             NewCompanion<CCliGunArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_MINE_DROPPER:
-        case CLI_OBJ_TYPE_CM_DROPPER:
+        case A_CLASS_MINE_DROPPER:
+        case A_CLASS_COUNTER_MEASURE_DROPPER:
         {
             // caseD_12, shared by types 0x12 and 0x13 (CliEQLauncher).
             NewCompanion<CCliLauncherArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_LIGHT:
+        case A_CLASS_LIGHT:
         {
             // caseD_15 (CliEQLight).
             NewCompanion<CCliEQLightArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_TRACTOR:
+        case A_CLASS_TRACTOR:
         {
             // caseD_16 (CliEQTractor).
             NewCompanion<CCliTractorArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_ATTACHED_FX:
+        case A_CLASS_ATTACHED_FX:
         {
             // caseD_17 (CliEQAttachedFX).
             NewCompanion<CCliEQAttachedFXArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_INTERNAL_FX:
+        case A_CLASS_INTERNAL_FX:
         {
             // caseD_18 (CliEQInternalFX).
             NewCompanion<CCliInternalFXArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_REPAIR_DROID:
+        case A_CLASS_REPAIR_DROID:
         {
             // caseD_19 (CliEQRepairDroid).
             NewCompanion<CCliRepairDroidArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_TRADE_LANE:
+        case A_CLASS_TRADE_LANE:
         {
             // caseD_1d (CliEQTradeLane).
             NewCompanion<CCliTradeLaneArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_MUNITION:
+        case A_CLASS_MUNITION:
         {
             // caseD_1f (CliMunition).
             NewCompanion<CCliMunitionArchetype>(out);
             return;
         }
 
-        case CLI_OBJ_TYPE_MINE:
-        case CLI_OBJ_TYPE_COUNTER_MEASURE:
+        case A_CLASS_MINE:
+        case A_CLASS_COUNTER_MEASURE:
         {
             // caseD_20 / caseD_21 (CliProj).
             NewCompanion<CCliProjArchetype>(out);
@@ -3762,7 +3727,7 @@ namespace Archetype
         {
             // caseD_7: a bare CliRoot (FUN_004068d0). Types 6, 7, LootCrate 8, CargoPod 9, Commodity 0xA,
             // Power 0xB, 0x10, Scanner 0x14, RepairKit 0x1A, ShieldBattery 0x1B,
-            // CloakingDevice 0x1C, 0x1E; plus the out-of-range Simple 0, 1 and Armor 0x22+.
+            // CloakingDevice 0x1C, 0x1E; plus the out-of-range Root 0, EqObj 1 and Armor 0x22+.
             CCliObjArchetype* simple = new CCliObjArchetype();
             AdoptCompanion(out, simple);
             return;

@@ -322,8 +322,7 @@ InstanceIndex CThornCamera::GetEngineInstance()
 // FUN_00450c60.
 CThornCameraReference::CThornCameraReference(Csys const& scriptFrame, GFScript* inOwner,
                                              ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
-      m_Target(nullptr)
+    : CThornReference(scriptFrame, inOwner, desc)
 {
 }
 
@@ -421,12 +420,6 @@ Genresult DACOM_API CThornCameraReference::GetFar(float* outFar)
     if (m_Target == nullptr)
         return ReportInvalidReference(m_Name, 0x29b);
     return m_Target->GetFar(outFar);
-}
-
-// LAB_00450cd0 -- +0x6c = 0 (shared with the light, marker and sound references).
-void CThornCameraReference::Stop()
-{
-    m_Target = nullptr;
 }
 
 // LAB_00450ce0.

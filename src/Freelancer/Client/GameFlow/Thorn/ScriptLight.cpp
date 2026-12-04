@@ -407,104 +407,18 @@ InstanceIndex CThornLight::GetEngineInstance()
 }
 
 // ---------------------------------------------------------------------------------------
-// The reference forwarders (ICF-shared by the light, marker and sound references)
-// ---------------------------------------------------------------------------------------
-
-Genresult ThornReferenceSetPosition(CThornComponent* target, const Vector* position)
-{
-    if (target == nullptr)
-        return THORN_REFERENCE_MISSING;
-    return target->SetPosition(position);
-}
-
-Genresult ThornReferenceSetOrientation(CThornComponent* target, const Matrix* orient9)
-{
-    if (target == nullptr)
-        return THORN_REFERENCE_MISSING;
-    return target->SetOrientation(orient9);
-}
-
-Genresult ThornReferenceGetPosition(CThornComponent* target, Vector* outPosition)
-{
-    if (target == nullptr)
-        return THORN_REFERENCE_MISSING;
-    return target->GetPosition(outPosition);
-}
-
-Genresult ThornReferenceGetOrientation(CThornComponent* target, Matrix* outOrient9)
-{
-    if (target == nullptr)
-        return THORN_REFERENCE_MISSING;
-    return target->GetOrientation(outOrient9);
-}
-
-Genresult ThornReferenceSetTransform(CThornComponent* target, const Transform* xform12)
-{
-    if (target == nullptr)
-        return THORN_REFERENCE_MISSING;
-    return target->SetTransform(xform12);
-}
-
-Genresult ThornReferenceGetTransform(CThornComponent* target, Transform* outXform12)
-{
-    if (target == nullptr)
-        return THORN_REFERENCE_MISSING;
-    return target->GetTransform(outXform12);
-}
-
-InstanceIndex ThornReferenceGetEngineInstance(CThornComponent* target)
-{
-    if (target == nullptr)
-        return (intptr_t)(-1);
-    return target->GetEngineInstance();
-}
-
-// ---------------------------------------------------------------------------------------
 // Thorn_LightReference
 // ---------------------------------------------------------------------------------------
 
 // FUN_00453480. The lookup uses the snap's name, not the malloc'd copy.
 CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* inOwner,
                                            ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
-      m_Target(nullptr)
+    : CThornReference(scriptFrame, inOwner, desc)
 {
     m_Target = g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_LIGHT, desc->name);
     if (m_Target == nullptr)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid light reference to name %s",
               g_ScriptLightFile, 0x177, desc->name);
-}
-
-// LAB_00457c00 / LAB_00457c20.
-Genresult DACOM_API CThornLightReference::SetTransform(const Transform* transform12)
-{
-    return ThornReferenceSetTransform(m_Target, transform12);
-}
-
-Genresult DACOM_API CThornLightReference::GetTransform(Transform* outTransform12)
-{
-    return ThornReferenceGetTransform(m_Target, outTransform12);
-}
-
-// LAB_00457bc0 / LAB_00457be0 / LAB_00453560 / LAB_00453580.
-Genresult DACOM_API CThornLightReference::SetPosition(const Vector* position)
-{
-    return ThornReferenceSetPosition(m_Target, position);
-}
-
-Genresult DACOM_API CThornLightReference::SetOrientation(const Matrix* orient9)
-{
-    return ThornReferenceSetOrientation(m_Target, orient9);
-}
-
-Genresult DACOM_API CThornLightReference::GetPosition(Vector* outPosition)
-{
-    return ThornReferenceGetPosition(m_Target, outPosition);
-}
-
-Genresult DACOM_API CThornLightReference::GetOrientation(Matrix* outOrient9)
-{
-    return ThornReferenceGetOrientation(m_Target, outOrient9);
 }
 
 // LAB_004535a0 .. LAB_00453640 -- the target's D3D-light facet, same slot; -1 without one.
@@ -548,16 +462,4 @@ Genresult DACOM_API CThornLightReference::GetDirection(Vector* outDir)
     if (m_Target == nullptr)
         return THORN_REFERENCE_MISSING;
     return m_Target->GetDirection(outDir);
-}
-
-// LAB_00450cd0.
-void CThornLightReference::Stop()
-{
-    m_Target = nullptr;
-}
-
-// LAB_00453550.
-InstanceIndex CThornLightReference::GetEngineInstance()
-{
-    return ThornReferenceGetEngineInstance(m_Target);
 }

@@ -279,3 +279,76 @@ void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, in
     summaryA.Destroy();
     summaryB.Destroy();
 }
+
+// ---------------------------------------------------------------------------------------
+// CThornReference: the forwarders retail shares between the light, marker and sound references
+// ---------------------------------------------------------------------------------------
+
+CThornReference::CThornReference(Csys const& scriptFrame, GFScript* inOwner,
+                                 ThornEntitySnap const* desc)
+    : CThornComponent(scriptFrame, inOwner, desc),
+      m_Target(nullptr)
+{
+}
+
+// LAB_00457c00.
+Genresult DACOM_API CThornReference::SetTransform(const Transform* transform12)
+{
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return m_Target->SetTransform(transform12);
+}
+
+// LAB_00457c20.
+Genresult DACOM_API CThornReference::GetTransform(Transform* outTransform12)
+{
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return m_Target->GetTransform(outTransform12);
+}
+
+// LAB_00457bc0.
+Genresult DACOM_API CThornReference::SetPosition(const Vector* position)
+{
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return m_Target->SetPosition(position);
+}
+
+// LAB_00457be0.
+Genresult DACOM_API CThornReference::SetOrientation(const Matrix* orient9)
+{
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return m_Target->SetOrientation(orient9);
+}
+
+// LAB_00453560.
+Genresult DACOM_API CThornReference::GetPosition(Vector* outPosition)
+{
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return m_Target->GetPosition(outPosition);
+}
+
+// LAB_00453580.
+Genresult DACOM_API CThornReference::GetOrientation(Matrix* outOrient9)
+{
+    if (m_Target == nullptr)
+        return THORN_REFERENCE_MISSING;
+    return m_Target->GetOrientation(outOrient9);
+}
+
+// LAB_00450cd0 -- +0x6c = 0 (also the camera reference's slot 14).
+void CThornReference::Stop()
+{
+    m_Target = nullptr;
+}
+
+// LAB_00453550.
+InstanceIndex CThornReference::GetEngineInstance()
+{
+    if (m_Target == nullptr)
+        return (intptr_t)(-1);
+    return m_Target->GetEngineInstance();
+}

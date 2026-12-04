@@ -98,7 +98,7 @@ struct CThornCamera : CThornComponent
     int m_PoolSlot; // +0x6c index into g_GFCameraPool, -1 until Register
 };
 
-struct CThornCameraReference : CThornComponent
+struct CThornCameraReference : CThornReference
 {
     // FUN_00450c60 (thiscall, RET 0xc) -- base ctor, then +0x6c = 0. The spawn FUN_0044dc20
     // writes the target afterwards.
@@ -123,9 +123,8 @@ struct CThornCameraReference : CThornComponent
     Genresult DACOM_API GetNear(float* outNear) override;                // 11 LAB_00451020
     Genresult DACOM_API GetFar(float* outFar) override;                  // 12 LAB_00451070
 
-    // identity tail
-    void Stop() override;                                                // 14 LAB_00450cd0
+    // identity tail (Stop: CThornReference's, LAB_00450cd0)
     InstanceIndex GetEngineInstance() override;                                  // 17 LAB_00450ce0
 
-    CThornComponent* m_Target; // +0x6c the referenced camera, or null
+    // m_Target (+0x6c): the referenced camera, or null.
 };

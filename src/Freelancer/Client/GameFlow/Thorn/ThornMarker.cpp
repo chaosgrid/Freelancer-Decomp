@@ -5,8 +5,6 @@
 
 #include "ThornMarker.h"
 
-#include "ScriptLight.h" // the reference forwarders shared with the light reference
-
 #include <cstdint>
 #include <cstring>
 
@@ -84,49 +82,6 @@ InstanceIndex CThornMarker::GetEngineInstance()
 // FUN_00453910.
 CThornMarkerReference::CThornMarkerReference(Csys const& scriptFrame, GFScript* inOwner,
                                              ThornEntitySnap const* desc)
-    : CThornComponent(scriptFrame, inOwner, desc),
-      m_Target(nullptr)
+    : CThornReference(scriptFrame, inOwner, desc)
 {
-}
-
-Genresult DACOM_API CThornMarkerReference::SetTransform(const Transform* transform12)
-{
-    return ThornReferenceSetTransform(m_Target, transform12);
-}
-
-Genresult DACOM_API CThornMarkerReference::GetTransform(Transform* outTransform12)
-{
-    return ThornReferenceGetTransform(m_Target, outTransform12);
-}
-
-Genresult DACOM_API CThornMarkerReference::SetPosition(const Vector* position)
-{
-    return ThornReferenceSetPosition(m_Target, position);
-}
-
-Genresult DACOM_API CThornMarkerReference::SetOrientation(const Matrix* orient9)
-{
-    return ThornReferenceSetOrientation(m_Target, orient9);
-}
-
-Genresult DACOM_API CThornMarkerReference::GetPosition(Vector* outPosition)
-{
-    return ThornReferenceGetPosition(m_Target, outPosition);
-}
-
-Genresult DACOM_API CThornMarkerReference::GetOrientation(Matrix* outOrient9)
-{
-    return ThornReferenceGetOrientation(m_Target, outOrient9);
-}
-
-// LAB_00450cd0.
-void CThornMarkerReference::Stop()
-{
-    m_Target = nullptr;
-}
-
-// LAB_00453550.
-InstanceIndex CThornMarkerReference::GetEngineInstance()
-{
-    return ThornReferenceGetEngineInstance(m_Target);
 }
