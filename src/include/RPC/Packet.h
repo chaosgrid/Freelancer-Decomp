@@ -599,6 +599,17 @@ public:
     // pointer, 0x19 for an id not in the map, otherwise whatever the factory returns.
     int Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket);
 
+    // Allocate() for the packet type registered under id: channel id >> 16, opcode
+    // FLPacketOpcode(id). *out receives the packet as PacketType* (null when Allocate
+    // fails); returns Allocate's result.
+    template<class PacketType>
+    int AllocateAs(FLPacket id, PacketType** out) {
+        CDAPacket* packet = nullptr;
+        const int result = Allocate((unsigned int)id >> 16, FLPacketOpcode(id), &packet);
+        *out = static_cast<PacketType*>(packet);
+        return result;
+    }
+
     // Retail FUN_06d961b0, reached from IServerImpl::DumpPacketStats and IClient slot 125.
     void DumpStats(const char* name) const;
 

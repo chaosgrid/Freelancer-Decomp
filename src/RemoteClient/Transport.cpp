@@ -359,11 +359,11 @@ void CRemoteClientProxy::OnConnect(long result)
         }
     }
     ++g_Client.m_NumClients;
-    CDAPacket* packet = nullptr;
-    if (g_Client.m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CONNECTRESPONSE), &packet) == 0)
+    CConnectResponsePacket* typed = nullptr;
+    if (g_Client.m_PacketFactory->AllocateAs(FLPACKET_SERVER_CONNECTRESPONSE, &typed) == 0)
     {
-        static_cast<CConnectResponsePacket*>(packet)->m_Value = m_ClientID;
-        g_Client.PushToClient(m_ClientID, packet);
+        typed->m_Value = m_ClientID;
+        g_Client.PushToClient(m_ClientID, typed);
     }
     RemoteClientGetServer()->OnConnect(m_ClientID);
 }
