@@ -500,19 +500,19 @@ CPacketFactory* RPCGetPacketFactory() {
     return g_RPCPacketFactory;
 }
 
-// FUN_06d960a0: lower_bound on the id (FUN_06d96e60); a duplicate returns 0x42, otherwise
-// a 0x14-byte record (factory at +0x00, std::string name at +0x04) is inserted. Nothing is
-// range-checked.
+// FUN_06d960a0, the same code as RemoteClient's and RemoteServer's: a find of the id
+// (lower_bound FUN_06d96e60; 0x42 when it is in the map), a new 0x14-byte record with the
+// factory field zeroed, the factory and the name assigned (no null test of the name), then the
+// record stored through the map's operator[] (insert FUN_06d965a0). Nothing is range-checked.
 int CPacketFactory::RegisterType(unsigned int packetID, const char* name,
                                     PacketFactoryFn factory) {
-    std::map<unsigned int, PacketTypeInfo*>::iterator it = m_Types.lower_bound(packetID);
-    if (it != m_Types.end() && it->first == packetID) {
+    if (m_Types.find(packetID) != m_Types.end()) {
         return PACKET_REGISTER_DUPLICATE;
     }
-    PacketTypeInfo* info = new PacketTypeInfo;
+    PacketTypeInfo* info = new PacketTypeInfo();
     info->factory = factory;
     info->name = name;
-    m_Types.insert(it, std::map<unsigned int, PacketTypeInfo*>::value_type(packetID, info));
+    m_Types[packetID] = info;
     return 0;
 }
 

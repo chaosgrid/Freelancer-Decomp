@@ -12,10 +12,6 @@
 #include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 
-#include <stdio.h>
-#include <string.h>
-#include <wchar.h>
-
 namespace
 {
     // Formats of the leaf serialisers (wide strings 0x10050228..0x10050298).

@@ -154,7 +154,7 @@ public:
     // Unlinks Node, frees it and counts it off.
     void Unlink(GunEndpointNode* node);
 
-    GunEndpointNode* Head() const { return m_Head; }
+    GunEndpointNode* GetHead() const { return m_Head; }
     // The first node's endpoint (the sentinel's own field for an empty list).
     class CGunClientEndpoint* FrontEndpoint() const { return m_Head->next->endpoint; }
 

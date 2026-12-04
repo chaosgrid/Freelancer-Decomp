@@ -6,7 +6,7 @@
 
 #pragma once
 
-// Count limbs from Source to Dest.
+// Copies count limbs from source to dest.
 inline void CopyLimbs(unsigned int* dest, const unsigned int* source, unsigned int count)
 {
     unsigned int index;

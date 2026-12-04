@@ -251,7 +251,7 @@ HRESULT __stdcall GunAddEndpoint(CGunEndpoint** out, GunEndpointList* list, CGun
 // 0x10033750
 void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list)
 {
-    GunEndpointNode* const head = list->Head();
+    GunEndpointNode* const head = list->GetHead();
     GunEndpointNode* node = head->next;
     while (node != head)
     {

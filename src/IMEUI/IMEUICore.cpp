@@ -649,20 +649,16 @@ static void DrawCompositionCaret(int x, int y, int height)
     if (g_CaretVisible) g_DrawRect(x, y + 1, x + 2, y + height - 1, g_CompositionColor);
 }
 
+// Types and helpers local to this file.
 namespace
 {
-    // Types local to this file.
     struct CompositionLayout
     {
         int anchorX;      // where the candidate list goes (before its fit to the screen)
         int anchorY;
         int fontHeight;   // the composition font's height
     };
-} // namespace
 
-namespace
-{
-    // Helpers local to this file.
     // The composition string (and, at support level 2, its caret and line text); returns where
     // the candidate list goes and the composition font's height.
     CompositionLayout RenderComposition(bool drawComposition)
@@ -893,9 +889,9 @@ void IMEUI_Render(bool drawComposition, bool showToolbar)
     RenderCandidates(layout);
 }
 
+// Helpers local to this file.
 namespace
 {
-    // Helpers local to this file.
     // WM_IME_COMPOSITION: the result string is sent, the composition string and its attributes
     // taken (with the Chinese Traditional IME without an id, its four reading characters as
     // candidates), the caret read and, at support level 3, the string sent with the caret moved.
