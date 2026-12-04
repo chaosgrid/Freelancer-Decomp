@@ -8,6 +8,7 @@
 // Retail: movie.dll, the random stream and Lucas ladder code.
 
 #include "Crypto.h"
+#include "Limbs.h"
 
 
 #include <stddef.h>
@@ -84,50 +85,6 @@ struct KernelObjectAttributes
 
 static_assert(sizeof(KernelUnicodeString) == 8, "UNICODE_STRING");
 static_assert(sizeof(KernelObjectAttributes) == 0x18, "OBJECT_ATTRIBUTES");
-
-// REP MOVSD then REP MOVSB. x86 stores the dwords at whatever alignment the pointer has.
-static void CopyBytes(unsigned char* dest, const unsigned char* source, unsigned int count)
-{
-    unsigned int words = count >> 2;
-    unsigned int tail = count & 3;
-    unsigned int index;
-    for (index = 0; index < words; index = index + 1)
-    {
-        reinterpret_cast<unsigned int*>(dest)[index] = reinterpret_cast<const unsigned int*>(source)[index];
-    }
-    dest = dest + (words * 4);
-    source = source + (words * 4);
-    for (index = 0; index < tail; index = index + 1)
-    {
-        dest[index] = source[index];
-    }
-}
-
-// REP STOSD then REP STOSB.
-static void ZeroBytes(unsigned char* dest, unsigned int count)
-{
-    unsigned int words = count >> 2;
-    unsigned int tail = count & 3;
-    unsigned int index;
-    for (index = 0; index < words; index = index + 1)
-    {
-        reinterpret_cast<unsigned int*>(dest)[index] = 0;
-    }
-    dest = dest + (words * 4);
-    for (index = 0; index < tail; index = index + 1)
-    {
-        dest[index] = 0;
-    }
-}
-
-static void ZeroDwords(unsigned int* dest, unsigned int count)
-{
-    unsigned int index;
-    for (index = 0; index < count; index = index + 1)
-    {
-        dest[index] = 0;
-    }
-}
 
 // (address & 3) + Payload. JA skips the advance. Equal still advances.
 static bool Commit(unsigned char*& cursor, unsigned int& remaining, unsigned int payload)
@@ -662,7 +619,7 @@ void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsi
     if (bitLength == 0)
     {
         Movie_AddModulo(context + 0x451, context + 0x451, fifth, context);
-        ZeroDwords(fourth, limbCount);
+        ZeroLimbs(fourth, limbCount);
         Movie_FreeBlock(work);
         return;
     }

@@ -7,48 +7,9 @@
 // Retail: movie.dll, the wide limb arithmetic.
 
 #include "Crypto.h"
+#include "Limbs.h"
 #include "MovieFieldHolder.h"
 
-
-static unsigned int Movie_SignificantLimbs(unsigned int* limbs, unsigned int count)
-{
-    while (count != 0)
-    {
-        if (limbs[count - 1] != 0)
-        {
-            return count;
-        }
-        count = count - 1;
-    }
-    return 0;
-}
-
-static void Movie_CopyLimbs(unsigned int* dest, unsigned int* source, unsigned int count)
-{
-    unsigned int index;
-    for (index = 0; index < count; index = index + 1)
-    {
-        dest[index] = source[index];
-    }
-}
-
-static void Movie_ZeroBytes(void* dest, unsigned int byteCount)
-{
-    unsigned int words = byteCount >> 2;
-    unsigned int tail = byteCount & 3;
-    unsigned int* dwords = (unsigned int*)dest;
-    unsigned char* bytes;
-    unsigned int index;
-    for (index = 0; index < words; index = index + 1)
-    {
-        dwords[index] = 0;
-    }
-    bytes = (unsigned char*)dest + (words * 4);
-    for (index = 0; index < tail; index = index + 1)
-    {
-        bytes[index] = 0;
-    }
-}
 
 static unsigned int* Movie_BlockAt(unsigned int* block, unsigned int byteOffset)
 {
@@ -63,13 +24,6 @@ static unsigned int* Movie_BlockSlot(unsigned int* block, unsigned int slot)
 static unsigned int Movie_FrameWord(unsigned int* frame, unsigned int byteOffset)
 {
     return frame[byteOffset >> 2];
-}
-
-static unsigned int Movie_SubBorrow(unsigned int minuend, unsigned int subtrahend, unsigned int borrow, unsigned int* difference)
-{
-    unsigned long long need = (unsigned long long)subtrahend + borrow;
-    *difference = minuend - (unsigned int)need;
-    return (minuend < need) ? 1u : 0u;
 }
 
 // 0x06ac86a0
@@ -236,7 +190,7 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, u
         unsigned int borrow = 0;
         unsigned int diff;
         unsigned int* out = dest;
-        borrow = Movie_SubBorrow(frame[at], frame[at + 1], 0, &diff);
+        borrow = SubBorrow(frame[at], frame[at + 1], 0, &diff);
         do
         {
             unsigned int low;
@@ -247,8 +201,8 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, u
             unsigned int next1 = frame[at + 5];
             out[0] = diff;
             out = out + 2;
-            borrow = Movie_SubBorrow(pair0, pair1, borrow, &low);
-            borrow = Movie_SubBorrow(next0, next1, borrow, &high);
+            borrow = SubBorrow(pair0, pair1, borrow, &low);
+            borrow = SubBorrow(next0, next1, borrow, &high);
             at = at + 4;
             half = half - 1;
             out[-1] = low;
@@ -267,8 +221,8 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, u
         unsigned int first;
         unsigned int second;
         unsigned int* out = dest;
-        borrow = Movie_SubBorrow(frame[at], frame[at + 1], 0, &first);
-        borrow = Movie_SubBorrow(frame[at + 2], frame[at + 3], borrow, &second);
+        borrow = SubBorrow(frame[at], frame[at + 1], 0, &first);
+        borrow = SubBorrow(frame[at + 2], frame[at + 3], borrow, &second);
         half = half - 1;
         out[0] = first;
         do
@@ -281,8 +235,8 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, u
             unsigned int next1 = frame[at + 7];
             out[1] = second;
             out = out + 2;
-            borrow = Movie_SubBorrow(pair0, pair1, borrow, &low);
-            borrow = Movie_SubBorrow(next0, next1, borrow, &high);
+            borrow = SubBorrow(pair0, pair1, borrow, &low);
+            borrow = SubBorrow(next0, next1, borrow, &high);
             at = at + 4;
             half = half - 1;
             out[0] = low;
@@ -418,22 +372,22 @@ unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigne
     unsigned int selector;
     unsigned int resultCount;
     unsigned int* saved;
-    sigA = Movie_SignificantLimbs(operandA, countA);
-    sigB = Movie_SignificantLimbs(operandB, countB);
+    sigA = SignificantLimbs(operandA, countA);
+    sigB = SignificantLimbs(operandB, countB);
     block = (unsigned int*)Movie_AllocateBlock(0x808);
     if (g_MovieGraphCode != 0 || block == 0)
     {
         if (coefficient != 0)
         {
-            Movie_ZeroBytes(coefficient, countB << 2);
+            ZeroBytes(coefficient, countB << 2);
         }
         if (quotientOut != 0)
         {
-            Movie_ZeroBytes(quotientOut, countA << 2);
+            ZeroBytes(quotientOut, countA << 2);
         }
         if (product != 0)
         {
-            Movie_ZeroBytes(product, (countA + countB) << 2);
+            ZeroBytes(product, (countA + countB) << 2);
         }
         if (block != 0)
         {
@@ -442,8 +396,8 @@ unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigne
         return 0;
     }
 
-    Movie_CopyLimbs(block, operandA, sigA);
-    Movie_CopyLimbs(Movie_BlockAt(block, 0x100), operandB, sigB);
+    CopyLimbs(block, operandA, sigA);
+    CopyLimbs(Movie_BlockAt(block, 0x100), operandB, sigB);
     lens[0] = sigA;
     lens[1] = sigB;
     if (sigA == 0 || sigB == 0)
@@ -487,8 +441,8 @@ unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigne
                 (unsigned int)Movie_BlockAt(block, 0x400),
                 Movie_BlockAt(block, 0x608));
             lens[selector] = (unsigned int)remainderLen;
-            Movie_CopyLimbs(dividend, Movie_BlockAt(block, 0x608), (unsigned int)remainderLen);
-            quotientLen = Movie_SignificantLimbs(Movie_BlockAt(block, 0x400), quotientWidth);
+            CopyLimbs(dividend, Movie_BlockAt(block, 0x608), (unsigned int)remainderLen);
+            quotientLen = SignificantLimbs(Movie_BlockAt(block, 0x400), quotientWidth);
             Movie_MultiplySchoolbook(
                 Movie_BlockAt(block, 0x400),
                 quotientLen,
@@ -496,7 +450,7 @@ unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigne
                 lens[other + 2],
                 Movie_BlockAt(block, 0x608));
             productWidth = lens[other + 2] + quotientLen;
-            productLen = Movie_SignificantLimbs(Movie_BlockAt(block, 0x608), productWidth);
+            productLen = SignificantLimbs(Movie_BlockAt(block, 0x608), productWidth);
             lens[selector + 2] = Movie_AddLimbsLength(
                 Movie_BlockAt(block, 0x608),
                 productLen,
@@ -509,7 +463,7 @@ unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigne
     }
 
     resultCount = lens[selector];
-    Movie_CopyLimbs(gcd, Movie_BlockSlot(block, selector), resultCount);
+    CopyLimbs(gcd, Movie_BlockSlot(block, selector), resultCount);
     saved = Movie_BlockSlot(block, 3 - selector);
     if (CompareLimbs((int)operandB, countB, (int)saved, (int)lens[3 - selector]) < 0)
     {
@@ -522,11 +476,11 @@ unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigne
         return resultCount;
     }
 
-    Movie_ZeroBytes(Movie_BlockAt(block, 0x200u + lens[2] * 4), (countB - lens[2]) << 2);
-    Movie_ZeroBytes(Movie_BlockAt(block, 0x300u + lens[3] * 4), (countB - lens[3]) << 2);
+    ZeroBytes(Movie_BlockAt(block, 0x200u + lens[2] * 4), (countB - lens[2]) << 2);
+    ZeroBytes(Movie_BlockAt(block, 0x300u + lens[3] * 4), (countB - lens[3]) << 2);
     if (selector == 0)
     {
-        Movie_CopyLimbs(coefficient, Movie_BlockAt(block, 0x200), countB);
+        CopyLimbs(coefficient, Movie_BlockAt(block, 0x200), countB);
     }
     else
     {
@@ -561,7 +515,7 @@ unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigne
     {
         g_MovieGraphCode = 0x26;
     }
-    Movie_CopyLimbs(quotientOut, Movie_BlockAt(block, 0x400), countA);
+    CopyLimbs(quotientOut, Movie_BlockAt(block, 0x400), countA);
     Movie_FreeBlock(block);
     return resultCount;
 }

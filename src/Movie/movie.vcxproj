@@ -55,7 +55,9 @@
     <ClInclude Include="Authorizer.h" />
     <ClInclude Include="Approach2Player.h" />
     <ClInclude Include="Runtime.h" />
+    <ClInclude Include="RuntimeInternal.h" />
     <ClInclude Include="Crypto\Crypto.h" />
+    <ClInclude Include="Crypto\Limbs.h" />
     <ClInclude Include="Crypto\MovieFieldHolder.h" />
   </ItemGroup>
   <ItemGroup>
@@ -69,6 +71,13 @@
     <ClCompile Include="Crypto\MovieFieldMid.cpp" />
     <ClCompile Include="Crypto\MovieFieldOps.cpp" />
     <ClCompile Include="Runtime.cpp" />
+    <ClCompile Include="RuntimeLocks.cpp" />
+    <ClCompile Include="RuntimeLocale.cpp" />
+    <ClCompile Include="Sbh.cpp" />
+    <ClCompile Include="OldSbh.cpp" />
+    <ClCompile Include="Heap.cpp" />
+    <ClCompile Include="RuntimeExit.cpp" />
+    <ClCompile Include="RuntimeSignals.cpp" />
     <ClCompile Include="Crypto\RandomStream.cpp" />
     <ClCompile Include="Crypto\Karatsuba.cpp" />
     <ClCompile Include="Crypto\LimbMulKernels.cpp" />

@@ -7,6 +7,7 @@
 // Retail: movie.dll, the field arithmetic cluster.
 
 #include "Crypto.h"
+#include "Limbs.h"
 #include "MovieFieldHolder.h"
 
 #include "../Runtime.h"
@@ -52,24 +53,6 @@ static void Movie_MoveBytes(void* dst, const void* src, unsigned int byteCount)
     for (index = 0; index < tail; index = index + 1)
     {
         dstBytes[index] = srcBytes[index];
-    }
-}
-
-// REP STOSD of 0 + REP STOSB. Same byte-count split as Movie_MoveBytes.
-static void Movie_ZeroBytes(void* dst, unsigned int byteCount)
-{
-    unsigned int dwordCount = byteCount >> 2;
-    unsigned int tail = byteCount & 3;
-    unsigned int* dstDwords = (unsigned int*)dst;
-    unsigned int index;
-    for (index = 0; index < dwordCount; index = index + 1)
-    {
-        dstDwords[index] = 0;
-    }
-    unsigned char* dstBytes = (unsigned char*)dst + (dwordCount * 4);
-    for (index = 0; index < tail; index = index + 1)
-    {
-        dstBytes[index] = 0;
     }
 }
 
@@ -563,7 +546,7 @@ long __stdcall Movie_SetFieldFromSigned(unsigned int value, unsigned int* dest, 
         Movie_MoveBytes(dest, ((MovieField*)field)->one, Movie_GroupBytes(field, 1));
         return 1;
     }
-    Movie_ZeroBytes(dest, Movie_GroupBytes(field, 1));
+    ZeroBytes(dest, Movie_GroupBytes(field, 1));
     return 1;
 }
 
@@ -979,9 +962,9 @@ long __stdcall Movie_TraceFieldLimbs(unsigned int* source, unsigned int* dest, u
     unsigned int bitMask = 1u << (bitPlace & 0x1f);
     long ok;
     unsigned int* slot;
-    Movie_ZeroBytes(local, Movie_GroupBytes((int*)field, 1));
+    ZeroBytes(local, Movie_GroupBytes((int*)field, 1));
     ok = 1;
-    Movie_ZeroBytes(dest, Movie_GroupBytes((int*)field, 1));
+    ZeroBytes(dest, Movie_GroupBytes((int*)field, 1));
     slot = local + bitWord;
     *slot = bitMask;
     if (bits != 1)

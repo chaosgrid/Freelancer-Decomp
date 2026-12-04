@@ -7,69 +7,9 @@
 // Retail: movie.dll, the reduction and exponentiation code.
 
 #include "Crypto.h"
+#include "Limbs.h"
 #include "MovieFieldHolder.h"
 
-
-// High limb first. -1 when Left < Right, 0 when equal, 1 when Left > Right.
-// SBB EAX,EAX / OR EAX,1 after the first differing limb. 06ac45fb and 06ac481d.
-static int CompareDescending(unsigned int* left, unsigned int* right, unsigned int count)
-{
-    unsigned int index = count;
-    while (index != 0)
-    {
-        unsigned int leftLimb = left[index - 1];
-        unsigned int rightLimb = right[index - 1];
-        index = index - 1;
-        if (leftLimb != rightLimb)
-        {
-            unsigned int borrow = (unsigned int)(leftLimb < rightLimb);
-            return (int)((0 - borrow) | 1u);
-        }
-    }
-    return 0;
-}
-
-static void CopyDwords(unsigned int* dest, unsigned int* source, unsigned int count)
-{
-    unsigned int index;
-    for (index = 0; index < count; index = index + 1)
-    {
-        dest[index] = source[index];
-    }
-}
-
-static void ZeroDwords(unsigned int* dest, unsigned int count)
-{
-    unsigned int index;
-    for (index = 0; index < count; index = index + 1)
-    {
-        dest[index] = 0;
-    }
-}
-
-// Walk from the high limb. 06ac4a34.
-static unsigned int SignificantLimbs(unsigned int* limbs, unsigned int count)
-{
-    unsigned int index = count;
-    while (index != 0)
-    {
-        unsigned int limb = limbs[index - 1];
-        index = index - 1;
-        if (limb != 0)
-        {
-            return index + 1;
-        }
-    }
-    return 0;
-}
-
-// SAR / NOT / AND 1 (at 06ac46ff). Reference is the right operand plus 0x1C4.
-static unsigned int* AlignOddSlot(unsigned int* slot, unsigned char* reference)
-{
-    int delta = (int)(reference - (unsigned char*)slot);
-    int bit = (~(delta >> 2)) & 1;
-    return slot + bit;
-}
 
 // 0x06ac45a0. Modular reduction of a long integer. RET 0x18.
 // Mode 0 shifts, then three product stages off +0x4A8, +0x830 and +0x120.
@@ -105,7 +45,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
     }
     if (count == limit)
     {
-        if (CompareDescending(source + (second * 2), modulus, limbCount) >= 0)
+        if (CompareLimbsDescending(source + (second * 2), modulus, limbCount) >= 0)   // 06ac45fb
         {
             g_MovieGraphCode = 0x1f;
             return 0;
@@ -118,7 +58,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
         work = (MovieModScratch*)Movie_AllocateBlock(sizeof(MovieModScratch));
         if (work == 0)
         {
-            ZeroDwords(dest, limbCount);
+            ZeroLimbs(dest, limbCount);
             return 0;
         }
     }
@@ -131,8 +71,8 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
     productHigh = work->reduceProductHigh;
     pairBase = work->pairBase;
     pairTail = work->pairTail;
-    CopyDwords(input, source, count);
-    ZeroDwords(input + count, limit - count);
+    CopyLimbs(input, source, count);
+    ZeroLimbs(input + count, limit - count);
 
     if (mode == 0)
     {
@@ -149,11 +89,11 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
             active = shifted;
         }
 
-        aligned = AlignOddSlot(pairBase, context + 0x4a8 + 0x1c4);
+        aligned = AlignOddSlot(pairBase, context + 0x4a8 + 0x1c4);   // 06ac46ff; Reference is the right operand + 0x1c4
         Movie_EvaluateWindow(active + span, second, aligned, (unsigned char*)pairTail, dispatch);
         Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x4a8), (unsigned int*)(context + 0x65c), product, (unsigned int*)dispatch);
         Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x66c), (unsigned int*)(context + 0x820), productHigh, (unsigned int*)dispatch);
-        CopyDwords(tempA, product, second);
+        CopyLimbs(tempA, product, second);
         AddLimbs(productHigh, (int)(second * 2), product + second, (int)second, (int)(tempA + second));
         (input + span)[-1] = (input + span)[-1] & (0xffffffff >> (shift & 0x1f));
         borrow = SubtractLimbs(input, tempA, (int)input, (int)span);
@@ -165,7 +105,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
         else
         {
             difference = 0;
-            if (CompareDescending(input + second, modulus, limbCount) >= 0)
+            if (CompareLimbsDescending(input + second, modulus, limbCount) >= 0)   // 06ac481d
             {
                 difference = (unsigned int)SubtractLimbs(input + second, modulus, (int)(input + second), (int)limbCount);
             }
@@ -179,7 +119,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
         aligned = AlignOddSlot(pairBase, context + 0x830 + 0x1c4);
         Movie_EvaluateWindow(active + limbCount, second, aligned, (unsigned char*)pairTail, dispatch);
         Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x830), (unsigned int*)(context + 0x9e4), product, (unsigned int*)dispatch);
-        CopyDwords(tempA, product, second * 2);
+        CopyLimbs(tempA, product, second * 2);
         difference = (unsigned int)Movie_AddLimbsCarry(tempA, active + limbCount - second, (int)tempA, (int)(second * 2));
         if (((active + limbCount)[-1] & 0x80000000) != 0)
         {
@@ -191,12 +131,12 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
         Movie_EvaluateWindow(tempA + second, second, aligned, (unsigned char*)pairTail, dispatch);
         Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x120), (unsigned int*)(context + 0x2d4), product, (unsigned int*)dispatch);
         Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x2e4), (unsigned int*)(context + 0x498), productHigh, (unsigned int*)dispatch);
-        CopyDwords(tempB, product, second);
+        CopyLimbs(tempB, product, second);
         AddLimbs(productHigh, (int)(second * 2), product + second, (int)second, (int)(tempB + second));
         accumulator = accumulator | (unsigned int)SubtractLimbs(input, tempB, (int)input, (int)span);
-        if (CompareLimbs((int)input, SignificantLimbs(input, span), (int)modulus, (int)limbCount) < 0)
+        if (CompareLimbs((int)input, SignificantLimbs(input, span), (int)modulus, (int)limbCount) < 0)   // 06ac4a34
         {
-            CopyDwords(dest, input, limbCount);
+            CopyLimbs(dest, input, limbCount);
         }
         else
         {
@@ -213,7 +153,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
         Movie_EvaluateWindow(input, second, aligned, (unsigned char*)pairTail, dispatch);
         Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0xa74), (unsigned int*)(context + 0xc28), product, (unsigned int*)dispatch);
         Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0xc38), (unsigned int*)(context + 0xdec), productHigh, (unsigned int*)dispatch);
-        CopyDwords(tempA, product, second);
+        CopyLimbs(tempA, product, second);
         AddLimbs(productHigh, (int)(second * 2), product + second, (int)second, (int)(tempA + second));
         mid = input + second;
         firstBorrow = SubtractLimbs(mid, tempA, (int)mid, (int)span);
@@ -225,7 +165,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
         {
             Movie_EvaluateWindow(mid, second, pairBase, (unsigned char*)pairTail, dispatch);
             Movie_MultiplyWindows((unsigned int*)pairBase, (unsigned int*)pairTail, (unsigned int*)(context + 0xe7c), (unsigned int*)(context + 0x1030), product, (unsigned int*)dispatch);
-            CopyDwords(tempB, product, second * 2);
+            CopyLimbs(tempB, product, second * 2);
         }
         aligned = AlignOddSlot(pairBase, context + 0x120 + 0x1c4);
         Movie_EvaluateWindow(tempB, second, aligned, (unsigned char*)pairTail, dispatch);
@@ -238,7 +178,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
             Movie_MultiplyWindowCross((unsigned int*)aligned, (unsigned char*)pairTail, (unsigned int*)(context + 0x120), (unsigned char*)(context + 0x2d4), mid, product, dispatch);
         }
         Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x2e4), (unsigned int*)(context + 0x498), productHigh, (unsigned int*)dispatch);
-        CopyDwords(tempA, product, second);
+        CopyLimbs(tempA, product, second);
         AddLimbs(productHigh, (int)(second * 2), product + second, (int)second, (int)(tempA + second));
         secondBorrow = SubtractLimbs(input + (second * 2), tempA + second, (int)dest, (int)limbCount);
         accumulator = (unsigned int)firstBorrow + (unsigned int)secondBorrow;

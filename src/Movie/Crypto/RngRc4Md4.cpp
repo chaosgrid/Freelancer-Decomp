@@ -7,6 +7,7 @@
 // Retail: movie.dll, the RNG, RC4 and MD4 block (06ace800..06acef00).
 
 #include "Crypto.h"
+#include "Limbs.h"
 
 
 #include <stddef.h>
@@ -21,27 +22,6 @@ static_assert(sizeof(Sha1Context) == 0x74, "sha context scrubbed as 29 dwords");
 // 0x06ada920 through 0x06ada95f. First byte 0x80, the other 63 bytes are 0.
 // Md4Final copies at most 0x40 of these.
 static const unsigned char g_Md4Padding[64] = { 0x80 };
-
-static unsigned int RotateLeft(unsigned int value, unsigned int bits)
-{
-    return (value << bits) | (value >> (32 - bits));
-}
-
-// Forward copy, dwords then bytes (REP MOVSD / MOVSB), as in 0x06acedc0.
-static void CopyDwordsThenBytes(unsigned char* dest, const unsigned char* source, unsigned int count)
-{
-    unsigned int words = count >> 2;
-    unsigned int tail = count & 3;
-    unsigned int index;
-    for (index = 0; index < words; index = index + 1)
-    {
-        *reinterpret_cast<unsigned int*>(dest + index * 4) = *reinterpret_cast<const unsigned int*>(source + index * 4);
-    }
-    for (index = 0; index < tail; index = index + 1)
-    {
-        dest[words * 4 + index] = source[words * 4 + index];
-    }
-}
 
 static unsigned int Md4F(unsigned int b, unsigned int c, unsigned int d)
 {
@@ -143,7 +123,7 @@ void __stdcall Md4Update(Md4Context* context, const unsigned char* data, unsigne
         if (filled >= 0x40)
         {
             unsigned int need = 0x40 - index;
-            CopyDwordsThenBytes(context->buffer + index, cursor, need);
+            CopyBytes(context->buffer + index, cursor, need);
             remaining = filled - 0x40;
             cursor = cursor + need;
             Md4Transform(context->state, reinterpret_cast<const unsigned int*>(context->buffer));
@@ -160,7 +140,7 @@ void __stdcall Md4Update(Md4Context* context, const unsigned char* data, unsigne
 
     if (remaining != 0)
     {
-        CopyDwordsThenBytes(context->buffer + index, cursor, remaining);
+        CopyBytes(context->buffer + index, cursor, remaining);
     }
 }
 

@@ -5,6 +5,7 @@
 // Retail: movie.dll, the SHA-1 code.
 
 #include "Crypto.h"
+#include "Limbs.h"
 
 #include <stddef.h>
 #include <windows.h>
@@ -14,11 +15,6 @@ static_assert(offsetof(Sha1Context, state) == 0x18, "SHA-1 state");
 static_assert(offsetof(Sha1Context, byteCountHigh) == 0x2c, "SHA-1 count high");
 static_assert(offsetof(Sha1Context, byteCountLow) == 0x30, "SHA-1 count low");
 static_assert(offsetof(Sha1Context, block) == 0x34, "SHA-1 partial block");
-
-static unsigned int RotateLeft(unsigned int value, unsigned int bits)
-{
-    return (value << bits) | (value >> (32 - bits));
-}
 
 static unsigned int RotateRight(unsigned int value, unsigned int bits)
 {
@@ -126,15 +122,6 @@ void __stdcall Sha1CompressUnswapped(unsigned int* state, const unsigned int* bl
     }
     ExpandSchedule(schedule);
     CompressSchedule(state, schedule);
-}
-
-static void CopyBytes(unsigned char* dest, const unsigned char* source, unsigned int count)
-{
-    unsigned int index;
-    for (index = 0; index < count; index = index + 1)
-    {
-        dest[index] = source[index];
-    }
 }
 
 // x86 MOV dword, including when the address is not 4-aligned.

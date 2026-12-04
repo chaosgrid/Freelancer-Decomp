@@ -101,7 +101,7 @@ Module: DALib (`src/DALib/DPClient.cpp`, `DPN_MSGID_ENUM_HOSTS_RESPONSE` case of
 ### movie.dll: the onexit table initializer returns 0
 
 Status: permanent. Needed with the current C runtime, which treats a nonzero result of a `.CRT$XI` initializer as a failure.
-Module: movie.dll (`src/Movie/Runtime.cpp`, `MovieInitOnexitTable`).
+Module: movie.dll (`src/Movie/RuntimeExit.cpp`, `MovieInitOnexitTable`).
 
 **Retail.** The initializer `LAB_06acf888` allocates the onexit table and returns with the table pointer still in EAX (`06acf8ac..06acf8b6`). The VC6 runtime that retail links calls these initializers without testing their result.
 **Port.** The function returns 0. Under the current C runtime a nonzero result of an initializer in `.CRT$XI` makes the start-up of the module fail.

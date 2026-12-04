@@ -192,7 +192,7 @@ struct MovieModScratch
 {
     unsigned int leftWindow[0x144];       // +0x0000 0x06ac4160: Movie_EvaluateWindow of Left
     unsigned int leftMark[0xA];           // +0x0510 its mark bytes
-    unsigned int rightWindow[0x145];      // +0x0538 the second operand's window (Movie_AlignDword may start it one dword later)
+    unsigned int rightWindow[0x145];      // +0x0538 the second operand's window (AlignOddSlot may start it one dword later)
     unsigned int rightMark[0xA];          // +0x0A4C its mark bytes
     unsigned int product[0x289];          // +0x0A74 product of the multiply; ReduceLimbsModulo's Input
     unsigned int tempA[0x80];             // +0x1498 ReduceLimbsModulo

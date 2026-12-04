@@ -7,6 +7,7 @@
 // Retail: movie.dll, the limb multiply kernels.
 
 #include "Crypto.h"
+#include "Limbs.h"
 
 // Carry helpers. A 32x32 unsigned MUL is the retail MUL; the high half is EDX.
 
@@ -15,13 +16,6 @@ static unsigned int AddCarry(unsigned int left, unsigned int right, unsigned int
     unsigned long long wide = (unsigned long long)left + (unsigned long long)right + (unsigned long long)carry;
     *sum = (unsigned int)wide;
     return (unsigned int)(wide >> 32);
-}
-
-static unsigned int SubBorrow(unsigned int left, unsigned int right, unsigned int borrow, unsigned int* difference)
-{
-    unsigned long long need = (unsigned long long)right + (unsigned long long)borrow;
-    *difference = left - (unsigned int)need;
-    return (left < need) ? 1u : 0u;
 }
 
 static void Product32(unsigned int left, unsigned int right, unsigned int* lo, unsigned int* hi)
