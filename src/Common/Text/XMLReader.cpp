@@ -230,10 +230,10 @@ namespace
     }
 
     // The attribute walk of every RDLX tag that reads attributes: getLength, then per index
-    // getLocalName and getValue, in that order; Visit gets the name and the value with their
+    // getLocalName and getValue, in that order; visit gets the name and the value with their
     // lengths.
-    template <typename Visit>
-    void ForEachAttribute(ISAXAttributesRdlx* attributes, Visit visit)
+    template <typename VisitorType>
+    void ForEachAttribute(ISAXAttributesRdlx* attributes, VisitorType visit)
     {
         int attrCount = 0;
         attributes->getLength(&attrCount);

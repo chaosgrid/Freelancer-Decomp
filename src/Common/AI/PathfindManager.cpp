@@ -530,7 +530,7 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
 //   +0x010 int    Invert        -- dword, tested as a whole (not a byte)
 //   +0x014 Vector TargetPoint   -- mode 0's target; mode 2 caches into it
 //   +0x020 float  Radius        -- mode 0's sphere radius / distance bias
-//   +0x024 ZoneFrame box     -- rotation, centre +0x048, half extents +0x054:
+//   +0x024 ZoneFrame box        -- rotation, centre +0x048, half extents +0x054:
 //                                  a 0x3C-byte oriented box in matrix-first order (not
 //                                  VectorOps.h's OrientedBox, which puts Center first)
 //   +0x060 Zone.targetKey       -- an object id; its address goes to IObjDB::FindByID
@@ -552,8 +552,9 @@ void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector 
 }
 
 // FUN_062dba00, thiscall (Src, Dst), RET 8. The box is the 0x3C-byte block at
-// PathfindManager+0x24 (m_Zone.box, UserZone+0x18; half extents at Box+0x30). Each axis with |Src| - HalfExtent >= 0 (equality included) is
-// clamped to the face and latches "outside". A point strictly inside still has its nearest
+// PathfindManager+0x24 (m_Zone.box, UserZone+0x18; half extents at Box+0x30). Each axis
+// with |Src| - HalfExtent >= 0 (equality included) is clamped to the face and latches
+// "outside". A point strictly inside still has its nearest
 // face axis (largest overshoot; ties resolve as in the chain below) snapped onto the surface,
 // but returns false. So the result means "the input was outside", while Dst always lies on
 // the surface; both callers rely on that. Also called by the zone box shape (Zone.cpp).

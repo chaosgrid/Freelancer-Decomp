@@ -28,7 +28,7 @@ Launcher keys plus:
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `dispersion_angle` | float, degrees | 0.0 | Converted to radians (multiplied by 0.017453292) on read. | [L259](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L259) |
-| `auto_turret` | bool | false | Gun is a turret (its hardpoint type becomes `hp_turret`). | [L266](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L266) |
+| `auto_turret` | bool | false | Gun is a turret (its hardpoint type becomes `hp_turret`). | [L267](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L267) |
 | `turn_rate` | float, degrees/s | 15 deg (0.2617994 rad) | Converted to radians on read. | [L272](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L272) |
 | `gun_azimuth` | float `[0]` min, float `[1]` max, degrees | 0, 0 (limits not valid) | Stored as given (no radian conversion). The limits become "valid" only if `max - min` is between 1 and 360 inclusive; otherwise the values are kept but the validity flag stays off. | [L279](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L279) |
 | `gun_elevation` | float `[0]` min, float `[1]` max, degrees | 0, 0 (limits not valid) | Same rule as `gun_azimuth`. | [L292](../../src/Common/Archetypes/ArchetypeWeapons.cpp#L292) |

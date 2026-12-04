@@ -132,7 +132,7 @@ Every `[Object]` section of a system file (e.g. `universe\systems\<sys>\<sys>.in
 | `spin` | float x3 | 0, 0, 0 | Angular velocity. | [L664](../../src/Common/Objects/Solar.cpp#L664) |
 | `visit` | int (cast to 8 bits) | 0 | Visit flags of the object. | [L670](../../src/Common/Objects/Solar.cpp#L670) |
 | `parent` | id (whole value) | 0 | Nickname of the parent object. | [L674](../../src/Common/Objects/Solar.cpp#L674) |
-| `goto` | `[0]` system nickname, `[1]` gate nickname | none | Jump gate/hole destination: system id and the nickname of the target gate. A system that does not resolve logs "Jumpgate has invalid destination". Further parameters (tunnel effect) are not read here. | [L678](../../src/Common/Objects/Solar.cpp#L678) |
+| `goto` | `[0]` system nickname, `[1]` gate nickname | none | Jump gate/hole destination: system id and the nickname of the target gate. A system that does not resolve logs "Jumpgate has invalid destination". Further parameters (tunnel effect) are not read here. | [L681](../../src/Common/Objects/Solar.cpp#L681) |
 | `base` | base nickname (whole value) | none | Base this object leads to; unknown base logs "Could not find base %s for solar object." | [L689](../../src/Common/Objects/Solar.cpp#L689) |
 | `dock_with` | base nickname (whole value) | none | Base the object docks with; unknown base logs an error. | [L700](../../src/Common/Objects/Solar.cpp#L700) |
 | `loadout` | id (whole value) | the archetype's `loadout` | `[Loadout]` of the instance. A non-empty loadout that does not exist logs "Unable to find [Loadout] %s" (not fatal). | [L711](../../src/Common/Objects/Solar.cpp#L711) |

@@ -84,7 +84,7 @@ All three use the same parser ([NNButtonControl.cpp:357](../../src/Freelancer/Cl
 | `no_mesh_render` | flag | off | Do not draw the model (the montage icon or code draws instead). | [NNButtonControl.cpp:440](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L440) |
 | `action_button` | flag | off | Marks the button as an action button. | [NNButtonControl.cpp:446](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L446) |
 | `no_color_change` | flag | off | Do not tint the button on hover/press. | [NNButtonControl.cpp:452](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L452) |
-| `no_z_enable` | flag | off | Draw without depth test. | [NNButtonControl.cpp:458](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L458) |
+| `no_z_enable` | flag | off | Draw without depth test. | [NNButtonControl.cpp:459](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L459) |
 | `tooltip` | number → int | `0` | String-resource id of the tooltip. | [NNButtonControl.cpp:463](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L463) |
 | `tooltip2` | number → int | `0` | Second tooltip id (alternate state). | [NNButtonControl.cpp:468](../../src/Freelancer/Client/Interface/Controls/NNButtonControl.cpp#L468) |
 
@@ -167,7 +167,7 @@ All three use the same parser ([NNButtonControl.cpp:357](../../src/Freelancer/Cl
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `rot_speed` | vector | `0, 0, 0` | Rotation speed per axis. | [ShipViewControl.cpp:379](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L379) |
-| `offset` | vector | `0, 0, 0` | View offset. | [ShipViewControl.cpp:386](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L386) |
+| `offset` | vector | `0, 0, 0` | View offset. | [ShipViewControl.cpp:387](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L387) |
 | `object_ypr` | vector | identity orientation | Initial yaw, pitch, roll of the ship. Units as consumed by the orientation builder; not validated. | [ShipViewControl.cpp:393](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L393) |
 | `viewSize` | vector | `0, 0, 0` | Size of the preview area. | [ShipViewControl.cpp:401](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L401) |
 | `hardpoint` | string | none | See above. | [ShipViewControl.cpp:408](../../src/Freelancer/Client/Interface/Controls/ShipViewControl.cpp#L408) |
@@ -228,8 +228,8 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `corner` | string | none | Model of the comm-window corner frame; tinted with the HUD colour. | [HUDComm.cpp:708](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L708) |
-| `btn_pos` | vector | `0, 0, -2` | Position of the comm button. | [HUDComm.cpp:718](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L718) |
-| `win_pos` | vector | `0.3, 0.3, -1` | Window position. Parsed, but the first channel's window position is afterwards overwritten with a fixed `-1.068, 0.65, -2.392`, so the key has no effect there. | [HUDComm.cpp:727](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L727), [HUDComm.cpp:1623](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1623) |
+| `btn_pos` | vector | `0, 0, -2` | Position of the comm button. | [HUDComm.cpp:719](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L719) |
+| `win_pos` | vector | `0.3, 0.3, -1` | Window position. Parsed, but the first channel's window position is afterwards overwritten with a fixed `-1.068, 0.65, -2.392`, so the key has no effect there. | [HUDComm.cpp:728](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L728), [HUDComm.cpp:1624](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L1624) |
 | `win_size` | number, number | `0.2, 0.2` | Window width and height. | [HUDComm.cpp:735](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L735) |
 | `fly_time` | number | `0.5` | Fly time of the window opening animation (stored as given; not validated). | [HUDComm.cpp:741](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L741) |
 | `static` | flag | on | Show the static/noise overlay on the portrait. | [HUDComm.cpp:746](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp#L746) |

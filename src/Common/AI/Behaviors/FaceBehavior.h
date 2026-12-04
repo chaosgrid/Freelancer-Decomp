@@ -103,7 +103,7 @@ public:
     // into m_TargetKind2c: kind 1 re-points m_Watcher30 at FUN_062e74a0's result; kind 2 copies
     // a Vector from +0x14 into m_TargetPosition5c; kind 3 a Matrix from +0x20 into
     // m_OrientMatrix38; kind 4 only sets the flag. Reached cases set StateFlags bit 0x2 and return
-    // true; a null Message or an out-of-range kind clears it and returns false.
+    // true; a null directiveOp or an out-of-range kind clears it and returns false.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // Slot 12, FUN_062c93c0. The gate is `Dot(Offset, Offset) > 0.0f` (DAT_06399408 == 0.0f,

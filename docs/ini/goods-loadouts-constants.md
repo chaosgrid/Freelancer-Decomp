@@ -149,7 +149,7 @@ A `[Good]` whose `nickname` already exists in the global list is abandoned at th
 | `category` | `Commodity` \| `Equipment` \| `ShipHull` \| `Ship` | unknown (0xFFFFFFFF) | Case-insensitive. Any other value logs "unknown value: category = %s" and leaves the category unknown. Only `Commodity` and `Equipment` take their archetype id from `equipment`; the other categories get archetype id 0. | [L345](../../src/Common/Archetypes/GoodList.cpp#L345) |
 | `ship` | id (whole value) | 0 | Ship archetype (for `Ship` goods). | [L367](../../src/Common/Archetypes/GoodList.cpp#L367) |
 | `hull` | nickname of another good | 0 | For a `Ship` good: its `ShipHull` good, which must already be loaded; a miss crashes (retail behaviour). | [L430](../../src/Common/Archetypes/GoodList.cpp#L430) |
-| `price` | int | 0 | Base price. See the order note above. | [L371](../../src/Common/Archetypes/GoodList.cpp#L371) |
+| `price` | int | 0 | Base price. See the order note above. | [L372](../../src/Common/Archetypes/GoodList.cpp#L372) |
 | `good_buy_price`, `bad_buy_price`, `good_sell_price`, `bad_sell_price` | float multiplier | derived from `price` | Multiplier of `price`. | [L389](../../src/Common/Archetypes/GoodList.cpp#L389), [L394](../../src/Common/Archetypes/GoodList.cpp#L394), [L398](../../src/Common/Archetypes/GoodList.cpp#L398), [L402](../../src/Common/Archetypes/GoodList.cpp#L402) |
 | `jump_dist` | int | 50 | Jump distance used by jump-related checks. | [L406](../../src/Common/Archetypes/GoodList.cpp#L406) |
 | `ids_name` or `name` | int | archetype's (0 if none) | Display-name string id; both spellings are accepted. | [L337](../../src/Common/Archetypes/GoodList.cpp#L337) |

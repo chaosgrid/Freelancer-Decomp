@@ -74,8 +74,8 @@ IObjInspectImpl& IObjInspectImpl::operator=(IObjInspectImpl const& other)
 // IObjInspectImpl — helper accessors
 // ============================================================================
 
-// File-local, not IObjInspectImpl members: retail inlines these class-mask tests and the gun
-// lookup at each call site and exports no GetSimple/GetShip/GetEqObj on IObjInspectImpl.
+// File-local helpers: retail inlines these class-mask tests and the gun lookup at each call
+// site and exports no GetSimple/GetShip/GetEqObj on IObjInspectImpl.
 namespace
 {
     CSimple* InspectSimple(CObject const* object)
@@ -102,9 +102,10 @@ namespace
         return nullptr;
     }
 
-    // The gun lookup of CanPointAt, IsPointingAt and GetTgtLeadFirePos: Gun = the equipment
-    // EquipID of Object when it is a live gun. Returns 0; -3 when Object is no CEqObj or the
-    // equipment is no gun; -2 when no equipment has the ID or it is destroyed (Gun untouched).
+    // The gun lookup of CanPointAt, IsPointingAt and GetTgtLeadFirePos: 0 with gun = the
+    // equipment equipID of object when it is a live gun; -3 when object is no CEqObj or the
+    // equipment is no gun; -2 when no equipment has the ID or it is destroyed. gun is written
+    // only when 0 is returned.
     int FindLiveGun(CObject const* object, unsigned short const& equipID, CEGun*& gun)
     {
         CEqObj* eq = InspectEqObj(object);

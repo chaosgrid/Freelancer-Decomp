@@ -1337,8 +1337,8 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
 
 // FUN_06d0dd50 (cdecl), on the two pointers of slot 0's ObjDBCursor: the node last returned
 // (a SystemListNode) and its list (a CObjectList). A walk already running in ANOTHER list
-// returns null at once, cursor untouched. With bFilter, a non-zero get_type result or no
-// common bit skips the node (retail uses the bFilter stack slot as get_type's out
+// returns null at once, cursor untouched. With filter, a non-zero get_type result or no
+// common bit skips the node (retail uses the filter stack slot as get_type's out
 // parameter). A null Data ends this list's walk like running off its end.
 static CSrvGameObject* StarSystem_ObjDBStep(unsigned int mask, CObjectList* list,
                                         void** cursorNode,

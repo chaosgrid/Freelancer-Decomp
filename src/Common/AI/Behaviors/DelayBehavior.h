@@ -75,7 +75,7 @@ public:
     // Slot 7: IBehaviorManager::UpdateBehaviorTick dispatches through vtable +0x1c.
     int OnUpdate() override { return Update(); }
 
-    // Slot 10, LAB_062d0b40. Sets both m_DelayDuration and m_DelayElapsed to Param->Field_0c
+    // Slot 10, LAB_062d0b40. Sets both m_DelayDuration and m_DelayElapsed to op->m_DelaySeconds
     // (retail quirk: not m_DelayElapsed = 0 as SetContext/ResetTickState do), sets Flags28
     // bit 0x2, returns true.
     bool ApplyDirective(pub::AI::CDirectiveDelayOp const* op);
@@ -93,10 +93,10 @@ public:
     // ------------------------------------------------------------------
 
     CIdleIdea m_Watcher2c;        // +0x2c, 0x14 bytes (ctor FUN_062d9b10 at .text:062d0a42)
-    float m_DelayDuration;             // +0x40. Zeroed by SetContext(); set to Param->Field_0c by
+    float m_DelayDuration;             // +0x40. Zeroed by SetContext(); set to op->m_DelaySeconds by
                                // ApplyDirective(); compared (FCOMP) against m_DelayElapsed in Update().
     float m_DelayElapsed;             // +0x44. Zeroed by SetContext()/ResetTickState(); set to
-                               // Param->Field_0c by ApplyDirective(); accumulated by Update()
+                               // op->m_DelaySeconds by ApplyDirective(); accumulated by Update()
                                // and reset to the bit-pattern 0xccbebc20 once it exceeds
                                // m_DelayDuration.
 };

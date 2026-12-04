@@ -203,13 +203,13 @@ public:
     void SubmitGotoDirective(Vector const& referencePoint);
 
     // Slot 22, LAB_062c54b0. A notification-message handler:
-    // `param->TypeCode` (+0) selects between two "is this about MY watched
-    // object" identity checks against `param->Payload` (+4) -- type 4 checks
+    // `event->type` (+0) selects between two "is this about MY watched
+    // object" identity checks against `event->data` (+4) -- type 4 checks
     // a flag byte plus two vtbl+0x20 "get id" calls (m_OwnerContext's and
-    // m_Watcher324's watched-block's) against Payload+0xc/+0x10; type 3 checks
+    // m_Watcher324's watched-block's) against data+0xc/+0x10; type 3 checks
     // m_SysMgr's nested +0x14fc/+0x84 sub-object's own vtbl+0x20 result
-    // against Payload+8. On a match, sets m_TradeLaneExited=1 and calls
-    // `EnterState(0xc)`. Any other TypeCode, or a non-matching identity check, is a
+    // against data+8. On a match, sets m_TradeLaneExited=1 and calls
+    // `EnterState(0xc)`. Any other type, or a non-matching identity check, is a
     // silent no-op.
     void OnWatchedObjectDestroyed(BehaviorManagerEvent const* event);
 

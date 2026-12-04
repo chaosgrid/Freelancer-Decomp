@@ -198,7 +198,7 @@ Only `[Player]` sections are read (other sections belong to the controller DLLs)
 | `description` | as `name` | empty | Save-game description. | [L385](../../src/Server/CharacterFile.cpp#L385) |
 | `descrip_strid` | int | 0 | String id of a built-in description. | [L391](../../src/Server/CharacterFile.cpp#L391) |
 | `tstamp` | int `[0]` high, int `[1]` low | 0, 0 | File-time stamp; both required, else both 0. | [L395](../../src/Server/CharacterFile.cpp#L395) |
-| `ship_archetype` | decimal id **or** nickname (whole value) | none | Ship. A value that parses as a non-zero integer is the archetype id, otherwise it is hashed. Must precede `collision_group` lines. | [L405](../../src/Server/CharacterFile.cpp#L405) |
+| `ship_archetype` | decimal id **or** nickname (whole value) | none | Ship. A value that parses as a non-zero integer is the archetype id, otherwise it is hashed. Must precede `collision_group` lines. | [L406](../../src/Server/CharacterFile.cpp#L406) |
 | `system` | system nickname | 0 | Current system; unknown name logs "invalid system name". | [L421](../../src/Server/CharacterFile.cpp#L421) |
 | `base` | base nickname | 0 | Docked base; unknown name logs an error. | [L431](../../src/Server/CharacterFile.cpp#L431) |
 | `last_base` | base nickname | not reset | Last base visited; unknown name logs an error. | [L441](../../src/Server/CharacterFile.cpp#L441) |

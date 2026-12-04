@@ -340,9 +340,8 @@ double GetInterceptClearance(AITarget* elem, AITarget* target); // FUN_062e4d00 
 bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold); // FUN_062e4500
 
 // FUN_062e4bb0. The clearance between Elem and the object behind targetIface, computed as
-// IsWithinInterceptRangeOfIface does but returned instead of compared with a threshold (both
-// parameters' stack slots are reused as scratch). Returns double: retail leaves the clearance
-// in ST0.
+// IsWithinInterceptRangeOfIface computes it, and returned (both parameters' stack slots are
+// reused as scratch). Returns double: retail leaves the clearance in ST0.
 double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface); // FUN_062e4bb0
 
 // FUN_062e53e0, __cdecl, nine call sites.
