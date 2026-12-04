@@ -575,11 +575,11 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
 
     if (destSystemID != 0)
     {
-        unsigned int payload[3];
-        payload[0] = m_SystemInfo->m_NicknameID;
-        payload[1] = destSystemID;
-        payload[2] = sessionID;
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, payload);
+        pub::Controller::SystemExitMessage payload;
+        payload.systemID = m_SystemInfo->m_NicknameID;
+        payload.toSystemID = destSystemID;
+        payload.playerID = sessionID;
+        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
     // Single player: the system turns itself off.

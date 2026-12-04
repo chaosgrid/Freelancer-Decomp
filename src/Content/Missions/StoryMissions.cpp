@@ -36,19 +36,6 @@
 
 namespace
 {
-    // Save message parms (msg 4) and load message parms (msg 5) of the mission overrides.
-    struct MissionSaveParms
-    {
-        unsigned int playerID;
-        FILE* file;
-    };
-
-    struct MissionLoadParms
-    {
-        unsigned int playerID;
-        INIReader* reader;
-    };
-
     // Retail DAT_06fce968 / DAT_06fce964: base ids looked up by the Mission_01a ctor.
     unsigned int g_Li0101BaseID = 0;
     unsigned int g_Li0102BaseID = 0;
@@ -115,10 +102,11 @@ namespace
         {
             // Parms {BaseId, PlayerId}.
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
-            unsigned int const* baseParms = static_cast<unsigned int const*>(messageParms);
-            if (baseParms[1] != m_PlayerState->m_PlayerID)
+            pub::Controller::BaseMessage const* baseEnter =
+                static_cast<pub::Controller::BaseMessage const*>(messageParms);
+            if (baseEnter->playerID != m_PlayerState->m_PlayerID)
                 return;
-            if (baseParms[0] != g_Li0101BaseID)
+            if (baseEnter->baseID != g_Li0101BaseID)
                 return;
             if (m_BaseEnterHandled != 0)
                 return;
@@ -129,7 +117,8 @@ namespace
         }
         if (messageID == Message::PLAYER_SAVE)
         {
-            MissionSaveParms const* save = static_cast<MissionSaveParms const*>(messageParms);
+            pub::Controller::PlayerSaveMessage const* save =
+                static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
             if (save->playerID != m_PlayerState->m_PlayerID)
                 return;
             if (!pub::SinglePlayer())
@@ -143,7 +132,8 @@ namespace
         }
         if (messageID == Message::PLAYER_LOAD)
         {
-            MissionLoadParms const* load = static_cast<MissionLoadParms const*>(messageParms);
+            pub::Controller::PlayerLoadMessage const* load =
+                static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
             if (load->playerID != m_PlayerState->m_PlayerID)
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);
@@ -210,8 +200,9 @@ namespace
         {
             // Parms {BaseId, PlayerId}.
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
-            unsigned int const* baseParms = static_cast<unsigned int const*>(messageParms);
-            if (m_PlayerState->m_PlayerID != baseParms[1])
+            pub::Controller::BaseMessage const* baseEnter =
+                static_cast<pub::Controller::BaseMessage const*>(messageParms);
+            if (m_PlayerState->m_PlayerID != baseEnter->playerID)
                 return;
             if (m_BaseEnterHandled != 0)
                 return;
@@ -233,7 +224,8 @@ namespace
         }
         if (messageID == Message::PLAYER_SAVE)
         {
-            MissionSaveParms const* save = static_cast<MissionSaveParms const*>(messageParms);
+            pub::Controller::PlayerSaveMessage const* save =
+                static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
             if (save->playerID != m_PlayerState->m_PlayerID)
                 return;
             if (!pub::SinglePlayer())
@@ -245,7 +237,8 @@ namespace
         }
         if (messageID == Message::PLAYER_LOAD)
         {
-            MissionLoadParms const* load = static_cast<MissionLoadParms const*>(messageParms);
+            pub::Controller::PlayerLoadMessage const* load =
+                static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
             if (load->playerID != m_PlayerState->m_PlayerID)
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);

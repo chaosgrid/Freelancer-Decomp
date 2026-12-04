@@ -444,16 +444,17 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
 void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
                                         void const* messageParms)
 {
-    unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
     std::map<unsigned int, CMissionNag*>& nags = this->m_Nags;
     // System enter moves the player's nags to the new system.
     if (messageID == pub::Controller::Message::SYSTEM_ENTER)
     {
+        pub::Controller::SystemEnterMessage const* const systemEnter =
+            static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
         std::map<unsigned int, CMissionNag*>::iterator it = nags.begin();
         for (; it != nags.end(); ++it)
         {
-            if (it->second->m_PlayerID == parms[2])
-                it->second->m_SystemID = parms[0];
+            if (it->second->m_PlayerID == systemEnter->playerID)
+                it->second->m_SystemID = systemEnter->systemID;
         }
     }
     // Retail reads it as the map's +0x14 (mission +0x218).

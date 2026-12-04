@@ -721,7 +721,8 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         // 06f0d931.
         if (m_State == SCAN_IDLE || m_State == SCAN_OFF)
             break;
-        CContentPlayerState* player = FindContentPlayerState(words[2]);  // FUN_06f49b00
+        CContentPlayerState* player = FindContentPlayerState(               // FUN_06f49b00
+            static_cast<pub::Controller::SystemExitMessage const*>(parms)->playerID);
         if (player == nullptr)
             break;
         if (player->m_ShipObject == nullptr)                              // +0x10

@@ -710,34 +710,39 @@ namespace
         }
         case Message::LAUNCH_COMPLETE:
         {
-            // {?, ship}.
-            std::list<DockQueueEntry>::iterator it = FindDockingShip(msg[1]);
+            std::list<DockQueueEntry>::iterator it =
+                FindDockingShip(static_cast<pub::Controller::LaunchCompleteMessage const*>(parms)->shipID);
             if (it != g_DockingShips.end())
                 FinishDocking(&it);
             break;
         }
         case Message::PLAYER_MANEUVER:
         {
-            // {player, E8 value, E4 value}.
-            CContentPlayerState* player = FindContentPlayerState(msg[0]);     // FUN_06f49b00
+            pub::Controller::PlayerManeuverMessage const* maneuver =
+                static_cast<pub::Controller::PlayerManeuverMessage const*>(parms);
+            CContentPlayerState* player = FindContentPlayerState(maneuver->playerID);  // FUN_06f49b00
             if (player == nullptr)
                 break;
-            player->SetManeuverBehaviorID(msg[2]);
-            player->SetManeuverTargetID(msg[1]);
+            player->SetManeuverBehaviorID(maneuver->behaviorID);
+            player->SetManeuverTargetID(maneuver->targetID);
             break;
         }
         case Message::FREE_TERMINAL_REQUEST:
         {
-            // {player, dock target}. The player's ship arch, its mission properties (TU51 FUN_06f587d0), a terminal for them (index -1 in
-            // multiplayer, 0 in single player; no position) -> ReportFreeTerminal on 4.
+            // The player's ship arch, its mission properties (TU51 FUN_06f587d0), a terminal for
+            // them (index -1 in multiplayer, 0 in single player; no position) ->
+            // ReportFreeTerminal on 4.
+            pub::Controller::FreeTerminalRequestMessage const* request =
+                static_cast<pub::Controller::FreeTerminalRequestMessage const*>(parms);
             unsigned int shipArchID;
-            pub::Player::GetShipID(msg[0], shipArchID);
+            pub::Player::GetShipID(request->playerID, shipArchID);
             std::vector<unsigned int> classIDs;
             if (GetShipMissionProperties(shipArchID, &classIDs))
             {
                 int dockIndex = pub::SinglePlayer() ? 0 : -1;
-                if (ChooseDockTerminal(&classIDs, &msg[1], nullptr, &dockIndex) == DOCK_HOST_RESPONSE_PROCEED)
-                    pub::ReportFreeTerminal(msg[1], dockIndex);
+                if (ChooseDockTerminal(&classIDs, &request->dockTargetID, nullptr, &dockIndex) ==
+                    DOCK_HOST_RESPONSE_PROCEED)
+                    pub::ReportFreeTerminal(request->dockTargetID, dockIndex);
             }
             break;
         }

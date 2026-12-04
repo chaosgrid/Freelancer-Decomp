@@ -198,19 +198,3 @@ struct FLootAcquiredEvent
 };
 static_assert(offsetof(FLootAcquiredEvent, subObjID) == 0x08, "FLootAcquiredEvent sub-object +0x08");
 static_assert(sizeof(FLootAcquiredEvent) == 0x14, "FLootAcquiredEvent is five dwords");
-
-// Controller message 0x3b (SYSTEM_ENTER), seven dwords on the stack:
-// IServerImpl::SystemSwitchOutComplete (the jump) fills all of them, IServerImpl::
-// CharacterSelect / BaseEnter / Dock leave +0x0c..+0x18 zero. Content's SpacePop populates
-// around Position; Content's GameSupport (FSystemMessage: SystemId, PlayerId) and Cnd_SystemEnter
-// (FUN_06ec1e30: SystemId, otherSystemID) read only the first three dwords.
-struct SystemEnterEvent
-{
-    unsigned int systemID;        // +0x00  the system entered
-    unsigned int otherSystemID;   // +0x04  the system left (0 from CharacterSelect)
-    unsigned int playerID;        // +0x08  the session id
-    unsigned int arrivalObjID;    // +0x0c  the arrival object's get_id(), or 0
-    Vector position;              // +0x10
-};
-static_assert(offsetof(SystemEnterEvent, position) == 0x10, "FSystemEnterEvent position +0x10");
-static_assert(sizeof(SystemEnterEvent) == 0x1c, "FSystemEnterEvent is seven dwords");

@@ -38,45 +38,6 @@ namespace
     // Retail DAT_06fcf430: total time accumulated from GameSupport heartbeats.
     double g_GameSupportElapsed = 0.0;
 
-    struct PlayerIDMessage
-    {
-        unsigned int playerID;
-    };
-
-    struct BaseMessage
-    {
-        unsigned int baseID;
-        unsigned int playerID;
-    };
-
-    struct PlayerSaveMessage
-    {
-        unsigned int playerID;
-        FILE* file;
-    };
-
-    struct PlayerLoadMessage
-    {
-        unsigned int playerID;
-        INIReader* reader;
-    };
-
-    struct FLocationMessage
-    {
-        unsigned int locationID;
-        unsigned int playerID;
-    };
-
-    struct SystemMessage
-    {
-        unsigned int systemID;
-        // +0x04 the system on the other side of the jump: the destination for SYSTEM_EXIT
-        // (Cnd_SystemExit FUN_06ec1f00 matches it against its s1), the system left for
-        // SYSTEM_ENTER (Cnd_SystemEnter FUN_06ec1e30). Not read by GameSupport.
-        unsigned int otherSystemID;
-        unsigned int playerID;
-    };
-
     // Local of GameSupport msg 0x33: vtable 06fb7d7c (slot 0 LAB_06f00000),
     // +4 vector<Reputation::Relation> ({group, feeling}), +0x14 player reputation (pub::Player::GetRep out).
     struct CGroupFeelingEnumerator : pub::Reputation::CEnumerator
@@ -166,7 +127,7 @@ namespace
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
         // FUN_06f002e0 (message 5).
-        static void OnPlayerLoad(PlayerLoadMessage const* message);
+        static void OnPlayerLoad(pub::Controller::PlayerLoadMessage const* message);
         // Message 0x33 body.
         static void OnPlayerStatsRequest(unsigned int const* playerID);
         // Message 0x36 body.
@@ -449,7 +410,7 @@ namespace
     }
 
     // FUN_06f002e0 (06f002e0-06f003d6).
-    void CGameSupport::OnPlayerLoad(PlayerLoadMessage const* message)
+    void CGameSupport::OnPlayerLoad(pub::Controller::PlayerLoadMessage const* message)
     {
         CContentPlayerState* state = ReplaceContentPlayerState(message->playerID);
         message->reader->Reset();
@@ -529,13 +490,14 @@ namespace
         {
         case Message::PLAYER_WORTH_CHANGED:
         {
-            PlayerIDMessage const* message = static_cast<PlayerIDMessage const*>(parms);
-            FindContentPlayerState(message->playerID)->RecalculateRank();
+            // The payload is the player's id.
+            FindContentPlayerState(*static_cast<unsigned int const*>(parms))->RecalculateRank();
             break;
         }
         case Message::BASE_ENTER:
         {
-            BaseMessage const* message = static_cast<BaseMessage const*>(parms);
+            pub::Controller::BaseMessage const* message =
+                static_cast<pub::Controller::BaseMessage const*>(parms);
             // Retail calls OnBaseChange on the lookup without a test (06eff196); the port skips it
             // for a player Content has no state for.
             CContentPlayerState* const state = FindContentPlayerState(message->playerID);
@@ -551,7 +513,8 @@ namespace
         }
         case Message::BASE_EXIT:
         {
-            BaseMessage const* message = static_cast<BaseMessage const*>(parms);
+            pub::Controller::BaseMessage const* message =
+                static_cast<pub::Controller::BaseMessage const*>(parms);
             CContentBase* base = FindContentBaseInfo(&message->baseID);
             CContentPlayerState* state = FindContentPlayerState(message->playerID);
             if (state != nullptr)
@@ -564,12 +527,13 @@ namespace
         }
         case Message::PLAYER_SAVE:
         {
-            PlayerSaveMessage const* message = static_cast<PlayerSaveMessage const*>(parms);
+            pub::Controller::PlayerSaveMessage const* message =
+                static_cast<pub::Controller::PlayerSaveMessage const*>(parms);
             FindContentPlayerState(message->playerID)->Save(message->file);
             break;
         }
         case Message::PLAYER_LOAD:
-            OnPlayerLoad(static_cast<PlayerLoadMessage const*>(parms));
+            OnPlayerLoad(static_cast<pub::Controller::PlayerLoadMessage const*>(parms));
             break;
         case Message::HEARTBEAT:
         {
@@ -595,7 +559,8 @@ namespace
         }
         case Message::SPACE_EXIT:
         {
-            FLocationMessage const* message = static_cast<FLocationMessage const*>(parms);
+            pub::Controller::SpaceExitMessage const* message =
+                static_cast<pub::Controller::SpaceExitMessage const*>(parms);
             FindContentPlayerState(message->playerID)->SetShipObject(nullptr);
             break;
         }
@@ -613,7 +578,8 @@ namespace
         }
         case Message::SYSTEM_EXIT:
         {
-            SystemMessage const* message = static_cast<SystemMessage const*>(parms);
+            pub::Controller::SystemExitMessage const* message =
+                static_cast<pub::Controller::SystemExitMessage const*>(parms);
             FindContentPlayerState(message->playerID)->OnSystemChange(0);
             break;
         }
@@ -626,7 +592,8 @@ namespace
             break;
         case Message::SYSTEM_ENTER:
         {
-            SystemMessage const* message = static_cast<SystemMessage const*>(parms);
+            pub::Controller::SystemEnterMessage const* message =
+                static_cast<pub::Controller::SystemEnterMessage const*>(parms);
             FindContentPlayerState(message->playerID)->OnSystemChange(message->systemID);
             break;
         }
@@ -735,8 +702,8 @@ namespace
             break;
         }
         case Message::SPACE_ENTER:
-            // Player launch. The player id is the second dword, like messages 1 and 0x37.
-            OnPlayerLaunch(static_cast<unsigned int const*>(parms) + 1);
+            // Player launch.
+            OnPlayerLaunch(&static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->playerID);
             break;
         case Message::REQUEST_BEST_PATH:
             OnBestPathRequest(static_cast<BestPathRequest const*>(parms));

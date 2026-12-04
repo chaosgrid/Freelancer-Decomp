@@ -156,26 +156,26 @@ struct CMissionScript : CMissionObject
     void LoadMissionINI(char const* iniPath);
 
     // FUN_06eb8f50 case 1 -> FUN_06eb9dc0: base enter.
-    void OnBaseEnter(unsigned int const* parms);
+    void OnBaseEnter(pub::Controller::BaseMessage const* baseEnter);
     // FUN_06eb8f50 case 2 -> FUN_06eb9ef0: base exit.
-    void OnBaseExit(unsigned int const* parms);
+    void OnBaseExit(pub::Controller::BaseMessage const* baseExit);
     // FUN_06eb8f50 case 0x1b -> FUN_06eba350: character selected in a bar.
-    void OnCharacterSelect(unsigned int const* parms);
+    void OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const* select);
     // FUN_06eb8f50 case 0x2a -> FUN_06eba530: location exit.
     void OnLocationExit(pub::Controller::LocationMessage const* location);
     // FUN_06eb8f50 case 0x2c -> FUN_06eba030: the player's answer to the offer.
     void OnOfferResponse(void const* messageParms);
     // FUN_06eb8f50 case 0x36 -> FUN_06eba720: space enter (dialog costume hints).
-    void OnSpaceEnter(unsigned int const* parms);
+    void OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter);
     // FUN_06eb8f50 case 0x39 -> FUN_06ebaae0: object destroyed.
     void OnObjectDestroyed(unsigned int const* parms);
     // FUN_06eb8f50 case 0x3b -> FUN_06eba860: system enter.
-    void OnSystemEnter(unsigned int const* parms);
+    void OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter);
     // FUN_06eb8f50 case 0x3b -> FUN_06eba1f0: the reputation offer pop-up.
-    void OnSystemEnterPopUp(unsigned int const* parms);
+    void OnSystemEnterPopUp(pub::Controller::SystemEnterMessage const* systemEnter);
     // FUN_06eb8f50 case 0x24 -> FUN_06eb9cd0: the player aborts the live mission (state
     // message shown, m_PendingDestroy set).
-    void OnAbortMission(unsigned int const* parms);
+    void OnAbortMission(pub::Controller::AbortMissionMessage const* abort);
     // FUN_06eb8f50 case 0x1005 -> FUN_06eb99a0: the player's ship provoked a victim; the mission
     // fails unless the victim was hostile or carries a friendly-fire-off label.
     void CheckFriendlyFire(pub::Controller::DamageReputationMessage const* reputation);

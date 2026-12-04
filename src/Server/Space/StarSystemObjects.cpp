@@ -776,10 +776,10 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
             if (kind == DESTROY_FUSE)
                 slot->SetRelativeHealth(0.0f, /*bNotify*/false);
             slot->SetShipObjectID(0);
-            unsigned int payload[2];
-            payload[0] = slot->GetSystemID();
-            payload[1] = sessionID;
-            Server_ControllerDispatch(0, pub::Controller::Message::SPACE_EXIT, payload);
+            pub::Controller::SpaceExitMessage payload;
+            payload.systemID = slot->GetSystemID();
+            payload.playerID = sessionID;
+            Server_ControllerDispatch(0, pub::Controller::Message::SPACE_EXIT, &payload);
         }
     }
 

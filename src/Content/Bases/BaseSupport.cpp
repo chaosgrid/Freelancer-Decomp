@@ -311,9 +311,10 @@ namespace
 
         case pub::Controller::Message::GF_OBJ_SELECT:
         {
-            // The player talked to bar character Msg[0].
-            unsigned int const* msg = static_cast<unsigned int const*>(parms);
-            CContentPlayerState* state = FindContentPlayerState(msg[1]);
+            // The player talked to a bar character.
+            pub::Controller::BarCharacterSelectMessage const* select =
+                static_cast<pub::Controller::BarCharacterSelectMessage const*>(parms);
+            CContentPlayerState* state = FindContentPlayerState(select->playerID);
             if (state == nullptr)
                 break;
             CContentBase* base = state->GetBaseRecord();
@@ -321,7 +322,7 @@ namespace
                 break;
             BarCharacterList::iterator character;
             BaseRoomState* room = nullptr;
-            if (!base->FindBarCharacter(&character, &room, msg[0]))            // FUN_06ea95e0
+            if (!base->FindBarCharacter(&character, &room, select->characterID))            // FUN_06ea95e0
                 break;
             state->RecordVnpcTalk(base->m_BaseID, character->m_Nickname.m_ID);       // FUN_06f48ca0
             character->CountTalk();                                            // FUN_06ea7ee0
@@ -333,7 +334,7 @@ namespace
             state->AddRumor((unsigned int)character->m_Offer.rumor->m_IDs[0]);
             // To controller 0 (DAT_06fb4554, a constant 0).
             pub::Controller::RumorHeardMessage rumorMsg;
-            rumorMsg.playerID = msg[1];
+            rumorMsg.playerID = select->playerID;
             rumorMsg.role.Clear();
             rumorMsg.role = character->m_Role.data;
             unsigned int const noController = 0;
@@ -345,10 +346,11 @@ namespace
         case pub::Controller::Message::LOCATION_ENTER:
         case pub::Controller::Message::PLAYER_MISSION_CHANGED:
         {
-            // One body in retail for both messages: the player's room restarts. The player is
-            // the second word of both payloads (LocationMessage::playerID,
-            // PlayerMissionChangedMessage::playerID).
-            unsigned int const playerID = static_cast<unsigned int const*>(parms)[1];
+            // One body in retail for both messages: the player's room restarts. The read through
+            // LocationMessage serves PLAYER_MISSION_CHANGED too: PlayerMissionChangedMessage
+            // holds its playerID at the same offset (+0x04).
+            unsigned int const playerID =
+                static_cast<pub::Controller::LocationMessage const*>(parms)->playerID;
             CContentPlayerState* state = FindContentPlayerState(playerID);
             if (state == nullptr)
                 break;

@@ -320,11 +320,8 @@ void PlayerData::BuildCharacterSet(CharacterSet& out) {
 
         unsigned int const systemField = owner.m_SystemID;
         if ((systemField & 0x3fffffff) != 0) {
-            unsigned int payload[3];
-            payload[0] = systemField;
-            payload[1] = 0;
-            payload[2] = sessionID;
-            Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, payload);
+            pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
+            Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
         }
 
         if (owner.m_TradeOffer != nullptr)
@@ -535,11 +532,8 @@ void PlayerData::DeselectCharacter(unsigned int sessionID) {
     // Vestigial, as in cleanup / logout.
     unsigned int const systemField = owner.m_SystemID;
     if ((systemField & 0x3fffffff) != 0) {
-        unsigned int payload[3];
-        payload[0] = systemField;
-        payload[1] = 0;
-        payload[2] = sessionID;
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, payload);
+        pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
+        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
     if (owner.m_TradeOffer != nullptr)
@@ -591,11 +585,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
 
             unsigned int const systemField = owner.m_SystemID;
             if ((systemField & 0x3fffffff) != 0) {
-                unsigned int payload[3];
-                payload[0] = systemField;
-                payload[1] = 0;
-                payload[2] = sessionID;
-                Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, payload);
+                pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
+                Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
             }
 
             if (owner.m_TradeOffer != nullptr)

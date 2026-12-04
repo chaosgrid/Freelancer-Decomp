@@ -36,28 +36,28 @@ Content also hands Server and Common descendants of their classes, so virtual ca
 
 ## Server to Content messages
 
-A broadcast has `controllerId & 0x3FFFFFFF == 0` and goes to all loaded controllers. The message numbers come from Server (`IServerImpl::*`). Only the numbers whose source is known are listed.
+A broadcast has `controllerId & 0x3FFFFFFF == 0` and goes to all loaded controllers. The message numbers come from Server (`IServerImpl::*`). Only the numbers whose source is known are listed. The payload records are in `src/include/Server/ControllerMessages.h` (the object events 0x0D, 0x13, 0x18, 0x38 and 0x39 in `src/include/Server/GameObjectEvents.h`).
 
 | msg | Event | Handled by |
 |---:|---|---|
 | 0 | player equipment | GameSupport |
-| 1 / 2 | `BaseEnter` / `BaseExit` | GameSupport, BaseSupport |
-| 4 / 5 | save `[mPlayer]` to `FILE*` / load from `INI_Reader*` (payload `{playerId, FILE*|INI_Reader*}`) | GameSupport, Story, missions |
-| 6 | `PlayerLaunch` | missions |
+| 1 / 2 | `BaseEnter` / `BaseExit` (payload `BaseMessage`) | GameSupport, BaseSupport |
+| 4 / 5 | save `[mPlayer]` to `FILE*` / load from `INI_Reader*` (payload `PlayerSaveMessage` / `PlayerLoadMessage`) | GameSupport, Story, missions |
+| 6 | `PlayerLaunch` (payload `PlayerLaunchMessage`) | missions |
 | 7 | player login (`Login`, character change, MP logout) | StoryLauncher |
 | 8 | MP logout | GameSupport |
 | 0xB | `CommComplete` | SpaceSupport |
 | 0x16 / 0x17 | tradelane entry | GameSupport, SpacePop (0x16) |
-| 0x1B | `GFObjSelect` | BaseSupport |
+| 0x1B | `GFObjSelect` (payload `BarCharacterSelectMessage`) | BaseSupport |
 | 0x20 | heartbeat (`float dt`) | all with an interval `> 0` |
 | 0x25 | gate/jump assignment | GameSupport, SpaceSupport |
 | 0x29 / 0x2A | `LocationEnter` / `LocationExit` (payload `LocationMessage` `{locationID, playerID}`) | GameSupport, BaseSupport, BasePop |
 | 0x31 | `RequestBestPath` | GameSupport |
-| 0x32 / 0x36 | terminal/dock; tail of `PlayerLaunch` | SpaceSupport, SpacePop (0x36) |
+| 0x32 / 0x36 | free terminal request (`FreeTerminalRequestMessage`); tail of `PlayerLaunch` (`SpaceEnterMessage`) | SpaceSupport, SpacePop (0x36) |
 | 0x33 | `RequestPlayerStats` | GameSupport |
-| 0x37 | zeroing of `Players[id]` | GameSupport |
-| 0x39 | object creation (ship/equipment) | GameSupport, SpaceSupport |
-| 0x3A / 0x3B | system change | GameSupport; 0x3B — SpacePop |
+| 0x37 | a player's ship left space (`SpaceExitMessage`) | GameSupport |
+| 0x39 | an object was destroyed (`ObjectDestroyedEvent`, `GameObjectEvents.h`) | GameSupport, SpaceSupport |
+| 0x3A / 0x3B | system change (`SystemExitMessage` / `SystemEnterMessage`) | GameSupport; 0x3B — SpacePop |
 | 0x40 / 0x41 | save load/store after `Reputation` | GameSupport |
 
 Messages `0x1000` and above are sent by Content.dll, some to one controller (the ship's owner, SpaceSupport, the story mission) and some to controller 0, which reaches every controller. `0x1000` activates the initial triggers of a mission. The payload records are in `src/include/Server/ControllerMessages.h`: `CombatStateMessage` (`0x1001`, the combat state with its `CSNType`), `NpcShipSystemMessage` (`0x1002`, `0x100A`), `ObjectPairMessage` (`0x1003`, `0x100E` "ship in sights"), `FleeRequestMessage` (`0x1004`), `DamageReputationMessage` (`0x1005`), `CommLinesDoneMessage` (`0x1006`), `LeadObjectMessage` (`0x1008`), `FormationLeaderChangedMessage` (`0x1009`), `PlayerMissionChangedMessage` (`0x100B`), `RumorHeardMessage` (`0x100D`), `NpcSystemEnterMessage` (`0x100F`) and `TetherObjectMessage` (`0x1011`). `0x1007` carries a dock target id, `0x100C` a list of encounter ids and `0x1010` the address of the new NPC ship. No controller handles `0x1008`.

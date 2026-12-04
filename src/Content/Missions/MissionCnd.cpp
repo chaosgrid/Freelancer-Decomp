@@ -317,7 +317,7 @@ void CCndCargoScanned::Parse(INIReader& reader)
     m_ScannedLabel = reader.GetValueString(1);
 }
 
-// FUN_06ebf940: parms = {scanner id, scanned id}. A label "none" (DAT_06fb57a0, case-sensitive)
+// FUN_06ebf940. A label "none" (DAT_06fb57a0, case-sensitive)
 // is not resolved; unresolved ids are looked up lazily (GetLabelShipID = FUN_06f15940).
 bool CCndCargoScanned::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
@@ -338,9 +338,9 @@ bool CCndCargoScanned::Matches(pub::Controller::Message /*EventId*/, void const*
     }
     if (scannerMissing)
         return false;
-    unsigned int const* parms = static_cast<unsigned int const*>(eventParms);
-    bool const scannerMatch = m_ScannerID == parms[0];
-    bool const scannedMatch = m_ScannedID == parms[1];
+    pub::Controller::CargoScannedMessage const* scan = static_cast<pub::Controller::CargoScannedMessage const*>(eventParms);
+    bool const scannerMatch = m_ScannerID == scan->scannerID;
+    bool const scannedMatch = m_ScannedID == scan->scannedID;
     if ((m_ScannerID & ID_VALUE_MASK) != 0 && (m_ScannedID & ID_VALUE_MASK) != 0)
         return scannerMatch && scannedMatch;
     if ((m_ScannerID & ID_VALUE_MASK) == 0)
@@ -399,7 +399,7 @@ bool CCndCharSelect::Matches(pub::Controller::Message /*EventId*/, void const* e
     BarCharacterList::iterator found;
     if (!room->FindCharacter(&m_Character, m_Mission->m_PlayerID, &found))
         return false;
-    return found->m_CharacterID == *static_cast<unsigned int const*>(eventParms);
+    return found->m_CharacterID == static_cast<pub::Controller::BarCharacterSelectMessage const*>(eventParms)->characterID;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1425,18 +1425,18 @@ void CCndJumpInComplete::Parse(INIReader& reader)
         pub::GetSystemID(m_SystemID, reader.GetValueString(0));
 }
 
-// FUN_06ec2dd0: parms = {system id, ship id}.
+// FUN_06ec2dd0.
 bool CCndJumpInComplete::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
         return false;
-    unsigned int const* parms = static_cast<unsigned int const*>(eventParms);
-    if (parms[0] != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
+    pub::Controller::JumpInCompleteMessage const* jumpIn = static_cast<pub::Controller::JumpInCompleteMessage const*>(eventParms);
+    if (jumpIn->systemID != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
         return false;
     CContentPlayerState* player = GetMissionPlayerState(m_Mission);
     if (player == nullptr)
         return false;
-    return parms[1] == player->GetShipID();
+    return jumpIn->shipID == player->GetShipID();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1463,7 +1463,7 @@ void CCndLaunchComplete::Parse(INIReader& reader)
     m_BaseID = pub::GetNicknameID(m_BaseNickname.data);
 }
 
-// FUN_06ec2f10: parms = {base id, ship id}; an unset base id matches any base.
+// FUN_06ec2f10: an unset base id matches any base.
 bool CCndLaunchComplete::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -1472,10 +1472,10 @@ bool CCndLaunchComplete::Matches(pub::Controller::Message /*EventId*/, void cons
         m_ShipID = m_Mission->GetLabelShipID(&m_ShipLabel);
     if ((m_ShipID & ID_VALUE_MASK) == 0)
         return false;
-    unsigned int const* parms = static_cast<unsigned int const*>(eventParms);
-    if (parms[1] != m_ShipID)
+    pub::Controller::LaunchCompleteMessage const* launch = static_cast<pub::Controller::LaunchCompleteMessage const*>(eventParms);
+    if (launch->shipID != m_ShipID)
         return false;
-    if ((m_BaseID & ID_VALUE_MASK) != 0 && parms[0] != m_BaseID)
+    if ((m_BaseID & ID_VALUE_MASK) != 0 && launch->baseObjID != m_BaseID)
         return false;
     return true;
 }
@@ -1978,12 +1978,12 @@ void CCndPlayerLaunch::Parse(INIReader& /*Reader*/)
 {
 }
 
-// LAB_06ec1f30: *parms == mission player id (+0x0c).
+// LAB_06ec1f30: the launching player is the mission's (+0x0c).
 bool CCndPlayerLaunch::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
         return false;
-    return *static_cast<unsigned int const*>(eventParms) == m_Mission->m_PlayerID;
+    return static_cast<pub::Controller::PlayerLaunchMessage const*>(eventParms)->playerID == m_Mission->m_PlayerID;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2087,12 +2087,12 @@ void CCndPopUpDialog::Parse(INIReader& reader)
         m_ButtonMask = POP_UP_BUTTON_CLOSE;
 }
 
-// LAB_06ec21d0: parms+0x04 = pressed button bits.
+// LAB_06ec21d0: the pressed button's bit.
 bool CCndPopUpDialog::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
         return false;
-    return (static_cast<unsigned int const*>(eventParms)[1] & m_ButtonMask) != 0;
+    return (static_cast<pub::Controller::PopUpDialogMessage const*>(eventParms)->buttons & m_ButtonMask) != 0;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2254,12 +2254,12 @@ bool CCndRTCDone::Matches(pub::Controller::Message /*EventId*/, void const* even
 {
     if (eventParms == nullptr)
         return false;
-    unsigned int const* parms = static_cast<unsigned int const*>(eventParms);
+    pub::Controller::RTCDoneMessage const* rtcDone = static_cast<pub::Controller::RTCDoneMessage const*>(eventParms);
     std::list<MissionRTC>::iterator it = m_Mission->m_RTCScripts.begin();
     while (it != m_Mission->m_RTCScripts.end())
     {
         CharacterEncounter* script = it->encounter;
-        if (script != nullptr && parms[1] == script->m_SequenceID &&
+        if (script != nullptr && rtcDone->rtcID == script->m_SequenceID &&
             _stricmp(it->path.data, m_RTCFile.data) == 0)
         {
             return true;
@@ -2376,10 +2376,11 @@ bool CCndSystemEnter::Matches(pub::Controller::Message /*EventId*/, void const* 
     // FUN_06f49b00 lookup gate (as retail).
     if (eventParms == nullptr)
         return m_Mission->m_PlayerState->GetSystemID() == m_SystemID;
-    unsigned int const* parms = static_cast<unsigned int const*>(eventParms);
-    if (parms[0] != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
+    pub::Controller::SystemEnterMessage const* systemEnter =
+        static_cast<pub::Controller::SystemEnterMessage const*>(eventParms);
+    if (systemEnter->systemID != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
         return false;
-    if (parms[1] != m_FromSystemID && (m_FromSystemID & ID_VALUE_MASK) != 0)
+    if (systemEnter->otherSystemID != m_FromSystemID && (m_FromSystemID & ID_VALUE_MASK) != 0)
         return false;
     return true;
 }
@@ -2404,17 +2405,18 @@ void CCndSystemExit::Parse(INIReader& reader)
     pub::GetSystemID(m_ToSystemID, reader.GetValueString(1));
 }
 
-// FUN_06ec1f00: parms = {system id, destination system id}.
+// FUN_06ec1f00.
 bool CCndSystemExit::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
         return false;
-    unsigned int const* parms = static_cast<unsigned int const*>(eventParms);
-    if (parms[0] != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
+    pub::Controller::SystemExitMessage const* systemExit =
+        static_cast<pub::Controller::SystemExitMessage const*>(eventParms);
+    if (systemExit->systemID != m_SystemID && (m_SystemID & ID_VALUE_MASK) != 0)
         return false;
     if ((m_ToSystemID & ID_VALUE_MASK) == 0)
         return true;
-    return parms[1] == m_ToSystemID;
+    return systemExit->toSystemID == m_ToSystemID;
 }
 
 // ---------------------------------------------------------------------------------------

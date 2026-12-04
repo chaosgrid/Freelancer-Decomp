@@ -155,7 +155,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     // Controller event 0x3b. Retail calls the arrival object's get_id with no null
     // test -- after the "Couldn't find arrival gate" FDUMP it faults here, and so does
     // the port.
-    SystemEnterEvent msg3b;
+    pub::Controller::SystemEnterMessage msg3b;
     msg3b.systemID = destSys->m_SystemInfo->m_NicknameID;
     msg3b.playerID = sessionID;
     msg3b.otherSystemID = sys->m_SystemInfo->m_NicknameID;
@@ -235,9 +235,9 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
 
     sys->AddPlayer(sessionID);
 
-    // Controller event 6 {sid, m_ExitedBaseID (the base the session just left)}.
-    unsigned int msg6[2] = { sessionID, p->GetExitedBaseID() };
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LAUNCH, msg6);
+    // Controller event 6 with m_ExitedBaseID (the base the session just left).
+    pub::Controller::PlayerLaunchMessage msg6 = { sessionID, p->GetExitedBaseID() };
+    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LAUNCH, &msg6);
 
     // FUN_06cf0330 (the CShipCreateInfo constructor).
     CShipCreateRequest req;
@@ -340,13 +340,13 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
 
     p->SetShipObjectID(req.m_ObjID);
 
-    // Controller event 0x36 {system, sid, launch object, launch_pos index}.
-    unsigned int msg36[4];
-    msg36[0] = sys->m_SystemInfo->m_NicknameID;
-    msg36[1] = sessionID;
-    msg36[2] = launchObjID;
-    msg36[3] = (unsigned int)launchKind;
-    Server_ControllerDispatch(0, pub::Controller::Message::SPACE_ENTER, msg36);
+    // Controller event 0x36.
+    pub::Controller::SpaceEnterMessage msg36;
+    msg36.systemID = sys->m_SystemInfo->m_NicknameID;
+    msg36.playerID = sessionID;
+    msg36.launchObjID = launchObjID;
+    msg36.launchIndex = launchKind;
+    Server_ControllerDispatch(0, pub::Controller::Message::SPACE_ENTER, &msg36);
 }
 
 // SPObjUpdate -- retail .text:06cf0620. An invalid session skips ONLY the bound check;
@@ -724,8 +724,8 @@ void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data
 
 // PopUpDialog -- retail .text:06cf0ff0, unconditional; message 0x30.
 void IServerImpl::PopUpDialog(unsigned int sessionID, unsigned int buttons) {
-    unsigned int msgData[2] = { sessionID, buttons };
-    Server_ControllerDispatch(0, pub::Controller::Message::POP_UP_DIALOG, msgData);
+    pub::Controller::PopUpDialogMessage msgData = { sessionID, buttons };
+    Server_ControllerDispatch(0, pub::Controller::Message::POP_UP_DIALOG, &msgData);
 }
 
 // RequestGroupPositions -- retail .text:06cf1020, ordinal 380. The reply buffer is a
@@ -905,8 +905,8 @@ void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, 
 void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID,
                      unsigned int sessionID) {
     if (!g_Players.IsValidShipOwner(sessionID, scannerID)) return;
-    unsigned int msgData[2] = { scannerID, targetID };
-    Server_ControllerDispatch(0, pub::Controller::Message::CARGO_SCANNED, msgData);
+    pub::Controller::CargoScannedMessage msgData = { scannerID, targetID };
+    Server_ControllerDispatch(0, pub::Controller::Message::CARGO_SCANNED, &msgData);
 }
 
 // SPRequestUseItem -- retail .text:06cf1310; no session test in retail. Trade is terminated
@@ -1002,11 +1002,11 @@ void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& inf
     }
     if (!SinglePlayer())
         return;
-    unsigned int msgData[3];
-    msgData[0] = sessionID;
-    msgData[1] = info.objectID;
-    msgData[2] = info.flag;
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_MANEUVER, msgData);
+    pub::Controller::PlayerManeuverMessage msgData;
+    msgData.playerID = sessionID;
+    msgData.targetID = info.objectID;
+    msgData.behaviorID = info.flag;
+    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_MANEUVER, &msgData);
 }
 
 // Slot 91: Dock -- retail .text:06cf15f0, ?Dock@IServerImpl@@UAEXABI0@Z. rpclocal
@@ -1038,23 +1038,20 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
 
     g_Players[sessionID].FlushPendingVisits();   // FUN_06d4b450
 
-    unsigned int leaveEvent[3];
-    leaveEvent[0] = system->m_SystemInfo->m_NicknameID;
-    leaveEvent[1] = base->m_SystemID;
-    leaveEvent[2] = sessionID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, leaveEvent);
+    pub::Controller::SystemExitMessage leaveEvent;
+    leaveEvent.systemID = system->m_SystemInfo->m_NicknameID;
+    leaveEvent.toSystemID = base->m_SystemID;
+    leaveEvent.playerID = sessionID;
+    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &leaveEvent);
 
-    g_Players[sessionID].SetSystemID(leaveEvent[1]);
+    g_Players[sessionID].SetSystemID(leaveEvent.toSystemID);
 
-    unsigned int enterEvent[7];
-    enterEvent[0] = leaveEvent[1];
-    enterEvent[1] = system->m_SystemInfo->m_NicknameID;
-    enterEvent[2] = sessionID;
-    enterEvent[3] = 0;
-    enterEvent[4] = 0;
-    enterEvent[5] = 0;
-    enterEvent[6] = 0;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, enterEvent);
+    // Value-initialised: arrivalObjID and position are zero.
+    pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
+    enterEvent.systemID = leaveEvent.toSystemID;
+    enterEvent.otherSystemID = system->m_SystemInfo->m_NicknameID;
+    enterEvent.playerID = sessionID;
+    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
 }
 
 // Trade system. The offers are Common.dll's CPlayerTradeOffer (PlayerTradeOffer.h,

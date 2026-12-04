@@ -579,10 +579,10 @@ int CSrvShip::LaunchComplete(unsigned baseObjID)
     cmd.fromPlayers = false;
     cmd.maxHPLoss = 1.0f;
     SetInvincible(cmd);
-    unsigned int msg[2];
-    msg[0] = baseObjID;
-    msg[1] = GetID();
-    Server_ControllerDispatch(0, pub::Controller::Message::LAUNCH_COMPLETE, msg);
+    pub::Controller::LaunchCompleteMessage msg;
+    msg.baseObjID = baseObjID;
+    msg.shipID = GetID();
+    Server_ControllerDispatch(0, pub::Controller::Message::LAUNCH_COMPLETE, &msg);
     return 0;
 }
 
@@ -590,10 +590,10 @@ int CSrvShip::LaunchComplete(unsigned baseObjID)
 // invincibility.
 int CSrvShip::JumpInComplete(unsigned systemID)
 {
-    unsigned int msg[2];
-    msg[0] = systemID;
-    msg[1] = GetID();
-    Server_ControllerDispatch(0, pub::Controller::Message::JUMP_IN_COMPLETE, msg);
+    pub::Controller::JumpInCompleteMessage msg;
+    msg.systemID = systemID;
+    msg.shipID = GetID();
+    Server_ControllerDispatch(0, pub::Controller::Message::JUMP_IN_COMPLETE, &msg);
     Invincibility cmd = {};
     cmd.type = 2;
     cmd.protect = false;
@@ -806,34 +806,32 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
 
     if (requestType == REQUEST_EVENT_DOCK)
     {
-        // The words of a pub::Controller::DockRequestMessage.
-        unsigned int msg[4] = { 0u, 0u, 0u, 0u };
-        msg[0] = GetID();
-        msg[1] = *targetID;
-        msg[2] = m_OwnerSystem->m_SystemInfo->m_NicknameID;
-        reinterpret_cast<unsigned char*>(&msg[3])[0] = (flag == 1) ? 1u : 0u;
-        Server_ControllerDispatch(0, pub::Controller::Message::DOCK_REQUEST, msg);
+        // Value-initialised, so that the padding after noTimeout is zero as well.
+        pub::Controller::DockRequestMessage msg = pub::Controller::DockRequestMessage();
+        msg.shipID = GetID();
+        msg.dockTargetID = *targetID;
+        msg.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        msg.noTimeout = (flag == 1);
+        Server_ControllerDispatch(0, pub::Controller::Message::DOCK_REQUEST, &msg);
         return 0;
     }
     if (requestType == REQUEST_EVENT_FORMATION)
     {
-        // The words of a pub::Controller::ShipRequestMessage.
-        unsigned int msg[3];
-        msg[2] = m_OwnerSystem->m_SystemInfo->m_NicknameID;
-        msg[0] = GetID();
-        msg[1] = *targetID;
-        Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_REQUEST, msg);
+        pub::Controller::ShipRequestMessage msg;
+        msg.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        msg.shipID = GetID();
+        msg.targetID = *targetID;
+        Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_REQUEST, &msg);
         return 0;
     }
     if (requestType == REQUEST_EVENT_TRADELANE)
     {
-        // The words of a pub::Controller::TradelaneRequestMessage.
-        unsigned int msg[4];
-        msg[0] = GetID();
-        msg[1] = *targetID;
-        msg[2] = *secondID;
-        msg[3] = m_OwnerSystem->m_SystemInfo->m_NicknameID;
-        Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_REQUEST, msg);
+        pub::Controller::TradelaneRequestMessage msg;
+        msg.shipID = GetID();
+        msg.ringID = *targetID;
+        msg.endRingID = *secondID;
+        msg.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_REQUEST, &msg);
         return 0;
     }
     m_DockInUse = 0;
@@ -849,30 +847,27 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
 
     if (requestType == REQUEST_EVENT_DOCK)
     {
-        // The words of a pub::Controller::DockCancelMessage.
-        unsigned int msg[3];
-        msg[0] = GetID();
-        msg[1] = *targetID;
-        msg[2] = (unsigned int)arg3;
-        Server_ControllerDispatch(0, pub::Controller::Message::DOCK_CANCEL, msg);
+        pub::Controller::DockCancelMessage msg;
+        msg.shipID = GetID();
+        msg.targetID = *targetID;
+        msg.Field_0x08 = (unsigned int)arg3;
+        Server_ControllerDispatch(0, pub::Controller::Message::DOCK_CANCEL, &msg);
     }
     else if (requestType == REQUEST_EVENT_FORMATION)
     {
-        // The words of a pub::Controller::ShipRequestMessage.
-        unsigned int msg[3];
-        msg[0] = GetID();
-        msg[1] = *targetID;
-        msg[2] = m_OwnerSystem->m_SystemInfo->m_NicknameID;
-        Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_LEAVE, msg);
+        pub::Controller::ShipRequestMessage msg;
+        msg.shipID = GetID();
+        msg.targetID = *targetID;
+        msg.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_LEAVE, &msg);
     }
     else if (requestType == REQUEST_EVENT_TRADELANE)
     {
-        // The words of a pub::Controller::ShipRequestMessage.
-        unsigned int msg[3];
-        msg[0] = GetID();
-        msg[1] = *targetID;
-        msg[2] = m_OwnerSystem->m_SystemInfo->m_NicknameID;
-        Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_RELEASE, msg);
+        pub::Controller::ShipRequestMessage msg;
+        msg.shipID = GetID();
+        msg.targetID = *targetID;
+        msg.systemID = m_OwnerSystem->m_SystemInfo->m_NicknameID;
+        Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_RELEASE, &msg);
     }
 
     Invincibility cmd = {};

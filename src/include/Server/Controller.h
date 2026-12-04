@@ -32,19 +32,19 @@ enum Priority { HIGHEST = 0, ABOVE_NORMAL = 1, NORMAL = 2, BELOW_NORMAL = 3, LOW
 enum class Message : int
 {
     PLAYER_WORTH_CHANGED    = 0x00, // PlayerData cash / cargo / equipment setters: &client id
-    BASE_ENTER             = 0x01, // IServerImpl::BaseEnter: {base, player}
-    BASE_EXIT              = 0x02, // IServerImpl::BaseExit: {base, player}
-    CARGO_SCANNED          = 0x03, // IServerImpl::SPScanCargo: {scanner, target} (Cnd_CargoScanned)
-    PLAYER_SAVE            = 0x04, // player save writer: {player, FILE*}
-    PLAYER_LOAD            = 0x05, // character load; Content Story: {player, INI_Reader*}
-    PLAYER_LAUNCH          = 0x06, // IServerImpl::PlayerLaunch: {player, exited base} (Cnd_PlayerLaunch)
+    BASE_ENTER             = 0x01, // IServerImpl::BaseEnter: BaseMessage
+    BASE_EXIT              = 0x02, // IServerImpl::BaseExit: BaseMessage
+    CARGO_SCANNED          = 0x03, // IServerImpl::SPScanCargo: CargoScannedMessage (Cnd_CargoScanned)
+    PLAYER_SAVE            = 0x04, // player save writer: PlayerSaveMessage
+    PLAYER_LOAD            = 0x05, // character load; Content Story: PlayerLoadMessage
+    PLAYER_LAUNCH          = 0x06, // IServerImpl::PlayerLaunch: PlayerLaunchMessage (Cnd_PlayerLaunch)
     PLAYER_LOGIN           = 0x07, // IServerImpl::Login (result 3), character select: &player
     PLAYER_LOGOUT          = 0x08, // PlayerDB logout / character switch: &player
     GROUP_MEMBER_LEFT       = 0x09, // CPlayerGroup::DelMember: &player
     GROUP_MEMBER_JOINED     = 0x0a, // CPlayerGroup::AddMember: &player
     COMM_COMPLETE          = 0x0b, // IServerImpl::CommComplete; Content Gcs resend: 5 dwords (Cnd_CommComplete)
     CONTROLLER_DESTROYED   = 0x0c, // pub::Controller::Destroy (direct _SendMessage): &flid
-    OBJECT_DAMAGED         = 0x0d, // damage paths: SubObjDamageEvent / FSolarHitEvent (Cnd_HealthDec, Cnd_ProjHit)
+    OBJECT_DAMAGED         = 0x0d, // damage paths: SubObjDamageEvent (Cnd_HealthDec, Cnd_ProjHit)
     DOCK_CANCEL            = 0x10, // Ship request cancel, type 0: DockCancelMessage
     DOCK_COMPLETE          = 0x11, // StarSystem CompleteDock: DockCompleteMessage
     DOCK_REQUEST           = 0x12, // Ship request, type 0: DockRequestMessage
@@ -56,44 +56,44 @@ enum class Message : int
     LOOT_ACQUIRED          = 0x18, // StarSystem TractorLoot: FLootAcquiredEvent: {loot, ship, sub-object (16 bit) + pad, good, count} (Cnd_LootAcquired)
     FORMATION_REQUEST      = 0x19, // Ship request, type 1: ShipRequestMessage
     FORMATION_LEAVE        = 0x1a, // Ship request cancel, type 1: ShipRequestMessage
-    GF_OBJ_SELECT           = 0x1b, // IServerImpl::GFObjSelect: {object, player} (Cnd_CharSelect)
+    GF_OBJ_SELECT           = 0x1b, // IServerImpl::GFObjSelect: BarCharacterSelectMessage (Cnd_CharSelect)
     GF_GOOD_BUY             = 0x1c, // IServerImpl::GFGoodBuy: SGFGoodBuyInfo dwords + player
     GF_GOOD_SELL            = 0x1d, // IServerImpl::GFGoodSell: SGFGoodSellInfo dwords + player
     GF_GOOD_VAPORIZED       = 0x1e, // IServerImpl::GFGoodVaporized: SGFGoodVaporizedInfo dwords + player
     HAIL                  = 0x1f, // IServerImpl::Hail: {object, arg1, arg2}
     HEARTBEAT             = 0x20, // controller heartbeat walk (vtbl[0] direct, not _SendMessage): float elapsed
     INTERFACE_ITEM_USED     = 0x21, // IServerImpl::InterfaceItemUsed: {player, item}
-    RTC_DONE               = 0x22, // IServerImpl::RTCDone: {player, rtc} (Cnd_RTCDone)
+    RTC_DONE               = 0x22, // IServerImpl::RTCDone: RTCDoneMessage (Cnd_RTCDone)
     CARGO_JETTISONED       = 0x23, // Ship jettison request: {ship, word equip id, good, count}
-    ABORT_MISSION          = 0x24, // IServerImpl::AbortMission: {player, mission}
+    ABORT_MISSION          = 0x24, // IServerImpl::AbortMission: AbortMissionMessage
     // Sent by IServerImpl::SystemSwitchOutComplete as {ship, gate, system} and for every ship
     // that finished leaving through its dock (Ship::m_DockedObjID) as {ship, dock object,
     // system}; SpaceSupport destroys Msg[0] when it is one of its system's objects,
     // MissionObject treats it as the ship's jump.
     SHIP_LEFT_SYSTEM        = 0x25,
-    JUMP_IN_COMPLETE        = 0x26, // Ship (vtable slot 0x74): {arg, ship} (Cnd_JumpInComplete)
+    JUMP_IN_COMPLETE        = 0x26, // Ship (vtable slot 0x74): JumpInCompleteMessage (Cnd_JumpInComplete)
     // TODO(name): StarSystem dock-list update: DockEventMessage; SpaceSupport ends the ship's
     // docking when land is set.
     Msg0x27               = 0x27,
-    LAUNCH_COMPLETE        = 0x28, // Ship (vtable slot 0x70): {id, ship} (Cnd_LaunchComplete)
+    LAUNCH_COMPLETE        = 0x28, // Ship (vtable slot 0x70): LaunchCompleteMessage (Cnd_LaunchComplete)
     LOCATION_ENTER         = 0x29, // IServerImpl::LocationEnter: LocationMessage (Cnd_LocEnter)
     LOCATION_EXIT          = 0x2a, // IServerImpl::LocationExit: LocationMessage (Cnd_LocExit)
     LOOT_SPAWNED           = 0x2b, // StarSystem CreateLoot: {loot, source object, good, count}
     MISSION_RESPONSE       = 0x2c, // IServerImpl::MissionResponse; Content: FMissionOfferAcceptMsg {offer id, MissionOfferKind, byte accepted, player} (Cnd_MsnResponse)
     PHANTOM_ENTER          = 0x2d, // phantom pump: {object, phantom, system}
     PHANTOM_EXIT           = 0x2e, // phantom pump: {object, phantom, system}
-    PLAYER_MANEUVER        = 0x2f, // IServerImpl::SetManeuver (single player): {player, object, value} (Cnd_PlayerManeuver)
-    POP_UP_DIALOG           = 0x30, // IServerImpl::PopUpDialog: {player, button} (Cnd_PopUpDialog)
+    PLAYER_MANEUVER        = 0x2f, // IServerImpl::SetManeuver (single player): PlayerManeuverMessage (Cnd_PlayerManeuver)
+    POP_UP_DIALOG           = 0x30, // IServerImpl::PopUpDialog: PopUpDialogMessage (Cnd_PopUpDialog)
     REQUEST_BEST_PATH       = 0x31, // IServerImpl::RequestBestPath: 10 dwords
-    FREE_TERMINAL_REQUEST   = 0x32, // launch position search: {player, dock target}
+    FREE_TERMINAL_REQUEST   = 0x32, // launch position search: FreeTerminalRequestMessage
     REQUEST_PLAYER_STATS    = 0x33, // IServerImpl::RequestPlayerStats: &player
     PLAYER_SHIP_ARCH_SET     = 0x35, // PlayerData ship arch setter: &client id
-    SPACE_ENTER            = 0x36, // IServerImpl::PlayerLaunch: {system, player, launch object, launch kind} (Cnd_SpaceEnter)
-    SPACE_EXIT             = 0x37, // StarSystem OnObjectDestroyed (the player's ship): {system, player} (Cnd_SpaceExit)
+    SPACE_ENTER            = 0x36, // IServerImpl::PlayerLaunch: SpaceEnterMessage (Cnd_SpaceEnter)
+    SPACE_EXIT             = 0x37, // StarSystem OnObjectDestroyed (the player's ship): SpaceExitMessage (Cnd_SpaceExit)
     DEATH_FUSE_LIT          = 0x38, // death fuse: DeathFuseEvent
     OBJECT_DESTROYED       = 0x39, // ObjectDestroyedEvent (Cnd_Destroyed)
-    SYSTEM_EXIT            = 0x3a, // {system, destination system, player} (Cnd_SystemExit)
-    SYSTEM_ENTER           = 0x3b, // {system, from system, player, arrival object, position} (Cnd_SystemEnter)
+    SYSTEM_EXIT            = 0x3a, // SystemExitMessage (Cnd_SystemExit)
+    SYSTEM_ENTER           = 0x3b, // SystemEnterMessage (Cnd_SystemEnter)
     SYSTEM_LOADED          = 0x3c, // StarSystem load: &system
     SYSTEM_UNLOADED        = 0x3d, // StarSystem shutdown / last player out: &system
     TIMER_EXPIRED          = 0x3e, // pub::SetTimer expiry (to the timer's own controller): TimerExpired

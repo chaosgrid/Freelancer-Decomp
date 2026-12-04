@@ -247,13 +247,14 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
             }
             case Message::PLAYER_SAVE:
             {
-                unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
-                if (pub::SinglePlayer() && parms[0] == m_PlayerState->m_PlayerID)
+                pub::Controller::PlayerSaveMessage const* save =
+                    static_cast<pub::Controller::PlayerSaveMessage const*>(controller->m_DataPtr);
+                if (pub::SinglePlayer() && save->playerID == m_PlayerState->m_PlayerID)
                 {
                     // CanSave: FUN_06f8a590.
                     if (m_RunningMachines.empty() || DmLookupMachine(m_RunningMachines[0])->CanSave())
                     {
-                        FILE* file = reinterpret_cast<FILE*>((uintptr_t)parms[1]);
+                        FILE* file = save->file;
                         fprintf(file, "[RandomMission]\n");
                         fprintf(file, "type = %s\n", "DestroyMission");
                         m_MissionData->Save(file);

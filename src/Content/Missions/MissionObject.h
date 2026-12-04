@@ -540,7 +540,7 @@ public:
     // 700 above it; a dock (0x800): at it; else at the player's ship, GetEmptyPos selection 3),
     // relocated into the system, loses its directives, slot 28 gets {npc id, system id, object
     // id}, state 0; a state-2 jumper sets m_JumpPending.
-    void PlaceJumpersAtLaunch(unsigned int const* parms);
+    void PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const* systemEnter);
     // FUN_06f153a0 (message 0x39): per [MsnRandEnc], the first arm holding *ObjId loses
     // it (an arm left empty is erased); a record without arms resets its arm counter.
     void RemoveRandEncMember(unsigned int const* objID);

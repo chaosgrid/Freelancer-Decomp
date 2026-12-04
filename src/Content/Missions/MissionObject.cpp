@@ -364,15 +364,17 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
 {
     if (messageID == pub::Controller::Message::BASE_EXIT)
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
-        if (parms[1] == m_PlayerID && (m_PlayerID & ID_VALUE_MASK) != 0)
+        pub::Controller::BaseMessage const* const baseExit =
+            static_cast<pub::Controller::BaseMessage const*>(messageParms);
+        if (baseExit->playerID == m_PlayerID && (m_PlayerID & ID_VALUE_MASK) != 0)
             g_ObjectiveTimerRunning = false;
         return;
     }
     if (messageID == pub::Controller::Message::SPACE_ENTER)
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(messageParms);
-        if (parms[1] == m_PlayerID && (m_PlayerID & ID_VALUE_MASK) != 0)
+        pub::Controller::SpaceEnterMessage const* const spaceEnter =
+            static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
+        if (spaceEnter->playerID == m_PlayerID && (m_PlayerID & ID_VALUE_MASK) != 0)
             g_ObjectiveTimerRunning = true;
         return;
     }
@@ -526,11 +528,10 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     switch (messageID)
     {
     case Message::PLAYER_SAVE:
-        // Parms = {player id, FILE*}; single player only, skipped while a trigger save is
-        // pending.
+        // Single player only, skipped while a trigger save is pending.
         if (FindContentPlayerState(m_PlayerID) == nullptr)
             break;
-        if (parms[0] != m_PlayerID)
+        if (static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms)->playerID != m_PlayerID)
             break;
         if (!pub::SinglePlayer())
             break;
@@ -539,7 +540,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         if (m_PlayerState->m_ShipObject != nullptr)
             SnapshotMissionObjects();
         {
-            FILE* file = static_cast<FILE* const*>(messageParms)[1];
+            FILE* file = static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms)->file;
             SaveMission(file);
             SaveRandEncs(file);
         }
@@ -547,12 +548,14 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
 
     case Message::PLAYER_LOAD:
     {
-        // Parms = {player id, INI_Reader*}; the reader's state is kept around the load.
+        // The reader's state is kept around the load.
         if (FindContentPlayerState(m_PlayerID) == nullptr)
             break;
-        if (parms[0] != m_PlayerID)
+        pub::Controller::PlayerLoadMessage const* const load =
+            static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
+        if (load->playerID != m_PlayerID)
             break;
-        INIReader* reader = static_cast<INIReader* const*>(messageParms)[1];
+        INIReader* reader = load->reader;
         INIReader::State saved;
         reader->GetState(saved);
         reader->Reset();
@@ -565,7 +568,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         // Single player only: every +0x134 name is spawned again, then the list is emptied.
         if (!pub::SinglePlayer())
             break;
-        if (parms[0] != m_PlayerID)
+        if (static_cast<pub::Controller::PlayerLaunchMessage const*>(messageParms)->playerID != m_PlayerID)
             break;
         {
             std::list<FixedString<0x30>>::iterator it = m_RespawnSolars.begin();
@@ -632,7 +635,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
 
     case Message::ABORT_MISSION:
     {
-        if (parms[0] != m_PlayerID)
+        if (static_cast<pub::Controller::AbortMissionMessage const*>(messageParms)->playerID != m_PlayerID)
             break;
         if (FindContentPlayerState(m_PlayerID) == nullptr)
             break;
@@ -670,19 +673,21 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     {
         // Single player: the respawn keeps the hit points unless the player launched from a
         // base (type 0x20 or 0x100).
+        pub::Controller::SpaceEnterMessage const* const spaceEnter =
+            static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
         std::vector<unsigned int>::iterator docked =
-            std::find(m_DockedPlayerIDs.begin(), m_DockedPlayerIDs.end(), parms[1]);
+            std::find(m_DockedPlayerIDs.begin(), m_DockedPlayerIDs.end(), spaceEnter->playerID);
         if (docked != m_DockedPlayerIDs.end())
             m_DockedPlayerIDs.erase(docked);
-        if (parms[1] != m_PlayerID)
+        if (spaceEnter->playerID != m_PlayerID)
             break;
         if (!pub::SinglePlayer())
             break;
         bool keepHitPoints = true;
-        if ((parms[2] & ID_VALUE_MASK) != 0)
+        if ((spaceEnter->launchObjID & ID_VALUE_MASK) != 0)
         {
             unsigned int type;
-            pub::SpaceObj::GetType(parms[2], type);
+            pub::SpaceObj::GetType(spaceEnter->launchObjID, type);
             if ((type & OBJ_DOCKING_RING) != 0 || (type & OBJ_STATION) != 0)
                 keepHitPoints = false;
         }
@@ -694,7 +699,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     case Message::SPACE_EXIT:
         if (!pub::SinglePlayer())
             break;
-        if (parms[1] != m_PlayerID)
+        if (static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->playerID != m_PlayerID)
             break;
         SnapshotMissionObjects();
         break;
@@ -704,7 +709,7 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         break;
 
     case Message::SYSTEM_ENTER:
-        PlaceJumpersAtLaunch(parms);
+        PlaceJumpersAtLaunch(static_cast<pub::Controller::SystemEnterMessage const*>(messageParms));
         break;
 
     case Message::Msg0x1006:
@@ -1380,7 +1385,7 @@ void CMissionObject::UpdateJumpers(float deltaTime)
 
 // FUN_06f14c10. Without a player state retail leaves the selection kind and the orientation
 // unset (stack garbage); the port starts them at 0 / identity.
-void CMissionObject::PlaceJumpersAtLaunch(unsigned int const* parms)
+void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const* systemEnter)
 {
     std::list<MissionJumper>::iterator it = m_Jumpers.begin();
     for (; it != m_Jumpers.end(); ++it)
@@ -1394,7 +1399,7 @@ void CMissionObject::PlaceJumpersAtLaunch(unsigned int const* parms)
         // The anchor by the launching object's type (0x40 jump gate / hole: 700 (DAT_06fb8ac8)
         // above it; 0x800: at it) or the player's ship (selection 3).
         unsigned int type = 0;
-        pub::SpaceObj::GetType(parms[3], type);
+        pub::SpaceObj::GetType(systemEnter->arrivalObjID, type);
         Transform placement;
         placement.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
         placement.translation = {0.0f, 0.0f, 0.0f};
@@ -1405,13 +1410,13 @@ void CMissionObject::PlaceJumpersAtLaunch(unsigned int const* parms)
         bool anchor = true;
         if ((type & OBJ_JUMP_GATE) != 0)
         {
-            pub::SpaceObj::GetLocation(parms[3], position, orientation);
+            pub::SpaceObj::GetLocation(systemEnter->arrivalObjID, position, orientation);
             position.z = position.z + 700.0f;
             kind = 0;
         }
         else if ((type & OBJ_JUMP_HOLE) != 0)
         {
-            pub::SpaceObj::GetLocation(parms[3], position, orientation);
+            pub::SpaceObj::GetLocation(systemEnter->arrivalObjID, position, orientation);
             kind = 0;
         }
         else if (FindContentPlayerState(m_PlayerID) != nullptr)
@@ -1432,7 +1437,7 @@ void CMissionObject::PlaceJumpersAtLaunch(unsigned int const* parms)
         // radius as the clearance; GetRadius overwrites the position with the centre. A failure
         // leaves the jumper in state 1.
         float launchRadius = 0.0f;
-        pub::SpaceObj::GetRadius(parms[3], launchRadius, position);
+        pub::SpaceObj::GetRadius(systemEnter->arrivalObjID, launchRadius, position);
         float npcRadius = 0.0f;
         unsigned int npcID = it->npc->m_SpaceObjID;
         Vector npcCentre;
@@ -1440,16 +1445,16 @@ void CMissionObject::PlaceJumpersAtLaunch(unsigned int const* parms)
         float const startRadius = launchRadius * 1.25f;
         pub::SpaceObj::PosSelectionType const selection =
             (pub::SpaceObj::PosSelectionType)kind;
-        if (pub::SpaceObj::GetEmptyPos(parms[0], placement, startRadius, npcRadius, selection,
+        if (pub::SpaceObj::GetEmptyPos(systemEnter->systemID, placement, startRadius, npcRadius, selection,
                                        position) != 0)
             continue;
-        it->npc->Relocate(FindSystemInfo(&parms[0]), &position, &orientation);
+        it->npc->Relocate(FindSystemInfo(&systemEnter->systemID), &position, &orientation);
         it->npc->CancelDirectives();
-        unsigned int arrival[3];
-        arrival[0] = it->npc->m_SpaceObjID;
-        arrival[1] = parms[0];
-        arrival[2] = parms[3];
-        OnNpcSystemEnter(arrival);
+        pub::Controller::NpcSystemEnterMessage arrival;
+        arrival.shipID = it->npc->m_SpaceObjID;
+        arrival.systemID = systemEnter->systemID;
+        arrival.arrivalObjID = systemEnter->arrivalObjID;
+        OnNpcSystemEnter(&arrival);
         it->state = JUMPER_IN_SYSTEM;
     }
 }

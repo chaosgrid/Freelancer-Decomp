@@ -227,7 +227,7 @@ Only `[Player]` sections are read (other sections belong to the controller DLLs)
 
 `PlayerDB::ReadCharacterName` ([PlayerDB.cpp:1129](../../src/Server/PlayerDB.cpp#L1129)) reads only `name` (same hex rule, same `/*` ... `*/` comment skipping) of the first `[Player]` section to build the character list; a file that cannot be loaded gives an empty name. After a load the selected character's reader is also given to the controllers as the `PlayerLoad` message.
 
-### New-character templates  ([PlayerData::create_new_character, CharacterFile.cpp:1670](../../src/Server/CharacterFile.cpp#L1670))
+### New-character templates  ([PlayerData::create_new_character, CharacterFile.cpp:1663](../../src/Server/CharacterFile.cpp#L1663))
 
 `NewCharacter.fl` / `MPNewCharacter.fl` is copied section by section into the new character's file: every header and every `key = value` line is rewritten, with parameters re-joined by `, ` and substitutions applied. Placeholders are matched case-insensitively against the **whole parameter**; the ones the code knows are:
 

@@ -523,17 +523,19 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // Controller messages 0x36 {system, player} and 0x3b {system, .., player}.
+    // Controller messages 0x36 and 0x3b.
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::SPACE_ENTER))
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
-        SendSystemConversations(parms[1], parms[0]);
+        pub::Controller::SpaceEnterMessage const* spaceEnter =
+            static_cast<pub::Controller::SpaceEnterMessage const*>(controller->m_DataPtr);
+        SendSystemConversations(spaceEnter->playerID, spaceEnter->systemID);
         return true;
     }
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::SYSTEM_ENTER))
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
-        SendSystemConversations(parms[2], parms[0]);
+        pub::Controller::SystemEnterMessage const* systemEnter =
+            static_cast<pub::Controller::SystemEnterMessage const*>(controller->m_DataPtr);
+        SendSystemConversations(systemEnter->playerID, systemEnter->systemID);
         return true;
     }
 
@@ -562,12 +564,13 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // Controller message 5 {player} of a mapped player.
+    // Controller message 5 of a mapped player.
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::PLAYER_LOAD))
     {
-        unsigned int const* playerID = static_cast<unsigned int const*>(controller->m_DataPtr);
+        pub::Controller::PlayerLoadMessage const* load =
+            static_cast<pub::Controller::PlayerLoadMessage const*>(controller->m_DataPtr);
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
-        std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(*playerID);
+        std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(load->playerID);
         if (it == playerMap->end())
             return true;
         SetPlayerAttitudes(it->second);

@@ -19,7 +19,6 @@
 #include "Universe/SystemZoneEnumerator.h"
 #include "Server/Pub.h"             // pub::SinglePlayer
 #include "Server/Controller.h"
-#include "Server/GameObjectEvents.h"             // SystemEnterEvent (controller message 0x3b)
 #include "X86Math/X86Math.h"
 #include "Port/BitCast.h"
 
@@ -484,11 +483,11 @@ namespace
             break;
         case Message::SYSTEM_ENTER:
         {
-            // {system, ?, player, arrival object, position}; the player state is not
-            // null-tested.
+            // The player state is not null-tested.
             if (g_SpacePopPopulationEnabled == 0)
                 break;
-            SystemEnterEvent const* const event = static_cast<SystemEnterEvent const*>(parms);
+            pub::Controller::SystemEnterMessage const* const event =
+                static_cast<pub::Controller::SystemEnterMessage const*>(parms);
             CContentPlayerState* state = FindContentPlayerState(event->playerID);    // FUN_06f49b00
             CContentPlayerShip* ship = state->m_ShipObject;
             if (ship == nullptr || event->otherSystemID == 0)
@@ -499,11 +498,11 @@ namespace
         }
         case Message::SPACE_ENTER:
         {
-            // Player launch {system, player, dock target, terminal}; neither the state nor its
-            // ship is null-tested.
+            // Player launch; neither the state nor its ship is null-tested.
             if (g_SpacePopPopulationEnabled == 0)
                 break;
-            CContentPlayerState* state = FindContentPlayerState(msg[1]);
+            CContentPlayerState* state =
+                FindContentPlayerState(static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->playerID);
             Vector position;
             state->m_ShipObject->GetPosition(&position);                      // FUN_06eb70f0
             PopulateAround(state->GetSystemRecord(), state->m_ShipObject, &position);

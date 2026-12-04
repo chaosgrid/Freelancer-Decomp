@@ -436,15 +436,18 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         break;
     }
     case Message::FORMATION_REQUEST:
-        if (m_State == GOTO_WAIT_FOR_TARGET &&
-            m_TargetID == static_cast<pub::Controller::ShipRequestMessage const*>(parms)->shipID &&
-            m_Ship->m_SpaceObjID == static_cast<pub::Controller::ShipRequestMessage const*>(parms)->targetID)
+    {
+        pub::Controller::ShipRequestMessage const* const request =
+            static_cast<pub::Controller::ShipRequestMessage const*>(parms);
+        if (m_State == GOTO_WAIT_FOR_TARGET && m_TargetID == request->shipID &&
+            m_Ship->m_SpaceObjID == request->targetID)
         {
             m_PrevState = GOTO_WAIT_FOR_TARGET;
             m_State = GOTO_TRADE_LANE;
             m_Restart = true;
         }
         break;
+    }
     case Message::OBJECT_DESTROYED:
         if (m_State != GOTO_COMBAT)
             break;

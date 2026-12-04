@@ -50,7 +50,9 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
     switch (messageID)
     {
     case Message::BASE_EXIT:
-        if (m_State == NN_PATH_TIMER_RUNNING && owner->m_PlayerID == parms[1] && (owner->m_PlayerID & ID_VALUE_MASK) != 0)
+        if (m_State == NN_PATH_TIMER_RUNNING &&
+            owner->m_PlayerID == static_cast<pub::Controller::BaseMessage const*>(messageParms)->playerID &&
+            (owner->m_PlayerID & ID_VALUE_MASK) != 0)
             m_State = NN_PATH_SUSPENDED;
         return m_State;
 
@@ -80,7 +82,8 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
         return m_State;
 
     case Message::SPACE_ENTER:
-        if (owner->m_PlayerID != parms[1] || (owner->m_PlayerID & ID_VALUE_MASK) == 0)
+        if (owner->m_PlayerID != static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms)->playerID ||
+            (owner->m_PlayerID & ID_VALUE_MASK) == 0)
             return m_State;
         if (m_State == NN_PATH_SUSPENDED)
         {
@@ -93,7 +96,8 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
         break;
 
     case Message::SPACE_EXIT:
-        if (owner->m_PlayerID == parms[1] && (owner->m_PlayerID & ID_VALUE_MASK) != 0)
+        if (owner->m_PlayerID == static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->playerID &&
+            (owner->m_PlayerID & ID_VALUE_MASK) != 0)
             m_TargetObjectID = 0;
         return m_State;
 
@@ -104,9 +108,12 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
         return m_State;
 
     case Message::SYSTEM_ENTER:
-        if (parms[2] != owner->m_PlayerID || FindContentPlayerState(owner->m_PlayerID) == nullptr)
+    {
+        pub::Controller::SystemEnterMessage const* const systemEnter =
+            static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
+        if (systemEnter->playerID != owner->m_PlayerID || FindContentPlayerState(owner->m_PlayerID) == nullptr)
             return m_State;
-        if (parms[0] != m_SystemID)
+        if (systemEnter->systemID != m_SystemID)
         {
             m_TargetObjectID = 0;
             return m_State;
@@ -115,6 +122,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
             m_TargetObjectID = owner->GetLabelObjectID(&m_Label);
         launched = true;
         break;
+    }
 
     case Message::TIMER_EXPIRED:
         // This path's timer, not while docked.

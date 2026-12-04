@@ -289,15 +289,12 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
         g_ClientInterface->SendServerSetReputation(active->GetClientID(), info);
     }
 
-    unsigned int enterEvent[7];
-    enterEvent[0] = slot.GetSystemID();
-    enterEvent[1] = 0;
-    enterEvent[2] = sessionID;
-    enterEvent[3] = 0;
-    enterEvent[4] = 0;
-    enterEvent[5] = 0;
-    enterEvent[6] = 0;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, enterEvent);
+    // Value-initialised: arrivalObjID and position are zero.
+    pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
+    enterEvent.systemID = slot.GetSystemID();
+    enterEvent.otherSystemID = 0;
+    enterEvent.playerID = sessionID;
+    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
 
     // +0x04 is unwritten in retail; the time is FUN_06d447b0's sum.
     ServerCharSelectVerifiedInfo verified;
@@ -449,11 +446,15 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
     if (exitedBase != 0 && baseID != 0 && exitedBase != baseID) {
         unsigned int const oldSystem = slot.GetSystemID();
         unsigned int const newSystem = base->m_SystemID;   // IBase vtable +0x10
-        unsigned int leaveEvent[3] = { oldSystem, newSystem, sessionID };
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, leaveEvent);
+        pub::Controller::SystemExitMessage leaveEvent = { oldSystem, newSystem, sessionID };
+        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &leaveEvent);
         slot.SetSystemID(newSystem);
-        unsigned int enterEvent[7] = { newSystem, oldSystem, sessionID, 0, 0, 0, 0 };
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, enterEvent);
+        // Value-initialised: arrivalObjID and position are zero.
+        pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
+        enterEvent.systemID = newSystem;
+        enterEvent.otherSystemID = oldSystem;
+        enterEvent.playerID = sessionID;
+        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
     }
 
     slot.SetCurrentBase(baseID);
@@ -462,8 +463,8 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
 
     GetBaseDB()->LoadBase(sessionID, baseID);   // FUN_06d14230
 
-    unsigned int baseEvent[2] = { baseID, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::BASE_ENTER, baseEvent);
+    pub::Controller::BaseMessage baseEvent = { baseID, sessionID };
+    Server_ControllerDispatch(0, pub::Controller::Message::BASE_ENTER, &baseEvent);
 
     if (!SinglePlayer()) {
         g_Players[sessionID].ResetTotalEarned();
@@ -489,8 +490,8 @@ void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
         LocationExit(g_Players[sessionID].GetCurrentLocation(), sessionID);
     }
 
-    unsigned int exitEvent[2] = { baseID, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::BASE_EXIT, exitEvent);
+    pub::Controller::BaseMessage exitEvent = { baseID, sessionID };
+    Server_ControllerDispatch(0, pub::Controller::Message::BASE_EXIT, &exitEvent);
     GetBaseDB()->UnloadBase(sessionID, baseID);   // FUN_06d142c0
     g_Players[sessionID].AutoSave();
 
@@ -508,9 +509,8 @@ void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
     if (GetBaseDB()->FindLocation(locationID) == nullptr) return;
     g_Players[sessionID].SetCurrentLocation(locationID);
     GetBaseDB()->EnterLocation(sessionID, locationID);
-    // LocationMessage as two words (a local 8-byte record is placed 8-byte aligned).
-    unsigned int roomEvent[2] = { locationID, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_ENTER, roomEvent);
+    pub::Controller::LocationMessage roomEvent = { locationID, sessionID };
+    Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_ENTER, &roomEvent);
 }
 
 // IServerImpl::LocationExit -- retail .text:06d17a10 (BaseExit inlines it). The id is
@@ -561,8 +561,8 @@ void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID) {
     unsigned int const currentBase = g_Players[sessionID].GetCurrentBase();
     if ((currentBase & 0x3fffffff) == 0) return;
     if (Universe::GetBase(currentBase) == nullptr) return;
-    unsigned int selectEvent[2] = { objectID, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::GF_OBJ_SELECT, selectEvent);
+    pub::Controller::BarCharacterSelectMessage selectEvent = { objectID, sessionID };
+    Server_ControllerDispatch(0, pub::Controller::Message::GF_OBJ_SELECT, &selectEvent);
 }
 // GFGoodVaporized -- retail .text:06d17c30: no session test; the struct's three dwords
 // plus the session id go out as message 0x1e. The field semantics are unidentified.
@@ -654,13 +654,13 @@ void IServerImpl::InterfaceItemUsed(unsigned int sessionID, unsigned int itemID)
 }
 void IServerImpl::AbortMission(unsigned int sessionID, unsigned int missionID) {
     // Retail .text:06d45810.
-    unsigned int msgData[2] = { sessionID, missionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::ABORT_MISSION, msgData);
+    pub::Controller::AbortMissionMessage msgData = { sessionID, missionID };
+    Server_ControllerDispatch(0, pub::Controller::Message::ABORT_MISSION, &msgData);
     g_ServerStats.abortMissionCount++;                  // .data:06d8f9b4
 }
 void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
-    unsigned int msgData[2] = { sessionID, rtcID };
-    Server_ControllerDispatch(0, pub::Controller::Message::RTC_DONE, msgData);
+    pub::Controller::RTCDoneMessage msgData = { sessionID, rtcID };
+    Server_ControllerDispatch(0, pub::Controller::Message::RTC_DONE, &msgData);
 }
 
 // ReqDifficultyScale -- retail .text:06d45a90: SP only; FUN_06d4ed40 clamps to

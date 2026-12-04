@@ -40,19 +40,6 @@ namespace
         char m_GenericMissionPath[0x3c];
     };
 
-    // Message 4 / 5 parameter blocks.
-    struct StorySaveMessage
-    {
-        unsigned int playerID;
-        FILE* file;
-    };
-
-    struct StoryLoadMessage
-    {
-        unsigned int playerID;
-        INIReader* reader;
-    };
-
     class CStory : public IDLL, public IStoryMissionEvents
     {
     public:
@@ -388,7 +375,7 @@ namespace
                     }
                     if ((g_StoryMissionController & ID_VALUE_MASK) != 0)
                     {
-                        StoryLoadMessage loadMessage;
+                        pub::Controller::PlayerLoadMessage loadMessage;
                         loadMessage.playerID = m_PlayerID;
                         loadMessage.reader = reader;
                         pub::Controller::_SendMessage(g_StoryMissionController, pub::Controller::Message::PLAYER_LOAD, &loadMessage);
@@ -425,13 +412,21 @@ namespace
                 AdvanceMission();
             break;
         case pub::Controller::Message::PLAYER_SAVE:
-            if (static_cast<StorySaveMessage const*>(messageParms)->playerID == m_PlayerID)
-                OnSave(static_cast<StorySaveMessage const*>(messageParms)->file);
+        {
+            pub::Controller::PlayerSaveMessage const* const save =
+                static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
+            if (save->playerID == m_PlayerID)
+                OnSave(save->file);
             break;
+        }
         case pub::Controller::Message::PLAYER_LOAD:
-            if (static_cast<StoryLoadMessage const*>(messageParms)->playerID == m_PlayerID)
-                OnLoad(static_cast<StoryLoadMessage const*>(messageParms)->reader);
+        {
+            pub::Controller::PlayerLoadMessage const* const load =
+                static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
+            if (load->playerID == m_PlayerID)
+                OnLoad(load->reader);
             break;
+        }
         case pub::Controller::Message::PLAYER_SHIP_ARCH_SET:
             if (FindContentPlayerState(m_PlayerID) != nullptr && m_MissionNum >= 15 &&
                 m_MissionNum < 23 && m_PlayerID == *static_cast<unsigned int const*>(messageParms) &&

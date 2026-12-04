@@ -82,12 +82,12 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
 
     if (slot.GetSystemID() != 0) {
         slot.SetSystemID(0);
-        unsigned int payload[3];
+        pub::Controller::SystemExitMessage payload;
         // KNOWN CRASH site on SysMap miss (garbage m_SystemInfo) -- see System above.
-        payload[0] = system.m_SystemInfo->m_NicknameID;
-        payload[1] = 0;
-        payload[2] = sessionID;
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, payload);
+        payload.systemID = system.m_SystemInfo->m_NicknameID;
+        payload.toSystemID = 0;
+        payload.playerID = sessionID;
+        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
     // Single player: the last player out turns the system off.
@@ -421,10 +421,10 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             else
             {
                 g_ReportedFreeTerminal = -1;
-                unsigned int msg[2];
-                msg[1] = *outObjID;
-                msg[0] = playerID;
-                Server_ControllerDispatch(0, pub::Controller::Message::FREE_TERMINAL_REQUEST, msg);
+                pub::Controller::FreeTerminalRequestMessage msg;
+                msg.dockTargetID = *outObjID;
+                msg.playerID = playerID;
+                Server_ControllerDispatch(0, pub::Controller::Message::FREE_TERMINAL_REQUEST, &msg);
                 int const reported = g_ReportedFreeTerminal;
                 *outKind = (reported == -1) ? 0 : reported;
             }

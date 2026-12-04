@@ -635,21 +635,23 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
     {
     case Message::SYSTEM_ENTER:
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
+        pub::Controller::SystemEnterMessage const* systemEnter =
+            static_cast<pub::Controller::SystemEnterMessage const*>(controller->m_DataPtr);
         if (m_ElapsedTime <= m_Data->m_FlagTime)
-            UpdatePlayerSystemFlags(parms[2], parms[0]);
+            UpdatePlayerSystemFlags(systemEnter->playerID, systemEnter->systemID);
         return true;
     }
     case Message::SPACE_ENTER:
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
-        if (m_PlayerStateMap.find(parms[1]) != m_PlayerStateMap.end())
+        pub::Controller::SpaceEnterMessage const* spaceEnter =
+            static_cast<pub::Controller::SpaceEnterMessage const*>(controller->m_DataPtr);
+        if (m_PlayerStateMap.find(spaceEnter->playerID) != m_PlayerStateMap.end())
         {
-            GetOrCreatePlayer(parms[1])->ClearObjectives();
-            RefreshObjectives(parms[1]);
+            GetOrCreatePlayer(spaceEnter->playerID)->ClearObjectives();
+            RefreshObjectives(spaceEnter->playerID);
         }
         if (m_ElapsedTime <= m_Data->m_FlagTime)
-            UpdatePlayerSystemFlags(parms[1], parms[0]);
+            UpdatePlayerSystemFlags(spaceEnter->playerID, spaceEnter->systemID);
         return true;
     }
     case Message::HEARTBEAT:
@@ -678,7 +680,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return true;
     }
     case Message::ABORT_MISSION:
-        OnPlayerLeftGroup(static_cast<unsigned int const*>(controller->m_DataPtr));
+        OnPlayerLeftGroup(&static_cast<pub::Controller::AbortMissionMessage const*>(controller->m_DataPtr)->playerID);
         return true;
     case Message::OBJECT_DESTROYED:
     {
@@ -697,10 +699,11 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return true;
     case Message::PLAYER_LOAD:
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
-        if (m_PlayerStateMap.find(parms[0]) == m_PlayerStateMap.end())
+        pub::Controller::PlayerLoadMessage const* load =
+            static_cast<pub::Controller::PlayerLoadMessage const*>(controller->m_DataPtr);
+        if (m_PlayerStateMap.find(load->playerID) == m_PlayerStateMap.end())
             return true;
-        RejoinPlayer(parms[0]);
+        RejoinPlayer(load->playerID);
         return true;
     }
     case Message::GROUP_MEMBER_JOINED:

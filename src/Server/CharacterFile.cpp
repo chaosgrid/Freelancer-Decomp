@@ -1299,13 +1299,10 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     fprintf(out, "\n");
 
-    // Controller event 4 (FUN_06d43650) with {m_ClientID (+0x348), the open save file}.
-    struct SaveWrittenEvent {
-        unsigned int clientID;                  // PlayerData+0x348
-        FILE* file;                             // the writer's +0x04
-    };
-    SaveWrittenEvent saveEvent;
-    saveEvent.clientID = m_ClientID;
+    // Controller event 4 (FUN_06d43650) with m_ClientID (+0x348) and the open save file (the
+    // writer's +0x04).
+    pub::Controller::PlayerSaveMessage saveEvent;
+    saveEvent.playerID = m_ClientID;
     saveEvent.file = out;
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SAVE, &saveEvent);
 
@@ -1630,12 +1627,8 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
 
     // FUN_06d43650(5, ...): the character-loaded broadcast hands the controllers the
     // open reader.
-    struct CharacterLoadedEvent {
-        unsigned int sessionID;
-        INIReader* reader;
-    };
-    CharacterLoadedEvent event;
-    event.sessionID = sessionID;
+    pub::Controller::PlayerLoadMessage event;
+    event.playerID = sessionID;
     event.reader = &reader;
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOAD, &event);
 

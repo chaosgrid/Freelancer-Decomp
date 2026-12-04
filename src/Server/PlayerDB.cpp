@@ -1457,11 +1457,8 @@ void PlayerDB::Cleanup(unsigned int sessionID) {
     // cannot pass in a normal teardown. Kept for shape.
     unsigned int systemField = slot.GetSystemID();
     if ((systemField & 0x3fffffff) != 0) {
-        unsigned int payload[3];
-        payload[0] = systemField;
-        payload[1] = 0;
-        payload[2] = sessionID;
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, payload);
+        pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
+        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
     if (slot.GetTradeOffer() != nullptr) {
@@ -1487,11 +1484,8 @@ void PlayerDB::Logout(unsigned int sessionID) {
     // (3) Event 0x3a, vestigial as in cleanup.
     unsigned int systemField = slot.GetSystemID();
     if ((systemField & 0x3fffffff) != 0) {
-        unsigned int payload[3];
-        payload[0] = systemField;
-        payload[1] = 0;
-        payload[2] = sessionID;
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, payload);
+        pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
+        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
     // (4)
