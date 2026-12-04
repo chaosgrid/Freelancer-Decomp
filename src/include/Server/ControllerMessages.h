@@ -14,8 +14,7 @@
 // Offsets in the comments are byte offsets into the payload; a member whose purpose is not
 // known keeps a placeholder name (Field_0x..).
 //
-// Retail: Server.dll and Content.dll, no named records (each sender builds the words on its
-// stack).
+// Retail: Server.dll and Content.dll, no named records (each sender builds the words itself).
 
 #pragma once
 
@@ -73,7 +72,10 @@ struct DockCancelMessage
 {
     unsigned int shipID;        // +0x00
     unsigned int targetID;      // +0x04 the dock target of the request
-    unsigned int Field_0x08;    // +0x08 RequestCancel's third argument (0 or -1); no receiver reads it
+    // +0x08: RequestCancel's third argument, 0 for every dock cancel (DockBehavior passes 0; the
+    // network carries the argument as a byte, so the -1 of a formation cancel arrives as 255).
+    // No receiver reads it.
+    unsigned int Field_0x08;
 };
 
 // DOCK_COMPLETE (0x11): CStarSystem::CompleteDock, a ship reached its dock.

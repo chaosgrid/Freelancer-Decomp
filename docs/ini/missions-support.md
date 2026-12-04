@@ -106,11 +106,11 @@ Read from the same three voice files **and** from `missions\voice_properties.ini
 
 ## `PTough.ini`
 
-`missions\PTough.ini` maps a player's net worth to his rank ("toughness"). Read by `LoadPlayerToughnessScale` ([ContentPlayerStateLoad.cpp:116](../../src/Content/Core/ContentPlayerStateLoad.cpp#L105)): only the first `[PlayerToughnessScale]` section is read.
+`missions\PTough.ini` maps a player's net worth to his rank ("toughness"). Read by `LoadPlayerToughnessScale` ([ContentPlayerStateLoad.cpp:105](../../src/Content/Core/ContentPlayerStateLoad.cpp#L105)): only the first `[PlayerToughnessScale]` section is read.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); the toughness is clamped to 1..40 (0x28). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L133](../../src/Content/Core/ContentPlayerStateLoad.cpp#L122) |
+| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); the toughness is clamped to 1..40 (0x28). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L122](../../src/Content/Core/ContentPlayerStateLoad.cpp#L122) |
 
 ## Base NPC records (`bribe`, `know`, `rumor`)
 

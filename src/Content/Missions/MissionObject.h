@@ -482,8 +482,8 @@ public:
     // solar / loot record and label entries of that SpaceObj go, then the player and
     // group-member death fail tests.
     void OnObjectDestroyed(unsigned int const* parms);
-    // HandleMissionMessage's FORMATION_LEADER_CHANGED case (messageParms = {object, npc}): an
-    // NPC of this mission whose visible rep_inst objective names the object renumbers every
+    // HandleMissionMessage's FORMATION_LEADER_CHANGED case: when the old leader is an NPC of
+    // this mission, a visible rep_inst objective that names the new leader renumbers every
     // player's objectives.
     void OnFormationLeaderChanged(pub::Controller::FormationLeaderChangedMessage const* changed);
     // HandleMissionMessage's NPC_SHIP_CREATED case (messageParms = {npc}): an NPC of this mission
@@ -649,9 +649,9 @@ public:
     std::list<MissionLoot> m_MissionLoots;             // +0xd0 [MsnLoot]
     // +0xdc: the players whose ship is docking or docked, for whom the ship's destruction is no
     // mission failure. FUN_06f0f150 appends the player of the ship of every dock event (message
-    // 0x27, a landing or a mooring) and erases it again on space enter (0x36, parms[1]) and on
-    // logout and group leave (8/9, parms[0]); OnObjectDestroyed then fails no mission for its
-    // ship, and CMissionScript::OnObjectDestroyed does not end the mission.
+    // 0x27, a landing or a mooring) and erases it again on space enter (0x36, its playerID) and
+    // on logout and group leave (8/9, the player id); OnObjectDestroyed then fails no mission
+    // for its ship, and CMissionScript::OnObjectDestroyed does not end the mission.
     std::vector<unsigned int> m_DockedPlayerIDs;
     // +0xec multimap (ctor FUN_06f1f4f0): mission label id -> SpaceObj id of each object
     // carrying it. Filled by message 0x1010 (the NPC's +0x17c ids, from the ship slot's labels),

@@ -1554,7 +1554,8 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
             m_RTCScripts.push_back(restart);
         }
     }
-    // With *parms == 0 the player's first objective is resent with its type or-ed with 0x30.
+    // Without a mission (missionControllerID 0) the player's first objective is resent with its
+    // type or-ed with 0x30.
     // The first objective is not null-tested.
     if (changed->missionControllerID != 0)
         return;

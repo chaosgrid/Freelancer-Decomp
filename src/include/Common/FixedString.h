@@ -27,7 +27,7 @@ struct FixedString  // retail: TString
 
     // freelancer.exe 0x004c9610 (inlined per-N template instantiation): compares data against a
     // plain C string. Retail walks two bytes per loop iteration (an unrolled strcmp); this port
-    // does the equivalent one byte at a time. A null str matches only an empty TString.
+    // does the equivalent one byte at a time. A null str matches only an empty string.
     bool operator==(char const* str) const
     {
         if (str == nullptr)
