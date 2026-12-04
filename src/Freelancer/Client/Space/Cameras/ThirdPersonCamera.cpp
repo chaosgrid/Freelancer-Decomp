@@ -65,12 +65,6 @@ namespace
         return g_FirstPersonMathEngine;
     }
 
-
-    Vector const& AsVector(const Vector* v3)
-    {
-        return *reinterpret_cast<Vector const*>(v3);
-    }
-
     // FUN_00423b30: Out = A + B, z summed first, each sum rounded to float.
     void Vec3AddStored(Vector* out, const float* a, const float* b)
     {
@@ -706,7 +700,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
     {
         m_ResetOrient = m;
         Vector offset;
-        CockpitMathEngine()->TransformMatrix(offset, m, AsVector(&cameraOffset));
+        CockpitMathEngine()->TransformMatrix(offset, m, cameraOffset);
         pos.x = static_cast<float>(static_cast<double>(offset.x) + pos.x);
         pos.y = static_cast<float>(static_cast<double>(offset.y) + pos.y);
         pos.z = static_cast<float>(static_cast<double>(offset.z) + pos.z);
@@ -759,7 +753,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
 
         // The level axis through the ship's live rotation, against M's column 1.
         Vector levelWorld;
-        CockpitMathEngine()->TransformMatrix(levelWorld, *shipRot, AsVector(&m_LevelAxis));
+        CockpitMathEngine()->TransformMatrix(levelWorld, *shipRot, m_LevelAxis);
         Vector camUp;
         GetColumn(&camUp, m, 1);
         Vector levelDir;
@@ -838,7 +832,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
         // The offset through M onto the position -- via the Win3D engine cache DAT_006679d8,
         // not the cockpit one.
         Vector offset;
-        Win3DTransformByMatrix(offset, m, AsVector(&cameraOffset));
+        Win3DTransformByMatrix(offset, m, cameraOffset);
         pos.x = static_cast<float>(static_cast<double>(offset.x) + pos.x);
         pos.y = static_cast<float>(static_cast<double>(pos.y) + offset.y);
         pos.z = static_cast<float>(static_cast<double>(pos.z) + offset.z);
@@ -847,7 +841,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
         Vector newBack;
         GetColumn(&newBack, m, 2);
         Vector backLocal;
-        CockpitMathEngine()->TransposeTransform(backLocal, *shipRot, AsVector(&newBack));
+        CockpitMathEngine()->TransposeTransform(backLocal, *shipRot, newBack);
         m_LevelAxis.x = -backLocal.x;
         m_LevelAxis.y = -backLocal.y;
         m_LevelAxis.z = -backLocal.z;

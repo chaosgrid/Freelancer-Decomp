@@ -7,8 +7,6 @@
 
 #include "ScriptSequence.h"
 
-#include "ScriptInternal.h"
-
 #include "DALib/DALib.h"
 #include "Deformable2/IDeformable.h"
 #include "GameFlow/CharacterInfoDB.h"
@@ -93,7 +91,7 @@ GFScriptEntry::GFScriptEntry()
       m_ScriptFile(nullptr),
       m_Kind(0)
 {
-    SetIdentityCsys(m_Frame);
+    m_Frame.SetIdentity();
 }
 
 // LAB_00454d70. Everything goes back to the ctor's values.
@@ -108,7 +106,7 @@ GFScriptEntry::~GFScriptEntry()
     m_Script = nullptr;
     m_Engine = nullptr;
     m_ScriptFile = nullptr;
-    SetIdentityCsys(m_Frame);
+    m_Frame.SetIdentity();
     m_Kind = 0;
 }
 
@@ -191,7 +189,7 @@ GFScriptSequence::GFScriptSequence()
       m_InfoDialog(nullptr),
       m_Name(nullptr)
 {
-    SetIdentityCsys(m_PlayerCsys);
+    m_PlayerCsys.SetIdentity();
     int index = 0;
     for (index = 0; index < 3; ++index)
         m_CameraPos[index] = 0.0f;

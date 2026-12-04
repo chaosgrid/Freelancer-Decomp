@@ -379,7 +379,7 @@ namespace Archetype
 
 // The material-batcher sink.
 
-// Types local to this file.
+// Types and helpers local to this file.
 namespace
 {
     // DAT_006166d4 -- raised by FUN_0041a670, dropped by FUN_0041a6b0; nothing reads it.

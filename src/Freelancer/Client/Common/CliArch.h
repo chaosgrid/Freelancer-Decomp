@@ -15,8 +15,8 @@
 #include "Common/ICliObjFactory.h"
 #include "ColorRGB.h"
 #include "CliVc6Vector.h"
-#include "Graphics/ArchLod.h"
-#include "Graphics/MaterialLib.h"
+#include "Common/Graphics/ArchLod.h"
+#include "Common/Graphics/MaterialLib.h"
 
 #include <cstddef>
 

@@ -73,11 +73,6 @@ namespace
         return g_FirstPersonMathEngine;
     }
 
-    Vector const& AsVector(const Vector* three)
-    {
-        return *reinterpret_cast<Vector const*>(three);
-    }
-
     // FUN_00517130 -- the CompoundInstanceAnalyze callback. Asks the engine for the part's name
     // (IEngine slot 0x68, GetInstanceName, into a stack NameKey), treats a null name as ""
     // (.rdata 0x005c865c), and records the part in the context when the name contains "cam"
@@ -364,7 +359,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
 
         // Into the mesh's frame, onto the mesh position -> retail +0x160.
         Vector moved;
-        FirstPersonMathEngine()->TransformMatrix(moved, meshRot, AsVector(&local));
+        FirstPersonMathEngine()->TransformMatrix(moved, meshRot, local);
         {
             const Vector* const meshPos = m_Mesh.GetPosition();
             m_EyePosition.x = moved.x + meshPos->x;

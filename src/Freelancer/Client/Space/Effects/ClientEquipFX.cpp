@@ -938,11 +938,11 @@ namespace
     // its low three bits cleared and bit 1 set (positional; the upper bits are whatever the
     // stack held in retail, zero here), +8 the position, +0x14 zero. Pos is the position of
     // the shield's world frame, copied as it is.
-    void CliShieldPlayAt(Archetype::ISound* sound, float const* pos)
+    void CliShieldPlayAt(Archetype::ISound* sound, Vector const& pos)
     {
         SoundPlayKey key = {};
         key.flags = 2;
-        key.position = *reinterpret_cast<Vector const*>(pos);
+        key.position = pos;
         PlayClientSoundArch(sound, &key, nullptr, 0);
     }
 
@@ -992,8 +992,7 @@ namespace
             unsigned char const* const flag = static_cast<unsigned char const*>(param);
             if (*flag != 0 && m_RebuiltSound != nullptr)
             {
-                const float* const frame = (const float*)CliShieldWorldFrame(m_Equip);
-                CliShieldPlayAt(m_RebuiltSound, frame + 9);
+                CliShieldPlayAt(m_RebuiltSound, CliShieldWorldFrame(m_Equip)->translation);
             }
             // Then the host's own INotify (EquippedObj +0xac) with the same code and Param.
             static_cast<INotify*>(static_cast<CClientEquippedObj*>(m_Host))->Notify(code, param);
@@ -1006,7 +1005,7 @@ namespace
                 break;
             if (CliEquipHostIsLivePlayer(m_Host, CObject::CLASS_SHIP))
                 NNVoiceEnqueue(SHIELD_FAILED_ID, 0);
-            const float* const frame = (const float*)CliShieldWorldFrame(m_Equip);
+            Transform const* const frame = CliShieldWorldFrame(m_Equip);
             // With a generator companion: the owner's velocity (read before the id test), then
             // collapse_particle in world space at the frame, no companion.
             Archetype::ICliObj* const comp = CliShieldGenCompanion(m_Equip);
@@ -1017,14 +1016,13 @@ namespace
                 Vector const velocity = m_Equip->m_Owner->GetVelocity();
                 if (!particle->IsEmpty())
                 {
-                    CliCreateEffectWorldOneShot(FindEffectArch(&particle->m_ID),
-                                                reinterpret_cast<Transform const*>(frame),
+                    CliCreateEffectWorldOneShot(FindEffectArch(&particle->m_ID), frame,
                                                 reinterpret_cast<float const*>(&velocity),
                                                 nullptr);
                 }
             }
             if (m_CollapseSound != nullptr)
-                CliShieldPlayAt(m_CollapseSound, frame + 9);
+                CliShieldPlayAt(m_CollapseSound, frame->translation);
             break;
         }
         case SHIELD_CAN_REACTIVATE:

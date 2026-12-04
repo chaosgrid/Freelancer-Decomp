@@ -1274,9 +1274,6 @@
     <ClInclude Include="Client\GameFlow\Thorn\ScriptSound.h">
       <Filter>GameFlow\Thorn</Filter>
     </ClInclude>
-    <ClInclude Include="Client\GameFlow\Thorn\ScriptInternal.h">
-      <Filter>GameFlow\Thorn</Filter>
-    </ClInclude>
     <ClInclude Include="Client\GameFlow\Thorn\ScriptSequence.h">
       <Filter>GameFlow\Thorn</Filter>
     </ClInclude>

@@ -9,8 +9,6 @@
 
 #include "Script.h"
 
-#include "ScriptInternal.h"
-
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "GameFlow/CharacterInfoDB.h"
@@ -81,7 +79,7 @@ GFScript::~GFScript()
 // FUN_0044ebf0. +0x34, +0x5c and +0x60 are not touched.
 void GFScript::Init()
 {
-    SetIdentityCsys(m_Frame);
+    m_Frame.SetIdentity();
     m_Room = nullptr;
     m_Mirror = nullptr;
     m_Engine = nullptr;
@@ -93,7 +91,7 @@ void GFScript::Init()
     m_Finished = 0;
     m_PlayerActor = 0;
     m_PlayerCharacter = nullptr;
-    SetIdentityCsys(m_PlayerCsys);
+    m_PlayerCsys.SetIdentity();
     m_PlayerFloorHeight = 0.0f;
     m_PlayerDeformInstance = nullptr;
     m_BindMode = 0;

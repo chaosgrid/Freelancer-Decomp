@@ -41,5 +41,7 @@ struct CThornMarkerReference : CThornReference
     CThornMarkerReference(Csys const& scriptFrame, GFScript* inOwner,
                           ThornEntitySnap const* desc);
 
-    // Every slot of its own: CThornReference's. m_Target (+0x6c): the created marker, or null.
+    // No virtual function of its own: the transform, position, orientation, Stop and
+    // GetEngineInstance slots are CThornReference's, which forward to m_Target (+0x6c), the
+    // created marker, or null.
 };

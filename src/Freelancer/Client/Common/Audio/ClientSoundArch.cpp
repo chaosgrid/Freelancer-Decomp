@@ -2282,7 +2282,7 @@ namespace
         if (id.IsEmpty())
             return 0;
 
-        SoundPlayKey playKey;
+        SoundPlayKey playKey = {};
         playKey.offset = 0;
         playKey.flags = 4u | (flags & 1);
         playKey.position = {0.0f, 0.0f, 0.0f};
@@ -2803,7 +2803,7 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
         return 0;
 
     // Each pool is Heap::Malloc'd directly; a null block skips the constructor and retail then
-    // faults on the flag byte -- there is no failure path. Only the key's flag byte is read.
+    // faults on the flag byte -- there is no failure path. The key's flags are read as one byte.
     unsigned char const* const keyFlags =
         playKey != nullptr ? reinterpret_cast<unsigned char const*>(&playKey->flags) : nullptr;
     CSoundSource* source = nullptr;

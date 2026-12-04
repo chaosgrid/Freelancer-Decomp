@@ -18,8 +18,6 @@
 #include "DACOM/IIDs.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
-#include "Core/PerfOptions.h"      // GetPerfOptionSlot (FUN_005b3510)
-#include "ReadFile/ReadFile.h"          // IFileSystem (the inline "FileSystem" instance in FUN_0041aa50)
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
 #include "Common/Graphics/VisEffectArch.h"

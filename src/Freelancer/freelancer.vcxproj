@@ -215,7 +215,6 @@
     <ClInclude Include="Client\GameFlow\Thorn\ScriptPsys.h" />
     <ClInclude Include="Client\GameFlow\Thorn\ThornScene.h" />
     <ClInclude Include="Client\GameFlow\Thorn\ScriptSound.h" />
-    <ClInclude Include="Client\GameFlow\Thorn\ScriptInternal.h" />
     <ClInclude Include="Client\GameFlow\Thorn\ScriptSequence.h" />
     <ClInclude Include="Client\GameFlow\ObjectShip.h" />
     <ClInclude Include="Client\Space\Effects\FLightsCameraParticles.h" />
