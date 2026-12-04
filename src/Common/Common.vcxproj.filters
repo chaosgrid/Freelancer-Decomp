@@ -809,7 +809,13 @@
     <ClInclude Include="..\include\Common\EquipDesc.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\Common\WeightedVector.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\Common\GoodList.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\MetaList.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\BaseData.h">
@@ -822,6 +828,9 @@
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\Reputation.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\FixedString.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\Costume.h">
@@ -854,10 +863,16 @@
     <ClInclude Include="..\include\Common\PhySys.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\Common\PhyCollisionStateManager.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\Common\RemotePhysics.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\Object.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\IObjDB.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\Simple.h">
@@ -888,6 +903,9 @@
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\Hierarchy.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\AnimDB.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\CheapSet.h">
@@ -969,6 +987,9 @@
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\SystemManager.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\Common\PathfindManager.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\Common\RepairManager.h">

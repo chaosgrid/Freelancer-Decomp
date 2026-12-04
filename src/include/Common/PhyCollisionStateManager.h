@@ -23,11 +23,9 @@ struct CObject;
 // IVP classes that retail's exported PhyCollisionStateManager names spell at global scope:
 //   ?mindist_entered_volume@PhyCollisionStateManager@PhySys@@UAEXPAVIVP_Controller_Phantom@@PAVIVP_Mindist_Base@@@Z
 //   ?get_other_object@PhyCollisionStateManager@PhySys@@IAEPAVIVP_Real_Object@@PAVIVP_Mindist_Base@@@Z
-// Only the names are needed here: IVP_Mindist_Base is in src/IVP/ivp_collision/ivp_mindist.h,
-// IVP_Controller_Phantom in src/include/IVP/ivp_phantom.h.
-class IVP_Real_Object;
+// IVP_Controller_Phantom comes from IVP/ivp_phantom.h and IVP_Real_Object from PhySys.h; only the
+// name of IVP_Mindist_Base is needed here (src/IVP/ivp_collision/ivp_mindist.h defines it).
 class IVP_Mindist_Base;
-class IVP_Controller_Phantom;
 
 namespace PhySys
 {

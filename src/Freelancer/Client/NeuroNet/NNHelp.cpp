@@ -44,7 +44,7 @@
 
 #include "Common/Archetype.h"       // Archetype::GetEquipment / GetShip
 #include "Common/Object.h"         // CObject
-#include "Common/GoodList.h"           // GoodList, GoodInfo, BaseDataList_get, Good2Arch
+#include "Common/GoodList.h"           // GoodList, CGoodInfo, Good2Arch
 #include "Common/IObjInspectImpl.h"           // IObjRW, IObjInspectImpl
 #include "Common/FLIDMaker.h"              // CreateID
 #include "Common/Reputation.h"      // Reputation::Vibe::GetAffiliation / GetInfocard,

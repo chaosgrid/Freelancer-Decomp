@@ -67,7 +67,6 @@
 #include "Common/DamageList.h"    // DamageList, DamageEntry
 #include "Common/EquipDesc.h"     // EquipDesc, EquipDescVector
 #include "Common/FLIDMaker.h"         // ID_String
-#include "Common/CmnMisc.h"
 #include "Common/PhySys.h"     // Quaternion
 
 // The objects the fill functions below read, by pointer.

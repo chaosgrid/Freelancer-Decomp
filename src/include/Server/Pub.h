@@ -1,12 +1,10 @@
 // The shared Server.dll interface: the declarations behind its pub:: exports (GF, System, Zone,
-// Market, Audio, Phantom, AI, Player, SpaceObj) and CPlayerGroup. CRemotePhysicsSimulation is in
-// Common/RemotePhysics.h.
+// Market, Audio, Phantom, AI, Player, SpaceObj) and CPlayerGroup.
 //
-// The types must match the retail mangled names exactly. CRemotePhysicsSimulation is emitted by
-// retail into Common.dll, Server.dll and freelancer.exe alike (see Exports.h). Content.dll
-// and FLServer.exe call these exports.
+// The types must match the retail mangled names exactly. Content.dll and FLServer.exe call
+// these exports.
 //
-// Retail: Server.dll, pub:: exports; Common.dll, CRemotePhysicsSimulation.
+// Retail: Server.dll, pub:: exports.
 
 #pragma once
 
@@ -14,13 +12,11 @@
 #include "Common/MetaList.h"
 #include "Common/Exports.h"
 #include "Exports.h"
-#include "Common/BaseProperties.h"
+#include "Common/FixedString.h" // FixedString (pub::TranslateSystemToMsgIDPrefix and its two siblings)
 #include "Common/FLIDMaker.h"   // IDString (ConnectionEnumerator)
-#include <cmath>
-#include <new>
+#include "Common/FmtStr.h"      // FmtStr (MissionObjective by value)
+#include <windows.h>            // HINSTANCE (pub::DLLLoadLibrary)
 #include <string>
-#include <cstring>
-#include <cwchar>
 #include <vector>
 #include <map>
 #include <list>
@@ -33,8 +29,8 @@
 
 // Global types used in Server.dll exports
 struct FmtStr;
-struct CBaseHint;
-struct AmbientScriptDescription;
+struct CBaseHint; // BaseProperties.h (pub::Player::LoadHint)
+struct AmbientScriptDescription; // BaseProperties.h (pub::GF::AmbientScriptCreate)
 struct CharacterBehaviorDescription; // IObjInspectImpl.h (pub::GF::CharacterBehaviorCreate)
 struct NewsBroadcastDescription; // BaseProperties.h (pub::GF::NewsBroadcastCreate)
 struct MissionVendorOfferDescription; // BaseProperties.h (pub::GF::MissionVendorOfferCreate)
@@ -42,8 +38,7 @@ struct EquipDescVector; // EquipDesc.h (pub::GetLoadout / pub::Player::SetShipAn
 struct IObjDB;  // IObjDB.h
 namespace pub { namespace AI { class Personality; } }  // Personality.h
 class Transform;
-struct IFileSystem;  // DACOM's file system (pub::GetDataPath)
-// AmbientScriptDescription / AmbientScriptProperties are defined in BaseProperties.h.
+struct IFileSystem;  // ReadFile.h (pub::GetDataPath)
 
 // MissionMessageType — used in Player::DisplayMissionMessage
 // The client (StoryStarOnMissionMessage, FUN_004b9c60) acts on the value: 0 and 1 queue the
@@ -379,19 +374,11 @@ SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID);
 } // namespace Zone
 } // namespace pub
 
-// IServer (92 slots), IChatServer, GetServerInterface / GetChatServerInterface and the three
-// chat hooks live in IServer.h, whose closure avoids Object.h so FLServer.exe's
-// MFC TUs can include it.
-
 // FUN_06d18ea0 (Server.dll internal, cdecl): format, wrap as StyleNode(Style) +
 // TextNode(text) rich text, encode into the chat command buffer and send it to Target from
 // the console id. Defined in src/Server/FLChatServer.cpp.
 void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
                                    const wchar_t* fmt, ...);
-
-// ci traits, CiString / CiWString, CAccount, PlayerDB and `Players` live in
-// PlayerDB.h (its closure avoids Object.h, so MFC TUs of FLServer.exe
-// can include it).
 
 // ============================================================================
 // SrvAsteroid

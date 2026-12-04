@@ -7,10 +7,7 @@
 
 #include "Transport.h"
 #include "Server/IServerTypes.h"
-// FmtStr::flatten / unflatten / ~FmtStr / Val::get_flattened_size are COMMON.DLL imports in
-// retail (.rdata:06db3008, 06db3094, 06db30dc, 06db30e0).
-#include "RPC/IClientArgs.h"   // ServerSetReputationInfo, Reputation::Relation
-#include "Common/CmnMisc.h"
+#include "RPC/IClientArgs.h"   // ServerLandInfo, ServerSystemSwitchOutInfo
 #include "Common/DamageList.h"     // DamageList, the DAMAGEOBJECT payload member
 
 #include <cstddef>

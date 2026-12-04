@@ -54,9 +54,10 @@
 // ===========================================================================
 
 #include "IServerTypes.h"   // CHARACTER_ID
-#include "Common/Costume.h"          // EquipDesc, CollisionGroupDesc, Costume, OwnerList<T>
-#include "Common/EquipDesc.h"
-#include "Common/MetaList.h"
+#include "Common/Archetype.h"   // CollisionGroupDesc
+#include "Common/Costume.h"     // Costume
+#include "Common/EquipDesc.h"   // EquipDescList
+#include "Common/MetaList.h"    // COwnerList
 
 #include <list>
 #include <string>

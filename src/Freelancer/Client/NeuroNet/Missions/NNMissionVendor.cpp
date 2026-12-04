@@ -27,6 +27,7 @@
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
 
+#include "Common/BaseProperties.h"  // MissionVendorProperties
 #include "DALib/DALib.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"      // IServer::MissionResponse

@@ -64,9 +64,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/Object.h"
 #include "Common/Archetype.h"
-// EquipDescList (Ship::Jettison), EquipDesc. DamageList (DamageList.h)
-// for GetDamageList below; Object.h already pulls it in, but say so.
-#include "Common/CmnMisc.h"
+#include "Common/DamageList.h"  // DamageList (m_PendingDamage by value)
 #include "Server/Exports.h"
 #include "Server/SpaceObjInfo.h"   // DestroyType (GameObject::destroy Kind)
 #include "Server/GameObjectEvents.h"

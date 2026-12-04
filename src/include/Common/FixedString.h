@@ -1,14 +1,11 @@
 // TString<N>: the fixed-size string of Common.dll, a length at +0 and N characters.
 //
-// On its own so that a header that needs only the string (Universe.h) does not have to pull
-// Reputation.h and, through it, <windows.h>.
+// On its own so that a header that needs only the string (Universe.h) does not have to include
+// Reputation.h.
 //
 // Retail: Common.dll, template TString (mangled ?$TString@$0BA@ for N = 16).
 
 #pragma once
-
-// TString<N> on its own so a header that only needs the fixed-size string (Universe.h)
-// does not have to pull Reputation.h and, through it, <windows.h>.
 
 #include <cstring>
 

@@ -15,6 +15,9 @@
 // See docs/re/common_physys.md.
 
 #include "Archetype.h"
+// Object.h itself needs CBase, the object archetypes and IObjDB only by pointer; the next three
+// lines serve the files that include it (the object subclass headers and most Common TUs use
+// the definitions through it).
 #include "BaseProperties.h"
 #include "EqObjArchetype.h"
 #include "IObjDB.h"
@@ -42,8 +45,6 @@ namespace PhySys
 #include <set>
 #include <vector>
 
-struct IObjDB;
-
 // One CObject::m_PartMap element (0xc bytes, stride read off part_to_inst .text:0627d1e0 and
 // FUN_0628f700): the part id (hardpoint CRC), its engine instance, and the is_shield_part
 // flag in the low byte of the third word (is_shield_part reads, flag_part_as_shield writes
@@ -55,12 +56,6 @@ struct PartMapEntry
     unsigned char shieldPart;          // +0x08 (+0x09..+0x0b: alignment, no reader)
 };
 static_assert(sizeof(PartMapEntry) == 0xc, "FPartMapEntry is 0xc bytes");
-
-namespace Archetype
-{
-    struct CRootArchetype;
-    struct CShipArchetype;
-}
 
 // EngineObject ctor 0xa98a0. Prefix of every CObject. sizeof 0x4c. Retail spells it a struct
 // (??4EngineObject@@QAEAAU0@ABU0@@Z) and keeps every IEngineInstance override private

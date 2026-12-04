@@ -1,6 +1,6 @@
 // The object interfaces of Common.dll: IObjAffect, IObjRW and their implementation
-// IObjInspectImpl; it also gathers IObjInspect.h (IObjInspect), TargetManager.h,
-// IBehaviorManager.h and ScriptBehavior.h.
+// IObjInspectImpl; it also gathers IObjInspect.h (IObjInspect) and SystemManager.h, which
+// brings TargetManager.h and IBehaviorManager.h.
 //
 // IObjInspect is the read side through which the AI and the HUD look at an object, IObjAffect the
 // write side (requests and events), IObjRW both. IBehaviorManager owns a ship's behaviors and
@@ -12,15 +12,13 @@
 
 #include "Exports.h"
 
-// Common.dll IFACE batch — IObjInspectImpl, IBehaviorManager, ScriptBehavior,
-// BehaviorTypes, IAction.
-
 #include "Object.h"
 #include "Equip.h"
-// SystemManager.h is included further down, right after TargetManager: SystemManager
-// embeds a TargetManager at +0x142C, and TargetManager derives from
-// IObjInspect::SubtargetEnumerator, so the header can only be read once IObjInspect and
-// TargetManager exist. Everything above that point needs SystemManager only by pointer.
+// SystemManager.h includes this header back, so when this header is read first, SystemManager.h
+// and the headers it includes see only what stands above its include line. It is included
+// further down, after IObjInspect.h and Ship.h: SystemManager embeds a TargetManager at +0x142C
+// (TargetManager.h), and TargetManager derives from IObjInspect::SubtargetEnumerator.
+// Everything above that point needs SystemManager only by pointer.
 
 #include <cstddef>
 
@@ -32,7 +30,7 @@ class PathfindManager; // PathfindManager.h -- IBehaviorManager+0x0C
 #include "Ship.h"
 
 
-// Needs IObjInspect and TargetManager complete (SystemManager+0x142C); see the note at the
+// Needs IObjInspect complete (the TargetManager at SystemManager+0x142C); see the note at the
 // top of this file.
 #include "SystemManager.h"
 

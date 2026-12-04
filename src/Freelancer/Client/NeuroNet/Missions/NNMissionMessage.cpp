@@ -35,7 +35,7 @@
 #include "Interface/Controls/NNTextControl.h"
 
 #include "Common/Object.h"         // CObject::m_ObjectClass
-#include "Common/GoodList.h"           // Arch2Good / Good2Arch, EquipDesc, CBase
+#include "Common/GoodList.h"           // Arch2Good / Good2Arch, EquipDesc
 #include "Common/IObjInspectImpl.h"           // IObjRW, IObjAffect::slot_38
 #include "Server/Pub.h"
 #include "Server/IServer.h"      // IServer::PopUpDialog (slot 74)

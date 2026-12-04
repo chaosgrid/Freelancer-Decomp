@@ -9,6 +9,7 @@
 #pragma once
 
 #include "Core/ContentPlayerState.h"
+#include "Common/Costume.h"  // Costume (m_SpeakerCostume by value)
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "Common/Reputation.h"

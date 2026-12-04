@@ -33,7 +33,7 @@
 
 #include "Common/Archetype.h"
 #include "Common/EqObjArchetype.h"
-#include "Common/GoodList.h"           // EquipDesc, EquipDescList, GoodInfo, BaseData, Arch2Good
+#include "Common/GoodList.h"           // EquipDesc, EquipDescList, CGoodInfo, Arch2Good
 #include "Common/FLIDMaker.h"              // CreateID
 #include "Resources/StringIDs.h"
 #include "Port/BitCast.h"

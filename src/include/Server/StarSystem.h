@@ -15,7 +15,6 @@
 #include "Common/IObjDB.h"
 #include "Common/MetaList.h"
 #include "Exports.h"
-#include "Pub.h"
 // CRemotePhysicsSimulation. The tracked record embeds one BY VALUE, so the
 // definition has to be visible here and not only in the .cpp -- see the
 // tracker comment below for the `LEA ECX,[ESI + 0x8]` that settles it.
@@ -55,7 +54,6 @@ struct ExplosionDamageEvent;
 struct FLootRecord;   // GameObjectEvents.h, the 0x6c-byte loot element
 struct ServerLaunchRecord;  // SrvGameObject.h, the ServerEquip launch record (0x54)
 struct ServerBulletRecord;  // SrvGameObject.h, SrvGun::LaunchBullets' record (0x48)
-struct CommonUpdateObjectInfo;  // IClientArgs.h, the IClient SendCommonUpdateObject argument (0x2c)
 
 // The record GameObject::OnCollision (+0x1a4, .text:06ceeab3 .. 06ceeae6) builds
 // on its stack and StarSystem::CollisionDamage (FUN_06d0d730) reads: the

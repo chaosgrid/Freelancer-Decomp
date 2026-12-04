@@ -96,11 +96,14 @@
     <ClInclude Include="..\include\Common\RoomData.h" />
     <ClInclude Include="..\include\Common\BaseProperties.h" />
     <ClInclude Include="..\include\Common\EquipDesc.h" />
+    <ClInclude Include="..\include\Common\WeightedVector.h" />
     <ClInclude Include="..\include\Common\GoodList.h" />
+    <ClInclude Include="..\include\Common\MetaList.h" />
     <ClInclude Include="..\include\Common\BaseData.h" />
     <ClInclude Include="..\include\Common\Loadout.h" />
     <ClInclude Include="..\include\Common\Constants.h" />
     <ClInclude Include="..\include\Common\Reputation.h" />
+    <ClInclude Include="..\include\Common\FixedString.h" />
     <ClInclude Include="..\include\Common\Costume.h" />
     <ClInclude Include="..\include\Common\Fuse.h" />
     <ClInclude Include="..\include\Common\PetalInterfaceDatabase.h" />
@@ -111,8 +114,10 @@
     <ClInclude Include="..\include\Common\ICliObjFactory.h" />
     <ClInclude Include="..\include\Common\Csys.h" />
     <ClInclude Include="..\include\Common\PhySys.h" />
+    <ClInclude Include="..\include\Common\PhyCollisionStateManager.h" />
     <ClInclude Include="..\include\Common\RemotePhysics.h" />
     <ClInclude Include="..\include\Common\Object.h" />
+    <ClInclude Include="..\include\Common\IObjDB.h" />
     <ClInclude Include="..\include\Common\Simple.h" />
     <ClInclude Include="..\include\Common\Projectile.h" />
     <ClInclude Include="..\include\Common\Loot.h" />
@@ -123,6 +128,7 @@
     <ClInclude Include="..\include\Common\DeadReckonedVector.h" />
     <ClInclude Include="..\include\Common\ArchGroupManager.h" />
     <ClInclude Include="..\include\Common\Hierarchy.h" />
+    <ClInclude Include="..\include\Common\AnimDB.h" />
     <ClInclude Include="..\include\Common\CheapSet.h" />
     <ClInclude Include="..\include\Common\AsteroidSystem.h" />
     <ClInclude Include="..\include\Common\PhyArch.h" />
@@ -150,6 +156,7 @@
     <ClInclude Include="..\include\Common\IBehaviorManager.h" />
     <ClInclude Include="..\include\Common\ScriptBehavior.h" />
     <ClInclude Include="..\include\Common\SystemManager.h" />
+    <ClInclude Include="..\include\Common\PathfindManager.h" />
     <ClInclude Include="..\include\Common\RepairManager.h" />
     <ClInclude Include="..\include\Common\PubAI.h" />
     <ClInclude Include="..\include\Common\PubTypes.h" />
