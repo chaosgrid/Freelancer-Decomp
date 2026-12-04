@@ -93,12 +93,12 @@ void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const GoTradelane
 
 void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
                                           unsigned int tradelaneRing1, unsigned int tradelaneRing2) {
-    CStopTradeLanePacket* typed = nullptr;
-    if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_STOPTRADELANE, &typed) == 0)
+    CStopTradeLanePacket* packet = nullptr;
+    if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_STOPTRADELANE, &packet) == 0)
     {
         // Retail ignores the last two arguments; the constructor zeroes both rings.
-        typed->m_ShipID = shipID;
-        PushToClient(clientID, typed);
+        packet->m_ShipID = shipID;
+        PushToClient(clientID, packet);
     }
 }
 

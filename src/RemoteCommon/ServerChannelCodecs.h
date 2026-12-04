@@ -1,8 +1,7 @@
 // The server packets' part of the wire codec: the helpers shared by the packets of the two
 // remote DLLs, the create-object block shared by CREATESHIP and CREATESOLAR, and the blob
-// packet template. The packet classes of the three id
-// ranges are declared in ServerChannelCodecs01To1F.h, ServerChannelCodecs20To3F.h and
-// ServerChannelCodecs40To5B.h.
+// packet template. The packet classes of the three id ranges are declared in
+// ServerChannelCodecs01To1F.h, ServerChannelCodecs20To3F.h and ServerChannelCodecs40To5B.h.
 //
 // Compiled separately into RemoteClient.dll and RemoteServer.dll; legacy packet bodies remain
 // module-specific. The create-object block and the quantizers are described below.

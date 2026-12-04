@@ -72,16 +72,17 @@ CPacketFactory::~CPacketFactory() {
     }
 }
 
-// RC 06b3b220: lower_bound and a hinted insert; the name is assigned without a null test.
+// RC 06b3b220, RS 06be14f0 (the same code): a find of the id (0x42 when it is in the map), a new
+// 0x14-byte record with the factory field zeroed, the factory and the name assigned (no null test
+// of the name), then the record stored through the map's operator[].
 int CPacketFactory::RegisterType(unsigned int packetID, const char* name, PacketFactoryFn factory) {
-    std::map<unsigned int, PacketTypeInfo*>::iterator it = m_Types.lower_bound(packetID);
-    if (it != m_Types.end() && it->first == packetID) {
+    if (m_Types.find(packetID) != m_Types.end()) {
         return PACKET_REGISTER_DUPLICATE;
     }
-    PacketTypeInfo* info = new PacketTypeInfo;
+    PacketTypeInfo* info = new PacketTypeInfo();
     info->factory = factory;
     info->name = name;
-    m_Types.insert(it, std::map<unsigned int, PacketTypeInfo*>::value_type(packetID, info));
+    m_Types[packetID] = info;
     return 0;
 }
 
