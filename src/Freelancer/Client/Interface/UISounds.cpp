@@ -126,8 +126,9 @@ void PlayUISoundSlotFlag1(unsigned int slot)
         g_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
         AcquireClientSoundArch(g_UISoundTable[slot]);
     }
-    unsigned key[6] = {0, 1, 0, 0, 0, 0};
-    PlayClientSoundArchIfIdle(g_UISoundTable[slot], key, nullptr);
+    SoundPlayKey key = {};
+    key.flags = 1;
+    PlayClientSoundArchIfIdle(g_UISoundTable[slot], &key, nullptr);
 }
 
 void PlayOrRewindUISoundSlot(unsigned int slot)

@@ -84,12 +84,12 @@ namespace
         {
             return;
         }
-        // The play key: dword 1 takes the entry's flag in bit 2. Deviation: retail leaves bits
-        // 3..31 of dword 1 as stack garbage; the port has 0. Dwords 0, 2..5 are 0.
-        unsigned playKey[6] = {};
-        playKey[1] = (unsigned)((m_KeyBit2 << 2) & 4);
+        // The play key: the flags take the entry's flag in bit 2. Deviation: retail leaves bits
+        // 3..31 of the flags as stack garbage; the port has 0. The other fields are 0.
+        SoundPlayKey playKey = {};
+        playKey.flags = (unsigned)((m_KeyBit2 << 2) & 4);
         ISoundSource* handle = nullptr;
-        PlayClientSoundArchIfIdle(msg, playKey, &handle);
+        PlayClientSoundArchIfIdle(msg, &playKey, &handle);
         // FUN_004285f0 writes the out pointer only when it starts a source.
         if (handle != nullptr)
         {

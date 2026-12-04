@@ -79,19 +79,37 @@ ISoundSource* CreateClientEquipSoundEmitter(Archetype::ISound* arch);
 // FUN_004291c0).
 Archetype::ISound* GetClientEquipSoundEmitterArch(ISoundSource* emitter);
 
-// FUN_00428680. PlayKey flags at +4.
-unsigned char PlayClientSoundArch(Archetype::ISound* arch, unsigned* playKey, ISoundSource** outHandle,
-                                  unsigned char altStart);
+// The play key PlayClientSoundArch (FUN_00428680) reads. Callers build it on the stack.
+struct SoundPlayKey
+{
+    unsigned offset;      // +0x00 the start offset handed to the source's Start
+    unsigned flags;       // +0x04 low byte: bit 0 loop, bit 1 spatial, bit 2 streamer; bit 3 is
+                          //       copied into the source's flag bit 1
+    Vector position;      // +0x08 handed to the source's SetPosition (slot 35, +0x8c)
+    float attenuationDB;  // +0x14 copied as bits into the source (+0x1c)
+};
+
+// The flag byte of a SoundPlayKey from three values of which only bit 0 counts: retail's three
+// bit-field inserts into a byte whose low three bits are clear.
+inline unsigned MakeSoundKeyFlags(unsigned streamer, unsigned spatial, unsigned loop)
+{
+    return ((streamer & 1) << 2) | ((spatial & 1) << 1) | (loop & 1);
+}
+
+// FUN_00428680. A null key plays unpositioned from offset 0 with the source's own flags.
+unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
+                                  ISoundSource** outHandle, unsigned char altStart);
 // FUN_0042a2a0 (Sound::StreamedSource) -- restart a streamed source on Arch at Offset and kick
 // its stream. Caller: the Gf script's streamed sound events (FGfScript::PlayStreamedSoundEvent,
 // FUN_0044f610). The answer is only whether the source holds a stream handle.
 unsigned char RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound* arch, int offset);
 // FUN_004285f0(Arch, PlayKey, OutHandle): if any live source already plays Arch, return 0;
 // otherwise FUN_00428680(Arch, PlayKey, OutHandle, 0).
-unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* arch, unsigned* playKey, ISoundSource** outHandle);
+unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* playKey,
+                                        ISoundSource** outHandle);
 // FUN_00428640(Arch, PlayKey, OutHandle): the first live source playing Arch is rewound through
 // vt+0x64 SetStartOffset(0); with none, FUN_00428680(Arch, PlayKey, OutHandle, 0).
-void PlayOrRewindClientSoundArch(Archetype::ISound* arch, unsigned* playKey, ISoundSource** outHandle);
+void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey, ISoundSource** outHandle);
 // FUN_004285c0(Arch): every live source whose +0x18 is Arch gets vt+0x60 (Stop); the next
 // node is read before the call.
 void StopClientSoundArch(Archetype::ISound* arch);

@@ -2253,17 +2253,15 @@ namespace
         if (id.IsEmpty())
             return 0;
 
-        unsigned playKey[6];
-        playKey[0] = 0;
-        playKey[1] = 4u | (flags & 1);
-        playKey[2] = 0;
-        playKey[3] = 0;
-        playKey[4] = 0;
-        playKey[5] = BitCast<unsigned>(silenceFloat); // key +0x14
+        SoundPlayKey playKey;
+        playKey.offset = 0;
+        playKey.flags = 4u | (flags & 1);
+        playKey.position = {0.0f, 0.0f, 0.0f};
+        playKey.attenuationDB = silenceFloat;
 
         ISoundSource* handle = nullptr;
         Archetype::ISound* const arch = LookupClientSoundArch(&id);
-        if (PlayClientSoundArch(arch, playKey, &handle, 0) == 0)
+        if (PlayClientSoundArch(arch, &playKey, &handle, 0) == 0)
             return 0;
         CStreamedSource* const source =
             static_cast<CStreamedSource*>(handle);
@@ -2767,8 +2765,8 @@ Archetype::ISound* GetClientEquipSoundEmitterArch(ISoundSource* emitter)
     return static_cast<CEquipSoundEmitter*>(emitter)->m_EmitterArch;
 }
 
-unsigned char PlayClientSoundArch(Archetype::ISound* arch, unsigned* playKey, ISoundSource** outHandle,
-                                  unsigned char altStart)
+unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
+                                  ISoundSource** outHandle, unsigned char altStart)
 {
     // FUN_00428680 (cdecl). Arch is a SoundImpl or a VoiceMsg (HUD_Comm): table calls only.
     Archetype::ISound* const soundArch = arch;
@@ -2776,9 +2774,9 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, unsigned* playKey, IS
         return 0;
 
     // Each pool is Heap::Malloc'd directly; a null block skips the constructor and retail then
-    // faults on the flag byte -- there is no failure path.
+    // faults on the flag byte -- there is no failure path. Only the key's flag byte is read.
     unsigned char const* const keyFlags =
-        playKey != nullptr ? reinterpret_cast<unsigned char const*>(&playKey[1]) : nullptr;
+        playKey != nullptr ? reinterpret_cast<unsigned char const*>(&playKey->flags) : nullptr;
     CSoundSource* source = nullptr;
     if (soundArch->IsStreamer() != 0 || (keyFlags != nullptr && (*keyFlags & 4) != 0))
     {
@@ -2796,20 +2794,21 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, unsigned* playKey, IS
         source = new (block) CSoundSource(1, BlockFlagByte(block));
     }
 
-    // With a key: flag bit 1 = key bit 3, bit 0 = key bit 0, +0x1c = key +0x14, then slot 35
-    // with key +0x08 (Source3D: the world position; the other two tables: a do-nothing).
+    // With a key: flag bit 1 = key bit 3, bit 0 = key bit 0, +0x1c = the key's attenuation,
+    // then slot 35 with the key's position (Source3D: the world position; the other two
+    // tables: a do-nothing). Slot 35 takes a non-const pointer and only reads it.
     if (playKey != nullptr)
     {
         unsigned char bits = source->m_Flags;
         bits = (unsigned char)((((*keyFlags >> 2) ^ bits) & 2u) ^ bits);
         bits = (unsigned char)(((*keyFlags ^ bits) & 1u) ^ bits);
         source->m_Flags = bits;
-        BitCopy(source->m_AttenuationDB, playKey[5]);
-        source->SetPosition(&playKey[2]);
+        BitCopy(source->m_AttenuationDB, playKey->attenuationDB);
+        source->SetPosition(const_cast<Vector*>(&playKey->position));
     }
     source->m_Pitch = soundArch->GetRandomPitch();
 
-    int const extra = playKey != nullptr ? (int)playKey[0] : 0;
+    int const extra = playKey != nullptr ? (int)playKey->offset : 0;
     unsigned char ok = 0;
     if (altStart == 0)
         ok = source->Start(soundArch, extra);
@@ -2832,7 +2831,8 @@ unsigned char RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound
     return static_cast<CStreamedSource*>(handle)->Restart(arch, offset);
 }
 
-unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* arch, unsigned* playKey, ISoundSource** outHandle)
+unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* playKey,
+                                        ISoundSource** outHandle)
 {
     // FUN_004285f0.
     int count = 0;
@@ -2847,7 +2847,7 @@ unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* arch, unsigned* playK
     return PlayClientSoundArch(arch, playKey, outHandle, 0);
 }
 
-void PlayOrRewindClientSoundArch(Archetype::ISound* arch, unsigned* playKey, ISoundSource** outHandle)
+void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey, ISoundSource** outHandle)
 {
     // FUN_00428640.
     PlayingSourceNode* const head = g_PlayingSources.head;

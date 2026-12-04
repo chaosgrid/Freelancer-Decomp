@@ -113,19 +113,6 @@ namespace
             return;
         Archetype::CliObjRecomputeLODPickExplicit(companion, handle, nullptr, false);
     }
-
-    // The sound play key FUN_00447f90 builds on the stack (0x18 bytes, FUN_00428680's layout:
-    // offset, flags, the position, +0x14).
-    struct EngineSoundKey
-    {
-        unsigned offset;    // +0x00 0
-        unsigned flags;     // +0x04 low byte (garbage & 0xf8) | 3: looping, spatial
-        Vector pos;       // +0x08 the hardpoint instance's position
-        // +0x14 the source's attenuation in dB: a float's bits (0 = 0.0). Declared unsigned
-        // because a float member set to 0.0f compiles to a different instruction sequence in
-        // StartEngineSound than the plain integer store of 0.
-        unsigned attenuationDB;
-    };
 }
 
 // FUN_00447be0.
@@ -591,26 +578,24 @@ void CObjectShip::StartEngineSound()
             // bits 3..7 of the flag byte from an unwritten stack slot; the port writes 0.
             ObjectShipEngineSound& loop = m_LoopSounds[index];
             const Vector* const loopAt = DALib::g_Engine->GetInstancePosition(loop.instance);
-            EngineSoundKey loopKey;
+            SoundPlayKey loopKey;
             loopKey.offset = 0;
             loopKey.flags = 3;
-            loopKey.pos = *loopAt;
-            loopKey.attenuationDB = 0;
+            loopKey.position = *loopAt;
+            loopKey.attenuationDB = 0.0f;
             PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineCharacterLoopSound(companion)),
-                                reinterpret_cast<unsigned*>(&loopKey),
-                                &loop.source, 0);
+                                &loopKey, &loop.source, 0);
 
             // rumble_sound (+0x60), the same way.
             ObjectShipEngineSound& rumble = m_RumbleSounds[index];
             const Vector* const rumbleAt = DALib::g_Engine->GetInstancePosition(rumble.instance);
-            EngineSoundKey rumbleKey;
+            SoundPlayKey rumbleKey;
             rumbleKey.offset = 0;
             rumbleKey.flags = 3;
-            rumbleKey.pos = *rumbleAt;
-            rumbleKey.attenuationDB = 0;
+            rumbleKey.position = *rumbleAt;
+            rumbleKey.attenuationDB = 0.0f;
             PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineRumbleSound(companion)),
-                                reinterpret_cast<unsigned*>(&rumbleKey),
-                                &rumble.source, 0);
+                                &rumbleKey, &rumble.source, 0);
         }
     }
 }

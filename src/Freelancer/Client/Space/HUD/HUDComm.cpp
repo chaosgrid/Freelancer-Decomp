@@ -184,7 +184,7 @@ namespace
 
     // FUN_00428680 on a VoiceMsg archetype: retail passes the VoiceMsg itself (an
     // Archetype::ISound) as the sound archetype, with the alternate-start byte 0.
-    unsigned char PlayVoiceMsgArch(CVoiceMsg* msg, unsigned* playKey, ISoundSource** outSource)
+    unsigned char PlayVoiceMsgArch(CVoiceMsg* msg, SoundPlayKey const* playKey, ISoundSource** outSource)
     {
         ISoundSource* handle = nullptr;
         unsigned char const ok = PlayClientSoundArch(msg, playKey, &handle, 0);
@@ -613,11 +613,10 @@ bool CommVoice::PlayLine(CommLine* line)
     // FUN_004cbfc0. The play key: +0 = 0, +4 flags with bits 0/1 cleared and bit 2 from +0x15
     // (retail keeps whatever its frame held in bits 3..31; the port has 0 there), +8/+0xc/+0x10
     // = 0, +0x14 = the attenuation.
-    unsigned playKey[6] = {};
-    playKey[1] = (unsigned)((m_KeyBit2 << 2) & 4);
-    float const keyAttenuation = (float)((double)m_Attenuation + m_DuckDB);
-    playKey[5] = BitCast<unsigned>(keyAttenuation);
-    if (PlayVoiceMsgArch(line->msg, playKey, &line->source) != 0)
+    SoundPlayKey playKey = {};
+    playKey.flags = (unsigned)((m_KeyBit2 << 2) & 4);
+    playKey.attenuationDB = (float)((double)m_Attenuation + m_DuckDB);
+    if (PlayVoiceMsgArch(line->msg, &playKey, &line->source) != 0)
     {
         SetClientSoundSourceType(line->source, SOUND_SOURCE_VOICE);
         line->source->SetAttenuation(

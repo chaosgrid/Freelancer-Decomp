@@ -936,14 +936,14 @@ namespace
 
     // The play key FUN_00428680 gets from both shield sounds: +0 zero, +4 the flag byte with
     // its low three bits cleared and bit 1 set (positional; the upper bits are whatever the
-    // stack held in retail, zero here), +8 the position, +0x14 zero.
+    // stack held in retail, zero here), +8 the position, +0x14 zero. Pos is the position of
+    // the shield's world frame, copied as it is.
     void CliShieldPlayAt(Archetype::ISound* sound, float const* pos)
     {
-        unsigned key[6] = {0u, 2u, 0u, 0u, 0u, 0u};
-        key[2] = BitCast<unsigned>(pos[0]);
-        key[3] = BitCast<unsigned>(pos[1]);
-        key[4] = BitCast<unsigned>(pos[2]);
-        PlayClientSoundArch(sound, key, nullptr, 0);
+        SoundPlayKey key = {};
+        key.flags = 2;
+        key.position = *reinterpret_cast<Vector const*>(pos);
+        PlayClientSoundArch(sound, &key, nullptr, 0);
     }
 
     // The shield's world frame: its root part's engine transform (no test of the cast).
@@ -2002,11 +2002,10 @@ namespace
             // The complete sound at the tractor's source (no cast), positional (the key's upper
             // flag bits are stack garbage in retail, zero here); no test of the archetype.
             Vector const source = static_cast<CETractor*>(m_Equip)->GetSourcePos();
-            unsigned key[6] = {0u, 2u, 0u, 0u, 0u, 0u};
-            key[2] = BitCast<unsigned>(source.x);
-            key[3] = BitCast<unsigned>(source.y);
-            key[4] = BitCast<unsigned>(source.z);
-            PlayClientSoundArch(m_CompleteSound, key, nullptr, 0);
+            SoundPlayKey key = {};
+            key.flags = 2;
+            key.position = source;
+            PlayClientSoundArch(m_CompleteSound, &key, nullptr, 0);
             m_Host->m_EffectList.Remove(&m_BeamCompanion);
             m_Host->m_EffectList.Remove(&m_OperatingCompanion);
             break;

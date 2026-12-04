@@ -49,29 +49,6 @@
 #include <math.h>
 #include <string.h>
 
-namespace
-{
-    // The play key FUN_00428680 takes (six dwords; flags byte at +4: bit 0 loop, bit 1 spatial,
-    // bit 2 streamer).
-    struct ScriptSoundKey
-    {
-        unsigned offset;
-        unsigned flags;
-        unsigned rest[4];
-    };
-
-    unsigned char MakeKeyFlags(unsigned char streamer, unsigned char spatial,
-                               unsigned char loop)
-    {
-        // Retail's three bit-field inserts into a byte whose low three bits were cleared.
-        unsigned char flags = 0;
-        flags = (unsigned char)(flags ^ (((streamer << 2) ^ flags) & 4));
-        flags = (unsigned char)(flags ^ (((spatial << 1) ^ flags) & 2));
-        flags = (unsigned char)(flags ^ ((loop ^ flags) & 1));
-        return flags;
-    }
-}
-
 // =========================================================================================
 // GFScript
 // =========================================================================================
@@ -234,12 +211,10 @@ void GFScript::StartScriptSounds()
             }
             else
             {
-                ScriptSoundKey key;
-                memset(&key, 0, sizeof(key));
-                key.flags = MakeKeyFlags(arch->IsStreamer(), node.spatial, node.loop);
+                SoundPlayKey key = {};
+                key.flags = MakeSoundKeyFlags(arch->IsStreamer(), node.spatial, node.loop);
                 ISoundSource* handle = nullptr;
-                PlayClientSoundArch(arch, reinterpret_cast<unsigned*>(&key),
-                                    &handle, 1);
+                PlayClientSoundArch(arch, &key, &handle, 1);
                 node.handle = handle;
             }
         }
@@ -335,11 +310,10 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
         return result;
 
     Archetype::ISound* const arch = local.arch;
-    ScriptSoundKey key;
-    memset(&key, 0, sizeof(key));
-    key.flags = MakeKeyFlags(arch->IsStreamer(), local.spatial, local.loop);
+    SoundPlayKey key = {};
+    key.flags = MakeSoundKeyFlags(arch->IsStreamer(), local.spatial, local.loop);
     key.offset = (unsigned)offset;
-    PlayClientSoundArch(arch, reinterpret_cast<unsigned*>(&key), &result, 0);
+    PlayClientSoundArch(arch, &key, &result, 0);
     return result;
 }
 
