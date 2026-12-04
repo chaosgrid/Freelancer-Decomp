@@ -488,18 +488,8 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     int result;
     if (loot->m_RelPos != 0)
     {
-        // The anchor (GetLabelObjectID inlined); none: nothing is created.
-        unsigned int anchor = 0;
-        if (FindContentPlayerState(m_PlayerID) != nullptr && m_PlayerState->m_ShipObject != nullptr)
-        {
-            anchor = GetLabelShipID(&loot->m_RelPosObj);
-            if ((anchor & ID_VALUE_MASK) == 0)
-            {
-                anchor = GetLootID(&loot->m_RelPosObj);
-                if ((anchor & ID_VALUE_MASK) == 0)
-                    anchor = GetSolarID(&loot->m_RelPosObj);
-            }
-        }
+        // The anchor; none: nothing is created.
+        unsigned int const anchor = GetLabelObjectID(&loot->m_RelPosObj);
         if ((anchor & ID_VALUE_MASK) == 0)
             return;
         Vector anchorPosition;

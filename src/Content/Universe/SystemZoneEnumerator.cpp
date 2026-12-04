@@ -9,6 +9,7 @@
 #include "SystemZoneEnumerator.h"
 
 #include "Core/ContentInternal.h"
+#include "Core/IDLists.h"   // AppendUnique
 #include "Core/StaticIDs.h"   // TU64 static-init thunks
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
@@ -121,20 +122,6 @@ void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader
     }
 }
 
-namespace
-{
-    // Append Value unless Indices already holds it.
-    void AddUniqueIndex(std::vector<int>* indices, int value)
-    {
-        for (std::vector<int>::iterator it = indices->begin(); it != indices->end(); ++it)
-        {
-            if (*it == value)
-                return;
-        }
-        indices->insert(indices->end(), value);
-    }
-}
-
 // FUN_06fa7980.
 bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEncounters)
 {
@@ -168,11 +155,11 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
             // Label, then unique path indices from value 1 on.
             pathLabel->zoneID = m_ZoneID;
             pathLabel->label.m_ID = CreateID(reader->GetValueString(0));
-            AddUniqueIndex(&pathLabel->indices, reader->GetValueInt(1));
+            AppendUnique(&pathLabel->indices, reader->GetValueInt(1));
             unsigned int index = 2;
             while (!reader->IsValueEmpty(index))
             {
-                AddUniqueIndex(&pathLabel->indices, reader->GetValueInt(index));
+                AppendUnique(&pathLabel->indices, reader->GetValueInt(index));
                 ++index;
             }
         }

@@ -94,6 +94,17 @@ public:
     CRmParamText m_FailureText;                   // +0x88 node failure_text (FUN_06f9e1f0)
 };
 
+// RmRef (RandomMissionDB.h) interface of the offer: its ref-counted interface at +4.
+inline void RmRefAddRef(CRmOffer* object)
+{
+    object->AddRef();
+}
+
+inline void RmRefRelease(CRmOffer* object)
+{
+    object->Release();
+}
+
 // ---------------------------------------------------------------------------------------
 // Objectives of an offer component, keyed by objective id (retail 0x18 bytes, vtable
 // 06fbc6cc: [0] scalar deleting dtor FUN_06f89210; ctor FUN_06f891a0, dtor FUN_06f89230).

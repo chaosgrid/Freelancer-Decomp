@@ -1,6 +1,5 @@
-// The random-mission static databases: the story stage names, the rank to difficulty table,
-// the systems loaded for random missions, and the ship classes, ship mission properties and
-// solar formations.
+// The random-mission static databases: the rank to difficulty table, the systems loaded for
+// random missions, and the ship classes, ship mission properties and solar formations.
 //
 // Declared in RandomMissionDB.h. The bonus loot, killable solar and critical loot tables are in
 // RandomMissionLoot.cpp, CRandomMissionObject in RandomMissionObject.cpp, the random mission
@@ -11,8 +10,8 @@
 #include "RandomMissionDB.h"
 
 #include "RandomMission.h"
-#include "RandomMissionInternal.h"   // AppendUnique, AppendUniqueInt
 #include "Core/ContentInternal.h"
+#include "Core/IDLists.h"   // AppendUnique
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/Sort.h"        // ContentSort (VC6 std::sort, FUN_06f4a9f0's tail)
@@ -38,55 +37,6 @@
 #include <new>
 #include <string>
 #include <string.h>
-
-// ---------------------------------------------------------------------------------------
-// Story stage names -- retail .data PTR_s_base_0_rank_06fce5d0 (see ContentStageNames.h).
-// ---------------------------------------------------------------------------------------
-ContentStageName const g_ContentStageNames[43] = {
-    { "base_0_rank", 0x00 },
-    { "mission_01a_loaded", 0x01 },
-    { "mission_01a_accepted", 0x02 },
-    { "mission_01b_loaded", 0x03 },
-    { "mission_01b_accepted", 0x04 },
-    { "freetime_01_02", 0x05 },
-    { "mission_02_loaded", 0x07 },
-    { "mission_02_accepted", 0x08 },
-    { "freetime_02_03", 0x09 },
-    { "mission_03_loaded", 0x0a },
-    { "mission_03_accepted", 0x0b },
-    { "freetime_03_04", 0x0c },
-    { "mission_04_loaded", 0x0d },
-    { "mission_04_accepted", 0x0e },
-    { "freetime_04_05", 0x0f },
-    { "mission_05_loaded", 0x10 },
-    { "mission_05_accepted", 0x11 },
-    { "freetime_05_06", 0x12 },
-    { "mission_06_loaded", 0x13 },
-    { "mission_06_accepted", 0x14 },
-    { "freetime_06_07", 0x15 },
-    { "mission_07_loaded", 0x16 },
-    { "mission_07_accepted", 0x17 },
-    { "freetime_07_08", 0x18 },
-    { "mission_08_loaded", 0x19 },
-    { "mission_08_accepted", 0x1a },
-    { "freetime_08_09", 0x1b },
-    { "mission_09_loaded", 0x1c },
-    { "mission_09_accepted", 0x1d },
-    { "freetime_09_10", 0x1e },
-    { "mission_10_loaded", 0x1f },
-    { "mission_10_accepted", 0x20 },
-    { "freetime_10_11", 0x21 },
-    { "mission_11_loaded", 0x22 },
-    { "mission_11_accepted", 0x23 },
-    { "freetime_11_12", 0x24 },
-    { "mission_12_loaded", 0x25 },
-    { "mission_12_accepted", 0x26 },
-    { "freetime_12_13", 0x27 },
-    { "mission_13_loaded", 0x28 },
-    { "mission_13_accepted", 0x29 },
-    { "mission_end", 0x2a },
-    { nullptr, 0x00 },
-};
 
 // =======================================================================================
 // TU47 -- rank -> difficulty
@@ -117,17 +67,7 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
             record.stage = 0;
             record.difficulty = 0.0f;
 
-            char const* stageName = reader->GetValueString(0);
-            // All 43 entries, null names skipped.
-            for (int index = 0; index < 43; ++index)
-            {
-                if (g_ContentStageNames[index].name != nullptr &&
-                    _stricmp(stageName, g_ContentStageNames[index].name) == 0)
-                {
-                    lastStage = g_ContentStageNames[index].value;
-                    break;
-                }
-            }
+            lastStage = FindContentStageValue(reader->GetValueString(0), lastStage);
             record.stage = lastStage;
 
             // x87 compare order: 100.0 when the floored value is not below 100 (NaN
@@ -588,7 +528,7 @@ void RmSolarFormation::CollectOptionalSlotTypes(std::vector<int>* inOutTypes) co
     for (int index = 0; index < count; ++index)
     {
         if (m_Slots[index].mandatory == 0)
-            AppendUniqueInt(inOutTypes, m_Slots[index].solarType);
+            AppendUnique(inOutTypes, m_Slots[index].solarType);
     }
 }
 
@@ -599,7 +539,7 @@ void RmSolarFormation::CollectMandatorySlotTypes(std::vector<int>* inOutTypes) c
     for (int index = 0; index < count; ++index)
     {
         if (m_Slots[index].mandatory != 0)
-            AppendUniqueInt(inOutTypes, m_Slots[index].solarType);
+            AppendUnique(inOutTypes, m_Slots[index].solarType);
     }
 }
 

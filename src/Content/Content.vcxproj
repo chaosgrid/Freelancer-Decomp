@@ -89,7 +89,6 @@
     <ClInclude Include="Core\StaticIDs.h" />
     <ClInclude Include="Core\DefaultID.h" />
     <ClInclude Include="RandomMissions\RandomMissionDB.h" />
-    <ClInclude Include="RandomMissions\RandomMissionInternal.h" />
     <ClInclude Include="RandomMissions\RandomMissionLoot.h" />
     <ClInclude Include="Encounters\RandomEncounters.h" />
     <ClInclude Include="RandomMissions\RandomMissionRuntime.h" />
@@ -128,6 +127,8 @@
     <ClInclude Include="NPCs\Cargo.h" />
     <ClInclude Include="Missions\MissionObjList.h" />
     <ClInclude Include="Core\Sort.h" />
+    <ClInclude Include="Core\IDLists.h" />
+    <ClInclude Include="Core\RandomIndex.h" />
     <ClInclude Include="Comms\Gcs.h" />
     <ClInclude Include="Comms\GcsInternal.h" />
     <ClInclude Include="SpaceSupport\SpacePaths.h" />
@@ -151,6 +152,7 @@
     <ClCompile Include="Core\GameSupport.cpp" />
     <ClCompile Include="Core\GameTables.cpp" />
     <ClCompile Include="SpaceSupport\SpaceSupport.cpp" />
+    <ClCompile Include="SpaceSupport\GateLocks.cpp" />
     <ClCompile Include="Bases\BaseSupport.cpp" />
     <ClCompile Include="Bases\BasePop.cpp" />
     <ClCompile Include="Bases\GenericScripts.cpp" />
@@ -175,6 +177,7 @@
     <ClCompile Include="Missions\MissionCnd.cpp" />
     <ClCompile Include="Missions\MissionAct.cpp" />
     <ClCompile Include="Missions\MissionNag.cpp" />
+    <ClCompile Include="Core\ContentStageNames.cpp" />
     <ClCompile Include="RandomMissions\RandomMissionDB.cpp" />
     <ClCompile Include="RandomMissions\RandomMissionObject.cpp" />
     <ClCompile Include="RandomMissions\RandomMissionLoot.cpp" />

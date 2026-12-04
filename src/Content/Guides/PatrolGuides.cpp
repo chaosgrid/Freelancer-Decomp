@@ -7,6 +7,8 @@
 #include "NPCs/ContentShipBase.h"         // CContentShipBase
 #include "Core/ContentInternal.h"     // ObjectType
 #include "Core/ContentPlayerState.h"   // FindContentPlayerState(ByShip)
+#include "Core/IDLists.h"              // Contains, AppendUnique
+#include "Core/RandomIndex.h"
 #include "SpaceSupport/DockQueues.h"           // GetShipDockingTarget, CollectFormationMembers
 #include "NPCs/FactionProps.h"         // GetFactionProps
 #include "Comms/Gcs.h"                  // CGcsScanEvent, g_GcsConversations
@@ -35,12 +37,6 @@ namespace
         return static_cast<CContentShipBase*>(ship->GetSystem()->FindShip(id));
     }
 
-    // Retail's inline find over a vector<uint> (FUN_06eb5f30 and the open-coded loops).
-    bool ContainsID(std::vector<unsigned int> const& ids, unsigned int id)
-    {
-        return std::find(ids.begin(), ids.end(), id) != ids.end();
-    }
-
     // Every member's id not yet in Ids appended (FUN_06eb5770); retail then looks the id up
     // again and builds a {iterator, inserted} pair it never reads (FUN_06fa6e80).
     void AddMemberIDs(std::vector<unsigned int>* ids, std::vector<CContentShipBase*> const& members)
@@ -49,8 +45,7 @@ namespace
              member != members.end(); ++member)
         {
             unsigned int const memberID = (*member)->m_SpaceObjID;
-            if (!ContainsID(*ids, memberID))
-                ids->push_back(memberID);
+            AppendUnique(ids, memberID);
         }
     }
 
@@ -487,7 +482,7 @@ bool CCargoScanRoute::FindScanTarget()
     for (unsigned int index = 0; index < count; ++index)
     {
         unsigned int const objectID = objects[index];
-        if (ContainsID(m_ScannedIDs, objectID))
+        if (Contains(m_ScannedIDs, objectID))
             continue;
         if (m_Ship->m_SpaceObjID == objectID)
             continue;
@@ -598,7 +593,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
         // 06f0d6c6, 06f0db02.
         if (m_State != SCAN_TRACTORING && m_State != SCAN_COLLECTING)
             break;
-        if (!ContainsID(m_LootIDs, words[0]))
+        if (!Contains(m_LootIDs, words[0]))
             break;
         if (words[1] == m_Ship->m_SpaceObjID)
         {
@@ -659,8 +654,7 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
             break;
         if (words[2] != m_CargoGoodID)
             break;
-        if (!ContainsID(m_LootIDs, words[0]))
-            m_LootIDs.push_back(words[0]);                                // FUN_06f937c0
+        AppendUnique(&m_LootIDs, words[0]);                               // FUN_06f937c0
         if (m_State != SCAN_TRACTORING)
             break;
         // Here the occupied space is rounded to float first and divided in floating point,
@@ -1098,7 +1092,7 @@ void CPatrolGuide::Start()
             std::vector<int> points;
             m_Route->m_Path->GetObjectPointIndices(&m_TargetID2, &points);   // FUN_06f37d30
             int const count = (int)points.size();
-            m_Route->m_EndPoint = points[(std::rand() * count) / 32768];
+            m_Route->m_EndPoint = points[RandomIndex(count)];
             m_Route->m_State = PATROL_ROUTE_START;
             if (!m_Route->m_Path->m_Loop)
                 m_Route->m_Direction = -m_Route->m_Direction;

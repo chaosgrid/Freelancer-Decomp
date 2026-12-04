@@ -18,6 +18,7 @@
 #include "Universe/SystemInfo.h"
 #include "Core/StaticIDs.h"     // TU37's 16 static-init thunks 06f05d00-06f05ee0
 #include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
+#include "Core/RandomIndex.h"
 #include "Common/FLIDMaker.h"            // CreateID
 #include "Common/INIReader.h"
 #include "Server/Pub.h"        // pub::GetNicknameId, pub::SpaceObj, pub::Zone
@@ -308,7 +309,7 @@ void CTargetGuide::IssueDelayDirective()
 {
     RefHandle<CObjListDirective> directive;
     CreateObjListDirective(OBJLIST_DELAY, &directive.pointer);                      // FUN_06f24870
-    int const seconds = (std::rand() * 11) / 32768 + 20;
+    int const seconds = RandomIndex(11) + 20;
     CObjListDelay* delay = static_cast<CObjListDelay*>(directive.pointer);
     delay->SetDelay((float)(long long)seconds);
     delay->m_Op.m_Priority = 1;                                             // [dir+0x114]
@@ -890,7 +891,7 @@ void CWanderGuide::Start()
     Vector destination = {};
     for (unsigned int attempt = 0; attempt < 16; ++attempt)
     {
-        int index = (std::rand() * 16) / 32768;
+        int index = RandomIndex(16);
         for (;;)
         {
             bool seen = false;
@@ -1031,7 +1032,7 @@ CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID,
             candidates.push_back(bases[index]);                                 // FUN_06f937c0
         while (!candidates.empty() && baseID == 0)
         {
-            int const pick = (rand() * (int)candidates.size()) / 32768;
+            int const pick = RandomIndex((int)candidates.size());
             if (IsBaseOfAffiliation(rep, &candidates[(size_t)pick]))  // FUN_06f6cb60
                 baseID = candidates[(size_t)pick];
             else

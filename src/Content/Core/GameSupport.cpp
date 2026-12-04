@@ -77,18 +77,11 @@ namespace
         unsigned int playerID;
     };
 
-    // {group, feeling} collected by CGroupFeelingEnumerator (8-byte stride).
-    struct GroupFeeling
-    {
-        unsigned int groupID;
-        float feeling;
-    };
-
     // Local of GameSupport msg 0x33: vtable 06fb7d7c (slot 0 LAB_06f00000),
-    // +4 vector<GroupFeeling>, +0x14 player reputation (pub::Player::GetRep out).
+    // +4 vector<Reputation::Relation> ({group, feeling}), +0x14 player reputation (pub::Player::GetRep out).
     struct CGroupFeelingEnumerator : pub::Reputation::CEnumerator
     {
-        std::vector<GroupFeeling> m_Feelings;                  // +0x04
+        std::vector<Reputation::Relation> m_Feelings;          // +0x04
         int m_Reputation = 0;                                   // +0x14
 
         char Execute(unsigned int groupID) override;
@@ -102,7 +95,7 @@ namespace
         if (pub::Reputation::GetGroupFeelingsTowards(m_Reputation, groupID, feeling) != 0)
             feeling = 0.0f;
 
-        GroupFeeling entry;
+        Reputation::Relation entry;
         entry.groupID = groupID;
         entry.feeling = feeling;
         m_Feelings.push_back(entry);
@@ -519,7 +512,7 @@ namespace
         pub::Player::GetMoneyNeededToNextRank(*playerID, block->moneyNeededToNextRank);
 
         block->groupCount = groupCount;
-        GroupFeeling* groupOut = reinterpret_cast<GroupFeeling*>(data + groupsOffset);
+        Reputation::Relation* groupOut = reinterpret_cast<Reputation::Relation*>(data + groupsOffset);
         for (int index = 0; index < groupCount; ++index)
             groupOut[index] = groups.m_Feelings[index];
 

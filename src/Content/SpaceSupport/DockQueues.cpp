@@ -13,6 +13,8 @@
 #include "Comms/Gcs.h"                // CGcsDockGrantedEvent, g_GcsConversations
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/IDLists.h"            // Contains
+#include "Core/RandomIndex.h"
 #include "GateLocks.h"
 #include "Guides/Guides.h"              // CContentGuide::Clone / Release (BreakFormationAtDock)
 #include "Missions/MissionObjList.h"      // CObjListDock, OBJLIST_DOCK
@@ -43,12 +45,6 @@ float g_DockHostileAttitude = -0.6f;
 namespace
 {
 
-    bool ContainsClass(std::vector<unsigned int> const* classIDs, unsigned int classID)
-    {
-        // FUN_06eb5f30.
-        return std::find(classIDs->begin(), classIDs->end(), classID) != classIDs->end();
-    }
-
     // The terminal-type switch inlined twice in FUN_06f6c580.
     bool DoesTerminalFitClasses(unsigned int terminalType, std::vector<unsigned int> const* classIDs)
     {
@@ -57,13 +53,13 @@ namespace
         case TERM_BERTH:
         case TERM_PAD:
         case TERM_RING:
-            return ContainsClass(classIDs, ID_CAN_USE_BERTHS);
+            return Contains(*classIDs, ID_CAN_USE_BERTHS);
         case TERM_MOOR_SMALL:
-            return ContainsClass(classIDs, ID_CAN_USE_SMALL_MOORS);
+            return Contains(*classIDs, ID_CAN_USE_SMALL_MOORS);
         case TERM_MOOR_MEDIUM:
-            return ContainsClass(classIDs, ID_CAN_USE_MEDIUM_MOORS);
+            return Contains(*classIDs, ID_CAN_USE_MEDIUM_MOORS);
         case TERM_MOOR_LARGE:
-            return ContainsClass(classIDs, ID_CAN_USE_LARGE_MOORS);
+            return Contains(*classIDs, ID_CAN_USE_LARGE_MOORS);
         case TERM_JUMP:
         case TERM_AIRLOCK:
             return true;
@@ -636,7 +632,7 @@ int __cdecl ChooseDockTerminal(std::vector<unsigned int> const* classIDs,
     int count = (int)candidates.size();
     int pick = 0;
     if (count - 1 != 0)
-        pick = rand() * count / 32768;
+        pick = RandomIndex(count);
     std::list<int>::iterator chosen = candidates.begin();
     for (; pick != 0; --pick)
         ++chosen;
@@ -734,14 +730,14 @@ int __cdecl GetDockTypeForClasses(unsigned int const* dockTargetID,
     if ((targetType & OBJ_AIRLOCK_GATE) != 0)
         return 8;
     if ((targetType & OBJ_DOCKING_RING) != 0)
-        return ContainsClass(classIDs, ID_CAN_USE_BERTHS) ? 6 : 0;
-    if (ContainsClass(classIDs, ID_CAN_USE_BERTHS))
+        return Contains(*classIDs, ID_CAN_USE_BERTHS) ? 6 : 0;
+    if (Contains(*classIDs, ID_CAN_USE_BERTHS))
         return 1;
-    if (ContainsClass(classIDs, ID_CAN_USE_SMALL_MOORS))
+    if (Contains(*classIDs, ID_CAN_USE_SMALL_MOORS))
         return 3;
-    if (ContainsClass(classIDs, ID_CAN_USE_MEDIUM_MOORS))
+    if (Contains(*classIDs, ID_CAN_USE_MEDIUM_MOORS))
         return 4;
-    return ContainsClass(classIDs, ID_CAN_USE_LARGE_MOORS) ? 5 : 0;
+    return Contains(*classIDs, ID_CAN_USE_LARGE_MOORS) ? 5 : 0;
 }
 
 // FUN_06f6dd80. FindSystemInfo / FindShip are not null-tested. Element 0 (the sorted leader)

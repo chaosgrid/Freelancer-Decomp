@@ -37,29 +37,6 @@ std::vector<NewsItem> g_NewsItems;
 
 namespace
 {
-    // FmtStr::destroy then zero all 0x18 bytes (inlined three times in FUN_06eb5f50).
-    void ResetNewsFmtStr(FmtStr& str)
-    {
-        str.Destroy();
-        str.m_MadLibID = 0;
-        memset(str.m_ValueIndex, 0, sizeof(str.m_ValueIndex));
-    }
-
-    // The 43-entry stage table walk inlined twice in FUN_06eb40c0:
-    // null names are skipped, the first stricmp match wins, a miss leaves Value alone.
-    void LookupNewsStage(char const* name, int& value)
-    {
-        for (int index = 0; index < 43; ++index)
-        {
-            if (g_ContentStageNames[index].name != nullptr &&
-                _stricmp(name, g_ContentStageNames[index].name) == 0)
-            {
-                value = g_ContentStageNames[index].value;
-                return;
-            }
-        }
-    }
-
     // FUN_06eb40c0 (06eb40c0-06eb4430): the values of one [NewsItem] section.
     void __cdecl LoadNewsItemValues(INIReader* reader, NewsItem* item)
     {
@@ -78,9 +55,9 @@ namespace
             }
             else if (reader->IsValue("rank"))
             {
-                LookupNewsStage(reader->GetValueString(0), stageValue);
+                stageValue = FindContentStageValue(reader->GetValueString(0), stageValue);
                 item->fromStage = stageValue;
-                LookupNewsStage(reader->GetValueString(1), stageValue);
+                stageValue = FindContentStageValue(reader->GetValueString(1), stageValue);
                 item->toStage = stageValue;
             }
             else if (reader->IsValue("breaking"))
@@ -148,9 +125,9 @@ void NewsBroadcastDescription::Init()
     breaking = false;
     autoselect = false;
     icon = 0;
-    ResetNewsFmtStr(categoryName);
-    ResetNewsFmtStr(headline);
-    ResetNewsFmtStr(text);
+    categoryName.Reset();
+    headline.Reset();
+    text.Reset();
     logoTexture = nullptr;
     audioName = nullptr;
     filter = 0;

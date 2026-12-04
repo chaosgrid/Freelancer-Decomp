@@ -293,7 +293,7 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
 
     float bestFeeling = AFFILIATION_JOIN_FEELING;
     unsigned newAffiliation = NO_AFFILIATION;
-    std::vector<Reputation::Vibe::GroupFeeling>::const_iterator it = m_GroupFeelings.begin();
+    std::vector<Reputation::Relation>::const_iterator it = m_GroupFeelings.begin();
     for (; it != m_GroupFeelings.end(); ++it)
     {
         if (it->groupID == m_Affiliation && it->feeling > AFFILIATION_KEEP_FEELING)
@@ -714,7 +714,7 @@ int __cdecl Reputation::Vibe::SetGroupFeelingsTowards(int const& groupID, unsign
             }
             if (!stored)
             {
-                GroupFeeling entry;
+                Relation entry;
                 entry.groupID = otherGroupID;
                 entry.feeling = clamped;
                 v->m_GroupFeelings.push_back(entry);
@@ -801,7 +801,7 @@ int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsi
     {
         if (FindGroupConst(relations[i].groupID) == nullptr)
             continue;
-        GroupFeeling entry;
+        Relation entry;
         entry.groupID = relations[i].groupID;
         entry.feeling = relations[i].feeling;
         v->m_GroupFeelings.push_back(entry);

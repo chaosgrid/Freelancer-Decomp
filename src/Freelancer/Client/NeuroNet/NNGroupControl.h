@@ -125,32 +125,6 @@ private:
     CNNGroupControl& operator=(CNNGroupControl const&) = delete;
 };
 
-// The opcode of a group-channel record. The client sends 0 / 1 / 2 (NNGroupSendWireMessage,
-// the accept and leave buttons); FUN_00463630 handles the answers the server sends (0 / 1 / 2
-// arriving at a client is an error) and says what each one means in the chat line it prints.
-enum GroupWireOpcode
-{
-    GROUP_OP_INVITE = 0,              // ask a player to join (HUD_Target's invite command)
-    GROUP_OP_LEAVE = 1,               // leave the group (own connection id)
-    GROUP_OP_ACCEPT = 2,              // accept the invitation
-    GROUP_OP_INVITE_SENT = 3,
-    GROUP_OP_INVITE_FROM = 4,          // an invitation arrived: queued as a request
-    GROUP_OP_JOINED_GROUP = 5,
-    GROUP_OP_NEW_MEMBER = 6,
-    GROUP_OP_LEFT_GROUP = 7,
-    GROUP_OP_MEMBER_LEFT = 8,
-    GROUP_OP_CANNOT_INVITE_SELF = 9,
-    GROUP_OP_GROUP_FULL = 0xa,
-    GROUP_OP_ALREADY_IN_YOUR_GROUP = 0xb,
-    GROUP_OP_CANNOT_JOIN_OWN_GROUP = 0xc,
-    GROUP_OP_NOT_INVITED = 0xd,
-    GROUP_OP_ALREADY_MEMBER = 0xe,
-    GROUP_OP_ABORT_MISSION = 0xf,      // the player's own id: "abort mission"; another's: join failed (mission)
-    GROUP_OP_GROUP_NOW_FULL = 0x10,
-    GROUP_OP_NOT_IN_GROUP = 0x12,
-    GROUP_OP_PLAYER_DIED = 0x14
-};
-
 // FUN_0045e360 (cdecl) -- one 8-byte group-channel record {Opcode, Player's low word} from this
 // player (g_ChatServer SubmitChat to CHAT_ID_GROUP_INVITE, system id -1); nothing without a chat
 // server. Caller: HUD_Target's invite command 0xc9 (opcode 0 with the target's owner). LAB_00462bd0 builds the same record inline for opcodes 1 and 2.

@@ -8,6 +8,7 @@
 #include "Core/ContentInternal.h"    // OpenContentDataINI, g_ContentNextUniqueID
 #include "Core/Sort.h"        // ContentSort (VC6 std::sort)
 #include "Core/StaticIDs.h"
+#include "Core/RandomIndex.h"
 #include "NpcArchetypes.h"           // ParseSpaceCostume
 #include "Comms/Voices.h"             // FindVoiceProperties, VoiceProperties
 #include "Common/INIReader.h"
@@ -32,12 +33,6 @@ namespace
     unsigned int const FACTION_NAME_MSG_PILOT = g_ContentNextUniqueID++;
     unsigned int const FACTION_NAME_MSG_LARGE_SHIP = g_ContentNextUniqueID++;
     unsigned int const FACTION_NAME_MSG_FORMATION = g_ContentNextUniqueID++;
-
-    // The random draw of TU48 (signed division by 32768).
-    int FactionRandIndex(int count)
-    {
-        return (rand() * count) / 32768;
-    }
 
     // FUN_06f53ab0 / the inlined FUN_06f55310 loops: find by the pair only.
     std::vector<FactionNamePairUse>::iterator FindPairUse(std::vector<FactionNamePairUse>* uses,
@@ -232,7 +227,7 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
         return false;
 
     int const matchCount = (int)matches.size();
-    int const pick = (rand() * matchCount) / 32768;
+    int const pick = RandomIndex(matchCount);
     Costume const& source = m_SpaceCostumes[matches[pick]];
     out->m_PartIDs[0] = source.m_PartIDs[0];
     out->m_PartIDs[1] = source.m_PartIDs[1];
@@ -255,7 +250,7 @@ bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
         int const count = (int)candidates.size();
         int pick = 0;
         if (count != 1)
-            pick = (rand() * count) / 32768;
+            pick = RandomIndex(count);
 
         VoiceProperties* props = FindVoiceProperties(&candidates[pick]);   // FUN_06fa6e50
         if (props != nullptr && props->SupportsRoles(roles))                // FUN_06fa6e30
@@ -284,7 +279,7 @@ bool CFactionProps::PickGender(int* out) const
 
     // Unsigned compare.
     int const count = (int)m_Voices.size();
-    unsigned int const draw = (unsigned int)((rand() * count) / 32768);
+    unsigned int const draw = (unsigned int)(RandomIndex(count));
     *out = (draw < maleCount) ? 1 : 2;
     return true;
 }
@@ -443,7 +438,7 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool r
             // first name whose last names are all taken ends with the counter at
             // LastCount + 1 and is accepted like a free pair.
             int outer = 0;
-            int const firstStart = FactionRandIndex(firstCount);
+            int const firstStart = RandomIndex(firstCount);
             if (firstCount > 0)
             {
                 for (;;)
@@ -451,7 +446,7 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool r
                     first = firstNames->GetName(
                         (unsigned int)((firstStart + outer) % firstCount));
                     int inner = 0;
-                    int const lastStart = FactionRandIndex(lastCount);
+                    int const lastStart = RandomIndex(lastCount);
                     for (;;)
                     {
                         last = m_LastNames.GetName(
@@ -477,7 +472,7 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool r
             // Last name only, key {1, last}.
             first = 1;
             int inner = 0;
-            int const start = FactionRandIndex(lastCount);
+            int const start = RandomIndex(lastCount);
             for (;;)
             {
                 last = m_LastNames.GetName((unsigned int)((start + inner) % lastCount));
@@ -496,7 +491,7 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool r
             // count.
             last = 1;
             int inner = 0;
-            int const start = FactionRandIndex(lastCount);
+            int const start = RandomIndex(lastCount);
             for (;;)
             {
                 first = firstNames->GetName(
@@ -515,11 +510,11 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool r
     {
         // Every pair is in use.
         if (outFirst != nullptr)
-            first = firstNames->GetName((unsigned int)FactionRandIndex(firstCount));
+            first = firstNames->GetName((unsigned int)RandomIndex(firstCount));
         else
             first = 1;
         if (outLast != nullptr)
-            last = m_LastNames.GetName((unsigned int)FactionRandIndex(lastCount));
+            last = m_LastNames.GetName((unsigned int)RandomIndex(lastCount));
         else
             first = 1;                                      // retail writes First, not Last
         result = false;
@@ -543,14 +538,14 @@ bool FactionNames::PickFormationDesig(int* outDesig, int* outNumber, bool reserv
     {
         // Same walk (and quirk) as the pilot names, 20 numbers per designation.
         int outer = 0;
-        int const start = FactionRandIndex(count);
+        int const start = RandomIndex(count);
         if (count > 0)
         {
             for (;;)
             {
                 *outDesig = m_FormationDesigs.GetName((unsigned int)((start + outer) % count));
                 int inner = 0;
-                int const numberStart = (rand() * 20) / 32768;
+                int const numberStart = RandomIndex(20);
                 for (;;)
                 {
                     int const number = (numberStart + inner) % 20;
@@ -574,8 +569,8 @@ bool FactionNames::PickFormationDesig(int* outDesig, int* outNumber, bool reserv
         return true;
     }
 
-    *outDesig = m_FormationDesigs.GetName((unsigned int)FactionRandIndex(count));
-    int const number = (rand() * 20) / 32768;
+    *outDesig = m_FormationDesigs.GetName((unsigned int)RandomIndex(count));
+    int const number = RandomIndex(20);
     *outNumber = number;
     if (reserve)
         AddPairUse(&m_FormationDesigUses, *outDesig, number);
@@ -591,7 +586,7 @@ bool FactionNames::PickLargeShipName(int* outName, bool reserve)
     if ((unsigned int)m_LargeShipNameUses.size() < (unsigned int)count)
     {
         // The first free name from a random start.
-        int draw = FactionRandIndex(count);
+        int draw = RandomIndex(count);
         for (;;)
         {
             name = m_LargeShipNames.GetName((unsigned int)(draw % count));
@@ -605,7 +600,7 @@ bool FactionNames::PickLargeShipName(int* outName, bool reserve)
         return true;
     }
 
-    name = m_LargeShipNames.GetName((unsigned int)FactionRandIndex(count));
+    name = m_LargeShipNames.GetName((unsigned int)RandomIndex(count));
     if (reserve)
         AddNameUse(&m_LargeShipNameUses, name);
     *outName = name;

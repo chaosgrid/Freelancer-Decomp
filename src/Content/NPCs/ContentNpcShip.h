@@ -161,6 +161,18 @@ public:
     int GetGuideType() const;
     // FUN_06f34ca0.
     CContentGuide* GetGuide() const;
+    // Whether m_LabelIDs holds labelID. Retail writes this walk out at each use (the list
+    // iterator increment FUN_06f68e30), like MissionSolar::HasLabel / MissionLoot::HasLabel.
+    bool HasLabel(unsigned int labelID) const
+    {
+        std::list<unsigned int>::const_iterator it = m_LabelIDs.begin();
+        for (; it != m_LabelIDs.end(); ++it)
+        {
+            if (*it == labelID)
+                return true;
+        }
+        return false;
+    }
 
     // +0x178: ref-holding; the dtor's unwind map (FuncInfo 06fc3b8c) releases it after
     // LabelIds and before the TU50 base.

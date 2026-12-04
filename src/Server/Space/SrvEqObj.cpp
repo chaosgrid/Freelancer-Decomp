@@ -8,7 +8,7 @@
 
 #include "SrvGameObject.h"
 #include "Common/Hierarchy.h"
-#include "Server/FLChatServer.h"
+#include "Server/GroupChat.h"
 #include "Common/Timing.h"  // Timing::read
 #include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
 #include "Server/Controller.h"
@@ -954,7 +954,7 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
             // A player's ship died in multiplayer: control message 0x14 with the
             // player's id to every active player (FUN_06d19110), counted in
             // ServerStats+0x10.
-            Server_BroadcastGroupControl(GROUP_MSG_PLAYER_DIED, OwnerPlayer());
+            Server_BroadcastGroupControl(BaseGroupMessage::PLAYER_DIED, OwnerPlayer());
             ++g_ServerStats.playerDeathCount;
         }
     }

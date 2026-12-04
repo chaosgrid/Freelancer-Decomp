@@ -6,7 +6,9 @@
 
 #include "Bases/BaseDB.h"             // CContentBase, BaseCommodity (TU17)
 #include "Core/ContentPlayerState.h" // CContentPlayerStateBase::GetAffiliation (FUN_06eb6bb0)
+#include "Core/IDLists.h"            // Contains, AppendUnique, IntersectIDs (FUN_06f36d80)
 #include "Core/StaticIDs.h"   // TU44's 16 static-init thunks 06f34ef0-06f350d0
+#include "Core/RandomIndex.h"
 #include "Encounters/EncounterParameters.h"    // EncounterShip
 #include "FactionProps.h"       // GetFactionProps, GetFactionGroups (TU48)
 #include "Guides/Guides.h"             // CGuideDesc (TU37)
@@ -20,24 +22,6 @@
 
 namespace
 {
-    bool ContainsID(std::vector<unsigned int> const& ids, unsigned int id)
-    {
-        for (std::vector<unsigned int>::const_iterator it = ids.begin(); it != ids.end(); ++it)
-        {
-            if (*it == id)
-                return true;
-        }
-        return false;
-    }
-
-    // The unique append of FUN_06f35310 / FUN_06f35540 (retail re-finds after the insert and
-    // drops the result).
-    void AddUniqueID(std::vector<unsigned int>* ids, unsigned int id)
-    {
-        if (!ContainsID(*ids, id))
-            ids->insert(ids->end(), 1, id);
-    }
-
     // The thresholds shared by FUN_06f350f0 / FUN_06f35140 / FUN_06f35190: 0.2f
     // (DAT_06fb95c0) and -0.2f (DAT_06fb95bc); both are ordered compares, so NaN is hostile.
     unsigned int GetFeelingMask(float feeling)
@@ -117,30 +101,15 @@ void __cdecl GetNpcArchFactions(std::vector<unsigned int> const* npcArchs,
         for (std::vector<unsigned int>::const_iterator arch = npcArchs->begin();
              arch != npcArchs->end(); ++arch)
         {
-            if (!ContainsID(props->m_NpcShips, *arch))
+            if (!Contains(props->m_NpcShips, *arch))
             {
                 all = false;
                 break;
             }
         }
         if (all)
-            AddUniqueID(out, *group);
+            AppendUnique(out, *group);
     }
-}
-
-// FUN_06f36d80 (06f36d80-06f36ecf, cdecl, returns the vector by value; caller 06f3547c):
-// the ids of First that are also in Second, each once, in First's order.
-static std::vector<unsigned int> IntersectIDs(std::vector<unsigned int> const* first,
-                                              std::vector<unsigned int> const* second)
-{
-    std::vector<unsigned int> result;
-    for (std::vector<unsigned int>::const_iterator id = first->begin(); id != first->end(); ++id)
-    {
-        if (!ContainsID(*second, *id))
-            continue;
-        AddUniqueID(&result, *id);
-    }
-    return result;
 }
 
 // FUN_06f35400 (06f35400-06f3553c, cdecl). The faction's props and the arch are read
@@ -157,10 +126,10 @@ void __cdecl GetNpcClassFactions(std::vector<unsigned int> const* classIDs,
              id != props->m_NpcShips.end(); ++id)
         {
             NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs); // FUN_06f32480
-            bool const shared = !IntersectIDs(classIDs, &arch->m_NpcClasses).empty();
+            bool const shared = !IntersectIDs(*classIDs, arch->m_NpcClasses).empty();
             if (shared)
             {
-                AddUniqueID(out, *group);
+                AppendUnique(out, *group);
                 break;
             }
         }
@@ -181,7 +150,7 @@ void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<unsigned
             NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs); // FUN_06f32480
             if (NpcArchFitsShipLine(ship, arch))                           // FUN_06f35640
             {
-                AddUniqueID(out, *group);
+                AppendUnique(out, *group);
                 break;
             }
         }
@@ -198,12 +167,12 @@ bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* a
         if (members == nullptr)
         {
             // The arch's own npc classes, then the ship's mission properties (DAT_06fd0dc8).
-            if (ContainsID(arch->m_NpcClasses, *classObject))
+            if (Contains(arch->m_NpcClasses, *classObject))
                 continue;
             std::map<unsigned int, std::vector<unsigned int>>::const_iterator properties =
                 g_RmShipMissionProperties.find(arch->m_ShipArchetype);
             if (properties != g_RmShipMissionProperties.end() &&
-                ContainsID(properties->second, *classObject))
+                Contains(properties->second, *classObject))
                 continue;
             return false;
         }
@@ -211,7 +180,7 @@ bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* a
         for (std::vector<unsigned int>::iterator member = members->begin();
              member != members->end(); ++member)
         {
-            if (ContainsID(arch->m_NpcClasses, *member))
+            if (Contains(arch->m_NpcClasses, *member))
             {
                 memberFlag = true;
                 break;
@@ -238,7 +207,7 @@ bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> co
              classObject != classIDs->end(); ++classObject)
         {
             NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs);
-            if (arch != nullptr && ContainsID(arch->m_NpcClasses, *classObject))
+            if (arch != nullptr && Contains(arch->m_NpcClasses, *classObject))
             {
                 result = true;
                 break;
@@ -314,7 +283,7 @@ NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip c
         return closest;
     int index = 0;
     if (count - 1 != 0)
-        index = (rand() * count) / 0x8000;
+        index = RandomIndex(count);
     std::list<NpcShipArch*>::iterator picked = candidates.begin();
     for (int step = index; step != 0; --step)
         ++picked;
@@ -594,7 +563,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
             if (props->m_MarketGoods.empty())
                 continue;
             int const count = (int)props->m_MarketGoods.size(); // FUN_06fa3db0
-            good = props->m_MarketGoods[(rand() * count) / 0x8000];
+            good = props->m_MarketGoods[RandomIndex(count)];
         }
 
         desc->m_TradeGood = good;                                            // +0x4c

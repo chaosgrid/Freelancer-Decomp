@@ -36,6 +36,8 @@ struct ISave;
 
 namespace Reputation
 {
+    // {group, feeling}, 8 bytes: Vibe::Get / Set's relation arrays, the per-group feeling
+    // overrides of a vibe (VibeValue+0x7c), the group block of the player stats.
     struct Relation
     {
         unsigned groupID;
@@ -95,14 +97,6 @@ namespace Reputation
     // dynamic store.
     namespace Vibe
     {
-        // Per-other-group feeling override: the std::vector at VibeValue+0x7c, read by
-        // GetGroupFeelingsTowards and grown by SetGroupFeelingsTowards.
-        struct GroupFeeling
-        {
-            unsigned groupID;
-            float feeling;
-        };
-
         // Node of the VibeValue+0x88 singly-linked attitude-delta list. AdjustAttitude
         // (0x06321af0) allocates one per distinct target GroupId and prepends it; VibeValue's
         // copy tail (FUN_0631fad0) deep-copies the chain.
@@ -137,7 +131,9 @@ namespace Reputation
                                                            // the VC6 std::vector that follows;
                                                            // no data.
             AttitudeDelta* m_Deltas;                          // retail +0x88, head of the delta list
-            std::vector<GroupFeeling> m_GroupFeelings;       // retail +0x7c
+            // Per-other-group feeling overrides, read by GetGroupFeelingsTowards and grown by
+            // SetGroupFeelingsTowards.
+            std::vector<Relation> m_GroupFeelings;            // retail +0x7c
 
             VibeValue();
             VibeValue(VibeValue const& other);

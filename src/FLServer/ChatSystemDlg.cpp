@@ -130,21 +130,7 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 		LockServer();
 		{
 			RenderDisplayList rdl;
-			// Double clone as in CChatAccountDlg::OnMsgFilterInput.
-			{
-				CStyleNode style(CHAT_SYSTEM_STYLE_ID);
-				{
-					const ChatRdlNodeHolder firstClone(style.Clone());
-					AppendChatRdlNode(rdl, firstClone);
-				}
-			}
-			{
-				CTextNode line(text, -1);
-				{
-					const ChatRdlNodeHolder firstClone(line.Clone());
-					AppendChatRdlNode(rdl, firstClone);
-				}
-			}
+			AppendChatStyledText(rdl, CHAT_SYSTEM_STYLE_ID, text);
 
 			CBinaryRDLWriter writer;
 			unsigned int size;
@@ -174,13 +160,6 @@ void __cdecl CChatSystemDlg::OnSystemChat(wchar_t* text, int systemID)
 	}
 	CChatSystemDlg* dlg = it->second;
 	LockServer();
-	const int linesBefore = (int)::SendMessageA(dlg->m_LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
-	AppendRichEditText(dlg->m_LogEdit.m_hWnd, text);
-	AppendRichEditText(dlg->m_LogEdit.m_hWnd, L"\n");
-	const int linesAfter = (int)::SendMessageA(dlg->m_LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
-	if (::GetFocus() != dlg->m_LogEdit.m_hWnd)
-	{
-		dlg->m_LogEdit.LineScroll(linesAfter - linesBefore, 0);
-	}
+	AppendChatLogLine(dlg->m_LogEdit, text);
 	UnlockServer();
 }

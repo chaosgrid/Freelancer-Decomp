@@ -15,6 +15,7 @@
 #include "Common/FixedString.h" // FixedString (pub::TranslateSystemToMsgIDPrefix and its two siblings)
 #include "Common/FLIDMaker.h"   // IDString (ConnectionEnumerator)
 #include "Common/FmtStr.h"      // FmtStr (MissionObjective by value)
+#include "Server/GroupChat.h"   // BaseGroupMessage::Type (CPlayerGroup::SendGroup)
 #include <windows.h>            // HINSTANCE (pub::DLLLoadLibrary)
 #include <string>
 #include <vector>
@@ -447,18 +448,6 @@ namespace SrvAsteroid {
 // ============================================================================
 // CPlayerGroup
 // ============================================================================
-// BaseGroupMessage::Type is the first dword of the 8-byte payload FUN_06d190d0 hands to
-// IChatClient::SendCommonChatMsg(CHAT_ID{target}, DAT_06d8f5dc, 8, &{ MsgType, Param }).
-// Retail fires 6 from CPlayerGroup::AddMember, 7 from DelMember to the removed player and
-// 8 from DelMember to every remaining member.
-namespace BaseGroupMessage {
-    enum Type {
-        MEMBER_JOINED = 6,
-        MEMBER_REMOVED_FROM_GROUP = 7,
-        MEMBER_LEFT = 8,
-    };
-}
-
 // FUN_06d19110 (cdecl): the same 8-byte control payload { MsgType, Param & 0xffff } sent
 // to every active player, each addressed by CHAT_ID{slot client id}. Only caller: EqObj's
 // destroy override FUN_06ce8080 (MsgType 0x14 with the dead player's id).

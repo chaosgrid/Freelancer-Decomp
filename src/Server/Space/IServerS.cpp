@@ -53,10 +53,7 @@ static_assert(sizeof(GroupPositionEntry) == 0x18, "GroupPositionEntry is 0x18 by
 // jump-out animation at a gate/hole; move it into the destination system at the arrival
 // object.
 void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sessionID) {
-    // PlayerDB::is_valid inlined.
-    unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (sessionID == 0 || (sessionID - 1) >= maxPlayers) return;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     // Not in a base, in a ship.
     if ((p->GetCurrentBase() & 0x3fffffff) != 0) return;
@@ -220,9 +217,7 @@ void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID) {
 
 // PlayerLaunch -- retail .text:06cefb20.
 void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
-    unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (sessionID == 0 || (sessionID - 1) >= maxPlayers) return;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     // Not in a ship, and ship_id must be the ship RequestCreateShip reserved (+0x3E8).
     if ((p->GetShipObjectID() & 0x3fffffff) != 0) return; // Already in ship
@@ -374,9 +369,7 @@ void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionI
 // SPMunitionCollision -- retail .text:06cf06c0; StarSystem::MunitionCollision is
 // FUN_06d0d500.
 void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsigned int sessionID) {
-    unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (sessionID == 0 || (sessionID - 1) >= maxPlayers) return;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     if ((p->GetShipObjectID() & 0x3fffffff) == 0) return;
     double const health = (double)p->GetRelativeHealth();   // FUN_06d4ed00
@@ -663,9 +656,7 @@ static bool Server_IsWeaponGroupText(const char* text)
 
 // SetWeaponGroup -- retail .text:06cf0e40.
 void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, int size) {
-    unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (sessionID == 0 || (sessionID - 1) >= maxPlayers) return;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     // FUN_06d504f0 is the inlined string assign on player+0x380: strlen of the whole
     // buffer, no bound from `size` and no null check on `data`, as in retail. Retail stores
@@ -702,9 +693,7 @@ void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, i
 // RequestBestPath -- retail .text:06cf0f00: packs nine fields from the buffer, message
 // 0x31. No test on `data`.
 void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, int dataLen) {
-    unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (sessionID == 0 || (sessionID - 1) >= maxPlayers) return;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     // Retail reads the fields up to +0x33 without looking at data_len; the port refuses a
     // block shorter than the client's 0x34-byte request.
@@ -727,10 +716,8 @@ void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, i
 
 // RequestPlayerStats — retail 0x10fa0: validates player, sends message 0x33
 void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data, int dataLen) {
-    unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (sessionID == 0 || (sessionID - 1) >= maxPlayers) return;
     (void)data; (void)dataLen;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_PLAYER_STATS, &sessionID);
 }
@@ -748,9 +735,7 @@ void IServerImpl::PopUpDialog(unsigned int sessionID, unsigned int buttons) {
 // request payload (data/size) is not read.
 void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* data, int size) {
     (void)data; (void)size;
-    unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (sessionID == 0 || (sessionID - 1) >= maxPlayers) return;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
 
     CPlayerGroup* group = p->GetGroup();
@@ -864,9 +849,7 @@ unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int 
 // Op 0 clears the log; op 1 reads a signed count of entries and inserts each BEFORE
 // begin() (push_front); any other op does nothing.
 void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int dataLen) {
-    unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (sessionID == 0 || (sessionID - 1) >= maxPlayers) return;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
 
     // Retail reads the two header dwords and the entries without looking at data_len. The
@@ -905,9 +888,7 @@ void IServerImpl::SetInterfaceState(unsigned int sessionID, unsigned char* data,
 // FUN_06d4ec00) in single player, else 0xffffffff. The block is handed over: rpclocal's
 // sender (0x06d8b890) marks the packet as owning it.
 void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, int dataLen) {
-    unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (sessionID == 0 || (sessionID - 1) >= maxPlayers) return;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     unsigned int* const rankBlock = static_cast<unsigned int*>(::operator new(4));
     if (SinglePlayer()) {
@@ -950,7 +931,7 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID
 // "indeterminate stack bytes are written as zeros").
 void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invincible,
                                 InvincibilityReason reason, unsigned int sessionID) {
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     if (p->GetShipObjectID() != shipID) return;
 
@@ -1086,7 +1067,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
 // own copy of the offer vtable (.rdata:06d65f80, deleting dtor FUN_06cf1970). Retail
 // writes neither side's m_TradeRequestPartner here.
 void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID) {
-    PlayerSlot* const target = GetPlayerBySession(targetID);
+    PlayerSlot* const target = PlayerDB_GetPlayer(targetID);
     if (!target) {
         TerminateTrade(sessionID, 2);
         return;
@@ -1131,7 +1112,7 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID) {
 // Slot 80: TerminateTrade -- retail .text:06cf1990. The partner slot is indexed raw;
 // the requester is always notified, offer or not.
 void IServerImpl::TerminateTrade(unsigned int sessionID, int reason) {
-    PlayerSlot* const p = GetPlayerBySession(sessionID);
+    PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
 
     CPlayerTradeOffer* const offer = p->GetTradeOffer();
@@ -1160,7 +1141,7 @@ void IServerImpl::TerminateTrade(unsigned int sessionID, int reason) {
 // FUN_06d4f260 = PlayerData::RemoveCargo, FUN_06d4f230 = PlayerData::AddEquipment with
 // the cargo-bay hardpoint, FUN_06d0b110 = StarSystem::SendRemoteCargoUpdate.
 void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
-    PlayerSlot* const p = GetPlayerBySession(sessionID);
+    PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     CPlayerTradeOffer* const offer = p->GetTradeOffer();
     if (offer == nullptr) return;
@@ -1300,7 +1281,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
 // Slot 82: SetTradeMoney -- retail .text:06cf2010. Any change clears both sides'
 // Accepted and is echoed to both players.
 void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
-    PlayerSlot* const p = GetPlayerBySession(sessionID);
+    PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     CPlayerTradeOffer* const offer = p->GetTradeOffer();
     if (offer == nullptr) {
@@ -1321,7 +1302,7 @@ void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
 // Slot 83: AddTradeEquip -- retail .text:06cf20e0, as SetTradeMoney. The
 // add_equipment_item result is dropped.
 void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) {
-    PlayerSlot* const p = GetPlayerBySession(sessionID);
+    PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     CPlayerTradeOffer* const offer = p->GetTradeOffer();
     if (offer == nullptr) {
@@ -1341,7 +1322,7 @@ void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
 
 // Slot 84: DelTradeEquip -- retail .text:06cf21c0, as AddTradeEquip.
 void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip) {
-    PlayerSlot* const p = GetPlayerBySession(sessionID);
+    PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     CPlayerTradeOffer* const offer = p->GetTradeOffer();
     if (offer == nullptr) {
@@ -1365,9 +1346,9 @@ void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
 // Slot 85: RequestTrade -- retail .text:06cf22c0. FUN_06d50920 is
 // PlayerData::SetTradeRequest. Retail's own body makes no IClient call.
 void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetID) {
-    PlayerSlot* const p = GetPlayerBySession(sessionID);
+    PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    PlayerSlot* const target = GetPlayerBySession(targetID);
+    PlayerSlot* const target = PlayerDB_GetPlayer(targetID);
     if (!target) return;
     if (g_Players[sessionID].GetTradeOffer() != nullptr) return;
     if (g_Players[targetID].GetTradeRequestPartner() == sessionID) {
@@ -1380,7 +1361,7 @@ void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetID) {
 // Slot 86: StopTradeRequest -- retail .text:06cf2350. FUN_06d50a40(record, 1) is
 // PlayerData::CancelTradeRequest with the partner-list unlink on.
 void IServerImpl::StopTradeRequest(unsigned int sessionID) {
-    PlayerSlot* const p = GetPlayerBySession(sessionID);
+    PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, 0);
     g_Players[sessionID].CancelTradeRequest(true);

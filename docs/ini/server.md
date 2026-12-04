@@ -2,7 +2,7 @@
 
 This page lists every place where the dedicated server (`FLServer.exe`) and the game-logic library (`Server.dll`, also used as the local server in single player) read INI-style files or other start-up configuration: `DACOMsrv.ini`, `freelancer.ini` (and its `SrvLocal-` twin), `InitialWorld.ini`, the character save files (`.fl`), new-character templates, fuse files, system/asteroid-field files opened on the server side, and the command line. Engine settings inside `DACOMsrv.ini` are described in [engine-dacom.md](engine-dacom.md); the shared `[Data]` table is in [freelancer-ini.md](freelancer-ini.md); the reader itself is in [parsers.md](parsers.md).
 
-**File location / how it is found.** `FLServer.exe` computes the ini path from its own location: `ServerControl.SetIniPath(<path of FLServer.exe>)` keeps the directory and sets the file names `freelancer.ini` and `SrvLocal-freelancer.ini` in the same directory ([ServerControl.cpp:103](../../src/FLServer/ServerControl.cpp#L103)). `DACOMsrv.ini` is passed to `DALib::Startup(NULL, "DACOMsrv.ini")` ([FLServerApp.cpp:576](../../src/FLServer/FLServerApp.cpp#L576)) and resolved by the DACOM loader (current directory). `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp:138](../../src/Server/IServerImpl.cpp#L138)); for the single-player local server the host is the game client and the path is the client's `freelancer.ini`.
+**File location / how it is found.** `FLServer.exe` computes the ini path from its own location: `ServerControl.SetIniPath(<path of FLServer.exe>)` keeps the directory and sets the file names `freelancer.ini` and `SrvLocal-freelancer.ini` in the same directory ([ServerControl.cpp:103](../../src/FLServer/ServerControl.cpp#L103)). `DACOMsrv.ini` is passed to `DALib::Startup(NULL, "DACOMsrv.ini")` ([FLServerApp.cpp:576](../../src/FLServer/FLServerApp.cpp#L576)) and resolved by the DACOM loader (current directory). `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp:134](../../src/Server/IServerImpl.cpp#L134)); for the single-player local server the host is the game client and the path is the client's `freelancer.ini`.
 
 ---
 
@@ -51,18 +51,18 @@ The function returns whether a `Data path` was found; the start-up code does not
 
 ## `freelancer.ini` as read by `Server.dll`
 
-`IServerImpl::Startup` ([IServerImpl.cpp:120](../../src/Server/IServerImpl.cpp#L120)) runs, in order, with the ini path it was given:
+`IServerImpl::Startup` ([IServerImpl.cpp:116](../../src/Server/IServerImpl.cpp#L116)) runs, in order, with the ini path it was given:
 
 1. `DataConfig::startup(iniPath)` - walks every `[Data]` key ([freelancer-ini.md](freelancer-ini.md)); if it fails the following steps are skipped and `Startup` returns false.
 2. `Server_ReadWorldIni(iniPath)` - `[Freelancer] initial_world`.
 3. `Server_LoadInitialDlls(iniPath)` - `[Initial SP DLLs]` / `[Initial MP DLLs]`.
 4. Multiplayer only: `Server_LoadWorldState()` - reads the initial-world file named in step 2.
 
-### `[Freelancer] initial_world`  ([IServerImpl.cpp:714](../../src/Server/IServerImpl.cpp#L714))
+### `[Freelancer] initial_world`  ([IServerImpl.cpp:706](../../src/Server/IServerImpl.cpp#L706))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (`bin\freelancer.ini` uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L721](../../src/Server/IServerImpl.cpp#L721) |
+| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (`bin\freelancer.ini` uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L713](../../src/Server/IServerImpl.cpp#L713) |
 
 ### `[Initial SP DLLs]` and `[Initial MP DLLs]`  ([Dlls.cpp:310](../../src/Server/Dlls.cpp#L310))
 
@@ -83,7 +83,7 @@ DLL = Content.dll, SpaceSupport, NORMAL
 DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
 ```
 
-### `[Time]` and reputation in `InitialWorld.ini` / save files  ([IServerImpl.cpp:80](../../src/Server/IServerImpl.cpp#L80), [:736](../../src/Server/IServerImpl.cpp#L736))
+### `[Time]` and reputation in `InitialWorld.ini` / save files  ([IServerImpl.cpp:80](../../src/Server/IServerImpl.cpp#L80), [:728](../../src/Server/IServerImpl.cpp#L728))
 
 `Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
 

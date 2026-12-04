@@ -12,6 +12,7 @@
 #include "Core/ContentPlayerState.h"  // FindContentPlayerState, FindContentPlayerStateByShip (FUN_06f49bc0)
 #include "SpaceSupport/ShipFormations.h" // CollectFormationMembers (FUN_06f66220), FindFormationLeader
 #include "Core/Sort.h"         // ContentSort (the VC6 std::sort of FUN_06f66440)
+#include "Core/RandomIndex.h"
 #include "NPCs/FactionProps.h"        // GetFactionProps (FUN_06f50650)
 #include "Guides/Guides.h"            // CContentGuide::GetTargets (slot +0x34)
 #include "Guides/GuidesInternal.h"    // CTradeGuide slots +0x4c / +0x50
@@ -915,7 +916,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker
         return;
     }
 
-    int const pick = (rand() * 2) / 32768;
+    int const pick = RandomIndex(2);
     if (pick == 1)
     {
         m_PermutationIDs = IDS_COMM_ORDER_7;
@@ -1654,7 +1655,7 @@ CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* inSystem, unsigned int
     FixedString<0x40> const place = MakeObjectLocationName(m_Speaker);
     if (place.length == 0)
         return;
-    int const pick = (rand() * 2) / 32768;
+    int const pick = RandomIndex(2);
     if (pick == 1)
     {
         m_PermutationIDs = IDS_COMM_ORDER_4;
@@ -2178,7 +2179,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
             // A ship hit a ship: the rand pick decides who speaks.
             if ((typeB & OBJ_SHIP_MASK) == 0)
                 return;
-            if ((rand() * 2) / 32768 != 0)
+            if (RandomIndex(2) != 0)
                 line = new CGcsLineCombatInflictingDamage(m_System, objectA, 0, health);
             else
                 line = new CGcsLineCombatTakingDamage(m_System, objectB, 0, health);
@@ -2212,7 +2213,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
         }
         else if (shipA != nullptr)
         {
-            int const pick = (rand() * 2) / 32768;
+            int const pick = RandomIndex(2);
             if (pick == 1)
             {
                 brag = true;
@@ -2228,7 +2229,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
         {
             line = new CGcsLineCombatBrag(m_System, objectA, 0);
         }
-        else if ((rand() * 2) / 32768 != 0)
+        else if (RandomIndex(2) != 0)
         {
             line = new CGcsLineCombatScream(m_System, objectB, 0);
         }
@@ -2256,7 +2257,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
             line = new CGcsLineCombatInSights(m_System, objectB, 0);
         else if (objB == nullptr)
             line = new CGcsLineCombatHasInSights(m_System, objectA, 0);
-        else if ((rand() * 2) / 32768 != 0)
+        else if (RandomIndex(2) != 0)
             line = new CGcsLineCombatHasInSights(m_System, objectA, 0);
         else
             line = new CGcsLineCombatInSights(m_System, objectB, 0);
@@ -2301,7 +2302,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
         if (!AddLineOrClear(new CGcsLineCombatOrderEngage(m_System, ship->m_SpaceObjID, 0)))
             return;
         // On the rand pick the wingmen acknowledge.
-        if ((rand() * 2) / 32768 == 0)
+        if (RandomIndex(2) == 0)
             return;
         AddFormationAcks(ship);
         return;
@@ -2360,7 +2361,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
             if (!AddLineOrClear(new CGcsLineCombatResumePatrol(m_System, ship->m_SpaceObjID, 0)))
                 return;
         }
-        if ((rand() * 2) / 32768 == 0)
+        if (RandomIndex(2) == 0)
             return;
         AddFormationAcks(ship);
         return;
@@ -2400,7 +2401,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
         {
             return;
         }
-        if ((rand() * 2) / 32768 == 0)
+        if (RandomIndex(2) == 0)
             return;
         AddFormationAcks(ship);
         return;
@@ -2416,7 +2417,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
         CContentSpaceObj* const objB = m_System->FindSpaceObj(objectB);
         if (objB == nullptr || !static_cast<CContentShipBase*>(objB)->IsNpcShip())
             return;
-        if ((rand() * 2) / 32768 != 0)
+        if (RandomIndex(2) != 0)
         {
             // A offers B its help.
             AddLineOrClear(new CGcsLineCombatOfferHelp(m_System, objectA, objectB));
@@ -2462,7 +2463,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
         {
             return;
         }
-        if ((rand() * 2) / 32768 == 0)
+        if (RandomIndex(2) == 0)
             return;
         AddFormationAcks(ship);
         return;
@@ -2521,7 +2522,7 @@ void CGcsCombatConversation::AddFormationAcks(CContentShipBase* ship)
 bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase* ship)
 {
     // E.g. 06ee3103 (case 9) / 06ee3763 (case 0xb).
-    if ((rand() * 2) / 32768 == 0)
+    if (RandomIndex(2) == 0)
     {
         return AddLineOrClear(new CGcsLineCombatEnemySighted(m_System, ship->m_SpaceObjID, 0));
     }
@@ -2670,7 +2671,7 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
         case GCS_FIDGET_SIMPLE:
         {
             unsigned int const good = static_cast<CTradeGuide*>(GetShipGuide(m_Ship))->GetTradeGood();
-            if (good != 0 && (rand() * 2) / 32768 == 0)
+            if (good != 0 && RandomIndex(2) == 0)
                 line = new CGcsLineFidgetTradeIHear(m_System, shipID, 0, good);
             else
                 line = new CGcsLineFidgetTradeSimple(m_System, shipID, 0);
@@ -2717,7 +2718,7 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
                     m_System = nullptr;
                 return;
             }
-            if ((rand() * 2) / 32768 != 0)
+            if (RandomIndex(2) != 0)
             {
                 AddStatusQuery(members);
                 return;

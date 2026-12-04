@@ -18,25 +18,6 @@
 #include <cstdint>
 #include <cstring>
 
-namespace
-{
-    // Inlined twice in FUN_06ed4010: the value of the first
-    // g_ContentStageNames entry whose name matches (all 43 entries, null names skipped);
-    // Default when none does.
-    int FindStageValue(char const* name, int defaultValue)
-    {
-        for (int index = 0; index < 43; ++index)
-        {
-            if (g_ContentStageNames[index].name != nullptr &&
-                _stricmp(name, g_ContentStageNames[index].name) == 0)
-            {
-                return g_ContentStageNames[index].value;
-            }
-        }
-        return defaultValue;
-    }
-}
-
 // DAT_06fce350 (read only by FUN_06ed3f90 06ed3f97 and FUN_06ed4100 06ed411d).
 float const g_BaseNpcRepThresholds[4] = { 0.0f, 0.2f, 0.4f, 0.6f };
 
@@ -87,9 +68,9 @@ bool BaseNpcRumor::Parse(INIReader* reader)
     // initialised: a name missing from the table leaves the Reader pointer bits, and a
     // missing second name repeats the first result.
     int stage = (int)reinterpret_cast<intptr_t>(reader);
-    stage = FindStageValue(reader->GetValueString(0), stage);
+    stage = FindContentStageValue(reader->GetValueString(0), stage);
     m_FromStage = stage;
-    stage = FindStageValue(reader->GetValueString(1), stage);
+    stage = FindContentStageValue(reader->GetValueString(1), stage);
     m_ToStage = stage;
     m_RepLevel = reader->GetValueInt(2);
 

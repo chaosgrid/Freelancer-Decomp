@@ -476,6 +476,20 @@ public:
     // FUN_06f14980: the +0x1c jumper entry whose NPC nickname equals Nickname (strcmp), or
     // null.
     MissionJumper* FindJumperNpc(FixedString<0x30> const* nickname);
+    // HandleMissionMessage's OBJECT_DESTROYED case (parms[0] the SpaceObj that left space,
+    // parms[2] the other object of the event, parms[3] a player id): the NPC's ship slot gets its
+    // jumper flag back, the jumper entry, random-encounter arm, system mission object, NPC or
+    // solar / loot record and label entries of that SpaceObj go, then the player and
+    // group-member death fail tests.
+    void OnObjectDestroyed(unsigned int const* parms);
+    // HandleMissionMessage's FORMATION_LEADER_CHANGED case (messageParms = {object, npc}): an
+    // NPC of this mission whose visible rep_inst objective names the object renumbers every
+    // player's objectives.
+    void OnFormationLeaderChanged(void const* messageParms);
+    // HandleMissionMessage's NPC_SHIP_CREATED case (messageParms = {npc}): an NPC of this mission
+    // is marked ([MarkObj]), becomes a jumper, joins its random encounter and its labels go into
+    // the label multimap.
+    void OnNpcShipCreated(void const* messageParms);
     // FUN_06f149f0 (message 0x25, parms = the jumping ship's id): the player's ship -> its jump
     // target into m_JumpSystemID / m_JumpGateID and every state-0 jumper leaves its system (state
     // 2); a mission NPC -> its jumper entry (by nickname) leaves its system (state 1).

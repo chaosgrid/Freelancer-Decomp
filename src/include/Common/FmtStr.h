@@ -155,6 +155,20 @@ struct FmtStr
 
     COMMON_API void Destroy();  // retail: destroy
 
+    // Destroy, then the fields of the inline default construction zeroed: how retail reuses an
+    // FmtStr, written out at each use (e.g. FUN_06f04ab0, FUN_06eb5f50, Act_SetTitle). Inline
+    // and unexported like the default constructor.
+    void Reset()
+    {
+        Destroy();
+        m_Head = nullptr;
+        m_MadLibID = 0;
+        for (int index = 0; index < KIND_COUNT; ++index)
+        {
+            m_ValueIndex[index] = 0;
+        }
+    }
+
     // 06309b30 (folded with a pile of other one-line setters) / 062a8920 (an empty function).
     COMMON_API void BeginMadLib(unsigned int id);  // retail: begin_mad_lib
     COMMON_API void EndMadLib();  // retail: end_mad_lib

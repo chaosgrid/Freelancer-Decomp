@@ -9,8 +9,9 @@
 #include "RandomMissionLoot.h"
 
 #include "RandomMissionDB.h"
-#include "RandomMissionInternal.h"   // AppendUnique
 #include "Core/ContentInternal.h"
+#include "Core/IDLists.h"   // AppendUnique
+#include "Core/RandomIndex.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
@@ -228,18 +229,6 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
 std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;   // DAT_06fd3c20
 std::vector<RmCriticalLoot> g_RmCriticalLoot;                  // DAT_06fd3c10
 
-std::pair<std::vector<unsigned int>::iterator, bool> __cdecl RmInsertUnique(
-    std::vector<unsigned int>* values, unsigned int const& value)
-{
-    std::vector<unsigned int>::iterator it = std::find(values->begin(), values->end(), value);
-    if (it != values->end())
-        return std::make_pair(it, false);
-    // FUN_06f937c0, then retail runs the same find again; it always hits the element just
-    // appended.
-    values->insert(values->end(), value);
-    return std::make_pair(values->end() - 1, true);
-}
-
 // FUN_06f95040 -- RandomMissions\KillableSolars.ini, called by the generator ctor.
 void __cdecl LoadKillableSolars(INIReader* reader)
 {
@@ -305,7 +294,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
                     {
                         unsigned int groupID;
                         pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index));
-                        RmInsertUnique(&entry.factions, groupID);
+                        AppendUnique(&entry.factions, groupID);
                     }
                 }
             }
@@ -431,7 +420,7 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
     int count = (int)candidates.size();
     int index = 0;
     if (count - 1 != 0)
-        index = (rand() * count) / 0x8000;
+        index = RandomIndex(count);
     return candidates[index].entry;
 }
 
@@ -472,7 +461,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
                     {
                         unsigned int groupID;
                         pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index));
-                        RmInsertUnique(&record->factions, groupID);
+                        AppendUnique(&record->factions, groupID);
                     }
                 }
             }
@@ -495,11 +484,11 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
                 for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                 {
                     if (_stricmp(reader->GetValueString(index), "destroy") == 0)
-                        RmInsertUnique(&record->types, RM_CRITICAL_LOOT_DESTROY);
+                        AppendUnique(&record->types, RM_CRITICAL_LOOT_DESTROY);
                     else if (_stricmp(reader->GetValueString(index), "tractor") == 0)
-                        RmInsertUnique(&record->types, RM_CRITICAL_LOOT_TRACTOR);
+                        AppendUnique(&record->types, RM_CRITICAL_LOOT_TRACTOR);
                     else if (_stricmp(reader->GetValueString(index), "return") == 0)
-                        RmInsertUnique(&record->types, RM_CRITICAL_LOOT_RETURN);
+                        AppendUnique(&record->types, RM_CRITICAL_LOOT_RETURN);
                 }
             }
         }
@@ -526,6 +515,6 @@ RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, unsigned int type
     int count = (int)candidates.size();
     int index = 0;
     if (count - 1 != 0)
-        index = (rand() * count) / 0x8000;
+        index = RandomIndex(count);
     return candidates[index];
 }

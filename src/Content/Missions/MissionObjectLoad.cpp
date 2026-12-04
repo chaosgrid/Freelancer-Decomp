@@ -30,16 +30,6 @@
 
 namespace
 {
-    // FmtStr::destroy, then its six dwords zeroed.
-    void ResetMissionFmtStr(FmtStr& text)
-    {
-        text.Destroy();
-        text.m_Head = nullptr;
-        text.m_MadLibID = 0;
-        for (int index = 0; index < FmtStr::KIND_COUNT; ++index)
-            text.m_ValueIndex[index] = 0;
-    }
-
     // The orientation keys of FUN_06f172f0 and FUN_06f18eb0: values read in the order 2, 1,
     // 0, 3 (W v0, X v1, Y v2, Z v3), scaled by 1 / FUN_06f18be0 (x87 sum W^2 + X^2 + Y^2 + Z^2)
     // with each product stored as float.
@@ -600,8 +590,8 @@ MissionShipGroup::MissionShipGroup()
 void CMissionObject::LoadMission(INIReader* reader)
 {
     reader->Reset();
-    ResetMissionFmtStr(m_MissionTitle);
-    ResetMissionFmtStr(m_MissionOffer);
+    m_MissionTitle.Reset();
+    m_MissionOffer.Reset();
 
     while (reader->ReadHeader())
     {

@@ -21,6 +21,7 @@
 #include "SpaceSupport/SpacePop.h"
 #include "Encounters/RandomEncounters.h"   // CRandEncTLParams, CreateRandEncParamsByType (TU31 FUN_06efb8e0)
 #include "Core/ContentRef.h"          // RefHandle (FUN_06f28e10)
+#include "Core/RandomIndex.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"     // pub::SpaceObj::Destroy, DESTROY_VANISH
@@ -1442,7 +1443,7 @@ unsigned int CSystemInfo::PickDockTarget(std::vector<unsigned int> const* classI
     CollectDockTargets(classIDs, shipRep, group, excludeID, position, range, typeMask, &targets);
     if (targets.empty())
         return 0;
-    return targets[(rand() * (int)targets.size()) / 32768];
+    return targets[RandomIndex((int)targets.size())];
 }
 
 // FUN_06f725c0.
@@ -1497,5 +1498,5 @@ unsigned int CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const* cl
     }
     if (candidates.empty())
         return 0;
-    return candidates[(rand() * (int)candidates.size()) / 32768];
+    return candidates[RandomIndex((int)candidates.size())];
 }

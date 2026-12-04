@@ -253,19 +253,8 @@ struct RmOfferQuery
     RmOfferQuery();                            // FUN_06f9cac0
 };
 
-// ---------------------------------------------------------------------------------------
-// TU63 -- one decision path from the root of the vignette tree (retail 0x14 bytes, vtable
-// 06fb7750: [0] Save LAB_06f99ea0, [1] Load FUN_06f99f10; built inline at 06ef0658,
-// 06f9cd95, 06fa4ff5). One byte per decision: 1 = first child, 0 = second child. The random
-// mission keeps one at +0x68 and saves it as "tree_path = TFFT...".
-// ---------------------------------------------------------------------------------------
-struct CRmTreePath
-{
-    std::vector<char> m_Bits;                     // +0x04 (alloc byte) / +0x08..+0x10
-
-    virtual void Save(FILE* file);              // LAB_06f99ea0
-    virtual void Load(INIReader* reader);      // FUN_06f99f10
-};
+// TU63 decision path of the vignette tree (RandomMission.h).
+struct CRmTreePath;
 
 // TU61 random-mission offers (RandomMissionOffer.h): the base offer and the vignette offer
 // the destroy-solars and assassinate filters create.

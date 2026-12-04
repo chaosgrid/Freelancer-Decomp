@@ -23,6 +23,7 @@
 
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentInternal.h"     // ID_VALUE_MASK
+#include "Core/IDLists.h"             // AppendUnique
 #include "Encounters/Formations.h"         // Formation (NPC ship +0x150)
 #include "Guides/GuidesInternal.h"     // CFLineGuide: the save prints the guide's line (guide +0x18)
 #include "MissionObjList.h"     // LoadObjList (FUN_06f25260)
@@ -48,18 +49,6 @@ namespace
         *dest = *source;
     }
 
-    // The inlined label walk: the NPC's +0x17c list holds LabelId.
-    bool HasLabelID(CContentNpcShip const* npc, unsigned int labelID)
-    {
-        std::list<unsigned int>::const_iterator it = npc->m_LabelIDs.begin();
-        for (; it != npc->m_LabelIDs.end(); ++it)
-        {
-            if (*it == labelID)
-                return true;
-        }
-        return false;
-    }
-
     // The inlined hit point read: the current value truncated.
     int ReadHitPoints(CContentNpcShip const* npc)
     {
@@ -76,7 +65,7 @@ namespace
     {
         if (npc->m_Longevity == -1.0f)
             return true;
-        return HasLabelID(npc, ID_MISSION_RANDOM_ENCOUNTER);
+        return npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER);
     }
 
     // The ship takes the NPC's guide, then the guide's SetShip (slot 8, +0x20) with null. The
@@ -228,7 +217,7 @@ void CMissionObject::SnapshotMissionObjects()
     for (; npcIt != m_NpcObjects.end(); ++npcIt)
     {
         CContentNpcShip* npc = npcIt->second;
-        if (!HasLabelID(npc, ID_MISSION_RANDOM_ENCOUNTER))
+        if (!npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER))
         {
             // Only NPCs whose +0x1bc is exactly -1.0f.
             if (!(npc->m_Longevity == -1.0f))
@@ -294,7 +283,7 @@ void CMissionObject::SnapshotMissionObjects()
         std::list<MissionRandEnc>::iterator encIt = m_RandEncs.begin();
         for (; encIt != m_RandEncs.end(); ++encIt)
         {
-            if (HasLabelID(npc, encIt->nicknameID.m_ID))
+            if (npc->HasLabel(encIt->nicknameID.m_ID))
                 break;
         }
         if (encIt == m_RandEncs.end())
@@ -384,7 +373,7 @@ void CMissionObject::SnapshotMissionObjects()
         {
             CContentNpcShip* npc = it->second;
             // A random-encounter ship ends the walk.
-            if (HasLabelID(npc, ID_MISSION_RANDOM_ENCOUNTER))
+            if (npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER))
                 break;
             CMissionShip* ship = FindMissionShip(&npc->m_Nickname);
             if (ship == nullptr)
@@ -836,13 +825,6 @@ namespace
         text = value;
         return text == "END";
     }
-
-    // FUN_06f12e10's inlined unique insert into +0x174.
-    void AddUniqueRep(std::vector<int>* reps, int rep)
-    {
-        if (std::find(reps->begin(), reps->end(), rep) == reps->end())
-            reps->push_back(rep);
-    }
 }
 
 // FUN_06f106e0 (message 5). Retail never empties the [MetaBehavior] list inside the loop
@@ -959,8 +941,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
                         if (IsEndMarker(reader->GetValueString(index)))
                             break;
                         unsigned int classID = (unsigned int)reader->GetValueInt(index);
-                        if (std::find(classes.begin(), classes.end(), classID) == classes.end())
-                            classes.push_back(classID);
+                        AppendUnique(&classes, classID);
                     }
                     RandEncShipChoice const choice{classes, 1.0f};
                     record.choices.push_back(choice);
@@ -1160,11 +1141,11 @@ void CMissionObject::LoadVibeInfos(INIReader* reader)
         if (_stricmp(reader->GetValueString(0), "empty") != 0)
             row.objectA = reader->GetValueString(0);
         else
-            AddUniqueRep(&m_SolarReps, reader->GetValueInt(2));
+            AppendUnique(&m_SolarReps, reader->GetValueInt(2));
         if (_stricmp(reader->GetValueString(1), "empty") != 0)
             row.objectB = reader->GetValueString(1);
         else
-            AddUniqueRep(&m_SolarReps, reader->GetValueInt(3));
+            AppendUnique(&m_SolarReps, reader->GetValueInt(3));
         row.repA = reader->GetValueInt(2);
         row.repB = reader->GetValueInt(3);
         row.attitude = reader->GetValueFloat(4);

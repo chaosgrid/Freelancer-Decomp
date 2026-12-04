@@ -11,6 +11,7 @@
 #include "Core/ContentInternal.h"    // SubtractVectors (FUN_06eeaee0)
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
+#include "Core/IDLists.h"
 #include "Server/Pub.h"
 
 namespace
@@ -55,17 +56,6 @@ namespace
             ++it;
         return it;
     }
-
-    // FUN_06eb5f30 != end.
-    bool ContainsIndex(std::vector<int> const& indices, int value)
-    {
-        for (std::vector<int>::const_iterator it = indices.begin(); it != indices.end(); ++it)
-        {
-            if (*it == value)
-                return true;
-        }
-        return false;
-    }
 }
 
 // FUN_06f37110.
@@ -90,7 +80,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
     for (int index = 1; index <= indexCount; ++index)
     {
         ZonePathLabel* step = *first;
-        while (step != *last && !ContainsIndex(step->indices, index))
+        while (step != *last && !Contains(step->indices, index))
             ++step;
         SystemZone* zone = m_System->FindZone(step->zoneID);                   // FUN_06f72cb0
         zone->GetPathEnds(&step->start, &step->end);                        // FUN_06fa7ff0

@@ -21,6 +21,8 @@
 #include "SpaceSupport/SpawnPlacement.h"     // PlaceSpawnFormation (TU53 FUN_06f65f10)
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
+#include "Core/IDLists.h"
+#include "Core/RandomIndex.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Common/FixedString.h"
@@ -30,56 +32,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-
-namespace
-{
-    // The unique insert of FUN_06ef5ca0 / FUN_06ef39a0: a linear find, then insert(end);
-    // retail re-finds the id afterwards and discards the result (FUN_06eb5f30 +
-    // FUN_06fa6e80).
-    void AddUniqueID(std::vector<unsigned int>* ids, unsigned int id)
-    {
-        for (std::vector<unsigned int>::iterator it = ids->begin(); it != ids->end(); ++it)
-        {
-            if (*it == id)
-                return;
-        }
-        ids->insert(ids->end(), id);                                        // FUN_06eae440
-    }
-
-    // FUN_06ef7430 (cdecl, hidden return): the ids of A that are also in B, each once, in
-    // A's order; the result's capacity equals its size.
-    std::vector<unsigned int> IntersectIDs(std::vector<unsigned int> const& a,
-                                           std::vector<unsigned int> const& b)
-    {
-        std::vector<unsigned int> result;
-        for (std::vector<unsigned int>::const_iterator it = a.begin(); it != a.end(); ++it)
-        {
-            bool inB = false;
-            for (std::vector<unsigned int>::const_iterator other = b.begin(); other != b.end(); ++other)
-            {
-                if (*other == *it)
-                {
-                    inB = true;
-                    break;
-                }
-            }
-            if (!inB)
-                continue;
-            bool known = false;
-            for (std::vector<unsigned int>::iterator kept = result.begin(); kept != result.end(); ++kept)
-            {
-                if (*kept == *it)
-                {
-                    known = true;
-                    break;
-                }
-            }
-            if (!known)
-                result.push_back(*it);                                      // FUN_06eb5770
-        }
-        return std::vector<unsigned int>(result.begin(), result.end());
-    }
-}
 
 // The ship locals of FUN_06ef5ca0 (inlined twice).
 EncounterShip::EncounterShip()
@@ -123,7 +75,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
             EncounterShip ship;
             ship.minCount = reader->GetValueInt(0);
             ship.maxCount = reader->GetValueInt(1);
-            AddUniqueID(&ship.shipClasses, CreateID(reader->GetValueString(2)));
+            AppendUnique(&ship.shipClasses, CreateID(reader->GetValueString(2)));
             if (!reader->IsValueEmpty(3))
                 ship.difficultyOffset = reader->GetValueInt(3);
             m_Ships.insert(m_Ships.end(), 1, ship);                             // FUN_06ef6d60
@@ -147,7 +99,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
                 continue;
             do
             {
-                AddUniqueID(&ship.makeClasses, CreateID(reader->GetValueString(index)));
+                AppendUnique(&ship.makeClasses, CreateID(reader->GetValueString(index)));
                 ++index;
             } while (!reader->IsValueEmpty(index));
         }
@@ -476,7 +428,7 @@ void EncounterParameters::ApplyDifficulty(int level)
             sprintf_s(buffer, sizeof(buffer), "diff%d", tag);
             FixedString<0xa> name;
             name = buffer;
-            AddUniqueID(&ship->shipClasses, CreateID(name.data));
+            AppendUnique(&ship->shipClasses, CreateID(name.data));
         }
     }
 }
@@ -718,17 +670,6 @@ bool EncounterParameters::Refresh(float time)
 
 namespace
 {
-    // The linear finds of FUN_06ef5a20 / FUN_06ef4eb0 (FUN_06eb5f30): Id in Ids.
-    bool ContainsID(std::vector<unsigned int> const* ids, unsigned int id)
-    {
-        for (std::vector<unsigned int>::const_iterator it = ids->begin(); it != ids->end(); ++it)
-        {
-            if (*it == id)
-                return true;
-        }
-        return false;
-    }
-
     // FUN_06ef4eb0: 0xe dwords of the plan into the guide description's +0x10..+0x47 block.
     void CopyPlanToGuideDesc(SpawnPlan const* plan, CGuideDesc* desc)
     {
@@ -892,7 +833,7 @@ bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* plac
         for (std::vector<EncounterShip>::const_iterator ship = formation->m_Ships.begin();
              ship != formation->m_Ships.end(); ++ship)
         {
-            if (ContainsID(&ship->shipClasses, type) || ContainsID(&ship->makeClasses, type))
+            if (Contains(ship->shipClasses, type) || Contains(ship->makeClasses, type))
             {
                 ++count;
                 continue;
@@ -901,7 +842,7 @@ bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* plac
                 continue;
             // The arch record is not null-tested.
             NpcShipArch const* arch = FindNpcShipArch(&ship->npcArch.m_ID, &g_NpcShipArchs);
-            if (ContainsID(&arch->m_NpcClasses, type))
+            if (Contains(arch->m_NpcClasses, type))
                 ++count;
         }
         // Counted for every restriction; signed compares.
@@ -960,8 +901,8 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
                 std::list<CContentNpcShipParams>::iterator block = blocks->begin();
                 for (++block; block != blocks->end(); ++block)
                 {
-                    if (!ContainsID(&block->m_ClassIDs, CreateID("class_freighter")) &&
-                        !ContainsID(&block->m_ClassIDs, CreateID("class_transport")))
+                    if (!Contains(block->m_ClassIDs, CreateID("class_freighter")) &&
+                        !Contains(block->m_ClassIDs, CreateID("class_transport")))
                         continue;
                     cargo.front().count = 1;
                     FitCargoToHold(block->m_ShipArchID, &cargo);             // FUN_06f35bf0
@@ -1030,7 +971,7 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
         params.m_Longevity = (float)formation->m_Longevity;
         params.m_InitialLifeTime = (float)((double)formation->m_Longevity * 2.0);
 
-        int const count = rand() * (line->maxCount - line->minCount + 1) / 0x8000 + line->minCount;
+        int const count = RandomIndex(line->maxCount - line->minCount + 1) + line->minCount;
         for (int shipIndex = 0; shipIndex < count; ++shipIndex)
         {
             ApplyNpcShipArch(&params, arch, nullptr,
@@ -1044,7 +985,7 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
             for (std::vector<unsigned int>::const_iterator classObject = line->makeClasses.begin();
                  classObject != line->makeClasses.end(); ++classObject)
             {
-                if (!ContainsID(&params.m_ClassIDs, *classObject))
+                if (!Contains(params.m_ClassIDs, *classObject))
                     params.m_ClassIDs.insert(params.m_ClassIDs.end(), *classObject);  // FUN_06eae440
             }
             blocks->push_back(params);                                      // FUN_06ef6b80 + FUN_06ef7bd0

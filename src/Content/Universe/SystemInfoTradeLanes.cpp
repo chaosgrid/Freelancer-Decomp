@@ -14,6 +14,7 @@
 #include "SpaceSupport/SpacePop.h"   // CollectSpacePopZones, g_SpacePopControllerID
 #include "Encounters/RandomEncounters.h" // CRandEncTLParams, CreateRandEncParamsByType (TU31 FUN_06efb8e0)
 #include "Core/ContentRef.h"         // RefHandle (FUN_06f28e10)
+#include "Core/RandomIndex.h"
 #include "Server/Pub.h"
 
 #include <algorithm>
@@ -361,7 +362,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     // One of them uniformly (signed, truncating) and its first formation; neither the index
     // list nor the formation vector is tested for empty, as retail.
     int const count = (int)indices.size();
-    int const picked = indices.data()[(rand() * count) / 32768];
+    int const picked = indices.data()[RandomIndex(count)];
     EncounterFormation* formation = zone->m_Population.m_Encounters[picked].m_Formations.data();
 
     WeightedVector<unsigned int> hostileFactions;

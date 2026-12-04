@@ -26,7 +26,7 @@ Mission script formats: [content_mission_script.md](content_mission_script.md) (
 | `BasePop` | both | LOWEST | none | Base populator (room NPCs) |
 | `StoryLauncher` | SP only | BELOW_NORMAL | none | Reads `missions\specific_npc.ini`; on message `7` creates `Story` |
 | `Story` | SP | (created by code, NORMAL) | 5.0 s | Campaign: `[StoryInfo]`, chapter number, launches `Mission_*` |
-| `Mission_01a`, `Mission_01b`, `Mission_02` … `Mission_13` | SP | — | set by the constructor (0.033 s for `01a`) | Story missions: each has its own class, constructor and object size (0x440 for 01a, 0x330 for 01b, 0x32C for the rest) |
+| `Mission_01a`, `Mission_01b`, `Mission_02` … `Mission_13` | SP | — | set by the constructor (0.033 s for `01a`) | Story missions: in the original each has its own class, constructor and object size (0x440 for 01a, 0x330 for 01b, 0x32C for the rest); in the port `Mission_02` … `Mission_12` are one class, `CChapterMission`, built from a row of `STORY_CHAPTER_ROWS` ([StoryMissions.cpp](../../src/Content/Missions/StoryMissions.cpp)) |
 | `GenericMission` | SP | — | — | Story mission from an arbitrary INI (path is `CreateParms+0xC`) |
 | `DestroyMission` | both | — | 1.0 s | Random "destroy" mission (offer at a base; 0x29C bytes) |
 
@@ -162,7 +162,7 @@ The port's files are in the subdirectories `Core`, `Missions`, `RandomMissions`,
 | 48 | `06f4ed80`–`06f55e20` | faction properties | `FactionProps.*` |
 | 50 | `06f56f50`–`06f57cb0` | NPC ship base (directives, damage) | `ContentShipBase.*` |
 | 54 | `06f6b840`–`06f6fa90` | access/docking control (`dock_disallowed`) | `DockQueues.*` |
-| 53 | `06f5c760`–`06f6b840` | `SpaceSupport`, docking queues, spawn, voices | `SpaceSupport.*`, `DockQueues.*`, `DockLaunchQueue.*`, `ShipFormations.*`, `GateLocks.h`, `NpcShipEventList.*`, `SpawnPlacement.*`, `SpacePaths.*`, `Voices.*` |
+| 53 | `06f5c760`–`06f6b840` | `SpaceSupport`, docking queues, spawn, voices | `SpaceSupport.*`, `DockQueues.*`, `DockLaunchQueue.*`, `ShipFormations.*`, `GateLocks.*`, `NpcShipEventList.*`, `SpawnPlacement.*`, `SpacePaths.*`, `Voices.*` |
 | 55 | `06f6fa90`–`06f6fd90` | tradelane requests | `TradelaneRequests.*` |
 | 56 | `06f6fd90`–`06f70dd0` | combat reputation | `CombatReputation.*` |
 | 57, 61 | `06f70dd0`–`06f71fc0`, `06f84060`–`06f94d10` | random mission automata and runtime | `RandomMissionRuntime.*`, `RandomMissionMachine.*`, `RandomMissionTriggers.cpp`, `RandomMissionVignette.cpp`, `RandomMissionOffer.h` |

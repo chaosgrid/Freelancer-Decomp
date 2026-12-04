@@ -114,21 +114,7 @@ void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 		LockServer();
 		{
 			RenderDisplayList rdl;
-			// Double clone as in CChatAccountDlg::OnMsgFilterInput.
-			{
-				CStyleNode style(CHAT_UNIVERSE_STYLE_ID);
-				{
-					const ChatRdlNodeHolder firstClone(style.Clone());
-					AppendChatRdlNode(rdl, firstClone);
-				}
-			}
-			{
-				CTextNode line(text, -1);
-				{
-					const ChatRdlNodeHolder firstClone(line.Clone());
-					AppendChatRdlNode(rdl, firstClone);
-				}
-			}
+			AppendChatStyledText(rdl, CHAT_UNIVERSE_STYLE_ID, text);
 
 			CBinaryRDLWriter writer;
 			unsigned int size;
@@ -153,14 +139,6 @@ void __cdecl CUniverseChatDlg::OnUniverseChat(wchar_t* text, int playerID)
 {
 	(void)playerID;
 	LockServer();
-	const HWND log = g_UniverseChatDlg.m_LogEdit.m_hWnd;
-	const int linesBefore = (int)::SendMessageA(log, EM_GETLINECOUNT, 0, 0);
-	AppendRichEditText(log, text);
-	AppendRichEditText(log, L"\n");
-	const int linesAfter = (int)::SendMessageA(g_UniverseChatDlg.m_LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
-	if (::GetFocus() != g_UniverseChatDlg.m_LogEdit.m_hWnd)
-	{
-		g_UniverseChatDlg.m_LogEdit.LineScroll(linesAfter - linesBefore, 0);
-	}
+	AppendChatLogLine(g_UniverseChatDlg.m_LogEdit, text);
 	UnlockServer();
 }

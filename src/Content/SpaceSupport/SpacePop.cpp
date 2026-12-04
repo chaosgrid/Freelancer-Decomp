@@ -9,6 +9,7 @@
 #include "Core/StaticIDs.h"          // TU52 static-init thunks
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"        // CContentPlayerState, CContentPlayerShip (TU46)
+#include "Core/RandomIndex.h"
 #include "DockQueues.h"                // CountNpcShipsNear (TU53 FUN_06f67440)
 #include "Bases/GenericScripts.h"            // StartBarCharacterScript (TU34 FUN_06f00b60)
 #include "NPCs/ContentNpcShip.h"                   // CContentNpcShip, CContentNpcShipParams (TU43)
@@ -673,7 +674,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     {
         SystemZone* bestZone = system->FindZone(atShipIDs[best]);
         int const count = (int)outAtShip->size();
-        int const slot = rand() * (count + 1) / 0x8000;
+        int const slot = RandomIndex(count + 1);
         outAtShip->insert(outAtShip->begin() + slot, 1, bestZone);          // FUN_06f937c0
     }
 

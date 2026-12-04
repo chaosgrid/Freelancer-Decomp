@@ -8,6 +8,7 @@
 #include "BaseDB.h"              // CContentBase, BaseNpc
 #include "BaseSupport.h"         // MissionOfferAcceptMsg, RefreshMissionVendorOffers
 #include "Core/ContentPlayerState.h"
+#include "Core/RandomIndex.h"
 #include "NPCs/FactionProps.h"         // GetFactionHostileGroups (TU48 FUN_06f50e10)
 #include "GenericScripts.h"      // PickFidgetScript
 #include "MissionVendorOffers.h" // CreateBarMissionOffer (TU35 FUN_06f041c0)
@@ -85,7 +86,7 @@ namespace
         int count = static_cast<int>(values.size());
         if (count - 1 == 0)
             return values.begin();
-        return values.begin() + (rand() * count) / 0x8000;
+        return values.begin() + RandomIndex(count);
     }
 
     // TU48 FUN_06f50ea0 (06f50ea0-06f50ec9, cdecl): Base minus the feeling of Reputation

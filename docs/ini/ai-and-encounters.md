@@ -16,14 +16,14 @@ This page documents the INI-style tables that the Content module (`Content.dll`,
 |---|---|---|---|
 | `missions\pilots_population.ini`, `missions\pilots_story.ini` | 16 block sections + `[Pilot]` | [PilotPersonalities.cpp](../../src/Content/NPCs/PilotPersonalities.cpp#L994) | this page |
 | `missions\formations.ini` | `[Formation]` | [Formations.cpp](../../src/Content/Encounters/Formations.cpp#L113) | this page |
-| encounter parameter files named by system files | `[EncounterFormation]`, `[Creation]` | [EncounterParameters.cpp](../../src/Content/Encounters/EncounterParameters.cpp#L346) | this page |
-| `[MsnRandEnc]` of mission files, `[RandomEncounter]` of save data | populator keys | [RandomEncounters.cpp](../../src/Content/Encounters/RandomEncounters.cpp#L1054) | this page, [missions.md](missions.md) |
-| `RandomMissions\KillableSolars.ini`, `RandomMissions\VignetteCriticalLoot.ini` | `[KillableSolar]`, `[critical_loot]` | [RandomMissionLoot.cpp](../../src/Content/RandomMissions/RandomMissionLoot.cpp#L244) | this page, [random-missions.md](random-missions.md) |
-| `missions\faction_prop.ini` | `[FactionProps]` | [FactionProps.cpp](../../src/Content/NPCs/FactionProps.cpp#L695) | this page |
-| `equipment\commodities_per_faction.ini` | `[FactionGood]` | [FactionProps.cpp](../../src/Content/NPCs/FactionProps.cpp#L845) | this page |
-| `missions\empathy.ini` | `[RepChangeEffects]` | [FactionProps.cpp](../../src/Content/NPCs/FactionProps.cpp#L879) | this page |
-| `missions\npcships.ini`, `missions\npcships_test.ini`, per-mission `npc_ship_file` | `[NPCShipArch]` | [NpcArchetypes.cpp](../../src/Content/NPCs/NpcArchetypes.cpp#L43) | this page |
-| `missions\specific_npc.ini` | `[NPC]` | [NpcArchetypes.cpp](../../src/Content/NPCs/NpcArchetypes.cpp#L224) | this page |
+| encounter parameter files named by system files | `[EncounterFormation]`, `[Creation]` | [EncounterParameters.cpp](../../src/Content/Encounters/EncounterParameters.cpp#L298) | this page |
+| `[MsnRandEnc]` of mission files, `[RandomEncounter]` of save data | populator keys | [RandomEncounters.cpp](../../src/Content/Encounters/RandomEncounters.cpp#L1055) | this page, [missions.md](missions.md) |
+| `RandomMissions\KillableSolars.ini`, `RandomMissions\VignetteCriticalLoot.ini` | `[KillableSolar]`, `[critical_loot]` | [RandomMissionLoot.cpp](../../src/Content/RandomMissions/RandomMissionLoot.cpp#L233) | this page, [random-missions.md](random-missions.md) |
+| `missions\faction_prop.ini` | `[FactionProps]` | [FactionProps.cpp](../../src/Content/NPCs/FactionProps.cpp#L690) | this page |
+| `equipment\commodities_per_faction.ini` | `[FactionGood]` | [FactionProps.cpp](../../src/Content/NPCs/FactionProps.cpp#L840) | this page |
+| `missions\empathy.ini` | `[RepChangeEffects]` | [FactionProps.cpp](../../src/Content/NPCs/FactionProps.cpp#L874) | this page |
+| `missions\npcships.ini`, `missions\npcships_test.ini`, per-mission `npc_ship_file` | `[NPCShipArch]` | [NpcArchetypes.cpp](../../src/Content/NPCs/NpcArchetypes.cpp#L44) | this page |
+| `missions\specific_npc.ini` | `[NPC]` | [NpcArchetypes.cpp](../../src/Content/NPCs/NpcArchetypes.cpp#L225) | this page |
 | `missions\lootprops.ini` | `[mLootProps]`, `[PhantomLoot]` | [LootProps.cpp](../../src/Content/Bases/LootProps.cpp#L38) | this page |
 
 ---
@@ -289,11 +289,11 @@ pos = 60, 0, -40
 
 ## 3. Encounter parameter files
 
-An encounter parameter file defines what a zone can spawn. The file name is given by the `[EncounterParameters]` section of a system file (second value line, see [systems-and-bases.md](systems-and-bases.md#31-encounterparameters)), the path is relative to the Data path, and the file is parsed by the constructor of `FEncounterParameters` ([EncounterParameters.cpp:346](../../src/Content/Encounters/EncounterParameters.cpp#L346)) once per `[EncounterParameters]` entry. The file must contain at least one `[EncounterFormation]` section; without one the code indexes an empty array (undefined behaviour, as in retail). A zone then selects an encounter with `encounter = id, level, chance` (see [systems-and-bases.md](systems-and-bases.md#34-zone-sections-systemzoneenumeratorcpp-and-zonepopulationcpp)).
+An encounter parameter file defines what a zone can spawn. The file name is given by the `[EncounterParameters]` section of a system file (second value line, see [systems-and-bases.md](systems-and-bases.md#31-encounterparameters)), the path is relative to the Data path, and the file is parsed by the constructor of `FEncounterParameters` ([EncounterParameters.cpp:298](../../src/Content/Encounters/EncounterParameters.cpp#L298)) once per `[EncounterParameters]` entry. The file must contain at least one `[EncounterFormation]` section; without one the code indexes an empty array (undefined behaviour, as in retail). A zone then selects an encounter with `encounter = id, level, chance` (see [systems-and-bases.md](systems-and-bases.md#34-zone-sections-systemzoneenumeratorcpp-and-zonepopulationcpp)).
 
 ### 3.1 `[EncounterFormation]`
 
-Parser: [EncounterParameters.cpp:116](../../src/Content/Encounters/EncounterParameters.cpp#L116), defaults set in the constructor at [:95](../../src/Content/Encounters/EncounterParameters.cpp#L95). One section per formation that the encounter can create. Ship lines are collected in file order; `make_class` and `pilot_job` always modify the **most recent** ship line.
+Parser: [EncounterParameters.cpp:68](../../src/Content/Encounters/EncounterParameters.cpp#L68), defaults set in the constructor at [:47](../../src/Content/Encounters/EncounterParameters.cpp#L47). One section per formation that the encounter can create. Ship lines are collected in file order; `make_class` and `pilot_job` always modify the **most recent** ship line.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -304,7 +304,7 @@ Parser: [EncounterParameters.cpp:116](../../src/Content/Encounters/EncounterPara
 | `pilot_job` | id | empty | Job (a `[JobBlock]` nickname) for the last ship line; ignored if no ship line precedes. |
 | `formation` | id | empty | Formation from `formations.ini`. Taken only while neither `formation` nor `formation_by_class` has been set (first one wins). |
 | `formation_by_class` | id | empty | Same rule, mutually exclusive with `formation`. |
-| `behavior` | string | 0 | Exact (case-sensitive) words: `nothing` (1), `trade` (2), `patrol_path` (3), `wander` (4), `goto_guide` (5), `dock_guide` (6), `patrol_guide` (7). Any other non-empty text -> 1; absent -> 0. Parser: [Guides.cpp:89](../../src/Content/Guides/Guides.cpp#L89). |
+| `behavior` | string | 0 | Exact (case-sensitive) words: `nothing` (1), `trade` (2), `patrol_path` (3), `wander` (4), `goto_guide` (5), `dock_guide` (6), `patrol_guide` (7). Any other non-empty text -> 1; absent -> 0. Parser: [Guides.cpp:90](../../src/Content/Guides/Guides.cpp#L90). |
 | `arrival` | list of words | all places allowed | Resets the arrival mask to "none", then each word sets a place: `all`, `tradelane`, `object_all`, `object_docking_ring`, `object_capital`, `object_jump_gate`, `object_station`, `cruise`, `buzz`. A leading `-` makes that word clear instead of set (so it only matters after `all` or `object_all`). Unknown words are ignored; words are cut at 49 characters. |
 | `longevity` | int | 24 | |
 | `allow_simultaneous_creation` | string | `true` | Exact lower-case `yes`/`true` -> true, `no`/`false` -> false, other text leaves the default. |
@@ -317,7 +317,7 @@ Parser: [EncounterParameters.cpp:116](../../src/Content/Encounters/EncounterPara
 
 ### 3.2 `[Creation]`
 
-Parser: [EncounterParameters.cpp:402](../../src/Content/Encounters/EncounterParameters.cpp#L402).
+Parser: [EncounterParameters.cpp:354](../../src/Content/Encounters/EncounterParameters.cpp#L354).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -333,7 +333,7 @@ A random encounter is a scripted ambush with a "populator" (when it triggers) an
 
 In both, the mission code reads `nickname` and `encounter_type`. `encounter_type` selects the populator: `TL_Attack` (case-insensitive, attack on a trade lane) or `SP_Attack` (attack in open space). Any other value keeps the previous objects.
 
-The populator then reads the same section again with the keys below ([TL: RandomEncounters.cpp:1054](../../src/Content/Encounters/RandomEncounters.cpp#L1054), [SP: :1378](../../src/Content/Encounters/RandomEncounters.cpp#L1378)). The reader state is saved and restored, so the pass of the mission loader is not affected. The same objects write these keys back when a game is saved.
+The populator then reads the same section again with the keys below ([TL: RandomEncounters.cpp:1055](../../src/Content/Encounters/RandomEncounters.cpp#L1055), [SP: :1379](../../src/Content/Encounters/RandomEncounters.cpp#L1379)). The reader state is saved and restored, so the pass of the mission loader is not affected. The same objects write these keys back when a game is saved.
 
 ### 4.1 Keys shared by `TL_Attack` and `SP_Attack`
 
@@ -350,7 +350,7 @@ The populator then reads the same section again with the keys below ([TL: Random
 | `radius` | float | 7 | Clearance radius for the spawn point (truncated to int); 0 or less skips the check. |
 | `num_forms` | int min, int max | 0, 0 | Number of formations to create; the count for this activation is drawn immediately with `rand()` between min and max inclusive. |
 
-### 4.2 `TL_Attack` only (trade-lane ambush; [RandomEncounters.cpp:1054](../../src/Content/Encounters/RandomEncounters.cpp#L1054))
+### 4.2 `TL_Attack` only (trade-lane ambush; [RandomEncounters.cpp:1055](../../src/Content/Encounters/RandomEncounters.cpp#L1055))
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -360,7 +360,7 @@ The populator then reads the same section again with the keys below ([TL: Random
 | `tl_attack_chance_read_in` | int | 20 | Sets only the restore value. |
 | `saved_formation` | int id, float, int, int, pairs | - | Like `formation`, but value 0 is a raw numeric id (used by saved games). |
 
-### 4.3 `SP_Attack` only (open-space ambush; [RandomEncounters.cpp:1378](../../src/Content/Encounters/RandomEncounters.cpp#L1378))
+### 4.3 `SP_Attack` only (open-space ambush; [RandomEncounters.cpp:1379](../../src/Content/Encounters/RandomEncounters.cpp#L1379))
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -368,7 +368,7 @@ The populator then reads the same section again with the keys below ([TL: Random
 | `formation_position` | 3 floats | none | Repeatable fixed position (weight 1.0) for the formation. |
 | `arrival_obj` | int or string | 0 | If `atoi` of the text is non-zero the number is used as an object id, otherwise the text is a nickname. Dock target for the spawned ships. |
 
-### 4.4 `RandomMissions\KillableSolars.ini` - `[KillableSolar]` ([RandomMissionLoot.cpp:244](../../src/Content/RandomMissions/RandomMissionLoot.cpp#L244))
+### 4.4 `RandomMissions\KillableSolars.ini` - `[KillableSolar]` ([RandomMissionLoot.cpp:233](../../src/Content/RandomMissions/RandomMissionLoot.cpp#L233))
 
 Loaded by the random-mission generator ([random-missions.md](random-missions.md)); a table of destroyable stations/objects for vignettes. An entry is **dropped** unless it passes the checks in the last paragraph. Entries are stored under `CreateID(nickname)` (first definition wins).
 
@@ -387,7 +387,7 @@ Loaded by the random-mission generator ([random-missions.md](random-missions.md)
 
 Validation (entry dropped otherwise): nickname present; known `solar_type`; `faction` given (or `all`); archetype and loadout non-zero; `hitpoints` minimum > 0 and maximum >= minimum; `0 <= difficulty minimum <= maximum <= 100`.
 
-### 4.5 `RandomMissions\VignetteCriticalLoot.ini` - `[critical_loot]` ([RandomMissionLoot.cpp:439](../../src/Content/RandomMissions/RandomMissionLoot.cpp#L439))
+### 4.5 `RandomMissions\VignetteCriticalLoot.ini` - `[critical_loot]` ([RandomMissionLoot.cpp:428](../../src/Content/RandomMissions/RandomMissionLoot.cpp#L428))
 
 Every section is appended in file order (no duplicate check).
 
@@ -403,9 +403,9 @@ Every section is appended in file order (no duplicate check).
 
 ## 5. Factions
 
-### 5.1 `missions\faction_prop.ini` - `[FactionProps]` ([FactionProps.cpp:695](../../src/Content/NPCs/FactionProps.cpp#L695))
+### 5.1 `missions\faction_prop.ini` - `[FactionProps]` ([FactionProps.cpp:690](../../src/Content/NPCs/FactionProps.cpp#L690))
 
-One section per faction. A section is stored under the group of the most recent `affiliation` key (the variable is not reset between sections, so a section without `affiliation` reuses the previous section's group, initially 0); two tables are filled (properties and name tables) and a second section for the same group is dropped (first definition wins). Defaults come from the constructor at [FactionProps.cpp:194](../../src/Content/NPCs/FactionProps.cpp#L194).
+One section per faction. A section is stored under the group of the most recent `affiliation` key (the variable is not reset between sections, so a section without `affiliation` reuses the previous section's group, initially 0); two tables are filled (properties and name tables) and a second section for the same group is dropped (first definition wins). Defaults come from the constructor at [FactionProps.cpp:189](../../src/Content/NPCs/FactionProps.cpp#L189).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -428,14 +428,14 @@ One section per faction. A section is stored under the group of the most recent 
 | `large_ship_desig` | int | 0 | |
 | `rank_desig` | 5 ints | 0 | Values 0-2 are the designation ids for three rank bands, values 3 and 4 the two rank thresholds (rank below threshold 3 uses designation 0, below threshold 4 designation 1, otherwise designation 2). |
 
-### 5.2 `equipment\commodities_per_faction.ini` - `[FactionGood]` ([FactionProps.cpp:845](../../src/Content/NPCs/FactionProps.cpp#L845))
+### 5.2 `equipment\commodities_per_faction.ini` - `[FactionGood]` ([FactionProps.cpp:840](../../src/Content/NPCs/FactionProps.cpp#L840))
 
 | Key | Type | Meaning |
 |---|---|---|
 | `faction` | string | Reputation group nickname; selects the faction whose list is extended. A faction without a `[FactionProps]` entry makes the following `MarketGood` lines fault (no null check, as in retail). |
 | `MarketGood` | string | Repeatable; good nickname (`GetGoodID`) appended to the faction's list. `faction` must precede it in the same section. |
 
-### 5.3 `missions\empathy.ini` - `[RepChangeEffects]` ([FactionProps.cpp:879](../../src/Content/NPCs/FactionProps.cpp#L879))
+### 5.3 `missions\empathy.ini` - `[RepChangeEffects]` ([FactionProps.cpp:874](../../src/Content/NPCs/FactionProps.cpp#L874))
 
 The file is opened through the path string passed by `LoadContentGameTables`; a missing file leaves the table empty. A section is stored under its `group` (a second section for the same group is dropped); the empathy rates are sorted by rate ascending when the section ends.
 
@@ -449,7 +449,7 @@ The file is opened through the path string passed by `LoadContentGameTables`; a 
 
 ## 6. NPC ships and characters
 
-### 6.1 `missions\npcships.ini`, `missions\npcships_test.ini` and per-mission files - `[NPCShipArch]` ([NpcArchetypes.cpp:43](../../src/Content/NPCs/NpcArchetypes.cpp#L43))
+### 6.1 `missions\npcships.ini`, `missions\npcships_test.ini` and per-mission files - `[NPCShipArch]` ([NpcArchetypes.cpp:44](../../src/Content/NPCs/NpcArchetypes.cpp#L44))
 
 `npcships_test.ini` is read right after `npcships.ini` into the same table. A mission file can name a private file with `npc_ship_file` ([missions.md](missions.md)); it is parsed by the same function into the mission's own table. Entries are stored under `CreateID(nickname)`; the first definition of a nickname wins.
 
@@ -463,7 +463,7 @@ The file is opened through the path string passed by `LoadContentGameTables`; a 
 | `npc_class` | list of ids | empty | All values are added (duplicates ignored). A `ship_by_class` line (section 3.1) fits this archetype when its class, or one member of the `[ShipClass]` it names, is in this list. |
 | `level` | string | 0 | Leading non-digit characters are skipped, then `atoi`; so `d5` reads as 5. |
 
-### 6.2 `missions\specific_npc.ini` - `[NPC]` ([NpcArchetypes.cpp:157](../../src/Content/NPCs/NpcArchetypes.cpp#L157))
+### 6.2 `missions\specific_npc.ini` - `[NPC]` ([NpcArchetypes.cpp:158](../../src/Content/NPCs/NpcArchetypes.cpp#L158))
 
 Read by the `Story` launcher controller at construction ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)). Stored under `CreateID(nickname)`, first definition wins; the result of the parse is not checked, so a record that lacks a body part, voice or individual name is still inserted (it is merely "incomplete"). The same keys (`ParseValue`) are used for `[GF_NPC]` records of bases ([systems-and-bases.md](systems-and-bases.md#5-missionsmbasesini)).
 
@@ -479,7 +479,7 @@ Read by the `Story` launcher controller at construction ([StoryLauncher.cpp:34](
 | `individual_name` | int | 0 | Resource id of the character's name. |
 | `affiliation` | string | -1 | Reputation group nickname. |
 
-### 6.3 `[NPC]` blocks of mission files ([NpcArchetypes.cpp:349](../../src/Content/NPCs/NpcArchetypes.cpp#L349))
+### 6.3 `[NPC]` blocks of mission files ([NpcArchetypes.cpp:350](../../src/Content/NPCs/NpcArchetypes.cpp#L350))
 
 Mission files ([missions.md](missions.md)) declare actors with `[NPC]`; `LoadMsnNpc` reads these keys. The function's "has a nickname" result is not tested by its caller: the record is stored under its nickname id (first definition wins), a record without a nickname is stored under id 0.
 
@@ -509,7 +509,7 @@ Describes how many units of a good drop from a destroyed NPC. A good with no rec
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `nickname` | id | none | Good nickname (matched against the good of the dropped cargo). |
-| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1-5 are integers consumed by the loot generator ([SpaceSupport.cpp:410](../../src/Content/SpaceSupport/SpaceSupport.cpp#L410)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied. These meanings are inferred from the arithmetic of the code that uses the values. The port has no names for them. |
+| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1-5 are integers consumed by the loot generator ([SpaceSupport.cpp:391](../../src/Content/SpaceSupport/SpaceSupport.cpp#L391)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied. These meanings are inferred from the arithmetic of the code that uses the values. The port has no names for them. |
 
 ### 7.2 `[PhantomLoot]`
 

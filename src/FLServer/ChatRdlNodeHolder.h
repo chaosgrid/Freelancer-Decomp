@@ -1,5 +1,5 @@
-// Rich-text list helper shared by the three chat dialogs (account, star system, universe): the
-// list insert that all three chat send handlers call.
+// Rich-text list helpers shared by the three chat dialogs (account, star system, universe): the
+// list insert that all three chat send handlers call, and the message they build with it.
 //
 // Retail: FLServer.exe, the RenderDisplayList header's list insert, expanded in each handler.
 
@@ -40,3 +40,9 @@ struct ChatRdlNodeHolder
 // Appends a new cell at the tail of Rdl's node list whose node is a Clone() of Value's node
 // (the second clone; the caller deletes its first clone when Value goes out of scope).
 void AppendChatRdlNode(RenderDisplayList& rdl, const ChatRdlNodeHolder& value);
+
+// The message every chat send handler builds (inline in .text:00414260, 00416760, 004182f0): a
+// StyleNode with styleID, then a TextNode with the text. Each node is cloned twice, as retail
+// does: the stack node is cloned into a holder, the list insert clones that clone into the new
+// cell, then the holder deletes the first clone before the stack node's destructor runs.
+void AppendChatStyledText(RenderDisplayList& rdl, unsigned short styleID, const wchar_t* text);

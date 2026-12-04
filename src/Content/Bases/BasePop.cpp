@@ -10,6 +10,7 @@
 #include "BaseDB.h"                    // CContentBase, BarCharacterList (TU17)
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"        // CContentPlayerState, CContentPlayerShip (TU46)
+#include "Core/RandomIndex.h"
 #include "GenericScripts.h"            // StartBarCharacterScript (TU34 FUN_06f00b60)
 #include "RandomMissions/RandomMissionDB.h"           // ReleaseRmDestSystems (TU47 FUN_06f4d650)
 #include "Universe/SystemInfo.h"                // PickByWeight
@@ -98,7 +99,7 @@ namespace
             return values->data() + values->size();
         if (count == 1)
             return values->data();
-        return values->data() + (rand() * count) / 32768;
+        return values->data() + RandomIndex(count);
     }
 
     // FUN_06eb2b10 (cdecl): a bar character of Npc for Player on Placement

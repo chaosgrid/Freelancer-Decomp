@@ -10,6 +10,7 @@
 #include "NpcArchetypes.h"
 
 #include "Core/StaticIDs.h"
+#include "Core/RandomIndex.h"
 #include "Common/INIReader.h"
 #include "Common/NewCharDB.h"
 #include "Common/PubStateGraph.h"
@@ -325,7 +326,7 @@ bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*Second*/
 // FUN_06f32420.
 bool __cdecl RollNpcNameValue(FmtStr const* /*First*/, FmtStr const* /*Second*/, int* out)
 {
-    *out = rand() * 5 / 32768 + 1;
+    *out = RandomIndex(5) + 1;
     return false;
 }
 

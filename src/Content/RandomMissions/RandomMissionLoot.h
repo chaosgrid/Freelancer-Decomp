@@ -110,8 +110,3 @@ extern std::vector<RmCriticalLoot> g_RmCriticalLoot;
 
 void __cdecl LoadVignetteCriticalLoot(INIReader* reader);                           // FUN_06f95890
 RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, unsigned int type);           // FUN_06f95cd0
-
-// FUN_06f95e00: vector<uint> insert-unique -- linear find; when absent insert at end and
-// return {position, true}, else {found, false}. Shared COMDAT, called from TU27/46/51/62/63.
-std::pair<std::vector<unsigned int>::iterator, bool> __cdecl RmInsertUnique(
-    std::vector<unsigned int>* values, unsigned int const& value);

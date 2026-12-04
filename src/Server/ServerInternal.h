@@ -88,7 +88,6 @@ void Server_StepSystems(float dt);
 void Server_TimerFiring(float dt);
 
 // IServerImpl.cpp
-PlayerSlot* GetPlayerBySession(unsigned int sessionID);
 void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...);
 // The IClient / IChatClient halves of rpclocal's Client object (.data:DAT_06d8fb14 /
 // DAT_06d8fb18), set by IServerImpl::Startup: the interface the server talks back to the

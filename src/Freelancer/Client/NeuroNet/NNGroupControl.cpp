@@ -373,7 +373,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (chatServer != nullptr)
             {
                 NNGroupWireMessage message;
-                message.opcode = GROUP_OP_ACCEPT;
+                message.opcode = BaseGroupMessage::JOIN;
                 message.payload = m_ShownFrom.m_ID & 0xffff;
                 chatServer->SubmitChat(ChatID(GetPlayerConnectionID() & 0xffff),
                                        sizeof(message), &message, CHAT_ID_GROUP_INVITE, -1);
@@ -424,7 +424,7 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
         unsigned const connWord = GetPlayerConnectionID() & 0xffff;
         NNGroupWireMessage message;
-        message.opcode = GROUP_OP_LEAVE;
+        message.opcode = BaseGroupMessage::LEAVE;
         message.payload = connWord;
         chatServer->SubmitChat(ChatID(connWord), sizeof(message), &message,
                                CHAT_ID_GROUP_INVITE, -1);
@@ -603,15 +603,15 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
     RenderDisplayList* name = nullptr;
     switch (message->opcode)
     {
-    case GROUP_OP_INVITE:
-    case GROUP_OP_LEAVE:
-    case GROUP_OP_ACCEPT:
+    case BaseGroupMessage::INVITE:
+    case BaseGroupMessage::LEAVE:
+    case BaseGroupMessage::JOIN:
         // Server-side opcodes.
         GroupNotice(0x8ef, "Received a group command on a client. This is illegal.\n");
         DiscardEntry(entry);
         return;
 
-    case GROUP_OP_INVITE_SENT:
+    case BaseGroupMessage::INVITE_SENT:
         name = FindChatNameForWord(payload);
         if (name == nullptr)
             break;
@@ -619,7 +619,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_INVITE_FROM:
+    case BaseGroupMessage::INVITE_RECEIVED:
     {
         // An identical pending invitation -> nothing.
         for (std::list<NNGroupRequest>::iterator it = m_Requests.begin(); it != m_Requests.end();
@@ -648,7 +648,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         return;
     }
 
-    case GROUP_OP_JOINED_GROUP:
+    case BaseGroupMessage::JOINED_GROUP:
     {
         // Every pending invitation (ShipId 0, From set) is dropped.
         bool erased = false;
@@ -678,7 +678,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         return;
     }
 
-    case GROUP_OP_NEW_MEMBER:
+    case BaseGroupMessage::MEMBER_JOINED:
         // The invitation from this player, if pending, is dropped.
         if (key.m_ID != CHAT_ID_NONE.m_ID)
         {
@@ -703,7 +703,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_LEFT_GROUP:
+    case BaseGroupMessage::MEMBER_REMOVED_FROM_GROUP:
     {
         m_GroupMembers.clear();
         RefreshRequestDisplay();
@@ -735,7 +735,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         return;
     }
 
-    case GROUP_OP_MEMBER_LEFT:
+    case BaseGroupMessage::MEMBER_LEFT:
         m_GroupMembers.erase(key.m_ID);
         RefreshRequestDisplay();
 
@@ -746,17 +746,17 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_CANNOT_INVITE_SELF:
+    case BaseGroupMessage::CANNOT_INVITE_SELF:
         AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_CANNOT_INVITE_SELF], nullptr);
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_GROUP_FULL:
+    case BaseGroupMessage::GROUP_FULL:
         AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_GROUP_FULL], nullptr);
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_ALREADY_IN_YOUR_GROUP:
+    case BaseGroupMessage::ALREADY_IN_YOUR_GROUP:
         name = FindChatNameForWord(payload);
         if (name == nullptr)
             break;
@@ -764,12 +764,12 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_CANNOT_JOIN_OWN_GROUP:
+    case BaseGroupMessage::CANNOT_JOIN_OWN_GROUP:
         AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_CANNOT_JOIN_OWN_GROUP], nullptr);
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_NOT_INVITED:
+    case BaseGroupMessage::NOT_INVITED:
         name = FindChatNameForWord(payload);
         if (name == nullptr)
             break;
@@ -777,7 +777,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_ALREADY_MEMBER:
+    case BaseGroupMessage::ALREADY_MEMBER:
         name = FindChatNameForWord(payload);
         if (name == nullptr)
             break;
@@ -785,7 +785,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_ABORT_MISSION:
+    case BaseGroupMessage::JOIN_FAILED_MISSION:
         // The full payload dword against DAT_00673344.
         if (payload == GetPlayerConnectionID())
         {
@@ -800,7 +800,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_GROUP_NOW_FULL:
+    case BaseGroupMessage::GROUP_NOW_FULL:
         name = FindChatNameForWord(payload);
         if (name == nullptr)
             break;
@@ -808,12 +808,12 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_NOT_IN_GROUP:
+    case BaseGroupMessage::NOT_IN_GROUP:
         AppendPrefixAndName(entry, m_Texts[NN_GROUP_TEXT_NOT_IN_GROUP], nullptr);
         ChatCommitEntries();
         return;
 
-    case GROUP_OP_PLAYER_DIED:
+    case BaseGroupMessage::PLAYER_DIED:
         name = FindChatNameForWord(payload);
         if (name == nullptr)
             break;

@@ -13,3 +13,7 @@ void SetRichEditText(HWND window, const wchar_t* text);
 
 // .text:00409880 — appends at the end through the selection.
 void AppendRichEditText(HWND window, const wchar_t* text);
+
+// The chat hooks' log line (inline in .text:004145a0, 00416670, 00418270): the text and a line
+// break appended to the log, which scrolls to the new lines only when it does not have the focus.
+void AppendChatLogLine(CRichEditCtrl& log, const wchar_t* text);

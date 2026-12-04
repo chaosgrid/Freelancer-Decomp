@@ -1,5 +1,5 @@
 // The list insert shared by the chat send handlers (see ChatRdlNodeHolder.h): links one node into a
-// RenderDisplayList.
+// RenderDisplayList; and the style + text message the handlers build with it.
 //
 // Retail: FLServer.exe, the RenderDisplayList header's list insert.
 
@@ -20,4 +20,22 @@ void AppendChatRdlNode(RenderDisplayList& rdl, const ChatRdlNodeHolder& value)
 	cell->prev->next = cell;
 	cell->node = value.node->Clone();
 	++rdl.m_Count;
+}
+
+void AppendChatStyledText(RenderDisplayList& rdl, unsigned short styleID, const wchar_t* text)
+{
+	{
+		CStyleNode style(styleID);
+		{
+			const ChatRdlNodeHolder firstClone(style.Clone());
+			AppendChatRdlNode(rdl, firstClone);
+		}
+	}
+	{
+		CTextNode line(text, -1);
+		{
+			const ChatRdlNodeHolder firstClone(line.Clone());
+			AppendChatRdlNode(rdl, firstClone);
+		}
+	}
 }

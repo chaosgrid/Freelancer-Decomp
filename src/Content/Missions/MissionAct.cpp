@@ -382,15 +382,10 @@ bool CActSetVibeOfferBaseHack::Execute()
 
 namespace
 {
-    // Inlined in Act_SetTitle and Act_SetOffer: destroy, inline default construction, then the
-    // new mad lib.
+    // Inlined in Act_SetTitle and Act_SetOffer: reset, then the new mad lib.
     void ResetMadLib(FmtStr& text, unsigned int madLibID)
     {
-        text.Destroy();
-        text.m_Head = nullptr;
-        text.m_MadLibID = 0;
-        for (int index = 0; index < FmtStr::KIND_COUNT; ++index)
-            text.m_ValueIndex[index] = 0;
+        text.Reset();
         text.BeginMadLib(madLibID);
         text.EndMadLib();
     }
@@ -1928,15 +1923,10 @@ bool CActSetLifeTime::Execute()
     for (; it != m_Mission->m_NpcObjects.end(); ++it)
     {
         CContentNpcShip* const ship = it->second;
-        std::list<unsigned int>::iterator labelIt = ship->m_LabelIDs.begin();
-        for (; labelIt != ship->m_LabelIDs.end(); ++labelIt)
+        if (ship->HasLabel(labelID))
         {
-            if (*labelIt == labelID)
-            {
-                ship->m_Longevity = m_LifeTime;
-                ship->m_LifeTime = m_LifeTime;
-                break;
-            }
+            ship->m_Longevity = m_LifeTime;
+            ship->m_LifeTime = m_LifeTime;
         }
     }
     return true;
@@ -2225,10 +2215,7 @@ bool CActJumper::Execute()
     for (; it != m_Mission->m_NpcObjects.end(); ++it)
     {
         CContentNpcShip* const npc = it->second;
-        std::list<unsigned int>::iterator labelIt = npc->m_LabelIDs.begin();
-        while (labelIt != npc->m_LabelIDs.end() && *labelIt != m_LabelID)
-            ++labelIt;
-        if (labelIt == npc->m_LabelIDs.end())
+        if (!npc->HasLabel(m_LabelID))
             continue;
         CMissionShip* const ship = m_Mission->FindMissionShip(&npc->m_Nickname);
         if (ship == nullptr)
@@ -3040,18 +3027,6 @@ namespace
             return;
         *hi = ParseVibeValue(reader, script, 3);
     }
-
-    // The +0x17c label list of an NPC holds LabelId (the inline walks with FUN_06f68e30).
-    bool NpcHasLabel(CContentNpcShip const* npc, unsigned int labelID)
-    {
-        std::list<unsigned int>::const_iterator it = npc->m_LabelIDs.begin();
-        for (; it != npc->m_LabelIDs.end(); ++it)
-        {
-            if (*it == labelID)
-                return true;
-        }
-        return false;
-    }
 }
 
 // FUN_06ec9b30 (SetObjectAttitude = FUN_06f682c0): a formation leader (slot 0) or a lone NPC
@@ -3132,13 +3107,13 @@ bool CActSetVibeLbl::Execute()
     for (; aIt != m_Mission->m_NpcObjects.end(); ++aIt)
     {
         CContentNpcShip* const npcA = aIt->second;
-        if (!NpcHasLabel(npcA, m_LabelA))
+        if (!npcA->HasLabel(m_LabelA))
             continue;
         std::map<unsigned int, CContentNpcShip*>::iterator bIt = m_Mission->m_NpcObjects.begin();
         for (; bIt != m_Mission->m_NpcObjects.end(); ++bIt)
         {
             CContentNpcShip* const npcB = bIt->second;
-            if (npcB == nullptr || !NpcHasLabel(npcB, m_LabelB))
+            if (npcB == nullptr || !npcB->HasLabel(m_LabelB))
                 continue;
             if ((npcA->m_SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->m_SpaceObjID & ID_VALUE_MASK) != 0)
                 m_Mission->SetObjectVibe(npcA->m_SpaceObjID, npcB->m_SpaceObjID, m_Lo, m_Hi);
@@ -3161,7 +3136,7 @@ bool CActSetVibeLbl::Execute()
         for (; bIt != m_Mission->m_NpcObjects.end(); ++bIt)
         {
             CContentNpcShip* const npcB = bIt->second;
-            if (!NpcHasLabel(npcB, m_LabelB))
+            if (!npcB->HasLabel(m_LabelB))
                 continue;
             if ((sIt->m_SpaceObjID & ID_VALUE_MASK) != 0 && (npcB->m_SpaceObjID & ID_VALUE_MASK) != 0)
                 m_Mission->SetObjectVibe(sIt->m_SpaceObjID, npcB->m_SpaceObjID, m_Lo, m_Hi);

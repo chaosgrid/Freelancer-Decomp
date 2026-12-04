@@ -11,18 +11,32 @@
 
 #include "Bases/BaseDB.h"
 #include "Core/ContentRef.h"       // CContentRefObject
-#include "RandomMissionGen.h"
-#include "RandomMissionOffer.h"     // CRmOffer (the +0x7c offers, RmRef<CRmOffer>)
 #include "Server/Controller.h"
+#include "Common/FmtStr.h"
+#include "X86Math/X86Math.h"         // Vector
 
 #include <cstdio>
 #include <list>
 #include <vector>
 
 class INIReader;
-struct FmtStr;
+class CRmOffer;
 struct CSystemInfo;
 struct MissionVendorOfferDescription;
+
+// ---------------------------------------------------------------------------------------
+// TU63 -- one decision path from the root of the vignette tree (retail 0x14 bytes, vtable
+// 06fb7750: [0] Save LAB_06f99ea0, [1] Load FUN_06f99f10; built inline at 06ef0658,
+// 06f9cd95, 06fa4ff5). One byte per decision: 1 = first child, 0 = second child. The random
+// mission keeps one at +0x68 and saves it as "tree_path = TFFT...".
+// ---------------------------------------------------------------------------------------
+struct CRmTreePath
+{
+    std::vector<char> m_Bits;                     // +0x04 (alloc byte) / +0x08..+0x10
+
+    virtual void Save(FILE* file);              // LAB_06f99ea0
+    virtual void Load(INIReader* reader);      // FUN_06f99f10
+};
 
 // ---------------------------------------------------------------------------------------
 // TU47 -- random mission data base (retail 0x54 bytes, ctor FUN_06f4d2e0, dtor FUN_06ef0570,
@@ -90,8 +104,8 @@ private:
     CRandomMissionData() = default;
 };
 
-// RmRef (RandomMissionDB.h) interfaces: the random mission and the TU61 offer keep their
-// ref-counted interface at +4 (FUN_06fa0330 releases (p + 4)).
+// RmRef (RandomMissionDB.h) interface: the random mission keeps its ref-counted interface at +4
+// (FUN_06fa0330 releases (p + 4)).
 inline void RmRefAddRef(CRmMissionDataBase* object)
 {
     static_cast<CContentRefObject*>(object)->AddRef();
@@ -100,16 +114,6 @@ inline void RmRefAddRef(CRmMissionDataBase* object)
 inline void RmRefRelease(CRmMissionDataBase* object)
 {
     static_cast<CContentRefObject*>(object)->Release();
-}
-
-inline void RmRefAddRef(CRmOffer* object)
-{
-    object->AddRef();
-}
-
-inline void RmRefRelease(CRmOffer* object)
-{
-    object->Release();
 }
 
 // TU27 -- objective zones of the live random missions (DAT_06fcf1f8, a vector<uint>;

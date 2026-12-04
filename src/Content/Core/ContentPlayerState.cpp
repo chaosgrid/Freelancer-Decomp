@@ -13,6 +13,7 @@
 #include "SpaceSupport/GateLocks.h"
 #include "Bases/BaseDB.h"
 #include "ContentInternal.h"      // GetContentGameTime
+#include "IDLists.h"              // AppendUnique
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/NewCharDB.h"
@@ -42,17 +43,6 @@ namespace
 
     // Retail DAT_06fd0c20: "FP7_system", re-read by FUN_06f478d0 on every call.
     unsigned int g_Fp7SystemID = 0;
-
-    // Inline find-then-insert-at-end of FUN_06f478d0 / FUN_06f479b0.
-    void AppendUnique(std::vector<unsigned int>& values, unsigned int value)
-    {
-        for (int index = 0; index < (int)values.size(); ++index)
-        {
-            if (values[index] == value)
-                return;
-        }
-        values.push_back(value);
-    }
 }
 
 // FUN_06eb6be0 (06eb6be0-06eb6bf6).
@@ -134,13 +124,11 @@ void CContentPlayerShip::OnTargetChanged(unsigned int const* newTargetID)
     // The hole and its jump target, each once, into holes_visited.
     std::vector<unsigned int>& holes = owner->m_Stats.m_HolesVisited;
     unsigned int hole = *newTargetID;
-    if (std::find(holes.begin(), holes.end(), hole) == holes.end())
-        holes.insert(holes.end(), hole);
+    AppendUnique(&holes, hole);
     unsigned int jumpSystem = 0;
     unsigned int jumpObject = 0;
     pub::SpaceObj::GetJumpTarget(*newTargetID, jumpSystem, jumpObject);
-    if (std::find(holes.begin(), holes.end(), jumpObject) == holes.end())
-        holes.insert(holes.end(), jumpObject);
+    AppendUnique(&holes, jumpObject);
 }
 
 // FUN_06f47880 (06f47880-06f478a3).
@@ -220,7 +208,7 @@ void CContentPlayerState::OnSystemChange(unsigned int systemID)
     if (systemID == g_Fp7SystemID)
         return;
 
-    AppendUnique(m_Stats.m_SystemsVisited, systemID);
+    AppendUnique(&m_Stats.m_SystemsVisited, systemID);
 }
 
 // FUN_06f479b0 (06f479b0-06f47a2d).
@@ -230,7 +218,7 @@ void CContentPlayerState::OnBaseChange(unsigned int baseID)
     if ((baseID & ID_VALUE_MASK) == 0)
         return;
 
-    AppendUnique(m_Stats.m_BasesVisited, baseID);
+    AppendUnique(&m_Stats.m_BasesVisited, baseID);
 }
 
 // FUN_06f47b90.

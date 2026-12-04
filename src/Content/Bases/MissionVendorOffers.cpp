@@ -9,6 +9,7 @@
 #include "BaseSupport.h"         // BaseVisit, BaseVendorOffer
 #include "NPCs/Cargo.h"                // GetVibeFeelingMask (FUN_06f35140)
 #include "Core/ContentPlayerState.h"
+#include "Core/RandomIndex.h"
 #include "RandomMissions/RandomMission.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "Universe/SystemInfo.h"       // CSystemInfo::SystemId
@@ -231,16 +232,6 @@ namespace
             return 0;
         return result;
     }
-
-    // The reset of one FmtStr inlined three times in FUN_06f04ab0: FmtStr::destroy, then all
-    // 0x18 bytes zeroed.
-    void ResetVendorFmtStr(FmtStr& str)
-    {
-        str.Destroy();
-        str.m_Head = nullptr;
-        str.m_MadLibID = 0;
-        memset(str.m_ValueIndex, 0, sizeof(str.m_ValueIndex));
-    }
 }
 
 // FUN_06f04ab0 (06f04ab0-06f04b03, thiscall; runs after the three FmtStr default ctors).
@@ -250,9 +241,9 @@ void MissionVendorOfferDescription::Init()
     offerID = 0;
     offerKind = 0;
     missionClass = 0;
-    ResetVendorFmtStr(title);
-    ResetVendorFmtStr(description);
-    ResetVendorFmtStr(briefing);
+    title.Reset();
+    description.Reset();
+    briefing.Reset();
     iconTextureID = 0;
     filter = 0;
 }
@@ -273,7 +264,7 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     // The offer count divides signed.
     std::vector<BarMissionOfferData> offers;
     int const range = base->m_VendorOffersMax - base->m_VendorOffersMin + 1;
-    int const count = rand() * range / 32768 + base->m_VendorOffersMin;
+    int const count = RandomIndex(range) + base->m_VendorOffersMin;
     int const reason = GenerateVendorMissions(&offers, state, base, &factions, count);
 
     // The reason is reported whatever it is.

@@ -9,7 +9,9 @@
 #include "Comms/Gcs.h"                // CGcsLine
 #include "Comms/Voices.h"             // VoiceProperties (g_VoiceProperties is defined here)
 #include "Core/ContentInternal.h"
+#include "Core/IDLists.h"   // AppendUnique
 #include "Core/StaticIDs.h"
+#include "Core/RandomIndex.h"
 #include "Encounters/RandomEncounters.h"
 #include "RandomMissionDB.h"
 #include "RandomMissionMachine.h"   // RM_RECORD_FLAG_TARGET
@@ -20,7 +22,7 @@
 #include "NPCs/NpcNames.h"           // NpcNameRequest, BuildNpcName
 #include "NPCs/NpcArchetypes.h"           // NpcShipArch
 #include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
-#include "RandomMission.h"      // RmRef overloads for the offer
+#include "RandomMission.h"      // CRmTreePath
 #include "RandomMissionOffer.h"
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (GetRmZoneAtPosition)
 #include "Universe/SystemZoneEnumerator.h"
@@ -100,9 +102,7 @@ RmSolarFormation* __cdecl PickSolarFormation(std::vector<int> const* spawnTypes)
     if (candidateCount <= 0)
         return nullptr;
 
-    int const product = rand() * candidateCount;
-    int const index = (product + ((product >> 31) & 0x7fff)) >> 15;
-    return candidates[index];
+    return candidates[RandomIndex(candidateCount)];
 }
 
 // FUN_06f98010. Both radius compares are ordered only (-1.0 is DAT_06fb5e84). Navmap cell:
@@ -909,7 +909,7 @@ static void ParseRmReputationGroups(INIReader* reader, std::vector<unsigned int>
     for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
     {
         pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index));
-        RmInsertUnique(groups, groupID);
+        AppendUnique(groups, groupID);
     }
 }
 
@@ -1763,8 +1763,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
     EncounterShip classes;
     std::vector<unsigned int>& classIDs = classes.shipClasses;
     unsigned int classID = CreateID("class_fighter");
-    if (std::find(classIDs.begin(), classIDs.end(), classID) == classIDs.end())
-        classIDs.insert(classIDs.end(), classID);
+    AppendUnique(&classIDs, classID);
 
     char levelClass[8];
     if (size.level == 0)
@@ -1772,8 +1771,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
     else
         std::sprintf(levelClass, "D%d", size.level);
     classID = CreateID(levelClass);
-    if (std::find(classIDs.begin(), classIDs.end(), classID) == classIDs.end())
-        classIDs.insert(classIDs.end(), classID);
+    AppendUnique(&classIDs, classID);
 
     NpcShipArch* const arch = PickFactionShipLineArch(groupID, &classes, -1);
     if (arch == nullptr)
@@ -1896,7 +1894,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
             loot.m_Info.equipArchID = bonus->archetype;
             int const minimum = bonus->numToDropMin;
             loot.m_Info.units = (unsigned int)(
-                (rand() * (bonus->numToDropMax - minimum + 1)) / 0x8000 + minimum);
+                RandomIndex(bonus->numToDropMax - minimum + 1) + minimum);
         }
         loot.m_RelPos = 1;
         loot.m_Info.systemID = query->destSys;
@@ -2069,13 +2067,11 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
     std::vector<int> types;
     if (m_BigSolar)
     {
-        if (std::find(types.begin(), types.end(), 0) == types.end())
-            types.push_back(0);
+        AppendUnique(&types, 0);
     }
     if (m_DefensiveSolars)
     {
-        if (std::find(types.begin(), types.end(), 1) == types.end())
-            types.push_back(1);
+        AppendUnique(&types, 1);
     }
 
     RmSolarFormation* const formation = PickSolarFormation(&types);
@@ -2115,90 +2111,108 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
     return true;
 }
 
-// FUN_06f9af40. The solar local is FUN_06f852e0; -0.9 is DAT_06fbcbd0. An unordered fraction
-// takes the cap.
+namespace
+{
+    // Helpers local to this file.
+
+    // The body of FUN_06f9af40 and FUN_06f9bb00: one solar per matching formation slot and entry
+    // until the entries' scaled difficulties reach difficulty. The solar local is FUN_06f852e0;
+    // -0.9 is DAT_06fbcbd0. An unordered fraction takes the cap. A solar's mode (+0x4d8) is 2
+    // for a big solar with pkBigSolar and a defensive one with pkDefensiveSolars, else 0.
+    void SpawnFormationSolars(RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
+                              RmSolarFormation* formation,
+                              std::vector<std::pair<RmKillableSolar*, float>> const* entries,
+                              std::list<RmSolarSpawn>* outSolars, bool pkBigSolar,
+                              bool pkDefensiveSolars)
+    {
+        int const slotCount = formation->GetSlotCount();
+        float committed = 0.0f;
+        for (std::vector<std::pair<RmKillableSolar*, float>>::const_iterator entry =
+                 entries->begin();
+             entry != entries->end(); ++entry)
+        {
+            RmKillableSolar const* const arch = entry->first;
+            float const scaled = entry->second;
+
+            int mode = 0;
+            if (arch->solarType == RM_SOLAR_BIG)
+            {
+                if (pkBigSolar)
+                    mode = 2;
+            }
+            else if (arch->solarType == RM_SOLAR_DEFENSIVE)
+            {
+                if (pkDefensiveSolars)
+                    mode = 2;
+            }
+
+            float used = 0.0f;
+            for (int slotIndex = 0; slotIndex < slotCount; ++slotIndex)
+            {
+                RmSolarFormationSlot const* const slot =
+                    formation->GetSlot((unsigned int)slotIndex);
+                if (slot->solarType == arch->solarType && (used == 0.0f || committed < difficulty))
+                {
+                    RmSolarSpawn solar;
+
+                    std::sprintf(g_RmVignetteSolarName, "Vignette_solar_%X", g_RmVignetteSolarCounter);
+                    ++g_RmVignetteSolarCounter;
+                    unsigned int length =
+                        (unsigned int)std::strlen(g_RmVignetteSolarName);
+                    if (length > 0x2f)
+                        length = 0x2f;
+                    std::memcpy(solar.m_Nickname.data, g_RmVignetteSolarName, length);
+                    solar.m_Nickname.data[length] = '\0';
+                    solar.m_Nickname.length = length;
+
+                    solar.m_Faction = enemyGroup;
+                    solar.m_Orientation = slot->orientation;
+                    solar.m_Position.x = slot->position.x + query->objectivePos.x;
+                    solar.m_Position.y = slot->position.y + query->objectivePos.y;
+                    solar.m_Position.z = slot->position.z + query->objectivePos.z;
+                    solar.m_ArchetypeID = arch->archetypeID;
+                    solar.m_LoadoutID = arch->loadoutID;
+
+                    float const fractionCap = 0.999f;                                   // 0x3f7fbe77
+                    float fraction = (scaled - arch->difficultyMin) /
+                                     (arch->difficultyMax - arch->difficultyMin);
+                    if (!(fraction < fractionCap))
+                        fraction = fractionCap;
+                    int const pilotIndex = (int)(
+                        (double)arch->pilotChoices * fraction);
+                    unsigned int pilotID = CreateID(g_RmSolarPilotNames[pilotIndex]);
+                    GetPilotPersonality(&pilotID, &solar.m_Personality);
+
+                    solar.attitude = -0.9f;
+                    solar.m_Pilot = 1;
+                    solar.destSys = query->destSys;
+                    solar.modeFlag = mode;
+                    solar.hitpoints = (int)(
+                        ((double)arch->hitpointsMax - arch->hitpointsMin) * fraction +
+                        arch->hitpointsMin);
+                    solar.loot.clear();
+                    solar.solarType = arch->solarType;
+                    solar.arch = arch;
+                    used = scaled + used;
+                    outSolars->push_back(solar);
+                }
+                if (used + committed >= difficulty)
+                    break;
+            }
+            committed = used + committed;
+        }
+    }
+} // namespace
+
+// FUN_06f9af40.
 void CRmDestroySolarsFilter::SpawnSolars(
     RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
     RmSolarFormation* formation,
     std::vector<std::pair<RmKillableSolar*, float>> const* entries,
     std::list<RmSolarSpawn>* outSolars) const
 {
-    int const slotCount = formation->GetSlotCount();
-    float committed = 0.0f;
-    for (std::vector<std::pair<RmKillableSolar*, float>>::const_iterator entry =
-             entries->begin();
-         entry != entries->end(); ++entry)
-    {
-        RmKillableSolar const* const arch = entry->first;
-        float const scaled = entry->second;
-
-        int mode = 0;
-        if (arch->solarType == RM_SOLAR_BIG)
-        {
-            if (m_PkBigSolar)
-                mode = 2;
-        }
-        else if (arch->solarType == RM_SOLAR_DEFENSIVE)
-        {
-            if (m_PkDefensiveSolars)
-                mode = 2;
-        }
-
-        float used = 0.0f;
-        for (int slotIndex = 0; slotIndex < slotCount; ++slotIndex)
-        {
-            RmSolarFormationSlot const* const slot =
-                formation->GetSlot((unsigned int)slotIndex);
-            if (slot->solarType == arch->solarType && (used == 0.0f || committed < difficulty))
-            {
-                RmSolarSpawn solar;
-
-                std::sprintf(g_RmVignetteSolarName, "Vignette_solar_%X", g_RmVignetteSolarCounter);
-                ++g_RmVignetteSolarCounter;
-                unsigned int length =
-                    (unsigned int)std::strlen(g_RmVignetteSolarName);
-                if (length > 0x2f)
-                    length = 0x2f;
-                std::memcpy(solar.m_Nickname.data, g_RmVignetteSolarName, length);
-                solar.m_Nickname.data[length] = '\0';
-                solar.m_Nickname.length = length;
-
-                solar.m_Faction = enemyGroup;
-                solar.m_Orientation = slot->orientation;
-                solar.m_Position.x = slot->position.x + query->objectivePos.x;
-                solar.m_Position.y = slot->position.y + query->objectivePos.y;
-                solar.m_Position.z = slot->position.z + query->objectivePos.z;
-                solar.m_ArchetypeID = arch->archetypeID;
-                solar.m_LoadoutID = arch->loadoutID;
-
-                float const fractionCap = 0.999f;                                   // 0x3f7fbe77
-                float fraction = (scaled - arch->difficultyMin) /
-                                 (arch->difficultyMax - arch->difficultyMin);
-                if (!(fraction < fractionCap))
-                    fraction = fractionCap;
-                int const pilotIndex = (int)(
-                    (double)arch->pilotChoices * fraction);
-                unsigned int pilotID = CreateID(g_RmSolarPilotNames[pilotIndex]);
-                GetPilotPersonality(&pilotID, &solar.m_Personality);
-
-                solar.attitude = -0.9f;
-                solar.m_Pilot = 1;
-                solar.destSys = query->destSys;
-                solar.modeFlag = mode;
-                solar.hitpoints = (int)(
-                    ((double)arch->hitpointsMax - arch->hitpointsMin) * fraction +
-                    arch->hitpointsMin);
-                solar.loot.clear();
-                solar.solarType = arch->solarType;
-                solar.arch = arch;
-                used = scaled + used;
-                outSolars->push_back(solar);
-            }
-            if (used + committed >= difficulty)
-                break;
-        }
-        committed = used + committed;
-    }
+    SpawnFormationSolars(query, enemyGroup, difficulty, formation, entries, outSolars, m_PkBigSolar,
+                         m_PkDefensiveSolars);
 }
 
 // FUN_06f9b790. 0.9 is DAT_06fbd3e4.
@@ -2564,14 +2578,13 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
 bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
                                                CRmSolarComponent* solars) const
 {
-    int const count = (rand() * 3) / 0x8000 + 1;
+    int const count = RandomIndex(3) + 1;
     solars->m_Active = true;
     solars->m_Position = query->objectivePos;
 
     std::vector<int> types;
     int const type = 1;
-    if (std::find(types.begin(), types.end(), type) == types.end())
-        types.insert(types.end(), type);
+    AppendUnique(&types, type);
 
     RmSolarFormation* const formation = PickSolarFormation(&types);
     if (formation == nullptr)
@@ -2601,70 +2614,7 @@ void CRmAssassinateFilter::SpawnSolars(
     std::vector<std::pair<RmKillableSolar*, float>> const* entries,
     std::list<RmSolarSpawn>* outSolars) const
 {
-    int const slotCount = formation->GetSlotCount();
-    float committed = 0.0f;
-    for (std::vector<std::pair<RmKillableSolar*, float>>::const_iterator entry =
-             entries->begin();
-         entry != entries->end(); ++entry)
-    {
-        RmKillableSolar const* const arch = entry->first;
-        float const scaled = entry->second;
-
-        float used = 0.0f;
-        for (int slotIndex = 0; slotIndex < slotCount; ++slotIndex)
-        {
-            RmSolarFormationSlot const* const slot =
-                formation->GetSlot((unsigned int)slotIndex);
-            if (slot->solarType == arch->solarType && (used == 0.0f || committed < difficulty))
-            {
-                RmSolarSpawn solar;
-
-                std::sprintf(g_RmVignetteSolarName, "Vignette_solar_%X", g_RmVignetteSolarCounter);
-                ++g_RmVignetteSolarCounter;
-                unsigned int length =
-                    (unsigned int)std::strlen(g_RmVignetteSolarName);
-                if (length > 0x2f)
-                    length = 0x2f;
-                std::memcpy(solar.m_Nickname.data, g_RmVignetteSolarName, length);
-                solar.m_Nickname.data[length] = '\0';
-                solar.m_Nickname.length = length;
-
-                solar.m_Faction = enemyGroup;
-                solar.m_Orientation = slot->orientation;
-                solar.m_Position.x = slot->position.x + query->objectivePos.x;
-                solar.m_Position.y = slot->position.y + query->objectivePos.y;
-                solar.m_Position.z = slot->position.z + query->objectivePos.z;
-                solar.m_ArchetypeID = arch->archetypeID;
-                solar.m_LoadoutID = arch->loadoutID;
-
-                float const fractionCap = 0.999f;                                   // 0x3f7fbe77
-                float fraction = (scaled - arch->difficultyMin) /
-                                 (arch->difficultyMax - arch->difficultyMin);
-                if (!(fraction < fractionCap))
-                    fraction = fractionCap;
-                int const pilotIndex = (int)(
-                    (double)arch->pilotChoices * fraction);
-                unsigned int pilotID = CreateID(g_RmSolarPilotNames[pilotIndex]);
-                GetPilotPersonality(&pilotID, &solar.m_Personality);
-
-                solar.attitude = -0.9f;
-                solar.m_Pilot = 1;
-                solar.destSys = query->destSys;
-                solar.modeFlag = 0;
-                solar.hitpoints = (int)(
-                    ((double)arch->hitpointsMax - arch->hitpointsMin) * fraction +
-                    arch->hitpointsMin);
-                solar.loot.clear();
-                solar.solarType = arch->solarType;
-                solar.arch = arch;
-                used = scaled + used;
-                outSolars->push_back(solar);
-            }
-            if (used + committed >= difficulty)
-                break;
-        }
-        committed = used + committed;
-    }
+    SpawnFormationSolars(query, enemyGroup, difficulty, formation, entries, outSolars, false, false);
 }
 
 // FUN_06f9f6d0. NaN fails the RepReward, RepHit and lower Difficulty tests; the
@@ -2810,15 +2760,11 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
             int const count = (int)offerTexts.size();
             int index = 0;
             if (count - 1 != 0)
-                index = (rand() * count) / 0x8000;
+                index = RandomIndex(count);
             CRmOfferText* const chosen = &offerTexts[0] + (unsigned int)index;
             if (!chosen->m_Append)
             {
-                text->Destroy();
-                text->m_Head = nullptr;
-                text->m_MadLibID = 0;
-                for (int kind = 0; kind < FmtStr::KIND_COUNT; ++kind)
-                    text->m_ValueIndex[kind] = 0;
+                text->Reset();
                 text->BeginMadLib(0x50001);
             }
             chosen->Build(offerGroupSingular, hostileGroupSingular, text, source);

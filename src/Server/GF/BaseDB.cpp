@@ -331,20 +331,8 @@ void RoomEntry::Enter(unsigned int sessionID)
     record->m_Props.m_NameAnsi = nullptr;
     record->m_Props.m_CharType = SETPOINT_CHAR_PC;
     record->m_Props.m_Posture = SETPOINT_POSTURE_STAND;
-    record->m_Filter = 0;
-    record->m_Dirty = true;
-
-    m_Characters.m_Records.Append(record);
-
-    // Every session of the room that the filter (FUN_06d11b50, inlined) admits.
-    MetaNode<unsigned int>* session = nullptr;
-    while (m_Characters.m_Sessions->Traverse(session, true))
-    {
-        unsigned int const sid = *session->data;
-        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
-            record->SendUpdate(sid);
-    }
-    record->m_Dirty = false;
+    // Sent to every session of the room that the filter (FUN_06d11b50, inlined) admits.
+    m_Characters.Add(record, 0);
 }
 
 // FUN_06d120b0 (thiscall).
@@ -400,18 +388,7 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
 
     record->m_Props.m_CharType = SETPOINT_CHAR_NPC;
     record->m_Props.m_Posture = posture;
-    record->m_Filter = recordFilter;
-    record->m_Dirty = true;
-    m_Characters.m_Records.Append(record);
-
-    MetaNode<unsigned int>* session = nullptr;
-    while (m_Characters.m_Sessions->Traverse(session, true))
-    {
-        unsigned int const sid = *session->data;
-        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
-            record->SendUpdate(sid);
-    }
-    record->m_Dirty = false;
+    m_Characters.Add(record, recordFilter);
     return handle;
 }
 
@@ -422,18 +399,7 @@ unsigned int RoomEntry::CreateBehavior(ScriptBehavior const& props, unsigned int
     CBehaviorRecord* record = new CBehaviorRecord();                 // new(0x26c)
     record->m_Props = props;
     record->m_Props.m_BehaviorID = (int)handle;
-    record->m_Filter = recordFilter;
-    record->m_Dirty = true;
-    m_Behaviors.m_Records.Append(record);
-
-    MetaNode<unsigned int>* session = nullptr;
-    while (m_Behaviors.m_Sessions->Traverse(session, true))
-    {
-        unsigned int const sid = *session->data;
-        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
-            record->SendUpdate(sid);
-    }
-    record->m_Dirty = false;
+    m_Behaviors.Add(record, recordFilter);
     return handle;
 }
 
@@ -445,18 +411,7 @@ unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props
     CAmbientScriptRecord* record = new CAmbientScriptRecord();
     record->m_Props = props;
     record->m_Props.m_Key = (int)handle;
-    record->m_Filter = recordFilter;
-    record->m_Dirty = true;
-    m_AmbientScripts.m_Records.Append(record);
-
-    MetaNode<unsigned int>* session = nullptr;
-    while (m_AmbientScripts.m_Sessions->Traverse(session, true))
-    {
-        unsigned int const sid = *session->data;
-        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
-            record->SendUpdate(sid);
-    }
-    record->m_Dirty = false;
+    m_AmbientScripts.Add(record, recordFilter);
     return handle;
 }
 
@@ -562,18 +517,7 @@ unsigned int BaseEntry::CreateMissionVendor(MissionVendorProperties const& props
     CMissionComputerRecord* record = new CMissionComputerRecord();
     record->m_Props = props;
     record->m_Props.m_Key = (int)handle;
-    record->m_Filter = recordFilter;
-    record->m_Dirty = true;
-    m_MissionVendors.m_Records.Append(record);
-
-    MetaNode<unsigned int>* session = nullptr;
-    while (m_MissionVendors.m_Sessions->Traverse(session, true))
-    {
-        unsigned int const sid = *session->data;
-        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
-            record->SendUpdate(sid);
-    }
-    record->m_Dirty = false;
+    m_MissionVendors.Add(record, recordFilter);
     return handle;
 }
 
@@ -599,18 +543,7 @@ unsigned int BaseEntry::CreateNewsBroadcast(NewsBroadcastProperties const& props
     CNewsBroadcastRecord* record = new CNewsBroadcastRecord();
     record->m_Props = props;
     record->m_Props.m_Key = (int)handle;
-    record->m_Filter = recordFilter;
-    record->m_Dirty = true;
-    m_NewsBroadcasts.m_Records.Append(record);
-
-    MetaNode<unsigned int>* session = nullptr;
-    while (m_NewsBroadcasts.m_Sessions->Traverse(session, true))
-    {
-        unsigned int const sid = *session->data;
-        if (CBroadcastRecord::SessionPasses(sid, record->m_Filter))
-            record->SendUpdate(sid);
-    }
-    record->m_Dirty = false;
+    m_NewsBroadcasts.Add(record, recordFilter);
     return handle;
 }
 

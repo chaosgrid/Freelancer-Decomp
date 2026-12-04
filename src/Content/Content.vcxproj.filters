@@ -60,6 +60,9 @@
     <ClCompile Include="SpaceSupport\SpaceSupport.cpp">
       <Filter>SpaceSupport</Filter>
     </ClCompile>
+    <ClCompile Include="SpaceSupport\GateLocks.cpp">
+      <Filter>SpaceSupport</Filter>
+    </ClCompile>
     <ClCompile Include="Bases\BaseSupport.cpp">
       <Filter>Bases</Filter>
     </ClCompile>
@@ -131,6 +134,9 @@
     </ClCompile>
     <ClCompile Include="Missions\MissionNag.cpp">
       <Filter>Missions</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\ContentStageNames.cpp">
+      <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="RandomMissions\RandomMissionDB.cpp">
       <Filter>RandomMissions</Filter>
@@ -326,9 +332,6 @@
     <ClInclude Include="RandomMissions\RandomMissionDB.h">
       <Filter>RandomMissions</Filter>
     </ClInclude>
-    <ClInclude Include="RandomMissions\RandomMissionInternal.h">
-      <Filter>RandomMissions</Filter>
-    </ClInclude>
     <ClInclude Include="RandomMissions\RandomMissionLoot.h">
       <Filter>RandomMissions</Filter>
     </ClInclude>
@@ -441,6 +444,12 @@
       <Filter>Missions</Filter>
     </ClInclude>
     <ClInclude Include="Core\Sort.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\IDLists.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\RandomIndex.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Comms\Gcs.h">

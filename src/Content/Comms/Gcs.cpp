@@ -20,6 +20,7 @@
 #include "Core/ContentPlayerState.h" // FindContentPlayerStateByShip (FUN_06f49bc0)
 #include "SpaceSupport/DockQueues.h"         // CollectFormationMembers (FUN_06f66220)
 #include "Core/StaticIDs.h"   // TU25's 16 static ids (06ed5a70-06ed5c50)
+#include "Core/RandomIndex.h"
 #include "NPCs/ContentNpcShip.h"            // CContentNpcShip
 #include "RandomMissions/RandomMissionOffer.h" // CRmConversationBase (FUN_06ee9140's argument)
 #include "Universe/SystemInfo.h"         // FindSystemInfo (FUN_06f75f30), CSystemInfo
@@ -909,7 +910,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         while (!candidates.empty())
         {
             int const count = (int)candidates.size();
-            int const index = (rand() * count) / 32768;
+            int const index = RandomIndex(count);
             std::vector<CContentShipBase*>::iterator pick = candidates.begin() + index;
             Vector pickPosition;
             (*pick)->GetPosition(&pickPosition);

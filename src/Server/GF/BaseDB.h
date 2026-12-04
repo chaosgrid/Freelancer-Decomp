@@ -291,6 +291,18 @@ public:
         }
     }
 
+    // The common tail of the record creators (FUN_06d120b0, FUN_06d122f0 and its three twins,
+    // the player character of RoomEntry::Enter), with Broadcast inlined there: the record takes
+    // the filter and is appended, dirty while it is sent to every session the filter admits.
+    void Add(T* record, unsigned int recordFilter)
+    {
+        record->m_Filter = recordFilter;
+        record->m_Dirty = true;
+        m_Records.Append(record);
+        Broadcast(record);
+        record->m_Dirty = false;
+    }
+
     SessionList* m_Sessions; // +0x00
     CMetaList<T> m_Records;    // +0x04
 

@@ -1,5 +1,5 @@
 // The locked gates of TU53 (DAT_06fd1ca8): locks per player and for NPC ships, with their
-// save-game load and save. The code is in SpaceSupport.cpp.
+// save-game load and save. The code is in GateLocks.cpp.
 //
 // Retail: Content.dll, TU53 (06f5c760-06f6b840).
 
@@ -10,7 +10,7 @@
 
 class INIReader;
 
-// TU53 locked gates (DAT_06fd1ca8, ordered {gate, players}); live in SpaceSupport.cpp.
+// TU53 locked gates (DAT_06fd1ca8, ordered {gate, players}); live in GateLocks.cpp.
 // FUN_06f6d400.
 void RegisterContentGateLock(unsigned int playerID, unsigned int gateID);
 // FUN_06f6d2b0: gates locked for this player or for player 0, in table order, unique.

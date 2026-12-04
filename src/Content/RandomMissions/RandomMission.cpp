@@ -8,10 +8,13 @@
 
 #include "Bases/BaseDB.h"                 // FindContentBaseInfo
 #include "Core/ContentInternal.h"         // ContentMathEngine
+#include "Core/IDLists.h"                 // AppendUnique
 #include "Core/ContentPlayerState.h"      // FindContentPlayerState
+#include "Core/RandomIndex.h"
 #include "NPCs/FactionProps.h"            // GetFactionProps, FACTION_LEGALITY_*
 #include "RandomMissionDB.h"    // RegisterRmDestSystem, RmRef
 #include "RandomMissionGen.h"   // RmOfferQuery, RmDifficultyToMoney
+#include "RandomMissionOffer.h" // CRmOffer
 #include "SpaceSupport/GateLocks.h"       // IsContentGateLocked, CollectContentGateLocks
 #include "Universe/SystemConnections.h"   // GetNextHopConnectionObject, GetConnectionGotoSystem
 #include "Universe/SystemInfo.h"
@@ -59,7 +62,7 @@ namespace
         {
             SystemZone* zone = system->FindZone(zoneIDs[index]);
             if (zone != nullptr && (zone->m_Lawful || zone->m_Unlawful))
-                RmInsertUnique(outZones, zoneIDs[index]);
+                AppendUnique(outZones, zoneIDs[index]);
         }
     }
 
@@ -84,7 +87,7 @@ namespace
             float feeling = 0.0f;
             pub::Reputation::GetReputation(offerGroupID, it->first, feeling);
             if (feeling < -0.2f || feeling == -0.2f)
-                RmInsertUnique(outGroups, it->first);
+                AppendUnique(outGroups, it->first);
         }
     }
 
@@ -95,7 +98,7 @@ namespace
         int const count = (int)ids.size();
         int index = 0;
         if (count - 1 != 0)
-            index = (std::rand() * count) / 32768;
+            index = RandomIndex(count);
         return ids[index];
     }
 }
@@ -164,9 +167,7 @@ void CRandomMissionData::LoadValue(INIReader* reader)
     if (reader->IsValue("objective_zone"))
     {
         m_ObjectiveZone = (unsigned int)reader->GetValueInt(0);
-        if (std::find(g_RmObjectiveZones.begin(), g_RmObjectiveZones.end(), m_ObjectiveZone) ==
-            g_RmObjectiveZones.end())
-            g_RmObjectiveZones.insert(g_RmObjectiveZones.end(), m_ObjectiveZone);
+        AppendUnique(&g_RmObjectiveZones, m_ObjectiveZone);
         return;
     }
     if (reader->IsValue("random_seed"))
@@ -606,7 +607,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
         return noObjective;
     }
 
-    RmInsertUnique(&g_RmObjectiveZones, zone);
+    AppendUnique(&g_RmObjectiveZones, zone);
     m_Mission->m_DestSys = pub::Zone::GetSystem(zone);
     CSystemInfo* destSystem = FindSystemInfo(&m_Mission->m_DestSys);
     m_Mission->m_ObjectiveZone = zone;

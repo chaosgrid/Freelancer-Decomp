@@ -47,16 +47,11 @@
 // The guard every pub::Player export opens with (e.g. SetMsnID .text:06d56461):
 // id != 0, id-1 < Players.maxPlayers (DAT_06d90264), and a non-zero client id at
 // PlayerData+0x348 (stride 0x418). Retail has no "active" flag; occupancy is the client id.
-static bool IsValidPlayer(unsigned int playerID) {
-    if (playerID == 0 || (playerID - 1) >= PlayerDB_GetMaxPlayers()) return false;
-    return g_Players[playerID].GetClientID() != 0;
-}
-
 namespace pub {
 
 // ===========================================================================
-// pub::Player exports. Retail pattern: the IsValidPlayer guard, then field access on
-// the PlayerData slot (stride 0x418).
+// pub::Player exports. Retail pattern: the PlayerDB::IsValid guard (inlined), then field
+// access on the PlayerData slot (stride 0x418).
 // ===========================================================================
 namespace Player {
 
@@ -65,7 +60,7 @@ namespace Player {
 // interface (DAT_06d8fb14) is not null-tested. The plain lookup, as retail: an object destroyed
 // earlier in the same update is still found, so its unmark still reaches the client.
 SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objID, int markType) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     CSrvGameObject* obj = Server_LookupGameObject(objID);
     if (!obj) return -3;
     obj->MarkForPlayer(playerID, markType);
@@ -79,7 +74,7 @@ SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objID, int ma
 // and so does this. The client interface is not null-tested.
 SERVER_API int __cdecl CfgInterfaceNotification(unsigned int playerID, unsigned int notifType,
                                       bool enable, int param) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PayloadServerCfgInterfaceNotification payload;
     payload.notifType = notifType;
     payload.param = (unsigned int)param;
@@ -90,7 +85,7 @@ SERVER_API int __cdecl CfgInterfaceNotification(unsigned int playerID, unsigned 
 
 // Player::GetSystem -- retail 0x74a80 (slot +0x3e0).
 SERVER_API int __cdecl GetSystem(const unsigned int& playerID, unsigned int& outSystemID) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     outSystemID = p->GetSystemID();
@@ -99,7 +94,7 @@ SERVER_API int __cdecl GetSystem(const unsigned int& playerID, unsigned int& out
 
 // Player::GetShip -- retail 0x74ad0 (slot +0x3e4).
 SERVER_API int __cdecl GetShip(const unsigned int& playerID, unsigned int& outShipID) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     outShipID = p->GetShipObjectID();
@@ -108,7 +103,7 @@ SERVER_API int __cdecl GetShip(const unsigned int& playerID, unsigned int& outSh
 
 // Player::GetShipID -- retail 0x74b20 (slot +0x264).
 SERVER_API int __cdecl GetShipID(const unsigned int& playerID, unsigned int& outShipArch) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     outShipArch = p->GetShipArchetype();
@@ -118,7 +113,7 @@ SERVER_API int __cdecl GetShipID(const unsigned int& playerID, unsigned int& out
 // Player::GetRep -- retail 0x74b70 (slot +0x318); -1 on failure.
 SERVER_API int __cdecl GetRep(const unsigned int& playerID, int& outRep) {
     outRep = -1;
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     outRep = p->GetRepVibe();
@@ -127,7 +122,7 @@ SERVER_API int __cdecl GetRep(const unsigned int& playerID, int& outRep) {
 
 // Player::GetBase -- retail 0x74bd0 (slot +0x3ec).
 SERVER_API int __cdecl GetBase(const unsigned int& playerID, unsigned int& outBaseID) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     outBaseID = p->GetCurrentBase();
@@ -136,7 +131,7 @@ SERVER_API int __cdecl GetBase(const unsigned int& playerID, unsigned int& outBa
 
 // Player::GetLocation -- retail 0x74c20 (slot +0x3f8).
 SERVER_API int __cdecl GetLocation(const unsigned int& playerID, unsigned int& outLocationID) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     outLocationID = p->GetCurrentLocation();
@@ -145,7 +140,7 @@ SERVER_API int __cdecl GetLocation(const unsigned int& playerID, unsigned int& o
 
 // Player::GetCharacter -- retail .text:06d54c70 (slot +0x3fc).
 SERVER_API int __cdecl GetCharacter(const unsigned int& playerID, unsigned int& outCharID) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     outCharID = g_Players[playerID].GetCharacterID();
     return 0;
 }
@@ -153,7 +148,7 @@ SERVER_API int __cdecl GetCharacter(const unsigned int& playerID, unsigned int& 
 // Player::GetRelativeHealth -- retail 0x74cc0 (slot +0x268); -1.0 on failure.
 SERVER_API int __cdecl GetRelativeHealth(const unsigned int& playerID, float& outHealth) {
     outHealth = -1.0f;
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     outHealth = p->GetRelativeHealth();
@@ -163,7 +158,7 @@ SERVER_API int __cdecl GetRelativeHealth(const unsigned int& playerID, float& ou
 // Player::EnumerateCargo -- retail 0x74d20, over slot->equipment (+0x278). Mounted items
 // are skipped. Unlike SpaceObj::EnumerateCargo, Arch2Good's answer is not tested.
 SERVER_API int __cdecl EnumerateCargo(const unsigned int& playerID, CCargoEnumerator& enumerator) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
 
@@ -182,7 +177,7 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& playerID, CCargoEnumer
 // unsigned dword, zero-extended by FILD qword) rather than HoldSize directly, minus
 // EquipDescList::get_cargo_space_occupied of slot->equipment (+0x278).
 SERVER_API int __cdecl GetRemainingHoldSize(const unsigned int& playerID, float& outRemaining) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
 
@@ -199,7 +194,7 @@ SERVER_API int __cdecl GetRemainingHoldSize(const unsigned int& playerID, float&
 // byte; in space it also becomes EquipDesc::bMission (direct byte store at .text:06d0eadd).
 SERVER_API int __cdecl AddCargo(const unsigned int& playerID, const unsigned int& goodID,
                      unsigned int quantity, float health, bool missionFlag) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     // Retail's compares reject NaN as well, hence the negated tests.
     if (!(health >= 0.0f)) return -4;
     if (!(health <= 1.0f)) return -4;
@@ -230,7 +225,7 @@ SERVER_API int __cdecl AddCargo(const unsigned int& playerID, const unsigned int
 // Docked: the tail is PlayerData::RemoveEquipment (FUN_06d4f100) inlined, so the port
 // calls the shared helper.
 SERVER_API int __cdecl RemoveCargo(const unsigned int& playerID, unsigned short cargoSlot, unsigned int quantity) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = &g_Players[playerID];
 
     if (p->GetShipObjectID() != 0) {
@@ -251,7 +246,7 @@ SERVER_API int __cdecl RemoveCargo(const unsigned int& playerID, unsigned short 
 // (FUN_06d4eeb0) mints a fresh EquipIdMaker id for each item.
 SERVER_API int __cdecl SetShipAndLoadout(const unsigned int& playerID, unsigned int shipArch,
                                           const EquipDescVector& equipDescVector) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
 
@@ -270,7 +265,7 @@ SERVER_API int __cdecl SetShipAndLoadout(const unsigned int& playerID, unsigned 
 // Player::GetRank -- retail 0x75220 (slot +0x284).
 SERVER_API int __cdecl GetRank(const unsigned int& playerID, int& outRank) {
     outRank = 0;
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     outRank = (int)p->GetRankLevel();
@@ -279,7 +274,7 @@ SERVER_API int __cdecl GetRank(const unsigned int& playerID, int& outRank) {
 
 // Player::GetMoneyNeededToNextRank -- retail 0x75280 (slot +0x288).
 SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, int& outMoney) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     outMoney = p->GetMoneyNeededToNextRank();
@@ -292,7 +287,7 @@ SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, in
 // 0.3f (.rdata:06d6ae7c). FUN_06d4faf0 splits on the same flag with the same 0.3f.
 SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outValue) {
     outValue = 0.0f;
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
 
@@ -328,7 +323,7 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outVal
 // with its bool true, so the running total at +0x320 always accumulates (even when the
 // member's MP gate skips the rest).
 SERVER_API int __cdecl AdjustCash(const unsigned int& playerID, int amount) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     // The client id doubles as retail's "slot occupied" flag.
@@ -344,7 +339,7 @@ SERVER_API int __cdecl AdjustCash(const unsigned int& playerID, int amount) {
 // writing it back. Same slot-occupied gate as AdjustCash; out_cash is zeroed first.
 SERVER_API int __cdecl InspectCash(const unsigned int& playerID, int& outCash) {
     outCash = 0;
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     if (p->GetClientID() == 0) return -2;
@@ -354,7 +349,7 @@ SERVER_API int __cdecl InspectCash(const unsigned int& playerID, int& outCash) {
 
 // Player::SetInitialPos -- retail 0x75500 (slot +0x350).
 SERVER_API int __cdecl SetInitialPos(const unsigned int& playerID, const Vector& pos) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     p->SetInitialPos(pos);
@@ -363,7 +358,7 @@ SERVER_API int __cdecl SetInitialPos(const unsigned int& playerID, const Vector&
 
 // Player::SetInitialOrnt -- retail 0x75560 (slot +0x35c, nine dwords).
 SERVER_API int __cdecl SetInitialOrnt(const unsigned int& playerID, const Matrix& orient) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     p->SetInitialOrnt(orient);
@@ -372,7 +367,7 @@ SERVER_API int __cdecl SetInitialOrnt(const unsigned int& playerID, const Matrix
 
 // Player::GetNumKills -- retail 0x755c0 (slot +0x334); -1 on failure.
 SERVER_API int __cdecl GetNumKills(const unsigned int& playerID, int& outKills) {
-    if (!IsValidPlayer(playerID)) { outKills = -1; return -2; }
+    if (!g_Players.IsValid(playerID)) { outKills = -1; return -2; }
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) { outKills = -1; return -2; }
     outKills = p->GetNumKills();
@@ -382,7 +377,7 @@ SERVER_API int __cdecl GetNumKills(const unsigned int& playerID, int& outKills) 
 // Player::SetNumKills -- retail 0x06d55620. Store at +0x334, then IClient +0x138
 // (FLPACKET_SERVER_SETNUMKILLS) with the client id passed by address.
 SERVER_API int __cdecl SetNumKills(const unsigned int& playerID, int kills) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     p->SetNumKills(kills);
@@ -392,7 +387,7 @@ SERVER_API int __cdecl SetNumKills(const unsigned int& playerID, int kills) {
 
 // Player::GetNumMissionSuccesses -- retail 0x75690 (slot +0x338); -1 on failure.
 SERVER_API int __cdecl GetNumMissionSuccesses(const unsigned int& playerID, int& outCount) {
-    if (!IsValidPlayer(playerID)) { outCount = -1; return -2; }
+    if (!g_Players.IsValid(playerID)) { outCount = -1; return -2; }
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) { outCount = -1; return -2; }
     outCount = p->GetNumMissionSuccesses();
@@ -402,7 +397,7 @@ SERVER_API int __cdecl GetNumMissionSuccesses(const unsigned int& playerID, int&
 // Player::SetNumMissionSuccesses -- retail 0x06d556f0. As SetNumKills: +0x338, then
 // IClient +0x13c (FLPACKET_SERVER_SETMISSIONSUCCESSES).
 SERVER_API int __cdecl SetNumMissionSuccesses(const unsigned int& playerID, int count) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     p->SetNumMissionSuccesses(count);
@@ -412,7 +407,7 @@ SERVER_API int __cdecl SetNumMissionSuccesses(const unsigned int& playerID, int 
 
 // Player::GetNumMissionFailures -- retail 0x75760 (slot +0x33c); -1 on failure.
 SERVER_API int __cdecl GetNumMissionFailures(const unsigned int& playerID, int& outCount) {
-    if (!IsValidPlayer(playerID)) { outCount = -1; return -2; }
+    if (!g_Players.IsValid(playerID)) { outCount = -1; return -2; }
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) { outCount = -1; return -2; }
     outCount = p->GetNumMissionFailures();
@@ -422,7 +417,7 @@ SERVER_API int __cdecl GetNumMissionFailures(const unsigned int& playerID, int& 
 // Player::SetNumMissionFailures -- retail 0x06d557c0. As SetNumKills: +0x33c, then
 // IClient +0x140 (FLPACKET_SERVER_SETMISSIONFAILURES).
 SERVER_API int __cdecl SetNumMissionFailures(const unsigned int& playerID, int count) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     p->SetNumMissionFailures(count);
@@ -435,7 +430,7 @@ SERVER_API int __cdecl SetNumMissionFailures(const unsigned int& playerID, int c
 // is one; otherwise IClient slot 70 (+0x118), the client interface untested.
 SERVER_API int __cdecl DisplayMissionMessage(const unsigned int& playerID, const FmtStr& fmtStr,
                                                MissionMessageType msgType, bool broadcast) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     SetMissionMessageInfo record;
     record.text = fmtStr;
     record.type = (unsigned int)msgType;
@@ -455,7 +450,7 @@ SERVER_API int __cdecl DisplayMissionMessage(const unsigned int& playerID, const
 // FLPACKET_SERVER_SET_STORY_CUE) with both arguments by address. Nothing is stored on
 // the player slot.
 SERVER_API int __cdecl SetStoryCue(const unsigned int& playerID, unsigned int cueID) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     g_ClientInterface->SendServerSetStoryCue(playerID, cueID);
     return 0;
 }
@@ -482,7 +477,7 @@ SERVER_API int __cdecl ReturnPlayerStats(unsigned int playerID, unsigned char* d
 }
 
 SERVER_API int __cdecl SetCamera(unsigned int playerID, const Transform& transform, float fov, float aspect) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
 
     PayloadServerSetCamera block;
     block.position = transform.translation;
@@ -502,7 +497,7 @@ SERVER_API int __cdecl SetCamera(unsigned int playerID, const Transform& transfo
 // Player::RevertCamera -- retail 0x75f30. IClient +0x164 (FLPACKET_SERVER_REVERT_CAMERA),
 // player id by address.
 SERVER_API int __cdecl RevertCamera(unsigned int playerID) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     g_ClientInterface->SendServerRevertCamera(playerID);
     return 0;
 }
@@ -531,7 +526,7 @@ SERVER_API int __cdecl GetGroupSize(unsigned int playerID, unsigned int& outSize
 // basic_string<unsigned short>; std::wstring here. Every path returns 0; an invalid id
 // leaves the string untouched. PlayerDB::GetActiveCharacterName is inlined in retail.
 SERVER_API int __cdecl GetName(unsigned int playerID, std::wstring& outName) {
-    if (!IsValidPlayer(playerID)) return 0;
+    if (!g_Players.IsValid(playerID)) return 0;
     const wchar_t* name = g_Players.GetActiveCharacterName(playerID);
     if (name != nullptr) {
         outName.assign(name);
@@ -570,7 +565,7 @@ SERVER_API int __cdecl RewardGroup(unsigned int playerID, int amount) {
         group->RewardMembers(amount);
         return 0;
     }
-    if (IsValidPlayer(playerID)) {
+    if (g_Players.IsValid(playerID)) {
         g_Players[playerID].AdjustCash(amount, true);
     }
     return 0;
@@ -581,7 +576,7 @@ SERVER_API int __cdecl RewardGroup(unsigned int playerID, int amount) {
 // then IClient slot 114 (+0x1c8) unconditionally. The client interface is not null-tested.
 SERVER_API int __cdecl SetMsnID(unsigned int playerID, unsigned int msnID, unsigned int subID,
                                   bool flag, unsigned int param) {
-    if (!IsValidPlayer(playerID)) return 0;
+    if (!g_Players.IsValid(playerID)) return 0;
     PlayerData& slot = g_Players[playerID];
     slot.SetGroupMission(msnID, subID);
     if (flag) {
@@ -594,7 +589,7 @@ SERVER_API int __cdecl SetMsnID(unsigned int playerID, unsigned int msnID, unsig
 // Player::GetMsnID -- retail 0x76500, ordinal 221 (slot +0x408). out is untouched for an
 // invalid id; always 0.
 SERVER_API int __cdecl GetMsnID(unsigned int playerID, unsigned int& outMsnID) {
-    if (IsValidPlayer(playerID)) {
+    if (g_Players.IsValid(playerID)) {
         outMsnID = g_Players[playerID].GetGroupMissionID();
     }
     return 0;
@@ -603,7 +598,7 @@ SERVER_API int __cdecl GetMsnID(unsigned int playerID, unsigned int& outMsnID) {
 // Player::SetRank -- retail 0x76550. Stores m_RankLevel (+0x284), then IClient slot 117
 // (+0x1d4) with (id, id, rank): retail passes the same id twice, by value.
 SERVER_API int __cdecl SetRank(unsigned int playerID, int rank) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     p->SetRankLevel((unsigned int)rank);
@@ -613,7 +608,7 @@ SERVER_API int __cdecl SetRank(unsigned int playerID, int rank) {
 
 // Player::SetMoneyNeededToNextRank -- slot +0x288.
 SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     p->SetMoneyNeededToNextRank(money);
@@ -624,7 +619,7 @@ SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money
 // write the session Costume at PlayerData+0x2E4 and send nothing. The literals are
 // nickname ids (CreateID hashes); SetMonkey touching only m_PartIDs[0] is retail.
 SERVER_API int __cdecl SetMonkey(unsigned int playerID) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     p->SetCostumePart(0, 0x88db0044);
@@ -632,7 +627,7 @@ SERVER_API int __cdecl SetMonkey(unsigned int playerID) {
 }
 
 SERVER_API int __cdecl SetRobot(unsigned int playerID) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     p->SetCostumePart(0, 0);
@@ -643,7 +638,7 @@ SERVER_API int __cdecl SetRobot(unsigned int playerID) {
 }
 
 SERVER_API int __cdecl SetTrent(unsigned int playerID) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (!p) return -2;
     CostumeDescriptions const* costumes = GetCostumeDescriptions();
@@ -657,7 +652,7 @@ SERVER_API int __cdecl SetTrent(unsigned int playerID) {
 // returns -4. IClient slot 69 (+0x114).
 SERVER_API int __cdecl SendNNMessage(unsigned int playerID, unsigned int msgID) {
     if (msgID == 0) return -4;
-    if (!IsValidPlayer(playerID)) return -4;
+    if (!g_Players.IsValid(playerID)) return -4;
     g_ClientInterface->SendServerSendNNMessage(playerID, msgID);
     return 0;
 }
@@ -692,7 +687,7 @@ SERVER_API int __cdecl GetBody(const unsigned int& playerID, unsigned int& outBo
 // Player::GetGroupMembers -- retail 0x761f0: CPlayerGroup::StoreMemberList when grouped.
 SERVER_API int __cdecl GetGroupMembers(unsigned int playerID, std::vector<unsigned int>& outMembers) {
     outMembers.clear();
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     PlayerSlot* p = PlayerDB_GetPlayer(playerID);
     if (p && p->GetGroup()) {
         CPlayerGroup* grp = p->GetGroup();
@@ -708,7 +703,7 @@ SERVER_API int __cdecl GetGroupMembers(unsigned int playerID, std::vector<unsign
 // interface untested. The entry array is an eh-vector block (count cookie + count * 0x1c);
 // retail fills it without testing the pointer after a failed new.
 SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const unsigned int& missionID, const MissionObjective* objs, unsigned int count, const FmtStr& title, unsigned char type, const FmtStr& desc) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
 
     ServerSetMissionObjectivesInfo payload;
     payload.missionID = missionID;
@@ -750,7 +745,7 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const 
 // (+0x11c), the client interface untested. Nothing is written to the player slot (the
 // mission log at +0x390 is not touched).
 SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& playerID, const unsigned int& missionID, unsigned int index, const MissionObjective& obj) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     ServerReplaceMissionObjectiveInfo record;
     record.missionID = missionID;
     record.objectiveIndex = (unsigned char)index;
@@ -763,7 +758,7 @@ SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& playerID, con
 // Player::SetMissionObjectiveState -- retail 0x75d20, ordinal 426. One record to IClient
 // slot 73 (+0x124), the client interface untested.
 SERVER_API int __cdecl SetMissionObjectiveState(const unsigned int& playerID, const unsigned int& missionID, int index, unsigned int state) {
-    if (!IsValidPlayer(playerID)) return -2;
+    if (!g_Players.IsValid(playerID)) return -2;
     ServerMissionObjectiveStateInfo record;
     record.missionID = missionID;
     record.objectiveIndex = (unsigned char)index;

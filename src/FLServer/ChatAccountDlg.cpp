@@ -126,24 +126,7 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 		LockServer();
 		{
 			RenderDisplayList rdl;
-			// Each node is cloned twice, as retail does: the stack node is cloned into a holder,
-			// the list insert 004149a0 clones that clone into the new cell, then the holder
-			// deletes the first clone before the stack node's destructor runs.
-			{
-				CStyleNode style(CHAT_ACCOUNT_STYLE_ID);
-				{
-					const ChatRdlNodeHolder firstClone(style.Clone());
-					AppendChatRdlNode(rdl, firstClone);
-				}
-			}
-			// The same for the text.
-			{
-				CTextNode line(text, -1);
-				{
-					const ChatRdlNodeHolder firstClone(line.Clone());
-					AppendChatRdlNode(rdl, firstClone);
-				}
-			}
+			AppendChatStyledText(rdl, CHAT_ACCOUNT_STYLE_ID, text);
 
 			CBinaryRDLWriter writer;
 			unsigned int size;
@@ -176,15 +159,7 @@ void __cdecl CChatAccountDlg::OnPrivateChat(wchar_t* text, int clientID)
 		std::map<CiWString, CChatAccountDlg*>::iterator it = g_ChatAccountDialogs.find(account->m_Name);
 		if (it != g_ChatAccountDialogs.end() && it->second != nullptr)
 		{
-			CChatAccountDlg* dlg = it->second;
-			const int linesBefore = (int)::SendMessageA(dlg->m_LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
-			AppendRichEditText(dlg->m_LogEdit.m_hWnd, text);
-			AppendRichEditText(dlg->m_LogEdit.m_hWnd, L"\n");
-			const int linesAfter = (int)::SendMessageA(dlg->m_LogEdit.m_hWnd, EM_GETLINECOUNT, 0, 0);
-			if (::GetFocus() != dlg->m_LogEdit.m_hWnd)
-			{
-				dlg->m_LogEdit.LineScroll(linesAfter - linesBefore, 0);
-			}
+			AppendChatLogLine(it->second->m_LogEdit, text);
 		}
 	}
 	UnlockServer();

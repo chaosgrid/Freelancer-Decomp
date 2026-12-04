@@ -16,6 +16,7 @@
 #include "Core/StaticIDs.h"   // TU27 static IDs 06eef190..06eef370 (DAT_06fcf24c..DAT_06fcf210)
 #include "Core/DefaultID.h"   // TU27 06eef390 (CreateID("default") -> DAT_06fcf20c)
 #include "Core/ContentInternal.h"
+#include "Core/IDLists.h"   // AppendUnique
 #include "Core/ContentPlayerState.h"
 #include "NPCs/FactionProps.h"
 #include "Encounters/RandomEncounters.h"
@@ -77,13 +78,6 @@ namespace
         std::vector<unsigned int>::iterator it = std::find(ids->begin(), ids->end(), id);
         if (it != ids->end())
             ids->erase(it);
-    }
-
-    // FUN_06eb5f30 + FUN_06eb5770: appended when absent (the second find is not read).
-    void DmAppendUnique(std::vector<unsigned int>* ids, unsigned int id)
-    {
-        if (std::find(ids->begin(), ids->end(), id) == ids->end())
-            ids->insert(ids->end(), id);
     }
 }
 
@@ -207,9 +201,7 @@ void CDestroyMission::CreateRuntimeMachines()
         // get_id of null + 0x10.
         unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
         AddStateMachine(machine);
-        if (std::find(m_PendingMachines.begin(), m_PendingMachines.end(), id) ==
-            m_PendingMachines.end())
-            m_PendingMachines.push_back(id);
+        AppendUnique(&m_PendingMachines, id);
     }
 }
 
@@ -240,7 +232,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
                 SetState(DM_STATE_RUNNING);
             unsigned int const sender = wrapped->m_Message->m_Sender;
             DmEraseFirst(&m_StartingMachines, sender);
-            DmAppendUnique(&m_RunningMachines, sender);
+            AppendUnique(&m_RunningMachines, sender);
             return true;
         }
         if (event->GetEventType() == SMET_MESSAGE && DmIsForCurrentState(this, wrapped->m_Message) &&
@@ -346,7 +338,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
             return true;
 
         unsigned int const id = m_PendingMachines[0];
-        DmAppendUnique(&m_StartingMachines, id);
+        AppendUnique(&m_StartingMachines, id);
         DmEraseFirst(&m_PendingMachines, id);
         CStateMachineMessage start(RM_MSG_START_MACHINE);
         SendDelayedMessage(&start, 0.01f, id);
@@ -398,7 +390,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
         return true;
     }
     unsigned int const id = m_PendingMachines[0];
-    DmAppendUnique(&m_StartingMachines, id);
+    AppendUnique(&m_StartingMachines, id);
     DmEraseFirst(&m_PendingMachines, id);
     CStateMachineMessage start(RM_MSG_START_MACHINE);
     SendDelayedMessage(&start, 0.01f, id);

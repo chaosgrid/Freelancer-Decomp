@@ -13,7 +13,9 @@
 #pragma once
 
 #include "Missions/MissionObject.h"
-#include "RandomMission.h"      // CRandomMissionData, RmRef
+#include "RandomMission.h"      // CRandomMissionData
+#include "RandomMissionDB.h"    // RmRef
+#include "Common/StateMachine.h"  // CStateMachineGroup
 
 #include <map>
 #include <string>

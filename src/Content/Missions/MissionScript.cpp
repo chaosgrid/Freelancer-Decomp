@@ -1723,11 +1723,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 if (madLib == nullptr)
                     continue;
 
-                madLib->Destroy();
-                madLib->m_Head = nullptr;
-                madLib->m_MadLibID = 0;
-                for (int index = 0; index < FmtStr::KIND_COUNT; ++index)
-                    madLib->m_ValueIndex[index] = 0;
+                madLib->Reset();
                 madLib->BeginMadLib((unsigned int)reader->GetValueInt(0));
                 madLib->EndMadLib();
             }

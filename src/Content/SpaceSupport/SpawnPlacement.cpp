@@ -14,7 +14,9 @@
 
 #include "Core/ContentInternal.h"        // SubtractVectors (06eeaee0), FastReciprocalSqrt (06f5aeb0)
 #include "Core/ContentPlayerState.h"     // CContentPlayerState, CContentPlayerShip (TU46)
+#include "Core/IDLists.h"                // Contains
 #include "Core/StaticIDs.h"       // TU53's static ids (can_use_berths / *_moors)
+#include "Core/RandomIndex.h"
 #include "DockQueues.h"             // GetSpaceMathEngine (DAT_06fd1c70)
 #include "Guides/Guides.h"                 // CGuideDescBase, SpawnPlan
 #include "Missions/MissionObjList.h"         // CreateObjListDirective, CObjListGotoVec, CObjListInstantTradelane
@@ -98,24 +100,6 @@ namespace
         out.y = factor * v.y;
         out.z = factor * v.z;
         return out;
-    }
-
-    // std::find over a class list (FUN_06eb5f30 against the vector's end).
-    bool HasClass(std::vector<unsigned int> const& classes, unsigned int classID)
-    {
-        return std::find(classes.begin(), classes.end(), classID) != classes.end();
-    }
-
-    // The "(rand() * Count) >> 15" index idiom (signed division).
-    int RandIndex(int count)
-    {
-        return (rand() * count) / 32768;
-    }
-
-    // The "(rand() << 1) >> 15" coin of FUN_06f61800 / FUN_06f62ab0: 0 or 1.
-    int RandCoin()
-    {
-        return (rand() * 2) / 32768;
     }
 
     // The exclusion spheres of the other players' ships (2500 around each ship that is not
@@ -249,7 +233,7 @@ namespace
         step.z = (float)(delta.z * invLength);
 
         Vector farObject;
-        if (RandCoin() != 0)
+        if (RandomIndex(2) != 0)
         {
             step = Scale(step, 200.0f);                                             // DAT_06fb8578
             *outDirection = -1;
@@ -572,7 +556,7 @@ namespace
         {
             int firstDirection;
             int secondDirection;
-            if (RandCoin() == 1)
+            if (RandomIndex(2) == 1)
             {
                 firstDirection = 1;
                 secondDirection = -1;
@@ -615,7 +599,7 @@ namespace
     PickLane(std::vector<std::vector<TradeLaneRing>>* lanes)
     {
         int const count = (int)lanes->size();
-        int const pick = count - 1 == 0 ? 0 : RandIndex(count);
+        int const pick = count - 1 == 0 ? 0 : RandomIndex(count);
         return lanes->begin() + pick;
     }
 
@@ -882,13 +866,13 @@ namespace
         bool nearFlag = false;
         float range = 0.0f;
         std::vector<unsigned int> const& classes = block.m_ClassIDs;
-        if (HasClass(classes, ID_CAN_USE_SMALL_MOORS) || HasClass(classes, ID_CAN_USE_MEDIUM_MOORS) ||
-            HasClass(classes, ID_CAN_USE_LARGE_MOORS))                                 // DAT_06fd1c38/34/30
+        if (Contains(classes, ID_CAN_USE_SMALL_MOORS) || Contains(classes, ID_CAN_USE_MEDIUM_MOORS) ||
+            Contains(classes, ID_CAN_USE_LARGE_MOORS))                                 // DAT_06fd1c38/34/30
         {
             range = 4000.0f;
             nearFlag = false;
         }
-        else if (HasClass(classes, ID_CAN_USE_BERTHS))                                // DAT_06fd1c3c
+        else if (Contains(classes, ID_CAN_USE_BERTHS))                                // DAT_06fd1c3c
         {
             if (request->arrival)
             {
@@ -1011,7 +995,7 @@ namespace
             path->GetZoneSegments(zone->m_ZoneID, &segments);                         // FUN_06f37ea0
             // The segment is not range-checked (an empty list is read).
             PatrolPathSegment const* segment =
-                segments.data() + RandIndex((int)segments.size());
+                segments.data() + RandomIndex((int)segments.size());
             found = FindSegmentSpawnPoint(&spheres, nullptr, nullptr, &zones,
                                            (float)(*zoneCreationDistance),
                                            &requestPosition,
@@ -1305,7 +1289,7 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
             return false;
         // A random start, then the next set method (wrapping).
         int const count = (int)methods.size();
-        unsigned int pick = (unsigned int)((rand() * count) / 32768);
+        unsigned int pick = (unsigned int)(RandomIndex(count));
         while (methods[pick % (unsigned int)count] == 0)
             ++pick;
         switch (pick % (unsigned int)count)
@@ -1421,7 +1405,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
             // port leaves pathPoint at -1 (no end point) for an empty list. The branch is not
             // reached: a dock plan never carries a path (the path is set with the cruise plan).
             if (!points.empty())
-                plan->pathPoint = points.data()[RandIndex((int)points.size())];
+                plan->pathPoint = points.data()[RandomIndex((int)points.size())];
             if (target2 == 0)
                 target2 = dockTarget;
         }
@@ -1484,7 +1468,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                     target1 = PickLeaderDockTarget(system, leader, &target2, &origin, -1.0f);
                     break;
                 }
-                int const pick = RandIndex((int)nearObject.size());
+                int const pick = RandomIndex((int)nearObject.size());
                 TradeLane* other = nearObject[(size_t)pick];
                 Vector const toStart = Subtract(other->startPosition, anchor);
                 Vector const toEnd = Subtract(other->endPosition, anchor);
@@ -1546,7 +1530,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         // data), where retail reads index 0 of the null data and crashes. The port leaves
         // pathPoint at -1 (no end point).
         if (!points.empty())
-            plan->pathPoint = points.data()[RandIndex((int)points.size())];
+            plan->pathPoint = points.data()[RandomIndex((int)points.size())];
 
         // The second target's point range.
         int secondFirst;

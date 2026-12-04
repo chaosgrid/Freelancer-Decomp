@@ -68,7 +68,7 @@ rep = -0.3, grp_b
 
 ### `[locked_gates]`
 
-Jump gates and holes that are closed at the start of the game. Read by `LoadContentGateLocks` ([SpaceSupport.cpp](../../src/Content/SpaceSupport/SpaceSupport.cpp)) on the *LoadGame* message; the writer in the same file emits the same section into saves.
+Jump gates and holes that are closed at the start of the game. Read by `LoadContentGateLocks` ([GateLocks.cpp](../../src/Content/SpaceSupport/GateLocks.cpp)) on the *LoadGame* message; the writer in the same file emits the same section into saves.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

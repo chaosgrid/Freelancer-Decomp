@@ -28,6 +28,7 @@
 #include "Missions/ObjListDirective.h"
 #include "Encounters/RandomEncounters.h"   // TU31 classes
 #include "Core/ContentRef.h"          // RefHandle (FUN_06f28e10 holders)
+#include "Core/RandomIndex.h"
 #include "SpaceSupport/SpacePaths.h"         // BuildNNPath (FUN_06f5ea40)
 #include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"
@@ -73,13 +74,6 @@ namespace
         return !(position.x * position.x <= RM_POSITION_AXIS_SQ) ||
                !(position.y * position.y <= RM_POSITION_AXIS_SQ) ||
                !(position.z * position.z <= RM_POSITION_AXIS_SQ);
-    }
-
-    // FUN_06f4d200: (rand() * Range) / 32768 as a signed shift.
-    int RmRandomBelow(int range)
-    {
-        int const product = rand() * range;
-        return (product + ((product >> 31) & 0x7fff)) >> 15;
     }
 
     // The music local of FUN_06f4c6f0 / FUN_06f4c9c0.
@@ -465,7 +459,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     // BuildNNPath is FUN_06f5ea40; its result is not read.
     float const noRange = 0.0f;
     BuildNNPath(system, &position, &jumpPosition, &legs, 0x19, &noRange, 1);
-    *changed = BuildPathObjectives(system, &legs, list, 0x330e + RmRandomBelow(5), IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE,
+    *changed = BuildPathObjectives(system, &legs, list, 0x330e + RandomIndex(5), IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE,
                                     jumpObject, 0x5a, 9, 0x1a, nullptr);
     return *changed;
 }

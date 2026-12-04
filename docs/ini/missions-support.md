@@ -4,7 +4,7 @@ Supporting INI files read by `Content.dll` for the mission layer: bar RTC script
 
 ## File location / how it is found
 
-All files are opened with `OpenContentDataIni(relative path)` ([DataPath.cpp:16](../../src/Content/Core/DataPath.cpp#L16)), i.e. relative to the Data directory from `freelancer.ini` ([freelancer-ini.md](freelancer-ini.md)). The fixed-name tables are loaded once at start-up by `LoadContentGameTables` ([GameTables.cpp:36](../../src/Content/Core/GameTables.cpp#L36)) in this order: `audio\voices_space_male.ini`, `audio\voices_space_female.ini`, `audio\voices_recognizable.ini` (each read twice: once for `[Voice]`/`[Sound]`, once for `[mVoiceProp]`), `missions\empathy.ini`, `missions\voice_properties.ini`, `missions\formations.ini`, `missions\pilots_*.ini`, `missions\npcships*.ini`, `missions\faction_prop.ini`, `equipment\commodities_per_faction.ini`, `missions\shipclasses.ini`, `ships\shiparch.ini` (second pass), `missions\lootprops.ini`, `scripts\GCS\GCSExcl.ini`, `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`. The open result is not tested: a missing file just loads nothing. Entries covered by this document: voices, voice_properties, GCSExcl, PTough; the rest are described in [ai-and-encounters.md](ai-and-encounters.md), [random-missions.md](random-missions.md) and [systems-and-bases.md](systems-and-bases.md). `missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp:210](../../src/Content/Bases/BaseSupport.cpp#L210)).
+All files are opened with `OpenContentDataIni(relative path)` ([DataPath.cpp:16](../../src/Content/Core/DataPath.cpp#L16)), i.e. relative to the Data directory from `freelancer.ini` ([freelancer-ini.md](freelancer-ini.md)). The fixed-name tables are loaded once at start-up by `LoadContentGameTables` ([GameTables.cpp:36](../../src/Content/Core/GameTables.cpp#L36)) in this order: `audio\voices_space_male.ini`, `audio\voices_space_female.ini`, `audio\voices_recognizable.ini` (each read twice: once for `[Voice]`/`[Sound]`, once for `[mVoiceProp]`), `missions\empathy.ini`, `missions\voice_properties.ini`, `missions\formations.ini`, `missions\pilots_*.ini`, `missions\npcships*.ini`, `missions\faction_prop.ini`, `equipment\commodities_per_faction.ini`, `missions\shipclasses.ini`, `ships\shiparch.ini` (second pass), `missions\lootprops.ini`, `scripts\GCS\GCSExcl.ini`, `missions\PTough.ini`, `missions\RankDiff.ini`, `missions\news.ini`. The open result is not tested: a missing file just loads nothing. Entries covered by this document: voices, voice_properties, GCSExcl, PTough; the rest are described in [ai-and-encounters.md](ai-and-encounters.md), [random-missions.md](random-missions.md) and [systems-and-bases.md](systems-and-bases.md). `missions\specific_npc.ini` is loaded by the `StoryLauncher` controller ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)) and `scripts\gcs\genericScripts.ini` by the base-support controller ([BaseSupport.cpp:187](../../src/Content/Bases/BaseSupport.cpp#L187)).
 
 Parsing is by `INI_Reader` (see [parsers.md](parsers.md)); keys and headers are case-insensitive, repeated keys are all delivered.
 
@@ -45,41 +45,41 @@ One section per character role.
 
 ## `specific_npc.ini`
 
-`missions\specific_npc.ini` defines the named story characters; read once by `FStoryLauncher` ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)). Every `[NPC]` section becomes a character description via `LoadNpcCharacterDesc` ([NpcArchetypes.cpp:224](../../src/Content/NPCs/NpcArchetypes.cpp#L224)); a repeated nickname keeps the first. The same keys are used for the character records of `mBases.ini` (`[GF_NPC]`, [systems-and-bases.md](systems-and-bases.md)). A record is "complete" only when its body part, voice and individual name are non-zero; the loader result is not tested, so incomplete records are stored anyway.
+`missions\specific_npc.ini` defines the named story characters; read once by `FStoryLauncher` ([StoryLauncher.cpp:34](../../src/Content/Missions/StoryLauncher.cpp#L34)). Every `[NPC]` section becomes a character description via `LoadNpcCharacterDesc` ([NpcArchetypes.cpp:225](../../src/Content/NPCs/NpcArchetypes.cpp#L225)); a repeated nickname keeps the first. The same keys are used for the character records of `mBases.ini` (`[GF_NPC]`, [systems-and-bases.md](systems-and-bases.md)). A record is "complete" only when its body part, voice and individual name are non-zero; the loader result is not tested, so incomplete records are stored anyway.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0 | id | empty | Key of the record. | [NpcArchetypes.cpp:192](../../src/Content/NPCs/NpcArchetypes.cpp#L192) |
-| `base_appr` | 0: costume nickname | str | none | Starts from a named costume (`pub::GetCostumeID`); applied only if the name resolves. Later `head`/`body`/... override single parts. | [L159](../../src/Content/NPCs/NpcArchetypes.cpp#L159) |
-| `head` | 0: body-part nickname | str | 0 | Head part (`pub::GF::GetBodyPart`, type 1). | [L166](../../src/Content/NPCs/NpcArchetypes.cpp#L166) |
-| `body` | 0 | str | 0 | Body part (type 0). | [L171](../../src/Content/NPCs/NpcArchetypes.cpp#L171) |
-| `lefthand`, `righthand` | 0 | str | 0 | Hand parts (types 2 and 3). | [L176](../../src/Content/NPCs/NpcArchetypes.cpp#L176) |
-| `accessory` | 0: accessory nickname | str | none | Appends an accessory (repeatable, no bound check). | [L186](../../src/Content/NPCs/NpcArchetypes.cpp#L186) |
-| `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`. | [L199](../../src/Content/NPCs/NpcArchetypes.cpp#L199) |
-| `individual_name` | 0: string id | int | 0 | Display name. | [L204](../../src/Content/NPCs/NpcArchetypes.cpp#L204) |
-| `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | Reputation group. | [L209](../../src/Content/NPCs/NpcArchetypes.cpp#L209) |
+| `nickname` | 0 | id | empty | Key of the record. | [NpcArchetypes.cpp:193](../../src/Content/NPCs/NpcArchetypes.cpp#L193) |
+| `base_appr` | 0: costume nickname | str | none | Starts from a named costume (`pub::GetCostumeID`); applied only if the name resolves. Later `head`/`body`/... override single parts. | [L160](../../src/Content/NPCs/NpcArchetypes.cpp#L160) |
+| `head` | 0: body-part nickname | str | 0 | Head part (`pub::GF::GetBodyPart`, type 1). | [L167](../../src/Content/NPCs/NpcArchetypes.cpp#L167) |
+| `body` | 0 | str | 0 | Body part (type 0). | [L172](../../src/Content/NPCs/NpcArchetypes.cpp#L172) |
+| `lefthand`, `righthand` | 0 | str | 0 | Hand parts (types 2 and 3). | [L177](../../src/Content/NPCs/NpcArchetypes.cpp#L177) |
+| `accessory` | 0: accessory nickname | str | none | Appends an accessory (repeatable, no bound check). | [L187](../../src/Content/NPCs/NpcArchetypes.cpp#L187) |
+| `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`. | [L200](../../src/Content/NPCs/NpcArchetypes.cpp#L200) |
+| `individual_name` | 0: string id | int | 0 | Display name. | [L205](../../src/Content/NPCs/NpcArchetypes.cpp#L205) |
+| `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | Reputation group. | [L210](../../src/Content/NPCs/NpcArchetypes.cpp#L210) |
 
 ## Generic bar scripts (`genericScripts.ini`)
 
-`scripts\gcs\genericScripts.ini` lists the Thorn scripts bar characters pick for idle/"fidget" behavior. Read by `LoadGenericScripts` ([GenericScripts.cpp:89](../../src/Content/Bases/GenericScripts.cpp#L89)) once per base-support controller. Only `[GenericScripts]` sections are read; the state `set_*` values are reset to "unset" at the start of every section.
+`scripts\gcs\genericScripts.ini` lists the Thorn scripts bar characters pick for idle/"fidget" behavior. Read by `LoadGenericScripts` ([GenericScripts.cpp:90](../../src/Content/Bases/GenericScripts.cpp#L90)) once per base-support controller. Only `[GenericScripts]` sections are read; the state `set_*` values are reset to "unset" at the start of every section.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `set_gender` | 0 | str | unset (2) | `male` (case-insensitive) = 0; any other word (e.g. `female`) = 1. | [L106](../../src/Content/Bases/GenericScripts.cpp#L106) |
-| `set_posture` | 0 | str | unset (2) | `stand` (case-insensitive) = 0; any other word (e.g. `sit`) = 1. | [L110](../../src/Content/Bases/GenericScripts.cpp#L110) |
-| `set_segment` | 0: segment name | str | unset (0x42) | Must be one of the 66 names below (case-insensitive); an unknown name leaves the segment unset. | [L114](../../src/Content/Bases/GenericScripts.cpp#L114) |
-| `script` | 0: Thorn script file name | str | none | Adds the script to the list of (posture, gender, segment) set by the preceding `set_*` lines. Repeatable. **All three `set_*` keys must come first**: with an unset/unknown value the code indexes beyond its table (undefined behavior, as in retail). Names are not checked for existence. | [L127](../../src/Content/Bases/GenericScripts.cpp#L127) |
+| `set_gender` | 0 | str | unset (2) | `male` (case-insensitive) = 0; any other word (e.g. `female`) = 1. | [L107](../../src/Content/Bases/GenericScripts.cpp#L107) |
+| `set_posture` | 0 | str | unset (2) | `stand` (case-insensitive) = 0; any other word (e.g. `sit`) = 1. | [L111](../../src/Content/Bases/GenericScripts.cpp#L111) |
+| `set_segment` | 0: segment name | str | unset (0x42) | Must be one of the 66 names below (case-insensitive); an unknown name leaves the segment unset. | [L115](../../src/Content/Bases/GenericScripts.cpp#L115) |
+| `script` | 0: Thorn script file name | str | none | Adds the script to the list of (posture, gender, segment) set by the preceding `set_*` lines. Repeatable. **All three `set_*` keys must come first**: with an unset/unknown value the code indexes beyond its table (undefined behavior, as in retail). Names are not checked for existence. | [L128](../../src/Content/Bases/GenericScripts.cpp#L128) |
 
-Valid `set_segment` names ([GenericScripts.cpp:40](../../src/Content/Bases/GenericScripts.cpp#L40)): `FIDGET`, `A01aG`, `A02aG`, `A02cG`, `A02dG`, `A02eB`, `A03aG`, `A04aG`, `C01aR`, `D01aN`, `D01bG`, `D01cG`, `D01dG`, `D01fG`, `D01fGm`, `D01hG`, `D01kG`, `D01kGm`, `D02aP`, `D02aPm`, `D02bP`, `D02dP`, `D02eP`, `D03aN`, `D04aG`, `D04bB`, `D05aP`, `D05bP`, `D06aG`, `D07aG`, `D07bG`, `F01aB`, `F01bB`, `F01dG`, `F01eG`, `F01fG`, `F01jG`, `F02aP`, `F03aR`, `F03bR`, `F03cR`, `F03dR`, `F04aG`, `F04dG`, `F04fG`, `F04gP`, `F05aG`, `F05bG`, `F05cG`, `F06aP`, `F07aP`, `F07bP`, `F07cP`, `F08dR`, `F08bR`, `F08cR`, `F09bP`, `F10aR`, `F10bR`, `F10bRm`, `W01cG`, `W01bB`, `W02aF`, `W03bB`, `W04bP`, `W04cP`. The set is a fixed table in the code; `FIDGET` is the pool used for idle fidgets.
+Valid `set_segment` names ([GenericScripts.cpp:41](../../src/Content/Bases/GenericScripts.cpp#L41)): `FIDGET`, `A01aG`, `A02aG`, `A02cG`, `A02dG`, `A02eB`, `A03aG`, `A04aG`, `C01aR`, `D01aN`, `D01bG`, `D01cG`, `D01dG`, `D01fG`, `D01fGm`, `D01hG`, `D01kG`, `D01kGm`, `D02aP`, `D02aPm`, `D02bP`, `D02dP`, `D02eP`, `D03aN`, `D04aG`, `D04bB`, `D05aP`, `D05bP`, `D06aG`, `D07aG`, `D07bG`, `F01aB`, `F01bB`, `F01dG`, `F01eG`, `F01fG`, `F01jG`, `F02aP`, `F03aR`, `F03bR`, `F03cR`, `F03dR`, `F04aG`, `F04dG`, `F04fG`, `F04gP`, `F05aG`, `F05bG`, `F05cG`, `F06aP`, `F07aP`, `F07bP`, `F07cP`, `F08dR`, `F08bR`, `F08cR`, `F09bP`, `F10aR`, `F10bR`, `F10bRm`, `W01cG`, `W01bB`, `W02aF`, `W03bB`, `W04bP`, `W04cP`. The set is a fixed table in the code; `FIDGET` is the pool used for idle fidgets.
 
 ## `GCSExcl.ini`
 
-`scripts\GCS\GCSExcl.ini` lists scripts a given voice must not be given. Read by `LoadGcsExclusions` ([GenericScripts.cpp:702](../../src/Content/Bases/GenericScripts.cpp#L702)); only `[GCS_Exclusions]` sections are read.
+`scripts\GCS\GCSExcl.ini` lists scripts a given voice must not be given. Read by `LoadGcsExclusions` ([GenericScripts.cpp:703](../../src/Content/Bases/GenericScripts.cpp#L703)); only `[GCS_Exclusions]` sections are read.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `voice` | 0: voice nickname | str | - | Starts (or continues) the exclusion list of this voice (`pub::GetVoiceID`). An empty name leaves the previous voice's id in use. | [L722](../../src/Content/Bases/GenericScripts.cpp#L722) |
-| `script` | 0: script name | str | - | Script excluded for the current voice (repeatable). Comparison against `genericScripts.ini` names is case-insensitive and whole-name. A `script` before any `voice` writes through an invalid iterator (retail behavior; real files start with `voice`). | [L733](../../src/Content/Bases/GenericScripts.cpp#L733) |
+| `voice` | 0: voice nickname | str | - | Starts (or continues) the exclusion list of this voice (`pub::GetVoiceID`). An empty name leaves the previous voice's id in use. | [L723](../../src/Content/Bases/GenericScripts.cpp#L723) |
+| `script` | 0: script name | str | - | Script excluded for the current voice (repeatable). Comparison against `genericScripts.ini` names is case-insensitive and whole-name. A `script` before any `voice` writes through an invalid iterator (retail behavior; real files start with `voice`). | [L734](../../src/Content/Bases/GenericScripts.cpp#L734) |
 
 ## Voices: `audio\voices_*.ini`, `missions\voice_properties.ini`
 
@@ -106,25 +106,25 @@ Read from the same three voice files **and** from `missions\voice_properties.ini
 
 ## `PTough.ini`
 
-`missions\PTough.ini` maps a player's net worth to his rank ("toughness"). Read by `LoadPlayerToughnessScale` ([ContentPlayerStateLoad.cpp:128](../../src/Content/Core/ContentPlayerStateLoad.cpp#L128)): only the first `[PlayerToughnessScale]` section is read.
+`missions\PTough.ini` maps a player's net worth to his rank ("toughness"). Read by `LoadPlayerToughnessScale` ([ContentPlayerStateLoad.cpp:116](../../src/Content/Core/ContentPlayerStateLoad.cpp#L116)): only the first `[PlayerToughnessScale]` section is read.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); the toughness is clamped to 1..40 (0x28). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L145](../../src/Content/Core/ContentPlayerStateLoad.cpp#L145) |
+| `ptough_graph_pt` | 0: experience (net worth)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. The experience is forced to be non-decreasing (a smaller value is replaced by the previous maximum); the toughness is clamped to 1..40 (0x28). In multiplayer the table is extended past the last point by repeated `x + x/8` steps until it exceeds 999,999,999, with toughness equal to the table index. | [L133](../../src/Content/Core/ContentPlayerStateLoad.cpp#L133) |
 
 ## Base NPC records (`bribe`, `know`, `rumor`)
 
-These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (the section and its other keys - `misn`, `room`, appearance keys - belong to [systems-and-bases.md](systems-and-bases.md)); the parsers are in [BaseNpcRecords.cpp](../../src/Content/Bases/BaseNpcRecords.cpp), the loop in `LoadBaseNpc` ([BaseDB.cpp:47](../../src/Content/Bases/BaseDB.cpp#L47)). A record whose `Parse` returns false is **dropped silently**. Reputation levels (`level` below) index the threshold table 0.0, 0.2, 0.4, 0.6 ([BaseNpcRecords.cpp:41](../../src/Content/Bases/BaseNpcRecords.cpp#L41)): the player's feeling towards the NPC's faction must be at least that value.
+These keys appear inside the `[GF_NPC]` sections of `missions\mBases.ini` (the section and its other keys - `misn`, `room`, appearance keys - belong to [systems-and-bases.md](systems-and-bases.md)); the parsers are in [BaseNpcRecords.cpp](../../src/Content/Bases/BaseNpcRecords.cpp), the loop in `LoadBaseNpc` ([BaseDB.cpp:47](../../src/Content/Bases/BaseDB.cpp#L47)). A record whose `Parse` returns false is **dropped silently**. Reputation levels (`level` below) index the threshold table 0.0, 0.2, 0.4, 0.6 ([BaseNpcRecords.cpp:22](../../src/Content/Bases/BaseNpcRecords.cpp#L22)): the player's feeling towards the NPC's faction must be at least that value.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `bribe` | 0: faction nickname<br>1: cost<br>2: text id | str<br>int<br>int | - | The NPC offers to bribe the named faction's hostility away for `cost`. Dropped if the faction is unknown or the cost is 0. Offered only while the player's feeling towards the faction is below 0.6. Value 2 is the offer text (string-table id). | [L44](../../src/Content/Bases/BaseNpcRecords.cpp#L44) |
-| `know` | 0: text id A<br>1: rumor/info id<br>2: price<br>3: level | int | - | The NPC sells information. Dropped if `level >= 4` (unsigned). Offered while the feeling reaches the level and the player does not yet know the item (rumor id in value 1). Value 2 is the price; values 0 and 1 are string-table ids. | [L74](../../src/Content/Bases/BaseNpcRecords.cpp#L74) |
-| `rumor`, `rumor_type2` | 0: from stage<br>1: to stage<br>2: level<br>3...: rumor ids (until the first empty value) | str<br>str<br>int<br>int | see text | A rumor the NPC may tell between two story stages (names from [stage names](#story-stage-names), case-insensitive). A stage name that is not in the table reuses the previous lookup result (value 0: an indeterminate value; value 1: the result of value 0). `level` is **not validated** (an index >= 4 reads outside the threshold table). At most 8 ids fit in the record, but the loop has no bound check. The record always loads. Weight: 0x40 for a rumor bounded on both ends (from stage > 0 and to stage < 42), else `(level + 1) * 5`. | [L84](../../src/Content/Bases/BaseNpcRecords.cpp#L84) |
+| `bribe` | 0: faction nickname<br>1: cost<br>2: text id | str<br>int<br>int | - | The NPC offers to bribe the named faction's hostility away for `cost`. Dropped if the faction is unknown or the cost is 0. Offered only while the player's feeling towards the faction is below 0.6. Value 2 is the offer text (string-table id). | [L25](../../src/Content/Bases/BaseNpcRecords.cpp#L25) |
+| `know` | 0: text id A<br>1: rumor/info id<br>2: price<br>3: level | int | - | The NPC sells information. Dropped if `level >= 4` (unsigned). Offered while the feeling reaches the level and the player does not yet know the item (rumor id in value 1). Value 2 is the price; values 0 and 1 are string-table ids. | [L55](../../src/Content/Bases/BaseNpcRecords.cpp#L55) |
+| `rumor`, `rumor_type2` | 0: from stage<br>1: to stage<br>2: level<br>3...: rumor ids (until the first empty value) | str<br>str<br>int<br>int | see text | A rumor the NPC may tell between two story stages (names from [stage names](#story-stage-names), case-insensitive). A stage name that is not in the table reuses the previous lookup result (value 0: an indeterminate value; value 1: the result of value 0). `level` is **not validated** (an index >= 4 reads outside the threshold table). At most 8 ids fit in the record, but the loop has no bound check. The record always loads. Weight: 0x40 for a rumor bounded on both ends (from stage > 0 and to stage < 42), else `(level + 1) * 5`. | [L65](../../src/Content/Bases/BaseNpcRecords.cpp#L65) |
 
 ## Story stage names
 
-Names used by `rumor`/`rumor_type2` and by `RankDiff.ini` (`rank_diff`); the table is `GContentStageNames` ([RandomMissionDB.cpp:45](../../src/Content/RandomMissions/RandomMissionDB.cpp#L45)). Values are the story stage numbers (the same numbers appear in `MissionNum` of the save game). Matching is case-insensitive.
+Names used by `rumor`/`rumor_type2` and by `RankDiff.ini` (`rank_diff`); the table is `GContentStageNames` ([ContentStageNames.cpp:10](../../src/Content/Core/ContentStageNames.cpp#L10)). Values are the story stage numbers (the same numbers appear in `MissionNum` of the save game). Matching is case-insensitive.
 
 | Name | Value | Name | Value | Name | Value |
 |---|---|---|---|---|---|

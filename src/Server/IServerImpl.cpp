@@ -110,10 +110,6 @@ char g_InitialWorldPath[260] = {0};
 static void Server_ReadWorldINI(const char* configPath);
 static void Server_LoadWorldState();
 
-PlayerSlot* GetPlayerBySession(unsigned int sessionID) {
-    return PlayerDB_GetPlayer(sessionID);
-}
-
 // IServerImpl and the exported object `Server` (ordinal 524) are declared in
 // src/include/Server/IServerImpl.h; `Server` is defined at the end of this file.
 
@@ -223,7 +219,7 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
     // duplicate login and is dropped.
     bool isSP = SinglePlayer();
     if (!isSP) {
-        PlayerSlot* player = GetPlayerBySession(sessionID);
+        PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
         if (player && player->GetClientID() != 0) return;
     }
     unsigned char result = g_Players.Login(info, sessionID);
@@ -348,7 +344,7 @@ void IServerImpl::DestroyCharacter(const CharacterID& charID, unsigned int sessi
 
 void IServerImpl::CharacterSkipAutosave(unsigned int sessionID) {
     // Retail .text:06d45380: PlayerDB::is_valid inlined, then FUN_06d4c5f0(slot).
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     p->SkipNextAutosave();
 }
@@ -636,7 +632,7 @@ void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description
     // Retail .text:06d459d0: SP only, a live session, and NOT in a ship (no in-base
     // exception), then a tail call to FUN_06d4c800(slot, char_id, description, 0).
     if (!SinglePlayer()) return;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     if ((p->GetShipObjectID() & 0x3fffffff) != 0) return;
     p->SaveGame(charID.m_Buffer, description, 0);
@@ -645,9 +641,7 @@ void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description
 // FUN_06d4c600(slot, mission_id) -- the mission id IS the save's descrip_strid.
 void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID) {
     if (!SinglePlayer()) return;
-    unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (sessionID == 0 || (sessionID - 1) >= maxPlayers) return;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     p->MissionSave((unsigned int)missionID);
 }
@@ -672,9 +666,7 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
 // [0.0, 2.0] and stores at player+0x3C4.
 void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID) {
     if (!SinglePlayer()) return;
-    unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
-    if (sessionID == 0 || (sessionID - 1) >= maxPlayers) return;
-    PlayerSlot* p = GetPlayerBySession(sessionID);
+    PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     // The x87 tests are written as negations so a NaN goes the same way as in retail:
     // below, equal or unordered takes the 0.0f arm (.rdata:06d65188); not-below or

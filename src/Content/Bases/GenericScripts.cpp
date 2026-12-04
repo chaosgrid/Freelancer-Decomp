@@ -14,6 +14,7 @@
 #include "Core/ContentInternal.h"
 #include "Common/ScriptBehavior.h"       // CharacterBehaviorDescription
 #include "Core/ContentPlayerState.h"  // FindContentPlayerState, CContentPlayerState
+#include "Core/RandomIndex.h"
 #include "RandomMissions/RandomMission.h"       // CRandomMissionLoader::CanAccept, CRandomMissionData
 #include "RandomMissions/RandomMissionDB.h"     // g_RmRankDifficulties
 #include "Common/IObjInspectImpl.h"
@@ -81,7 +82,7 @@ namespace
     {
         if (count - 1 == 0)
             return 0;
-        return (unsigned int)((rand() * (int)count) / 0x8000);
+        return (unsigned int)(RandomIndex((int)count));
     }
 }
 
@@ -564,7 +565,7 @@ namespace
     // The "rand() * 101 / 32768" roll of FUN_06f00b90.
     int RollPercent()
     {
-        return (rand() * 101) / 0x8000;
+        return RandomIndex(101);
     }
 
     // FUN_06f00b90 (06f00b90-06f011ea, cdecl): the behavior of a bar character -- generic

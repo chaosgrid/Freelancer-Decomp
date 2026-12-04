@@ -37,3 +37,15 @@ void AppendRichEditText(HWND window, const wchar_t* text)
 	request.codepage = 1200;
 	SendMessageA(window, EM_SETTEXTEX, (WPARAM)&request, (LPARAM)text);
 }
+
+void AppendChatLogLine(CRichEditCtrl& log, const wchar_t* text)
+{
+	const int linesBefore = (int)::SendMessageA(log.m_hWnd, EM_GETLINECOUNT, 0, 0);
+	AppendRichEditText(log.m_hWnd, text);
+	AppendRichEditText(log.m_hWnd, L"\n");
+	const int linesAfter = (int)::SendMessageA(log.m_hWnd, EM_GETLINECOUNT, 0, 0);
+	if (::GetFocus() != log.m_hWnd)
+	{
+		log.LineScroll(linesAfter - linesBefore, 0);
+	}
+}

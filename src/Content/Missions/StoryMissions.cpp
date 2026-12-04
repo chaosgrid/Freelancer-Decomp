@@ -291,127 +291,44 @@ namespace
         }
     }
 
-    // Mission_02 .. Mission_12: vtable = the TU21 table with only the dtor slot changed;
-    // the ctors (FUN_06ea2760, 06ea2be0, 06ea3060, 06ea34e0, 06ea3960, 06ea3de0, 06ea4260,
-    // 06ea46e0, 06ea4b60, 06ea4fe0, 06ea5460) differ only in the four stores and the ini.
-    class CMission02 : public CMissionScript
+    // One of the chapters Mission_02 .. Mission_12: the four SetChapter values and the mission ini.
+    struct StoryChapterRow
     {
-    public:
-        CMission02(unsigned int const* id, CStoryMissionCreateParms const* parms)
-            : CMissionScript(id, parms)
-        {
-            SetChapter(7, 8, 0x56b8, 0x7dc8);
-            LoadMissionINI("Missions\\M02\\m02.ini");
-        }
+        int slotCurrent;
+        int slotSucceed;
+        unsigned int titleStringID;
+        unsigned int value2c4;
+        char const* iniPath;
     };
 
-    class CMission03 : public CMissionScript
-    {
-    public:
-        CMission03(unsigned int const* id, CStoryMissionCreateParms const* parms)
-            : CMissionScript(id, parms)
-        {
-            SetChapter(10, 11, 0x5780, 0x7e2c);
-            LoadMissionINI("Missions\\M03\\m03.ini");
-        }
+    // Mission_02 .. Mission_12 in this order. Retail has one class per chapter (vtable = the TU21
+    // table with only the dtor slot changed); the ctors (FUN_06ea2760, 06ea2be0, 06ea3060,
+    // 06ea34e0, 06ea3960, 06ea3de0, 06ea4260, 06ea46e0, 06ea4b60, 06ea4fe0, 06ea5460) differ only
+    // in the four stores and the ini.
+    StoryChapterRow const STORY_CHAPTER_ROWS[11] = {
+        {7, 8, 0x56b8, 0x7dc8, "Missions\\M02\\m02.ini"}, // Mission_02
+        {10, 11, 0x5780, 0x7e2c, "Missions\\M03\\m03.ini"}, // Mission_03
+        {13, 14, 0x5848, 0x7e90, "Missions\\M04\\m04.ini"}, // Mission_04
+        {16, 17, 0x5910, 0x7ef4, "Missions\\M05\\m05.ini"}, // Mission_05
+        {19, 20, 0x59d8, 0x7f58, "Missions\\M06\\m06.ini"}, // Mission_06
+        {22, 23, 0x5aa0, 0x7fbc, "Missions\\M07\\m07.ini"}, // Mission_07
+        {25, 26, 0x5b68, 0x8020, "Missions\\M08\\m08.ini"}, // Mission_08
+        {28, 29, 0x5c30, 0x8084, "Missions\\M09\\m09.ini"}, // Mission_09
+        {31, 32, 0x5cf8, 0x80e8, "Missions\\M10\\m10.ini"}, // Mission_10
+        {34, 35, 0x5dc0, 0x814c, "Missions\\M11\\m11.ini"}, // Mission_11
+        {37, 38, 0x5e88, 0x81b0, "Missions\\M12\\m12.ini"}, // Mission_12
     };
 
-    class CMission04 : public CMissionScript
+    // Mission_02 .. Mission_12.
+    class CChapterMission : public CMissionScript
     {
     public:
-        CMission04(unsigned int const* id, CStoryMissionCreateParms const* parms)
+        CChapterMission(unsigned int const* id, CStoryMissionCreateParms const* parms,
+                        StoryChapterRow const& row)
             : CMissionScript(id, parms)
         {
-            SetChapter(13, 14, 0x5848, 0x7e90);
-            LoadMissionINI("Missions\\M04\\m04.ini");
-        }
-    };
-
-    class CMission05 : public CMissionScript
-    {
-    public:
-        CMission05(unsigned int const* id, CStoryMissionCreateParms const* parms)
-            : CMissionScript(id, parms)
-        {
-            SetChapter(16, 17, 0x5910, 0x7ef4);
-            LoadMissionINI("Missions\\M05\\m05.ini");
-        }
-    };
-
-    class CMission06 : public CMissionScript
-    {
-    public:
-        CMission06(unsigned int const* id, CStoryMissionCreateParms const* parms)
-            : CMissionScript(id, parms)
-        {
-            SetChapter(19, 20, 0x59d8, 0x7f58);
-            LoadMissionINI("Missions\\M06\\m06.ini");
-        }
-    };
-
-    class CMission07 : public CMissionScript
-    {
-    public:
-        CMission07(unsigned int const* id, CStoryMissionCreateParms const* parms)
-            : CMissionScript(id, parms)
-        {
-            SetChapter(22, 23, 0x5aa0, 0x7fbc);
-            LoadMissionINI("Missions\\M07\\m07.ini");
-        }
-    };
-
-    class CMission08 : public CMissionScript
-    {
-    public:
-        CMission08(unsigned int const* id, CStoryMissionCreateParms const* parms)
-            : CMissionScript(id, parms)
-        {
-            SetChapter(25, 26, 0x5b68, 0x8020);
-            LoadMissionINI("Missions\\M08\\m08.ini");
-        }
-    };
-
-    class CMission09 : public CMissionScript
-    {
-    public:
-        CMission09(unsigned int const* id, CStoryMissionCreateParms const* parms)
-            : CMissionScript(id, parms)
-        {
-            SetChapter(28, 29, 0x5c30, 0x8084);
-            LoadMissionINI("Missions\\M09\\m09.ini");
-        }
-    };
-
-    class CMission10 : public CMissionScript
-    {
-    public:
-        CMission10(unsigned int const* id, CStoryMissionCreateParms const* parms)
-            : CMissionScript(id, parms)
-        {
-            SetChapter(31, 32, 0x5cf8, 0x80e8);
-            LoadMissionINI("Missions\\M10\\m10.ini");
-        }
-    };
-
-    class CMission11 : public CMissionScript
-    {
-    public:
-        CMission11(unsigned int const* id, CStoryMissionCreateParms const* parms)
-            : CMissionScript(id, parms)
-        {
-            SetChapter(34, 35, 0x5dc0, 0x814c);
-            LoadMissionINI("Missions\\M11\\m11.ini");
-        }
-    };
-
-    class CMission12 : public CMissionScript
-    {
-    public:
-        CMission12(unsigned int const* id, CStoryMissionCreateParms const* parms)
-            : CMissionScript(id, parms)
-        {
-            SetChapter(37, 38, 0x5e88, 0x81b0);
-            LoadMissionINI("Missions\\M12\\m12.ini");
+            SetChapter(row.slotCurrent, row.slotSucceed, row.titleStringID, row.value2c4);
+            LoadMissionINI(row.iniPath);
         }
     };
 
@@ -447,6 +364,12 @@ namespace
         return new (std::nothrow)
             MissionType(&controllerID, static_cast<CStoryMissionCreateParms const*>(parms));
     }
+
+    IDLL* NewChapterMission(unsigned int controllerID, void const* parms, StoryChapterRow const& row)
+    {
+        return new (std::nothrow) CChapterMission(
+            &controllerID, static_cast<CStoryMissionCreateParms const*>(parms), row);
+    }
 }
 
 IDLL* CreateGenericMission(char const*, unsigned int controllerID, void const* parms)
@@ -466,57 +389,57 @@ IDLL* CreateMission01b(char const*, unsigned int controllerID, void const* parms
 
 IDLL* CreateMission02(char const*, unsigned int controllerID, void const* parms)
 {
-    return NewMission<CMission02>(controllerID, parms);
+    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[0]);
 }
 
 IDLL* CreateMission03(char const*, unsigned int controllerID, void const* parms)
 {
-    return NewMission<CMission03>(controllerID, parms);
+    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[1]);
 }
 
 IDLL* CreateMission04(char const*, unsigned int controllerID, void const* parms)
 {
-    return NewMission<CMission04>(controllerID, parms);
+    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[2]);
 }
 
 IDLL* CreateMission05(char const*, unsigned int controllerID, void const* parms)
 {
-    return NewMission<CMission05>(controllerID, parms);
+    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[3]);
 }
 
 IDLL* CreateMission06(char const*, unsigned int controllerID, void const* parms)
 {
-    return NewMission<CMission06>(controllerID, parms);
+    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[4]);
 }
 
 IDLL* CreateMission07(char const*, unsigned int controllerID, void const* parms)
 {
-    return NewMission<CMission07>(controllerID, parms);
+    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[5]);
 }
 
 IDLL* CreateMission08(char const*, unsigned int controllerID, void const* parms)
 {
-    return NewMission<CMission08>(controllerID, parms);
+    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[6]);
 }
 
 IDLL* CreateMission09(char const*, unsigned int controllerID, void const* parms)
 {
-    return NewMission<CMission09>(controllerID, parms);
+    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[7]);
 }
 
 IDLL* CreateMission10(char const*, unsigned int controllerID, void const* parms)
 {
-    return NewMission<CMission10>(controllerID, parms);
+    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[8]);
 }
 
 IDLL* CreateMission11(char const*, unsigned int controllerID, void const* parms)
 {
-    return NewMission<CMission11>(controllerID, parms);
+    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[9]);
 }
 
 IDLL* CreateMission12(char const*, unsigned int controllerID, void const* parms)
 {
-    return NewMission<CMission12>(controllerID, parms);
+    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[10]);
 }
 
 IDLL* CreateMission13(char const*, unsigned int controllerID, void const* parms)

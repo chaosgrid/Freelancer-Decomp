@@ -9,6 +9,7 @@
 #include "ContentInternal.h"
 #include "ContentMessageRouter.h"
 #include "ContentPlayerState.h"
+#include "IDLists.h"   // AppendUnique
 #include "SpaceSupport/GateLocks.h"
 #include "RandomMissions/RandomMission.h"
 #include "RandomMissions/RandomMissionDB.h"
@@ -45,16 +46,6 @@ namespace
 
 namespace
 {
-    void AddVisitedUnique(std::vector<unsigned int>& visited, unsigned int id)
-    {
-        for (int index = 0; index < (int)visited.size(); ++index)
-        {
-            if (visited[index] == id)
-                return;
-        }
-        visited.push_back(id);
-    }
-
     // Parms of message 0x100b, broadcast (controller 0) after a saved random mission is
     // re-created (FUN_06f483d0).
     struct RandomMissionAttachMessage
@@ -107,20 +98,17 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
     }
     if (reader->IsValue("sys_visited"))
     {
-        AddVisitedUnique(m_SystemsVisited,
-                         (unsigned int)reader->GetValueInt(0));
+        AppendUnique(&m_SystemsVisited, (unsigned int)reader->GetValueInt(0));
         return;
     }
     if (reader->IsValue("base_visited"))
     {
-        AddVisitedUnique(m_BasesVisited,
-                         (unsigned int)reader->GetValueInt(0));
+        AppendUnique(&m_BasesVisited, (unsigned int)reader->GetValueInt(0));
         return;
     }
     if (reader->IsValue("holes_visited"))
     {
-        AddVisitedUnique(m_HolesVisited,
-                         (unsigned int)reader->GetValueInt(0));
+        AppendUnique(&m_HolesVisited, (unsigned int)reader->GetValueInt(0));
     }
 }
 

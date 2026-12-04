@@ -20,6 +20,7 @@
 #include "NPCs/NpcArchetypes.h"       // NpcShipArch
 #include "PatrolPath.h"    // PatrolPath::GetZoneSegments
 #include "Core/ContentRef.h"      // RefHandle (FUN_06f28e10 holders)
+#include "Core/RandomIndex.h"
 #include "Missions/MissionCnd.h"     // GetObjectDistanceSq (FUN_06f242e0)
 #include "Missions/MissionObjList.h" // CreateObjListDirective, CObjListDelay (TU40)
 #include "Missions/ObjListDirective.h"
@@ -181,7 +182,7 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
     if (count == -1)
     {
         int const range = formation.maxCount - formation.minCount + 1;
-        formation.count = std::rand() * range / 32768 + formation.minCount;
+        formation.count = RandomIndex(range) + formation.minCount;
     }
     else
     {
@@ -400,7 +401,7 @@ namespace
     // unsigned 64-bit value and stored as float; pushed with FUN_06f7ae20 at the end of +0x28.
     void PushDefaultSpawnPoint(CRandEncParams* params, float x, float z, float weight)
     {
-        int const y = std::rand() * 0xc9 / 32768;
+        int const y = RandomIndex(0xc9);
         RandEncPosition point;
         point.position = {x, (float)(long long)(unsigned int)y, z};
         point.weight = weight;
@@ -624,7 +625,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     {
         int const minimum = formation.minCount;
         int const maximum = formation.maxCount;
-        count = std::rand() * (maximum - minimum + 1) / 32768 + minimum;
+        count = RandomIndex(maximum - minimum + 1) + minimum;
     }
     formation.count = count;
 
@@ -725,7 +726,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     std::vector<PatrolPathSegment> segments;
     path->GetZoneSegments(m_TargetZone->m_ZoneID, &segments);
     int const segmentCount = (int)segments.size();
-    PatrolPathSegment const& segment = segments[std::rand() * segmentCount / 32768];
+    PatrolPathSegment const& segment = segments[RandomIndex(segmentCount)];
     SpawnPlan plan;
     plan.kind = SPAWN_PLAN_NONE;
     plan.ringID = 0;
@@ -853,7 +854,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         {
             // The attack chance, rand() * 101 >> 15 against +0xa0; a failed roll raises the
             // chance by 15.
-            int const roll = std::rand() * 0x65 / 32768;
+            int const roll = RandomIndex(0x65);
             if (roll > lane->m_TlAttackChance)
             {
                 lane->m_TlAttackChance += 15;
@@ -872,7 +873,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             int const count = (int)rings.size();
             int index = 0;
             if (count - 1 != 0)
-                index = std::rand() * count / 32768;
+                index = RandomIndex(count);
             lane->m_TargetTradelane = rings[index].m_ObjectID;
             lane->m_TargetObjectID = lane->m_TargetTradelane;
         }
@@ -910,7 +911,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
                 lane->m_NumFormsMax = 3;
             int const maximum = lane->m_NumFormsMax;
             int const minimum = lane->m_NumFormsMin;
-            lane->m_FormationsToSpawn = std::rand() * (maximum - minimum + 1) / 32768 + minimum;
+            lane->m_FormationsToSpawn = RandomIndex(maximum - minimum + 1) + minimum;
         }
 
         if (lane->m_AttackerRep == -1)
@@ -982,7 +983,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             int const count = (int)allowed.size();
             int pick = 0;
             if (count - 1 != 0)
-                pick = std::rand() * count / 32768;
+                pick = RandomIndex(count);
             std::list<std::pair<unsigned int, float>>::iterator picked = allowed.begin();
             for (unsigned int step = (unsigned int)pick; step != 0; --step)
                 ++picked;
@@ -1142,7 +1143,7 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
                 lane->m_NumFormsMin = reader->GetValueInt(0);
                 lane->m_NumFormsMax = reader->GetValueInt(1);
                 lane->m_FormationsToSpawn =
-                    std::rand() * (lane->m_NumFormsMax - lane->m_NumFormsMin + 1) / 32768 +
+                    RandomIndex(lane->m_NumFormsMax - lane->m_NumFormsMin + 1) +
                     lane->m_NumFormsMin;
             }
         } while (reader->ReadValue());
@@ -1219,7 +1220,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         {
             int const high = (int)space->m_ActivationTime[0];
             int const low = (int)space->m_ActivationTime[1];
-            int const picked = std::rand() * (high - low + 1) / 32768 + low;
+            int const picked = RandomIndex(high - low + 1) + low;
             space->m_CumulativeTime = (float)(
                 (long long)(unsigned int)picked);
         }
@@ -1276,7 +1277,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             space->m_NumFormsMax = 3;
         int const maximum = space->m_NumFormsMax;
         int const minimum = space->m_NumFormsMin;
-        space->m_FormationsToSpawn = std::rand() * (maximum - minimum + 1) / 32768 + minimum;
+        space->m_FormationsToSpawn = RandomIndex(maximum - minimum + 1) + minimum;
     }
 
     // Three default spawn points behind the target.
@@ -1351,7 +1352,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     int const count = (int)allowed.size();
     int index = 0;
     if (count - 1 != 0)
-        index = std::rand() * count / 32768;
+        index = RandomIndex(count);
     std::list<std::pair<unsigned int, float>>::iterator picked = allowed.begin();
     for (unsigned int step = (unsigned int)index; step != 0; --step)
         ++picked;
@@ -1416,7 +1417,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
                     space->m_ActivationTime[0] = reader->GetValueFloat(2);
                     int const high = (int)space->m_ActivationTime[0];
                     int const low = (int)space->m_ActivationTime[1];
-                    int const picked = std::rand() * (high - low + 1) / 32768 + low;
+                    int const picked = RandomIndex(high - low + 1) + low;
                     space->m_ActivationType = RAND_ENC_ACTIVATION_TIME;
                     space->m_CumulativeTime = (float)(
                         (long long)(unsigned int)picked);
@@ -1480,7 +1481,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
                 space->m_NumFormsMin = reader->GetValueInt(0);
                 space->m_NumFormsMax = reader->GetValueInt(1);
                 space->m_FormationsToSpawn =
-                    std::rand() * (space->m_NumFormsMax - space->m_NumFormsMin + 1) / 32768 +
+                    RandomIndex(space->m_NumFormsMax - space->m_NumFormsMin + 1) +
                     space->m_NumFormsMin;
             }
             else if (reader->IsValue("arrival_obj"))
