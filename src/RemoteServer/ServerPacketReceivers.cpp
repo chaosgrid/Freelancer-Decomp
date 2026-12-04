@@ -1238,9 +1238,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             {
                 const CFireWeaponPacket* wire = static_cast<const CFireWeaponPacket*>(packet);
                 FireWeaponInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.targetPos = wire->m_TargetPos;
-                info.hardpoints = wire->m_Hardpoints;
+                wire->GetInfo(info);
                 client->SendCommonFireWeapon(1, info);
                 break;
             }
@@ -1248,10 +1246,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             {
                 const CSetTargetPacket* wire = static_cast<const CSetTargetPacket*>(packet);
                 SetTargetInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.subObjID = wire->m_SubObjID;
-                info.targetObjectID = wire->m_TargetID;
-                info.targetSubObjID = wire->m_TargetSubObjID;
+                wire->GetInfo(info);
                 client->SendCommonSetTarget(1, info);
                 break;
             }
@@ -1266,9 +1261,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             {
                 const CActivateEquipPacket* wire = static_cast<const CActivateEquipPacket*>(packet);
                 ActivateEquipInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.equipID = wire->m_EquipID;
-                info.activate = (wire->m_Active != 0);
+                wire->GetInfo(info);
                 client->SendCommonActivateEquip(1, info);
                 break;
             }
@@ -1276,9 +1269,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             {
                 const CActivateCruisePacket* wire = static_cast<const CActivateCruisePacket*>(packet);
                 ActivateCruiseInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.activate = (wire->m_Active != 0);
-                info.disruptCruise = (wire->m_DisruptCruise != 0);
+                wire->GetInfo(info);
                 client->SendCommonActivateCruise(1, info);
                 break;
             }
@@ -1286,10 +1277,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             {
                 const CGoTradeLanePacket* wire = static_cast<const CGoTradeLanePacket*>(packet);
                 GoTradelaneInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.tradelaneRing1 = wire->m_TradelaneRing1;
-                info.tradelaneRing2 = wire->m_TradelaneRing2;
-                info.midLane = (wire->m_MidLane != 0);
+                wire->GetInfo(info);
                 client->SendCommonGoTradeLane(1, info);
                 break;
             }
@@ -1363,9 +1351,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             {
                 const CJettisonCargoPacket* wire = static_cast<const CJettisonCargoPacket*>(packet);
                 JettisonCargoInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.itemID = wire->m_ItemID;
-                info.count = wire->m_Count;
+                wire->GetInfo(info);
                 client->SendCommonJettisonCargo(1, info);
                 break;
             }
@@ -1373,8 +1359,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             {
                 const CActivateThrustersPacket* wire = static_cast<const CActivateThrustersPacket*>(packet);
                 ActivateThrustersInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.activate = (wire->m_Active != 0);
+                wire->GetInfo(info);
                 client->SendCommonActivateThrusters(1, info);
                 break;
             }
@@ -1433,9 +1418,7 @@ void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
             {
                 const CTractorObjectsPacket* wire = static_cast<const CTractorObjectsPacket*>(packet);
                 TractorObjectsInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.tractorEquipID = wire->m_TractorEquipID;
-                info.targetIDs = wire->m_TargetIDs;
+                wire->GetInfo(info);
                 client->SendCommonTractorObjects(1, info);
                 break;
             }

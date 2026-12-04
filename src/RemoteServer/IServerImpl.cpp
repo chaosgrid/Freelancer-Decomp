@@ -29,9 +29,7 @@ void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info) 
     CFireWeaponPacket* typedPacket = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_FIREWEAPON, &typedPacket) != 0)
         return;
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_TargetPos = info.targetPos;
-    typedPacket->m_Hardpoints = info.hardpoints;
+    typedPacket->SetInfo(info);
     PushToServer(typedPacket);
 }
 
@@ -39,9 +37,7 @@ void IServerImpl::ActivateEquip(unsigned int playerID, const ActivateEquipInfo& 
     CActivateEquipPacket* typedPacket = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_ACTIVATEEQUIP, &typedPacket) != 0)
         return;
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_EquipID = info.equipID;
-    typedPacket->m_Active = info.activate;
+    typedPacket->SetInfo(info);
     PushToServer(typedPacket);
 }
 
@@ -49,9 +45,7 @@ void IServerImpl::ActivateCruise(unsigned int playerID, const ActivateCruiseInfo
     CActivateCruisePacket* typedPacket = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_ACTIVATECRUISE, &typedPacket) != 0)
         return;
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_Active = info.activate;
-    typedPacket->m_DisruptCruise = info.disruptCruise;
+    typedPacket->SetInfo(info);
     PushToServer(typedPacket);
 }
 
@@ -59,8 +53,7 @@ void IServerImpl::ActivateThrusters(unsigned int playerID, const ActivateThruste
     CActivateThrustersPacket* typedPacket = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_ACTIVATETHRUSTERS, &typedPacket) != 0)
         return;
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_Active = info.activate;
+    typedPacket->SetInfo(info);
     PushToServer(typedPacket);
 }
 
@@ -68,10 +61,7 @@ void IServerImpl::SetTarget(unsigned int playerID, const SetTargetInfo& info) {
     CSetTargetPacket* typedPacket = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_SETTARGET, &typedPacket) != 0)
         return;
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_TargetID = info.targetObjectID;
-    typedPacket->m_SubObjID = info.subObjID;
-    typedPacket->m_TargetSubObjID = info.targetSubObjID;
+    typedPacket->SetInfo(info);
     PushToServer(typedPacket);
 }
 
@@ -79,9 +69,7 @@ void IServerImpl::TractorObjects(unsigned int playerID, const TractorObjectsInfo
     CTractorObjectsPacket* typedPacket = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_TRACTOROBJECTS, &typedPacket) != 0)
         return;
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_TractorEquipID = info.tractorEquipID;
-    typedPacket->m_TargetIDs = info.targetIDs;
+    typedPacket->SetInfo(info);
     PushToServer(typedPacket);
 }
 
@@ -89,10 +77,7 @@ void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info
     CGoTradeLanePacket* typedPacket = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_GOTRADELANE, &typedPacket) != 0)
         return;
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_TradelaneRing1 = info.tradelaneRing1;
-    typedPacket->m_TradelaneRing2 = info.tradelaneRing2;
-    typedPacket->m_MidLane = info.midLane;
+    typedPacket->SetInfo(info);
     PushToServer(typedPacket);
 }
 
@@ -110,9 +95,7 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& 
     CJettisonCargoPacket* typedPacket = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_JETTISONCARGO, &typedPacket) != 0)
         return;
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_ItemID = info.itemID;
-    typedPacket->m_Count = info.count;
+    typedPacket->SetInfo(info);
     PushToServer(typedPacket);
 }
 

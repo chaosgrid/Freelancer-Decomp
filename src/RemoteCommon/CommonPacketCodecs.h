@@ -11,6 +11,7 @@
 #include "RPCWireStream.h"
 #include "Common/INIReader.h" // Vector; packet fields use native C++ containers.
 #include "Common/PhySys.h" // Quaternion; shared Common math type.
+#include "Server/IServerTypes.h" // FireWeaponInfo and the other common call arguments
 #include <vector>
 
 // These eight retail classes share the byte-buffer wire body, but their senders
@@ -138,6 +139,20 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
+    // The sender's fields from the call's argument.
+    void SetInfo(const FireWeaponInfo& info) {
+        m_ObjectID = info.objectID;
+        m_TargetPos = info.targetPos;
+        m_Hardpoints = info.hardpoints;
+    }
+    // The receiver's call argument from the fields.
+    void GetInfo(FireWeaponInfo& info) const {
+        info.objectID = m_ObjectID;
+        info.targetPos = m_TargetPos;
+        info.hardpoints = m_Hardpoints;
+    }
+
+private:
     unsigned int m_ObjectID;
     Vector m_TargetPos;
     std::vector<unsigned short> m_Hardpoints;
@@ -150,6 +165,20 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
+    // The sender's fields from the call's argument.
+    void SetInfo(const TractorObjectsInfo& info) {
+        m_ObjectID = info.objectID;
+        m_TractorEquipID = info.tractorEquipID;
+        m_TargetIDs = info.targetIDs;
+    }
+    // The receiver's call argument from the fields.
+    void GetInfo(TractorObjectsInfo& info) const {
+        info.objectID = m_ObjectID;
+        info.tractorEquipID = m_TractorEquipID;
+        info.targetIDs = m_TargetIDs;
+    }
+
+private:
     unsigned int m_ObjectID;
     unsigned short m_TractorEquipID;
     std::vector<unsigned int> m_TargetIDs;
@@ -162,6 +191,22 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
+    // The sender's fields from the call's argument.
+    void SetInfo(const GoTradelaneInfo& info) {
+        m_ObjectID = info.objectID;
+        m_TradelaneRing1 = info.tradelaneRing1;
+        m_TradelaneRing2 = info.tradelaneRing2;
+        m_MidLane = info.midLane;
+    }
+    // The receiver's call argument from the fields.
+    void GetInfo(GoTradelaneInfo& info) const {
+        info.objectID = m_ObjectID;
+        info.tradelaneRing1 = m_TradelaneRing1;
+        info.tradelaneRing2 = m_TradelaneRing2;
+        info.midLane = (m_MidLane != 0);
+    }
+
+private:
     unsigned int m_ObjectID;
     unsigned int m_TradelaneRing1;
     unsigned int m_TradelaneRing2;
@@ -175,6 +220,20 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
+    // The sender's fields from the call's argument.
+    void SetInfo(const JettisonCargoInfo& info) {
+        m_ObjectID = info.objectID;
+        m_ItemID = info.itemID;
+        m_Count = info.count;
+    }
+    // The receiver's call argument from the fields.
+    void GetInfo(JettisonCargoInfo& info) const {
+        info.objectID = m_ObjectID;
+        info.itemID = m_ItemID;
+        info.count = m_Count;
+    }
+
+private:
     unsigned int m_ObjectID;
     unsigned short m_ItemID;
     unsigned int m_Count;
@@ -201,6 +260,20 @@ public:
         if (!stream.Get(&m_Active, 1)) return m_MarshalError;
         return stream.Finish(outLength, false);
     }
+    // The sender's fields from the call's argument.
+    void SetInfo(const ActivateEquipInfo& info) {
+        m_ObjectID = info.objectID;
+        m_EquipID = info.equipID;
+        m_Active = info.activate;
+    }
+    // The receiver's call argument from the fields.
+    void GetInfo(ActivateEquipInfo& info) const {
+        info.objectID = m_ObjectID;
+        info.equipID = m_EquipID;
+        info.activate = (m_Active != 0);
+    }
+
+private:
     unsigned int m_ObjectID;
     unsigned char m_Active;
     unsigned short m_EquipID;
@@ -227,6 +300,20 @@ public:
         if (!stream.Get(&m_DisruptCruise, 1)) return m_MarshalError;
         return stream.Finish(outLength, false);
     }
+    // The sender's fields from the call's argument.
+    void SetInfo(const ActivateCruiseInfo& info) {
+        m_ObjectID = info.objectID;
+        m_Active = info.activate;
+        m_DisruptCruise = info.disruptCruise;
+    }
+    // The receiver's call argument from the fields.
+    void GetInfo(ActivateCruiseInfo& info) const {
+        info.objectID = m_ObjectID;
+        info.activate = (m_Active != 0);
+        info.disruptCruise = (m_DisruptCruise != 0);
+    }
+
+private:
     unsigned int m_ObjectID;
     unsigned char m_Active;
     unsigned char m_DisruptCruise; // TODO: second cruise flag semantics beyond bool normalization.
@@ -251,6 +338,18 @@ public:
         if (!stream.Get(&m_Active, 1)) return m_MarshalError;
         return stream.Finish(outLength, false);
     }
+    // The sender's fields from the call's argument.
+    void SetInfo(const ActivateThrustersInfo& info) {
+        m_ObjectID = info.objectID;
+        m_Active = info.activate;
+    }
+    // The receiver's call argument from the fields.
+    void GetInfo(ActivateThrustersInfo& info) const {
+        info.objectID = m_ObjectID;
+        info.activate = (m_Active != 0);
+    }
+
+private:
     unsigned int m_ObjectID;
     unsigned char m_Active;
 };
@@ -278,6 +377,22 @@ public:
         if (!stream.Get(&m_TargetSubObjID, 2)) return m_MarshalError;
         return stream.Finish(outLength, false);
     }
+    // The sender's fields from the call's argument.
+    void SetInfo(const SetTargetInfo& info) {
+        m_ObjectID = info.objectID;
+        m_TargetID = info.targetObjectID;
+        m_SubObjID = info.subObjID;
+        m_TargetSubObjID = info.targetSubObjID;
+    }
+    // The receiver's call argument from the fields.
+    void GetInfo(SetTargetInfo& info) const {
+        info.objectID = m_ObjectID;
+        info.subObjID = m_SubObjID;
+        info.targetObjectID = m_TargetID;
+        info.targetSubObjID = m_TargetSubObjID;
+    }
+
+private:
     unsigned int m_ObjectID;
     unsigned int m_TargetID;
     unsigned short m_SubObjID;

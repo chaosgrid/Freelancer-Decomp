@@ -33,9 +33,7 @@ void CClientImpl::SendCommonFireWeapon(unsigned int clientID, const FireWeaponIn
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_FIREWEAPON, &typedPacket) != 0)
         return;
 
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_TargetPos = info.targetPos;
-    typedPacket->m_Hardpoints = info.hardpoints;
+    typedPacket->SetInfo(info);
     PushToClient(clientID, typedPacket);
 }
 
@@ -44,9 +42,7 @@ void CClientImpl::SendCommonActivateEquip(unsigned int clientID, const ActivateE
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_ACTIVATEEQUIP, &typedPacket) != 0)
         return;
 
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_EquipID = info.equipID;
-    typedPacket->m_Active = info.activate;
+    typedPacket->SetInfo(info);
     PushToClient(clientID, typedPacket);
 }
 
@@ -55,9 +51,7 @@ void CClientImpl::SendCommonActivateCruise(unsigned int clientID, const Activate
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_ACTIVATECRUISE, &typedPacket) != 0)
         return;
 
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_Active = info.activate;
-    typedPacket->m_DisruptCruise = info.disruptCruise;
+    typedPacket->SetInfo(info);
     PushToClient(clientID, typedPacket);
 }
 
@@ -66,8 +60,7 @@ void CClientImpl::SendCommonActivateThrusters(unsigned int clientID, const Activ
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_ACTIVATETHRUSTERS, &typedPacket) != 0)
         return;
 
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_Active = info.activate;
+    typedPacket->SetInfo(info);
     PushToClient(clientID, typedPacket);
 }
 
@@ -76,10 +69,7 @@ void CClientImpl::SendCommonSetTarget(unsigned int clientID, const SetTargetInfo
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_SETTARGET, &typedPacket) != 0)
         return;
 
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_TargetID = info.targetObjectID;
-    typedPacket->m_SubObjID = info.subObjID;
-    typedPacket->m_TargetSubObjID = info.targetSubObjID;
+    typedPacket->SetInfo(info);
     PushToClient(clientID, typedPacket);
 }
 
@@ -88,9 +78,7 @@ void CClientImpl::SendCommonTractorObjects(unsigned int clientID, const TractorO
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_TRACTOROBJECTS, &typedPacket) != 0)
         return;
 
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_TractorEquipID = info.tractorEquipID;
-    typedPacket->m_TargetIDs = info.targetIDs;
+    typedPacket->SetInfo(info);
     PushToClient(clientID, typedPacket);
 }
 
@@ -99,10 +87,7 @@ void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const GoTradelane
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_GOTRADELANE, &typedPacket) != 0)
         return;
 
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_TradelaneRing1 = info.tradelaneRing1;
-    typedPacket->m_TradelaneRing2 = info.tradelaneRing2;
-    typedPacket->m_MidLane = info.midLane;
+    typedPacket->SetInfo(info);
     PushToClient(clientID, typedPacket);
 }
 
@@ -122,9 +107,7 @@ void CClientImpl::SendCommonJettisonCargo(unsigned int clientID, const JettisonC
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_JETTISONCARGO, &typedPacket) != 0)
         return;
 
-    typedPacket->m_ObjectID = info.objectID;
-    typedPacket->m_ItemID = info.itemID;
-    typedPacket->m_Count = info.count;
+    typedPacket->SetInfo(info);
     PushToClient(clientID, typedPacket);
 }
 
