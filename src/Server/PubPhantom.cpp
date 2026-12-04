@@ -30,7 +30,6 @@
 #include "Common/AsteroidSystem.h"
 #include "ServerInternal.h"
 #include <windows.h>
-#include <cstdint>
 #include <new>
 #include <cmath>
 #include <cstring>

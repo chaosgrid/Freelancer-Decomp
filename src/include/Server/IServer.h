@@ -210,7 +210,7 @@ struct IServer {
     virtual void JumpInComplete(unsigned int systemID, unsigned int objectID) = 0;
 
     // Slot 51 (+0x0cc) — RET 12. All three arguments are serialized (ch3 op 0x3f);
-    // Server.dll resolves the object from ShipID. The client passes the player's ship, the
+    // Server.dll resolves the object from shipID. The client passes the player's ship, the
     // hailed object and the player's system.
     virtual void Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID) = 0;
 

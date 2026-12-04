@@ -1374,7 +1374,8 @@ void CMissionObject::UpdateJumpers(float deltaTime)
         jumpSystem->AddJumpingInSpaceObj(it->npc, m_JumpGateID);
         it->npc->CancelDirectives();
         it->npc->SetGuide(nullptr, false, false);
-        // Retail writes only shipID and systemID; arrivalObjID is 0 here (see retail_bugs_fixed.md).
+        // The original passes the record with arrivalObjID unwritten (06f14bb9..06f14bd3). Writing 0
+        // changes nothing: Cnd_NPCSystemEnter reads it only for the player's own ship, never a jumper.
         pub::Controller::NpcSystemEnterMessage arrival;
         arrival.shipID = it->npc->m_SpaceObjID;
         arrival.systemID = jumpSystem->m_SystemID;

@@ -493,8 +493,8 @@ namespace
         }
     }
 
-    // FUN_06f5d560 (06f5d560-06f5e44b, RET 8). Msg reads the payload of a message that carries
-    // a single value (the heartbeat's time, a system id).
+    // FUN_06f5d560 (06f5d560-06f5e44b, RET 8). msg reads the payload of SYSTEM_LOADED and
+    // SYSTEM_UNLOADED, a single system id.
     // Order: some ids first go to the GCS set DAT_06fd1bf0 (FUN_06ee9900) and to the NPC ship
     // event list (FUN_06f683e0); then the main switch; then a tail run for every id: 0x3c /
     // 0x3d to the GCS set, ApplyDockTerminalStates (FUN_06f6bc20) unless 0x1007, and every
