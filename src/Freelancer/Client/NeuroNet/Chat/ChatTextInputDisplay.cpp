@@ -357,25 +357,25 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     RdlClear(m_Prefix);
     {
         CStyleNode const node(style);
-        ChatAppendNodeClone(m_Prefix, node);
+        RdlAppendClone(m_Prefix, node);
     }
     {
         CTextNode const node(text, -1);
-        ChatAppendNodeClone(m_Prefix, node);
+        RdlAppendClone(m_Prefix, node);
     }
 
     if (name != nullptr)
-        ChatAppendRdlCopy(m_Prefix, *name);
+        RdlAppendCopy(m_Prefix, *name);
 
     {
         CTextNode const node(g_TargetArrow, -1);
-        ChatAppendNodeClone(m_Prefix, node);
+        RdlAppendClone(m_Prefix, node);
     }
 
     RdlClear(m_FixedStyle);
     {
         CStyleNode const node(style);
-        ChatAppendNodeClone(m_FixedStyle, node);
+        RdlAppendClone(m_FixedStyle, node);
     }
 }
 

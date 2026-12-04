@@ -1040,11 +1040,10 @@ void CRichTextWin::AppendContent(RenderDisplayList const& source)
     // FUN_0057b3e0 (RET 4).
     if (source.m_Count == 0)
         return;
-    void** const sentinel = reinterpret_cast<void**>(source.m_NodeList);
-    for (void** cell = static_cast<void**>(sentinel[0]); cell != sentinel;
-         cell = static_cast<void**>(cell[0]))
+    RdlListNode* const sentinel = source.m_NodeList;
+    for (RdlListNode* cell = sentinel->next; cell != sentinel; cell = cell->next)
     {
-        RdlAppendNode(m_Content, static_cast<CRDLNode*>(cell[2])->Clone());
+        RdlAppendNode(m_Content, cell->node->Clone());
     }
     m_LayoutDirty = 1;
     m_SurfaceDirty = 1;
@@ -1076,15 +1075,6 @@ namespace
     // DAT_0067c40c -- the default text attributes (static initializer LAB_0057b8b0: byte 0 = 0,
     // bytes 1..3 = 0xff).
     TextRenderAttributes const RICH_EDIT_DEFAULT_ATTR = {0xffffff00};
-
-    // The clone-into-list idiom every RDL append here uses (FUN_0046c800 / FUN_0046bb00, or the
-    // same steps inline).
-    void AppendNodeClone(RenderDisplayList& list, CRDLNode const& node)
-    {
-        CRDLNode* const temp = node.Clone();
-        RdlAppendNode(list, temp->Clone());
-        delete temp;
-    }
 }
 
 CRichTextEditWin::CRichTextEditWin()
@@ -1725,12 +1715,12 @@ void CRichTextEditWin::RebuildDisplay()
 
     {
         CRDLRefNode const ref(m_Prefix);
-        AppendNodeClone(m_Content, ref);
+        RdlAppendClone(m_Content, ref);
         MarkDirty(true, true);
     }
     {
         CRDLRefNode const ref(m_TextDisplay);
-        AppendNodeClone(m_Content, ref);
+        RdlAppendClone(m_Content, ref);
         MarkDirty(true, true);
     }
 
@@ -1744,12 +1734,12 @@ void CRichTextEditWin::RebuildDisplay()
     if (m_FixedStyleFlag != 0)
     {
         CRDLRefNode const ref(m_FixedStyle);
-        AppendNodeClone(m_TextDisplay, ref);
+        RdlAppendClone(m_TextDisplay, ref);
     }
     else
     {
         CTRANode const node(runAttr, 0xffffffff, 0);
-        AppendNodeClone(m_TextDisplay, node);
+        RdlAppendClone(m_TextDisplay, node);
     }
 
     // Without a fixed style, every change of attributes closes the run before it and opens a
@@ -1765,7 +1755,7 @@ void CRichTextEditWin::RebuildDisplay()
                 AppendTextRun(start, index - start);
                 runAttr = m_Cells[index].attr;
                 CTRANode const node(runAttr, 0xffffffff, 0);
-                AppendNodeClone(m_TextDisplay, node);
+                RdlAppendClone(m_TextDisplay, node);
                 start = index;
             }
             ++index;
@@ -1827,7 +1817,7 @@ void CRichTextEditWin::AppendTextRun(int start, int count)
     }
     buffer[count] = L'\0';
     CTextNode const node(buffer.data(), -1);
-    AppendNodeClone(m_TextDisplay, node);
+    RdlAppendClone(m_TextDisplay, node);
 }
 
 int CRichTextEditWin::ClampedCellIndex(int position) const

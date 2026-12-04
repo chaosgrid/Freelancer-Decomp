@@ -220,7 +220,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     RdlClear(m_Back->m_TextBodyList);
     {
         CRDLRefNode const node(m_BackText);
-        AppendNodeClone(m_Back->m_TextBodyList, node);
+        RdlAppendClone(m_Back->m_TextBodyList, node);
     }
     m_Back->ApplyCaptionLayout();
 
@@ -235,15 +235,15 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     {
         CStyleNode const node(TEXT_STYLE_BODY);
-        AppendNodeClone(m_CharacterName->m_FixedStyle, node);
+        RdlAppendClone(m_CharacterName->m_FixedStyle, node);
     }
     {
         CJustifyNode const node(TEXT_JUSTIFY_CENTER);
-        AppendNodeClone(m_CharacterName->m_Prefix, node);
+        RdlAppendClone(m_CharacterName->m_Prefix, node);
     }
     {
         CTextNode const node(g_Space, -1);
-        AppendNodeClone(m_CharacterName->m_Prefix, node);
+        RdlAppendClone(m_CharacterName->m_Prefix, node);
     }
 
     m_CharacterName->SetDrawFrame(true);

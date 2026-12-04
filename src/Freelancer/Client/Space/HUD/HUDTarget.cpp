@@ -1670,8 +1670,8 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         // A chat entry (FUN_00468a80: the store's next free one, or the scratch DAT_0066d440)
         // gets m_StyleList then the name, and is committed (FUN_00468c00).
         ChatMessageEntry* const entry = ChatAcquireEntry();
-        ChatAppendRdlCopy(entry->body, m_StyleList);
-        ChatAppendRdlCopy(entry->body, *ownerName);
+        RdlAppendCopy(entry->body, m_StyleList);
+        RdlAppendCopy(entry->body, *ownerName);
         ChatCommitEntries();
         return true;
     }

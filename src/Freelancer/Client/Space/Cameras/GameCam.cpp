@@ -340,7 +340,7 @@ bool CHUDCamera::Activate(int const* viewRect4)
     // The nine ids in this order, each registered on the face at retail +0xf8.
     static const unsigned COCKPIT_EVENTS[9] = {USER_RADIO, USER_X_ROTATE, USER_X_UNROTATE, USER_Y_ROTATE, USER_Y_UNROTATE,
                                                USER_Z_ROTATE, USER_Z_UNROTATE, USER_FIRE_WEAPONS, USER_TURN_SHIP};
-    CHUDCmdHandler* const face = AsHUDCmdHandler();
+    CEventHandler* const face = AsHUDCmdHandler();
     for (unsigned index = 0; index < 9; ++index)
         face->RegisterEvent(COCKPIT_EVENTS[index]);
 

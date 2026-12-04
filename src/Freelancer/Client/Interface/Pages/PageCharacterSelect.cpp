@@ -503,16 +503,16 @@ void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayL
         if (column == m_SortColumn)
         {
             CStyleNode const style(TEXT_STYLE_COLUMN_HEADER_SORTED);
-            AppendNodeClone(cell->source, style);
+            RdlAppendClone(cell->source, style);
             sortArrow = true;
         }
         else
         {
             CStyleNode const style(TEXT_STYLE_COLUMN_HEADER);
-            AppendNodeClone(cell->source, style);
+            RdlAppendClone(cell->source, style);
         }
         CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-        AppendNodeClone(cell->source, justify);
+        RdlAppendClone(cell->source, justify);
     }
     else
     {
@@ -522,19 +522,19 @@ void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayL
                                    : TEXT_STYLE_ROW);
         {
             CStyleNode const style(styleID);
-            AppendNodeClone(cell->source, style);
+            RdlAppendClone(cell->source, style);
         }
         CJustifyNode const justify(column == 0 ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER);
-        AppendNodeClone(cell->source, justify);
+        RdlAppendClone(cell->source, justify);
     }
 
-    ChatAppendRdlCopy(cell->source, *content);
+    RdlAppendCopy(cell->source, *content);
 
     // m_DownPip while ascending, m_UpPip while descending.
     if (sortArrow)
     {
         CImageNode const arrow(m_Ascending[column] != 0 ? m_DownPip : m_UpPip);
-        AppendNodeClone(cell->source, arrow);
+        RdlAppendClone(cell->source, arrow);
     }
     m_CharacterTable->InvalidateCell(row, column);
 }
@@ -611,7 +611,7 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
     {
         RenderDisplayList text;
         CTextNode const node(character->name.c_str(), -1);
-        AppendNodeClone(text, node);
+        RdlAppendClone(text, node);
         SetCell(row, 0, &text, true, selected);
     }
 
@@ -621,7 +621,7 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
         std::wstring const digits = stream.str();
         RenderDisplayList text;
         CTextNode const node(digits.c_str(), -1);
-        AppendNodeClone(text, node);
+        RdlAppendClone(text, node);
         SetCell(row, 2, &text, true, selected);
     }
 
@@ -631,7 +631,7 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
         std::wstring const digits = stream.str();
         RenderDisplayList text;
         CTextNode const node(digits.c_str(), -1);
-        AppendNodeClone(text, node);
+        RdlAppendClone(text, node);
         SetCell(row, 1, &text, true, selected);
     }
 

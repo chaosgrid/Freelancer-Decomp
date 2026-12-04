@@ -27,6 +27,13 @@
 // site. The list takes the node.
 void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node);
 
+// The clone-append idiom (FUN_0046c800 / FUN_0046bb00 with a fresh clone, or the same steps
+// inline): Node is cloned, the clone cloned again into the list, the first clone deleted.
+void RdlAppendClone(RenderDisplayList& rdl, CRDLNode const& node);
+
+// The FUN_0046c800 copy loop: a clone of every node of Source appended to Dst, in order.
+void RdlAppendCopy(RenderDisplayList& dst, RenderDisplayList const& source);
+
 // Releases every node and empties the list.
 void RdlClear(RenderDisplayList& rdl);
 

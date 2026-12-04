@@ -10,7 +10,6 @@
 
 // Event::Handler is the single canonical command receiver.
 class CEventHandler;
-using CHUDCmdHandler = CEventHandler;
 
 // The KeyMap command ids: the index of the nickname in retail's KeyMap table
 // (PTR_s_USER_NONE_00614dd8, 0xcc entries, KeyCmd::NicknameId), which is what the handler
@@ -254,14 +253,14 @@ int HUDDispatchCommand(unsigned msgID, int mode);
 
 // FUN_00577b40 — make Handler the Mode-1 filter (DAT_0067c3ac); a filter already in place is
 // pushed onto DAT_0067c3a8. Modal NeuroNet dialogs call it when they open.
-void HUDPushInputFocus(CHUDCmdHandler* handler);
+void HUDPushInputFocus(CEventHandler* handler);
 
 // FUN_00577c30 — drop Handler: if it is the active filter the last pushed one comes back,
 // otherwise it is unlinked from the stack. An emptied stack is freed.
-void HUDPopInputFocus(CHUDCmdHandler* handler);
+void HUDPopInputFocus(CEventHandler* handler);
 
 // FUN_00577d50 — the active Mode-1 filter (DAT_0067c3ac).
-CHUDCmdHandler* HUDGetInputFocus();
+CEventHandler* HUDGetInputFocus();
 
 // The command record FUN_0054bcb0 routes. HUD_Button's click (LAB_004c9430) zeroes it, sets
 // postedFlag = 1 and the id; the other posters fill the target fields as well. Retail's record is
@@ -293,7 +292,8 @@ bool SpaceSendCommand(SpaceCommand* command);
 // The base has a single pure virtual, the event callback OnEvent(MsgId); the registry calls it
 // and stops at the first handler that returns true. The destructor is not virtual. The face
 // sits wherever the derived class puts it (TypeSelect +0x7c, MasterWin +0x80); the registry
-// stores the face's address, so AsHUDCmdHandler() is `this` of the face.
+// stores the face's address, so AsHUDCmdHandler() is `this` of the face (a member call on
+// the base: the conversion has no null test).
 
 // The registry is DAT_0067c3a4. The base vftable 0x005cbed8 has a single slot (_purecall): the
 // event callback, thiscall RET 4, which FUN_00576410 calls as vt[0](MsgId) and stops at the
@@ -306,7 +306,7 @@ public:
     // slot 0 -- handle MsgId; true consumes it.
     virtual bool OnEvent(unsigned msgID) = 0;
 
-    CHUDCmdHandler* AsHUDCmdHandler()
+    CEventHandler* AsHUDCmdHandler()
     {
         return this;
     }

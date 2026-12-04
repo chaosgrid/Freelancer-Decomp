@@ -462,12 +462,12 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     RdlClear(m_PingUnknown);
     {
         CTextNode const node(L"????", -1); // .rdata 0x005e2c84
-        AppendNodeClone(m_PingUnknown, node);
+        RdlAppendClone(m_PingUnknown, node);
     }
     RdlClear(m_PingNone);
     {
         CTextNode const node(L"-", -1); // DAT_005e2c7c
-        AppendNodeClone(m_PingNone, node);
+        RdlAppendClone(m_PingNone, node);
     }
     LoadIDs(m_ServerNameText, IDS_SERVER_NAME);
     LoadIDs(m_DetailsHeader, IDS_SERVER_DESCRIPTION);
@@ -659,16 +659,16 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList
         if (column == m_SortColumn)
         {
             CStyleNode const style(TEXT_STYLE_COLUMN_HEADER_SORTED);
-            AppendNodeClone(cell->source, style);
+            RdlAppendClone(cell->source, style);
             sortArrow = true;
         }
         else
         {
             CStyleNode const style(TEXT_STYLE_COLUMN_HEADER);
-            AppendNodeClone(cell->source, style);
+            RdlAppendClone(cell->source, style);
         }
         CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-        AppendNodeClone(cell->source, justify);
+        RdlAppendClone(cell->source, justify);
     }
     else
     {
@@ -678,19 +678,19 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList
                                         : TEXT_STYLE_ROW);
         {
             CStyleNode const style(styleID);
-            AppendNodeClone(cell->source, style);
+            RdlAppendClone(cell->source, style);
         }
         CJustifyNode const justify(column == 0 ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER);
-        AppendNodeClone(cell->source, justify);
+        RdlAppendClone(cell->source, justify);
     }
 
-    ChatAppendRdlCopy(cell->source, *content);
+    RdlAppendCopy(cell->source, *content);
 
     // m_DownPip while ascending, m_UpPip while descending.
     if (sortArrow)
     {
         CImageNode const arrow(m_Ascending[column] != 0 ? m_DownPip : m_UpPip);
-        AppendNodeClone(cell->source, arrow);
+        RdlAppendClone(cell->source, arrow);
     }
     m_ServerTable->InvalidateCell(row, column);
 }
@@ -796,7 +796,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     {
         RenderDisplayList text;
         CTextNode const node(server->address.c_str(), -1);
-        AppendNodeClone(text, node);
+        RdlAppendClone(text, node);
         SetCell(row, 1, &text, versionMatch, selected);
     }
 
@@ -807,7 +807,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         {
             RenderDisplayList text;
             CRDLRefNode const ref(ping == -2 ? m_PingUnknown : m_PingNone);
-            AppendNodeClone(text, ref);
+            RdlAppendClone(text, ref);
             SetCell(row, 3, &text, versionMatch, selected);
         }
         else
@@ -817,7 +817,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
             std::wstring const pingText = stream.str();
             RenderDisplayList text;
             CTextNode const node(pingText.c_str(), -1);
-            AppendNodeClone(text, node);
+            RdlAppendClone(text, node);
             SetCell(row, 3, &text, versionMatch, selected);
         }
     }
@@ -828,7 +828,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     {
         RenderDisplayList text;
         CTextNode const node(server->name.c_str(), -1);
-        AppendNodeClone(text, node);
+        RdlAppendClone(text, node);
         SetCell(row, 0, &text, versionMatch, selected);
     }
 
@@ -839,7 +839,7 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         std::wstring const playersText = stream.str();
         RenderDisplayList text;
         CTextNode const node(playersText.c_str(), -1);
-        AppendNodeClone(text, node);
+        RdlAppendClone(text, node);
         SetCell(row, 4, &text, versionMatch, selected);
     }
 
@@ -853,11 +853,11 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         {
             TextRenderAttributes const attrs = PackTextAttributes(0, 0, 0, 0, 0x1d1dbf);
             CTRANode const tra(attrs, 0xffffff00, 0);
-            AppendNodeClone(text, tra);
+            RdlAppendClone(text, tra);
         }
         std::wstring const versionText = stream.str();
         CTextNode const node(versionText.c_str(), -1);
-        AppendNodeClone(text, node);
+        RdlAppendClone(text, node);
         SetCell(row, 5, &text, versionMatch, selected);
     }
 
@@ -869,12 +869,12 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         if (server->password != 0)
         {
             CImageNode const image(selected ? m_Locked : (versionMatch ? m_BlueLock : m_GrayLock));
-            AppendNodeClone(icons, image);
+            RdlAppendClone(icons, image);
         }
         if (server->allowPvp != 0)
         {
             CImageNode const image(selected ? m_Skull : (versionMatch ? m_BlueSkull : m_GraySkull));
-            AppendNodeClone(icons, image);
+            RdlAppendClone(icons, image);
         }
         SetCell(row, 7, &icons, versionMatch, selected);
     }

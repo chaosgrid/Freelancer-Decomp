@@ -293,7 +293,7 @@ void CThirdPersonCamera::Construct()
 bool CThirdPersonCamera::Activate(int const* viewRect4)
 {
     // FUN_00518ad0: event 0x3f registered on the face at retail +0xf8, then HUDCamera's activate.
-    CHUDCmdHandler* const face = AsHUDCmdHandler();
+    CEventHandler* const face = AsHUDCmdHandler();
     face->RegisterEvent(USER_TOGGLE_LEVEL_CAMERA);
     return CHUDCamera::Activate(viewRect4);
 }

@@ -23,7 +23,7 @@ namespace
     bool g_ClientQuitRequested = false; // DAT_0067ecbd (.bss)
     int g_ScreenShotCounter = 0;         // DAT_006679fc (.bss)
 
-    // DAT_0067ea60: one vptr (005e6d20, single slot LAB_005b2440) -- the CHUDCmdHandler shape
+    // DAT_0067ea60: one vptr (005e6d20, single slot LAB_005b2440) -- the CEventHandler shape
     // FUN_00576410 calls through.
     class CMainCommandHandler : public CEventHandler
     {

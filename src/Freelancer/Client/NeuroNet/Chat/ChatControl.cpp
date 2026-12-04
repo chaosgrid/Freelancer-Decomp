@@ -241,17 +241,17 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
 
     {
         CStyleNode style(0xfaa9);
-        ChatAppendNodeClone(m_BroadcastTitleText, style);
+        RdlAppendClone(m_BroadcastTitleText, style);
     }
     LoadIDsTextIntoRdl(IDS_BROADCAST_CHANNELS, m_BroadcastTitleText, L"DEBUG - Broadcast Channels");
     {
         CStyleNode style(0xfaa9);
-        ChatAppendNodeClone(m_HistoryTitleText, style);
+        RdlAppendClone(m_HistoryTitleText, style);
     }
     LoadIDsTextIntoRdl(IDS_CHAT_HISTORY, m_HistoryTitleText, L"DEBUG - Chat History");
     {
         CStyleNode style(0xfaa9);
-        ChatAppendNodeClone(m_PrivateTitleText, style);
+        RdlAppendClone(m_PrivateTitleText, style);
     }
     LoadIDsTextIntoRdl(IDS_PRIVATE_CHANNELS, m_PrivateTitleText, L"DEBUG - Private Channels");
     LoadIDsTextIntoRdl(IDS_MP_NONE, m_NoneText, L"DEBUG - None");
@@ -479,36 +479,36 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                 RdlClear(text);
                 {
                     CJustifyNode justify(TEXT_JUSTIFY_LEFT);
-                    ChatAppendNodeClone(text, justify);
+                    RdlAppendClone(text, justify);
                 }
 
                 unsigned tipIDs = 0;
                 if (entry.key == current.m_ID)
                 {
                     CStyleNode style(TEXT_STYLE_ROW_SELECTED);
-                    ChatAppendNodeClone(text, style);
+                    RdlAppendClone(text, style);
                 }
                 else
                 {
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_PLAYER);
-                        ChatAppendNodeClone(text, style);
+                        RdlAppendClone(text, style);
                     }
                     if (entry.key == CHAT_ID_CHANNEL1.m_ID)
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
-                        ChatAppendNodeClone(text, style);
+                        RdlAppendClone(text, style);
                     }
                     else if (entry.key == CHAT_ID_CHANNEL2.m_ID)
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_LOCAL);
-                        ChatAppendNodeClone(text, style);
+                        RdlAppendClone(text, style);
                     }
                     else if (entry.key == CHAT_ID_CHANNEL3.m_ID)
                     {
                         {
                             CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
-                            ChatAppendNodeClone(text, style);
+                            RdlAppendClone(text, style);
                         }
                         // The group channel is live only with group members.
                         if (g_ChatGroupControl != nullptr)
@@ -517,17 +517,17 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                     else if (entry.key == CHAT_ID_NONE.m_ID)
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_CONSOLE);
-                        ChatAppendNodeClone(text, style);
+                        RdlAppendClone(text, style);
                     }
                     else if (entry.key == CHAT_ID_CHANNEL0.m_ID)
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_UNIVERSE);
-                        ChatAppendNodeClone(text, style);
+                        RdlAppendClone(text, style);
                     }
                     else
                     {
                         CStyleNode style(TEXT_STYLE_CHAT_PLAYER);
-                        ChatAppendNodeClone(text, style);
+                        RdlAppendClone(text, style);
                     }
                 }
 
@@ -546,35 +546,35 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                 if (!enabled)
                 {
                     CStyleNode style(TEXT_STYLE_DISABLED);
-                    ChatAppendNodeClone(text, style);
+                    RdlAppendClone(text, style);
                 }
                 {
                     CTextNode gap(g_ChatGap, -1);
-                    ChatAppendNodeClone(text, gap);
+                    RdlAppendClone(text, gap);
                 }
                 if (enabled)
                 {
                     if (entry.key == CHAT_ID_CHANNEL1.m_ID)
                     {
                         CImageNode image(m_SystemColorImage);
-                        ChatAppendNodeClone(text, image);
+                        RdlAppendClone(text, image);
                     }
                     else if (entry.key == CHAT_ID_CHANNEL3.m_ID)
                     {
                         CImageNode image(m_GroupColorImage);
-                        ChatAppendNodeClone(text, image);
+                        RdlAppendClone(text, image);
                     }
                 }
                 else
                 {
                     CImageNode image(m_InactiveColorImage);
-                    ChatAppendNodeClone(text, image);
+                    RdlAppendClone(text, image);
                 }
                 {
                     CTextNode gap(g_ChatGap, -1);
-                    ChatAppendNodeClone(text, gap);
+                    RdlAppendClone(text, gap);
                 }
-                ChatAppendRdlCopy(text, *entry.name);
+                RdlAppendCopy(text, *entry.name);
 
                 UIFastTableRow* const tableRow = m_BroadcastList->GetRow(row);
                 tableRow->hoverable = enabled;
@@ -614,18 +614,18 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         RdlClear(text);
         {
             CJustifyNode justify(TEXT_JUSTIFY_LEFT);
-            ChatAppendNodeClone(text, justify);
+            RdlAppendClone(text, justify);
         }
         {
             CStyleNode style((unsigned short)(entry->key == current.m_ID ? TEXT_STYLE_ROW_SELECTED : TEXT_STYLE_ROW));
-            ChatAppendNodeClone(text, style);
+            RdlAppendClone(text, style);
         }
         if (!enabled)
         {
             CStyleNode style(TEXT_STYLE_DISABLED);
-            ChatAppendNodeClone(text, style);
+            RdlAppendClone(text, style);
         }
-        ChatAppendRdlCopy(text, *entry->name);
+        RdlAppendCopy(text, *entry->name);
         m_PrivateList->SetCellSpanToEnd(row, 0, true);
         m_PrivateList->InvalidateCell(row, 0);
     }
@@ -664,22 +664,22 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         RdlClear(text);
         {
             CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-            ChatAppendNodeClone(text, justify);
+            RdlAppendClone(text, justify);
         }
         {
             CStyleNode style(detailStyle);
-            ChatAppendNodeClone(text, style);
+            RdlAppendClone(text, style);
         }
         if (entry->info->groupID != 0)
         {
             swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->info->groupID);   // DAT_005cfb80
             CTextNode value(buffer, -1);
-            ChatAppendNodeClone(text, value);
+            RdlAppendClone(text, value);
         }
         else
         {
             CRDLRefNode none(m_NoneText);
-            ChatAppendNodeClone(text, none);
+            RdlAppendClone(text, none);
         }
         m_PrivateList->SetCellSpanToEnd(detail, 1, false);
         m_PrivateList->InvalidateCell(detail, 1);
@@ -691,16 +691,16 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         RdlClear(text);
         {
             CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-            ChatAppendNodeClone(text, justify);
+            RdlAppendClone(text, justify);
         }
         {
             CStyleNode style(detailStyle);
-            ChatAppendNodeClone(text, style);
+            RdlAppendClone(text, style);
         }
         swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->info->rank);
         {
             CTextNode value(buffer, -1);
-            ChatAppendNodeClone(text, value);
+            RdlAppendClone(text, value);
         }
         m_PrivateList->SetCellSpanToEnd(detail, 2, false);
         m_PrivateList->InvalidateCell(detail, 2);
@@ -713,16 +713,16 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         RdlClear(text);
         {
             CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-            ChatAppendNodeClone(text, justify);
+            RdlAppendClone(text, justify);
         }
         {
             CStyleNode style(detailStyle);
-            ChatAppendNodeClone(text, style);
+            RdlAppendClone(text, style);
         }
         if (g_ChatSystemNameCache != nullptr)
         {
             CRDLRefNode system(*ChatGetSystemName(entry->info->systemID));
-            ChatAppendNodeClone(text, system);
+            RdlAppendClone(text, system);
         }
         m_PrivateList->SetCellSpanToEnd(detail, 3, false);
         m_PrivateList->InvalidateCell(detail, 3);
@@ -807,21 +807,21 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         RdlClear(text);
         {
             CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-            ChatAppendNodeClone(text, justify);
+            RdlAppendClone(text, justify);
         }
         bool const sorted = column == m_SortColumn;
         {
             CStyleNode style((unsigned short)(sorted ? 0xda80 : 0x3df7));
-            ChatAppendNodeClone(text, style);
+            RdlAppendClone(text, style);
         }
         {
             CRDLRefNode header(m_Headers[column]);
-            ChatAppendNodeClone(text, header);
+            RdlAppendClone(text, header);
         }
         if (sorted)
         {
             CImageNode pip(m_SortAscending[column] != 0 ? m_DownPipImage : m_UpPipImage);
-            ChatAppendNodeClone(text, pip);
+            RdlAppendClone(text, pip);
         }
     }
 

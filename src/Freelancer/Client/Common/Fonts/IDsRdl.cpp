@@ -41,6 +41,24 @@ void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
     rdl.m_Count += 1;
 }
 
+void RdlAppendClone(RenderDisplayList& rdl, CRDLNode const& node)
+{
+    CRDLNode* const temp = node.Clone();
+    RdlAppendNode(rdl, temp->Clone());
+    delete temp;
+}
+
+void RdlAppendCopy(RenderDisplayList& dst, RenderDisplayList const& source)
+{
+    if (source.m_Count == 0)
+        return;
+    RdlListNode* const sentinel = source.m_NodeList;
+    for (RdlListNode* cell = sentinel->next; cell != sentinel; cell = cell->next)
+    {
+        RdlAppendNode(dst, cell->node->Clone());
+    }
+}
+
 void RdlClear(RenderDisplayList& rdl)
 {
     // FUN_0046bb50 (fastcall on the list). The sentinel stays; nothing else is tested.

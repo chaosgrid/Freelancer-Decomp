@@ -1297,7 +1297,7 @@ namespace
         v.z = (float)(inv * v.z);
     }
 
-    // The handler object at DAT_0067dbf0 (vftable 0x005e5dcc, one slot: the CHUDCmdHandler
+    // The handler object at DAT_0067dbf0 (vftable 0x005e5dcc, one slot: the CEventHandler
     // shape the event dispatch calls through).
     class CWin3DInputHandler : public CEventHandler
     {

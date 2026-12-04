@@ -13,11 +13,6 @@ struct CWin3D;
 
 namespace IntroPageUtil
 {
-    // The idiom every RDL append spells out: the node cloned (slot +0x1c), the clone pushed by
-    // FUN_0046c800 / FUN_0046bb00 (whose cell clones it again, FUN_0046ea00), the first clone
-    // deleted (FUN_0045eeb0 / the inline slot-0 call).
-    void AppendNodeClone(RenderDisplayList& rdl, CRDLNode const& node);
-
     // The list emptied (FUN_0046c860 over begin..end), then the IDS text loaded (FUN_0057da40).
     void LoadIDs(RenderDisplayList& rdl, unsigned ids);
 

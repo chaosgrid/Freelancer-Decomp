@@ -97,7 +97,7 @@ namespace
         CRDLRefNode ref(prefix);
         RdlAppendNode(entry->body, ref.Clone());
         if (name != nullptr)
-            ChatAppendRdlCopy(entry->body, *name);
+            RdlAppendCopy(entry->body, *name);
     }
 
     // The FUN_0046cd50 lookup on DAT_0066da7c used by every "name" case: key {Id & 0xffff, 0, 0},

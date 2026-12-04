@@ -242,13 +242,6 @@ ChatMessageEntry* ChatAcquireEntry();
 // RebuildAll + RebuildRecent (FUN_004686e0 + FUN_004684e0).
 void ChatCommitEntries();
 
-// Appends a clone of every node of Source to Dst (the FUN_0046c800 copy loop the posters inline).
-void ChatAppendRdlCopy(RenderDisplayList& dst, RenderDisplayList const& source);
-
-// The clone-into-list idiom (FUN_0046c800 with a fresh clone, first clone deleted; the inline
-// FUN_0042a7e0 + FUN_0046ea00 insertion is the same thing).
-void ChatAppendNodeClone(RenderDisplayList& list, CRDLNode const& node);
-
 // ---------------------------------------------------------------------------------------------
 // FUN_004690c0 -- build everything above (called once from the pre-init tail).
 void ChatInit();

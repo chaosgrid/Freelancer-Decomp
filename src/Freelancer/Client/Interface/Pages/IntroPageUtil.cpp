@@ -10,13 +10,6 @@
 
 namespace IntroPageUtil
 {
-    void AppendNodeClone(RenderDisplayList& rdl, CRDLNode const& node)
-    {
-        CRDLNode* const temp = node.Clone();
-        RdlAppendNode(rdl, temp->Clone());
-        delete temp;
-    }
-
     void LoadIDs(RenderDisplayList& rdl, unsigned ids)
     {
         RdlClear(rdl);
@@ -35,7 +28,7 @@ namespace IntroPageUtil
         RdlClear(rdl);
         {
             CStyleNode const node(style);
-            AppendNodeClone(rdl, node);
+            RdlAppendClone(rdl, node);
         }
         if (LoadIDsIntoRdl(ids, rdl))
             RdlRemoveLastParagraph(rdl);

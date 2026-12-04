@@ -343,14 +343,6 @@ namespace
         return Win3DFindByName("NeuroNetMissionMessage") != nullptr;
     }
 
-    // The clone-into-list idiom: the insert clones the clone again and the first is deleted.
-    void AppendNodeClone(RenderDisplayList& list, CRDLNode const& node)
-    {
-        CRDLNode* const temp = node.Clone();
-        RdlAppendNode(list, temp->Clone());
-        delete temp;
-    }
-
     // IServer slot 76 SetMissionLog -- the three single-player sends (0x004ba118, 0x004ba1e1,
     // 0x004ba407).
     void StoryStarSendMissionLog(int type, FmtStr const* text)
@@ -1354,7 +1346,7 @@ void CNNStoryStar::RebuildHistoryText()
     RenderDisplayList rdl;
     {
         CStyleNode style(TEXT_STYLE_BODY);
-        AppendNodeClone(rdl, style);
+        RdlAppendClone(rdl, style);
     }
 
     // The count shown is remembered; an empty history reads ids 0x40f.
@@ -1409,12 +1401,12 @@ void CNNStoryStar::RebuildHistoryText()
                 {
                     currentFound = true;
                     CStyleNode style(TEXT_STYLE_BODY_HIGHLIGHT);
-                    AppendNodeClone(rdl, style);
+                    RdlAppendClone(rdl, style);
                 }
                 else
                 {
                     CStyleNode style(TEXT_STYLE_BODY);
-                    AppendNodeClone(rdl, style);
+                    RdlAppendClone(rdl, style);
                 }
             }
             else
@@ -1438,7 +1430,7 @@ void CNNStoryStar::RebuildHistoryText()
             {
                 heading = true;
                 CStyleNode style(TEXT_STYLE_BODY_HIGHLIGHT);
-                AppendNodeClone(rdl, style);
+                RdlAppendClone(rdl, style);
             }
 
             // A text without ':' gets a prefix: objectives ids 0x626 (0x3db for the first one

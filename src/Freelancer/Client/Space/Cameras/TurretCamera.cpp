@@ -92,7 +92,7 @@ bool CTurretCamera::Activate(int const* viewRect4)
     static const unsigned TURRET_EVENTS[5] = {USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
                                               USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN,
                                               USER_LOOK_ROTATE_CAMERA_RESET};
-    CHUDCmdHandler* const face = AsHUDCmdHandler();
+    CEventHandler* const face = AsHUDCmdHandler();
     for (unsigned index = 0; index < 5; ++index)
         face->RegisterEvent(TURRET_EVENTS[index]);
     return CHUDCamera::Activate(viewRect4);

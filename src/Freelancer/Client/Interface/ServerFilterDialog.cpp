@@ -64,14 +64,6 @@ namespace
     char const g_BackgroundMesh[] = "Interface\\intro\\objects\\MULTI_attentionreq'd.cmp"; // 005ce934
     char const g_CancelMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";                   // 005cf1f4
     char const g_SelectSound[] = "ui_select_item";                                         // 005ced30
-
-    // The clone-into-list idiom Build uses for the edit box's two lists.
-    void AppendNodeClone(RenderDisplayList& rdl, CRDLNode const& node)
-    {
-        CRDLNode* const temp = node.Clone();
-        RdlAppendNode(rdl, temp->Clone());
-        delete temp;
-    }
 }
 
 CServerFilterDialog::CServerFilterDialog()
@@ -155,15 +147,15 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         m_Data->SetIMEEnabled(false);
         {
             CStyleNode const style(TEXT_STYLE_BODY);
-            AppendNodeClone(m_Data->m_FixedStyle, style);
+            RdlAppendClone(m_Data->m_FixedStyle, style);
         }
         {
             CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-            AppendNodeClone(m_Data->m_Prefix, justify);
+            RdlAppendClone(m_Data->m_Prefix, justify);
         }
         {
             CTextNode const space(L" ", -1);                   // DAT_005cef90
-            AppendNodeClone(m_Data->m_Prefix, space);
+            RdlAppendClone(m_Data->m_Prefix, space);
         }
         m_Data->SetMaxLength(4);
         m_Data->SetDrawFrame(true);

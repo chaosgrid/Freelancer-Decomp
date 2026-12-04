@@ -26,12 +26,12 @@ namespace
 
     // DAT_0067c3ac — optional filter when Mode==1 (only matching handler ptr). Set by
     // FUN_00577b40 (HUDPushInputFocus), restored by FUN_00577c30 (HUDPopInputFocus).
-    CHUDCmdHandler* g_HUDCmdMode1Filter = nullptr;
+    CEventHandler* g_HUDCmdMode1Filter = nullptr;
 
     // DAT_0067c3a8 — the filters pushed aside by FUN_00577b40: a 0xc-byte std::list object
     // (allocator byte, head, size) allocated on the first push and freed by FUN_00577c30 as soon
     // as it runs empty.
-    std::list<CHUDCmdHandler*>* g_HUDCmdFocusStack = nullptr;
+    std::list<CEventHandler*>* g_HUDCmdFocusStack = nullptr;
 
     // DAT_0067c26c (allocator byte) / DAT_0067c270 (sentinel) / DAT_0067c274 (count) — the
     // cancel stack: handlers that FUN_00576360 pushed to receive USER_CANCEL (0xf) in mode 1.
@@ -39,7 +39,7 @@ namespace
     // LAB_00576290, which also zeroes the count, so a handler destroyed later at exit finds
     // FUN_005762f0's count test at 0 and touches nothing. The port keeps that shape: the node
     // list lives behind a pointer and HUDCmdCancelStackLifetime plays both thunks.
-    std::list<CHUDCmdHandler*>* g_HUDCmdCancelNodes = nullptr;
+    std::list<CEventHandler*>* g_HUDCmdCancelNodes = nullptr;
     int g_HUDCmdCancelCount = 0;
 
     struct HUDCmdCancelStackLifetime
@@ -47,7 +47,7 @@ namespace
         HUDCmdCancelStackLifetime()
         {
             // LAB_00576250: empty sentinel into DAT_0067c270, DAT_0067c274 = 0.
-            g_HUDCmdCancelNodes = new std::list<CHUDCmdHandler*>();
+            g_HUDCmdCancelNodes = new std::list<CEventHandler*>();
             g_HUDCmdCancelCount = 0;
         }
         ~HUDCmdCancelStackLifetime()
@@ -65,7 +65,7 @@ namespace
     struct HUDCmdRegEntry
     {
         unsigned msgID;
-        CHUDCmdHandler* handler;
+        CEventHandler* handler;
     };
 
     // Retail's DAT_0067c3a4 is a pointer to a tree allocated on the first insert (FUN_00575e00),
@@ -84,7 +84,7 @@ namespace
 
     // FUN_00576190 body, also inlined as the middle of FUN_00576010: erase every node whose
     // +0x10 is Handler, then free the tree when it is empty.
-    void EraseAllRegistrations(CHUDCmdHandler* handler)
+    void EraseAllRegistrations(CEventHandler* handler)
     {
         if (g_HUDCmdRegistryPtr == nullptr)
             return;
@@ -159,7 +159,7 @@ void CEventHandler::RemoveCancelHandler(int skip)
     if (g_HUDCmdCancelNodes->empty())
         return;
     // Skip the first Skip nodes holding Handler, unlink every later one.
-    std::list<CHUDCmdHandler*>::iterator it = g_HUDCmdCancelNodes->begin();
+    std::list<CEventHandler*>::iterator it = g_HUDCmdCancelNodes->begin();
     while (it != g_HUDCmdCancelNodes->end())
     {
         if (*it == this)
@@ -206,7 +206,7 @@ int HUDDispatchCommand(unsigned msgID, int mode)
 
     // equal_range on MsgId, with the Mode 1 filter DAT_0067c3ac. The handlers go into a
     // 32-slot stack buffer with no bound check, as in retail (never more than 32 per id).
-    CHUDCmdHandler* collected[32];
+    CEventHandler* collected[32];
     int count = 0;
     for (size_t index = 0; index < registry.size(); ++index)
     {
@@ -223,7 +223,7 @@ int HUDDispatchCommand(unsigned msgID, int mode)
     // Called in reverse order; non-zero consumes.
     for (int index = count - 1; index >= 0; --index)
     {
-        CHUDCmdHandler* handler = collected[index];
+        CEventHandler* handler = collected[index];
         bool const handled = handler->OnEvent(msgID);
         if (handled != 0)
             return 1;
@@ -239,7 +239,7 @@ int HUDDispatchCommand(unsigned msgID, int mode)
 
     // The last pushed handler is unlinked and called with 0x10; its answer is ignored and the
     // event counts as consumed.
-    CHUDCmdHandler* const cancelled = g_HUDCmdCancelNodes->back();
+    CEventHandler* const cancelled = g_HUDCmdCancelNodes->back();
     g_HUDCmdCancelNodes->pop_back();
     g_HUDCmdCancelCount = g_HUDCmdCancelCount - 1;
     cancelled->OnEvent(USER_STACKABLE_CANCEL);
@@ -268,20 +268,20 @@ int HUDPostCommand(unsigned msgID, int skipMods)
     return HUDDispatchCommand(msgID, 0);
 }
 
-void HUDPushInputFocus(CHUDCmdHandler* handler)
+void HUDPushInputFocus(CEventHandler* handler)
 {
     // FUN_00577b40.
     if (g_HUDCmdMode1Filter != nullptr)
     {
         // The stack object is allocated on first use.
         if (g_HUDCmdFocusStack == nullptr)
-            g_HUDCmdFocusStack = new std::list<CHUDCmdHandler*>();
+            g_HUDCmdFocusStack = new std::list<CEventHandler*>();
         g_HUDCmdFocusStack->push_back(g_HUDCmdMode1Filter);
     }
     g_HUDCmdMode1Filter = handler;
 }
 
-void HUDPopInputFocus(CHUDCmdHandler* handler)
+void HUDPopInputFocus(CEventHandler* handler)
 {
     // FUN_00577c30.
     if (g_HUDCmdMode1Filter == handler)
@@ -300,7 +300,7 @@ void HUDPopInputFocus(CHUDCmdHandler* handler)
         // Not the active filter: unlink the first stacked node holding it, if any.
         if (g_HUDCmdFocusStack == nullptr)
             return;
-        std::list<CHUDCmdHandler*>::iterator it = g_HUDCmdFocusStack->begin();
+        std::list<CEventHandler*>::iterator it = g_HUDCmdFocusStack->begin();
         for (; it != g_HUDCmdFocusStack->end(); ++it)
         {
             if (*it == handler)
@@ -319,7 +319,7 @@ void HUDPopInputFocus(CHUDCmdHandler* handler)
     }
 }
 
-CHUDCmdHandler* HUDGetInputFocus()
+CEventHandler* HUDGetInputFocus()
 {
     // FUN_00577d50.
     return g_HUDCmdMode1Filter;

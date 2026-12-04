@@ -287,25 +287,6 @@ void ChatCommitEntries()
     g_ChatMessageStore->RebuildRecent();
 }
 
-void ChatAppendRdlCopy(RenderDisplayList& dst, RenderDisplayList const& source)
-{
-    // The FUN_0046c800 loop.
-    if (source.m_Count == 0)
-        return;
-    RdlListNode* const sentinel = source.m_NodeList;
-    for (RdlListNode* cell = sentinel->next; cell != sentinel; cell = cell->next)
-    {
-        RdlAppendNode(dst, cell->node->Clone());
-    }
-}
-
-void ChatAppendNodeClone(RenderDisplayList& list, CRDLNode const& node)
-{
-    CRDLNode* const temp = node.Clone();
-    RdlAppendNode(list, temp->Clone());
-    delete temp;
-}
-
 // ---------------------------------------------------------------------------------------------
 // ChatChannelTable
 
@@ -332,7 +313,7 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
     if (it == m_Names.end())
     {
         RenderDisplayList* const copy = new RenderDisplayList();
-        ChatAppendRdlCopy(*copy, name);
+        RdlAppendCopy(*copy, name);
         m_Names[id.m_ID] = copy;
         ChatPlayerInfo& info = m_PlayerInfo[id.m_ID];
         info.groupID = 0;
@@ -346,7 +327,7 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
     ChatNotice(0x558, "Channel add attempted on existing channel. Modifying instead.\n");
     RenderDisplayList* const existing = m_Names[id.m_ID];
     RdlClear(*existing);
-    ChatAppendRdlCopy(*existing, name);
+    RdlAppendCopy(*existing, name);
     ChatPlayerInfo& info = m_PlayerInfo[id.m_ID];
     info.groupID = 0;
     info.rank = 0;
@@ -665,7 +646,7 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
         ChatMessageEntry* const entry = ChatAcquireEntry();
         CRDLRefNode ref(g_ChatPrefixDepartingPlayer);
         RdlAppendNode(entry->body, ref.Clone());
-        ChatAppendRdlCopy(entry->body, *name);
+        RdlAppendCopy(entry->body, *name);
         ChatCommitEntries();
     }
 
