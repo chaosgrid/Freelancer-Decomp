@@ -649,211 +649,310 @@ static void DrawCompositionCaret(int x, int y, int height)
     if (g_CaretVisible) g_DrawRect(x, y + 1, x + 2, y + height - 1, g_CompositionColor);
 }
 
+namespace
+{
+    // Types local to this file.
+    struct CompositionLayout
+    {
+        int anchorX;      // where the candidate list goes (before its fit to the screen)
+        int anchorY;
+        int fontHeight;   // the composition font's height
+    };
+} // namespace
+
+namespace
+{
+    // Helpers local to this file.
+    // The composition string (and, at support level 2, its caret and line text); returns where
+    // the candidate list goes and the composition font's height.
+    CompositionLayout RenderComposition(bool drawComposition)
+    {
+        DWORD tick = GetTickCount();
+        if (tick - g_LastCaretTick > g_CaretBlinkInterval)
+        {
+            g_CaretVisible = !g_CaretVisible;
+            g_LastCaretTick = tick;
+        }
+        g_CompositionFont->SetColor(g_CompositionColor);
+        int length = (int)wcslen(g_Composition);
+        int x = g_Position.x;
+        int y = g_Position.y;
+        int spaceWidth = 0;
+        int fontHeight = 0;
+        g_CompositionFont->GetTextExtent(L" ", &spaceWidth, &fontHeight);
+        if (g_SupportLevel == 3 && g_ClientCaret && g_Composition[0])
+        {
+            wchar_t saved = g_Composition[g_ClientCaret];
+            g_Composition[g_ClientCaret] = 0;
+            int width;
+            int height;
+            g_CompositionFont->GetTextExtent(g_Composition, &width, &height);
+            x -= width;
+            g_Composition[g_ClientCaret] = saved;
+        }
+        int startX = x;
+        int anchorX = 0;
+        int anchorY = 0;
+        int renderedLength = 0;
+        int index = 0;
+        if (PRIMARYLANGID(LOWORD(g_Language)) != LANG_KOREAN || g_CaretVisible)
+        {
+            for (; index < length; ++index)
+            {
+                int previousX = x;
+                wchar_t saved = g_Composition[index + 1];
+                g_Composition[index + 1] = 0;
+                int width;
+                g_CompositionFont->GetTextExtent(g_Composition, &width, &fontHeight);
+                x = width + startX;
+                g_Composition[index + 1] = saved;
+                DWORD background = 0;
+                bool target = false;
+                BYTE attribute = g_CompositionAttributes[index];
+                if (attribute <= 4)
+                {
+                    background = g_CompositionBackgrounds[attribute];
+                    if (attribute == ATTR_TARGET_CONVERTED && LOWORD(GetIMEID(0)) != LANG_ID_CHINESE_SIMPLIFIED) target = true;
+                }
+                if (g_SupportLevel == 3)
+                {
+                    if (drawComposition && previousX >= g_Bounding.left && previousX <= g_Bounding.right)
+                        g_DrawRect(previousX, y, x, y + fontHeight, background);
+                }
+                else if (g_SupportLevel == 2)
+                {
+                    g_DrawRect(previousX, y, x, y + fontHeight, background);
+                    if (renderedLength < 251) g_RenderedComposition[renderedLength++] = g_Composition[index];
+                    if (index == g_ClientCaret) DrawCompositionCaret(previousX, y, fontHeight);
+                }
+                if ((target && !anchorX) || (LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED && index == g_CompositionCursor))
+                {
+                    anchorX = previousX;
+                    anchorY = y;
+                }
+            }
+        }
+        if (g_SupportLevel == 2)
+        {
+            if (length && index == g_ClientCaret) DrawCompositionCaret(x, y, fontHeight);
+            g_RenderedComposition[renderedLength] = 0;
+            g_RenderedComposition[renderedLength + 1] = 0;
+            int lineX = g_Position.x;
+            int lineY = g_Position.y;
+            wchar_t* line = g_RenderedComposition;
+            while (*line && line - g_RenderedComposition < 256)
+            {
+                g_CompositionFont->SetPosition(lineX, lineY);
+                g_CompositionFont->Draw(line);
+                line += wcslen(line) + 1;
+                lineY += fontHeight;
+                lineX = g_Bounding.left;
+            }
+        }
+        CompositionLayout layout;
+        layout.anchorX = anchorX;
+        layout.anchorY = anchorY;
+        layout.fontHeight = fontHeight;
+        return layout;
+    }
+
+    // The candidate list, or the reading window when the reading is shown horizontally, at Layout's
+    // anchor.
+    void RenderCandidates(const CompositionLayout& layout)
+    {
+        int anchorX = layout.anchorX;
+        int anchorY = layout.anchorY;
+        const int fontHeight = layout.fontHeight;
+        int spaceWidth = 0;
+        if (!anchorX) { anchorX = g_Position.x; anchorY = g_Position.y; }
+        int digitWidth = 0;
+        int maxWidth = 0;
+        int maxHeight = 0;
+        g_CompositionFont->GetTextExtent(L"0", &digitWidth, &maxHeight);
+        g_CompositionFont->GetTextExtent(L" ", &spaceWidth, &maxHeight);
+        int padding = (unsigned)(spaceWidth + 1) >> 1;
+        int widths[10];
+        int totalWidth = 0;
+        if (g_ShowReading && g_HorizontalReading)
+            g_CompositionFont->GetTextExtent(g_Reading, &maxWidth, &maxHeight);
+        else
+        {
+            for (int candidateIndex = 0; g_Candidates[candidateIndex][0] && candidateIndex < g_CandidatePageSize; ++candidateIndex)
+            {
+                int width;
+                int height;
+                g_CompositionFont->GetTextExtent(g_Candidates[candidateIndex], &width, &height);
+                if (width > maxWidth) maxWidth = width;
+                if (height > maxHeight) maxHeight = height;
+                widths[candidateIndex] = width;
+                totalWidth += width;
+            }
+        }
+        int count = g_ShowReading && g_CandidateCount < g_CandidatePageSize ? g_CandidateCount : g_CandidatePageSize;
+        int outerHeight = (g_VerticalCandidates && (!g_ShowReading || !g_HorizontalReading) ? count * maxHeight : maxHeight) + 2;
+        if ((unsigned)(anchorY + fontHeight + outerHeight) > (unsigned)g_ScreenHeight) anchorY -= outerHeight;
+        else anchorY += fontHeight;
+        if (anchorY < 0) anchorY = 0;
+        int outerWidth;
+        if (!g_ShowReading && LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED) outerWidth = totalWidth + count * padding;
+        else if (g_ShowReading && g_HorizontalReading) outerWidth = maxWidth + padding * 2 + 2;
+        else if (!g_VerticalCandidates && !g_ShowReading) outerWidth = (maxWidth + 1) * count + 1;
+        else outerWidth = maxWidth + padding * 2 + 2;
+        if (anchorX < 0) anchorX = 0;
+        int right = anchorX + outerWidth;
+        int bottom = anchorY + outerHeight;
+        g_DrawRect(anchorX, anchorY, right, bottom, g_Appearance.candidateSelectedTextColor);
+        int innerX = anchorX + 1;
+        int innerY = anchorY + 1;
+        --right;
+        --bottom;
+        if (!g_ShowReading && LOWORD(GetIMEID(0)) != LANG_ID_CHINESE_SIMPLIFIED)
+        {
+            if (!g_VerticalCandidates)
+            {
+                int cellX = innerX;
+                for (int candidateIndex = 0; candidateIndex < count; ++candidateIndex)
+                {
+                    g_DrawRect(cellX, innerY, cellX + maxWidth, bottom, g_Appearance.candidateTextColor);
+                    cellX += maxWidth + 1;
+                }
+            }
+            else
+            {
+                int divider = innerX + ((unsigned)spaceWidth >> 1) + padding + digitWidth - 1;
+                g_DrawRect(innerX, innerY, divider, bottom, g_Appearance.candidateTextColor);
+                g_DrawRect(divider + 1, innerY, right, bottom, g_Appearance.candidateTextColor);
+            }
+        }
+        else g_DrawRect(innerX, innerY, right, bottom, g_Appearance.candidateTextColor);
+        DWORD inverseColor = ~(g_CandidateColor & 0xffffff) - 0x01000000;
+        if (g_ShowReading && g_HorizontalReading)
+        {
+            int textX = innerX + padding;
+            int leftWidth = -1;
+            if (g_ReadingSelection >= 0)
+            {
+                wchar_t prefix[256];
+                wcscpy(prefix, g_Reading);
+                prefix[g_ReadingSelection + 1] = 0;
+                int rightWidth;
+                int height;
+                g_CompositionFont->GetTextExtent(prefix, &rightWidth, &height);
+                wchar_t saved = prefix[g_ReadingSelection];
+                prefix[g_ReadingSelection] = 0;
+                g_CompositionFont->GetTextExtent(prefix, &leftWidth, &height);
+                prefix[g_ReadingSelection] = saved;
+                g_DrawRect(textX + leftWidth, innerY, textX + rightWidth, innerY + maxHeight, g_Appearance.candidateSelectedTextColor);
+            }
+            g_CompositionFont->SetPosition(textX, innerY);
+            g_CompositionFont->SetColor(g_CandidateColor);
+            g_CompositionFont->Draw(g_Reading);
+            if (leftWidth < 0)
+                return;
+
+            g_CompositionFont->SetPosition(textX + leftWidth, innerY);
+            g_CompositionFont->SetColor(inverseColor);
+            wchar_t selected[256];
+            wcscpy(selected, g_Reading);
+            selected[g_ReadingSelection + 1] = 0;
+            g_CompositionFont->Draw(selected + g_ReadingSelection);
+            return;
+        }
+        for (int candidateIndex = 0; candidateIndex < g_CandidatePageSize; ++candidateIndex)
+        {
+            if (candidateIndex >= g_CandidateCount) return;
+            if (candidateIndex == g_CandidateSelection)
+            {
+                g_CompositionFont->SetColor(inverseColor);
+                if (!g_ShowReading && !g_VerticalCandidates)
+                    g_DrawRect(innerX, innerY, innerX + widths[candidateIndex], innerY + maxHeight, g_Appearance.candidateSelectedTextColor);
+                else
+                    g_DrawRect(innerX, innerY + maxHeight * candidateIndex, innerX + outerWidth - 1, innerY + maxHeight * (candidateIndex + 1), g_Appearance.candidateSelectedTextColor);
+            }
+            else g_CompositionFont->SetColor(g_CandidateColor);
+            if (g_Candidates[candidateIndex][0])
+            {
+                if (!g_ShowReading && !g_VerticalCandidates)
+                    g_CompositionFont->SetPosition(innerX + ((unsigned)spaceWidth >> 1), innerY);
+                else g_CompositionFont->SetPosition(innerX + padding, innerY + maxHeight * candidateIndex);
+                g_CompositionFont->Draw(g_Candidates[candidateIndex]);
+            }
+            if (!g_ShowReading && !g_VerticalCandidates)
+                innerX += LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED ? widths[candidateIndex] + padding : maxWidth + 1;
+        }
+    }
+} // namespace
+
 void IMEUI_Render(bool drawComposition, bool showToolbar)
 {
     if (!g_Initialized || !g_Enabled || !g_CompositionFont || (!drawComposition && !showToolbar)) return;
     if (g_SupportLevel == 2 && !showToolbar) return;
     if (showToolbar) IMEUI_RenderToolbar(g_Appearance, g_Bounding, g_ScreenWidth, g_ScreenHeight, g_IMEState, g_Language, g_LanguageSymbol);
-    DWORD tick = GetTickCount();
-    if (tick - g_LastCaretTick > g_CaretBlinkInterval)
+    const CompositionLayout layout = RenderComposition(drawComposition);
+    if (!showToolbar || !g_CandidateCount || !g_Candidates[0][0]) return;
+    RenderCandidates(layout);
+}
+
+namespace
+{
+    // Helpers local to this file.
+    // WM_IME_COMPOSITION: the result string is sent, the composition string and its attributes
+    // taken (with the Chinese Traditional IME without an id, its four reading characters as
+    // candidates), the caret read and, at support level 3, the string sent with the caret moved.
+    void OnComposition(HWND window, LPARAM messageData)
     {
-        g_CaretVisible = !g_CaretVisible;
-        g_LastCaretTick = tick;
-    }
-    g_CompositionFont->SetColor(g_CompositionColor);
-    int length = (int)wcslen(g_Composition);
-    int x = g_Position.x;
-    int y = g_Position.y;
-    int spaceWidth = 0;
-    int fontHeight = 0;
-    g_CompositionFont->GetTextExtent(L" ", &spaceWidth, &fontHeight);
-    if (g_SupportLevel == 3 && g_ClientCaret && g_Composition[0])
-    {
-        wchar_t saved = g_Composition[g_ClientCaret];
-        g_Composition[g_ClientCaret] = 0;
-        int width;
-        int height;
-        g_CompositionFont->GetTextExtent(g_Composition, &width, &height);
-        x -= width;
-        g_Composition[g_ClientCaret] = saved;
-    }
-    int startX = x;
-    int anchorX = 0;
-    int anchorY = 0;
-    int renderedLength = 0;
-    int index = 0;
-    if (PRIMARYLANGID(LOWORD(g_Language)) != LANG_KOREAN || g_CaretVisible)
-    {
-        for (; index < length; ++index)
+        HIMC context = ImmGetContext(window);
+        if (!context) return;
+        wchar_t text[256];
+        if (messageData & GCS_RESULTSTR)
         {
-            int previousX = x;
-            wchar_t saved = g_Composition[index + 1];
-            g_Composition[index + 1] = 0;
-            int width;
-            g_CompositionFont->GetTextExtent(g_Composition, &width, &fontHeight);
-            x = width + startX;
-            g_Composition[index + 1] = saved;
-            DWORD background = 0;
-            bool target = false;
-            BYTE attribute = g_CompositionAttributes[index];
-            if (attribute <= 4)
+            DWORD size = GetComposition(context, GCS_RESULTSTR, text, 256);
+            text[(size & ~1u) / 2] = 0;
+            int length = (int)wcslen(text);
+            RemoveComposition(g_Window, false, length);
+            wcscpy(g_Composition, text);
+            SendComposition();
+            ResetComposition();
+        }
+        if (messageData & GCS_COMPSTR)
+        {
+            DWORD size = GetComposition(context, GCS_COMPSTR, text, 256);
+            text[(size & ~1u) / 2] = 0;
+            int length = (int)wcslen(text);
+            RemoveComposition(g_Window, false, length);
+            wcscpy(g_Composition, text);
+            LONG attributeSize = GetComposition(context, GCS_COMPATTR, g_CompositionAttributes, 256);
+            g_CompositionAttributes[attributeSize] = 0;
+            if (LOWORD(g_Language) == LANG_ID_CHINESE_TRADITIONAL && !GetIMEID(0))
             {
-                background = g_CompositionBackgrounds[attribute];
-                if (attribute == ATTR_TARGET_CONVERTED && LOWORD(GetIMEID(0)) != LANG_ID_CHINESE_SIMPLIFIED) target = true;
+                if (!length) g_CandidateCount = 0;
+                else
+                {
+                    g_CandidateCount = 4;
+                    g_CandidateSelection = -1;
+                    for (int index = 3; index >= 0; --index)
+                    {
+                        g_Candidates[index][0] = index < length ? g_Composition[index] : 0;
+                        if (index < length) g_Candidates[index][1] = 0;
+                    }
+                    memset(g_Composition, 0, 8);
+                    g_CandidatePageSize = 10;
+                    g_ShowReading = true;
+                    UpdateReadingOrientation(0);
+                    if (g_HorizontalReading) AssembleReading();
+                }
             }
+            g_ClientCaret = GetComposition(context, GCS_CURSORPOS, NULL, 0);
+            g_CompositionCursor = g_ClientCaret;
             if (g_SupportLevel == 3)
             {
-                if (drawComposition && previousX >= g_Bounding.left && previousX <= g_Bounding.right)
-                    g_DrawRect(previousX, y, x, y + fontHeight, background);
-            }
-            else if (g_SupportLevel == 2)
-            {
-                g_DrawRect(previousX, y, x, y + fontHeight, background);
-                if (renderedLength < 251) g_RenderedComposition[renderedLength++] = g_Composition[index];
-                if (index == g_ClientCaret) DrawCompositionCaret(previousX, y, fontHeight);
-            }
-            if ((target && !anchorX) || (LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED && index == g_CompositionCursor))
-            {
-                anchorX = previousX;
-                anchorY = y;
+                SendComposition();
+                SendKey(VK_LEFT, (unsigned)wcslen(g_Composition + g_ClientCaret));
             }
         }
+        ImmReleaseContext(window, context);
     }
-    if (g_SupportLevel == 2)
-    {
-        if (length && index == g_ClientCaret) DrawCompositionCaret(x, y, fontHeight);
-        g_RenderedComposition[renderedLength] = 0;
-        g_RenderedComposition[renderedLength + 1] = 0;
-        int lineX = g_Position.x;
-        int lineY = g_Position.y;
-        wchar_t* line = g_RenderedComposition;
-        while (*line && line - g_RenderedComposition < 256)
-        {
-            g_CompositionFont->SetPosition(lineX, lineY);
-            g_CompositionFont->Draw(line);
-            line += wcslen(line) + 1;
-            lineY += fontHeight;
-            lineX = g_Bounding.left;
-        }
-    }
-    if (!showToolbar || !g_CandidateCount || !g_Candidates[0][0]) return;
-    if (!anchorX) { anchorX = g_Position.x; anchorY = g_Position.y; }
-    int digitWidth = 0;
-    int maxWidth = 0;
-    int maxHeight = 0;
-    g_CompositionFont->GetTextExtent(L"0", &digitWidth, &maxHeight);
-    g_CompositionFont->GetTextExtent(L" ", &spaceWidth, &maxHeight);
-    int padding = (unsigned)(spaceWidth + 1) >> 1;
-    int widths[10];
-    int totalWidth = 0;
-    if (g_ShowReading && g_HorizontalReading)
-        g_CompositionFont->GetTextExtent(g_Reading, &maxWidth, &maxHeight);
-    else
-    {
-        for (int candidateIndex = 0; g_Candidates[candidateIndex][0] && candidateIndex < g_CandidatePageSize; ++candidateIndex)
-        {
-            int width;
-            int height;
-            g_CompositionFont->GetTextExtent(g_Candidates[candidateIndex], &width, &height);
-            if (width > maxWidth) maxWidth = width;
-            if (height > maxHeight) maxHeight = height;
-            widths[candidateIndex] = width;
-            totalWidth += width;
-        }
-    }
-    int count = g_ShowReading && g_CandidateCount < g_CandidatePageSize ? g_CandidateCount : g_CandidatePageSize;
-    int outerHeight = (g_VerticalCandidates && (!g_ShowReading || !g_HorizontalReading) ? count * maxHeight : maxHeight) + 2;
-    if ((unsigned)(anchorY + fontHeight + outerHeight) > (unsigned)g_ScreenHeight) anchorY -= outerHeight;
-    else anchorY += fontHeight;
-    if (anchorY < 0) anchorY = 0;
-    int outerWidth;
-    if (!g_ShowReading && LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED) outerWidth = totalWidth + count * padding;
-    else if (g_ShowReading && g_HorizontalReading) outerWidth = maxWidth + padding * 2 + 2;
-    else if (!g_VerticalCandidates && !g_ShowReading) outerWidth = (maxWidth + 1) * count + 1;
-    else outerWidth = maxWidth + padding * 2 + 2;
-    if (anchorX < 0) anchorX = 0;
-    int right = anchorX + outerWidth;
-    int bottom = anchorY + outerHeight;
-    g_DrawRect(anchorX, anchorY, right, bottom, g_Appearance.candidateSelectedTextColor);
-    int innerX = anchorX + 1;
-    int innerY = anchorY + 1;
-    --right;
-    --bottom;
-    if (!g_ShowReading && LOWORD(GetIMEID(0)) != LANG_ID_CHINESE_SIMPLIFIED)
-    {
-        if (!g_VerticalCandidates)
-        {
-            int cellX = innerX;
-            for (int candidateIndex = 0; candidateIndex < count; ++candidateIndex)
-            {
-                g_DrawRect(cellX, innerY, cellX + maxWidth, bottom, g_Appearance.candidateTextColor);
-                cellX += maxWidth + 1;
-            }
-        }
-        else
-        {
-            int divider = innerX + ((unsigned)spaceWidth >> 1) + padding + digitWidth - 1;
-            g_DrawRect(innerX, innerY, divider, bottom, g_Appearance.candidateTextColor);
-            g_DrawRect(divider + 1, innerY, right, bottom, g_Appearance.candidateTextColor);
-        }
-    }
-    else g_DrawRect(innerX, innerY, right, bottom, g_Appearance.candidateTextColor);
-    DWORD inverseColor = ~(g_CandidateColor & 0xffffff) - 0x01000000;
-    if (g_ShowReading && g_HorizontalReading)
-    {
-        int textX = innerX + padding;
-        int leftWidth = -1;
-        if (g_ReadingSelection >= 0)
-        {
-            wchar_t prefix[256];
-            wcscpy(prefix, g_Reading);
-            prefix[g_ReadingSelection + 1] = 0;
-            int rightWidth;
-            int height;
-            g_CompositionFont->GetTextExtent(prefix, &rightWidth, &height);
-            wchar_t saved = prefix[g_ReadingSelection];
-            prefix[g_ReadingSelection] = 0;
-            g_CompositionFont->GetTextExtent(prefix, &leftWidth, &height);
-            prefix[g_ReadingSelection] = saved;
-            g_DrawRect(textX + leftWidth, innerY, textX + rightWidth, innerY + maxHeight, g_Appearance.candidateSelectedTextColor);
-        }
-        g_CompositionFont->SetPosition(textX, innerY);
-        g_CompositionFont->SetColor(g_CandidateColor);
-        g_CompositionFont->Draw(g_Reading);
-        if (leftWidth < 0)
-            return;
-
-        g_CompositionFont->SetPosition(textX + leftWidth, innerY);
-        g_CompositionFont->SetColor(inverseColor);
-        wchar_t selected[256];
-        wcscpy(selected, g_Reading);
-        selected[g_ReadingSelection + 1] = 0;
-        g_CompositionFont->Draw(selected + g_ReadingSelection);
-        return;
-    }
-    for (int candidateIndex = 0; candidateIndex < g_CandidatePageSize; ++candidateIndex)
-    {
-        if (candidateIndex >= g_CandidateCount) return;
-        if (candidateIndex == g_CandidateSelection)
-        {
-            g_CompositionFont->SetColor(inverseColor);
-            if (!g_ShowReading && !g_VerticalCandidates)
-                g_DrawRect(innerX, innerY, innerX + widths[candidateIndex], innerY + maxHeight, g_Appearance.candidateSelectedTextColor);
-            else
-                g_DrawRect(innerX, innerY + maxHeight * candidateIndex, innerX + outerWidth - 1, innerY + maxHeight * (candidateIndex + 1), g_Appearance.candidateSelectedTextColor);
-        }
-        else g_CompositionFont->SetColor(g_CandidateColor);
-        if (g_Candidates[candidateIndex][0])
-        {
-            if (!g_ShowReading && !g_VerticalCandidates)
-                g_CompositionFont->SetPosition(innerX + ((unsigned)spaceWidth >> 1), innerY);
-            else g_CompositionFont->SetPosition(innerX + padding, innerY + maxHeight * candidateIndex);
-            g_CompositionFont->Draw(g_Candidates[candidateIndex]);
-        }
-        if (!g_ShowReading && !g_VerticalCandidates)
-            innerX += LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED ? widths[candidateIndex] + padding : maxWidth + 1;
-    }
-}
+} // namespace
 
 int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARAM messageData, BOOL* handled)
 {
@@ -919,60 +1018,9 @@ int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARA
         ResetComposition();
         return 0;
     case WM_IME_COMPOSITION:
-        {
-            *handled = TRUE;
-            HIMC context = ImmGetContext(window);
-            if (!context) return 0;
-            wchar_t text[256];
-            if (messageData & GCS_RESULTSTR)
-            {
-                DWORD size = GetComposition(context, GCS_RESULTSTR, text, 256);
-                text[(size & ~1u) / 2] = 0;
-                int length = (int)wcslen(text);
-                RemoveComposition(g_Window, false, length);
-                wcscpy(g_Composition, text);
-                SendComposition();
-                ResetComposition();
-            }
-            if (messageData & GCS_COMPSTR)
-            {
-                DWORD size = GetComposition(context, GCS_COMPSTR, text, 256);
-                text[(size & ~1u) / 2] = 0;
-                int length = (int)wcslen(text);
-                RemoveComposition(g_Window, false, length);
-                wcscpy(g_Composition, text);
-                LONG attributeSize = GetComposition(context, GCS_COMPATTR, g_CompositionAttributes, 256);
-                g_CompositionAttributes[attributeSize] = 0;
-                if (LOWORD(g_Language) == LANG_ID_CHINESE_TRADITIONAL && !GetIMEID(0))
-                {
-                    if (!length) g_CandidateCount = 0;
-                    else
-                    {
-                        g_CandidateCount = 4;
-                        g_CandidateSelection = -1;
-                        for (int index = 3; index >= 0; --index)
-                        {
-                            g_Candidates[index][0] = index < length ? g_Composition[index] : 0;
-                            if (index < length) g_Candidates[index][1] = 0;
-                        }
-                        memset(g_Composition, 0, 8);
-                        g_CandidatePageSize = 10;
-                        g_ShowReading = true;
-                        UpdateReadingOrientation(0);
-                        if (g_HorizontalReading) AssembleReading();
-                    }
-                }
-                g_ClientCaret = GetComposition(context, GCS_CURSORPOS, NULL, 0);
-                g_CompositionCursor = g_ClientCaret;
-                if (g_SupportLevel == 3)
-                {
-                    SendComposition();
-                    SendKey(VK_LEFT, (unsigned)wcslen(g_Composition + g_ClientCaret));
-                }
-            }
-            ImmReleaseContext(window, context);
-            return 0;
-        }
+        *handled = TRUE;
+        OnComposition(window, messageData);
+        return 0;
     case WM_IME_NOTIFY:
         switch (messageParam)
         {
