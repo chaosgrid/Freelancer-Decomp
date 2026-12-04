@@ -17,60 +17,12 @@
 #include <cwchar>
 #include <new>
 
-namespace
-{
-    CPacketFactory* g_RemotePacketFactory = nullptr;
-}
-
-// 06be12a0: access alone does not register any packet types or add a reference.
-CPacketFactory* RPCGetRemotePacketFactory()
-{
-    if (g_RemotePacketFactory == nullptr) {
-        g_RemotePacketFactory = new (std::nothrow) CPacketFactory;
-    }
-    return g_RemotePacketFactory;
-}
-
 // Retail remoteserver.dll ??0IServerImpl@@QAE@XZ (.text:06bd11b0); m_PacketFactory (+0x8) starts null.
+// The connection's Startup creates the factory and installs the packet registries.
 IServerImpl::IServerImpl() : m_PacketFactory(nullptr) {}
 IServerImpl::IServerImpl(const IServerImpl& other) { m_PacketFactory = other.m_PacketFactory; }
 IServerImpl& IServerImpl::operator=(const IServerImpl& other) { m_PacketFactory = other.m_PacketFactory; return *this; }
 void IServerImpl::GetServerStats(ServerStats& stats) {}
-
-CRPCRefObject::~CRPCRefObject() {}
-unsigned int CRPCRefObject::Release() {
-    if (m_UsageCount != 0 && --m_UsageCount == 0) {
-        delete this;
-        return 0;
-    }
-    return m_UsageCount;
-}
-CPacketFactory::CPacketFactory()
-{
-    // 06be1357: inside the construction EH region, as in retail.
-    RPCServerBuildHardpointDictionary();
-}
-CPacketFactory::~CPacketFactory() {
-    for (std::map<unsigned int, PacketTypeInfo*>::iterator it = m_Types.begin(); it != m_Types.end(); ++it) {
-        delete it->second;
-    }
-}
-
-// Retail remoteserver.dll FUN_06be1750, the same body as rpclocal's FUN_06d96300
-// (src/RPCLocal/Transport.cpp). The base constructor leaves m_PacketFactory null; the
-// concrete network Server's Startup creates it and installs the packet registries.
-int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket)
-{
-    if (outPacket == nullptr) {
-        return PACKET_ALLOCATE_NULL_OUT;
-    }
-    const unsigned int packetID = ((channel & 0xffff) << 16) | (opcode & 0xffff);
-    std::map<unsigned int, PacketTypeInfo*>::const_iterator it = m_Types.find(packetID);
-    if (it == m_Types.end()) {
-        return PACKET_ALLOCATE_UNKNOWN_TYPE;
-    }
-    return it->second->factory(outPacket);
-}
 
 // 06bd8140. The packet owns its copy of all hardpoint IDs.
 void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info) {

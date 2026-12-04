@@ -1,5 +1,4 @@
-// The wire stream's out-of-line helpers shared by the packets of the three channels, and the
-// per-packet statistics: their map, its lookup and the packet factory's statistics file.
+// The wire stream's out-of-line helpers shared by the packets of the three channels.
 // Compiled into both RemoteClient.dll and RemoteServer.dll.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
@@ -8,37 +7,6 @@
 #include "Common/FmtStr.h"
 #include "Math/Math3D.h"
 #include "Port/BitCast.h"
-
-#include <cstdio>
-#include <map>
-
-namespace {
-// A distinct private global in each Remote DLL, as in both retail images.
-std::map<unsigned int, RPCWireStats> g_RemoteWireStats;
-}
-
-RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID) {
-    return &g_RemoteWireStats[packetID];
-}
-
-void CPacketFactory::DumpStats(const char* name) const {
-    FILE* file = std::fopen(name, "w");
-    if (file == nullptr) return;
-    std::fprintf(file, "Packet Name,In Count,In Max Size,In Avg Size,In Total Bytes,Exec Time Total,Exec Time Avg,Out Count,Out Max Size,Out Avg Size,Out Total Bytes\n\n");
-    for (std::map<unsigned int, PacketTypeInfo*>::const_iterator it = m_Types.begin();
-        it != m_Types.end(); ++it) {
-        RPCWireStats* stats = RPCFindRemoteWireStats(it->first);
-        if (stats->encodedCount == 0 && stats->decodedCount == 0) continue;
-        std::fprintf(file, "%s,", it->second->name.c_str());
-        std::fprintf(file, "%u,%u,%u,%u,%f,%f,", stats->decodedCount,
-            stats->decodedMaximum, stats->decodedAverage, stats->decodedBytes,
-            stats->execTimeTotal, stats->execTimeAvg);
-        std::fprintf(file, "%u,%u,%u,%u", stats->encodedCount,
-            stats->encodedMaximum, stats->encodedAverage, stats->encodedBytes);
-        std::fprintf(file, "\n");
-    }
-    std::fclose(file);
-}
 
 unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text) {
     unsigned int size = 6;

@@ -6,8 +6,8 @@
 // (`MOV ECX,[EBP+0x8]` / CALL FUN_06be1750), whose body is the same as rpclocal's
 // FUN_06d96300 (null out -> 4, (channel << 16 | opcode) map lookup, miss -> 0x19,
 // else the factory's answer). Nothing here is exported: each module links its own member
-// bodies (src/RPCLocal/Transport.cpp, src/RemoteClient/Packets.cpp,
-// src/RemoteServer/Packets.cpp).
+// bodies (src/RPCLocal/Transport.cpp; src/RemoteCommon/PacketFactory.cpp in each remote
+// DLL).
 //
 // Ground truth: docs/re/rpclocal.md, EXE/Disasm/rpclocal.dll.txt.
 //

@@ -58,7 +58,7 @@
     <ClCompile Include="ClientImpl.cpp" />
     <ClCompile Include="ClientImplServerChannel.cpp" />
     <ClCompile Include="Transport.cpp" />
-    <ClCompile Include="Packets.cpp" />
+    <ClCompile Include="..\RemoteCommon\PacketFactory.cpp" />
     <ClCompile Include="..\RemoteCommon\RPCWireStream.cpp" />
     <ClCompile Include="..\RemoteCommon\ClientPacketCodecs.cpp" />
     <ClCompile Include="..\RemoteCommon\CommonPacketCodecs.cpp" />
