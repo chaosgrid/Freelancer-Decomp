@@ -17,6 +17,9 @@
 
 namespace AlchemyImpl
 {
+    // The parent index of a root node in the effect's node records.
+    constexpr unsigned long NODE_PARENT_ROOT = 0x8000;
+
     // Every node this object holds is an IGenericFx; retail calls their slots straight off
     // the stored pointer (e.g. 0x0621f537) with no QueryInterface, so this is a cast.
     static IGenericFx* AsFX(IDAComponent* node)
@@ -146,15 +149,10 @@ namespace AlchemyImpl
     unsigned long DACOM_API CFXEffectObject::Release()
     {
         // LAB_06222810: the decrement saturates at 0.
-        if (m_RefCount != 0)
-            --m_RefCount;
-        const unsigned long next = m_RefCount;
-        if (next != 0)
-            return next;
-
+        if (!DacomReleaseReachesZero(m_RefCount))
+            return m_RefCount;
         // Retail sets the count (+0x20) back to 1 before the scalar deleting
         // destructor (vtable+0x44), so a reentrant Release does not reach 0 again.
-        m_RefCount = 1;
         this->~CFXEffectObject();
         ::operator delete(this);
         return 0;

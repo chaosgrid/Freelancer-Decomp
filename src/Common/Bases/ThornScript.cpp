@@ -81,13 +81,13 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
     // None of the CreateInstance / QueryInterface / Release results is tested.
     ICOManager* const manager = DALib::g_Dacom;
 
-    static_assert(sizeof(Faggdesc14) == 0x14, "retail descriptor is 0x14 bytes");
-    Faggdesc14 desc;
+    static_assert(sizeof(AggDesc14) == 0x14, "retail descriptor is 0x14 bytes");
+    AggDesc14 desc;
     desc.size = 0x14;
-    desc.nameAt4 = "IScriptEngine";
-    desc.outerUnknown = nullptr;
-    desc.innerUnknown = nullptr;
-    desc.Reserved10 = 0;
+    desc.interfaceName = "IScriptEngine";
+    desc.outer = nullptr;
+    desc.innerOut = nullptr;
+    desc.value = 0;
 
     void* instance = nullptr;
     manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance);

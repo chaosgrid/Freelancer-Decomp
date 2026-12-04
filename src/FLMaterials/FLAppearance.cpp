@@ -67,7 +67,6 @@ namespace
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    const char* const g_Name3DMathEngine = "3DMathEngine";
     const float CAMERA_NEAR_CONST = 1.0f;       // DAT_06701394
     const float CAMERA_FAR_CONST = 200000.0f;   // DAT_06702A8C
     const float HALF = 0.5f;                  // DAT_06702FB0
@@ -306,7 +305,7 @@ namespace
         void BuildInverseTransform(float* outTransform)
         {
             if (g_MathEngine == nullptr)
-                g_MathEngine = FlmCreateMathEngine();
+                g_MathEngine = Create3DMathEngine(); // FUN_067006d0
             CI3DMathEngine* math = g_MathEngine;
             Vector dest;
             // These references view float storage without a numeric conversion.
@@ -1190,15 +1189,6 @@ namespace
         FlmVisibleCounterCopy((unsigned long*)c);
         return GR_OK;
     }
-}
-
-CI3DMathEngine* FlmCreateMathEngine() // FUN_067006d0, shared by all three retail callers
-{
-    MathDesc desc = {0x0C, g_Name3DMathEngine, nullptr};
-    ICOManager* manager = DACOM_Acquire();
-    void* created = nullptr;
-    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &created);
-    return static_cast<CI3DMathEngine*>(created);
 }
 
 IEngine* g_FlmEngineOuter = nullptr;

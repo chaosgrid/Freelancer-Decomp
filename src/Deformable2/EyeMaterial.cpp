@@ -4,6 +4,7 @@
 // Retail: Deformable2.dll, EyeMaterial.
 
 #include "EyeMaterial.h"
+#include "Render/PixelFormat.h" // this module's DAT_06602c30 / DAT_06602c88, FUN_06600d90..FUN_06600dc0
 
 #include <cstdint>
 #include <cstring>
@@ -36,87 +37,6 @@ static unsigned long PointerToDword(const void* pointer)
 {
     return (unsigned long)((uintptr_t)(pointer));
 }
-
-
-namespace
-{
-    struct PixelFormatChannel
-    {
-        unsigned long bits;
-        unsigned long mask;
-        unsigned long shift;
-        unsigned long loss;
-    };
-
-    // DAT_06602c88 entry (0x4C).
-    struct PixelFormatDesc
-    {
-        unsigned long id;            // +0x00
-        unsigned long bpp;           // +0x04
-        PixelFormatChannel red;     // +0x08
-        PixelFormatChannel green;   // +0x18
-        PixelFormatChannel blue;    // +0x28
-        PixelFormatChannel alpha;   // +0x38
-        unsigned long hasAlpha;      // +0x48 (low byte read)
-    };
-
-    static_assert(sizeof(PixelFormatDesc) == 0x4C, "PixelFormat descriptor is 0x4C bytes");
-
-    // DAT_06602c30 (.data, 0x16 dwords), read verbatim from the PE bytes.
-    unsigned long g_PixelFormatD3D[0x16] = {
-        0x0,        0x29,       0x14,       0x17,       0x18,       0x1a,
-        0x19,       0x15,       0x16,       0x0,        0x31545844, 0x32545844,
-        0x33545844, 0x34545844, 0x35545844, 0x504f4144, 0x544f4144, 0x41414144,
-        0x4c414144, 0x31414144, 0x34414144, 0x38414144};
-
-    // DAT_06602c88 (.data, 15 x 0x4C), read verbatim from the PE bytes.
-    PixelFormatDesc g_PixelFormatDescs[15] = {
-        {0, 0, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, 0},
-        {1, 8, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, 0},
-        {2, 0x18, {8, 0xff0000, 0x10, 0}, {8, 0xff00, 8, 0}, {8, 0xff, 0, 0}, {0, 0, 0, 0}, 0},
-        {3, 0x10, {5, 0xf800, 0xb, 3}, {6, 0x7e0, 5, 2}, {5, 0x1f, 0, 3}, {0, 0, 0, 0}, 0},
-        {4, 0x10, {5, 0x7c00, 0xa, 3}, {5, 0x3e0, 5, 3}, {5, 0x1f, 0, 3}, {0, 0, 0, 0}, 0},
-        {5, 0x10, {4, 0xf00, 8, 4}, {4, 0xf0, 4, 4}, {4, 0xf, 0, 4}, {4, 0xf000, 0xc, 4}, 1},
-        {6, 0x10, {5, 0x7c00, 0xa, 3}, {5, 0x3e0, 5, 3}, {5, 0x1f, 0, 3}, {1, 0x8000, 0xf, 7}, 1},
-        {7, 0x20, {8, 0xff0000, 0x10, 0}, {8, 0xff00, 8, 0}, {8, 0xff, 0, 0},
-         {8, 0xff000000, 0x18, 0}, 1},
-        {8, 0x20, {8, 0xff0000, 0x10, 0}, {8, 0xff00, 8, 0}, {8, 0xff, 0, 0}, {0, 0, 0, 0}, 0},
-        {9, 0, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, 0},
-        {0xa, 0, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {1, 0, 0, 0}, 1},
-        {0xb, 0, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, 1},
-        {0xc, 0, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, 1},
-        {0xd, 0, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, 1},
-        {0xe, 0, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, 1}};
-}
-
-// FUN_06600d90.
-static unsigned long* PixelFormatGetD3DFormats()
-{
-    return g_PixelFormatD3D;
-}
-
-// FUN_06600da0 (cdecl): the index of the first entry equal to D3DFormat among 0x16, else 0.
-static int PixelFormatFromD3D(unsigned long D3DFormat)
-{
-    const unsigned long* const formats = PixelFormatGetD3DFormats();
-    int index = 0;
-    while (index < 0x16)
-    {
-        if (formats[index] == D3DFormat)
-            return index;
-        index += 1;
-    }
-    return 0;
-}
-
-// FUN_06600dc0 (cdecl). The bound test is signed.
-static PixelFormatDesc* PixelFormatGetDesc(int id)
-{
-    if (id > 0xe)
-        return &g_PixelFormatDescs[0];
-    return &g_PixelFormatDescs[id];
-}
-
 
 static Genresult MaterialFsResult(bool ok)
 {
@@ -1078,8 +998,8 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
         row->singleFrame = 1;
         if (row->name != nullptr)
         {
-            EngineName query;
-            query.text = row->name;
+            NameKey query;
+            query.name = row->name;
             query.crc = DACOM_CRC::GetCRC32(row->name);
             void* texture;
             if (library->FindTextureByCRC(&query, &texture) < 0)
@@ -1103,7 +1023,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
         if (!verified)
         {
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_FdumpFileMaterialImpl, 0x23F,
-                  FormatDeformMessage(message, "texture verify failed: %s: %s", m_Name, row->name));
+                  FormatFdumpText(message, "texture verify failed: %s: %s", m_Name, row->name));
         }
         index += 1;
     }
@@ -1237,41 +1157,15 @@ void* __thiscall CEyeMaterialImpl::GetParameterAddress(unsigned long /*Index*/)
 
 namespace
 {
-    // .rdata:06601588: {IID, offset} pairs, a null IID ends the list. An offset with bit 31
-    // set would name a pointer to load instead of a sub-object; this table has none.
-    struct InterfaceOffset
-    {
-        const char* iid;
-        unsigned long offset;
-    };
-
-    const InterfaceOffset g_EyeMaterialInterfaces[] = {
+    // .rdata:06601588; no entry is indirect.
+    const InterfaceEntry g_EyeMaterialInterfaces[] = {
         {Iids::g_Material, 0},
         {nullptr, 0}};
 }
 
 Genresult DACOM_API CEyeMaterialInner::QueryInterface(const char* iid, void** out)
 {
-    int index = 0;
-    while (g_EyeMaterialInterfaces[index].iid != nullptr)
-    {
-        if (std::strcmp(g_EyeMaterialInterfaces[index].iid, iid) == 0)
-        {
-            const unsigned long offset = g_EyeMaterialInterfaces[index].offset;
-            unsigned char* const base = (unsigned char*)(m_Owner);
-            IDAComponent* face;
-            if ((offset & 0x80000000) != 0)
-                face = *reinterpret_cast<IDAComponent**>((base + (offset & 0x7FFFFFFF)));
-            else
-                face = reinterpret_cast<IDAComponent*>((base + offset));
-            face->AddRef();
-            *out = face;
-            return GR_OK;
-        }
-        index += 1;
-    }
-    *out = nullptr;
-    return GR_INTERFACE_UNSUPPORTED;
+    return QueryInterfaceTable(m_Owner, g_EyeMaterialInterfaces, iid, out);
 }
 
 unsigned long DACOM_API CEyeMaterialInner::AddRef()
@@ -1548,8 +1442,9 @@ unsigned long DACOM_API CEyeMaterial::InnerRelease()
 
 namespace
 {
-    struct CEyeMaterialFactory : CDeformableFactory
+    struct CEyeMaterialFactory : CDacomComponentFactory
     {
+        using CDacomComponentFactory::CDacomComponentFactory;
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override;
     };
 }
@@ -1557,8 +1452,8 @@ namespace
 Genresult DACOM_API CEyeMaterialFactory::CreateInstance(Aggdesc* desc, void** out)
 {
     // LAB_065fe070. The desc is {0x14, name, outer, inner-out}.
-    Faggdesc14* const aggregate = reinterpret_cast<Faggdesc14*>(desc);
-    if (aggregate->size != sizeof(Faggdesc14) || std::strcmp(aggregate->nameAt4, m_Name) != 0)
+    AggDesc14* const aggregate = reinterpret_cast<AggDesc14*>(desc);
+    if (aggregate->size != sizeof(AggDesc14) || std::strcmp(aggregate->interfaceName, m_Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -1569,10 +1464,10 @@ Genresult DACOM_API CEyeMaterialFactory::CreateInstance(Aggdesc* desc, void** ou
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    IDAComponent* const outer = aggregate->outerUnknown;
+    IDAComponent* const outer = aggregate->outer;
     object->m_Controlling = outer;
     if (outer != nullptr)
-        *aggregate->innerUnknown = &object->m_Inner;
+        *aggregate->innerOut = &object->m_Inner;
     else
         object->m_Controlling = &object->m_Inner;
 
@@ -1582,8 +1477,8 @@ Genresult DACOM_API CEyeMaterialFactory::CreateInstance(Aggdesc* desc, void** ou
         *out = static_cast<IMaterial*>(object);
         return GR_OK;
     }
-    if (aggregate->innerUnknown != nullptr)
-        *aggregate->innerUnknown = nullptr;
+    if (aggregate->innerOut != nullptr)
+        *aggregate->innerOut = nullptr;
     object->ScalarDeletingDestructor(1); // +0x54
     *out = nullptr;
     return result;
@@ -1600,11 +1495,9 @@ void BindEyeMaterials(IMaterialLibrary* materialLib)
 bool RegisterEyeMaterialFactory()
 {
     // FUN_065fdfd0.
-    CEyeMaterialFactory* const factory = new (std::nothrow) CEyeMaterialFactory();
+    CEyeMaterialFactory* const factory = new (std::nothrow) CEyeMaterialFactory(g_EyeMaterialName);
     if (factory == nullptr)
         return false;
-    factory->m_RefCount = 1;
-    factory->m_Name = g_EyeMaterialName;
     ICOManager* const dacom = DACOM_Acquire();
     dacom->RegisterComponent(factory, g_EyeMaterialName,
                              (void*)(0x80000000));

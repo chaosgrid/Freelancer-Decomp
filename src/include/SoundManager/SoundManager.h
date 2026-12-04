@@ -3,7 +3,7 @@
 //
 // Object size 0x14C; the IIDs are DACOM strings, not COM GUIDs. DALib holds the live manager in
 // DALib::g_Sound and freelancer drives it from ClientSoundArch.cpp. What is private to the port
-// stays in src/g_SoundManager/SoundManagerInternal.h. See docs/re/audio.md.
+// stays in src/SoundManager/SoundManagerInternal.h. See docs/re/audio.md.
 //
 // Retail: soundmanager.dll.
 
@@ -16,7 +16,7 @@
 // soundmanager.dll public ABI. Source: EXE/Disasm/soundmanager.dll, docs/re/audio.md.
 // Object size 0x14C; IIDs are DACOM strings, not COM GUIDs. Everything private to the port
 // (the DirectSound GUIDs, the instance/attached node layouts, the factory) stays in
-// src/g_SoundManager/SoundManagerInternal.h.
+// src/SoundManager/SoundManagerInternal.h.
 //
 // DALib holds the live manager in DALib::g_Sound and freelancer drives it from
 // ClientSoundArch.cpp (docs/cross_dll_protocol.md).

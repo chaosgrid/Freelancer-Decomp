@@ -13,6 +13,8 @@
 
 namespace AlchemyImpl
 {
+    static const char g_ALEFileSystemName[] = "FileSystem";
+
     int ALEChunk::OpenNode(const char* name)
     {
         return m_Filesys->OpenNode(name);
@@ -30,15 +32,13 @@ namespace AlchemyImpl
         m_Filesys = fs;
         m_Handle = 0xFFFFFFFF;
         FileSystemDesc desc;
-        std::memset(&desc, 0, sizeof(desc));
-        desc.m_Size = ALE_DESC_SIZE;
-        desc.m_ComponentName = g_ALEFileSystemName;
-        desc.m_Path = name;
-        desc.m_Access = write != 0 ? ALE_ACCESS_WRITE : ALE_ACCESS_READ;
-        desc.m_ShareMode = write != 0 ? 0 : ALE_SHARE_READ;
-        desc.m_Creation = write != 0 ? ALE_CREATE_ALWAYS : ALE_OPEN_EXISTING;
-        desc.m_Flags = ALE_FILE_FLAGS;
-        desc.m_FindHandle = 0xFFFFFFFF;
+        desc.Init(name, g_ALEFileSystemName);
+        if (write != 0)
+        {
+            desc.m_Access = GENERIC_READ | GENERIC_WRITE;
+            desc.m_ShareMode = 0;
+            desc.m_Creation = CREATE_ALWAYS;
+        }
         const int result = m_Filesys->OpenByDesc(&desc);
         m_Handle = (unsigned long)result;
         if (result == -1)

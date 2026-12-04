@@ -18,67 +18,25 @@ namespace AlchemyImpl
     // ---- Constants ----------------------------------------------------
     // GR_INTERFACE_UNSUPPORTED / GR_OUT_OF_MEMORY are DACOM-wide and come from DACOM.h;
     // only alchemy's own ALE codes live here.
-    extern const Genresult GR_ALE_LOAD_FAIL;
-    extern const Genresult GR_ALE_CREATE_FAIL;
-    extern const void* g_RegisterPriority;
+    constexpr Genresult GR_ALE_LOAD_FAIL = (Genresult)0xFFFFFFFA;
+    constexpr Genresult GR_ALE_CREATE_FAIL = (Genresult)0xFFFFFFF8;
 
-    extern const char g_ALENodeName[];
-    extern const char g_NodeLibName[];
     extern const char g_FXNodeFactory[];
-    extern const char g_ColideTypo[];
-    extern const char g_CollideFixed[];
-    extern const unsigned long NODE_PARENT_ROOT;
     extern const char g_ALELeaveNode[];
-    extern const char g_ALEFileSystemName[];
-    extern const unsigned long ALE_DESC_SIZE;
-    extern const unsigned long ALE_ACCESS_READ;
-    extern const unsigned long ALE_ACCESS_WRITE;
-    extern const unsigned long ALE_SHARE_READ;
-    extern const unsigned long ALE_OPEN_EXISTING;
-    extern const unsigned long ALE_CREATE_ALWAYS;
-    extern const unsigned long ALE_FILE_FLAGS;
     // Used as an array bound (char NameBuf[ALE_NAME_MAX]) across translation
     // units, so it must be a real constant expression, not an extern const.
     constexpr unsigned long ALE_NAME_MAX = 0x100;
 
     // Node_ClassName, the first property of every node's set (GenericFXObjectBase.cpp's base table).
     constexpr unsigned long NODE_CLASS_NAME_HASH = 0xF54EF296;
-    extern const unsigned long CRC32_POLY;
 
     // FUN_062013f0 / LAB_06201330 FDUMP - EXE/alchemy.dll exact bytes.
     extern const char g_AlchemyCppPath[];
     extern const char g_FdumpErrorFmt[];
     extern const char g_FdumpWarningFmt[];
-    extern const char g_MsgAcquirePipeline[];
-    extern const char g_MsgAcquireTexLib[];
-    extern const char g_MsgAcquireVB[];
-    extern const char g_MsgAcquireIB[];
-    extern const char g_MsgAcquireDraw[];
-    extern const char g_MsgCreateVB[];
-    extern const char g_MsgDrawWithoutBegin[];
-    extern const char g_MsgBeginWithoutEnd[];
-    extern const char g_MsgEndWithoutBegin[];
-    extern const unsigned long ASSOC_EMITTER_APPEARANCE;
-    extern const unsigned long ASSOC_APPEARANCE_FIELD;
+    constexpr unsigned long ASSOC_EMITTER_APPEARANCE = 1;
+    constexpr unsigned long ASSOC_APPEARANCE_FIELD = 2;
 
-    // Field descriptor ramp defaults; see the definitions in Shared.cpp for the
-    // builder addresses and property hashes.
-    extern const float DEFAULT_GRAVITY;
-    extern const float DEFAULT_AIR_APPROACH;
-    extern const float DEFAULT_AIR_MAGNITUDE;
-    // CFXRadialField's descriptor ramp defaults (FUN_06235f50 SetKey literals), named by the
-    // property table at .data 0x062569c8: Magnitude 10.0, Approach 0.3, Radius 50.0.
-    extern const float DEFAULT_RADIAL_MAGNITUDE;
-    extern const float DEFAULT_RADIAL_APPROACH;
-    extern const float DEFAULT_RADIAL_RADIUS;
-    // Turbulence descriptor ramps: inner +0x4c TurbulenceField_Approach 1.0, +0x50
-    // TurbulenceField_Magnitude 10.0 (see Shared.cpp).
-    extern const float DEFAULT_TURBULENCE_APPROACH;
-    extern const float DEFAULT_TURBULENCE_MAGNITUDE;
-    // FUN_06219a30 (CFXCollideField's ctor) hardcodes the reflect 0.7f.
-    extern const float DEFAULT_COLLIDE_REFLECT;
-    extern const float DEFAULT_COLLIDE_WIDTH;
-    extern const float DEFAULT_COLLIDE_HEIGHT;
 
     // ---- Shared globals -------------------------------------------------
     // FUN_0623ef70 / IAlchemy+0x14: DAT_06256d68 table (= dacom DAT_065b8530),
@@ -143,7 +101,6 @@ namespace AlchemyImpl
     void LerpVel3(float* vel, const float* target, float alpha);
     void LerpVel3(float* vel, double targetX, float targetY, float targetZ, float alpha);
     // ---- 3D-math / mesh-pose helpers ---------------------------------------
-    CI3DMathEngine* Create3DMath();
     // The module's one lazily created engine (a deviation: retail has one per source file).
     CI3DMathEngine* Shared3DMath();
     CI3DMathEngine* Acquire3DMath();

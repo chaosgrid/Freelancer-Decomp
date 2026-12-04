@@ -871,8 +871,8 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
         for (partIndex = 0; partIndex < partCount; ++partIndex)
         {
             const InstanceIndex part = parts[partIndex];
-            EngineName nameOut;
-            char const* name = DALib::g_Engine->GetInstanceName(&nameOut, part)->text;
+            NameKey nameOut;
+            char const* name = DALib::g_Engine->GetInstanceName(&nameOut, part)->name;
             if (name == nullptr)
                 name = "";
             Archetype::CollisionGroup const* const group = ship->GetGroupByID(it->id);
@@ -908,10 +908,10 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
             const InstanceIndex child = MiscUtilLoadEngineInstance(
                 arch->m_DAArchetype.m_Value, DALib::g_Data, nullptr, nullptr,
                 Archetype::CliObjMaterialPaths(arch->m_Companion), nullptr, nullptr);
-            HardpointKey childKey;
+            NameKey childKey;
             childKey.name = "DpConnect";
             childKey.crc = DACOM_CRC::GetCRC32("DpConnect");
-            HardpointKey parentKey;
+            NameKey parentKey;
             parentKey.name = hpName;
             parentKey.crc = DACOM_CRC::GetCRC32(hpName);
             long const parent = summary.FindNameInstance(hpName);
@@ -928,7 +928,7 @@ void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
 {
     // FUN_00448c40. Only the low byte of GetHardpoint's result is tested.
     const ArchetypeIndex archHandle = DALib::g_Engine->GetInstanceArchetype(instance);
-    HardpointKey key;
+    NameKey key;
     key.name = "HpMount";
     key.crc = DACOM_CRC::GetCRC32("HpMount");
     HardpointInfo mount;

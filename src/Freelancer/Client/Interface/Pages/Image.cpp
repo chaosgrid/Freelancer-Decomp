@@ -11,7 +11,7 @@
 #include "Core/Globals.h"             // g_Display.m_DataPath DAT_00679e0c
 #include "Core/RenderMgr.h"           // g_RenderSurfaceWidth/Height
 #include "Core/Widescreen.h"   // port-only (widescreen)
-#include "Common/Graphics/PixelFormat.h"
+#include "Render/PixelFormat.h"
 #include "Common/Graphics/ScreenQuadState.h"    // ScreenQuadDrawBigImageTile (FUN_00404720)
 #include "Common/Graphics/OpenGL.h"     // Win3DSetOrtho2D (FUN_004225e0)
 
@@ -113,14 +113,7 @@ namespace
         int Open(char const* path, unsigned long findHandle)
         {
             FileSystemDesc desc;
-            memset(&desc, 0, offsetof(FileSystemDesc, m_MemBuffer));
-            desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-            desc.m_ComponentName = "FileSystem";
-            desc.m_Path = path;
-            desc.m_Access = GENERIC_READ;
-            desc.m_ShareMode = FILE_SHARE_READ;
-            desc.m_Creation = OPEN_EXISTING;
-            desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+            desc.Init(path, "FileSystem");
             desc.m_FindHandle = findHandle;
             m_Handle = (unsigned long)m_Fs->OpenByDesc(&desc);
             if (m_Handle == 0xffffffff)
@@ -347,15 +340,7 @@ bool CUIImage::LoadTGA(char const* path)
 
     // A "FileSystem" rooted at tgaPath under DALib::g_Data.
     FileSystemDesc desc;
-    memset(&desc, 0, offsetof(FileSystemDesc, m_MemBuffer));
-    desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-    desc.m_ComponentName = "FileSystem";
-    desc.m_Path = GetIntroConfigState()->tgaPath.text;
-    desc.m_Access = GENERIC_READ;
-    desc.m_ShareMode = FILE_SHARE_READ;
-    desc.m_Creation = OPEN_EXISTING;
-    desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    desc.m_FindHandle = 0xffffffff;
+    desc.Init(GetIntroConfigState()->tgaPath.text, "FileSystem");
     IFileSystem* subFs = nullptr;
     if (DALib::g_Data->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                     reinterpret_cast<void**>(&subFs)) != 0)

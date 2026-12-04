@@ -46,19 +46,6 @@ static void UnlinkInstance(CImaInstance* inst)
     --g_ImaCount;
 }
 
-static void InitializeMaFileDesc(FileSystemDesc* desc, const char* name)
-{
-    std::memset(desc, 0, sizeof(*desc));
-    desc->m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-    desc->m_ComponentName = "FileSystem";
-    desc->m_Path = name;
-    desc->m_Access = GENERIC_READ;
-    desc->m_ShareMode = FILE_SHARE_READ;
-    desc->m_Creation = OPEN_EXISTING;
-    desc->m_Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
-    desc->m_FindHandle = 0xFFFFFFFF;
-}
-
 static void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
 {
     // FUN_06ec6a60: scalar reads commit only on success with four bytes;
@@ -66,7 +53,7 @@ static void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
     FileSystemDesc desc;
     unsigned long bytesRead;
     unsigned long scalar;
-    InitializeMaFileDesc(&desc, "MACount");
+    desc.Init("MACount", "FileSystem");
     int handle = fs->OpenByDesc(&desc);
     if (handle != -1)
     {
@@ -78,7 +65,7 @@ static void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
     if (block->count == 0)
         return;
 
-    InitializeMaFileDesc(&desc, "MAFlags");
+    desc.Init("MAFlags", "FileSystem");
     handle = fs->OpenByDesc(&desc);
     if (handle != -1)
     {
@@ -89,7 +76,7 @@ static void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
     }
 
     unsigned long deltaCount = block->count;
-    InitializeMaFileDesc(&desc, "MADeltas");
+    desc.Init("MADeltas", "FileSystem");
     handle = fs->OpenByDesc(&desc);
     if (handle != -1)
     {
@@ -110,7 +97,7 @@ static void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
     if (block->count <= 1)
         return;
     unsigned long keyCount = block->count - 1;
-    InitializeMaFileDesc(&desc, "MAKeys");
+    desc.Init("MAKeys", "FileSystem");
     handle = fs->OpenByDesc(&desc);
     if (handle == -1)
         return;
@@ -448,7 +435,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
 
     MatAnimLoadGroup* group = nullptr;
     WIN32_FIND_DATAA findData;
-    const int find = FileSystemFindFirst(fileSystem, "*.*", &findData);
+    const int find = fileSystem->FindFirst("*.*", &findData);
     if (find != -1)
     {
         do
@@ -461,7 +448,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
             CImaData* data = new CImaData();
             data->m_NameCRC = crc;
             FileSystemDesc desc;
-            InitializeMaFileDesc(&desc, childName);
+            desc.Init(childName, "FileSystem");
             desc.m_FindHandle = (unsigned long)find;
             IFileSystem* childFs = nullptr;
             const Genresult result = fs->CreateInstance(
@@ -484,7 +471,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
             data->Release();
             if (childFs != nullptr)
                 childFs->Release();
-        } while (FileSystemFindNext(fileSystem, find, &findData) != 0);
+        } while (fileSystem->FindNext((unsigned long)find, &findData) != 0);
     }
     // Retail calls OpenNode("..") after enumeration; there is no FindClose call.
     fs->OpenNode("..");

@@ -594,13 +594,13 @@ namespace Archetype
         char pathBuf[0x100];
         filesys->GetFileSysPath(pathBuf, 0x100);
         EngineArchetypeName name;
-        name.text = pathBuf;
+        name.name = pathBuf;
         name.crc = DACOM_CRC::GetCRC32(pathBuf);
         *engineIndex = DALib::g_Engine->FindArchetype(&name);
         if (*engineIndex == -1)
         {
             // Retail takes the CRC again.
-            name.text = pathBuf;
+            name.name = pathBuf;
             name.crc = DACOM_CRC::GetCRC32(pathBuf);
             *engineIndex = DALib::g_Engine->CreateArchetypeHandle(&name, filesys);
         }
@@ -614,25 +614,16 @@ namespace Archetype
         {
             // An engine-only request first tries the already-loaded archetype by its path.
             EngineArchetypeName name;
-            name.text = path;
+            name.name = path;
             name.crc = DACOM_CRC::GetCRC32(path);
             *engineIndex = DALib::g_Engine->FindArchetype(&name);
             if (*engineIndex != -1)
                 return true;
         }
 
-        // A 0x34-byte "FileSystem" descriptor with no implementation name: GENERIC_READ,
-        // FILE_SHARE_READ, OPEN_EXISTING, flags 0x8000080.
+        // A 0x34-byte "FileSystem" descriptor with no implementation name.
         FileSystemDesc desc;
-        memset(&desc, 0, sizeof(desc));
-        desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-        desc.m_ComponentName = "FileSystem";
-        desc.m_Path = path;
-        desc.m_Access = GENERIC_READ;
-        desc.m_ShareMode = FILE_SHARE_READ;
-        desc.m_Creation = OPEN_EXISTING;
-        desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        desc.m_FindHandle = 0xFFFFFFFF;
+        desc.Init(path, "FileSystem");
 
         IFileSystem* filesys = nullptr;
         if (DALib::g_Data->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&filesys)) != 0)

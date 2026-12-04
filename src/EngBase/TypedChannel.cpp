@@ -9,7 +9,6 @@
 #include "X86Math/X86Math.h"
 #include "EngBaseInternal.h"
 #include "Port/BitCast.h"
-#include "MathEngineCalls.h"
 #include "ReadFile/ReadFile.h"
 
 #include <cmath>
@@ -102,7 +101,7 @@ unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
     if (block != nullptr)
     {
         m_Orientation = block->rotation;
-        MathTransformMatrix(math, &xformed, &m_Orientation, &pos);
+        math->TransformMatrix(xformed, m_Orientation, pos);
         m_Delta.x = block->translation.x - xformed.x;
         m_Delta.y = block->translation.y - xformed.y;
         m_Delta.z = block->translation.z - xformed.z;
@@ -110,7 +109,7 @@ unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
     else
     {
         Matrix quatMatrix;
-        MathQuatToMatrix(math, &quatMatrix, &sample->quat);
+        math->QuaternionToMatrix(quatMatrix, sample->quat);
         Matrix transposed;
         transposed.e[0][0] = quatMatrix.e[0][0];
         transposed.e[0][1] = quatMatrix.e[1][0];
@@ -123,9 +122,9 @@ unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
         transposed.e[2][2] = quatMatrix.e[2][2];
         const Matrix* orient = g_AnimEngine->GetInstanceOrientation((InstanceIndex)instance);
         Matrix composed;
-        MathMulMatrix(math, &composed, orient, &transposed);
+        math->MulMatrix(composed, *orient, transposed);
         m_Orientation = composed;
-        MathTransformMatrix(math, &xformed, &m_Orientation, &pos);
+        math->TransformMatrix(xformed, m_Orientation, pos);
         const Vector* position = g_AnimEngine->GetInstancePosition((InstanceIndex)instance);
         m_Delta.x = position->x - xformed.x;
         m_Delta.y = position->y - xformed.y;
@@ -686,7 +685,7 @@ unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
     const double p2Scaled = p2 * (double)(m_Scale);
     Vector pos = {p0Scaled * m_TranslationScale, p1Scaled * m_TranslationScale, (float)(p2Scaled * (double)(m_TranslationScale))};
     Vector xformed;
-    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &m_Orientation, &pos);
+    Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, pos);
     m_Delta.x = target->x - xformed.x;
     m_Delta.y = target->y - xformed.y;
     m_Delta.z = target->z - xformed.z;
@@ -743,7 +742,7 @@ unsigned long CPosQuatTypedChannel::Apply(const float* left, const float* right,
         pos.z = (float)((double)(sample->pos.z) * factor);
         CI3DMathEngine* math = Acquire3DMathEngine();
         Vector xformed;
-        MathTransformMatrix(math, &xformed, &m_Orientation, &pos);
+        math->TransformMatrix(xformed, m_Orientation, pos);
         m_AppliedPos.x = xformed.x + m_Delta.x;
         m_AppliedPos.y = xformed.y + m_Delta.y;
         m_AppliedPos.z = xformed.z + m_Delta.z;
@@ -866,7 +865,7 @@ unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampl
                                            (double)alpha);
     *outSampledPos = {pose[0], pose[1], pose[2]};
     Vector xformed;
-    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &m_Orientation, outSampledPos);
+    Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, *outSampledPos);
     outPos->x = xformed.x + m_Delta.x;
     outPos->y = xformed.y + m_Delta.y;
     outPos->z = xformed.z + m_Delta.z;
@@ -888,7 +887,7 @@ void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const flo
     v.x = (float)((double)(v.x) * factor);
     v.y = (float)((double)(v.y) * factor);
     v.z = (float)((double)(v.z) * factor);
-    MathTransformMatrix(Acquire3DMathEngine(), xformed, &m_Orientation, &v);
+    Acquire3DMathEngine()->TransformMatrix(*xformed, m_Orientation, v);
 }
 
 // LAB_0661c320, the type-6 table's slot 0x34.
@@ -1011,7 +1010,7 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
     // A failed Sample leaves Step zero.
 
     Vector xformed;
-    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &m_Orientation, &step);
+    Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, step);
     *out = xformed;
     return (unsigned long)((size_t)out);
 }
@@ -1044,28 +1043,28 @@ unsigned long CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     transposed.e[2][1] = instanceOrient->e[1][2];
     transposed.e[2][2] = instanceOrient->e[2][2];
     Matrix r1;
-    MathMulMatrix(Acquire3DMathEngine(), &r1, orient, &transposed);
+    Acquire3DMathEngine()->MulMatrix(r1, *orient, transposed);
     Matrix r2;
-    MathMulMatrix(Acquire3DMathEngine(), &r2, &r1, &m_Orientation);
+    Acquire3DMathEngine()->MulMatrix(r2, r1, m_Orientation);
     Vector xformed;
-    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &m_Orientation, &pos);
+    Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, pos);
     Vector world;
     world.x = xformed.x + m_Delta.x;
     world.y = xformed.y + m_Delta.y;
     world.z = xformed.z + m_Delta.z;
-    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &r2, &pos);
+    Acquire3DMathEngine()->TransformMatrix(xformed, r2, pos);
     m_Delta.x = world.x - xformed.x;
     m_Delta.y = world.y - xformed.y;
     m_Delta.z = world.z - xformed.z;
     m_Orientation = r2;
-    MathTransformMatrix(Acquire3DMathEngine(), &xformed, &m_Orientation, &pos);
+    Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, pos);
     m_AppliedPos.x = xformed.x + m_Delta.x;
     m_AppliedPos.y = xformed.y + m_Delta.y;
     m_AppliedPos.z = xformed.z + m_Delta.z;
     Matrix quatMatrix;
-    MathQuatToMatrix(Acquire3DMathEngine(), &quatMatrix, &quat);
+    Acquire3DMathEngine()->QuaternionToMatrix(quatMatrix, quat);
     Matrix r3;
-    MathMulMatrix(Acquire3DMathEngine(), &r3, &r2, &quatMatrix);
+    Acquire3DMathEngine()->MulMatrix(r3, r2, quatMatrix);
     MathMatrixToQuat(Acquire3DMathEngine(), &m_AppliedQuat, &r3);
     return BitCast<unsigned long>(m_AppliedQuat.z);
 }

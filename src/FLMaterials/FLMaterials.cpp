@@ -5,6 +5,7 @@
 // Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp.
 
 #include "FLMaterialsInternal.h"
+#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
 #include "Port/TextOrEmpty.h"
 
 #include <cstdio>
@@ -33,67 +34,17 @@ void FlmVisibleCounterCopy(unsigned long* out3)
 
 void FlmFdump(int flags, const char* file, int line, const char* kind, const char* message)
 {
-    const char* format = "%s(%d) : ERROR:General:%s";
-    if (flags == FDUMP_TRACE1)
-        format = "%s(%d) : TRACE_1:General:%s";
-    else if (flags == FDUMP_NOTICE)
-        format = "%s(%d) : NOTICE:General:%s";
     (void)kind;
     if (g_Fdump != nullptr)
-        g_Fdump(flags, format, file != nullptr ? file : "FLMaterials.cpp", line,
-              TextOrEmpty(message));
+        FdumpAt(flags, file != nullptr ? file : "FLMaterials.cpp", line, TextOrEmpty(message));
 }
 
 namespace
 {
-    // The part every flmaterials component factory shares: retail's 0xC-byte object {vtable,
-    // reference count, registered name}. QueryInterface, AddRef and Release are one body for all
-    // 16 factory classes; each class adds only its CreateInstance.
-    class CComponentFactory : public IComponentFactory
-    {
-    public:
-        explicit CComponentFactory(const char* name) : m_RefCount(1), m_Name(name) {}
-
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-        {
-            // 066f44c0: the output pointer is mandatory.
-            *out = nullptr;
-            if (!Iids::Equal(iid, Iids::g_ComponentFactory))
-                return GR_INTERFACE_UNSUPPORTED;
-            *out = static_cast<IComponentFactory*>(this);
-            AddRef();
-            return GR_OK;
-        }
-
-        unsigned long DACOM_API AddRef() override
-        {
-            // 066f63f0.
-            m_RefCount += 1;
-            return m_RefCount;
-        }
-
-        unsigned long DACOM_API Release() override
-        {
-            // FUN_066f4500: saturates at zero. A factory has no destructor; the block is freed
-            // directly.
-            if (m_RefCount != 0)
-                --m_RefCount;
-            const unsigned long remaining = m_RefCount;
-            if (remaining == 0)
-            {
-                m_RefCount = 1;
-                ::operator delete(this);
-            }
-            return remaining;
-        }
-
-        const char* Name() const { return m_Name; }
-
-    protected:
-        unsigned long m_RefCount; // +4
-        const char* m_Name;       // +8  the registered component name
-    };
-    static_assert(sizeof(CComponentFactory) == 0xC, "a retail factory is 0xC bytes");
+    // The part every flmaterials component factory shares. QueryInterface (066f44c0), AddRef
+    // (066f63f0) and Release (FUN_066f4500) are one body for all 16 factory classes; each class
+    // adds only its CreateInstance.
+    using CComponentFactory = CDacomComponentFactory;
 
     // The fifteen material factory classes, one per material class. Each retail CreateInstance is
     // this body with the class's constructor inlined: Backdrop 066f10c0, Cloak 066f3680,
@@ -109,13 +60,13 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // Validate size and name, construct the object and its controller, then Slot22.
-            if (desc->size != sizeof(MaterialAggregateDesc))
+            if (desc->size != sizeof(AggDesc14))
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
             }
-            MaterialAggregateDesc* agg = reinterpret_cast<MaterialAggregateDesc*>(desc);
-            if (std::strcmp(agg->nameAt4, m_Name) != 0)
+            AggDesc14* agg = reinterpret_cast<AggDesc14*>(desc);
+            if (std::strcmp(agg->interfaceName, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -131,8 +82,8 @@ namespace
             const Genresult result = object->InitializeFromDescriptor(agg);
             if (result != GR_OK)
             {
-                if (agg->innerOutAtC != nullptr)
-                    *agg->innerOutAtC = nullptr;
+                if (agg->innerOut != nullptr)
+                    *agg->innerOut = nullptr;
                 object->ScalarDeletingDestructor(1);
                 *instance = nullptr;
                 return result;
@@ -157,7 +108,7 @@ namespace
                 return GR_INTERFACE_UNSUPPORTED;
             }
             AggDesc18* agg = reinterpret_cast<AggDesc18*>(desc);
-            if (std::strcmp(agg->name, m_Name) != 0)
+            if (std::strcmp(agg->interfaceName, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -176,7 +127,7 @@ namespace
             return false;
         ICOManager* manager = DACOM_Acquire();
         // Opaque priority token: keep const removal explicit.
-        manager->RegisterComponent(factory, factory->Name(), const_cast<void*>(g_RegisterPriority));
+        manager->RegisterComponent(factory, factory->m_Name, const_cast<void*>(g_RegisterPriority));
         factory->Release();
         return true;
     }

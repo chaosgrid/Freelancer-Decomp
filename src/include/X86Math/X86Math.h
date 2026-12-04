@@ -20,10 +20,10 @@
 // GR_INVALID_PARMS / GR_INTERFACE_UNSUPPORTED are DACOM-wide result codes (DACOM.h), not part
 // of this interface.
 
-struct MathDesc
+// The 3DMathEngine creation descriptor: size 0xC, "3DMathEngine", and an implementation id the
+// factory compares with its own, or null for any.
+struct MathDesc : Aggdesc
 {
-    unsigned long size;
-    const char* interfaceName;
     const char* implementation;
 };
 
@@ -86,4 +86,28 @@ inline Genresult I3DMathEngineQuatSlerpRaw(CI3DMathEngine* math, Quaternion& dst
     QuatSlerpSlot const slot =
         (*reinterpret_cast<QuatSlerpSlot const* const*>(math))[0x58 / sizeof(void*)];
     return slot(math, dst, a, b, bits);
+}
+
+// Creates a 3DMathEngine component through the component manager. Neither the manager nor the
+// result is tested; the out slot starts null. Retail inlines a copy into every module (rendcomp
+// FUN_06c34e60, engbase FUN_06628190, shading FUN_06ed0b10, flmaterials FUN_067006d0, rp8
+// FUN_06d5cd40, Deformable2 FUN_06600de0, alchemy FUN_0623e830, Common FUN_06391cf0, Server
+// FUN_06d5ff70, Content FUN_06fa8fa0, freelancer FUN_005b73e0); the callers keep their own caches.
+inline CI3DMathEngine* Create3DMathEngine()
+{
+    MathDesc desc;
+    desc.size = sizeof(MathDesc);
+    desc.interfaceName = "3DMathEngine";
+    desc.implementation = nullptr;
+    void* instance = nullptr;
+    DACOM_Acquire()->CreateInstance(&desc, &instance);
+    return static_cast<CI3DMathEngine*>(instance);
+}
+
+// The lazy cache retail writes out at its call sites: `if (cache == 0) cache = create(); use cache`.
+inline CI3DMathEngine* MathEngineCached(CI3DMathEngine*& cache)
+{
+    if (cache == nullptr)
+        cache = Create3DMathEngine();
+    return cache;
 }

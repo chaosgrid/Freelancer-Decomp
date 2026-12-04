@@ -45,24 +45,14 @@ void __cdecl SpacePopSetGcsClampEnabled(unsigned char enabledByte)
     ContentSetGcsClampEnabled(enabledByte);
 }
 
-CI3DMathEngine* __cdecl ContentAcquire3DMathEngine()
-{
-    // FUN_06fa8fa0.
-    MathDesc desc = { sizeof(MathDesc), "3DMathEngine", nullptr };
-    void* instance = nullptr;
-    ICOManager* manager = DACOM_Acquire();
-    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance);
-    return static_cast<CI3DMathEngine*>(instance);
-}
-
 // Deviation from retail (docs/deviations.md): retail keeps one lazily filled engine pointer
-// per source file, each filled by its own ContentAcquire3DMathEngine call the first time that file needs
-// it, and every user inlines the fetch. The port keeps one.
+// per source file, each filled by its own Create3DMathEngine call (FUN_06fa8fa0) the first time
+// that file needs it, and every user inlines the fetch. The port keeps one.
 CI3DMathEngine* ContentMathEngine()
 {
     static CI3DMathEngine* engine = nullptr;
     if (engine == nullptr)
-        engine = ContentAcquire3DMathEngine();
+        engine = Create3DMathEngine();
     return engine;
 }
 

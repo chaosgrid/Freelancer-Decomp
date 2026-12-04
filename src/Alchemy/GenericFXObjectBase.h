@@ -39,15 +39,8 @@
 // Appearances.cpp.
 namespace AlchemyImpl
 {
-    // The lookup key ITextureLibrary +0x30 (Slot12) takes: name + CRC, as
-    // the other modules' {Name, Crc} queries. The appearance texture path
-    // (FUN_06244b80 / FUN_06244df0) always passes the name "???"
-    // (DAT_06255804) and the descriptor's texture CRC.
-    struct FXTextureKey
-    {
-        const char* name;
-        unsigned long crc;
-    };
+    // The appearance texture path (FUN_06244b80 / FUN_06244df0) passes ITextureLibrary +0x30
+    // (Slot12) a NameKey with the name "???" (DAT_06255804) and the descriptor's texture CRC.
 
     // Retail ImpFxTexInfo (FDUMP path "...\Src\ALIL\ImpFxTexInfo.cpp"): the
     // texture state every billboard appearance embeds (node+0xb4; the beam
@@ -71,7 +64,7 @@ namespace AlchemyImpl
 
         FXTextureWrapper();                        // FUN_06244b20
         void ReleaseHandle();                       // FUN_06244b50
-        void SetTexture(const FXTextureKey* key);  // FUN_06244b80
+        void SetTexture(const NameKey* key);  // FUN_06244b80
         void Resolve();                             // FUN_06244df0
         void Advance(const float& dt);              // FUN_06244ef0
         void LookupFrame(int frameIndex, float* out); // FUN_06244f30
@@ -343,7 +336,7 @@ namespace AlchemyImpl
         // give it the class name (the creation descriptor's +4 name, hashed), then
         // Duration = set m_LifeSpan. A null descriptor FDUMPs "you should set DACOMDESC for
         // create FxNode" and skips the name.
-        Genresult InitializeFromFactory(const AggDesc8* desc);
+        Genresult InitializeFromFactory(const Aggdesc* desc);
 
         // Retail IFxEmitter+0x9C (this, appearance). One slot; last wins. No emit.
         Genresult DACOM_API AssociateAppearance(IDAComponent* appearance) override;

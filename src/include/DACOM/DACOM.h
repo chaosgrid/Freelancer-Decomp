@@ -15,6 +15,8 @@
 
 #include <windows.h>
 
+#include <cstring>
+
 #include "IIDs.h"  // every "1.11_*" interface id, in one place
 #include "FdumpSeverity.h"
 
@@ -42,21 +44,82 @@ struct IAggregateComponent : IDAComponent
     virtual Genresult DACOM_API Initialize() = 0; // +0x0C
 };
 
+// One entry of an aggregate's interface table: an interface id and the byte offset of its face
+// in the object, or, with INTERFACE_ENTRY_INDIRECT set, the offset of a pointer to the face. A
+// null iid ends the table.
+struct InterfaceEntry
+{
+    const char* iid;
+    unsigned long offset;
+};
+
+const unsigned long INTERFACE_ENTRY_INDIRECT = 0x80000000;
+
+// The QueryInterface walk over such a table: the first entry whose iid matches gives the face,
+// which is AddRef'd and stored in *out. A miss stores null and returns GR_INTERFACE_UNSUPPORTED.
+inline Genresult QueryInterfaceTable(void* object, const InterfaceEntry* table, const char* iid,
+                                     void** out)
+{
+    for (int index = 0; table[index].iid != nullptr; ++index)
+    {
+        if (std::strcmp(table[index].iid, iid) != 0)
+            continue;
+        unsigned char* const base = (unsigned char*)object;
+        const unsigned long offset = table[index].offset;
+        IDAComponent* face;
+        if ((offset & INTERFACE_ENTRY_INDIRECT) != 0)
+            face = *reinterpret_cast<IDAComponent**>(base + (offset & ~INTERFACE_ENTRY_INDIRECT));
+        else
+            face = reinterpret_cast<IDAComponent*>(base + offset);
+        face->AddRef();
+        *out = face;
+        return GR_OK;
+    }
+    *out = nullptr;
+    return GR_INTERFACE_UNSUPPORTED;
+}
+
+// The count step of the DACOM self-deleting Release: a non-zero count is decremented; when it
+// reaches 0 it is set back to 1, so that a Release during the object's teardown cannot reach 0
+// again, and the result is true: the caller destroys the object and returns 0. Otherwise the
+// caller returns the count.
+inline bool DacomReleaseReachesZero(unsigned long& refCount)
+{
+    if (refCount != 0)
+        --refCount;
+    if (refCount != 0)
+        return false;
+    refCount = 1;
+    return true;
+}
+
+// The DACOM creation descriptors. CreateInstance takes the 0x8 prefix; each factory tests `size`
+// and the name and reads the longer record it expects. The 0xC descriptor of the 3DMathEngine
+// component is MathDesc (X86Math/X86Math.h).
 struct Aggdesc
 {
     unsigned long size;
     const char* interfaceName;
 };
 
-// Aggregated factory descriptor: outerUnknown controls identity; InnerUnknown receives ownership.
-struct Faggdesc14
+// 0x14: an aggregated component. The outer component controls identity (null when the component
+// is not aggregated); innerOut receives the component's inner unknown.
+struct AggDesc14 : Aggdesc
 {
-    unsigned long size;
-    const char* nameAt4;
-    IDAComponent* outerUnknown;
-    IDAComponent** innerUnknown;
-    unsigned long Reserved10;
+    IDAComponent* outer;      // +0x08
+    IDAComponent** innerOut;  // +0x0C
+    const char* value;        // +0x10 a text for the component (a profile value or section), or null
 };
+static_assert(sizeof(AggDesc14) == 0x14, "aggregate descriptor is 0x14 bytes");
+
+// 0x18: an engine component. EngBase's load_engine_components (LAB_0661f930) builds it on the
+// stack for every engine component it creates from a profile line, with the line's value text in
+// `value`; the component factories check size == 0x18 and the name.
+struct AggDesc18 : AggDesc14
+{
+    IDAComponent* systemContainer;  // +0x14
+};
+static_assert(sizeof(AggDesc18) == 0x18, "engine aggregate descriptor is 0x18 bytes");
 
 // ICOManager::EnumerateComponents callback. Retail 065b24e0 calls it cdecl as
 // (factory, registration name, priority, context); a zero return stops the walk.
@@ -115,6 +178,15 @@ namespace DACOM_CRC
     int __cdecl CompareStringsI(const char* a, const char* b);
 }
 
+// A lookup key by name: the name and its DACOM_CRC::GetCRC32. The engine's archetype and
+// hardpoint lookups, the texture and material libraries (FindTextureByCRC, FindMaterialByCRC) and
+// RendComp's VMesh library take it; most of them read only the CRC at +4.
+struct NameKey
+{
+    const char* name;
+    unsigned long crc;
+};
+
 namespace LogStream
 {
     // ?LogEvent@LogStream@@YAXPBDMK@Z (dacom.dll export, dacom.def). freelancer.exe imports it
@@ -136,4 +208,11 @@ extern "C"
     Genresult __cdecl DACOM_GetVersion(unsigned int* major, unsigned int* minor,
                                        unsigned int* build);
     DACOM_LINK extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);  // retail: FDUMP
+}
+
+// FDUMP of one message with its source file and line, in the format of its severity
+// (FdumpFormat). The modules call FDUMP through the import with no null test.
+inline void FdumpAt(int severity, const char* file, int line, const char* message)
+{
+    g_Fdump(severity, FdumpFormat(severity), file, line, message);
 }

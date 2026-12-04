@@ -7,6 +7,7 @@
 #pragma once
 
 #include "AlchemyInternal.h"
+#include "DACOM/DacomInnerUnknown.h"
 #include "AlDrawContext.h"
 #include "AppearancePool.h"
 #include "Shared.h"
@@ -125,32 +126,19 @@ namespace AlchemyImpl
         }
 
     private:
-        class CInnerUnknown final : public IDAComponent
-        {
-        public:
-            explicit CInnerUnknown(CAlchemy* owner) : m_RefCount(1), m_Owner(owner) {}
-
-            Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-            unsigned long DACOM_API AddRef() override;
-            unsigned long DACOM_API Release() override;
-
-        private:
-            unsigned long m_RefCount;
-            CAlchemy* m_Owner;
-        };
+        friend class CDacomInnerUnknown<CAlchemy>;
+        // The inner unknown's QueryInterface and its destruction of the object at a count of 0.
+        Genresult NonDelegatingQueryInterface(const char* iid, void** out);
+        void DestroyFromInner();
 
         Genresult AcquirePipelineInterfaces(Aggdesc* desc);
         void BindInitFXNode();
-        IDAComponent* FindNodeEntry(unsigned long hash);
-        Genresult InsertNodeByName(const char* name, IDAComponent* node,
-                                  unsigned long* outHash = nullptr);
-        void ClearNodeList();
         // FUN_06202070: shared submit walk used by SubmitNode/SubmitChildNodes.
         void SubmitNodeChain(IDAComponent* node);
         // FUN_06201810 (thiscall, RET 8; used by UpdateNodes): A is the first argument.
         void WalkNodeChainFlagDispatch(void* a, IDAComponent* node);
 
-        CInnerUnknown m_Inner;
+        CDacomInnerUnknown<CAlchemy> m_Inner;
         IDAComponent* m_Controller;
         NodePrototypeRegistry m_NodeRegistry;
         IDAComponent* m_InitNode;

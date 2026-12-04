@@ -56,12 +56,12 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
         owner->m_InnerController->Release();
         owner->m_InnerController = nullptr;
     }
-    MaterialAggregateDesc desc = {};
+    AggDesc14 desc = {};
     desc.size = sizeof(desc);
-    desc.nameAt4 = (const char*)name;
-    desc.outerAt8 = this;
-    desc.innerOutAtC = (void**)(&owner->m_InnerController);
-    desc.extraAt10 = nullptr;
+    desc.interfaceName = (const char*)name;
+    desc.outer = this;
+    desc.innerOut = &owner->m_InnerController;
+    desc.value = nullptr;
     void* created = nullptr;
     const Genresult result = DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &created);
     if (result >= 0)
@@ -203,7 +203,7 @@ unsigned long DACOM_API CBatchedController::Release()
     return remaining;
 }
 
-Genresult CBatchedMaterial::InitializeFromDescriptor(MaterialAggregateDesc* desc)
+Genresult CBatchedMaterial::InitializeFromDescriptor(AggDesc14* desc)
 {
     // FUN_06eb3e80; the factory (06eb4530) calls it after publishing the controller.
     m_InnerController = nullptr;
@@ -212,11 +212,11 @@ Genresult CBatchedMaterial::InitializeFromDescriptor(MaterialAggregateDesc* desc
     return GR_OK;
 }
 
-void CBatchedMaterial::ConfigureAggregation(MaterialAggregateDesc* desc)
+void CBatchedMaterial::ConfigureAggregation(AggDesc14* desc)
 {
-    m_Outer = desc->outerAt8;
+    m_Outer = desc->outer;
     if (m_Outer != nullptr)
-        *desc->innerOutAtC = static_cast<IDAComponent*>(&m_Controller);
+        *desc->innerOut = static_cast<IDAComponent*>(&m_Controller);
 }
 
 Genresult DACOM_API CBatchedMaterial::QueryInterface(const char* iid, void** out)
@@ -336,7 +336,7 @@ Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, uns
         static CI3DMathEngine* gBatchedMathEngine = nullptr; // retail DAT_06ed56c8
         flags |= MATERIAL_SUBMIT_SORT_DEPTH;
         if (gBatchedMathEngine == nullptr)
-            gBatchedMathEngine = AcquireMathEngine();
+            gBatchedMathEngine = Create3DMathEngine(); // FUN_06ed0b10
         Vector transformed;
         gBatchedMathEngine->TransformXform(transformed, *view, *translation);
         const float depth = -transformed.z;

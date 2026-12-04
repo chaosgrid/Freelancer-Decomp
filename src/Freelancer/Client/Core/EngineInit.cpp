@@ -52,6 +52,7 @@
 #include "Interface/Win3DEngineSubmit.h"
 #include "Render/IRenderPipeline.h"
 #include "Resources/StringIDs.h"
+#include "X86Math/X86Math.h"  // Create3DMathEngine
 
 #include <float.h>
 #include <stdarg.h>
@@ -893,25 +894,9 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 
 // freelancer.exe FUN_005b73e0. The exe's own copy of the
 // 3DMathEngine acquire -- retail Common.dll has a separate, unexported one (FUN_06391cf0) and
-// does not export it, so each module defines the function Csys.h declares. Builds a
-// 0xC-byte descriptor {size 0xC, "3DMathEngine", 0} on the stack and calls
-// DACOM_Acquire()->CreateInstance (vtable +0x0C). No cache here: retail's callers keep their
-// own DAT_ statics. No null check on the manager, as retail.
+// does not export it, so each module defines the function Csys.h declares. No cache here:
+// retail's callers keep their own DAT_ statics.
 CI3DMathEngine* __cdecl Acquire3DMathEngine()
 {
-    struct MathEngineDesc
-    {
-        unsigned long size;
-        const char* name;
-        void* implementation;
-    };
-
-    MathEngineDesc desc;
-    desc.size = 0xC;
-    desc.name = "3DMathEngine";
-    desc.implementation = nullptr;
-
-    void* instance = nullptr;
-    DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance);
-    return static_cast<CI3DMathEngine*>(instance);
+    return Create3DMathEngine();
 }

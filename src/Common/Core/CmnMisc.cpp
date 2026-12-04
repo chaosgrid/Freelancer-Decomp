@@ -952,16 +952,8 @@ void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
 
     IFileSystem* filesys = DALib::g_Data;
     FileSystemDesc desc;
-    memset(&desc, 0, sizeof(desc));
-    desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-    desc.m_ComponentName = "FileSystem";
+    desc.Init(path, "FileSystem");
     desc.m_Implementation = implementation;
-    desc.m_Path = path;
-    desc.m_Access = GENERIC_READ;
-    desc.m_ShareMode = FILE_SHARE_READ;
-    desc.m_Creation = OPEN_EXISTING;
-    desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    desc.m_FindHandle = 0xFFFFFFFF;
 
     // +0x0C IComponentFactory::CreateInstance -- the FileSystem desc stands in for AGGDESC.
     filesys->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(out));

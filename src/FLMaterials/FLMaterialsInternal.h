@@ -58,9 +58,6 @@ extern IEngine* g_FlmEngineOuter;
 // Look up the root-instance fade value; leave Out untouched on a miss.
 bool FlmLookupIDValue(int id, void** out);
 
-// FUN_067006d0: uncached factory; the Nomad and camera callers own separate lazy caches.
-struct CI3DMathEngine;
-CI3DMathEngine* FlmCreateMathEngine();
 
 // The part every flmaterials material shares (retail 0x68 bytes, base vtable 06701428; the same
 // layout as Shading's material base). The fifteen material classes derive from it, add their
@@ -531,13 +528,13 @@ public:
 
     // Inlined into every retail CreateInstance (066f52cb in EngineGlow's): the controller is
     // installed before Slot22.
-    void ConfigureAggregation(MaterialAggregateDesc* desc)
+    void ConfigureAggregation(AggDesc14* desc)
     {
-        m_ControllingOuter = desc->outerAt8;
+        m_ControllingOuter = desc->outer;
         if (m_ControllingOuter == nullptr)
             m_ControllingOuter = &m_Inner;
         else
-            *desc->innerOutAtC = &m_Inner;
+            *desc->innerOut = &m_Inner;
     }
 
     void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override

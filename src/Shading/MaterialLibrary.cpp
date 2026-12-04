@@ -82,10 +82,10 @@ Genresult DACOM_API CFLibraryAggregate::Initialize()
     return m_Owner->InitializeBase(m_Owner->m_Outer);
 }
 
-Genresult CMaterialLibrary::InitializeFromDescriptor(const MaterialAggregateDesc* desc)
+Genresult CMaterialLibrary::InitializeFromDescriptor(const AggDesc14* desc)
 {
     // FUN_06ecbfb0: mandatory descriptor, copy +8 outer into library +40.
-    m_Outer = desc->outerAt8;
+    m_Outer = desc->outer;
     return GR_OK;
 }
 
@@ -239,35 +239,27 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
               "IFileSystem argument is NULL in MaterialLibrary::load_library");
         return (Genresult)-1;
     }
-    if (FileSystemOpenNode(files, "Material library") == 0)
+    if (files->OpenNode("Material library") == 0)
     {
         if (outGroupID != nullptr)
             *outGroupID = (unsigned long)-1;
         return (Genresult)-1;
     }
 
-    FileSystemDesc desc = {};
-    desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-    desc.m_ComponentName = "FileSystem";
-    desc.m_Path = "Material count";
-    desc.m_Access = GENERIC_READ;
-    desc.m_ShareMode = FILE_SHARE_READ;
-    desc.m_Creation = OPEN_EXISTING;
-    desc.m_Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
-    desc.m_FindHandle = 0xFFFFFFFF;
-    const int countHandle = FileSystemOpenByDesc(files, &desc);
+    FileSystemDesc desc;
+    desc.Init("Material count", "FileSystem");
+    const int countHandle = files->OpenByDesc(&desc);
     if (countHandle != -1)
     {
         unsigned long materialCount;
         unsigned long bytesRead;
-        FileSystemRead(files, (unsigned long)countHandle,
-                       &materialCount, 4, &bytesRead);
-        FileSystemClose(files, (unsigned long)countHandle);
+        files->Read((unsigned long)countHandle, &materialCount, 4, &bytesRead, 0);
+        files->CloseFile((unsigned long)countHandle);
     }
 
     std::vector<unsigned long> loadedMembers;
     WIN32_FIND_DATAA findData;
-    const int findHandle = FileSystemFindFirst(files, "*.*", &findData);
+    const int findHandle = files->FindFirst("*.*", &findData);
     if (findHandle != -1)
     {
         do
@@ -288,28 +280,27 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
                 }
                 continue;
             }
-            if (FileSystemOpenNode(files, childName) == 0)
+            if (files->OpenNode(childName) == 0)
                 continue;
 
             desc.m_Path = "Type";
-            const int typeHandle = FileSystemOpenByDesc(files, &desc);
+            const int typeHandle = files->OpenByDesc(&desc);
             char type[0x104];
             bool typeRead = false;
             if (typeHandle != -1)
             {
-                unsigned long size = FileSystemGetSize(files,
-                    (unsigned long)typeHandle);
+                unsigned long size = files->GetSize((unsigned long)typeHandle, 0);
                 if (size >= 0x103)
                     size = 0x103;
                 unsigned long bytesRead;
-                const int readResult = FileSystemRead(files,
-                    (unsigned long)typeHandle, type, size, &bytesRead);
+                const int readResult =
+                    files->Read((unsigned long)typeHandle, type, size, &bytesRead, 0);
                 if (readResult != 0 && bytesRead == size)
                 {
                     type[bytesRead] = '\0';
                     typeRead = true;
                 }
-                FileSystemClose(files, (unsigned long)typeHandle);
+                files->CloseFile((unsigned long)typeHandle);
             }
             if (typeRead)
             {
@@ -339,12 +330,12 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
                     }
                 }
             }
-            FileSystemOpenNode(files, "..");
+            files->OpenNode("..");
         }
-        while (FileSystemFindNext(files, findHandle, &findData) != 0);
-        FileSystemFindClose(files, findHandle);
+        while (files->FindNext((unsigned long)findHandle, &findData) != 0);
+        files->FindClose((unsigned long)findHandle);
     }
-    FileSystemOpenNode(files, "..");
+    files->OpenNode("..");
     if (outGroupID == nullptr)
         return GR_OK;
 
@@ -935,12 +926,12 @@ MaterialLibraryRecord* CMaterialLibrary::CreateGenericRecord(const char* name, c
         RemapType(nameCopy, typeCopy, (void*)0x104, selectedType) < 0)
         std::strcpy(selectedType, typeCopy);
 
-    MaterialAggregateDesc desc = {};
+    AggDesc14 desc = {};
     IDAComponent* inner;
     desc.size = sizeof(desc);
-    desc.nameAt4 = selectedType;
-    desc.outerAt8 = aggregateOuter;
-    desc.innerOutAtC = (void**)&inner;
+    desc.interfaceName = selectedType;
+    desc.outer = aggregateOuter;
+    desc.innerOut = &inner;
     IDAComponent* created = nullptr;
     IMaterial* material = nullptr;
     MaterialLibraryRecord* record = nullptr;
@@ -1011,12 +1002,12 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
     if (!wrap)
         return CreateGenericRecord(nameCopy, selectedType, 0, aggregateOuter);
 
-    MaterialAggregateDesc desc = {};
+    AggDesc14 desc = {};
     IDAComponent* inner;
     desc.size = sizeof(desc);
-    desc.nameAt4 = "BatchedMaterial";
-    desc.outerAt8 = aggregateOuter;
-    desc.innerOutAtC = (void**)&inner;
+    desc.interfaceName = "BatchedMaterial";
+    desc.outer = aggregateOuter;
+    desc.innerOut = &inner;
     IDAComponent* created = nullptr;
     IMaterial* material = nullptr;
     IBatchedMaterial* batched = nullptr;

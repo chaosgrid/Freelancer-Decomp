@@ -9,6 +9,7 @@
 
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/PixelFormat.h"
 #include "X86Math/X86Math.h"
 #include "LuaProfile/LuaProfile.h"
 #include "Shading/Shading.h"
@@ -67,31 +68,22 @@ inline Genresult PipeGetTextureFormat(IRenderPipeline* pipeline, unsigned long h
     return pipeline->GetTextureFormat((void*)handle, outFormat);
 }
 
-static const unsigned long g_PixelFormatAlphaBits[15] = {
-    0, 0, 0, 0, 0, 4, 1, 8, 0, 0, 1, 0, 0, 0, 0};
-static const unsigned char g_PixelFormatHasAlpha[15] = {0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1};
 static const int DXT_FORMAT_INDEX_MIN = TEXTURE_FORMAT_DXT1;
 static const int DXT_FORMAT_INDEX_MAX = TEXTURE_FORMAT_DXT5;
-static const int PIXEL_FORMAT_FOUR_CC_COUNT = 22;
-// DAT_06ed51d8 — FUN_06ed0b50 / FUN_06ed0b80 (ids 9…21).
-static const unsigned long g_PixelFormatFourCc[22] = {
-    D3DFMT_UNKNOWN, D3DFMT_P8, D3DFMT_R8G8B8, D3DFMT_R5G6B5, D3DFMT_X1R5G5B5, D3DFMT_A4R4G4B4,
-    D3DFMT_A1R5G5B5, D3DFMT_A8R8G8B8, D3DFMT_X8R8G8B8, D3DFMT_UNKNOWN, D3DFMT_DXT1, D3DFMT_DXT2,
-    D3DFMT_DXT3, D3DFMT_DXT4, D3DFMT_DXT5, 0x504F4144u, 0x544F4144u, 0x41414144u, 0x4C414144u,
-    0x31414144u, 0x34414144u, 0x38414144u};
-
+// The alpha width and the has-alpha byte of a format id's descriptor (Render/PixelFormat.h). Unlike
+// PixelFormatGetDesc these also send a negative id to descriptor 0.
 inline unsigned long PixelFormatAlphaBits(int formatIndex)
 {
     if (formatIndex < 0 || formatIndex > TEXTURE_FORMAT_DXT5)
-        return g_PixelFormatAlphaBits[0];
-    return g_PixelFormatAlphaBits[formatIndex];
+        return PixelFormatGetDesc(0)->alpha.bits;
+    return PixelFormatGetDesc(formatIndex)->alpha.bits;
 }
 
 inline unsigned char PixelFormatHasAlpha(int formatIndex)
 {
     if (formatIndex < 0 || formatIndex > TEXTURE_FORMAT_DXT5)
-        return g_PixelFormatHasAlpha[0];
-    return g_PixelFormatHasAlpha[formatIndex];
+        return (unsigned char)PixelFormatGetDesc(0)->hasAlpha;
+    return (unsigned char)PixelFormatGetDesc(formatIndex)->hasAlpha;
 }
 
 inline void PipeSetTss(IRenderPipeline* pipeline, unsigned long stage, unsigned long type,
@@ -107,116 +99,6 @@ inline void PipeSetTexture(IRenderPipeline* pipeline, unsigned long stage, unsig
     if (pipeline != nullptr)
         pipeline->SetTextureStageTexture((int)stage,
                                          (void*)handle);
-}
-
-// FUN_06eb5940
-inline unsigned long FvfPosSize(unsigned long fvf)
-{
-    const unsigned char bits = (unsigned char)fvf;
-    if ((bits & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-        return 0x1C;
-    if ((bits & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-        return 0x10;
-    if ((bits & D3DFVF_XYZ) == D3DFVF_XYZ)
-        return 0xC;
-    return 0;
-}
-
-// FUN_06eb5980
-inline unsigned long FvfColorSize(unsigned long fvf)
-{
-    unsigned long size = 0;
-    if ((fvf & D3DFVF_DIFFUSE) != 0)
-        size = 4;
-    if ((fvf & D3DFVF_SPECULAR) != 0)
-        size += 4;
-    return size;
-}
-
-// FUN_06eb3310
-inline unsigned long FvfTexSize(unsigned long fvf)
-{
-    unsigned long size = 0;
-    unsigned long remaining = (fvf >> 8) & 0xF;
-    unsigned char shift = 0x10;
-    while (remaining != 0)
-    {
-        switch ((fvf >> (shift & 0x1F)) & 3)
-        {
-        case D3DFVF_TEXTUREFORMAT2:
-            size += 8;
-            break;
-        case D3DFVF_TEXTUREFORMAT3:
-            size += 0xC;
-            break;
-        case D3DFVF_TEXTUREFORMAT4:
-            size += 0x10;
-            break;
-        case D3DFVF_TEXTUREFORMAT1:
-            size += 4;
-            break;
-        }
-        shift = (unsigned char)(shift + 2);
-        remaining -= 1;
-    }
-    return size;
-}
-
-inline unsigned long FvfNormalSize(unsigned long fvf)
-{
-    if ((fvf & D3DFVF_NORMAL) != 0)
-        return 0xC;
-    return 0;
-}
-
-inline int FileSystemOpenNode(IFileSystem* fileSystem, const char* name)
-{
-    return fileSystem->OpenNode(name);
-}
-
-inline int FileSystemClose(IFileSystem* fileSystem, unsigned long handle)
-{
-    return (fileSystem != nullptr) ? fileSystem->CloseFile(handle) : 0;
-}
-
-inline int FileSystemRead(IFileSystem* fileSystem, unsigned long handle, void* buffer,
-                          unsigned long size, unsigned long* bytesRead)
-{
-    return (fileSystem != nullptr) ? fileSystem->Read(handle, buffer, size, bytesRead, 0) : 0;
-}
-
-inline unsigned long FileSystemGetSize(IFileSystem* fileSystem, unsigned long handle)
-{
-    return (fileSystem != nullptr) ? fileSystem->GetSize(handle, 0) : 0;
-}
-
-inline int FileSystemFindFirst(IFileSystem* fileSystem, const char* pattern,
-                               WIN32_FIND_DATAA* findData)
-{
-    if (fileSystem == nullptr)
-        return -1;
-    return fileSystem->FindFirst(pattern,
-                              findData);
-}
-
-inline int FileSystemFindNext(IFileSystem* fileSystem, int handle, WIN32_FIND_DATAA* findData)
-{
-    if (fileSystem == nullptr)
-        return 0;
-    return fileSystem->FindNext((unsigned long)handle,
-                              findData);
-}
-
-inline int FileSystemFindClose(IFileSystem* fileSystem, int handle)
-{
-    return (fileSystem != nullptr) ? fileSystem->FindClose((unsigned long)handle) : 0;
-}
-
-inline int FileSystemOpenByDesc(IFileSystem* fileSystem, FileSystemDesc* desc)
-{
-    if (fileSystem == nullptr)
-        return -1;
-    return fileSystem->OpenByDesc(desc);
 }
 
 
@@ -247,54 +129,22 @@ inline void ApplyStateTable(IRenderPipeline* pipeline, const unsigned long* tabl
     }
 }
 
-struct SystemAggDesc
-{
-    unsigned long size;
-    const char* name;
-    IDAComponent* outer;
-    IDAComponent** innerOut;
-    const char* extra;
-};
-
-// Shared ReadFile descriptor; Size selects its DOS/UTF prefix.
-inline void InitializeShadingFileDesc(FileSystemDesc* desc, const char* path,
-                                      const char* componentName = "FileSystem")
-{
-    std::memset(desc, 0, sizeof(*desc));
-    desc->m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-    desc->m_ComponentName = componentName;
-    desc->m_Path = path;
-    desc->m_Access = GENERIC_READ;
-    desc->m_ShareMode = FILE_SHARE_READ;
-    desc->m_Creation = OPEN_EXISTING;
-    desc->m_Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
-    desc->m_FindHandle = 0xFFFFFFFF;
-}
-
 inline bool ReadNamedBytes(IFileSystem* fileSystem, const char* name, void* buffer, unsigned long size)
 {
     if (fileSystem == nullptr || name == nullptr || buffer == nullptr)
         return false;
     FileSystemDesc desc;
-    InitializeShadingFileDesc(&desc, name);
-    const int handle = FileSystemOpenByDesc(fileSystem, &desc);
+    desc.Init(name, "FileSystem");
+    const int handle = fileSystem->OpenByDesc(&desc);
     if (handle == -1)
         return false;
     unsigned long bytesRead = 0;
     const int readOk =
-        FileSystemRead(fileSystem, (unsigned long)handle, buffer, size, &bytesRead);
-    FileSystemClose(fileSystem, (unsigned long)handle);
+        fileSystem->Read((unsigned long)handle, buffer, size, &bytesRead, 0);
+    fileSystem->CloseFile((unsigned long)handle);
     // FUN_06eb3450 treats a zero Read result as failure even when the requested
     // byte count is reported.
     return readOk != 0 && bytesRead == size;
-}
-
-inline int FileSystemWrite(IFileSystem* fileSystem, unsigned long handle, const void* buffer,
-                           unsigned long size, unsigned long* bytesWritten)
-{
-    if (fileSystem == nullptr)
-        return 0;
-    return fileSystem->Write(handle, buffer, size, bytesWritten, nullptr);
 }
 
 inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const void* buffer,
@@ -303,17 +153,16 @@ inline bool WriteNamedBytes(IFileSystem* fileSystem, const char* name, const voi
     if (fileSystem == nullptr || name == nullptr || buffer == nullptr)
         return false;
     FileSystemDesc desc;
-    InitializeShadingFileDesc(&desc, name);
+    desc.Init(name, "FileSystem");
     desc.m_Implementation = "UTF";
     desc.m_Access = GENERIC_READ | GENERIC_WRITE;
     desc.m_Creation = CREATE_ALWAYS;
-    const int handle = FileSystemOpenByDesc(fileSystem, &desc);
+    const int handle = fileSystem->OpenByDesc(&desc);
     if (handle == -1)
         return false;
     unsigned long bytesWritten = 0;
-    const int writeOk = FileSystemWrite(fileSystem, (unsigned long)handle, buffer,
-                                        size, &bytesWritten);
-    FileSystemClose(fileSystem, (unsigned long)handle);
+    const int writeOk = fileSystem->Write((unsigned long)handle, buffer, size, &bytesWritten, nullptr);
+    fileSystem->CloseFile((unsigned long)handle);
     return writeOk != 0 && bytesWritten == size;
 }
 
@@ -477,16 +326,3 @@ class CMaterialAnimation;
 
 void RegisterShadingComponents();
 
-// Shared by Material.cpp and BatchedMaterial.cpp.
-static CI3DMathEngine* AcquireMathEngine()
-{
-    // FUN_06ed0b10 creates on every call; each caller owns its lazy global.
-    MathDesc desc;
-    desc.size = sizeof(desc);
-    desc.interfaceName = "3DMathEngine";
-    desc.implementation = nullptr;
-    void* created;
-    ICOManager* manager = DACOM_Acquire();
-    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &created);
-    return static_cast<CI3DMathEngine*>(created);
-}

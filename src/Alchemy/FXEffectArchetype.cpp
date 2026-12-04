@@ -28,15 +28,10 @@ namespace AlchemyImpl
         // FUN_06222900: the decrement saturates at 0, and the count (+0x48) is set back to
         // 1 before teardown (FUN_06222c50) and operator delete, so a reentrant
         // AddRef/Release during teardown does not see 0.
-        if (m_RefCount != 0)
-            --m_RefCount;
-        if (m_RefCount == 0)
-        {
-            m_RefCount = 1;
-            delete this;
-            return 0;
-        }
-        return m_RefCount;
+        if (!DacomReleaseReachesZero(m_RefCount))
+            return m_RefCount;
+        delete this;
+        return 0;
     }
 
     Genresult DACOM_API CFXEffectArchetype::ResetRecords()

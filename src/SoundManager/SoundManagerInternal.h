@@ -11,6 +11,7 @@
 #include "DACOM/DACOM.h"
 #include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
 #include "SoundManager/SoundManager.h"
+#include "SoundManager/AcmMp3Driver.h"   // RiffDwordChunk, AcmDriverSearch
 #include "LuaProfile/LuaProfile.h"
 #include "SDK/DSound8.h"
 #include <mmreg.h>
@@ -29,9 +30,6 @@ static const char g_RetailSource[] =
 // .data:06eeadd4 - the statically linked WavLib (FDUMP sites 06ee867d, 8812, 883f, 88f8).
 static const char g_WavLibSource[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\WavLib\\wavlib.cpp";
-static const char g_FdumpErrorFmt[] = "%s(%d) : ERROR:General:%s";
-static const char g_FdumpWarningFmt[] = "%s(%d) : WARNING:General:%s";
-static const char g_FdumpNoticeFmt[] = "%s(%d) : NOTICE:General:%s";
 
 // Retail DAT_06ee91cc / 06ee91bc / 06ee91ac — last word E5 60, not SDK A7 70.
 static const GUID CLSID_DIRECT_SOUND = {
@@ -54,16 +52,6 @@ static const GUID DS_PROP_SET_EAX20_LISTENER = {
 static const GUID DS_PROP_SET_EAX20_BUFFER = {
     0x4A4E6FC1, 0xC341, 0x11D1, {0xB7, 0x3A, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 
-// A WAVE chunk whose payload is one dword, as the WavLib reader (FUN_06ee8960) reads it:
-// 'fact' (the sample count, taken when cb >= 4) and 'trim' (taken when cb == 4).
-struct RiffDwordChunk
-{
-    RIFFCHUNK header;   // +0x00
-    DWORD value;        // +0x08
-};
-static_assert(offsetof(RiffDwordChunk, value) == 8, "dword chunk Value");
-static_assert(sizeof(RiffDwordChunk) == 0xC, "dword chunk 0xC");
-
 // The PCM descriptor ISoundManager::CreateArchetypeFromSource reads (LAB_06ee2dc0) and hands
 // to CSoundArchetype::FillFromPcm. +0x10 is not read; nothing past +0x1C is.
 struct SoundPcmSource
@@ -80,16 +68,6 @@ static_assert(offsetof(SoundPcmSource, loopStart) == 0x08, "pcm source LoopStart
 static_assert(offsetof(SoundPcmSource, loopEnd) == 0x0C, "pcm source LoopEnd");
 static_assert(offsetof(SoundPcmSource, byteCount) == 0x14, "pcm source ByteCount");
 static_assert(offsetof(SoundPcmSource, samples) == 0x18, "pcm source Samples");
-
-// AGGDESC 0x14 for this factory (same layout as SystemContainer children).
-struct SoundAggDesc
-{
-    unsigned long size;
-    const char* name;
-    IDAComponent* outer;
-    IDAComponent** innerOut;
-    const char* extra;
-};
 
 // Nested vtbl @ object +0x08 — not in the aggregator QI table. Slot 3 binds IProfileParser.
 struct ISoundManagerParserBind : IDAComponent
@@ -298,7 +276,7 @@ public:
     Genresult DACOM_API GetInstanceStatus(int index, void* out) override;
     Genresult DACOM_API BindParser() override;
 
-    void BindOuter(SoundAggDesc* desc);
+    void BindOuter(AggDesc14* desc);
     Genresult CreateDirectSound(); // FUN_06ee5730
     void DumpDeviceNotices();      // FUN_06ee5b20
     void ApplyListener();          // FUN_06ee6d50

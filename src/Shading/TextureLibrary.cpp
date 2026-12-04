@@ -211,70 +211,25 @@ namespace
 
     int FourCcToFormatID(unsigned long fourCc)
     {
-        // FUN_06ed0b80: scan DAT_06ed51d8 ids 9…0x15, miss → 0.
-        for (int index = 9; index < PIXEL_FORMAT_FOUR_CC_COUNT; ++index)
+        // FUN_06ed0b80: scan DAT_06ed51d8 (PixelFormatGetD3DFormats) ids 9…0x15, miss → 0.
+        const unsigned long* const formats = PixelFormatGetD3DFormats();
+        for (int index = 9; index < 0x16; ++index)
         {
-            if (g_PixelFormatFourCc[index] == fourCc)
+            if (formats[index] == fourCc)
                 return index;
         }
         return 0;
     }
 
-    struct TextureFormatChannel
-    {
-        unsigned long bitCount;
-        unsigned long mask;
-        unsigned long shift;
-        unsigned long expansionShift;
-    };
-
-    // Full private DAT_06ed5230 record, including masks and shifts. This is
-    // texture conversion data, not a VC6 container or a cross-DLL structure.
-    struct TextureFormatDescriptor
-    {
-        unsigned long id;
-        unsigned long bitsPerPixel;
-        TextureFormatChannel red;
-        TextureFormatChannel green;
-        TextureFormatChannel blue;
-        TextureFormatChannel alpha;
-        unsigned char hasAlpha;
-    };
-    static_assert(sizeof(TextureFormatDescriptor) == 0x4c, "Texture format descriptor");
-
-    const TextureFormatDescriptor g_TextureFormatDescriptors[15] =
-    {
-        {0u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0},
-        {1u, 8u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0},
-        {2u, 24u, {8u, 16711680u, 16u, 0u}, {8u, 65280u, 8u, 0u}, {8u, 255u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0},
-        {3u, 16u, {5u, 63488u, 11u, 3u}, {6u, 2016u, 5u, 2u}, {5u, 31u, 0u, 3u}, {0u, 0u, 0u, 0u}, 0},
-        {4u, 16u, {5u, 31744u, 10u, 3u}, {5u, 992u, 5u, 3u}, {5u, 31u, 0u, 3u}, {0u, 0u, 0u, 0u}, 0},
-        {5u, 16u, {4u, 3840u, 8u, 4u}, {4u, 240u, 4u, 4u}, {4u, 15u, 0u, 4u}, {4u, 61440u, 12u, 4u}, 1},
-        {6u, 16u, {5u, 31744u, 10u, 3u}, {5u, 992u, 5u, 3u}, {5u, 31u, 0u, 3u}, {1u, 32768u, 15u, 7u}, 1},
-        {7u, 32u, {8u, 16711680u, 16u, 0u}, {8u, 65280u, 8u, 0u}, {8u, 255u, 0u, 0u}, {8u, 4278190080u, 24u, 0u}, 1},
-        {8u, 32u, {8u, 16711680u, 16u, 0u}, {8u, 65280u, 8u, 0u}, {8u, 255u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0},
-        {9u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0},
-        {10u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {1u, 0u, 0u, 0u}, 1},
-        {11u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1},
-        {12u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1},
-        {13u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1},
-        {14u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1},
-    };
-
-    const TextureFormatDescriptor* GetTextureFormatDescriptor(int formatID)
-    {
-        // FUN_06ed0ba0: signed upper bound only; negative ids are not guarded.
-        return &g_TextureFormatDescriptors[formatID > TEXTURE_FORMAT_DXT5 ? 0 : formatID];
-    }
-
     void PixelFormatMatchFields(int formatID, unsigned long* out)
     {
-        const TextureFormatDescriptor* descriptor = GetTextureFormatDescriptor(formatID);
-        out[0] = descriptor->bitsPerPixel;
-        out[1] = descriptor->red.bitCount;
-        out[2] = descriptor->green.bitCount;
-        out[3] = descriptor->blue.bitCount;
-        out[4] = descriptor->alpha.bitCount;
+        // DAT_06ed5230 through FUN_06ed0ba0.
+        const PixelFormatDesc* descriptor = PixelFormatGetDesc(formatID);
+        out[0] = descriptor->bpp;
+        out[1] = descriptor->red.bits;
+        out[2] = descriptor->green.bits;
+        out[3] = descriptor->blue.bits;
+        out[4] = descriptor->alpha.bits;
     }
 
     bool FormatMapRowMatches(const TextureFormatMap& row, int srcID)
@@ -316,30 +271,6 @@ namespace
         return (unsigned short)(bytes[offset] | (bytes[offset + 1] << 8));
     }
 
-    bool MatchSourcePixelFormat(unsigned long* outFormat, unsigned long bits,
-                                unsigned long red, unsigned long green, unsigned long blue,
-                                unsigned long alpha)
-    {
-        // FUN_06ed0bc0: nine physical descriptors, independent of profile remaps.
-        // Retail compares Blue with the red channel's bit count (06ed0c0c); the port compares it
-        // with the blue count. Red and blue counts are equal in all nine descriptors, so the
-        // result is the same for every request.
-        for (int index = 0; index < 9; ++index)
-        {
-            const TextureFormatDescriptor* descriptor = GetTextureFormatDescriptor(index);
-            if (bits == descriptor->bitsPerPixel &&
-                (unsigned long)(alpha != 0) == descriptor->hasAlpha &&
-                red == descriptor->red.bitCount && green == descriptor->green.bitCount &&
-                blue == descriptor->blue.bitCount && alpha == descriptor->alpha.bitCount)
-            {
-                *outFormat = index;
-                return true;
-            }
-        }
-        *outFormat = 0; // FUN_06ed0b60(D3DFMT_UNKNOWN).
-        return false;
-    }
-
     // TGA header: image type (byte 2, bit 3 = run-length coded) and image descriptor (byte 17).
     enum TGAImageType
     {
@@ -353,14 +284,14 @@ namespace
     {
         const unsigned char type = blob[2] & 7;
         if (type == TGA_COLOR_MAPPED && blob[1] == 1)
-            return MatchSourcePixelFormat(outFormat, 8, 0, 0, 0, 0);
+            return PixelFormatFind(outFormat, 8, 0, 0, 0, 0);
         if (blob[16] == 16)
-            return MatchSourcePixelFormat(outFormat, 16, 5, 5, 5, 0);
+            return PixelFormatFind(outFormat, 16, 5, 5, 5, 0);
         if (type == TGA_GRAYSCALE)
-            return MatchSourcePixelFormat(outFormat, 8, 8, 0, 0, 0);
+            return PixelFormatFind(outFormat, 8, 8, 0, 0, 0);
         const unsigned char bits = type == TGA_COLOR_MAPPED ? blob[7] : blob[16];
-        return bits == 32 ? MatchSourcePixelFormat(outFormat, 32, 8, 8, 8, 8)
-                          : MatchSourcePixelFormat(outFormat, 24, 8, 8, 8, 0);
+        return bits == 32 ? PixelFormatFind(outFormat, 32, 8, 8, 8, 8)
+                          : PixelFormatFind(outFormat, 24, 8, 8, 8, 0);
     }
 
     bool IsTGAHeaderSupported(const unsigned char* blob)
@@ -392,7 +323,7 @@ namespace
         }
         const int width = (short)ReadU16(blob, 12);
         const int height = (short)ReadU16(blob, 14);
-        const unsigned long pitch = ((GetTextureFormatDescriptor(*outFormat)->bitsPerPixel + 7) >> 3) * width;
+        const unsigned long pitch = ((PixelFormatGetDesc(*outFormat)->bpp + 7) >> 3) * width;
         unsigned char* pixels = new unsigned char[height * pitch];
         *outPixels = pixels;
         const unsigned char* source = blob + blob[0] + 18;
@@ -778,7 +709,7 @@ CTextureLibrary::~CTextureLibrary()
     m_GroupRecords.clear();
 }
 
-Genresult CTextureLibrary::InitializeFromDescriptor(const SystemAggDesc* desc)
+Genresult CTextureLibrary::InitializeFromDescriptor(const AggDesc14* desc)
 {
     // FUN_06ec0bc0: no QI, allocation or aggregate Initialize call.
     m_AggregateOwner = desc->outer;
@@ -807,15 +738,8 @@ namespace
 {
     FileSystemDesc MakeTextureDescriptor(const char* name)
     {
-        FileSystemDesc desc = {};
-        desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-        desc.m_ComponentName = "FileSystem";
-        desc.m_Path = name;
-        desc.m_Access = GENERIC_READ;
-        desc.m_ShareMode = FILE_SHARE_READ;
-        desc.m_Creation = OPEN_EXISTING;
-        desc.m_Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
-        desc.m_FindHandle = 0xffffffff;
+        FileSystemDesc desc;
+        desc.Init(name, "FileSystem");
         return desc;
     }
 
@@ -986,15 +910,6 @@ namespace
               line, message);
     }
 
-    unsigned long D3DFormatToTextureFormat(unsigned long format)
-    {
-        // FUN_06ed0b60 searches all 22 entries, including ordinary RGB formats.
-        for (int index = 0; index < PIXEL_FORMAT_FOUR_CC_COUNT; ++index)
-            if (g_PixelFormatFourCc[index] == format)
-                return index;
-        return 0;
-    }
-
     unsigned long RoundTexturePowerOfTwo(unsigned long value)
     {
         if ((value & (value - 1)) == 0)
@@ -1077,7 +992,7 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
         TextureDDSWarning(0x215, "load_dds_mips: %s: couldnt load dds info!", name);
         return GR_GENERIC;
     }
-    unsigned long sourceFormat = D3DFormatToTextureFormat(info.Format);
+    unsigned long sourceFormat = (unsigned long)PixelFormatFromD3D(info.Format);
     const unsigned long* header = (const unsigned long*)map.view;
     const bool pitchFlag = (header[2] & SHADING_DDSD_PITCH) != 0;
     unsigned long minimumBlock = 1;
@@ -1109,7 +1024,7 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
     unsigned long destinationWidth;
     unsigned long destinationHeight;
     SelectTextureDimensions(width, height, &destinationWidth, &destinationHeight);
-    unsigned long targetFormat = D3DFormatToTextureFormat(0);
+    unsigned long targetFormat = (unsigned long)PixelFormatFromD3D(0);
     PickGPUFormat(&sourceFormat, &targetFormat);
     unsigned int gpuFormat = targetFormat;
     void* handle = nullptr;
@@ -1307,7 +1222,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
         DecodeTGATexture(blob, &uploadFormat, palette, &pixels);
         const int width = (short)ReadU16(blob, 12);
         const int height = (short)ReadU16(blob, 14);
-        const unsigned long pitch = ((GetTextureFormatDescriptor(uploadFormat)->bitsPerPixel + 7) >> 3) * width;
+        const unsigned long pitch = ((PixelFormatGetDesc(uploadFormat)->bpp + 7) >> 3) * width;
         unsigned int format = uploadFormat;
         const Genresult result = m_Pipeline->SetTextureLevelData(handle, level, width, height, pitch,
             &format, pixels, nullptr, uploadFormat == TEXTURE_FORMAT_P8 ? palette : nullptr);
@@ -1563,7 +1478,7 @@ Genresult DACOM_API CTextureLibrary::GetTextureFrame(void* tex, int frame, unsig
 Genresult DACOM_API CTextureLibrary::FindTextureByCRC(void* query, void** outTex)
 {
     // LAB_06ec2810: CRC at Query+4, looked up in the name tree (+0x54, FUN_06ecaa00).
-    const unsigned long crc = static_cast<const TextureQuery*>(query)->crc;
+    const unsigned long crc = static_cast<const NameKey*>(query)->crc;
     TextureEntry* entry = FindEntryByCRC(crc);
     if (entry == nullptr)
         return GR_GENERIC;

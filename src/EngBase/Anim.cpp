@@ -25,7 +25,7 @@ static EngineInstance* AnimEngineFindInstanceByName(EngineInstance* from, const 
     EngineInstance* const invalid =
         reinterpret_cast<EngineInstance*>((ptrdiff_t)(-1));
     ArchetypeName out;
-    const char* text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)from)->text;
+    const char* text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)from)->name;
     if (text == nullptr)
         text = "";
     if (std::strcmp(text, name) == 0)
@@ -34,7 +34,7 @@ static EngineInstance* AnimEngineFindInstanceByName(EngineInstance* from, const 
         reinterpret_cast<EngineInstance*>(g_AnimEngine->GetRelatedInstance((InstanceIndex)from, 0, (InstanceIndex)invalid));
     while (cursor != invalid)
     {
-        text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)cursor)->text;
+        text = g_AnimEngine->GetInstanceName(&out, (InstanceIndex)cursor)->name;
         if (text == nullptr)
             text = "";
         if (std::strcmp(text, name) == 0)
@@ -48,9 +48,9 @@ static EngineInstance* AnimEngineFindInstanceByName(EngineInstance* from, const 
 static unsigned long ReadUTFNameCRC(IFileSystem* fileSystem, const char* name, char** out)
 {
     IFileSystem* fs = fileSystem;
-    EngBaseFileSystemDesc desc;
-    FillFileSystemDesc(&desc, name, nullptr);
-    const int handle = fs->OpenByDesc(reinterpret_cast<FileSystemDesc*>(&desc)); // +0x7C
+    FileSystemDesc desc;
+    desc.Init(name, g_NameFileSystem);
+    const int handle = fs->OpenByDesc(&desc); // +0x7C
     if (handle != -1)
     {
         const unsigned long size = fs->GetSize((unsigned long)handle, 0); // +0x28
@@ -72,9 +72,9 @@ void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
         m_Channel->Release();
         m_Channel = nullptr;
     }
-    AggDesc8 desc;
+    Aggdesc desc;
     desc.size = AGG_DESC_SIZE_CHANNEL_ARCHETYPE;
-    desc.name = g_NameChannelArchetype;
+    desc.interfaceName = g_NameChannelArchetype;
     ICOManager* dacom = DACOM_Acquire();
     if (dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                               (void**)(&m_Channel)) == 0) // +0xC
@@ -113,10 +113,10 @@ void AnimNameEntry::LoadScriptMaps(const char* name, IFileSystem* fileSystem)
         {
             if (std::strcmp(findData.cFileName, g_NameRootHeight) != 0)
                 continue;
-            EngBaseFileSystemDesc desc;
-            FillFileSystemDesc(&desc, findData.cFileName, nullptr);
-            desc.findHandle = (unsigned long)findHandle;
-            const int handle = fileSystem->OpenByDesc(reinterpret_cast<FileSystemDesc*>(&desc)); // +0x7C
+            FileSystemDesc desc;
+            desc.Init(findData.cFileName, g_NameFileSystem);
+            desc.m_FindHandle = (unsigned long)findHandle;
+            const int handle = fileSystem->OpenByDesc(&desc); // +0x7C
             if (handle == -1)
                 continue;
             unsigned long bytesRead = 0;
@@ -127,9 +127,9 @@ void AnimNameEntry::LoadScriptMaps(const char* name, IFileSystem* fileSystem)
         }
         if (findData.cFileName[0] == '.')
             continue;
-        EngBaseFileSystemDesc desc;
-        FillFileSystemDesc(&desc, findData.cFileName, nullptr);
-        desc.findHandle = (unsigned long)findHandle;
+        FileSystemDesc desc;
+        desc.Init(findData.cFileName, g_NameFileSystem);
+        desc.m_FindHandle = (unsigned long)findHandle;
         IFileSystem* mapFs = nullptr;
         fileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)&mapFs); // +0xC
         if (std::strncmp(findData.cFileName, g_NameEventMap, g_EventMapLength) != 0)
@@ -203,9 +203,9 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
         {
             if (findData.cFileName[0] == '.')
                 continue;
-            EngBaseFileSystemDesc desc;
-            FillFileSystemDesc(&desc, findData.cFileName, nullptr);
-            desc.findHandle = (unsigned long)findHandle;
+            FileSystemDesc desc;
+            desc.Init(findData.cFileName, g_NameFileSystem);
+            desc.m_FindHandle = (unsigned long)findHandle;
             IFileSystem* nestedFs = nullptr;
             fileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)&nestedFs);
             if (((findData.dwFileAttributes >> 4) & 1) != 0)
@@ -249,21 +249,21 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
         const char* name = names[index];
         if (name == nullptr)
         {
-            EngBaseFdump(FDUMP_WARNING, g_FdumpFileAnim, 0x176, "WARNING",
-                         "Null name in animation sub set. Aborting subset load.\n");
+            FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x176,
+                    "Null name in animation sub set. Aborting subset load.\n");
             break;
         }
         char message[0x2000];
         if ((fileSystem->GetPathAttributes(name) & 0x10) == 0)
         {
-            FormatFdumpMessage(message,"Unknown or old style animation \"%s\". Skipping.\n", name);
-            EngBaseFdump(FDUMP_WARNING, g_FdumpFileAnim, 0x193, "WARNING", message);
+            FormatFdumpText(message,"Unknown or old style animation \"%s\". Skipping.\n", name);
+            FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x193, message);
             continue;
         }
         if (FindAnimName(script, DACOM_CRC::GetCRC32(name)) != nullptr)
             continue;
-        EngBaseFileSystemDesc desc;
-        FillFileSystemDesc(&desc, name, nullptr);
+        FileSystemDesc desc;
+        desc.Init(name, g_NameFileSystem);
         IFileSystem* nestedFs = nullptr;
         if (fileSystem->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)&nestedFs) == 0)
         {
@@ -272,8 +272,8 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
         }
         else
         {
-            FormatFdumpMessage(message,"Failed to open animation \"%s\". Skipping.\n", name);
-            EngBaseFdump(FDUMP_WARNING, g_FdumpFileAnim, 0x189, "WARNING", message);
+            FormatFdumpText(message,"Failed to open animation \"%s\". Skipping.\n", name);
+            FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x189, message);
         }
         if (nestedFs != nullptr)
             nestedFs->Release();
@@ -474,7 +474,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
                               "%s failed to map JOINT (parent: %s, child: %s) channel",
                               m_Name->m_Name, parent, child);
                     message[sizeof(message) - 1] = '\0';
-                    EngBaseFdump(FDUMP_WARNING, g_FdumpFileAnim, 0x2F5, "WARNING", message);
+                    FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x2F5, message);
                 }
                 else if (track->m_ParentCRC != 0)
                 {
@@ -483,7 +483,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
                     _snprintf(message, sizeof(message), "%s failed to map OBJECT (%s) channel",
                               m_Name->m_Name, parent);
                     message[sizeof(message) - 1] = '\0';
-                    EngBaseFdump(FDUMP_WARNING, g_FdumpFileAnim, 0x2FA, "WARNING", message);
+                    FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x2FA, message);
                 }
             }
             CTypedChannel* typed = *cursor;

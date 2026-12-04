@@ -537,13 +537,13 @@ public:
     unsigned long DACOM_API InnerRelease() override { return m_Inner.Release(); }
 
     // Inlined into every retail CreateInstance (06ebced5 in g_NullMaterial's).
-    void ConfigureAggregation(MaterialAggregateDesc* desc)
+    void ConfigureAggregation(AggDesc14* desc)
     {
-        m_Outer = desc->outerAt8;
+        m_Outer = desc->outer;
         if (m_Outer == nullptr)
             m_Outer = &m_Inner;
         else
-            *desc->innerOutAtC = &m_Inner;
+            *desc->innerOut = &m_Inner;
     }
 
     void* __thiscall ScalarDeletingDestructor(unsigned char deleteFlag) override
@@ -647,8 +647,8 @@ public:
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API InnerAddRef() override;
     unsigned long DACOM_API InnerRelease() override;
-    void ConfigureAggregation(MaterialAggregateDesc* desc);
-    Genresult InitializeFromDescriptor(MaterialAggregateDesc* desc);
+    void ConfigureAggregation(AggDesc14* desc);
+    Genresult InitializeFromDescriptor(AggDesc14* desc);
     CBatchedFace m_Batched; // +4  QI 1.11_IBatchedMaterial (vptr only)
     unsigned long m_BatchBin; // +8  LAB_06eb4480 / FUN_06eb40f0 default -1
     IDAComponent* m_InnerController; // +C retained nondelegating factory controller

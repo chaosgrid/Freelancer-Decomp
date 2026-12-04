@@ -22,18 +22,6 @@ static const char g_InnerILua[] = "ILua";
 static const char g_InnerProfileParser[] = "IProfileParser";
 static const char g_InnerAggregate[] = "IAggregateComponent";
 
-// AGGDESC size 0x14 overlay. Same offsets as DACOM.h Faggdesc14; +8 is outer
-// IUnknown* (not an IID string). +0x10 Extra is not read.
-struct FLuaAggDesc
-{
-    unsigned long size;
-    const char* name;
-    IDAComponent* outer;
-    IDAComponent** innerOut;
-    void* extra;
-};
-
-static_assert(sizeof(FLuaAggDesc) == AGG_DESC_SIZE, "retail AGGDESC size 0x14");
 static_assert(sizeof(Iids::g_ComponentFactory) == IID_COMPONENT_FACTORY_BYTES, "cmpsb ECX=0x17");
 static_assert(sizeof(g_ComponentName) == 5, "ILua + NUL");
 

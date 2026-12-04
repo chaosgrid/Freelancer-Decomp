@@ -65,7 +65,7 @@ static_assert(offsetof(CInstanceTransform, m_InstanceFlags) == 0x44, "transform.
 
 // FUN_0661ea00, on a block from FUN_0661e9e0 (free list DAT_0662b168).
 ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
-    : m_Name(TextOrEmpty(source->text))
+    : m_Name(TextOrEmpty(source->name))
     , m_CRC(source->crc)
     , m_RefCount(0)
 {
@@ -643,17 +643,17 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
 
     if (systemContainer == nullptr)
     {
-        EngBaseFdump(FDUMP_NOTICE, g_FdumpFileEngine, 0x1A3, "NOTICE",
-                     "Engine: load_engine_components: system parameter is NULL, continuing with "
-                     "complete faith in the client...");
+        FdumpAt(FDUMP_NOTICE, g_FdumpFileEngine, 0x1A3,
+                "Engine: load_engine_components: system parameter is NULL, continuing with "
+                "complete faith in the client...");
     }
 
     ICOManager* dacom = DACOM_Acquire();
     IProfileParser* parser = nullptr;
     if (dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) < 0)
     {
-        EngBaseFdump(FDUMP_ERROR, g_FdumpFileEngine, 0x1AF, "ERROR",
-                     "Engine: load_engine_components: unable to acquire IID_IProfileParser");
+        FdumpAt(FDUMP_ERROR, g_FdumpFileEngine, 0x1AF,
+                "Engine: load_engine_components: unable to acquire IID_IProfileParser");
         if (parser != nullptr)
             parser->Release();
         return GR_GENERIC;
@@ -683,7 +683,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         void* created = nullptr;
         AggDesc18 desc;
         desc.size = AGG_DESC_SIZE_ANIMATION;
-        desc.name = name;
+        desc.interfaceName = name;
         desc.outer = this;
         desc.innerOut = &componentInner;
         desc.value = value;
@@ -701,7 +701,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
         char notice[0x1FF0];
         std::sprintf(notice, "ENGINE::load_engine_components: aggregation of '%s' [%s] returned %s\n",
                      name, TextOrEmpty(value), status);
-        EngBaseFdump(FDUMP_NOTICE, g_FdumpFileEngine, 0x1FC, "NOTICE", notice);
+        FdumpAt(FDUMP_NOTICE, g_FdumpFileEngine, 0x1FC, notice);
     }
 
     // Pass 2. Aggregate is a smart pointer: released before every QI and once after the walk.
@@ -728,7 +728,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
                      "ENGINE::load_engine_components: initialization of '%s' failed, removing "
                      "from aggregate\n",
                      node->m_Name);
-        EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x224, "WARNING", warning);
+        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x224, warning);
         node->m_Prev->m_Next = node->m_Next;
         node->m_Next->m_Prev = node->m_Prev;
         DestroyChildNodeValue(node);
@@ -784,14 +784,14 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
     IDAComponent* created = nullptr;
     if (path == nullptr)
     {
-        EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x270, "WARNING",
-                     "Engine: set_search_path: path is NULL");
+        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x270,
+                "Engine: set_search_path: path is NULL");
     }
     else
     {
-        AggDesc8 desc;
+        Aggdesc desc;
         desc.size = AGG_DESC_SIZE_SEARCH_PATH;
-        desc.name = g_NameSearchPath;
+        desc.interfaceName = g_NameSearchPath;
         if (DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                             (void**)(&created)) >= 0)
         {
@@ -801,8 +801,8 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
                 return (Genresult)(created->Release());
             return GR_OK;
         }
-        EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x275, "WARNING",
-                     "Engine: set_search_path: unable to create search path");
+        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x275,
+                "Engine: set_search_path: unable to create search path");
     }
     if (created != nullptr)
         return (Genresult)(created->Release());
@@ -860,22 +860,6 @@ Genresult DACOM_API CEngineObject::GetSearchPath(IDAComponent** out)
     return (Genresult)(static_cast<IDAComponent*>(*out)->AddRef());
 }
 
-// The 0x34 FileSystem descriptor every caller builds inline (LAB_0661ffc0, FUN_066201b0,
-// FUN_06611840, ...).
-void FillFileSystemDesc(EngBaseFileSystemDesc* desc, const char* path, const char* backend)
-{
-    std::memset(desc, 0, sizeof(*desc));
-    desc->size = offsetof(FileSystemDesc, m_MemBuffer);
-    desc->componentName = g_NameFileSystem;
-    desc->backendName = backend;
-    desc->dataPath = path;
-    desc->access = GENERIC_READ;
-    desc->shareMode = FILE_SHARE_READ;
-    desc->creation = OPEN_EXISTING;
-    desc->flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    desc->findHandle = 0xFFFFFFFF;
-}
-
 // Retail tests only these two forms.
 static bool IsAbsoluteFilePath(const char* path)
 {
@@ -892,8 +876,8 @@ Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSyste
     if (path == nullptr || out == nullptr)
         return GR_INVALID_PARMS;
 
-    EngBaseFileSystemDesc desc;
-    FillFileSystemDesc(&desc, path, nullptr);
+    FileSystemDesc desc;
+    desc.Init(path, g_NameFileSystem);
 
     // Every candidate is called through vtable +0xC (CreateInstance): a component factory,
     // the COManager, or whatever +4 holds.
@@ -918,7 +902,7 @@ static const char* const g_AnonymousFormat = "anonymous-%d";
 static unsigned long g_AnonymousIndex = 0;
 
 // LAB_066200c0 (IEngine +0x2C).
-ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(EngineName* inName)
+ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* inName)
 {
     ArchetypeName* name = inName;
     DACOM_CRC::GetCRC32(nullptr);
@@ -926,12 +910,12 @@ ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(EngineName* inNa
     char anonymous[0x100];
     if (name->crc != 0)
     {
-        local.text = name->text;
+        local.name = name->name;
         local.crc = name->crc;
     }
     else
     {
-        local.text = anonymous;
+        local.name = anonymous;
         do
         {
             wsprintfA(anonymous, g_AnonymousFormat, g_AnonymousIndex++);
@@ -958,9 +942,9 @@ static void ShrinkArchetypeChildren(ArchetypeHandle* handle, std::size_t count)
 // The "Object name" / "File name" reads of FUN_066201b0, capped at 0x3F bytes.
 static bool ReadPartNameField(IFileSystem* fs, const char* field, char* buffer)
 {
-    EngBaseFileSystemDesc desc;
-    FillFileSystemDesc(&desc, field, nullptr);
-    const int handle = fs->OpenByDesc(reinterpret_cast<FileSystemDesc*>(&desc)); // +0x7C
+    FileSystemDesc desc;
+    desc.Init(field, g_NameFileSystem);
+    const int handle = fs->OpenByDesc(&desc); // +0x7C
     if (handle == -1)
         return false;
     unsigned long size = fs->GetSize((unsigned long)handle, 0); // +0x28
@@ -983,9 +967,9 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
                                              unsigned long findHandle, IFileSystem* parentFs,
                                              ArchetypeChild* child)
 {
-    EngBaseFileSystemDesc partDesc;
-    FillFileSystemDesc(&partDesc, name, nullptr);
-    partDesc.findHandle = findHandle;
+    FileSystemDesc partDesc;
+    partDesc.Init(name, g_NameFileSystem);
+    partDesc.m_FindHandle = findHandle;
     IFileSystem* fileFs = nullptr;
     IFileSystem* partFs = nullptr;
     Genresult objectResult = GR_GENERIC;
@@ -1021,7 +1005,7 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     }
 
     ArchetypeName nested;
-    nested.text = fileName;
+    nested.name = fileName;
     nested.crc = DACOM_CRC::GetCRC32(fileName);
     ArchetypeIndex partHandle = CreateArchetypeHandle(&nested, fileFs); // +0x30
     if (partHandle == (ArchetypeIndex)g_InvalidArchetype)
@@ -1113,7 +1097,7 @@ static void ApplyConsFileRecords(ArchetypeHandle* handle, IFileSystem* fs, int f
                 char message[0x2000];
                 _snprintf(message, sizeof(message), "Joint %s<->%s not found!", firstName,
                           secondName);
-                EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x389, "WARNING", message);
+                FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x389, message);
             }
             else
             {
@@ -1165,10 +1149,10 @@ static void ParseConsConstraints(ArchetypeHandle* handle, IFileSystem* fs)
         {
             if (findData.cFileName[0] == '.')
                 continue;
-            EngBaseFileSystemDesc desc;
-            FillFileSystemDesc(&desc, findData.cFileName, nullptr);
-            desc.findHandle = (unsigned long)findHandle;
-            const int file = fs->OpenByDesc(reinterpret_cast<FileSystemDesc*>(&desc)); // +0x7C
+            FileSystemDesc desc;
+            desc.Init(findData.cFileName, g_NameFileSystem);
+            desc.m_FindHandle = (unsigned long)findHandle;
+            const int file = fs->OpenByDesc(&desc); // +0x7C
             if (file == -1)
                 continue;
             const unsigned long fileSize = fs->GetSize((unsigned long)file, 0); // +0x28
@@ -1176,8 +1160,8 @@ static void ParseConsConstraints(ArchetypeHandle* handle, IFileSystem* fs)
             const unsigned long recordSize = JointUTFRecordSize(type);
             if (type == 0xFFFFFFFF)
             {
-                EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x376, "WARNING",
-                             "Engine: unknown joint type, probably random garbage");
+                FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x376,
+                        "Engine: unknown joint type, probably random garbage");
                 // Retail goes on with RecordSize 0 and divides the file size by it (06620a79
                 // DIV EBP); the port skips the file after the warning.
                 fs->CloseFile((unsigned long)file); // +0x10
@@ -1207,7 +1191,7 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
     ArchetypeChild* child = AppendArchetypeChild(handle);
     if (LinkCmpndPartHandle(g_NameRoot, cmpndFs, 0xFFFFFFFF, parentFs, child) < 0)
     {
-        EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x331, "WARNING", g_CmpndPartFailText);
+        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x331, g_CmpndPartFailText);
         ShrinkArchetypeChildren(handle, count);
     }
 
@@ -1224,8 +1208,8 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
                                     (unsigned long)findHandle, parentFs, child) < 0)
             {
                 ShrinkArchetypeChildren(handle, count);
-                EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x345, "WARNING",
-                             g_CmpndPartFailText);
+                FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x345,
+                        g_CmpndPartFailText);
             }
         } while (cmpndFs->FindNext((unsigned long)findHandle, // +0x4C
                             &findData) != 0);
@@ -1245,10 +1229,10 @@ void CEngineObject::FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* 
 }
 
 // LAB_06621150 (IEngine +0x30).
-ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(EngineName* name, IFileSystem* fileSystem)
+ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey* name, IFileSystem* fileSystem)
 {
-    EngBaseFileSystemDesc desc;
-    FillFileSystemDesc(&desc, g_NameCmpnd, nullptr);
+    FileSystemDesc desc;
+    desc.Init(g_NameCmpnd, g_NameFileSystem);
     IFileSystem* cmpndFs = nullptr;
     if (name->crc == 0)
         return (ArchetypeIndex)g_InvalidArchetype;
@@ -1284,7 +1268,7 @@ void CEngineObject::FanoutDuplicateArchetype(ArchetypeHandle* newHandle, Archety
 }
 
 // LAB_066212c0 (IEngine+0x34).
-ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArchIn, EngineName* inName)
+ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArchIn, NameKey* inName)
 {
     ArchetypeHandle* archIn = reinterpret_cast<ArchetypeHandle*>(inArchIn);
     ArchetypeName* name = inName;
@@ -1292,14 +1276,14 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex inArch
         return (ArchetypeIndex)g_InvalidArchetype;
     if (archIn != nullptr && archIn->m_Children.size() != 0)
     {
-        EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x42A, "WARNING",
-                     "Engine: duplicate_archetype: arch_index is a compound archetype (not valid).");
+        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x42A,
+                "Engine: duplicate_archetype: arch_index is a compound archetype (not valid).");
         return (ArchetypeIndex)g_InvalidArchetype;
     }
     if (LookupArchetype(name) != g_InvalidArchetype)
     {
-        EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x42F, "WARNING",
-                     "Engine: duplicate_archetype: archetype name already exists in duplicate_archetype().");
+        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x42F,
+                "Engine: duplicate_archetype: archetype name already exists in duplicate_archetype().");
         return (ArchetypeIndex)g_InvalidArchetype;
     }
 
@@ -1339,7 +1323,7 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex inHandle)
     {
         char message[0x2000];
         std::sprintf(message, "Failed to find %s in archetype name map\n", handle->m_Name.c_str());
-        EngBaseFdump(FDUMP_ERROR, g_FdumpFileEngine, 0x47E, "ERROR", message);
+        FdumpAt(FDUMP_ERROR, g_FdumpFileEngine, 0x47E, message);
     }
 
     // Retail inlines ~ArchetypeHandle; FUN_0661e9f0 returns the block.
@@ -1349,7 +1333,7 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex inHandle)
 }
 
 // LAB_06621530 (IEngine+0x44): lookup + slot 14.
-ArchetypeIndex DACOM_API CEngineObject::FindArchetype(EngineName* inName)
+ArchetypeIndex DACOM_API CEngineObject::FindArchetype(NameKey* inName)
 {
     ArchetypeName* name = inName;
     ArchetypeHandle* handle = LookupArchetype(name);
@@ -1382,7 +1366,7 @@ static EngineInstance* const g_InvalidInstance =
     reinterpret_cast<EngineInstance*>(INVALID_INSTANCE_INDEX);
 
 // LAB_066215d0 (IEngine+0x58): slot 12, slot 23, slot 15.
-InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(EngineName* inName, IFileSystem* fileSystem,
+InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* inName, IFileSystem* fileSystem,
                                                       IEngineInstance* transform)
 {
     ArchetypeName* name = inName;
@@ -1459,17 +1443,17 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex inInstance)
 }
 
 // LAB_06621850 (IEngine+0x40). No null test on Out.
-EngineName* DACOM_API CEngineObject::GetArchetypeName(EngineName* out, ArchetypeIndex inHandle)
+NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex inHandle)
 {
     ArchetypeHandle* handle = reinterpret_cast<ArchetypeHandle*>(inHandle);
     if (handle == g_InvalidArchetype || handle == nullptr)
     {
-        out->text = nullptr;
+        out->name = nullptr;
         out->crc = DACOM_CRC::GetCRC32(nullptr);
         return out;
     }
     // Retail returns the string's _Ptr (+4), or MSVCP60's _Nullstr when it has none.
-    out->text = handle->m_Name.c_str();
+    out->name = handle->m_Name.c_str();
     out->crc = handle->m_CRC;                                  // +0x10
     return out;
 }
@@ -1799,8 +1783,8 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
     if (child == g_InvalidInstance || child == nullptr)
     {
         char message[0x2000];
-        EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x741, "WARNING",
-                     FormatFdumpMessage(message,
+        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x741,
+                FormatFdumpText(message,
                                         "Engine: create_joint: Failing to connect %d <- %d, "
                                         "invalid instances.",
                                         parent, child));
@@ -1809,8 +1793,8 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
     if (child->m_Parent != nullptr)
     {
         char message[0x2000];
-        EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x746, "WARNING",
-                     FormatFdumpMessage(message,
+        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x746,
+                FormatFdumpText(message,
                                         "Engine: create_joint: Failing to connect %d <- %d, "
                                         "child already has a parent.\n",
                                         parent, child));
@@ -1833,8 +1817,8 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
     if (child == g_InvalidInstance || child == nullptr)
     {
         char message[0x2000];
-        EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x763, "WARNING",
-                     FormatFdumpMessage(message,
+        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x763,
+                FormatFdumpText(message,
                                         "Engine: destroy_joint: Failing to disconnect %d <- %d, "
                                         "child not found.",
                                         parent, child));
@@ -1843,8 +1827,8 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
     if (child->m_Parent == nullptr)
     {
         char message[0x2000];
-        EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x769, "WARNING",
-                     FormatFdumpMessage(message,
+        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x769,
+                FormatFdumpText(message,
                                         "Engine: destroy_joint: Failing to disconnect %d <- %d, "
                                         "not connected.",
                                         parent, child));
@@ -2022,18 +2006,18 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex inFrom, 
 
 // LAB_06622530 (IEngine+0x68): Text is the part child (+0xE8, whose name leads the record),
 // Crc its +0x40. A root instance (+0xC == 0) gets the empty name.
-EngineName* DACOM_API CEngineObject::GetInstanceName(EngineName* out, InstanceIndex inInstance)
+NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (out == nullptr)
         return nullptr;
     if (!IsValidInstance(instance) || instance->m_ParentArchetype == nullptr)
     {
-        out->text = nullptr;
+        out->name = nullptr;
         out->crc = DACOM_CRC::GetCRC32(nullptr);
         return out;
     }
-    out->text = (char*)(instance->m_PartChild);
+    out->name = (char*)(instance->m_PartChild);
     if (instance->m_PartChild != nullptr)
         out->crc = instance->m_PartChild->crc;
     else
@@ -2196,15 +2180,15 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
                 parts.find(constraint->childPart->crc);
             if (childIt == parts.end())
             {
-                EngineName archName;
-                const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->text;
+                NameKey archName;
+                const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->name;
                 if (archText == nullptr)
                     archText = "";               // DAT_0662ace4
                 char message[0x2000];
                 _snprintf(message, sizeof(message),
                           "Unable to find child part '%s' in archetype '%s'",
                           constraint->childPart->name, archText);
-                EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x8D7, "WARNING", message);
+                FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x8D7, message);
             }
             else
             {
@@ -2213,23 +2197,23 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
                     parts.find(constraint->parentPart->crc);
                 if (parentIt == parts.end())
                 {
-                    EngineName archName;
-                    const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->text;
+                    NameKey archName;
+                    const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->name;
                     if (archText == nullptr)
                         archText = "";           // DAT_0662ace4
                     char message[0x2000];
                     _snprintf(message, sizeof(message),
                               "Unable to find parent part '%s' in archetype '%s'",
                               constraint->parentPart->name, archText);
-                    EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x8E0, "WARNING", message);
+                    FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x8E0, message);
                 }
                 else
                 {
                     // The parent is kept as Root even when the connect fails.
                     root = parentIt->second;
                     if (root->ConnectChild(childInst, constraint->payload) == 0)
-                        EngBaseFdump(FDUMP_WARNING, g_FdumpFileEngine, 0x8EB, "WARNING",
-                                     "Unable to connect child to parent");
+                        FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x8EB,
+                                "Unable to connect child to parent");
                 }
             }
         }
@@ -2481,7 +2465,7 @@ static CI3DMathEngine* JointMath()
 static void ApplyRestTranslation(Transform* dest, const EngineJointBlock* rel)
 {
     Vector rotated;
-    MathTransformVec(JointMath(), &rotated, &dest->rotation, &rel->childPos);
+    JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
     SubVec3(&dest->translation, &rel->parentPos, &rotated);
 }
 
@@ -2491,9 +2475,9 @@ static void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const fl
     Quaternion quat;
     Matrix rot;
     AxisAngleToQuat(&quat, &rel->axis, jointState[0]);
-    MathQuatToMatrix(JointMath(), &rot, &quat);
+    JointMath()->QuaternionToMatrix(rot, quat);
     Matrix product;
-    MathMulMatrix3(JointMath(), &product, &rot, &rel->orient);
+    JointMath()->MulMatrix(product, rot, rel->orient);
     dest->rotation = product;
     ApplyRestTranslation(dest, rel);
 }
@@ -2517,7 +2501,7 @@ static void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const f
 {
     CopyRelative3X3(dest, rel);
     Vector rotated;
-    MathTransformVec(JointMath(), &rotated, &dest->rotation, &rel->childPos);
+    JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
     SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
 }
 
@@ -2527,12 +2511,12 @@ static void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const fl
     Quaternion quat;
     Matrix rot;
     AxisAngleToQuat(&quat, &rel->axis, jointState[1]);
-    MathQuatToMatrix(JointMath(), &rot, &quat);
+    JointMath()->QuaternionToMatrix(rot, quat);
     Matrix product;
-    MathMulMatrix3(JointMath(), &product, &rel->orient, &rot);
+    JointMath()->MulMatrix(product, rel->orient, rot);
     dest->rotation = product;
     Vector rotated;
-    MathTransformVec(JointMath(), &rotated, &dest->rotation, &rel->childPos);
+    JointMath()->TransformMatrix(rotated, dest->rotation, rel->childPos);
     SlideTranslation(&dest->translation, rel, jointState[0], &rotated);
 }
 
@@ -2542,9 +2526,9 @@ static void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const
     Quaternion quat;
     std::memcpy(&quat, jointState + 3, sizeof(quat));
     Matrix rot;
-    MathQuatToMatrix(JointMath(), &rot, &quat);
+    JointMath()->QuaternionToMatrix(rot, quat);
     Matrix product;
-    MathMulMatrix3(JointMath(), &product, &rot, &rel->orient);
+    JointMath()->MulMatrix(product, rot, rel->orient);
     dest->rotation = product;
     ApplyRestTranslation(dest, rel);
 }
@@ -2555,9 +2539,9 @@ static void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const 
     Quaternion quat;
     std::memcpy(&quat, jointState + 3, sizeof(quat));
     Matrix rot;
-    MathQuatToMatrix(JointMath(), &rot, &quat);
+    JointMath()->QuaternionToMatrix(rot, quat);
     Matrix product;
-    MathMulMatrix3(JointMath(), &product, &rot, &rel->orient);
+    JointMath()->MulMatrix(product, rot, rel->orient);
     dest->rotation = product;
     AddVec3(&dest->translation, jointState, &rel->childPos);
 }

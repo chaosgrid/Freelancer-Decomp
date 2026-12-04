@@ -135,8 +135,8 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                     fs->OpenNode(g_ParentNode);
                 if (result >= 0)
                 {
-                    EngineName boneName;
-                    boneName.text = findData.cFileName;
+                    NameKey boneName;
+                    boneName.name = findData.cFileName;
                     boneName.crc = DACOM_CRC::GetCRC32(findData.cFileName);
                     bone->parent = (int)((ptrdiff_t)(
                         g_Engine->CreateArchetypeHandle(&boneName, child)));
@@ -152,8 +152,8 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
     IDAComponent* saved = nullptr;
     g_Engine->GetSearchPath(&saved);
     g_Engine->SetFilesystem(fs);
-    EngineName skelName;
-    skelName.text = name;
+    NameKey skelName;
+    skelName.name = name;
     skelName.crc = DACOM_CRC::GetCRC32(name);
     m_EngineHandle = g_Engine->CreateArchetypeHandle(&skelName, fs);
     g_Engine->SetFilesystem(saved);
@@ -1167,8 +1167,11 @@ Genresult DACOM_API CDeformable::GetBoundSphere(void* instance, float* outRadius
     return GR_OK;
 }
 
-struct CDeformableComponentFactory : CDeformableFactory
+// The factory FUN_065f2250 creates with operator new(0xC). Slots 0-2 of its table (066011e4) are
+// CDacomComponentFactory's (retail LAB_065fe020, LAB_065fe060, FUN_065f22c0).
+struct CDeformableComponentFactory : CDacomComponentFactory
 {
+    using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override;
 };
 
@@ -1181,9 +1184,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
     DisableThreadLibraryCalls(instance);
     ICOManager* dacom = DACOM_Acquire();
 
-    CDeformableComponentFactory* factory = new CDeformableComponentFactory();
-    factory->m_RefCount = 1;
-    factory->m_Name = g_DeformableComponentName;
+    CDeformableComponentFactory* factory = new CDeformableComponentFactory(g_DeformableComponentName);
     dacom->RegisterComponent(factory, g_DeformableComponentName,
                              (void*)0x80000000);
     factory->Release();
@@ -1247,46 +1248,12 @@ int DACOM_API CDeformable::Notify(void* /*Arg1*/)
 
 // --- factory ---
 
-Genresult DACOM_API CDeformableFactory::QueryInterface(const char* iid, void** out)
-{
-    if (out != nullptr)
-        *out = nullptr;
-    if (iid == nullptr || out == nullptr)
-        return GR_INTERFACE_UNSUPPORTED;
-    if (!Iids::Equal(iid, Iids::g_ComponentFactory))
-        return GR_INTERFACE_UNSUPPORTED;
-    *out = this;
-    AddRef();
-    return GR_OK;
-}
-
-unsigned long DACOM_API CDeformableFactory::AddRef()
-{
-    m_RefCount += 1;
-    return m_RefCount;
-}
-
-unsigned long DACOM_API CDeformableFactory::Release()
-{
-    if (m_RefCount != 0)
-        m_RefCount -= 1;
-    const unsigned long remaining = m_RefCount;
-    if (remaining == 0)
-    {
-        m_RefCount = 1;
-        // Shared factory base has no virtual destructor; derived tails are trivial.
-        operator delete(this);
-        return 0;
-    }
-    return remaining;
-}
-
 Genresult DACOM_API CDeformableComponentFactory::CreateInstance(Aggdesc* desc, void** out)
 {
     // FUN_065f22f0. operator new(0x18) returns null on failure (VC6 MSVCRT), which retail tests.
     // No test of this, Desc, Out or either name.
     AggDesc18* extended = reinterpret_cast<AggDesc18*>(desc);
-    if (extended->size != sizeof(AggDesc18) || std::strcmp(extended->name, m_Name) != 0)
+    if (extended->size != sizeof(AggDesc18) || std::strcmp(extended->interfaceName, m_Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -1330,15 +1297,8 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(Aggdesc* desc, v
 
 // --- inner IDAComponent @ +0x0C (CDeformableInner: LAB_065f2400 / 065fe060 / 065f24c0) ---
 
-// .rdata:066012d0: {IID string, offset from the owner}, null-terminated. An offset
-// with bit 31 set would name a pointer member instead of an embedded facet; none here does.
-struct InnerIIDEntry
-{
-    const char* iid;
-    int offset;
-};
-
-static const InnerIIDEntry g_InnerIIDTable[] = {
+// .rdata:066012d0: offsets from the owner; none is indirect.
+static const InterfaceEntry g_InnerIIDTable[] = {
     {g_IIDDeformableShort, 0},
     {g_IIDEngineComponentShort, 4},
     {Iids::g_Deformable, 0},
@@ -1350,26 +1310,7 @@ static const InnerIIDEntry g_InnerIIDTable[] = {
 // LAB_065f2400: walks the table with an inlined strcmp.
 Genresult DACOM_API CDeformableInner::QueryInterface(const char* iid, void** out)
 {
-    int index = 0;
-    while (g_InnerIIDTable[index].iid != nullptr)
-    {
-        if (std::strcmp(g_InnerIIDTable[index].iid, iid) == 0)
-        {
-            unsigned char* ownerBytes = (unsigned char*)m_Owner;
-            const int offset = g_InnerIIDTable[index].offset;
-            IDAComponent* facet = nullptr;
-            if (offset < 0)
-                facet = *reinterpret_cast<IDAComponent**>((ownerBytes + (offset & 0x7fffffff)));
-            else
-                facet = reinterpret_cast<IDAComponent*>((ownerBytes + offset));
-            facet->AddRef();
-            *out = facet;
-            return GR_OK;
-        }
-        index += 1;
-    }
-    *out = nullptr;
-    return GR_INTERFACE_UNSUPPORTED;
+    return QueryInterfaceTable(m_Owner, g_InnerIIDTable, iid, out);
 }
 
 // LAB_065fe060 (ICF-shared).

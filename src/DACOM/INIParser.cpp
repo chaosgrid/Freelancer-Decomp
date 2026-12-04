@@ -804,8 +804,8 @@ namespace
 // name, +8 the controlling outer unknown, +0xC the inner-unknown output.
 Genresult DACOM_API CProfileParserFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
-    Faggdesc14* aggregate = reinterpret_cast<Faggdesc14*>(desc);
-    if (aggregate->size != sizeof(Faggdesc14) || std::strcmp(aggregate->nameAt4, m_Name) != 0)
+    AggDesc14* aggregate = reinterpret_cast<AggDesc14*>(desc);
+    if (aggregate->size != sizeof(AggDesc14) || std::strcmp(aggregate->interfaceName, m_Name) != 0)
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;
@@ -816,18 +816,18 @@ Genresult DACOM_API CProfileParserFactory::CreateInstance(Aggdesc* desc, void** 
         *instance = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    IDAComponent* outerIn = aggregate->outerUnknown;
+    IDAComponent* outerIn = aggregate->outer;
     object->m_Outer = outerIn;
     if (outerIn == nullptr)
         object->m_Outer = &object->m_Inner;
     else
-        *aggregate->innerUnknown = static_cast<IDAComponent*>(&object->m_Inner);
+        *aggregate->innerOut = static_cast<IDAComponent*>(&object->m_Inner);
 
     const Genresult result = object->Initialize(desc);
     if (result != GR_OK)
     {
-        if (aggregate->innerUnknown != nullptr)
-            *aggregate->innerUnknown = nullptr;
+        if (aggregate->innerOut != nullptr)
+            *aggregate->innerOut = nullptr;
         delete object;
         *instance = nullptr;
         return result;

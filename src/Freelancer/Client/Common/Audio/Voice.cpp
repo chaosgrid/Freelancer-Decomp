@@ -127,17 +127,9 @@ IFileSystem* CVoiceProfile::OpenScriptFileSystem()
     if (m_UTFPath.empty())
         return nullptr;
 
-    FileSystemAggDesc desc;
-    memset(&desc, 0, sizeof(desc));
-    desc.size = 0x34;
-    desc.componentName = "FileSystem";
-    desc.backendName = "UTF";
-    desc.dataPath = m_UTFPath.c_str();
-    desc.access = GENERIC_READ;
-    desc.shareMode = FILE_SHARE_READ;
-    desc.creation = OPEN_EXISTING;
-    desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    desc.findHandle = 0xffffffff;
+    FileSystemDesc desc;
+    desc.Init(m_UTFPath.c_str(), "FileSystem");
+    desc.m_Implementation = "UTF";
 
     IFileSystem* out = nullptr;
     // +0x0C IComponentFactory::CreateInstance -- the FileSystem desc stands in for AGGDESC.

@@ -76,7 +76,7 @@ Module: Common.dll (`src/Common/Text/StringCache.cpp`, `StringAlloc` and the exp
 
 Status: permanent. Needed on current Windows, whose system Fraunhofer codec reports the name `(decode only)`.
 
-When retail lists the ACM drivers, it accepts only the exact name `Fraunhofer IIS MPEG Layer-3 Codec (advanced)` (`SoundManager.dll` `LAB_06ee8c60`, `SoundStreamer.dll` `LAB_06ef3f10`). The port also accepts the exact name `... (decode only)` in both modules (`src/SoundManager/SoundManager.cpp:442`, `src/SoundStreamer/SoundStreamer.cpp:96`).
+When retail lists the ACM drivers, it accepts only the exact name `Fraunhofer IIS MPEG Layer-3 Codec (advanced)` (`SoundManager.dll` `LAB_06ee8c60`, `SoundStreamer.dll` `LAB_06ef3f10`). The port also accepts the exact name `... (decode only)` in both modules, through the one callback both use (`AcmDriverSearchCallback`, `src/include/SoundManager/AcmMp3Driver.h`).
 
 The reason: the system Fraunhofer ACM in modern Windows reports the name `(decode only)`. The retail lookup rejects such a driver although it decodes the game's MP3/WAV. The first matching driver is selected. Opening and decoding still go through ACM. Other MP3 codecs are not accepted.
 

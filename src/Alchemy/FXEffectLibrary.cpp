@@ -18,15 +18,8 @@
 
 namespace AlchemyImpl
 {
-    CFXEffectLibrary::MapStorageOwner::~MapStorageOwner() noexcept(false)
-    {
-        if (storage != nullptr)
-        {
-            ArchetypeMap* current = storage;
-            storage = nullptr;
-            owner->DestroyMapStorage(current);
-        }
-    }
+    // The UTF folder of the effect library file.
+    static const char g_ALENodeName[] = "ALEffectLib";
 
     CFXEffectLibrary::~CFXEffectLibrary() noexcept(false)
     {
@@ -50,12 +43,8 @@ namespace AlchemyImpl
         // FUN_06222ab0 (vtable slot 2 at 0624d980): the decrement saturates at 0, and the
         // count (+0x24) is set back to 1 before the map teardown (FUN_06222cc0) and
         // operator delete.
-        if (m_RefCount != 0)
-            --m_RefCount;
-        if (m_RefCount != 0)
+        if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
-
-        m_RefCount = 1;
         this->~CFXEffectLibrary();
         ::operator delete(this);
         return 0;
@@ -75,11 +64,11 @@ namespace AlchemyImpl
                                                           unsigned long* outHash)
     {
         const unsigned long hash = g_EffectAlchemy->HashNodeName(archetype->GetName());
-        ALELibEntry::ArchetypeReference existing;
-        if (FindByHash(hash, &existing.m_Archetype) >= 0)
+        ComReference<IFxEffectArchetype> existing;
+        if (FindByHash(hash, &existing.m_Interface) >= 0)
         {
             const char* newName = archetype->GetName();
-            const char* existingName = existing.m_Archetype->GetName();
+            const char* existingName = existing.m_Interface->GetName();
             if (std::strcmp(existingName, newName) != 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -92,7 +81,7 @@ namespace AlchemyImpl
             *outHash = hash;
         ALELibEntry* inserted = nullptr;
         {
-            ALELibEntry::ArchetypeReference owner(archetype);
+            ComReference<IFxEffectArchetype> owner(archetype);
             {
                 ALELibEntry pair(owner);
                 ArchetypeMap::iterator position = m_Entries->lower_bound(hash);
@@ -193,7 +182,7 @@ namespace AlchemyImpl
         ALELibEntry* entry = m_Head;
         while (entry != nullptr)
         {
-            IFxEffectArchetype* archetype = entry->reference.m_Archetype;
+            IFxEffectArchetype* archetype = entry->reference.m_Interface;
             chunk.WriteString(archetype->GetName());
             unsigned char header16[16];
             archetype->GetHeader16(header16);
@@ -312,7 +301,7 @@ namespace AlchemyImpl
         ALELibEntry* entry = m_Head;
         while (entry != nullptr)
         {
-            if (callback(entry->reference.m_Archetype, context) != 0)
+            if (callback(entry->reference.m_Interface, context) != 0)
                 break;
             entry = entry->next;
         }
@@ -327,7 +316,7 @@ namespace AlchemyImpl
         ArchetypeMap::iterator entry = m_Entries->find(hash);
         if (entry == m_Entries->end())
             return GR_GENERIC;
-        IFxEffectArchetype* found = entry->second.reference.m_Archetype;
+        IFxEffectArchetype* found = entry->second.reference.m_Interface;
         *out = found;
         found->AddRef();
         return GR_OK;
@@ -374,7 +363,7 @@ namespace AlchemyImpl
         ALELibEntry* entry = m_Head;
         while (entry != nullptr)
         {
-            entry->reference.m_Archetype->RemapRec16FieldD(oldID, newID);
+            entry->reference.m_Interface->RemapRec16FieldD(oldID, newID);
             entry = entry->next;
         }
         return GR_OK;

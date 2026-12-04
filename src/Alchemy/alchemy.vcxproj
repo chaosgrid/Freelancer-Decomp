@@ -44,6 +44,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DACOM\DacomInnerUnknown.h" />
     <ClInclude Include="AlchemyInternal.h" />
     <ClInclude Include="AlDrawContext.h" />
     <ClInclude Include="AppearancePool.h" />

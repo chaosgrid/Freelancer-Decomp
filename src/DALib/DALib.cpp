@@ -15,6 +15,7 @@
 #include "SoundManager/SoundManager.h"
 #include "SoundStreamer/SoundStreamer.h"
 #include "System/System.h"
+#include "ReadFile/ReadFile.h"  // FileSystemDesc
 
 #include <io.h>
 #include <stdarg.h>
@@ -39,16 +40,6 @@ namespace
         va_end(args);
         OutputDebugStringA(buffer);
     }
-
-    // SystemContainer uses the extended descriptor; other factories consume its prefix.
-    struct NamedAggDesc
-    {
-        unsigned long size;
-        const char* name;
-        void* outer;
-        void* innerOut;
-        const char* extra;
-    };
 
     // Kept across calls for Shutdown's trailing-reference checks.
     unsigned long g_LastReleaseCount = 0;
@@ -145,7 +136,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     bool result = true;
     ISystemContainer* container = nullptr;
     {
-        NamedAggDesc desc = {0x14, "SystemContainer", nullptr, nullptr, nullptr};
+        AggDesc14 desc = {0x14, "SystemContainer", nullptr, nullptr, nullptr};
         IDAComponent* system = nullptr;
         if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&system)) ==
             GR_OK)
@@ -223,7 +214,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
 
     // container is NULL here when the SystemContainer failed.
     {
-        NamedAggDesc desc = {8, "Engine", nullptr, nullptr, nullptr};
+        AggDesc14 desc = {8, "Engine", nullptr, nullptr, nullptr};
         if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&g_Engine)) ==
             GR_OK)
         {
@@ -239,7 +230,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
 
     // No g_Alchemy check -- a NULL g_Alchemy is passed through.
     {
-        NamedAggDesc desc = {8, "FxEffectLibrary", nullptr, nullptr, nullptr};
+        AggDesc14 desc = {8, "FxEffectLibrary", nullptr, nullptr, nullptr};
         if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                   (void**)(&g_FxEffectLibrary)) == GR_OK)
         {
@@ -257,16 +248,9 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
 // written straight into DALib::g_Data; neither g_Dacom nor the result is checked.
 void __cdecl DALib::OpenData(const char* dataPath)
 {
-    FileSystemAggDesc desc = {};
-    desc.size = 0x34;
-    desc.componentName = "FileSystem";
-    desc.backendName = "DOS";
-    desc.dataPath = dataPath;
-    desc.access = GENERIC_READ;
-    desc.shareMode = FILE_SHARE_READ;
-    desc.creation = OPEN_EXISTING;
-    desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    desc.findHandle = 0xFFFFFFFF;
+    FileSystemDesc desc;
+    desc.Init(dataPath, "FileSystem");
+    desc.m_Implementation = "DOS";
     g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)(&g_Data));
 }
 

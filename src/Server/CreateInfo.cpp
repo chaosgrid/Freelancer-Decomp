@@ -23,27 +23,6 @@
 
 // FUN_06d07690 keeps the quaternion dwords of the math engine's out-parameter in registers
 // (EBX / ESI).
-// FUN_06d5ff70. See CreateInfo.h. Neither the manager nor the result is tested.
-// Retail never initialises the out slot; the port seeds it with null rather than stack
-// residue (every caller dereferences the result either way).
-CI3DMathEngine* Server_Acquire3DMathEngine()
-{
-    struct Faggdesc12
-    {
-        unsigned long size;       // +0x00
-        const char* name;         // +0x04
-        void* outerUnknown;         // +0x08
-    };
-    Faggdesc12 desc;
-    desc.size = sizeof(Faggdesc12);
-    desc.name = "3DMathEngine";
-    desc.outerUnknown = nullptr;
-
-    void* engine = nullptr;
-    DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &engine);
-    return static_cast<CI3DMathEngine*>(engine);
-}
-
 // Deviation from retail (docs/deviations.md): retail keeps one lazily filled engine pointer
 // per source file -- twelve in Server.dll, each filled by its own FUN_06d5ff70 call the first
 // time that file needs it -- and every user inlines the fetch. The port keeps one.
@@ -51,7 +30,7 @@ CI3DMathEngine* Server_MathEngine()
 {
     static CI3DMathEngine* engine = nullptr;
     if (engine == nullptr)
-        engine = Server_Acquire3DMathEngine();
+        engine = Create3DMathEngine();
     return engine;
 }
 

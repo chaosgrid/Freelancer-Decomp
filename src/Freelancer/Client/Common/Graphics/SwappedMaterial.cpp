@@ -20,19 +20,12 @@ namespace
     char const* const g_NoDtName = "%s(%d) : *** ERROR: Cannot find Dt_name parameter in material %s";
     char const* const g_NoMaterial = "%s(%d) : *** ERROR: cannot find material name %s\n";
 
-    // The TextureLib slot 12 query: +0x04 is the name's CRC. Retail leaves +0x00 as whatever
-    // the stack held; it is zero here.
-    struct TextureQuery
-    {
-        char const* name;         // +0x00 the texture name; slot 12 reads only the CRC, so retail leaves it unset here
-        unsigned long crc;        // +0x04
-    };
-
     // Slot 12 writes straight into the member (retail passes its address), so a miss leaves the
-    // member as it was.
+    // member as it was. Slot 12 reads only the key's CRC; retail leaves the name as whatever the
+    // stack held, it is null here.
     void FindTextureRecord(char const* name, void** out)
     {
-        TextureQuery query = {};
+        NameKey query = {};
         query.crc = DACOM_CRC::GetCRC32(name);
         DALib::g_TextureLib->FindTextureByCRC(&query, out);
     }

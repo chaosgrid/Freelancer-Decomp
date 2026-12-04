@@ -52,8 +52,8 @@
     <ClInclude Include="TypedChannel.h" />
     <ClInclude Include="HardpointObject.h" />
     <ClInclude Include="ChannelArch.h" />
-    <ClInclude Include="MathEngineCalls.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="EngBase.cpp" />

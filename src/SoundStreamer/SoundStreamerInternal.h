@@ -2,14 +2,16 @@
 // its factory, stream states and the DirectSound identifiers it uses.
 //
 // The ABI that other modules see is src/include/SoundStreamer/SoundStreamer.h; the implementation is in
-// SoundStreamer.cpp.
+// SoundStreamer.cpp and StreamingSound.cpp.
 //
 // Retail: SoundStreamer.dll.
 
 #pragma once
 
 #include "DACOM/DACOM.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "SoundStreamer/SoundStreamer.h"
+#include "SoundManager/AcmMp3Driver.h"   // RiffDwordChunk, AcmDriverSearch
 #include "SDK/DSound8.h"
 #include <mmreg.h>
 #include <msacm.h>
@@ -28,23 +30,15 @@ static const char g_RetailSource[] =
 // 06ef3060).
 static const char g_StreamerSource[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundStreamer\\SoundStreamer.cpp";
-static const char g_FdumpErrorFmt[] = "%s(%d) : ERROR:General:%s";
-static const char g_FdumpWarningFmt[] = "%s(%d) : WARNING:General:%s";
-static const char g_FdumpNoticeFmt[] = "%s(%d) : NOTICE:General:%s";
 
 static const GUID CLSID_DIRECT_SOUND = {
     0x47D4D946, 0x62E8, 0x11CF, {0x93, 0xBC, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 static const GUID IID_DIRECT_SOUND_RETAIL = {
     0x279AFA83, 0x4981, 0x11CE, {0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60}};
 
-struct StreamerAggDesc
-{
-    unsigned long size;
-    const char* name;
-    IDAComponent* outer;
-    IDAComponent** innerOut;
-    const char* extra;
-};
+// Defined in SoundStreamer.cpp, used by both files.
+extern HACMDRIVER g_FraunhoferDriver;
+void Fdump(unsigned int flags, int line, const char* message);
 
 class CSoundStreamer;
 
@@ -61,18 +55,13 @@ public:
     CSoundStreamer* m_Self;
 };
 
-class CSoundStreamerFactory final : public IComponentFactory
+// Slots 0-2 are CDacomComponentFactory's (retail LAB_06ef3b80 QueryInterface).
+class CSoundStreamerFactory final : public CDacomComponentFactory
 {
 public:
     CSoundStreamerFactory();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
-
-    unsigned long m_RefCount;
-    const char* m_Name;
 };
 
 // StreamingSound::State.
@@ -94,16 +83,6 @@ enum StreamerThreadFlag
     STREAMER_THREAD_EXITED = 0x02,  // PumpStreams returned
     STREAMER_THREAD_STOP = 0x80,    // stop request from the destructor
 };
-
-// A WAVE chunk whose payload is one dword, as LoadWav (FUN_06ef1560) reads it: 'fact' (the
-// sample count, taken when cb >= 4) and 'trim' (m_TrimSamples, taken when cb == 4).
-struct RiffDwordChunk
-{
-    RIFFCHUNK header;   // +0x00
-    DWORD value;        // +0x08
-};
-static_assert(offsetof(RiffDwordChunk, value) == 8, "dword chunk Value");
-static_assert(sizeof(RiffDwordChunk) == 0xC, "dword chunk 0xC");
 
 // Heap handle — retail StreamingSound 0x110 (FUN_06ef1200 / FUN_06ef13d0).
 struct StreamingSound
@@ -163,7 +142,7 @@ struct StreamingSound
     void* m_LockPtr2;                  // +0x108
     unsigned long m_LockBytes2;        // +0x10C
 
-    // Retail StreamingSound members (thiscall, this = the stream). Defined in SoundStreamer.cpp.
+    // Retail StreamingSound members (thiscall, this = the stream). Defined in StreamingSound.cpp.
     void Construct(const char* name, IDAComponent* fs);          // FUN_06ef1200, the constructor body
     bool LoadWav(IDirectSound* directSound, float gain);         // FUN_06ef1560
     bool OpenAcmStream();                                         // FUN_06ef13d0
@@ -225,7 +204,7 @@ public:
 
     Genresult DACOM_API Initialize() override;
 
-    void BindOuter(StreamerAggDesc* desc);
+    void BindOuter(AggDesc14* desc);
     void ShutdownDevice();
     unsigned long PumpStreams();
     void MovePendingActive();

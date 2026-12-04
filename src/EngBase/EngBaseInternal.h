@@ -10,6 +10,7 @@
 #pragma once
 
 #include "DACOM/DACOM.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "LuaProfile/LuaProfile.h"
 #include "EngBase/EngBase.h"
 #include "ChannelArch.h"
@@ -53,7 +54,6 @@ static const char* const g_NameRevolute = "Revolute";
 static const char* const g_NamePrismatic = "Prismatic";
 static const char* const g_NameObjectName = "Object name";
 static const char* const g_NameFileName = "File name";
-static const char* const g_Name3DMathEngine = "3DMathEngine";
 static const char* const g_NameScript = "Script";
 static const char* const g_NameParentDot = "..";
 static const char* const g_NameFrames = "Frames";
@@ -128,7 +128,6 @@ static const unsigned long ANIM_FIRST_PLAYBACK_ID = 0xED;
 static const unsigned long ENGINE_INSTANCE_SIZE = 0xEC;
 static const unsigned long TRANSFORM_OBJECT_SIZE = 0x48;
 static const unsigned long INSTANCE_FLAG_OWNED_TRANSFORM = 2;
-static const unsigned long AGG_DESC_SIZE_MATH = 0xC;
 
 static const unsigned long PRIORITY_ENGINE = 0x40000000;
 static const unsigned long PRIORITY_ANIMATION = 0x40000000;
@@ -146,41 +145,30 @@ static const unsigned long ANIMATION_OBJECT_SIZE = 0x60;
 static const unsigned long HARDPOINT_OBJECT_SIZE = 0x44;
 static const unsigned long CHANNEL_ARCHETYPE_OBJECT_SIZE = 0x20;
 
-struct AggDesc8
+// One factory per component, each with its own four-slot table: slots 0-2 CDacomComponentFactory's
+// (in the animation factory's table 0662934c retail's 06627c00, 06627ef0, 0661a720), slot 3 the
+// component's CreateInstance (defined beside the component it creates).
+struct CEngineFactory : CDacomComponentFactory
 {
-    unsigned long size;
-    const char* name;
-};
-
-struct CDacomFactory : IComponentFactory
-{
-    unsigned long m_RefCount;
-    const char* m_Name;
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-};
-
-// One factory per component, each with its own four-slot table: slots 0-2 CDacomFactory's,
-// slot 3 the component's CreateInstance (defined beside the component it creates).
-struct CEngineFactory : CDacomFactory
-{
+    using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // LAB_06625380 (EngineObject.cpp)
 };
 
-struct CAnimationFactory : CDacomFactory
+struct CAnimationFactory : CDacomComponentFactory
 {
+    using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // FUN_0661a750 (AnimationObject.cpp)
 };
 
-struct CHardpointFactory : CDacomFactory
+struct CHardpointFactory : CDacomComponentFactory
 {
+    using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // FUN_06627c40 (HardpointObject.cpp)
 };
 
-struct CChannelArchetypeFactory : CDacomFactory
+struct CChannelArchetypeFactory : CDacomComponentFactory
 {
+    using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // LAB_0661e800 (ChannelArch.cpp)
 };
 
@@ -231,7 +219,6 @@ inline IEngineComponent* AsEngineComponent(IDAComponent* object)
 #include "EngineObject.h"
 #include "AnimationObject.h"
 
-void EngBaseFdump(int flags, const char* file, int line, const char* kind, const char* message);
 
 void RegisterEngBaseComponents();
 
@@ -240,32 +227,6 @@ void RegisterEngBaseComponents();
 struct IFileSystem;
 
 
-// Local copy of DALib FFileSystemAggDesc (0x34). Do not include DALib.h.
-struct EngBaseFileSystemDesc
-{
-    unsigned long size;
-    const char* componentName;
-    const char* backendName;
-    const char* dataPath;
-    unsigned long access;
-    unsigned long shareMode;
-    unsigned long security;
-    unsigned long creation;
-    unsigned long flags;
-    unsigned long templateFile;
-    unsigned long parent;
-    unsigned long extra;
-    unsigned long findHandle;
-};
-
-static_assert(sizeof(EngBaseFileSystemDesc) == 0x34, "FileSystem AGGDESC 0x34");
-
-struct InnerIIDEntry
-{
-    const char* iid;
-    long offset;
-};
-
 struct AnimHandleNode
 {
     AnimHandleNode* next;
@@ -273,15 +234,7 @@ struct AnimHandleNode
 };
 
 // EngBase.cpp
-Genresult MathQuatToMatrix(CI3DMathEngine* math, Matrix* dst, const Quaternion* a);
-char* FormatFdumpMessage(char* buffer, const char* format, ...);
 int DACOM_API EngBaseAggregationHook(void* desc);
-int FileSystemOpenNode(IFileSystem* fileSystem, const char* name);
-int FileSystemFindFirst(IFileSystem* fileSystem, const char* pattern, WIN32_FIND_DATAA* findData);
-int FileSystemFindNext(IFileSystem* fileSystem, int findHandle, WIN32_FIND_DATAA* findData);
-void FileSystemFindClose(IFileSystem* fileSystem, int findHandle);
-void MathMulMatrix3(CI3DMathEngine* math, Matrix* out, const Matrix* left, const Matrix* right);
-void MathTransformVec(CI3DMathEngine* math, Vector* out, const Matrix* rotation, const Vector* in);
 
 // TypedChannel.cpp
 bool IsTypedChannelType(unsigned long type);
@@ -299,21 +252,14 @@ bool FindAnimHandle(unsigned long key);
 unsigned long RegisterAnimHandle(unsigned long key);
 void UnregisterAnimHandle(unsigned long key);
 
-// AnimationObject.cpp
-Genresult InnerQueryTable(void* object, const char* iid, void** out,
-                          const InnerIIDEntry* table);
-
 // EngineObject.cpp
 extern ArchetypeHandle* const g_InvalidArchetype;
-void FillFileSystemDesc(EngBaseFileSystemDesc* desc, const char* path, const char* backend);
 
 // ---- Shared with Mixer.cpp -------------------------------------------------------------
 
 // DAT_0662acec: the IEngine the Animation component QIs in LAB_06616d40.
 extern CEngineObject* g_AnimEngine;
-// FUN_06628190: create a 3DMathEngine through DACOM (no caching, no tests).
-CI3DMathEngine* Create3DMathEngine();
-// Create-on-first-use over FUN_06628190. Retail caches it per call site
+// Create-on-first-use over Create3DMathEngine (FUN_06628190 in EngBase). Retail caches it per call site
 // (DAT_0662ace8 / DAT_0662b0f8 / DAT_0662acf4 / DAT_0662ace0 / DAT_0662b1b0); one cache serves
 // the ported sites except FUN_0661f250 (DAT_0662b178) and the joint helpers (DAT_0662b1b0),
 // which have their own.

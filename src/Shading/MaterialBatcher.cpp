@@ -326,12 +326,12 @@ unsigned long DACOM_API CMaterialBatcher::Release()
     return m_ControllingUnknown->Release();
 }
 
-Genresult CMaterialBatcher::InitializeFromDescriptor(const MaterialAggregateDesc* desc)
+Genresult CMaterialBatcher::InitializeFromDescriptor(const AggDesc14* desc)
 {
     // FUN_06ec85a0: initialize the embedded library before the batcher outer.
     if (m_Library.InitializeFromDescriptor(desc) < 0)
         return GR_GENERIC;
-    m_Outer = desc->outerAt8;
+    m_Outer = desc->outer;
     return GR_OK;
 }
 
@@ -829,14 +829,7 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     const Transform* matrixB = source->view;
     static CI3DMathEngine* gBatchMathEngine = nullptr;
     if (gBatchMathEngine == nullptr)
-    {
-        MathDesc desc;
-        desc.size = sizeof(desc);
-        desc.interfaceName = "3DMathEngine";
-        desc.implementation = nullptr;
-        DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
-                                        (void**)&gBatchMathEngine);
-    }
+        gBatchMathEngine = Create3DMathEngine();
     Transform combined;
     gBatchMathEngine->MulTransform(combined, *matrixB, *matrixA);
     const unsigned long queuedFlags = record.flags;

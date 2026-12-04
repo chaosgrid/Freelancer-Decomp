@@ -181,12 +181,12 @@ namespace
 
         char message[8192];
         const char* const diagnosticSource = "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\THORN\\LuaScriptParser.cpp";
-        Faggdesc14 desc;
+        AggDesc14 desc;
         desc.size = AGG_DESC_SIZE_THORN;
-        desc.nameAt4 = lua_getstring(clsidObj);
-        desc.outerUnknown = nullptr;
-        desc.innerUnknown = nullptr;
-        desc.Reserved10 = 0;
+        desc.interfaceName = lua_getstring(clsidObj);
+        desc.outer = nullptr;
+        desc.innerOut = nullptr;
+        desc.value = 0;
         if (manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                     reinterpret_cast<void**>(&component.object)) == GR_OK)
         {
@@ -418,12 +418,12 @@ namespace
         const bool explicitType = lua_isnil(typeObject) == 0;
         const char* factoryName = explicitType ? lua_getstring(typeObject) : "CV_CRSplinePath";
         descriptor->motionPath.pathType = factoryName;
-        Faggdesc14 creation;
+        AggDesc14 creation;
         creation.size = AGG_DESC_SIZE_THORN;
-        creation.nameAt4 = factoryName;
-        creation.outerUnknown = nullptr;
-        creation.innerUnknown = nullptr;
-        creation.Reserved10 = 0;
+        creation.interfaceName = factoryName;
+        creation.outer = nullptr;
+        creation.innerOut = nullptr;
+        creation.value = 0;
         const Genresult created = manager->CreateInstance(reinterpret_cast<Aggdesc*>(&creation),
                                                           reinterpret_cast<void**>(&component.object));
         if (created != GR_OK && !explicitType)

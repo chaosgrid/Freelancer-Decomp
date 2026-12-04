@@ -46,48 +46,15 @@ namespace AlchemyImpl
     private:
         struct ALELibEntry
         {
-            struct ArchetypeReference
-            {
-                ArchetypeReference() : m_Archetype(nullptr) {}
-                explicit ArchetypeReference(IFxEffectArchetype* value) : m_Archetype(value)
-                {
-                    if (m_Archetype != nullptr)
-                        m_Archetype->AddRef();
-                }
-                ArchetypeReference(const ArchetypeReference& other)
-                    : ArchetypeReference(other.m_Archetype) {}
-                ~ArchetypeReference() { Reset(); }
-                ArchetypeReference& operator=(const ArchetypeReference&) = delete;
-                void Reset()
-                {
-                    if (m_Archetype != nullptr)
-                    {
-                        m_Archetype->Release();
-                        m_Archetype = nullptr;
-                    }
-                }
-                IFxEffectArchetype* m_Archetype;
-            };
-
-            explicit ALELibEntry(const ArchetypeReference& value)
+            explicit ALELibEntry(const ComReference<IFxEffectArchetype>& value)
                 : next(nullptr), prev(nullptr), reference(value) {}
             ALELibEntry* next;
             ALELibEntry* prev;
-            ArchetypeReference reference;
+            ComReference<IFxEffectArchetype> reference;
         };
 
         using ArchetypeMap = std::map<unsigned long, ALELibEntry>;
-        struct MapStorageOwner
-        {
-            MapStorageOwner(CFXEffectLibrary* inOwner, ArchetypeMap* inStorage)
-                : owner(inOwner), storage(inStorage) {}
-            ~MapStorageOwner() noexcept(false);
-            MapStorageOwner(const MapStorageOwner&) = delete;
-            MapStorageOwner& operator=(const MapStorageOwner&) = delete;
-
-            CFXEffectLibrary* owner;
-            ArchetypeMap* storage;
-        };
+        friend struct MapStorageOwner<CFXEffectLibrary, ArchetypeMap>;
 
         unsigned char ContainsHash(unsigned long hash) const;
 
@@ -98,7 +65,7 @@ namespace AlchemyImpl
 
         unsigned long m_RefCount;
         ArchetypeMap* m_Entries;
-        MapStorageOwner m_MapOwner;
+        MapStorageOwner<CFXEffectLibrary, ArchetypeMap> m_MapOwner;
         ALELibEntry* m_Head;
         ALELibEntry* m_Tail;
         unsigned long m_EntryCount;

@@ -446,7 +446,7 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     parms.resolveCompoundMindists = 1;
 
     // The part is looked up by the CRC half of the root instance's name.
-    EngineName name;
+    NameKey name;
     DALib::g_Engine->GetInstanceName(&name, shield->GetRootIndex());
     PhyArch::Part const* part = shield->m_Arch->GetPhyPart(name.crc);
     if (part != nullptr)

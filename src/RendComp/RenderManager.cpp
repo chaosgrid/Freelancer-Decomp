@@ -181,7 +181,7 @@ CRenderManager::~CRenderManager()
         _snprintf(line, sizeof(line), "RenderMgr: dtor: Archetype %d has dangling render data\n",
                   it->first);
         line[sizeof(line) - 1] = '\0';
-        RendCompFdumpAt(FDUMP_NOTICE, g_FileRenderMgr, 0xBF, line);
+        FdumpAt(FDUMP_NOTICE, g_FileRenderMgr, 0xBF, line);
     }
     ReleaseIf(m_Parent);
     m_Parent = nullptr;
@@ -305,8 +305,8 @@ int CRenderManager::LoadPlugins()
     if (DACOM_Acquire()->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) < 0)
     {
         // The retail message ends in "\n" (unlike the section-not-found one below).
-        RendCompFdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0x563,
-                        "RenderMgr: load_engine_components: unable to acquire IID_IProfileParser\n");
+        FdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0x563,
+                "RenderMgr: load_engine_components: unable to acquire IID_IProfileParser\n");
         ReleaseIf(parser);
         return -1;
     }
@@ -314,8 +314,8 @@ int CRenderManager::LoadPlugins()
     void* section = parser->OpenSection(g_NameRenderManager, 3);
     if (section == nullptr)
     {
-        RendCompFdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0x568,
-                        "RenderMgr: load_engine_components: [RenderManager] section not found!");
+        FdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0x568,
+                "RenderMgr: load_engine_components: [RenderManager] section not found!");
         ReleaseIf(parser);
         return -1;
     }
@@ -362,7 +362,7 @@ int DACOM_API CRenderManager::Initialize()
     if (m_Parent == nullptr)
         return -1;
     if (m_Parent->QueryInterface(Iids::g_RenderPipeline8B, (void**)(&g_Pipeline)) < 0)
-        RendCompFdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0xEA, "RenderMgr: Failed to get IID_IRenderPipeline");
+        FdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0xEA, "RenderMgr: Failed to get IID_IRenderPipeline");
     if (g_Pipeline != nullptr)
     {
         if (m_Parent->QueryInterface(Iids::g_VertexBufferManager, (void**)(&g_VBManager)) < 0)
@@ -375,10 +375,10 @@ int DACOM_API CRenderManager::Initialize()
             return -1;
     }
     if (m_Parent->QueryInterface(Iids::g_MaterialLibrary, (void**)(&g_MaterialLibrary)) < 0)
-        RendCompFdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0xFE, "RenderMgr: Failed to get IID_IMaterialLibrary");
+        FdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0xFE, "RenderMgr: Failed to get IID_IMaterialLibrary");
     if (QueryInterface(Iids::g_Engine, (void**)(&g_Engine)) < 0)
     {
-        RendCompFdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0x103, "RenderMgr: Initialize: unable to acquire IID_IEngine\n");
+        FdumpAt(FDUMP_WARNING, g_FileRenderMgr, 0x103, "RenderMgr: Initialize: unable to acquire IID_IEngine\n");
         return -1;
     }
     g_Engine->Release();
@@ -1036,7 +1036,7 @@ int CRenderManager::SetParentFromDesc(AggDesc18* desc)
 Genresult DACOM_API CRenderManagerFactory::CreateInstance(Aggdesc* desc, void** out)
 {
     AggDesc18* extended = reinterpret_cast<AggDesc18*>(desc);
-    if (extended->size != 0x18 || std::strcmp(extended->name, m_Name) != 0)
+    if (extended->size != 0x18 || std::strcmp(extended->interfaceName, m_Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

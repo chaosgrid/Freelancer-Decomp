@@ -17,12 +17,6 @@
 
 // Tagged DWORD payload with explicit string/component ownership.
 // Scalar payloads retain their bit patterns; lifetime is managed explicitly.
-struct TextureQuery
-{
-    const char* name;
-    unsigned long crc;
-};
-
 struct ShadingPropertyValue
 {
     unsigned long m_Type;       // +0x00

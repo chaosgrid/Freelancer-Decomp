@@ -12,7 +12,7 @@
 #include "Common/EquipmentArchetype.h"
 #include "Common/INIReader.h"     // INI_Reader
 #include "DALib/DALib.h"          // DALib.h must come first, it declares the distinct IEngine2 before EngBase.h is seen
-#include "EngBase/EngBase.h"      // EngineName
+#include "EngBase/EngBase.h"      // NameKey
 #include "DACOM/CallDacomStricmp.h"
 
 namespace Archetype
@@ -20,7 +20,7 @@ namespace Archetype
     namespace CmnArchetype
     {
         // The 8-byte {const char*, CRC32} record IEngine takes at slots 11/12/17.
-        typedef EngineName EngineArchetypeName;
+        typedef NameKey EngineArchetypeName;
 
         // Retail __FILE__ of Archetype.cpp, the first argument of every FDUMP here.
         const char g_ArchetypeSource[] = "E:\\FL\\Scratch\\Source\\Common\\Archetype.cpp";

@@ -26,14 +26,14 @@ struct CHardpointObject : IHardpoint, IEngineComponent
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override; // FUN_06627f40 (+0x00)
     unsigned long DACOM_API AddRef() override;                                // FUN_06627f50 (+0x04)
     unsigned long DACOM_API Release() override;                               // FUN_06627f60 (+0x08)
-    unsigned long DACOM_API GetHardpoint(ArchetypeIndex handle, HardpointKey const* key,
+    unsigned long DACOM_API GetHardpoint(ArchetypeIndex handle, NameKey const* key,
                                          void* out) override;
-    unsigned long DACOM_API AddHardpoint(ArchetypeIndex handle, HardpointKey const* key,
+    unsigned long DACOM_API AddHardpoint(ArchetypeIndex handle, NameKey const* key,
                                          const void* data) override;
     Genresult DACOM_API EnumerateHardpoints(HardpointEnumProc callback, ArchetypeIndex handle,
                                           void* context) override;
-    unsigned long DACOM_API ConnectHardpoints(InstanceIndex instA, HardpointKey const* keyA, InstanceIndex instB,
-                                              HardpointKey const* keyB) override;
+    unsigned long DACOM_API ConnectHardpoints(InstanceIndex instA, NameKey const* keyA, InstanceIndex instB,
+                                              NameKey const* keyB) override;
     char const* DACOM_API FindHardpoint(ArchetypeIndex handle, unsigned long const* crc) override;
     // IEngineComponent @ +4 (this = obj+4 in retail).
     int DACOM_API Initialize() override;                                                          // LAB_06625e00 (+0x0C)

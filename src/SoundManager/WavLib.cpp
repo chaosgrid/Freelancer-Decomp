@@ -23,50 +23,21 @@ namespace
     // FDUMP sites inside the statically linked WavLib report wavlib.cpp (06eeadd4).
     void FdumpWavLib(unsigned int flags, int line, const char* message)
     {
-        const char* fmt = g_FdumpWarningFmt;
-        if (flags == FDUMP_ERROR)
-            fmt = g_FdumpErrorFmt;
-        g_Fdump((int)flags, fmt, g_WavLibSource, line, message);
+        FdumpAt((int)flags, g_WavLibSource, line, message);
     }
 
     // ---- WavLib (statically linked into SoundManager.dll, 06ee8660..06ee8d4d) ----
 
     HACMDRIVER g_WavLibDriver = nullptr; // DAT_06eeaf7c
 
-    // Instance block handed to acmDriverEnum by FUN_06ee8d00: {name to match, found id}.
-    struct AcmDriverSearch
-    {
-        const char* longName;  // +0
-        HACMDRIVERID driverID; // +4
-    };
-
-    // LAB_06ee8c60 ACMDRIVERENUMCB: TRUE keeps enumerating, FALSE stops (match stored).
-    BOOL CALLBACK WavLibAcmEnum(HACMDRIVERID driverID, DWORD_PTR instance, DWORD /*Support*/)
-    {
-        AcmDriverSearch* search = reinterpret_cast<AcmDriverSearch*>(instance);
-        if (search == nullptr || search->longName == nullptr)
-            return TRUE;
-        ACMDRIVERDETAILSA details;
-        details.cbStruct = 0x398;
-        if (acmDriverDetailsA(driverID, &details, 0) != 0)
-            return TRUE;
-        // SOUND-ACM-DECODE-ONLY (docs/deviations.md): deviation, the decode-only codec is
-        // accepted too. Owner-requested; remove only on owner instruction.
-        if (strcmp(search->longName, details.szLongName) != 0 &&
-            strcmp(details.szLongName, "Fraunhofer IIS MPEG Layer-3 Codec (decode only)") != 0)
-            return TRUE;
-        search->driverID = driverID;
-        return FALSE;
-    }
-
-    // FUN_06ee8d00 cdecl: enumerate for LongName, then open whatever id the search left
-    // (still 0 when nothing matched - acmDriverOpen then fails).
+    // FUN_06ee8d00 cdecl: enumerate for LongName (callback LAB_06ee8c60), then open whatever id
+    // the search left (still 0 when nothing matched - acmDriverOpen then fails).
     HACMDRIVER WavLibOpenAcmDriver(const char* longName)
     {
         AcmDriverSearch search;
         search.longName = longName;
         search.driverID = nullptr;
-        if (acmDriverEnum(WavLibAcmEnum, reinterpret_cast<DWORD_PTR>(&search), 0) != 0)
+        if (acmDriverEnum(AcmDriverSearchCallback, reinterpret_cast<DWORD_PTR>(&search), 0) != 0)
             return nullptr;
         HACMDRIVER driver = nullptr;
         if (acmDriverOpen(&driver, search.driverID, 0) != 0)

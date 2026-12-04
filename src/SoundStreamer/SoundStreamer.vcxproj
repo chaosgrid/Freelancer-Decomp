@@ -48,9 +48,12 @@
     <ClInclude Include="..\include\SoundStreamer\SoundStreamer.h" />
     <ClInclude Include="..\include\SDK\DSound8.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
+    <ClInclude Include="..\include\SoundManager\AcmMp3Driver.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="SoundStreamer.cpp" />
+    <ClCompile Include="StreamingSound.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="SoundStreamer.rc" />

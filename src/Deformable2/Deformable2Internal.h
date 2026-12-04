@@ -10,6 +10,7 @@
 #pragma once
 
 #include "DACOM/DACOM.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "ReadFile/ReadFile.h"
 #include "X86Math/X86Math.h"
 #include "LuaProfile/LuaProfile.h"
@@ -31,7 +32,6 @@ static const char* const g_DeformRateKey = "DeformRate";
 static const char* const g_EyeMaterialName = "EyeMaterial";
 static const char* const g_EyeMaterialPattern = "^eye*";
 static const char* const g_FileSystemName = "FileSystem";
-static const char* const g_Name3DMathEngine = "3DMathEngine";
 
 static const int MAX_BONE_COUNT = 150;
 
@@ -284,19 +284,7 @@ static_assert(sizeof(CVmeshWrapper) == 0x14, "VMesh wrapper must be 0x14");
 
 // Shared between the Deformable2 source files and EyeMaterial.cpp (module-internal, not exported).
 extern IEngine* g_Engine;                                        // DAT_06603134
-char* FormatDeformMessage(char* buffer, const char* format, ...); // FUN_065f28b0
 void MathTransformVec3(Vector* dest, const Matrix* rotation, const Vector* in); // FUN_065f7120
-
-// Factory FUN_065f2250: operator_new(0xC). CreateInstance stays on derived types.
-struct CDeformableFactory : IComponentFactory
-{
-    unsigned long m_RefCount;
-    const char* m_Name;
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-};
 
 // Shared implementation and its concrete DACOM aggregate wrapper.
 struct CDeformable : IDeformable, IEngineComponent
@@ -606,15 +594,6 @@ struct IkApplyGate
 
 static_assert(offsetof(IkApplyGate, joint) == 0x0C, "IK apply gate +C");
 
-struct IkMathDesc
-{
-    unsigned long size;
-    const char* name;
-    void* extra;
-};
-
-static_assert(sizeof(IkMathDesc) == 0xC, "3DMathEngine desc must be 0xC");
-
 // Material-context VB listing followed by its allocation capacity.
 struct DeformVBDesc
 {
@@ -735,7 +714,6 @@ struct CDeformInstance : IChannelSink
     unsigned char WalkHardpoints(HardpointUserFn userFn, void* userData);
 };
 
-static_assert(sizeof(CDeformableFactory) == 0x0C, "factory must be 0xC");
 static_assert(sizeof(CDeformableObject) == 0x18, "component must be 0x18");
 static_assert(offsetof(CDeformableObject, m_Controlling) == 0x08, "deformable Controlling +8");
 static_assert(offsetof(CDeformableObject, m_Inner) == 0x0C, "deformable inner +C");

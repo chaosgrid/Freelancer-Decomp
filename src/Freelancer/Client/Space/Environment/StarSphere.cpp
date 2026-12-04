@@ -22,7 +22,7 @@
 #include "Common/ClientMath.h"
 #include "Core/GameOptions.h"
 #include "Core/Globals.h"
-#include "Common/Graphics/PixelFormat.h" // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
+#include "Render/PixelFormat.h" // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "Space/PlayerBehavior.h"
 #include "Render/IRenderPipeline.h"
 #include "Render/RenderPipeline.h"

@@ -144,9 +144,9 @@ namespace
     // name; null reads as "" (DAT_063997b0).
     bool __cdecl CompoundInstanceNameMatches(long instance, char const* name)
     {
-        EngineName info = {nullptr, 0};
-        EngineName* const result = DALib::g_Engine->GetInstanceName(&info, instance);
-        char const* found = result->text;
+        NameKey info = {nullptr, 0};
+        NameKey* const result = DALib::g_Engine->GetInstanceName(&info, instance);
+        char const* found = result->name;
         if (found == nullptr)
             found = "";
         return CallDacomStricmp(found, name) == 0;
@@ -282,8 +282,8 @@ long __cdecl FindChild(long instance, char const* name)
     {
         if (found != -1)
             return found;
-        EngineName info = {nullptr, 0};
-        char const* childName = DALib::g_Engine->GetInstanceName(&info, child)->text;
+        NameKey info = {nullptr, 0};
+        char const* childName = DALib::g_Engine->GetInstanceName(&info, child)->name;
         if (childName == nullptr)
             childName = "";
         if (_stricmp(childName, name) == 0)
@@ -484,7 +484,7 @@ bool __cdecl HardpointPositionA(long instance, char const* hpName, Vector* outPo
         return found;
     }
 
-    HardpointKey key;
+    NameKey key;
     key.name = hpName;
     key.crc = DACOM_CRC::GetCRC32(hpName);
     HardpointInfo info;
@@ -515,7 +515,7 @@ namespace
         if ((long)part == NO_ENGINE_HANDLE)
             return false;
 
-        HardpointKey query;
+        NameKey query;
         query.name = name;
         query.crc = DACOM_CRC::GetCRC32(name);
 
@@ -798,7 +798,7 @@ void CHardpointSummary::HardpointCallback2(char const* name, void* context)
     CHardpointSummary* const self = static_cast<CHardpointSummary*>(context);
     MallocStrcpy(const_cast<char**>(&self->m_Names[self->m_FillCursor]), name);
 
-    HardpointKey query;
+    NameKey query;
     query.name = name;
     query.crc = DACOM_CRC::GetCRC32(name);
     HardpointInfo found;

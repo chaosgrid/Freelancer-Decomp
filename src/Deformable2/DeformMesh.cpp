@@ -9,11 +9,9 @@
 #include "Port/MsvcrtCompat.h"
 
 #include <cstddef>
-#include <cstdarg>
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -54,8 +52,8 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
     else
     {
         mesh->Release();
-        EngineName archName;
-        archName.text = name;
+        NameKey archName;
+        archName.name = name;
         archName.crc = DACOM_CRC::GetCRC32(name);
         ArchetypeIndex handle = g_Engine->CreateArchetypeHandle(&archName, meshFs);
         IVMeshPart* library = nullptr;
@@ -78,7 +76,7 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
     {
         char message[0x2000];
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableMesh, 0x39,
-              FormatDeformMessage(message, "Deformable: Could not load mesh %s", name));
+              FormatFdumpText(message, "Deformable: Could not load mesh %s", name));
         return nullptr;
     }
     g_MeshCache[key] = result;
@@ -91,18 +89,6 @@ CDeformMesh::CDeformMesh(const char* name)
     , m_NameCRC(DACOM_CRC::GetCRC32(name))
 {
 }
-
-// FUN_065f28b0 (cdecl): _vsnprintf(Buffer, 0x2000, Format, ...) and return Buffer. Every
-// caller hands it a 0x2000-byte stack buffer.
-char* FormatDeformMessage(char* buffer, const char* format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    _vsnprintf(buffer, 0x2000, format, args);
-    va_end(args);
-    return buffer;
-}
-
 
 // FUN_065f28e0.
 void CDeformMesh::AddRef()

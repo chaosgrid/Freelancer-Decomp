@@ -318,15 +318,8 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
             if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || findData.cFileName[0] == '.')
                 continue;
             FileSystemDesc desc;
-            std::memset(&desc, 0, sizeof(desc));
-            desc.m_ComponentName = "FileSystem";
+            desc.Init(findData.cFileName, "FileSystem");
             child = nullptr;
-            desc.m_Access = GENERIC_READ;
-            desc.m_ShareMode = FILE_SHARE_READ;
-            desc.m_Creation = OPEN_EXISTING;
-            desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-            desc.m_Path = findData.cFileName;
-            desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
             desc.m_FindHandle = (unsigned long)find;
             if (lodFilter >= 0)
             {
@@ -348,7 +341,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
                 {
                     char message[0x2000];
                     std::sprintf(message, "couldnt load %s", findData.cFileName);
-                    RendCompFdumpAt(FDUMP_WARNING, g_FileVMeshLibrary, 0x8B, message);
+                    FdumpAt(FDUMP_WARNING, g_FileVMeshLibrary, 0x8B, message);
                     goto NextEntry;
                 }
                 if (list == nullptr)
@@ -370,7 +363,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
                         char message[0x2000];
                         std::sprintf(message, "couldnt add vmesh to vmeshlibrary? %s",
                                      findData.cFileName);
-                        RendCompFdumpAt(FDUMP_WARNING, g_FileVMeshLibrary, 0xA5, message);
+                        FdumpAt(FDUMP_WARNING, g_FileVMeshLibrary, 0xA5, message);
                     }
                 }
                 data->Release();
@@ -414,20 +407,11 @@ void DACOM_API CFVMeshLibrary::Unload(void* handle)
     delete list;
 }
 
-struct FVMeshAggDesc
-{
-    unsigned long size;
-    const char* name;
-    IDAComponent* outer;
-    IDAComponent** innerOut;
-    const char* extra;
-};
-
 // LAB_06c2ed50 (factory table 06c364ac slot 3).
 Genresult DACOM_API CVMeshLibraryFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    FVMeshAggDesc* extended = reinterpret_cast<FVMeshAggDesc*>(desc);
-    if (extended->size != 0x14 || std::strcmp(extended->name, m_Name) != 0)
+    AggDesc14* extended = reinterpret_cast<AggDesc14*>(desc);
+    if (extended->size != 0x14 || std::strcmp(extended->interfaceName, m_Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

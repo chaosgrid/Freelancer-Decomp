@@ -651,7 +651,7 @@ bool CIkEvent::SetJointCount(unsigned int jointCount)
     {
         char message[0x2000];
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformIk, 0x15,
-              FormatDeformMessage(message, "too many joints specified for ik event. %d / %d",
+              FormatFdumpText(message, "too many joints specified for ik event. %d / %d",
                                   (int)jointCount, IK_MAX_JOINTS));
         return false;
     }

@@ -2,11 +2,11 @@
 
 `x86math.dll` is a small DACOM module with fast 3D operations (matrices, transforms, quaternions, `InvSqrt`). EngBase, Common, RP9, RendComp, Shading, Thorn, alchemy, Deformable2, flmaterials, Content and Server use it.
 
-This page explains how to obtain the object, which types it has, and which numeric properties the port must keep. The port is `src/X86Math/`. The public ABI is [src/include/X86Math/X86Math.h](../../src/include/X86Math/X86Math.h) (`I3DMathEngine`, `FMathDesc`). The types `Vector`, `Matrix`, `Transform` and `Quaternion` are in [src/include/Math/Math3D.h](../../src/include/Math/Math3D.h). The slots are described in the comments at the functions in `src/X86Math/X86Math.cpp`. The rules for calling interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
+This page explains how to obtain the object, which types it has, and which numeric properties the port must keep. The port is `src/X86Math/`. The public ABI is [src/include/X86Math/X86Math.h](../../src/include/X86Math/X86Math.h) (`CI3DMathEngine`, `MathDesc`, and the inlines `Create3DMathEngine` and `MathEngineCached` that the other modules call). The types `Vector`, `Matrix`, `Transform` and `Quaternion` are in [src/include/Math/Math3D.h](../../src/include/Math/Math3D.h). The slots are described in the comments at the functions in `src/X86Math/X86Math.cpp`. The rules for calling interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
 
 ## How to obtain the object
 
-The DLL has no PE exports (only `DllMain`). Other modules do not link against x86math. They create the object through `ICOManager::CreateInstance` with the descriptor `{size = 0xC, interface_name = "3DMathEngine", implementation = NULL}`. Field `+8` is NULL or `"x86"`. The factory is registered with priority `0x40000000`.
+The DLL has no PE exports (only `DllMain`). Other modules do not link against x86math. They create the object through `ICOManager::CreateInstance` with the descriptor `{size = 0xC, interface_name = "3DMathEngine", implementation = NULL}`. Field `+8` is NULL or `"x86"`. The factory is registered with priority `0x40000000`. The original has its own copy of this creation function in every module that uses the engine; in the port they all call `Create3DMathEngine` from `X86Math.h`.
 
 The result codes are:
 

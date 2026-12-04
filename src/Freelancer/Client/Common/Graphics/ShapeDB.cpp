@@ -45,12 +45,6 @@ namespace
     float const HALF = 0.5f;     // DAT_005c75e0 (and an immediate 0x3f000000)
     float const UV_INSET = 0.01f; // DAT_005c99c8
 
-    // The {name, CRC32} query TextureLib slot +0x30 (Slot12) reads.
-    struct TexCRCQuery
-    {
-        char const* name;  // +0
-        unsigned long crc; // +4
-    };
 
     // The `[Data] effect_shapes =` queue, a VC6 vector<CacheString> at DAT_00674f14..20.
     // CacheString is one pointer; FUN_004f7230 overwrites it with the StringAlloc result, so the
@@ -101,7 +95,7 @@ bool TextureRef::Load(char const* name)
         m_Texture = nullptr;
     }
 
-    TexCRCQuery query;
+    NameKey query;
     query.name = name;
     query.crc = DACOM_CRC::GetCRC32(name);
     if (DALib::g_TextureLib->FindTextureByCRC(&query, &m_Texture) != GR_OK)
@@ -366,15 +360,7 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
                         // A "FileSystem" for the archive, created under DALib::g_Data.
                         IFileSystem* archive = nullptr;
                         FileSystemDesc desc;
-                        memset(&desc, 0, sizeof(desc));
-                        desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-                        desc.m_ComponentName = "FileSystem";
-                        desc.m_Path = currentFile.data;
-                        desc.m_Access = GENERIC_READ;
-                        desc.m_ShareMode = FILE_SHARE_READ;
-                        desc.m_Creation = OPEN_EXISTING;
-                        desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-                        desc.m_FindHandle = 0xffffffff;
+                        desc.Init(currentFile.data, "FileSystem");
                         if (DALib::g_Data->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                                         reinterpret_cast<void**>(&archive)) == GR_OK)
                         {
@@ -416,7 +402,7 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
                             name.length = CopyBoundedString(name.data, 0x104, value);
 
                         void* texture = nullptr;
-                        TexCRCQuery query;
+                        NameKey query;
                         query.name = name.data;
                         query.crc = DACOM_CRC::GetCRC32(name.data);
                         if (library->FindTextureByCRC(&query, &texture) != GR_OK)
@@ -483,7 +469,7 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
 
                         char const* const value = reader.GetValueString(0);
                         void* texture = nullptr;
-                        TexCRCQuery query;
+                        NameKey query;
                         query.name = value;
                         query.crc = DACOM_CRC::GetCRC32(value);
                         if (library->FindTextureByCRC(&query, &texture) != GR_OK)

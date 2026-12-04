@@ -1164,22 +1164,14 @@ void Win3DStartupManager(int width, int height)
 
     // A "FileSystem" for interface\interface.generic.vms under DALib::g_Data, the description
     // filled like every other client call site.
-    FileSystemAggDesc desc;
-    memset(&desc, 0, sizeof(desc));
-    desc.size = 0x34;
-    desc.componentName = "FileSystem";
-    desc.dataPath = "interface\\interface.generic.vms";
-    desc.access = GENERIC_READ;
-    desc.shareMode = FILE_SHARE_READ;
-    desc.creation = OPEN_EXISTING;
-    desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    desc.findHandle = 0xffffffff;
+    FileSystemDesc desc;
+    desc.Init("interface\\interface.generic.vms", "FileSystem");
     IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
                                                                reinterpret_cast<void**>(&fsOut)) >= 0)
     {
         g_InterfaceGenericMaterial = Archetype::ResolveMaterialEntryFromFs(
-            fsOut, desc.dataPath, true, 0xffffffff);
+            fsOut, desc.m_Path, true, 0xffffffff);
     }
     // Released whenever the out pointer is non-null, whatever the create returned.
     if (fsOut != nullptr)

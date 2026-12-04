@@ -31,25 +31,11 @@
 // Shared.h.
 namespace AlchemyImpl
 {
-    const Genresult GR_ALE_LOAD_FAIL = (Genresult)0xFFFFFFFA;
-    const Genresult GR_ALE_CREATE_FAIL = (Genresult)0xFFFFFFF8;
-    const void* g_RegisterPriority = reinterpret_cast<void*>(0x80000000);
-
-    const char g_ALENodeName[] = "ALEffectLib";
-    const char g_NodeLibName[] = "AlchemyNodeLibrary";
     const char g_FXNodeFactory[] = "FxNode";
-    const char g_ColideTypo[] = "FxColideField";
-    const char g_CollideFixed[] = "FxCollideField";
-    const unsigned long NODE_PARENT_ROOT = 0x8000;
+    // The misspelt field class name of old effect files and its correction (FixColideTypo).
+    static const char g_ColideTypo[] = "FxColideField";
+    static const char g_CollideFixed[] = "FxCollideField";
     const char g_ALELeaveNode[] = "..";
-    const char g_ALEFileSystemName[] = "FileSystem";
-    const unsigned long ALE_DESC_SIZE = 0x34;
-    const unsigned long ALE_ACCESS_READ = GENERIC_READ;
-    const unsigned long ALE_ACCESS_WRITE = GENERIC_READ | GENERIC_WRITE;
-    const unsigned long ALE_SHARE_READ = FILE_SHARE_READ;
-    const unsigned long ALE_OPEN_EXISTING = OPEN_EXISTING;
-    const unsigned long ALE_CREATE_ALWAYS = CREATE_ALWAYS;
-    const unsigned long ALE_FILE_FLAGS = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
     // FUN_0623ef70 / IAlchemy+0x14 / DAT_06256d68: same 256-dword table as
     // dacom.dll DAT_065b8530 (NOT IEEE poly 0xEDB88320). Case-preserving —
     // unlike DACOM_CRC::GetCRC32 which lowercases. VisEffect effect_crc and
@@ -166,20 +152,6 @@ namespace AlchemyImpl
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\Alchemy.cpp";
     const char g_FdumpErrorFmt[] = "%s(%d) : ERROR:General:%s";
     const char g_FdumpWarningFmt[] = "%s(%d) : WARNING:General:%s";
-    const char g_MsgAcquirePipeline[] = "Alchemy: init: unable to acquire IID_IRenderPipeline";
-    const char g_MsgAcquireTexLib[] = "Alchemy: init: unable to acquire IID_ITextureLibrary";
-    const char g_MsgAcquireVB[] = "Alchemy: init: unable to acquire IID_IRPVertexBuffer";
-    const char g_MsgAcquireIB[] = "Alchemy: init: unable to acquire IID_IRPIndexBuffer";
-    const char g_MsgAcquireDraw[] = "Alchemy: init: unable to acquire IID_IRPDraw";
-    const char g_MsgCreateVB[] = "Alchemy unable to create Vertex Buffer.  Effects will not work";
-    const char g_MsgDrawWithoutBegin[] =
-        "You must call begin_draw method before call any draw method of Alchemy.\n";
-    const char g_MsgBeginWithoutEnd[] =
-        "You must call end_draw method before call beging_draw method.\n";
-    const char g_MsgEndWithoutBegin[] =
-        "You must call begin_draw method before call end_draw method.\n";
-    const unsigned long ASSOC_EMITTER_APPEARANCE = 1;
-    const unsigned long ASSOC_APPEARANCE_FIELD = 2;
 
     // Retail loads DACOM's FDUMP pointer and calls through it with no null test (e.g.
     // 0x06201511: MOV EAX,[->FDUMP]; CALL [EAX]); ours is statically initialised to
@@ -225,31 +197,6 @@ namespace AlchemyImpl
     IFxEffectLibrary* g_RuntimeEffectLibrary = nullptr; // DAT_06257b90
     CI3DMathEngine* g_G3DMath = nullptr;    // DAT_06257a6c via FUN_0623e830
     IDAComponent* g_RootNode = nullptr;  // DAT_062578b0 — GetRootNode / Detach root
-    // Field descriptor ramp defaults, from the descriptor builders and named by each
-    // field's inner ramp getter:
-    //   gravity 0x06223408: inner +0x4c = 9.8 (0x411ccccd), GravityField_Gravity
-    //     0xE02B8BD4 (getter LAB_06223310);
-    //   air 0x062140c2 / 0x062140f6: +0x4c = 1.0 AirField_Approach 0x10423CEB,
-    //     +0x50 = 1.0 AirField_Magnitude 0xE5E3524C (getter LAB_06213fd0).
-    const float DEFAULT_GRAVITY = 9.8f;
-    const float DEFAULT_AIR_APPROACH = 1.0f;
-    const float DEFAULT_AIR_MAGNITUDE = 1.0f;
-    // Radial FUN_06235f50 (three FxAnimatedSingleRamps, FUN_06206ce0 + FUN_06209ad0),
-    // named by the property table .data 0x062569c8: +0x4c RadialField_Magnitude 10.0,
-    // +0x50 RadialField_Approach 0.3, +0x54 RadialField_Radius 50.0.
-    const float DEFAULT_RADIAL_MAGNITUDE = 10.0f;
-    const float DEFAULT_RADIAL_APPROACH = 0.3f;
-    const float DEFAULT_RADIAL_RADIUS = 50.0f;
-    // Turbulence 0x0623d547: +0x4c TurbulenceField_Approach 1.0 (0x1B970B9A), +0x50
-    // TurbulenceField_Magnitude 10.0 (0x1CEAC6D1) (getter LAB_0623d470, property table
-    // .data 0x06256ccc).
-    const float DEFAULT_TURBULENCE_APPROACH = 1.0f;
-    const float DEFAULT_TURBULENCE_MAGNITUDE = 10.0f;
-    // Collide FUN_06219a30: reflect 0x3f333333 = 0.7f (.text:06219aec); +0x50
-    // CollideField_Width and +0x54 CollideField_Height 10.0 (0x06219b92, 0x06219c38).
-    const float DEFAULT_COLLIDE_REFLECT = 0.7f;
-    const float DEFAULT_COLLIDE_WIDTH = 10.0f;
-    const float DEFAULT_COLLIDE_HEIGHT = 10.0f;
     // FUN_06206c70: identity 3x3 at [0,4,8]=1. FUN_0622ff00 then copies pos
     // to translation and, if extra+0x6c != 0, calls extra+0x0C. flags&1 quat
     // from vel is leftover (long acos/sincos). Mesh 0x34 has no extra+0x6c.
@@ -277,27 +224,14 @@ namespace AlchemyImpl
     }
 
 
-    // FUN_0623e830 creates the service; its callers retain their own lazy caches.
-    CI3DMathEngine* Create3DMath()
-    {
-        MathDesc descriptor;
-        descriptor.size = sizeof(descriptor);
-        descriptor.interfaceName = "3DMathEngine";
-        descriptor.implementation = nullptr;
-        CI3DMathEngine* instance = nullptr;
-        DACOM_Acquire()->CreateInstance(reinterpret_cast<Aggdesc*>(&descriptor),
-                                        reinterpret_cast<void**>(&instance));
-        return instance;
-    }
-
     // Deviation from retail (docs/deviations.md): retail keeps one lazily filled engine pointer
-    // per source file, each filled by its own Create3DMath call the first time that file needs
-    // it, and every user inlines the fetch. The port keeps one.
+    // per source file, each filled by its own Create3DMathEngine call (FUN_0623e830) the first
+    // time that file needs it, and every user inlines the fetch. The port keeps one.
     CI3DMathEngine* Shared3DMath()
     {
         static CI3DMathEngine* engine = nullptr;
         if (engine == nullptr)
-            engine = Create3DMath();
+            engine = Create3DMathEngine();
         return engine;
     }
 
@@ -308,18 +242,12 @@ namespace AlchemyImpl
         ICOManager* manager = DACOM_Acquire();
         if (manager == nullptr)
             return nullptr;
-        struct MathDesc12
-        {
-            unsigned long size;
-            const char* nameAt4;
-            const char* implementation;
-        };
-        MathDesc12 desc;
+        MathDesc desc;
         desc.size = 0xC;
-        desc.nameAt4 = "3DMathEngine";
+        desc.interfaceName = "3DMathEngine";
         desc.implementation = nullptr;
         void* instance = nullptr;
-        if (manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance) != GR_OK)
+        if (manager->CreateInstance(&desc, &instance) != GR_OK)
             return nullptr;
         g_G3DMath = static_cast<CI3DMathEngine*>(instance);
         return g_G3DMath;

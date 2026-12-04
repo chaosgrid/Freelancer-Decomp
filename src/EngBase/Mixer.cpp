@@ -682,8 +682,8 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
             kind = 0;
         else
         {
-            EngBaseFdump(MIXER_FDUMP_FATAL, g_MixerFdumpFile, 0x3D0, "FATAL",
-                         "Unknown data type!\n");
+            FdumpAt(MIXER_FDUMP_FATAL, g_MixerFdumpFile, 0x3D0,
+                    "Unknown data type!\n");
             kind = (unsigned long)(index);            // retail reuses the loop counter's register
         }
 

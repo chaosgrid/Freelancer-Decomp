@@ -84,14 +84,14 @@ namespace
     }
 
     // FUN_00517130 -- the CompoundInstanceAnalyze callback. Asks the engine for the part's name
-    // (IEngine slot 0x68, GetInstanceName, into a stack EngineName), treats a null name as ""
+    // (IEngine slot 0x68, GetInstanceName, into a stack NameKey), treats a null name as ""
     // (.rdata 0x005c865c), and records the part in the context when the name contains "cam"
     // (.rdata 0x005db934). No early out: a later match overwrites an earlier one.
     void __cdecl FindCockpitCameraPart(long instance, void* context)
     {
-        EngineName name;
+        NameKey name;
         const char* text =
-            DALib::g_Engine->GetInstanceName(&name, instance)->text;
+            DALib::g_Engine->GetInstanceName(&name, instance)->name;
         if (text == nullptr)
             text = "";
         if (strstr(text, "cam") != nullptr)

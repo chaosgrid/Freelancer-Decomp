@@ -16,7 +16,7 @@ The DLL has no named PE exports. Only `DllMain` exists. It registers the `"Syste
 
 Out of memory gives `0xFFFFFFFC`.
 
-This is `FAGGDESC14` from `src/include/DACOM/DACOM.h`. The flat two-field `AGGDESC` is for ordinary factories. For other components (ILua) the `+8` field may mean something else, so `SystemContainer.cpp` has its own local `FSystemAggDesc`.
+This is `AggDesc14` from `src/include/DACOM/DACOM.h`, the 0x14 descriptor that every aggregating factory reads. The flat two-field `Aggdesc` is for ordinary factories.
 
 ## Object (`0x28` bytes, `calloc`)
 

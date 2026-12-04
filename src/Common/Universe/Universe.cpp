@@ -119,16 +119,8 @@ namespace
     void CreateUniverseDirFs(char const* directory)
     {
         FileSystemDesc desc;
-        memset(&desc, 0, sizeof(desc));
-        desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-        desc.m_ComponentName = "FileSystem";
+        desc.Init(directory, "FileSystem");
         desc.m_Implementation = "DOS";
-        desc.m_Path = directory;
-        desc.m_Access = GENERIC_READ;
-        desc.m_ShareMode = FILE_SHARE_READ;
-        desc.m_Creation = OPEN_EXISTING;
-        desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        desc.m_FindHandle = 0xFFFFFFFF;
 
         void* object = nullptr;
         Genresult result = DALib::g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &object);

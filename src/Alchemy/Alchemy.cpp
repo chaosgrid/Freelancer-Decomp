@@ -17,6 +17,20 @@
 
 namespace AlchemyImpl
 {
+    // The FDUMP messages of initialisation and the draw bracket.
+    static const char g_MsgAcquirePipeline[] = "Alchemy: init: unable to acquire IID_IRenderPipeline";
+    static const char g_MsgAcquireTexLib[] = "Alchemy: init: unable to acquire IID_ITextureLibrary";
+    static const char g_MsgAcquireVB[] = "Alchemy: init: unable to acquire IID_IRPVertexBuffer";
+    static const char g_MsgAcquireIB[] = "Alchemy: init: unable to acquire IID_IRPIndexBuffer";
+    static const char g_MsgAcquireDraw[] = "Alchemy: init: unable to acquire IID_IRPDraw";
+    static const char g_MsgCreateVB[] = "Alchemy unable to create Vertex Buffer.  Effects will not work";
+    static const char g_MsgDrawWithoutBegin[] =
+        "You must call begin_draw method before call any draw method of Alchemy.\n";
+    static const char g_MsgBeginWithoutEnd[] =
+        "You must call end_draw method before call beging_draw method.\n";
+    static const char g_MsgEndWithoutBegin[] =
+        "You must call begin_draw method before call end_draw method.\n";
+
     CAlchemy::FnUpdateCallback g_UpdateCallback = nullptr; // DAT_06257914
     CAlchemy::FnFilterCallback g_FilterCallback = nullptr; // DAT_06257910
     IAlchemy* g_InitializedAlchemy = nullptr; // DAT_06257bb8
@@ -181,14 +195,14 @@ namespace AlchemyImpl
         m_NodeRegistry.Destroy();
     }
 
-    Genresult DACOM_API CAlchemy::CInnerUnknown::QueryInterface(const char* iid, void** out)
+    Genresult CAlchemy::NonDelegatingQueryInterface(const char* iid, void** out)
     {
         // LAB_06204260: resolve against the owner, then AddRef the selected
         // delegating interface before publishing it.
         if (Iids::EqualNoNullTest(iid, Iids::g_Alchemy) || Iids::EqualNoNullTest(iid, Iids::g_FXNodeLibrary) ||
             Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
         {
-            IAlchemy* const interfaceObject = m_Owner;
+            IAlchemy* const interfaceObject = this;
             interfaceObject->AddRef();
             *out = interfaceObject;
             return GR_OK;
@@ -197,23 +211,9 @@ namespace AlchemyImpl
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    unsigned long DACOM_API CAlchemy::CInnerUnknown::AddRef()
+    void CAlchemy::DestroyFromInner()
     {
-        return ++m_RefCount;
-    }
-
-    unsigned long DACOM_API CAlchemy::CInnerUnknown::Release()
-    {
-        if (m_RefCount != 0)
-            --m_RefCount;
-        const unsigned long next = m_RefCount;
-        if (next != 0)
-            return next;
-
-        m_RefCount = 1;
-        if (m_Owner != nullptr)
-            delete m_Owner;
-        return 0;
+        delete this;
     }
 
     Genresult DACOM_API CAlchemy::QueryInterface(const char* iid, void** out)
@@ -238,29 +238,13 @@ namespace AlchemyImpl
 
     Genresult DACOM_API CAlchemy::SaveNodeLibrary(IFileSystem* filesys)
     {
-        ALEChunk chunk;
-        chunk.m_Filesys = filesys;
-        chunk.CreateNode(g_NodeLibName);
-        chunk.OpenNode(g_NodeLibName);
-        chunk.OpenChunk(filesys, g_NodeLibName, 1);
-        const unsigned long versionBits = ALE_VERSION11_BITS;
-        chunk.WriteBytes(&versionBits, 4);
-        chunk.WriteBytes(m_NodeRegistry.CountAddress(), 4);
-        IDAComponent* node = m_NodeRegistry.First();
-        while (node != nullptr)
-        {
-            WriteNodeLibProperties(&chunk, node);
-            node = AsFXNode(node)->GetNextSibling();
-        }
-        chunk.OpenNode(g_ALELeaveNode);
-        chunk.CloseChunk();
-        return GR_OK;
+        return m_NodeRegistry.Save(filesys);
     }
 
     Genresult DACOM_API CAlchemy::InsertNode(const char* name, IDAComponent* node,
                                                        unsigned long* outHash)
     {
-        return InsertNodeByName(name, node, outHash);
+        return m_NodeRegistry.Insert(this, name, node, outHash);
     }
 
     Genresult DACOM_API CAlchemy::RemoveNodeByHash(unsigned long hash)
@@ -275,52 +259,18 @@ namespace AlchemyImpl
 
     Genresult DACOM_API CAlchemy::ClearNodeLibrary()
     {
-        ClearNodeList();
+        m_NodeRegistry.Clear();
         return GR_OK;
     }
 
-    Genresult DACOM_API CAlchemy::MakeUniqueName(const char* nameRaw, const char** outRaw)
+    Genresult DACOM_API CAlchemy::MakeUniqueName(const char* name, const char** out)
     {
-        // 062277e0: borrowed original name or the independent DAT_06257d80 buffer.
-        const char* currentName = nameRaw;
-        const char** out = outRaw;
-        char base[256];
-        char ext[32];
-        int suffix = 0;
-        while (FindNodeEntry(HashNodeName(currentName)) != nullptr)
-        {
-            if (suffix == 0)
-            {
-                std::strcpy(base, currentName);
-                char* hashMark = std::strrchr(base, '#');
-                if (hashMark != nullptr)
-                {
-                    *hashMark = '\0';
-                    suffix = MsvcrtAtoi(hashMark + 1);
-                }
-                const char* dot = std::strrchr(currentName, '.');
-                if (dot != nullptr)
-                    std::strcpy(ext, dot);
-                else
-                    ext[0] = '\0';
-            }
-            unsigned int suffixBits;
-            suffixBits = (unsigned int)suffix;
-            ++suffixBits;
-            suffix = (int)suffixBits;
-            std::sprintf(g_NodeLibraryResolvedName, "%s#%d%s", base, suffix, ext);
-            currentName = g_NodeLibraryResolvedName;
-        }
-        *out = currentName;
-        return GR_OK;
+        return m_NodeRegistry.MakeUniqueName(name, out);
     }
 
     Genresult DACOM_API CAlchemy::CreateNodeByHash(unsigned long hash, IDAComponent** out)
     {
-        IDAComponent* prototype = FindNodeEntry(hash);
-        if (prototype == nullptr)
-            return GR_ALE_CREATE_FAIL;
-        return InstantiateFromNodeLibPrototype(prototype, out);
+        return m_NodeRegistry.CreateByHash(hash, out);
     }
 
     Genresult DACOM_API CAlchemy::FindNodeByHash(unsigned long hash, IDAComponent** out)
@@ -707,7 +657,7 @@ namespace AlchemyImpl
 
     Genresult CAlchemy::AcquirePipelineInterfaces(Aggdesc* desc)
     {
-        g_PipelineOuter = reinterpret_cast<Faggdesc14*>(desc)->outerUnknown;
+        g_PipelineOuter = reinterpret_cast<AggDesc14*>(desc)->outer;
         g_InitializedAlchemy = this;
         Genresult result = g_PipelineOuter->QueryInterface(
             Iids::g_RenderPipeline8B, reinterpret_cast<void**>(&g_RenderPipeline));
@@ -794,23 +744,6 @@ namespace AlchemyImpl
         AsFXNode(last)->SetNextSibling(m_InitNode);
         AsFXNode(m_InitNode)->SetPrevSibling(last);
         AsFXNode(m_InitNode)->SetNextSibling(nullptr);
-    }
-
-    IDAComponent* CAlchemy::FindNodeEntry(unsigned long hash)
-    {
-        return m_NodeRegistry.Find(hash);
-    }
-
-    // Shared unsigned-key ownership map and borrowed prototype sibling list.
-    Genresult CAlchemy::InsertNodeByName(const char* name, IDAComponent* node,
-                                             unsigned long* outHash)
-    {
-        return m_NodeRegistry.Insert(this, name, node, outHash);
-    }
-
-    void CAlchemy::ClearNodeList()
-    {
-        m_NodeRegistry.Clear();
     }
 
     void CAlchemy::SubmitNodeChain(IDAComponent* node)

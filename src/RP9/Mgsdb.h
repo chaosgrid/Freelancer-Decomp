@@ -110,6 +110,12 @@ private:
     unsigned long ReadGUIDWordSwapped();      // FUN_06d23d5f
     bool Match(const char* keyword) const;    // FUN_06d23d9b
     const char* EvaluateIf();                 // FUN_06d23e0a
+    // The parts of EvaluateIf, which retail has in one function.
+    bool ReadIfKey(unsigned long* current, int* kind);
+    bool ReadIfOperator(unsigned long* op);
+    const char* CompareGuid(unsigned long op);
+    const char* CompareDriverVersion(unsigned long op);
+    const char* CompareIfValue(unsigned long current, int kind, unsigned long op);
 
     // Passes of Load.
     bool ReadPropertySets();                  // FUN_06d266f2

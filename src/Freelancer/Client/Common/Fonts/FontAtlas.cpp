@@ -10,7 +10,7 @@
 #include "IFont.h"
 #include "FontImp.h"
 #include "FontString.h"
-#include "Common/Graphics/PixelFormat.h"
+#include "Render/PixelFormat.h"
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"

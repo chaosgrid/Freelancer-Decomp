@@ -125,10 +125,10 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     if (hpChild != nullptr)
     {
         // The attachment's HpChild hardpoint is connected to the ship's hardpoint.
-        HardpointKey childKey;
+        NameKey childKey;
         childKey.name = hpChild;
         childKey.crc = DACOM_CRC::GetCRC32(hpChild);
-        HardpointKey parentKey;
+        NameKey parentKey;
         parentKey.name = m_Summary->GetName(hpIndex);
         parentKey.crc = DACOM_CRC::GetCRC32(parentKey.name);
         const InstanceIndex child = m_Instances[hpIndex];

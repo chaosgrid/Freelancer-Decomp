@@ -2,7 +2,7 @@
 // sections can come from Lua tables, plus a call of a Lua global by name.
 //
 // CFLuaObject implements ILua, IProfileParser and IAggregateComponent; CFLuaFactory creates it
-// from an aggregation descriptor and CInnerUnknown is the inner unknown. In retail nothing
+// from an aggregation descriptor and CDacomInnerUnknown is the inner unknown. In retail nothing
 // creates "ILua" on the game path (INI loading goes through dacom's built-in parser). The ABI is
 // src/include/LuaProfile/LuaProfile.h; the VM is in lua32/. See docs/re/luaprofile.md.
 //
@@ -10,6 +10,7 @@
 
 #include "LuaProfileInternal.h"
 #include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
+#include "DACOM/DacomInnerUnknown.h"       // CDacomInnerUnknown
 
 #include <new>
 #include <stddef.h>
@@ -20,21 +21,6 @@ extern "C"
 {
 #include "lua32/include/lua.h"
 }
-
-class CFLuaObject;
-
-class CInnerUnknown final : public IDAComponent
-{
-public:
-    CInnerUnknown();
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-    unsigned long m_RefCount;
-    CFLuaObject* m_Owner;
-};
 
 class CFLuaObject final : public ILua, public IProfileParser, public IAggregateComponent
 {
@@ -59,7 +45,7 @@ public:
 
     Genresult DACOM_API Initialize() override;
 
-    void BindOuter(FLuaAggDesc* desc);
+    void BindOuter(AggDesc14* desc);
     void OpenLuaVm();
     void CloseLuaVm();
 
@@ -67,7 +53,11 @@ public:
     SectionHandle* m_SectionList;
     int m_ExtraLuaRef;
     IDAComponent* m_Controlling;
-    CInnerUnknown m_Inner;
+    CDacomInnerUnknown<CFLuaObject> m_Inner;
+
+    // The inner unknown's QueryInterface and its destruction of the object at a count of 0.
+    Genresult NonDelegatingQueryInterface(const char* iid, void** out);
+    void DestroyFromInner();
 };
 
 static_assert(offsetof(CFLuaObject, m_LuaState) == 0x0C, "lua_State* @ +0xC");
@@ -76,8 +66,7 @@ static_assert(offsetof(CFLuaObject, m_ExtraLuaRef) == 0x14, "extra Lua ref @ +0x
 static_assert(offsetof(CFLuaObject, m_Controlling) == 0x18, "controlling unknown @ +0x18");
 static_assert(offsetof(CFLuaObject, m_Inner) == 0x1C, "inner IUnknown @ +0x1C");
 static_assert(sizeof(CFLuaObject) == LUA_OBJECT_SIZE, "calloc(1, 0x28)");
-static_assert(offsetof(CInnerUnknown, m_RefCount) == 4, "inner refcount @ object+0x20");
-static_assert(offsetof(CInnerUnknown, m_Owner) == 8, "inner back-ptr @ object+0x24");
+static_assert(sizeof(CDacomInnerUnknown<CFLuaObject>) == 0xC, "inner refcount @ object+0x20, back-ptr @ +0x24");
 static_assert(offsetof(FLuaTaggedValue, payload) == 8, "FUN_06801690 payload @ +8");
 
 // QueryInterface LAB_068018e0 (*Out = 0, compare 0x17 bytes, then *Out = this and AddRef via
@@ -211,17 +200,15 @@ static int FormatKeyValue(char* buffer, unsigned int bufferSize, const char* key
     return StringLength(buffer);
 }
 
-CInnerUnknown::CInnerUnknown() : m_RefCount(1), m_Owner(nullptr) {}
-
-Genresult DACOM_API CInnerUnknown::QueryInterface(const char* iid, void** out)
+Genresult CFLuaObject::NonDelegatingQueryInterface(const char* iid, void** out)
 {
     IDAComponent* facet = nullptr;
     if (ExactMatch(g_InnerILua, iid))
-        facet = static_cast<ILua*>(m_Owner);
+        facet = static_cast<ILua*>(this);
     else if (ExactMatch(g_InnerProfileParser, iid))
-        facet = static_cast<IProfileParser*>(m_Owner);
+        facet = static_cast<IProfileParser*>(this);
     else if (ExactMatch(g_InnerAggregate, iid))
-        facet = static_cast<IAggregateComponent*>(m_Owner);
+        facet = static_cast<IAggregateComponent*>(this);
     else
     {
         *out = nullptr;
@@ -233,31 +220,12 @@ Genresult DACOM_API CInnerUnknown::QueryInterface(const char* iid, void** out)
     return GR_OK;
 }
 
-unsigned long DACOM_API CInnerUnknown::AddRef()
+// LAB_06801b00 (inner Release at a count of 0): the back-pointer is read but not cleared; the
+// object dies with it. Pairs with the zero-filled allocation and placement construction.
+void CFLuaObject::DestroyFromInner()
 {
-    ++m_RefCount;
-    return m_RefCount;
-}
-
-unsigned long DACOM_API CInnerUnknown::Release()
-{
-    if (m_RefCount > 0)
-        --m_RefCount;
-    unsigned long remaining = m_RefCount;
-    if (remaining != 0)
-        return remaining;
-
-    // LAB_06801b00: the back-pointer is read but not cleared; the object dies with it.
-    m_RefCount = 1;
-    CFLuaObject* object = m_Owner;
-    if (object != nullptr)
-    {
-        // Pairs with the zero-filled allocation and placement construction.
-        object->~CFLuaObject();
-        free(object);
-    }
-    remaining = 0;
-    return remaining;
+    this->~CFLuaObject();
+    free(this);
 }
 
 CFLuaObject::CFLuaObject()
@@ -265,10 +233,8 @@ CFLuaObject::CFLuaObject()
     , m_SectionList(nullptr)
     , m_ExtraLuaRef(-1)
     , m_Controlling(nullptr)
-    , m_Inner()
+    , m_Inner(this)
 {
-    m_Inner.m_Owner = this;
-    m_Inner.m_RefCount = 1;
     m_Controlling = &m_Inner;
     OpenLuaVm();
 }
@@ -319,7 +285,7 @@ void CFLuaObject::CloseLuaVm()
 
 // LAB_06801950: +0x18 = Desc->Outer; a null outer means +0x18 = &inner, else
 // *Desc->innerOut = &inner (no null test on innerOut).
-void CFLuaObject::BindOuter(FLuaAggDesc* desc)
+void CFLuaObject::BindOuter(AggDesc14* desc)
 {
     m_Controlling = desc->outer;
     if (desc->outer == nullptr)
@@ -602,8 +568,8 @@ CFLuaFactory::CFLuaFactory() : CDacomComponentFactory(g_ComponentName) {}
 
 Genresult DACOM_API CFLuaFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
-    FLuaAggDesc* luaDesc = reinterpret_cast<FLuaAggDesc*>(desc);
-    if (luaDesc->size != AGG_DESC_SIZE || !ExactMatch(luaDesc->name, m_Name))
+    AggDesc14* luaDesc = reinterpret_cast<AggDesc14*>(desc);
+    if (luaDesc->size != AGG_DESC_SIZE || !ExactMatch(luaDesc->interfaceName, m_Name))
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

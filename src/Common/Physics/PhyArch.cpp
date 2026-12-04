@@ -132,16 +132,8 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
 {
     // A "DOS" FileSystem over SurPath through DALib::g_Data's CreateInstance.
     FileSystemDesc desc;
-    memset(&desc, 0, sizeof(desc));
-    desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-    desc.m_ComponentName = "FileSystem";
+    desc.Init(surPath, "FileSystem");
     desc.m_Implementation = "DOS";
-    desc.m_Path = surPath;
-    desc.m_Access = GENERIC_READ;
-    desc.m_ShareMode = FILE_SHARE_READ;
-    desc.m_Creation = OPEN_EXISTING;
-    desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    desc.m_FindHandle = 0xFFFFFFFF;
     IFileSystem* filesys = nullptr;
     // FileSystemDesc begins with AGGDESC's {size, interface name} (ReadFile.h).
     if (DALib::g_Data->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&filesys)) != 0)

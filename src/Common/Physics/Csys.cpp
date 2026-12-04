@@ -650,23 +650,6 @@ CI3DMathEngine* __cdecl Acquire3DMathEngine()
     if (cachedEngine != nullptr)
         return cachedEngine;
 
-    // A 12-byte descriptor: AGGDESC's {size, interface name} plus a null third dword.
-    struct Faggdesc12
-    {
-        Aggdesc base;
-        void* Reserved08;
-    };
-
-    Faggdesc12 desc;
-    desc.base.size = 12;
-    desc.base.interfaceName = "3DMathEngine";
-    desc.Reserved08 = nullptr;
-
-    // CreateInstance (slot +0x0c) with no test of the manager.
-    void* engine = nullptr;
-    ICOManager* const manager = DACOM_Acquire();
-    manager->CreateInstance(&desc.base, &engine);
-
-    cachedEngine = static_cast<CI3DMathEngine*>(engine);
+    cachedEngine = Create3DMathEngine();
     return cachedEngine;
 }

@@ -21,7 +21,7 @@
 #include "Common/ClientMath.h"
 #include "Common/Graphics/PartCache.h"    // FvfTexcoordBlockBytes (FUN_004061a0)
 #include "Core/PerfOptions.h"
-#include "Common/Graphics/PixelFormat.h"  // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
+#include "Render/PixelFormat.h"  // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "Render/RenderPipeline.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"

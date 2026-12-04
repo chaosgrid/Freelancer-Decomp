@@ -631,7 +631,7 @@ namespace Archetype
             return;
 
         EngineArchetypeName name;
-        name.text = "BEAM_ARCH";
+        name.name = "BEAM_ARCH";
         name.crc = DACOM_CRC::GetCRC32("BEAM_ARCH");
         s_BeamArchIndex = (long)DALib::g_Engine->CreateCompoundArchetype(&name);
     }

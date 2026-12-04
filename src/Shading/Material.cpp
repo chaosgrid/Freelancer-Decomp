@@ -10,6 +10,7 @@
 #include "MaterialLibrary.h"
 #include "EngBase/EngBase.h"
 #include "Render/Slots.h"
+#include "Render/FvfSize.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -1337,7 +1338,7 @@ namespace
                                  bool floatFlag = false)
     {
         FileSystemDesc desc;
-        InitializeShadingFileDesc(&desc, name);
+        desc.Init(name, "FileSystem");
         const int handle = fileSystem->OpenByDesc(&desc);
         if (handle == -1)
             return GR_GENERIC;
@@ -1366,7 +1367,7 @@ namespace
                                    unsigned long count, void* out, unsigned long* outCount)
     {
         FileSystemDesc desc;
-        InitializeShadingFileDesc(&desc, name);
+        desc.Init(name, "FileSystem");
         const int handle = fileSystem->OpenByDesc(&desc);
         if (handle == -1)
             return GR_GENERIC;
@@ -1393,7 +1394,7 @@ namespace
                                    unsigned long size, char** out)
     {
         FileSystemDesc desc;
-        InitializeShadingFileDesc(&desc, name);
+        desc.Init(name, "FileSystem");
         const int handle = fileSystem->OpenByDesc(&desc);
         if (handle == -1)
             return GR_GENERIC;
@@ -1495,7 +1496,7 @@ namespace
                                          const void* buffer, unsigned long size)
     {
         FileSystemDesc desc;
-        InitializeShadingFileDesc(&desc, name);
+        desc.Init(name, "FileSystem");
         desc.m_Implementation = "UTF";
         desc.m_Access = GENERIC_READ | GENERIC_WRITE;
         desc.m_Creation = CREATE_ALWAYS;
@@ -2138,7 +2139,7 @@ static void NegateTwoPassNormals(const RpVertexSrcDesc* source, unsigned long st
         }
         return;
     }
-    const unsigned long sourceStride = FvfPosSize(source->srcFvf) + FvfNormalSize(source->srcFvf) +
+    const unsigned long sourceStride = FvfPositionSize(source->srcFvf) + FvfNormalSize(source->srcFvf) +
                                        FvfColorSize(source->srcFvf) + FvfTexSize(source->srcFvf);
     uintptr_t normalAddress = (uintptr_t)(source->normal.base) + sourceStride * start;
     for (unsigned long index = 0; index < count; ++index)
@@ -2163,7 +2164,7 @@ Genresult CSinglePassTwoMaterial::SubmitSecondPass(MaterialSubmitContext* submit
     const Genresult locked = manager->LockVertexMemory(source->srcFvf, count, &lock);
     if (locked < 0)
         return locked;
-    const unsigned long destPosSize = FvfPosSize(lock.listing.fvf);
+    const unsigned long destPosSize = FvfPositionSize(lock.listing.fvf);
     const unsigned long destStride = destPosSize + FvfNormalSize(lock.listing.fvf) +
                                      FvfColorSize(lock.listing.fvf) + FvfTexSize(lock.listing.fvf);
     void* destination = (void*)((uintptr_t)(lock.vertices) - destStride * start);
@@ -2206,7 +2207,7 @@ Genresult CMaterial::SubmitBackFacePass(MaterialSubmitContext* submitContext, un
         return locked;
     source = submitContext->sourceVertices;
     const bool hasNormals = (source->srcFvf & D3DFVF_NORMAL) != 0;
-    const unsigned long destPosSize = FvfPosSize(lock.listing.fvf);
+    const unsigned long destPosSize = FvfPositionSize(lock.listing.fvf);
     const unsigned long destStride = destPosSize + FvfNormalSize(lock.listing.fvf) +
                                      FvfColorSize(lock.listing.fvf) + FvfTexSize(lock.listing.fvf);
     void* destination = (void*)((uintptr_t)(lock.vertices) -
@@ -2247,14 +2248,14 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     if (locked < 0)
         return locked;
     const unsigned long destStride = FvfTexSize(lock.listing.fvf) + FvfColorSize(lock.listing.fvf) +
-                                     FvfNormalSize(lock.listing.fvf) + FvfPosSize(lock.listing.fvf);
+                                     FvfNormalSize(lock.listing.fvf) + FvfPositionSize(lock.listing.fvf);
     void* destination = (void*)((uintptr_t)(lock.vertices) -
                                                  destStride * start);
     manager->CopyVertexData(destination, lock.listing.fvf,
                            submitContext->sourceVertices, start,
                            count);
     const unsigned long texOffset = FvfColorSize(lock.listing.fvf) + FvfNormalSize(lock.listing.fvf) +
-                                    FvfPosSize(lock.listing.fvf);
+                                    FvfPositionSize(lock.listing.fvf);
     uintptr_t destUV = (uintptr_t)(lock.vertices) + texOffset;
 
     Transform scaleTransform;
@@ -2266,7 +2267,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     const Transform& world = *submitContext->world;
     const Transform& view = *submitContext->view;
     if (g_MathEngine == nullptr)
-        g_MathEngine = AcquireMathEngine();
+        g_MathEngine = Create3DMathEngine(); // FUN_06ed0b10
     g_MathEngine->MulTransform(temporary, world, scaleTransform);
     const Transform scaledWorld = temporary;
     int state7 = 1;
@@ -2274,7 +2275,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     if (state7 != 0)
     {
         if (g_MathEngine == nullptr)
-            g_MathEngine = AcquireMathEngine();
+            g_MathEngine = Create3DMathEngine(); // FUN_06ed0b10
         g_MathEngine->MulTransform(temporary, view, scaledWorld);
         const Transform modelview = temporary;
         m_Pipeline->SetModelview(&modelview);
@@ -2289,13 +2290,13 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
             submitContext->inst, 0, &radius, &center);
     const float radiusOverScale = (float)((double)radius / m_Scale);
     if (g_MathEngine == nullptr)
-        g_MathEngine = AcquireMathEngine();
+        g_MathEngine = Create3DMathEngine(); // FUN_06ed0b10
     g_MathEngine->MulTransform(temporary, view, world);
     const Transform viewWorld = temporary;
     const Vector origin = {};
     Vector camera;
     if (g_MathEngine == nullptr)
-        g_MathEngine = AcquireMathEngine();
+        g_MathEngine = Create3DMathEngine(); // FUN_06ed0b10
     g_MathEngine->InverseTransform(camera, viewWorld, origin);
 
     // (X*X + Y*Y) + Z*Z; the double sqrt is compared before rounding to float.
@@ -2394,7 +2395,7 @@ Genresult CMaterial::SubmitCopiedVertices(MaterialSubmitContext* context,
     const Genresult result = manager->LockVertexMemory(source->srcFvf, count, &lock);
     if (result < 0)
         return result;
-    const unsigned long stride = FvfPosSize(lock.listing.fvf) + FvfNormalSize(lock.listing.fvf) +
+    const unsigned long stride = FvfPositionSize(lock.listing.fvf) + FvfNormalSize(lock.listing.fvf) +
                                  FvfColorSize(lock.listing.fvf) + FvfTexSize(lock.listing.fvf);
     void* destination = (void*)((uintptr_t)(lock.vertices) -
                                                stride * start);
@@ -2989,11 +2990,6 @@ Genresult __thiscall CMaterial::ApplyInitialRenderStates(void* arg)
 Genresult __thiscall CMaterial::Setup()
 {
     // LAB_06eb2090: texture lookup and alpha-mode detection.
-    struct TextureQuery
-    {
-        const char* name;
-        unsigned long crc;
-    };
     void* record; // Retail does not clear this before the lookup.
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
@@ -3006,7 +3002,7 @@ Genresult __thiscall CMaterial::Setup()
         bool suppressNotice = true;
         if (block->name != nullptr)
         {
-            TextureQuery query;
+            NameKey query;
             query.name = block->name;
             query.crc = DACOM_CRC::GetCRC32(block->name);
             if (library->FindTextureByCRC(&query, &record) >= 0)

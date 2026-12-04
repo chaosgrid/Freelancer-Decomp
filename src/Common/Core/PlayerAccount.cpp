@@ -9,11 +9,11 @@
 
 #include "Common/PlayerAccount.h"
 #include "DALib/MD5Hash.h" // CMD5Hash for CPlayerAccount
+#include "DACOM/FdumpSeverity.h" // FormatFdumpText
 
 #include <windows.h>
 #include <mmsystem.h> // timeGetTime -- SeedMachineHash
 #include <rpc.h>      // UUID / UuidCreate for SeedMachineHash's fallback
-#include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -23,18 +23,6 @@
 namespace
 {
     const char g_AccountKeyPath[] = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
-
-    // FUN_06306fe0: _vsnprintf into the caller's 0x2000-byte buffer, returning the buffer
-    // (no terminator of its own). The text-key functions hand the result to
-    // OutputDebugStringA.
-    char* FormatDebugLine(char* buffer, const char* format, ...)
-    {
-        va_list args;
-        va_start(args, format);
-        _vsnprintf(buffer, 0x2000, format, args);
-        va_end(args);
-        return buffer;
-    }
 
     // The tail the text-key checksum uses: Str + strlen(Str) - 4, the last four characters
     // of an MD5 text (inlined at 06306f6d, 063070a5, 063073cf).
@@ -233,10 +221,10 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
     keyHash.CalcValue();
 
     const char* rawKey = keyHash.AsString();
-    OutputDebugStringA(FormatDebugLine(debugLine, "Raw key: %s\n", rawKey));
+    OutputDebugStringA(FormatFdumpText(debugLine, "Raw key: %s\n", rawKey));
 
     CMD5Hash verifyHash;
-    OutputDebugStringA(FormatDebugLine(debugLine, "Raw key length: %d\n", (int)strlen(rawKey)));
+    OutputDebugStringA(FormatFdumpText(debugLine, "Raw key length: %d\n", (int)strlen(rawKey)));
     verifyHash.AddData((void*)rawKey, (unsigned long)strlen(rawKey));
     verifyHash.CalcValue();
 
@@ -244,7 +232,7 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
     strcat(outKey, "-");
 
     const char* verifyStr = verifyHash.AsString();
-    OutputDebugStringA(FormatDebugLine(debugLine, "Verify hash: %s\n", verifyStr));
+    OutputDebugStringA(FormatFdumpText(debugLine, "Verify hash: %s\n", verifyStr));
     strcat(outKey, LastFourChars(verifyStr));
     return true;
 }
@@ -257,7 +245,7 @@ bool CPlayerAccount::SetTextKey(char* key)
     // that text -- the two values LoadAccount reads back.
     char debugLine[0x2000];
     CMD5Hash keyHash;
-    OutputDebugStringA(FormatDebugLine(debugLine, "Key length: %d\n", 0x23));
+    OutputDebugStringA(FormatFdumpText(debugLine, "Key length: %d\n", 0x23));
     keyHash.AddData(key, 0x23);
     keyHash.CalcValue();
     if (strcmp(LastFourChars(keyHash.AsString()), key + 0x24) != 0)

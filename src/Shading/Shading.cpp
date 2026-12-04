@@ -34,9 +34,9 @@ namespace
 
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
-            MaterialAggregateDesc* materialDesc = reinterpret_cast<MaterialAggregateDesc*>(desc);
-            if (materialDesc->size != sizeof(MaterialAggregateDesc) ||
-                std::strcmp(materialDesc->nameAt4, m_Name) != 0)
+            AggDesc14* materialDesc = reinterpret_cast<AggDesc14*>(desc);
+            if (materialDesc->size != sizeof(AggDesc14) ||
+                std::strcmp(materialDesc->interfaceName, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -51,8 +51,8 @@ namespace
             const Genresult result = material->InitializeFromDescriptor(materialDesc);
             if (result != GR_OK)
             {
-                if (materialDesc->innerOutAtC != nullptr)
-                    *materialDesc->innerOutAtC = nullptr;
+                if (materialDesc->innerOut != nullptr)
+                    *materialDesc->innerOut = nullptr;
                 material->ScalarDeletingDestructor(1);
                 *instance = nullptr;
                 return result;
@@ -71,9 +71,9 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // 06eb4530: FUN_06eb3e80 runs after the controller is published.
-            MaterialAggregateDesc* batchedDesc = reinterpret_cast<MaterialAggregateDesc*>(desc);
-            if (batchedDesc->size != sizeof(MaterialAggregateDesc) ||
-                std::strcmp(batchedDesc->nameAt4, m_Name) != 0)
+            AggDesc14* batchedDesc = reinterpret_cast<AggDesc14*>(desc);
+            if (batchedDesc->size != sizeof(AggDesc14) ||
+                std::strcmp(batchedDesc->interfaceName, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -88,8 +88,8 @@ namespace
             const Genresult result = batched->InitializeFromDescriptor(batchedDesc);
             if (result != GR_OK)
             {
-                if (batchedDesc->innerOutAtC != nullptr)
-                    *batchedDesc->innerOutAtC = nullptr;
+                if (batchedDesc->innerOut != nullptr)
+                    *batchedDesc->innerOut = nullptr;
                 delete batched;
                 *instance = nullptr;
                 return result;
@@ -108,9 +108,9 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // FUN_06ec6760: descriptor initialization is distinct from aggregate Initialize.
-            SystemAggDesc* textureDesc = reinterpret_cast<SystemAggDesc*>(desc);
-            if (textureDesc->size != sizeof(SystemAggDesc) ||
-                std::strcmp(textureDesc->name, m_Name) != 0)
+            AggDesc14* textureDesc = reinterpret_cast<AggDesc14*>(desc);
+            if (textureDesc->size != sizeof(AggDesc14) ||
+                std::strcmp(textureDesc->interfaceName, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -147,9 +147,9 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // LAB_06ec6d40.
-            MaterialAggregateDesc* animationDesc = reinterpret_cast<MaterialAggregateDesc*>(desc);
-            if (animationDesc->size != sizeof(MaterialAggregateDesc) ||
-                std::strcmp(animationDesc->nameAt4, m_Name) != 0)
+            AggDesc14* animationDesc = reinterpret_cast<AggDesc14*>(desc);
+            if (animationDesc->size != sizeof(AggDesc14) ||
+                std::strcmp(animationDesc->interfaceName, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -160,9 +160,9 @@ namespace
                 *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            animation->m_Outer = animationDesc->outerAt8;
+            animation->m_Outer = animationDesc->outer;
             if (animation->m_Outer != nullptr)
-                *animationDesc->innerOutAtC = static_cast<IDAComponent*>(&animation->m_Controller);
+                *animationDesc->innerOut = static_cast<IDAComponent*>(&animation->m_Controller);
             *instance = static_cast<IMatAnimLibrary*>(animation);
             return GR_OK;
         }
@@ -177,9 +177,9 @@ namespace
         Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
         {
             // FUN_06ecb940: controller publication precedes descriptor init.
-            MaterialAggregateDesc* batcherDesc = reinterpret_cast<MaterialAggregateDesc*>(desc);
-            if (batcherDesc->size != sizeof(MaterialAggregateDesc) ||
-                std::strcmp(batcherDesc->nameAt4, m_Name) != 0)
+            AggDesc14* batcherDesc = reinterpret_cast<AggDesc14*>(desc);
+            if (batcherDesc->size != sizeof(AggDesc14) ||
+                std::strcmp(batcherDesc->interfaceName, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -190,15 +190,15 @@ namespace
                 *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            batcher->m_ControllingUnknown = batcherDesc->outerAt8 != nullptr
-                ? batcherDesc->outerAt8 : static_cast<IDAComponent*>(&batcher->m_Controller);
-            if (batcherDesc->outerAt8 != nullptr)
-                *batcherDesc->innerOutAtC = static_cast<IDAComponent*>(&batcher->m_Controller);
+            batcher->m_ControllingUnknown = batcherDesc->outer != nullptr
+                ? batcherDesc->outer : static_cast<IDAComponent*>(&batcher->m_Controller);
+            if (batcherDesc->outer != nullptr)
+                *batcherDesc->innerOut = static_cast<IDAComponent*>(&batcher->m_Controller);
             const Genresult result = batcher->InitializeFromDescriptor(batcherDesc);
             if (result != GR_OK)
             {
-                if (batcherDesc->innerOutAtC != nullptr)
-                    *batcherDesc->innerOutAtC = nullptr;
+                if (batcherDesc->innerOut != nullptr)
+                    *batcherDesc->innerOut = nullptr;
                 delete batcher;
                 *instance = nullptr;
                 return result;
@@ -218,9 +218,9 @@ namespace
         {
             // 06eceff0: the nondelegating face is published only when aggregated;
             // descriptor initialization runs either way.
-            MaterialAggregateDesc* libraryDesc = reinterpret_cast<MaterialAggregateDesc*>(desc);
-            if (libraryDesc->size != sizeof(MaterialAggregateDesc) ||
-                std::strcmp(libraryDesc->nameAt4, m_Name) != 0)
+            AggDesc14* libraryDesc = reinterpret_cast<AggDesc14*>(desc);
+            if (libraryDesc->size != sizeof(AggDesc14) ||
+                std::strcmp(libraryDesc->interfaceName, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -231,15 +231,15 @@ namespace
                 *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            library->m_ControllingUnknown = libraryDesc->outerAt8 != nullptr
-                ? libraryDesc->outerAt8 : static_cast<IDAComponent*>(&library->m_Controller);
-            if (libraryDesc->outerAt8 != nullptr)
-                *libraryDesc->innerOutAtC = static_cast<IDAComponent*>(&library->m_Controller);
+            library->m_ControllingUnknown = libraryDesc->outer != nullptr
+                ? libraryDesc->outer : static_cast<IDAComponent*>(&library->m_Controller);
+            if (libraryDesc->outer != nullptr)
+                *libraryDesc->innerOut = static_cast<IDAComponent*>(&library->m_Controller);
             const Genresult result = library->InitializeFromDescriptor(libraryDesc);
             if (result != GR_OK)
             {
-                if (libraryDesc->innerOutAtC != nullptr)
-                    *libraryDesc->innerOutAtC = nullptr;
+                if (libraryDesc->innerOut != nullptr)
+                    *libraryDesc->innerOut = nullptr;
                 delete library;
                 *instance = nullptr;
                 return result;

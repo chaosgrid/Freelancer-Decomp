@@ -8,29 +8,19 @@
 #include "Port/BitCast.h"
 #include "EngBase/EngBase.h" // IEngine
 #include "ReadFile/ReadFile.h"
+#include "Render/FvfSize.h"
+#include "Render/PixelFormat.h"
 #include "Shading/Shading.h" // ITextureLibrary2, IMaterialLibrary, IMatAnimLibrary, IImaInstance
 #include "X86Math/X86Math.h"        // CI3DMathEngine
 
 #include <cctype>
-#include <cstdarg>
 #include <cmath>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <new>
 
 namespace
 {
-    // FUN_066f14c0: legacy bounded formatter, result is the supplied buffer.
-    char* FlmFormatMessage(char* buffer, const char* format, ...)
-    {
-        va_list arguments;
-        va_start(arguments, format);
-        _vsnprintf(buffer, 0x2000, format, arguments);
-        va_end(arguments);
-        return buffer;
-    }
-
     const char* const g_ImplFile = "E:\\FL\\Scratch\\libs\\include\\IMaterialImpl.h";
     const char* const g_Wire2File = "E:\\FL\\Scratch\\Source\\FLMaterials\\WireMaterial2.cpp";
 
@@ -149,54 +139,6 @@ namespace
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
     // DAT_0670402C = 0x3F4CCCCD; DAT_067016D8 = double 1.0; DAT_06702818 ≈ 0.99.
-    // Raw PE DAT_06704098 (22 D3D/FourCC IDs), DAT_067040f0 (15 records).
-    const unsigned long g_FlmPixelFormatIDs[22] = {
-        D3DFMT_UNKNOWN, D3DFMT_P8, D3DFMT_R8G8B8, D3DFMT_R5G6B5, D3DFMT_X1R5G5B5, D3DFMT_A4R4G4B4,
-        D3DFMT_A1R5G5B5, D3DFMT_A8R8G8B8, D3DFMT_X8R8G8B8, D3DFMT_UNKNOWN, D3DFMT_DXT1, D3DFMT_DXT2,
-        D3DFMT_DXT3, D3DFMT_DXT4, D3DFMT_DXT5, 0x504f4144ul, 0x544f4144ul, 0x41414144ul,
-        0x4c414144ul, 0x31414144ul, 0x34414144ul, 0x38414144ul};
-    const unsigned long g_FlmPixelFormatDescriptors[15][19] = {
-        {0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul},
-        {0x1ul, 0x8ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul},
-        {0x2ul, 0x18ul, 0x8ul, 0xff0000ul, 0x10ul, 0x0ul, 0x8ul, 0xff00ul, 0x8ul, 0x0ul, 0x8ul, 0xfful, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul},
-        {0x3ul, 0x10ul, 0x5ul, 0xf800ul, 0xbul, 0x3ul, 0x6ul, 0x7e0ul, 0x5ul, 0x2ul, 0x5ul, 0x1ful, 0x0ul, 0x3ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul},
-        {0x4ul, 0x10ul, 0x5ul, 0x7c00ul, 0xaul, 0x3ul, 0x5ul, 0x3e0ul, 0x5ul, 0x3ul, 0x5ul, 0x1ful, 0x0ul, 0x3ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul},
-        {0x5ul, 0x10ul, 0x4ul, 0xf00ul, 0x8ul, 0x4ul, 0x4ul, 0xf0ul, 0x4ul, 0x4ul, 0x4ul, 0xful, 0x0ul, 0x4ul, 0x4ul, 0xf000ul, 0xcul, 0x4ul, 0x1ul},
-        {0x6ul, 0x10ul, 0x5ul, 0x7c00ul, 0xaul, 0x3ul, 0x5ul, 0x3e0ul, 0x5ul, 0x3ul, 0x5ul, 0x1ful, 0x0ul, 0x3ul, 0x1ul, 0x8000ul, 0xful, 0x7ul, 0x1ul},
-        {0x7ul, 0x20ul, 0x8ul, 0xff0000ul, 0x10ul, 0x0ul, 0x8ul, 0xff00ul, 0x8ul, 0x0ul, 0x8ul, 0xfful, 0x0ul, 0x0ul, 0x8ul, 0xff000000ul, 0x18ul, 0x0ul, 0x1ul},
-        {0x8ul, 0x20ul, 0x8ul, 0xff0000ul, 0x10ul, 0x0ul, 0x8ul, 0xff00ul, 0x8ul, 0x0ul, 0x8ul, 0xfful, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul},
-        {0x9ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul},
-        {0xaul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x1ul, 0x0ul, 0x0ul, 0x0ul, 0x1ul},
-        {0xbul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x1ul},
-        {0xcul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x1ul},
-        {0xdul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x1ul},
-        {0xeul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x0ul, 0x1ul},
-    };
-
-    // FUN_06700680: return the format-ID array, not an EH table.
-    const unsigned long* FlmPixelFormatIDs()
-    {
-        return g_FlmPixelFormatIDs;
-    }
-
-    // FUN_06700690: first matching ID among 22 words; absence returns index 0.
-    int FlmFindPixelFormatIndex(unsigned long format)
-    {
-        const unsigned long* ids = FlmPixelFormatIDs();
-        for (int index = 0; index < 22; ++index)
-        {
-            if (ids[index] == format)
-                return index;
-        }
-        return 0;
-    }
-
-    // FUN_067006b0: signed Index>14 returns descriptor 0; else stride 0x4c.
-    const unsigned long* FlmPixelFormatDescriptor(int index)
-    {
-        return g_FlmPixelFormatDescriptors[index > TEXTURE_FORMAT_DXT5 ? 0 : index];
-    }
-
     const float GLASS_RAISE_THRESHOLD = 0.8f;
     const double CLOAK_COLORIZE_THRESHOLD = 1.0;
     const double WIRE_BLEND_THRESHOLD = 0.99;
@@ -736,25 +678,10 @@ namespace
         ReleaseSubBlock third{&m_Type2};
     }
 
-    FileSystemDesc* FlmBuildFileSystemDesc(FileSystemDesc* desc, const char* path,
-                                const char* componentName = "FileSystem")
-    {
-        std::memset(desc, 0, sizeof(*desc));
-        desc->m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-        desc->m_ComponentName = componentName;
-        desc->m_Path = path;
-        desc->m_Access = GENERIC_READ;
-        desc->m_ShareMode = FILE_SHARE_READ;
-        desc->m_Creation = OPEN_EXISTING;
-        desc->m_Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
-        desc->m_FindHandle = 0xFFFFFFFF;
-        return desc;
-    }
-
     unsigned long FsOpen(IFileSystem* fileSystem, const char* path)
     {
         FileSystemDesc desc;
-        FlmBuildFileSystemDesc(&desc, path);
+        desc.Init(path, "FileSystem");
         return (unsigned long)(fileSystem
             ->OpenByDesc(&desc)); // +0x7C
     }
@@ -767,18 +694,13 @@ namespace
         return result != 0 && bytesRead == size;
     }
 
-    void FsClose(IFileSystem* fileSystem, unsigned long handle)
-    {
-        fileSystem->CloseFile(handle); // +0x10
-    }
-
     // FUN_066f30a0: required filesystem; only a successful four-byte read
     // publishes the caller output. The property decoder is a separate function.
     Genresult FlmReadPackedWord(IFileSystem* fileSystem, const char* path,
                                 unsigned long* outValue)
     {
         FileSystemDesc desc;
-        FlmBuildFileSystemDesc(&desc, path);
+        desc.Init(path, "FileSystem");
         const unsigned long handle = fileSystem->OpenByDesc(&desc);
         if (handle == (unsigned long)(-1))
             return GR_GENERIC;
@@ -819,24 +741,13 @@ namespace
     }
 
     // FUN_066f24a0 write descriptors and FUN_066f3160: UTF create/write.
-    void FlmBuildFileSystemDescForWrite(FileSystemDesc* desc, const char* path)
-    {
-        std::memset(desc, 0, sizeof(*desc));
-        desc->m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-        desc->m_ComponentName = "FileSystem";
-        desc->m_Path = path;
-        desc->m_Implementation = "UTF";
-        desc->m_Access = GENERIC_READ | GENERIC_WRITE;
-        desc->m_ShareMode = FILE_SHARE_READ;
-        desc->m_Creation = CREATE_ALWAYS;
-        desc->m_Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
-        desc->m_FindHandle = 0xFFFFFFFF;
-    }
-
     unsigned long FsOpenForWrite(IFileSystem* fileSystem, const char* path)
     {
         FileSystemDesc desc;
-        FlmBuildFileSystemDescForWrite(&desc, path);
+        desc.Init(path, "FileSystem");
+        desc.m_Implementation = "UTF";
+        desc.m_Access = GENERIC_READ | GENERIC_WRITE;
+        desc.m_Creation = CREATE_ALWAYS;
         return (unsigned long)(fileSystem
             ->OpenByDesc(&desc)); // +0x7C
     }
@@ -859,7 +770,7 @@ namespace
         if (handle == (unsigned long)(-1))
             return 0x80004005;
         const bool ok = FsWrite(fileSystem, handle, value, 4);
-        FsClose(fileSystem, handle);
+        fileSystem->CloseFile(handle);
         return ok ? 0ul : 0x80004005ul;
     }
 
@@ -892,59 +803,6 @@ namespace
     const unsigned long NOMAD_COLOR_LO = 0x000AEAF5;
     const unsigned long NOMAD_COLOR_HI = 0x000AFFE6;
     CI3DMathEngine* g_NomadMath = nullptr;
-
-    int FvfXyzSize(unsigned long fvf)
-    {
-        if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-            return 0x1C;
-        if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-            return 0x10;
-        if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-            return 0xC;
-        return 0;
-    }
-
-    int FvfColorSize(unsigned long fvf)
-    {
-        int size = 0;
-        if ((fvf & D3DFVF_DIFFUSE) != 0)
-            size += 4;
-        if ((fvf & D3DFVF_SPECULAR) != 0)
-            size += 4;
-        return size;
-    }
-
-    int FvfNormalSize(unsigned long fvf)
-    {
-        return ((fvf & D3DFVF_NORMAL) != 0) ? 0xC : 0;
-    }
-
-    int FvfTexSize(unsigned long fvf)
-    {
-        int size = 0;
-        unsigned long count = (fvf >> 8) & 0xF;
-        unsigned long shift = 16;
-        while (count != 0)
-        {
-            const unsigned long lane = (fvf >> (shift & 31)) & 3;
-            if (lane == D3DFVF_TEXTUREFORMAT2)
-                size += 8;
-            else if (lane == D3DFVF_TEXTUREFORMAT3)
-                size += 0xC;
-            else if (lane == D3DFVF_TEXTUREFORMAT4)
-                size += 0x10;
-            else
-                size += 4;
-            shift += 2;
-            count -= 1;
-        }
-        return size;
-    }
-
-    int FvfStride(unsigned long fvf)
-    {
-        return FvfXyzSize(fvf) + FvfNormalSize(fvf) + FvfColorSize(fvf) + FvfTexSize(fvf);
-    }
 
     unsigned long NomadLockFvf(unsigned long stage)
     {
@@ -988,7 +846,7 @@ namespace
     void NomadComposeViewWorld(const Transform* world, const Transform* view, Transform* out) // FUN_066f9500
     {
         if (g_NomadMath == nullptr)
-            g_NomadMath = FlmCreateMathEngine();
+            g_NomadMath = Create3DMathEngine(); // FUN_067006d0
         Transform combined;
         g_NomadMath->MulTransform(combined, *view, *world);
         *out = combined;
@@ -1000,7 +858,7 @@ namespace
         NomadComposeViewWorld(world, view, reinterpret_cast<Transform*>(combined));
         // Retail re-reads the cache after MulTransform, independently of its helper.
         if (g_NomadMath == nullptr)
-            g_NomadMath = FlmCreateMathEngine();
+            g_NomadMath = Create3DMathEngine(); // FUN_067006d0
         const Vector minusZ = {0.0f, 0.0f, -1.0f};
         g_NomadMath->InverseRotate(*outLight, *reinterpret_cast<const Transform*>(combined), minusZ);
     }
@@ -1199,7 +1057,7 @@ namespace
 
         const unsigned long fvf = lockOut.listing.fvf;
         const unsigned long stride = (unsigned long)(FvfStride(fvf));
-        const unsigned long colorOffset = (unsigned long)(FvfXyzSize(fvf) + FvfNormalSize(fvf));
+        const unsigned long colorOffset = (unsigned long)(FvfPositionSize(fvf) + FvfNormalSize(fvf));
         const unsigned long textureOffset = colorOffset + (unsigned long)(FvfColorSize(fvf));
         char* vertices = NomadLockDest(&lockOut);
         NomadCursor positionOut(vertices, stride);
@@ -1261,7 +1119,7 @@ namespace
             shift += 2;
             --textureCount;
         }
-        const unsigned long stride = (unsigned long)(FvfXyzSize(grantedFvf) +
+        const unsigned long stride = (unsigned long)(FvfPositionSize(grantedFvf) +
             FvfNormalSize(grantedFvf) + FvfColorSize(grantedFvf)) + textureBytes;
         void* destBase = (void*)((uintptr_t)(lockOut.vertices) -
             stride * start);
@@ -1431,7 +1289,7 @@ namespace
         {
             const unsigned long stride = (unsigned long)(FvfStride(lockOut.listing.fvf));
             const unsigned long colorOffset = (unsigned long)(
-                FvfXyzSize(lockOut.listing.fvf) + FvfNormalSize(lockOut.listing.fvf));
+                FvfPositionSize(lockOut.listing.fvf) + FvfNormalSize(lockOut.listing.fvf));
             unsigned char* dest = (unsigned char*)(lockOut.vertices);
             unsigned long validVertexCount = 0;
             for (unsigned long edge = 0; edge < (arrays.indexCount >> 1); ++edge)
@@ -1709,7 +1567,7 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, unsigned char
     {
         const char* path = *(const char* const*)(entry + 4);
         FileSystemDesc desc;
-        FlmBuildFileSystemDesc(&desc, path);
+        desc.Init(path, "FileSystem");
         IFileSystem* fs = fileSystem;
         const unsigned long handle = fs->OpenByDesc(&desc);
         if (handle == (unsigned long)-1)
@@ -1786,7 +1644,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const uns
             unsigned long readValue;
             if (FsRead(fileSystem, handle, &readValue, 4))
                 packed = readValue;
-            FsClose(fileSystem, handle);
+            fileSystem->CloseFile(handle);
         }
         packed ^= (packed ^ (value.words[1] << 4)) & 0xf0ul;
         // 066f28cb / 066f2924 reread the path after filesystem callbacks.
@@ -1819,7 +1677,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const uns
     if (handle == (unsigned long)(-1))
         return false;
     const bool ok = FsWrite(fileSystem, handle, buffer, size);
-    FsClose(fileSystem, handle);
+    fileSystem->CloseFile(handle);
     return ok;
 }
 
@@ -2140,7 +1998,7 @@ Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
         const char* classObject = ClassName();
         const char* description = *(const char* const*)(entry + 8);
         char message[0x2000];
-        FlmFormatMessage(message, "Unable to load parameter '%s' for '%s' (%s)\n",
+        FormatFdumpText(message, "Unable to load parameter '%s' for '%s' (%s)\n",
                   description, instance, classObject);
         g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", g_ImplFile, 0xfd, message);
     }
@@ -2167,7 +2025,7 @@ Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
         const char* classObject = ClassName();
         const char* description = *(const char* const*)(entry + 8);
         char message[0x2000];
-        FlmFormatMessage(message, "Unable to save parameter '%s' for '%s' (%s)\n",
+        FormatFdumpText(message, "Unable to save parameter '%s' for '%s' (%s)\n",
                   description, instance, classObject);
         g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", g_ImplFile, 0x119, message);
         result = (Genresult)(-1);
@@ -2204,7 +2062,7 @@ Genresult DACOM_API CWire2Material::ApplyVerify(void* /*Context*/, void* /*Extra
     {
         char message[0x2000];
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_Wire2File, 0x78,
-            FlmFormatMessage(message, "failed to verify material %s", m_InstanceName));
+            FormatFdumpText(message, "failed to verify material %s", m_InstanceName));
     }
     return verify;
 }
@@ -2225,8 +2083,7 @@ Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void* /*Context*/, void* /
     } animLib;
     if (m_Pipeline->QueryInterface(Iids::g_MatAnimLibrary, (void**)&animLib.object) >= 0)
     {
-        struct AnimationNameQuery { const char* name; unsigned long crc; };
-        AnimationNameQuery query = {m_InstanceName, DACOM_CRC::GetCRC32(m_InstanceName)};
+        NameKey query = {m_InstanceName, DACOM_CRC::GetCRC32(m_InstanceName)};
         if (m_MatAnim != nullptr)
         {
             m_MatAnim->Release();
@@ -2805,16 +2662,16 @@ Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* arg)
     // Both accumulators are reset before the required name lookup.
     m_NomadElapsed = 0.0f;
     m_NomadBendElapsed = 0.0f;
-    const MaterialAggregateDesc* agg = static_cast<const MaterialAggregateDesc*>(arg);
-    m_NomadRegular = std::strcmp(agg->nameAt4, g_NameNomadNoBendy) == 0 ? 0 : 1;
+    const AggDesc14* agg = static_cast<const AggDesc14*>(arg);
+    m_NomadRegular = std::strcmp(agg->interfaceName, g_NameNomadNoBendy) == 0 ? 0 : 1;
     m_SecondTexture = 1;
     return GR_OK;
 }
 
 Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* arg)
 {
-    const MaterialAggregateDesc* agg = static_cast<const MaterialAggregateDesc*>(arg);
-    m_Backdrop = std::strcmp(agg->nameAt4, g_NameBackdropMaterial) == 0 ? 1 : 0;
+    const AggDesc14* agg = static_cast<const AggDesc14*>(arg);
+    m_Backdrop = std::strcmp(agg->interfaceName, g_NameBackdropMaterial) == 0 ? 1 : 0;
     m_BackdropNameMatchCopy = m_Backdrop; // Retail stores the same predicate twice.
     return GR_OK;
 }
@@ -2890,11 +2747,7 @@ Genresult __thiscall CMaterialImpl::Setup()
         bool verified = true;
         if (name != nullptr)
         {
-            struct TexLibQuery
-            {
-                const char* name;
-                unsigned long crc;
-            } query = {name, DACOM_CRC::GetCRC32(name)};
+            NameKey query = {name, DACOM_CRC::GetCRC32(name)};
             if (library->FindTextureByCRC(&query, &resolvedRecord) >= 0)
             {
                 int frameCount;
@@ -2920,7 +2773,7 @@ Genresult __thiscall CMaterialImpl::Setup()
         name = *(const char* const*)(
             (const unsigned char*)(m_TextureBlock) +
             index * FLM_TEXTURE_VERIFY_ENTRY_SIZE);
-        FlmFormatMessage(message, "texture verify failed: %s: %s",
+        FormatFdumpText(message, "texture verify failed: %s: %s",
                      m_InstanceName, name);
         FlmFdump(FDUMP_NOTICE, g_ImplFile, 0x23F, "NOTICE", message);
     }
@@ -3254,16 +3107,17 @@ void CMaterialImpl::RecomputeOpacityFlags()
     m_OneBitAlpha = 0;
     if (m_AlphaBlend != 0)
         return;
-    int actualFormat = FlmFindPixelFormatIndex(0);
+    int actualFormat = PixelFormatFromD3D(0); // FUN_06700690(0)
     const unsigned long handle = m_TextureBlock[2];
     if (handle == 0)
         return;
     if (m_Pipeline->GetTextureFormat((void*)(handle), &actualFormat) < 0)
         return;
-    const unsigned long* actualDescriptor = FlmPixelFormatDescriptor(actualFormat);
-    m_OneBitAlpha = actualDescriptor[0x38 / 4] == 1 ? 1 : 0;
+    // FUN_067006b0: DAT_067040f0 (Render/PixelFormat.h).
+    const PixelFormatDesc* actualDescriptor = PixelFormatGetDesc(actualFormat);
+    m_OneBitAlpha = actualDescriptor->alpha.bits == 1 ? 1 : 0;
     if ((actualFormat >= TEXTURE_FORMAT_DXT1 && actualFormat <= TEXTURE_FORMAT_DXT5) ||
-        (FlmPixelFormatDescriptor(actualFormat)[0x48 / 4] & 0xff) != 0)
+        (PixelFormatGetDesc(actualFormat)->hasAlpha & 0xff) != 0)
         m_AlphaBlend = m_OneBitAlpha == 0 ? 1 : 0;
     else
         m_AlphaBlend = 0;
@@ -3788,11 +3642,7 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
             m_EnvMapTexNameCRC = nameCRC;
             if (nameCRC != 0)
             {
-                struct TextureNameQuery
-                {
-                    const char* name;
-                    unsigned long crc;
-                } query = {name, DACOM_CRC::GetCRC32(name)};
+                NameKey query = {name, DACOM_CRC::GetCRC32(name)};
                 m_TextureLibrary->FindTextureByCRC(&query,
                     (void**)(&m_EnvMapTextureRecord));
             }
@@ -3852,8 +3702,7 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
         m_ShadowTextureInitialized = true;
         if (m_ShadowTextureRecord == nullptr)
         {
-            struct TextureQuery { const char* name; unsigned long crc; };
-            TextureQuery query = {"efxshadow", DACOM_CRC::GetCRC32("efxshadow")};
+            NameKey query = {"efxshadow", DACOM_CRC::GetCRC32("efxshadow")};
             if (m_ShadowTextureLibrary->FindTextureByCRC(&query, &m_ShadowTextureRecord) < 0)
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                     "E:\\FL\\Scratch\\Source\\FLMaterials\\shadows_inl.h", 0x24,

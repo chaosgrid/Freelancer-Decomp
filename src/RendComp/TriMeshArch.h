@@ -118,6 +118,9 @@ void TriMeshStreamFree(RpVertexStream* stream);                             // F
 void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest,
                        unsigned long indexCount);                            // FUN_06c24c60
 void TriMeshDescFree(RpVertexSrcDesc* desc);                                // FUN_06c23f90
+void TriMeshDescCopy(const RpVertexSrcDesc* source, RpVertexSrcDesc* dest); // FUN_06c29190
+RpVertexSrcDesc* TriMeshDescNew();
+TriMeshGroup* TriMeshGroupNew();
 
 class CTriMeshAnim;
 

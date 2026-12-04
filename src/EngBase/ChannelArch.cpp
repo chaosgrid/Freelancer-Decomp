@@ -148,9 +148,10 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     if (fileSystem == nullptr)
         return GR_INVALID_PARMS;
 
-    EngBaseFileSystemDesc desc;
-    FillFileSystemDesc(&desc, g_NameHeader, g_NameDos);
-    const int headerHandle = fileSystem->OpenByDesc(reinterpret_cast<FileSystemDesc*>(&desc)); // +0x7C
+    FileSystemDesc desc;
+    desc.Init(g_NameHeader, g_NameFileSystem);
+    desc.m_Implementation = g_NameDos;
+    const int headerHandle = fileSystem->OpenByDesc(&desc); // +0x7C
     if (headerHandle == -1)
         return (Genresult)0xFFFFFFFA;
     unsigned long header[3];
@@ -166,8 +167,8 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     m_Flags = header[2];
     m_Stride = ChannelStrideFromHeader(m_Flags, m_SampleRate);
 
-    desc.dataPath = g_NameFrames;
-    const int framesHandle = fileSystem->OpenByDesc(reinterpret_cast<FileSystemDesc*>(&desc)); // +0x7C
+    desc.m_Path = g_NameFrames;
+    const int framesHandle = fileSystem->OpenByDesc(&desc); // +0x7C
     if (framesHandle == -1)
         return (Genresult)0xFFFFFFFA;
     const unsigned long fileSize = fileSystem->GetSize((unsigned long)framesHandle, 0); // +0x28
@@ -247,8 +248,8 @@ void CChannelArchetypeObject::DecompressFrames()
         return;
     if ((flags & (CHANNEL_FLAG_SCALAR | CHANNEL_FLAG_SCALAR_ONLY)) != 0)
     {
-        EngBaseFdump(FDUMP_FATAL, g_FdumpFileChannelArch, 0x13C, "FATAL",
-                     "Cannot uncompress data other than vectors and quaternions");
+        FdumpAt(FDUMP_FATAL, g_FdumpFileChannelArch, 0x13C,
+                "Cannot uncompress data other than vectors and quaternions");
         return;
     }
     const bool stamp = (double)(m_SampleRate) < 0.0;
@@ -257,8 +258,8 @@ void CChannelArchetypeObject::DecompressFrames()
     const bool hasPos = pos || zeroPos;
     if (pos && zeroPos)
     {
-        EngBaseFdump(FDUMP_FATAL, g_FdumpFileChannelArch, 0x15F, "FATAL",
-                     "Inconsistent specification for vector data");
+        FdumpAt(FDUMP_FATAL, g_FdumpFileChannelArch, 0x15F,
+                "Inconsistent specification for vector data");
         return;
     }
     const bool quat = (flags & CHANNEL_FLAG_QUAT) != 0;
@@ -271,8 +272,8 @@ void CChannelArchetypeObject::DecompressFrames()
     if ((quat && ident) || ((quat || ident) && anyPacked) || (comp3 && axis) ||
         (comp3 && comp4) || (axis && comp4))
     {
-        EngBaseFdump(FDUMP_FATAL, g_FdumpFileChannelArch, 0x199, "FATAL",
-                     "Inconsistent specification for quaternion data");
+        FdumpAt(FDUMP_FATAL, g_FdumpFileChannelArch, 0x199,
+                "Inconsistent specification for quaternion data");
         return;
     }
 
@@ -316,8 +317,8 @@ void CChannelArchetypeObject::DecompressFrames()
             }
             else
             {
-                EngBaseFdump(FDUMP_FATAL, g_FdumpFileChannelArch, 0x1F0, "FATAL",
-                             "Cannot generate vector data");
+                FdumpAt(FDUMP_FATAL, g_FdumpFileChannelArch, 0x1F0,
+                        "Cannot generate vector data");
             }
         }
         if (!hasQuat)
@@ -408,8 +409,8 @@ void CChannelArchetypeObject::DecompressFrames()
         }
         else
         {
-            EngBaseFdump(FDUMP_FATAL, g_FdumpFileChannelArch, 0x28E, "FATAL",
-                         "Cannot generate quaternion data");
+            FdumpAt(FDUMP_FATAL, g_FdumpFileChannelArch, 0x28E,
+                    "Cannot generate quaternion data");
         }
     }
     m_Frames = out;

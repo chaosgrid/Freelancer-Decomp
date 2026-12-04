@@ -96,16 +96,10 @@ namespace AlchemyImpl
     unsigned long DACOM_API CFALMaterial::Release()
     {
         // LAB_06203410: re-arms the count to 1 at zero before freeing (FUN_062460e0).
-        if (m_RefCount != 0)
-            --m_RefCount;
-        const unsigned long next = m_RefCount;
-        if (next == 0)
-        {
-            m_RefCount = 1;
-            delete this;
-            return 0;
-        }
-        return next;
+        if (!DacomReleaseReachesZero(m_RefCount))
+            return m_RefCount;
+        delete this;
+        return 0;
     }
 
     Genresult DACOM_API CFALMaterial::Initialize(void* /*A*/)

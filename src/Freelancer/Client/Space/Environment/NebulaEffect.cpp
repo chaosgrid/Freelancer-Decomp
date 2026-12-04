@@ -20,7 +20,7 @@
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
 #include "Common/ClientMath.h"
-#include "Common/Graphics/PixelFormat.h"   // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
+#include "Render/PixelFormat.h"   // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "Space/Cameras/SpaceCamera.h"
 #include "StarSys.h"
 #include "TexturePanels.h"

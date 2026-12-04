@@ -18,6 +18,32 @@ namespace AlchemyImpl
 {
     namespace
     {
+        // Field descriptor ramp defaults, from the descriptor builders and named by each
+        // field's inner ramp getter:
+        //   gravity 0x06223408: inner +0x4c = 9.8 (0x411ccccd), GravityField_Gravity
+        //     0xE02B8BD4 (getter LAB_06223310);
+        //   air 0x062140c2 / 0x062140f6: +0x4c = 1.0 AirField_Approach 0x10423CEB,
+        //     +0x50 = 1.0 AirField_Magnitude 0xE5E3524C (getter LAB_06213fd0).
+        constexpr float DEFAULT_GRAVITY = 9.8f;
+        constexpr float DEFAULT_AIR_APPROACH = 1.0f;
+        constexpr float DEFAULT_AIR_MAGNITUDE = 1.0f;
+        // Radial FUN_06235f50 (three FxAnimatedSingleRamps, FUN_06206ce0 + FUN_06209ad0),
+        // named by the property table .data 0x062569c8: +0x4c RadialField_Magnitude 10.0,
+        // +0x50 RadialField_Approach 0.3, +0x54 RadialField_Radius 50.0.
+        constexpr float DEFAULT_RADIAL_MAGNITUDE = 10.0f;
+        constexpr float DEFAULT_RADIAL_APPROACH = 0.3f;
+        constexpr float DEFAULT_RADIAL_RADIUS = 50.0f;
+        // Turbulence 0x0623d547: +0x4c TurbulenceField_Approach 1.0 (0x1B970B9A), +0x50
+        // TurbulenceField_Magnitude 10.0 (0x1CEAC6D1) (getter LAB_0623d470, property table
+        // .data 0x06256ccc).
+        constexpr float DEFAULT_TURBULENCE_APPROACH = 1.0f;
+        constexpr float DEFAULT_TURBULENCE_MAGNITUDE = 10.0f;
+        // Collide FUN_06219a30: reflect 0x3f333333 = 0.7f (.text:06219aec); +0x50
+        // CollideField_Width and +0x54 CollideField_Height 10.0 (0x06219b92, 0x06219c38).
+        constexpr float DEFAULT_COLLIDE_REFLECT = 0.7f;
+        constexpr float DEFAULT_COLLIDE_WIDTH = 10.0f;
+        constexpr float DEFAULT_COLLIDE_HEIGHT = 10.0f;
+
         // DAT_0624d160 (0x40A00000 = 5.0f): CFXCollideField::BeginField's scale of the
         // unit plane normal into m_ScaledNormal.
         const float COLLIDE_NORMAL_SCALE = 5.0f;
@@ -107,26 +133,6 @@ namespace AlchemyImpl
                 }
             }
         };
-
-        void MakeCollideAnimatedSingleRamp(float weight, INestedSingleRamp** out)
-        {
-            CAnimatedSingleRamp* const ramp = new CAnimatedSingleRamp();
-            struct ChildReference
-            {
-                CFXAnimatedSingle* child;
-                ~ChildReference() noexcept(false)
-                {
-                    if (child != nullptr)
-                        child->Release();
-                }
-            };
-            ChildReference childReference = {nullptr};
-            CFXAnimatedSingle* const child = new CFXAnimatedSingle();
-            child->SetWeight(weight);
-            childReference.child = child;
-            ramp->AddKey(0.0f, child);
-            *out = ramp;
-        }
     } // namespace
 
     // ---- Field property sets ------------------------------------------------
@@ -227,9 +233,9 @@ namespace AlchemyImpl
         : m_ReflectRamp(nullptr), m_WidthRamp(nullptr), m_HeightRamp(nullptr)
     {
         CollideRampCleanup cleanup = {{&m_ReflectRamp, &m_WidthRamp, &m_HeightRamp}, 3};
-        MakeCollideAnimatedSingleRamp(DEFAULT_COLLIDE_REFLECT, &m_ReflectRamp);
-        MakeCollideAnimatedSingleRamp(DEFAULT_COLLIDE_WIDTH, &m_WidthRamp);
-        MakeCollideAnimatedSingleRamp(DEFAULT_COLLIDE_HEIGHT, &m_HeightRamp);
+        MakeAnimatedSingleRamp(DEFAULT_COLLIDE_REFLECT, &m_ReflectRamp);
+        MakeAnimatedSingleRamp(DEFAULT_COLLIDE_WIDTH, &m_WidthRamp);
+        MakeAnimatedSingleRamp(DEFAULT_COLLIDE_HEIGHT, &m_HeightRamp);
         cleanup.m_Remaining = 0;
     }
 
@@ -243,7 +249,7 @@ namespace AlchemyImpl
     CFXDustFieldPropertySet::CFXDustFieldPropertySet() : m_RadiusRamp(nullptr)
     {
         CollideRampCleanup cleanup = {{&m_RadiusRamp, nullptr, nullptr}, 1};
-        MakeCollideAnimatedSingleRamp(60.1f, &m_RadiusRamp);
+        MakeAnimatedSingleRamp(60.1f, &m_RadiusRamp);
         cleanup.m_Remaining = 0;
     }
 

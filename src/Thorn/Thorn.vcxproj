@@ -58,6 +58,7 @@
     <ClInclude Include="SplineMath.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
+    <ClInclude Include="..\include\DACOM\DacomInnerUnknown.h" />
     <ClInclude Include="lua32\include\lua.h" />
     <ClInclude Include="lua32\include\lualib.h" />
     <ClInclude Include="lua32\include\luadebug.h" />

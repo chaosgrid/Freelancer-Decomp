@@ -496,10 +496,10 @@ void CCharacterObject::Load(CharacterDesc const& desc)
             int const accessoryIndex = m_AccessoryHardpoints[index].FindName(accessoryHP);
             if (characterIndex != -1 && accessoryIndex != -1)
             {
-                HardpointKey accessoryKey;
+                NameKey accessoryKey;
                 accessoryKey.name = accessoryHP;
                 accessoryKey.crc = DACOM_CRC::GetCRC32(accessoryHP);
-                HardpointKey characterKey;
+                NameKey characterKey;
                 characterKey.name = characterHP;
                 characterKey.crc = DACOM_CRC::GetCRC32(characterHP);
                 const InstanceIndex accessoryPart = m_AccessoryHardpoints[index].GetInstance(accessoryIndex);

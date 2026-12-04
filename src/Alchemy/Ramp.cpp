@@ -305,15 +305,10 @@ namespace AlchemyImpl
     // destructor (FUN_0620cce0) and the free.
     unsigned long DACOM_API CRampSingle::Release()
     {
-        if (m_RefCount != 0)
-            --m_RefCount;
-        if (m_RefCount == 0)
-        {
-            m_RefCount = 1;
-            delete this;
-            return 0;
-        }
-        return m_RefCount;
+        if (!DacomReleaseReachesZero(m_RefCount))
+            return m_RefCount;
+        delete this;
+        return 0;
     }
 
     // 06208c50: resize the keys to 0 (FUN_0620a260(0)), free the buffer when Capacity is
@@ -521,15 +516,10 @@ namespace AlchemyImpl
     // 0620ab10: the FxRampSingle Release shape.
     unsigned long DACOM_API CRampColor::Release()
     {
-        if (m_RefCount != 0)
-            --m_RefCount;
-        if (m_RefCount == 0)
-        {
-            m_RefCount = 1;
-            delete this;
-            return 0;
-        }
-        return m_RefCount;
+        if (!DacomReleaseReachesZero(m_RefCount))
+            return m_RefCount;
+        delete this;
+        return 0;
     }
 
     // 062092d0: FUN_0620a380(0), free when Capacity is non-zero.
@@ -795,15 +785,10 @@ namespace AlchemyImpl
     template <typename TraitsType>
     unsigned long DACOM_API CNestedSingleRamp<TraitsType>::Release()
     {
-        if (m_RefCount != 0)
-            --m_RefCount;
-        if (m_RefCount == 0)
-        {
-            m_RefCount = 1;
-            delete this;
-            return 0;
-        }
-        return m_RefCount;
+        if (!DacomReleaseReachesZero(m_RefCount))
+            return m_RefCount;
+        delete this;
+        return 0;
     }
 
     // 062074f0 / 06206d40: releases every child (FUN_0620a4c0(0)) and frees the buffer.
@@ -1083,15 +1068,10 @@ namespace AlchemyImpl
     // 0620af00.
     unsigned long DACOM_API CRampColorRamp::Release()
     {
-        if (m_RefCount != 0)
-            --m_RefCount;
-        if (m_RefCount == 0)
-        {
-            m_RefCount = 1;
-            delete this;
-            return 0;
-        }
-        return m_RefCount;
+        if (!DacomReleaseReachesZero(m_RefCount))
+            return m_RefCount;
+        delete this;
+        return 0;
     }
 
     // 06207ca0.
@@ -1518,15 +1498,10 @@ namespace AlchemyImpl
     // 0620ac10: the FxRampSingle Release shape (scalar deleting destructor 06209b10).
     unsigned long DACOM_API CFXAnimatedSingle::Release()
     {
-        if (m_RefCount != 0)
-            --m_RefCount;
-        if (m_RefCount == 0)
-        {
-            m_RefCount = 1;
-            delete this;
-            return 0;
-        }
-        return m_RefCount;
+        if (!DacomReleaseReachesZero(m_RefCount))
+            return m_RefCount;
+        delete this;
+        return 0;
     }
 
     // 06242ec0: with a track, erase [begin, end) -- end = begin, the buffer is kept.
@@ -2028,12 +2003,8 @@ namespace AlchemyImpl
 
     unsigned long DACOM_API CFXAnimatedTransform::Release()
     {
-        if (m_RefCount != 0)
-            --m_RefCount;
-        if (m_RefCount != 0)
+        if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
-
-        m_RefCount = 1;
         this->~CFXAnimatedTransform();
         ::operator delete(this);
         return 0;

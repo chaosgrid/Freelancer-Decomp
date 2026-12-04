@@ -9,14 +9,13 @@
 
 #include "DACOM/DACOM.h"
 #include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
+#include "DACOM/DacomInnerUnknown.h"       // CDacomInnerUnknown
 #include "LuaProfile/LuaProfile.h"
 #include "System/System.h"
 
 #include <new>
-#include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -34,19 +33,8 @@ static const char g_LoadFormat[] = "SystemContainer: LoadSystemComponents: Loadi
 static const char g_RetailSource[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\System\\SysContainer.cpp";
 static const char g_FdumpPrefix[] = "%s(%d) : NOTICE:General:%s";
-static const unsigned int FDUMP_SCRATCH_SIZE = 0x2000; // FUN_06f11480 _vsnprintf cap
+static const unsigned int FDUMP_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
 static const unsigned int LINE_BUFFER_SIZE = 0x100;    // ReadLine buffer @06f11246
-
-// AGGDESC size 0x14 used by this factory and when creating [System] children.
-// +8 = outer IUnknown (aggregation), +0xC = inner out, +0x10 = optional extra.
-struct SystemAggDesc
-{
-    unsigned long size;
-    const char* name;
-    IDAComponent* outer;
-    IDAComponent** innerOut;
-    const char* extra;
-};
 
 // Optional child lifecycle facet; cached pointers are borrowed after QI/Release.
 struct ISystemComponent : IDAComponent
@@ -75,21 +63,6 @@ struct ComponentNode
     IAggregateComponent* aggregate;
 };
 
-class CSystemContainer;
-
-class CInnerUnknown final : public IDAComponent
-{
-public:
-    CInnerUnknown();
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-    unsigned long m_RefCount;
-    CSystemContainer* m_Outer;
-};
-
 class CSystemContainer final : public ISystemContainer, public IDAConnectionPointContainer
 {
 public:
@@ -109,11 +82,14 @@ public:
     Genresult DACOM_API FindConnectionPoint(const char* iid, void** out) override;
     Genresult DACOM_API EnumConnectionPoints(void* arg0, void* arg1) override;
 
-    Genresult BindOuter(SystemAggDesc* desc);
+    Genresult BindOuter(AggDesc14* desc);
+    // The inner unknown's QueryInterface and its destruction of the container at a count of 0.
+    Genresult NonDelegatingQueryInterface(const char* iid, void** out);
+    void DestroyFromInner();
 
     ComponentNode* m_Head;
     ComponentNode* m_Tail;
-    CInnerUnknown m_Inner;
+    CDacomInnerUnknown<CSystemContainer> m_Inner;
     IDAComponent* m_Controlling;
     unsigned long m_Aggregated;
     unsigned long m_Loaded;
@@ -153,16 +129,6 @@ static void ReleaseNodeInner(ComponentNode* node)
     }
 }
 
-// FUN_06f11480: _vsnprintf(Buffer, 0x2000, Format, ...) and return Buffer. No forced terminator.
-static char* FormatNotice(char* buffer, const char* format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    _vsnprintf(buffer, FDUMP_SCRATCH_SIZE, format, args);
-    va_end(args);
-    return buffer;
-}
-
 static void LinkAndProbeNode(CSystemContainer* container, ComponentNode* node)
 {
     if (container->m_Tail != nullptr)
@@ -180,17 +146,9 @@ static void LinkAndProbeNode(CSystemContainer* container, ComponentNode* node)
         node->aggregate->Release();
 }
 
-CInnerUnknown::CInnerUnknown() : m_RefCount(1), m_Outer(nullptr) {}
-
-Genresult DACOM_API CInnerUnknown::QueryInterface(const char* iid, void** out)
+Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** out)
 {
-    struct QiEntry
-    {
-        const char* iid;
-        unsigned long byteOffset;
-        enum : unsigned long { INDIRECT = 0x80000000 }; // byteOffset bit: follow the pointer at the offset
-    };
-    static const QiEntry table[] = {
+    static const InterfaceEntry table[] = {
         {Iids::g_SystemContainer, 0},            // 06f1205c / 06f12060
         {Iids::g_AggregateComponent, 0},         // 06f12064 / 06f12068
         {Iids::g_SystemComponent, 0},            // 06f1206c / 06f12070
@@ -198,25 +156,11 @@ Genresult DACOM_API CInnerUnknown::QueryInterface(const char* iid, void** out)
         {nullptr, 0},                          // 06f1207c
     };
 
-    for (unsigned int index = 0; table[index].iid != nullptr; ++index)
-    {
-        if (strcmp(table[index].iid, iid) != 0)
-            continue;
-
-        unsigned char* base = reinterpret_cast<unsigned char*>(m_Outer);
-        unsigned long offset = table[index].byteOffset;
-        IDAComponent* face = nullptr;
-        if ((offset & QiEntry::INDIRECT) != 0)
-            face = *reinterpret_cast<IDAComponent**>(base + (offset & ~QiEntry::INDIRECT));
-        else
-            face = reinterpret_cast<IDAComponent*>(base + offset);
-        face->AddRef();
-        *out = face;
+    // A miss stores null in *out; the components of the container are asked next.
+    if (QueryInterfaceTable(this, table, iid, out) == GR_OK)
         return GR_OK;
-    }
 
-    *out = nullptr;
-    ComponentNode* node = m_Outer->m_Head;
+    ComponentNode* node = m_Head;
     while (node != nullptr)
     {
         Genresult result = node->inner->QueryInterface(iid, out);
@@ -227,39 +171,19 @@ Genresult DACOM_API CInnerUnknown::QueryInterface(const char* iid, void** out)
     return GR_INTERFACE_UNSUPPORTED;
 }
 
-// LAB_06f11990 (shared with the factory's AddRef).
-unsigned long DACOM_API CInnerUnknown::AddRef()
+// LAB_06f119a0 (inner Release at a count of 0): the container destructor (FUN_06f11130), then
+// free() of the calloc'd block.
+void CSystemContainer::DestroyFromInner()
 {
-    ++m_RefCount;
-    return m_RefCount;
-}
-
-// LAB_06f119a0: last release runs the container destructor (FUN_06f11130) and free()s the
-// calloc'd block.
-unsigned long DACOM_API CInnerUnknown::Release()
-{
-    if (m_RefCount > 0)
-        --m_RefCount;
-    if (m_RefCount != 0)
-        return m_RefCount;
-
-    m_RefCount = 1;
-    CSystemContainer* owner = m_Outer;
-    if (owner != nullptr)
-    {
-        // This object uses zero-filled storage and placement construction.
-        owner->~CSystemContainer();
-        free(owner);
-    }
-    return 0;
+    this->~CSystemContainer();
+    free(this);
 }
 
 // Inlined in LAB_06f118a0, on calloc'd memory: Inner.RefCount=1,
 // Inner.Outer=this, Controlling=&Inner; Head/Tail/m_Aggregated/m_Loaded are calloc zeros.
 CSystemContainer::CSystemContainer()
-    : m_Head(nullptr), m_Tail(nullptr), m_Controlling(nullptr), m_Aggregated(0), m_Loaded(0)
+    : m_Head(nullptr), m_Tail(nullptr), m_Inner(this), m_Controlling(nullptr), m_Aggregated(0), m_Loaded(0)
 {
-    m_Inner.m_Outer = this;
     m_Controlling = &m_Inner;
 }
 
@@ -354,12 +278,12 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                 if (*name == ';' || *name == '\0')
                     continue;
 
-                SystemAggDesc desc;
+                AggDesc14 desc;
                 desc.size = AGG_DESC_SIZE;
-                desc.name = nullptr;
+                desc.interfaceName = nullptr;
                 desc.outer = nullptr;
                 desc.innerOut = nullptr;
-                desc.extra = nullptr;
+                desc.value = nullptr;
 
                 char* extra = strchr(name, '=');
                 if (extra != nullptr)
@@ -377,10 +301,10 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                 node->inner = nullptr;
                 node->next = nullptr;
 
-                desc.name = name;
+                desc.interfaceName = name;
                 desc.outer = static_cast<ISystemContainer*>(this);
                 desc.innerOut = &node->inner;
-                desc.extra = extra;
+                desc.value = extra;
 
                 char* token = strchr(name, ' ');
                 if (token != nullptr)
@@ -405,8 +329,8 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
 
                 char scratch[FDUMP_SCRATCH_SIZE];
                 g_Fdump((int)(FDUMP_NOTICE), g_FdumpPrefix, g_RetailSource, LOAD_COMPONENTS_LINE,
-                      FormatNotice(scratch, g_LoadFormat, desc.name,
-                                   desc.extra != nullptr ? desc.extra : g_EmptyExtra, status));
+                      FormatFdumpText(scratch, g_LoadFormat, desc.interfaceName,
+                                   desc.value != nullptr ? desc.value : g_EmptyExtra, status));
             }
 
             if (m_Aggregated == 0)
@@ -443,7 +367,7 @@ Genresult DACOM_API CSystemContainer::AddComponent(Aggdesc* desc)
     if (desc == nullptr)
         return GR_INVALID_PARMS;
 
-    SystemAggDesc* systemDesc = reinterpret_cast<SystemAggDesc*>(desc);
+    AggDesc14* systemDesc = reinterpret_cast<AggDesc14*>(desc);
     IDAComponent* savedOuter = systemDesc->outer;
     IDAComponent** savedInnerOut = systemDesc->innerOut;
 
@@ -527,9 +451,9 @@ Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* arg0, void* arg
 
 // FUN_06f110e0: refuse an Extra of exactly "SystemContainer" (16-byte compare, NUL
 // included), else adopt the outer unknown when one is given.
-Genresult CSystemContainer::BindOuter(SystemAggDesc* desc)
+Genresult CSystemContainer::BindOuter(AggDesc14* desc)
 {
-    if (desc->extra != nullptr && strcmp(desc->extra, g_ComponentName) == 0)
+    if (desc->value != nullptr && strcmp(desc->value, g_ComponentName) == 0)
         return GR_GENERIC;
     if (desc->outer != nullptr)
     {
@@ -546,8 +470,8 @@ CSystemContainerFactory::CSystemContainerFactory() : CDacomComponentFactory(g_Co
 // LAB_06f118a0.
 Genresult DACOM_API CSystemContainerFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
-    SystemAggDesc* systemDesc = reinterpret_cast<SystemAggDesc*>(desc);
-    if (systemDesc->size != AGG_DESC_SIZE || strcmp(systemDesc->name, m_Name) != 0)
+    AggDesc14* systemDesc = reinterpret_cast<AggDesc14*>(desc);
+    if (systemDesc->size != AGG_DESC_SIZE || strcmp(systemDesc->interfaceName, m_Name) != 0)
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

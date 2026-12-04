@@ -15,12 +15,12 @@
 #include "Port/BitCast.h"
 #include "Mgsdb.h"
 #include "ReadFile/ReadFile.h"
+#include "Render/PixelFormat.h"
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 #include "Port/MsvcrtCompat.h"
 
 #include <cmath>
-#include <cstdarg>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -114,20 +114,20 @@ namespace
 
     // FUN_06d01c68, map object+0x278.
     const Rp9PropertyInit g_PipelineProperties[] = {
-        {PIPELINE_STATE_TEXTURE, "TEXTURE", 0x1, 1},
-        {PIPELINE_STATE_LIGHTING, "LIGHTING", 0x1, 1},
-        {PIPELINE_STATE_VIEWSPACE_LIGHTS, "VIEWSPACE_LIGHTS", 0x1, 1},
-        {PIPELINE_STATE_STATE_CACHE, "STATE_CACHE", 0x1, 1},
-        {PIPELINE_STATE_CLEAR_COLOR, "CLEAR_COLOR", 0x0, 1},
-        {PIPELINE_STATE_CLEAR_Z_DEPTH, "CLEAR_ZDEPTH", 0x3F800000, 1},
-        {PIPELINE_STATE_CLEAR_STENCIL, "CLEAR_STENCIL", 0xFFFFFFFF, 1},
-        {PIPELINE_STATE_TEXTURE_LOD, "TEXTURE_LOD", 0x1, 1},
-        {PIPELINE_STATE_TEXTURE_ALLOW8_BIT, "TEXTURE_ALLOW_8BIT", 0x0, 1},
-        {PIPELINE_STATE_TEXTURE_ALLOW32_BIT, "TEXTURE_ALLOW_32BIT", 0x1, 1},
-        {PIPELINE_STATE_TEXTURE_ALLOW_DXT, "TEXTURE_ALLOW_DXT", 0x1, 1},
-        {PIPELINE_STATE_STAGE_COUNT, "BROKEN_MULTITEXTURE", 0x1, 1},
-        {PIPELINE_STATE_BROKEN_MOD2X, "BROKEN_MOD2X", 0x0, 1},
-        {PIPELINE_STATE_BROKEN_FLIP, "BROKEN_FLIP", 0x0, 1},
+        {Render::PIPELINE_STATE_TEXTURE, "TEXTURE", 0x1, 1},
+        {Render::PIPELINE_STATE_LIGHTING, "LIGHTING", 0x1, 1},
+        {Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, "VIEWSPACE_LIGHTS", 0x1, 1},
+        {Render::PIPELINE_STATE_STATE_CACHE, "STATE_CACHE", 0x1, 1},
+        {Render::PIPELINE_STATE_CLEAR_COLOR, "CLEAR_COLOR", 0x0, 1},
+        {Render::PIPELINE_STATE_CLEAR_Z_DEPTH, "CLEAR_ZDEPTH", 0x3F800000, 1},
+        {Render::PIPELINE_STATE_CLEAR_STENCIL, "CLEAR_STENCIL", 0xFFFFFFFF, 1},
+        {Render::PIPELINE_STATE_TEXTURE_LOD, "TEXTURE_LOD", 0x1, 1},
+        {Render::PIPELINE_STATE_TEXTURE_ALLOW8_BIT, "TEXTURE_ALLOW_8BIT", 0x0, 1},
+        {Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, "TEXTURE_ALLOW_32BIT", 0x1, 1},
+        {Render::PIPELINE_STATE_TEXTURE_ALLOW_DXT, "TEXTURE_ALLOW_DXT", 0x1, 1},
+        {Render::PIPELINE_STATE_BROKEN_MULTITEXTURE, "BROKEN_MULTITEXTURE", 0x1, 1},
+        {Render::PIPELINE_STATE_BROKEN_MOD2X, "BROKEN_MOD2X", 0x0, 1},
+        {Render::PIPELINE_STATE_BROKEN_FLIP, "BROKEN_FLIP", 0x0, 1},
     };
 
     // FUN_06d19530, map object+0x28C: disabled until startup finds the key in the INI.
@@ -430,40 +430,13 @@ namespace
         return 0;
     }
 
-    // DAT_06d6ffa8 — 22 dword (FUN_06d5cc20). Numeric ids only; no PF_* names.
-    // Values at idx 2/7 are 0x14/0x15 (also valid indices 20/21 = DAA4/DAA8).
-    const unsigned int g_PfToD3d[22] = {
-        0,    D3DFMT_P8, D3DFMT_R8G8B8, D3DFMT_R5G6B5, D3DFMT_X1R5G5B5, D3DFMT_A4R4G4B4,
-        D3DFMT_A1R5G5B5, D3DFMT_A8R8G8B8, D3DFMT_X8R8G8B8, 0,
-        D3DFMT_DXT1, D3DFMT_DXT2, D3DFMT_DXT3, D3DFMT_DXT4, D3DFMT_DXT5,
-        0x504F4144, 0x544F4144, 0x41414144, 0x4C414144, 0x31414144,
-        0x34414144, 0x38414144};
-
-    // bpp from descriptor +4 (ximage DAT_06f841a8 idx 1–8 = RP8 DAT_06d70000).
-    const unsigned int g_PfBpp[22] = {
-        0, 8, 24, 16, 16, 16, 16, 32, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-
-    // Retail FUN_06d5cc70(id)+4: per-pfenum-id bpp in BITS (not bytes), used by
-    // check_texture_format's capability gate. Ids above 14 clamp to id 0 (bpp 0).
+    // RP8's FUN_06d5cc70(id)+4 (Render/PixelFormat.h's descriptors): per-pfenum-id bpp in BITS (not
+    // bytes), used by check_texture_format's capability gate. Ids above 14 clamp to id 0 (bpp 0);
+    // the compare is unsigned, so a negative id does too.
     unsigned int RetailPfBppBits(unsigned int pfID)
     {
-        return (pfID <= 14) ? g_PfBpp[pfID] : g_PfBpp[0];
+        return (unsigned int)PixelFormatGetDesc(pfID <= 14 ? (int)pfID : 0)->bpp;
     }
-
-    struct PixelFormatDescriptor
-    {
-        unsigned int pfID; // pfenum id — same domain as g_PfToD3d/g_PfBpp indices
-        unsigned int bpp;
-        unsigned int rBits; // retail's table also uses this same field for the B-bit compare
-        unsigned int gBits;
-        unsigned int aBits;
-    };
-
-    // Supported pixel-format channel descriptors, ordered by format ID.
-    const PixelFormatDescriptor g_PfDescriptors[] = {
-        {1, 8, 0, 0, 0},   {2, 24, 8, 8, 0},  {3, 16, 5, 6, 0},  {4, 16, 5, 5, 0},
-        {5, 16, 4, 4, 4},  {6, 16, 5, 5, 1},  {7, 32, 8, 8, 8},  {8, 32, 8, 8, 0},
-    };
 
     // FUN_06d0e3d9: dword0 = IDirect3DTexture9* (or cube); dword1 0=2D, 1=cube.
     struct Rp9TextureHandle
@@ -640,17 +613,6 @@ namespace
                   const char* file = g_SrcRpDx8)
     {
         g_Fdump(flags, g_FdumpFmt, file, line, kind, message);
-    }
-
-    // FUN_06d168f0 (cdecl): _vsnprintf(Buffer, 0x2000, Format, ...), returns Buffer. The text
-    // is left unterminated when it fills all 0x2000 bytes; every caller's buffer is 0x2000+.
-    char* Rp9Sprintf(char* buffer, const char* format, ...)
-    {
-        va_list args;
-        va_start(args, format);
-        _vsnprintf(buffer, 0x2000, format, args);
-        va_end(args);
-        return buffer;
     }
 
     // RP8's FUN_06d020ab offset list (kOffFmt8888* 0x384..0x38C, kOffFmtDxt* 0x390..0x398,
@@ -1090,8 +1052,8 @@ Genresult DACOM_API CRp9Factory::CreateInstance(Aggdesc* desc, void** instance)
 {
     Genresult result = GR_OK;
     CDirectX9* object = nullptr;
-    Rp9AggDesc* ext = reinterpret_cast<Rp9AggDesc*>(desc);
-    if (ext->size != 0x14 || std::strcmp(ext->name, m_Name) != 0)
+    AggDesc14* ext = reinterpret_cast<AggDesc14*>(desc);
+    if (ext->size != 0x14 || std::strcmp(ext->interfaceName, m_Name) != 0)
     {
         result = GR_INTERFACE_UNSUPPORTED;
     }
@@ -1250,10 +1212,10 @@ unsigned long DACOM_API CDirectX9::Release()
 // FUN_06d01a06 (CreateInstance's last step): a non-empty AGGDESC+0x10 is strcpy'd into the
 // 0x80-byte name buffer +0x24 (unbounded, as in retail), else "RenderPipeline".
 // RP8: FDirectX8::ApplySectionName
-Genresult CDirectX9::ApplySectionName(const Rp9AggDesc* desc)
+Genresult CDirectX9::ApplySectionName(const AggDesc14* desc)
 {
-    if (desc->extra != nullptr && desc->extra[0] != '\0')
-        strcpy(m_SectionName, desc->extra);
+    if (desc->value != nullptr && desc->value[0] != '\0')
+        strcpy(m_SectionName, desc->value);
     else
         strcpy(m_SectionName, g_Rp9DefaultSection);
     Rp9Fdump(FDUMP_NOTICE, 0x2fb, "NOTICE", m_SectionName);
@@ -1421,7 +1383,7 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
     const char* vendorName = db->GetVendorName(); // vtable +0x20
     char text[0x2008];
     Rp9Fdump(FDUMP_NOTICE, 0x3fb, "NOTICE",
-             Rp9Sprintf(text, "found d3d device %s %s", vendorName != nullptr ? vendorName : "???",
+             FormatFdumpText(text, "found d3d device %s %s", vendorName != nullptr ? vendorName : "???",
                         deviceName != nullptr ? deviceName : "???"));
 
     if (MgsdbHasFlag(db, "NoAlphaTest"))
@@ -1461,7 +1423,7 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
     {
         Rp9Fdump(FDUMP_NOTICE, 0x416, "NOTICE", "MGS: SCREEN FLIP DISABLED");
         // RP8 Field3F4_ / Field3F8_ / BltNotFlip_ = pipeline-state 0xD (BROKEN_FLIP).
-        Rp9PipelineStateSlot& slot = m_PipelineStates[PIPELINE_STATE_BROKEN_FLIP];
+        Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP];
         if (slot.hasDefault != 0)
         {
             slot.overridden = 1;
@@ -1501,7 +1463,7 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
     {
         Rp9Fdump(FDUMP_NOTICE, 0x440, "NOTICE", "MGS: 32 BIT TEXTURES DISABLED");
         // RP8 Field388_ / Field38C_ / TextureAllow32Bit_ = pipeline-state 4.
-        Rp9PipelineStateSlot& slot = m_PipelineStates[PIPELINE_STATE_TEXTURE_ALLOW32_BIT];
+        Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT];
         if (slot.hasDefault != 0)
         {
             slot.overridden = 1;
@@ -1513,7 +1475,7 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
     {
         Rp9Fdump(FDUMP_NOTICE, 0x449, "NOTICE", "MGS: DTXN USAGE DISABLED");
         // RP8 Field394_ / Field398_ / TextureAllowDxt_ = pipeline-state 5.
-        Rp9PipelineStateSlot& slot = m_PipelineStates[PIPELINE_STATE_TEXTURE_ALLOW_DXT];
+        Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW_DXT];
         if (slot.hasDefault != 0)
         {
             slot.overridden = 1;
@@ -1526,7 +1488,7 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
         Rp9Fdump(FDUMP_NOTICE, 0x450, "NOTICE", "MGS: MOD2X USAGE DISABLED");
         // RP8 kOffFmtMod2x 0x3E8 / kOffFmtMod2xMirror 0x3EC / kOffFmtMod2xAlt 0x3E4 =
         // pipeline-state 0xC (BROKEN_MOD2X) has-default / set-by-ini / value.
-        Rp9PipelineStateSlot& slot = m_PipelineStates[PIPELINE_STATE_BROKEN_MOD2X];
+        Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MOD2X];
         if (slot.hasDefault != 0)
         {
             slot.overridden = 1;
@@ -1613,7 +1575,7 @@ void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
     if (stages >= 8)
         stages = 7;
     // Pipeline-state id 6 {value +0x39C, +0x3A0, +0x3A4}: written only when +0x3A0 is set.
-    Rp9PipelineStateSlot& stageSlot = m_PipelineStates[PIPELINE_STATE_STAGE_COUNT];
+    Rp9PipelineStateSlot& stageSlot = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE];
     if (stageSlot.hasDefault != 0)
     {
         stageSlot.overridden = 1;
@@ -1684,19 +1646,19 @@ bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3D
     if (format == 0)
         return false;
     // this+0x378 gate: TEXTURE_ALLOW_8BIT (default disabled) blocks D3DFMT_P8.
-    if (m_PipelineStates[PIPELINE_STATE_TEXTURE_ALLOW8_BIT].value == 0 && format == 1)
+    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW8_BIT].value == 0 && format == 1)
         return false;
     // Unconditional check, not gated by any capability flag.
     if (format != 1 && RetailPfBppBits(format) < 0x10 && FormatClassKeyFromPfID(format) == 0)
         return false;
     // this+0x384 gate: TEXTURE_ALLOW_32BIT (default enabled)
     // blocks any format whose bpp is >= 32 once hardware is flagged "Bad8888".
-    if (m_PipelineStates[PIPELINE_STATE_TEXTURE_ALLOW32_BIT].value == 0 &&
+    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT].value == 0 &&
         RetailPfBppBits(format) > 0x1F)
         return false;
     // this+0x390 gate: TEXTURE_ALLOW_DXT (default enabled) blocks the
     // compressed pfenum range [10..14] (DXT1..DXT5) once hardware is flagged "FL_BAD_DXTN".
-    if (m_PipelineStates[PIPELINE_STATE_TEXTURE_ALLOW_DXT].value == 0 && (int)(format) >= 10 &&
+    if (m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW_DXT].value == 0 && (int)(format) >= 10 &&
         (int)(format) <= 14)
         return false;
     // CheckDeviceFormat against the adapter format (+0x230); true only for hr == 0.
@@ -1790,12 +1752,14 @@ unsigned int CDirectX9::ResolvePixelFormatByComponents(unsigned int bpp, unsigne
                                                        unsigned int gBits, unsigned int bBits,
                                                        unsigned int alphaBits)
 {
-    for (unsigned int index = 0; index < sizeof(g_PfDescriptors) / sizeof(g_PfDescriptors[0]); ++index)
+    // The descriptors of ids 1..8; the blue width is compared against the red one, as retail's
+    // PixelFormatFind does.
+    for (int id = 1; id <= 8; ++id)
     {
-        const PixelFormatDescriptor& d = g_PfDescriptors[index];
-        if (d.bpp == bpp && d.rBits == rBits && d.rBits == bBits && d.gBits == gBits &&
-            d.aBits == alphaBits)
-            return d.pfID;
+        const PixelFormatDesc* const d = PixelFormatGetDesc(id);
+        if (d->bpp == bpp && d->red.bits == rBits && d->red.bits == bBits && d->green.bits == gBits &&
+            d->alpha.bits == alphaBits)
+            return (unsigned int)d->id;
     }
     return 0;
 }
@@ -1807,7 +1771,7 @@ unsigned int CDirectX9::FormatClassKeyFromPfID(unsigned int pfID)
     if (signedValue <= 9)
         return 0;
     if (signedValue < 0x16)
-        return g_PfToD3d[pfID];
+        return (unsigned int)PixelFormatGetD3DFormats()[pfID];
     return pfID;
 }
 
@@ -1952,50 +1916,6 @@ void CDirectX9::PopulateFormatCatalog()
         parser->Release();
         parser = nullptr;
     }
-}
-
-// Retail RP8 FUN_06d163f0 — vertex stride from D3D8 FVF dword.
-static unsigned int VertexStrideFromFvf(unsigned long fvf)
-{
-    unsigned int stride = 0;
-    if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-        stride = 0x1c;
-    else if ((fvf & D3DFVF_XYZRHW) != 0)
-        stride = 0x10;
-    else if ((fvf & D3DFVF_XYZ) != 0)
-        stride = 0xc;
-
-    unsigned int normalSize = 0;
-    if ((fvf & D3DFVF_NORMAL) != 0)
-        normalSize = 0xc;
-
-    unsigned int diffuseSize = 0;
-    if ((fvf & D3DFVF_DIFFUSE) != 0)
-        diffuseSize = 4;
-    if ((fvf & D3DFVF_SPECULAR) != 0)
-        diffuseSize += 4;
-
-    unsigned int texSize = 0;
-    const unsigned int texCount = (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-    for (unsigned int texIndex = 0; texIndex < texCount; ++texIndex)
-    {
-        switch ((fvf >> (texIndex * 2 + 16)) & 3)
-        {
-        case D3DFVF_TEXTUREFORMAT2:
-            texSize += 8;
-            break;
-        case D3DFVF_TEXTUREFORMAT3:
-            texSize += 12;
-            break;
-        case D3DFVF_TEXTUREFORMAT4:
-            texSize += 16;
-            break;
-        case D3DFVF_TEXTUREFORMAT1:
-            texSize += 4;
-            break;
-        }
-    }
-    return stride + normalSize + diffuseSize + texSize;
 }
 
 // Requested states are deferred until Flush; failed device writes leave Cached unchanged.
@@ -2153,7 +2073,7 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
         {
             // D3D9 adds the byte offset into the buffer: 0, the D3D8 behaviour.
             const HRESULT streamHr =
-                device->SetStreamSource(0, vbGPU, 0, VertexStrideFromFvf(shader));
+                device->SetStreamSource(0, vbGPU, 0, FvfStride(shader));
             if (streamHr < 0)
                 FdumpHr("flush_stream_source: %s", streamHr, 0x54, g_SrcDx8ShaderInl);
         }
@@ -2396,7 +2316,7 @@ int CDirectX9::PipelineStateValue(int id)
 // RP8: FDirectX8::StageCount (kOffStageCount 0x39C = pipeline-state 6's value)
 unsigned long CDirectX9::StageCount()
 {
-    return m_PipelineStates[PIPELINE_STATE_STAGE_COUNT].value;
+    return m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE].value;
 }
 
 // RP8: FRp8TransformCache::StoreAffine
@@ -2441,23 +2361,10 @@ void Rp9TransformCache::LoadAffine(Transform* out) const
 // FUN_06d5cd40();` and then calls through it without a null check.
 static CI3DMathEngine* g_Rp9MathEngine = nullptr;
 
-// FUN_06d5cd40.
-static CI3DMathEngine* Rp9CreateMathEngine()
-{
-    MathDesc desc;
-    desc.size = sizeof(MathDesc);
-    desc.interfaceName = "3DMathEngine";
-    desc.implementation = nullptr;
-    void* instance = nullptr;
-    ICOManager* manager = DACOM_Acquire();
-    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance);
-    return static_cast<CI3DMathEngine*>(instance);
-}
-
 static CI3DMathEngine* Rp9MathEngine()
 {
     if (g_Rp9MathEngine == nullptr)
-        g_Rp9MathEngine = Rp9CreateMathEngine();
+        g_Rp9MathEngine = Create3DMathEngine(); // FUN_06d5cd40
     return g_Rp9MathEngine;
 }
 
@@ -2548,7 +2455,7 @@ void CDirectX9::ApplyIdentityTransforms()
                                   0.0f, 0.0f, 0.0f};
     // RP8 kOffViewspaceLights 0x3A8 = pipeline-state 7 (VIEWSPACE_LIGHTS) value.
     const bool viewspaceLightsOff =
-        m_PipelineStates[PIPELINE_STATE_VIEWSPACE_LIGHTS].value == 0;
+        m_PipelineStates[Render::PIPELINE_STATE_VIEWSPACE_LIGHTS].value == 0;
     struct IdentityStep
     {
         Rp9TransformCache* cache;
@@ -2703,12 +2610,7 @@ void CDirectX9::UnbindTextureHandle(void* handle)
 // RP8: FDirectX8::PfIndex (D3DFORMAT codes are the same in D3D9)
 unsigned int CDirectX9::PfIndex(unsigned int format)
 {
-    for (unsigned int index = 0; index < 22; ++index)
-    {
-        if (g_PfToD3d[index] == format)
-            return index;
-    }
-    return 0;
+    return (unsigned int)PixelFormatFromD3D(format);
 }
 
 // RP8: FDirectX8::PfToD3d
@@ -2717,7 +2619,7 @@ unsigned int CDirectX9::PfToD3d(unsigned int format)
     // FUN_06d5cbb0. A signed negative pf is >= 22 as unsigned, so one unsigned compare covers
     // both of retail's range tests.
     if (format < 22)
-        return g_PfToD3d[format];
+        return (unsigned int)PixelFormatGetD3DFormats()[format];
     {
         // RPUL\Pixel.cpp line 82.
         char text[0x2000];
@@ -2725,10 +2627,12 @@ unsigned int CDirectX9::PfToD3d(unsigned int format)
         text[sizeof(text) - 1] = '\0';
         Rp9Fdump(FDUMP_WARNING, 0x52, "WARNING", text, g_SrcPixel);
     }
-    return g_PfToD3d[0];
+    return (unsigned int)PixelFormatGetD3DFormats()[0];
 }
 
-// RP8: FDirectX8::FvfStride
+// RP8: FDirectX8::FvfStride. RP8 also has it as the free function FUN_06d163f0 (the draw-state
+// flush and the user-pointer draws call that one) and inlines it in the vertex converters (case3,
+// FUN_06d21450, FUN_06d2230f); all compute the same stride for every FVF.
 unsigned int CDirectX9::FvfStride(unsigned int fvf)
 {
     unsigned int base = 0;
@@ -3206,7 +3110,7 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
 
     // SwapEffect and PresentInterval are computed exactly as RP8 does, in D3D8 values; the D3D9
     // present parameters are derived from them below. BltNotFlip_ is pipeline-state 0xD.
-    const unsigned long bltNotFlip = m_PipelineStates[PIPELINE_STATE_BROKEN_FLIP].value;
+    const unsigned long bltNotFlip = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP].value;
     BOOL windowed = TRUE;
     UINT backBufferCount = 1;
     UINT presentInterval = 0;
@@ -3419,14 +3323,14 @@ Genresult DACOM_API CDirectX9::ClearBuffers(unsigned long flags, const void* rec
     if ((flags & D3DCLEAR_ZBUFFER) != 0)
     {
         d3DFlags |= D3DCLEAR_ZBUFFER;
-        zBits = PipelineStateValue(PIPELINE_STATE_CLEAR_Z_DEPTH);
+        zBits = PipelineStateValue(Render::PIPELINE_STATE_CLEAR_Z_DEPTH);
     }
     if ((flags & D3DCLEAR_STENCIL) != 0)
         d3DFlags |= D3DCLEAR_STENCIL;
     float z;
     BitCopy(z, zBits);
-    const unsigned long color = (unsigned long)(PipelineStateValue(PIPELINE_STATE_CLEAR_COLOR));
-    const unsigned long stencil = (unsigned long)(PipelineStateValue(PIPELINE_STATE_CLEAR_STENCIL));
+    const unsigned long color = (unsigned long)(PipelineStateValue(Render::PIPELINE_STATE_CLEAR_COLOR));
+    const unsigned long stencil = (unsigned long)(PipelineStateValue(Render::PIPELINE_STATE_CLEAR_STENCIL));
     const DWORD count = (rects != nullptr) ? 1 : 0;
     const HRESULT hr = m_Device->Clear(count, static_cast<const D3DRECT*>(rects), d3DFlags,
                                       color, z, stencil);
@@ -3916,7 +3820,7 @@ Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
     if (ready != GR_OK)
         return ready;
 
-    const bool viewspaceLightsOff = PipelineStateValue(PIPELINE_STATE_VIEWSPACE_LIGHTS) == 0;
+    const bool viewspaceLightsOff = PipelineStateValue(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS) == 0;
     if (!viewspaceLightsOff)
     {
         Transform flipped;
@@ -3954,7 +3858,7 @@ Genresult DACOM_API CDirectX9::GetModelview(Transform* out12)
         NeedDeviceLifetime("get_modelview() called outside of device lifetime", 0xad4);
     if (ready != GR_OK)
         return ready;
-    const bool viewspaceLightsOff = PipelineStateValue(PIPELINE_STATE_VIEWSPACE_LIGHTS) == 0;
+    const bool viewspaceLightsOff = PipelineStateValue(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS) == 0;
 
     Transform world;
     Transform* world12 = &world;
@@ -4062,7 +3966,7 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
     // and marked dirty (+0x40 = 0) but NOT sent to the device here -- FUN_06d04138 commits it
     // at draw time (FlushDrawState). The flip argument multiplies ZFlip in first.
     Transform flipped;
-    if (PipelineStateValue(PIPELINE_STATE_VIEWSPACE_LIGHTS) != 0)
+    if (PipelineStateValue(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS) != 0)
     {
         // FUN_06d172f0(+0x2240, device, flip=1, D3DTS_WORLD, &Xform, 0)
         MulZFlip12(&flipped, xform12);
@@ -4520,7 +4424,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int 
     }
     UnbindTextureHandle(wrapper);
     // A non-zero level with TEXTURE_LOD (pipeline state 2, +0x36c) off -> 0.
-    if (level != 0 && PipelineStateValue(PIPELINE_STATE_TEXTURE_LOD) == 0)
+    if (level != 0 && PipelineStateValue(Render::PIPELINE_STATE_TEXTURE_LOD) == 0)
         return GR_OK;
     // FUN_06d1b1c0 = get_desc of level 0 (its format result is never used).
     D3DSURFACE_DESC level0Desc;
@@ -4760,7 +4664,7 @@ Genresult DACOM_API CDirectX9::SetTextureStageTexture(int stage, void* handle)
         return ready;
     // FUN_06d100d3 (stage entry +0x1F94 + stage*8). Nothing happens while pipeline state 0
     // (TEXTURE) is off. A handle without a texture is reported and bound as null.
-    if (PipelineStateValue(PIPELINE_STATE_TEXTURE) == 0)
+    if (PipelineStateValue(Render::PIPELINE_STATE_TEXTURE) == 0)
         return GR_OK;
     Rp9TextureBinding& cache = m_DeviceStates.m_TextureBindings[(unsigned int)stage];
     if (cache.valid != 0 && cache.handle == handle)
@@ -4791,7 +4695,7 @@ Genresult DACOM_API CDirectX9::GetTextureStageTexture(int stage, void** out)
         return ready;
     // FUN_06d10247. Out is not tested.
     void* result = nullptr;
-    if (PipelineStateValue(PIPELINE_STATE_TEXTURE) != 0)
+    if (PipelineStateValue(Render::PIPELINE_STATE_TEXTURE) != 0)
     {
         Rp9TextureBinding& cache = m_DeviceStates.m_TextureBindings[(unsigned int)stage];
         if (cache.valid == 0)
@@ -4814,7 +4718,7 @@ Genresult DACOM_API CDirectX9::VerifyState()
         return GR_GENERIC;
     }
     // RP8 kOffStageCount 0x39C = pipeline-state 6's value.
-    const unsigned long stageCount = m_PipelineStates[PIPELINE_STATE_STAGE_COUNT].value;
+    const unsigned long stageCount = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE].value;
     const unsigned int fvf = (stageCount == 1) ? (D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1)
                                                  : (D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2);
     m_StreamCache.SelectVertexStream(nullptr, fvf);
@@ -4832,7 +4736,7 @@ Genresult DACOM_API CDirectX9::VerifyState()
         if (m_DeviceStates.ReadTextureStageState(m_Device, stageCount, D3DTSS_ALPHAOP) != D3DTOP_DISABLE)
             return GR_GENERIC;
         // RP8 [+0x3E4] = pipeline-state 0xC (BROKEN_MOD2X) value.
-        const unsigned long mod2XFlag = m_PipelineStates[PIPELINE_STATE_BROKEN_MOD2X].value;
+        const unsigned long mod2XFlag = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MOD2X].value;
         if (mod2XFlag != 0)
         {
             for (unsigned long s = 0; s <= stageCount; ++s)
@@ -4864,7 +4768,7 @@ Genresult DACOM_API CDirectX9::DrawPrimitive(unsigned long prim, unsigned int fv
     m_StreamCache.SelectVertexStream(nullptr, fvf);
     FlushDrawState(m_Device);
     const unsigned int primCount = PrimCountFromVerts(prim, count);
-    const unsigned int stride = VertexStrideFromFvf(fvf);
+    const unsigned int stride = FvfStride(fvf);
     result = m_Device->DrawPrimitiveUP((D3DPRIMITIVETYPE)(prim), primCount, verts, stride);
     m_StreamCache.Reset();
     if (FAILED(result))
@@ -4891,7 +4795,7 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveUp(unsigned long prim, unsign
 
     m_StreamCache.SelectVertexStream(nullptr, fvf);
     FlushDrawState(m_Device);
-    const unsigned int stride = VertexStrideFromFvf(fvf);
+    const unsigned int stride = FvfStride(fvf);
     result = m_Device->DrawIndexedPrimitiveUP((D3DPRIMITIVETYPE)(prim), 0, vertCount,
                                              primCount, indices, D3DFMT_INDEX16, verts, stride);
     m_StreamCache.Reset();
@@ -5098,29 +5002,6 @@ namespace
         case D3DFVF_TEXTUREFORMAT4: return 0x10;
         default: return 4;
         }
-    }
-
-    // CDirectX9::FvfStride's formula (retail inlines it in case3, FUN_06d21450 and
-    // FUN_06d2230f), duplicated so the free-function converters need no CDirectX9 instance.
-    unsigned int Rp9ComputeFvfStride(unsigned int fvf)
-    {
-        unsigned int stride = 0;
-        if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-            stride = 0x1C;
-        else if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-            stride = 0x10;
-        else if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-            stride = 0xC;
-        if ((fvf & D3DFVF_NORMAL) != 0)
-            stride += 0xC;
-        if ((fvf & D3DFVF_DIFFUSE) != 0)
-            stride += 4;
-        if ((fvf & D3DFVF_SPECULAR) != 0)
-            stride += 4;
-        const unsigned int texCount = (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-        for (unsigned int index = 0; index < texCount; ++index)
-            stride += Rp9TexelByteSize(fvf >> (index * 2 + 0x10));
-        return stride;
     }
 
     // FUN_06d1f5fd: retail's empty no-op jump-table target.
@@ -5442,7 +5323,7 @@ namespace
         for (unsigned int index = 0; index < dstTexCount && index < 8; ++index)
             dstTexByteSize[index] = Rp9TexelByteSize(dstFvf >> (index * 2 + 0x10));
 
-        const unsigned int dstStride = Rp9ComputeFvfStride(dstFvf);
+        const unsigned int dstStride = CDirectX9::FvfStride(dstFvf);
 
         for (unsigned int vertexIndex = 0; vertexIndex < count; ++vertexIndex)
         {
@@ -5525,7 +5406,7 @@ namespace
         for (unsigned int index = 0; index < dstTexCount && index < 8; ++index)
             dstTexByteSize[index] = Rp9TexelByteSize(dstFvf >> (index * 2 + 0x10));
 
-        const unsigned int dstStride = Rp9ComputeFvfStride(dstFvf);
+        const unsigned int dstStride = CDirectX9::FvfStride(dstFvf);
 
         for (unsigned int vertexIndex = 0; vertexIndex < count; ++vertexIndex)
         {
@@ -6562,23 +6443,6 @@ Genresult DACOM_API CDirectX9::PrintScreen(void* parentFileSystem, const char* f
 }
 namespace
 {
-    void InitTextureFileDesc(FileSystemDesc* desc, const char* name, const char* component)
-    {
-        desc->m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-        desc->m_ComponentName = component;
-        desc->m_Implementation = nullptr;
-        desc->m_Path = name;
-        desc->m_Access = GENERIC_READ;
-        desc->m_ShareMode = FILE_SHARE_READ;
-        desc->m_Security = nullptr;
-        desc->m_Creation = OPEN_EXISTING;
-        desc->m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        desc->m_TemplateFile = nullptr;
-        desc->m_Parent = nullptr;
-        desc->m_Extra = 0;
-        desc->m_FindHandle = 0xFFFFFFFF;
-    }
-
     // The file mapping load_texture and load_cubemap open around the D3DX decode (the same
     // inlined sequence in both).
     struct Rp9TextureFileMap
@@ -6598,7 +6462,7 @@ namespace
         map->size = 0;
         map->view = 0;
         FileSystemDesc desc;
-        InitTextureFileDesc(&desc, name, "FileSystem");
+        desc.Init(name, "FileSystem");
         HRESULT hr = (HRESULT)(-1);
         map->handle = map->fileSystem->OpenByDesc(&desc);
         if (map->handle == -1)

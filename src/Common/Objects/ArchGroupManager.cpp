@@ -123,10 +123,10 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
         simple->CreateInstance(obj);
         obj->Open(simple);
 
-        HardpointKey childKey;
+        NameKey childKey;
         childKey.name = "DpConnect";
         childKey.crc = DACOM_CRC::GetCRC32("DpConnect");
-        HardpointKey parentKey;
+        NameKey parentKey;
         parentKey.name = info.hardpoint.m_Value;
         parentKey.crc = DACOM_CRC::GetCRC32(info.hardpoint.m_Value);
         if (DALib::g_Hardpoint->ConnectHardpoints(handle, &parentKey,

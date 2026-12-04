@@ -100,15 +100,6 @@ enum MaterialRenderFlag
 };
 
 static const unsigned long MATERIAL_PARAM_DESC_SIZE = 0x4C;
-// Descriptor shared by material factories and their controlling outer component.
-struct MaterialAggregateDesc
-{
-    unsigned long size;
-    const char* nameAt4;
-    IDAComponent* outerAt8;
-    void** innerOutAtC;
-    const char* extraAt10;
-};
 // Material properties retain their contiguous 17-float storage.
 static_assert(sizeof(D3DMATERIAL8) == 17 * sizeof(float), "material render block size");
 

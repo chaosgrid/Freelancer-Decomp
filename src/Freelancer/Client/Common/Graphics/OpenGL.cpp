@@ -363,8 +363,7 @@ void Win3DSetPipelineClearColor(float r, float g, float b, float a)
                                   ((unsigned long)green << 8) |
                                   (unsigned long)blue;
 
-    const int PIPELINE_STATE_CLEAR_COLOR = Render::PIPELINE_STATE_CLEAR_COLOR;
-    pipe->SetPipelineState(PIPELINE_STATE_CLEAR_COLOR, (int)packed);
+    pipe->SetPipelineState(Render::PIPELINE_STATE_CLEAR_COLOR, (int)packed);
 }
 
 void Win3DColor3Ub(unsigned char r, unsigned char g, unsigned char b)

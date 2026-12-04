@@ -26,7 +26,7 @@
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/UIPulse.h"           // g_NNPaletteCyan / 679ba4 / 679b94
 #include "Core/PerfOptions.h"          // SavePerfOptions (FUN_005b3ec0), FindPerfOption*, ProbeMachineGraphicsLevel
-#include "Common/Graphics/PixelFormat.h"          // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
+#include "Render/PixelFormat.h"          // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
 #include "Space/PlayerSpawn.h"          // GetPlayerConnectionID (DAT_00673344)
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"

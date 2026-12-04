@@ -458,8 +458,8 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
 {
     // FUN_0041c540.
     InstanceIndex instance = INVALID_INSTANCE_INDEX;
-    EngineName key;
-    key.text = file;
+    NameKey key;
+    key.name = file;
     key.crc = DACOM_CRC::GetCRC32(file);
     const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&key);
 

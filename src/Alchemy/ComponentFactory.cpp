@@ -23,6 +23,8 @@
 
 namespace AlchemyImpl
 {
+    static const void* const g_RegisterPriority = reinterpret_cast<void*>(0x80000000);
+
     static IDAComponent* CreateGenericFXLeaf(const char* primaryIID, const char* name);
 
     IDAComponent* CreateComponent(const ComponentSpec& spec)
@@ -140,15 +142,10 @@ namespace AlchemyImpl
         // FUN_06203ea0 / FUN_062040f0 / FUN_06222150 (the same body in all 33 factory
         // Release slots): the decrement saturates at 0, and the count is set back to 1
         // before delete.
-        if (m_RefCount != 0)
-            --m_RefCount;
-        if (m_RefCount == 0)
-        {
-            m_RefCount = 1;
-            delete this;
-            return 0;
-        }
-        return m_RefCount;
+        if (!DacomReleaseReachesZero(m_RefCount))
+            return m_RefCount;
+        delete this;
+        return 0;
     }
 
     // The per-name CreateInstance bodies (06243390 and twins): no null test on Desc or
@@ -163,7 +160,7 @@ namespace AlchemyImpl
         const char* requestedName = nullptr;
         if (desc->size == m_Spec.requiredSize)
         {
-            requestedName = reinterpret_cast<AggDesc8*>(desc)->nameAt4;
+            requestedName = reinterpret_cast<Aggdesc*>(desc)->interfaceName;
         }
         else
         {
@@ -187,15 +184,15 @@ namespace AlchemyImpl
         if (m_Spec.kind == KIND_ALCHEMY)
         {
             CAlchemy* alchemy = static_cast<CAlchemy*>(object);
-            Faggdesc14* aggregate = reinterpret_cast<Faggdesc14*>(desc);
-            alchemy->SetController(aggregate->outerUnknown);
-            if (aggregate->outerUnknown != nullptr)
-                *aggregate->innerUnknown = alchemy->InnerUnknown();
+            AggDesc14* aggregate = reinterpret_cast<AggDesc14*>(desc);
+            alchemy->SetController(aggregate->outer);
+            if (aggregate->outer != nullptr)
+                *aggregate->innerOut = alchemy->InnerUnknown();
             const Genresult initResult = alchemy->Initialize(desc);
             if (initResult != GR_OK)
             {
-                if (aggregate->innerUnknown != nullptr)
-                    *aggregate->innerUnknown = nullptr;
+                if (aggregate->innerOut != nullptr)
+                    *aggregate->innerOut = nullptr;
                 delete alchemy;
                 *instance = nullptr;
                 return initResult;
@@ -204,15 +201,15 @@ namespace AlchemyImpl
         else if (m_Spec.kind == KIND_FX_RUNTIME)
         {
             CFXRuntime* runtime = static_cast<CFXRuntime*>(object);
-            Faggdesc14* aggregate = reinterpret_cast<Faggdesc14*>(desc);
-            runtime->SetController(aggregate->outerUnknown);
-            if (aggregate->outerUnknown != nullptr)
-                *aggregate->innerUnknown = runtime->InnerUnknown();
+            AggDesc14* aggregate = reinterpret_cast<AggDesc14*>(desc);
+            runtime->SetController(aggregate->outer);
+            if (aggregate->outer != nullptr)
+                *aggregate->innerOut = runtime->InnerUnknown();
             const Genresult initResult = runtime->InitializeFromFactory(desc);
             if (initResult != GR_OK)
             {
-                if (aggregate->innerUnknown != nullptr)
-                    *aggregate->innerUnknown = nullptr;
+                if (aggregate->innerOut != nullptr)
+                    *aggregate->innerOut = nullptr;
                 delete runtime;
                 *instance = nullptr;
                 return initResult;
@@ -272,7 +269,7 @@ namespace AlchemyImpl
             // returned with *Instance = 0.
             CGenericFXObjectBase* const node = static_cast<CGenericFXObjectBase*>(object);
             const Genresult initResult =
-                node->InitializeFromFactory(reinterpret_cast<const AggDesc8*>(desc));
+                node->InitializeFromFactory(reinterpret_cast<const Aggdesc*>(desc));
             if (initResult != GR_OK)
             {
                 object->Release();
@@ -314,8 +311,8 @@ namespace AlchemyImpl
             // initialization contract; Alchemy/Runtime inner outputs are
             // handled before Initialize above.
             AggDesc14* extended = reinterpret_cast<AggDesc14*>(desc);
-            if (extended->innerUnknown != nullptr)
-                *extended->innerUnknown = object;
+            if (extended->innerOut != nullptr)
+                *extended->innerOut = object;
         }
 
         *instance = object;

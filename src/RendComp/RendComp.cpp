@@ -30,35 +30,10 @@ CI3DMathEngine* g_MathSphere = nullptr;      // DAT_06c37cc8
 CI3DMathEngine* g_MathVMesh = nullptr;       // DAT_06c37d44
 CI3DMathEngine* g_MathRenderMgr = nullptr;   // DAT_06c37d48
 
-// Retail calls through the FDUMP import with no null check.
-void RendCompFdumpAt(int flags, const char* file, int line, const char* message)
-{
-    const char* format = g_FdumpFmtNotice;
-    if (flags == FDUMP_ERROR)
-        format = g_FdumpFmtError;
-    else if (flags == FDUMP_WARNING)
-        format = g_FdumpFmtWarning;
-    g_Fdump(flags, format, file, line, message);
-}
-
 void ReleaseIf(IDAComponent* object)
 {
     if (object != nullptr)
         object->Release();
-}
-
-// FUN_06c34e60: DACOM_Acquire's result is dereferenced unchecked and the CreateInstance result
-// is ignored. Retail's out slot is uninitialised stack; the port's starts at nullptr.
-CI3DMathEngine* AcquireMathEngine()
-{
-    ICOManager* manager = DACOM_Acquire();
-    MathDesc desc;
-    desc.size = 0xC;
-    desc.interfaceName = "3DMathEngine";
-    desc.implementation = nullptr;
-    void* math = nullptr;
-    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &math);
-    return static_cast<CI3DMathEngine*>(math);
 }
 
 void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
@@ -130,48 +105,14 @@ Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* poin
     return dest;
 }
 
-// LAB_06c221d0 (slot 0 of every RendComp factory vtable): a 0x17-byte compare against
-// "1.11_IComponentFactory" (NUL included, so an exact match).
-Genresult DACOM_API CDacomFactory::QueryInterface(const char* iid, void** out)
-{
-    *out = nullptr;
-    if (std::strcmp(iid, Iids::g_ComponentFactory) != 0)
-        return GR_INTERFACE_UNSUPPORTED;
-    *out = static_cast<IComponentFactory*>(this);
-    AddRef();
-    return GR_OK;
-}
-
-// LAB_06c306b0.
-unsigned long DACOM_API CDacomFactory::AddRef()
-{
-    m_RefCount += 1;
-    return m_RefCount;
-}
-
-// FUN_06c2a3a0: at zero the count is pinned at 1 before operator delete (FUN_06c34ea0). The
-// factories have no destructor; every derived factory is the 0xC base.
-unsigned long DACOM_API CDacomFactory::Release()
-{
-    if (m_RefCount > 0)
-        m_RefCount -= 1;
-    if (m_RefCount != 0)
-        return m_RefCount;
-    m_RefCount = 1;
-    operator delete(this);
-    return 0;
-}
-
 namespace
 {
     template <typename FactoryType>
     void RegisterFactoryUnchecked(const char* name, const char* iid)
     {
-        FactoryType* factory = new (std::nothrow) FactoryType();
+        FactoryType* factory = new (std::nothrow) FactoryType(name != nullptr ? name : iid);
         if (factory == nullptr)
             return;
-        factory->m_RefCount = 1;
-        factory->m_Name = name != nullptr ? name : iid;
         ICOManager* manager = DACOM_Acquire();
         manager->RegisterComponent(factory, name,
                                    (void*)REGISTER_PRIORITY);
@@ -181,9 +122,7 @@ namespace
     template <typename FactoryType>
     FactoryType* RegisterFactoryChecked(const char* name, const char* iid)
     {
-        FactoryType* factory = new FactoryType();
-        factory->m_RefCount = 1;
-        factory->m_Name = name != nullptr ? name : iid;
+        FactoryType* factory = new FactoryType(name != nullptr ? name : iid);
         ICOManager* manager = DACOM_Acquire();
         if (manager != nullptr)
             manager->RegisterComponent(factory, name,

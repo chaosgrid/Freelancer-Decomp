@@ -58,6 +58,7 @@
     <ClInclude Include="Rp9D3d8Types.h" />
     <ClInclude Include="Mgsdb.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\Render\PixelFormat.h" />
     <ClInclude Include="..\include\Render\IRenderPipeline.h" />
     <ClInclude Include="..\include\LuaProfile\LuaProfile.h" />
     <ClInclude Include="..\include\SDK\D3D8Min.h" />

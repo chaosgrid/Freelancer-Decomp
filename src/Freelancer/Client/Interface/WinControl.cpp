@@ -471,10 +471,10 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
     {
         const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.m_EngineInstance);
         DALib::g_Engine->ReleaseHandle(archetype);
-        HardpointKey key;
+        NameKey key;
         key.name = name;
         key.crc = DACOM_CRC::GetCRC32(name);
-        HardpointData hardpoint;
+        HardpointInfo hardpoint;
         if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint) != 0)
         {
             Transform local;

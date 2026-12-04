@@ -877,7 +877,7 @@ namespace AlchemyImpl
         m_Age = (float)((double)dt + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
-        const FXTextureKey key = {"???", m_Descriptor->m_TextureCRC};
+        const NameKey key = {"???", m_Descriptor->m_TextureCRC};
         m_Texture.SetTexture(&key);
         if (m_Texture.m_Handle == -1)
             m_Texture.Resolve();
@@ -1451,7 +1451,7 @@ namespace AlchemyImpl
         m_Age = (float)((double)dt + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
-        const FXTextureKey key = {"???", m_Descriptor->m_TextureCRC};
+        const NameKey key = {"???", m_Descriptor->m_TextureCRC};
         m_Texture.SetTexture(&key);
         if (m_Texture.m_Handle == -1)
             m_Texture.Resolve();
@@ -1959,7 +1959,7 @@ namespace AlchemyImpl
         m_Age = (float)((double)dt + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
-        const FXTextureKey key = {"???", m_Descriptor->m_TextureCRC};
+        const NameKey key = {"???", m_Descriptor->m_TextureCRC};
         m_Texture.SetTexture(&key);
         if (m_Texture.m_Handle == -1)
             m_Texture.Resolve();
@@ -2456,7 +2456,7 @@ namespace AlchemyImpl
         m_Age = (float)((double)dt + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
-        const FXTextureKey key = {"???", m_Descriptor->m_TextureCRC};
+        const NameKey key = {"???", m_Descriptor->m_TextureCRC};
         m_Texture.SetTexture(&key);
         if (m_Texture.m_Handle == -1)
             m_Texture.Resolve();
@@ -2890,7 +2890,7 @@ namespace AlchemyImpl
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
 
-        FXTextureKey key;
+        NameKey key;
         key.name = g_TexNameUnknown;
         key.crc = m_Descriptor->m_TextureCRC;
         m_Texture.SetTexture(&key);
@@ -3376,7 +3376,7 @@ namespace AlchemyImpl
         m_Age = (float)(delta + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
-        FXTextureKey key;
+        NameKey key;
         key.name = "???"; // DAT_06255804
         key.crc = m_Descriptor->m_TextureCRC;
         m_Texture.SetTexture(&key);
@@ -4158,7 +4158,7 @@ namespace AlchemyImpl
             ++count;
         }
         if (g_G3DMath == nullptr)
-            g_G3DMath = Create3DMath();
+            g_G3DMath = Create3DMathEngine(); // FUN_0623e830
         Vector worldCenter;
         g_G3DMath->TransformXform(worldCenter, m_NodeWorldXform,
                                 *reinterpret_cast<const Vector*>(outSphere));

@@ -12,6 +12,7 @@
 #include "Render/FactoryNames.h"
 #include "Render/Slots.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/PixelFormat.h"   // this module's DAT_06f84150 / DAT_06f841a8, FUN_06f828f0..FUN_06f82920
 #include "Shading/Shading.h"
 
 #include <cstddef>
@@ -19,14 +20,12 @@
 #include <cstdlib>
 #include <cstring>
 #include <new>
-#include <stdarg.h>
-#include <stdio.h>
 
 namespace
 {
     void* const g_RegisterPriority = (void*)0x40000000;
     const unsigned long BIG_IMAGE_DESC_SIZE = 0x2C;
-    const unsigned int FORMAT_SCRATCH_SIZE = 0x2000; // FUN_06f81a40 _vsnprintf cap
+    const unsigned int FORMAT_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
     const char g_BigImageCpp[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ximage\\bigimage.cpp"; // 06f84060
     const char g_WarningFormat[] = "%s(%d) : WARNING:General:%s";                  // 06f84040
@@ -34,60 +33,12 @@ namespace
     const char g_SetLevelFailed[] = " failed to set texture level data ";          // 06f8401c
     const char g_AllocateFailed[] = "Failed to allocate %d by %d, %d bpp texture."; // 06f840a4
 
-    // DAT_06f84150 (22 PixelFormat ids, returned by FUN_06f828f0).
-    const unsigned long g_FormatIDs[22] = {
-        0,
-        0x29,
-        0x14,
-        0x17,
-        0x18,
-        0x1A,
-        0x19,
-        0x15,
-        0x16,
-        0,
-        0x31545844,
-        0x32545844,
-        0x33545844,
-        0x34545844,
-        0x35545844,
-        0x504F4144,
-        0x544F4144,
-        0x41414144,
-        0x4C414144,
-        0x31414144,
-        0x34414144,
-        0x38414144};
-
-    // DAT_06f841a8: 15 records of 0x4C bytes; ximage only reads record+4 (bits per pixel).
-    const unsigned long g_FormatBits[15] = {0, 8, 24, 16, 16, 16, 16, 32, 32, 0, 0, 0, 0, 0, 0};
-
-    // FUN_06f82900: index of Id in DAT_06f84150, 0 when absent.
-    int FormatIDToIndex(unsigned long id)
-    {
-        int index = 0;
-        while (index < 22)
-        {
-            if (g_FormatIDs[index] == id)
-                return index;
-            index = index + 1;
-        }
-        return 0;
-    }
-
-    // FUN_06f82920 + record+4: CMP 0xE / JLE -> record[Value]; else record 0 (bpp 0).
-    unsigned long FormatBits(unsigned long value)
-    {
-        unsigned long index = 0;
-        if (value <= 14)
-            index = value;
-        return g_FormatBits[index];
-    }
-
     // Every caller turns the bit count into bytes the same way: (bits + 7) >> 3.
+    // The bits come from descriptor +4 (DAT_06f841a8 through FUN_06f82920, a signed compare: CMP 0xE /
+    // JLE).
     unsigned long FormatBytes(const unsigned long* format)
     {
-        return (FormatBits(*format) + 7) >> 3;
+        return (PixelFormatGetDesc((int)*format)->bpp + 7) >> 3;
     }
 
     // FUN_06f81a70 thiscall RET 4: *this = *param (one dword). Used to pass a PixelFormat by value.
@@ -96,23 +47,13 @@ namespace
         *dest = *src;
     }
 
-    // FUN_06f81a40: _vsnprintf(Buffer, 0x2000, Format, ...) then return Buffer.
-    char* FormatScratch(char* buffer, const char* format, ...)
-    {
-        va_list args;
-        va_start(args, format);
-        _vsnprintf(buffer, FORMAT_SCRATCH_SIZE, format, args);
-        va_end(args);
-        return buffer;
-    }
-
     // FUN_06f81180 allocation-failure FDUMP: the message carries the WHOLE image size and a
     // literal 0x10 bpp (PUSH 0x10), not the tile that failed.
     void DumpAllocateFail(int line, unsigned long width, unsigned long height)
     {
         char message[FORMAT_SCRATCH_SIZE];
         g_Fdump(FDUMP_WARNING, g_WarningFormat, g_BigImageCpp, line,
-              FormatScratch(message, g_AllocateFailed, width, height, 0x10));
+              FormatFdumpText(message, g_AllocateFailed, width, height, 0x10));
     }
 
     void DumpSetLevelWarning(int line)
@@ -234,7 +175,7 @@ namespace
             , m_Height(0)
             , m_PackedRGB(0x00FFFFFF)
             , m_Alpha(0xFF)
-            , m_FormatID((unsigned long)(FormatIDToIndex(0)))
+            , m_FormatID((unsigned long)(PixelFormatFromD3D(0)))
             , m_DrawTile(nullptr)
             , m_AbilitySquareOnly(0)
             , m_AbilityMaxWidth(0)
@@ -265,38 +206,13 @@ namespace
         // LAB_06f82760: {IID, offset} table 06f830e4 (IBigImage2, CIBigImage, null terminator).
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            struct QiEntry
-            {
-                const char* iid;
-                unsigned long byteOffset;
-                enum : unsigned long { INDIRECT = 0x80000000 }; // byteOffset bit: follow the pointer at the offset
-            };
-            static const QiEntry table[] = {
+            static const InterfaceEntry table[] = {
                 {Iids::g_BigImage2, 0}, // 06f830e4 / 06f830e8
                 {Iids::g_BigImage, 0},  // 06f830ec / 06f830f0
                 {nullptr, 0},         // 06f830f4
             };
 
-            unsigned int index = 0;
-            while (table[index].iid != nullptr)
-            {
-                if (std::strcmp(table[index].iid, iid) == 0)
-                {
-                    unsigned char* base = reinterpret_cast<unsigned char*>(this);
-                    const unsigned long offset = table[index].byteOffset;
-                    IDAComponent* face = nullptr;
-                    if ((offset & QiEntry::INDIRECT) != 0)
-                        face = *reinterpret_cast<IDAComponent**>(base + (offset & ~QiEntry::INDIRECT));
-                    else
-                        face = reinterpret_cast<IDAComponent*>(base + offset);
-                    face->AddRef();
-                    *out = face;
-                    return GR_OK;
-                }
-                index = index + 1;
-            }
-            *out = nullptr;
-            return GR_INTERFACE_UNSUPPORTED;
+            return QueryInterfaceTable(this, table, iid, out);
         }
 
         // LAB_06f82810.
@@ -609,7 +525,7 @@ namespace
     private:
         int LoadFromImageSource(IBigImageSource* imageSource, unsigned long* srcFormat)
         {
-            unsigned long sourceFormat = (unsigned long)(FormatIDToIndex(0));
+            unsigned long sourceFormat = (unsigned long)(PixelFormatFromD3D(0));
             if (imageSource->GetFormat(&sourceFormat) != GR_OK)
                 return 0;
 

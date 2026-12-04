@@ -12,7 +12,7 @@
 #include "EngBaseInternal.h"
 
 // Caller name wrapper (create_compound / slot 12): Text @ +0, CRC @ +4. FUN_0661f8b0 reads +4.
-using ArchetypeName = EngineName;
+using ArchetypeName = NameKey;
 
 // Compound child value; its archetype handle is managed by the engine.
 struct ArchetypeChild
@@ -83,7 +83,7 @@ struct HardpointRecord
 {
     unsigned long crc;
     char* name;
-    HardpointData data;
+    HardpointInfo data;
 
     HardpointRecord(unsigned long inCRC, char const* inName);
     HardpointRecord(HardpointRecord const& other);
@@ -177,13 +177,6 @@ struct EngineInstance
     EngineInstance* Init(ArchetypeHandle* handle);
 };
 
-struct AggDescC
-{
-    unsigned long size;
-    const char* name;
-    unsigned long extra;
-};
-
 // Engine component lists, archetype map and root-instance cache.
 struct CEngineObject : IEngine
 {
@@ -213,13 +206,13 @@ struct CEngineObject : IEngine
     Genresult DACOM_API SetFilesystem(IDAComponent* newPath) override;
     Genresult DACOM_API GetSearchPath(IDAComponent** out) override;
     Genresult DACOM_API CreateFileSystem(const char* path, IFileSystem** out, IComponentFactory* factory) override;
-    ArchetypeIndex DACOM_API CreateCompoundArchetype(EngineName* name) override;
-    ArchetypeIndex DACOM_API CreateArchetypeHandle(EngineName* name, IFileSystem* fileSystem) override; // LAB_06621150 (+0x30)
-    ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex archIn, EngineName* name) override;
+    ArchetypeIndex DACOM_API CreateCompoundArchetype(NameKey* name) override;
+    ArchetypeIndex DACOM_API CreateArchetypeHandle(NameKey* name, IFileSystem* fileSystem) override; // LAB_06621150 (+0x30)
+    ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex archIn, NameKey* name) override;
     unsigned long DACOM_API AddRefHandle(ArchetypeIndex handle) override;   // LAB_066213b0 (+0x38)
     unsigned long DACOM_API ReleaseHandle(ArchetypeIndex handle) override;  // LAB_066213d0 (+0x3C)
-    EngineName* DACOM_API GetArchetypeName(EngineName* out, ArchetypeIndex handle) override;
-    ArchetypeIndex DACOM_API FindArchetype(EngineName* name) override;
+    NameKey* DACOM_API GetArchetypeName(NameKey* out, ArchetypeIndex handle) override;
+    ArchetypeIndex DACOM_API FindArchetype(NameKey* name) override;
     Genresult DACOM_API QueryEngineComponent(ArchetypeIndex archetype, const char* iid,
                                              void** out) override;
     unsigned long DACOM_API IsCompoundArchetype(ArchetypeIndex handle) override;
@@ -229,12 +222,12 @@ struct CEngineObject : IEngine
     Genresult DACOM_API EnumerateArchetypeChildren(
         ArchetypeIndex handle, int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, int, void*),
         void* context) override;
-    InstanceIndex DACOM_API CreateInstanceFromName(EngineName* name, IFileSystem* fileSystem,
+    InstanceIndex DACOM_API CreateInstanceFromName(NameKey* name, IFileSystem* fileSystem,
                                              IEngineInstance* transform) override;
     InstanceIndex DACOM_API CreateInstance(ArchetypeIndex handle, IEngineInstance* transform) override; // FUN_06621630 (+0x5C)
     Genresult DACOM_API DestroyInstance(InstanceIndex instance) override;
     ArchetypeIndex DACOM_API GetInstanceArchetype(InstanceIndex instance) override;
-    EngineName* DACOM_API GetInstanceName(EngineName* out, InstanceIndex instance) override;
+    NameKey* DACOM_API GetInstanceName(NameKey* out, InstanceIndex instance) override;
     Genresult DACOM_API UpdateInstance(InstanceIndex instance, unsigned long flags, void* arg) override;
     Genresult DACOM_API SetInstanceTransform(InstanceIndex instance, IEngineInstance* transform) override;
     Genresult DACOM_API GetInstanceTransformObject(InstanceIndex instance, IEngineInstance** out) override;

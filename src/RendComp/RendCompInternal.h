@@ -9,6 +9,7 @@
 #pragma once
 
 #include "RendComp/RendComp.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "Render/Slots.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
@@ -19,9 +20,6 @@
 #include <cstddef>
 #include <vector>
 
-static const char* const g_FdumpFmtError = "%s(%d) : ERROR:General:%s";
-static const char* const g_FdumpFmtWarning = "%s(%d) : WARNING:General:%s";
-static const char* const g_FdumpFmtNotice = "%s(%d) : NOTICE:General:%s";
 // Retail __FILE__ strings, each passed as FDUMP's file argument by the functions of its source file.
 // .data 06c37048: the g_TriMesh plugin dtor FUN_06c21080.
 static const char* const g_FileTriMesh =
@@ -49,59 +47,53 @@ static const unsigned long REGISTER_PRIORITY = 0x80000000;
 static const unsigned long HANDLE_FAIL = 0xFFFFFFFF;
 static const float DEFAULT_LOD_DISTANCE = 1000000.0f;
 
-// The base of the six RendComp factories, 0xC bytes {vptr, RefCount, Name}; the registrars in
-// RendComp.cpp allocate each with operator new(0xC). Every factory has its own four-slot table:
-// slots 0-2 are these three functions in all of them (LAB_06c221d0 QueryInterface, LAB_06c306b0
-// AddRef, FUN_06c2a3a0 Release), slot 3 is the factory's own CreateInstance.
-struct CDacomFactory : IComponentFactory
-{
-    CDacomFactory() : m_RefCount(0), m_Name(nullptr) {}
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-    unsigned long m_RefCount;
-    const char* m_Name;
-};
+// The six RendComp factories; the registrars in RendComp.cpp allocate each with operator
+// new(0xC). Every factory has its own four-slot table: slots 0-2 are CDacomComponentFactory's in
+// all of them (retail LAB_06c221d0 QueryInterface, LAB_06c306b0 AddRef, FUN_06c2a3a0 Release,
+// whose operator delete is FUN_06c34ea0), slot 3 is the factory's own CreateInstance.
 
 // Table 06c367e8, registered inline in DllMain FUN_06c34080. CreateInstance in RenderManager.cpp.
-struct CRenderManagerFactory final : CDacomFactory
+struct CRenderManagerFactory final : CDacomComponentFactory
 {
+    using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, FUN_06c34b90
 };
 
 // Table 06c360b0, registrar FUN_06c21a90. CreateInstance in TriMesh.cpp.
-struct CTriMeshFactory final : CDacomFactory
+struct CTriMeshFactory final : CDacomComponentFactory
 {
+    using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c22210
 };
 
 // Table 06c3629c, registrar FUN_06c2a000. CreateInstance in SphereMeshPlugin.cpp.
-struct CSphereMeshFactory final : CDacomFactory
+struct CSphereMeshFactory final : CDacomComponentFactory
 {
+    using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2a3d0
 };
 
 // Table 06c36414, registrar FUN_06c2dae0. CreateInstance in FVMeshPlugin.cpp.
-struct CVMeshPluginFactory final : CDacomFactory
+struct CVMeshPluginFactory final : CDacomComponentFactory
 {
+    using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2db50
 };
 
 // Table 06c364ac, registrar FUN_06c2ecf0. CreateInstance in FVMeshLibrary.cpp.
-struct CVMeshLibraryFactory final : CDacomFactory
+struct CVMeshLibraryFactory final : CDacomComponentFactory
 {
+    using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2ed50
 };
 
 // Table 06c36520, registrar FUN_06c2f490. CreateInstance in FVMeshWire.cpp.
-struct CVMeshWireFactory final : CDacomFactory
+struct CVMeshWireFactory final : CDacomComponentFactory
 {
+    using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2f4e0
 };
 
-static_assert(sizeof(CDacomFactory) == 0xC, "RendComp factory 0xC");
 static_assert(sizeof(CRenderManagerFactory) == 0xC && sizeof(CTriMeshFactory) == 0xC &&
                   sizeof(CSphereMeshFactory) == 0xC && sizeof(CVMeshPluginFactory) == 0xC &&
                   sizeof(CVMeshLibraryFactory) == 0xC && sizeof(CVMeshWireFactory) == 0xC,
@@ -216,41 +208,21 @@ struct VmeshGroup
     int EnsureIB(unsigned long baseVertex);
 };
 
-// The {name, crc} pair FUN_06c2e720 takes; only +4 is read.
-struct VmeshKey
-{
-    const char* name;
-    unsigned long crc;
-};
-
 static_assert(offsetof(VmeshData, m_Group) == 0x28, "VMeshData+0x28 group");
 static_assert(offsetof(VmeshData, m_Header) == 0x34, "VMeshData+0x34 header");
 static_assert(sizeof(VmeshData) == 0x38, "VMeshData 0x38");
 static_assert(sizeof(VmeshGroup) == 0x28, "VMesh group 0x28");
 
 // FDUMP(Flags, "%s(%d) : <severity>:General:%s", File, Line, Message) exactly as retail pushes it.
-void RendCompFdumpAt(int flags, const char* file, int line, const char* message);
 
 void ReleaseIf(IDAComponent* object);
 
-// FUN_06c34e60: DACOM_Acquire, then ICOManager +0xC CreateInstance({0xC, "3DMathEngine", 0},
-// &Out), and Out is returned. No cache and no checks. Every retail caller caches the result in
-// its own global and calls this only while that global is null -- MathEngineCached(Slot).
-CI3DMathEngine* AcquireMathEngine();
-
-// The four per-caller caches (.data, zero-initialised).
+// The four per-caller caches (.data, zero-initialised), each filled through MathEngineCached
+// (Create3DMathEngine is FUN_06c34e60 here).
 extern CI3DMathEngine* g_MathTriMeshDraw; // DAT_06c37cc0: g_TriMesh draw FUN_06c294f0 (4 sites)
 extern CI3DMathEngine* g_MathSphere;      // DAT_06c37cc8: sphere draw (9 sites)
 extern CI3DMathEngine* g_MathVMesh;       // DAT_06c37d44: VMesh draw LAB_06c319e0 (4 sites)
 extern CI3DMathEngine* g_MathRenderMgr;   // DAT_06c37d48: g_RenderManager (6 sites)
-
-// The inline pattern at every call site: `if (Cache == 0) Cache = FUN_06c34e60(); use Cache`.
-inline CI3DMathEngine* MathEngineCached(CI3DMathEngine*& cache)
-{
-    if (cache == nullptr)
-        cache = AcquireMathEngine();
-    return cache;
-}
 
 // Materials use the shared vertex/index submission records.
 
@@ -262,7 +234,7 @@ Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* poin
 
 // VMeshData layer (src/RendComp/VmeshData.cpp).
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);   // FUN_06c2dd20
-VmeshData* VMeshDataFind(const VmeshKey* key);                  // FUN_06c2e720
+VmeshData* VMeshDataFind(const NameKey* key);                  // FUN_06c2e720
 
 // DAT_06c37ce0 triples {channelId, fvfTestMask, elemByteSize}, filled lazily by the first
 // channel query (flag DAT_06c37d70).
@@ -277,7 +249,6 @@ struct VmeshChannelRecord
 
 bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID);
 int VMeshChannelByteOffset(unsigned long fvf, unsigned int channelID);
-unsigned int VMeshFvfStride(unsigned long fvf);
 // FUN_06c2e020 (VertexStart 0, VertexCount Header->Vertices) and FUN_06c31500 (the VMeshRef's
 // range): false and Out untouched when the channel is absent.
 bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexStart,

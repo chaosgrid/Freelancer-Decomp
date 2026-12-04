@@ -32,20 +32,6 @@ namespace AlchemyImpl
     using ::IFxEffectLibrary;
     using ::IFxEffect;
 
-    struct AggDesc8
-    {
-        unsigned long size;
-        const char* nameAt4;
-    };
-
-    struct AggDesc14
-    {
-        unsigned long size;
-        const char* nameAt4;
-        void* outerUnknown;
-        void** innerUnknown;
-    };
-
     // FxEffect initialization is not a DACOM aggregation descriptor.
     struct FXEffectCreateDesc
     {
@@ -67,6 +53,58 @@ namespace AlchemyImpl
     struct IRampSingle;
     struct IRampColor;
     struct IFxAnimatedSingle;
+}
+
+namespace AlchemyImpl
+{
+    // An owning interface reference: AddRef when made from a non-null pointer or copied, Release
+    // on Reset and on destruction. Not assignable.
+    template <typename InterfaceType>
+    struct ComReference
+    {
+        ComReference() : m_Interface(nullptr) {}
+        explicit ComReference(InterfaceType* value) : m_Interface(value)
+        {
+            if (m_Interface != nullptr)
+                m_Interface->AddRef();
+        }
+        ComReference(const ComReference& other) : ComReference(other.m_Interface) {}
+        ~ComReference() { Reset(); }
+        ComReference& operator=(const ComReference&) = delete;
+
+        void Reset()
+        {
+            if (m_Interface != nullptr)
+            {
+                m_Interface->Release();
+                m_Interface = nullptr;
+            }
+        }
+
+        InterfaceType* m_Interface;
+    };
+
+    // The owner of a library's heap map while the map is torn down: on destruction a storage
+    // pointer that is still set is cleared and handed to Owner::DestroyMapStorage.
+    template <typename Owner, typename Map>
+    struct MapStorageOwner
+    {
+        MapStorageOwner(Owner* inOwner, Map* inStorage) : owner(inOwner), storage(inStorage) {}
+        ~MapStorageOwner() noexcept(false)
+        {
+            if (storage != nullptr)
+            {
+                Map* current = storage;
+                storage = nullptr;
+                owner->DestroyMapStorage(current);
+            }
+        }
+        MapStorageOwner(const MapStorageOwner&) = delete;
+        MapStorageOwner& operator=(const MapStorageOwner&) = delete;
+
+        Owner* owner;
+        Map* storage;
+    };
 }
 
 // NodePropertySet.h includes this header and needs the declarations above.

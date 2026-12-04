@@ -26,39 +26,12 @@ static const unsigned long RP9_REGISTER_PRIORITY = 0x40000000;
 // QueryDeviceAbility accepts 0..0x14. Indices 0..0x13 live here; 0x14 reads render-state entry
 // 0, which is where RP8's 21st ability dword overlaps (see CDirectX9::QueryDeviceAbility).
 static const unsigned int RP9_ABILITY_COUNT = 20;
-// Pipeline-state ids 0..0xD (RP8 object +0x354, 0xC bytes each).
+// Pipeline-state ids 0..0xD (Render::PipelineState; RP8 object +0x354, 0xC bytes each). Id 6,
+// BROKEN_MULTITEXTURE in the property map, carries the usable texture-stage count once the caps
+// are known.
 static const unsigned int RP9_PIPELINE_STATE_COUNT = 14;
 // RP8's default INI section, shared.
 static const char* const g_Rp9DefaultSection = g_Rp8DefaultSection;
-
-// The pipeline-state ids, named after the property map entries of CDirectX9::Initialize
-// (rp8.dll FUN_06d01c68). Id 6 carries the usable texture-stage count once the caps are known.
-enum Rp9PipelineState : int
-{
-    PIPELINE_STATE_TEXTURE = 0x0,
-    PIPELINE_STATE_LIGHTING = 0x1,
-    PIPELINE_STATE_TEXTURE_LOD = 0x2,
-    PIPELINE_STATE_TEXTURE_ALLOW8_BIT = 0x3,
-    PIPELINE_STATE_TEXTURE_ALLOW32_BIT = 0x4,
-    PIPELINE_STATE_TEXTURE_ALLOW_DXT = 0x5,
-    PIPELINE_STATE_STAGE_COUNT = 0x6, // "BROKEN_MULTITEXTURE" in the property map
-    PIPELINE_STATE_VIEWSPACE_LIGHTS = 0x7,
-    PIPELINE_STATE_CLEAR_COLOR = 0x8,
-    PIPELINE_STATE_CLEAR_Z_DEPTH = 0x9,
-    PIPELINE_STATE_CLEAR_STENCIL = 0xA,
-    PIPELINE_STATE_STATE_CACHE = 0xB,
-    PIPELINE_STATE_BROKEN_MOD2X = 0xC,
-    PIPELINE_STATE_BROKEN_FLIP = 0xD,
-};
-
-struct Rp9AggDesc
-{
-    unsigned long size;
-    const char* name;
-    IDAComponent* outer;
-    IDAComponent** innerOut;
-    const char* extra;
-};
 
 // The 10-dword mode descriptor callers pass to select_mode / create_buffers (external shape).
 struct Rp9Mode
@@ -515,7 +488,7 @@ public:
 
     Genresult QueryLocal(const char* iid, void** out);
     void FlushDrawState(IDirect3DDevice9* device);
-    Genresult ApplySectionName(const Rp9AggDesc* desc);
+    Genresult ApplySectionName(const AggDesc14* desc);
     // RP8 FUN_06d020ab (startup and create_buffers call it with the device caps, in D3D8 shape).
     // The flag part runs only after the MGSDB database loaded; the ability-map overrides run on
     // every path.
@@ -554,7 +527,7 @@ public:
     void UnbindTextureHandle(void* handle);
     unsigned int PfIndex(unsigned int format);
     unsigned int PfToD3d(unsigned int format);
-    unsigned int FvfStride(unsigned int fvf);
+    static unsigned int FvfStride(unsigned int fvf);
     Rp9VB* FindOrInsertPoolVB(unsigned int fvf);
     void GrowPoolVB(Rp9VB* wrapper, unsigned int fvf, unsigned int count);
     void ReleasePoolVbs();

@@ -10,7 +10,7 @@ The port is `src/EngBase/`:
 - `EngineObject.cpp`, `Anim.cpp`, `AnimationObject.cpp`, `Mixer.cpp`.
 - `TypedChannel.cpp`: the typed channels.
 - `ChannelArch.cpp`, `HardpointObject.cpp`.
-- `EngBaseInternal.h`, `MathEngineCalls.h`, `EngineObject.h`, `AnimationObject.h`, `TypedChannel.h`, `HardpointObject.h` and `ChannelArch.h`: the shared declarations.
+- `EngBaseInternal.h`, `EngineObject.h`, `AnimationObject.h`, `TypedChannel.h`, `HardpointObject.h` and `ChannelArch.h`: the shared declarations.
 
 The public interfaces are in `src/include/EngBase/EngBase.h`.
 

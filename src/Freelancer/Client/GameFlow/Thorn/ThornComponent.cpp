@@ -229,10 +229,10 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
     summaryA.AnalyzeInstance(entityA->GetEngineInstance());
     summaryB.AnalyzeInstance(entityB->GetEngineInstance());
 
-    HardpointKey keyA;
+    NameKey keyA;
     keyA.name = hpA;
     keyA.crc = DACOM_CRC::GetCRC32(hpA);
-    HardpointKey keyB;
+    NameKey keyB;
     keyB.name = hpB;
     keyB.crc = DACOM_CRC::GetCRC32(hpB);
 

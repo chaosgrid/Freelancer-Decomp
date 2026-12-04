@@ -982,16 +982,8 @@ int ALELibLoad(char const* aleName)
         return handle;
 
     // The DALib::OpenData-shaped FileSystem desc (as FUN_00420dd0 builds it).
-    FileSystemAggDesc desc;
-    memset(&desc, 0, sizeof(desc));
-    desc.size = 0x34;
-    desc.componentName = "FileSystem";
-    desc.dataPath = aleName;
-    desc.access = GENERIC_READ;
-    desc.shareMode = FILE_SHARE_READ;
-    desc.creation = OPEN_EXISTING;
-    desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    desc.findHandle = 0xffffffff;
+    FileSystemDesc desc;
+    desc.Init(aleName, "FileSystem");
 
     IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)

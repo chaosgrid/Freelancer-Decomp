@@ -1671,11 +1671,11 @@ namespace
         while (child != 0 && child != INVALID_INSTANCE_INDEX &&
                (ptrdiff_t)child != -1)
         {
-            EngineName nameOut = {};
-            EngineName* name = DALib::g_Engine->GetInstanceName(&nameOut, child);
+            NameKey nameOut = {};
+            NameKey* name = DALib::g_Engine->GetInstanceName(&nameOut, child);
             char const* text = "";
-            if (name != nullptr && name->text != nullptr)
-                text = name->text;
+            if (name != nullptr && name->name != nullptr)
+                text = name->name;
             int const childID = (int)child;
             if (std::strcmp(text, "TLR_Right") == 0)
             {

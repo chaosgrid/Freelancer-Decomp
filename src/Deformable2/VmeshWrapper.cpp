@@ -64,21 +64,13 @@ CVmeshWrapper::CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart
         part->AddRef();
 }
 
-// FUN_06600de0: CreateInstance "3DMathEngine".
-// Retail keeps one lazily-filled cache per call site (DAT_06603170, DAT_066031a4, ...); the port
-// shares one.
+// Create3DMathEngine is retail FUN_06600de0 here. Retail keeps one lazily-filled cache per call
+// site (DAT_06603170, DAT_066031a4, ...); the port shares one.
 CI3DMathEngine* AcquireMathEngine()
 {
     if (g_MathEngine != nullptr)
         return g_MathEngine;
-    ICOManager* manager = DACOM_Acquire();
-    IkMathDesc desc;
-    desc.size = 0xC;
-    desc.name = g_Name3DMathEngine;
-    desc.extra = nullptr;
-    void* instance = nullptr;
-    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), &instance);
-    g_MathEngine = static_cast<CI3DMathEngine*>(instance);
+    g_MathEngine = Create3DMathEngine();
     return g_MathEngine;
 }
 

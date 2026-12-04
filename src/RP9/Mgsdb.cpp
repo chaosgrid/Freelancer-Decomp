@@ -497,21 +497,18 @@ bool MgsdbDatabase::Match(const char* keyword) const
     return _strnicmp(m_Cursor, keyword, length) == 0 && MgsdbIsSeparator(m_Cursor[length]);
 }
 
-// "<key> <op> <value>": g_MgsdbTrue / null for true / false, otherwise the error message.
-// Operators: == = -> 0, != <> -> 1, > -> 2, < -> 3, >= => -> 4, <= =< -> 5, & -> 6.
-const char* MgsdbDatabase::EvaluateIf()
+// The key of an "if": the machine value it names in *current, and in *kind what the value
+// side is read as (a number, an OS name, a GUID or a driver version). False for an unknown key.
+bool MgsdbDatabase::ReadIfKey(unsigned long* current, int* kind)
 {
-    unsigned long current = 0;
-    int kind = MGSDB_KIND_NUMBER;
-    SkipWhite();
     if (Match("cpuspeed"))
     {
-        current = m_CPUSpeed;
+        *current = m_CPUSpeed;
         m_Cursor += strlen("cpuspeed");
     }
     else if (Match("ram"))
     {
-        current = m_Ram;
+        *current = m_Ram;
         m_Cursor += strlen("ram");
     }
     else
@@ -522,7 +519,7 @@ const char* MgsdbDatabase::EvaluateIf()
             if (!Match(g_MgsdbCapsKeys[index].name))
                 continue;
 
-            current = *(const unsigned long*)((const unsigned char*)&m_Caps + g_MgsdbCapsKeys[index].capsOffset);
+            *current = *(const unsigned long*)((const unsigned char*)&m_Caps + g_MgsdbCapsKeys[index].capsOffset);
             m_Cursor += strlen(g_MgsdbCapsKeys[index].name);
             found = true;
             break;
@@ -531,27 +528,27 @@ const char* MgsdbDatabase::EvaluateIf()
         {
             if (Match("videoram"))
             {
-                current = m_VideoRam;
+                *current = m_VideoRam;
                 m_Cursor += 8;
             }
             else if (Match("subsysid"))
             {
-                current = m_Ident.SubSysId;
+                *current = m_Ident.SubSysId;
                 m_Cursor += 8;
             }
             else if (Match("revision"))
             {
-                current = m_Ident.Revision;
+                *current = m_Ident.Revision;
                 m_Cursor += 8;
             }
             else if (Match("guid"))
             {
-                kind = MGSDB_KIND_GUID;
+                *kind = MGSDB_KIND_GUID;
                 m_Cursor += 4;
             }
             else if (Match("driver"))
             {
-                kind = MGSDB_KIND_DRIVER;
+                *kind = MGSDB_KIND_DRIVER;
                 m_Cursor += 6;
             }
             else if (Match("os"))
@@ -564,177 +561,187 @@ const char* MgsdbDatabase::EvaluateIf()
 #pragma warning(pop)
                 if (version.dwPlatformId == VER_PLATFORM_WIN32_NT)
                 {
-                    current = MGSDB_OS_WIN_XP;
+                    *current = MGSDB_OS_WIN_XP;
                     if (version.dwMajorVersion == 5 && version.dwBuildNumber < 0xA28)
-                        current = MGSDB_OS_WIN2K;
+                        *current = MGSDB_OS_WIN2K;
                 }
                 else
                 {
-                    current = MGSDB_OS_WIN_ME;
+                    *current = MGSDB_OS_WIN_ME;
                     if ((version.dwBuildNumber & 0xFFFF) < 0x8AF)
-                        current = MGSDB_OS_WIN98_SE;
+                        *current = MGSDB_OS_WIN98_SE;
                     if ((version.dwBuildNumber & 0xFFFF) < 1999)
-                        current = MGSDB_OS_WIN98;
+                        *current = MGSDB_OS_WIN98;
                     if ((version.dwBuildNumber & 0xFFFF) < 0x3B7)
-                        current = MGSDB_OS_WIN95;
+                        *current = MGSDB_OS_WIN95;
                 }
-                kind = MGSDB_KIND_OS;
+                *kind = MGSDB_KIND_OS;
                 m_Cursor += 2;
             }
             else
             {
-                return "Unknown value";
+                return false;
             }
         }
     }
+    return true;
+}
 
-    SkipWhite();
-    unsigned long op = MGSDB_OP_EQ;
+// The operator: == = -> 0, != <> -> 1, > -> 2, < -> 3, >= => -> 4, <= =< -> 5, & -> 6. False for
+// an unknown one.
+bool MgsdbDatabase::ReadIfOperator(unsigned long* op)
+{
     if (m_Cursor[0] == '=' && m_Cursor[1] == '=')
     {
         m_Cursor += 2;
-        op = MGSDB_OP_EQ;
+        *op = MGSDB_OP_EQ;
     }
     else if (m_Cursor[0] == '!' && m_Cursor[1] == '=')
     {
         m_Cursor += 2;
-        op = MGSDB_OP_NE;
+        *op = MGSDB_OP_NE;
     }
     else if (m_Cursor[0] == '<' && m_Cursor[1] == '>')
     {
         m_Cursor += 2;
-        op = MGSDB_OP_NE;
+        *op = MGSDB_OP_NE;
     }
     else if (m_Cursor[0] == '=' && m_Cursor[1] == '>')
     {
         m_Cursor += 2;
-        op = MGSDB_OP_GE;
+        *op = MGSDB_OP_GE;
     }
     else if (m_Cursor[0] == '=' && m_Cursor[1] == '<')
     {
         m_Cursor += 2;
-        op = MGSDB_OP_LE;
+        *op = MGSDB_OP_LE;
     }
     else if (m_Cursor[0] == '<' && m_Cursor[1] == '=')
     {
         m_Cursor += 2;
-        op = MGSDB_OP_LE;
+        *op = MGSDB_OP_LE;
     }
     else if (m_Cursor[0] == '>' && m_Cursor[1] == '=')
     {
         m_Cursor += 2;
-        op = MGSDB_OP_GE;
+        *op = MGSDB_OP_GE;
     }
     else if (*m_Cursor == '=')
     {
         ++m_Cursor;
-        op = MGSDB_OP_EQ;
+        *op = MGSDB_OP_EQ;
     }
     else if (*m_Cursor == '>')
     {
         ++m_Cursor;
-        op = MGSDB_OP_GT;
+        *op = MGSDB_OP_GT;
     }
     else if (*m_Cursor == '<')
     {
         ++m_Cursor;
-        op = MGSDB_OP_LT;
+        *op = MGSDB_OP_LT;
     }
     else
     {
         if (*m_Cursor != '&')
-            return "Unknown operator";
+            return false;
         ++m_Cursor;
-        op = MGSDB_OP_AND;
+        *op = MGSDB_OP_AND;
     }
-    SkipWhite();
+    return true;
+}
 
-    if (kind == MGSDB_KIND_GUID)
+// "guid <op> {GUID}" against the device identifier; only == and != are allowed.
+const char* MgsdbDatabase::CompareGuid(unsigned long op)
+{
+    if (op >= MGSDB_OP_GT)
+        return "Only == or != allowed";
+    unsigned long guid[4];
+    const unsigned long w1 = ReadGUIDWord();
+    if (w1 == 0xFFFFFFFF)
+        return "Invalid GUID";
+    unsigned long w2 = ReadGUIDWord();
+    if (w2 == 0xFFFFFFFF)
+        return "Invalid GUID";
+    guid[0] = w1 * 0x10000 + w2;
+    if (*m_Cursor++ != '-')
+        return "Invalid GUID";
+    const unsigned long w3 = ReadGUIDWord();
+    if (w3 == 0xFFFFFFFF)
+        return "Invalid GUID";
+    if (*m_Cursor++ != '-')
+        return "Invalid GUID";
+    const unsigned long w4 = ReadGUIDWord();
+    if (w4 == 0xFFFFFFFF)
+        return "Invalid GUID";
+    guid[1] = w4 * 0x10000 + w3;
+    if (*m_Cursor++ != '-')
+        return "Invalid GUID";
+    const unsigned long b1 = ReadGUIDWordSwapped();
+    if (b1 == 0xFFFFFFFF)
+        return "Invalid GUID";
+    if (*m_Cursor++ != '-')
+        return "Invalid GUID";
+    const unsigned long b2 = ReadGUIDWordSwapped();
+    if (b2 == 0xFFFFFFFF)
+        return "Invalid GUID";
+    guid[2] = b2 * 0x10000 + b1;
+    const unsigned long b3 = ReadGUIDWordSwapped();
+    if (b3 == 0xFFFFFFFF)
+        return "Invalid GUID";
+    const unsigned long b4 = ReadGUIDWordSwapped();
+    if (b4 == 0xFFFFFFFF)
+        return "Invalid GUID";
+    guid[3] = b4 * 0x10000 + b3;
+    const bool equal = memcmp(guid, &m_Ident.DeviceIdentifier, 0x10) == 0;
+    if (op == MGSDB_OP_EQ)
+        return equal ? g_MgsdbTrue : nullptr;
+    return equal ? nullptr : g_MgsdbTrue;
+}
+
+// "driver <op> A.B.C.D" against the driver version.
+const char* MgsdbDatabase::CompareDriverVersion(unsigned long op)
+{
+    // A.B.C.D against DriverVersion: HighPart = A<<16 + B (signed), LowPart = C<<16 + D.
+    // As in retail, the second and fourth checks test A and C again, not B and D.
+    const unsigned long a = ReadNumber();
+    if (a == 0xFFFFFFFF || *m_Cursor++ != '.')
+        return "Invalid driver number";
+    const unsigned long b = ReadNumber();
+    const long rhsHi = (long)(a * 0x10000 + b);
+    if (a == 0xFFFFFFFF || *m_Cursor++ != '.')
+        return "Invalid driver number";
+    const unsigned long c = ReadNumber();
+    if (c == 0xFFFFFFFF || *m_Cursor++ != '.')
+        return "Invalid driver number";
+    const unsigned long d = ReadNumber();
+    const unsigned long rhsLo = c * 0x10000 + d;
+    if (c == 0xFFFFFFFF)
+        return "Invalid driver number";
+    const unsigned long lo = m_Ident.DriverVersion.LowPart;
+    const long hi = m_Ident.DriverVersion.HighPart;
+    switch (op)
     {
-        if (op >= MGSDB_OP_GT)
-            return "Only == or != allowed";
-        unsigned long guid[4];
-        const unsigned long w1 = ReadGUIDWord();
-        if (w1 == 0xFFFFFFFF)
-            return "Invalid GUID";
-        unsigned long w2 = ReadGUIDWord();
-        if (w2 == 0xFFFFFFFF)
-            return "Invalid GUID";
-        guid[0] = w1 * 0x10000 + w2;
-        if (*m_Cursor++ != '-')
-            return "Invalid GUID";
-        const unsigned long w3 = ReadGUIDWord();
-        if (w3 == 0xFFFFFFFF)
-            return "Invalid GUID";
-        if (*m_Cursor++ != '-')
-            return "Invalid GUID";
-        const unsigned long w4 = ReadGUIDWord();
-        if (w4 == 0xFFFFFFFF)
-            return "Invalid GUID";
-        guid[1] = w4 * 0x10000 + w3;
-        if (*m_Cursor++ != '-')
-            return "Invalid GUID";
-        const unsigned long b1 = ReadGUIDWordSwapped();
-        if (b1 == 0xFFFFFFFF)
-            return "Invalid GUID";
-        if (*m_Cursor++ != '-')
-            return "Invalid GUID";
-        const unsigned long b2 = ReadGUIDWordSwapped();
-        if (b2 == 0xFFFFFFFF)
-            return "Invalid GUID";
-        guid[2] = b2 * 0x10000 + b1;
-        const unsigned long b3 = ReadGUIDWordSwapped();
-        if (b3 == 0xFFFFFFFF)
-            return "Invalid GUID";
-        const unsigned long b4 = ReadGUIDWordSwapped();
-        if (b4 == 0xFFFFFFFF)
-            return "Invalid GUID";
-        guid[3] = b4 * 0x10000 + b3;
-        const bool equal = memcmp(guid, &m_Ident.DeviceIdentifier, 0x10) == 0;
-        if (op == MGSDB_OP_EQ)
-            return equal ? g_MgsdbTrue : nullptr;
-        return equal ? nullptr : g_MgsdbTrue;
+    case MGSDB_OP_EQ:
+        return (lo == rhsLo && hi == rhsHi) ? g_MgsdbTrue : nullptr;
+    case MGSDB_OP_NE:
+        return (lo == rhsLo && hi == rhsHi) ? nullptr : g_MgsdbTrue;
+    case MGSDB_OP_GT:
+        return (hi < rhsHi || (hi <= rhsHi && lo <= rhsLo)) ? nullptr : g_MgsdbTrue;
+    case MGSDB_OP_LT:
+        return (rhsHi < hi || (rhsHi <= hi && rhsLo <= lo)) ? nullptr : g_MgsdbTrue;
+    case MGSDB_OP_GE:
+        return (hi < rhsHi || (hi <= rhsHi && lo < rhsLo)) ? nullptr : g_MgsdbTrue;
+    case MGSDB_OP_LE:
+        return (rhsHi < hi || (rhsHi <= hi && rhsLo < lo)) ? nullptr : g_MgsdbTrue;
+    default:
+        return "Invalid";
     }
+}
 
-    if (kind == MGSDB_KIND_DRIVER)
-    {
-        // A.B.C.D against DriverVersion: HighPart = A<<16 + B (signed), LowPart = C<<16 + D.
-        // As in retail, the second and fourth checks test A and C again, not B and D.
-        const unsigned long a = ReadNumber();
-        if (a == 0xFFFFFFFF || *m_Cursor++ != '.')
-            return "Invalid driver number";
-        const unsigned long b = ReadNumber();
-        const long rhsHi = (long)(a * 0x10000 + b);
-        if (a == 0xFFFFFFFF || *m_Cursor++ != '.')
-            return "Invalid driver number";
-        const unsigned long c = ReadNumber();
-        if (c == 0xFFFFFFFF || *m_Cursor++ != '.')
-            return "Invalid driver number";
-        const unsigned long d = ReadNumber();
-        const unsigned long rhsLo = c * 0x10000 + d;
-        if (c == 0xFFFFFFFF)
-            return "Invalid driver number";
-        const unsigned long lo = m_Ident.DriverVersion.LowPart;
-        const long hi = m_Ident.DriverVersion.HighPart;
-        switch (op)
-        {
-        case MGSDB_OP_EQ:
-            return (lo == rhsLo && hi == rhsHi) ? g_MgsdbTrue : nullptr;
-        case MGSDB_OP_NE:
-            return (lo == rhsLo && hi == rhsHi) ? nullptr : g_MgsdbTrue;
-        case MGSDB_OP_GT:
-            return (hi < rhsHi || (hi <= rhsHi && lo <= rhsLo)) ? nullptr : g_MgsdbTrue;
-        case MGSDB_OP_LT:
-            return (rhsHi < hi || (rhsHi <= hi && rhsLo <= lo)) ? nullptr : g_MgsdbTrue;
-        case MGSDB_OP_GE:
-            return (hi < rhsHi || (hi <= rhsHi && lo < rhsLo)) ? nullptr : g_MgsdbTrue;
-        case MGSDB_OP_LE:
-            return (rhsHi < hi || (rhsHi <= hi && rhsLo < lo)) ? nullptr : g_MgsdbTrue;
-        default:
-            return "Invalid";
-        }
-    }
-
+// "<number key> <op> <number>" or "os <op> <os name>" against the key's value.
+const char* MgsdbDatabase::CompareIfValue(unsigned long current, int kind, unsigned long op)
+{
     unsigned long rhs = 0;
     if (kind == MGSDB_KIND_OS)
     {
@@ -798,6 +805,28 @@ const char* MgsdbDatabase::EvaluateIf()
     default:
         return "Invalid";
     }
+}
+
+// "<key> <op> <value>": g_MgsdbTrue / null for true / false, otherwise the error message.
+const char* MgsdbDatabase::EvaluateIf()
+{
+    unsigned long current = 0;
+    int kind = MGSDB_KIND_NUMBER;
+    SkipWhite();
+    if (!ReadIfKey(&current, &kind))
+        return "Unknown value";
+
+    SkipWhite();
+    unsigned long op = MGSDB_OP_EQ;
+    if (!ReadIfOperator(&op))
+        return "Unknown operator";
+    SkipWhite();
+
+    if (kind == MGSDB_KIND_GUID)
+        return CompareGuid(op);
+    if (kind == MGSDB_KIND_DRIVER)
+        return CompareDriverVersion(op);
+    return CompareIfValue(current, kind, op);
 }
 
 // ---- passes ----

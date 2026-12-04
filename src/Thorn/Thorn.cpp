@@ -47,20 +47,6 @@ bool ThornNameEqual(const char* left, const char* right)
     return _stricmp(left, right) == 0;
 }
 
-CI3DMathEngine* ThornAcquire3DMathEngine()
-{
-    CI3DMathEngine* mathEngine;
-    ICOManager* manager = DACOM_Acquire();
-
-    AggDescC desc;
-    desc.size = AGG_DESC_SIZE_MATH;
-    desc.nameAt4 = g_Name3DMathEngine;
-    desc.outer = nullptr;
-    manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
-                            reinterpret_cast<void**>(&mathEngine));
-    return mathEngine;
-}
-
 namespace
 {
     // Lua 3.2 process state: ThornLuaLoadParser.cpp (FUN_06f24c80 / FUN_06f24cb0).
@@ -131,7 +117,7 @@ namespace
         // unknown {PTR_LAB_06f5b004, RefCount=1, Owner}.
         CScriptEngine()
             : m_Outer(nullptr),
-              m_Inner(this, &CScriptEngine::InnerQueryInterface, &CScriptEngine::InnerDestroy),
+              m_Inner(this),
               m_ComContext(nullptr), m_ContextTailRelease(m_ComContext), m_LoadParser(nullptr), m_SaveParser(nullptr)
         {
             m_Outer = &m_Inner;
@@ -202,14 +188,9 @@ namespace
             return GR_OK;
         }
 
-        static Genresult InnerQueryInterface(void* owner, const char* iid, void** out)
-        {
-            return static_cast<CScriptEngine*>(owner)->NonDelegatingQueryInterface(iid, out);
-        }
-
         // LAB_06f3f760 (inner Release, count reached 0): FUN_06f37e00 dtor +
         // operator delete on the owner.
-        static void InnerDestroy(void* owner) { delete static_cast<CScriptEngine*>(owner); }
+        void DestroyFromInner() { delete this; }
 
         Genresult DACOM_API Slot3(void* a, void* b) override
         {
@@ -522,15 +503,8 @@ namespace
             if (path != nullptr)
             {
                 m_ScriptPath = path;
-                FileSystemDesc desc = {};
-                desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-                desc.m_ComponentName = "FileSystem";
-                desc.m_Path = path;
-                desc.m_Access = GENERIC_READ;
-                desc.m_ShareMode = FILE_SHARE_READ;
-                desc.m_Creation = OPEN_EXISTING;
-                desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-                desc.m_FindHandle = 0xFFFFFFFF;
+                FileSystemDesc desc;
+                desc.Init(path, "FileSystem");
                 ICOManager* manager = DACOM_Acquire();
                 const Genresult result = manager->CreateInstance(
                     reinterpret_cast<Aggdesc*>(&desc),
@@ -549,15 +523,10 @@ namespace
             // LAB_06f38590: no null path gate; Release follows on both result paths, even when
             // the create failed.
             m_ScriptPath = path;
-            FileSystemDesc desc = {};
-            desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-            desc.m_ComponentName = "FileSystem";
-            desc.m_Path = m_ScriptPath.c_str();
+            FileSystemDesc desc;
+            desc.Init(m_ScriptPath.c_str(), "FileSystem");
             desc.m_Access = GENERIC_READ | GENERIC_WRITE;
-            desc.m_ShareMode = FILE_SHARE_READ;
             desc.m_Creation = CREATE_ALWAYS;
-            desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-            desc.m_FindHandle = 0xFFFFFFFF;
             IFileSystem* fileSystem;
             ICOManager* manager = DACOM_Acquire();
             Genresult result = manager->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
@@ -639,7 +608,7 @@ namespace
         // Retail +0x108 controlling unknown / +0x10c embedded inner unknown, which holds the
         // reference count.
         IDAComponent* m_Outer;
-        CThornInnerUnknown m_Inner;
+        CDacomInnerUnknown<CScriptEngine> m_Inner;
         // Retail +0xc basic_string: the last path handed to LoadPath/SavePath.
         std::string m_ScriptPath;
         IThornComContext* m_ComContext;
@@ -682,8 +651,8 @@ namespace
                 return GR_INTERFACE_UNSUPPORTED;
             }
 
-            Faggdesc14* extended = reinterpret_cast<Faggdesc14*>(desc);
-            if (std::strcmp(extended->nameAt4, m_Name) != 0)
+            AggDesc14* extended = reinterpret_cast<AggDesc14*>(desc);
+            if (std::strcmp(extended->interfaceName, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;
@@ -699,7 +668,7 @@ namespace
                     *instance = nullptr;
                     return GR_OUT_OF_MEMORY;
                 }
-                inner = engine->Aggregate(extended->outerUnknown);
+                inner = engine->Aggregate(extended->outer);
                 object = static_cast<IScriptEngine*>(engine);
             }
             else if (m_Kind == KIND_PARAM_CURVE)
@@ -717,7 +686,7 @@ namespace
             {
                 // Only allocation failure returns -4 here; math is acquired lazily by spline
                 // operations.
-                object = ThornCreateSplinePath(m_Name, m_Kind == KIND_SPLINE_ORIENT, extended->outerUnknown,
+                object = ThornCreateSplinePath(m_Name, m_Kind == KIND_SPLINE_ORIENT, extended->outer,
                                                &inner);
                 if (object == nullptr)
                 {
@@ -730,8 +699,8 @@ namespace
                 return GR_GENERIC;
             }
 
-            if (m_Kind != KIND_PARAM_CURVE && extended->outerUnknown != nullptr)
-                *extended->innerUnknown = inner;
+            if (m_Kind != KIND_PARAM_CURVE && extended->outer != nullptr)
+                *extended->innerOut = inner;
 
             *instance = object;
             return GR_OK;

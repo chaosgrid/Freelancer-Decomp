@@ -12,8 +12,6 @@
 #include "Ramp.h"
 
 #include <cmath>
-#include <cstdarg>
-#include <cstdio>
 #include <cstring>
 #include <new>
 
@@ -203,11 +201,8 @@ namespace AlchemyImpl
     // non-zero; at zero it is set to 1 around the destructor, then the object is freed.
     unsigned long DACOM_API CFXNodePropertySet::Release()
     {
-        if (m_RefCount != 0)
-            --m_RefCount;
-        if (m_RefCount != 0)
+        if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
-        m_RefCount = 1;
         // Retail frees storage only after the virtual destructor returns successfully.
         this->~CFXNodePropertySet();
         ::operator delete(this);
@@ -374,18 +369,6 @@ namespace AlchemyImpl
         {
             return g_TextureLibrary;
         }
-
-        // FUN_06244f60 (cdecl): _vsnprintf(Buffer, 0x2000, Format, args); returns Buffer.
-        // Retail's MSVCRT _vsnprintf leaves the buffer unterminated on truncation; the
-        // one caller formats "???" into a 30-character message, far below 0x2000.
-        char* FormatTexInfoMessage(char* buffer, const char* format, ...)
-        {
-            va_list args;
-            va_start(args, format);
-            _vsnprintf(buffer, 0x2000, format, args);
-            va_end(args);
-            return buffer;
-        }
     } // namespace
 
     // FUN_06244b20.
@@ -411,7 +394,7 @@ namespace AlchemyImpl
     }
 
     // FUN_06244b80 (returns 0): FUN_06244b50 inlined.
-    void FXTextureWrapper::SetTexture(const FXTextureKey* key)
+    void FXTextureWrapper::SetTexture(const NameKey* key)
     {
         if (m_TexCRC == key->crc)
             return;
@@ -432,7 +415,7 @@ namespace AlchemyImpl
             return;
         if (m_TexCRC == 0)
             return;
-        FXTextureKey key;
+        NameKey key;
         key.crc = m_TexCRC;
         key.name = g_TexInfoKeyName;
         void* record = nullptr;
@@ -440,7 +423,7 @@ namespace AlchemyImpl
         {
             char message[0x2000];
             g_Fdump(FDUMP_WARNING, g_FdumpWarningFmt, g_TexInfoCppPath, 0x63,
-                  FormatTexInfoMessage(message, g_TexInfoResolveFailFmt, g_TexInfoKeyName));
+                  FormatFdumpText(message, g_TexInfoResolveFailFmt, g_TexInfoKeyName));
             return;
         }
         TexInfoLibrary()->CreatePlaybackGroup(record, &id);
@@ -548,7 +531,7 @@ namespace AlchemyImpl
 
     // FUN_0623fde0, called by every node factory right after construction (a non-zero
     // result destroys the node). Node slot +0x48 creates the set.
-    Genresult CGenericFXObjectBase::InitializeFromFactory(const AggDesc8* desc)
+    Genresult CGenericFXObjectBase::InitializeFromFactory(const Aggdesc* desc)
     {
         CreatePropertySet();
         if (desc == nullptr)
@@ -558,7 +541,7 @@ namespace AlchemyImpl
         }
         else
         {
-            m_PropertySet->m_ClassName.Assign(desc->nameAt4);
+            m_PropertySet->m_ClassName.Assign(desc->interfaceName);
         }
         BitCopy(m_Duration, m_PropertySet->m_LifeSpan); // a dword move, as retail
         return GR_OK;
@@ -584,13 +567,8 @@ namespace AlchemyImpl
     {
         // FUN_0623a190 / FUN_0623cce0 / FUN_0623dc80: conditional decrement,
         // store 1 at zero, destroy, then free storage only on successful return.
-        if (m_RefCount != 0)
-            --m_RefCount;
-        const unsigned long next = m_RefCount;
-        if (next != 0)
-            return next;
-
-        m_RefCount = 1;
+        if (!DacomReleaseReachesZero(m_RefCount))
+            return m_RefCount;
         this->~CGenericFXObjectBase();
         ::operator delete(this);
         return 0;

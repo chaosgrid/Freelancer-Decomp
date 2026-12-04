@@ -48,6 +48,9 @@
   <ItemGroup>
     <ClInclude Include="FLMaterialsInternal.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
+    <ClInclude Include="..\include\Render\PixelFormat.h" />
+    <ClInclude Include="..\include\Render\FvfSize.h" />
     <ClInclude Include="..\include\Render\IMaterial.h" />
     <ClInclude Include="..\include\Render\IFLAppearance.h" />
     <ClInclude Include="..\include\Render\RenderPipeline.h" />

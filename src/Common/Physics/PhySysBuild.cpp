@@ -216,7 +216,7 @@ namespace
         IEngine* const engine = DALib::g_Engine;
 
         // The part id is the CRC half of the instance name.
-        EngineName name;
+        NameKey name;
         engine->GetInstanceName(&name, instance);
         unsigned const partID = name.crc;
 
@@ -259,7 +259,7 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
     PhySys_SetInstanceObject(instance, object);
 
     // The root part id, registered in the object's part map.
-    EngineName name;
+    NameKey name;
     DALib::g_Engine->GetInstanceName(&name, instance);
     PhySys_AppendPart(object, name.crc, instance);
 
@@ -271,7 +271,7 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
     // No body, no children.
     if (object->m_BodyPtr == nullptr)
     {
-        char const* const partName = TextOrEmpty(name.text);
+        char const* const partName = TextOrEmpty(name.name);
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: BuildIVP_Real(): failed to create ivp_real for part (%s) in file (%s).",
               g_PhySysSource, 0x27a, partName, object->m_Archetype->m_DAArchetype.m_Value);
         return;
@@ -847,7 +847,7 @@ static CObject* PhySys_SplitInstance(CObject* owner, long instance, PhySys::Deta
     newObject->Open(owner->m_Archetype);
 
     // The part of Instance, or the default part.
-    EngineName name;
+    NameKey name;
     engine->GetInstanceName(&name, instance);
     PhyArch::Part const* part = owner->m_Archetype->GetPhyPart(name.crc);
     if (part == nullptr)

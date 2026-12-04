@@ -25,7 +25,7 @@ struct IDeformable;
 struct IChannel;
 struct IRenderPipeline;
 
-// DALIB_API, FileSystemAggDesc, g_FatalErrorFn / g_CriticalWarningFn and Startup / OpenData /
+// DALIB_API, g_FatalErrorFn / g_CriticalWarningFn and Startup / OpenData /
 // CloseData / Shutdown (the part MFC translation units can include).
 #include "Core.h"
 

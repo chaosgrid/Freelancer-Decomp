@@ -7,7 +7,7 @@
 #include "RandomEncounters.h"
 
 #include "NPCs/Cargo.h"          // GetNpcClassFactions, GetVibeFeelingMask, FactionHasNpcClass
-#include "Core/ContentInternal.h"    // ContentAcquire3DMathEngine
+#include "Core/ContentInternal.h"    // ContentMathEngine
 #include "Core/ContentPlayerState.h"
 #include "Core/StaticIDs.h"
 #include "SpaceSupport/DockQueues.h"     // PlaceFormationBlocks (FUN_06f66c80)

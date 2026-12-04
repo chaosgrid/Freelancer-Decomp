@@ -119,8 +119,8 @@ public:
             file->CloseFile((unsigned long)handle);
         }
         if (!read)
-            RendCompFdumpAt(FDUMP_WARNING, g_FileSphereMeshArchetype, 0x5F,
-                            "SphereMeshArchetype: load: no radius! invalid sphere file?");
+            FdumpAt(FDUMP_WARNING, g_FileSphereMeshArchetype, 0x5F,
+                    "SphereMeshArchetype: load: no radius! invalid sphere file?");
 
         desc.Init("Sides", "FileSystem");
         read = false;
@@ -138,8 +138,8 @@ public:
         }
         if (!read)
         {
-            RendCompFdumpAt(FDUMP_WARNING, g_FileSphereMeshArchetype, 0x63,
-                            "SphereMeshArchetype: load: no sides! invalid sphere file?");
+            FdumpAt(FDUMP_WARNING, g_FileSphereMeshArchetype, 0x63,
+                    "SphereMeshArchetype: load: no sides! invalid sphere file?");
             m_Sides = 0;
         }
 
@@ -174,7 +174,7 @@ public:
                 }
                 if (!read)
                 {
-                    RendCompFdumpAt(
+                    FdumpAt(
                         FDUMP_WARNING, g_FileSphereMeshArchetype, 0x78,
                         "SphereMeshArchetype: load: material name not found! invalid sphere file?");
                     m_MaterialNames[index] = nullptr;
@@ -263,18 +263,13 @@ public:
 
     int DACOM_API HookUpMaterials() override
     {
-        struct MaterialQuery
-        {
-            const char* name;
-            unsigned long crc;
-        };
         if (m_Library == nullptr)
             return -1;
         unsigned char failed = 0;
         for (unsigned long index = 0; index < m_Sides; ++index)
         {
             IMaterial* previous = m_Materials[index];
-            MaterialQuery query;
+            NameKey query;
             query.name = m_MaterialNames[index];
             query.crc = DACOM_CRC::GetCRC32(query.name);
             if (m_Library->FindMaterialByCRC(&query, &m_Materials[index]) != 0)

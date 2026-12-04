@@ -9,7 +9,7 @@
 #include "SrvGameObject.h"
 #include "Common/Hierarchy.h"
 #include "Server/StarSystem.h"       // StarSystem::explode / MunitionCollision / FindObject
-#include "Server/CreateInfo.h"  // Server_Acquire3DMathEngine (FUN_06d5ff70)
+#include "Server/CreateInfo.h"  // Server_MathEngine (FUN_06d5ff70)
 #include "X86Math/X86Math.h"            // CI3DMathEngine::TransformMatrix
 #include "Common/CmnMisc.h"        // SUBOBJ_ID_ROOT
 #include "Common/FLIDMaker.h"          // ID_String::IsEmpty

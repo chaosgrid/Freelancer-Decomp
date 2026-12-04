@@ -1971,9 +1971,7 @@ void CThornEvent::ApplySpatialPropAnimDesc(const void* descIn)
     {
         // Converts the descriptor's matrix, read after the engine is acquired,
         // not the TargetOrient copy.
-        if (g_SceneEventMathEngine == nullptr)
-            g_SceneEventMathEngine = ThornAcquire3DMathEngine();
-        SpatialMatrixToQuaternion(g_SceneEventMathEngine, m_TargetQuat,
+        SpatialMatrixToQuaternion(MathEngineCached(g_SceneEventMathEngine), m_TargetQuat,
             &in->orient);
     }
     const char* targetPartName = in->targetPart;

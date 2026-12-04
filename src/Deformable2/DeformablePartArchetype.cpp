@@ -118,7 +118,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
             {
                 char message[0x2000];
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformablePartArchetype,
-                      0x37, FormatDeformMessage(message, "couldnt open dfm face group"));
+                      0x37, FormatFdumpText(message, "couldnt open dfm face group"));
                 DropFileSystem(&child);
             }
             else
@@ -139,8 +139,8 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
                 else
                 {
                     group->m_MaterialCRC = DACOM_CRC::GetCRC32(materialName);
-                    EngineName query;
-                    query.text = materialName;
+                    NameKey query;
+                    query.name = materialName;
                     query.crc = DACOM_CRC::GetCRC32(materialName);
                     if (g_MaterialLibrary
                             ->FindMaterialByCRC(&query, &group->m_Material) < 0)
@@ -151,7 +151,7 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
                         // name (the mesh keeps only the CRC of its own name).
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                               g_FdumpFileDeformablePartArchetype, 0x45,
-                              FormatDeformMessage(message, "couldnt find material %s for %s",
+                              FormatFdumpText(message, "couldnt find material %s for %s",
                                                   materialName, findData.cFileName));
                         materialNode.Close();
                         DropFileSystem(&materialNode.m_Fs);

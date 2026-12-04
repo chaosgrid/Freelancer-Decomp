@@ -2,7 +2,7 @@
 // IHardpoint and IChannelArchetype with their descriptor records. Deformable2.dll's IDeformable
 // is in Deformable2/IDeformable.h.
 //
-// EngineName is the name wrapper (handle at +0, CRC at +4) that CreateCompound and FindArchetype
+// NameKey is the name wrapper (handle at +0, CRC at +4) that CreateCompound and FindArchetype
 // take. IEngineInstance and the instance and archetype indices are in IEngineInstance.h.
 //
 // Retail: EngBase.dll and Deformable2.dll.
@@ -21,32 +21,12 @@ struct IChannelArchetype;
 #include <cstring>
 
 
-// CreateCompound / FindArchetype name wrapper (handle+0 / CRC+4).
-struct EngineName
-{
-    const char* text;
-    unsigned long crc;
-};
-
-// The aggregate descriptor EngBase's load_engine_components (LAB_0661f930) builds on the stack
-// for every engine component it creates from a profile line; the component factories check
-// size == 0x18 and the name.
-struct AggDesc18
-{
-    unsigned long size;             // +0x00 0x18
-    const char* name;               // +0x04 the component's registered name
-    IDAComponent* outer;            // +0x08 the controlling outer (the engine), or null
-    IDAComponent** innerOut;        // +0x0C receives the component's inner IDAComponent
-    const char* value;              // +0x10 the profile line's value text
-    IDAComponent* systemContainer;  // +0x14
-};
-static_assert(sizeof(AggDesc18) == 0x18, "engine aggregate descriptor is 0x18 bytes");
 
 // Joint payload contains 23 DWORDs; mixed values are copied without numeric conversion.
 static const unsigned long ENGINE_JOINT_PAYLOAD_DWORDS = 0x17;
 
 // The joint kinds: EngineJointBlock::Type, the first dword of a Hardpoints record
-// (HardpointData::Type) and what EngBase maps the hardpoint type names "Fix", "Pris", "Rev",
+// (HardpointInfo::type) and what EngBase maps the hardpoint type names "Fix", "Pris", "Rev",
 // "Cyl", "Sphere", "Trans" and "Loose" to.
 enum EngineJointType
 {
@@ -117,18 +97,18 @@ struct IEngine : IDAComponent
     // file system for Path through its CreateInstance.
     virtual Genresult DACOM_API CreateFileSystem(const char* path, IFileSystem** out,
                                                 IComponentFactory* factory) = 0;        // 10
-    virtual ArchetypeIndex DACOM_API CreateCompoundArchetype(EngineName* name) = 0;    // 11
-    virtual ArchetypeIndex DACOM_API CreateArchetypeHandle(EngineName* name,
+    virtual ArchetypeIndex DACOM_API CreateCompoundArchetype(NameKey* name) = 0;    // 11
+    virtual ArchetypeIndex DACOM_API CreateArchetypeHandle(NameKey* name,
                                                            IFileSystem* fileSystem) = 0; // 12
     virtual ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex archIn,
-                                                  EngineName* name) = 0;               // 13
+                                                  NameKey* name) = 0;               // 13
     virtual unsigned long DACOM_API AddRefHandle(ArchetypeIndex handle) = 0;             // 14
     virtual unsigned long DACOM_API ReleaseHandle(ArchetypeIndex handle) = 0;            // 15
     // LAB_06621850 RET 0xC: Out is the FIRST argument ([ESP+8]), Handle the second
     // ([ESP+0xC]) -- same order as slot 26; FUN_06622860 pushes Handle, &Out, this.
-    virtual EngineName* DACOM_API GetArchetypeName(EngineName* out,
+    virtual NameKey* DACOM_API GetArchetypeName(NameKey* out,
                                                     ArchetypeIndex handle) = 0;         // 16
-    virtual ArchetypeIndex DACOM_API FindArchetype(EngineName* name) = 0;                // 17
+    virtual ArchetypeIndex DACOM_API FindArchetype(NameKey* name) = 0;                // 17
     // 18 -- FUN_06621350: IEngineComponent::QueryArchetype(Archetype, Iid, Out) on every engine
     // component until one answers >= 0.
     virtual Genresult DACOM_API QueryEngineComponent(ArchetypeIndex archetype, const char* iid,
@@ -146,14 +126,14 @@ struct IEngine : IDAComponent
         int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, int, void*),
         void* context) = 0;                                                              // 21
     // 22 / 23 / 28: Callbacks null -> the engine's own IEngineInstance (FInstanceTransform).
-    virtual InstanceIndex DACOM_API CreateInstanceFromName(EngineName* name,
+    virtual InstanceIndex DACOM_API CreateInstanceFromName(NameKey* name,
                                                            IFileSystem* fileSystem,
                                                            IEngineInstance* callbacks) = 0; // 22
     virtual InstanceIndex DACOM_API CreateInstance(ArchetypeIndex handle,
                                                    IEngineInstance* callbacks) = 0;     // 23
     virtual Genresult DACOM_API DestroyInstance(InstanceIndex instance) = 0;            // 24
     virtual ArchetypeIndex DACOM_API GetInstanceArchetype(InstanceIndex instance) = 0;  // 25
-    virtual EngineName* DACOM_API GetInstanceName(EngineName* out,
+    virtual NameKey* DACOM_API GetInstanceName(NameKey* out,
                                                    InstanceIndex instance) = 0;         // 26
     virtual Genresult DACOM_API UpdateInstance(InstanceIndex instance, unsigned long flags,
                                               void* arg) = 0;                           // 27
@@ -404,31 +384,26 @@ struct IRootData : IDAComponent
                                          float translationScale) = 0; // 3
 };
 
-// Hardpoint lookup key: name and its CRC.
-struct HardpointKey
-{
-    char const* name;
-    unsigned long crc;
-};
-
-// The 0x48-byte record of one hardpoint (IHardpoint::GetHardpoint / AddHardpoint). EngBase's
-// create_archetype (LAB_06625e60) fills it from the archetype's Hardpoints folder: the joint
-// type from the folder name, then the files "Position" and "Orientation", and for a non-fixed
-// joint "Axis", "Min" and "Max"; ConnectHardpoints (LAB_06626690) builds an EngineJointBlock
-// from two of them.
-struct HardpointData
+// The 0x48-byte record of one hardpoint (IHardpoint::GetHardpoint / AddHardpoint;
+// GetHardpoint, FUN_06626350, copies it out whole, 0x12 dwords). EngBase's create_archetype
+// (LAB_06625e60) fills it from the archetype's Hardpoints folder: the joint type from the folder
+// name, then the files "Position" and "Orientation", and for a non-fixed joint "Axis", "Min" and
+// "Max"; ConnectHardpoints (LAB_06626690) builds an EngineJointBlock from two of them. Common's
+// hardpoint functions (Common/Hardpoint.h) export it under this name.
+struct HardpointInfo
 {
     unsigned long type;   // +0x00  EngineJointType (only Fix, Pris, Rev are read)
     Vector position;      // +0x04
     Matrix orient;        // +0x10
-    Vector axis;          // +0x34
-    float minimum;            // +0x40
-    float maximum;            // +0x44
+    Vector axis;          // +0x34  non-fixed joints only
+    float minimum;        // +0x40
+    float maximum;        // +0x44
 };
-static_assert(offsetof(HardpointData, orient) == 0x10, "FHardpointData::Orient");
-static_assert(offsetof(HardpointData, axis) == 0x34, "FHardpointData::Axis");
-static_assert(offsetof(HardpointData, minimum) == 0x40, "FHardpointData::Min");
-static_assert(sizeof(HardpointData) == 0x48, "FHardpointData is the 0x48-byte hardpoint record");
+static_assert(offsetof(HardpointInfo, position) == 0x04, "hardpoint position at +0x04");
+static_assert(offsetof(HardpointInfo, orient) == 0x10, "hardpoint orientation at +0x10");
+static_assert(offsetof(HardpointInfo, axis) == 0x34, "hardpoint joint axis at +0x34");
+static_assert(offsetof(HardpointInfo, minimum) == 0x40, "hardpoint minimum at +0x40");
+static_assert(sizeof(HardpointInfo) == 0x48, "the hardpoint record is 0x48 bytes");
 
 // Enumerates borrowed lowercase names in insertion order; callback result is discarded.
 typedef void(__cdecl* HardpointEnumProc)(char const* name, void* context);
@@ -438,17 +413,17 @@ struct IHardpoint : IDAComponent
 {
     // 3 -- look one hardpoint up by name on an archetype handle and copy its 0x48-byte blob
     // into Out. Non-zero on a hit.
-    virtual unsigned long DACOM_API GetHardpoint(ArchetypeIndex handle, HardpointKey const* key,
+    virtual unsigned long DACOM_API GetHardpoint(ArchetypeIndex handle, NameKey const* key,
                                                  void* out) = 0;                        // 3
-    virtual unsigned long DACOM_API AddHardpoint(ArchetypeIndex handle, HardpointKey const* key,
+    virtual unsigned long DACOM_API AddHardpoint(ArchetypeIndex handle, NameKey const* key,
                                                   const void* data) = 0;                // 4
     virtual Genresult DACOM_API EnumerateHardpoints(HardpointEnumProc callback,
                                                     ArchetypeIndex handle,
                                                     void* context) = 0;                 // 5
     // Nonzero reports failure when connecting two hardpoints.
-    virtual unsigned long DACOM_API ConnectHardpoints(InstanceIndex instA, HardpointKey const* keyA,
+    virtual unsigned long DACOM_API ConnectHardpoints(InstanceIndex instA, NameKey const* keyA,
                                                       InstanceIndex instB,
-                                                      HardpointKey const* keyB) = 0;     // 6
+                                                      NameKey const* keyB) = 0;     // 6
     // Lookup by a bare CRC; returns a borrowed lowercase name or nullptr.
     virtual char const* DACOM_API FindHardpoint(ArchetypeIndex handle,
                                                 unsigned long const* crc) = 0;          // 7

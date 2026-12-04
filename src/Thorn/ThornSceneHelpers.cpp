@@ -32,16 +32,12 @@ CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no R
 
 CI3DMathEngine* AcquireSceneCsysMathEngine()
 {
-    if (g_SceneCsysMathEngine == nullptr)
-        g_SceneCsysMathEngine = ThornAcquire3DMathEngine();
-    return g_SceneCsysMathEngine;
+    return MathEngineCached(g_SceneCsysMathEngine);
 }
 
 CI3DMathEngine* AcquireSceneEventMathEngine()
 {
-    if (g_SceneEventMathEngine == nullptr)
-        g_SceneEventMathEngine = ThornAcquire3DMathEngine();
-    return g_SceneEventMathEngine;
+    return MathEngineCached(g_SceneEventMathEngine);
 }
 
 // Raw DWORD pose copy (FUN_06f38950/06f38a80). Forward reads/stores

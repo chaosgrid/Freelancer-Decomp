@@ -47,9 +47,7 @@ namespace
 
     CI3DMathEngine* AcquireSplineMathEngine()
     {
-        if (g_SplineMathEngine == nullptr)
-            g_SplineMathEngine = ThornAcquire3DMathEngine();
-        return g_SplineMathEngine;
+        return MathEngineCached(g_SplineMathEngine);
     }
 
     // DAT_06f61dd0 is a distinct cache for quaternion interpolation.
@@ -57,9 +55,7 @@ namespace
 
     CI3DMathEngine* AcquireSplineCoreMathEngine()
     {
-        if (g_SplineCoreMathEngine == nullptr)
-            g_SplineCoreMathEngine = ThornAcquire3DMathEngine();
-        return g_SplineCoreMathEngine;
+        return MathEngineCached(g_SplineCoreMathEngine);
     }
 
     // FUN_06f249c0: the foreign result is distinct, even if Dst aliases A/B.
@@ -936,7 +932,7 @@ namespace
     public:
         CSplinePath(bool orientation)
             : m_Outer(nullptr),
-              m_Inner(this, &CSplinePath::InnerQueryInterface, &CSplinePath::InnerDestroy),
+              m_Inner(this),
               m_Points(nullptr), m_Times(nullptr),
               m_Quats(nullptr), m_LiveCount(0), m_PointCount(0), m_FirstLive(1), m_LastLive(0),
               m_SampleTableRows(0), m_TotalLength(0.0f), m_Orientation(orientation),
@@ -1000,13 +996,8 @@ namespace
             return GR_OK;
         }
 
-        static Genresult InnerQueryInterface(void* owner, const char* iid, void** out)
-        {
-            return static_cast<CSplinePath*>(owner)->NonDelegatingQueryInterface(iid, out);
-        }
-
         // LAB_06f37890 at zero: FUN_06f34850 (dtor) + FUN_06f57e26 (free).
-        static void InnerDestroy(void* owner) { delete static_cast<CSplinePath*>(owner); }
+        void DestroyFromInner() { delete this; }
 
         // FUN_06f34950: outer wrapper rejects a missing inner object or an
         // index >= LastLive (FUN_06f224f0), then forwards to FUN_06f22880.
@@ -1955,7 +1946,7 @@ namespace
         // Retail +0x70 controlling unknown and +0x74 embedded inner unknown (vtable
         // PTR_LAB_06f5abc8), which holds the reference count.
         IDAComponent* m_Outer;
-        CThornInnerUnknown m_Inner;
+        CDacomInnerUnknown<CSplinePath> m_Inner;
         Vector* m_Points;
         float* m_Times;
         std::unique_ptr<SplineCoreStorage> m_CoreStorage;

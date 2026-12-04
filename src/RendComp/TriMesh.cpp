@@ -621,7 +621,7 @@ public:
             char line[0x2000];
             _snprintf(line, sizeof(line), "TriMesh: dtor: instance %d dangling\n",
                       (int)walk->first);
-            RendCompFdumpAt(FDUMP_NOTICE, g_FileTriMesh, 0x86, line);
+            FdumpAt(FDUMP_NOTICE, g_FileTriMesh, 0x86, line);
         }
     }
 

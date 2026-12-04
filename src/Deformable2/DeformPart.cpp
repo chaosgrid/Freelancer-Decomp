@@ -9,6 +9,7 @@
 #include "Render/Slots.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
+#include "Render/FvfSize.h"
 #include "Port/MsvcrtCompat.h"
 
 #include <cstddef>
@@ -25,8 +26,6 @@
 
 static void NegateVec3(const Vector* source, Vector* dest);
 static void Transpose3X3(const Matrix* source, Matrix* dest);
-static int FvfTexcoordBytes(unsigned long fvf);
-static int FvfColorBytes(unsigned long fvf);
 
 // FUN_065f6720. No test.
 void DeformPart::Construct()
@@ -259,20 +258,6 @@ static void TransformDirection(float* out, const Transform* xform, const float* 
                                 (double)xform->rotation.e[2][1] * direction[1]);
 }
 
-// LAB_065f6bf0 FVF stride. m_ParseTag 0x112 → xyz 0xC + nrm 0xC + uv0 8 = 0x20.
-static int ComputeFvfStride(unsigned long fvf)
-{
-    int position = 0;
-    if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-        position = 0x1C;
-    else if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-        position = 0x10;
-    else if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-        position = 0xC;
-    int normal = ((fvf & D3DFVF_NORMAL) != 0) ? 0xC : 0;
-    return position + normal + FvfColorBytes(fvf) + FvfTexcoordBytes(fvf);
-}
-
 static const char* const g_FdumpFileDeformablePart =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformablePart.cpp";
 
@@ -338,7 +323,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
         boneIndex += 1;
     }
 
-    const int stride = ComputeFvfStride(m_ParseTag);
+    const int stride = (int)FvfStride(m_ParseTag); // m_ParseTag 0x112: xyz 0xC + normal 0xC + uv0 8 = 0x20
     const VertexRemapList* const remap = m_RemapStart;
     unsigned char* locked = nullptr;
     const int capacity = GetVertexCapacity();
@@ -463,46 +448,6 @@ void MathTransformVec3(Vector* dest, const Matrix* rotation, const Vector* in)
                                                           *rotation,
                                                           *in); // +0x38
     *dest = tmp;
-}
-
-// FUN_065f71c0: texcoord extra from FVF bits 8–11 count, sizes at bit 16+.
-static int FvfTexcoordBytes(unsigned long fvf)
-{
-    int bytes = 0;
-    unsigned int setCount = (fvf >> 8) & 0xF;
-    unsigned int bit = 0x10;
-    while (setCount != 0)
-    {
-        switch ((fvf >> (bit & 31)) & 3)
-        {
-        case D3DFVF_TEXTUREFORMAT2:
-            bytes += 8;
-            break;
-        case D3DFVF_TEXTUREFORMAT3:
-            bytes += 0xC;
-            break;
-        case D3DFVF_TEXTUREFORMAT4:
-            bytes += 0x10;
-            break;
-        default:
-            bytes += 4;
-            break;
-        }
-        bit += 2;
-        setCount -= 1;
-    }
-    return bytes;
-}
-
-// FUN_065f7220: D3DFVF_DIFFUSE / D3DFVF_SPECULAR byte count.
-static int FvfColorBytes(unsigned long fvf)
-{
-    int bytes = 0;
-    if ((fvf & D3DFVF_DIFFUSE) != 0)
-        bytes += 4;
-    if ((fvf & D3DFVF_SPECULAR) != 0)
-        bytes += 4;
-    return bytes;
 }
 
 // LAB_065f7240, the DFM mesh's slot 2 (&part+0x24).

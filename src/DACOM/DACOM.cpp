@@ -108,16 +108,6 @@ namespace
     const char g_WarningFormat[] = "%s(%d) : WARNING:General:%s";
     const char g_NoticeFormat[] = "%s(%d) : NOTICE:General:%s";
 
-    // Retail FUN_065b27e0: _vsnprintf into the caller's 0x2000-byte buffer, returns the buffer.
-    char* FormatDumpText(char* buffer, const char* format, ...)
-    {
-        va_list args;
-        va_start(args, format);
-        _vsnprintf(buffer, 0x2000, format, args);
-        va_end(args);
-        return buffer;
-    }
-
     // Retail DAT_065b8a30: set when the user answers Ignore to a warning dialog.
     bool g_IgnoreWarnings = false;
 
@@ -268,11 +258,11 @@ namespace
 
         // {0x14, "ProfileParser2", outer = this, &this+0x2c, 0}: the parser is aggregated, its
         // IProfileParser* lands in +0x28 and its inner unknown in +0x2c.
-        Faggdesc14 desc = {};
-        desc.size = sizeof(Faggdesc14);
-        desc.nameAt4 = "ProfileParser2";
-        desc.outerUnknown = static_cast<ICOManager*>(this);
-        desc.innerUnknown = &m_ParserInner;
+        AggDesc14 desc = {};
+        desc.size = sizeof(AggDesc14);
+        desc.interfaceName = "ProfileParser2";
+        desc.outer = static_cast<ICOManager*>(this);
+        desc.innerOut = &m_ParserInner;
         factory->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&m_Parser));
         factory->Release();
     }
@@ -408,7 +398,7 @@ namespace
         if (SearchPathA(m_DllPath, dllName, nullptr, 0x104, foundPath, nullptr) == 0)
         {
             g_Fdump(FDUMP_ERROR, g_ErrorFormat, g_DacomSourceFile, 0x25a,
-                  FormatDumpText(message, "DACOM: AddLibrary: unable to find dll '%s' in path\n", dllName));
+                  FormatFdumpText(message, "DACOM: AddLibrary: unable to find dll '%s' in path\n", dllName));
             return GR_GENERIC;
         }
 
@@ -420,7 +410,7 @@ namespace
         if (module == nullptr)
         {
             g_Fdump(FDUMP_ERROR, g_ErrorFormat, g_DacomSourceFile, 0x264,
-                  FormatDumpText(message, "DACOM: AddLibrary: unable to load dll '%s', ignoring...\n", dllName));
+                  FormatFdumpText(message, "DACOM: AddLibrary: unable to load dll '%s', ignoring...\n", dllName));
             return GR_INVALID_PARMS;
         }
 
@@ -429,7 +419,7 @@ namespace
         unsigned int build;
         DACOM_GetDllVersion(foundPath, &major, &minor, &build);
         g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_DacomSourceFile, 0x26a,
-              FormatDumpText(message, "DACOM: AddLibrary: DLL '%s' [%d.%d.%d]\n", foundPath, major, minor, build));
+              FormatFdumpText(message, "DACOM: AddLibrary: DLL '%s' [%d.%d.%d]\n", foundPath, major, minor, build));
 
         FLibraryRecord record;
         record.module = module;
@@ -670,7 +660,7 @@ namespace
         }
 
         g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_DacomSourceFile, 0x354,
-              FormatDumpText(message, "DACOM: initialize: dllpath: '%s'\n", m_DllPath));
+              FormatFdumpText(message, "DACOM: initialize: dllpath: '%s'\n", m_DllPath));
         if (!LoadLibraries())
         {
             g_Fdump(FDUMP_WARNING, g_WarningFormat, g_DacomSourceFile, 0x357,
@@ -945,8 +935,8 @@ extern "C" Genresult __cdecl DACOM_GetVersion(unsigned int* major, unsigned int*
         return result;
 
     g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_DacomSourceFile, 0x457,
-          FormatDumpText(message, "Current DACOM.DLL version: %d.%d.%d\n", *major, *minor, *build));
+          FormatFdumpText(message, "Current DACOM.DLL version: %d.%d.%d\n", *major, *minor, *build));
     g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_DacomSourceFile, 0x458,
-          FormatDumpText(message, " Compiled against version: %d.%d.%d\n", 1, 0xb, 0xad));
+          FormatFdumpText(message, " Compiled against version: %d.%d.%d\n", 1, 0xb, 0xad));
     return result;
 }

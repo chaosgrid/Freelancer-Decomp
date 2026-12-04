@@ -11,7 +11,7 @@
 #include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
 #include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
 #include "Common/Equip.h"  // CEquipTraverser / CEquip (GetDamageList)
-#include "Server/CreateInfo.h" // Server_Acquire3DMathEngine (DAT_06d8d71c)
+#include "Server/CreateInfo.h" // Server_MathEngine (DAT_06d8d71c)
 #include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
 #include "Common/PhySys.h"   // PhySys::RCBegin/RCEnd, Collision::CalcCollisionDamage
 #include <cmath>

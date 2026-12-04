@@ -447,9 +447,6 @@
     <ClCompile Include="Client\Interface\LoadingScreen.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Common\Graphics\PixelFormat.cpp">
-      <Filter>Common\Graphics</Filter>
-    </ClCompile>
     <ClCompile Include="Client\GameFlow\LocationController.cpp">
       <Filter>GameFlow</Filter>
     </ClCompile>
@@ -1207,9 +1204,6 @@
     </ClInclude>
     <ClInclude Include="Client\Interface\LoadingScreen.h">
       <Filter>Interface</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\Common\Graphics\PixelFormat.h">
-      <Filter>Common\Graphics</Filter>
     </ClInclude>
     <ClInclude Include="Client\GameFlow\LocationController.h">
       <Filter>GameFlow</Filter>

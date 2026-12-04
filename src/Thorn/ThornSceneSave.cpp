@@ -1126,13 +1126,12 @@ Genresult ThornScene::SaveToFileSystem(IFileSystem* fileSystem, IThornComContext
                 {
                     // Retail quirk: converts to a matrix (math +0x54) and prints
                     // its first four values (column order) as q_orient.
-                    if (g_SpatialWriterMathEngine == nullptr)
-                        g_SpatialWriterMathEngine = ThornAcquire3DMathEngine();
+                    CI3DMathEngine* const math = MathEngineCached(g_SpatialWriterMathEngine);
                     Quaternion quat;
                     // Raw W/X/Y/Z, read after the lazy acquire.
                     std::memcpy(&quat, &packet->quaternion, sizeof(quat));
                     Matrix orientation;
-                    g_SpatialWriterMathEngine->QuaternionToMatrix(orientation, quat);
+                    math->QuaternionToMatrix(orientation, quat);
                     Matrix printedOrientation;
                     std::memcpy(&printedOrientation, orientation.e, sizeof(printedOrientation));
                     buf.SaveMatrixValues("q_orient = { %.6f, %.6f, %.6f, %.6f }", &printedOrientation);

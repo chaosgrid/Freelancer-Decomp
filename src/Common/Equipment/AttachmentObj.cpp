@@ -76,20 +76,20 @@ namespace
         ArchetypeIndex parentHandle = DALib::g_Engine->GetInstanceArchetype(parentInst);
         if (parentHandle != INVALID_ARCHETYPE_INDEX)
         {
-            HardpointKey parentKey;
+            NameKey parentKey;
             parentKey.name = parentHP;
             parentKey.crc = DACOM_CRC::GetCRC32(parentHP);
-            HardpointData parentData;
+            HardpointInfo parentData;
             // Retail tests only AL.
             if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(parentHandle, &parentKey, &parentData) != 0)
             {
                 ArchetypeIndex childHandle = DALib::g_Engine->GetInstanceArchetype(childInst);
                 if (childHandle != INVALID_ARCHETYPE_INDEX)
                 {
-                    HardpointKey childKey;
+                    NameKey childKey;
                     childKey.name = childHP;
                     childKey.crc = DACOM_CRC::GetCRC32(childHP);
-                    HardpointData childData;
+                    HardpointInfo childData;
                     if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(childHandle, &childKey, &childData) != 0)
                     {
                         if (childData.type == JOINT_TYPE_REV && parentData.type == JOINT_TYPE_REV)
@@ -146,10 +146,10 @@ namespace
                         }
                         else
                         {
-                            HardpointKey childConnectKey;
+                            NameKey childConnectKey;
                             childConnectKey.name = childHP;
                             childConnectKey.crc = DACOM_CRC::GetCRC32(childHP);
-                            HardpointKey parentConnectKey;
+                            NameKey parentConnectKey;
                             parentConnectKey.name = parentHP;
                             parentConnectKey.crc = DACOM_CRC::GetCRC32(parentHP);
                             DALib::g_Hardpoint->ConnectHardpoints(parentInst, &parentConnectKey,

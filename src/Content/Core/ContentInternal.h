@@ -56,7 +56,6 @@ extern unsigned int g_SpaceSupportControllerID;
 class CContentMessageRouter;
 extern CContentMessageRouter* g_MessageRouter;
 
-CI3DMathEngine* __cdecl ContentAcquire3DMathEngine();
 // The module's one lazily created engine (a deviation: retail has one per source file).
 CI3DMathEngine* ContentMathEngine();
 void __cdecl ContentSetGcsClampEnabled(unsigned char enabledByte);

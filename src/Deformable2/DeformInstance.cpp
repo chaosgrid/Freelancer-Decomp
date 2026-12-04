@@ -56,10 +56,10 @@ static void __cdecl HardpointConnectCallback(InstanceIndex boneInst, char const*
         return;
     }
     pair->second = boneInst;
-    HardpointKey keyA;
+    NameKey keyA;
     keyA.name = name;
     keyA.crc = DACOM_CRC::GetCRC32(name);
-    HardpointKey keyB;
+    NameKey keyB;
     keyB.name = name;
     keyB.crc = DACOM_CRC::GetCRC32(name);
     if (ctx->hardpoint->ConnectHardpoints(pair->first, &keyA, pair->second, &keyB) == 0)
@@ -67,7 +67,7 @@ static void __cdecl HardpointConnectCallback(InstanceIndex boneInst, char const*
 
     char message[0x2000];
     g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_FdumpFileDeformableObject, 0x53,
-          FormatDeformMessage(message, "Deformable: create: cannot connect parts %s<->%s",
+          FormatFdumpText(message, "Deformable: create: cannot connect parts %s<->%s",
                               name, name));
 }
 

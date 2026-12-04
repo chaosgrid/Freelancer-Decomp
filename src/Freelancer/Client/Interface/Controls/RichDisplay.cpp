@@ -10,7 +10,7 @@
 #include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsRdl.h"
-#include "Common/Graphics/PixelFormat.h"   // PixelFormatFromD3D / PixelFormatFind
+#include "Render/PixelFormat.h"   // PixelFormatFromD3D / PixelFormatFind
 #include "Common/Graphics/ScreenQuadState.h"   // ScreenQuadDrawBigImageTile
 #include "Interface/UIPage/UIPageDesc.h"
 #include "Interface/UIPage/UIScroll.h"

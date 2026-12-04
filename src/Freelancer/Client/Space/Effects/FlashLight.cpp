@@ -35,12 +35,6 @@ void* g_FlashlightShineTexture = nullptr;
 
 namespace
 {
-    // The {name, CRC32} query TextureLib slot +0x30 reads (Query+4 = CRC).
-    struct FlareTextureQuery
-    {
-        char const* name;  // +0
-        unsigned long crc; // +4
-    };
 
     // DAT_006799c8 -- set by FUN_00558580 when a set holds more than 0x20 lights.
     bool g_FlashlightBatchOverflow = false;
@@ -449,7 +443,7 @@ void LoadFlashlightTextures()
     // TextureLib slot 12 (+0x30), and the group released straight away with slot 7 (+0x1c).
     int const group = MiscUtilLoadTextureLibrary("fx\\efx.txm");
 
-    FlareTextureQuery query;
+    NameKey query;
     // .rdata 0x005db6f8.
     query.name = "bulb";
     query.crc = DACOM_CRC::GetCRC32("bulb");

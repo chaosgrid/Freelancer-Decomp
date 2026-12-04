@@ -57,11 +57,15 @@
     <ClInclude Include="FVMeshPart.h" />
     <ClInclude Include="..\include\RendComp\RendComp.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
+    <ClInclude Include="..\include\Render\FvfSize.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="RendComp.cpp" />
     <ClCompile Include="RenderManager.cpp" />
+    <ClCompile Include="TriMeshGroup.cpp" />
     <ClCompile Include="TriMeshArch.cpp" />
+    <ClCompile Include="TriMeshSplit.cpp" />
     <ClCompile Include="TriMesh.cpp" />
     <ClCompile Include="SphereMeshPlugin.cpp" />
     <ClCompile Include="VmeshData.cpp" />

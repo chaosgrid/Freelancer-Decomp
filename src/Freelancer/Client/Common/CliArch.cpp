@@ -356,16 +356,8 @@ namespace Archetype
             if (inserted)
             {
                 // The DALib::OpenData-shaped descriptor, built inline.
-                FileSystemAggDesc desc;
-                memset(&desc, 0, sizeof(desc));
-                desc.size = 0x34;
-                desc.componentName = "FileSystem";
-                desc.dataPath = path;
-                desc.access = GENERIC_READ;
-                desc.shareMode = FILE_SHARE_READ;
-                desc.creation = OPEN_EXISTING;
-                desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-                desc.findHandle = 0xffffffff;
+                FileSystemDesc desc;
+                desc.Init(path, "FileSystem");
 
                 IFileSystem* fsOut = nullptr;
                 Genresult const openResult = static_cast<IFileSystem*>(DALib::g_Data)->CreateInstance(

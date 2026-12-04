@@ -49,6 +49,7 @@
   <ItemGroup>
     <ClInclude Include="..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
+    <ClInclude Include="..\include\DACOM\DacomInnerUnknown.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="SystemContainer.cpp" />

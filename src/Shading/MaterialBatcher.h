@@ -130,7 +130,7 @@ public:
     CMaterialBatcherController m_Controller; // retail nondelegating unknown @ +0x94
     IDAComponent* m_ControllingUnknown; // retail +90, distinct from initialized Outer+50
 
-    Genresult InitializeFromDescriptor(const MaterialAggregateDesc* desc);
+    Genresult InitializeFromDescriptor(const AggDesc14* desc);
     Genresult StartupFromOuter();
     void ResetScratch();
     void InitializeScratch(unsigned long size);

@@ -1934,17 +1934,9 @@ namespace
             ? static_cast<IComponentFactory*>(parentFs)
             : static_cast<IComponentFactory*>(DALib::g_Data);
 
-        FileSystemAggDesc desc;
-        memset(&desc, 0, sizeof(desc));
-        desc.size = 0x34;
-        desc.componentName = "FileSystem";
-        desc.backendName = parentFs != nullptr ? "UTF" : "DOS";
-        desc.dataPath = relPath;
-        desc.access = GENERIC_READ;
-        desc.shareMode = FILE_SHARE_READ;
-        desc.creation = OPEN_EXISTING;
-        desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        desc.findHandle = 0xffffffff;
+        FileSystemDesc desc;
+        desc.Init(relPath, "FileSystem");
+        desc.m_Implementation = parentFs != nullptr ? "UTF" : "DOS";
 
         return factory->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), outFs);
     }

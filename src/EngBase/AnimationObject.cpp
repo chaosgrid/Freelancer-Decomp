@@ -87,8 +87,8 @@ unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* inScript, cons
         if (!RemoveAnimNameByCRC(script, DACOM_CRC::GetCRC32(name)))
         {
             char message[0x2000];
-            FormatFdumpMessage(message,"Failed to remove animation \"%s\".\n", name);
-            EngBaseFdump(FDUMP_WARNING, g_FdumpFileAnim, 0x1D8, "WARNING", message);
+            FormatFdumpText(message,"Failed to remove animation \"%s\".\n", name);
+            FdumpAt(FDUMP_WARNING, g_FdumpFileAnim, 0x1D8, message);
         }
     }
     return 0;
@@ -510,7 +510,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
         return 0xFFFFFFFF;
     if (!IsTypedChannelType(type))
     {
-        EngBaseFdump(FDUMP_FATAL, g_FdumpFileAnimComponent, 0x44D, "FATAL", "Unknown data type!\n");
+        FdumpAt(FDUMP_FATAL, g_FdumpFileAnimComponent, 0x44D, "Unknown data type!\n");
         // Retail's invalid-type continuation reinterprets the owner as a channel.
         const unsigned long bound =
             static_cast<CTypedChannel*>(owner)->BindMap((unsigned long*)bindA, bindB);
@@ -545,7 +545,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateFromObject(void* object, v
     archetype->GetFlags(&type);
     if (!IsTypedChannelType(type))
     {
-        EngBaseFdump(FDUMP_FATAL, g_FdumpFileAnimComponent, 0x479, "FATAL", "Unknown data type!\n");
+        FdumpAt(FDUMP_FATAL, g_FdumpFileAnimComponent, 0x479, "Unknown data type!\n");
         return 0xFFFFFFFF;
     }
     CTypedChannel* typed = NewTypedChannelWithArchetype(type, archetype);
@@ -758,17 +758,17 @@ Genresult DACOM_API CAnimationChannelFacet::GetMapped(unsigned long key, unsigne
 unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, IFileSystem* fileSystem, void* context)
 {
 
-    if (FileSystemOpenNode(fileSystem, g_NameAnimation) == 0)
+    if (fileSystem->OpenNode(g_NameAnimation) == 0)
         return 0xFFFFFFFF;
 
-    if (FileSystemOpenNode(fileSystem, g_NameScript) == 0)
+    if (fileSystem->OpenNode(g_NameScript) == 0)
     {
-        FileSystemOpenNode(fileSystem, g_NameParentDot);
+        fileSystem->OpenNode(g_NameParentDot);
         return 0xFFFFFFFF;
     }
 
     WIN32_FIND_DATAA findData = {};
-    const int findHandle = FileSystemFindFirst(fileSystem, g_NameStar, &findData);
+    const int findHandle = fileSystem->FindFirst(g_NameStar, &findData);
     if (findHandle != -1)
     {
         AnimNameProc enumObject = callback;
@@ -780,13 +780,13 @@ unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, I
             {
                 enumObject(findData.cFileName, context);
             }
-        } while (FileSystemFindNext(fileSystem, findHandle, &findData) != 0);
+        } while (fileSystem->FindNext((unsigned long)findHandle, &findData) != 0);
 
         fileSystem->GetFileSystemError();
-        FileSystemFindClose(fileSystem, findHandle);
+        fileSystem->FindClose((unsigned long)findHandle);
     }
-    FileSystemOpenNode(fileSystem, g_NameParentDot);
-    FileSystemOpenNode(fileSystem, g_NameParentDot);
+    fileSystem->OpenNode(g_NameParentDot);
+    fileSystem->OpenNode(g_NameParentDot);
     return 0;
 }
 
@@ -934,33 +934,9 @@ Genresult DACOM_API CAnimationFactory::CreateInstance(Aggdesc* desc, void** out)
     return GR_OK;
 }
 
-// The {iid, offset} walk both inner unknowns inline (LAB_0661a880, LAB_06627e30).
-Genresult InnerQueryTable(void* object, const char* iid, void** out,
-                          const InnerIIDEntry* table)
-{
-    for (int index = 0; table[index].iid != nullptr; ++index)
-    {
-        if (std::strcmp(table[index].iid, iid) != 0)
-            continue;
-        unsigned char* base = (unsigned char*)object;
-        const long offset = table[index].offset;
-        IDAComponent* interfaceObject = nullptr;
-        if (offset < 0)
-            std::memcpy(&interfaceObject, base + ((unsigned long)offset & 0x7FFFFFFF),
-                        sizeof(interfaceObject));
-        else
-            interfaceObject = reinterpret_cast<IDAComponent*>(base + offset);
-        interfaceObject->AddRef();
-        *out = interfaceObject;
-        return GR_OK;
-    }
-    *out = nullptr;
-    return GR_INTERFACE_UNSUPPORTED;
-}
-
 // Inner QI table @ 06629478 (PE bytes): {IAnimation2, 0}, {IAnimation, 0}, {IChannel, 8},
 // {IRootData, 0xC}, {IAggregateComponent, 4}, then a null iid.
-static const InnerIIDEntry g_AnimationInnerIids[] = {
+static const InterfaceEntry g_AnimationInnerIids[] = {
     {Iids::g_Animation2, 0},
     {Iids::g_Animation, 0},
     {Iids::g_Channel, 0x08},
@@ -969,11 +945,11 @@ static const InnerIIDEntry g_AnimationInnerIids[] = {
     {nullptr, 0},
 };
 
-// LAB_0661a880 (inner QI, RET 0xC) over 06629478; the facet offsets are added to the object
-// pointer at inner +8.
+// LAB_0661a880 (inner QI, RET 0xC) over 06629478, the table walk inlined; the facet offsets are
+// added to the object pointer at inner +8.
 Genresult DACOM_API CAnimationInner::QueryInterface(const char* iid, void** out)
 {
-    return InnerQueryTable(m_Object, iid, out, g_AnimationInnerIids);
+    return QueryInterfaceTable(m_Object, g_AnimationInnerIids, iid, out);
 }
 
 // LAB_06627ef0, ICF-shared by six inner/factory vtables. No null check of this.

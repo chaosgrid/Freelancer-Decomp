@@ -24,7 +24,7 @@
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
 #include "Common/PhySys.h"
-#include "Server/CreateInfo.h" // CShipCreateRequest, Server_Acquire3DMathEngine (PlayerLaunch)
+#include "Server/CreateInfo.h" // CShipCreateRequest, Server_MathEngine (PlayerLaunch)
 #include "X86Math/X86Math.h"           // CI3DMathEngine (PlayerLaunch)
 #include "../ServerInternal.h"
 #include "Common/Solar.h"

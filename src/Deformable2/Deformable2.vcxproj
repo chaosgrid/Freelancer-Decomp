@@ -51,6 +51,9 @@
     <ClInclude Include="Deformable2Internal.h" />
     <ClInclude Include="EyeMaterial.h" />
     <ClInclude Include="..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\include\DACOM\DacomComponentFactory.h" />
+    <ClInclude Include="..\include\Render\PixelFormat.h" />
+    <ClInclude Include="..\include\Render\FvfSize.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Deformable.cpp" />

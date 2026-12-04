@@ -12,17 +12,6 @@
 #include <new>
 #include <utility>
 
-// The 0x18 AGGDESC the factory accepts (LAB_06c2f4e0).
-struct WireAggDesc
-{
-    unsigned long size;
-    const char* name;
-    IDAComponent* outer;       // +0x08
-    IDAComponent** innerOut;   // +0x0C
-    const char* value;
-    IDAComponent* parent;
-};
-
 // The per-archetype wrapper, 0xC bytes: {vtable PTR_LAB_06c365a4, VWireData blob, refcount}.
 class CVmeshWireInstance : public IVMeshWire
 {
@@ -72,7 +61,7 @@ public:
 
     int DACOM_API Draw() override
     {
-        VmeshKey key;
+        NameKey key;
         key.name = nullptr;
         key.crc = m_Blob->crc;
         VmeshData* data = VMeshDataFind(&key);
@@ -100,7 +89,7 @@ public:
     // FUN_06c2f7e0 (thiscall in retail): the VMeshData header for the blob's CRC, or 0.
     void* DACOM_API GetMeshData() override
     {
-        VmeshKey key;
+        NameKey key;
         key.name = nullptr;
         key.crc = m_Blob->crc;
         VmeshData* data = VMeshDataFind(&key);
@@ -258,15 +247,7 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
         return result;
 
     FileSystemDesc desc;
-    std::memset(&desc, 0, sizeof(desc));
-    desc.m_ComponentName = "FileSystem";
-    desc.m_Access = GENERIC_READ;
-    desc.m_ShareMode = FILE_SHARE_READ;
-    desc.m_Creation = OPEN_EXISTING;
-    desc.m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    desc.m_Path = "VWireData";
-    desc.m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-    desc.m_FindHandle = 0xFFFFFFFF;
+    desc.Init("VWireData", "FileSystem");
     void* blob = nullptr;
     int read = 0;
     const int handle = file->OpenByDesc(&desc);
@@ -284,8 +265,8 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
     }
     if (read == 0)
     {
-        RendCompFdumpAt(FDUMP_ERROR, g_FileVMeshWire, 0x87,
-                        "couldnt load vmeshwire persistant wire_data; bad version?");
+        FdumpAt(FDUMP_ERROR, g_FileVMeshWire, 0x87,
+                "couldnt load vmeshwire persistant wire_data; bad version?");
         return 0;
     }
 
@@ -378,8 +359,8 @@ int DACOM_API CFVMeshWire::QueryInstance(InstanceIndex instance, const char* iid
 // when set the inner goes to *(AGGDESC+0xC), otherwise the object is its own outer.
 Genresult DACOM_API CVMeshWireFactory::CreateInstance(Aggdesc* desc, void** out)
 {
-    WireAggDesc* extended = reinterpret_cast<WireAggDesc*>(desc);
-    if (extended->size != 0x18 || std::strcmp(extended->name, m_Name) != 0)
+    AggDesc18* extended = reinterpret_cast<AggDesc18*>(desc);
+    if (extended->size != 0x18 || std::strcmp(extended->interfaceName, m_Name) != 0)
     {
         *out = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

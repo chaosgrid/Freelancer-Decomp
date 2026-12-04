@@ -17,19 +17,19 @@ namespace AlchemyImpl
 
     unsigned long DACOM_API CFXRuntimeAggregate::Release() { return m_Outer->Release(); }
 
-    Genresult DACOM_API CFXRuntime::CInnerUnknown::QueryInterface(const char* iid, void** out)
+    Genresult CFXRuntime::NonDelegatingQueryInterface(const char* iid, void** out)
     {
         // LAB_062043a0: only IFxRuntime and IAggregateComponent are listed.
         if (Iids::EqualNoNullTest(iid, Iids::g_FXRuntime))
         {
-            IFxRuntime* const interfaceObject = m_Owner;
+            IFxRuntime* const interfaceObject = this;
             interfaceObject->AddRef();
             *out = interfaceObject;
             return GR_OK;
         }
         if (Iids::EqualNoNullTest(iid, Iids::g_AggregateComponent))
         {
-            IAggregateComponent* const interfaceObject = &m_Owner->m_Aggregate;
+            IAggregateComponent* const interfaceObject = &m_Aggregate;
             interfaceObject->AddRef();
             *out = interfaceObject;
             return GR_OK;
@@ -38,23 +38,9 @@ namespace AlchemyImpl
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    unsigned long DACOM_API CFXRuntime::CInnerUnknown::AddRef()
+    void CFXRuntime::DestroyFromInner()
     {
-        return ++m_RefCount;
-    }
-
-    unsigned long DACOM_API CFXRuntime::CInnerUnknown::Release()
-    {
-        if (m_RefCount != 0)
-            --m_RefCount;
-        const unsigned long next = m_RefCount;
-        if (next != 0)
-            return next;
-
-        m_RefCount = 1;
-        if (m_Owner != nullptr)
-            delete m_Owner;
-        return 0;
+        delete this;
     }
 
     Genresult DACOM_API CFXRuntime::QueryInterface(const char* iid, void** out)

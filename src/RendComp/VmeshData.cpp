@@ -5,6 +5,7 @@
 
 #include "RendCompInternal.h"
 #include "Render/IMesh.h"
+#include "Render/FvfSize.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -25,7 +26,7 @@ static void VMeshDataMapErase(VmeshData* data);
 // is an ERROR and 0. Old-format leaves (flag bit 0 clear) are refused with a WARNING.
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
 {
-    VmeshKey key;
+    NameKey key;
     key.name = name;
     key.crc = DACOM_CRC::GetCRC32(name);
     VmeshData* found = VMeshDataFind(&key);
@@ -58,8 +59,8 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     }
     if (read == 0)
     {
-        RendCompFdumpAt(FDUMP_ERROR, g_FileVMeshData, 0x2A,
-                        "couldnt load vmesh persistant data; bad version?");
+        FdumpAt(FDUMP_ERROR, g_FileVMeshData, 0x2A,
+                "couldnt load vmesh persistant data; bad version?");
         return nullptr;
     }
 
@@ -69,7 +70,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     {
         char message[0x2000];
         std::sprintf(message, "mesh in old format: %s", name);
-        RendCompFdumpAt(FDUMP_WARNING, g_FileVMeshData, 0x3A, message);
+        FdumpAt(FDUMP_WARNING, g_FileVMeshData, 0x3A, message);
         data->Destruct();
         delete data;
         return nullptr;
@@ -219,7 +220,7 @@ bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexS
     const unsigned long fvf = header->fvf;
     if (!VMeshChannelPresent(fvf, channelID))
         return false;
-    const unsigned int stride = VMeshFvfStride(fvf);
+    const unsigned int stride = FvfStride(fvf);
     const unsigned char* vertices = (const unsigned char*)header + 0x10 +
                                     (unsigned long)header->faceGroups * 0xC +
                                     (unsigned long)header->indices * 2;
@@ -229,53 +230,6 @@ bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexS
     out->stride = (int)stride;
     out->vertexCount = (int)vertexCount;
     return true;
-}
-
-// FUN_06c2e290 (texture part) plus the position/normal/colour terms inlined in FUN_06c2e020 /
-// FUN_06c31500. Texture formats (jump table 06c2e2e0): 0 -> 8, 1 -> 0xC, 2 -> 0x10, 3 -> 4.
-unsigned int VMeshFvfStride(unsigned long fvf)
-{
-    unsigned int position = 0;
-    if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-        position = 0x1C;
-    else if ((fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-        position = 0x10;
-    else if ((fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-        position = 0xC;
-
-    unsigned int normal = 0;
-    if ((fvf & D3DFVF_NORMAL) != 0)
-        normal = 0xC;
-
-    unsigned int colours = 0;
-    if ((fvf & D3DFVF_DIFFUSE) != 0)
-        colours = 4;
-    if ((fvf & D3DFVF_SPECULAR) != 0)
-        colours += 4;
-
-    unsigned int textures = 0;
-    const int texCount = (int)((fvf >> 8) & 0xF);
-    unsigned int shift = 0x10;
-    for (int texIndex = 0; texIndex < texCount; ++texIndex)
-    {
-        switch ((fvf >> shift) & 3)
-        {
-        case D3DFVF_TEXTUREFORMAT2:
-            textures += 8;
-            break;
-        case D3DFVF_TEXTUREFORMAT3:
-            textures += 0xC;
-            break;
-        case D3DFVF_TEXTUREFORMAT4:
-            textures += 0x10;
-            break;
-        case D3DFVF_TEXTUREFORMAT1:
-            textures += 4;
-            break;
-        }
-        shift += 2;
-    }
-    return textures + colours + normal + position;
 }
 
 // FUN_06c2e510 / FUN_06c31730: zero 0x70 bytes, channel records 1 @+4, 8 @+0x18, 2 @+0x40,
@@ -311,7 +265,7 @@ void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexSta
 // Mesh data indexed by CRC.
 static std::map<unsigned long, VmeshData*> g_VmeshDataMap;
 
-VmeshData* VMeshDataFind(const VmeshKey* key)
+VmeshData* VMeshDataFind(const NameKey* key)
 {
     std::map<unsigned long, VmeshData*>::iterator it = g_VmeshDataMap.find(key->crc);
     if (it == g_VmeshDataMap.end())

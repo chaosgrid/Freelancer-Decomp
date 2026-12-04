@@ -42,21 +42,6 @@ namespace
         CompoundInstanceAnalyze(inst, MeshAnalyzeSetUserData, holder->m_UserFloats);
     }
 
-    // The DALib::g_Data FileSystem description FUN_0059ec80 and FUN_0059e980 build on the stack
-    // (no backend name).
-    void BuildMeshFileSystemDesc(FileSystemAggDesc* desc, char const* path)
-    {
-        memset(desc, 0, sizeof(*desc));
-        desc->size = 0x34;
-        desc->componentName = "FileSystem";
-        desc->dataPath = path;
-        desc->access = GENERIC_READ;
-        desc->shareMode = FILE_SHARE_READ;
-        desc->creation = OPEN_EXISTING;
-        desc->flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        desc->findHandle = 0xffffffff;
-    }
-
     // DAT_0067dcf4 -- the Win3D model cache. Constructed empty by the static initializer
     // LAB_0059ec10 (FUN_0059ec40), freed at exit by LAB_0059ec30 (FUN_004de730) without
     // releasing anything; FUN_0059e8d0 is what releases the entries.
@@ -150,16 +135,8 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
     bool ok = false;
 
     // The DALib::OpenData-shaped FileSystem desc with no backend name.
-    FileSystemAggDesc desc;
-    memset(&desc, 0, sizeof(desc));
-    desc.size = 0x34;
-    desc.componentName = "FileSystem";
-    desc.dataPath = path;
-    desc.access = GENERIC_READ;
-    desc.shareMode = FILE_SHARE_READ;
-    desc.creation = OPEN_EXISTING;
-    desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    desc.findHandle = 0xffffffff;
+    FileSystemDesc desc;
+    desc.Init(path, "FileSystem");
 
     IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)
@@ -303,8 +280,8 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
                                      bool registerCache)
 {
     // FUN_0059ec80 (thiscall on the holder, RET 0xc).
-    EngineName name = {};
-    name.text = relPath;
+    NameKey name = {};
+    name.name = relPath;
     name.crc = DACOM_CRC::GetCRC32(relPath);
     const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&name);
     if (found != INVALID_ARCHETYPE_INDEX)
@@ -317,8 +294,8 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
     }
 
     // The FileSystem is an EH-guarded local released whatever happened.
-    FileSystemAggDesc desc;
-    BuildMeshFileSystemDesc(&desc, relPath);
+    FileSystemDesc desc;
+    desc.Init(relPath, "FileSystem");
     IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)
             ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut)) == 0)
@@ -364,8 +341,8 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
 bool Win3DModelCachePreload(char const* path, char const* auxPath)
 {
     // FUN_0059e980 (thiscall on DAT_0067dcf4, RET 8).
-    EngineName name = {};
-    name.text = path;
+    NameKey name = {};
+    name.name = path;
     name.crc = DACOM_CRC::GetCRC32(path);
     const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&name);
     if (found != INVALID_ARCHETYPE_INDEX)
@@ -382,8 +359,8 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
     }
 
     bool result = false;
-    FileSystemAggDesc desc;
-    BuildMeshFileSystemDesc(&desc, path);
+    FileSystemDesc desc;
+    desc.Init(path, "FileSystem");
     IFileSystem* fsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)
             ->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&fsOut)) == 0)

@@ -7,6 +7,7 @@
 #pragma once
 
 #include "AlchemyInternal.h"
+#include "DACOM/DacomInnerUnknown.h"
 #include "Shared.h"
 
 namespace AlchemyImpl
@@ -61,22 +62,13 @@ namespace AlchemyImpl
         Genresult DACOM_API GetMeshFactory(void** out) override;
 
     private:
-        class CInnerUnknown final : public IDAComponent
-        {
-        public:
-            explicit CInnerUnknown(CFXRuntime* owner) : m_RefCount(1), m_Owner(owner) {}
-
-            Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-            unsigned long DACOM_API AddRef() override;
-            unsigned long DACOM_API Release() override;
-
-        private:
-            unsigned long m_RefCount;
-            CFXRuntime* m_Owner;
-        };
+        friend class CDacomInnerUnknown<CFXRuntime>;
+        // The inner unknown's QueryInterface and its destruction of the object at a count of 0.
+        Genresult NonDelegatingQueryInterface(const char* iid, void** out);
+        void DestroyFromInner();
 
         CFXRuntimeAggregate m_Aggregate;
-        CInnerUnknown m_Inner;
+        CDacomInnerUnknown<CFXRuntime> m_Inner;
         IDAComponent* m_Controller;
         // The three bound pointers are module globals in retail (DAT_06257b98 / b94 /
         // b90), read directly by the particle appearance; see g_RuntimeAlchemy.

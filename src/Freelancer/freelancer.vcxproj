@@ -195,7 +195,6 @@
     <ClInclude Include="Client\Interface\Pages\MenuNavState.h" />
     <ClInclude Include="Client\Interface\Pages\Image.h" />
     <ClInclude Include="Client\Interface\LoadingScreen.h" />
-    <ClInclude Include="Client\Common\Graphics\PixelFormat.h" />
     <ClInclude Include="Client\GameFlow\LocationController.h" />
     <ClInclude Include="Client\GameFlow\RoomControl.h" />
     <ClInclude Include="Client\GameFlow\RoomControlHotspot.h" />
@@ -434,7 +433,6 @@
     <ClCompile Include="Client\Network\IntroConnect.cpp" />
     <ClCompile Include="Client\Interface\Pages\Image.cpp" />
     <ClCompile Include="Client\Interface\LoadingScreen.cpp" />
-    <ClCompile Include="Client\Common\Graphics\PixelFormat.cpp" />
     <ClCompile Include="Client\GameFlow\LocationController.cpp" />
     <ClCompile Include="Client\GameFlow\RoomControl.cpp" />
     <ClCompile Include="Client\GameFlow\RoomControlHotspot.cpp" />

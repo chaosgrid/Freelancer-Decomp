@@ -94,23 +94,20 @@ void Server_MatrixToQuat(Quaternion& out, Matrix const& in);
 void Server_QuatToMatrix(Matrix& out, Quaternion const& in);
 
 // ---------------------------------------------------------------------------
-// FUN_06d5ff70 (.text:06d5ff70, 12 instructions, no arguments). Server.dll's own
-// "3DMathEngine" acquire: a 0xC-byte descriptor on the stack
-// {0xc, "3DMathEngine", 0} (.text:06d5ff73 / .text:06d5ff7b / .text:06d5ff83),
-// DACOM_Acquire() (.text:06d5ff8b) and the manager's vtable +0x0c,
-// ICOManager::CreateInstance(&desc, &out) (.text:06d5ff9e), returning `out`.
-// It does NOT cache and checks nothing. The caching is at the call sites, one
-// file-static per retail translation unit, each in the MSVC lazy idiom
+// Server.dll's copy of Create3DMathEngine (X86Math.h) is FUN_06d5ff70 (.text:06d5ff70,
+// 12 instructions, no arguments: the 0xC descriptor {0xc, "3DMathEngine", 0} at .text:06d5ff73 /
+// 06d5ff7b / 06d5ff83, DACOM_Acquire at .text:06d5ff8b, CreateInstance at .text:06d5ff9e). It
+// does NOT cache and checks nothing. The caching is at the call sites, one file-static per
+// retail translation unit, each in the MSVC lazy idiom
 // `MOV EAX,[DAT] / CMP EAX,EBX / JNZ / CALL FUN_06d5ff70 / MOV [DAT],EAX`:
 //   .data:DAT_06d8d7f8  Observer.cpp  (.text:06cf5ce0, 06cf5eea, 06cf7204)
 //   .data:DAT_06d8da08  StarSys.cpp   (.text:06d076e5, 06d07997, 06d07c0a, ...)
 //   .data:DAT_06d902f0  pub::Player::SetCamera (.text:06d55ec3)
 // (and DAT_06d8d758 / DAT_06d8d868 / DAT_06d8d924 in three more files).
-// Server.dll-only; defined in src/Server/CreateInfo.cpp.
 // ---------------------------------------------------------------------------
 struct CI3DMathEngine;
-CI3DMathEngine* Server_Acquire3DMathEngine();
-// The module's one lazily created engine (a deviation: retail has one per source file).
+// The module's one lazily created engine (a deviation: retail has one per source file); defined
+// in src/Server/CreateInfo.cpp.
 CI3DMathEngine* Server_MathEngine();
 
 // ===========================================================================

@@ -16,30 +16,6 @@ namespace AlchemyImpl
 {
     using ::IFxNodeLibrary;
 
-    struct AlchemyComponentReference
-    {
-        AlchemyComponentReference() : m_Component(nullptr) {}
-        explicit AlchemyComponentReference(IDAComponent* value) : m_Component(value)
-        {
-            if (m_Component != nullptr)
-                m_Component->AddRef();
-        }
-        AlchemyComponentReference(const AlchemyComponentReference& other)
-            : AlchemyComponentReference(other.m_Component) {}
-        ~AlchemyComponentReference() { Reset(); }
-        AlchemyComponentReference& operator=(const AlchemyComponentReference&) = delete;
-
-        void Reset()
-        {
-            if (m_Component != nullptr)
-            {
-                m_Component->Release();
-                m_Component = nullptr;
-            }
-        }
-
-        IDAComponent* m_Component;
-    };
 
     class NodePrototypeRegistry
     {
@@ -58,6 +34,14 @@ namespace AlchemyImpl
         Genresult Remove(unsigned long hash);
         Genresult Enumerate(NodeLibraryEnumCallback callback, void* context);
         Genresult Load(IFxNodeLibrary* library, IFileSystem* filesys);
+        // The node library file: version, count and each prototype's properties.
+        Genresult Save(IFileSystem* filesys);
+        // FUN_062277e0: Name, or Name with "#N" before its extension, the first that is not in
+        // the table (in a static buffer).
+        Genresult MakeUniqueName(const char* name, const char** out);
+        // LAB_06227710: CloneNode of the prototype with Hash; a miss is GR_ALE_CREATE_FAIL with
+        // *Out untouched.
+        Genresult CreateByHash(unsigned long hash, IDAComponent** out);
         void Clear();
         void Destroy();
         unsigned long Count() const { return m_Count; }
@@ -66,23 +50,13 @@ namespace AlchemyImpl
 
     private:
         IDAComponent* UnlinkPrototype(IDAComponent* node);
-        using PrototypeMap = std::map<unsigned long, AlchemyComponentReference>;
-        struct MapStorageOwner
-        {
-            MapStorageOwner(NodePrototypeRegistry* inOwner, PrototypeMap* inStorage)
-                : owner(inOwner), storage(inStorage) {}
-            ~MapStorageOwner() noexcept(false);
-            MapStorageOwner(const MapStorageOwner&) = delete;
-            MapStorageOwner& operator=(const MapStorageOwner&) = delete;
-
-            NodePrototypeRegistry* owner;
-            PrototypeMap* storage;
-        };
+        using PrototypeMap = std::map<unsigned long, ComReference<IDAComponent>>;
+        friend struct MapStorageOwner<NodePrototypeRegistry, PrototypeMap>;
         void DetachPrototypes();
         void ClearMapEntries(PrototypeMap* storage);
         void DestroyMapStorage(PrototypeMap* storage);
         PrototypeMap* m_Entries;
-        MapStorageOwner m_MapOwner;
+        MapStorageOwner<NodePrototypeRegistry, PrototypeMap> m_MapOwner;
         unsigned long m_Count;
         IDAComponent* m_Head;
         IDAComponent* m_Tail;
@@ -127,11 +101,6 @@ namespace AlchemyImpl
         Genresult DACOM_API FindNodeByHash(unsigned long hash, IDAComponent** out) override;
 
     private:
-        IDAComponent* FindNodeEntry(unsigned long hash);
-        Genresult InsertNodeByName(const char* name, IDAComponent* node,
-                                  unsigned long* outHash = nullptr);
-        void ClearNodeList();
-
         unsigned long m_RefCount;
         NodePrototypeRegistry m_NodeRegistry;
     };
