@@ -567,3 +567,106 @@ static_assert(sizeof(CFlmMaterialObject<CVisibleCounterMaterial>) == 0x78, "Visi
 static_assert(sizeof(CFlmMaterialObject<CWireMaterial>) == 0x90, "WireMaterial");
 static_assert(sizeof(CFlmMaterialObject<CWire2Material>) == 0x94, "WireMaterial2");
 static_assert(sizeof(CFlmMaterialObject<CHUDAnimMaterial>) == 0x84, "HUDAnimMaterial");
+
+// Helpers of the material sources (MaterialImpl.cpp, FLMaterialClasses.cpp, Wire2Material.cpp)
+// that more than one of them uses.
+
+// DAT_067016D8 = double 1.0.
+const double CLOAK_COLORIZE_THRESHOLD = 1.0;
+
+// The low byte of component * 255, without clamp (FLM_WIRE_COLOR_SCALE in FLMaterialClasses.cpp).
+unsigned char FlmWireColorByte(float component);
+
+// Size of one declared property descriptor.
+const int FLM_PARAM_DESC_SIZE = 0x4C;
+
+// Size of one per-instance texture verification record.
+const unsigned long FLM_TEXTURE_VERIFY_ENTRY_SIZE = 0x2C;
+
+// Colorize declared property descriptor; some fields are type-dependent.
+struct FlmMaterialParamDesc
+{
+    unsigned long m_Path; // EntryFlags for the U/V address-mode entries, else 0
+    const char* m_ShortTag;
+    const char* m_Name;
+    const char* m_Metadata; // "" (067016d4), or "flcopt" for Colorize Options
+    unsigned long m_Type0;
+    unsigned long m_Value0[4];
+    unsigned long m_Type1;
+    unsigned long m_Value1[4];
+    unsigned long m_Type2;
+    unsigned long m_Value2[4];
+
+    // FUN_066f3ca0 (thiscall), the retail constructor body: only the first payload word of
+    // each typed block is cleared. Called where retail constructs the entry.
+    FlmMaterialParamDesc* Construct();
+    // FUN_066f3de0 (thiscall).
+    void Set(int type, unsigned long flags, const char* tag, const char* nameText,
+             const char* metadataText, const void* currentValue, const void* minimumValue,
+             const void* maximumValue);
+    // FUN_066f3cd0 (thiscall), the retail destructor body.
+    void Reset();
+};
+static_assert(sizeof(FlmMaterialParamDesc) == sizeof(ShadingPropertyRecord), "shared property descriptor size");
+static_assert(offsetof(FlmMaterialParamDesc, m_Type0) == offsetof(ShadingPropertyRecord, current), "current value boundary");
+static_assert(offsetof(FlmMaterialParamDesc, m_Type1) == offsetof(ShadingPropertyRecord, minimum), "minimum value boundary");
+static_assert(offsetof(FlmMaterialParamDesc, m_Type2) == offsetof(ShadingPropertyRecord, maximum), "maximum value boundary");
+
+// LAB_066fb090 / LAB_066fbd20: construction guard precedes construction;
+// m_Type0 independently gates the mutable defaults on every invocation.
+void* FlmWireColorDescBase(bool wire2);
+
+// Typed property values own strings and interfaces according to their current type.
+// Release the value resource for its current type, then clear the payload.
+void FlmReleaseTypedValue(unsigned long* slot);
+
+// Raw property storage needs its own assignment path, distinct from typed values.
+void FlmAssignStringRaw(void** slot, const unsigned long* value);
+
+void FlmAssignInterfaceRaw(void** slot, IDAComponent* newIface);
+
+// Type-nine properties use descriptor-owned sub-blocks.
+// Sub-block setters take the new type and a pointer to the untagged payload.
+void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const void* valuePtr);
+
+// The retail material binds hold the QI reference in an EH-unwound smart
+// pointer. Own the out-param before QI so an exception also releases it.
+struct ScopedComponentReference
+{
+    void* object = nullptr;
+    ~ScopedComponentReference() noexcept(false)
+    {
+        if (object != nullptr)
+        {
+            (static_cast<IDAComponent*>(object))->Release();
+            object = nullptr;
+        }
+    }
+};
+
+// Try the direct draw and existing vertex listing before copying vertices.
+Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
+                          unsigned long prim, unsigned long start, unsigned long count,
+                          unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
+
+// Both listings: select current group, retry zero on any nonzero result.
+// The caller owns the QI pointer before the call, including negative QI outputs.
+bool MeshSelectAndAdvanceCursor(IMesh* mesh, unsigned long* cursor);
+
+// Slot18 is a status, only -8 has a special branch. Count comes from Slot24(80).
+// Each accepted edge emits two vertices in 066fb540, twelve in 066fc150.
+Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
+                       IMesh* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2);
+
+struct ShadowBatchedReference
+{
+    void* object = nullptr;
+    ~ShadowBatchedReference() noexcept(false)
+    {
+        if (object != nullptr)
+        {
+            (static_cast<IDAComponent*>(object))->Release();
+            object = nullptr;
+        }
+    }
+};

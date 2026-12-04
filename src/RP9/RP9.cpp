@@ -1,27 +1,25 @@
 // The render pipeline implementation: the Direct3D 9 translation of retail's Direct3D 8
-// renderer. Device creation and reset, render-state and texture-stage caches, transforms,
-// lights, vertex and index buffers, textures, gamma, drawing, and DllMain registration.
+// renderer. Factory and registration, device creation and reset, adapters, caps and formats,
+// modes and frame buffers, transforms, lights, render states, drawing, gamma and DllMain. The
+// state caches are in StateCache.cpp, the texture slots in Texture.cpp, the vertex conversions
+// in VertexConvert.cpp and the vertex and index buffers in Buffers.cpp.
 //
 // Function order and names follow retail; each member carries a "// RP8: <owner>::<Name>"
 // line naming its retail original. The retail addresses are evidence for rp8.dll and do not
 // claim that the D3D9 calls are retail. Where Direct3D 9 cannot reproduce retail exactly the
 // code says "RP9-GAP:"; docs/re/rp9.md lists them with the D3D8 -> D3D9 translation table.
 //
-// Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp, dx8_texture.h, dx8_index_buffer.h,
-// dx8_vertex_buffer.h, dx8_shader_inl.h, Src\RenderPipeline\StateCache.cpp and
+// Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp, dx8_index_buffer.h, dx8_shader_inl.h and
 // Src\RenderPipeline\RPUL\Pixel.cpp.
 
 #include "RP9Internal.h"
-#include "Port/BitCast.h"
 #include "Mgsdb.h"
-#include "ReadFile/ReadFile.h"
 #include "Render/PixelFormat.h"
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 #include "Port/MsvcrtCompat.h"
 
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -29,8 +27,6 @@
 #include <ddraw.h>
 #include <map>
 #include <new>
-#include <string>
-#include <utility>
 #include <vector>
 
 #pragma comment(lib, "dacom.lib")
@@ -41,51 +37,29 @@
 // Zero-SDK D3D9 image, surface, texture, and HRESULT helpers (replaces D3DX9 / DxErr).
 #include "Image.h"
 
-// IRPTexture::GetImageInfo hands the caller's D3DX 8.1 D3DXIMAGE_INFO (d3dx8tex.h: Width, Height,
-// Depth, MipLevels, Format, ResourceType, ImageFileFormat) to Rp9GetImageInfoFromMemory, whose
-// record has the same tag and the same seven dwords; D3DXIFF_DDS is 4 in both (Shading's
-// load_dds_mips tests it).
-static_assert(sizeof(_D3DXIMAGE_INFO) == 0x1C, "D3DX9 D3DXIMAGE_INFO is the D3DX8 7-dword record");
-static_assert(offsetof(_D3DXIMAGE_INFO, Format) == 0x10, "D3DXIMAGE_INFO Format");
-static_assert(offsetof(_D3DXIMAGE_INFO, ResourceType) == 0x14, "D3DXIMAGE_INFO ResourceType");
-static_assert(offsetof(_D3DXIMAGE_INFO, ImageFileFormat) == 0x18, "D3DXIMAGE_INFO ImageFileFormat");
-static_assert(D3DXIFF_DDS == 4 && D3DXIFF_DIB == 6, "D3DXIMAGE_FILEFORMAT ids 0..6 match D3DX8");
-
+// Helpers local to this file.
 namespace
 {
     // Retail pushes one literal per kind: "%s(%d) : WARNING:General:%s" (184 sites),
     // "... NOTICE ..." (24), "... ERROR ..." (1); the %s-substituted kind below yields the
     // same text.
     const char g_FdumpFmt[] = "%s(%d) : %s:General:%s";
+} // namespace
+
+// __FILE__ strings pushed by the retail FDUMP sites (read from rp8.dll .data).
+const char g_SrcRpDx8[] =
+    "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\rp_dx8.cpp";
+
+// Helpers local to this file.
+namespace
+{
     // __FILE__ strings pushed by the retail FDUMP sites (read from rp8.dll .data).
-    const char g_SrcRpDx8[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\rp_dx8.cpp";
-    const char g_SrcDx8Texture[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_texture.h";
     const char g_SrcDx8ShaderInl[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_shader_inl.h";
     const char g_SrcDx8IndexBuffer[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_index_buffer.h";
-    const char g_SrcDx8VertexBuffer[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_vertex_buffer.h";
-    const char g_SrcStateCache[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\StateCache.cpp";
     const char g_SrcPixel[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\RPUL\\Pixel.cpp";
-
-    // ---- Direct3D 8 numbering kept by the caches (dx8/include/d3d8types.h) ----
-    //
-    // The render-state and texture-stage caches stay indexed in D3D8 numbers, so every Get*
-    // answers exactly what RP8 answers. Only the values sent to the device are translated.
-    // d3d8types.h cannot be included here, hence the named literals.
-
-    // D3DRENDERSTATETYPE values that Direct3D 9 dropped (d3d8types.h lines 324..388).
-    const unsigned int D3D8_RS_LINE_PATTERN = 10;               // D3DRS_LINEPATTERN
-    const unsigned int D3D8_RS_Z_VISIBLE = 30;                  // D3DRS_ZVISIBLE
-    const unsigned int D3D8_RS_EDGE_ANTIALIAS = 40;             // D3DRS_EDGEANTIALIAS
-    const unsigned int D3D8_RS_Z_BIAS = 47;                     // D3DRS_ZBIAS
-    const unsigned int D3D8_RS_SOFTWARE_VERTEX_PROCESSING = 153; // D3DRS_SOFTWAREVERTEXPROCESSING
-    const unsigned int D3D8_RS_PATCH_SEGMENTS = 164;            // D3DRS_PATCHSEGMENTS
 
     // D3DTEXTURESTAGESTATETYPE values that Direct3D 9 moved to sampler states (d3d8types.h
     // lines 446..458). The values they carry (D3DTEXTUREADDRESS, D3DTEXTUREFILTERTYPE, D3DCOLOR,
@@ -438,24 +412,6 @@ namespace
         return (unsigned int)PixelFormatGetDesc(pfID <= 14 ? (int)pfID : 0)->bpp;
     }
 
-    // FUN_06d0e3d9: dword0 = IDirect3DTexture9* (or cube); dword1 0=2D, 1=cube.
-    struct Rp9TextureHandle
-    {
-        union
-        {
-            IDirect3DTexture9* texture;         // Extra == 0
-            IDirect3DCubeTexture9* cubeTexture; // Extra == 1
-        };
-        unsigned long extra;
-    };
-
-    // RP8's buffer lists (kOffVbList 0x22E4 / kOffIbList 0x22F0), the scratch IB node (+0x14C)
-    // and the pipeline-state slots (kOffViewspaceLights 0x3A8, kOffStageCount 0x39C) are the
-    // named members m_VBList, m_IBList, m_ScratchIB and m_PipelineStates of CDirectX9 (RP9Internal.h).
-
-    // FUN_06d1b480(0x200): Flags = 0x200|8 (D3DUSAGE_DYNAMIC|WRITEONLY).
-    static const unsigned long VB_POOL_USAGE = D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY;
-
     // D3D8 caps bits with no D3D9 define (dx8/include/d3d8caps.h).
     const DWORD D3D8_CAPS2_CAN_RENDER_WINDOWED = 0x00080000;   // D3DCAPS2_CANRENDERWINDOWED
     const DWORD D3D8_RASTER_CAPS_ANTIALIAS_EDGES = 0x00001000; // D3DPRASTERCAPS_ANTIALIASEDGES
@@ -467,95 +423,42 @@ namespace
     // D3D8 swap effect D3DSWAPEFFECT_COPY_VSYNC (d3d8types.h line 1345); D3D9 has no value 4
     // (it is D3DSWAPEFFECT_OVERLAY there).
     const DWORD D3D8_SWAP_EFFECT_COPY_VSYNC = 4;
+} // namespace
 
-    // D3D8 TSS number -> D3D9 sampler state; false when the state stays a texture-stage state.
-    bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out)
+// D3D8 TSS number -> D3D9 sampler state; false when the state stays a texture-stage state.
+bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out)
+{
+    switch (d3D8Type)
     {
-        switch (d3D8Type)
-        {
-        case D3D8_TSS_ADDRESS_U: *out = D3DSAMP_ADDRESSU; return true;
-        case D3D8_TSS_ADDRESS_V: *out = D3DSAMP_ADDRESSV; return true;
-        case D3D8_TSS_BORDER_COLOR: *out = D3DSAMP_BORDERCOLOR; return true;
-        case D3D8_TSS_MAG_FILTER: *out = D3DSAMP_MAGFILTER; return true;
-        case D3D8_TSS_MIN_FILTER: *out = D3DSAMP_MINFILTER; return true;
-        case D3D8_TSS_MIP_FILTER: *out = D3DSAMP_MIPFILTER; return true;
-        case D3D8_TSS_MIP_MAP_LOD_BIAS: *out = D3DSAMP_MIPMAPLODBIAS; return true;
-        case D3D8_TSS_MAX_MIP_LEVEL: *out = D3DSAMP_MAXMIPLEVEL; return true;
-        case D3D8_TSS_MAX_ANISOTROPY: *out = D3DSAMP_MAXANISOTROPY; return true;
-        case D3D8_TSS_ADDRESS_W: *out = D3DSAMP_ADDRESSW; return true;
-        default: return false;
-        }
+    case D3D8_TSS_ADDRESS_U: *out = D3DSAMP_ADDRESSU; return true;
+    case D3D8_TSS_ADDRESS_V: *out = D3DSAMP_ADDRESSV; return true;
+    case D3D8_TSS_BORDER_COLOR: *out = D3DSAMP_BORDERCOLOR; return true;
+    case D3D8_TSS_MAG_FILTER: *out = D3DSAMP_MAGFILTER; return true;
+    case D3D8_TSS_MIN_FILTER: *out = D3DSAMP_MINFILTER; return true;
+    case D3D8_TSS_MIP_FILTER: *out = D3DSAMP_MIPFILTER; return true;
+    case D3D8_TSS_MIP_MAP_LOD_BIAS: *out = D3DSAMP_MIPMAPLODBIAS; return true;
+    case D3D8_TSS_MAX_MIP_LEVEL: *out = D3DSAMP_MAXMIPLEVEL; return true;
+    case D3D8_TSS_MAX_ANISOTROPY: *out = D3DSAMP_MAXANISOTROPY; return true;
+    case D3D8_TSS_ADDRESS_W: *out = D3DSAMP_ADDRESSW; return true;
+    default: return false;
     }
+}
 
-    // IDirect3DDevice8::SetTextureStageState with a D3D8 type number.
-    // RP9-GAP: D3D8's D3DTEXF_FLATCUBIC (4) / D3DTEXF_GAUSSIANCUBIC (5) filter values are passed
-    // through unchanged; D3D9 has no such filters (4/5 are not D3DTEXF values there).
-    HRESULT Rp9SetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3D8Type,
-                             DWORD value)
-    {
-        D3DSAMPLERSTATETYPE sampler;
-        if (Rp9SamplerStateFromTss(d3D8Type, &sampler))
-            return device->SetSamplerState(stage, sampler, value);
-        return device->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)(d3D8Type), value);
-    }
+// IDirect3DDevice8::SetTextureStageState with a D3D8 type number.
+// RP9-GAP: D3D8's D3DTEXF_FLATCUBIC (4) / D3DTEXF_GAUSSIANCUBIC (5) filter values are passed
+// through unchanged; D3D9 has no such filters (4/5 are not D3DTEXF values there).
+HRESULT Rp9SetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3D8Type,
+                         DWORD value)
+{
+    D3DSAMPLERSTATETYPE sampler;
+    if (Rp9SamplerStateFromTss(d3D8Type, &sampler))
+        return device->SetSamplerState(stage, sampler, value);
+    return device->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)(d3D8Type), value);
+}
 
-    // IDirect3DDevice8::GetTextureStageState with a D3D8 type number.
-    HRESULT Rp9GetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3D8Type,
-                             DWORD* out)
-    {
-        D3DSAMPLERSTATETYPE sampler;
-        if (Rp9SamplerStateFromTss(d3D8Type, &sampler))
-            return device->GetSamplerState(stage, sampler, out);
-        return device->GetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)(d3D8Type), out);
-    }
-
-    // IDirect3DDevice8::SetRenderState with a D3D8 state number. States D3D9 kept are sent as
-    // they are (same numbers, same value encodings, D3DORDER_* = D3DDEGREE_*); the six D3D9
-    // dropped are translated here.
-    HRESULT Rp9SendRenderState(IDirect3DDevice9* device, unsigned int d3D8State, unsigned long value,
-                               int depthBiasZBits)
-    {
-        switch (d3D8State)
-        {
-        case D3D8_RS_LINE_PATTERN:
-        case D3D8_RS_Z_VISIBLE:
-            // RP9-GAP: no D3D9 counterpart (D3D9 removed line patterns; ZVISIBLE was already
-            // unsupported by D3D8 drivers). The value lives in the cache only and counts as set.
-            return D3D_OK;
-        case D3D8_RS_EDGE_ANTIALIAS:
-            // D3D9 renamed D3DRS_EDGEANTIALIAS to D3DRS_ANTIALIASEDLINEENABLE (both: antialias
-            // lines, BOOL).
-            return device->SetRenderState(D3DRS_ANTIALIASEDLINEENABLE, value);
-        case D3D8_RS_Z_BIAS:
-        {
-            // RP9-GAP (the one approximation): D3D8 ZBIAS is an integer 0..16 whose unit is
-            // driver-defined; D3D9 DEPTHBIAS is a float added to the [0,1] depth. One ZBIAS
-            // step is taken as one step of the depth buffer, 2^-ZBits (16-bit Z: 1/65536,
-            // 24-bit Z: 1/16777216), negated because a larger ZBIAS pulls geometry towards the
-            // viewer while a positive DEPTHBIAS pushes it away. ZBits is the auto depth format's
-            // depth width (create_buffers' mode blob dword 5).
-            const float bias = (float)(-(double)(LONG)(value) * ldexp(1.0, -depthBiasZBits));
-            return device->SetRenderState(D3DRS_DEPTHBIAS, BitCast<DWORD>(bias));
-        }
-        case D3D8_RS_SOFTWARE_VERTEX_PROCESSING:
-            // D3D9 moved the switch out of the render states. Like D3D8 it is only meaningful
-            // on a D3DCREATE_MIXED_VERTEXPROCESSING device, which RP9 creates exactly when RP8
-            // does (MIXED_VERTEXPROCESSING in the INI).
-            // RP9-GAP: on a non-mixed device the D3D9 runtime may return a different HRESULT
-            // than D3D8's SetRenderState did; a failure only leaves the cache's device copy
-            // unchanged, as in RP8.
-            return device->SetSoftwareVertexProcessing(value != 0 ? TRUE : FALSE);
-        case D3D8_RS_PATCH_SEGMENTS:
-        {
-            // D3D9 replaced D3DRS_PATCHSEGMENTS (float segments per N-patch edge) with
-            // SetNPatchMode(float).
-            return device->SetNPatchMode(BitCast<float>(value));
-        }
-        default:
-            return device->SetRenderState((D3DRENDERSTATETYPE)(d3D8State), value);
-        }
-    }
-
+// Helpers local to this file.
+namespace
+{
     // D3DCAPS9 -> the D3D8-shaped caps RP8's code and the MGSDB scanner read. The D3DCAPS8
     // member list is a prefix of D3DCAPS9 (Rp9D3d8Types.h asserts it) and is copied as is; two
     // dwords are rewritten because bits moved:
@@ -605,16 +508,19 @@ namespace
     // differ from RP8's for the same mode; they are only valid within RP9.
     const D3DFORMAT g_Rp9ModeFormats[2] = {D3DFMT_R5G6B5, D3DFMT_X8R8G8B8};
 
-
     CRp9Factory* g_Factory = nullptr;
+} // namespace
 
-    // Retail calls FDUMP unconditionally (no null test).
-    void Rp9Fdump(int flags, int line, const char* kind, const char* message,
-                  const char* file = g_SrcRpDx8)
-    {
-        g_Fdump(flags, g_FdumpFmt, file, line, kind, message);
-    }
+// Retail calls FDUMP unconditionally (no null test).
+void Rp9Fdump(int flags, int line, const char* kind, const char* message,
+              const char* file)
+{
+    g_Fdump(flags, g_FdumpFmt, file, line, kind, message);
+}
 
+// Helpers local to this file.
+namespace
+{
     // RP8's FUN_06d020ab offset list (kOffFmt8888* 0x384..0x38C, kOffFmtDxt* 0x390..0x398,
     // kOffFmtMod2x* 0x3E4..0x3EC, kOffNoAlpha* 0x548/0x5D8/0x5E8) is m_PipelineStates[4], [5],
     // [0xC] and m_RenderStates.Entries[15/24/25].bEnabled here.
@@ -639,101 +545,6 @@ namespace
         return MgsdbFindFlag(db, name, DACOM_CRC::GetCRC32(name)) != nullptr;
     }
 
-    // ---- StateCache.cpp light state (FUN_06d2be34..FUN_06d2d032) ----
-    //
-    // One record per light handle (the map value at node+0x10, 0x10 bytes). Its destructor
-    // (inlined, also in the map's erase) returns the D3D index to the pool.
-    struct Rp9LightRecord
-    {
-        unsigned char enabled;     // +0 LightEnable state last committed to the device
-        unsigned char wantEnabled; // +1 state asked for by set_light_enable
-        unsigned char dataDirty;   // +2 Data must be resent with SetLight at the next flush
-        long generation;            // +4 manager generation the record was queued in
-        int d3DIndex;               // +8 D3D light index from the pool, -1 = none
-        const D3DLIGHT8* data;      // +C light data (add_light passes the handle itself)
-        ~Rp9LightRecord();
-    };
-
-    static_assert(sizeof(Rp9LightRecord) == 0x10, "light record 0x10");
-
-    // The three globals in static-initializer order (table 06d64004/06d64008/06d6400c), so they
-    // are destroyed in reverse, as retail's atexit entries run: the map first (its records
-    // hand their indices back to the still-live pool), then the dirty list, then the pool.
-    // FUN_06d2bc44: DAT_06d728e0 = vector<int>(0x40, 0), the free-index pool.
-    std::vector<int> g_LightIndexPool(0x40, 0);
-    // DAT_06d72908: pool entries handed out. DAT_06d7290c: next never-used D3D index.
-    unsigned int g_LightIndexUsed = 0;
-    unsigned int g_LightIndexNext = 0;
-    // FUN_06d2bd86: DAT_06d728f0 = empty vector of records queued for the next flush.
-    std::vector<Rp9LightRecord*> g_DirtyLights;
-    // FUN_06d2c01a: DAT_06d728cc = map<handle, record> (keys compared unsigned).
-    std::map<unsigned long, Rp9LightRecord> g_LightRecords;
-
-    // FUN_06d2c553: take an index from the pool, growing it by 0x10 (with a warning) when full.
-    int LightIndexAlloc()
-    {
-        const unsigned int size = (unsigned int)(g_LightIndexPool.size());
-        if (g_LightIndexUsed >= size)
-        {
-            const unsigned int newSize = size + 0x10;
-            g_LightIndexPool.resize(newSize, 0);
-            char text[0x2000];
-            _snprintf(text, sizeof(text), " exceeded 64 allocated lights. now at: %d",
-                      (int)(newSize));
-            text[sizeof(text) - 1] = '\0';
-            Rp9Fdump(FDUMP_WARNING, 0x7c, "WARNING", text, g_SrcStateCache);
-        }
-        if (g_LightIndexUsed >= g_LightIndexNext)
-        {
-            g_LightIndexPool[g_LightIndexUsed] = (int)(g_LightIndexNext);
-            ++g_LightIndexNext;
-        }
-        const int index = g_LightIndexPool[g_LightIndexUsed];
-        ++g_LightIndexUsed;
-        return index;
-    }
-
-    // FUN_06d2c7a2.
-    void LightIndexFree(int index)
-    {
-        --g_LightIndexUsed;
-        g_LightIndexPool[g_LightIndexUsed] = index;
-    }
-
-    Rp9LightRecord::~Rp9LightRecord()
-    {
-        if (d3DIndex != -1)
-            LightIndexFree(d3DIndex);
-    }
-
-    // map::find on DAT_06d728cc (FUN_06d2e9f0); the callers turn end into a null record.
-    Rp9LightRecord* LightFind(unsigned long handle)
-    {
-        std::map<unsigned long, Rp9LightRecord>::iterator it = g_LightRecords.find(handle);
-        if (it == g_LightRecords.end())
-            return nullptr;
-        return &it->second;
-    }
-
-    // FUN_06d2be34 (cdecl): queue a record for the next flush once per generation, and only when
-    // its enable state changes or it is on with data to resend.
-    void LightQueueDirty(Rp9LightManager* manager, Rp9LightRecord* record)
-    {
-        if (record->generation == manager->m_Generation)
-            return;
-        if (record->enabled == record->wantEnabled)
-        {
-            if (record->wantEnabled == 0)
-                return;
-            if (record->dataDirty == 0)
-                return;
-        }
-        const size_t count = g_DirtyLights.size();
-        g_DirtyLights.resize(count + 1, nullptr);
-        g_DirtyLights[count] = record;
-        record->generation = manager->m_Generation;
-    }
-
     // FUN_06d2b964: DAT_06d72848[0] = 0; D3DXGetErrorStringA(Hr, DAT_06d72848, 0x80) (the
     // statically linked d3dx8 FUN_06d3095a, stdcall); returns the static 0x80-byte buffer.
     // RP9: Rp9HrToString (Image.cpp) gives the same kind of text (the HRESULT's symbolic
@@ -751,225 +562,27 @@ namespace
         }
         return g_HrText;
     }
+} // namespace
 
-    // Every failed D3D call in rp_dx8.cpp/dx8_*.h: FUN_06d168f0 (sprintf) of the literal
-    // "<name>: %s" with FUN_06d2b964(hr) into a 0x2000-byte stack buffer, then
-    // FDUMP(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", <file>, <line>, buffer).
-    void FdumpHr(const char* format, HRESULT hr, int line, const char* file = g_SrcRpDx8)
-    {
-        char text[0x2000];
-        _snprintf(text, sizeof(text), format, HrToText(hr));
-        text[sizeof(text) - 1] = '\0';
-        Rp9Fdump(FDUMP_WARNING, line, "WARNING", text, file);
-    }
-
-    bool TextureGetDesc(Rp9TextureHandle* handle, UINT level, D3DSURFACE_DESC* desc)
-    {
-        IDirect3DTexture9* texture = handle->extra != 0 ? nullptr : handle->texture;
-        if (texture != nullptr)
-        {
-            const HRESULT hr = texture->GetLevelDesc(level, desc);
-            if (hr < 0)
-            {
-                FdumpHr("get_desc: %s", hr, 0xe3, g_SrcDx8Texture);
-                return false;
-            }
-            return true;
-        }
-        IDirect3DCubeTexture9* cube = handle->extra == 1 ? handle->cubeTexture : nullptr;
-        if (cube == nullptr)
-            return true;
-
-        const HRESULT hr = cube->GetLevelDesc(level, desc);
-        if (hr < 0)
-        {
-            FdumpHr("get_desc: %s", hr, 0xf0, g_SrcDx8Texture);
-            return false;
-        }
-        return true;
-    }
-
-    // dx8_texture.h get_subsurface, inlined in lock_texture and unlock_texture. A cube texture
-    // (Extra == 1) takes Level as the face, mip 0.
-    HRESULT TextureGetSubSurface(Rp9TextureHandle* handle, UINT level, IDirect3DSurface9** out)
-    {
-        HRESULT hr = E_FAIL;
-        IDirect3DTexture9* texture = handle->extra != 0 ? nullptr : handle->texture;
-        if (texture != nullptr)
-            hr = texture->GetSurfaceLevel(level, out);
-        else
-        {
-            IDirect3DCubeTexture9* cube = handle->extra == 1 ? handle->cubeTexture : nullptr;
-            if (cube != nullptr)
-                hr = cube->GetCubeMapSurface((D3DCUBEMAP_FACES)(level), 0, out);
-        }
-        if (hr < 0)
-            FdumpHr("get_subsurface: %s", hr, 0xab, g_SrcDx8Texture);
-        return hr;
-    }
-
-    // dx8_index_buffer.h line 49 (two sites).
-    void FdumpIBCreate(HRESULT hr, unsigned int bytes)
-    {
-        char text[0x2000];
-        _snprintf(text, sizeof(text), "couldnt create ib (err:%x) %d bytes ",
-                  (unsigned int)(hr), (int)(bytes));
-        text[sizeof(text) - 1] = '\0';
-        Rp9Fdump(FDUMP_WARNING, 49, "WARNING", text, g_SrcDx8IndexBuffer);
-    }
+// Every failed D3D call in rp_dx8.cpp/dx8_*.h: FUN_06d168f0 (sprintf) of the literal
+// "<name>: %s" with FUN_06d2b964(hr) into a 0x2000-byte stack buffer, then
+// FDUMP(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", <file>, <line>, buffer).
+void FdumpHr(const char* format, HRESULT hr, int line, const char* file)
+{
+    char text[0x2000];
+    _snprintf(text, sizeof(text), format, HrToText(hr));
+    text[sizeof(text) - 1] = '\0';
+    Rp9Fdump(FDUMP_WARNING, line, "WARNING", text, file);
 }
 
-// RP8: FRp8LightManager::Initialize
-void Rp9LightManager::Initialize()
+// dx8_index_buffer.h line 49 (two sites).
+void FdumpIBCreate(HRESULT hr, unsigned int bytes)
 {
-    m_Generation = 0;
-    m_EnabledCount = 0;
-    g_DirtyLights.reserve(0x40);
-}
-
-// RP8: FRp8LightManager::FindOrCreate
-int Rp9LightManager::FindOrCreate(unsigned long handle, const D3DLIGHT8* data)
-{
-    Rp9LightRecord record;
-    record.enabled = 0;
-    record.wantEnabled = 0;
-    record.dataDirty = 0;
-    record.generation = -1;
-    record.d3DIndex = -1;
-    record.data = data;
-    std::pair<std::map<unsigned long, Rp9LightRecord>::iterator, bool> result =
-        g_LightRecords.insert(std::pair<unsigned long, Rp9LightRecord>(handle, record));
-    if (result.second)
-    {
-        result.first->second.d3DIndex = LightIndexAlloc();
-        if (data != nullptr)
-            result.first->second.dataDirty = 1;
-    }
-    return result.first->second.d3DIndex;
-}
-
-// RP8: FRp8LightManager::Remove
-bool Rp9LightManager::Remove(unsigned long handle)
-{
-    std::map<unsigned long, Rp9LightRecord>::iterator it = g_LightRecords.find(handle);
-    if (it == g_LightRecords.end())
-        return false;
-    Rp9LightRecord* record = &it->second;
-    const int count = (int)(g_DirtyLights.size());
-    for (int index = 0; index < count; ++index)
-    {
-        if (g_DirtyLights[index] != record)
-            continue;
-
-        if (record->enabled != 0)
-            --m_EnabledCount;
-        g_DirtyLights[index] = nullptr;
-        break;
-    }
-    g_LightRecords.erase(it);
-    return true;
-}
-
-// RP8: FRp8LightManager::GetEnable
-unsigned char Rp9LightManager::GetEnable(unsigned long handle)
-{
-    Rp9LightRecord* record = LightFind(handle);
-    if (record == nullptr)
-    {
-        Rp9Fdump(FDUMP_NOTICE, 0x14b, "NOTICE", "light not found", g_SrcStateCache);
-        return 0;
-    }
-    return record->wantEnabled;
-}
-
-// RP8: FRp8LightManager::Update
-bool Rp9LightManager::Update(unsigned long handle)
-{
-    Rp9LightRecord* record = LightFind(handle);
-    if (record == nullptr)
-    {
-        Rp9Fdump(FDUMP_NOTICE, 0x157, "NOTICE", "light not found", g_SrcStateCache);
-        return false;
-    }
-    record->dataDirty = 1;
-    LightQueueDirty(this, record);
-    return true;
-}
-
-// RP8: FRp8LightManager::SetEnable
-bool Rp9LightManager::SetEnable(unsigned long handle, int enable)
-{
-    Rp9LightRecord* record = LightFind(handle);
-    if (record == nullptr)
-    {
-        if (enable == 0)
-            return true;
-        FindOrCreate(handle, nullptr);
-        record = LightFind(handle);
-    }
-    record->wantEnabled = enable != 0 ? 1 : 0;
-    LightQueueDirty(this, record);
-    return true;
-}
-
-// RP8: FRp8LightManager::Reset
-void Rp9LightManager::Reset()
-{
-    g_DirtyLights.clear();
-    m_Generation = 0;
-    m_EnabledCount = 0;
-    for (std::map<unsigned long, Rp9LightRecord>::iterator it = g_LightRecords.begin();
-         it != g_LightRecords.end(); ++it)
-    {
-        Rp9LightRecord* record = &it->second;
-        if (record->data != nullptr)
-            record->dataDirty = 1;
-        if (record->wantEnabled != 0)
-        {
-            record->enabled = 0;
-            LightQueueDirty(this, record);
-        }
-    }
-}
-
-// RP8: FRp8LightManager::Flush
-HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
-{
-    HRESULT result = 0;
-    const int count = (int)(g_DirtyLights.size());
-    for (int index = 0; index < count; ++index)
-    {
-        Rp9LightRecord* record = g_DirtyLights[index];
-        if (record == nullptr)
-            continue;
-        const unsigned char wasEnabled = record->enabled;
-        HRESULT hr = 0;
-        if (record->dataDirty != 0 && record->wantEnabled != 0)
-        {
-            record->dataDirty = 0;
-            hr = device->SetLight((DWORD)record->d3DIndex, record->data);
-        }
-        if (record->wantEnabled != record->enabled && hr >= 0)
-        {
-            hr = device->LightEnable((DWORD)record->d3DIndex,
-                                     (BOOL)record->wantEnabled);
-            if (hr >= 0)
-                record->enabled = record->wantEnabled;
-        }
-        result = hr;
-        if (result < 0)
-            break;
-        if (wasEnabled == record->enabled)
-            continue;
-
-        if (record->enabled != 0)
-            ++m_EnabledCount;
-        else
-            --m_EnabledCount;
-    }
-    g_DirtyLights.clear();
-    ++m_Generation;
-    return result;
+    char text[0x2000];
+    _snprintf(text, sizeof(text), "couldnt create ib (err:%x) %d bytes ",
+              (unsigned int)(hr), (int)(bytes));
+    text[sizeof(text) - 1] = '\0';
+    Rp9Fdump(FDUMP_WARNING, 49, "WARNING", text, g_SrcDx8IndexBuffer);
 }
 
 // RP8: FRp8Inner::FRp8Inner
@@ -1918,102 +1531,6 @@ void CDirectX9::PopulateFormatCatalog()
     }
 }
 
-// Requested states are deferred until Flush; failed device writes leave Cached unchanged.
-// RP8: FRp8RenderStateCache::Initialize
-void Rp9RenderStateCache::Initialize()
-{
-    for (unsigned int index = 0; index < STATE_COUNT; ++index)
-    {
-        Rp9RenderStateEntry& entry = m_Entries[index];
-        entry.cached = 0;
-        entry.pending = 0;
-        entry.generation = 0xFFFFFFFF;
-        entry.enabled = 1;
-    }
-    m_Generation = 0;
-}
-
-// RP8: FRp8RenderStateCache::ResetGeneration
-void Rp9RenderStateCache::ResetGeneration()
-{
-    m_DirtyCount = 0;
-    ++m_Generation;
-}
-
-// Returns the requested value even when a later device write fails.
-// RP8: FRp8RenderStateCache::GetPending
-unsigned long Rp9RenderStateCache::GetPending(unsigned int stateID) const
-{
-    return m_Entries[stateID].pending;
-}
-
-// RP8: FRp8RenderStateCache::Apply. StateId is a D3D8 number; the device receives its D3D9
-// translation (Rp9SendRenderState), the cache keeps the D3D8 value.
-HRESULT Rp9RenderStateCache::Apply(IDirect3DDevice9* device, unsigned int stateID,
-                                    unsigned long value)
-{
-    const HRESULT hr = Rp9SendRenderState(device, stateID, value, m_DepthBiasZBits);
-    if (SUCCEEDED(hr))
-    {
-        m_Entries[stateID].pending = value;
-        m_Entries[stateID].cached = value;
-    }
-    return hr;
-}
-
-static bool g_RsQueueOverflowReported = false;
-
-// Disabled states ignore requests; the result indicates membership in this generation.
-// RP8: FRp8RenderStateCache::MarkDirty
-bool Rp9RenderStateCache::MarkDirty(unsigned int stateID, unsigned long value)
-{
-    Rp9RenderStateEntry& entry = m_Entries[stateID];
-    if (entry.enabled == 0)
-        return entry.generation == m_Generation;
-
-    if (entry.generation != m_Generation && entry.cached != value)
-    {
-        if (m_DirtyCount < STATE_COUNT)
-        {
-            m_DirtyStates[m_DirtyCount] = stateID;
-            ++m_DirtyCount;
-            entry.generation = m_Generation;
-        }
-        else if (!g_RsQueueOverflowReported)
-        {
-            g_RsQueueOverflowReported = true;
-            Rp9Fdump(FDUMP_ERROR, 0x41, "ERROR",
-                     "critical error: too many renderstate requests", g_SrcStateCache);
-        }
-    }
-    entry.pending = value;
-    return entry.generation == m_Generation;
-}
-
-// RP8: FRp8RenderStateCache::Flush
-void Rp9RenderStateCache::Flush(IDirect3DDevice9* device)
-{
-    for (unsigned long index = 0; index < m_DirtyCount; ++index)
-    {
-        const unsigned long stateID = m_DirtyStates[index];
-        const Rp9RenderStateEntry& entry = m_Entries[stateID];
-        if (entry.pending != entry.cached)
-            Apply(device, stateID, entry.pending);
-    }
-    ResetGeneration();
-}
-
-// RP8: FRp8TransformCache::Commit
-void Rp9TransformCache::Commit(IDirect3DDevice9* device, D3DTRANSFORMSTATETYPE type)
-{
-    if (m_Committed != 0)
-        return;
-    m_ApplyMarker = 0;
-    m_Committed = 1;
-    const HRESULT hr = device->SetTransform(type, reinterpret_cast<const D3DMATRIX*>(m_Values));
-    m_Committed = hr >= 0 ? 1 : 0;
-}
-
 // Flush deferred states, stream bindings, projection/view/world transforms, then lights.
 // RP8: FDirectX8::FlushDrawState
 void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
@@ -2085,50 +1602,9 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
     m_LightManager.Flush(device);
 }
 
-// RP8: FRp8DeviceStateCaches::ReadTextureStageState
-unsigned long Rp9DeviceStateCaches::ReadTextureStageState(IDirect3DDevice9* device,
-                                                         unsigned long stage,
-                                                         unsigned long type)
-{
-    Rp9TextureStageState& entry = m_TextureStates[stage][type];
-    if (entry.valid != 0)
-        return entry.value;
-
-    const HRESULT hr = Rp9GetStageState(device, stage, type, &entry.value);
-    entry.valid = hr >= 0 ? 1 : 0;
-    if (entry.valid == 0)
-        entry.value = 0;
-    return entry.value;
-}
-
-// RP8: FRp8StreamCache::Reset
-void Rp9StreamCache::Reset()
-{
-    m_Fvf = 0;
-    m_VertexBuffer = nullptr;
-    m_IndexBuffer = nullptr;
-    m_BaseVertex = 0xFFFFFFFF;
-    memset(&m_Flags, 0, sizeof(m_Flags));
-}
-
-// FUN_06d1bc60 (thiscall on the VB node). Every caller passes a live node.
-// RP8: FRp8Vb::ReleaseGPU
-void Rp9VB::ReleaseGPU()
-{
-    if (m_GPU == nullptr)
-        return;
-    if (m_Locked != 0)
-    {
-        m_Locked = 0;
-        m_GPU->Unlock();
-    }
-    m_GPU->Release();
-    m_GPU = nullptr;
-}
-
 // The same release block, inlined for index buffers in destroy_buffers, destroy_ib and
 // resize_ib.
-static void ReleaseIBGPU(Rp9IB* wrapper)
+void ReleaseIBGPU(Rp9IB* wrapper)
 {
     if (wrapper->m_GPU == nullptr)
         return;
@@ -2139,112 +1615,6 @@ static void ReleaseIBGPU(Rp9IB* wrapper)
     }
     wrapper->m_GPU->Release();
     wrapper->m_GPU = nullptr;
-}
-
-// FUN_06d19aa0 (VC6 map insert) of the pair {Fvf, FUN_06d1b480(0x200)}: the pool entry for
-// Fvf, a fresh {Flags 0x200|8, everything else 0} node when there is none. (Retail's
-// temporary leaves +0x1C uninitialized; every grow zeroes it before use.)
-// RP8: FDirectX8::FindOrInsertPoolVB
-Rp9VB* CDirectX9::FindOrInsertPoolVB(unsigned int fvf)
-{
-    Rp9VB fresh = {};
-    fresh.m_Flags = VB_POOL_USAGE;
-    std::pair<std::map<unsigned long, Rp9VB>::iterator, bool> inserted =
-        m_VBPool.insert(std::pair<const unsigned long, Rp9VB>(fvf, fresh));
-    return &inserted.first->second;
-}
-
-// Grow the pooled buffer in blocks of 0x400 vertices.
-// RP8: FDirectX8::GrowPoolVB
-void CDirectX9::GrowPoolVB(Rp9VB* wrapper, unsigned int fvf, unsigned int count)
-{
-    if (wrapper->m_GPU != nullptr && wrapper->m_Count >= count)
-        return;
-    m_VBPoolBytes -= FvfStride(wrapper->m_Fvf) * wrapper->m_Count;
-    unsigned int newCount = wrapper->m_Count;
-    if (newCount == 0)
-        newCount = 0x400;
-    if (newCount < count)
-        newCount = count + 0x3FF;
-    newCount = (newCount >> 10) << 10;
-    wrapper->ReleaseGPU();
-    wrapper->m_Fvf = fvf;
-    wrapper->m_Count = newCount;
-    wrapper->m_Used = 0;
-    wrapper->m_LockStartVertex = 0;
-    m_Device->CreateVertexBuffer(FvfStride(wrapper->m_Fvf) * wrapper->m_Count, wrapper->m_Flags, fvf,
-                                D3DPOOL_DEFAULT, &wrapper->m_GPU, nullptr);
-    m_VBPoolBytes += FvfStride(wrapper->m_Fvf) * wrapper->m_Count;
-    if (wrapper == m_StreamCache.m_VertexBuffer)
-        SelectVB(nullptr);
-}
-
-// The destructor's FUN_06d1a780 over the pool: every node's value goes through
-// FUN_06d1bc60 before the node is freed.
-// RP8: FDirectX8::ReleasePoolVbs
-void CDirectX9::ReleasePoolVbs()
-{
-    std::map<unsigned long, Rp9VB>& pool = m_VBPool;
-    for (std::map<unsigned long, Rp9VB>::iterator it = pool.begin(); it != pool.end(); ++it)
-        it->second.ReleaseGPU();
-    pool.clear();
-}
-
-// RP8: FRp8StreamCache::SelectVertexStream
-void Rp9StreamCache::SelectVertexStream(Rp9VB* buffer, unsigned long inFvf)
-{
-    if (buffer != m_VertexBuffer || inFvf != m_Fvf)
-    {
-        m_Flags.dirty = (unsigned char)(m_Flags.dirty | STREAM_DIRTY_VERTEX_SOURCE);
-        m_VertexBuffer = buffer;
-        m_Fvf = inFvf;
-    }
-}
-
-// RP8: FRp8StreamCache::SelectIndices
-void Rp9StreamCache::SelectIndices(Rp9IB* buffer, unsigned int inBaseVertex)
-{
-    if (buffer != m_IndexBuffer || inBaseVertex != m_BaseVertex)
-    {
-        m_Flags.dirty = (unsigned char)(m_Flags.dirty | STREAM_DIRTY_INDICES);
-        m_IndexBuffer = buffer;
-        m_BaseVertex = inBaseVertex;
-    }
-}
-
-// Ring-buffer offsets count 16-bit indices; OutBits is required.
-// RP8: FRp8Ib::LockRange
-HRESULT Rp9IB::LockRange(unsigned int start, unsigned int count, void** outBits,
-                           unsigned int* outStart, unsigned char sysLock)
-{
-    if (m_GPU == nullptr)
-        return E_FAIL;
-    if (count > m_Capacity)
-        return E_FAIL;
-    unsigned long lockFlags = sysLock != 0 ? 0ul : D3DLOCK_NOSYSLOCK;
-    if ((m_Flags & D3DUSAGE_DYNAMIC) != 0)
-    {
-        if (m_Cursor + count > m_Capacity)
-        {
-            lockFlags |= D3DLOCK_DISCARD;
-            m_Cursor = 0;
-            start = 0;
-        }
-        else
-        {
-            lockFlags |= D3DLOCK_NOOVERWRITE;
-            start = m_Cursor;
-        }
-    }
-    const HRESULT hr = m_GPU->Lock(start * 2, count * 2, &m_LockedBits, lockFlags);
-    if (hr < 0)
-        return hr;
-
-    if (outStart != nullptr)
-        *outStart = start;
-    *outBits = m_LockedBits;
-    m_Cursor = start + count;
-    return hr;
 }
 
 // RP8: FDirectX8::PrimCountFromVerts (D3DPRIMITIVETYPE values are the same in D3D9)
@@ -2297,15 +1667,6 @@ bool CDirectX9::PipelineStateWords(int id, unsigned long** outValue,
     return true;
 }
 
-// RP8: ResolveIBHandle (a free function there: Handle==-1 -> IbThis + 0x140 = object +0x14C,
-// the inline scratch node).
-Rp9IB* CDirectX9::ResolveIBHandle(void* handle)
-{
-    if (handle == (void*)((intptr_t)(-1)))
-        return &m_ScratchIB;
-    return static_cast<Rp9IB*>(handle);
-}
-
 // RP8: FDirectX8::PipelineStateValue
 int CDirectX9::PipelineStateValue(int id)
 {
@@ -2317,43 +1678,6 @@ int CDirectX9::PipelineStateValue(int id)
 unsigned long CDirectX9::StageCount()
 {
     return m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE].value;
-}
-
-// RP8: FRp8TransformCache::StoreAffine
-void Rp9TransformCache::StoreAffine(const Transform* xform)
-{
-    m_Values[0] = xform->rotation.e[0][0];
-    m_Values[4] = xform->rotation.e[0][1];
-    m_Values[8] = xform->rotation.e[0][2];
-    m_Values[1] = xform->rotation.e[1][0];
-    m_Values[5] = xform->rotation.e[1][1];
-    m_Values[9] = xform->rotation.e[1][2];
-    m_Values[2] = xform->rotation.e[2][0];
-    m_Values[6] = xform->rotation.e[2][1];
-    m_Values[10] = xform->rotation.e[2][2];
-    m_Values[12] = xform->translation.x;
-    m_Values[13] = xform->translation.y;
-    m_Values[14] = xform->translation.z;
-    m_Values[3] = 0.0f;
-    m_Values[7] = 0.0f;
-    m_Values[11] = 0.0f;
-    m_Values[15] = 1.0f;
-    m_Committed = 0;
-}
-
-// RP8: FRp8TransformCache::LoadAffine
-void Rp9TransformCache::LoadAffine(Transform* out) const
-{
-    out->rotation.e[0][0] = m_Values[0];
-    out->rotation.e[0][1] = m_Values[4];
-    out->rotation.e[0][2] = m_Values[8];
-    out->rotation.e[1][0] = m_Values[1];
-    out->rotation.e[1][1] = m_Values[5];
-    out->rotation.e[1][2] = m_Values[9];
-    out->rotation.e[2][0] = m_Values[2];
-    out->rotation.e[2][1] = m_Values[6];
-    out->rotation.e[2][2] = m_Values[10];
-    out->translation = {m_Values[12], m_Values[13], m_Values[14]};
 }
 
 // DAT_06d70540: rp8.dll's lazily created 3DMathEngine. Every user (FUN_06d15e60, FUN_06d15ec0,
@@ -2402,49 +1726,6 @@ void CDirectX9::MulZFlip12(Transform* out, const Transform* in)
     Transform product;
     Rp9MathEngine()->MulTransform(product, zFlip, *in);
     *out = product;
-}
-
-// RP8: FRp8TransformCache::StoreTransposed
-void Rp9TransformCache::StoreTransposed(const float* m16)
-{
-    m_Values[0] = m16[0];
-    m_Values[4] = m16[1];
-    m_Values[8] = m16[2];
-    m_Values[12] = m16[3];
-    m_Values[1] = m16[4];
-    m_Values[5] = m16[5];
-    m_Values[9] = m16[6];
-    m_Values[13] = m16[7];
-    m_Values[2] = m16[8];
-    m_Values[6] = m16[9];
-    m_Values[10] = m16[10];
-    m_Values[14] = m16[11];
-    m_Values[3] = m16[12];
-    m_Values[7] = m16[13];
-    m_Values[11] = m16[14];
-    m_Values[15] = m16[15];
-    m_Committed = 0;
-}
-
-// RP8: FRp8TransformCache::LoadTransposed
-void Rp9TransformCache::LoadTransposed(float* out16) const
-{
-    out16[0] = m_Values[0];
-    out16[1] = m_Values[4];
-    out16[2] = m_Values[8];
-    out16[3] = m_Values[12];
-    out16[4] = m_Values[1];
-    out16[5] = m_Values[5];
-    out16[6] = m_Values[9];
-    out16[7] = m_Values[13];
-    out16[8] = m_Values[2];
-    out16[9] = m_Values[6];
-    out16[10] = m_Values[10];
-    out16[11] = m_Values[14];
-    out16[12] = m_Values[3];
-    out16[13] = m_Values[7];
-    out16[14] = m_Values[11];
-    out16[15] = m_Values[15];
 }
 
 // Apply View, World and Projection in order; keep each flip selector independent.
@@ -3457,6 +2738,7 @@ Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, void* outM
     memcpy(outMode, m_ModeBlob, sizeof(m_ModeBlob));
     return (Genresult)(m_AdapterIndex);
 }
+
 // RP8: FDirectX8::LockBuffer
 Genresult DACOM_API CDirectX9::LockBuffer(void* out)
 {
@@ -3583,6 +2865,7 @@ Genresult DACOM_API CDirectX9::LockBuffer(void* out)
     }
     return (Genresult)(hr);
 }
+
 // RP8: FDirectX8::UnlockBuffer
 Genresult DACOM_API CDirectX9::UnlockBuffer()
 {
@@ -3601,6 +2884,7 @@ Genresult DACOM_API CDirectX9::UnlockBuffer()
     m_LockBufferSurf = nullptr;
     return GR_OK;
 }
+
 // RP8: FDirectX8::GetBufferInterface
 Genresult DACOM_API CDirectX9::GetBufferInterface(void* /*Out*/, void* /*Unused*/)
 {
@@ -3613,6 +2897,7 @@ Genresult DACOM_API CDirectX9::GetBufferInterface(void* /*Out*/, void* /*Unused*
     }
     return (Genresult)(0xFFFFFFF9);
 }
+
 // RP8: FDirectX8::GetDeviceStats
 Genresult DACOM_API CDirectX9::GetDeviceStats(void* /*Out*/)
 {
@@ -3625,6 +2910,7 @@ Genresult DACOM_API CDirectX9::GetDeviceStats(void* /*Out*/)
     }
     return (Genresult)(0xFFFFFFF9);
 }
+
 // RP8: FDirectX8::SetViewportRect
 Genresult DACOM_API CDirectX9::SetViewportRect(int x, int y, int w, int h)
 {
@@ -3651,6 +2937,7 @@ Genresult DACOM_API CDirectX9::SetViewportRect(int x, int y, int w, int h)
         FdumpHr("set_viewport: %s", hr, 2606);
     return (Genresult)(hr);
 }
+
 // RP8: FDirectX8::GetViewportRect
 Genresult DACOM_API CDirectX9::GetViewportRect(int* outX, int* outY, int* outW, int* outH)
 {
@@ -3677,6 +2964,7 @@ Genresult DACOM_API CDirectX9::GetViewportRect(int* outX, int* outY, int* outW, 
     *outH = (int)(m_ViewportCache.Height);
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetDepthRange
 Genresult DACOM_API CDirectX9::SetDepthRange(float minZ, float maxZ)
 {
@@ -3694,6 +2982,7 @@ Genresult DACOM_API CDirectX9::SetDepthRange(float minZ, float maxZ)
         m_DepthRangeValid = 1;
     return GR_OK;
 }
+
 // RP8: FDirectX8::GetDepthRange
 Genresult DACOM_API CDirectX9::GetDepthRange(float* outMinZ, float* outMaxZ)
 {
@@ -3714,6 +3003,7 @@ Genresult DACOM_API CDirectX9::GetDepthRange(float* outMinZ, float* outMaxZ)
     *outMaxZ = m_ViewportCache.MaxZ;
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetWindow
 Genresult DACOM_API CDirectX9::SetWindow(HWND hwnd, int x, int y, int w, int h)
 {
@@ -3756,6 +3046,7 @@ Genresult DACOM_API CDirectX9::GetWindow(HWND* outHwnd, int* outLeft, int* outRi
     *outH = rect.bottom - rect.top;
     return GR_OK;
 }
+
 // The matrix accessors below all inline FUN_06d172f0 / its unpack twin with a constant
 // "commit" argument of 0, so FUN_06d17290 never runs: a setter only writes the store and clears
 // its dirty byte (+0x40); FUN_06d04138 (FlushDrawState) sends it at draw time. None of them
@@ -3771,6 +3062,7 @@ Genresult DACOM_API CDirectX9::SetWorld(const Transform* m12)
     m_Transforms.world.StoreAffine(m12);
     return GR_OK;
 }
+
 // RP8: FDirectX8::GetWorld
 Genresult DACOM_API CDirectX9::GetWorld(Transform* out12)
 {
@@ -3782,6 +3074,7 @@ Genresult DACOM_API CDirectX9::GetWorld(Transform* out12)
     m_Transforms.world.LoadAffine(out12);
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetView
 Genresult DACOM_API CDirectX9::SetView(const Transform* m12)
 {
@@ -3795,6 +3088,7 @@ Genresult DACOM_API CDirectX9::SetView(const Transform* m12)
     m_Transforms.view.StoreAffine(&flipped);
     return GR_OK;
 }
+
 // RP8: FDirectX8::GetView
 Genresult DACOM_API CDirectX9::GetView(Transform* out12)
 {
@@ -3809,6 +3103,7 @@ Genresult DACOM_API CDirectX9::GetView(Transform* out12)
     MulZFlip12(out12, &stored);
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetModelview
 Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
 {
@@ -3850,6 +3145,7 @@ Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
     m_Transforms.view.m_ApplyMarker = 1;
     return GR_OK;
 }
+
 // RP8: FDirectX8::GetModelview
 Genresult DACOM_API CDirectX9::GetModelview(Transform* out12)
 {
@@ -3877,6 +3173,7 @@ Genresult DACOM_API CDirectX9::GetModelview(Transform* out12)
     *out12 = modelview;
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetProjection
 Genresult DACOM_API CDirectX9::SetProjection(const float* m16)
 {
@@ -3889,6 +3186,7 @@ Genresult DACOM_API CDirectX9::SetProjection(const float* m16)
     m_Transforms.projection.StoreTransposed(m16);
     return GR_OK;
 }
+
 // RP8: FDirectX8::GetProjection
 Genresult DACOM_API CDirectX9::GetProjection(float* out16)
 {
@@ -3900,6 +3198,7 @@ Genresult DACOM_API CDirectX9::GetProjection(float* out16)
     m_Transforms.projection.LoadTransposed(out16);
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetLookat
 Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, float atX, float atY,
                                          float atZ, float upX, float upY, float upZ)
@@ -3989,6 +3288,7 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
     }
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetOrtho
 Genresult DACOM_API CDirectX9::SetOrtho(float left, float right, float bottom, float top,
                                         float nearPlane, float farPlane)
@@ -4014,6 +3314,7 @@ Genresult DACOM_API CDirectX9::SetOrtho(float left, float right, float bottom, f
     m_Transforms.projection.m_Committed = 0;
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetPerspective
 Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float nearPlane,
                                               float farPlane)
@@ -4048,6 +3349,7 @@ Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float 
     m_Transforms.projection.m_Committed = 0;
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetLight (D3DLIGHT8 = D3DLIGHT9 layout)
 Genresult DACOM_API CDirectX9::SetLight(void* handle, const D3DLIGHT8* light)
 {
@@ -4066,6 +3368,7 @@ Genresult DACOM_API CDirectX9::SetLight(void* handle, const D3DLIGHT8* light)
         FdumpHr("set_light: %s", hr, 0xb96);
     return (Genresult)hr;
 }
+
 // RP8: FDirectX8::DestroyLight
 Genresult DACOM_API CDirectX9::DestroyLight(void* handle)
 {
@@ -4081,6 +3384,7 @@ Genresult DACOM_API CDirectX9::DestroyLight(void* handle)
     m_LightManager.Remove(key);
     return GR_OK;
 }
+
 // RP8: FDirectX8::GetLight
 Genresult DACOM_API CDirectX9::GetLight(void* handle, D3DLIGHT8* outLight)
 {
@@ -4093,6 +3397,7 @@ Genresult DACOM_API CDirectX9::GetLight(void* handle, D3DLIGHT8* outLight)
         m_Device->GetLight((DWORD)((uintptr_t)handle),
                           outLight));
 }
+
 // RP8: FDirectX8::SetLightEnable
 Genresult DACOM_API CDirectX9::SetLightEnable(void* handle, int enable)
 {
@@ -4105,6 +3410,7 @@ Genresult DACOM_API CDirectX9::SetLightEnable(void* handle, int enable)
                    enable);
     return GR_OK;
 }
+
 // RP8: FDirectX8::GetLightEnable
 Genresult DACOM_API CDirectX9::GetLightEnable(void* handle, int* outEnable)
 {
@@ -4117,6 +3423,7 @@ Genresult DACOM_API CDirectX9::GetLightEnable(void* handle, int* outEnable)
                                 (unsigned long)(uintptr_t)handle);
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetMaterial (D3DMATERIAL8 = D3DMATERIAL9 layout)
 Genresult DACOM_API CDirectX9::SetMaterial(const D3DMATERIAL8* material)
 {
@@ -4130,6 +3437,7 @@ Genresult DACOM_API CDirectX9::SetMaterial(const D3DMATERIAL8* material)
         FdumpHr("set_material: %s", hr, 3024);
     return (Genresult)hr;
 }
+
 // RP8: FDirectX8::GetMaterial
 Genresult DACOM_API CDirectX9::GetMaterial(D3DMATERIAL8* material)
 {
@@ -4143,425 +3451,7 @@ Genresult DACOM_API CDirectX9::GetMaterial(D3DMATERIAL8* material)
         FdumpHr("get_material: %s", hr, 3039);
     return (Genresult)hr;
 }
-// RP8: FDirectX8::CreateTexture
-Genresult DACOM_API CDirectX9::CreateTexture(int width, int height, unsigned int* format,
-                                             unsigned int levels, unsigned int flags,
-                                             void** outHandle)
-{
-    // FUN_06d0d628 tests the device first; nothing is written to OutHandle.
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3099, "WARNING", "create_texture() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // flags & 1 -> 0xFFFFFFFE (nothing written).
-    if ((flags & 1) != 0)
-        return GR_INVALID_PARMS;
-    unsigned int winningFormat = PfIndex(0);
-    // TEXTURE_SQUARE_ONLY through the vtable; the result is not checked. Square-only and
-    // W != H -> both become the larger (signed compare).
-    unsigned long squareOnly = 0;
-    QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_SQUARE_ONLY, &squareOnly);
-    if (width != height && squareOnly != 0)
-    {
-        if (width > height)
-            height = width;
-        else
-            width = height;
-    }
-    // Try candidates in catalog order; keep the selected format and mip-chain policy.
-    bool found = CheckTextureFormat(*format, 0, D3DRTYPE_TEXTURE);
-    if (found)
-    {
-        winningFormat = *format;
-    }
-    else if (FormatClassKeyFromPfID(*format) != 0)
-    {
-        FormatClassNode* node = FindFormatClass(FormatClassKeyFromPfID(*format));
-        if (node != nullptr)
-        {
-            for (unsigned int index = 0; index < node->count; ++index)
-            {
-                if (CheckTextureFormat(node->values[index], 0, D3DRTYPE_TEXTURE))
-                {
-                    found = true;
-                    winningFormat = node->values[index];
-                    break;
-                }
-            }
-        }
-    }
-    // Nothing usable -> NOTICE (the text ends in '\n').
-    if (!found)
-    {
-        Rp9Fdump(FDUMP_NOTICE, 0xc67, "NOTICE",
-                 "DX8RP: create_texture: cannot find suitable texture format.\n");
-        return GR_GENERIC;
-    }
-    // *OutHandle is written either way; the handle is operator new(8) {texture, 0}.
-    IDirect3DTexture9* texture = nullptr;
-    const HRESULT hr = m_Device->CreateTexture((UINT)(width), (UINT)(height),
-                                              levels, 0,
-                                              (D3DFORMAT)(PfToD3d(winningFormat)),
-                                              D3DPOOL_MANAGED, &texture, nullptr);
-    if (hr < 0)
-        FdumpHr("create_texture: %s", hr, 0xc87);
-    Rp9TextureHandle* handle = nullptr;
-    if (texture != nullptr)
-    {
-        handle = new Rp9TextureHandle;
-        handle->texture = texture;
-        handle->extra = 0;
-    }
-    *outHandle = handle;
-    return (Genresult)(hr);
-}
-// RP8: FDirectX8::DestroyTexture
-Genresult DACOM_API CDirectX9::DestroyTexture(void* handle)
-{
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3217, "WARNING", "destroy_texture() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    // FUN_06d0d997: an invalid handle/texture is reported and teardown carries on; the
-    // stage-unbind loop runs only for a live texture.
-    if (wrapper == nullptr || wrapper->texture == nullptr)
-        Rp9Fdump(FDUMP_WARNING, 0xc95, "WARNING", "destroy_texture: invalid texture\n");
-    if (wrapper != nullptr && wrapper->texture != nullptr)
-        UnbindTextureHandle(wrapper);
-    if (wrapper == nullptr)
-        return GR_OK;
 
-    // The handle's scalar deleting destructor, then operator delete.
-    if (wrapper->texture != nullptr)
-    {
-        wrapper->texture->Release();
-        wrapper->texture = nullptr;
-    }
-    delete wrapper;
-    return GR_OK;
-}
-// RP8: FDirectX8::IsTexture
-Genresult DACOM_API CDirectX9::IsTexture(void* a)
-{
-    const Genresult ready = NeedDeviceLifetime(
-        "is_texture() called outside of device lifetime", 3232);
-    if (ready != GR_OK)
-        return ready;
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(a);
-    if (wrapper == nullptr || wrapper->texture == nullptr)
-        return GR_GENERIC;
-    return GR_OK;
-}
-// RP8: FDirectX8::LockTexture
-Genresult DACOM_API CDirectX9::LockTexture(void* a, int level, unsigned long* c)
-{
-    void* handle = a;
-    unsigned long* out = (unsigned long*)(c);
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3244, "WARNING", "lock_texture() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // FUN_06d0dce3.
-    if (handle == nullptr)
-        return GR_INVALID_PARMS;
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    D3DSURFACE_DESC desc;
-    if (!TextureGetDesc(wrapper, (UINT)(level), &desc))
-        return GR_GENERIC;
-    IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)(level), &surface);
-    if (hr < 0)
-    {
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
-        return GR_GENERIC;
-    }
-    // USE_SYSLOCK ? 0 : D3DLOCK_NOSYSLOCK.
-    const unsigned long lockFlags = ((m_SwapFlags >> 1) & 1) != 0 ? 0ul : D3DLOCK_NOSYSLOCK;
-    D3DLOCKED_RECT locked;
-    hr = surface->LockRect(&locked, nullptr, lockFlags);
-    if (hr < 0)
-        FdumpHr("lock_texture: %s", hr, 3272);
-    // Out is written whatever the lock returned.
-    out[4] = PfIndex((unsigned int)(desc.Format));
-    out[0] = desc.Width;
-    out[1] = desc.Height;
-    out[2] = (unsigned long)(locked.Pitch);
-    out[3] = (unsigned long)(locked.pBits);
-    surface->Release();
-    surface = nullptr;
-    return (Genresult)(hr);
-}
-// RP8: FDirectX8::UnlockTexture
-Genresult DACOM_API CDirectX9::UnlockTexture(void* a, int level)
-{
-    void* handle = a;
-    if (m_Device == nullptr)
-    {
-        // FUN_06d0e1af (unlock_texture) reuses lock_texture's message verbatim.
-        Rp9Fdump(FDUMP_WARNING, 3286, "WARNING", "lock_texture() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // FUN_06d0e1af.
-    if (handle == nullptr)
-        return GR_INVALID_PARMS;
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)(level), &surface);
-    if (hr < 0)
-    {
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
-        return GR_GENERIC;
-    }
-    hr = surface->UnlockRect();
-    surface->Release();
-    surface = nullptr;
-    return (Genresult)(hr);
-}
-// RP8: FDirectX8::GetTextureFormat
-Genresult DACOM_API CDirectX9::GetTextureFormat(void* handle, int* outFormat)
-{
-    // FUN_06d0e3d9. A null handle returns -2 without a dump.
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0xce9, "WARNING",
-                 "get_texture_format() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    if (wrapper == nullptr)
-        return GR_INVALID_PARMS;
-    if (wrapper->texture == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0xcf5, "WARNING", "get_texture_format: invalid texture\n");
-        return GR_GENERIC;
-    }
-    // A handle tagged neither 0 nor 1 reports success with the descriptor untouched: retail
-    // then converts stack garbage; the port's descriptor starts zeroed.
-    D3DSURFACE_DESC desc;
-    memset(&desc, 0, sizeof(desc));
-    if (!TextureGetDesc(wrapper, 0, &desc))
-        return GR_GENERIC;
-    *outFormat = (int)(PfIndex((unsigned int)(desc.Format)));
-    return GR_OK;
-}
-// RP8: FDirectX8::GetTextureDim
-Genresult DACOM_API CDirectX9::GetTextureDim(void* handle, unsigned int* outW, unsigned int* outH,
-                                             int* outLevels)
-{
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0xd01, "WARNING", "get_texture_dim() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    if (wrapper == nullptr || wrapper->texture == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0xd09, "WARNING", "set_texture_dim: invalid texture\n");
-        return GR_GENERIC;
-    }
-    // Retail leaves the descriptor as stack garbage when get_desc fails or the tag is neither
-    // 0 nor 1; the port's starts zeroed.
-    D3DSURFACE_DESC desc;
-    memset(&desc, 0, sizeof(desc));
-    TextureGetDesc(wrapper, 0, &desc);
-    *outW = desc.Width;
-    *outH = desc.Height;
-    if (wrapper->extra == 0)
-        *outLevels = (int)(wrapper->texture->GetLevelCount());
-    else if (wrapper->extra == 1)
-        *outLevels = 6;
-    return GR_OK;
-}
-// RP8: FDirectX8::GetTextureInterface
-Genresult DACOM_API CDirectX9::GetTextureInterface(void* /*A*/, void* /*UnusedA*/, void* /*UnusedB*/)
-{
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3349, "WARNING",
-                 "get_texture_interface() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    return (Genresult)(0xFFFFFFF9);
-}
-// RP8: FDirectX8::SetTextureLevelData (D3DX 8.1 -> Rp9LoadSurfaceFromMemory of Image.cpp)
-Genresult DACOM_API CDirectX9::SetTextureLevelData(void* handle, int level, int srcW, int srcH,
-                                                   unsigned int pitch, unsigned int* srcFormat,
-                                                   const void* pixels, void* /*A*/, void* palette)
-{
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3358, "WARNING",
-                 "set_texture_level_data() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // FUN_06d0ea78. The eighth argument is never read. The texts keep retail's leading space
-    // and 'passsed' spelling.
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    if (wrapper == nullptr || wrapper->texture == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3363, "WARNING",
-                 " set_texture_level_data: invalid texture handle passsed");
-        return GR_INVALID_PARMS;
-    }
-    // The SrcFormat pointer is not tested.
-    if (*srcFormat == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3369, "WARNING",
-                 " set_texture_level_data: invalid src format passed");
-        return GR_INVALID_PARMS;
-    }
-    UnbindTextureHandle(wrapper);
-    // A non-zero level with TEXTURE_LOD (pipeline state 2, +0x36c) off -> 0.
-    if (level != 0 && PipelineStateValue(Render::PIPELINE_STATE_TEXTURE_LOD) == 0)
-        return GR_OK;
-    // FUN_06d1b1c0 = get_desc of level 0 (its format result is never used).
-    D3DSURFACE_DESC level0Desc;
-    if (!TextureGetDesc(wrapper, 0, &level0Desc))
-        return GR_GENERIC;
-    IDirect3DSurface9* surface = nullptr;
-    HRESULT hr = TextureGetSubSurface(wrapper, (UINT)(level), &surface);
-    if (hr < 0)
-    {
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
-        return GR_GENERIC;
-    }
-    // Retail reports a GetDesc failure here as 'get_texture_dim'.
-    RECT srcRect;
-    SetRect(&srcRect, 0, 0, srcW, srcH);
-    DWORD filter = D3DX_FILTER_NONE;
-    D3DSURFACE_DESC desc;
-    hr = surface->GetDesc(&desc);
-    if (hr < 0)
-    {
-        FdumpHr("get_texture_dim: %s", hr, 3419);
-        surface->Release();
-        surface = nullptr;
-        return (Genresult)(hr);
-    }
-    // A size mismatch switches the filter to D3DX_FILTER_TRIANGLE.
-    if (desc.Width != (UINT)(srcW) || desc.Height != (UINT)(srcH))
-        filter = D3DX_FILTER_TRIANGLE;
-    // An RGB palette (3 bytes/entry) becomes 256 PALETTEENTRY with flags 0xff.
-    PALETTEENTRY paletteEntries[256];
-    const PALETTEENTRY* srcPalette = nullptr;
-    if (palette != nullptr)
-    {
-        srcPalette = paletteEntries;
-        const unsigned char* paletteBytes = (const unsigned char*)(palette);
-        for (int index = 0; index < 0x100; ++index)
-        {
-            paletteEntries[index].peRed = paletteBytes[index * 3];
-            paletteEntries[index].peGreen = paletteBytes[index * 3 + 1];
-            paletteEntries[index].peBlue = paletteBytes[index * 3 + 2];
-            paletteEntries[index].peFlags = 0xFF;
-        }
-    }
-    // D3DXLoadSurfaceFromMemory (statically linked in retail: FUN_06d2f6ee).
-    hr = Rp9LoadSurfaceFromMemory(surface, nullptr, nullptr, pixels,
-                                  (D3DFORMAT)(PfToD3d(*srcFormat)), pitch,
-                                  srcPalette, &srcRect, filter, 0);
-    if (hr < 0)
-        FdumpHr("set_texture_level_data: %s", hr, 3454);
-    surface->Release();
-    surface = nullptr;
-    return (Genresult)(hr);
-}
-// Blit through temporary surfaces; preserve release order on every failure.
-// RP8: FDirectX8::BlitTexture (D3DX 8.1 -> Rp9LoadSurfaceFromSurface of Image.cpp)
-Genresult DACOM_API CDirectX9::BlitTexture(void* dstHandle, int dstLevel, void* srcHandle, int srcLevel)
-{
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3463, "WARNING", "blit_texture() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // A null handle (or texture) reports retail's set_texture_level_data text.
-    Rp9TextureHandle* dstWrapper = static_cast<Rp9TextureHandle*>(dstHandle);
-    if (dstWrapper == nullptr || dstWrapper->texture == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3468, "WARNING",
-                 " set_texture_level_data: invalid texture handle passsed");
-        return GR_INVALID_PARMS;
-    }
-    Rp9TextureHandle* srcWrapper = static_cast<Rp9TextureHandle*>(srcHandle);
-    if (srcWrapper == nullptr || srcWrapper->texture == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3475, "WARNING",
-                 " set_texture_level_data: invalid texture handle passsed");
-        return GR_INVALID_PARMS;
-    }
-    IDirect3DSurface9* dstSurf = nullptr;
-    HRESULT hr = TextureGetSubSurface(dstWrapper, (UINT)(dstLevel), &dstSurf);
-    if (hr < 0)
-    {
-        if (dstSurf != nullptr)
-        {
-            dstSurf->Release();
-            dstSurf = nullptr;
-        }
-        return GR_GENERIC;
-    }
-    // A source failure releases both (FUN_06d167a0 on the source).
-    IDirect3DSurface9* srcSurf = nullptr;
-    hr = TextureGetSubSurface(srcWrapper, (UINT)(srcLevel), &srcSurf);
-    if (hr < 0)
-    {
-        if (srcSurf != nullptr)
-        {
-            srcSurf->Release();
-            srcSurf = nullptr;
-        }
-        dstSurf->Release();
-        dstSurf = nullptr;
-        return GR_GENERIC;
-    }
-    // D3DXLoadSurfaceFromSurface (FUN_06d2fd77); no text on failure.
-    hr = Rp9LoadSurfaceFromSurface(dstSurf, nullptr, nullptr, srcSurf, nullptr, nullptr,
-                                   D3DX_FILTER_POINT, 0);
-    srcSurf->Release();
-    srcSurf = nullptr;
-    dstSurf->Release();
-    dstSurf = nullptr;
-    return (Genresult)(hr);
-}
-// RP8: FDirectX8::SetRenderTarget (unsupported there too; no device call)
-Genresult DACOM_API CDirectX9::SetRenderTarget(void* /*A*/, void* /*UnusedA*/, void* /*UnusedB*/)
-{
-    if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3508, "WARNING",
-                 "set_render_target() called outside of create_buffers/destroy_buffers");
-        return GR_GENERIC;
-    }
-    return (Genresult)(0xFFFFFFF9);
-}
-// RP8: FDirectX8::GetRenderTarget
-Genresult DACOM_API CDirectX9::GetRenderTarget(void* /*A*/)
-{
-    if ((m_DeviceReady & DEVICE_READY_BUFFERS) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, 3512, "WARNING",
-                 "get_render_target() called outside of create_buffers/destroy_buffers");
-        return GR_GENERIC;
-    }
-    return (Genresult)(0xFFFFFFF9);
-}
 // RP8: FDirectX8::ResetRenderStatesToDefaults
 Genresult DACOM_API CDirectX9::ResetRenderStatesToDefaults()
 {
@@ -4575,6 +3465,7 @@ Genresult DACOM_API CDirectX9::ResetRenderStatesToDefaults()
     ApplyDefaultTextureStages();
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetRenderState. State is a D3D8 D3DRENDERSTATETYPE number (the public
 // interface's language); the cache stays in D3D8 numbering and the flush translates.
 Genresult DACOM_API CDirectX9::SetRenderState(D3DRENDERSTATETYPE state, int value)
@@ -4589,6 +3480,7 @@ Genresult DACOM_API CDirectX9::SetRenderState(D3DRENDERSTATETYPE state, int valu
         m_StreamCache.Reset();
     return GR_OK;
 }
+
 // RP8: FDirectX8::GetRenderState
 Genresult DACOM_API CDirectX9::GetRenderState(D3DRENDERSTATETYPE state, int* out)
 {
@@ -4599,115 +3491,7 @@ Genresult DACOM_API CDirectX9::GetRenderState(D3DRENDERSTATETYPE state, int* out
     *out = (int)m_RenderStates.GetPending(state);
     return GR_OK;
 }
-// RP8: FDirectX8::SetTextureStageState. Type is a D3D8 D3DTSS_* number; the D3D8 states D3D9
-// moved to sampler states go through SetSamplerState (Rp9SetStageState).
-Genresult DACOM_API CDirectX9::SetTextureStageState(int stage, int type, int value)
-{
-    const Genresult ready = NeedBuffers(
-        "set_texture_stage_state() called outside of create_buffers/destroy_buffers", 3640);
-    if (ready != GR_OK)
-        return ready;
-    // FUN_06d0fbcf.
-    Rp9TextureStageState& cache = m_DeviceStates.m_TextureStates[stage][type];
-    if (cache.valid != 0 && cache.value == (unsigned long)value)
-        return GR_OK;
-    const HRESULT hr = Rp9SetStageState(m_Device, (DWORD)stage, (unsigned long)type,
-                                        (DWORD)value);
-    cache.valid = hr >= 0 ? 1 : 0;
-    if (cache.valid != 0)
-        cache.value = (unsigned long)value;
-    return GR_OK;
-}
-// RP8: FDirectX8::GetTextureStageState
-Genresult DACOM_API CDirectX9::GetTextureStageState(int stage, int type, int* out)
-{
-    const Genresult ready = NeedBuffers(
-        "get_texture_stage_state() called outside of create_buffers/destroy_buffers", 3657);
-    if (ready != GR_OK)
-        return ready;
-    // FUN_06d0fcd5 (cache entry +0x1854 + stage*0xE8 + type*8). Out is not tested.
-    *out = (int)m_DeviceStates.ReadTextureStageState(m_Device, (unsigned long)stage,
-                                                  (unsigned long)type);
-    return GR_OK;
-}
-// RP8: FDirectX8::SetTextureStageTransform
-Genresult DACOM_API CDirectX9::SetTextureStageTransform(int stage, const float* m16)
-{
-    const Genresult ready = NeedBuffers(
-        "set_texture_stage_transform() called outside of create_buffers/destroy_buffers", 3667);
-    if (ready != GR_OK)
-        return ready;
-    // FUN_06d0fdd2 (block +0x1FD4 + stage*0x44). M16 is not tested; the inlined FUN_06d17290
-    // commits at once.
-    Rp9TransformCache& cache = m_DeviceStates.m_TextureTransforms[(unsigned int)stage];
-    cache.StoreTransposed(m16);
-    cache.Commit(m_Device, (D3DTRANSFORMSTATETYPE)((unsigned long)stage + D3DTS_TEXTURE0));
-    return GR_OK;
-}
-// RP8: FDirectX8::GetTextureStageTransform
-Genresult DACOM_API CDirectX9::GetTextureStageTransform(int stage, float* out16)
-{
-    const Genresult ready = NeedBuffers(
-        "get_texture_stage_transform() called outside of create_buffers/destroy_buffers", 3677);
-    if (ready != GR_OK)
-        return ready;
-    // FUN_06d0ff7d. Out16 is not tested.
-    m_DeviceStates.m_TextureTransforms[(unsigned int)stage].LoadTransposed(out16);
-    return GR_OK;
-}
-// RP8: FDirectX8::SetTextureStageTexture
-Genresult DACOM_API CDirectX9::SetTextureStageTexture(int stage, void* handle)
-{
-    const Genresult ready = NeedBuffers(
-        "set_texture_stage_texture() called outside of create_buffers/destroy_buffers", 3687);
-    if (ready != GR_OK)
-        return ready;
-    // FUN_06d100d3 (stage entry +0x1F94 + stage*8). Nothing happens while pipeline state 0
-    // (TEXTURE) is off. A handle without a texture is reported and bound as null.
-    if (PipelineStateValue(Render::PIPELINE_STATE_TEXTURE) == 0)
-        return GR_OK;
-    Rp9TextureBinding& cache = m_DeviceStates.m_TextureBindings[(unsigned int)stage];
-    if (cache.valid != 0 && cache.handle == handle)
-        return GR_OK;
-    IDirect3DTexture9* texture = nullptr;
-    if (handle != nullptr)
-    {
-        Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-        if (wrapper->texture == nullptr)
-            Rp9Fdump(FDUMP_WARNING, 0x139, "WARNING", "set_texture_stage_texture: invalid texture\n",
-                     g_SrcDx8Texture);
-        texture = wrapper->texture;
-    }
-    const HRESULT hr = m_Device->SetTexture((unsigned long)stage, texture);
-    if (hr >= 0)
-    {
-        cache.handle = handle;
-        cache.valid = 1;
-    }
-    return GR_OK;
-}
-// RP8: FDirectX8::GetTextureStageTexture
-Genresult DACOM_API CDirectX9::GetTextureStageTexture(int stage, void** out)
-{
-    const Genresult ready = NeedBuffers(
-        "get_texture_stage_texture() called outside of create_buffers/destroy_buffers", 3701);
-    if (ready != GR_OK)
-        return ready;
-    // FUN_06d10247. Out is not tested.
-    void* result = nullptr;
-    if (PipelineStateValue(Render::PIPELINE_STATE_TEXTURE) != 0)
-    {
-        Rp9TextureBinding& cache = m_DeviceStates.m_TextureBindings[(unsigned int)stage];
-        if (cache.valid == 0)
-        {
-            cache.valid = 1;
-            cache.handle = nullptr;
-        }
-        result = cache.handle;
-    }
-    *out = result;
-    return GR_OK;
-}
+
 // RP8: FDirectX8::VerifyState
 Genresult DACOM_API CDirectX9::VerifyState()
 {
@@ -4752,6 +3536,7 @@ Genresult DACOM_API CDirectX9::VerifyState()
     m_StreamCache.Reset();
     return result;
 }
+
 // RP8: FDirectX8::DrawPrimitive
 Genresult DACOM_API CDirectX9::DrawPrimitive(unsigned long prim, unsigned int fvf, const void* verts,
                                             unsigned int count, void* /*Unused*/)
@@ -4775,6 +3560,7 @@ Genresult DACOM_API CDirectX9::DrawPrimitive(unsigned long prim, unsigned int fv
         FdumpHr("draw_primitive: %s", result, 3809);
     return (Genresult)result;
 }
+
 // RP8: FDirectX8::DrawIndexedPrimitiveUp
 Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveUp(unsigned long prim, unsigned int fvf,
                                                      const void* verts, unsigned int vertCount,
@@ -4803,6 +3589,7 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveUp(unsigned long prim, unsign
         FdumpHr("draw_indexed_primitive: %s", result, 3844);
     return (Genresult)result;
 }
+
 // RP8: FDirectX8::DrawPrimitiveVb
 Genresult DACOM_API CDirectX9::DrawPrimitiveVB(unsigned long prim, void* vb, unsigned int startVertex,
                                               unsigned int count, void* /*Unused*/)
@@ -4824,6 +3611,7 @@ Genresult DACOM_API CDirectX9::DrawPrimitiveVB(unsigned long prim, void* vb, uns
         FdumpHr("draw_primitive_vb: %s", result, 3866);
     return (Genresult)result;
 }
+
 // RP8: FDirectX8::DrawIndexedPrimitiveVb
 Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* vb,
                                                      unsigned int baseVertex, unsigned int numVerts,
@@ -4871,6 +3659,7 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveVB(unsigned long prim, void* 
         FdumpHr("draw_indexed_primitive_vb: %s", result, 3931);
     return (Genresult)result;
 }
+
 // RP8: FDirectX8::AddLight
 Genresult DACOM_API CDirectX9::AddLight(void* handle)
 {
@@ -4884,6 +3673,7 @@ Genresult DACOM_API CDirectX9::AddLight(void* handle)
                       static_cast<const D3DLIGHT8*>(handle));
     return GR_OK;
 }
+
 // RP8: FDirectX8::RemoveLight
 Genresult DACOM_API CDirectX9::RemoveLight(void* handle)
 {
@@ -4898,6 +3688,7 @@ Genresult DACOM_API CDirectX9::RemoveLight(void* handle)
     m_LightManager.Remove((unsigned long)(uintptr_t)handle);
     return GR_OK;
 }
+
 // RP8: FDirectX8::UpdateLight
 Genresult DACOM_API CDirectX9::UpdateLight(void* handle)
 {
@@ -4909,6 +3700,7 @@ Genresult DACOM_API CDirectX9::UpdateLight(void* handle)
     m_LightManager.Update((unsigned long)(uintptr_t)handle);
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetWorldN
 Genresult DACOM_API CDirectX9::SetWorldN(int worldIndex, const Transform* m12)
 {
@@ -4953,6 +3745,7 @@ Genresult DACOM_API CDirectX9::VBMgrReleaseAll()
     m_VBPoolBytes = 0;
     return GR_OK;
 }
+
 // RP8: FDirectX8::LockVertexMemory
 Genresult DACOM_API CDirectX9::LockVertexMemory(unsigned int fvf, unsigned int count, VertexMemoryLock* out)
 {
@@ -4971,6 +3764,7 @@ Genresult DACOM_API CDirectX9::LockVertexMemory(unsigned int fvf, unsigned int c
         FdumpHr("lock_vertex_memory: %s", result, 4018);
     return result;
 }
+
 // RP8: FDirectX8::UnlockVertexMemory
 Genresult DACOM_API CDirectX9::UnlockVertexMemory(VertexMemoryLock* out)
 {
@@ -4981,1223 +3775,11 @@ Genresult DACOM_API CDirectX9::UnlockVertexMemory(VertexMemoryLock* out)
     wrapper->m_Locked = 0;
     return (Genresult)(wrapper->m_GPU->Unlock());
 }
+
 // RP8: FDirectX8::UnsupportedManagerOperation
 Genresult DACOM_API CDirectX9::UnsupportedManagerOperation()
 {
     return (Genresult)0xFFFFFFF9;
-}
-namespace
-{
-    // Conversion callbacks read the canonical source-stream descriptor.
-
-    typedef void (*RpVertexConvFn)(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
-                                   unsigned int startVertex, unsigned int count);
-
-    unsigned int Rp9TexelByteSize(unsigned int code)
-    {
-        switch (code & 3)
-        {
-        case D3DFVF_TEXTUREFORMAT2: return 8;
-        case D3DFVF_TEXTUREFORMAT3: return 0xC;
-        case D3DFVF_TEXTUREFORMAT4: return 0x10;
-        default: return 4;
-        }
-    }
-
-    // FUN_06d1f5fd: retail's empty no-op jump-table target.
-    void ConvNoOp(unsigned char*, unsigned int, const RpVertexSrcDesc*, unsigned int, unsigned int)
-    {
-    }
-
-    // Copy sequential position/normal/UV channels using their fixed source strides.
-    void ConvSeqPosNormTex1_S20(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                unsigned int startVertex, unsigned int count)
-    {
-        const unsigned char* posPtr = src->position.base + startVertex * 0xC;
-        const unsigned char* normPtr = src->normal.base + startVertex * 0xC;
-        const unsigned char* texPtr = src->tex[0].base + startVertex * 8;
-        unsigned char* out = dst + startVertex * 0x20;
-        for (unsigned int index = 0; index < count; ++index)
-        {
-            std::memcpy(out, posPtr, 0xC);
-            std::memcpy(out + 0xC, normPtr, 0xC);
-            std::memcpy(out + 0x18, texPtr, 8);
-            out += 0x20;
-            posPtr += 0xC;
-            normPtr += 0xC;
-            texPtr += 8;
-        }
-    }
-
-    // Indexed converters retain fixed per-channel source strides.
-
-    void ConvIndexedPosNorm_S18(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                 unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d1f602 — dest stride 0x18 (pos+normal, exact fit, no gap).
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x18;
-        for (unsigned int i = 0; i < count; ++i, out += 0x18, ++posIdx, ++normIdx)
-        {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-        }
-    }
-
-    void ConvIndexedPosNorm_S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                 unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d1f818 — dest stride 0x28; only pos+normal (0x18 bytes) populated, bytes
-        // [0x18,0x28) of every record are left untouched.
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x28;
-        for (unsigned int i = 0; i < count; ++i, out += 0x28, ++posIdx, ++normIdx)
-        {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-        }
-    }
-
-    void ConvIndexedPosNorm_S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                 unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d1fa33 — dest stride 0x2C; pos+normal populated, rest left untouched.
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx)
-        {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-        }
-    }
-
-    void ConvIndexedPosNorm_S20(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                 unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d1fc57 — dest stride 0x20; pos+normal populated, rest left untouched.
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x20;
-        for (unsigned int i = 0; i < count; ++i, out += 0x20, ++posIdx, ++normIdx)
-        {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-        }
-    }
-
-    void ConvIndexedPosNormTex1_S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                    unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d1fe6f — dest stride 0x28: pos[0x0], normal[0xC], tex0[0x18] (no gap).
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* texIdx = src->tex[0].indexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x28;
-        for (unsigned int i = 0; i < count; ++i, out += 0x28, ++posIdx, ++normIdx, ++texIdx)
-        {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->tex[0].base + (*texIdx) * 8, 8);
-        }
-    }
-
-    void ConvIndexedPosNormTex1_S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                    unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d20138 — dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
-        // tex0[0x1C]. Bytes [0x24,0x2C) left untouched.
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* texIdx = src->tex[0].indexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx, ++texIdx)
-        {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x1C, src->tex[0].base + (*texIdx) * 8, 8);
-        }
-    }
-
-    void ConvIndexedPosNormDiffTex1S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                        unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d20409 — dest stride 0x2C: pos[0x0], normal[0xC], diffuse[0x18] (1 dword),
-        // tex0[0x1C]. Bytes [0x24,0x2C) left untouched.
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* diffIdx = src->diffuse.indexArray + startVertex;
-        const unsigned long* texIdx = src->tex[0].indexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx, ++diffIdx, ++texIdx)
-        {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->diffuse.base + (*diffIdx) * 4, 4);
-            std::memcpy(out + 0x1C, src->tex[0].base + (*texIdx) * 8, 8);
-        }
-    }
-
-    void ConvIndexedPosNormTex2S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                    unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d20754 — dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
-        // tex0[0x1C], tex1[0x24].
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* tex0Idx = src->tex[0].indexArray + startVertex;
-        const unsigned long* tex1Idx = src->tex[1].indexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, ++posIdx, ++normIdx, ++tex0Idx, ++tex1Idx)
-        {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x1C, src->tex[0].base + (*tex0Idx) * 8, 8);
-            std::memcpy(out + 0x24, src->tex[1].base + (*tex1Idx) * 8, 8);
-        }
-    }
-
-    void ConvIndexedPosNormTex1_S20(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                    unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d20ad2 — dest stride 0x20: pos[0x0], normal[0xC], tex0[0x18] (exact fit).
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* texIdx = src->tex[0].indexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x20;
-        for (unsigned int i = 0; i < count; ++i, out += 0x20, ++posIdx, ++normIdx, ++texIdx)
-        {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->tex[0].base + (*texIdx) * 8, 8);
-        }
-    }
-
-    void ConvIndexedPosNormDiffTex1S24(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                        unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d20d92 — dest stride 0x24: pos[0x0], normal[0xC], diffuse[0x18], tex0[0x1C]
-        // (exact fit, no gap).
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* diffIdx = src->diffuse.indexArray + startVertex;
-        const unsigned long* texIdx = src->tex[0].indexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x24;
-        for (unsigned int i = 0; i < count; ++i, out += 0x24, ++posIdx, ++normIdx, ++diffIdx, ++texIdx)
-        {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->diffuse.base + (*diffIdx) * 4, 4);
-            std::memcpy(out + 0x1C, src->tex[0].base + (*texIdx) * 8, 8);
-        }
-    }
-
-    void ConvIndexedPosNormTex2S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                    unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d210dd — dest stride 0x28: pos[0x0], normal[0xC], tex0[0x18], tex1[0x20]
-        // (exact fit, no gap).
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-        const unsigned long* tex0Idx = src->tex[0].indexArray + startVertex;
-        const unsigned long* tex1Idx = src->tex[1].indexArray + startVertex;
-        unsigned char* out = dst + startVertex * 0x28;
-        for (unsigned int i = 0; i < count; ++i, out += 0x28, ++posIdx, ++normIdx, ++tex0Idx, ++tex1Idx)
-        {
-            std::memcpy(out, src->position.base + (*posIdx) * 0xC, 0xC);
-            std::memcpy(out + 0xC, src->normal.base + (*normIdx) * 0xC, 0xC);
-            std::memcpy(out + 0x18, src->tex[0].base + (*tex0Idx) * 8, 8);
-            std::memcpy(out + 0x20, src->tex[1].base + (*tex1Idx) * 8, 8);
-        }
-    }
-
-    // ---- Fixed-shape sequential (family-A) converters: source streams are already in
-    // vertex order (no per-channel index arrays); source strides are again retail's literal
-    // constants (0xC pos/normal, 8 per texcoord), advanced directly by StartVertex/vertex.
-
-    void ConvSeqPosNormTex2S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d21be9 — dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
-        // tex0[0x1C], tex1[0x24].
-        const unsigned char* posPtr = src->position.base + startVertex * 0xC;
-        const unsigned char* normPtr = src->normal.base + startVertex * 0xC;
-        const unsigned char* tex0Ptr = src->tex[0].base + startVertex * 8;
-        const unsigned char* tex1Ptr = src->tex[1].base + startVertex * 8;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, posPtr += 0xC, normPtr += 0xC,
-                                 tex0Ptr += 8, tex1Ptr += 8)
-        {
-            std::memcpy(out, posPtr, 0xC);
-            std::memcpy(out + 0xC, normPtr, 0xC);
-            std::memcpy(out + 0x1C, tex0Ptr, 8);
-            std::memcpy(out + 0x24, tex1Ptr, 8);
-        }
-    }
-
-    void ConvSeqPosNormTex1_S2C(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d21ea6 — dest stride 0x2C: pos[0x0], normal[0xC], 4-byte gap at [0x18,0x1C),
-        // tex0[0x1C]. Bytes [0x24,0x2C) left untouched (only 1 of 2 possible texcoord slots
-        // populated here).
-        const unsigned char* posPtr = src->position.base + startVertex * 0xC;
-        const unsigned char* normPtr = src->normal.base + startVertex * 0xC;
-        const unsigned char* texPtr = src->tex[0].base + startVertex * 8;
-        unsigned char* out = dst + startVertex * 0x2C;
-        for (unsigned int i = 0; i < count; ++i, out += 0x2C, posPtr += 0xC, normPtr += 0xC, texPtr += 8)
-        {
-            std::memcpy(out, posPtr, 0xC);
-            std::memcpy(out + 0xC, normPtr, 0xC);
-            std::memcpy(out + 0x1C, texPtr, 8);
-        }
-    }
-
-    void ConvSeqPosNormTex1_S28(unsigned char* dst, unsigned int, const RpVertexSrcDesc* src,
-                                unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d220df — dest stride 0x28: pos[0x0], normal[0xC], tex0[0x18] (no gap). Bytes
-        // [0x20,0x28) left untouched.
-        const unsigned char* posPtr = src->position.base + startVertex * 0xC;
-        const unsigned char* normPtr = src->normal.base + startVertex * 0xC;
-        const unsigned char* texPtr = src->tex[0].base + startVertex * 8;
-        unsigned char* out = dst + startVertex * 0x28;
-        for (unsigned int i = 0; i < count; ++i, out += 0x28, posPtr += 0xC, normPtr += 0xC, texPtr += 8)
-        {
-            std::memcpy(out, posPtr, 0xC);
-            std::memcpy(out + 0xC, normPtr, 0xC);
-            std::memcpy(out + 0x18, texPtr, 8);
-        }
-    }
-
-    // DAT_06d70548 / DAT_06d70648: the static buffers the generic converters sprintf their
-    // "SLOOOW" message into (0x100 apart in .data; nothing reads them back).
-    char g_ConvSeqMessage[0x100];
-    char g_ConvIndexedMessage[0x100];
-
-    // Generic conversions retain the unchecked byte walk for texture channels.
-
-    void ConvIndexedGeneric(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
-                            unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d21450 -- family-B (indexed) generic FVF conversion fallback. The message only
-        // goes into the static buffer DAT_06d70648; nothing prints it.
-        sprintf(g_ConvIndexedMessage,
-                "VertexBufferManager: Using SLOOOW indexed copy. src_fmt=0x%x dst_fmt=0x%x\n",
-                src->srcFvf, dstFvf);
-
-        const unsigned char* base = (const unsigned char*)(src);
-        const unsigned int srcFvf = src->srcFvf;
-
-        const unsigned int posStride = src->position.stride;
-        const unsigned long* posIdx = src->position.indexArray + startVertex;
-
-        const bool srcHasNormal = (srcFvf & D3DFVF_NORMAL) != 0;
-        const unsigned int normStride = src->normal.stride;
-        const unsigned long* normIdx = src->normal.indexArray + startVertex;
-
-        const bool srcHasDiffuse = (srcFvf & D3DFVF_DIFFUSE) != 0;
-        const unsigned int diffStride = src->diffuse.stride;
-        const unsigned long* diffIdx = src->diffuse.indexArray + startVertex;
-
-        const unsigned int srcTexCount = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-        const unsigned char* texBase[8] = {};
-        unsigned int texStride[8] = {};
-        unsigned int texByteSize[8] = {};
-        const unsigned long* texIdx[8] = {};
-        for (unsigned int index = 0; index < srcTexCount && index < 8; ++index)
-        {
-            const RpVertexStream* set = reinterpret_cast<const RpVertexStream*>(base + 0x40 + index * 0x14);
-            texBase[index] = set->base;
-            texByteSize[index] = set->byteSize;
-            texStride[index] = set->stride;
-            texIdx[index] = set->indexArray + startVertex;
-        }
-
-        const bool dstHasNormal = (dstFvf & D3DFVF_NORMAL) != 0;
-        const bool dstHasDiffuse = (dstFvf & D3DFVF_DIFFUSE) != 0;
-        const unsigned int dstTexCount = (dstFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-        unsigned int dstTexByteSize[8] = {};
-        for (unsigned int index = 0; index < dstTexCount && index < 8; ++index)
-            dstTexByteSize[index] = Rp9TexelByteSize(dstFvf >> (index * 2 + 0x10));
-
-        const unsigned int dstStride = CDirectX9::FvfStride(dstFvf);
-
-        for (unsigned int vertexIndex = 0; vertexIndex < count; ++vertexIndex)
-        {
-            unsigned char* out = dst + (startVertex + vertexIndex) * dstStride;
-
-            std::memcpy(out, src->position.base + (*posIdx) * posStride, 0xC);
-            ++posIdx;
-            unsigned char* cursor = out + 0xC;
-
-            if (dstHasNormal)
-            {
-                if (srcHasNormal)
-                {
-                    std::memcpy(cursor, src->normal.base + (*normIdx) * normStride, 0xC);
-                    ++normIdx;
-                }
-                cursor += 0xC;
-            }
-            if (dstHasDiffuse)
-            {
-                if (srcHasDiffuse)
-                {
-                    std::memcpy(cursor, src->diffuse.base + (*diffIdx) * diffStride, 4);
-                    ++diffIdx;
-                }
-                cursor += 4;
-            }
-            for (unsigned int index = 0; index < dstTexCount && index < 8; ++index)
-            {
-                if (index < srcTexCount)
-                {
-                    std::memcpy(cursor, texBase[index] + (*texIdx[index]) * texStride[index], texByteSize[index]);
-                    ++texIdx[index];
-                }
-                cursor += dstTexByteSize[index];
-            }
-        }
-    }
-
-    void ConvSeqGeneric(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
-                        unsigned int startVertex, unsigned int count)
-    {
-        // FUN_06d2230f -- family-A (sequential) generic FVF conversion fallback. The message only
-        // goes into the static buffer DAT_06d70548; nothing prints it.
-        sprintf(g_ConvSeqMessage,
-                "VertexBufferManager: Using SLOOOW unindexed copy. src_fmt=0x%x dst_fmt=0x%x\n",
-                src->srcFvf, dstFvf);
-
-        const unsigned char* base = (const unsigned char*)(src);
-        const unsigned int srcFvf = src->srcFvf;
-
-        const unsigned int posStride = src->position.stride;
-        const unsigned char* posPtr = src->position.base + startVertex * posStride;
-
-        const bool srcHasNormal = (srcFvf & D3DFVF_NORMAL) != 0;
-        const unsigned int normStride = src->normal.stride;
-        const unsigned char* normPtr = src->normal.base + startVertex * normStride;
-
-        const bool srcHasDiffuse = (srcFvf & D3DFVF_DIFFUSE) != 0;
-        const unsigned int diffStride = src->diffuse.stride;
-        const unsigned char* diffPtr = src->diffuse.base + startVertex * diffStride;
-
-        const unsigned int srcTexCount = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-        const unsigned char* texPtr[8] = {};
-        unsigned int texStride[8] = {};
-        unsigned int texByteSize[8] = {};
-        for (unsigned int index = 0; index < srcTexCount && index < 8; ++index)
-        {
-            const RpVertexStream* set = reinterpret_cast<const RpVertexStream*>(base + 0x40 + index * 0x14);
-            texByteSize[index] = set->byteSize;
-            texStride[index] = set->stride;
-            const unsigned char* setBase = set->base;
-            texPtr[index] = setBase + startVertex * texStride[index];
-        }
-
-        const bool dstHasNormal = (dstFvf & D3DFVF_NORMAL) != 0;
-        const bool dstHasDiffuse = (dstFvf & D3DFVF_DIFFUSE) != 0;
-        const unsigned int dstTexCount = (dstFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-        unsigned int dstTexByteSize[8] = {};
-        for (unsigned int index = 0; index < dstTexCount && index < 8; ++index)
-            dstTexByteSize[index] = Rp9TexelByteSize(dstFvf >> (index * 2 + 0x10));
-
-        const unsigned int dstStride = CDirectX9::FvfStride(dstFvf);
-
-        for (unsigned int vertexIndex = 0; vertexIndex < count; ++vertexIndex)
-        {
-            unsigned char* out = dst + (startVertex + vertexIndex) * dstStride;
-
-            std::memcpy(out, posPtr, 0xC);
-            posPtr += posStride;
-            unsigned char* cursor = out + 0xC;
-
-            if (dstHasNormal)
-            {
-                if (srcHasNormal)
-                {
-                    std::memcpy(cursor, normPtr, 0xC);
-                    normPtr += normStride;
-                }
-                cursor += 0xC;
-            }
-            if (dstHasDiffuse)
-            {
-                if (srcHasDiffuse)
-                {
-                    std::memcpy(cursor, diffPtr, 4);
-                    diffPtr += diffStride;
-                }
-                cursor += 4;
-            }
-            for (unsigned int index = 0; index < dstTexCount && index < 8; ++index)
-            {
-                if (index < srcTexCount)
-                {
-                    std::memcpy(cursor, texPtr[index], texByteSize[index]);
-                    texPtr[index] += texStride[index];
-                }
-                cursor += dstTexByteSize[index];
-            }
-        }
-    }
-
-    // Retail's two 0x41-entry jump tables (data 0x06d6ba60 / 0x06d6b858). Index 0x40 in each is
-    // the "3+ texcoords, non-direct" fallback slot.
-    const RpVertexConvFn g_FamilyASeqJumpTable[0x41] = {
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqPosNormTex1_S20, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvSeqGeneric, ConvNoOp, ConvSeqGeneric, ConvNoOp,
-        ConvSeqGeneric,
-    };
-
-    const RpVertexConvFn g_FamilyBIndexedJumpTable[0x41] = {
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedPosNorm_S18, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedPosNormTex1_S20, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedPosNormDiffTex1S24, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedPosNormTex2S28, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
-        ConvNoOp, ConvNoOp, ConvNoOp, ConvNoOp,
-        ConvIndexedGeneric, ConvNoOp, ConvIndexedGeneric, ConvNoOp,
-        ConvIndexedGeneric,
-    };
-
-    unsigned int Rp9FvfJumpIndex(unsigned int fvf)
-    {
-        // Retail's index formula (the same in switch cases 1 and 5).
-        unsigned int texBucket = (fvf >> 8) & 3;
-        unsigned int high = texBucket << 4;
-        if (texBucket == 2)
-            high = 0x30;
-        return high | (((fvf >> 6) & 3) << 2) | (((fvf >> 4) & 1) << 1) | ((fvf >> 2) & 1);
-    }
-
-    unsigned int Rp9JumpTableIndex(unsigned int dstFvf)
-    {
-        if (((dstFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT) < 3 || (dstFvf & D3DFVF_XYZRHW) != 0)
-            return Rp9FvfJumpIndex(dstFvf);
-        return 0x40;
-    }
-
-    // The layouts the hard-coded converters below are specialised for (Pos = XYZ, Norm = NORMAL,
-    // Diff = DIFFUSE; the TexN suffix is the texture-coordinate count).
-    const unsigned int FVF_POS_NORM = D3DFVF_XYZ | D3DFVF_NORMAL;
-    const unsigned int FVF_POS_NORM_TEX1 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
-    const unsigned int FVF_POS_NORM_DIFF_TEX1 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-    const unsigned int FVF_POS_NORM_TEX2 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2;
-    const unsigned int FVF_POS_NORM_DIFF_TEX2 = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2;
-
-    // FUN_06d1f040 case 4's nested if/goto chain, flattened into an equivalent truth table.
-    void DispatchFamilyBHardcoded(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
-                                  unsigned int startVertex, unsigned int count, unsigned int srcFvf)
-    {
-        if (srcFvf == FVF_POS_NORM)
-        {
-            if (dstFvf == FVF_POS_NORM_DIFF_TEX2) { ConvIndexedPosNorm_S2C(dst, dstFvf, src, startVertex, count); return; }
-            if (dstFvf == FVF_POS_NORM_TEX2) { ConvIndexedPosNorm_S28(dst, dstFvf, src, startVertex, count); return; }
-            if (dstFvf == FVF_POS_NORM_TEX1) { ConvIndexedPosNorm_S20(dst, dstFvf, src, startVertex, count); return; }
-        }
-        else if (srcFvf == FVF_POS_NORM_TEX1)
-        {
-            if (dstFvf == FVF_POS_NORM_DIFF_TEX2) { ConvIndexedPosNormTex1_S2C(dst, dstFvf, src, startVertex, count); return; }
-            if (dstFvf == FVF_POS_NORM_TEX2) { ConvIndexedPosNormTex1_S28(dst, dstFvf, src, startVertex, count); return; }
-        }
-        else if (srcFvf == FVF_POS_NORM_DIFF_TEX1)
-        {
-            if (dstFvf == FVF_POS_NORM_DIFF_TEX2) { ConvIndexedPosNormDiffTex1S2C(dst, dstFvf, src, startVertex, count); return; }
-        }
-        else if (srcFvf == FVF_POS_NORM_TEX2)
-        {
-            if (dstFvf == FVF_POS_NORM_DIFF_TEX2) { ConvIndexedPosNormTex2S2C(dst, dstFvf, src, startVertex, count); return; }
-        }
-        ConvIndexedGeneric(dst, dstFvf, src, startVertex, count);
-    }
-
-    // FUN_06d1f040 case 0's nested if/goto chain, flattened the same way.
-    void DispatchFamilyASeqHardcoded(unsigned char* dst, unsigned int dstFvf, const RpVertexSrcDesc* src,
-                                     unsigned int startVertex, unsigned int count, unsigned int srcFvf)
-    {
-        if (srcFvf == FVF_POS_NORM_TEX1)
-        {
-            if (dstFvf == FVF_POS_NORM_DIFF_TEX2) { ConvSeqPosNormTex1_S2C(dst, dstFvf, src, startVertex, count); return; }
-            if (dstFvf == FVF_POS_NORM_TEX2) { ConvSeqPosNormTex1_S28(dst, dstFvf, src, startVertex, count); return; }
-        }
-        else if (srcFvf == FVF_POS_NORM_TEX2 && dstFvf == FVF_POS_NORM_DIFF_TEX2)
-        {
-            ConvSeqPosNormTex2S2C(dst, dstFvf, src, startVertex, count);
-            return;
-        }
-        ConvSeqGeneric(dst, dstFvf, src, startVertex, count);
-    }
-} // namespace
-
-// RP8: FDirectX8::CopyVertexData
-Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int dstFvf,
-                                           const RpVertexSrcDesc* src,
-                                           unsigned int startVertex, unsigned int count)
-{
-    // Retail FUN_06d114c5 calls FUN_06d1f040, the FVF mismatch-conversion dispatcher, and always
-    // returns 0.
-    unsigned char* dst = (unsigned char*)destination;
-
-    // No test of Dst, Src or Count (a zero Count reaches the converters, which copy nothing).
-    const unsigned int srcFvf = src->srcFvf;
-    const unsigned int selector = (unsigned int)(srcFvf == dstFvf) | (src->flags & (RP_VERTEX_SRC_INTERLEAVED | RP_VERTEX_SRC_INDEXED));
-
-    switch (selector)
-    {
-    case 0:
-        DispatchFamilyASeqHardcoded(dst, dstFvf, src, startVertex, count, srcFvf);
-        break;
-    case 1:
-        g_FamilyASeqJumpTable[Rp9JumpTableIndex(dstFvf)](dst, dstFvf, src, startVertex, count);
-        break;
-    case 2:
-        ConvSeqGeneric(dst, dstFvf, src, startVertex, count);
-        break;
-    case 3:
-    {
-        // Direct/interleaved source, matching layout: byte-for-byte copy.
-        const unsigned int stride = FvfStride(dstFvf);
-        const unsigned char* srcBuf = src->position.base + startVertex * src->position.stride;
-        std::memcpy(dst + startVertex * stride, srcBuf, (size_t)(stride) * count);
-        break;
-    }
-    case 4:
-        DispatchFamilyBHardcoded(dst, dstFvf, src, startVertex, count, srcFvf);
-        break;
-    case 5:
-        g_FamilyBIndexedJumpTable[Rp9JumpTableIndex(dstFvf)](dst, dstFvf, src, startVertex, count);
-        break;
-    case 7:
-        ConvIndexedGeneric(dst, dstFvf, src, startVertex, count);
-        break;
-    default:
-        // case 6 (Flags&6 == 6, SrcFvf != DstFvf): retail's switch has no case for this value,
-        // so nothing is copied.
-        break;
-    }
-    return GR_OK;
-}
-
-// RP8: FDirectX8::CreateIB
-Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, unsigned int** out,
-                                        unsigned int flags)
-{
-    // FUN_06d12d4e (sub = object+0xC).
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4347, "WARNING",
-                 "create_index_buffer() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    unsigned long usage = 0;
-    if ((flags & RP_BUFFER_DYNAMIC) != 0)
-        usage |= D3DUSAGE_DYNAMIC;
-    if ((flags & RP_BUFFER_SOFTWARE_PROCESSING) != 0)
-        usage |= D3DUSAGE_SOFTWAREPROCESSING;
-    // operator new(0x1c). +0x14 (Cursor) is not written here; ResizeIB below zeroes it before
-    // anyone reads it.
-    Rp9IB* wrapper = new Rp9IB;
-    wrapper->m_Flags = usage | D3DUSAGE_WRITEONLY;
-    wrapper->m_GPU = nullptr;
-    wrapper->m_LockedBits = nullptr;
-    wrapper->m_Next = nullptr;
-    wrapper->m_Prev = nullptr;
-    wrapper->m_Capacity = 0;
-    // Append to the IB list (object+0x22F0).
-    Rp9IBList* list = &m_IBList;
-    Rp9IB* oldLast = list->last;
-    list->last = wrapper;
-    if (oldLast == nullptr)
-        list->first = wrapper;
-    else
-        oldLast->m_Next = wrapper;
-    wrapper->m_Next = nullptr;
-    wrapper->m_Prev = oldLast;
-    list->count += 1;
-    const Genresult hr = ResizeIB(wrapper, count);
-    if ((HRESULT)hr < 0)
-        FdumpHr("create_ib: %s", (HRESULT)hr, 4363);
-    // *Out = node even when resize failed (the node stays in the list).
-    *out = (unsigned int*)(wrapper);
-    return hr;
-}
-// FUN_06d13002: Handle points at the caller's handle variable.
-// RP8: FDirectX8::DestroyIB
-Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
-{
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4372, "WARNING",
-                 "destroy_index_buffer() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // *H is cleared before the null test.
-    if (*handle == (void*)((intptr_t)-1))
-        return GR_GENERIC;
-    Rp9IB* wrapper = static_cast<Rp9IB*>(*handle);
-    *handle = nullptr;
-    if (wrapper == nullptr)
-        return GR_GENERIC;
-    // The selected IB -> select_ib(0,0,0,0) through the vtable.
-    if (wrapper == m_StreamCache.m_IndexBuffer)
-        SelectIB(nullptr, 0, 0, 0);
-    Rp9IBList* list = &m_IBList;
-    if (wrapper->m_Prev == nullptr)
-        list->first = wrapper->m_Next;
-    else
-        wrapper->m_Prev->m_Next = wrapper->m_Next;
-    if (wrapper->m_Next == nullptr)
-        list->last = wrapper->m_Prev;
-    else
-        wrapper->m_Next->m_Prev = wrapper->m_Prev;
-    list->count -= 1;
-    ReleaseIBGPU(wrapper);
-    delete wrapper;
-    return GR_OK;
-}
-// FUN_06d131b2.
-// RP8: FDirectX8::ResizeIB
-Genresult DACOM_API CDirectX9::ResizeIB(void* a, unsigned int count)
-{
-    Rp9IB* wrapper = static_cast<Rp9IB*>(a);
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4401, "WARNING", "resize() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    if (wrapper == nullptr || wrapper == reinterpret_cast<Rp9IB*>((intptr_t)-1))
-        return (Genresult)E_FAIL;
-    if (wrapper->m_GPU != nullptr && count == wrapper->m_Capacity)
-        return GR_OK;
-    ReleaseIBGPU(wrapper);
-    wrapper->m_Capacity = count;
-    wrapper->m_Cursor = 0;
-    const unsigned int bytes = count * 2;
-    const HRESULT hr = device->CreateIndexBuffer(bytes, wrapper->m_Flags, D3DFMT_INDEX16,
-                                                 D3DPOOL_DEFAULT, &wrapper->m_GPU, nullptr);
-    if (hr < 0)
-        FdumpIBCreate(hr, bytes);
-    return (Genresult)hr;
-}
-// RP8: FDirectX8::CopyIndices
-Genresult DACOM_API CDirectX9::CopyIndices(void* handle, unsigned int* outOffset, const unsigned short* srcData,
-                                           unsigned int count)
-{
-    // FUN_06d13847. Handle -1 is the inline scratch IB.
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4472, "WARNING", "copy_indices() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    Rp9IB* wrapper = ResolveIBHandle(handle);
-    if (wrapper == nullptr)
-        return (Genresult)E_FAIL;
-    unsigned int* inOutStart = outOffset;
-    void* lockedBits = nullptr;
-    unsigned int start = 0;
-    // RP8 byte [IbThis+0x11C] bit1 = m_SwapFlags USE_SYSLOCK.
-    const HRESULT hr = wrapper->LockRange(*inOutStart, count, &lockedBits, &start,
-                                   (unsigned char)((m_SwapFlags >> 1) & 1));
-    if (hr >= 0)
-    {
-        memcpy(lockedBits, srcData, count * 2);
-        wrapper->m_LockedBits = nullptr;
-        wrapper->m_GPU->Unlock();
-    }
-    if (hr < 0)
-        FdumpHr("copy_indices: %s", hr, 4488);
-    if (hr >= 0)
-        *inOutStart = start;
-    return (Genresult)hr;
-}
-// RP8: FDirectX8::LockIB
-Genresult DACOM_API CDirectX9::LockIB(void* handle, unsigned int* offset, void** out,
-                                      unsigned int count)
-{
-    // FUN_06d134ec. Handle -1 is the inline scratch IB (object+0x14C).
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4419, "WARNING", "lock_ib() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // A null node -> E_FAIL with no dump. The body is FUN_06d1c660 inlined (Out not tested); any
-    // lock failure, including Gpu == 0 and Count > Capacity, dumps "ib_lock".
-    Rp9IB* wrapper = ResolveIBHandle(handle);
-    if (wrapper == nullptr)
-        return (Genresult)E_FAIL;
-    unsigned int start = 0;
-    if (offset != nullptr)
-        start = *offset;
-    const HRESULT hr = wrapper->LockRange(start, count, out, offset,
-                                   (unsigned char)((m_SwapFlags >> 1) & 1));
-    if (hr < 0)
-        FdumpHr("ib_lock: %s", hr, 4442);
-    return (Genresult)hr;
-}
-// RP8: FDirectX8::UnlockIB
-Genresult DACOM_API CDirectX9::UnlockIB(void* handle)
-{
-    // FUN_06d13794.
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4450, "WARNING", "unlock_ib() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // No Gpu test.
-    if (handle == nullptr)
-        return (Genresult)E_FAIL;
-    Rp9IB* wrapper = ResolveIBHandle(handle);
-    wrapper->m_LockedBits = nullptr;
-    const HRESULT hr = wrapper->m_GPU->Unlock();
-    return (Genresult)hr;
-}
-// RP8: FDirectX8::SelectIB
-Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexIndex,
-                                        unsigned int /*Unused3*/, unsigned int /*Unused4*/)
-{
-    // FUN_06d13bce. Retail only marks the stream block; FUN_06d04138 calls SetIndices at the
-    // next draw. RP8 [IbThis+0x178] = m_DeviceReady.
-    const unsigned long ready = m_DeviceReady;
-    // The device pointer is not read at all.
-    if ((ready & 1) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4520, "WARNING",
-                 "select_ib() called outside of create_buffers/destroy_buffers");
-        return GR_GENERIC;
-    }
-
-    Rp9StreamCache& cache = m_StreamCache;
-    const unsigned int baseVertex = baseVertexIndex;
-    if (handle == nullptr)
-    {
-        Rp9IB* prevIB = cache.m_IndexBuffer;
-        const unsigned int prevBase = cache.m_BaseVertex;
-        if (prevIB != nullptr || prevBase != 0)
-        {
-            cache.m_Flags.dirty = (unsigned char)(cache.m_Flags.dirty | STREAM_DIRTY_INDICES);
-            cache.m_IndexBuffer = nullptr;
-            cache.m_BaseVertex = 0;
-        }
-        return (Genresult)E_FAIL;
-    }
-
-    Rp9IB* wrapper = ResolveIBHandle(handle);
-    if (wrapper == nullptr || wrapper->m_GPU == nullptr)
-        return (Genresult)E_FAIL;
-
-    Rp9IB* current = cache.m_IndexBuffer;
-    const unsigned int currentBase = cache.m_BaseVertex;
-    if (wrapper != current || baseVertex != currentBase)
-    {
-        cache.m_Flags.dirty = (unsigned char)(cache.m_Flags.dirty | STREAM_DIRTY_INDICES);
-        cache.m_IndexBuffer = wrapper;
-        cache.m_BaseVertex = baseVertex;
-    }
-    return GR_OK;
-}
-// FUN_06d13d23.
-// RP8: FDirectX8::GetIBCapacity
-Genresult DACOM_API CDirectX9::GetIBCapacity(void* a, unsigned int* outCapacity)
-{
-    Rp9IB* wrapper = ResolveIBHandle(a);
-    if (wrapper == nullptr || outCapacity == nullptr)
-        return (Genresult)E_FAIL;
-    *outCapacity = wrapper->m_Capacity;
-    return GR_OK;
-}
-// RP8: FDirectX8::IsIBValid
-Genresult DACOM_API CDirectX9::IsIBValid(void* a)
-{
-    // FUN_06d13b69.
-    if (a == nullptr)
-        return GR_OK;
-    Rp9IB* wrapper = ResolveIBHandle(a);
-    if (wrapper != nullptr && wrapper->m_GPU != nullptr)
-        return 1;
-    return GR_OK;
-}
-
-// RP8: FDirectX8::CreateVB
-Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, unsigned int** out,
-                                        unsigned int flags)
-{
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4048, "WARNING", "create_vb() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // flags & 1 -> the pooled buffer for Fvf: find-or-insert, the inlined grow (select_vb(0)
-    // only when it grew the selected node), FUN_06d1c770.
-    if ((flags & RP_BUFFER_DYNAMIC) != 0)
-    {
-        Rp9VB* wrapper = FindOrInsertPoolVB(fvf);
-        GrowPoolVB(wrapper, fvf, count);
-        m_StreamCache.SelectVertexStream(wrapper, 0);
-        *out = (unsigned int*)(wrapper);
-        return GR_OK;
-    }
-    // operator new(0x24); +0x1c is left as allocated (ResizeVB zeroes it before use).
-    unsigned long usage = 0;
-    if ((flags & RP_BUFFER_SOFTWARE_PROCESSING) != 0)
-        usage |= D3DUSAGE_SOFTWAREPROCESSING;
-    Rp9VB* wrapper = new Rp9VB;
-    wrapper->m_Flags = usage | D3DUSAGE_WRITEONLY;
-    wrapper->m_Fvf = 0;
-    wrapper->m_Count = 0;
-    wrapper->m_Used = 0;
-    wrapper->m_Locked = 0;
-    wrapper->m_Next = nullptr;
-    wrapper->m_Prev = nullptr;
-    wrapper->m_GPU = nullptr;
-    // Append to the VB list (object+0x22E4).
-    Rp9VBList* list = &m_VBList;
-    Rp9VB* oldLast = list->last;
-    list->last = wrapper;
-    if (oldLast == nullptr)
-        list->first = wrapper;
-    else
-        oldLast->m_Next = wrapper;
-    wrapper->m_Next = nullptr;
-    wrapper->m_Prev = oldLast;
-    list->count += 1;
-    // resize_vb always returns 0. No hr text here.
-    const Genresult hr = ResizeVB(wrapper, fvf, count);
-    if ((HRESULT)hr >= 0)
-        *out = (unsigned int*)(wrapper);
-    return hr;
-}
-// FUN_06d11db3. The argument points at the caller's handle variable: retail reads it, clears
-// it, and only then tears the buffer down.
-// RP8: FDirectX8::DestroyVB
-Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
-{
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4081, "WARNING", "destroy_vb() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // *H == -1 -> 0 with the handle untouched.
-    if (*handle == (void*)((intptr_t)-1))
-        return GR_OK;
-    Rp9VB* wrapper = static_cast<Rp9VB*>(*handle);
-    *handle = nullptr;
-    if (wrapper == nullptr)
-        return GR_OK;
-    // A pool buffer (usage bit 0x200, create_vb flags&1) is not destroyed here.
-    if ((wrapper->m_Flags & D3DUSAGE_DYNAMIC) != 0)
-        return GR_OK;
-    // The selected VB -> select_vb(0) through the vtable.
-    if (wrapper == m_StreamCache.m_VertexBuffer)
-        SelectVB(nullptr);
-    Rp9VBList* list = &m_VBList;
-    if (wrapper->m_Prev == nullptr)
-        list->first = wrapper->m_Next;
-    else
-        wrapper->m_Prev->m_Next = wrapper->m_Next;
-    if (wrapper->m_Next == nullptr)
-        list->last = wrapper->m_Prev;
-    else
-        wrapper->m_Next->m_Prev = wrapper->m_Prev;
-    list->count -= 1;
-    wrapper->ReleaseGPU();
-    delete wrapper;
-    return GR_OK;
-}
-// RP8: FDirectX8::ResizeVB
-Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned int count)
-{
-    IDirect3DDevice9* device = m_Device;
-    // FUN_06d11f78. The text keeps retail's "ressize_vb" spelling.
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4112, "WARNING", "ressize_vb() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
-    if (wrapper == reinterpret_cast<Rp9VB*>((intptr_t)-1) || wrapper == nullptr)
-        return GR_OK;
-    wrapper->ReleaseGPU();
-    wrapper->m_Fvf = fvf;
-    wrapper->m_Count = count;
-    wrapper->m_Used = 0;
-    wrapper->m_LockStartVertex = 0;
-    // FvfStride is inlined in retail.
-    const unsigned int stride = FvfStride(wrapper->m_Fvf);
-    const HRESULT hr = device->CreateVertexBuffer(
-        stride * wrapper->m_Count, wrapper->m_Flags,
-        fvf, D3DPOOL_DEFAULT, &wrapper->m_GPU, nullptr);
-    if (hr < 0)
-        FdumpHr("create_vb: %s", hr, 4123);
-    // The hr is not returned: always 0.
-    if (wrapper == m_StreamCache.m_VertexBuffer)
-        SelectVB(nullptr);
-    return GR_OK;
-}
-// RP8: FDirectX8::CopyVertices
-Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffset, const RpVertexSrcDesc* src, unsigned int startVertex, unsigned int count)
-{
-    Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
-
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4136, "WARNING", "copy_vertices() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // FUN_06d1228c.
-    HRESULT hr = (HRESULT)0xFFFFFFFF;
-    if (wrapper == nullptr)
-        return (Genresult)hr;
-
-    // node -1 -> the pooled buffer for the source descriptor's FVF ([desc+0x68], read
-    // unguarded): find-or-insert, the grow (FUN_06d1b650), FUN_06d1c770 on the stream cache.
-    if (wrapper == reinterpret_cast<Rp9VB*>((intptr_t)-1))
-    {
-        const unsigned int fvf = src->srcFvf;
-        wrapper = FindOrInsertPoolVB(fvf);
-        GrowPoolVB(wrapper, fvf, count);
-        m_StreamCache.SelectVertexStream(wrapper, 0);
-    }
-
-    // A node that is already locked (+0x10 holds its data pointer) is written in
-    // place at stride * offset with hr 0; otherwise lock_vb (vtbl+0x1c) locks Count vertices and
-    // updates the offset.
-    unsigned int offset = outOffset != nullptr ? *outOffset : 0;
-    unsigned char* bits = nullptr;
-    const unsigned int stride = FvfStride(wrapper->m_Fvf);
-    const bool wasLocked = wrapper->m_Locked != 0;
-    if (wasLocked)
-    {
-        bits = (unsigned char*)((uintptr_t)wrapper->m_Locked) + stride * offset;
-        hr = 0;
-    }
-    else
-    {
-        hr = (HRESULT)(LockVB(wrapper, &offset, (void**)(&bits), count));
-    }
-    if (hr < 0)
-        return (Genresult)hr;
-
-    // FUN_06d1f040 adds StartVertex back; a node locked here is unlocked again, Unlock's hr
-    // being the result.
-    bits -= stride * startVertex;
-    CopyVertexData(bits, wrapper->m_Fvf, src, startVertex, count);
-    if (!wasLocked)
-    {
-        wrapper->m_Locked = 0;
-        hr = wrapper->m_GPU->Unlock();
-    }
-    if (outOffset != nullptr)
-        *outOffset = offset;
-    return (Genresult)hr;
-}
-// RP8: FDirectX8::LockVB
-Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void** out,
-                                      unsigned int count)
-{
-    // FUN_06d126bb.
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4189, "WARNING", "lock_vb() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // A null or -1 node returns E_FAIL with no text.
-    HRESULT hr = E_FAIL;
-    Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
-    if (wrapper == nullptr || wrapper == reinterpret_cast<Rp9VB*>((INT_PTR)-1))
-        return (Genresult)hr;
-    // The caller's offset is taken as a BYTE offset (it is not scaled); on success the vertex
-    // index is written back.
-    unsigned int startBytes = offset != nullptr ? *offset : 0;
-    // RP8 [sub+0x118] = m_SwapFlags.
-    const bool sysLock = ((m_SwapFlags >> 1) & 1) != 0;
-    if (wrapper->m_GPU == nullptr)
-        hr = E_FAIL;
-    else if (wrapper->m_Count < count)
-    {
-        // dx8_vertex_buffer.h line 0xa9.
-        char text[0x2000];
-        _snprintf(text, sizeof(text),
-                  "vertex buffer %x at %d verts too small to hold requested locked verts %d",
-                  (unsigned int)((UINT_PTR)wrapper->m_GPU),
-                  (int)wrapper->m_Count, (int)count);
-        text[sizeof(text) - 1] = '\0';
-        Rp9Fdump(FDUMP_NOTICE, 169, "NOTICE", text, g_SrcDx8VertexBuffer);
-        hr = E_FAIL;
-    }
-    else
-    {
-        const unsigned int stride = FvfStride(wrapper->m_Fvf);
-        const unsigned int capacityBytes = stride * wrapper->m_Count;
-        const unsigned int requestBytes = count * stride;
-        unsigned long lockFlags = sysLock ? 0ul : D3DLOCK_NOSYSLOCK;
-        // Dynamic (usage 0x200): a ring that restarts at 0 with DISCARD when full, else appends
-        // with NOOVERWRITE.
-        if ((wrapper->m_Flags & D3DUSAGE_DYNAMIC) != 0)
-        {
-            if (wrapper->m_Used + requestBytes > capacityBytes)
-            {
-                wrapper->m_Used = 0;
-                wrapper->m_LockStartVertex = 0;
-                lockFlags |= D3DLOCK_DISCARD;
-                startBytes = 0;
-            }
-            else
-            {
-                lockFlags |= D3DLOCK_NOOVERWRITE;
-                startBytes = wrapper->m_Used;
-            }
-        }
-        // The data pointer lands in +0x10, which doubles as the "locked" marker everywhere else.
-        hr = wrapper->m_GPU->Lock(startBytes, requestBytes,
-                                (void**)(&wrapper->m_Locked), lockFlags);
-        if (hr >= 0)
-        {
-            wrapper->m_LockStartVertex = startBytes / stride;
-            if (offset != nullptr)
-                *offset = wrapper->m_LockStartVertex;
-            *out = (void*)((UINT_PTR)wrapper->m_Locked);
-            wrapper->m_Used = startBytes + requestBytes;
-        }
-    }
-    // Also reached by the two early failures.
-    if (hr < 0)
-        FdumpHr("vb_lock: %s", hr, 4213);
-    return (Genresult)hr;
-}
-// RP8: FDirectX8::UnlockVB
-Genresult DACOM_API CDirectX9::UnlockVB(void* handle)
-{
-    IDirect3DDevice9* device = m_Device;
-    if (device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4222, "WARNING", "unlock_vb() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // FUN_06d12a8b. The buffer pointer is not tested.
-    Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
-    if (wrapper == nullptr || wrapper == reinterpret_cast<Rp9VB*>((INT_PTR)-1))
-        return (Genresult)E_FAIL;
-    wrapper->m_Locked = 0;
-    return (Genresult)(wrapper->m_GPU->Unlock());
-}
-// RP8: FDirectX8::UnsupportedVertexBufferOperation
-Genresult DACOM_API CDirectX9::UnsupportedVertexBufferOperation(void* /*Handle*/)
-{
-    // FUN_06d12b30: one explicit dword, unread.
-    return (Genresult)0xFFFFFFF9;
-}
-// RP8: FDirectX8::SelectVB
-Genresult DACOM_API CDirectX9::SelectVB(void* handle)
-{
-    // FUN_06d12b9d (IRPVertexBuffer this = object+0x10). RP8 [VbThis+0x174] = m_DeviceReady.
-    const unsigned long ready = m_DeviceReady;
-    // The device pointer is not read at all.
-    if ((ready & 1) == 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, 4265, "WARNING",
-                 "select_vb() called outside of create_buffers/destroy_buffers");
-        return GR_GENERIC;
-    }
-
-    Rp9StreamCache& cache = m_StreamCache;
-    if (handle == nullptr)
-    {
-        cache.m_Fvf = 0;
-        cache.m_VertexBuffer = nullptr;
-        cache.m_IndexBuffer = nullptr;
-        cache.m_BaseVertex = 0xFFFFFFFF;
-        memset(&cache.m_Flags, 0, sizeof(cache.m_Flags));
-        return (Genresult)E_FAIL;
-    }
-
-    // -1 -> the node already selected. The device is not called here -- FUN_06d04138 binds the
-    // stream at the next draw.
-    Rp9VB* wrapper = nullptr;
-    if (handle == (void*)((INT_PTR)-1))
-        wrapper = cache.m_VertexBuffer;
-    else
-        wrapper = static_cast<Rp9VB*>(handle);
-    if (wrapper == nullptr || wrapper->m_GPU == nullptr)
-        return (Genresult)E_FAIL;
-
-    Rp9VB* current = cache.m_VertexBuffer;
-    const unsigned long overrideFvf = cache.m_Fvf;
-    if (wrapper != current || overrideFvf != 0)
-    {
-        cache.m_Flags.dirty = (unsigned char)(cache.m_Flags.dirty | STREAM_DIRTY_VERTEX_SOURCE);
-        cache.m_VertexBuffer = wrapper;
-        cache.m_Fvf = 0;
-    }
-    return GR_OK;
-}
-// RP8: FDirectX8::GetVBInfo
-Genresult DACOM_API CDirectX9::GetVBInfo(void* handle, unsigned int* outFvf, unsigned int* outCount)
-{
-    if (handle == nullptr || handle == (void*)((intptr_t)(-1)))
-        return (Genresult)E_FAIL;
-    Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
-    if (wrapper->m_GPU == nullptr)
-        return (Genresult)E_FAIL;
-    Genresult result = (Genresult)E_FAIL;
-    if (outFvf != nullptr)
-    {
-        *outFvf = wrapper->m_Fvf;
-        result = GR_OK;
-    }
-    if (outCount != nullptr)
-    {
-        *outCount = wrapper->m_Count;
-        result = GR_OK;
-    }
-    return result;
-}
-// RP8: FDirectX8::IsVBValid
-Genresult DACOM_API CDirectX9::IsVBValid(void* a)
-{
-    if (a == nullptr)
-        return GR_OK;
-    if (a == (void*)((intptr_t)(-1)))
-        return 1;
-    Rp9VB* wrapper = static_cast<Rp9VB*>(a);
-    return (wrapper->m_GPU != nullptr) ? (Genresult)(1) : GR_OK;
 }
 
 // RP8: FDirectX8::SetGammaEnable
@@ -6209,6 +3791,7 @@ Genresult DACOM_API CDirectX9::SetGammaEnable(unsigned char enable)
     m_DeviceReady = (m_DeviceReady & ~(unsigned long)DEVICE_READY_GAMMA_ENABLE) | ((unsigned long)(enable & 1) << 1);
     return GR_OK;
 }
+
 // RP8: FDirectX8::GetGammaEnable
 Genresult DACOM_API CDirectX9::GetGammaEnable()
 {
@@ -6219,6 +3802,7 @@ Genresult DACOM_API CDirectX9::GetGammaEnable()
         return GR_GENERIC;
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetGammaFunction
 Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float gamma,
                                                 float brightness, float contrast, float bias)
@@ -6259,6 +3843,7 @@ Genresult DACOM_API CDirectX9::SetGammaFunction(unsigned int channelMask, float 
     m_Device->SetGammaRamp(0, flags, &ramp);
     return GR_OK;
 }
+
 // RP8: FDirectX8::SetGammaRamp
 Genresult DACOM_API CDirectX9::SetGammaRamp(unsigned int channelMask, const unsigned short* rampData)
 {
@@ -6284,6 +3869,7 @@ Genresult DACOM_API CDirectX9::SetGammaRamp(unsigned int channelMask, const unsi
     m_Device->SetGammaRamp(0, flags, &ramp);
     return GR_OK;
 }
+
 // RP8: FDirectX8::GetGammaRamp
 Genresult DACOM_API CDirectX9::GetGammaRamp(unsigned int channel, unsigned short* outRamp)
 {
@@ -6310,365 +3896,6 @@ Genresult DACOM_API CDirectX9::GetGammaRamp(unsigned int channel, unsigned short
         return GR_GENERIC;
     }
     return GR_OK;
-}
-
-// RP8: FDirectX8::PrintScreen
-Genresult DACOM_API CDirectX9::PrintScreen(void* parentFileSystem, const char* fileName)
-{
-    // FUN_06d13d70 (interface this = object+0x18).
-    const Genresult ready = NeedBuffers(
-        "print_screen() called outside of create_buffers/destroy_buffers", 4579);
-    if (ready != GR_OK)
-        return ready;
-    // Both argument failures return -2.
-    if (parentFileSystem != nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0x11e7, "WARNING", "IFilesystem parent not yet supported");
-        return GR_INVALID_PARMS;
-    }
-    if (fileName == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0x11ec, "WARNING", "filename not specified");
-        return GR_INVALID_PARMS;
-    }
-    // The extension table is PE 06d6a0e8..06d6a118; the ids are D3DXIMAGE_FILEFORMAT.
-    char text[0x2000];
-    const char* extension = strrchr(fileName, '.');
-    if (extension == nullptr || *extension == '\0')
-    {
-        _snprintf(text, sizeof(text), "couldnt find appropriate extension for %s", fileName);
-        text[sizeof(text) - 1] = '\0';
-        Rp9Fdump(FDUMP_WARNING, 0x11f4, "WARNING", text);
-        return GR_GENERIC;
-    }
-    struct PrintScreenFormat
-    {
-        const char* extension;
-        unsigned long format;
-    };
-    const PrintScreenFormat formats[7] = {{".BMP", D3DXIFF_BMP}, {".JPG", D3DXIFF_JPG}, {".TGA", D3DXIFF_TGA}, {".PNG", D3DXIFF_PNG},
-                                           {".DDS", D3DXIFF_DDS}, {".PPM", D3DXIFF_PPM}, {".DIB", D3DXIFF_DIB}};
-    const int formatCount = 7;
-    int formatIndex = 0;
-    for (formatIndex = 0; formatIndex < formatCount; ++formatIndex)
-    {
-        if (_stricmp(extension, formats[formatIndex].extension) == 0)
-            break;
-    }
-    if (formatIndex >= formatCount)
-    {
-        _snprintf(text, sizeof(text), "couldnt find appropriate extension for %s", fileName);
-        text[sizeof(text) - 1] = '\0';
-        Rp9Fdump(FDUMP_WARNING, 0x1214, "WARNING", text);
-        return GR_GENERIC;
-    }
-    D3DDISPLAYMODE mode;
-    HRESULT hr = m_D3D->GetAdapterDisplayMode(m_AdapterIndex, &mode);
-    if (hr < 0)
-    {
-        FdumpHr("print_screen_get_display_mode: %s", hr, 0x121d);
-        return (Genresult)(hr);
-    }
-    // D3D9: CreateImageSurface -> CreateOffscreenPlainSurface(D3DPOOL_SYSTEMMEM);
-    // GetFrontBuffer(surf) -> GetFrontBufferData(swap chain 0, surf). Both want an A8R8G8B8
-    // system-memory surface of the display-mode size, as in D3D8.
-    IDirect3DSurface9* surface = nullptr;
-    hr = m_Device->CreateOffscreenPlainSurface(mode.Width, mode.Height, D3DFMT_A8R8G8B8,
-                                              D3DPOOL_SYSTEMMEM, &surface, nullptr);
-    if (hr < 0)
-    {
-        FdumpHr("print_screen_create_copy: %s", hr, 0x1224);
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
-        return (Genresult)(hr);
-    }
-    hr = m_Device->GetFrontBufferData(0, surface);
-    if (hr < 0)
-    {
-        FdumpHr("print_screen_get_front_buffer: %s", hr, 0x1227);
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
-        return (Genresult)(hr);
-    }
-    // Byte [+0x25D] == 0 (windowed) -> the source rect is the window's client area in
-    // screen coordinates: SetRect from the mode size (+0x240/+0x244) with Hwnd_, or from
-    // WindowX/Y/W/H with m_WindowOverride when that is set; then GetClientRect overwrites it and
-    // MapWindowPoints(hwnd, 0, rect, 2) maps it. Fullscreen passes no rect.
-    // (RP8 byte [+0x25D] = the fullscreen byte of m_ModeBlob[9]; +0x240/+0x244 = m_ModeBlob[2]/[3].)
-    RECT clientRect;
-    RECT* sourceRect = nullptr;
-    const unsigned char* modeFlags = (const unsigned char*)(&m_ModeBlob[9]);
-    if (modeFlags[1] == 0)
-    {
-        sourceRect = &clientRect;
-        HWND window = nullptr;
-        if (m_WindowOverride == nullptr)
-        {
-            window = m_Hwnd;
-            SetRect(&clientRect, 0, 0, m_ModeBlob[2], m_ModeBlob[3]);
-        }
-        else
-        {
-            window = m_WindowOverride;
-            SetRect(&clientRect, m_WindowX, m_WindowY, m_WindowX + m_WindowW, m_WindowY + m_WindowH);
-        }
-        GetClientRect(window, sourceRect);
-        MapWindowPoints(window, nullptr, reinterpret_cast<POINT*>(sourceRect), 2);
-    }
-    hr = Rp9SaveSurfaceToFileA(fileName,
-                               (D3DXIMAGE_FILEFORMAT)(formats[formatIndex].format),
-                               surface, nullptr, sourceRect);
-    if (hr < 0)
-    {
-        FdumpHr("print_screen_save_surface: %s", hr, 0x123b);
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
-        return (Genresult)(hr);
-    }
-    if (surface != nullptr)
-    {
-        surface->Release();
-        surface = nullptr;
-    }
-    return GR_OK;
-}
-namespace
-{
-    // The file mapping load_texture and load_cubemap open around the D3DX decode (the same
-    // inlined sequence in both).
-    struct Rp9TextureFileMap
-    {
-        IFileSystem* fileSystem;
-        int handle;
-        int mapping;
-        unsigned long size;
-        int view;
-    };
-
-    // -8 when the open fails, -6 when the mapping fails, 0 for a non-zero view (a zero view
-    // keeps -1).
-    HRESULT OpenTextureFileMap(Rp9TextureFileMap* map, const char* name)
-    {
-        map->handle = -1;
-        map->size = 0;
-        map->view = 0;
-        FileSystemDesc desc;
-        desc.Init(name, "FileSystem");
-        HRESULT hr = (HRESULT)(-1);
-        map->handle = map->fileSystem->OpenByDesc(&desc);
-        if (map->handle == -1)
-            return (HRESULT)(-8);
-        map->size = map->fileSystem->GetSize((unsigned long)(map->handle), 0);
-        map->mapping = map->fileSystem->CreateMapping((unsigned long)(map->handle), 0, PAGE_READONLY, 0, 0, 0);
-        if (map->mapping == -1)
-            return (HRESULT)(-6);
-        map->view = map->fileSystem->MapFileView((unsigned long)(map->mapping), FILE_MAP_READ, 0, 0, 0);
-        if (map->view != 0)
-            hr = 0;
-        return hr;
-    }
-
-    void CloseTextureFileMap(Rp9TextureFileMap* map)
-    {
-        if (map->handle == -1)
-            return;
-        if (map->mapping != -1)
-        {
-            if (map->view != 0)
-            {
-                map->fileSystem->UnmapFileView((unsigned long)(map->view));
-                map->view = 0;
-            }
-            map->fileSystem->CloseFile((unsigned long)(map->mapping));
-        }
-        map->fileSystem->CloseFile((unsigned long)(map->handle));
-        map->handle = -1;
-    }
-
-    // Only for hr == -6; "<null>" stands in for a null name.
-    void FdumpTextureMapping(const char* format, IFileSystem* fileSystem, const char* name, int line)
-    {
-        char text[0x2000];
-        _snprintf(text, sizeof(text), format,
-                  (unsigned int)((uintptr_t)(fileSystem)),
-                  name != nullptr ? name : "<null>");
-        text[sizeof(text) - 1] = '\0';
-        Rp9Fdump(FDUMP_WARNING, line, "WARNING", text);
-    }
-}  // namespace
-
-// RP8: FDirectX8::LoadTexture (D3DX 8.1 -> Rp9CreateTextureFromFileInMemory of Image.cpp)
-// RP9-GAP: Image.cpp, not D3DX 8.1, decides the created format and mip chain for a file.
-Genresult DACOM_API CDirectX9::LoadTexture(IFileSystem* fileSystem, const char* fileName,
-                                           void** outHandle)
-{
-    // FUN_06d148d4 (interface this = object+0x18).
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0x1265, "WARNING", "load_texture() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // A smart pointer holds FileSystem for the whole call. There is no null check before
-    // OpenByDesc.
-    Rp9TextureFileMap map;
-    map.fileSystem = fileSystem;
-    if (fileSystem != nullptr)
-        fileSystem->AddRef();
-    HRESULT hr = OpenTextureFileMap(&map, fileName);
-    if (hr < 0)
-    {
-        // Only the mapping failure is reported.
-        if (hr == (HRESULT)(-6))
-            FdumpTextureMapping("load_texture: couldnt create file mapping %x %s", fileSystem,
-                                fileName, 0x1271);
-    }
-    else
-    {
-        // FUN_06d308fa = the statically linked D3DX 8.1 D3DXCreateTextureFromFileInMemory. RP9
-        // calls Rp9CreateTextureFromFileInMemory (Image.cpp) with the same arguments.
-        IDirect3DTexture9* texture = nullptr;
-        hr = Rp9CreateTextureFromFileInMemory(m_Device,
-                                              (const void*)(
-                                                  (uintptr_t)(map.view)),
-                                              map.size, &texture);
-        if (hr < 0)
-            FdumpHr("load_texture: %s", hr, 0x1278);
-        if (hr >= 0)
-        {
-            // *OutHandle is written either way.
-            Rp9TextureHandle* handle = nullptr;
-            if (texture != nullptr)
-            {
-                handle = new Rp9TextureHandle;
-                handle->texture = texture;
-                handle->extra = 0;
-            }
-            *outHandle = handle;
-        }
-    }
-    CloseTextureFileMap(&map);
-    if (fileSystem != nullptr)
-        fileSystem->Release();
-    return (Genresult)(hr);
-}
-// RP8: FDirectX8::LoadSurfaceData (Rp9LoadSurfaceFromFileInMemory of Image.cpp, same arguments)
-Genresult DACOM_API CDirectX9::LoadSurfaceData(void* handle, int level, unsigned int srcSize,
-                                               const void* srcData)
-{
-    // FUN_06d1455e (interface this = object+0x18).
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0x1242, "WARNING",
-                 "load_surface_from_file() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
-    if (wrapper == nullptr || wrapper->texture == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0x1249, "WARNING", "load_tga_surface_data: invalid texture\n");
-        return GR_INVALID_PARMS;
-    }
-    IDirect3DSurface9* surface = nullptr;
-    const HRESULT subHr = TextureGetSubSurface(wrapper, (UINT)(level), &surface);
-    if (subHr < 0)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0x1250, "WARNING",
-                 "load_tga_surface_data: invalid sub surface specified\n");
-        if (surface != nullptr)
-        {
-            surface->Release();
-            surface = nullptr;
-        }
-        return GR_INVALID_PARMS;
-    }
-    // FUN_06d2fcbf = the statically linked D3DX 8.1 D3DXLoadSurfaceFromFileInMemory.
-    const HRESULT hr = Rp9LoadSurfaceFromFileInMemory(surface, nullptr, nullptr, srcData, srcSize,
-                                                      nullptr, D3DX_FILTER_NONE, 0, nullptr);
-    if (hr < 0)
-        FdumpHr("load_surface_data: %s", hr, 0x125e);
-    if (surface != nullptr)
-    {
-        surface->Release();
-        surface = nullptr;
-    }
-    return (Genresult)(hr);
-}
-// RP8: FDirectX8::GetImageInfo (the image info record has the D3DX8 layout; asserted at the top)
-Genresult DACOM_API CDirectX9::GetImageInfo(_D3DXIMAGE_INFO* info, unsigned int srcSize,
-                                            const void* srcData)
-{
-    // FUN_06d152e4 (interface this = object+0x18): FUN_06d2f6b6 = the statically linked D3DX
-    // 8.1 D3DXGetImageInfoFromFileInMemory. Without a device it reports the load_texture text.
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0x12ac, "WARNING", "load_texture() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    return (Genresult)(Rp9GetImageInfoFromMemory(srcData, srcSize, info));
-}
-// RP8: FDirectX8::LoadCubemap (Rp9CreateCubeTextureFromFileInMemory of Image.cpp)
-Genresult DACOM_API CDirectX9::LoadCubemap(IFileSystem* fileSystem, const char* fileName,
-                                           void** outHandle)
-{
-    // FUN_06d14dd7 (interface this = object+0x18): load_texture's body with the
-    // cube-map ability gate, its own texts/lines, the cube D3DX entry and handle tag 1.
-    if (m_Device == nullptr)
-    {
-        Rp9Fdump(FDUMP_WARNING, 0x1286, "WARNING", "load_cubemap() called outside of device lifetime");
-        return GR_GENERIC;
-    }
-    // TEXTURE_CUBEMAPS (object+0x41C) off -> -7 before the FileSystem is touched.
-    HRESULT hr = (HRESULT)(-7);
-    if (m_Ability[Render::DEVICE_ABILITY_TEXTURE_CUBEMAPS] == 0)
-        return (Genresult)(hr);
-    Rp9TextureFileMap map;
-    map.fileSystem = fileSystem;
-    if (fileSystem != nullptr)
-        fileSystem->AddRef();
-    hr = OpenTextureFileMap(&map, fileName);
-    if (hr < 0)
-    {
-        // The retail text for the cube path is spelled "maopping".
-        if (hr == (HRESULT)(-6))
-            FdumpTextureMapping("load_texture: couldnt create file maopping %x %s", fileSystem,
-                                fileName, 0x1296);
-    }
-    else
-    {
-        // FUN_06d3092a = the statically linked D3DX 8.1 D3DXCreateCubeTextureFromFileInMemory.
-        IDirect3DCubeTexture9* cubeTexture = nullptr;
-        hr = Rp9CreateCubeTextureFromFileInMemory(m_Device,
-                                                  (const void*)(
-                                                      (uintptr_t)(map.view)),
-                                                  map.size, &cubeTexture);
-        if (hr < 0)
-            FdumpHr("load_texture: %s", hr, 0x129d);
-        if (hr >= 0)
-        {
-            // Handle tag 1 marks a cube texture.
-            Rp9TextureHandle* handle = nullptr;
-            if (cubeTexture != nullptr)
-            {
-                handle = new Rp9TextureHandle;
-                handle->cubeTexture = cubeTexture;
-                handle->extra = 1;
-            }
-            *outHandle = handle;
-        }
-    }
-    CloseTextureFileMap(&map);
-    if (fileSystem != nullptr)
-        fileSystem->Release();
-    return (Genresult)(hr);
 }
 
 // RP8: DllMain (registers "g_DirectX9" with RP8's priority 0x40000000)

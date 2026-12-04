@@ -58,6 +58,8 @@
   <ItemGroup>
     <ClCompile Include="FLMaterials.cpp" />
     <ClCompile Include="MaterialImpl.cpp" />
+    <ClCompile Include="FLMaterialClasses.cpp" />
+    <ClCompile Include="Wire2Material.cpp" />
     <ClCompile Include="FLAppearance.cpp" />
   </ItemGroup>
   <ItemGroup>

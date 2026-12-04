@@ -10,11 +10,11 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 
 ## Relation to rp8.dll
 
-- `rp8.dll` is the reference. RP9 behaves like `rp8.dll`. The functions in `src/RP9/RP9.cpp` follow the order of the module of the original. Each has a `// RP8: <class>::<name>` line that names the function of the original that it mirrors. `Mgsdb.*` is the port of its database of hardware quirks.
+- `rp8.dll` is the reference. RP9 behaves like `rp8.dll`. The functions in `src/RP9/RP9.cpp` and in the files beside it (`StateCache.cpp`: the state caches and the light manager; `Texture.cpp`: the texture slots, texture stages and texture loading; `VertexConvert.cpp`: the vertex conversions; `Buffers.cpp`: the vertex and index buffers) follow the order of the module of the original within each file. Each has a `// RP8: <class>::<name>` line that names the function of the original that it mirrors. `Mgsdb.*` is the port of its database of hardware quirks.
 - On this page "RP8" means `rp8.dll` of the original.
 - Comments with `rp8.dll` addresses refer to the D3D8 module of the original. They do not claim that the D3D9 calls are the same as in the original.
 - Places where D3D9 cannot reproduce `rp8.dll` exactly are marked `// RP9-GAP:` (list below).
-- [deviations.md](../deviations.md) lists the safety fixes in this module (`Mgsdb.cpp`, the generic vertex conversions in `RP9.cpp`). Differences that come from D3D9 are the `RP9-GAP` places below.
+- [deviations.md](../deviations.md) lists the safety fixes in this module (`Mgsdb.cpp`, the generic vertex conversions in `VertexConvert.cpp`). Differences that come from D3D9 are the `RP9-GAP` places below.
 
 ## Build and dependencies
 

@@ -32,6 +32,8 @@ namespace AlchemyImpl
 
     // FUN_062013f0 / LAB_06201330 FDUMP - EXE/alchemy.dll exact bytes.
     extern const char g_AlchemyCppPath[];
+    // ImpFxNode.cpp's __FILE__ (GenericFXObjectBase.cpp, NodePropertySet.cpp).
+    extern const char g_ImpFXNodeCppPath[];
     extern const char g_FdumpErrorFmt[];
     extern const char g_FdumpWarningFmt[];
     constexpr unsigned long ASSOC_EMITTER_APPEARANCE = 1;

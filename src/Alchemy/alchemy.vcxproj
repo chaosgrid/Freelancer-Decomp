@@ -96,6 +96,8 @@
     </ClCompile>
     <ClCompile Include="FXEffectLibrary.cpp" />
     <ClCompile Include="GenericFXObjectBase.cpp" />
+    <ClCompile Include="NodePropertySet.cpp" />
+    <ClCompile Include="FXTextureWrapper.cpp" />
     <ClCompile Include="Fields.cpp" />
     <ClCompile Include="Emitters.cpp" />
     <ClCompile Include="Appearances.cpp" />

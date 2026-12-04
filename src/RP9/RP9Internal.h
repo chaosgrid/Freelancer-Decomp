@@ -246,7 +246,7 @@ struct FormatClassNode
 };
 
 // The StateCache.cpp light manager (RP8 object +0x21F4). The light records themselves live in
-// StateCache globals (RP9.cpp).
+// StateCache globals (StateCache.cpp).
 struct Rp9LightManager
 {
     void Initialize();
@@ -614,3 +614,48 @@ public:
     IDAComponent* m_Outer;
     CRp9Inner m_Inner;
 };
+
+// Helpers of the RP9 sources (RP9.cpp, StateCache.cpp, Texture.cpp, VertexConvert.cpp,
+// Buffers.cpp) that more than one of them uses.
+
+// __FILE__ strings pushed by the retail FDUMP sites (read from rp8.dll .data).
+extern const char g_SrcRpDx8[];
+
+// ---- Direct3D 8 numbering kept by the caches (dx8/include/d3d8types.h) ----
+//
+// The render-state and texture-stage caches stay indexed in D3D8 numbers, so every Get*
+// answers exactly what RP8 answers. Only the values sent to the device are translated.
+// d3d8types.h cannot be included here, hence the named literals.
+
+// D3DRENDERSTATETYPE values that Direct3D 9 dropped (d3d8types.h lines 324..388).
+const unsigned int D3D8_RS_LINE_PATTERN = 10;               // D3DRS_LINEPATTERN
+const unsigned int D3D8_RS_Z_VISIBLE = 30;                  // D3DRS_ZVISIBLE
+const unsigned int D3D8_RS_EDGE_ANTIALIAS = 40;             // D3DRS_EDGEANTIALIAS
+const unsigned int D3D8_RS_Z_BIAS = 47;                     // D3DRS_ZBIAS
+const unsigned int D3D8_RS_SOFTWARE_VERTEX_PROCESSING = 153; // D3DRS_SOFTWAREVERTEXPROCESSING
+const unsigned int D3D8_RS_PATCH_SEGMENTS = 164;            // D3DRS_PATCHSEGMENTS
+
+// D3D8 TSS number -> D3D9 sampler state; false when the state stays a texture-stage state.
+bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out);
+
+// IDirect3DDevice8::SetTextureStageState with a D3D8 type number.
+// RP9-GAP: D3D8's D3DTEXF_FLATCUBIC (4) / D3DTEXF_GAUSSIANCUBIC (5) filter values are passed
+// through unchanged; D3D9 has no such filters (4/5 are not D3DTEXF values there).
+HRESULT Rp9SetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3D8Type,
+                         DWORD value);
+
+// Retail calls FDUMP unconditionally (no null test).
+void Rp9Fdump(int flags, int line, const char* kind, const char* message,
+              const char* file = g_SrcRpDx8);
+
+// Every failed D3D call in rp_dx8.cpp/dx8_*.h: FUN_06d168f0 (sprintf) of the literal
+// "<name>: %s" with FUN_06d2b964(hr) into a 0x2000-byte stack buffer, then
+// FDUMP(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", <file>, <line>, buffer).
+void FdumpHr(const char* format, HRESULT hr, int line, const char* file = g_SrcRpDx8);
+
+// dx8_index_buffer.h line 49 (two sites).
+void FdumpIBCreate(HRESULT hr, unsigned int bytes);
+
+// The same release block, inlined for index buffers in destroy_buffers, destroy_ib and
+// resize_ib.
+void ReleaseIBGPU(Rp9IB* wrapper);

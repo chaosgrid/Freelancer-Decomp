@@ -65,7 +65,7 @@ The conventions were determined from the calling side, because `RET n` alone doe
 - Slots 16, 17, 18 and 19 are the parameter count, the descriptor, and reading and writing a value by index. Slot 27 returns the table and the record count, 25 is the range check, 26 writes a value into a table record, and 28 returns a field address.
 - The parameter loader reads typed UTF leaves (`Dc`, `Ac`, `Dt_name`, `Dt_flags`, `Opacity`, `Texture Name`, `NomadTexture Name`, and others) through `IFileSystem::OpenByDesc`, `Read` and `CloseFile`. `SaveProperties` writes them back.
 
-**The common bind prefix** in the DcDt, LightMap, Nebula and Atmosphere family is: `SetMaterial(this+0x20)`, `COLORVERTEX` when vertex colors are present, binding of the stage-0 texture, `TEXCOORDINDEX`, and U/V addressing from the texture block. After that, each family sets its own RS/TSS (blend mode, `LIGHTING`, a second stage for detail maps). The tables of concrete values are in the `Bind` bodies of the material classes (`src/Shading/Material.cpp`, `src/FLMaterials/MaterialImpl.cpp`).
+**The common bind prefix** in the DcDt, LightMap, Nebula and Atmosphere family is: `SetMaterial(this+0x20)`, `COLORVERTEX` when vertex colors are present, binding of the stage-0 texture, `TEXCOORDINDEX`, and U/V addressing from the texture block. After that, each family sets its own RS/TSS (blend mode, `LIGHTING`, a second stage for detail maps). The tables of concrete values are in the `Bind` bodies of the material classes (`src/Shading/Material.cpp`, `src/FLMaterials/FLMaterialClasses.cpp`, `src/FLMaterials/Wire2Material.cpp`).
 
 ## TextureLibrary
 

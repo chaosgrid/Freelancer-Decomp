@@ -60,7 +60,7 @@ The next table shows which component requests which interfaces in `Initialize`. 
 
 A single `DirectX9` object (`FDirectX9`, `src/RP9/RP9Internal.h`) provides eight interfaces at once. Each is its own sub-object with its own vtable: `IRenderPipeline`, `IVertexBufferManager`, `IRPDraw`, `IRPIndexBuffer`, `IRPVertexBuffer`, `IGammaControl`, `IRPTexture` and `IAggregateComponent`.
 
-The main interface has 77 slots. Slot names, signatures and addresses in the original are in `src/include/Render/IRenderPipeline.h` and `Slots.h`, and in the `// RP8: <class>::<name>` comments on the members in `src/RP9/RP9.cpp`. The name of a method in the original is known only where the body of the original function contains an `FDUMP` string with it. For the differences between Direct3D 9 and what `rp8.dll` does with Direct3D 8, see [rp9.md](rp9.md).
+The main interface has 77 slots. Slot names, signatures and addresses in the original are in `src/include/Render/IRenderPipeline.h` and `Slots.h`, and in the `// RP8: <class>::<name>` comments on the members in `src/RP9/RP9.cpp`, `StateCache.cpp`, `Texture.cpp`, `VertexConvert.cpp` and `Buffers.cpp`. The name of a method in the original is known only where the body of the original function contains an `FDUMP` string with it. For the differences between Direct3D 9 and what `rp8.dll` does with Direct3D 8, see [rp9.md](rp9.md).
 
 Device lifecycle:
 

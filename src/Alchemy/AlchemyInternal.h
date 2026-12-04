@@ -105,6 +105,26 @@ namespace AlchemyImpl
         Owner* owner;
         Map* storage;
     };
+
+    // Runs a member function of the owner on destruction unless Dismiss was called.
+    template <typename OwnerType>
+    struct MemberCleanup
+    {
+        OwnerType* m_Owner;
+        void (OwnerType::*m_Action)();
+        bool m_Active;
+
+        MemberCleanup(OwnerType* inOwner, void (OwnerType::*inAction)())
+            : m_Owner(inOwner), m_Action(inAction), m_Active(true) {}
+        ~MemberCleanup() noexcept(false)
+        {
+            if (m_Active)
+                (m_Owner->*m_Action)();
+        }
+        void Dismiss() { m_Active = false; }
+        MemberCleanup(const MemberCleanup&) = delete;
+        MemberCleanup& operator=(const MemberCleanup&) = delete;
+    };
 }
 
 // NodePropertySet.h includes this header and needs the declarations above.

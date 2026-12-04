@@ -65,6 +65,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="RP9.cpp" />
+    <ClCompile Include="StateCache.cpp" />
+    <ClCompile Include="Texture.cpp" />
+    <ClCompile Include="VertexConvert.cpp" />
+    <ClCompile Include="Buffers.cpp" />
     <ClCompile Include="Image.cpp" />
     <ClCompile Include="Mgsdb.cpp" />
   </ItemGroup>

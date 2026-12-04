@@ -215,7 +215,7 @@ Read by code:
 - Common.dll, `DeviceTRC::DeviceTRC` (`src/Common/Text/TextRenderContext.cpp`): `ClipRect`, which `get_clip_rect` returns when `GetClipRgn` fails or there is no device context.
 - ReadFile.dll, `SeekFile` (`src/ReadFile/ReadFile.cpp`): the high dword of the size for a seek from the end when `GetFileSize` fails.
 - RendComp.dll, `FLodSet::Resize` (`src/RendComp/RenderManager.cpp`, `FUN_06c31f30`): the switch floats; a multi-level set without a `Switch2` file reads `Switch[1]`.
-- RP9.dll, `FDirectX9::GetTextureDim` (`src/RP9/RP9.cpp`): the surface descriptor when `GetLevelDesc` fails.
+- RP9.dll, `FDirectX9::GetTextureDim` (`src/RP9/Texture.cpp`): the surface descriptor when `GetLevelDesc` fails.
 - RemoteServer.dll, `RPCHandleServerPacket` (`src/RemoteServer/ServerPacketReceivers.cpp`): `+0x1c` of `REPLACEMISSIONOBJECTIVE`, which the client stores as the objective's state.
 - Thorn.dll, `LoadPointsInternal` of the spline path (`src/Thorn/SplinePath.cpp`): for a path of one point, retail grows the point vector with an unwritten stack fill that the start point reads as its second point; the port's storage is zeros. The case of 0 points is listed in [retail_bugs_fixed.md](retail_bugs_fixed.md).
 - SoundManager.dll, `FSoundManager::StartupDevice` (`src/SoundManager/SoundManager.cpp`): retail copies the default algorithm name into its buffer only after it obtained a profile parser, so without a parser it compares an unwritten buffer. The port fills the buffer before it asks for the parser.
@@ -308,7 +308,7 @@ Known places in Server.dll: `CAccount::InitFromFolder` (`src/Server/Account.cpp`
 
 Known places in ReadFile.dll: `FindFirst` and `FindNext` of the file system (`src/ReadFile/ReadFile.cpp`): the directory part of the pattern into the 0x104-byte stack buffer, and the file name into `cFileName` (at most `MAX_PATH - 1` characters).
 
-Known places in RP9.dll (retail rp8.dll): `ConvIndexedGeneric` and `ConvSeqGeneric` (`src/RP9/RP9.cpp`, retail `FUN_06d21450` and its sequential counterpart), the generic vertex conversions. A vertex source descriptor has room for two texture coordinate sets. Retail loops over as many sets as the source format's count says and stores what it reads into two-element stack arrays, so a third set overwrites its own locals, among them the loop counter. The port stores into eight-element arrays and stops at eight; like retail, it reads the sets after the second from the memory behind the descriptor. With one or two sets, which is what the stock data uses on this path, both are identical.
+Known places in RP9.dll (retail rp8.dll): `ConvIndexedGeneric` and `ConvSeqGeneric` (`src/RP9/VertexConvert.cpp`, retail `FUN_06d21450` and its sequential counterpart), the generic vertex conversions. A vertex source descriptor has room for two texture coordinate sets. Retail loops over as many sets as the source format's count says and stores what it reads into two-element stack arrays, so a third set overwrites its own locals, among them the loop counter. The port stores into eight-element arrays and stops at eight; like retail, it reads the sets after the second from the memory behind the descriptor. With one or two sets, which is what the stock data uses on this path, both are identical.
 
 Known places in freelancer.exe (files under `src/Freelancer/Client/`):
 
