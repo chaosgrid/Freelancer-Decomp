@@ -19,7 +19,7 @@ namespace
 {
 	// .data:0042957c — the open account chat windows by account name. Built by the CRT
 	// initializer .text:00413eb0, destroyed by its atexit thunk 00413ee0.
-	std::map<CiWString, CChatAccountDlg*> g_ChatAccountDialogs;
+	std::map<CaseInsensitiveWString, CChatAccountDlg*> g_ChatAccountDialogs;
 
 	// .data:00428d70 — the encoded outgoing message (0x800 bytes).
 	char g_ChatAccountBuffer[0x800];
@@ -63,9 +63,10 @@ BEGIN_MESSAGE_MAP(CChatAccountDlg, CDialog)
 END_MESSAGE_MAP()
 
 // .text:004141e0
-CChatAccountDlg* CChatAccountDlg::FindByName(CiWString& name)
+CChatAccountDlg* CChatAccountDlg::FindByName(CaseInsensitiveWString& name)
 {
-	std::map<CiWString, CChatAccountDlg*>::iterator it = g_ChatAccountDialogs.find(name);
+	std::map<CaseInsensitiveWString, CChatAccountDlg*>::iterator it =
+		g_ChatAccountDialogs.find(name);
 	if (it == g_ChatAccountDialogs.end())
 	{
 		return nullptr;
@@ -156,7 +157,8 @@ void __cdecl CChatAccountDlg::OnPrivateChat(wchar_t* text, int clientID)
 	CAccount* account = g_Players.FindAccountFromClientID((unsigned int)clientID);
 	if (account != nullptr)
 	{
-		std::map<CiWString, CChatAccountDlg*>::iterator it = g_ChatAccountDialogs.find(account->m_Name);
+		std::map<CaseInsensitiveWString, CChatAccountDlg*>::iterator it =
+			g_ChatAccountDialogs.find(account->m_Name);
 		if (it != g_ChatAccountDialogs.end() && it->second != nullptr)
 		{
 			AppendChatLogLine(it->second->m_LogEdit, text);

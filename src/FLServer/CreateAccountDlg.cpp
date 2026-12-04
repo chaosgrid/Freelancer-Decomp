@@ -11,7 +11,7 @@
 #include "ErrorDlg.h"
 #include "FLServerApp.h"           // LockServer / UnlockServer
 #include "RichEditText.h"
-#include "Server/PlayerDB.h"    // Players, CiWString
+#include "Server/PlayerDB.h"    // Players, CaseInsensitiveWString
 
 // .text:00406fb0
 CCreateAccountDlg::CCreateAccountDlg(CWnd* parent)
@@ -47,9 +47,9 @@ void CCreateAccountDlg::OnOK()
 	}
 	_wcslwr(nameText);
 
-	CiWString accountName;
+	CaseInsensitiveWString accountName;
 	accountName.assign(nameText, wcslen(nameText));
-	CiWString password;
+	CaseInsensitiveWString password;
 	password.assign(passwordText, wcslen(passwordText));
 
 	LockServer();

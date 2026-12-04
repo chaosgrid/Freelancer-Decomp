@@ -430,7 +430,7 @@ static bool __cdecl ChatCommand_Invite(ChatCommandContext* ctx, std::vector<std:
         return true;
     if (args->size() < 3)
         return false;
-    CiWString name((*args)[2].c_str());
+    CaseInsensitiveWString name((*args)[2].c_str());
     CAccount* const account = g_Players.FindAccountFromCharacterName(name);
     if (account != nullptr && account->m_ClientID != 0)       // CAccount+0x34
         ChatGroup_Invite(ctx->sender.GetPlayerID(), account->m_ClientID, (*args)[2].c_str());
@@ -444,7 +444,7 @@ static bool __cdecl ChatCommand_Join(ChatCommandContext* ctx, std::vector<std::w
         return true;
     if (args->size() < 3)
         return false;
-    CiWString name((*args)[2].c_str());
+    CaseInsensitiveWString name((*args)[2].c_str());
     CAccount* const account = g_Players.FindAccountFromCharacterName(name);
     if (account != nullptr && account->m_ClientID != 0)
         ChatGroup_Join(ctx->sender.GetPlayerID(), account->m_ClientID, (*args)[2].c_str());

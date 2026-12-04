@@ -341,9 +341,9 @@ void PlayerData::ReportCheat(CheatReason reason) {
     fclose(log);
 }
 
-// CiWString and std::wstring differ only in their traits type, so the few helpers that
+// CaseInsensitiveWString and std::wstring differ only in their traits type, so the few helpers that
 // take a std::wstring get a copy.
-static std::wstring CiToWide(const CiWString& str) {
+static std::wstring CiToWide(const CaseInsensitiveWString& str) {
     return std::wstring(str.c_str(), str.size());
 }
 
@@ -361,7 +361,7 @@ PlayerDB::~PlayerDB() {
     Free();
 
     // The name map owns its CAccount objects.
-    std::map<CiWString, CAccount*>::iterator it = m_AccountNameMap.begin();
+    std::map<CaseInsensitiveWString, CAccount*>::iterator it = m_AccountNameMap.begin();
     for (; it != m_AccountNameMap.end(); ++it) {
         delete it->second;
         it->second = nullptr;
@@ -624,12 +624,12 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers) {
                 strcpy_s(lowerName, sizeof(lowerName), fileFind.name);
                 _strlwr(lowerName);
 
-                m_CharacterIDMap[CiString(lowerName)] = account;
+                m_CharacterIDMap[CaseInsensitiveString(lowerName)] = account;
 
                 char savePath[260];
                 _makepath_s(savePath, sizeof(savePath), nullptr, accountDir,
                             fileFind.name, nullptr);
-                CiWString characterName;
+                CaseInsensitiveWString characterName;
                 ReadCharacterName(savePath, characterName);
                 if (!characterName.empty()) {
                     // The NAME, not the file name (CAccount::DeleteCharacterFromID,
@@ -705,14 +705,16 @@ static void XorEncodeWString(unsigned short* out, const wchar_t* in, unsigned sh
 
 // PlayerDB::GetCharactersForAccount -- retail 0x719E0 (ordinal 171) returns true and reads
 // neither argument (ICF-folded with IServerImpl::SwapConnections).
-bool PlayerDB::GetCharactersForAccount(CiWString& accountName, std::list<CiWString>& outCharacters) {
+bool PlayerDB::GetCharactersForAccount(CaseInsensitiveWString& accountName,
+                                       std::list<CaseInsensitiveWString>& outCharacters) {
     (void)accountName;
     (void)outCharacters;
     return true;
 }
 
 // PlayerDB::SetAccountPassword -- retail 0x719F0 (ordinal 407).
-bool PlayerDB::SetAccountPassword(CiWString& accountName, CiWString& password) {
+bool PlayerDB::SetAccountPassword(CaseInsensitiveWString& accountName,
+                                  CaseInsensitiveWString& password) {
     const wchar_t* namePtr = accountName.c_str();
 
     char accountDir[260];
@@ -750,9 +752,9 @@ bool PlayerDB::SetAccountPassword(CiWString& accountName, CiWString& password) {
 // Looks up account in map; if found, creates or deletes "banned" marker file
 // and sets the account's banned flag.
 // ===========================================================================
-bool PlayerDB::BanAccount(CiWString& accountName, bool ban) {
+bool PlayerDB::BanAccount(CaseInsensitiveWString& accountName, bool ban) {
     // Look up account in our map
-    std::map<CiWString, CAccount*>::iterator it = m_AccountNameMap.find(accountName);
+    std::map<CaseInsensitiveWString, CAccount*>::iterator it = m_AccountNameMap.find(accountName);
     if (it == m_AccountNameMap.end() || it->second == nullptr) {
         return false;
     }
@@ -781,8 +783,8 @@ bool PlayerDB::BanAccount(CiWString& accountName, bool ban) {
 }
 
 // PlayerDB::GetAccountBanned -- retail 0x71FD0 (ordinal 145).
-bool PlayerDB::GetAccountBanned(CiWString& accountName) {
-    std::map<CiWString, CAccount*>::iterator it = m_AccountNameMap.find(accountName);
+bool PlayerDB::GetAccountBanned(CaseInsensitiveWString& accountName) {
+    std::map<CaseInsensitiveWString, CAccount*>::iterator it = m_AccountNameMap.find(accountName);
     if (it == m_AccountNameMap.end() || it->second == nullptr) {
         return false;
     }
@@ -791,10 +793,10 @@ bool PlayerDB::GetAccountBanned(CiWString& accountName) {
 }
 
 // PlayerDB::DeleteAccount -- retail 0x72040 (ordinal 98).
-void PlayerDB::DeleteAccount(CiWString& accountName) {
+void PlayerDB::DeleteAccount(CaseInsensitiveWString& accountName) {
     const wchar_t* namePtr = accountName.c_str();
 
-    std::map<CiWString, CAccount*>::iterator it = m_AccountNameMap.find(accountName);
+    std::map<CaseInsensitiveWString, CAccount*>::iterator it = m_AccountNameMap.find(accountName);
     CAccount* account = nullptr;
     if (it != m_AccountNameMap.end()) {
         account = it->second;
@@ -837,7 +839,7 @@ void PlayerDB::DeleteAccount(CiWString& accountName) {
 
     // Retail rebuilds each "<hash>.fl" key from the account's character list and
     // erases it from the character-id map; erasing by stored pointer is equivalent.
-    std::map<CiString, CAccount*>::iterator charIt =
+    std::map<CaseInsensitiveString, CAccount*>::iterator charIt =
         m_CharacterIDMap.begin();
     while (charIt != m_CharacterIDMap.end()) {
         if (charIt->second == account) {
@@ -869,7 +871,7 @@ unsigned short AccountNameFileXorKey() {
 
 // PlayerDB::CreateAccount -- retail 0x723E0 (ordinal 89). False when the directory already
 // exists (read AND write access, tested before and after BuildDirectory).
-bool PlayerDB::CreateAccount(CiWString& accountName) {
+bool PlayerDB::CreateAccount(CaseInsensitiveWString& accountName) {
     const wchar_t* namePtr = accountName.c_str();
 
     char accountDir[260];
@@ -917,8 +919,8 @@ bool PlayerDB::CreateAccount(CiWString& accountName) {
 }
 
 // GetAccountAdminRights -- RVA 0x72730, export 144: CAccount+0x32.
-bool PlayerDB::GetAccountAdminRights(CiWString& name) {
-    std::map<CiWString, CAccount*>::iterator it =
+bool PlayerDB::GetAccountAdminRights(CaseInsensitiveWString& name) {
+    std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(name);
     if (it != m_AccountNameMap.end() && it->second != nullptr) {
         return it->second->m_Admin;
@@ -960,8 +962,8 @@ static void BuildAccountFilePath(char* outPath, unsigned int outPathSize,
 
 // SetAccountAdminRights -- RVA 0x72790, export 406: creates or unlinks the account's
 // "admin" marker file and sets CAccount+0x32.
-bool PlayerDB::SetAccountAdminRights(CiWString& name, bool admin) {
-    std::map<CiWString, CAccount*>::iterator it =
+bool PlayerDB::SetAccountAdminRights(CaseInsensitiveWString& name, bool admin) {
+    std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(name);
     if (it == m_AccountNameMap.end() || it->second == nullptr) {
         return false;
@@ -994,8 +996,8 @@ bool PlayerDB::SetAccountAdminRights(CiWString& name, bool admin) {
 
 // LockAccountAccess -- RVA 0x72A40, export 331: a logged-in account is kicked through
 // IClient slot 17 (no null test on the interface), then CAccount+0x30 is set.
-void PlayerDB::LockAccountAccess(CiWString& name) {
-    std::map<CiWString, CAccount*>::iterator it =
+void PlayerDB::LockAccountAccess(CaseInsensitiveWString& name) {
+    std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(name);
     if (it == m_AccountNameMap.end() || it->second == nullptr) {
         return;
@@ -1012,8 +1014,8 @@ void PlayerDB::LockAccountAccess(CiWString& name) {
 }
 
 // PlayerDB::UnlockAccountAccess -- retail RVA 0x72A80, ordinal 469: CAccount+0x30 = 0.
-void PlayerDB::UnlockAccountAccess(CiWString& charName) {
-    std::map<CiWString, CAccount*>::iterator it =
+void PlayerDB::UnlockAccountAccess(CaseInsensitiveWString& charName) {
+    std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(charName);
 
     if (it == m_AccountNameMap.end()) {
@@ -1041,13 +1043,13 @@ static std::string ComputeHashedCharacterID(const std::wstring& charName) {
     return std::string(buf);
 }
 
-static std::string ComputeHashedCharacterID(const CiWString& charName) {
+static std::string ComputeHashedCharacterID(const CaseInsensitiveWString& charName) {
     return ComputeHashedCharacterID(CiToWide(charName));
 }
 
 // FindAccountFromCharacterID -- RVA 0x72AE0, export 125.
-CAccount* PlayerDB::FindAccountFromCharacterID(CiString& charID) {
-    std::map<CiString, CAccount*>::iterator it =
+CAccount* PlayerDB::FindAccountFromCharacterID(CaseInsensitiveString& charID) {
+    std::map<CaseInsensitiveString, CAccount*>::iterator it =
         m_CharacterIDMap.find(charID);
     if (it != m_CharacterIDMap.end()) {
         return it->second;
@@ -1065,13 +1067,13 @@ CAccount* PlayerDB::FindAccountFromClientID(unsigned int clientID) {
 
 // FindAccountFromCharacterName -- RVA 0x72B60, export 126: the hashed character id
 // "XX-XXXXXXXX.fl" looked up in the character-id map.
-CAccount* PlayerDB::FindAccountFromCharacterName(CiWString& charName) {
+CAccount* PlayerDB::FindAccountFromCharacterName(CaseInsensitiveWString& charName) {
     std::string charID = ComputeHashedCharacterID(charName);
     char fileName[260];
     _makepath_s(fileName, sizeof(fileName), nullptr, nullptr, charID.c_str(), "fl");
     _strlwr(fileName);
-    std::map<CiString, CAccount*>::iterator it =
-        m_CharacterIDMap.find(CiString(fileName));
+    std::map<CaseInsensitiveString, CAccount*>::iterator it =
+        m_CharacterIDMap.find(CaseInsensitiveString(fileName));
     if (it != m_CharacterIDMap.end()) {
         return it->second;
     }
@@ -1079,8 +1081,8 @@ CAccount* PlayerDB::FindAccountFromCharacterName(CiWString& charName) {
 }
 
 // FindAccountFromName -- RVA 0x72CD0, export 128.
-CAccount* PlayerDB::FindAccountFromName(CiWString& name) {
-    std::map<CiWString, CAccount*>::iterator it =
+CAccount* PlayerDB::FindAccountFromName(CaseInsensitiveWString& name) {
+    std::map<CaseInsensitiveWString, CAccount*>::iterator it =
         m_AccountNameMap.find(name);
     if (it != m_AccountNameMap.end()) {
         return it->second;
@@ -1090,8 +1092,8 @@ CAccount* PlayerDB::FindAccountFromName(CiWString& name) {
 
 // PlayerDB::DeleteCharacterFromID -- retail RVA 0x72D30, ordinal 100: the account (when
 // non-null) deletes the .fl file and its list entry, then the map entry is erased.
-void PlayerDB::DeleteCharacterFromID(CiString& charID) {
-    std::map<CiString, CAccount*>::iterator it =
+void PlayerDB::DeleteCharacterFromID(CaseInsensitiveString& charID) {
+    std::map<CaseInsensitiveString, CAccount*>::iterator it =
         m_CharacterIDMap.find(charID);
 
     if (it == m_CharacterIDMap.end()) {
@@ -1107,7 +1109,7 @@ void PlayerDB::DeleteCharacterFromID(CiString& charID) {
 }
 
 // Retail RVA 0x72D90: the name hashed to its character id, then DeleteCharacterFromID.
-bool PlayerDB::DeleteCharacterFromName(CiWString& charName) {
+bool PlayerDB::DeleteCharacterFromName(CaseInsensitiveWString& charName) {
     if (charName.empty()) return true;
 
     std::string charID = ComputeHashedCharacterID(charName);
@@ -1116,7 +1118,7 @@ bool PlayerDB::DeleteCharacterFromName(CiWString& charName) {
     _makepath_s(fileName, sizeof(fileName), nullptr, nullptr, charID.c_str(), "fl");
     _strlwr(fileName);
 
-    CiString charKey(fileName);
+    CaseInsensitiveString charKey(fileName);
     DeleteCharacterFromID(charKey);
 
     return true;
@@ -1127,7 +1129,7 @@ bool PlayerDB::DeleteCharacterFromName(CiWString& charName) {
 // values nest a comment counter, and "name" counts only while it is <= 0; the value is
 // hex-decoded. The out-string is written only on the hit and the fail exits (L""); retail
 // never clears it on entry and has no null test on the path.
-void PlayerDB::ReadCharacterName(const char* filePath, CiWString& outName) {
+void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& outName) {
     CSaveFileBuffer buffer;
     INIReader reader;
 
@@ -1393,7 +1395,7 @@ int PlayerDB::CreateAccount(const LoginInfo& info) {
     // FLServer's "Allow New Players" (+0x0c) gates account creation.
     if (!m_AllowNewPlayers)
         return result;
-    CiWString name(info.accountName, wcslen(info.accountName));
+    CaseInsensitiveWString name(info.accountName, wcslen(info.accountName));
     if (CreateAccount(name))
         result = 0;
     return result;
@@ -1413,8 +1415,8 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
     strcpy_s(lowerFileName, sizeof(lowerFileName), fileName);
     _strlwr(lowerFileName);
 
-    CiString charKey(lowerFileName);
-    std::map<CiString, CAccount*>::iterator existingIt =
+    CaseInsensitiveString charKey(lowerFileName);
+    std::map<CaseInsensitiveString, CAccount*>::iterator existingIt =
         m_CharacterIDMap.find(charKey);
 
     if (existingIt != m_CharacterIDMap.end()) {
@@ -1434,7 +1436,7 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
     }
 
     // The NAME, onto the account's list.
-    account->m_Characters.push_back(CiWString(info.name));
+    account->m_Characters.push_back(CaseInsensitiveWString(info.name));
 
     m_CharacterIDMap[charKey] = account;
 
@@ -1518,7 +1520,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
 
     // (9) On an MP server, log the logout. The second field is the account DIRECTORY PATH
     //     (CAccount+0x14, filled at login by FUN_06d48e80).
-    CiWString logoutName(slot.GetAccountName());
+    CaseInsensitiveWString logoutName(slot.GetAccountName());
     CAccount* account = FindAccountFromName(logoutName);
     if (account != nullptr && !SinglePlayer()) {
         g_Fdump(FDUMP_NOTICE, "LOG: Logout on account %S (\"%s\")\n",

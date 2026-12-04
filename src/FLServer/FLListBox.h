@@ -10,7 +10,7 @@
 #pragma once
 
 #include <map>
-#include "Server/PlayerDB.h" // CiWString
+#include "Server/PlayerDB.h" // CaseInsensitiveWString
 #include "IFLListBox.h"      // the 10-slot base at offset 0 (MFC-free, see that header)
 
 // Retail: ctor .text:0040fad0, dtor 0040fe50, vtables .rdata:0041dbd8 (IFLListBox part, at
@@ -22,7 +22,7 @@ public:
 	virtual ~CFLListBox();
 
 	virtual void AddItem(const wchar_t* text, DWORD_PTR data);
-	virtual void GetItemText(int index, CiWString& outText);
+	virtual void GetItemText(int index, CaseInsensitiveWString& outText);
 	virtual int SelectItem(const wchar_t* text);
 	virtual void SetItemColor(DWORD_PTR data, COLORREF color);
 	virtual void RemoveItemColor(DWORD_PTR data);

@@ -42,7 +42,7 @@ BOOL CEditAccountDlg::OnInitDialog()
 	CDialog::OnInitDialog();
 	LockServer();
 	SetRichEditText(m_AccountNameEdit.m_hWnd, m_Account->m_Name.c_str());
-	std::list<CiWString>::iterator character = m_Account->m_Characters.begin();
+	std::list<CaseInsensitiveWString>::iterator character = m_Account->m_Characters.begin();
 	while (character != m_Account->m_Characters.end())
 	{
 		m_CharacterList.AddItem(character->c_str(), 0);
@@ -80,7 +80,7 @@ void CEditAccountDlg::OnDeleteCharacter()
 	}
 
 	LockServer();
-	CiWString characterName;
+	CaseInsensitiveWString characterName;
 	m_CharacterList.GetItemText(selection, characterName);
 	g_Players.DeleteCharacterFromName(characterName);
 	UnlockServer();

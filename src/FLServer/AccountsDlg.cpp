@@ -103,13 +103,13 @@ void CAccountsDlg::RefreshAccountList()
 	::SendMessageA(list, LB_GETTOPINDEX, 0, 0); // result unused in retail
 	::SendMessageA(list, LB_RESETCONTENT, 0, 0);
 	LockServer();
-	std::map<CiWString, CAccount*>::iterator it = g_Players.m_AccountNameMap.begin();
+	std::map<CaseInsensitiveWString, CAccount*>::iterator it = g_Players.m_AccountNameMap.begin();
 	while (it != g_Players.m_AccountNameMap.end())
 	{
 		CAccount* account = it->second;
 		m_AccountList.AddItem(account->m_Name.c_str(), (DWORD_PTR)account);
 		DWORD_PTR row = 1;
-		std::list<CiWString>::iterator character = account->m_Characters.begin();
+		std::list<CaseInsensitiveWString>::iterator character = account->m_Characters.begin();
 		while (character != account->m_Characters.end())
 		{
 			wchar_t line[0x400] = L"    ";
@@ -224,7 +224,7 @@ void CAccountsDlg::OnDeleteCharacter()
 		return;
 	}
 
-	CiWString characterName;
+	CaseInsensitiveWString characterName;
 	m_AccountList.GetItemText(selection, characterName);
 	// The row reads "    <name>": drop the indent.
 	wchar_t row[0x400];

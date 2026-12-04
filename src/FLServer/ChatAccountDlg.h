@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "Server/PlayerDB.h" // CiWString
+#include "Server/PlayerDB.h" // CaseInsensitiveWString
 
 // Retail: ctor .text:00413fd0 (0x130 bytes), dtor 004140a0, scalar deleting dtor 00414080,
 // vtable .rdata:0041e2e0, message map 0041e2d8 (entries 0041e290); the window map is
@@ -31,9 +31,9 @@ public:
 	virtual ~CChatAccountDlg();
 
 	// The open chat window of an account, or null.
-	static CChatAccountDlg* FindByName(CiWString& name);
+	static CChatAccountDlg* FindByName(CaseInsensitiveWString& name);
 
-	CiWString m_AccountName;       // +0x60
+	CaseInsensitiveWString m_AccountName;       // +0x60
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);

@@ -10,7 +10,7 @@
 #include "ChoosePlayerDlg.h"
 #include "ChatAccountDlg.h"
 #include "FLServerApp.h"          // LockServer / UnlockServer
-#include "Server/PlayerDB.h"   // Players, CAccount, CiWString
+#include "Server/PlayerDB.h"   // Players, CAccount, CaseInsensitiveWString
 
 namespace
 {
@@ -76,7 +76,7 @@ void CChoosePlayerDlg::OnOK()
 	const int selection = (int)::SendMessage(m_PlayerList.m_hWnd, LB_GETCURSEL, 0, 0);
 	if (selection > -1)
 	{
-		CiWString characterName;
+		CaseInsensitiveWString characterName;
 		m_PlayerList.GetItemText(selection, characterName);
 		LockServer();
 		CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
@@ -86,7 +86,7 @@ void CChoosePlayerDlg::OnOK()
 			if (chat == nullptr)
 			{
 				chat = new CChatAccountDlg(nullptr);
-				chat->m_AccountName.assign(account->m_Name, 0, CiWString::npos);
+				chat->m_AccountName.assign(account->m_Name, 0, CaseInsensitiveWString::npos);
 				chat->Create(CChatAccountDlg::IDD, nullptr);
 				chat->ShowWindow(SW_SHOW);
 			}

@@ -1,5 +1,5 @@
-// Server.dll's account database: ci_char_traits and CiString, CAccount, PlayerDB and the `Players`
-// singleton.
+// Server.dll's account database: ci_char_traits and CaseInsensitiveString, CAccount, PlayerDB
+// and the `Players` singleton.
 //
 // Separate from Pub.h (which includes it) because FLServer.exe needs these types in MFC
 // translation units, where Freelancer's CObject collides with MFC's; this header's include closure
@@ -7,9 +7,9 @@
 //
 // Retail: Server.dll, classes CAccount and PlayerDB.
 
-// Server.dll's account database: ci_char_traits / ci_wchar_traits, CiString / CiWString,
-// CAccount, PlayerDB and the `Players` singleton. Separate from Pub.h (which
-// includes it) because FLServer.exe needs these types in MFC translation units, where
+// Server.dll's account database: ci_char_traits / ci_wchar_traits, CaseInsensitiveString /
+// CaseInsensitiveWString, CAccount, PlayerDB and the `Players` singleton. Separate from Pub.h
+// (which includes it) because FLServer.exe needs these types in MFC translation units, where
 // Freelancer's `class CObject` (Object.h) collides with MFC's CObject. This
 // header's include closure must stay free of Object.h.
 #pragma once
@@ -50,9 +50,9 @@ struct CaseInsensitiveWcharTraits : public std::char_traits<wchar_t>  // retail:
 };
 
 // basic_string<wchar_t, ci_wchar_traits>: account and character names.
-typedef std::basic_string<wchar_t, CaseInsensitiveWcharTraits> CiWString;
+typedef std::basic_string<wchar_t, CaseInsensitiveWcharTraits> CaseInsensitiveWString;
 // basic_string<char, ci_char_traits>: "<hash>.fl" character ids.
-typedef std::basic_string<char, CaseInsensitiveCharTraits> CiString;
+typedef std::basic_string<char, CaseInsensitiveCharTraits> CaseInsensitiveString;
 
 // ============================================================================
 // CAccount
@@ -70,8 +70,8 @@ public:
 
     // Server .text:06ce1050: `RET 4` -- the body is empty (ICF-folded with the
     // empty IServerImpl slots and ContentCallback::scan_state_change).
-    void AppendCharacterNames(std::list<CiWString>& names);
-    void DeleteCharacterFromID(CiString& charID);
+    void AppendCharacterNames(std::list<CaseInsensitiveWString>& names);
+    void DeleteCharacterFromID(CaseInsensitiveString& charID);
     // Server .text:06d56dd0, returns void.
     void ForceLogout();
     void InitFromFolder(const char* folderPath);
@@ -81,13 +81,13 @@ public:
     //   +0x04  basic_string<G, ci_wchar_traits>  the account name (same type as the
     //          +0x44 map key)
     //   +0x14  narrow std::string           the account directory
-    //   +0x24  std::list<CiWString>         character names
+    //   +0x24  std::list<CaseInsensitiveWString>  character names
     //   +0x30  bool  locked                 (ctor 0)
     //   +0x31  bool  not banned             (ctor 1)
     //   +0x32  bool  admin                  (ctor 0)
     //   +0x34  unsigned int client id       (ctor 0)
     // The containers are the modern std ones (no retail ABI). Retail has no password member.
-    CiWString m_Name;
+    CaseInsensitiveWString m_Name;
     // +0x14: the account's own directory on disk. Written by the internal-login helper
     // FUN_06d48e80 and read back by PlayerDB::logout for its FDUMP line.
     std::string m_DirectoryPath;
@@ -97,7 +97,7 @@ public:
     // AppendCharacterNames' list -- and CAccount::DeleteCharacterFromID
     // (0x06d56bd0) hashes EVERY entry back into a "<hash>.fl" through
     // FUN_06d46370 before comparing it with the id it was given.
-    std::list<CiWString> m_Characters;
+    std::list<CaseInsensitiveWString> m_Characters;
     // +0x30: set by PlayerDB::LockAccountAccess (.text:06d52a78), cleared by
     // UnlockAccountAccess (.text:06d52ad1); FUN_06d48e80 refuses a login with 7
     // while it is set (.text:06d48f4e).
@@ -156,26 +156,27 @@ public:
 
     // Name/id parameters are non-const references, exactly as retail mangles
     // them (AAV?$basic_string@GUci_wchar_traits@@...; G is VC6's wchar_t).
-    void UnlockAccountAccess(CiWString& charName);
-    void ReadCharacterName(const char* filePath, CiWString& outName);
+    void UnlockAccountAccess(CaseInsensitiveWString& charName);
+    void ReadCharacterName(const char* filePath, CaseInsensitiveWString& outName);
     void SetMOTD(std::wstring& message);
     std::wstring& GetMOTD();
-    void DeleteCharacterFromID(CiString& charID);
-    bool DeleteCharacterFromName(CiWString& charName);
+    void DeleteCharacterFromID(CaseInsensitiveString& charID);
+    bool DeleteCharacterFromName(CaseInsensitiveWString& charName);
 
-    bool CreateAccount(CiWString& accountName);
-    void DeleteAccount(CiWString& accountName);
-    bool BanAccount(CiWString& accountName, bool ban);
-    bool GetAccountBanned(CiWString& accountName);
-    bool SetAccountPassword(CiWString& accountName, CiWString& password);
-    bool GetCharactersForAccount(CiWString& accountName, std::list<CiWString>& outCharacters);
+    bool CreateAccount(CaseInsensitiveWString& accountName);
+    void DeleteAccount(CaseInsensitiveWString& accountName);
+    bool BanAccount(CaseInsensitiveWString& accountName, bool ban);
+    bool GetAccountBanned(CaseInsensitiveWString& accountName);
+    bool SetAccountPassword(CaseInsensitiveWString& accountName, CaseInsensitiveWString& password);
+    bool GetCharactersForAccount(CaseInsensitiveWString& accountName,
+                                 std::list<CaseInsensitiveWString>& outCharacters);
 
-    CAccount* FindAccountFromName(CiWString& name);
-    CAccount* FindAccountFromCharacterName(CiWString& charName);
-    CAccount* FindAccountFromCharacterID(CiString& charID);
-    bool GetAccountAdminRights(CiWString& name);
-    bool SetAccountAdminRights(CiWString& name, bool admin);
-    void LockAccountAccess(CiWString& name);
+    CAccount* FindAccountFromName(CaseInsensitiveWString& name);
+    CAccount* FindAccountFromCharacterName(CaseInsensitiveWString& charName);
+    CAccount* FindAccountFromCharacterID(CaseInsensitiveString& charID);
+    bool GetAccountAdminRights(CaseInsensitiveWString& name);
+    bool SetAccountAdminRights(CaseInsensitiveWString& name, bool admin);
+    void LockAccountAccess(CaseInsensitiveWString& name);
 
 private:
     // Retail marks these three `private:` (?create_account@PlayerDB@@AAE...,
@@ -209,11 +210,11 @@ protected:
     // ordered by the ci traits' compare exactly like retail's std::less keys.
     // Values are bare CAccount* as in retail (node+0x1c); the name map owns
     // them (PlayerDB::~PlayerDB deletes through it).
-    std::map<CiString, CAccount*> m_CharacterIDMap;
+    std::map<CaseInsensitiveString, CAccount*> m_CharacterIDMap;
 public:
     // Public: FLServer.exe walks this map inline (Players+0x48 head, node value CAccount*,
     // accounts dialog .text:00412de6); PlayerDB exports no accessor for it.
-    std::map<CiWString, CAccount*> m_AccountNameMap;
+    std::map<CaseInsensitiveWString, CAccount*> m_AccountNameMap;
 };
 
 // Retail's one and only PlayerDB: `?Players@@3VPlayerDB@@A`, Server.dll ordinal

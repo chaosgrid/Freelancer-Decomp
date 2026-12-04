@@ -124,15 +124,15 @@ void CAccount::ForceLogout() {
 }
 
 // CAccount::AppendCharacterNames -- retail .text:06ce1050, ordinal 60: empty (ICF-folded).
-void CAccount::AppendCharacterNames(std::list<CiWString>& names) {
+void CAccount::AppendCharacterNames(std::list<CaseInsensitiveWString>& names) {
     (void)names;
 }
 
 // CAccount::DeleteCharacterFromID -- retail .text:06d56bd0 (thiscall). The first list entry
 // whose "<hash>.fl" matches CharId (ci_char_traits compare) has its save file unlinked
 // and is erased.
-void CAccount::DeleteCharacterFromID(CiString& charID) {
-    std::list<CiWString>::iterator it = m_Characters.begin();
+void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
+    std::list<CaseInsensitiveWString>::iterator it = m_Characters.begin();
     for (; it != m_Characters.end(); ++it) {
         char hash[260];
         char fileName[260];

@@ -68,7 +68,7 @@ void CFLListBox::AddItem(const wchar_t* text, DWORD_PTR data)
 }
 
 // .text:00410520
-void CFLListBox::GetItemText(int index, CiWString& outText)
+void CFLListBox::GetItemText(int index, CaseInsensitiveWString& outText)
 {
 	CString hexText;
 	GetText(index, hexText);

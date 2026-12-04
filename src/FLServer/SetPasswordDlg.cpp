@@ -33,7 +33,7 @@ void CSetPasswordDlg::OnOK()
 	GetRichEditText(m_PasswordEdit.m_hWnd, text, sizeof(text));
 	LockServer();
 	{
-		CiWString password(text);
+		CaseInsensitiveWString password(text);
 		g_Players.SetAccountPassword(m_Account->m_Name, password);
 	}
 	UnlockServer();

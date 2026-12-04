@@ -8,14 +8,14 @@
 #pragma once
 
 #include <windows.h>          // DWORD_PTR, COLORREF
-#include "Server/PlayerDB.h"  // CiWString
+#include "Server/PlayerDB.h"  // CaseInsensitiveWString
 
 // Pure vtable .rdata:0041dcd8.
 class IFLListBox
 {
 public:
 	virtual void AddItem(const wchar_t* text, DWORD_PTR data) = 0;             // +0x00 0x00410040
-	virtual void GetItemText(int index, CiWString& outText) = 0;               // +0x04 0x00410520
+	virtual void GetItemText(int index, CaseInsensitiveWString& outText) = 0;  // +0x04 0x00410520
 	virtual int SelectItem(const wchar_t* text) = 0;                           // +0x08 0x00410650
 	virtual void SetItemColor(DWORD_PTR data, COLORREF color) = 0;            // +0x0c 0x004100a0
 	virtual void RemoveItemColor(DWORD_PTR data) = 0;                          // +0x10 0x00410240

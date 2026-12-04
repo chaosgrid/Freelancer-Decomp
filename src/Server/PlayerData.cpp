@@ -50,7 +50,7 @@ void PlayerData::SendClientNullPacket() {
 unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& info,
                                         unsigned int sessionID) {
     {
-        CiWString loginName(info.accountName, wcslen(info.accountName));
+        CaseInsensitiveWString loginName(info.accountName, wcslen(info.accountName));
         m_Account = g_Players.FindAccountFromName(loginName);
     }
     CAccount* account = m_Account;
@@ -111,7 +111,7 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
     m_CurrentLocation = 0;
     m_CharacterID = 0;
     {
-        CiWString loginName(info.accountName, wcslen(info.accountName));
+        CaseInsensitiveWString loginName(info.accountName, wcslen(info.accountName));
         m_Account = g_Players.FindAccountFromName(loginName);
     }
     m_ExitedBaseID = 0;
@@ -430,7 +430,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
     // Lower-cases the RECORD's own file name, in place.
     _strlwr(record.fileName);
 
-    CiString characterKey(record.fileName);
+    CaseInsensitiveString characterKey(record.fileName);
     g_Players.DeleteCharacterFromID(characterKey);
 
     _unlink(path);
