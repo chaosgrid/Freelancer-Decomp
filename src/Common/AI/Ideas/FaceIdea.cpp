@@ -7,7 +7,7 @@
 // Retail: Common.dll, class FaceIdea.
 
 #include "FaceIdea.h"
-#include "IdeaInternal.h"
+#include "Port/BitCast.h"       // BitCast: float constants given by their bit pattern
 #include "Common/AISteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
 #include "AI/AISteerInternal.h"
 #include "AI/Behavior.h"
@@ -21,7 +21,6 @@
 #include <cmath>
 #include <cstring>
 
-using namespace CmnIdea;
 using namespace CmnAiSteer;
 
 // ----------------------------------------------------------------------------

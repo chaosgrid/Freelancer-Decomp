@@ -777,7 +777,6 @@ namespace
             buf->AppendStringFormat(" PARENT_CHILD", &started);
     }
 
-
     // Writes the record of one entity of the entities table, with the separator before it
     // when `separate` is set. Returns false, with nothing written, when the index has no
     // entity.

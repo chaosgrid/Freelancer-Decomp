@@ -162,7 +162,7 @@ A `[Good]` whose `nickname` already exists in the global list is abandoned at th
 | `addon` | `[0]` equipment nickname, `[1]` hardpoint or `internal`, `[2]` int count, optional `[3]` slot | none | An extra item that is added to a bought ship. Repeated keys append. `[1]` `internal` (case-insensitive) mounts in the cargo bay, any other text is a hardpoint name. `[2]` of 0 or less (or missing) becomes 1. `[3]`: `mid` or `high` (case-insensitive) selects the mid/high add-on list; any other value or none selects the default list. | [L441](../../src/Common/Archetypes/GoodList.cpp#L441) |
 | `combinable` | bool | false | Several units may be merged into one cargo stack. | [L486](../../src/Common/Archetypes/GoodList.cpp#L486) |
 | `free_ammo` | `[0]` munition nickname (id), `[1]` int | 0, 0 | Ammunition given for free with the item. | [L332](../../src/Common/Archetypes/GoodList.cpp#L332) |
-| `msg_id_prefix` | str | empty | Comm message prefix (`CommReferrable`), tried for every other key. | [L81](../../src/Common/Core/Watchable.cpp#L81) |
+| `msg_id_prefix` | str | empty | Comm message prefix (`CommReferrable`), tried for every other key. | [L82](../../src/Common/Core/Watchable.cpp#L82) |
 
 If a good's `nickname` differs from its `equipment` (both non-zero) the warning "Good (%s) nickname different from equipment" is logged.
 

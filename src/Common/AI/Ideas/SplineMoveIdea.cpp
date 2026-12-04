@@ -7,7 +7,6 @@
 // Retail: Common.dll, class SplineMoveIdea.
 
 #include "SplineMoveIdea.h"
-#include "IdeaInternal.h"
 #include "Common/AISteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
 #include "AI/AISteerInternal.h"
 #include "AI/Behavior.h"
@@ -22,7 +21,6 @@
 #include <cmath>
 #include <cstring>
 
-using namespace CmnIdea;
 using namespace CmnAiSteer;
 
 // ----------------------------------------------------------------------------

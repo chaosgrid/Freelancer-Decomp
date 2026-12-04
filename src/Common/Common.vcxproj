@@ -70,7 +70,6 @@
     <ClInclude Include="Archetypes\ArchetypeInternal.h" />
     <ClInclude Include="Text\TextInternal.h" />
     <ClInclude Include="AI\AISteerInternal.h" />
-    <ClInclude Include="AI\Ideas\IdeaInternal.h" />
     <ClInclude Include="Reputation\ReputationInternal.h" />
     <ClInclude Include="Universe\UniverseInternal.h" />
     <ClInclude Include="Physics\PhySysInternal.h" />

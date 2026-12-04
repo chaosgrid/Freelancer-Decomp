@@ -547,7 +547,7 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
     // The watched object (called with no null test): for the player the graph id becomes 0
     // and m_CombatAIFlags bit 0 is cleared.
     int effectiveGraphID = graphID;
-    IObjInspect const* const self = ObjRwFromWatchable(m_WatchablePtr);
+    IObjInspect const* const self = OwnerObject();
     if (self->IsPlayer())
     {
         m_CombatAIFlags &= 0xFE;
@@ -557,7 +557,7 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
     // get_type (+0x88) writes into bForce's own stack slot; any type bit other than 0x200
     // clears m_CombatAIFlags bit 0 too.
     unsigned int type = (unsigned int)force;   // the reused param_2 dword
-    ObjRwFromWatchable(m_WatchablePtr)->GetType(type);
+    OwnerObject()->GetType(type);
     if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         m_CombatAIFlags &= 0xFE;
 
@@ -671,7 +671,7 @@ void IBehaviorManager::UpdateCurrentBehaviorCruise(bool on)
     }
 
     // Fallback through the watched owner, IObjAffect slot 0x6c(4, 0); no null test.
-    ObjAffectOf(ObjRwFromWatchable(m_WatchablePtr))->Slot6C(4, 0);
+    ObjAffectOf(OwnerObject())->Slot6C(4, 0);
 }
 
 void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
@@ -708,7 +708,7 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
         else
         {
             // The watched ship (unguarded).
-            IObjInspect const* const ship = ObjRwFromWatchable(m_WatchablePtr);
+            IObjInspect const* const ship = OwnerObject();
             Matrix const shipRotation = ship->GetTransform().rotation;
 
             Matrix frame;
@@ -1155,7 +1155,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // The watched object is re-read with no null test (the null arm reads address 0, as in
     // retail). For the player a nonzero m_LastCommandedDirection is re-dispatched; NaN still
     // dispatches.
-    if (ObjRwFromWatchable(m_WatchablePtr)->IsPlayer())
+    if (OwnerObject()->IsPlayer())
     {
         // Unrounded for the compare.
         double const magSq = (double)m_LastCommandedDirection.x * m_LastCommandedDirection.x
@@ -1277,7 +1277,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
 
     // The rest is gated on the watched object being the player. Retail re-derives
     // m_WatchablePtr - 8 and calls is_player with no null test (the null arm reads address 0).
-    IObjRW* const watchedObj = ObjRwFromWatchable(m_WatchablePtr);
+    IObjRW* const watchedObj = OwnerObject();
     if (watchedObj->IsPlayer())
     {
         // On the player's own ship a status 2 or 3 behavior is abandoned right away.
@@ -1352,7 +1352,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
                     if (proximityGated)
                     {
                         // Both get_position calls in this order; the sum stays on the x87 stack.
-                        Vector const& selfPos = ObjRwFromWatchable(m_WatchablePtr)->GetPosition();
+                        Vector const& selfPos = OwnerObject()->GetPosition();
                         Vector const& tgtPos = target->GetPosition();
                         double const dx = (double)tgtPos.x - selfPos.x;
                         double const dy = (double)tgtPos.y - selfPos.y;
@@ -1547,7 +1547,7 @@ void IBehaviorManager::RelevelShipUpDirection(bool apply)
         return;
 
     // The watched ship (unguarded); its rotation is copied before bApply is tested.
-    Matrix const rotation = ObjRwFromWatchable(m_WatchablePtr)->GetTransform().rotation;
+    Matrix const rotation = OwnerObject()->GetTransform().rotation;
     if (!apply)
         return;
 
@@ -1708,7 +1708,7 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
     m_CurrentBehaviorIndex = effectiveIndex;
 
     // No guard on the watched object; a CEqObj owner gets the new index in CEqObj+0x1a0.
-    IObjRW* const watchedObj = ObjRwFromWatchable(m_WatchablePtr);
+    IObjRW* const watchedObj = OwnerObject();
     CObject const* const owned = watchedObj->Cobject();
     if (owned != nullptr && IsObjectClass(owned, CObject::CLASS_EQ_OBJ))
     {
@@ -1773,7 +1773,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 
         // No null test on the watcher; a CShip (& 0x503) gets leaving_system_update.
         CObject const* const watchedCobj =
-            ObjRwFromWatchable(m_WatchablePtr)->Cobject();
+            OwnerObject()->Cobject();
         if (watchedCobj != nullptr &&
             IsObjectClass(watchedCobj, CObject::CLASS_SHIP))
             static_cast<CShip*>(const_cast<CObject*>(watchedCobj))->LeavingSystemUpdate(leftID);
@@ -1795,12 +1795,12 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
         {
             // get_formation_leader (+0xb0), return value ignored; the watcher is not tested.
             IObjRW* leader = nullptr;
-            ObjRwFromWatchable(m_WatchablePtr)->GetFormationLeader(leader);
+            OwnerObject()->GetFormationLeader(leader);
             if (leader != nullptr &&
                 leader->GetID() == leftID)
             {
                 // The leader's id is read first.
-                IObjRW* const self = ObjRwFromWatchable(m_WatchablePtr);
+                IObjRW* const self = OwnerObject();
                 unsigned int const leaderID = leader->GetID();
                 if (leaderID != self->GetID())
                     rec->SetLeaderExitGateID(left->gateID);

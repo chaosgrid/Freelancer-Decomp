@@ -59,7 +59,7 @@ docking_sphere = berth, HpDockMountA, 2, Sc_open dock A
 | `nanobot_limit` | int | -1 | Maximum number of nanobots; -1 = not set. | [L1012](../../src/Common/Archetypes/ArchetypeShips.cpp#L1012) |
 | `shield_battery_limit` | int | -1 | Maximum number of shield batteries; -1 = not set. | [L1018](../../src/Common/Archetypes/ArchetypeShips.cpp#L1018) |
 | `max_bank_angle` | float, degrees | 0.0 | Values above 180 are clamped to 180, then converted to radians. Negative values are not clamped. | [L1024](../../src/Common/Archetypes/ArchetypeShips.cpp#L1024) |
-| `msg_id_prefix` | str (whole value, stored in a 64-char string) | empty | Prefix of the comm message ids of this ship (`CommReferrable`). | [Watchable.cpp:81](../../src/Common/Core/Watchable.cpp#L81) |
+| `msg_id_prefix` | str (whole value, stored in a 64-char string) | empty | Prefix of the comm message ids of this ship (`CommReferrable`). | [Watchable.cpp:82](../../src/Common/Core/Watchable.cpp#L82) |
 | `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Declares which hardpoints of the model accept equipment of that type (the "legal hardpoints"). One entry per line; repeated keys append new entries. `[0]` must be in the hardpoint-type table; an unknown name (or one with value 0) swallows the line silently. Names from `[1]` on are read until the first empty parameter. | [L1039](../../src/Common/Archetypes/ArchetypeShips.cpp#L1039) |
 
 ### Ship `inherit`

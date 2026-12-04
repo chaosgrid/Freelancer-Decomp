@@ -99,9 +99,15 @@ public:
 
     IObjRW* m_Object;            // +0x04. SetContext()'s 1st arg (ctor-zeroed).
     SystemManager* m_Handle;      // +0x08. SetContext()'s 2nd arg (ctor-zeroed): the owner's
-                                // SystemManager, the behaviors' +0x24 m_SysMgr.
+                                // SystemManager, the behaviors' +0x24 m_SysMgr. Retail reaches
+                                // its m_SelfTarget (+0x14fc) and Thrust (+0x18) with plain ADDs
+                                // and never tests it.
     IBehaviorManager* m_Context;    // +0x0c. SetContext()'s 3rd arg. Retail's ctors leave it
-                                   // uninitialized; the port zeroes it.
+                                   // uninitialized; the port zeroes it. MoveIdea's SetPosition /
+                                   // SetWatchObject / Commit and SplineMoveIdea's SetContext /
+                                   // Commit write m_AvoidExcludeID and m_CachedTargetPosition in
+                                   // its PathfindManager (+0x0c) without testing either level,
+                                   // as retail does (e.g. 062d584e / 062d5865).
     unsigned char m_Attached;         // +0x10. Ctor-zeroed; SetContext() sets 1
                                      // on success.
 };

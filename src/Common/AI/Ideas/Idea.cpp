@@ -3,7 +3,7 @@
 //
 // Ideas are the low-level execution units that Behaviors embed (move, face, dodge and so on);
 // the layouts and the RTTI write-up are in Idea.h. The other ideas each have their own
-// *Idea.cpp, and the helpers they share are in IdeaInternal.h.
+// *Idea.cpp.
 // GenericWeightedPick draws one of four directions from DirectionPicker's weights.
 //
 // Retail: Common.dll, class BaseIdea and its subclasses.
@@ -13,7 +13,6 @@
 // weights.
 
 #include "Idea.h"
-#include "IdeaInternal.h"
 #include "Common/AISteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
 #include "AI/Behavior.h"
 #include "Common/Equip.h"    // ThrustEquipType (IObjInspect::get_speed's 2nd argument)
@@ -27,8 +26,6 @@
 #include <cstdlib>
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
-
-using namespace CmnIdea;
 
 // ----------------------------------------------------------------------------
 // BaseIdea

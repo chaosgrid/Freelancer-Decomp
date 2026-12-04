@@ -82,7 +82,7 @@ void ObstacleAvoidance::AttachOwner(IBehaviorManager* newOwner)
 
     Vector minimum;
     Vector maximum;
-    ObjRwFromWatchable(newOwner->m_WatchablePtr)->GetArchetypeExtents(minimum, maximum);
+    newOwner->OwnerObject()->GetArchetypeExtents(minimum, maximum);
 
     m_NoseDistance = -minimum.z;
 
@@ -99,7 +99,7 @@ float ObstacleAvoidance::GetCloseRateScale() const
         return 1.0f;
     }
     // Retail tests both `W == 0` and `W - 8 == 0`.
-    if (m_Owner->m_WatchablePtr == nullptr || ObjRwFromWatchable(m_Owner->m_WatchablePtr) == nullptr)
+    if (m_Owner->m_WatchablePtr == nullptr || m_Owner->OwnerObject() == nullptr)
     {
         return 1.0f;
     }
@@ -146,7 +146,7 @@ void ObstacleAvoidance::Update(float dt)
     // a retail `FSTP dword`.
 
     // The watched object (0 when nothing is watched); retail dereferences it without a test.
-    IObjRW* const ship = ObjRwFromWatchable(m_Owner->m_WatchablePtr);
+    IObjRW* const ship = m_Owner->OwnerObject();
 
     // Age the slot timers; the unrounded difference is compared with 0 for the clamp.
     for (int index = 0; index < 25; ++index)
@@ -620,7 +620,7 @@ namespace
     // and then calls through the result unconditionally; there is no null return.
     Transform const* ResolveShipTransform(IBehaviorManager* owner)
     {
-        IObjRW* const providerBase = ObjRwFromWatchable(owner->m_WatchablePtr);
+        IObjRW* const providerBase = owner->OwnerObject();
         // Retail calls slot 4 (get_orientation), folded with get_transform.
         return &providerBase->GetTransform();
     }
@@ -915,7 +915,7 @@ int PathfindManager::ClassifyObstaclePhase()
 
     // 0.1 is double DAT_063a0460.
     float throttle = 1.0f;
-    ObjRwFromWatchable(owner->m_WatchablePtr)->GetThrottle(throttle);
+    owner->OwnerObject()->GetThrottle(throttle);
     if ((double)(throttle) < 0.1)
         return 4;
 
@@ -1059,7 +1059,7 @@ int PathfindManager::ClassifyObstaclePhase()
         if (flagA)
         {
             IObjRW* target = nullptr;
-            ObjRwFromWatchable(owner->m_WatchablePtr)->GetTarget(target);
+            owner->OwnerObject()->GetTarget(target);
             if (target != nullptr)
             {
                 Vector const& targetPos = target->GetPosition();

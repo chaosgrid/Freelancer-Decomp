@@ -46,7 +46,8 @@ void ThornFdump(const char* message);
 bool ThornNameEqual(const char* left, const char* right);
 
 IDAComponent* ThornCreateParamCurve(const char* factoryName, bool deadSecondLinear);
-// FUN_06f37b50 construction + aggregation step (ScriptEngine.cpp); null when allocation fails.
+// LAB_06f3f4c0 object construction (the constructor is FUN_06f37b50) + aggregation step
+// (ScriptEngine.cpp); null when allocation fails.
 // *outInnerUnknown receives the embedded inner unknown, as for ThornCreateSplinePath.
 IDAComponent* ThornCreateScriptEngine(IDAComponent* outer, IDAComponent** outInnerUnknown);
 // LAB_06f37400 object construction + aggregation step: the new object's

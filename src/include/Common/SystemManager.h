@@ -247,7 +247,6 @@ struct ThrustManager
     // of WorldDir) with WorldDir scaled by 1.5 * DeltaTime * |WorldDir| when WorldDir is the
     // longer of the two, and hands the result to SetNudgeDirection.
     void BlendNudgeDirection(Vector const& worldDir, float deltaTime);
-
 };
 
 static_assert(sizeof(ThrustManager) == 0x1C,

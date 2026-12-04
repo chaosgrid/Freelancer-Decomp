@@ -339,10 +339,10 @@ double GetInterceptClearance(AITarget* elem, AITarget* target); // FUN_062e4d00 
 // TargetFlags&0x207 alone also passes the gate. Details in AIIntercept.cpp.
 bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold); // FUN_062e4500
 
-// FUN_062e4bb0. Same body as IsWithinInterceptRangeOfIface, returning the clamped
-// clearance instead of comparing it (both parameters' stack slots are reused as
-// scratch). Called by CMoveIdea::Update and the break-away idea. Returns double: retail leaves
-// the clearance in ST0.
+// FUN_062e4bb0. The clearance between Elem and the object behind targetIface, computed as
+// IsWithinInterceptRangeOfIface does but returned instead of compared with a threshold (both
+// parameters' stack slots are reused as scratch). Returns double: retail leaves the clearance
+// in ST0.
 double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface); // FUN_062e4bb0
 
 // FUN_062e53e0, __cdecl, nine call sites.

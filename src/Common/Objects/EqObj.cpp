@@ -594,7 +594,7 @@ void CEqObj::Disconnect(IObjRW* watcher)
     // FUN_062aa3d0. Deletes the behavior manager (+0x194) when its +0xF0 watcher holds Watcher.
     if (m_BehaviorMgr == nullptr)
         return;
-    if (ObjRwFromWatchable(m_BehaviorMgr->m_WatchablePtr) != watcher)
+    if (m_BehaviorMgr->OwnerObject() != watcher)
         return;
     delete m_BehaviorMgr;
     m_BehaviorMgr = nullptr;

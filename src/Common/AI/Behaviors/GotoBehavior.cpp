@@ -19,7 +19,7 @@
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // FUN_062fd620. Behavior's ctor FUN_062d2020 runs first. The sub-ideas are FUN_062d4e60 (MoveIdea), FUN_062d6750 (FaceIdea) and
-// FUN_062d9bf0 (SplineMoveIdea); m_ProxWatcher370 is the FUN_062c29b0 POD.
+// FUN_062d9bf0 (SplineMoveIdea); m_ProxWatcher370 is the ProximityWatcher FUN_062c29b0 builds.
 CGotoBehavior::CGotoBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_Move()

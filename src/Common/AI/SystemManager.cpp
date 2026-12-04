@@ -270,8 +270,7 @@ void SystemManager::Update(float dt)
     if (m_FormationLeaders.m_LeaderSuppressed == 0)
     {
         // A live formation leader keeps the borrowed parameters.
-        CWatchable const* const node = m_FormationLeaders.m_FormationLeaderWatcher.Target();
-        if (node != nullptr && node != reinterpret_cast<CWatchable const*>(8))
+        if (IsWatcherLive(m_FormationLeaders.m_FormationLeaderWatcher))
             return;
     }
 

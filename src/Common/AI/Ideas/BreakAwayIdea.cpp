@@ -7,7 +7,7 @@
 // Retail: Common.dll, class BreakAwayIdea.
 
 #include "BreakAwayIdea.h"
-#include "IdeaInternal.h"
+#include "Port/BitCast.h"       // BitCast: float constants given by their bit pattern
 #include "Common/AISteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
 #include "AI/Behavior.h"
 #include "Common/Equip.h"    // ThrustEquipType (IObjInspect::get_speed's 2nd argument)
@@ -21,8 +21,6 @@
 #include <cmath>
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
-
-using namespace CmnIdea;
 
 namespace
 {

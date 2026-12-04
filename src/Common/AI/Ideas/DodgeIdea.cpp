@@ -7,7 +7,7 @@
 // Retail: Common.dll, class DodgeIdea.
 
 #include "DodgeIdea.h"
-#include "IdeaInternal.h"
+#include "Port/BitCast.h"       // BitCast: float constants given by their bit pattern
 #include "Common/AISteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
 #include "AI/AISteerInternal.h"
 #include "AI/Behavior.h"
@@ -23,7 +23,6 @@
 #include <cstdlib>
 #include <cstring>
 
-using namespace CmnIdea;
 using namespace CmnAiSteer;
 
 // ----------------------------------------------------------------------------

@@ -18,19 +18,19 @@ Because the keys are processed in file order, the order matters: `universe` must
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `universe` | path | none | `universe.ini`; passed unresolved to `Universe::Startup`, which resolves it against the data path. The directory of this file becomes the root for the `file =` values of `[System]` blocks (section 2). | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L51) |
-| `constants` | path | none | Constants file (`ReadConstants`); contents described in [data-driven-files.md](data-driven-files.md). | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L56) |
-| `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts` | path (repeatable) | none | Archetype files; each repeated key loads one more file. A warning "contains no new definitions" is logged when the loader reports zero new entries. See [archetypes-and-equipment.md](archetypes-and-equipment.md). (`explosions` goes to the simple-archetype loader.) | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L60) |
-| `bodyparts` / `costumes` | path | none | Section 6. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L101) |
-| `bases` | none | none | The value is not read. Presence triggers `BaseDataList_load()`: one `BaseData` is built per base known to the universe, each reading its own base file (section 3). The retail file notes "bases has no filename but the key specifies the load order". | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L111) |
-| `goods` | path | none | Goods list; see [archetypes-and-equipment.md](archetypes-and-equipment.md). | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L115) |
-| `markets` | path (repeatable) | none | Market file, section 4. Each repeated key adds one more file to the same base-data list. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L119) |
-| `PetalDB` | path | none | Section 8. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L123) |
-| `Groups` | path | none | `InitialWorld.ini` as reputation-group list, section 9. (The file in `bin\` spells the key `groups`.) | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L127) |
-| `fuses` | path (repeatable) | none | Each value is only queued (`FuseDB::AddFuseINIFile`); Common does not open the file. The client and server fuse loaders read the queue, see section 10. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L140) |
-| `WeaponModDB` | path | none | Section 11. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L145) |
-| `NewCharDB` | path | none | Section 7. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L150) |
-| `RtcSlider` | path | none | Section 12. (The file in `bin\` spells the key `rtcslider`.) | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L156) |
+| `universe` | path | none | `universe.ini`; passed unresolved to `Universe::Startup`, which resolves it against the data path. The directory of this file becomes the root for the `file =` values of `[System]` blocks (section 2). | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L58) |
+| `constants` | path | none | Constants file (`ReadConstants`); contents described in [data-driven-files.md](data-driven-files.md). | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L63) |
+| `equipment`, `solar`, `ships`, `asteroids`, `explosions`, `loadouts` | path (repeatable) | none | Archetype files; each repeated key loads one more file. A warning "contains no new definitions" is logged when the loader reports zero new entries. See [archetypes-and-equipment.md](archetypes-and-equipment.md). (`explosions` goes to the simple-archetype loader.) | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L67) |
+| `bodyparts` / `costumes` | path | none | Section 6. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L108) |
+| `bases` | none | none | The value is not read. Presence triggers `BaseDataList_load()`: one `BaseData` is built per base known to the universe, each reading its own base file (section 3). The retail file notes "bases has no filename but the key specifies the load order". | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L118) |
+| `goods` | path | none | Goods list; see [archetypes-and-equipment.md](archetypes-and-equipment.md). | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L122) |
+| `markets` | path (repeatable) | none | Market file, section 4. Each repeated key adds one more file to the same base-data list. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L126) |
+| `PetalDB` | path | none | Section 8. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L130) |
+| `Groups` | path | none | `InitialWorld.ini` as reputation-group list, section 9. (The file in `bin\` spells the key `groups`.) | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L134) |
+| `fuses` | path (repeatable) | none | Each value is only queued (`FuseDB::AddFuseINIFile`); Common does not open the file. The client and server fuse loaders read the queue, see section 10. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L147) |
+| `WeaponModDB` | path | none | Section 11. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L152) |
+| `NewCharDB` | path | none | Section 7. | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L157) |
+| `RtcSlider` | path | none | Section 12. (The file in `bin\` spells the key `rtcslider`.) | [DataConfig.cpp](../../src/Common/Core/DataConfig.cpp#L163) |
 
 Example (synthetic):
 
@@ -55,7 +55,7 @@ Header names tested while walking `universe.ini`: `Time`, `System`, `Base`. Any 
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `seconds_per_day` | float | 60 (built-in days-per-second is 1/60) | `[0]`; the stored days-per-second value is `1.0 / seconds_per_day`. Not validated (0 divides by zero). Only the first occurrence in the block is used (the loop stops after it). | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L150) |
+| `seconds_per_day` | float | 60 (built-in days-per-second is 1/60) | `[0]`; the stored days-per-second value is `1.0 / seconds_per_day`. Not validated (0 divides by zero). Only the first occurrence in the block is used (the loop stops after it). | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L142) |
 
 ### 2.2 `[System]` (one block per star system)
 
@@ -63,9 +63,9 @@ Repeated blocks add systems; a block whose `nickname` hashes to an id that alrea
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id + string | none | Whole value. Hashed with `CreateID`; the text is also kept. Must come before `file` (the zones read from the system file take the nickname known at that moment as their system id). | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L169) |
-| `msg_id_prefix` | string | empty | Whole value, truncated to 63 characters (fixed `TString<64>`). Used by the space GCS voice-line lookup. Read by `CommReferrable::read_comm_ini_data`. | [Watchable.cpp](../../src/Common/Core/Watchable.cpp#L81) |
-| `file` | path | none | System file, relative to the **directory of `universe.ini`** (not the data path). The file is opened and parsed immediately, in the middle of the block (section 2.4). A file that cannot be opened is skipped silently. | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L179) |
+| `nickname` | id + string | none | Whole value. Hashed with `CreateID`; the text is also kept. Must come before `file` (the zones read from the system file take the nickname known at that moment as their system id). | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L161) |
+| `msg_id_prefix` | string | empty | Whole value, truncated to 63 characters (fixed `TString<64>`). Used by the space GCS voice-line lookup. Read by `CommReferrable::read_comm_ini_data`. | [Watchable.cpp](../../src/Common/Core/Watchable.cpp#L82) |
+| `file` | path | none | System file, relative to the **directory of `universe.ini`** (not the data path). The file is opened and parsed immediately, in the middle of the block (section 2.4). A file that cannot be opened is skipped silently. | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L171) |
 | `strid_name` | int | 0 | `[0]`; string-resource id of the display name. Not validated. | same |
 | `ids_info` | int | 0 | `[0]`; infocard resource id. | same |
 | `visit` | int | 0 | `[0]` cast to an 8-bit value (visit flags). | same |
@@ -80,7 +80,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id + string | none | Whole value; hashed. An invalid id or a duplicate id is an error and the block is dropped. | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L822) |
+| `nickname` | id + string | none | Whole value; hashed. An invalid id or a duplicate id is an error and the block is dropped. | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L814) |
 | `strid_name` | int | 0 | `[0]`. | same |
 | `file` | path | none | Base file, **relative to the data path** (read later by `BaseData::read_from_ini`, section 3). | same |
 | `system` | id | 0 | Whole value, hashed: system the base belongs to. | same |
@@ -101,10 +101,10 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname`, `name` | id | 0 | Either key; hashed (text is not kept). | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L346) |
+| `nickname`, `name` | id | 0 | Either key; hashed (text is not kept). | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L338) |
 | `pos` | float x,y,z | zone constructor value | `[0..2]`. | same |
 | `rotate` | float x,y,z | zone constructor value | `[0..2]` Euler angles, converted with `EulerMatrix`. | same |
-| `shape` | enum | invalid | `[0]`, case-insensitive: `sphere`, `ellipsoid`, `BOX`, `CYLINDER`, `RING`, `MESH`. Any other text logs "invalid ZoneShape" and stores the invalid shape. | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L365) |
+| `shape` | enum | invalid | `[0]`, case-insensitive: `sphere`, `ellipsoid`, `BOX`, `CYLINDER`, `RING`, `MESH`. Any other text logs "invalid ZoneShape" and stores the invalid shape. | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L357) |
 | `size` | float x[,y[,z]] | y,z = 0 | `[0]` required; `[1]`,`[2]` default to 0.0 when empty. | same |
 | `mesh` | string | none | `[0]`; archetype (mesh) name loaded with `Archetype::Load`, used by `MESH` shapes. | same |
 | `edge_fraction` | float | zone constructor value | `[0]`, clamped into 0.0..1.0 (below 0 gives 0, 1 or more gives 1). | same |
@@ -127,7 +127,7 @@ The position of a block that has no `pos`/`real_pos` is whatever the previous `[
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id | carried from the previous `[Object]` | `[0]`. | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L687) |
+| `nickname` | id | carried from the previous `[Object]` | `[0]`. | [Universe.cpp](../../src/Common/Universe/Universe.cpp#L679) |
 | `base` | nickname | none | Whole value; looked up in the base table. Unknown base logs "get_base failed". | same |
 | `ids_name` | int | 0 | `[0]`; compared with the base's `strid_name`: only when they are equal does the object record itself as the base's space object. | same |
 | `archetype` | id | 0 | `[0]`; used to classify the object as jump gate / jump hole / airlock (from the solar archetype's object type) when `goto` is present. | same |
@@ -243,14 +243,14 @@ Defaults come from `RoomData::clear()`: both loop flags true, ambient colour (1,
 | `cutoff_shadow_z` | float | off | `[0]`; presence turns the cut-off on. | same |
 | `extra_shadow_height_offset` | float | 0.0 | `[0]`. | same |
 | `scene` | list | none | Repeatable ambient script: `scene = [all,] ambient\|traffic\|once, script.thn [, priority]`. A leading `all` (case-insensitive) is dropped. After that exactly 2 or 3 values are required (else an error is logged and the line ignored). Type: `ambient` = 1, `traffic` = 2 (logged as obsolete but stored), `once` = 3; any other word logs an error and the line is ignored. Third value = priority name (hashed). Values are copied into 256-byte buffers without a length check. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L884) |
-| `mesh`, `background_script`, `background_script_oneshot`, `mission_vendor_type`, `goodscart_script_fighter`, `goodscart_script_elite`, `goodscart_script_freighter`, `is_outside` | any | n/a | Obsolete: warning only. | same |
+| `mesh`, `background_script`, `background_script_oneshot`, `mission_vendor_type`, `goodscart_script_fighter`, `goodscart_script_elite`, `goodscart_script_freighter`, `is_outside` | any | n/a | Obsolete: warning only. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L785) |
 | `news_material` | any | n/a | Obsolete: logged as an **error**. | same |
 
 ### 5.2 `[Camera]`
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `name` | string | none | Camera name chosen for the room. The names `debug_detailtest`, `debug_straight_up`, `debug_anim` install fixed built-in poses; any other name selects the first camera of that name found in the `set_script` scene. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1098) |
+| `name` | string | none | Camera name chosen for the room. The names `debug_detailtest`, `debug_straight_up`, `debug_anim` install fixed built-in poses; any other name selects the first camera of that name found in the `set_script` scene. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L956) |
 | `index`, `near_plane`, `far_plane` | any | n/a | Obsolete: warning only. | same |
 
 ### 5.3 `[Room_Sound]` / `[Sound]`
@@ -266,7 +266,7 @@ Does not create a placement; it gives an existing setpoint-derived placement its
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `name` | string | none | Setpoint name (case-insensitive match; the last match wins). Missing logs an error. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1136) |
+| `name` | string | none | Setpoint name (case-insensitive match; the last match wins). Missing logs an error. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1011) |
 | `start_script` | string | none | Script name stored on the placement (replaces an earlier one). | same |
 | `zoom_in`, `zoom_out` | any | n/a | Obsolete: logged as errors. | same |
 
@@ -278,7 +278,7 @@ Every block appends one placement (even an empty one).
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `name` | string | none | Setpoint name; its frame and name are copied into the placement. An unknown setpoint is an error. Both headers. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1136) |
+| `name` | string | none | Setpoint name; its frame and name are copied into the placement. An unknown setpoint is an error. Both headers. | [RoomData.cpp](../../src/Common/Bases/RoomData.cpp#L1063), [L1100](../../src/Common/Bases/RoomData.cpp#L1100) |
 | `landing_script` | string | none | Player-ship only. | same |
 | `launching_script` | string | none | Player-ship only. | same |
 
@@ -330,7 +330,7 @@ An unopenable file logs an error. The file is a sequence of sections; the loader
 
 | Section.Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `[Skeleton] sex` | enum | `none` | `none` (0), `male` (1), `female` (2), case-insensitive. An unknown word leaves the previous value (0 after the header reset). | [CostumeDescriptions.cpp](../../src/Common/Reputation/CostumeDescriptions.cpp#L422) |
+| `[Skeleton] sex` | enum | `none` | `none` (0), `male` (1), `female` (2), case-insensitive. An unknown word leaves the previous value (0 after the header reset). | [CostumeDescriptions.cpp](../../src/Common/Reputation/CostumeDescriptions.cpp#L423) |
 | `[Skeleton] nomotion` | any | n/a | Obsolete: warning only. | same |
 | `[Animations] anim` | string | none | Repeatable; adds an animation name to the global list unless already present (case-insensitive). | [CostumeDescriptions.cpp](../../src/Common/Reputation/CostumeDescriptions.cpp#L439) |
 | `[Animations] preload` | string | none | Repeatable; adds to the preload list (same de-duplication). | same |
@@ -372,7 +372,7 @@ An unopenable file logs an error. Headers other than `Costume` log a warning and
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | string / number | 0 | Id as for accessories. A block without `nickname` is inserted with id 0. | [CostumeDescriptions.cpp](../../src/Common/Reputation/CostumeDescriptions.cpp#L535) |
+| `nickname` | string / number | 0 | Id as for accessories. A block without `nickname` is inserted with id 0. | [CostumeDescriptions.cpp](../../src/Common/Reputation/CostumeDescriptions.cpp#L536) |
 | `accessory` | nickname | none | Repeatable; up to 8 accessories (the port drops the ninth; retail overruns the record). An unknown accessory logs a warning. | same |
 | `Body`, `Head`, `LeftHand`, `RightHand` | nickname | none | The key is the body-part type (compared case-insensitively); the value is the nickname of a part of that type defined in `bodyparts`. An unknown type logs "Invalid part type"; an unknown part logs a warning. The first part with a non-zero sex fixes the costume's gender. | same |
 
@@ -388,7 +388,7 @@ Read by `NewChar::Database::Load`. An unopenable file logs an error and returns 
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `nickname` | id | 0 | Whole value. | [NewCharDB.cpp](../../src/Common/Archetypes/NewCharDB.cpp#L38) |
+| `nickname` | id | 0 | Whole value. | [NewCharDB.cpp](../../src/Common/Archetypes/NewCharDB.cpp#L67) |
 | `rep_group` | string | empty | Reputation group the new player starts in. | same |
 | `base` | nickname | none | Repeatable; each value adds a selectable home base (the record `{CreateID(name), name}` goes into a global table used for `%%Home_Base%%`). | same |
 | `package` | id | none | Repeatable; adds a package nickname to the faction's set. | same |
@@ -515,7 +515,7 @@ log = $Window, -1, 1
 log = $Text, 65536, 5
 ```
 
-Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L731)).
+Besides `[Error]`, the client opens one extra fixed channel `FLSpew.txt` in the per-user local data folder (kind -1, severity 7) after reading the section ([Main.cpp](../../src/Freelancer/Client/Core/Main.cpp#L730)).
 
 ---
 

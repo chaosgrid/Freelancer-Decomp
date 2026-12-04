@@ -9,7 +9,7 @@
 #pragma once
 
 #include "Exports.h"
-#include "IObjInspectImpl.h"
+#include "IObjInspectImpl.h" // IObjRW, ObjRwFromWatchable (OwnerObject)
 #include "StrafeDir.h"
 
 #include <cstddef>
@@ -299,6 +299,10 @@ public:
     // at +0x164 (0x062d4b20, `FLD [ECX+0x164]; RET`).
     // Retail stores 1.0 - clamp(Sensitivity, 0, 0.9), not the raw sensitivity.
     float GetTurnSensitivityFactor() const;
+    // Not an export: the owner object, the object behind m_WatchablePtr (+0xF0, Watchable - 8),
+    // or null when nothing is watched. Retail re-reads it before every call and dereferences it
+    // without a further test, so nothing is cached.
+    IObjRW* OwnerObject() const { return ObjRwFromWatchable(m_WatchablePtr); }
     COMMON_API void SetUserTurningInputState(bool state);  // retail: set_user_turning_input_state
     COMMON_API void SubmitCameraUp(Vector const& up);  // retail: submit_camera_up
     // retail: update_current_behavior_afterburner
