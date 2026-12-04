@@ -289,10 +289,9 @@ void RoomData::ReadSetScript(char const* relPath)
         else if (type == THORN_ENTITY_CAMERA)
         {
             // The camera (props at +0x44: fov, near, far) and a setpoint of the same name and
-            // frame. The tail sits in ThornEntitySnap's anonymous union, so its address is
-            // taken from its first member.
+            // frame.
             AddSetScriptCamera(0, frame, name,
-                                  reinterpret_cast<ThornCameraProperties const*>(&entity->fovh));
+                                  static_cast<ThornCameraProperties const*>(&entity->camera));
             AddSetScriptSetpoint(0, frame, name, entity);
         }
         else if (type == THORN_ENTITY_LIGHT)

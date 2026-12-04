@@ -52,6 +52,19 @@ IDAComponent* ThornCreateParamCurve(const char* factoryName, bool deadSecondLine
 IDAComponent* ThornCreateSplinePath(const char* factoryName, bool orientation, IDAComponent* outer,
                                     IDAComponent** outInnerUnknown);
 
+// The quaternion core of the spline paths (SplinePath.cpp): the lazily cached math engine of
+// quaternion interpolation (DAT_06f61dd0) and its slerp. The look-at and orientation
+// evaluators built on it are in SplineQuaternion.cpp.
+CI3DMathEngine* AcquireSplineCoreMathEngine();
+void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
+    const Quaternion& a, const Quaternion& b, const float* t);
+void CoreQuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, const float* t);
+void BuildLookAtFromTangent(const Vector& tangent, float* outXform);
+// FUN_06f21770: Catmull-Rom quaternion on Q0..Q3 at U. No inner math result is tested and
+// the function always succeeds.
+bool EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quaternion& q2,
+                       const Quaternion& q3, float u, Quaternion& out);
+
 // Lua 3.2 (DllMain FUN_06f24c80 / slot 4 FUN_06f250e0). See ThornLuaLoadParser.cpp.
 class ThornScene;
 

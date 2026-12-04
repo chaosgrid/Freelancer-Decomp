@@ -187,9 +187,9 @@ void GFScript::Spawn()
         int const type = snap->type;
         if (type == THORN_ENTITY_CAMERA)
         {
-            object->SetFov(&snap->fovh);       // camera facet slot 3
-            object->SetNear(&snap->nearPlane); // slot 6
-            object->SetFar(&snap->farPlane);   // slot 7
+            object->SetFov(&snap->camera.fovh);       // camera facet slot 3
+            object->SetNear(&snap->camera.nearPlane); // slot 6
+            object->SetFar(&snap->camera.farPlane);   // slot 7
         }
         else if (type == THORN_ENTITY_SOUND)
         {
@@ -214,10 +214,10 @@ void GFScript::Spawn()
         else if (type == THORN_ENTITY_CAMERA)
         {
             float cameraProps[4];
-            cameraProps[0] = snap->fovh;
-            cameraProps[1] = snap->nearPlane;
-            cameraProps[2] = snap->farPlane;
-            cameraProps[3] = snap->aspect;
+            cameraProps[0] = snap->camera.fovh;
+            cameraProps[1] = snap->camera.nearPlane;
+            cameraProps[2] = snap->camera.farPlane;
+            cameraProps[3] = snap->camera.aspect;
             ApplySpecialCamera(snap, object, cameraProps);
         }
     }
@@ -381,9 +381,9 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
     float fov;
     float nearValue;
     float farValue;
-    fov = snap->fovh;
-    nearValue = snap->nearPlane;
-    farValue = snap->farPlane;
+    fov = snap->camera.fovh;
+    nearValue = snap->camera.nearPlane;
+    farValue = snap->camera.farPlane;
     SetGeoPose(camera, &info->m_Frame.m_Pos, &info->m_Frame.m_Orient);
     camera->SetFov(&fov);
     camera->SetNear(&nearValue);

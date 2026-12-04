@@ -1,10 +1,9 @@
 // The DLL entry and the component factories of Thorn: DllMain registers the script engine and
 // the curve and spline path factories (fifteen components) with DACOM and opens the Lua state.
 //
-// Also holds the IScriptEngine object (with its IGeoTransformControl and IScriptControl facets),
-// the factory that creates it, and the wrappers that call the x86math 3DMathEngine for the
-// quaternion and matrix operations the other Thorn files need. Declarations are in ThornInternal.h and
-// the architecture in docs/re/thorn.md.
+// Also holds the IScriptEngine object (with its IGeoTransformControl and IScriptControl facets)
+// and the factory that creates it. Declarations are in ThornInternal.h and the architecture in
+// docs/re/thorn.md.
 //
 // Retail: Thorn.dll, Src\THORN\Thorn.cpp and the DllMain parts of ParamCurve.cpp, SplinePath.cpp.
 
@@ -22,10 +21,6 @@
 #include <string>
 
 // DllMain is FUN_06f3b8b0. Retail's PE export table is empty: no .def, no exported names.
-
-namespace
-{
-}
 
 void ThornFdump(const char* message)
 {

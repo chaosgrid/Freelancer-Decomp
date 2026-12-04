@@ -4,7 +4,8 @@
 // ThornScene owns the entity and event lists and the playback state. CThornEntity is one script
 // entity and CThornEvent one timed event with its descriptor; both are plain C++ classes, not
 // DACOM objects. The layout is described in docs/re/thorn.md and docs/re/thorn_thn_format.md.
-// The implementation is in ThornScene.cpp, ThornEvent.cpp, ThornEntity.cpp and ThornSceneSave.cpp.
+// The implementation is in ThornScene.cpp, ThornEvent.cpp, ThornEventPlayback.cpp, ThornEntity.cpp
+// and ThornSceneSave.cpp.
 //
 // Retail: Thorn.dll, the scene, entity and event classes.
 

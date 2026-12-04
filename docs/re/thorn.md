@@ -10,9 +10,9 @@ The sources are in `src/Thorn/`. The public interfaces are `src/include/Thorn/Th
 |------|-------|
 | DACOM factories and engine facets | `Thorn.cpp`, `ThornInternal.h` |
 | Lua/native boundary and descriptors | `ThornLuaLoadParser.cpp`, `lua32/` |
-| Scene, entities, events, playback | `ThornScene.h`, `ThornScene.cpp` (scene, tick), `ThornEvent.cpp`, `ThornEntity.cpp`, `ThornSceneSave.cpp` (saving), `ThornSceneHelpers.cpp` and `ThornSceneInternal.h` (helpers the three share) |
+| Scene, entities, events, playback | `ThornScene.h`, `ThornScene.cpp` (scene, tick), `ThornEvent.cpp` (event descriptors), `ThornEventPlayback.cpp` (event playback), `ThornEntity.cpp`, `ThornSceneSave.cpp` (saving), `ThornSceneHelpers.cpp` and `ThornSceneInternal.h` (helpers the three share) |
 | Control-interface calls | `ControlCalls.h`, `ControlCalls.cpp` |
-| Curves and paths | `ParamCurve.cpp`, `SplinePath.cpp`, `SplineMath.h` |
+| Curves and paths | `ParamCurve.cpp`, `SplinePath.cpp`, `SplineQuaternion.cpp` (quaternion and look-at helpers of the paths), `SplineMath.h` |
 
 ## Components
 

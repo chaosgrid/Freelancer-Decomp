@@ -1,8 +1,8 @@
 // Private vector arithmetic of the Thorn splines.
 //
-// Used by SplinePath.cpp and ParamCurve.cpp: scale, add, subtract and negate on 3-vectors (the
-// "Stored" variants are the ones retail inlines, the others its helper functions), the
-// Catmull-Rom position and tangent evaluators and the vector lerp. Where retail keeps a value in
+// Used by SplinePath.cpp, SplineQuaternion.cpp and ParamCurve.cpp: scale, add, subtract and
+// negate on 3-vectors (the "Stored" variants are the ones retail inlines, the others its helper
+// functions), the Catmull-Rom position and tangent evaluators and the vector lerp. Where retail keeps a value in
 // an x87 register across several operations, the C++ keeps it inside one expression; every
 // assignment to a float rounds as retail's float stores do.
 //

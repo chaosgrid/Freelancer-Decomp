@@ -10,7 +10,6 @@
 
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
-#include "ControlCalls.h"
 #include "Port/BitCast.h"
 
 #include <cmath>
@@ -309,10 +308,10 @@ CThornEntity::CThornEntity()
     m_MotionPathDescriptorOwner = false;
     m_MotionPathConstructionComplete = false;
     MatrixSetIdentity(m_Snap.orient);
-    m_Snap.fovh = 60.0f;
-    m_Snap.nearPlane = 0.1f;
-    m_Snap.farPlane = 100000.0f;
-    m_Snap.aspect = 4.0f / 3.0f;
+    m_Snap.camera.fovh = 60.0f;
+    m_Snap.camera.nearPlane = 0.1f;
+    m_Snap.camera.farPlane = 100000.0f;
+    m_Snap.camera.aspect = 4.0f / 3.0f;
     m_BoundControlType = -1;
     InitializeLightEntityPortState();
 }
@@ -332,10 +331,10 @@ CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc)
     else if (type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_MONITOR)
     {
         m_MonitorLinks.Initialize();
-        m_Snap.fovh = 60.0f;
-        m_Snap.nearPlane = 0.1f;
-        m_Snap.farPlane = 100000.0f;
-        m_Snap.aspect = 4.0f / 3.0f;
+        m_Snap.camera.fovh = 60.0f;
+        m_Snap.camera.nearPlane = 0.1f;
+        m_Snap.camera.farPlane = 100000.0f;
+        m_Snap.camera.aspect = 4.0f / 3.0f;
     }
     else if (type == THORN_ENTITY_LIGHT)
         ThornInitLightEntityDefaults(&m_Snap.light);
@@ -364,7 +363,7 @@ CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc)
     }
     else if (type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_MONITOR)
     {
-        ApplyCameraProps(&m_Snap.fovh);
+        ApplyCameraProps(&m_Snap.camera.fovh);
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
@@ -541,7 +540,7 @@ void CThornEntity::ApplyDesc(const ThornEntitySnap* snap)
     // Retail passes a 17-dword snapshot of the common part; Name/Template are
     // reread from the input afterwards.
     ThornEntitySnap commonSnapshot;
-    std::memcpy(&commonSnapshot, snap, offsetof(ThornEntitySnap, fovh));
+    std::memcpy(&commonSnapshot, snap, offsetof(ThornEntitySnap, camera));
     PackEntitySnapCommon(&m_Snap, commonSnapshot);
     if (m_DescriptorOwnerType != THORN_ENTITY_SOUND)
     {
@@ -645,9 +644,9 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
     {
         const int field = storeOrder[index];
         unsigned int word;
-        std::memcpy(&word, reinterpret_cast<const unsigned char*>(&snapIn->fovh) +
+        std::memcpy(&word, reinterpret_cast<const unsigned char*>(&snapIn->camera) +
                            field * sizeof(word), sizeof(word));
-        std::memcpy(reinterpret_cast<unsigned char*>(&m_Snap.fovh) +
+        std::memcpy(reinterpret_cast<unsigned char*>(&m_Snap.camera) +
                     field * sizeof(word), &word, sizeof(word));
     }
 }

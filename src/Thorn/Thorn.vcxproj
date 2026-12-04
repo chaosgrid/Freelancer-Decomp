@@ -68,6 +68,7 @@
     <ClCompile Include="Thorn.cpp" />
     <ClCompile Include="ThornScene.cpp" />
     <ClCompile Include="ThornEvent.cpp" />
+    <ClCompile Include="ThornEventPlayback.cpp" />
     <ClCompile Include="ThornEntity.cpp" />
     <ClCompile Include="ThornSceneSave.cpp" />
     <ClCompile Include="ThornSceneHelpers.cpp" />
@@ -81,6 +82,7 @@
     </ClCompile>
     <ClCompile Include="ParamCurve.cpp" />
     <ClCompile Include="SplinePath.cpp" />
+    <ClCompile Include="SplineQuaternion.cpp" />
     <ClCompile Include="ThornLuaLoadParser.cpp">
       <AdditionalIncludeDirectories>$(ProjectDir)lua32\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>

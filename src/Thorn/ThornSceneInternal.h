@@ -1,7 +1,7 @@
 // Declarations shared by the Thorn scene source files: the types and templates of the animation,
 // csys, light and monitor-link helpers, and the declarations of the helper functions that more
-// than one of ThornEvent.cpp, ThornEntity.cpp and ThornScene.cpp call (defined in
-// ThornSceneHelpers.cpp).
+// than one of ThornEvent.cpp, ThornEventPlayback.cpp, ThornEntity.cpp and ThornScene.cpp call
+// (defined in ThornSceneHelpers.cpp).
 //
 // The helper functions have external linkage so that each is one function, as when the scene
 // code was one file.
@@ -10,7 +10,6 @@
 
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
-#include "ControlCalls.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -92,6 +91,10 @@ void InvertEventParentCsys(Transform* out12, const ThornCsys* csys,
 Genresult SceneMathTransform(CI3DMathEngine* math, Vector* out, const Transform* xform, const Vector* source);
 
 Genresult SceneMathMulMatrix(CI3DMathEngine* math, Matrix* out, const Matrix* a, const Matrix* b);
+
+// SPATIAL: math +0x50 writes straight into the event-owned destination, so
+// a later FP exception leaves the components already written.
+void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, const void* source);
 
 
 struct ThornRetailLightTarget

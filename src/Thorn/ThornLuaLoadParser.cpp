@@ -1157,6 +1157,43 @@ namespace
         std::memcpy(&descriptor->sceneBlob[7], &fogTarget, sizeof(fogTarget));
     }
 
+    // ForeachEntity CAMERA / MONITOR case: the four defaults (fovh 60, near 0.1, far 100000,
+    // aspect 4/3) as raw words, then the "cameraprops" keys that are present.
+    void LoadCameraEntityDesc(lua_Object table, ThornEntitySnap* descriptor)
+    {
+        const unsigned int defaults[4] = {
+            0x42700000u, 0x3dcccccdu, 0x47c35000u, 0x3faaaaabu};
+        std::memcpy(&descriptor->camera, defaults, sizeof(defaults));
+        const lua_Object camera = GetFieldOrNil(table, "cameraprops");
+        if (lua_istable(camera) == 0)
+            return;
+
+        const char* const keys[4] = {"fovh", "hvaspect", "nearplane", "farplane"};
+        float* const outputs[4] = {&descriptor->camera.fovh, &descriptor->camera.aspect,
+                                   &descriptor->camera.nearPlane, &descriptor->camera.farPlane};
+        for (int index = 0; index < 4; ++index)
+        {
+            const lua_Object value = GetFieldOrNil(camera, keys[index]);
+            if (lua_isnil(value) == 0)
+                StoreLuaNumberFloat(value, outputs[index]);
+        }
+    }
+
+    // ForeachEntity LIGHT case: the light defaults, then the "lightprops" keys; a table without
+    // a type key is the compact form and is converted.
+    void LoadLightEntityDesc(lua_Object table, ThornEntitySnap* descriptor)
+    {
+        ThornInitLightEntityDefaults(&descriptor->light);
+        const lua_Object light = GetFieldOrNil(table, "lightprops");
+        if (lua_istable(light) == 0)
+            return;
+
+        int loadedMask;
+        LoadLightProps(light, &descriptor->light, &loadedMask);
+        if ((loadedMask & THORN_LIGHT_BIT_TYPE) == 0)
+            ThornConvertCompactLight(&descriptor->light);
+    }
+
     void ForeachEntity()
     {
         lua_beginblock();
@@ -1224,40 +1261,13 @@ namespace
             }
             case THORN_ENTITY_CAMERA:
             case THORN_ENTITY_MONITOR:
-            {
                 descriptor = new ThornEntitySnap{};
-                const unsigned int defaults[4] = {
-                    0x42700000u, 0x3dcccccdu, 0x47c35000u, 0x3faaaaabu};
-                std::memcpy(&descriptor->fovh, defaults, sizeof(defaults));
-                const lua_Object camera = GetFieldOrNil(table, "cameraprops");
-                if (lua_istable(camera) == 0)
-                    break;
-
-                const char* const keys[4] = {"fovh", "hvaspect", "nearplane", "farplane"};
-                float* const outputs[4] = {&descriptor->fovh, &descriptor->aspect,
-                                           &descriptor->nearPlane, &descriptor->farPlane};
-                for (int index = 0; index < 4; ++index)
-                {
-                    const lua_Object value = GetFieldOrNil(camera, keys[index]);
-                    if (lua_isnil(value) == 0)
-                        StoreLuaNumberFloat(value, outputs[index]);
-                }
+                LoadCameraEntityDesc(table, descriptor);
                 break;
-            }
             case THORN_ENTITY_LIGHT:
-            {
                 descriptor = new ThornEntitySnap{};
-                ThornInitLightEntityDefaults(&descriptor->light);
-                const lua_Object light = GetFieldOrNil(table, "lightprops");
-                if (lua_istable(light) == 0)
-                    break;
-
-                int loadedMask;
-                LoadLightProps(light, &descriptor->light, &loadedMask);
-                if ((loadedMask & THORN_LIGHT_BIT_TYPE) == 0)
-                    ThornConvertCompactLight(&descriptor->light);
+                LoadLightEntityDesc(table, descriptor);
                 break;
-            }
             case THORN_ENTITY_SOUND:
                 descriptor = LoadAudioEntityDesc(table, templateName);
                 break;

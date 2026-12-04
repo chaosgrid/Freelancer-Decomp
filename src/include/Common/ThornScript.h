@@ -10,7 +10,7 @@
 
 #include "Exports.h"
 #include "Csys.h"
-#include "Thorn/Thorn.h" // ThornEntitySnap, ThornLightProps, IScriptEngine
+#include "Thorn/Thorn.h" // ThornEntitySnap, ThornLightProps, ThornCameraProps, IScriptEngine
 
 // ---------------------------------------------------------------------------
 // The retail names Common's exports give thorn.dll's entity descriptor (IScriptEngine slot 9)
@@ -29,12 +29,8 @@ struct ThornLightProperties : ThornLightProps
 
 // The CAMERA / MONITOR entity's tail at +0x44: fovh, near, far, aspect.
 // add_set_script_Camera (06275a50) reads the first three.
-struct ThornCameraProperties
+struct ThornCameraProperties : ThornCameraProps
 {
-    float fovh;      // +0x00 (entity +0x44)
-    float nearPlane; // +0x04
-    float farPlane;  // +0x08
-    float aspect;    // +0x0c
 };
 static_assert(sizeof(ThornCameraProperties) == 0x10, "camera tail is four floats");
 

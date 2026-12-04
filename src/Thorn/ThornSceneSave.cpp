@@ -7,7 +7,6 @@
 
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
-#include "ControlCalls.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -889,10 +888,10 @@ Genresult ThornScene::SaveToFileSystem(IFileSystem* fileSystem, IThornComContext
         if (entity->type == THORN_ENTITY_CAMERA)
         {
             buf.AppendLiteral(",\r\n\t\tcameraprops =\r\n\t\t{\r\n");
-            buf.AppendRawFloat("\t\t\tfovh = %.6f,\r\n", &entity->fovh);
-            buf.AppendRawFloat("\t\t\thvaspect = %.6f,\r\n", &entity->aspect);
-            buf.AppendRawFloat("\t\t\tnearplane = %.6f,\r\n", &entity->nearPlane);
-            buf.AppendRawFloat("\t\t\tfarplane = %.6f\r\n", &entity->farPlane);
+            buf.AppendRawFloat("\t\t\tfovh = %.6f,\r\n", &entity->camera.fovh);
+            buf.AppendRawFloat("\t\t\thvaspect = %.6f,\r\n", &entity->camera.aspect);
+            buf.AppendRawFloat("\t\t\tnearplane = %.6f,\r\n", &entity->camera.nearPlane);
+            buf.AppendRawFloat("\t\t\tfarplane = %.6f\r\n", &entity->camera.farPlane);
             buf.AppendLiteral("\t\t}");
         }
         else if (entity->type == THORN_ENTITY_DEFORMABLE)

@@ -2,15 +2,14 @@
 // window dispatch and the per-frame Tick that drives events and entities.
 //
 // ThornScene implements the scene and playback slots (19, 22, 23 and 26). The entity and event
-// classes are in ThornEntity.cpp and ThornEvent.cpp, saving is in ThornSceneSave.cpp, Lua loading
-// is in ThornLuaLoadParser.cpp, the classes are declared in ThornScene.h and the format and architecture
-// are in docs/re/thorn.md.
+// classes are in ThornEntity.cpp, ThornEvent.cpp and ThornEventPlayback.cpp, saving is in
+// ThornSceneSave.cpp, Lua loading is in ThornLuaLoadParser.cpp, the classes are declared in
+// ThornScene.h and the format and architecture are in docs/re/thorn.md.
 //
 // Retail: Thorn.dll, the scene class of Src\THORN\Thorn.cpp.
 
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
-#include "ControlCalls.h"
 
 #include <cmath>
 #include <cstdarg>

@@ -8,7 +8,6 @@
 #include "ThornScene.h"
 #include "Port/BitCast.h"
 #include "ReadFile/ReadFile.h"
-#include "ControlCalls.h"
 
 #include <cfloat>
 #include <cmath>
@@ -246,6 +245,13 @@ Genresult SceneMathMulMatrix(CI3DMathEngine* math, Matrix* out, const Matrix* a,
     const Genresult status = math->MulMatrix(result, leftInput, rightInput);
     *out = result;
     return status;
+}
+
+void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, const void* source)
+{
+    Matrix matrixInput;
+    std::memcpy(&matrixInput, source, sizeof(matrixInput));
+    math->MatrixToQuaternion(destination, matrixInput);
 }
 
 float ReadRetailFloat(const unsigned char* blob, unsigned int offset)

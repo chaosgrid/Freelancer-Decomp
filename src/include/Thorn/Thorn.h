@@ -169,6 +169,16 @@ enum ThornAxis
 //   PSYS              +0x44 the sparam
 //   SCENE             +0x44 the 15-dword fog/reverb blob (thorn FUN_06f43110)
 //   MOTION_PATH       +0x44 ThornMotionPathDesc
+
+// The CAMERA / MONITOR tail of an entity descriptor (ThornEntitySnap::camera, +0x44).
+struct ThornCameraProps
+{
+    float fovh;      // +0x00 (entity +0x44)
+    float nearPlane; // +0x04
+    float farPlane;  // +0x08
+    float aspect;    // +0x0c
+};
+
 struct ThornEntitySnap
 {
     int type;             // +0x00 kThornEntity*
@@ -182,13 +192,7 @@ struct ThornEntitySnap
     unsigned char usrFlg; // +0x42
     union
     {
-        struct
-        {
-            float fovh;      // +0x44
-            float nearPlane; // +0x48
-            float farPlane;  // +0x4c
-            float aspect;    // +0x50
-        };
+        ThornCameraProps camera;
         float floorHeight;
         ThornLightProps light;
         float audio[8];
