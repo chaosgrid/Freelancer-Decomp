@@ -509,7 +509,7 @@ Describes how many units of a good drop from a destroyed NPC. A good with no rec
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `nickname` | id | none | Good nickname (matched against the good of the dropped cargo). |
-| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1-5 are integers consumed by the loot generator ([SpaceSupport.cpp:391](../../src/Content/SpaceSupport/SpaceSupport.cpp#L391)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied. These meanings are inferred from the arithmetic of the code that uses the values. The port has no names for them. |
+| `drop_properties` | float, int, int, int, int, int | 0 for all | Six positional values. Value 0 is a drop chance in percent (stored divided by 100). Values 1-5 are integers consumed by the loot generator ([SpaceSupport.cpp:391](../../src/Content/SpaceSupport/SpaceSupport.cpp#L386)): value 1 a minimum worth (sum of the players' worth) below which nothing drops, value 2 the divisor applied to the excess worth (0 keeps the item count), value 3 a base amount added to the scaled amount, value 4 a cap on that sum (which is also limited by the carried item count), value 5 a cap on the final count after the chance has been applied. These meanings are inferred from the arithmetic of the code that uses the values. The port has no names for them. |
 
 ### 7.2 `[PhantomLoot]`
 

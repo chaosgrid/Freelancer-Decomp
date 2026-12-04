@@ -655,8 +655,9 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
 
     case Message::Msg0x27:
     {
-        // The player whose ship is *parms (FUN_06f49bc0) is appended to +0xdc.
-        CContentPlayerState* dead = FindContentPlayerStateByShip(parms);
+        // The player whose ship docked (FUN_06f49bc0) is appended to +0xdc.
+        CContentPlayerState* dead =
+            FindContentPlayerStateByShip(&static_cast<pub::Controller::DockEventMessage const*>(messageParms)->shipID);
         if (dead == nullptr)
             break;
         unsigned int deadID = dead->m_PlayerID;
@@ -706,12 +707,12 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         break;
 
     case Message::Msg0x1006:
-        if (parms[1] == 0)
+        if (static_cast<pub::Controller::CommLinesDoneMessage const*>(messageParms)->noFailOnTimeout == 0)
             OnMissionFail();
         break;
 
     case Message::FORMATION_LEADER_CHANGED:
-        OnFormationLeaderChanged(messageParms);
+        OnFormationLeaderChanged(static_cast<pub::Controller::FormationLeaderChangedMessage const*>(messageParms));
         break;
 
     case Message::NPC_SHIP_CREATED:
@@ -839,13 +840,13 @@ void CMissionObject::OnObjectDestroyed(unsigned int const* parms)
 }
 
 // A HandleMissionMessage case (FUN_06f0f150).
-void CMissionObject::OnFormationLeaderChanged(void const* messageParms)
+void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderChangedMessage const* changed)
 {
-    // Parms[1] is an NPC of this mission (+0x170). A player record with a visible rep_inst
-    // objective whose label resolves (only with a player ship) to parms[0]'s SpaceObj id
-    // renumbers every player, then the walk goes on with the next record.
-    CContentSpaceObj const* object = *static_cast<CContentSpaceObj* const*>(messageParms);
-    CContentNpcShip const* npc = static_cast<CContentNpcShip* const*>(messageParms)[1];
+    // The old leader is an NPC of this mission (+0x170). A player record with a visible
+    // rep_inst objective whose label resolves (only with a player ship) to the new leader's
+    // SpaceObj id renumbers every player, then the walk goes on with the next record.
+    CContentSpaceObj const* object = changed->newLeader;
+    CContentNpcShip const* npc = static_cast<CContentNpcShip const*>(changed->oldLeader);
     if (npc->m_ControllerID != m_ControllerID)
         return;
     std::map<unsigned int, CMissionPlayer*>::iterator recordIt = m_Players.begin();
@@ -1364,6 +1365,7 @@ void CMissionObject::UpdateJumpers(float deltaTime)
         jumpSystem->AddJumpingInSpaceObj(it->npc, m_JumpGateID);
         it->npc->CancelDirectives();
         it->npc->SetGuide(nullptr, false, false);
+        // pub::Controller::NpcSystemEnterMessage's shipID and systemID; arrivalObjID is not written.
         unsigned int arrival[2];
         arrival[0] = it->npc->m_SpaceObjID;
         arrival[1] = jumpSystem->m_SystemID;

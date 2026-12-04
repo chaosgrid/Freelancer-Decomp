@@ -98,10 +98,10 @@ bool CSolarNpc::IsInCombat()
 // LAB_06ed5a00. The system is not null-tested.
 void CSolarNpc::CombatStateNotification(CSNType type, Uint param1, Uint param2)
 {
-    SpaceObjCombatStateMsg msg;
+    pub::Controller::CombatStateMessage msg;
     msg.type = (unsigned int)type;
-    msg.param1 = param1;
-    msg.param2 = param2;
+    msg.objectID = param1;
+    msg.targetID = param2;
     msg.systemID = GetSystem()->m_SystemID;
     m_InCombat = (type == CSN_ENGAGE);
     unsigned int controller = 0;

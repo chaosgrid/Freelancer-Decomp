@@ -44,17 +44,6 @@ namespace
     std::vector<PlayerToughPt> g_PlayerToughnessScale;
 }
 
-namespace
-{
-    // Parms of message 0x100b, broadcast (controller 0) after a saved random mission is
-    // re-created (FUN_06f483d0).
-    struct RandomMissionAttachMessage
-    {
-        unsigned int missionControllerID;
-        unsigned int playerID;
-    };
-}
-
 // FUN_06f49780 (RET 4), called by FUN_06f483d0 for unhandled [mPlayer] keys.
 void ContentPlayerStats::LoadValue(INIReader* reader)
 {
@@ -346,7 +335,7 @@ void CContentPlayerState::Load(INIReader* reader)
                         "content.dll", missionType, mission, pub::Controller::ABOVE_NORMAL);
                     m_LiveMissionID = controllerID;
 
-                    RandomMissionAttachMessage attachMessage;
+                    pub::Controller::PlayerMissionChangedMessage attachMessage;
                     attachMessage.missionControllerID = controllerID;
                     attachMessage.playerID = m_PlayerID;
                     unsigned int broadcastFlid = 0;

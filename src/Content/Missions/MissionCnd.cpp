@@ -77,7 +77,7 @@ namespace
         locationID = pub::GF::FindLocation(baseID, reader.GetValueString(0));
     }
 
-    // Shared Matches of Cnd_LocEnter/Cnd_LocExit (FUN_06ec2fc0).
+    // Shared Matches of Cnd_LocEnter/Cnd_LocExit (FUN_06ec2fc0), on a LocationMessage.
     bool MatchesPlayerLocation(CMissionScript* mission, unsigned int locationID,
                                unsigned int baseID, void const* eventParms)
     {
@@ -90,7 +90,7 @@ namespace
             return false;
         if (base->m_BaseID != baseID)
             return false;
-        return locationID == *static_cast<unsigned int const*>(eventParms);
+        return locationID == static_cast<pub::Controller::LocationMessage const*>(eventParms)->locationID;
     }
 
     // Shared Parse of Cnd_CharSelect/Cnd_RumorHeard (FUN_06ebfa20).
@@ -1683,7 +1683,8 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
 {
     if (eventID == pub::Controller::Message::NPC_SYSTEM_ENTER)
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(eventParms);
+        pub::Controller::NpcSystemEnterMessage const* const msg =
+            static_cast<pub::Controller::NpcSystemEnterMessage const*>(eventParms);
         bool result = true;
         std::list<NpcSystemEntry>::iterator it = m_Pending.begin();
         while (it != m_Pending.end())
@@ -1701,8 +1702,8 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
                 it = m_Pending.erase(it);
                 continue;
             }
-            unsigned int const enteredSystem = parms[1];
-            if (shipID == parms[0])
+            unsigned int const enteredSystem = msg->systemID;
+            if (shipID == msg->shipID)
             {
                 if ((enteredSystem & ID_VALUE_MASK) != 0 &&
                     (enteredSystem == m_SystemID || m_AnySystem != 0))
@@ -1725,12 +1726,12 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         CContentPlayerShip* const ship = m_Mission->m_PlayerState->m_ShipObject;
         if (ship == nullptr)
             return true;
-        if (ship->m_SpaceObjID != parms[0])
+        if (ship->m_SpaceObjID != msg->shipID)
             return true;
-        if ((parms[2] & ID_VALUE_MASK) == 0)
+        if ((msg->arrivalObjID & ID_VALUE_MASK) == 0)
             return true;
         unsigned int type;
-        pub::SpaceObj::GetType(parms[2], type);
+        pub::SpaceObj::GetType(msg->arrivalObjID, type);
         if ((type & OBJ_JUMP_HOLE) == 0 && (type & OBJ_JUMP_GATE) == 0)
             return true;
         m_DelayRunning = 1;
@@ -1874,7 +1875,8 @@ bool CCndNpcSystemExit::Matches(pub::Controller::Message /*EventId*/, void const
 {
     if (eventParms == nullptr)
         return false;
-    unsigned int const* parms = static_cast<unsigned int const*>(eventParms);
+    pub::Controller::NpcShipSystemMessage const* const msg =
+        static_cast<pub::Controller::NpcShipSystemMessage const*>(eventParms);
     bool result = true;
     std::list<NpcSystemEntry>::iterator it = m_Pending.begin();
     while (it != m_Pending.end())
@@ -1902,8 +1904,8 @@ bool CCndNpcSystemExit::Matches(pub::Controller::Message /*EventId*/, void const
                 break;
             }
         }
-        unsigned int const leftSystem = parms[1];
-        if (shipID == parms[0])
+        unsigned int const leftSystem = msg->systemID;
+        if (shipID == msg->shipID)
         {
             if ((leftSystem & ID_VALUE_MASK) != 0 && (leftSystem == m_SystemID || m_AnySystem != 0))
                 it->systemID = leftSystem;
@@ -2286,19 +2288,19 @@ void CCndRumorHeard::Parse(INIReader& reader)
     ParseCharacterCondition(reader, m_Rumor, m_BaseID, m_LocationID);
 }
 
-// LAB_06ec1cc0: parms = {player id, ?, char name[...] at +0x08}; the location must be the
-// mission's current one (+0x308, written by FUN_06eb8f50 case 0x29).
+// LAB_06ec1cc0: the location must be the mission's current one (+0x308, written by
+// FUN_06eb8f50 case 0x29).
 bool CCndRumorHeard::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
         return false;
-    unsigned int const* parms = static_cast<unsigned int const*>(eventParms);
-    if (m_Mission->m_PlayerID != parms[0])
+    pub::Controller::RumorHeardMessage const* const msg =
+        static_cast<pub::Controller::RumorHeardMessage const*>(eventParms);
+    if (m_Mission->m_PlayerID != msg->playerID)
         return false;
     if (m_LocationID != m_Mission->m_CurrentLocationID)
         return false;
-    char const* heardName = reinterpret_cast<char const*>(parms + 2);
-    return _stricmp(m_Rumor.data, heardName) == 0;
+    return _stricmp(m_Rumor.data, msg->role.data) == 0;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2463,9 +2465,10 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*EventId*/, void const* 
     float const distance = (float)GetObjectDistanceSq(&m_ShipAID, &m_ShipBID);
     if (eventParms != nullptr)
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(eventParms);
-        if (parms[0] == m_ShipAID && parms[1] == m_ShipBID)
-            m_Tethered = (static_cast<unsigned char const*>(eventParms)[0xc] == 0) ? 1 : 0;
+        pub::Controller::TetherObjectMessage const* const msg =
+            static_cast<pub::Controller::TetherObjectMessage const*>(eventParms);
+        if (msg->objectID1 == m_ShipAID && msg->objectID2 == m_ShipBID)
+            m_Tethered = (msg->tetherReleased == 0) ? 1 : 0;
     }
     if (m_Tethered == 0)
     {

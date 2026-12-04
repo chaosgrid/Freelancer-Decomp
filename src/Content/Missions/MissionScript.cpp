@@ -73,6 +73,14 @@ namespace
         return new T(mission);
     }
 
+    // The payload record of a message, from the word view HandleMissionMessage reads the
+    // payload through.
+    template <class Record>
+    Record const* PayloadAs(unsigned int const* words)
+    {
+        return static_cast<Record const*>(static_cast<void const*>(words));
+    }
+
     // One Cnd_* key of FUN_06ebb850: the class and the message ids pushed into trigger +0x18
     // after Parse.
     using pub::Controller::Message;
@@ -1052,18 +1060,26 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         baseBody = false;
         break;
     case Message::LOCATION_ENTER:
+    {
         // The location enter on the player's base is remembered.
-        if (m_PlayerID == parms[1] && FindContentPlayerState(m_PlayerID) != nullptr)
+        pub::Controller::LocationMessage const* const location =
+            PayloadAs<pub::Controller::LocationMessage>(parms);
+        if (m_PlayerID == location->playerID && FindContentPlayerState(m_PlayerID) != nullptr)
         {
             if (m_PlayerState->GetBaseRecord() != nullptr)
-                m_CurrentLocationID = parms[0];
+                m_CurrentLocationID = location->locationID;
             DispatchTriggerEvent(&eventID, messageParms);
         }
         break;
+    }
     case Message::LOCATION_EXIT:
-        if (m_PlayerID == parms[1])
-            OnLocationExit(parms);
+    {
+        pub::Controller::LocationMessage const* const location =
+            PayloadAs<pub::Controller::LocationMessage>(parms);
+        if (m_PlayerID == location->playerID)
+            OnLocationExit(location);
         break;
+    }
     case Message::MISSION_RESPONSE:
         if (parms[3] == m_PlayerID && parms[0] == m_ControllerID)
             OnOfferResponse(messageParms);
@@ -1123,20 +1139,24 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     case Message::DAMAGE_REPUTATION:
         if (FindContentPlayerState(m_PlayerID) != nullptr
             && m_PlayerState->GetLiveMission() == m_ControllerID)
-            CheckFriendlyFire(parms);
+            CheckFriendlyFire(PayloadAs<pub::Controller::DamageReputationMessage>(parms));
         baseBody = false;
         break;
     case Message::Msg0x1006:
-        if (parms[1] == 0)
+    {
+        pub::Controller::CommLinesDoneMessage const* const commDone =
+            PayloadAs<pub::Controller::CommLinesDoneMessage>(parms);
+        if (commDone->noFailOnTimeout == 0)
         {
-            if (parms[2] == 1)
+            if (commDone->failMessageID == 1)
                 m_StateMessageID = 0x5462;
             else
-                m_StateMessageID = parms[2];
+                m_StateMessageID = commDone->failMessageID;
         }
         break;
+    }
     case Message::PLAYER_MISSION_CHANGED:
-        OnPlayerMissionChanged(parms);
+        OnPlayerMissionChanged(PayloadAs<pub::Controller::PlayerMissionChangedMessage>(parms));
         break;
     case Message::NPC_SHIP_CREATED:
     {
@@ -1278,7 +1298,7 @@ void CMissionScript::OnCharacterSelect(unsigned int const* parms)
 }
 
 // FUN_06eba530.
-void CMissionScript::OnLocationExit(unsigned int const* parms)
+void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* location)
 {
     if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
@@ -1286,7 +1306,7 @@ void CMissionScript::OnLocationExit(unsigned int const* parms)
     if (base != nullptr)
     {
         // The roles of the unfinished scripts of this location are kept.
-        unsigned int const locationID = *parms;
+        unsigned int const locationID = location->locationID;
         std::vector<RTCScriptRole> keepRoles;
         std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
         for (; it != m_RTCScripts.end(); ++it)
@@ -1316,7 +1336,7 @@ void CMissionScript::OnLocationExit(unsigned int const* parms)
         }
     }
     Message eventID = Message::LOCATION_EXIT;
-    DispatchTriggerEvent(&eventID, parms);
+    DispatchTriggerEvent(&eventID, location);
 }
 
 // FUN_06eba030.
@@ -1422,7 +1442,8 @@ void CMissionScript::OnSystemEnter(unsigned int const* parms)
     CContentPlayerShip* const ship = m_PlayerState->m_ShipObject;
     if (ship == nullptr)
         return;
-    // Event 0x100f with {ship id, parms[0], parms[3] or 0}.
+    // NPC_SYSTEM_ENTER for the player's ship, the words of an NpcSystemEnterMessage (ship,
+    // system, arrival object); the arrival object only on a system change.
     unsigned int npcEnterParms[3];
     npcEnterParms[0] = ship->m_SpaceObjID;
     npcEnterParms[1] = parms[0];
@@ -1462,28 +1483,28 @@ void CMissionScript::OnAbortMission(unsigned int const* parms)
     m_PendingDestroy = 1;
 }
 
-// FUN_06eb99a0: parms {kind, ship, victim}.
-void CMissionScript::CheckFriendlyFire(unsigned int const* parms)
+// FUN_06eb99a0.
+void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage const* reputation)
 {
     if (FindContentPlayerState(m_PlayerID) == nullptr)
         return;
     CContentPlayerShip* const ship = m_PlayerState->m_ShipObject;
     if (ship == nullptr)
         return;
-    if (parms[1] != ship->m_SpaceObjID || parms[0] != 1)
+    if (reputation->attackerID != ship->m_SpaceObjID || reputation->provoked != 1)
         return;
     // A victim named by a friendly-fire label is excused.
     std::list<FixedString<0x30>>::iterator it = m_FriendlyFireOffLabels.begin();
     for (; it != m_FriendlyFireOffLabels.end(); ++it)
     {
-        if (GetLabelObjectID(&*it) == parms[2])
+        if (GetLabelObjectID(&*it) == reputation->victimID)
             return;
     }
     int victimRep = 0;
     int shipRep;
     float attitude = 0.0f;
-    pub::SpaceObj::GetRep(parms[2], victimRep);
-    pub::SpaceObj::GetRep(parms[1], shipRep);
+    pub::SpaceObj::GetRep(reputation->victimID, victimRep);
+    pub::SpaceObj::GetRep(reputation->attackerID, shipRep);
     pub::Reputation::GetAttitude(victimRep, shipRep, attitude);
     // DAT_06fb4668 (0.2f).
     if (attitude > 0.2f)
@@ -1497,10 +1518,10 @@ void CMissionScript::CheckFriendlyFire(unsigned int const* parms)
 }
 
 // FUN_06eba8f0.
-void CMissionScript::OnPlayerMissionChanged(unsigned int const* parms)
+void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const* changed)
 {
     if (FindContentPlayerState(m_PlayerID) != nullptr && m_PlayerState->m_ShipObject != nullptr
-        && parms[0] != m_ControllerID)
+        && changed->missionControllerID != m_ControllerID)
     {
         MissionRTC restart;
         // The first unfinished script with a mission text (+0x2c) is restarted, while the
@@ -1533,7 +1554,7 @@ void CMissionScript::OnPlayerMissionChanged(unsigned int const* parms)
     }
     // With *parms == 0 the player's first objective is resent with its type or-ed with 0x30.
     // The first objective is not null-tested.
-    if (parms[0] != 0)
+    if (changed->missionControllerID != 0)
         return;
     CMissionPlayer* player = FindPlayer(m_PlayerID);
     if (player == nullptr)

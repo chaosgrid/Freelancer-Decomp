@@ -58,11 +58,11 @@ The function returns whether a `Data path` was found; the start-up code does not
 3. `Server_LoadInitialDlls(iniPath)` - `[Initial SP DLLs]` / `[Initial MP DLLs]`.
 4. Multiplayer only: `Server_LoadWorldState()` - reads the initial-world file named in step 2.
 
-### `[Freelancer] initial_world`  ([IServerImpl.cpp:706](../../src/Server/IServerImpl.cpp#L706))
+### `[Freelancer] initial_world`  ([IServerImpl.cpp:706](../../src/Server/IServerImpl.cpp#L707))
 
 | Key | Type | Default | Meaning | Source |
 |---|---|---|---|---|
-| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (`bin\freelancer.ini` uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L713](../../src/Server/IServerImpl.cpp#L713) |
+| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (`bin\freelancer.ini` uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer start-up) and by the restart-file creation (see below). | [L713](../../src/Server/IServerImpl.cpp#L714) |
 
 ### `[Initial SP DLLs]` and `[Initial MP DLLs]`  ([Dlls.cpp:310](../../src/Server/Dlls.cpp#L310))
 
@@ -83,7 +83,7 @@ DLL = Content.dll, SpaceSupport, NORMAL
 DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
 ```
 
-### `[Time]` and reputation in `InitialWorld.ini` / save files  ([IServerImpl.cpp:80](../../src/Server/IServerImpl.cpp#L80), [:728](../../src/Server/IServerImpl.cpp#L728))
+### `[Time]` and reputation in `InitialWorld.ini` / save files  ([IServerImpl.cpp:80](../../src/Server/IServerImpl.cpp#L80), [:728](../../src/Server/IServerImpl.cpp#L729))
 
 `Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
 

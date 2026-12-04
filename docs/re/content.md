@@ -51,7 +51,7 @@ A broadcast has `controllerId & 0x3FFFFFFF == 0` and goes to all loaded controll
 | 0x1B | `GFObjSelect` | BaseSupport |
 | 0x20 | heartbeat (`float dt`) | all with an interval `> 0` |
 | 0x25 | gate/jump assignment | GameSupport, SpaceSupport |
-| 0x29 / 0x2A | `LocationEnter` / `LocationExit` (payload `{locationId, playerId}`) | GameSupport, BaseSupport, BasePop |
+| 0x29 / 0x2A | `LocationEnter` / `LocationExit` (payload `LocationMessage` `{locationID, playerID}`) | GameSupport, BaseSupport, BasePop |
 | 0x31 | `RequestBestPath` | GameSupport |
 | 0x32 / 0x36 | terminal/dock; tail of `PlayerLaunch` | SpaceSupport, SpacePop (0x36) |
 | 0x33 | `RequestPlayerStats` | GameSupport |
@@ -60,7 +60,7 @@ A broadcast has `controllerId & 0x3FFFFFFF == 0` and goes to all loaded controll
 | 0x3A / 0x3B | system change | GameSupport; 0x3B — SpacePop |
 | 0x40 / 0x41 | save load/store after `Reputation` | GameSupport |
 
-Messages `0x1000` and above are internal messages between Content controllers (`_SendMessage` to a specific id). `0x1000` activates the initial triggers of a mission, `0x1001` is the combat state (`CSNType`), `0x100E` is "ship in sights", and there are others such as `0x1010` and `0x100D`. No controller handles some of the messages.
+Messages `0x1000` and above are sent by Content.dll, some to one controller (the ship's owner, SpaceSupport, the story mission) and some to controller 0, which reaches every controller. `0x1000` activates the initial triggers of a mission. The payload records are in `src/include/Server/ControllerMessages.h`: `CombatStateMessage` (`0x1001`, the combat state with its `CSNType`), `NpcShipSystemMessage` (`0x1002`, `0x100A`), `ObjectPairMessage` (`0x1003`, `0x100E` "ship in sights"), `FleeRequestMessage` (`0x1004`), `DamageReputationMessage` (`0x1005`), `CommLinesDoneMessage` (`0x1006`), `LeadObjectMessage` (`0x1008`), `FormationLeaderChangedMessage` (`0x1009`), `PlayerMissionChangedMessage` (`0x100B`), `RumorHeardMessage` (`0x100D`), `NpcSystemEnterMessage` (`0x100F`) and `TetherObjectMessage` (`0x1011`). `0x1007` carries a dock target id, `0x100C` a list of encounter ids and `0x1010` the address of the new NPC ship. No controller handles `0x1008`.
 
 ## Story and campaign
 
@@ -116,7 +116,7 @@ Content does not import `IBehaviorManager::set_content_callback`. Server calls i
 
 Two Content AI classes inherit `ContentCallback`. It has ten slots: `follow_event`, `tether_object_event`, `lead_object_event`, `ship_in_sights_event`, `request_flee_destination`, `information_request`, `scan_state_change`, `combat_state_notification`, `combat_drift_event` and `get_creation_type`.
 
-- The system `[Object]` object overrides only `combat_state_notification`, which sends message `0x1001`.
+- The system `[Object]` object overrides only `combat_state_notification`, which sends message `0x1001` (`CombatStateMessage`).
 - The encounter ship overrides nine slots. `get_creation_type` reads an object field.
 - The other slots are Common no-ops (`get_creation_type` returns 3).
 

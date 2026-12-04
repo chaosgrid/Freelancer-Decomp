@@ -17,7 +17,7 @@ The mission class is a descendant of `IDLL` with a 31-slot table:
 - Slot 21 is the mission message dispatcher (heartbeat, save `4`, load `5`, `0x1000` for the activation of the initial triggers, player events).
 - Slot 25 parses the INI. Slot 26 parses the `State` token.
 - Slots 23 and 24 are the success and failure messages (`pub::Player::DisplayMissionMessage`).
-- Slot 28 broadcasts `0x100F` to the triggers.
+- Slot 28 broadcasts `0x100F` (`NpcSystemEnterMessage`) to the triggers.
 - Slot 30 tracks the mission state and calls back into `Story`.
 
 The descendants (`Mission_*`) differ in the destructor. For `01a` and `01b` they also differ in the message handler of slot 21. Each constructor opens its own INI (`Missions\M0N\m0N.ini`; for `GenericMission` the path comes from `CreateParms`) through `pub::GetDataPath` and `INI_Reader`, and calls the parser.

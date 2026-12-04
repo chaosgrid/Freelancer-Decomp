@@ -574,16 +574,16 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    // Controller message 0x27 {ship, base} (docked): in single player, once the area was
-    // reached, a mapped player's dock fails the mission (13).
+    // Controller message 0x27 (a ship docked): in single player, once the area was reached, a
+    // mapped player's dock fails the mission (13).
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::Msg0x27))
     {
         if (!pub::SinglePlayer())
             return true;
         if (!m_AreaReached)
             return true;
-        CContentPlayerState* player =
-            FindContentPlayerStateByShip(static_cast<unsigned int const*>(controller->m_DataPtr));
+        CContentPlayerState* player = FindContentPlayerStateByShip(
+            &static_cast<pub::Controller::DockEventMessage const*>(controller->m_DataPtr)->shipID);
         if (player == nullptr)
             return true;
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();

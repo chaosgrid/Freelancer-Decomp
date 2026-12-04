@@ -916,11 +916,12 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         return true;
     }
 
-    // Message 0x27 {ship, word 1}: the critical loot the player holds.
+    // Message 0x27, a ship docked: the critical loot its player holds.
     if (IsRmControllerEvent(event, Message::Msg0x27))
     {
-        unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
-        CContentPlayerState* player = FindContentPlayerStateByShip(parms);
+        pub::Controller::DockEventMessage const* const dock =
+            static_cast<pub::Controller::DockEventMessage const*>(controller->m_DataPtr);
+        CContentPlayerState* player = FindContentPlayerStateByShip(&dock->shipID);
         if (player == nullptr)
             return true;
         CRmRecordList held = Query(0, RM_LOOT_CRITICAL, 0, 4, player->m_PlayerID);
@@ -930,8 +931,8 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         for (std::list<CRmSpawnRecord*>::iterator it = held.m_Records.begin();
              it != held.m_Records.end(); ++it)
         {
-            CRmLootPlayerMessage message(RM_MSG_LOOT_HOLDER_DOCKED, (*it)->m_ObjectID, parms[0],
-                                         parms[1]);
+            CRmLootPlayerMessage message(RM_MSG_LOOT_HOLDER_DOCKED, (*it)->m_ObjectID, dock->shipID,
+                                         dock->baseID);
             SendImmediateMessage(&message, m_OwnerID);
         }
         return true;

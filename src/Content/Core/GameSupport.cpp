@@ -581,13 +581,15 @@ namespace
         }
         case Message::LOCATION_ENTER:
         {
-            FLocationMessage const* message = static_cast<FLocationMessage const*>(parms);
+            pub::Controller::LocationMessage const* message =
+                static_cast<pub::Controller::LocationMessage const*>(parms);
             FindContentPlayerState(message->playerID)->SetLocation(message->locationID);
             break;
         }
         case Message::LOCATION_EXIT:
         {
-            FLocationMessage const* message = static_cast<FLocationMessage const*>(parms);
+            pub::Controller::LocationMessage const* message =
+                static_cast<pub::Controller::LocationMessage const*>(parms);
             FindContentPlayerState(message->playerID)->SetLocation(0);
             break;
         }

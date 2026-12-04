@@ -60,27 +60,10 @@ namespace
     // entry LAB_06f70570.
     float g_NpcAllyHostileAttitude = -0.6f;
 
-    // Message 0x1005 sent to controller 0 by FUN_06f6ff90.
-    struct DamageReputationMsg
-    {
-        unsigned int provoked;        // +0x00 1 at hostility 50 / damage causes 5 and 6, 0 at 25
-        unsigned int attackerID;       // +0x04 the event's InflictorId
-        unsigned int victimID;         // +0x08 the event's ObjId (or its solar parent)
-        unsigned int systemID;         // +0x0c the system's +0x48
-    };
-
-    // Message 0x1003 sent to the SpaceSupport controller by FUN_06f70580.
-    struct NpcHostilityMsg
-    {
-        unsigned int objectID;         // +0x00 the object whose attitude changed
-        unsigned int otherID;          // +0x04
-        unsigned int systemID;         // +0x08
-    };
-
     void SendDamageReputation(unsigned int provoked, SubObjDamageEvent const& event,
                               CSystemInfo const* system)
     {
-        DamageReputationMsg msg;
+        pub::Controller::DamageReputationMessage msg;
         msg.provoked = provoked;
         msg.attackerID = event.inflictorID;
         msg.victimID = event.objID;
@@ -472,7 +455,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
                         bool const likesB = attitudeAB >= 0.6f;
                         bool const likesC = attitudeAC >= 0.6f;
 
-                        NpcHostilityMsg msg;
+                        pub::Controller::ObjectPairMessage msg;
                         if (entryB.affiliation == NO_AFFILIATION)
                         {
                             if (!likesC)

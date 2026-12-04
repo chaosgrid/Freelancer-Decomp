@@ -8,17 +8,10 @@
 
 #pragma once
 
-// The 0x10-byte parameter block of SpaceSupport messages 0x14 / 0x15.
-struct TradelaneRequest
-{
-    unsigned int shipID;          // +0x00 the ship asking for the lane
-    unsigned int ringID;          // +0x04 the ring it enters (GetType / Activate target)
-    unsigned int endRingID;       // +0x08 the ring it travels to (TU46 FUN_06f47ee0 argument 2)
-    unsigned int systemID;        // +0x0c FindSystemInfo key of the GCS event
-};
+#include "Server/Controller.h"   // TradelaneRequestMessage, ShipRequestMessage
 
 // FUN_06f6fcb0: SpaceSupport message 0x14.
-void HandleTradelaneRequest(TradelaneRequest const* request);
+void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* request);
 
 // FUN_06f6fc90: SpaceSupport message 0x15.
-void HandleTradelaneRelease(TradelaneRequest const* request);
+void HandleTradelaneRelease(pub::Controller::ShipRequestMessage const* release);

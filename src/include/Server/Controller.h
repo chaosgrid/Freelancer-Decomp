@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include "Exports.h"
+#include "ControllerMessages.h"
 
 namespace pub {
 namespace Controller {
@@ -44,17 +45,17 @@ enum class Message : int
     COMM_COMPLETE          = 0x0b, // IServerImpl::CommComplete; Content Gcs resend: 5 dwords (Cnd_CommComplete)
     CONTROLLER_DESTROYED   = 0x0c, // pub::Controller::Destroy (direct _SendMessage): &flid
     OBJECT_DAMAGED         = 0x0d, // damage paths: SubObjDamageEvent / FSolarHitEvent (Cnd_HealthDec, Cnd_ProjHit)
-    DOCK_CANCEL            = 0x10, // Ship request cancel, type 0: {ship, target, arg}
-    DOCK_COMPLETE          = 0x11, // StarSystem CompleteDock: {ship, dock, system}
-    DOCK_REQUEST           = 0x12, // Ship request, type 0: {ship, target, system, byte}
+    DOCK_CANCEL            = 0x10, // Ship request cancel, type 0: DockCancelMessage
+    DOCK_COMPLETE          = 0x11, // StarSystem CompleteDock: DockCompleteMessage
+    DOCK_REQUEST           = 0x12, // Ship request, type 0: DockRequestMessage
     EQUIP_DROP_LOOT         = 0x13, // equipment about to drop as loot: EquipLootEvent (receiver may rewrite Desc)
-    TRADELANE_REQUEST      = 0x14, // Ship request, type 2: {ship, ring, second ring, system}
-    TRADELANE_RELEASE      = 0x15, // Ship request cancel, type 2: {ship, target, system}
+    TRADELANE_REQUEST      = 0x14, // Ship request, type 2: TradelaneRequestMessage
+    TRADELANE_RELEASE      = 0x15, // Ship request cancel, type 2: ShipRequestMessage
     TRADELANE_ENTER        = 0x16, // StarSystem NotifyGoTradelane: {ship, entrance, exit, system} (Cnd_TLEntered)
     TRADELANE_EXIT         = 0x17, // StarSystem NotifyStopTradelane: {ship, entrance, exit, system} (Cnd_TLExited)
     LOOT_ACQUIRED          = 0x18, // StarSystem TractorLoot: FLootAcquiredEvent: {loot, ship, sub-object (16 bit) + pad, good, count} (Cnd_LootAcquired)
-    FORMATION_REQUEST      = 0x19, // Ship request, type 1: {ship, leader, system}
-    FORMATION_LEAVE        = 0x1a, // Ship request cancel, type 1: {ship, target, system}
+    FORMATION_REQUEST      = 0x19, // Ship request, type 1: ShipRequestMessage
+    FORMATION_LEAVE        = 0x1a, // Ship request cancel, type 1: ShipRequestMessage
     GF_OBJ_SELECT           = 0x1b, // IServerImpl::GFObjSelect: {object, player} (Cnd_CharSelect)
     GF_GOOD_BUY             = 0x1c, // IServerImpl::GFGoodBuy: SGFGoodBuyInfo dwords + player
     GF_GOOD_SELL            = 0x1d, // IServerImpl::GFGoodSell: SGFGoodSellInfo dwords + player
@@ -71,12 +72,12 @@ enum class Message : int
     // MissionObject treats it as the ship's jump.
     SHIP_LEFT_SYSTEM        = 0x25,
     JUMP_IN_COMPLETE        = 0x26, // Ship (vtable slot 0x74): {arg, ship} (Cnd_JumpInComplete)
-    // TODO(name): StarSystem dock-list update: {ship, base, target, byte land}; SpaceSupport
-    // cancels the ship's docking when land != 0.
+    // TODO(name): StarSystem dock-list update: DockEventMessage; SpaceSupport ends the ship's
+    // docking when land is set.
     Msg0x27               = 0x27,
     LAUNCH_COMPLETE        = 0x28, // Ship (vtable slot 0x70): {id, ship} (Cnd_LaunchComplete)
-    LOCATION_ENTER         = 0x29, // IServerImpl::LocationEnter: {location, player} (Cnd_LocEnter)
-    LOCATION_EXIT          = 0x2a, // IServerImpl::LocationExit: {location, player} (Cnd_LocExit)
+    LOCATION_ENTER         = 0x29, // IServerImpl::LocationEnter: LocationMessage (Cnd_LocEnter)
+    LOCATION_EXIT          = 0x2a, // IServerImpl::LocationExit: LocationMessage (Cnd_LocExit)
     LOOT_SPAWNED           = 0x2b, // StarSystem CreateLoot: {loot, source object, good, count}
     MISSION_RESPONSE       = 0x2c, // IServerImpl::MissionResponse; Content: FMissionOfferAcceptMsg {offer id, MissionOfferKind, byte accepted, player} (Cnd_MsnResponse)
     PHANTOM_ENTER          = 0x2d, // phantom pump: {object, phantom, system}
@@ -100,26 +101,26 @@ enum class Message : int
     LOAD_GAME              = 0x40, // server state load: INI_Reader*
     SAVE_GAME              = 0x41, // server state save: FILE*
     MISSION_START          = 0x1000, // Content Story (to the story mission): no payload
-    COMBAT_STATE           = 0x1001, // Content combat_state_notification: {type, param1, param2, system}
-    COMBAT_DRIFT           = 0x1002, // Content combat_drift_event: {ship, system}
-    NPC_TURNED_HOSTILE      = 0x1003, // Content attitude sweep: {object, other, system}
-    FLEE_REQUEST           = 0x1004, // Content request_flee_destination: {ship, reason, system}
-    DAMAGE_REPUTATION      = 0x1005, // Content combat reputation: {provoked, attacker, victim, system}
+    COMBAT_STATE           = 0x1001, // Content combat_state_notification: CombatStateMessage
+    COMBAT_DRIFT           = 0x1002, // Content combat_drift_event: NpcShipSystemMessage
+    NPC_TURNED_HOSTILE      = 0x1003, // Content attitude sweep: ObjectPairMessage
+    FLEE_REQUEST           = 0x1004, // Content request_flee_destination: FleeRequestMessage
+    DAMAGE_REPUTATION      = 0x1005, // Content combat reputation: DamageReputationMessage
     // TODO(name): Content FUN_06f34100, when an NPC ship's comm-line counter (+0x1b8,
     // counted down per finished comm line) reaches 0: {ship, a dword of its first directive
-    // picked by directive type, 1} to the ship's controller.
+    // picked by directive type, 1} to the ship's controller: CommLinesDoneMessage.
     Msg0x1006             = 0x1006,
     JUMPGATE_ACT           = 0x1007, // Content dock terminal apply: &dock target (Cnd_JumpgateAct)
-    LEAD_OBJECT            = 0x1008, // Content lead_object_event: {object, object, progress, value, position}
-    FORMATION_LEADER_CHANGED = 0x1009, // Content: {new leader, old leader}
-    NPC_SYSTEM_EXIT         = 0x100a, // Content NPC ship system change: {ship, old system} (Cnd_NPCSystemExit)
-    PLAYER_MISSION_CHANGED  = 0x100b, // Content player state: {mission controller, player}
+    LEAD_OBJECT            = 0x1008, // Content lead_object_event: LeadObjectMessage
+    FORMATION_LEADER_CHANGED = 0x1009, // Content SpaceSupport: FormationLeaderChangedMessage
+    NPC_SYSTEM_EXIT         = 0x100a, // Content NPC ship system change: NpcShipSystemMessage (Cnd_NPCSystemExit)
+    PLAYER_MISSION_CHANGED  = 0x100b, // Content player state: PlayerMissionChangedMessage
     ENCOUNTER_LAUNCHED     = 0x100c, // Content: std::list<uint> of encounter ids (Cnd_EncLaunched)
-    RUMOR_HEARD            = 0x100d, // Content BaseSupport: {player, TString<32> role} (Cnd_RumorHeard)
-    SHIP_IN_SIGHTS          = 0x100e, // Content ship_in_sights_event: {ship, object, system}
-    NPC_SYSTEM_ENTER        = 0x100f, // never sent: a mission-trigger event made by Content: {ship, system, object} (Cnd_NPCSystemEnter)
-    NPC_SHIP_CREATED        = 0x1010, // Content: FContentNpcShip* by address
-    TETHER_OBJECT          = 0x1011, // Content tether_object_event (also a mission-trigger tick): {object, object, 0, 0} (Cnd_TetherBroke)
+    RUMOR_HEARD            = 0x100d, // Content BaseSupport: RumorHeardMessage (Cnd_RumorHeard)
+    SHIP_IN_SIGHTS          = 0x100e, // Content ship_in_sights_event: ObjectPairMessage
+    NPC_SYSTEM_ENTER        = 0x100f, // never sent: a mission-trigger event made by Content: NpcSystemEnterMessage (Cnd_NPCSystemEnter)
+    NPC_SHIP_CREATED        = 0x1010, // Content: &CContentNpcShip*
+    TETHER_OBJECT          = 0x1011, // Content tether_object_event (also a mission-trigger tick): TetherObjectMessage (Cnd_TetherBroke)
 };
 
 // Content.dll's StoryLauncher passes a polymorphic parameter object whose payload is the

@@ -73,18 +73,6 @@ struct SpaceObjPendingComm
 
 static_assert(sizeof(SpaceObjPendingComm) == 0x10, "FSpaceObjPendingComm size");
 
-// Message 0x1001 sent to controller 0 by the combat_state_notification overrides of the solar
-// NPC (TU24) and the NPC ship (TU43): the three callback arguments, then the system id.
-struct SpaceObjCombatStateMsg
-{
-    unsigned int type;         // +0x00 CSNType
-    unsigned int param1;       // +0x04
-    unsigned int param2;       // +0x08
-    unsigned int systemID;     // +0x0c
-};
-
-static_assert(sizeof(SpaceObjCombatStateMsg) == 0x10, "FSpaceObjCombatStateMsg size");
-
 // FUN_06eb70a0 output (0x30 bytes): orientation first, then position.
 struct SpaceObjPlacement
 {

@@ -427,11 +427,18 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             pub::AI::LockManeuvers(m_TargetID, true);
         break;
     case Message::TRADELANE_REQUEST:
-        if (m_State >= GOTO_APPROACH && m_State <= GOTO_LEAD_TO_WAYPOINT && ids[0] == m_TargetID && IsTargetOnPath(BEHAVIOR_DOCK, ids[1]))
+    {
+        pub::Controller::TradelaneRequestMessage const* const request =
+            static_cast<pub::Controller::TradelaneRequestMessage const*>(parms);
+        if (m_State >= GOTO_APPROACH && m_State <= GOTO_LEAD_TO_WAYPOINT &&
+            request->shipID == m_TargetID && IsTargetOnPath(BEHAVIOR_DOCK, request->ringID))
             SetState(GOTO_TRADE_LANE);
         break;
+    }
     case Message::FORMATION_REQUEST:
-        if (m_State == GOTO_WAIT_FOR_TARGET && m_TargetID == ids[0] && m_Ship->m_SpaceObjID == ids[1])
+        if (m_State == GOTO_WAIT_FOR_TARGET &&
+            m_TargetID == static_cast<pub::Controller::ShipRequestMessage const*>(parms)->shipID &&
+            m_Ship->m_SpaceObjID == static_cast<pub::Controller::ShipRequestMessage const*>(parms)->targetID)
         {
             m_PrevState = GOTO_WAIT_FOR_TARGET;
             m_State = GOTO_TRADE_LANE;
@@ -463,9 +470,11 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         break;
     case Message::COMBAT_STATE:
     {
-        int const type = (int)ids[0];
-        unsigned int const a = ids[1];
-        unsigned int const b = ids[2];
+        pub::Controller::CombatStateMessage const* const msg =
+            static_cast<pub::Controller::CombatStateMessage const*>(parms);
+        int const type = (int)msg->type;
+        unsigned int const a = msg->objectID;
+        unsigned int const b = msg->targetID;
         if (m_State == GOTO_COMBAT)
         {
             if (type == pub::AI::CContentCallback::CSN_COMBAT_OVER || type == 3)
@@ -886,7 +895,9 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             forward = true;
             break;
         }
-        if (ids[0] != m_Ship->m_SpaceObjID)
+        pub::Controller::DockEventMessage const* const dock =
+            static_cast<pub::Controller::DockEventMessage const*>(parms);
+        if (dock->shipID != m_Ship->m_SpaceObjID)
             break;
         unsigned int type;
         if (pub::SpaceObj::GetType(m_DockTargetID, type) != 0)
@@ -894,9 +905,9 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         unsigned int dockingTarget = 0;
         pub::SpaceObj::GetDockingTarget(m_DockTargetID, dockingTarget);
         bool arrived = false;
-        if ((type & OBJ_STATION) != 0 && (ids[1] & ID_VALUE_MASK) != 0 && dockingTarget == ids[1])
+        if ((type & OBJ_STATION) != 0 && (dock->baseID & ID_VALUE_MASK) != 0 && dockingTarget == dock->baseID)
             arrived = true;
-        else if ((type & OBJ_DOCKING_RING) != 0 && m_DockTargetID == ids[2])
+        else if ((type & OBJ_DOCKING_RING) != 0 && m_DockTargetID == dock->targetID)
             arrived = true;
         if (arrived && m_State != GOTO_DOCK_GUIDE_DOCKED)
         {
@@ -913,14 +924,16 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             forward = true;
             break;
         }
-        if (ids[0] != m_Ship->m_SpaceObjID)
+        pub::Controller::DockCompleteMessage const* const docked =
+            static_cast<pub::Controller::DockCompleteMessage const*>(parms);
+        if (docked->shipID != m_Ship->m_SpaceObjID)
             break;
         unsigned int type;
         if (pub::SpaceObj::GetType(m_DockTargetID, type) != 0)
             break;
         if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
             break;
-        if (m_DockTargetID != ids[1])
+        if (m_DockTargetID != docked->dockID)
             break;
         if (m_State != GOTO_DOCK_GUIDE_DOCKED)
         {

@@ -107,11 +107,11 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
         behavior->OnEvent(&leftEvent);
     }
 
-    unsigned int msg[3];
-    msg[0] = shipObj->GetID();
-    msg[1] = dock->GetID();
-    msg[2] = m_SystemInfo->m_NicknameID;
-    Server_ControllerDispatch(0, pub::Controller::Message::DOCK_COMPLETE, msg);
+    pub::Controller::DockCompleteMessage msg;
+    msg.shipID = shipObj->GetID();
+    msg.dockID = dock->GetID();
+    msg.systemID = m_SystemInfo->m_NicknameID;
+    Server_ControllerDispatch(0, pub::Controller::Message::DOCK_COMPLETE, &msg);
 
     // Every player view hears that the ship left for the dock; both ids fetched per player.
     SystemPlayerNode* const head = m_PlayerListHead;

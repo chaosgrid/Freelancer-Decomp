@@ -17,7 +17,7 @@
 // of GetType's low byte). A player ship whose route check (TU46 FUN_06f47ee0) answers 1 or 2
 // gets response 1 (no event); any other answer, and every non-player ship, gets response 4
 // with the GCS "granted" event (type 2) queued (FUN_06ee8d70, its float dropped).
-void HandleTradelaneRequest(TradelaneRequest const* request)
+void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* request)
 {
     // Retail's out slot is the argument's own stack slot, so a failed GetType (it writes
     // nothing on -4/-2) leaves the parameter pointer there and its low byte is tested.
@@ -62,7 +62,7 @@ void HandleTradelaneRequest(TradelaneRequest const* request)
 }
 
 // FUN_06f6fc90.
-void HandleTradelaneRelease(TradelaneRequest const* request)
+void HandleTradelaneRelease(pub::Controller::ShipRequestMessage const* release)
 {
-    pub::SpaceObj::Activate(request->ringID, false, (int)request->shipID);
+    pub::SpaceObj::Activate(release->targetID, false, (int)release->shipID);
 }

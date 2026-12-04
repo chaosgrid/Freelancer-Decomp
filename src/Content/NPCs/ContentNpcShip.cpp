@@ -40,64 +40,6 @@ namespace
                sizeof(value));
         return value;
     }
-
-    // Message 0x100e (ship_in_sights_event) to SpaceSupport.
-    struct NpcShipSightMsg
-    {
-        unsigned int shipID;     // +0x00
-        unsigned int objectID;   // +0x04
-        unsigned int systemID;   // +0x08
-    };
-
-    // Message 0x1002 (combat_drift_event) to SpaceSupport; 0x100a (left the system) to the
-    // owning controller.
-    struct NpcShipSystemMsg
-    {
-        unsigned int shipID;     // +0x00
-        unsigned int systemID;   // +0x04
-    };
-
-    // Message 0x1011 (tether_object_event) to the owning controller.
-    struct NpcShipTetherMsg
-    {
-        unsigned int objectID1;  // +0x00
-        unsigned int objectID2;  // +0x04
-        unsigned int Field_0x08; // +0x08 always 0; Cnd_TetherBroke (LAB_06ec1330) does not read it
-        // +0x0c: always 0 here; Cnd_TetherBroke (LAB_06ec1330) keeps its tether while it is 0.
-        unsigned char tetherReleased;
-    };
-
-    // Message 0x1008 (lead_object_event) to the owning controller.
-    struct NpcShipLeadMsg
-    {
-        unsigned int objectID1;  // +0x00
-        unsigned int objectID2;  // +0x04
-        unsigned int progress;   // +0x08
-        float value;             // +0x0c
-        Vector position;         // +0x10
-    };
-
-    // Message 0x1006 (comm lines used up) to the owning controller.
-    struct NpcShipCommDoneMsg
-    {
-        unsigned int shipID;     // +0x00
-        // +0x04: a field of the first queued directive, or 0. 0 fails the mission (FUN_06f0f150)
-        // and lets FUN_06eb8f50 take +0x08.
-        unsigned int noFailOnTimeout; // +0x04: the first queued directive's bNoFailOnTimeout (0 without one); 0 fails
-                                       // the mission (FUN_06f0f150)
-        // +0x08: always 1; FUN_06eb8f50 maps 1 to the state message 0x5462 and uses any other
-        // value as the message itself.
-        unsigned int failMessageID; // +0x08: the fail state message; always 1 here, FUN_06eb8f50 maps 1 to 0x5462, else
-                                    // StateMessageId = it
-    };
-
-    // Message 0x1004 (request_flee_destination) to SpaceSupport.
-    struct NpcShipFleeMsg
-    {
-        unsigned int shipID;     // +0x00
-        unsigned int reason;     // +0x04
-        unsigned int systemID;   // +0x08
-    };
 }
 
 // ---------------------------------------------------------------------------------------
@@ -475,7 +417,7 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
     if ((lineID & ID_VALUE_MASK) != 0)
         sys->SendComm(m_SpaceObjID, objectID2, lineID, 0, 0, nullptr, 0.5f);
 
-    NpcShipTetherMsg msg;
+    pub::Controller::TetherObjectMessage msg;
     msg.objectID1 = objectID1;
     msg.objectID2 = objectID2;
     msg.Field_0x08 = 0;
@@ -551,7 +493,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
         }
     }
 
-    NpcShipLeadMsg msg;
+    pub::Controller::LeadObjectMessage msg;
     msg.objectID1 = objectID1;
     msg.objectID2 = objectID2;
     msg.progress = progressValue;
@@ -564,9 +506,9 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
 // LAB_06f34000.
 void CContentNpcShip::ShipInSightsEvent(Uint objectID)
 {
-    NpcShipSightMsg msg;
-    msg.shipID = m_SpaceObjID;
-    msg.objectID = objectID;
+    pub::Controller::ObjectPairMessage msg;
+    msg.objectID = m_SpaceObjID;
+    msg.otherID = objectID;
     msg.systemID = GetSystem()->m_SystemID;
     pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::SHIP_IN_SIGHTS,
                                   &msg);
@@ -647,7 +589,7 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
         break;
     }
 
-    NpcShipFleeMsg msg;
+    pub::Controller::FleeRequestMessage msg;
     msg.shipID = m_SpaceObjID;
     msg.reason = (unsigned int)reason;
     msg.systemID = GetSystem()->m_SystemID;
@@ -666,10 +608,10 @@ void CContentNpcShip::ScanStateChange(bool scanning)
 // LAB_06f34090. The message goes to controller 0.
 void CContentNpcShip::CombatStateNotification(CSNType type, Uint param1, Uint param2)
 {
-    SpaceObjCombatStateMsg msg;
+    pub::Controller::CombatStateMessage msg;
     msg.type = (unsigned int)type;
-    msg.param1 = param1;
-    msg.param2 = param2;
+    msg.objectID = param1;
+    msg.targetID = param2;
     msg.systemID = GetSystem()->m_SystemID;
     m_InCombat = (type == CSN_ENGAGE) ? 1 : 0;
     unsigned int controller = 0;
@@ -679,7 +621,7 @@ void CContentNpcShip::CombatStateNotification(CSNType type, Uint param1, Uint pa
 // LAB_06f34050.
 void CContentNpcShip::CombatDriftEvent()
 {
-    NpcShipSystemMsg msg;
+    pub::Controller::NpcShipSystemMessage msg;
     msg.shipID = m_SpaceObjID;
     msg.systemID = GetSystem()->m_SystemID;
     pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::COMBAT_DRIFT,
@@ -758,7 +700,7 @@ void CContentNpcShip::OnCommLineDone()
     if (m_CommLinesLeft > 0)
         return;
 
-    NpcShipCommDoneMsg msg;
+    pub::Controller::CommLinesDoneMessage msg;
     msg.shipID = m_SpaceObjID;
     msg.noFailOnTimeout = 0;
     msg.failMessageID = 1;
@@ -793,7 +735,7 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
     }
     else if (m_System != nullptr)
     {
-        NpcShipSystemMsg msg;
+        pub::Controller::NpcShipSystemMessage msg;
         msg.shipID = m_SpaceObjID;
         msg.systemID = m_System->m_SystemID;
         unsigned int controller = m_ControllerID;

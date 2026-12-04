@@ -51,7 +51,7 @@ namespace
 
 // FUN_06f683e0. Each message acts on the first matching record only. Parms[4] of the 0xb
 // that the GCS manager sends itself (FUN_06ee8c50) is an unwritten stack word in retail;
-// the port writes 0 there (FGcsConversationManager::Update, Gcs.cpp), so for those
+// the port writes 0 there (CGcsConversationManager::Update, Gcs.cpp), so for those
 // messages the Words[4] test always passes.
 void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, unsigned int const* words)
 {

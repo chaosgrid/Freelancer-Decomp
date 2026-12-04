@@ -706,15 +706,6 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
     return count;
 }
 
-// FUN_06d0be50's payload for controller event 0x27 (land, or dock without landing). The
-// three bytes after the flag are never written.
-struct DockEventPayload {
-    unsigned int objectID;    // +0x00
-    unsigned int baseID;      // +0x04
-    unsigned int targetID;    // +0x08
-    bool land;               // +0x0C
-};
-
 // FUN_06d0be50's tail (after the per-player view update): consume Common's
 // changed-affiliation map (null while empty; the old affiliation is never read). A client
 // in a ship is announced to every view of THIS system that sees the ship
@@ -978,8 +969,8 @@ void CStarSystem::ProcessDockQueue()
                 view = view->next;
             }
 
-            DockEventPayload event;
-            event.objectID = obj->GetID();
+            pub::Controller::DockEventMessage event;
+            event.shipID = obj->GetID();
             event.baseID = node->entry.m_BaseID;
             event.targetID = targetID;
             event.land = true;
@@ -999,8 +990,8 @@ void CStarSystem::ProcessDockQueue()
         }
         else
         {
-            DockEventPayload event;
-            event.objectID = obj->GetID();
+            pub::Controller::DockEventMessage event;
+            event.shipID = obj->GetID();
             event.baseID = node->entry.m_BaseID;
             event.targetID = targetID;
             event.land = false;

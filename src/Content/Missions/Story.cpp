@@ -439,11 +439,14 @@ namespace
                 SetShipBoughtReputation();
             break;
         case pub::Controller::Message::PLAYER_MISSION_CHANGED:
+        {
+            pub::Controller::PlayerMissionChangedMessage const* const changed =
+                static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms);
             if (m_DeltaWorth != -1.0f && m_MissionNum != STORY_CHAPTER_COMPLETE &&
-                static_cast<unsigned int const*>(messageParms)[1] == m_PlayerID &&
-                (static_cast<unsigned int const*>(messageParms)[0] & ID_VALUE_MASK) == 0)
+                changed->playerID == m_PlayerID && (changed->missionControllerID & ID_VALUE_MASK) == 0)
                 AdvanceMission();
             break;
+        }
         default:
             break;
         }

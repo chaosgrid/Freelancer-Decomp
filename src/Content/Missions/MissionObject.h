@@ -485,7 +485,7 @@ public:
     // HandleMissionMessage's FORMATION_LEADER_CHANGED case (messageParms = {object, npc}): an
     // NPC of this mission whose visible rep_inst objective names the object renumbers every
     // player's objectives.
-    void OnFormationLeaderChanged(void const* messageParms);
+    void OnFormationLeaderChanged(pub::Controller::FormationLeaderChangedMessage const* changed);
     // HandleMissionMessage's NPC_SHIP_CREATED case (messageParms = {npc}): an NPC of this mission
     // is marked ([MarkObj]), becomes a jumper, joins its random encounter and its labels go into
     // the label multimap.

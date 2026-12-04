@@ -123,11 +123,16 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
         break;
 
     case Message::PLAYER_MISSION_CHANGED:
-        if (parms[1] != owner->m_PlayerID)
+    {
+        pub::Controller::PlayerMissionChangedMessage const* const changed =
+            static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms);
+        if (changed->playerID != owner->m_PlayerID)
             return m_State;
-        if (parms[0] != owner->m_ControllerID && (parms[0] & ID_VALUE_MASK) != 0)
+        if (changed->missionControllerID != owner->m_ControllerID &&
+            (changed->missionControllerID & ID_VALUE_MASK) != 0)
             return m_State;
         break;
+    }
 
     default:
         return m_State;

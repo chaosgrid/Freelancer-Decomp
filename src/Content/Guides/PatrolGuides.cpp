@@ -733,14 +733,18 @@ int CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* par
     }
 
     case Message::COMBAT_STATE:
+    {
         // 06f0d8f1.
-        if (words[1] != m_Ship->m_SpaceObjID)
+        pub::Controller::CombatStateMessage const* const msg =
+            static_cast<pub::Controller::CombatStateMessage const*>(parms);
+        if (msg->objectID != m_Ship->m_SpaceObjID)
             break;
-        if (words[0] != 0)
+        if (msg->type != 0)
             break;
         if (m_State >= SCAN_CLOSING_IN && m_State <= SCAN_WAIT_DEMAND)
             Reset();
         break;
+    }
 
     default:
         break;

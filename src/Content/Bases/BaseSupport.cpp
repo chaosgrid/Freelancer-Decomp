@@ -331,12 +331,8 @@ namespace
                 break;
             }
             state->AddRumor((unsigned int)character->m_Offer.rumor->m_IDs[0]);
-            // {player, role} to controller 0 (DAT_06fb4554, a constant 0).
-            struct RumorToldMsg
-            {
-                unsigned int playerID;
-                FixedString<32> role;
-            } rumorMsg;
+            // To controller 0 (DAT_06fb4554, a constant 0).
+            pub::Controller::RumorHeardMessage rumorMsg;
             rumorMsg.playerID = msg[1];
             rumorMsg.role.Clear();
             rumorMsg.role = character->m_Role.data;
@@ -349,9 +345,11 @@ namespace
         case pub::Controller::Message::LOCATION_ENTER:
         case pub::Controller::Message::PLAYER_MISSION_CHANGED:
         {
-            // Identical in retail for both messages: the player's room restarts.
-            unsigned int const* msg = static_cast<unsigned int const*>(parms);
-            CContentPlayerState* state = FindContentPlayerState(msg[1]);
+            // One body in retail for both messages: the player's room restarts. The player is
+            // the second word of both payloads (LocationMessage::playerID,
+            // PlayerMissionChangedMessage::playerID).
+            unsigned int const playerID = static_cast<unsigned int const*>(parms)[1];
+            CContentPlayerState* state = FindContentPlayerState(playerID);
             if (state == nullptr)
                 break;
             StartRoomCharacterScripts(state);

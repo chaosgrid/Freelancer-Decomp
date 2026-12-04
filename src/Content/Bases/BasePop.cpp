@@ -220,21 +220,21 @@ namespace
     // FUN_06eb30d0.
     void CBasePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
-        unsigned int const* msg = static_cast<unsigned int const*>(parms);
+        pub::Controller::LocationMessage const* msg =
+            static_cast<pub::Controller::LocationMessage const*>(parms);
         if (messageID == pub::Controller::Message::LOCATION_ENTER)
         {
-            // {room, player}.
-            CContentPlayerState* state = FindContentPlayerState(msg[1]);    // FUN_06f49b00
+            CContentPlayerState* state = FindContentPlayerState(msg->playerID);    // FUN_06f49b00
             if (state == nullptr)
                 return;
             CContentBase* base = state->GetBaseRecord();                    // FUN_06f47980
             if (base == nullptr)
                 return;
             std::vector<int> placements;
-            CollectBasePopPlacements(msg[0], &placements);                  // FUN_06eb4720
+            CollectBasePopPlacements(msg->locationID, &placements);                  // FUN_06eb4720
 
             // Placements the player already has a character or a lock on are dropped.
-            unsigned int roomID = msg[0];
+            unsigned int roomID = msg->locationID;
             BaseRoomState* roomState = base->FindRoomState(&roomID);       // FUN_06eac110
             if (roomState != nullptr)
             {
@@ -252,19 +252,18 @@ namespace
             // The characters, kept per player when there are any (insert: an existing entry
             // stays as it is).
             std::vector<BarCharacterList::iterator> characters;
-            SpawnBasePopCharacters(&placements, state, base, msg[0], &characters);   // FUN_06eb2ca0
+            SpawnBasePopCharacters(&placements, state, base, msg->locationID, &characters);   // FUN_06eb2ca0
             if (!characters.empty())
-                m_PlayerNpcs.insert(std::make_pair(msg[1], characters));      // FUN_06eb3620
+                m_PlayerNpcs.insert(std::make_pair(msg->playerID, characters));      // FUN_06eb3620
         }
         else if (messageID == pub::Controller::Message::LOCATION_EXIT)
         {
-            // {room, player}.
             std::map<unsigned int, std::vector<BarCharacterList::iterator>>::iterator found =
-                m_PlayerNpcs.find(msg[1]);                                    // FUN_06f7b0f0
+                m_PlayerNpcs.find(msg->playerID);                                    // FUN_06f7b0f0
             if (found == m_PlayerNpcs.end())
                 return;
             // Neither the state nor its base is tested.
-            CContentBase* base = FindContentPlayerState(msg[1])->GetBaseRecord();
+            CContentBase* base = FindContentPlayerState(msg->playerID)->GetBaseRecord();
             for (std::vector<BarCharacterList::iterator>::iterator it = found->second.begin();
                  it != found->second.end(); ++it)
             {

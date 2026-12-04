@@ -676,20 +676,22 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     }
     case Message::COMBAT_STATE:
     {
-        // {kind, A, B, system}: 0 engage (9), 1 / 2 no engage (0xb), 3 / 4 combat over
-        // (0xa); anything else nothing.
-        CSystemInfo* const system = FindSystemInfo(&words[3]);
-        switch (words[0])
+        // 0 engage (9), 1 / 2 no engage (0xb), 3 / 4 combat over (0xa); anything else
+        // nothing.
+        pub::Controller::CombatStateMessage const* const msg =
+            static_cast<pub::Controller::CombatStateMessage const*>(parms);
+        CSystemInfo* const system = FindSystemInfo(&msg->systemID);
+        switch (msg->type)
         {
         case pub::AI::CContentCallback::CSN_ENGAGE:
         {
-            if (!IsGcsCommAllowed(GCS_EVENT_ENGAGE, system, words[1], words[2]))
+            if (!IsGcsCommAllowed(GCS_EVENT_ENGAGE, system, msg->objectID, msg->targetID))
                 return;
-            RecordGcsComm(GCS_EVENT_ENGAGE, system, words[1], words[2]);
+            RecordGcsComm(GCS_EVENT_ENGAGE, system, msg->objectID, msg->targetID);
             CGcsCombatEvent event;
             event.m_System = system;
-            event.m_ObjectA = words[1];
-            event.m_ObjectB = words[2];
+            event.m_ObjectA = msg->objectID;
+            event.m_ObjectB = msg->targetID;
             event.m_Type = GCS_EVENT_ENGAGE;
             g_GcsConversations.QueueConversation(&event);
             return;
@@ -698,34 +700,34 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
         case pub::AI::CContentCallback::CSN_NO_ENGAGE:
         {
             // Only a ship (type & 0x7f0000; GetType's status not tested, a failure gives 0).
-            if (!IsGcsCommAllowed(GCS_EVENT_NO_ENGAGE, system, words[1], words[2]))
+            if (!IsGcsCommAllowed(GCS_EVENT_NO_ENGAGE, system, msg->objectID, msg->targetID))
                 return;
             unsigned int type = 0;
-            pub::SpaceObj::GetType(words[1], type);
+            pub::SpaceObj::GetType(msg->objectID, type);
             if ((type & OBJ_SHIP_MASK) == 0)
                 return;
-            RecordGcsComm(GCS_EVENT_NO_ENGAGE, system, words[1], words[2]);
+            RecordGcsComm(GCS_EVENT_NO_ENGAGE, system, msg->objectID, msg->targetID);
             CGcsCombatNoEngageEvent event;
             event.m_System = system;
-            event.m_ObjectA = words[1];
-            event.m_ObjectB = words[2];
+            event.m_ObjectA = msg->objectID;
+            event.m_ObjectB = msg->targetID;
             event.m_Type = GCS_EVENT_NO_ENGAGE;
-            event.m_Reason = (int)words[0];
+            event.m_Reason = (int)msg->type;
             g_GcsConversations.QueueConversation(&event);
             return;
         }
         case 3:
         case pub::AI::CContentCallback::CSN_COMBAT_OVER:
         {
-            if (!IsGcsCommAllowed(GCS_EVENT_COMBAT_OVER, system, words[1], words[2]))
+            if (!IsGcsCommAllowed(GCS_EVENT_COMBAT_OVER, system, msg->objectID, msg->targetID))
                 return;
-            RecordGcsComm(GCS_EVENT_COMBAT_OVER, system, words[1], words[2]);
+            RecordGcsComm(GCS_EVENT_COMBAT_OVER, system, msg->objectID, msg->targetID);
             CGcsCombatOverEvent event;
             event.m_System = system;
-            event.m_ObjectA = words[1];
-            event.m_ObjectB = words[2];
+            event.m_ObjectA = msg->objectID;
+            event.m_ObjectB = msg->targetID;
             event.m_Type = GCS_EVENT_COMBAT_OVER;
-            event.m_Reason = (int)words[0];
+            event.m_Reason = (int)msg->type;
             g_GcsConversations.QueueConversation(&event);
             return;
         }
@@ -735,14 +737,16 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     }
     case Message::COMBAT_DRIFT:
     {
-        // {ship, system}: combat drift (0xd).
-        CSystemInfo* const system = FindSystemInfo(&words[1]);
-        if (!IsGcsCommAllowed(GCS_EVENT_DRIFT, system, words[0], 0))
+        // Combat drift (0xd).
+        pub::Controller::NpcShipSystemMessage const* const msg =
+            static_cast<pub::Controller::NpcShipSystemMessage const*>(parms);
+        CSystemInfo* const system = FindSystemInfo(&msg->systemID);
+        if (!IsGcsCommAllowed(GCS_EVENT_DRIFT, system, msg->shipID, 0))
             return;
-        RecordGcsComm(GCS_EVENT_DRIFT, system, words[0], 0);
+        RecordGcsComm(GCS_EVENT_DRIFT, system, msg->shipID, 0);
         CGcsCombatEvent event;
         event.m_System = system;
-        event.m_ObjectA = words[0];
+        event.m_ObjectA = msg->shipID;
         event.m_ObjectB = 0;
         event.m_Type = GCS_EVENT_DRIFT;
         g_GcsConversations.QueueConversation(&event);
@@ -751,73 +755,78 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     case Message::NPC_TURNED_HOSTILE:
     case Message::SHIP_IN_SIGHTS:
     {
-        // {A, B, system}: 0x1003 help (0xc, sender FUN_06f70580) / 0x100e in sights (8,
+        // 0x1003 help (0xc, sender FUN_06f70580) / 0x100e in sights (8,
         // ship_in_sights_event 06f34000).
+        pub::Controller::ObjectPairMessage const* const msg =
+            static_cast<pub::Controller::ObjectPairMessage const*>(parms);
         int const type =
             messageID == Message::NPC_TURNED_HOSTILE ? GCS_EVENT_HELP : GCS_EVENT_IN_SIGHTS;
-        CSystemInfo* const system = FindSystemInfo(&words[2]);
-        if (!IsGcsCommAllowed(type, system, words[0], words[1]))
+        CSystemInfo* const system = FindSystemInfo(&msg->systemID);
+        if (!IsGcsCommAllowed(type, system, msg->objectID, msg->otherID))
             return;
-        RecordGcsComm(type, system, words[0], words[1]);
+        RecordGcsComm(type, system, msg->objectID, msg->otherID);
         CGcsCombatEvent event;
         event.m_System = system;
-        event.m_ObjectA = words[0];
-        event.m_ObjectB = words[1];
+        event.m_ObjectA = msg->objectID;
+        event.m_ObjectB = msg->otherID;
         event.m_Type = type;
         g_GcsConversations.QueueConversation(&event);
         return;
     }
     case Message::FLEE_REQUEST:
     {
-        // {ship, reason, system}: flight (0xe), sender request_flee_destination 06f34ce0.
-        CSystemInfo* const system = FindSystemInfo(&words[2]);
-        if (!IsGcsCommAllowed(GCS_EVENT_FLEE, system, words[0], 0))
+        // Flight (0xe), sender request_flee_destination 06f34ce0.
+        pub::Controller::FleeRequestMessage const* const msg =
+            static_cast<pub::Controller::FleeRequestMessage const*>(parms);
+        CSystemInfo* const system = FindSystemInfo(&msg->systemID);
+        if (!IsGcsCommAllowed(GCS_EVENT_FLEE, system, msg->shipID, 0))
             return;
-        RecordGcsComm(GCS_EVENT_FLEE, system, words[0], 0);
+        RecordGcsComm(GCS_EVENT_FLEE, system, msg->shipID, 0);
         CGcsCombatFleeEvent event;
         event.m_System = system;
-        event.m_ObjectA = words[0];
+        event.m_ObjectA = msg->shipID;
         event.m_ObjectB = 0;
         event.m_Type = GCS_EVENT_FLEE;
-        event.m_Reason = (int)words[1];
+        event.m_Reason = (int)msg->reason;
         g_GcsConversations.QueueConversation(&event);
         return;
     }
     case Message::DAMAGE_REPUTATION:
     {
-        // {0, A, B, system}: friendly fire (0xf), sender FUN_06f6ff90; a non-zero word 0 does
-        // nothing.
-        if (words[0] != 0)
+        // Friendly fire (0xf), sender FUN_06f6ff90; a provoked hit does nothing.
+        pub::Controller::DamageReputationMessage const* const msg =
+            static_cast<pub::Controller::DamageReputationMessage const*>(parms);
+        if (msg->provoked != 0)
             return;
-        CSystemInfo* const system = FindSystemInfo(&words[3]);
-        if (!IsGcsCommAllowed(GCS_EVENT_FRIENDLY_FIRE, system, words[1], words[2]))
+        CSystemInfo* const system = FindSystemInfo(&msg->systemID);
+        if (!IsGcsCommAllowed(GCS_EVENT_FRIENDLY_FIRE, system, msg->attackerID, msg->victimID))
             return;
-        RecordGcsComm(GCS_EVENT_FRIENDLY_FIRE, system, words[1], words[2]);
+        RecordGcsComm(GCS_EVENT_FRIENDLY_FIRE, system, msg->attackerID, msg->victimID);
         CGcsCombatEvent event;
         event.m_System = system;
-        event.m_ObjectA = words[1];
-        event.m_ObjectB = words[2];
+        event.m_ObjectA = msg->attackerID;
+        event.m_ObjectB = msg->victimID;
         event.m_Type = GCS_EVENT_FRIENDLY_FIRE;
         g_GcsConversations.QueueConversation(&event);
         return;
     }
     case Message::FORMATION_LEADER_CHANGED:
     {
-        // {new leader, old leader} as ship objects (sender 06f5e7eb): a SpacePop ship with
-        // wingmen takes the lead (0x10).
-        CContentShipBase* const* const ships = static_cast<CContentShipBase* const*>(parms);
-        CSystemInfo* const system = ships[0]->GetSystem();
-        if (!static_cast<CContentNpcShip*>(ships[0])->IsSpacePopShip())
+        // Sender 06f5e7eb: a SpacePop ship with wingmen takes the lead (0x10).
+        pub::Controller::FormationLeaderChangedMessage const* const msg =
+            static_cast<pub::Controller::FormationLeaderChangedMessage const*>(parms);
+        CSystemInfo* const system = msg->newLeader->GetSystem();
+        if (!static_cast<CContentNpcShip*>(msg->newLeader)->IsSpacePopShip())
             return;
-        if (!HasFormationWingmen(ships[0]))
+        if (!HasFormationWingmen(msg->newLeader))
             return;
-        if (!IsGcsCommAllowed(GCS_EVENT_LEADER_CHANGED, system, ships[0]->m_SpaceObjID, ships[1]->m_SpaceObjID))
+        if (!IsGcsCommAllowed(GCS_EVENT_LEADER_CHANGED, system, msg->newLeader->m_SpaceObjID, msg->oldLeader->m_SpaceObjID))
             return;
-        RecordGcsComm(GCS_EVENT_LEADER_CHANGED, system, ships[0]->m_SpaceObjID, ships[1]->m_SpaceObjID);
+        RecordGcsComm(GCS_EVENT_LEADER_CHANGED, system, msg->newLeader->m_SpaceObjID, msg->oldLeader->m_SpaceObjID);
         CGcsCombatEvent event;
         event.m_System = system;
-        event.m_ObjectA = ships[0]->m_SpaceObjID;
-        event.m_ObjectB = ships[1]->m_SpaceObjID;
+        event.m_ObjectA = msg->newLeader->m_SpaceObjID;
+        event.m_ObjectB = msg->oldLeader->m_SpaceObjID;
         event.m_Type = GCS_EVENT_LEADER_CHANGED;
         g_GcsConversations.QueueConversation(&event);
         return;

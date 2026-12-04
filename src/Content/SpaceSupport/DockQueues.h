@@ -26,6 +26,7 @@
 #include "DockLaunchQueue.h" // QueueDockLaunch, LaunchQueuedShips, g_DockLaunchQueues
 #include "ShipFormations.h"  // the formation helpers
 #include "Server/Pub.h"           // DOCK_HOST_RESPONSE
+#include "Server/Controller.h"    // DockRequestMessage
 
 #include <list>
 #include <vector>
@@ -151,19 +152,10 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship);
 // FUN_06f6df00: true when ShipId is a player's ship or any member of its formation is.
 bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID);
 
-// The 0x10-byte parameter block of SpaceSupport message 0x12 (a ship asks to dock).
-struct DockRequest
-{
-    unsigned int shipID;          // +0x00
-    unsigned int dockTargetID;    // +0x04
-    unsigned int systemID;        // +0x08
-    bool noTimeout;              // +0x0c handed to TryStartDocking
-};
-
 // FUN_06f6e110: SpaceSupport message 0x12. A __thiscall on the support object in retail, but
 // the body never reads this, so the port keeps it a free function. Returns the
 // DOCK_HOST_RESPONSE.
-int HandleDockRequest(DockRequest const* request);
+int HandleDockRequest(pub::Controller::DockRequestMessage const* request);
 
 // FUN_06f6d040: members of the ship's formation that are players for whom DockTargetId is a
 // locked gate leave the formation.

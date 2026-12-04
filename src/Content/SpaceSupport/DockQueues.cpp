@@ -819,7 +819,7 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase* ship)
 // On 3 a player's ship, a ship with a player in its formation, or a space object of creation
 // kind 0 / 1 (+0x1b4 read whatever the object is) queues behind the players already waiting;
 // any other ship goes to the end.
-int HandleDockRequest(DockRequest const* request)
+int HandleDockRequest(pub::Controller::DockRequestMessage const* request)
 {
     unsigned int targetType = 0;
     pub::SpaceObj::GetType(request->dockTargetID, targetType);

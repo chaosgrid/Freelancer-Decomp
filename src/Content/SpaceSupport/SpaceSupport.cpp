@@ -257,12 +257,7 @@ namespace
         static_cast<CContentNpcShip*>(newLeader)->SetGuide(ship->GetGuide(), true, false);
 
         // To controller 0 (DAT_06fbbb78).
-        struct FLeaderChangedMsg
-        {
-            CContentShipBase* newLeader;
-            CContentShipBase* oldLeader;
-        };
-        FLeaderChangedMsg msg;
+        pub::Controller::FormationLeaderChangedMessage msg;
         msg.newLeader = newLeader;
         msg.oldLeader = ship;
         unsigned int const controllerID = 0;
@@ -553,19 +548,23 @@ namespace
             break;
         }
         case Message::DOCK_CANCEL:
-            // {ship, pass-through}.
-            CancelShipDocking(msg[0], msg[1], true);                          // FUN_06f6e810
+        {
+            pub::Controller::DockCancelMessage const* const cancel =
+                static_cast<pub::Controller::DockCancelMessage const*>(parms);
+            CancelShipDocking(cancel->shipID, cancel->targetID, true);        // FUN_06f6e810
             break;
+        }
         case Message::DOCK_COMPLETE:
         {
-            // {ship, ?, system}.
-            CSystemInfo* system = FindSystemInfo(&msg[2]);
+            pub::Controller::DockCompleteMessage const* const docked =
+                static_cast<pub::Controller::DockCompleteMessage const*>(parms);
+            CSystemInfo* system = FindSystemInfo(&docked->systemID);
             if (system == nullptr)
                 break;
             unsigned int systemID = system->m_SystemID;
-            BreakFormationAtDock(&systemID, &msg[0], true, false);            // FUN_06f6d920
-            SetDockEquipment(msg[0], false, false, nullptr);                  // FUN_06f6dff0
-            std::list<DockQueueEntry>::iterator it = FindDockingShip(msg[0]);
+            BreakFormationAtDock(&systemID, &docked->shipID, true, false);   // FUN_06f6d920
+            SetDockEquipment(docked->shipID, false, false, nullptr);         // FUN_06f6dff0
+            std::list<DockQueueEntry>::iterator it = FindDockingShip(docked->shipID);
             if (it == g_DockingShips.end())
                 break;
             FinishDocking(&it);                                               // FUN_06f6e9d0
@@ -574,12 +573,13 @@ namespace
         }
         case Message::DOCK_REQUEST:
         {
-            // {ship, ...}.
-            std::list<DockQueueEntry>::iterator it = FindDockingShip(msg[0]);
+            pub::Controller::DockRequestMessage const* const request =
+                static_cast<pub::Controller::DockRequestMessage const*>(parms);
+            std::list<DockQueueEntry>::iterator it = FindDockingShip(request->shipID);
             if (it != g_DockingShips.end())
                 FinishDocking(&it);
             // FUN_06f6e110; its DOCK_HOST_RESPONSE is not used here.
-            HandleDockRequest(static_cast<DockRequest const*>(parms));
+            HandleDockRequest(request);
             break;
         }
         case Message::EQUIP_DROP_LOOT:
@@ -602,46 +602,49 @@ namespace
         }
         case Message::TRADELANE_REQUEST:
             // FUN_06f6fcb0 (this not read).
-            HandleTradelaneRequest(static_cast<TradelaneRequest const*>(parms));
+            HandleTradelaneRequest(static_cast<pub::Controller::TradelaneRequestMessage const*>(parms));
             break;
         case Message::TRADELANE_RELEASE:
             // FUN_06f6fc90.
-            HandleTradelaneRelease(static_cast<TradelaneRequest const*>(parms));
+            HandleTradelaneRelease(static_cast<pub::Controller::ShipRequestMessage const*>(parms));
             break;
         case Message::FORMATION_REQUEST:
         {
-            // {ship, leader, system}.
-            CSystemInfo* system = FindSystemInfo(&msg[2]);                    // FUN_06f75f30
-            int const result = HandleFormationRequest(&msg[0], &msg[1], system); // FUN_06f66690
+            pub::Controller::ShipRequestMessage const* const request =
+                static_cast<pub::Controller::ShipRequestMessage const*>(parms);
+            CSystemInfo* system = FindSystemInfo(&request->systemID);         // FUN_06f75f30
+            int const result =
+                HandleFormationRequest(&request->shipID, &request->targetID, system); // FUN_06f66690
             if (result == 0)
             {
                 // The ship (not null-tested) leaves its old formation state, is told 0, and
                 // follows a docking leader.
-                CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(msg[0]));
+                CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->shipID));
                 ResetFormationState(ship);                                    // FUN_06f671a0
-                pub::SpaceObj::FormationResponse(msg[0], (FormationRtype)0);
+                pub::SpaceObj::FormationResponse(request->shipID, (FormationRtype)0);
                 FollowLeaderIntoDock(ship);                                   // FUN_06f6ed10
             }
             else
             {
-                pub::SpaceObj::FormationResponse(msg[0], (FormationRtype)result);
+                pub::SpaceObj::FormationResponse(request->shipID, (FormationRtype)result);
             }
             break;
         }
         case Message::FORMATION_LEAVE:
         {
-            // {ship, ?, system}.
-            CSystemInfo* system = FindSystemInfo(&msg[2]);                    // not null-tested
-            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(msg[0]));
+            pub::Controller::ShipRequestMessage const* const request =
+                static_cast<pub::Controller::ShipRequestMessage const*>(parms);
+            CSystemInfo* system = FindSystemInfo(&request->systemID);         // not null-tested
+            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->shipID));
             if (ship != nullptr && ship->m_FormationID != NO_FORMATION_ID)
             {
                 CancelDockingBehindLeader(ship, ship->m_FormationID);           // FUN_06f6ee40
                 ship->SetFormation(0xffffffff, 0, nullptr);                   // FUN_06f576c0
             }
-            ResetFormationState(static_cast<CContentShipBase*>(system->FindShip(msg[0])));
+            ResetFormationState(static_cast<CContentShipBase*>(system->FindShip(request->shipID)));
             if (!pub::SinglePlayer())
                 break;
-            CContentPlayerState* player = FindContentPlayerStateByShip(&msg[0]);
+            CContentPlayerState* player = FindContentPlayerStateByShip(&request->shipID);
             if (player != nullptr && player->m_ManeuverBehaviorID == BEHAVIOR_FORMATION)                   // FUN_06f48c10
                 player->SetManeuverBehaviorID(0);                                        // FUN_06f48c20
             break;
@@ -689,13 +692,15 @@ namespace
         }
         case Message::Msg0x27:
         {
-            // {ship, ?, ?, byte cancel}.
-            if ((unsigned char)msg[3] != 0)
+            // Landed: the ship's docking ends; otherwise its dock terminal is marked.
+            pub::Controller::DockEventMessage const* const dock =
+                static_cast<pub::Controller::DockEventMessage const*>(parms);
+            if (dock->land)
             {
-                CancelShipDocking(msg[0], 0, false);
+                CancelShipDocking(dock->shipID, 0, false);
                 break;
             }
-            std::list<DockQueueEntry>::iterator it = FindDockingShip(msg[0]);
+            std::list<DockQueueEntry>::iterator it = FindDockingShip(dock->shipID);
             if (it == g_DockingShips.end())
                 break;
             it->finishOnClear = true;
@@ -866,16 +871,18 @@ namespace
         }
         case Message::DAMAGE_REPUTATION:
         {
-            // {kind, ship, other, system}: kind 1 and a player's ship sharing its
-            // formation group with the other ship -> the ship leaves the formation.
-            CSystemInfo* system = FindSystemInfo(&msg[3]);
-            if (system == nullptr || msg[0] != 1)
+            // Provoked, and a player's ship sharing its formation group with the other ship
+            // -> the ship leaves the formation.
+            pub::Controller::DamageReputationMessage const* const reputation =
+                static_cast<pub::Controller::DamageReputationMessage const*>(parms);
+            CSystemInfo* system = FindSystemInfo(&reputation->systemID);
+            if (system == nullptr || reputation->provoked != 1)
                 break;
-            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(msg[1]));
-            CContentShipBase* other = static_cast<CContentShipBase*>(system->FindShip(msg[2]));
+            CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(reputation->attackerID));
+            CContentShipBase* other = static_cast<CContentShipBase*>(system->FindShip(reputation->victimID));
             if (ship == nullptr || other == nullptr)
                 break;
-            if (FindContentPlayerStateByShip(&msg[1]) == nullptr)
+            if (FindContentPlayerStateByShip(&reputation->attackerID) == nullptr)
                 break;
             if (ship->m_FormationID == other->m_FormationID)
                 RemoveFromFormation(ship);                                    // FUN_06f67090

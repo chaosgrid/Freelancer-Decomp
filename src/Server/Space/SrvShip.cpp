@@ -806,6 +806,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
 
     if (requestType == REQUEST_EVENT_DOCK)
     {
+        // The words of a pub::Controller::DockRequestMessage.
         unsigned int msg[4] = { 0u, 0u, 0u, 0u };
         msg[0] = GetID();
         msg[1] = *targetID;
@@ -816,6 +817,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
     }
     if (requestType == REQUEST_EVENT_FORMATION)
     {
+        // The words of a pub::Controller::ShipRequestMessage.
         unsigned int msg[3];
         msg[2] = m_OwnerSystem->m_SystemInfo->m_NicknameID;
         msg[0] = GetID();
@@ -825,6 +827,7 @@ int CSrvShip::RequestEvent(int requestType, unsigned const* targetID, unsigned c
     }
     if (requestType == REQUEST_EVENT_TRADELANE)
     {
+        // The words of a pub::Controller::TradelaneRequestMessage.
         unsigned int msg[4];
         msg[0] = GetID();
         msg[1] = *targetID;
@@ -846,6 +849,7 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
 
     if (requestType == REQUEST_EVENT_DOCK)
     {
+        // The words of a pub::Controller::DockCancelMessage.
         unsigned int msg[3];
         msg[0] = GetID();
         msg[1] = *targetID;
@@ -854,6 +858,7 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
     }
     else if (requestType == REQUEST_EVENT_FORMATION)
     {
+        // The words of a pub::Controller::ShipRequestMessage.
         unsigned int msg[3];
         msg[0] = GetID();
         msg[1] = *targetID;
@@ -862,6 +867,7 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
     }
     else if (requestType == REQUEST_EVENT_TRADELANE)
     {
+        // The words of a pub::Controller::ShipRequestMessage.
         unsigned int msg[3];
         msg[0] = GetID();
         msg[1] = *targetID;

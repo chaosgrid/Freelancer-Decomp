@@ -388,15 +388,17 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     }
     if (messageID == Message::DOCK_COMPLETE)
     {
-        // The player's ship (parms+0) jumped through the gate target.
+        // The player's ship jumped through the gate target.
+        pub::Controller::DockCompleteMessage const* const docked =
+            static_cast<pub::Controller::DockCompleteMessage const*>(messageParms);
         unsigned int type = 0;
         if (pub::SpaceObj::GetType(m_TargetID, type) != 0)
             return true;
         if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
             return true;
-        if (m_TargetID != parms[1])
+        if (m_TargetID != docked->dockID)
             return true;
-        if (state->GetShipID() != parms[0])
+        if (state->GetShipID() != docked->shipID)
             return true;
         m_Done = 1;
         return true;
@@ -414,9 +416,11 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     if (messageID != Message::Msg0x27)
         return true;
 
-    // The player's ship docks with the target (a docking-ring base: its docking target is
-    // parms+4; a base (0x20): the target is parms+8).
-    unsigned int const docker = parms[0];
+    // The player's ship docks with the target: a station whose docking target is the entry's
+    // base, or the docking ring itself.
+    pub::Controller::DockEventMessage const* const dock =
+        static_cast<pub::Controller::DockEventMessage const*>(messageParms);
+    unsigned int const docker = dock->shipID;
     if (docker != state->GetShipID())
         return true;
     if ((docker & ID_VALUE_MASK) == 0)
@@ -426,12 +430,12 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         return true;
     unsigned int dockTarget = 0;
     pub::SpaceObj::GetDockingTarget(m_TargetID, dockTarget);
-    if ((type & OBJ_STATION) != 0 && (parms[1] & ID_VALUE_MASK) != 0 && dockTarget == parms[1])
+    if ((type & OBJ_STATION) != 0 && (dock->baseID & ID_VALUE_MASK) != 0 && dockTarget == dock->baseID)
     {
         m_Done = 1;
         return true;
     }
-    if ((type & OBJ_DOCKING_RING) != 0 && m_TargetID == parms[2])
+    if ((type & OBJ_DOCKING_RING) != 0 && m_TargetID == dock->targetID)
         m_Done = 1;
     return true;
 }

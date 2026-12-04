@@ -508,6 +508,7 @@ void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
     if (GetBaseDB()->FindLocation(locationID) == nullptr) return;
     g_Players[sessionID].SetCurrentLocation(locationID);
     GetBaseDB()->EnterLocation(sessionID, locationID);
+    // LocationMessage as two words (a local 8-byte record is placed 8-byte aligned).
     unsigned int roomEvent[2] = { locationID, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_ENTER, roomEvent);
 }
@@ -523,8 +524,8 @@ void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID) 
         g_Players[sessionID].SendClientNullPacket();
         return;
     }
-    unsigned int roomEvent[2] = { locationID, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_EXIT, roomEvent);
+    pub::Controller::LocationMessage roomEvent = { locationID, sessionID };
+    Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_EXIT, &roomEvent);
     GetBaseDB()->ExitLocation(sessionID, locationID);   // FUN_06d143e0
     g_Players[sessionID].SetCurrentLocation(0);
 }

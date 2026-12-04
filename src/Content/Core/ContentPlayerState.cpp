@@ -680,6 +680,7 @@ namespace
     void LeaveLiveMission(CContentPlayerState* state)
     {
         state->m_LiveMissionID = 0;
+        // PlayerMissionChangedMessage as two words (a local 8-byte record is placed 8-byte aligned).
         unsigned int const message[2] = {0, state->m_PlayerID};
         unsigned int const noController = 0;
         pub::Controller::_SendMessage(noController, pub::Controller::Message::PLAYER_MISSION_CHANGED, message);
@@ -775,6 +776,7 @@ void CContentPlayerState::JoinMission(unsigned int const* controllerID, unsigned
                                       bool notify, unsigned int notifyArg)
 {
     m_LiveMissionID = *controllerID;
+    // PlayerMissionChangedMessage as two words (a local 8-byte record is placed 8-byte aligned).
     unsigned int const message[2] = {*controllerID, m_PlayerID};
     unsigned int const noController = 0;
     pub::Controller::_SendMessage(noController, pub::Controller::Message::PLAYER_MISSION_CHANGED, message);
@@ -842,6 +844,7 @@ void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned
             continue;
         CContentPlayerState* member = entry->second.get();
         member->m_LiveMissionID = controllerID;
+        // PlayerMissionChangedMessage as two words (a local 8-byte record is placed 8-byte aligned).
         unsigned int const message[2] = {controllerID, member->m_PlayerID};
         unsigned int const noController = 0;
         pub::Controller::_SendMessage(noController, pub::Controller::Message::PLAYER_MISSION_CHANGED, message);

@@ -29,7 +29,7 @@ Everything below was checked against the ported source in `src/Content/`. Where 
 
 ## Load order inside a mission file
 
-`FMissionScript::LoadMission` ([MissionScript.cpp:878](../../src/Content/Missions/MissionScript.cpp#L878)) first calls the base `FMissionObject::LoadMission` ([MissionObjectLoad.cpp:583](../../src/Content/Missions/MissionObjectLoad.cpp#L583)), which walks every header in file order and handles the headers in the table below; then it resets the reader and walks the file a second time for `[Trigger]`, `[NPC]` and `[Dialog]` (costume pre-registration). Unknown headers are skipped silently by both passes.
+`FMissionScript::LoadMission` ([MissionScript.cpp:878](../../src/Content/Missions/MissionScript.cpp#L886)) first calls the base `FMissionObject::LoadMission` ([MissionObjectLoad.cpp:583](../../src/Content/Missions/MissionObjectLoad.cpp#L583)), which walks every header in file order and handles the headers in the table below; then it resets the reader and walks the file a second time for `[Trigger]`, `[NPC]` and `[Dialog]` (costume pre-registration). Unknown headers are skipped silently by both passes.
 
 | Header | Pass | Meaning | Section |
 |---|---|---|---|
@@ -182,7 +182,7 @@ Scripted comm conversation, started by `Act_StartDialog`. Read by `FMissionDialo
 | `system` | 0: system nickname | str | none | System in which the dialog may run. If the player is in another system `Act_StartDialog` fails; without `system` the dialog does nothing. | [MissionDialogs.cpp:57](../../src/Content/Missions/MissionDialogs.cpp#L57) |
 | `line` | 0: speaker label, 1: target label, 2: comm text nickname | str, str, nick | n/a | One line of the conversation. Lines are grouped by speaker (value 0 and value 1 may be `Player` or a mission name/label; at start time each speaker and target must resolve to a ship or solar in the dialog's system or `Act_StartDialog` fails). Every line remembers the comm id of the previous `line` in the file (0 for the first line of the section); a line whose predecessor id is 0 is a "first line", and the last first-line visited (speakers are visited in the dialog's internal speaker order) is spoken at once (0.5 s, or 1.0 s when the target is a player ship) while the other lines are queued on their speakers. | [MissionDialogs.cpp:27](../../src/Content/Missions/MissionDialogs.cpp#L27) |
 
-Pass 2 ([MissionScript.cpp:878](../../src/Content/Missions/MissionScript.cpp#L878)) additionally scans every `line` whose value 1 is `Player` (case-insensitive) and registers the costume of the speaker (value 0) with the mission so it can be shown in the player's comm window.
+Pass 2 ([MissionScript.cpp:878](../../src/Content/Missions/MissionScript.cpp#L886)) additionally scans every `line` whose value 1 is `Player` (case-insensitive) and registers the costume of the speaker (value 0) with the mission so it can be shown in the player's comm window.
 
 ## `[MetaBehavior]`
 
@@ -219,19 +219,19 @@ The whole source line is kept by the guide (`get_line_ptr`) so that the save gam
 
 ## `[Trigger]`
 
-The mission's rule engine. **One `[Trigger]` section defines one trigger.** Parsed by `FMissionScript::LoadTriggerSection` ([MissionScript.cpp:298](../../src/Content/Missions/MissionScript.cpp#L298)) and `FTrigger::Load` ([MissionScript.cpp:238](../../src/Content/Missions/MissionScript.cpp#L238)). The first `nickname` in the section starts the trigger and the rest of the section is consumed by `FTrigger::Load`; a second `nickname` inside the same section is therefore ignored, and keys before `nickname` are ignored (except `State`, which is read and dropped). If a trigger with the same nickname already exists the whole section is skipped.
+The mission's rule engine. **One `[Trigger]` section defines one trigger.** Parsed by `FMissionScript::LoadTriggerSection` ([MissionScript.cpp:298](../../src/Content/Missions/MissionScript.cpp#L306)) and `FTrigger::Load` ([MissionScript.cpp:238](../../src/Content/Missions/MissionScript.cpp#L246)). The first `nickname` in the section starts the trigger and the rest of the section is consumed by `FTrigger::Load`; a second `nickname` inside the same section is therefore ignored, and keys before `nickname` are ignored (except `State`, which is read and dropped). If a trigger with the same nickname already exists the whole section is skipped.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `nickname` | 0: name | id | n/a | Trigger id used by `Act_ActTrig`, `Act_DeactTrig`, `Cnd_WatchTrigger`, `Act_Save`. | [MissionScript.cpp:303](../../src/Content/Missions/MissionScript.cpp#L303) |
-| `InitState` | 0 | str | `INACTIVE` | `ACTIVE`, `INACTIVE` or `COMPLETE` (case-insensitive); any other word leaves the state `INACTIVE`. Triggers that are `ACTIVE` at load are activated by the mission-start message. | [MissionScript.cpp:275](../../src/Content/Missions/MissionScript.cpp#L275) |
-| `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. | [MissionScript.cpp:286](../../src/Content/Missions/MissionScript.cpp#L286) |
-| `system` | - | - | - | Recognised and ignored. | [MissionScript.cpp:293](../../src/Content/Missions/MissionScript.cpp#L293) |
-| `State` (in the section, before `nickname`) | 0 | str | - | Evaluated with `MissionStateFromName` and the result discarded. | [MissionScript.cpp:325](../../src/Content/Missions/MissionScript.cpp#L325) |
+| `nickname` | 0: name | id | n/a | Trigger id used by `Act_ActTrig`, `Act_DeactTrig`, `Cnd_WatchTrigger`, `Act_Save`. | [MissionScript.cpp:303](../../src/Content/Missions/MissionScript.cpp#L311) |
+| `InitState` | 0 | str | `INACTIVE` | `ACTIVE`, `INACTIVE` or `COMPLETE` (case-insensitive); any other word leaves the state `INACTIVE`. Triggers that are `ACTIVE` at load are activated by the mission-start message. | [MissionScript.cpp:275](../../src/Content/Missions/MissionScript.cpp#L283) |
+| `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. | [MissionScript.cpp:286](../../src/Content/Missions/MissionScript.cpp#L294) |
+| `system` | - | - | - | Recognised and ignored. | [MissionScript.cpp:293](../../src/Content/Missions/MissionScript.cpp#L301) |
+| `State` (in the section, before `nickname`) | 0 | str | - | Evaluated with `MissionStateFromName` and the result discarded. | [MissionScript.cpp:325](../../src/Content/Missions/MissionScript.cpp#L333) |
 | `Cnd_*` | per condition | | | **The trigger's condition.** Exactly one is used: a later `Cnd_*` line replaces the earlier one (the earlier object is leaked, not deleted). A trigger without `Cnd_*` has no condition: events never wake it, and activating it dereferences the missing condition (not guarded, as in retail), so every trigger must have one. The condition decides which game events wake the trigger (heartbeat, object destroyed, ...). | [conditions](missions-conditions.md) |
 | `Act_*` | per action | | | **Actions executed when the condition holds**, in file order. Any number; each line adds one action. | [actions](missions-actions.md) |
 
-Action and condition names are matched with `stricmp`, in a fixed order, the first match wins (lists at [MissionScript.cpp:90](../../src/Content/Missions/MissionScript.cpp#L90) and [MissionScript.cpp:147](../../src/Content/Missions/MissionScript.cpp#L147)). A key that is neither of those nor one of the entries above is ignored silently. Parameters of a `Cnd_*` or `Act_*` line are read with the positional getters of that entry's `Parse`; extra values are ignored, missing values read as empty/0.
+Action and condition names are matched with `stricmp`, in a fixed order, the first match wins (lists at [MissionScript.cpp:90](../../src/Content/Missions/MissionScript.cpp#L98) and [MissionScript.cpp:147](../../src/Content/Missions/MissionScript.cpp#L155)). A key that is neither of those nor one of the entries above is ignored silently. Parameters of a `Cnd_*` or `Act_*` line are read with the positional getters of that entry's `Parse`; extra values are ignored, missing values read as empty/0.
 
 Trigger life cycle (not configurable): when a trigger is activated (`InitState = ACTIVE` at mission start, `Act_ActTrig`) its condition's `OnActivate` runs and the condition is tested once with no event; a true condition completes the trigger at once. After that the condition is tested on each message listed in its event table (heartbeat for polled conditions, a specific message for event conditions). When it matches, all actions run in order and the trigger becomes `COMPLETE` (or `ACTIVE` again if `repeatable`).
 
