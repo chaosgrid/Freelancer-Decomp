@@ -712,8 +712,8 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         PlaceJumpersAtLaunch(static_cast<pub::Controller::SystemEnterMessage const*>(messageParms));
         break;
 
-    case Message::Msg0x1006:
-        if (static_cast<pub::Controller::CommLinesDoneMessage const*>(messageParms)->noFailOnTimeout == 0)
+    case Message::GUIDE_NOT_FOLLOWED:
+        if (static_cast<pub::Controller::GuideNotFollowedMessage const*>(messageParms)->noFail == 0)
             OnMissionFail();
         break;
 

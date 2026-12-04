@@ -106,10 +106,7 @@ enum class Message : int
     NPC_TURNED_HOSTILE      = 0x1003, // Content attitude sweep: ObjectPairMessage
     FLEE_REQUEST           = 0x1004, // Content request_flee_destination: FleeRequestMessage
     DAMAGE_REPUTATION      = 0x1005, // Content combat reputation: DamageReputationMessage
-    // TODO(name): Content FUN_06f34100, when an NPC ship's comm-line counter (+0x1b8,
-    // counted down per finished comm line) reaches 0: {ship, a dword of its first directive
-    // picked by directive type, 1} to the ship's controller: CommLinesDoneMessage.
-    Msg0x1006             = 0x1006,
+    GUIDE_NOT_FOLLOWED      = 0x1006, // Content NPC ship, fifth call-back comm line played: GuideNotFollowedMessage
     JUMPGATE_ACT           = 0x1007, // Content dock terminal apply: &dock target (Cnd_JumpgateAct)
     LEAD_OBJECT            = 0x1008, // Content lead_object_event: LeadObjectMessage
     FORMATION_LEADER_CHANGED = 0x1009, // Content SpaceSupport: FormationLeaderChangedMessage

@@ -191,7 +191,7 @@ Read by code:
 - Content.dll, `CCargoScanRoute::CCargoScanRoute` (`src/Content/Guides/PatrolGuides.cpp`): `+0x5c` of the copy starts at -1.0 ("off"); a guide cloned for a formation member reads it while it tractors or collects.
 - Content.dll, `CCndDistCircle::Matches` (`src/Content/Missions/MissionCnd.cpp`): `+0x78` when `GetLocation` fails.
 - Content.dll, `CMissionObject::PlaceJumpersAtLaunch` (`src/Content/Missions/MissionObject.cpp`, `FUN_06f14c10`): without a player state, the selection kind starts at 0 and the orientation at identity.
-- Content.dll, the objective list directives (`src/Content/Missions/MissionObjList.h`): the members that the factory does not write. A directive built in code without `Parse` leaves `m_NoFailOnTimeout` (`+0x17c`) unwritten, and `CContentNpcShip::OnCommLineDone` (`src/Content/NPCs/ContentNpcShip.cpp`) reads it; 0 fails the mission.
+- Content.dll, the objective list directives (`src/Content/Missions/MissionObjList.h`): the members that the factory does not write. A directive built in code without `Parse` leaves `m_FailTextID` (`+0x17c`) unwritten, and `CContentNpcShip::OnCommLineDone` (`src/Content/NPCs/ContentNpcShip.cpp`) reads it as the text of the mission failure; the port's 0 gives a failure message with text id 0.
 - Content.dll, `GetFactionFeelingMask`, `GetVibeFeelingMask` (`src/Content/NPCs/Cargo.cpp`): the mask after a failed look-up.
 - Content.dll, `LoadFactionProps` (`src/Content/NPCs/FactionProps.cpp`): the frame locals that outlive a section, read for a section without an affiliation, an empty voice name or a failed good look-up.
 - Content.dll, `CollectHostileGroups` (`src/Content/RandomMissions/RandomMission.cpp`): the feeling when `GetReputation` fails.

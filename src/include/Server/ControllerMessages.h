@@ -281,20 +281,19 @@ struct DamageReputationMessage
     unsigned int systemID;      // +0x0c
 };
 
-// Msg0x1006: an NPC ship's comm lines are used up (CContentNpcShip::OnCommLineDone), to the
-// ship's controller.
-struct CommLinesDoneMessage
+// GUIDE_NOT_FOLLOWED (0x1006): an NPC ship played its fifth call-back comm line without the
+// player following (CContentNpcShip::OnCommLineDone), to the ship's controller.
+struct GuideNotFollowedMessage
 {
     unsigned int shipID;            // +0x00
-    // +0x04: from the first queued directive by its GetType code, or 0 without one: the
-    // m_NoFailOnTimeout of GotoShip, GotoSpline, GotoVec and Follow (1 unless the line sets it);
-    // for Guide and GuideShip, which report GotoVec's code, the bits of the float
-    // m_Op.m_GotoParams.m_TetherFarRange. 0 fails the mission. Retail sends 0 here and the
-    // directive's value at +0x08 (CContentNpcShip::OnCommLineDone).
-    unsigned int noFailOnTimeout;
-    // +0x08: always 1; the mission maps 1 to the state message 0x5462 and takes any other
-    // value as the message itself.
-    unsigned int failMessageID;
+    // +0x04: always 0 from the sender; the receivers fail the mission only when it is 0.
+    unsigned int noFail;
+    // +0x08: the mission's failure text, from the first queued directive by its GetType code
+    // (the m_FailTextID of GotoShip, GotoSpline, GotoVec and Follow; for Guide and GuideShip,
+    // which report GotoVec's code, the bits of the float m_Op.m_GotoParams.m_TetherFarRange),
+    // or 1 without a directive. The mission script shows 0x5462 for 1 and the value itself
+    // for any other.
+    unsigned int failTextID;
 };
 
 // LEAD_OBJECT (0x1008): lead_object_event of the NPC ship, to the ship's controller.

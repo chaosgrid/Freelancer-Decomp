@@ -118,7 +118,10 @@ public:
     void SetTarget(unsigned int const* targetID, float range, float param3);
 
     pub::AI::CDirectiveGotoOp m_Op;                     // +0x10c
-    int m_NoFailOnTimeout = 0;                        // +0x17c Parse: 1, value 9 (0 = fail mission on comm expire)
+    // The text the mission fails with when the player does not follow this ship
+    // (GUIDE_NOT_FOLLOWED, CContentNpcShip::OnCommLineDone); 1 is the default text 0x5462.
+    // The same member in GotoSpline, GotoVec, Follow, Guide and GuideShip.
+    int m_FailTextID = 0;                             // +0x17c Parse: 1, value 9
     FixedString<0x30> m_TargetName;                        // +0x180 -> Op.TargetId
     FixedString<0x30> m_ObjectName;                        // +0x1b4 -> Op.m_TetherObjectID
 };
@@ -133,7 +136,7 @@ public:
     int GetType() override;                          // 06f25080: 4
 
     pub::AI::CDirectiveGotoOp m_Op;                     // +0x10c
-    int m_NoFailOnTimeout = 0;                        // +0x17c Parse: 1, value 20 (0 = fail mission on comm expire)
+    int m_FailTextID = 0;                             // +0x17c Parse: 1, value 20
     FixedString<0x30> m_ObjectName;                        // +0x180 -> Op.m_TetherObjectID
 };
 
@@ -153,7 +156,7 @@ public:
                         unsigned int objectID, bool noCruise, bool cruise);
 
     pub::AI::CDirectiveGotoOp m_Op;                     // +0x10c
-    int m_NoFailOnTimeout = 0;                        // +0x17c Parse: 1, value 11 (0 = fail mission on comm expire)
+    int m_FailTextID = 0;                             // +0x17c Parse: 1, value 11
     FixedString<0x30> m_ObjectName;                        // +0x180 -> Op.m_TetherObjectID
 };
 
@@ -181,7 +184,7 @@ public:
     void Parse(INIReader* reader) override;         // 06f27400
     int GetType() override;                          // 06f250d0: 7
 
-    int m_NoFailOnTimeout = 0;                        // +0x10c Parse: 1 (0 = fail mission on comm expire)
+    int m_FailTextID = 0;                             // +0x10c Parse: 1 (no value)
     FixedString<0x30> m_TargetName;                        // +0x110 -> Op.TargetId
     pub::AI::CDirectiveFollowOp m_Op;                   // +0x144
 };
@@ -200,7 +203,7 @@ public:
                   bool startFollowing, bool flyThrough);
 
     pub::AI::CDirectiveGuideOp m_Op;                    // +0x10c
-    int m_NoFailOnTimeout = 0;                        // +0x1c8 Parse: 1, value 19 (0 = fail mission on comm expire)
+    int m_FailTextID = 0;                             // +0x1c8 Parse: 1, value 19
     FixedString<0x30> m_TargetName;                        // +0x1cc -> m_GotoParams.m_TetherObjectID
 };
 
@@ -214,7 +217,7 @@ public:
     int GetType() override;                          // 06ee99a0: 5
 
     pub::AI::CDirectiveGuideOp m_Op;                    // +0x10c
-    int m_NoFailOnTimeout = 0;                        // +0x1c8 Parse: 1, value 17 (0 = fail mission on comm expire)
+    int m_FailTextID = 0;                             // +0x1c8 Parse: 1, value 17
     FixedString<0x30> m_ObjectName;                        // +0x1cc -> m_GotoParams.TargetId
     FixedString<0x30> m_TargetName;                        // +0x200 -> m_GotoParams.m_TetherObjectID
 };
@@ -395,19 +398,19 @@ public:
 };
 
 // Retail reads some directive members by raw offset, choosing the offset only by the
-// directive's GetType() code (the NPC ship's comm-line-done FUN_06f34100: 3/4/5 -> +0x17c,
+// directive's GetType() code (the NPC ship's failure text read FUN_06f34100: 3/4/5 -> +0x17c,
 // 7 -> +0x10c, 8/9 -> +0x1c8). GetType 5 is shared by GotoVec, Guide and GuideShip (all
 // three vtables' slot +0x14 are 06ee99a0), so the +0x17c read also lands on the Guide ops'
 // m_GotoParams.m_TetherFarRange. These asserts pin the offsets that read depends on.
-static_assert(offsetof(CObjListGotoShip, m_NoFailOnTimeout) == 0x17c, "GotoShip +0x17c");
-static_assert(offsetof(CObjListGotoSpline, m_NoFailOnTimeout) == 0x17c, "GotoSpline +0x17c");
-static_assert(offsetof(CObjListGotoVec, m_NoFailOnTimeout) == 0x17c, "GotoVec +0x17c");
-static_assert(offsetof(CObjListFollow, m_NoFailOnTimeout) == 0x10c, "Follow +0x10c");
+static_assert(offsetof(CObjListGotoShip, m_FailTextID) == 0x17c, "GotoShip +0x17c");
+static_assert(offsetof(CObjListGotoSpline, m_FailTextID) == 0x17c, "GotoSpline +0x17c");
+static_assert(offsetof(CObjListGotoVec, m_FailTextID) == 0x17c, "GotoVec +0x17c");
+static_assert(offsetof(CObjListFollow, m_FailTextID) == 0x10c, "Follow +0x10c");
 static_assert(offsetof(CObjListGuide, m_Op) + offsetof(pub::AI::CDirectiveGuideOp, m_GotoParams) +
                   offsetof(pub::AI::CDirectiveGotoOp, m_TetherFarRange) == 0x17c,
               "Guide +0x17c is GotoParams.TetherFarRange");
 static_assert(offsetof(CObjListGuideShip, m_Op) + offsetof(pub::AI::CDirectiveGuideOp, m_GotoParams) +
                   offsetof(pub::AI::CDirectiveGotoOp, m_TetherFarRange) == 0x17c,
               "GuideShip +0x17c is GotoParams.TetherFarRange");
-static_assert(offsetof(CObjListGuide, m_NoFailOnTimeout) == 0x1c8, "Guide +0x1c8");
-static_assert(offsetof(CObjListGuideShip, m_NoFailOnTimeout) == 0x1c8, "GuideShip +0x1c8");
+static_assert(offsetof(CObjListGuide, m_FailTextID) == 0x1c8, "Guide +0x1c8");
+static_assert(offsetof(CObjListGuideShip, m_FailTextID) == 0x1c8, "GuideShip +0x1c8");

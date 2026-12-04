@@ -252,8 +252,8 @@ struct CMissionScript : CMissionObject
     // +0x2e4 ID_String: trigger id of the last Act_Save; written by the trigger save as
     // "trigger = %u".
     unsigned int m_SaveTriggerID = 0;
-    // +0x2e8 (ctor 1): mad-lib id shown with the state change (Act_ChangeState +0x10, message
-    // 0x1006, FUN_06eb99a0).
+    // +0x2e8 (ctor 1): mad-lib id shown with the state change (Act_ChangeState +0x10,
+    // GUIDE_NOT_FOLLOWED, FUN_06eb99a0).
     unsigned int m_StateMessageID;
     // +0x2ec (ctor 0): objectives need a renumber (base enter / space enter clear it).
     unsigned char m_NeedsObjectiveRenumber;

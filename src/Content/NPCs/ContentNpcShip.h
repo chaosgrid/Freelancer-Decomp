@@ -199,8 +199,8 @@ public:
     // +0x1b4 params +0x4fc, mapped by get_creation_type (the name CreationType is taken by
     // ContentCallback's enum).
     unsigned int m_CreationKind;
-    // +0x1b8: 5 from the ctor and from the event list's timer; each finished comm line
-    // counts it down, at 0 the owning controller gets message 0x1006.
+    // +0x1b8: 5 from the ctor and from the event list's timer; each call-back comm line that
+    // has played counts it down, at 0 the owning controller gets GUIDE_NOT_FOLLOWED.
     int m_CommLinesLeft = 5;
     // +0x1bc params +0x104: the life m_LifeTime is refilled to while a player is near or the
     // ship flies in a formation; -1 = never expires (CSystemInfo::UpdateNpcShipLives).

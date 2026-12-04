@@ -358,7 +358,7 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
 // FUN_06f26190.
 void CObjListGotoShip::Parse(INIReader* reader)
 {
-    m_NoFailOnTimeout = 1;
+    m_FailTextID = 1;
     ParseGotoKind(reader->GetValueString(0), &m_Op.m_GotoNoCruise, &m_Op.m_GotoCruise);
     m_Op.m_GotoKind = GOTO_KIND_OBJECT;
     m_TargetName = reader->GetValueString(1);
@@ -374,7 +374,7 @@ void CObjListGotoShip::Parse(INIReader* reader)
     if (!reader->IsValueEmpty(8))
         m_Op.m_TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(8));
     if (!reader->IsValueEmpty(9))
-        m_NoFailOnTimeout = reader->GetValueInt(9);
+        m_FailTextID = reader->GetValueInt(9);
 }
 
 // 06f5e540.
@@ -409,7 +409,7 @@ bool CObjListGotoSpline::Execute(CContentShipBase* ship)
 // +0x150); m_ArrivalRange is a float here.
 void CObjListGotoSpline::Parse(INIReader* reader)
 {
-    m_NoFailOnTimeout = 1;
+    m_FailTextID = 1;
     ParseGotoKind(reader->GetValueString(0), &m_Op.m_GotoNoCruise, &m_Op.m_GotoCruise);
     m_Op.m_GotoKind = GOTO_KIND_SPLINE;
 
@@ -440,7 +440,7 @@ void CObjListGotoSpline::Parse(INIReader* reader)
     if (!reader->IsValueEmpty(19))
         m_Op.m_TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(19));
     if (!reader->IsValueEmpty(20))
-        m_NoFailOnTimeout = reader->GetValueInt(20);
+        m_FailTextID = reader->GetValueInt(20);
 }
 
 // 06f25080.
@@ -463,7 +463,7 @@ bool CObjListGotoVec::Execute(CContentShipBase* ship)
 // FUN_06f264d0. m_GotoKind = 1 (a point); the point and m_ArrivalRange are read as ints.
 void CObjListGotoVec::Parse(INIReader* reader)
 {
-    m_NoFailOnTimeout = 1;
+    m_FailTextID = 1;
     ParseGotoKind(reader->GetValueString(0), &m_Op.m_GotoNoCruise, &m_Op.m_GotoCruise);
     m_Op.m_GotoKind = GOTO_KIND_POINT;
     m_Op.m_Destination = {(float)reader->GetValueInt(1),
@@ -481,7 +481,7 @@ void CObjListGotoVec::Parse(INIReader* reader)
     if (!reader->IsValueEmpty(10))
         m_Op.m_TetherCruiseRatio = BitCast<uint32_t>((float)reader->GetValueFloat(10));
     if (!reader->IsValueEmpty(11))
-        m_NoFailOnTimeout = reader->GetValueInt(11);
+        m_FailTextID = reader->GetValueInt(11);
 }
 
 // 06ee99a0.
@@ -581,7 +581,7 @@ bool CObjListFollow::Execute(CContentShipBase* ship)
 // FUN_06f27400. m_FollowDistance is read as an int; exactly -1.0 becomes 2500.0 (DAT_06fb8e2c).
 void CObjListFollow::Parse(INIReader* reader)
 {
-    m_NoFailOnTimeout = 1;
+    m_FailTextID = 1;
     m_TargetName = reader->GetValueString(0);
     m_Op.m_FollowDistance = (float)reader->GetValueInt(1);
     if (m_Op.m_FollowDistance == -1.0f)
@@ -636,7 +636,7 @@ bool CObjListGuide::Execute(CContentShipBase* ship)
 // FUN_06f26810.
 void CObjListGuide::Parse(INIReader* reader)
 {
-    m_NoFailOnTimeout = 1;
+    m_FailTextID = 1;
     m_TargetName = reader->GetValueString(0);
     m_Op.m_FollowParams.m_FollowOffsetX = (float)reader->GetValueInt(1);
     m_Op.m_FollowParams.m_FollowOffsetY = (float)reader->GetValueInt(2);
@@ -664,7 +664,7 @@ void CObjListGuide::Parse(INIReader* reader)
     if (!reader->IsValueEmpty(18))
         m_Op.m_CourseAngleThreshold = reader->GetValueFloat(18);
     if (!reader->IsValueEmpty(19))
-        m_NoFailOnTimeout = reader->GetValueInt(19);
+        m_FailTextID = reader->GetValueInt(19);
 }
 
 // 06ee99a0.
@@ -733,7 +733,7 @@ bool CObjListGuideShip::Execute(CContentShipBase* ship)
 // FUN_06f26bb0. m_GotoKind = 0 (the goto target is an object).
 void CObjListGuideShip::Parse(INIReader* reader)
 {
-    m_NoFailOnTimeout = 1;
+    m_FailTextID = 1;
     m_TargetName = reader->GetValueString(0);
     m_Op.m_FollowParams.m_FollowOffsetX = (float)reader->GetValueInt(1);
     m_Op.m_FollowParams.m_FollowOffsetY = (float)reader->GetValueInt(2);
@@ -759,7 +759,7 @@ void CObjListGuideShip::Parse(INIReader* reader)
     if (!reader->IsValueEmpty(16))
         m_Op.m_CourseAngleThreshold = reader->GetValueFloat(16);
     if (!reader->IsValueEmpty(17))
-        m_NoFailOnTimeout = reader->GetValueInt(17);
+        m_FailTextID = reader->GetValueInt(17);
 }
 
 // 06ee99a0.

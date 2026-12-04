@@ -690,42 +690,43 @@ bool CContentNpcShip::IsCommMuted() const
     return m_CommMuted;
 }
 
-// FUN_06f34100. Retail reads a dword of the first directive at an offset chosen by the type
-// code alone: 3, 4 and 7 are the m_NoFailOnTimeout of GotoShip, GotoSpline and Follow; 5 is
-// reported by GotoVec and also by Guide and GuideShip (shared vtable entry 06ee99a0), whose
-// +0x17c is m_Op.m_GotoParams.m_TetherFarRange (float bits); no directive reports 8 or 9, so
-// the m_NoFailOnTimeout of Guide and GuideShip is never read. Retail stores the value at
-// +0x08 of the message (06f34157..06f341b7) and leaves +0x04 0; this code stores it at +0x04
-// and 1 at +0x08.
+// FUN_06f34100. The counter starts at 5 whenever NpcShipEventList::StartTimer mutes the ship;
+// each comm line that SetCommLine registered (the tether and lead lines that call the player
+// back) counts it down when it has played. At 0 the ship's controller gets GUIDE_NOT_FOLLOWED,
+// which fails the mission, with the failure text of the first directive. Retail reads that
+// dword at an offset chosen by the type code alone: 3, 4 and 7 are the m_FailTextID of
+// GotoShip, GotoSpline and Follow; 5 is reported by GotoVec and also by Guide and GuideShip
+// (shared vtable entry 06ee99a0), whose +0x17c is m_Op.m_GotoParams.m_TetherFarRange (float
+// bits); no directive reports 8 or 9, so the m_FailTextID of Guide and GuideShip is never read.
 void CContentNpcShip::OnCommLineDone()
 {
     --m_CommLinesLeft;
     if (m_CommLinesLeft > 0)
         return;
 
-    pub::Controller::CommLinesDoneMessage msg;
+    pub::Controller::GuideNotFollowedMessage msg;
     msg.shipID = m_SpaceObjID;
-    msg.noFailOnTimeout = 0;
-    msg.failMessageID = 1;
+    msg.noFail = 0;
+    msg.failTextID = 1;
     if (!m_Directives.m_Items.empty())
     {
         CObjListDirective* first = m_Directives.m_Items.front();
         int directiveType = first->GetType();
         if (directiveType == OBJLIST_GOTO_SHIP)
-            msg.noFailOnTimeout = (unsigned int)static_cast<CObjListGotoShip*>(first)->m_NoFailOnTimeout;
+            msg.failTextID = (unsigned int)static_cast<CObjListGotoShip*>(first)->m_FailTextID;
         else if (directiveType == OBJLIST_GOTO_SPLINE)
-            msg.noFailOnTimeout = (unsigned int)static_cast<CObjListGotoSpline*>(first)->m_NoFailOnTimeout;
+            msg.failTextID = (unsigned int)static_cast<CObjListGotoSpline*>(first)->m_FailTextID;
         else if (directiveType == OBJLIST_GOTO_VEC)
-            msg.noFailOnTimeout = ReadDirectiveDword(first, 0x17c);
+            msg.failTextID = ReadDirectiveDword(first, 0x17c);
         else if (directiveType == OBJLIST_FOLLOW)
-            msg.noFailOnTimeout = (unsigned int)static_cast<CObjListFollow*>(first)->m_NoFailOnTimeout;
+            msg.failTextID = (unsigned int)static_cast<CObjListFollow*>(first)->m_FailTextID;
         else if (directiveType == OBJLIST_GUIDE)
-            msg.noFailOnTimeout = (unsigned int)static_cast<CObjListGuide*>(first)->m_NoFailOnTimeout;
+            msg.failTextID = (unsigned int)static_cast<CObjListGuide*>(first)->m_FailTextID;
         else if (directiveType == OBJLIST_GUIDE_SHIP)
-            msg.noFailOnTimeout = (unsigned int)static_cast<CObjListGuideShip*>(first)->m_NoFailOnTimeout;
+            msg.failTextID = (unsigned int)static_cast<CObjListGuideShip*>(first)->m_FailTextID;
     }
     unsigned int controller = m_ControllerID;
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::Msg0x1006, &msg);
+    pub::Controller::_SendMessage(controller, pub::Controller::Message::GUIDE_NOT_FOLLOWED, &msg);
 }
 
 // FUN_06f34800.

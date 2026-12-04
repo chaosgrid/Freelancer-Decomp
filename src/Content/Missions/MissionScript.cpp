@@ -1144,16 +1144,17 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
             CheckFriendlyFire(static_cast<pub::Controller::DamageReputationMessage const*>(messageParms));
         baseBody = false;
         break;
-    case Message::Msg0x1006:
+    case Message::GUIDE_NOT_FOLLOWED:
     {
-        pub::Controller::CommLinesDoneMessage const* const commDone =
-            static_cast<pub::Controller::CommLinesDoneMessage const*>(messageParms);
-        if (commDone->noFailOnTimeout == 0)
+        // The failure text; the base body below fails the mission.
+        pub::Controller::GuideNotFollowedMessage const* const notFollowed =
+            static_cast<pub::Controller::GuideNotFollowedMessage const*>(messageParms);
+        if (notFollowed->noFail == 0)
         {
-            if (commDone->failMessageID == 1)
+            if (notFollowed->failTextID == 1)
                 m_StateMessageID = 0x5462;
             else
-                m_StateMessageID = commDone->failMessageID;
+                m_StateMessageID = notFollowed->failTextID;
         }
         break;
     }
