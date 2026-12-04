@@ -80,7 +80,7 @@ Written by `FMissionScript::SaveMissionState` ([MissionScript.cpp:1551](../../sr
 | `rtc` | 0: script path, 1: repeatable | str (127), bool | - | An RTC script that was running; on load the first `rtc` line releases the scripts started by the mission constructor, then each line is queued as a not-yet-started script with its repeatable flag. One line is written per unfinished script. | [L1616](../../src/Content/Missions/MissionScript.cpp#L1616) |
 | `ambi_scene` | 0: path, 1: room id, 2: base id | str, uint, uint | - | An ambient scene started by `Act_AddAmbient`. | [L1628](../../src/Content/Missions/MissionScript.cpp#L1628) |
 | `friendly_fire_excused` | 0: label | str (47) | - | A label from `Act_DisableFriendlyFire` (repeatable). | [L1643](../../src/Content/Missions/MissionScript.cpp#L1643) |
-| `story_cue` | - | int | - | **Written but never read**: the loader has no handler for it. | [L1589](../../src/Content/Missions/MissionScript.cpp#L1589) |
+| `story_cue` | - | int | - | **Written but never read**: the loader has no handler for it. | [L1588](../../src/Content/Missions/MissionScript.cpp#L1588) |
 
 The `[MissionState]` loader also collects the `[NNObjective]` sections that follow it (only after a `[MissionState]` header was seen), clearing the objective list first; their grammar is the same as in mission scripts ([missions.md](missions.md#nnobjective)) with numeric `nickname`/`state`.
 

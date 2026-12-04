@@ -9,7 +9,7 @@
 
 #include "RandomMission.h"
 #include "RandomMissionObject.h"
-#include "RandomMissionEvents.h"   // RmMessageOf, RmIsEnterEvent
+#include "RandomMissionEvents.h"   // RmMessageOf, IsRmMessage, RmIsEnterEvent
 #include "Core/ContentMessageRouter.h"
 #include "Common/CmnMisc.h"
 
@@ -277,7 +277,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
             AppendUnique(&m_RunningMachines, sender);
             return true;
         }
-        if (RmMessageOf(this, event, RM_MSG_REFRESH_OBJECTIVES) != nullptr)
+        if (IsRmMessage(this, event, RM_MSG_REFRESH_OBJECTIVES))
         {
             Field_0x25c = 1;
             RefreshAllObjectives();
@@ -301,7 +301,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
             SendDelayedMessageToMe(&timeout, 1.1f, SMMS_SELF, 0);
             return true;
         }
-        if (RmMessageOf(this, event, SMM_TIMEOUT) != nullptr)
+        if (IsRmMessage(this, event, SMM_TIMEOUT))
         {
             SetState(DM_STATE_LAUNCH);
             return true;

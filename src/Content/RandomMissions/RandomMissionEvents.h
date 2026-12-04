@@ -33,6 +33,16 @@ inline CStateMachineMessage const* RmMessageOf(CStateMachine const* machine,
     return message;
 }
 
+// RmMessageOf's tests alone, for a caller that does not read the message.
+inline bool IsRmMessage(CStateMachine const* machine, CSMEventData const* event,
+                        unsigned int const& type)
+{
+    if (event->GetEventType() != SMET_MESSAGE)
+        return false;
+    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->m_Message;
+    return RmIsForCurrentState(machine, message) && message->m_MessageType == type;
+}
+
 // A trigger-fired message (RM_MSG_TRIGGER_FIRED) of the trigger with the given cookie.
 inline CRmTriggerFiredMessage const* RmFiredTriggerOf(CStateMachine const* machine,
                                                       CSMEventData const* event,
@@ -59,6 +69,15 @@ inline CSMControllerEvent const* RmControllerOf(CSMEventData const* event,
     if ((pub::Controller::Message)controller->m_ControllerID != messageID)
         return nullptr;
     return controller;
+}
+
+// RmControllerOf's tests alone, for a caller that does not read the event.
+inline bool IsRmControllerEvent(CSMEventData const* event, pub::Controller::Message messageID)
+{
+    if (event->GetEventType() != SMET_CONTROLLER)
+        return false;
+    return (pub::Controller::Message)static_cast<CSMControllerEvent const*>(event)->m_ControllerID ==
+           messageID;
 }
 
 // The enter event, tested as retail inlines it: a state-machine event (type below 4), then the

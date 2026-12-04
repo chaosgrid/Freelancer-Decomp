@@ -8,7 +8,7 @@
 
 #include "NPCs/ContentShipBase.h"            // CContentShipBase
 #include "Core/ContentInternal.h"     // game time
-#include "Core/ContentPlayerState.h"  // FindContentPlayerState
+#include "Core/ContentPlayerState.h"  // FindContentPlayerStateByShip
 #include "SpaceSupport/ShipFormations.h" // CollectFormationMembers (FUN_06f66220), FindFormationLeader
 #include "Core/Sort.h"         // ContentSort (the VC6 std::sort of FUN_06f66440)
 #include "Core/RandomIndex.h"

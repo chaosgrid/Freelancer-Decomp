@@ -10,7 +10,8 @@
 
 #include "Bases/BaseDB.h"             // FindContentBaseInfo (FUN_06eac0c0)
 #include "NPCs/ContentShipBase.h"            // CContentShipBase
-#include "Core/ContentInternal.h"     // OBJ_SHIP_MASK, TERM_*
+#include "Common/Archetype.h"         // OBJ_SHIP_MASK
+#include "Common/IObjInspect.h"      // TERM_*
 #include "Core/ContentPlayerState.h"  // FindContentPlayerState, FindContentPlayerStateByShip (FUN_06f49bc0)
 #include "SpaceSupport/ShipFormations.h" // CollectFormationMembers (FUN_06f66220)
 #include "Core/RandomIndex.h"

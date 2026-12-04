@@ -13,7 +13,7 @@
 
 class CContentGuide;
 
-// The guide of an NPC ship (FUN_06f34ca0), for the lines and conversations that tested its guide
+// The guide of an NPC ship (FUN_06f34ca0), for the lines and conversations that test its guide
 // type first. In GcsLines.cpp.
 CContentGuide* GetShipGuide(CContentSpaceObj* ship);
 

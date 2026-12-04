@@ -7,7 +7,7 @@
 
 #include "RandomMissionRuntime.h"
 
-#include "RandomMissionEvents.h"        // RmIsEnterEvent, RmControllerOf, RmMessageOf
+#include "RandomMissionEvents.h"        // RmIsEnterEvent, IsRmControllerEvent, IsRmMessage
 #include "NPCs/ContentShipBase.h"           // CContentShipBase (CContentPlayerShip's base)
 #include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance
 #include "Core/ContentMessageRouter.h"   // g_MessageRouter (DAT_06fcf254)
@@ -129,7 +129,7 @@ bool CRmTrigger::OnFired(CSMEventData const* event, int const& state)
 bool CRmTrigger::OnRearmWait(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_REARM_WAIT ||
-        RmControllerOf(event, pub::Controller::Message::HEARTBEAT) == nullptr)
+        !IsRmControllerEvent(event, pub::Controller::Message::HEARTBEAT))
         return false;
     double const now = GetContentGameTime();
     double const delay = (double)m_RearmDelay;
@@ -177,7 +177,7 @@ CRmProximityTrigger::CRmProximityTrigger(unsigned int inCookie, unsigned int inO
 bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_ARMED ||
-        RmControllerOf(event, pub::Controller::Message::HEARTBEAT) == nullptr)
+        !IsRmControllerEvent(event, pub::Controller::Message::HEARTBEAT))
         return false;
     for (std::vector<CContentPlayerState*>::const_iterator it = m_Players->begin();
          it != m_Players->end(); ++it)
@@ -217,7 +217,7 @@ bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
         SendDelayedMessageToMe(&timeout, m_Delay, SMMS_SELF, 0);
         return true;
     }
-    if (RmMessageOf(this, event, SMM_TIMEOUT) != nullptr)
+    if (IsRmMessage(this, event, SMM_TIMEOUT))
     {
         SetState(RM_TRIGGER_FIRED);
         return true;
@@ -245,7 +245,7 @@ CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
 bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_ARMED ||
-        RmControllerOf(event, pub::Controller::Message::HEARTBEAT) == nullptr)
+        !IsRmControllerEvent(event, pub::Controller::Message::HEARTBEAT))
         return false;
     CContentPlayerState* last = nullptr;
     for (std::vector<CContentPlayerState*>::const_iterator it = m_Players->begin();

@@ -10,7 +10,7 @@
 
 #include "RandomMissionMachine.h"
 
-#include "RandomMissionEvents.h"       // RmControllerOf, RmMessageOf, RmIsEnterEvent
+#include "RandomMissionEvents.h"       // RmControllerOf, IsRmControllerEvent, RmMessageOf, IsRmMessage, RmIsEnterEvent
 #include "Core/ContentInternal.h"        // SubtractVectors
 #include "SpaceSupport/SpacePop.h"     // the SpacePop flag and sphere accessors
 #include "Core/ContentMessageRouter.h"   // g_MessageRouter (DAT_06fcf254)
@@ -844,7 +844,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
 
     // Message 0x39 {id, ..., +0x10 cause}: the loot is gone.
-    if (RmControllerOf(event, Message::OBJECT_DESTROYED) != nullptr)
+    if (IsRmControllerEvent(event, Message::OBJECT_DESTROYED))
     {
         unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
         CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Records.FindByID(parms[0]));
@@ -882,7 +882,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     }
 
     // Message 0x18 {id, ship, word slot, good, units}: picked up.
-    if (RmControllerOf(event, Message::LOOT_ACQUIRED) != nullptr)
+    if (IsRmControllerEvent(event, Message::LOOT_ACQUIRED))
     {
         unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
         CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Records.FindByID(parms[0]));
@@ -917,7 +917,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     }
 
     // Message 0x27 {ship, word 1}: the critical loot the player holds.
-    if (RmControllerOf(event, Message::Msg0x27) != nullptr)
+    if (IsRmControllerEvent(event, Message::Msg0x27))
     {
         unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
         CContentPlayerState* player = FindContentPlayerStateByShip(parms);
@@ -938,7 +938,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     }
 
     // Message 0x3d {system}: the first alive critical loot, if in that system, is destroyed.
-    if (RmControllerOf(event, Message::SYSTEM_UNLOADED) == nullptr)
+    if (!IsRmControllerEvent(event, Message::SYSTEM_UNLOADED))
         return false;
 
     unsigned int const* parms = static_cast<unsigned int const*>(controller->m_DataPtr);
@@ -1195,7 +1195,7 @@ bool CRmRuntimeMachine::OnState0(CSMEventData const* event, int const& state)
 // LAB_06f8a610.
 bool CRmRuntimeMachine::OnState1(CSMEventData const* event, int const& state)
 {
-    if (state != RM_STATE_WAIT_START || RmMessageOf(this, event, RM_MSG_START_MACHINE) == nullptr)
+    if (state != RM_STATE_WAIT_START || !IsRmMessage(this, event, RM_MSG_START_MACHINE))
         return false;
     SetState(RM_STATE_STARTED);
     return true;

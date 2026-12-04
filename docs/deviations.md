@@ -182,16 +182,16 @@ Read by code:
 - Server.dll, `Server_LoadInitialDlls` (`src/Server/Dlls.cpp`): a line whose priority matches no row keeps the previous priority; for the first line that is stack contents in retail and 0 (`HIGHEST`) in the port.
 - Server.dll, `IServerImpl::PlayerLaunch` (`src/Server/Space/IServerS.cpp`): the hardpoint position when the call that fills it fails.
 - Content.dll, `ChooseDockTerminal` (`src/Content/SpaceSupport/DockQueues.cpp`): the difference vector when the first `GetHardpoint` call fails.
-- Content.dll, `ActLockDock::ActLockDock` (`+0x74`) and `ActSpawnShipRel::ActSpawnShipRel` (`+0xd8`) (`src/Content/Missions/MissionAct.cpp`): the mode starts at -1, a value `Execute` treats as no choice; read when the script gives a mode word the parser does not know.
-- Content.dll, `FContentBase::GetCommoditiesForSale`, `FContentBase::GetCommoditiesInDemand` (`src/Content/Bases/BaseDB.cpp`): the count and the minimum inventory when a market call fails.
+- Content.dll, `CActLockDock::CActLockDock` (`+0x74`) and `CActSpawnShipRel::CActSpawnShipRel` (`+0xd8`) (`src/Content/Missions/MissionAct.cpp`): the mode starts at -1, a value `Execute` treats as no choice; read when the script gives a mode word the parser does not know.
+- Content.dll, `CContentBase::GetCommoditiesForSale`, `CContentBase::GetCommoditiesInDemand` (`src/Content/Bases/BaseDB.cpp`): the count and the minimum inventory when a market call fails.
 - Content.dll, `LoadGcsExclusions` (`src/Content/Bases/GenericScripts.cpp`): the voice id before the first `voice` line, read for an empty first voice.
 - Content.dll, `HasCombatVoiceRoles` (`src/Content/Comms/GcsLines.cpp`): the type when `GetType` fails.
-- Content.dll, `FGcsConversationManager::Update` (`src/Content/Comms/Gcs.cpp`): the fifth word of the message the conversation manager sends itself, which `FNpcShipEventList::HandleMessage` (`src/Content/SpaceSupport/NpcShipEventList.cpp`) tests.
-- Content.dll, `FRandEncTLParams::Spawn` (`src/Content/Encounters/RandomEncounters.cpp`): the location when `GetLocation` fails.
-- Content.dll, `FCargoScanRoute::FCargoScanRoute` (`src/Content/Guides/PatrolGuides.cpp`): `+0x5c` of the copy starts at -1.0 ("off"); a guide cloned for a formation member reads it while it tractors or collects.
-- Content.dll, `CndDistCircle::Matches` (`src/Content/Missions/MissionCnd.cpp`): `+0x78` when `GetLocation` fails.
-- Content.dll, `FMissionObject::PlaceJumpersAtLaunch` (`src/Content/Missions/MissionObject.cpp`, `FUN_06f14c10`): without a player state, the selection kind starts at 0 and the orientation at identity.
-- Content.dll, the objective list directives (`src/Content/Missions/MissionObjList.h`): the members that the factory does not write. A directive built in code without `Parse` leaves `bNoFailOnTimeout` (`+0x17c`) unwritten, and `FContentNpcShip::OnCommLineDone` (`src/Content/NPCs/ContentNpcShip.cpp`) reads it; 0 fails the mission.
+- Content.dll, `CGcsConversationManager::Update` (`src/Content/Comms/Gcs.cpp`): the fifth word of the message the conversation manager sends itself, which `NpcShipEventList::HandleMessage` (`src/Content/SpaceSupport/NpcShipEventList.cpp`) tests.
+- Content.dll, `CRandEncTLParams::Spawn` (`src/Content/Encounters/RandomEncounters.cpp`): the location when `GetLocation` fails.
+- Content.dll, `CCargoScanRoute::CCargoScanRoute` (`src/Content/Guides/PatrolGuides.cpp`): `+0x5c` of the copy starts at -1.0 ("off"); a guide cloned for a formation member reads it while it tractors or collects.
+- Content.dll, `CCndDistCircle::Matches` (`src/Content/Missions/MissionCnd.cpp`): `+0x78` when `GetLocation` fails.
+- Content.dll, `CMissionObject::PlaceJumpersAtLaunch` (`src/Content/Missions/MissionObject.cpp`, `FUN_06f14c10`): without a player state, the selection kind starts at 0 and the orientation at identity.
+- Content.dll, the objective list directives (`src/Content/Missions/MissionObjList.h`): the members that the factory does not write. A directive built in code without `Parse` leaves `m_NoFailOnTimeout` (`+0x17c`) unwritten, and `CContentNpcShip::OnCommLineDone` (`src/Content/NPCs/ContentNpcShip.cpp`) reads it; 0 fails the mission.
 - Content.dll, `GetFactionFeelingMask`, `GetVibeFeelingMask` (`src/Content/NPCs/Cargo.cpp`): the mask after a failed look-up.
 - Content.dll, `LoadFactionProps` (`src/Content/NPCs/FactionProps.cpp`): the frame locals that outlive a section, read for a section without an affiliation, an empty voice name or a failed good look-up.
 - Content.dll, `CollectHostileGroups` (`src/Content/RandomMissions/RandomMission.cpp`): the feeling when `GetReputation` fails.

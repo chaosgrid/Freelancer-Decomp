@@ -13,7 +13,7 @@ Everything below was checked against the ported source in `src/Content/`. Where 
   |---|---|
   | `Mission_01a` | `Missions\M01a\m01a.ini` ([L105](../../src/Content/Missions/StoryMissions.cpp#L105)) |
   | `Mission_01b` | `Missions\M01b\m01b.ini` ([L202](../../src/Content/Missions/StoryMissions.cpp#L202)) |
-  | `Mission_02` ... `Mission_13` | `Missions\M02\m02.ini` ... `Missions\M13\m13.ini` ([L303-L344](../../src/Content/Missions/StoryMissions.cpp#L303)) |
+  | `Mission_02` ... `Mission_13` | `Missions\M02\m02.ini` ... `Missions\M13\m13.ini` ([L303-L338](../../src/Content/Missions/StoryMissions.cpp#L303)) |
   | `GenericMission` | taken from the save game: the second value of `Mission = GenericMission, <path>` in `[StoryInfo]` ([Story.cpp:369](../../src/Content/Missions/Story.cpp#L369)); the path is passed through unchanged and is not validated |
 
 * RTC scripts (`Act_AddRTC` targets, `missions\m01a\M001a_s006x_Li01_02_nrml.ini`, `missions\m01a\rtc_success.ini`) are a different file type, see [missions-support.md](missions-support.md#rtc-scripts-characterencounter-files).

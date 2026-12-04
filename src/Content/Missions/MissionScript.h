@@ -82,7 +82,7 @@ struct MissionTimer
 struct CharacterEncounter;
 
 // One RTC script of the mission's +0x2f0 list (0x90 bytes at node+8, node 0x98, FUN_06ed0f20;
-// the +0x310 list shares the node allocator): +0 path (TString<0x80>), +0x84 bar scene
+// the +0x310 list shares the node allocator): +0 path (FixedString<0x80>), +0x84 bar scene
 // handle (-1), +0x88 the started script, +0x8c/+0x8d flags. Built on the stack by
 // Mission_01b and copied in (0x24 dwords). The offset comments below are node offsets
 // (value offset + 8).
@@ -228,7 +228,8 @@ struct CMissionScript : CMissionObject
     // STORY_CHAPTER_MISSIONxx). No reader in content.dll.
     int m_StartChapter;
     // +0x2b8 (mission ctor): the chapter reported to the story (OnMissionEvent) when the group
-    // joins the mission and when it succeeds; CStory sets it as the mission number.
+    // joins the mission and when it succeeds. On the join CStory sets it as the mission number;
+    // on the success CStory picks the next mission by it.
     int m_JoinedChapter;
     int m_StoryCue;                                             // +0x2bc "story_cue" (ctor 0)
     // +0x2c0: 0x5528 + 0xc8 per story mission, written by each mission ctor (SetChapter,
