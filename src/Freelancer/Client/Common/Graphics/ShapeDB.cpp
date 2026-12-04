@@ -292,6 +292,19 @@ void ShapeDB::Clear()
 
 // -------------------------------------------------------------------- FUN_00425b30
 
+// The locals of FUN_00425b30 that live across its header loop: what one section of a shapes INI
+// leaves for the sections after it.
+struct ShapeDB::LoadState
+{
+    ITextureLibrary2* library;      // DALib::g_TextureLib, read once by Load
+    std::vector<int>* loadedGroups; // Load's static list of the texture groups this call loaded
+    FixedString<260> currentFile;   // the archive of the last `file` value
+    void* currentTexture;           // the texture of the last `name` / `texture_name` (or null)
+    // Set by `file`, `shape_name` and [Shape]; cleared by `name`/`texture_name`, which
+    // complain when it is already clear.
+    bool expectTexture;
+};
+
 int ShapeDB::Load(char const* path, IFileSystem* baseDir)
 {
     // A function-local static vector of the texture groups this call loaded (guard
@@ -325,337 +338,20 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     }
     else
     {
-        FixedString<260> currentFile;
-        currentFile.length = 0;
-        currentFile.data[0] = '\0';
-        void* currentTexture = nullptr;
-        TexShape* currentShape = nullptr;
-        // Set by `file`, `shape_name` and [Shape]; cleared by `name`/`texture_name`, which
-        // complain when it is already clear.
-        bool expectTexture = true;
+        LoadState state;
+        state.library = library;
+        state.loadedGroups = &loadedGroups;
+        state.currentFile.length = 0;
+        state.currentFile.data[0] = '\0';
+        state.currentTexture = nullptr;
+        state.expectTexture = true;
 
         while (reader.ReadHeader())
         {
-            currentShape = nullptr; // on every header
-
             if (reader.IsHeader("Texture"))
-            {
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("file"))
-                    {
-                        currentTexture = nullptr;
-                        expectTexture = true;
-                        currentShape = nullptr;
-
-                        FixedString<260> value; // FUN_004271f0
-                        value.length = 0;
-                        value.data[0] = '\0';
-                        value = reader.GetValueString(0);
-                        if (value.length == 0 || _stricmp(currentFile.data, value.data) == 0)
-                            continue;
-
-                        currentFile.length = CopyBoundedString(currentFile.data, 0x104, value.data);
-
-                        // A "FileSystem" for the archive, created under DALib::g_Data.
-                        IFileSystem* archive = nullptr;
-                        FileSystemDesc desc;
-                        desc.Init(currentFile.data, "FileSystem");
-                        if (DALib::g_Data->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
-                                                        reinterpret_cast<void**>(&archive)) == GR_OK)
-                        {
-                            // The group is queued whatever the result. Deviation: retail's group
-                            // local is uninitialised; the port starts it at -1.
-                            int group = -1;
-                            library->LoadTextureGroup(archive, &group);
-                            loadedGroups.push_back(group);
-                        }
-                        else
-                        {
-                            reader.LogLink(g_Empty);
-                            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nfile not found (%s)",
-                                  g_ShapeDBCpp, 0x14c, g_Empty, currentFile.data);
-                        }
-                        if (archive != nullptr)
-                        {
-                            archive->Release();
-                            archive = nullptr;
-                        }
-                    }
-                    else if (reader.IsValue("name") || reader.IsValue("texture_name"))
-                    {
-                        if (!expectTexture)
-                        {
-                            reader.LogLink(g_Empty);
-                            g_Fdump(FDUMP_ERROR,
-                                  "%s(%d) : *** ERROR: %s\nshape definition never followed texture",
-                                  g_ShapeDBCpp, 0x155, g_Empty);
-                        }
-                        currentShape = nullptr;
-                        expectTexture = false;
-
-                        FixedString<260> name;
-                        name.length = 0;
-                        name.data[0] = '\0';
-                        char const* const value = reader.GetValueString(0);
-                        if (value != nullptr)
-                            name.length = CopyBoundedString(name.data, 0x104, value);
-
-                        void* texture = nullptr;
-                        NameKey query;
-                        query.name = name.data;
-                        query.crc = DACOM_CRC::GetCRC32(name.data);
-                        if (library->FindTextureByCRC(&query, &texture) != GR_OK)
-                        {
-                            reader.LogLink(g_Empty);
-                            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
-                                  g_ShapeDBCpp, 0x110, g_Empty, name.data);
-                        }
-                        else
-                        {
-                            // The lookup's reference is dropped at once; shapes take their own.
-                            library->ReleaseTextureRecord(texture);
-                        }
-                        currentTexture = texture;
-                    }
-                    else if (reader.IsValue("shape_name"))
-                    {
-                        expectTexture = true;
-                        if (currentTexture == nullptr)
-                        {
-                            reader.LogLink(g_Empty);
-                            g_Fdump(FDUMP_ERROR,
-                                  "%s(%d) : *** ERROR: %s\n'shape_name' field must be preceeded by "
-                                  "valid 'texture_name' field",
-                                  g_ShapeDBCpp, 0x164, g_Empty);
-                        }
-
-                        FixedString<260> shapeName;
-                        shapeName.length = 0;
-                        shapeName.data[0] = '\0';
-                        char const* const value = reader.GetValueString(0);
-                        if (value != nullptr)
-                            shapeName.length = CopyBoundedString(shapeName.data, 0x104, value);
-
-                        FixedString<24> key; // FUN_004205c0
-                        key = shapeName.data;
-                        TexShape* const shape = FindOrCreate(key);
-                        if (shape->m_Texture != nullptr)
-                        {
-                            currentShape = nullptr;
-                            reader.LogLink(g_Empty);
-                            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
-                                  g_ShapeDBCpp, 0x16b, g_Empty, shapeName.data);
-                        }
-                        else
-                        {
-                            shape->SetTexture(currentTexture);
-                            if (shape->m_Texture != nullptr)
-                                shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
-                            currentShape = shape;
-                        }
-                    }
-                    else if (reader.IsValue("tex_shape"))
-                    {
-                        currentShape = nullptr;
-                        currentTexture = nullptr;
-                        if (!expectTexture)
-                        {
-                            reader.LogLink(g_Empty);
-                            g_Fdump(FDUMP_ERROR,
-                                  "%s(%d) : *** ERROR: %s\nshape definition never followed texture",
-                                  g_ShapeDBCpp, 0x175, g_Empty);
-                        }
-
-                        char const* const value = reader.GetValueString(0);
-                        void* texture = nullptr;
-                        NameKey query;
-                        query.name = value;
-                        query.crc = DACOM_CRC::GetCRC32(value);
-                        if (library->FindTextureByCRC(&query, &texture) != GR_OK)
-                        {
-                            reader.LogLink(g_Empty);
-                            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
-                                  g_ShapeDBCpp, 0x110, g_Empty, value);
-                        }
-                        else
-                        {
-                            library->ReleaseTextureRecord(texture);
-                        }
-                        if (texture == nullptr)
-                            continue;
-
-                        FixedString<24> key;
-                        key = value;
-                        TexShape* const shape = FindOrCreate(key);
-                        if (shape->m_Texture == nullptr)
-                        {
-                            shape->SetTexture(texture);
-                            if (shape->m_Texture != nullptr)
-                                shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
-                        }
-                        else
-                        {
-                            reader.LogLink(g_Empty);
-                            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
-                                  g_ShapeDBCpp, 0x17f, g_Empty, value);
-                        }
-                    }
-                    else if (reader.IsValue("dim"))
-                    {
-                        if (currentTexture == nullptr)
-                        {
-                            reader.LogLink(g_Empty);
-                            g_Fdump(FDUMP_ERROR,
-                                  "%s(%d) : *** ERROR: %s\n'dim' field must be preceeded by "
-                                  "'texture_name' field",
-                                  g_ShapeDBCpp, 0x186, g_Empty);
-                        }
-                        else if (currentShape == nullptr)
-                        {
-                            reader.LogLink(g_Empty);
-                            g_Fdump(FDUMP_ERROR,
-                                  "%s(%d) : *** ERROR: %s\n'dim' field must be preceeded by "
-                                  "'shape_name' field",
-                                  g_ShapeDBCpp, 0x18b, g_Empty);
-                        }
-                        else
-                        {
-                            // The last four read 0.0 (DAT_005c8ba8) when empty.
-                            float values[8];
-                            for (unsigned index = 0; index < 4; ++index)
-                                values[index] = reader.GetValueFloat(index);
-                            for (unsigned index = 4; index < 8; ++index)
-                            {
-                                values[index] =
-                                    reader.IsValueEmpty(index) ? 0.f : reader.GetValueFloat(index);
-                            }
-                            currentShape->SetRect(values[0], values[1], values[2], values[3],
-                                                  values[4], values[5], values[6], values[7]);
-                            currentShape = nullptr;
-                        }
-                    }
-                    else
-                    {
-                        // The message says [Shape] even inside [Texture].
-                        char message[0x200];
-                        sprintf(message, "unknown [Shape] parameter %s", reader.GetNamePtr());
-                        reader.LogLink(message);
-                        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ShapeDBCpp, 0x1a2, message);
-                    }
-                }
-            }
+                ReadTextureSection(reader, state);
             else if (reader.IsHeader("Shape"))
-            {
-                expectTexture = true;
-                FixedString<260> shapeName;
-                shapeName.length = 0;
-                shapeName.data[0] = '\0';
-                float x = 0.f;
-                float y = 0.f;
-                float w = 0.f;
-                float h = 0.f;
-                float upperLeftU = -1.f;
-                float upperLeftV = -1.f;
-                float lowerRightU = -1.f;
-                float lowerRightV = -1.f;
-
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("name") || reader.IsValue("shape_name"))
-                    {
-                        char const* const value = reader.GetValueString(0);
-                        if (value == nullptr)
-                        {
-                            shapeName.length = 0;
-                            shapeName.data[0] = '\0';
-                        }
-                        else
-                        {
-                            shapeName.length = CopyBoundedString(shapeName.data, 0x104, value);
-                        }
-                    }
-                    else if (reader.IsValue("x"))
-                    {
-                        x = reader.GetValueFloat(0);
-                    }
-                    else if (reader.IsValue("y"))
-                    {
-                        y = reader.GetValueFloat(0);
-                    }
-                    else if (reader.IsValue("w"))
-                    {
-                        w = reader.GetValueFloat(0);
-                    }
-                    else if (reader.IsValue("h"))
-                    {
-                        h = reader.GetValueFloat(0);
-                    }
-                    else if (reader.IsValue("upper_left"))
-                    {
-                        upperLeftU = reader.GetValueFloat(0);
-                        upperLeftV = reader.GetValueFloat(1);
-                    }
-                    else if (reader.IsValue("lower_right"))
-                    {
-                        // Both components + 1.0 (DAT_005c89b8).
-                        lowerRightU = reader.GetValueFloat(0) + 1.f;
-                        lowerRightV = reader.GetValueFloat(1) + 1.f;
-                    }
-                    else if (reader.IsValue("dim"))
-                    {
-                        x = reader.GetValueFloat(0);
-                        y = reader.GetValueFloat(1);
-                        w = reader.GetValueFloat(2);
-                        h = reader.GetValueFloat(3);
-                        upperLeftU = reader.GetValueFloat(4);
-                        upperLeftV = reader.GetValueFloat(5);
-                        lowerRightU = reader.GetValueFloat(6);
-                        lowerRightV = reader.GetValueFloat(7);
-                    }
-                    else
-                    {
-                        reader.LogLink(g_Empty);
-                        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s\nunknown shape parameter",
-                              g_ShapeDBCpp, 0x1cf, g_Empty);
-                    }
-                }
-
-                if (shapeName.data[0] == '\0')
-                {
-                    reader.LogLink(g_Empty);
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nno shape name was specified",
-                          g_ShapeDBCpp, 0x1d4, g_Empty);
-                }
-                else if (currentTexture == nullptr)
-                {
-                    reader.LogLink(g_Empty);
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ShapeDBCpp, 0x1da, "bad texture id");
-                }
-                else
-                {
-                    // The same find-or-insert as FUN_00426e20, inlined.
-                    FixedString<24> key;
-                    key = shapeName.data;
-                    TexShape* const shape = FindOrCreate(key);
-                    if (shape->m_Texture != nullptr)
-                    {
-                        reader.LogLink(g_Empty);
-                        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
-                              g_ShapeDBCpp, 0x1e0, g_Empty, shapeName.data);
-                    }
-                    else
-                    {
-                        // A full-texture rect first, then the section's own rect.
-                        shape->m_Texture = currentTexture;
-                        library->CreatePlaybackGroup(currentTexture, nullptr);
-                        if (shape->m_Texture != nullptr)
-                            shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
-                        shape->SetRect(x, y, w, h, upperLeftU, upperLeftV, lowerRightU,
-                                       lowerRightV);
-                    }
-                }
-            }
+                ReadShapeSection(reader, state);
         }
     }
 
@@ -665,6 +361,332 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     loadedGroups.clear();
     library->SetGenericSlot(4, savedSlot4);
     return (int)Count();
+}
+
+// Part of FUN_00425b30: the values of one [Texture] section. The shape the last
+// `shape_name` made stays current for a following `dim` until the section ends (Load's
+// currentShape, cleared on every header).
+void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
+{
+    TexShape* currentShape = nullptr;
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("file"))
+        {
+            state.currentTexture = nullptr;
+            state.expectTexture = true;
+            currentShape = nullptr;
+
+            FixedString<260> value; // FUN_004271f0
+            value.length = 0;
+            value.data[0] = '\0';
+            value = reader.GetValueString(0);
+            if (value.length == 0 || _stricmp(state.currentFile.data, value.data) == 0)
+                continue;
+
+            state.currentFile.length = CopyBoundedString(state.currentFile.data, 0x104, value.data);
+
+            // A "FileSystem" for the archive, created under DALib::g_Data.
+            IFileSystem* archive = nullptr;
+            FileSystemDesc desc;
+            desc.Init(state.currentFile.data, "FileSystem");
+            if (DALib::g_Data->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+                                            reinterpret_cast<void**>(&archive)) == GR_OK)
+            {
+                // The group is queued whatever the result. Deviation: retail's group
+                // local is uninitialised; the port starts it at -1.
+                int group = -1;
+                state.library->LoadTextureGroup(archive, &group);
+                state.loadedGroups->push_back(group);
+            }
+            else
+            {
+                reader.LogLink(g_Empty);
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nfile not found (%s)",
+                      g_ShapeDBCpp, 0x14c, g_Empty, state.currentFile.data);
+            }
+            if (archive != nullptr)
+            {
+                archive->Release();
+                archive = nullptr;
+            }
+        }
+        else if (reader.IsValue("name") || reader.IsValue("texture_name"))
+        {
+            if (!state.expectTexture)
+            {
+                reader.LogLink(g_Empty);
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s\nshape definition never followed texture",
+                      g_ShapeDBCpp, 0x155, g_Empty);
+            }
+            currentShape = nullptr;
+            state.expectTexture = false;
+
+            FixedString<260> name;
+            name.length = 0;
+            name.data[0] = '\0';
+            char const* const value = reader.GetValueString(0);
+            if (value != nullptr)
+                name.length = CopyBoundedString(name.data, 0x104, value);
+
+            void* texture = nullptr;
+            NameKey query;
+            query.name = name.data;
+            query.crc = DACOM_CRC::GetCRC32(name.data);
+            if (state.library->FindTextureByCRC(&query, &texture) != GR_OK)
+            {
+                reader.LogLink(g_Empty);
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
+                      g_ShapeDBCpp, 0x110, g_Empty, name.data);
+            }
+            else
+            {
+                // The lookup's reference is dropped at once; shapes take their own.
+                state.library->ReleaseTextureRecord(texture);
+            }
+            state.currentTexture = texture;
+        }
+        else if (reader.IsValue("shape_name"))
+        {
+            state.expectTexture = true;
+            if (state.currentTexture == nullptr)
+            {
+                reader.LogLink(g_Empty);
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s\n'shape_name' field must be preceeded by "
+                      "valid 'texture_name' field",
+                      g_ShapeDBCpp, 0x164, g_Empty);
+            }
+
+            FixedString<260> shapeName;
+            shapeName.length = 0;
+            shapeName.data[0] = '\0';
+            char const* const value = reader.GetValueString(0);
+            if (value != nullptr)
+                shapeName.length = CopyBoundedString(shapeName.data, 0x104, value);
+
+            FixedString<24> key; // FUN_004205c0
+            key = shapeName.data;
+            TexShape* const shape = FindOrCreate(key);
+            if (shape->m_Texture != nullptr)
+            {
+                currentShape = nullptr;
+                reader.LogLink(g_Empty);
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
+                      g_ShapeDBCpp, 0x16b, g_Empty, shapeName.data);
+            }
+            else
+            {
+                shape->SetTexture(state.currentTexture);
+                if (shape->m_Texture != nullptr)
+                    shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
+                currentShape = shape;
+            }
+        }
+        else if (reader.IsValue("tex_shape"))
+        {
+            currentShape = nullptr;
+            state.currentTexture = nullptr;
+            if (!state.expectTexture)
+            {
+                reader.LogLink(g_Empty);
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s\nshape definition never followed texture",
+                      g_ShapeDBCpp, 0x175, g_Empty);
+            }
+
+            char const* const value = reader.GetValueString(0);
+            void* texture = nullptr;
+            NameKey query;
+            query.name = value;
+            query.crc = DACOM_CRC::GetCRC32(value);
+            if (state.library->FindTextureByCRC(&query, &texture) != GR_OK)
+            {
+                reader.LogLink(g_Empty);
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
+                      g_ShapeDBCpp, 0x110, g_Empty, value);
+            }
+            else
+            {
+                state.library->ReleaseTextureRecord(texture);
+            }
+            if (texture == nullptr)
+                continue;
+
+            FixedString<24> key;
+            key = value;
+            TexShape* const shape = FindOrCreate(key);
+            if (shape->m_Texture == nullptr)
+            {
+                shape->SetTexture(texture);
+                if (shape->m_Texture != nullptr)
+                    shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
+            }
+            else
+            {
+                reader.LogLink(g_Empty);
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
+                      g_ShapeDBCpp, 0x17f, g_Empty, value);
+            }
+        }
+        else if (reader.IsValue("dim"))
+        {
+            if (state.currentTexture == nullptr)
+            {
+                reader.LogLink(g_Empty);
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s\n'dim' field must be preceeded by "
+                      "'texture_name' field",
+                      g_ShapeDBCpp, 0x186, g_Empty);
+            }
+            else if (currentShape == nullptr)
+            {
+                reader.LogLink(g_Empty);
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s\n'dim' field must be preceeded by "
+                      "'shape_name' field",
+                      g_ShapeDBCpp, 0x18b, g_Empty);
+            }
+            else
+            {
+                // The last four read 0.0 (DAT_005c8ba8) when empty.
+                float values[8];
+                for (unsigned index = 0; index < 4; ++index)
+                    values[index] = reader.GetValueFloat(index);
+                for (unsigned index = 4; index < 8; ++index)
+                {
+                    values[index] =
+                        reader.IsValueEmpty(index) ? 0.f : reader.GetValueFloat(index);
+                }
+                currentShape->SetRect(values[0], values[1], values[2], values[3],
+                                      values[4], values[5], values[6], values[7]);
+                currentShape = nullptr;
+            }
+        }
+        else
+        {
+            // The message says [Shape] even inside [Texture].
+            char message[0x200];
+            sprintf(message, "unknown [Shape] parameter %s", reader.GetNamePtr());
+            reader.LogLink(message);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ShapeDBCpp, 0x1a2, message);
+        }
+    }
+}
+
+// Part of FUN_00425b30: one [Shape] section, its values gathered, then the shape made from
+// the current texture.
+void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
+{
+    state.expectTexture = true;
+    FixedString<260> shapeName;
+    shapeName.length = 0;
+    shapeName.data[0] = '\0';
+    float x = 0.f;
+    float y = 0.f;
+    float w = 0.f;
+    float h = 0.f;
+    float upperLeftU = -1.f;
+    float upperLeftV = -1.f;
+    float lowerRightU = -1.f;
+    float lowerRightV = -1.f;
+
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("name") || reader.IsValue("shape_name"))
+        {
+            char const* const value = reader.GetValueString(0);
+            if (value == nullptr)
+            {
+                shapeName.length = 0;
+                shapeName.data[0] = '\0';
+            }
+            else
+            {
+                shapeName.length = CopyBoundedString(shapeName.data, 0x104, value);
+            }
+        }
+        else if (reader.IsValue("x"))
+        {
+            x = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("y"))
+        {
+            y = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("w"))
+        {
+            w = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("h"))
+        {
+            h = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("upper_left"))
+        {
+            upperLeftU = reader.GetValueFloat(0);
+            upperLeftV = reader.GetValueFloat(1);
+        }
+        else if (reader.IsValue("lower_right"))
+        {
+            // Both components + 1.0 (DAT_005c89b8).
+            lowerRightU = reader.GetValueFloat(0) + 1.f;
+            lowerRightV = reader.GetValueFloat(1) + 1.f;
+        }
+        else if (reader.IsValue("dim"))
+        {
+            x = reader.GetValueFloat(0);
+            y = reader.GetValueFloat(1);
+            w = reader.GetValueFloat(2);
+            h = reader.GetValueFloat(3);
+            upperLeftU = reader.GetValueFloat(4);
+            upperLeftV = reader.GetValueFloat(5);
+            lowerRightU = reader.GetValueFloat(6);
+            lowerRightV = reader.GetValueFloat(7);
+        }
+        else
+        {
+            reader.LogLink(g_Empty);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s\nunknown shape parameter",
+                  g_ShapeDBCpp, 0x1cf, g_Empty);
+        }
+    }
+
+    if (shapeName.data[0] == '\0')
+    {
+        reader.LogLink(g_Empty);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nno shape name was specified",
+              g_ShapeDBCpp, 0x1d4, g_Empty);
+    }
+    else if (state.currentTexture == nullptr)
+    {
+        reader.LogLink(g_Empty);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ShapeDBCpp, 0x1da, "bad texture id");
+    }
+    else
+    {
+        // The same find-or-insert as FUN_00426e20, inlined.
+        FixedString<24> key;
+        key = shapeName.data;
+        TexShape* const shape = FindOrCreate(key);
+        if (shape->m_Texture != nullptr)
+        {
+            reader.LogLink(g_Empty);
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nshape name (%s) already found",
+                  g_ShapeDBCpp, 0x1e0, g_Empty, shapeName.data);
+        }
+        else
+        {
+            // A full-texture rect first, then the section's own rect.
+            shape->m_Texture = state.currentTexture;
+            state.library->CreatePlaybackGroup(state.currentTexture, nullptr);
+            if (shape->m_Texture != nullptr)
+                shape->SetRect(0.f, 0.f, 0.f, 0.f, -1.f, -1.f, -1.f, -1.f);
+            shape->SetRect(x, y, w, h, upperLeftU, upperLeftV, lowerRightU,
+                           lowerRightV);
+        }
+    }
 }
 
 // ---------------------------------------------------------------- in-place storage

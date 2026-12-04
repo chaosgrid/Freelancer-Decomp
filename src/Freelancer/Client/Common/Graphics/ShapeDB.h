@@ -33,6 +33,7 @@
 #include <map>
 #include <stddef.h>
 
+class INIReader;
 struct IFileSystem;
 
 // Retail's texture reference, 8 bytes: the ITextureLibrary2 record Slot12 hands out plus the
@@ -131,6 +132,13 @@ public:
     unsigned Count() const;
 
 private:
+    struct LoadState;
+
+    // The two section readers of Load: the values of one [Texture] or [Shape] section, read up
+    // to the next header.
+    void ReadTextureSection(INIReader& reader, LoadState& state);
+    void ReadShapeSection(INIReader& reader, LoadState& state);
+
     ShapeMap m_Shapes;
     // Retail +0x14, an iterator whose end() means "no cache"; null plays end() here.
     ShapeMap::value_type* m_LastFound;
