@@ -1365,11 +1365,12 @@ void CMissionObject::UpdateJumpers(float deltaTime)
         jumpSystem->AddJumpingInSpaceObj(it->npc, m_JumpGateID);
         it->npc->CancelDirectives();
         it->npc->SetGuide(nullptr, false, false);
-        // pub::Controller::NpcSystemEnterMessage's shipID and systemID; arrivalObjID is not written.
-        unsigned int arrival[2];
-        arrival[0] = it->npc->m_SpaceObjID;
-        arrival[1] = jumpSystem->m_SystemID;
-        OnNpcSystemEnter(arrival);
+        // Retail writes only shipID and systemID; arrivalObjID is 0 here (see retail_bugs_fixed.md).
+        pub::Controller::NpcSystemEnterMessage arrival;
+        arrival.shipID = it->npc->m_SpaceObjID;
+        arrival.systemID = jumpSystem->m_SystemID;
+        arrival.arrivalObjID = 0;
+        OnNpcSystemEnter(&arrival);
         it->state = JUMPER_IN_SYSTEM;
     }
     m_JumpPending = 0;
