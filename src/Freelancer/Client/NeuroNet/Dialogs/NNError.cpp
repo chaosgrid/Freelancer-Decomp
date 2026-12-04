@@ -4,7 +4,7 @@
 
 #include "NNError.h"
 
-#include "Core/FrameTick.h"  // BeginClientRenderFrame / EndClientRenderFrame
+#include "Core/RenderMgr.h"  // BeginClientRenderFrame / EndClientRenderFrame
 #include "Common/CmnMisc.h"        // WaitForClientRunPermission / GiveServerRunPermission
 #include "Server/Pub.h"
 #include "Server/IServer.h"  // IServer

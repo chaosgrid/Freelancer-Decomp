@@ -11,6 +11,7 @@
 #include "FrameTick.h"
 #include "Interface/ClientIMEFocus.h" // ReleaseClientIMEFocus (FUN_005641d0)
 #include "ClientState.h"
+#include "Interface/Pages/MenuNavState.h"  // GetIntroFocusState (FUN_00575430)
 #include "DeveloperSwitches.h" // LoadDeveloperSwitches (port-only)
 #include "Network/IntroConnect.h"
 

@@ -130,7 +130,7 @@ Everything else on this page is stated from the code and the original's machine 
 |---|---|
 | Client reader (all client keys but `allow_multiple_instances`) | [DeveloperSwitches.cpp](../src/Freelancer/Client/Core/DeveloperSwitches.cpp) |
 | `allow_multiple_instances` | [Main.cpp](../src/Freelancer/Client/Core/Main.cpp), `ClientAllowsMultipleInstances` and `WinMain` |
-| `run_when_inactive` | [Window.cpp](../src/Freelancer/Client/Core/Window.cpp), `OnActivateApp`, `ClientAppDrawsFrames`, `RenderMgrFrameReadyToDraw`; their callers in [FrameTick.cpp](../src/Freelancer/Client/Core/FrameTick.cpp) (`TryBeginFrame`) and [LoadingScreen.cpp](../src/Freelancer/Client/Interface/LoadingScreen.cpp) (`LoadingScreen::Update`) |
+| `run_when_inactive` | [Window.cpp](../src/Freelancer/Client/Core/Window.cpp), `OnActivateApp`, `ClientAppDrawsFrames`; [RenderMgr.cpp](../src/Freelancer/Client/Core/RenderMgr.cpp), `RenderMgrFrameReadyToDraw`; their callers `TryBeginFrame` (RenderMgr.cpp) and [LoadingScreen.cpp](../src/Freelancer/Client/Interface/LoadingScreen.cpp) (`LoadingScreen::Update`) |
 | `missions_cannot_fail` | [Developer.cpp](../src/Content/Core/Developer.cpp) |
 | `server_traffic_panes` | [MainFrame.cpp](../src/FLServer/MainFrame.cpp), `ReadServerTrafficPanesSwitch`, `CMainFrame::OnCreate` and the message map; the notice in `WriteServerTrafficPanesNotice`, called from `CFLServerApp::InitInstance` in [FLServerApp.cpp](../src/FLServer/FLServerApp.cpp) |
 | The option table | [GameOptions.cpp](../src/Freelancer/Client/Core/GameOptions.cpp) |

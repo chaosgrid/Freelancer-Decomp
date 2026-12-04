@@ -17,7 +17,7 @@
 #include <string.h>
 
 // DAT_00679bc0. Zero-initialised like retail's .bss copy; FUN_005621a0 fills it.
-// (The definition lives in Window.cpp next to CreateGameWindow.)
+// (The definition is in Window.cpp.)
 
 // DAT_0067ecbc.
 bool g_FpExceptionTrap = false;

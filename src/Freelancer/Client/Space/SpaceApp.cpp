@@ -19,7 +19,8 @@
 #include "DACOM/DACOM.h"                  // FDUMP
 #include "Core/Player.h" // FUN_004c4a30 / FUN_004c4a60
 #include "Space/Effects/ClientEquipFX.h"
-#include "Core/FrameTick.h"      // FUN_00424f30 / FUN_00425080 / FUN_00425140, FUN_0041b2e0
+#include "Core/FrameTick.h"      // FUN_0041b2e0
+#include "Core/RenderMgr.h"      // FUN_00424f30 / FUN_00425080 / FUN_00425140
 #include "Core/ClientState.h"
 #include "Space/Effects/ClientFuse.h"
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj (the player's object, FUN_0054a940)

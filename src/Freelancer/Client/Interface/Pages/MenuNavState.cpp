@@ -1,13 +1,14 @@
-// IntroFocus, the main-menu client state: starting a single-player session, the EnterState
-// switch that builds each menu page, the Update that moves between states, and the intro mode
-// request accessors. Declared in MenuNavState.h.
+// IntroFocus, the main-menu client state: the state object and its Init and Destroy, starting
+// a single-player session, the EnterState switch that builds each menu page, the Update that
+// moves between states, and the intro mode request accessors. Declared in MenuNavState.h.
 //
 // Retail: freelancer.exe, Client\Interface\Intro.cpp, class IntroFocus.
 
 #include "MenuNavState.h"
 
 #include "Core/Player.h"
-#include "Core/FrameTick.h" // FUN_00424f30 / FUN_00425080 / FUN_00425140, FUN_0041b2e0
+#include "Core/FrameTick.h" // FUN_0041b2e0
+#include "Core/RenderMgr.h" // FUN_00424f30 / FUN_00425080 / FUN_00425140
 #include "Core/ClientState.h"
 #include "NeuroNet/Chat/ChatInit.h"    // ChatShowMsgWin (FUN_0046a4a0)
 #include "NeuroNet/Chat/MsgWin.h" // ChatCreateMsgWin (FUN_0046b580)
@@ -50,13 +51,18 @@
 #include "Interface/WinFactory.h"
 #include "Interface/WinControl.h"
 
+#include "GameFlow/GF.h"         // ResetGameflowRoomLetterbox (IntroFocus slot 11)
+#include "GameFlow/NavBar.h"     // NavBarDestroy (FUN_00442130)
+
 #include "Common/PlayerAccount.h" // CPlayerAccount (cases 2 and 4)
 #include "Common/CmnMisc.h" // SinglePlayer, SetMultiPlayer, GetFullFilename
+#include "Common/Universe.h" // Universe::GetBaseID
 #include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <process.h>
 #include <stdarg.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>
@@ -835,6 +841,234 @@ int MenuNavState::Update(float deltaSeconds)
     m_LoadingScreenSettled = 1;
 
     return transitionCode;
+}
+
+// Types and helpers local to this file.
+namespace
+{
+    // Retail IntroFocus (DAT_0067a598), RTTI .?AUIntroFocus@@ (COL 0x005f04a0): the vftable
+    // pointer, then MenuNavState (MenuNavState.h). Vftable 0x005e3034, fifteen slots:
+    //   0 / 3 0x0043d8f0  1 / 2 / 4 0x004b50e0 (return false)  5 0x00401e90  6 0x0053e4a0
+    //   7 LAB_00517320  8 / 9 / 10 0x00401e90  11 LAB_00437400
+    //   12 FUN_00573860  13 LAB_00573c00  14 FUN_00573eb0
+    // Static init LAB_00573790: ctor FUN_00573840 (the CHARACTER_ID ctor at +0x0c, the Image
+    // ctor at +0x210, then the IntroFocus vptr), atexit LAB_005737b0 -> dtor FUN_005737c0 (the
+    // Image dtor on +0x210 only). Both are the compiler-generated special members of this struct.
+    struct CIntroFocus : public IEnvironment  // retail: IntroFocus
+    {
+        MenuNavState m_Nav;
+
+        // Slots 0 and 3 (0x0043d8f0).
+        bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override
+        {
+            (void)a;
+            (void)message;
+            (void)b;
+            (void)c;
+            return false;
+        }
+
+        // Slots 1, 2 and 4 (0x004b50e0).
+        bool Slot01(unsigned a, unsigned b, unsigned c) override
+        {
+            (void)a;
+            (void)b;
+            (void)c;
+            return false;
+        }
+
+        bool OnMouseMove(unsigned a, unsigned b, unsigned long packed) override
+        {
+            (void)a;
+            (void)b;
+            (void)packed;
+            return false;
+        }
+
+        bool OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed) override
+        {
+            (void)a;
+            (void)message;
+            (void)b;
+            (void)packed;
+            return false;
+        }
+
+        bool Slot04(unsigned a, unsigned b, unsigned c) override
+        {
+            (void)a;
+            (void)b;
+            (void)c;
+            return false;
+        }
+
+        // Slot 5 (0x00401e90).
+        void Slot05() override
+        {
+        }
+
+        // Slot 6 (0x0053e4a0).
+        void Slot06(unsigned a) override
+        {
+            (void)a;
+        }
+
+        // Slot 7 (LAB_00517320) -- the environment type FUN_005b0880 and FUN_005b2a30 case 3
+        // test for.
+        int GetEnvironmentType() override
+        {
+            return ENVIRONMENT_INTRO;
+        }
+
+        // Slot 8 (0x00401e90).
+        void PreInit() override
+        {
+        }
+
+        // Slot 9 (0x00401e90).
+        void Shutdown() override
+        {
+        }
+
+        // Slot 10 (0x00401e90).
+        void Slot10() override
+        {
+        }
+
+        // Slot 11 is LAB_00437400, the same body as the GF state's: FUN_00558d60(Width, Height),
+        // which reads neither argument.
+        void Resize(int width, int height) override
+        {
+            (void)width;
+            (void)height;
+            ResetGameflowRoomLetterbox();
+        }
+
+        bool Init(int param) override
+        {
+            // FUN_00573860 (RET 4). Param is not read.
+            (void)param;
+            ShutdownServerConnection();      // FUN_005a8260
+            ResetMissionOfferAnswerRetail(); // FUN_004c55b0
+            g_LoginMgr.Reset();              // FUN_005a9300
+            m_Nav.m_HasCharacterPick = 0;
+            m_Nav.m_PrevState = 0;
+
+            // Latch DAT_0067c1fc = request DAT_0067c200, request = 0.
+            MenuNavConsumeIntroModeRequest();
+            int const latch = MenuNavGetIntroModeLatch();
+            if (latch == 2 || latch == 4)
+            {
+                m_Nav.m_CurrentState = MENU_STATE_RETURN_FROM_GAME; // back from the game: EnterState case 19
+            }
+            else if (latch == 3)
+            {
+                m_Nav.m_CurrentState = MENU_STATE_SERVER_SELECT; // PageServerSelect
+            }
+            else
+            {
+                // 0 / 1 start at the column; any other latch keeps m_CurrentState. Both start
+                // the single-player session (FUN_005739c0); failure -> state 13 (quit).
+                if (latch == 0 || latch == 1)
+                    m_Nav.m_CurrentState = MENU_STATE_MAIN_MENU;
+                if (!m_Nav.StartSinglePlayer())
+                    m_Nav.m_CurrentState = MENU_STATE_QUIT;
+            }
+
+            // Image slot 1 on DAT_0067bf4c; the result is not read.
+            m_Nav.m_ActivePage = nullptr;
+            m_Nav.m_LogoImage.Load(GetIntroConfigState()->logo.text);
+
+            // With drawScripts (DAT_00614a9c) and latch != 4, the intro base is entered.
+            // LocationController+0x5a is set before any base work, so LoadLocationBase returns
+            // before server synchronization or looking up the player's as-yet-unset system id.
+            if (!GetIntroConfigState()->drawScripts || latch == 4)
+                return true;
+
+            // DAT_0067bf40 is intro.ini's pick.
+            int const pick = GetIntroConfigState()->introBasePick;
+            SetClientLocationNoServerNotify(true); // DAT_00668762 = 1
+            char const* baseNickname = "Intro1_Base";
+            if (pick == 1)
+                baseNickname = "Intro2_Base";
+            else if (pick == 2)
+                baseNickname = "Intro3_Base";
+            unsigned const baseID = Universe::GetBaseID(baseNickname);
+
+            MouseSetCursor("Arrow", true);   // FUN_0041dde0
+            SetClientMouseCursorDrawFlag(1); // FUN_0041dda0
+            m_Nav.m_LoadingScreenSettled = 0;
+            m_Nav.m_ScriptTimeRemainder = 0.0f;
+            SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);           // FUN_00428030
+            SetFadeImmediate(1.0f);          // FUN_00412070
+            // FUN_00412050(0, (float)(1.0 / DAT_0061650c)).
+            SetFadeTarget(0.0f,
+                          static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
+            // FUN_004564d0 on DAT_0066d2d0 -- the Gf script manager takes id 0xf.
+            g_GFScriptManager.RegisterEvents();
+            m_Nav.m_ScriptTimeRemainder = 0.0f;
+            ResetClientLocationController(); // FUN_00439200 on DAT_00668708
+            EnterClientLocationBase(baseID); // FUN_0043b290
+            NavBarDestroy();                 // FUN_00442130
+            return true;
+        }
+
+        void Destroy() override
+        {
+            // FUN_00573c00.
+            MenuEnterStateReleaseActivePage(&m_Nav); // +0x228 slot 10, +0x228 = 0
+            // TypeSelect::Destroy (FUN_00566ab0) inlined.
+            GetTypeSelect().Destroy();
+            // PageCharacterSelect's slot 10 (FUN_00567290) inlined on DAT_0067b180.
+            GetPageCharacterSelect().Destroy();
+            // PageCharacterSelectSingle's slot 10 (LAB_0056b240) inlined on DAT_0067ae10 (its
+            // child walk copies the class name with FUN_00575450, the constructor form of
+            // LAB_0056b240's FUN_00420750).
+            GetPageCharacterSelectSingle().Destroy();
+            GetPageCharacterCreate().Destroy(); // FUN_005602f0 on DAT_0067a890
+            GetPageServerSelect().Destroy();  // FUN_0056d8f0 on DAT_0067ab20
+            GetPageAccountSelect().Destroy(); // FUN_005727b0 on DAT_0067aa10
+            GetPageOptions().Destroy(); // FUN_00591de0 on DAT_0067a7d0
+            // FUN_005650d0 inlined on the logo Image -- its BigImage (+0x224) released (slot 2)
+            // and cleared.
+            m_Nav.m_LogoImage.Release();
+        }
+
+        int Update(float deltaSeconds) override
+        {
+            // FUN_00573eb0 -- the whole IntroFocus frame, the scene step and the draw included.
+            // The column's mouse input arrives through the Win3D manager (FUN_0059d140 /
+            // FUN_0059e080), not through this slot.
+            return m_Nav.Update(deltaSeconds);
+        }
+    };
+
+    // DAT_0067a598. The retail IntroFocus offsets hold on the 32-bit build.
+    CIntroFocus g_IntroFocus;
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_CurrentState) == 0x04,
+                  "CIntroFocus +0x04 current state");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_PrevState) == 0x08,
+                  "CIntroFocus +0x08 previous state");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_CharacterID) == 0x0c,
+                  "CIntroFocus +0x0c CharacterID");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_HasCharacterPick) == 0x20c,
+                  "CIntroFocus +0x20c");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_LogoImage) == 0x210,
+                  "CIntroFocus +0x210 logo Image");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_ActivePage) == 0x228,
+                  "CIntroFocus +0x228 active page");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_LoadingScreenSettled) == 0x22c,
+                  "CIntroFocus +0x22c");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_FromMultiplayer) == 0x22d,
+                  "CIntroFocus +0x22d");
+    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_ScriptTimeRemainder) == 0x230,
+                  "CIntroFocus +0x230");
+}
+
+IEnvironment* GetIntroFocusState()
+{
+    // FUN_00575430.
+    return &g_IntroFocus;
 }
 
 int MenuNavGetIntroModeLatch()

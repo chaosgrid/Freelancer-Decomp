@@ -14,17 +14,18 @@
 // client state. One static instance, DAT_0067a598 (static init LAB_00573790 -> ctor
 // FUN_00573840, atexit LAB_005737b0 -> dtor FUN_005737c0). Methods:
 //   slot 7  FUN_00517320 -- returns 2 (the environment type FUN_005b0880 tests)
-//   slot 12 FUN_00573860 -- Init (RET 4), ClientState.cpp
-//   slot 13 FUN_00573c00 -- Exit, ClientState.cpp
+//   slot 12 FUN_00573860 -- Init (RET 4), MenuNavState.cpp
+//   slot 13 FUN_00573c00 -- Exit, MenuNavState.cpp
 //   slot 14 FUN_00573eb0 -- Update (RET 4): MenuNavState::Update
 //   FUN_005743a0 -- EnterState (19-entry jump table over state - 1): MenuNavState::EnterState
 //   FUN_005739c0 -- start the single-player session (Init and EnterState case 1)
 //
 // MenuNavState is the object after its vftable pointer; each comment gives the retail offset
-// from the object start (ClientState.cpp static_asserts them through struct IntroFocus).
+// from the object start (MenuNavState.cpp static_asserts them through struct CIntroFocus).
 
 class CWinControl;
 struct CWin3D;
+struct IEnvironment;
 
 // The IntroFocus states (MenuNavState::m_CurrentState, MenuNavState::EnterState's cases). The pages'
 // Result fields and the main-menu column's button commands are values of the same set.
@@ -93,3 +94,6 @@ void MenuNavConsumeIntroModeRequest(); // latch = request; request = 0
 // The TypeSelect column (EnterState case 1) gets its input from the Win3D manager as in retail.
 
 void MenuEnterStateReleaseActivePage(MenuNavState* nav);
+
+// FUN_00575430 -- the IntroFocus singleton DAT_0067a598.
+IEnvironment* GetIntroFocusState();

@@ -3,7 +3,7 @@
 // of WinMain.
 //
 // The render manager state is in RenderMgr.h, the frame timer in FrameTimer.h. The definitions
-// are in Window.cpp, Config.cpp, EngineInit.cpp and Main.cpp.
+// are in Window.cpp, RenderMgr.cpp, Config.cpp, EngineInit.cpp and Main.cpp.
 //
 // Retail: freelancer.exe, the BSS and .data recovered from WinMain.
 

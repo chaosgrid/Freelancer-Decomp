@@ -9,7 +9,7 @@
 #include "NeuroNet/Missions/BestPath.h"              // BestPathGetWaypointCount, g_BestPaths
 #include "Core/Player.h" // SetPlayerBaseIDRetail, GetPlayerStarSystemIDRetail
 #include "NeuroNet/Chat/ChatInit.h"              // ChatIsInputOpen
-#include "Core/FrameTick.h"
+#include "Core/RenderMgr.h"   // the frame bracket
 #include "GameFlow/GF.h"               // DAT_00668780 / DAT_00668781 / DAT_00668784
 #include "Common/Mouse.h"          // MouseSetCursor, SetClientMouseCursorDrawFlag
 #include "LoadingScreen.h"         // LoadingScreenReset

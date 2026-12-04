@@ -254,9 +254,9 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 | Key | IDS | Applied by / meaning |
 |---|---|---|
 | `mouse_speed` | 0x5dd | Clamped to `0 ... 1`, mouse speed factor `v * 1.75 + 0.25` ([Mouse.cpp:1208](../../src/Freelancer/Client/Common/Mouse.cpp#L1208)) |
-| `gamma_ramp` | 0x534 | Values `>= 0`: render gamma = `v + 1.0`; negative values do nothing ([EngineInit.cpp:456](../../src/Freelancer/Client/Core/EngineInit.cpp#L456)) |
-| `DitherControl` | 0x67f | Dithering on when `v >= 0.3` ([EngineInit.cpp:465](../../src/Freelancer/Client/Core/EngineInit.cpp#L465)) |
-| `MipFilterControlCallback` | – | Sets the mip-filter flag to 1 whatever the value ([EngineInit.cpp:473](../../src/Freelancer/Client/Core/EngineInit.cpp#L473)) |
+| `gamma_ramp` | 0x534 | Values `>= 0`: render gamma = `v + 1.0`; negative values do nothing ([RenderMgr.cpp:456](../../src/Freelancer/Client/Core/RenderMgr.cpp#L456)) |
+| `DitherControl` | 0x67f | Dithering on when `v >= 0.3` ([RenderMgr.cpp:465](../../src/Freelancer/Client/Core/RenderMgr.cpp#L465)) |
+| `MipFilterControlCallback` | – | Sets the mip-filter flag to 1 whatever the value ([RenderMgr.cpp:473](../../src/Freelancer/Client/Core/RenderMgr.cpp#L473)) |
 | `TurnSensitivity` | 0x614 | Passed to the player ship's behaviour manager (`set_turn_sensitivity`) ([PerfOptions.cpp:172](../../src/Freelancer/Client/Core/PerfOptions.cpp#L172)) |
 | `generic_effect_perf` | 0x5cb | Stored as `1.0 - v`; effect types whose `priority` is `>=` this level are drawn (see `[EffectType]` in [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod)) |
 | `Nebula` | 0x57d | Global nebula detail (`NebulaApplyGlobalDetail`, [NebulaEffect.cpp](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp)) |

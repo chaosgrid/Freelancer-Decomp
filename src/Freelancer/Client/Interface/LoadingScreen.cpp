@@ -5,8 +5,8 @@
 
 #include "LoadingScreen.h"
 
-#include "Core/FrameTick.h"   // BeginClientRenderFrame / EndClientRenderScene / Present...
-#include "Core/RenderMgr.h"           // RenderMgrFrameReady
+#include "Core/FrameTick.h"   // TickMaterialAnimationPlayback
+#include "Core/RenderMgr.h"   // RenderMgrFrameReadyToDraw, the frame bracket
 #include "Common/Fonts/IDsStrings.h"         // GetIDsStringWWithRawFallback
 #include "Interface/Pages/Image.h"
 #include "Interface/Controls/NNStaticControl.h"

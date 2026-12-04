@@ -1,8 +1,11 @@
 // The render manager's state and calls: the game window and its layout, the surface size and
 // mode, the device buffers and their shutdown, the gamma, dither and mip-filter options, the window
-// procedure, and the activation and frame-ready tests WinMain and the render frame share.
+// procedure, the activation and frame-ready tests WinMain and the render frame share, and the
+// render frame bracket.
 //
-// The definitions are in Window.cpp and EngineInit.cpp.
+// The definitions are in RenderMgr.cpp; the window procedure, ClientPresentAllowed,
+// ClientAppIsActive, ClientAppDrawsFrames, ClientNoteEngineReady and RequestClientQuitDialog are
+// in Window.cpp.
 //
 // Retail: freelancer.exe, Client\cmn\RenderMgr.cpp and the WinMain window flags beside it.
 
@@ -47,6 +50,8 @@ void ApplyGammaRampOption(float value);         // LAB_004244e0
 void ApplyDitherControlOption(float value);     // LAB_00424630
 void ApplyMipFilterControlOption(float value);  // LAB_004246d0
 
+// FUN_004247a0 -- start the DALib pipeline (Startup(nullptr) >= 0); false without one.
+bool StartupRenderPipeline();
 // FUN_004247c0 -- release the render device. With bRestoreWindowedMode (the fatal-error and
 // crash paths) a fullscreen session is first switched back to a windowed surface.
 void ShutdownRenderMgr(bool restoreWindowedMode);
@@ -57,6 +62,10 @@ bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySetti
 // 32/24/16, then the options object itself, then a 640x480 window. Callers: InitializeEngine
 // (EngineInit.cpp) and NN_Preferences::TryApplyVideoMode.
 bool SetRenderModeWithFallback(HWND hwnd, const DisplaySettings* mode);
+// FUN_00424dd0 (cdecl) -- InitializeEngine's first mode: a ladder of three sizes and formats
+// from Mode (or, without a size, from the adapter's video memory), each tried until one
+// creates the buffers.
+bool SelectInitialRenderMode(HWND hwnd, const DisplaySettings* mode, char fullscreen);
 LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
 // DAT_00615ba8 — WinMain only presents a frame while this is set. WM_ACTIVATEAPP
@@ -78,3 +87,16 @@ bool RenderMgrFrameReadyToDraw();
 void ClientNoteEngineReady();
 // FUN_00471f30(0) — raise NN_Exit (NNExit.h NNExitOpen).
 void RequestClientQuitDialog();
+
+// The render-frame bracket for the modal loops outside TickClientFrame (the NN dialogs'
+// FUN_00473cb0 / FUN_00473e00 / FUN_00473f70 and WaitForServerResponse's multiplayer wait):
+// FUN_00424f30 -- BeginScene (with the device-recovery path); true when the frame began.
+bool BeginClientRenderFrame();
+// FUN_00425080 then FUN_00425140 -- EndScene and present, back to back, as the modal loops and
+// the menu frame issue them (only when FUN_00424f30 returned true).
+void EndClientRenderFrame();
+
+// The two halves on their own, for the space frame LAB_0054b000, which runs FUN_00541510,
+// FUN_00541580, FUN_0054a940 and the camera-mode checks between them.
+void EndClientRenderScene();      // FUN_00425080
+void PresentClientRenderFrame();  // FUN_00425140

@@ -738,6 +738,9 @@
     <ClCompile Include="Client\Core\Window.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Core\RenderMgr.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Core\MessagePump.cpp">
       <Filter>Core</Filter>
     </ClCompile>

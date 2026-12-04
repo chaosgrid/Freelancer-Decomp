@@ -10,7 +10,7 @@
 //   GF               vftable 0x005cae24, COL 0x005e8734 (.?AUGF@@)              GF.cpp
 //   SpaceApp         vftable 0x005e0554, COL 0x005ef678 (.?AVSpaceApp@@)        SpaceApp.h
 //                    (plus Event::Handler at +4, vftable 0x005e0548, COL 0x005ef6e0)
-//   IntroFocus       vftable 0x005e3034, COL 0x005f04a0 (.?AUIntroFocus@@)      ClientState.cpp
+//   IntroFocus       vftable 0x005e3034, COL 0x005f04a0 (.?AUIntroFocus@@)      MenuNavState.cpp
 //   MissionBriefing  vftable 0x005cb094, COL 0x005e88d4 (.?AUMissionBriefing@@) MissionBriefing.cpp
 // A scan of every COL in the image finds no other class with either base, and neither base has
 // a vftable of its own in the exe (their constructors are elided: IntroFocus's ctor FUN_00573840

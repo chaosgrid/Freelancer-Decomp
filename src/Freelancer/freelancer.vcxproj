@@ -306,6 +306,7 @@
     <ClInclude Include="Client\Space\Environment\SolarWorld.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Client\Interface\Pages\MenuNavState.cpp" />
     <ClCompile Include="Client\Core\ClientState.cpp" />
     <ClCompile Include="Client\Common\Audio\Voice.cpp" />
     <ClCompile Include="Client\Common\Audio\SoundConfig.cpp" />
@@ -359,7 +360,6 @@
     <ClCompile Include="Client\Common\Fonts\FontString.cpp" />
     <ClCompile Include="Client\Common\Fonts\FontImp.cpp" />
     <ClCompile Include="Client\Common\Fonts\FontAtlas.cpp" />
-    <ClCompile Include="Client\Interface\Pages\MenuNavState.cpp" />
     <ClCompile Include="Client\Interface\UIPage\UITextMsgButton.cpp" />
     <ClCompile Include="Client\Interface\UIPage\UITextEdit.cpp" />
     <ClCompile Include="Client\Interface\UIPage\UIWinDeform.cpp" />
@@ -536,6 +536,7 @@
     <ClCompile Include="Client\Space\IClientS.cpp" />
     <ClCompile Include="Client\Core\Main.cpp" />
     <ClCompile Include="Client\Core\Window.cpp" />
+    <ClCompile Include="Client\Core\RenderMgr.cpp" />
     <ClCompile Include="Client\Core\MessagePump.cpp" />
     <ClCompile Include="Client\Core\EngineInit.cpp" />
     <ClCompile Include="Client\Interface\UISounds.cpp" />

@@ -5,7 +5,7 @@
 
 #include "ConnectHandshake.h"
 
-#include "Core/FrameTick.h"    // BeginClientRenderFrame / EndClientRenderFrame
+#include "Core/RenderMgr.h"    // BeginClientRenderFrame / EndClientRenderFrame
 #include "Server/Pub.h"
 #include "Server/IServer.h"    // IServer
 #include "SDK/DPlay8Min.h"           // DPNERR_INVALIDPASSWORD, DPNERR_SESSIONFULL

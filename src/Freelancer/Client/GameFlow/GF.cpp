@@ -10,7 +10,8 @@
 #include "NeuroNet/Chat/ChatInit.h"              // ChatShowMsgWin (FUN_0046a4a0)
 #include "Core/Player.h" // GetPlayerBaseIDRetail / SetPlayerBaseIDRetail / ...
 #include "Common/CliArch.h"          // Archetype::ReleaseMaterialEntrySlot (FUN_0041b030)
-#include "Core/FrameTick.h"      // FUN_00424f30 / FUN_00425080 / FUN_00425140, FUN_0041b2e0
+#include "Core/FrameTick.h"      // FUN_0041b2e0
+#include "Core/RenderMgr.h"      // FUN_00424f30 / FUN_00425080 / FUN_00425140
 #include "Core/ClientState.h"
 #include "Interface/EventHandler.h"
 #include "Common/Graphics/FadeToBlack.h"

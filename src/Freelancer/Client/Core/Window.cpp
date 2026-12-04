@@ -1,10 +1,11 @@
-// The game window and the render manager's window state: window creation and layout for a
-// windowed or full-screen surface, the main window procedure, and the definitions of the
-// display and client global objects.
+// The main window procedure with the activation and quit-dialog state it keeps, and the
+// definitions of the display and client global objects.
 //
-// The globals are declared in Core/Globals.h, the render manager state in Core/RenderMgr.h.
+// The globals are declared in Core/Globals.h, the window procedure and the activation tests in
+// Core/RenderMgr.h; the window itself is created and laid out by Core/RenderMgr.cpp.
 //
-// Retail: freelancer.exe, Client\cmn\RenderMgr.cpp (the window code).
+// Retail: freelancer.exe, Client\main.cpp (the window procedure LAB_005b2570), with the
+// activation latch of Client\cmn\RenderMgr.cpp (FUN_00424c60).
 
 #include "Globals.h"
 #include "RenderMgr.h"
@@ -22,90 +23,6 @@
 
 DisplaySettings g_Display = {};
 ClientGlobals g_Client = {};
-
-// RenderMgr.cpp state (retail .data/.bss next to the functions below).
-HWND g_RenderMgrWindow = nullptr;          // DAT_006679f4, written by FUN_004246e0
-unsigned g_RenderSurfaceWidth = 0x280;     // DAT_00610850 (initialised .data)
-unsigned g_RenderSurfaceHeight = 0x1e0;    // DAT_00610854 (initialised .data)
-bool g_RenderSurfaceFullscreen = false;   // DAT_006679f0
-bool g_RenderMgrShuttingDown = false;     // DAT_006679f9, FUN_004247c0's re-entry latch
-bool g_RenderPostCreate = true;           // DAT_00610864 (initialised .data 01h)
-bool g_RenderFrameBegun = false;          // DAT_006679f8 (.data, no initialiser)
-
-// FUN_004246e0, cdecl(ClassName, Display, Title). A zero width or height in the options object
-// is replaced by 640/480 locally only -- retail never writes it back. The window handle is also
-// stored in RenderMgr's DAT_006679f4.
-HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title)
-{
-    const HINSTANCE instance = GetModuleHandleA(nullptr);
-    int width = display->m_Width;
-    if (width == 0)
-        width = 0x280;
-    int height = display->m_Height;
-    if (height == 0)
-        height = 0x1e0;
-
-    int x = 0;
-    int y = 0;
-    if (display->m_Fullscreen == 0)
-    {
-        RECT rc = {0, 0, width, height};
-        x = CW_USEDEFAULT;
-        y = CW_USEDEFAULT;
-        if (AdjustWindowRect(&rc, 0x2CA0000, FALSE))
-            width = rc.right - rc.left;
-        // The height is taken from the rect whether or not the call succeeded.
-        height = rc.bottom - rc.top;
-    }
-
-    g_RenderMgrWindow = CreateWindowExA(0, className, title, 0x2CA0000, x, y, width, height,
-                                        nullptr, nullptr, instance, nullptr);
-    return g_RenderMgrWindow;
-}
-
-// FUN_00424870, cdecl(hwnd, fullscreen, width, height): records the
-// surface size and mode, then restyles and resizes the window for it.
-void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned height)
-{
-    g_RenderSurfaceWidth = width;
-    g_RenderSurfaceHeight = height;
-    g_RenderSurfaceFullscreen = fullscreen;
-
-    if (fullscreen)
-    {
-        // Never smaller than the desktop (unsigned compares).
-        RECT desktop;
-        GetWindowRect(GetDesktopWindow(), &desktop);
-        if (width < (unsigned)desktop.right)
-            width = (unsigned)desktop.right;
-        if (height < (unsigned)desktop.bottom)
-            height = (unsigned)desktop.bottom;
-
-        SetWindowLongA(hwnd, GWL_STYLE, (LONG)0x80000000); // WS_POPUP
-        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, 0x27);
-        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, (int)width, (int)height,
-                     0x100);
-        ShowWindow(hwnd, SW_SHOWNORMAL);
-        return;
-    }
-
-    SetWindowLongA(hwnd, GWL_STYLE, 0x2ca0000);
-    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, 0x27);
-    RECT frame;
-    frame.left = 0;
-    frame.top = 0;
-    frame.right = (LONG)width;
-    frame.bottom = (LONG)height;
-    // Argument evaluation order as retail: ex-style, menu, style.
-    const DWORD exStyle = (DWORD)GetWindowLongA(hwnd, GWL_EXSTYLE);
-    const BOOL menu = GetMenu(hwnd) != nullptr ? TRUE : FALSE;
-    const DWORD style = (DWORD)GetWindowLongA(hwnd, GWL_STYLE);
-    AdjustWindowRectEx(&frame, style, menu, exStyle);
-    SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, frame.right - frame.left, frame.bottom - frame.top,
-                 0x102);
-    ShowWindow(hwnd, g_RenderMgrShuttingDown ? SW_HIDE : SW_SHOWNORMAL);
-    InvalidateRect(nullptr, nullptr, TRUE);
-}
 
 namespace
 {
@@ -203,18 +120,6 @@ bool ClientAppDrawsFrames()
 {
     // Port-only: DAT_00610865, or the run_when_inactive drawing (g_DrawWhenInactive).
     return g_AppActive || g_DrawWhenInactive;
-}
-
-// FUN_00424cb0.
-bool RenderMgrFrameReady()
-{
-    return g_AppActive && g_RenderPostCreate && g_RenderFrameBegun;
-}
-
-bool RenderMgrFrameReadyToDraw()
-{
-    // Port-only: FUN_00424cb0 with ClientAppDrawsFrames in place of DAT_00610865.
-    return ClientAppDrawsFrames() && g_RenderPostCreate && g_RenderFrameBegun;
 }
 
 void ClientNoteEngineReady()
