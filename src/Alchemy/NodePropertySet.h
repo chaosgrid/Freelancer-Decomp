@@ -176,7 +176,7 @@ namespace AlchemyImpl
         unsigned long DACOM_API Release() override;
 
         // The base set's bodies (inner 0x0624f8d8; the FxNode outer 0x0624f980 has copies
-        // at 0x06240450..0x06240800). See GenericFXObjectBase.cpp.
+        // at 0x06240450..0x06240800). See NodePropertySet.cpp.
         Genresult DACOM_API SetInstanceName(const char* text) override;
         Genresult DACOM_API GetInstanceName(const char** out) override;
         Genresult DACOM_API GetInstanceNameHash(unsigned long* out) override;

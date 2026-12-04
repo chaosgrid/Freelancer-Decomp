@@ -629,7 +629,7 @@ void FlmAssignInterfaceRaw(void** slot, IDAComponent* newIface);
 // Sub-block setters take the new type and a pointer to the untagged payload.
 void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const void* valuePtr);
 
-// The retail material binds hold the QI reference in an EH-unwound smart
+// The retail material binds and teardowns hold the QI reference in an EH-unwound smart
 // pointer. Own the out-param before QI so an exception also releases it.
 struct ScopedComponentReference
 {
@@ -657,16 +657,3 @@ bool MeshSelectAndAdvanceCursor(IMesh* mesh, unsigned long* cursor);
 // Each accepted edge emits two vertices in 066fb540, twelve in 066fc150.
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                        IMesh* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2);
-
-struct ShadowBatchedReference
-{
-    void* object = nullptr;
-    ~ShadowBatchedReference() noexcept(false)
-    {
-        if (object != nullptr)
-        {
-            (static_cast<IDAComponent*>(object))->Release();
-            object = nullptr;
-        }
-    }
-};

@@ -872,8 +872,6 @@ unsigned char FlmWireColorByte(float component)
     return (unsigned char)(long long)(component * FLM_WIRE_COLOR_SCALE);
 }
 
-// LAB_066fb090 / LAB_066fbd20: construction guard precedes construction;
-// m_Type0 independently gates the mutable defaults on every invocation.
 void* FlmWireColorDescBase(bool wire2)
 {
     FlmWireParameterState& state = wire2 ? g_FlmWire2Parameters : g_FlmWireParameters;
@@ -913,8 +911,6 @@ void* FlmWireColorDescBase(bool wire2)
     return &entry;
 }
 
-// Both listings: select current group, retry zero on any nonzero result.
-// The caller owns the QI pointer before the call, including negative QI outputs.
 bool MeshSelectAndAdvanceCursor(IMesh* mesh, unsigned long* cursor)
 {
     if (mesh->OpenFaceGroup((int)(*cursor), MESH_OPEN_READ) != 0)
@@ -927,8 +923,6 @@ bool MeshSelectAndAdvanceCursor(IMesh* mesh, unsigned long* cursor)
     return true;
 }
 
-// Slot18 is a status, only -8 has a special branch. Count comes from Slot24(80).
-// Each accepted edge emits two vertices in 066fb540, twelve in 066fc150.
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                        IMesh* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2)
 {
@@ -1078,7 +1072,7 @@ Genresult DACOM_API CBackdropMaterial::Bind(MaterialSubmitContext* context)
     MaterialSubmitContext* submit = context;
     if (submit->replacedMaterial == nullptr)
         return (Genresult)(-1);
-    ShadowBatchedReference batched;
+    ScopedComponentReference batched;
     if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
         (static_cast<IBatchedMaterial*>(batched.object))->Bind(context);
     else
@@ -1090,7 +1084,7 @@ Genresult CBackdropMaterial::TeardownBackdrop(MaterialSubmitContext* context)
 {
     // FUN_066f2e30 has no Context/Candidate null checks.
     MaterialSubmitContext* submit = context;
-    ShadowBatchedReference batched;
+    ScopedComponentReference batched;
     if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
         return (static_cast<IBatchedMaterial*>(batched.object))->Teardown(context);
     return submit->replacedMaterial->Teardown(context);
@@ -1118,7 +1112,7 @@ Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsign
     depthFunction.m_Active = true;
     Genresult result;
     {
-        ShadowBatchedReference batched;
+        ScopedComponentReference batched;
         if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
             result = (static_cast<IBatchedMaterial*>(batched.object))->Submit(context, prim, start,
                 count, ibStart, indexSpan, flags);
@@ -2042,7 +2036,7 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext* context)
     submit->replacedMaterial->GetPassCount(&layerCount);
     if ((unsigned long)(layerCount) != m_ShadowLayerCount)
         m_ShadowLayerCount = (unsigned long)(layerCount);
-    ShadowBatchedReference batched;
+    ScopedComponentReference batched;
     if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
         (static_cast<IBatchedMaterial*>(batched.object))->Bind(context);
     else
@@ -2073,7 +2067,7 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
     Genresult result = (Genresult)(-1);
     if (submit != nullptr && submit->replacedMaterial != nullptr)
     {
-        ShadowBatchedReference batched;
+        ScopedComponentReference batched;
         if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
             result = (static_cast<IBatchedMaterial*>(batched.object))->Submit(context, prim, start,
                 count, ibStart, indexSpan, flags);
@@ -2139,7 +2133,7 @@ Genresult CShadowMaterial::ShadowCandidateDispatch(MaterialSubmitContext* contex
     MaterialSubmitContext* submit = context;
     if (submit->replacedMaterial == nullptr)
         return (Genresult)(-1);
-    ShadowBatchedReference batched;
+    ScopedComponentReference batched;
     if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
         return (static_cast<IBatchedMaterial*>(batched.object))->Teardown(context);
     return submit->replacedMaterial->Teardown(context);

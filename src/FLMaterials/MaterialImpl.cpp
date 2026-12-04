@@ -262,9 +262,6 @@ namespace
     }
 } // namespace
 
-// Typed property values own strings and interfaces according to their current type.
-
-// Release the value resource for its current type, then clear the payload.
 void FlmReleaseTypedValue(unsigned long* slot)
 {
     const unsigned long oldType = slot[0];
@@ -289,7 +286,6 @@ void FlmReleaseTypedValue(unsigned long* slot)
     slot[1] = 0;
 }
 
-// Raw property storage needs its own assignment path, distinct from typed values.
 void FlmAssignStringRaw(void** slot, const unsigned long* value)
 {
     if (*slot != nullptr)
@@ -328,9 +324,6 @@ void FlmAssignInterfaceRaw(void** slot, IDAComponent* newIface)
         old->Release();
 }
 
-// Type-nine properties use descriptor-owned sub-blocks.
-
-// Sub-block setters take the new type and a pointer to the untagged payload.
 void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const void* valuePtr)
 {
     const int oldType = (int)(subBlock[0]);
@@ -374,7 +367,6 @@ void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const v
     }
 }
 
-// Try the direct draw and existing vertex listing before copying vertices.
 Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                           unsigned long prim, unsigned long start, unsigned long count,
                           unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
@@ -1256,7 +1248,7 @@ void CMaterialImpl::TeardownCandidateIgnoringResult(MaterialSubmitContext* conte
     MaterialSubmitContext* submit = context;
     if (submit->replacedMaterial == nullptr)
         return;
-    ShadowBatchedReference batched;
+    ScopedComponentReference batched;
     if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
         (static_cast<IBatchedMaterial*>(batched.object))->Teardown(context);
     else
@@ -1271,7 +1263,7 @@ Genresult CMaterialImpl::SubmitCandidateGeometry(MaterialSubmitContext* context,
 {
     // 066f4220: caller owns the optional candidate checks and material flag.
     MaterialSubmitContext* submit = context;
-    ShadowBatchedReference batched;
+    ScopedComponentReference batched;
     if (submit->replacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.object) >= 0)
         return (static_cast<IBatchedMaterial*>(batched.object))->Submit(context, primType, start,
             count, ibStart, indexSpan, flags);

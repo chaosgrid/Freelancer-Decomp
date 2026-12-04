@@ -46,14 +46,14 @@ namespace
     const char g_FdumpFmt[] = "%s(%d) : %s:General:%s";
 } // namespace
 
-// __FILE__ strings pushed by the retail FDUMP sites (read from rp8.dll .data).
+// __FILE__ strings pushed by the retail FDUMP sites (read from rp8.dll .data): this one and
+// the g_Src* constants of the RP9 sources.
 const char g_SrcRpDx8[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\rp_dx8.cpp";
 
 // Helpers local to this file.
 namespace
 {
-    // __FILE__ strings pushed by the retail FDUMP sites (read from rp8.dll .data).
     const char g_SrcDx8ShaderInl[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_shader_inl.h";
     const char g_SrcDx8IndexBuffer[] =
@@ -425,7 +425,6 @@ namespace
     const DWORD D3D8_SWAP_EFFECT_COPY_VSYNC = 4;
 } // namespace
 
-// D3D8 TSS number -> D3D9 sampler state; false when the state stays a texture-stage state.
 bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out)
 {
     switch (d3D8Type)
@@ -444,9 +443,6 @@ bool Rp9SamplerStateFromTss(unsigned long d3D8Type, D3DSAMPLERSTATETYPE* out)
     }
 }
 
-// IDirect3DDevice8::SetTextureStageState with a D3D8 type number.
-// RP9-GAP: D3D8's D3DTEXF_FLATCUBIC (4) / D3DTEXF_GAUSSIANCUBIC (5) filter values are passed
-// through unchanged; D3D9 has no such filters (4/5 are not D3DTEXF values there).
 HRESULT Rp9SetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3D8Type,
                          DWORD value)
 {
@@ -511,7 +507,6 @@ namespace
     CRp9Factory* g_Factory = nullptr;
 } // namespace
 
-// Retail calls FDUMP unconditionally (no null test).
 void Rp9Fdump(int flags, int line, const char* kind, const char* message,
               const char* file)
 {
@@ -564,9 +559,6 @@ namespace
     }
 } // namespace
 
-// Every failed D3D call in rp_dx8.cpp/dx8_*.h: FUN_06d168f0 (sprintf) of the literal
-// "<name>: %s" with FUN_06d2b964(hr) into a 0x2000-byte stack buffer, then
-// FDUMP(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", <file>, <line>, buffer).
 void FdumpHr(const char* format, HRESULT hr, int line, const char* file)
 {
     char text[0x2000];
@@ -575,7 +567,6 @@ void FdumpHr(const char* format, HRESULT hr, int line, const char* file)
     Rp9Fdump(FDUMP_WARNING, line, "WARNING", text, file);
 }
 
-// dx8_index_buffer.h line 49 (two sites).
 void FdumpIBCreate(HRESULT hr, unsigned int bytes)
 {
     char text[0x2000];
@@ -1602,8 +1593,6 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
     m_LightManager.Flush(device);
 }
 
-// The same release block, inlined for index buffers in destroy_buffers, destroy_ib and
-// resize_ib.
 void ReleaseIBGPU(Rp9IB* wrapper)
 {
     if (wrapper->m_GPU == nullptr)

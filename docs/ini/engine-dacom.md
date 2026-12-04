@@ -43,7 +43,7 @@ Most modules copy the same routine to turn a value into a number (here called th
 3. Otherwise, if the text contains `x` or `X`, it is parsed with `strtoul(text, 0, 16)` (so `0x10` is read as hexadecimal 16).
 4. Otherwise it is parsed with the MSVCRT `atoi` (which wraps modulo 2^32 on overflow and returns 0 for text such as `Light`).
 
-There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L307), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L199), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L341), [TriMesh.cpp](../../src/RendComp/TriMesh.cpp#L42), [AppearancePool.cpp](../../src/Alchemy/AppearancePool.cpp#L471), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L605).
+There is no floating-point syntax: a value such as `1.5` reads as 1. Where a D3D state is float-typed, the value must be given as the raw IEEE-754 bit pattern in hexadecimal (the built-in defaults, e.g. `0x3F800000` for 1.0, are written that way). The sound reverb keys use a separate float parser (section 8.3). Implementations: [RP9.cpp](../../src/RP9/RP9.cpp#L308), [SoundManager.cpp](../../src/SoundManager/SoundManager.cpp#L199), [TextureLibrary.cpp](../../src/Shading/TextureLibrary.cpp#L47), [MaterialBatcher.cpp](../../src/Shading/MaterialBatcher.cpp#L341), [TriMesh.cpp](../../src/RendComp/TriMesh.cpp#L42), [AppearancePool.cpp](../../src/Alchemy/AppearancePool.cpp#L471), [Deformable.cpp](../../src/Deformable2/Deformable.cpp#L605).
 
 ---
 
@@ -91,7 +91,7 @@ Read by `FSystemContainer::LoadSystemComponents` ([SystemContainer.cpp](../../sr
 |---|---|---|---|---|
 | `Name` or `Name = extra` | component name + optional text | none | One system component per line, in order; an absent section means no components. Each name is passed to `CreateInstance` as an aggregate description together with the optional text after `=`. A line that is empty or whose first character is `;` is skipped; the name is cut at the first blank or tab. The result of every line is logged as a notice (`OK` or `FAILED`); a failed component is dropped and the next line is still processed. After the last line all components are initialised (`Initialize`), and a component whose initialisation fails is removed. The line buffer is 256 characters. Names are the component names registered by the loaded libraries and are not validated. | [SystemContainer.cpp](../../src/System/SystemContainer.cpp#L336) |
 
-The component that is created reads the `extra` text. The only component documented here that uses it is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/RP9/RP9.cpp#L869)).
+The component that is created reads the `extra` text. The only component documented here that uses it is the render pipeline `DirectX9` (RP9): `DirectX9 = MySection` makes RP9 read its settings from `[MySection]`; without it the section is `RenderPipeline` ([RP9.cpp](../../src/RP9/RP9.cpp#L819)).
 
 Component names used in the files shipped with the game and in `bin/DACOM.INI` (the retail files name the Direct3D 8 pipeline `DirectX8`, the port's RP9 registers `DirectX9`): `DirectX9`, `TextureLibrary`, `MaterialLibrary`, `MaterialBatcher`, `SoundManager`, `SoundStreamer`, `Alchemy`, `VMeshLibrary`, `MaterialAnimation`, `FxRuntime`.
 
@@ -133,23 +133,23 @@ Read by `TriMeshPluginReadProfile` ([TriMesh.cpp](../../src/RendComp/TriMesh.cpp
 
 ## 8. `[RenderPipeline]` (RP9, the Direct3D 9 pipeline)
 
-The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of retail's RP8 (Direct3D 8) pipeline, read in the same order. All keys are read once in `FDirectX9::Startup` ([RP9.cpp](../../src/RP9/RP9.cpp#L2070)) with the retail integer parser (1.1) unless stated. `Pipeline->Startup(nullptr)` is how the client starts it.
+The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of retail's RP8 (Direct3D 8) pipeline, read in the same order. All keys are read once in `FDirectX9::Startup` ([RP9.cpp](../../src/RP9/RP9.cpp#L1964)) with the retail integer parser (1.1) unless stated. `Pipeline->Startup(nullptr)` is how the client starts it.
 
 ### 8.1 Device creation and flags
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Read (up to 127 characters) when the section name differs from the previously started one; the value is **not used afterwards** in the port. | [RP9.cpp](../../src/RP9/RP9.cpp#L2087) |
+| `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | Read (up to 127 characters) when the section name differs from the previously started one; the value is **not used afterwards** in the port. | [RP9.cpp](../../src/RP9/RP9.cpp#L1981) |
 | `DeviceType` | string | `Hardware` | Read like `DeviceId`; **not used afterwards**. | same |
 | `DeviceTypeFallback` | int | 0 | Read like `DeviceId`; **not used afterwards**. | same |
-| `MGSDB` | path | empty | Hardware-quirk database (e.g. `FLConfigDatabase.txt`); up to 127 characters, used as written. An empty value skips the database. The file uses its own syntax, not INI. | [RP9.cpp](../../src/RP9/RP9.cpp#L2098) |
-| `FPU_PRESERVE` | bool | 0 | Non-zero adds `D3DCREATE_FPU_PRESERVE` (0x2). | [RP9.cpp](../../src/RP9/RP9.cpp#L2109) |
+| `MGSDB` | path | empty | Hardware-quirk database (e.g. `FLConfigDatabase.txt`); up to 127 characters, used as written. An empty value skips the database. The file uses its own syntax, not INI. | [RP9.cpp](../../src/RP9/RP9.cpp#L1992) |
+| `FPU_PRESERVE` | bool | 0 | Non-zero adds `D3DCREATE_FPU_PRESERVE` (0x2). | [RP9.cpp](../../src/RP9/RP9.cpp#L2003) |
 | `MULTITHREADED` | bool | 0 | Non-zero adds `D3DCREATE_MULTITHREADED` (0x4). | same |
 | `PUREDEVICE` | bool | 0 | Non-zero adds `D3DCREATE_PUREDEVICE` (0x10). | same |
-| `SOFTWARE_VERTEXPROCESSING` | bool | 0 | Checked first: non-zero selects software vertex processing (0x20). | [RP9.cpp](../../src/RP9/RP9.cpp#L2117) |
+| `SOFTWARE_VERTEXPROCESSING` | bool | 0 | Checked first: non-zero selects software vertex processing (0x20). | [RP9.cpp](../../src/RP9/RP9.cpp#L2011) |
 | `MIXED_VERTEXPROCESSING` | bool | 0 | Checked only if the software key is 0: non-zero selects mixed (0x80). | same |
 | `HARDWARE_VERTEXPROCESSING` | bool | 0 | Read, but **hardware processing (0x40) is chosen whenever neither of the two keys above is non-zero, whatever this key says.** The vertex-processing keys are mutually exclusive in this priority order. | same |
-| `LOCKABLE_BACKBUFFER` | bool | 0 | Allow locking the back buffer. (The retail `DACOM.INI` comment misspells it `LOCAKABLE_BACKBUFFER`; the misspelling is never read.) | [RP9.cpp](../../src/RP9/RP9.cpp#L2133) |
+| `LOCKABLE_BACKBUFFER` | bool | 0 | Allow locking the back buffer. (The retail `DACOM.INI` comment misspells it `LOCAKABLE_BACKBUFFER`; the misspelling is never read.) | [RP9.cpp](../../src/RP9/RP9.cpp#L2027) |
 | `USE_SYSLOCK` | bool | 0 | Take the Windows-wide lock while resources are in use. | same |
 | `HANDLE_SWAPLOSS` | bool | **1** | Handle device loss inside the pipeline. | same |
 
@@ -165,17 +165,17 @@ The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherNam
 | `TEXTURE_ALLOW_DXT` (5) | 0x1 | `BROKEN_FLIP` (13) | 0x0 |
 | `BROKEN_MULTITEXTURE` (6) | 0x1 | `VIEWSPACE_LIGHTS` (7) | 0x1 |
 
-Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L89), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2144). Each value is stored in the pipeline-state slot of that id. When `TEXTURE_ALLOW_8BIT`, `TEXTURE_ALLOW_32BIT` or `TEXTURE_ALLOW_DXT` is 0, the texture-format check rejects 8-bit palettised, 32-bit-per-pixel or DXT formats respectively.
+Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L90), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2039). Each value is stored in the pipeline-state slot of that id. When `TEXTURE_ALLOW_8BIT`, `TEXTURE_ALLOW_32BIT` or `TEXTURE_ALLOW_DXT` is 0, the texture-format check rejects 8-bit palettised, 32-bit-per-pixel or DXT formats respectively.
 
 ### 8.3 Device ability overrides (honoured only when the key is present)
 
-These keys override the capabilities derived from the Direct3D device caps (and from the MGSDB database). Each is read **only if the key exists** in the section; absent keys leave the detected value untouched. The value is a retail integer. Table and ability index: [RP9.cpp](../../src/RP9/RP9.cpp#L107).
+These keys override the capabilities derived from the Direct3D device caps (and from the MGSDB database). Each is read **only if the key exists** in the section; absent keys leave the detected value untouched. The value is a retail integer. Table and ability index: [RP9.cpp](../../src/RP9/RP9.cpp#L108).
 
 `DEVICE_GEOMETRY` (4), `TEXTURE_SQUARE_ONLY` (5), `TEXTURE_MAX_WIDTH` (6), `TEXTURE_MAX_HEIGHT` (7), `TEXTURE_CUBEMAPS` (8), `DEPTH_BIAS` (9), `FOG_VERTEX` (10), `FOG_PIXEL` (11), `FOG_RANGE` (12), `FOG_W` (13), `RASTER_ANTIALIASEDGES` (14), `DEVICE_SUPPORT_LEVEL` (15), `TEXTURE_TRILINEAR` (16), `DEVICE_BAD_MODE` (17), `DEVICE_BAD_4444` (18). Meaning of the numbers beyond "0 = off / non-zero = on or a limit" is not validated.
 
 ### 8.4 Direct3D render states (default applies when absent)
 
-Every name below is read and applied as the initial value of the Direct3D render state of the same name; the value is the raw DWORD handed to the device (no validation; float-typed states take the float's bit pattern in hex). Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L126), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2192). Defaults in parentheses.
+Every name below is read and applied as the initial value of the Direct3D render state of the same name; the value is the raw DWORD handed to the device (no validation; float-typed states take the float's bit pattern in hex). Source: table [RP9.cpp](../../src/RP9/RP9.cpp#L127), read in [RP9.cpp](../../src/RP9/RP9.cpp#L2087). Defaults in parentheses.
 
 `ZENABLE` (0x1), `FILLMODE` (0x3), `SHADEMODE` (0x2), `LINEPATTERN` (0x0), `ZWRITEENABLE` (0x1), `ALPHATESTENABLE` (0x0), `LASTPIXEL` (0x1), `SRCBLEND` (0x2), `DESTBLEND` (0x1), `CULLMODE` (0x1), `ZFUNC` (0x2), `ALPHAREF` (0x0), `ALPHAFUNC` (0x8), `DITHERENABLE` (0x0), `ALPHABLENDENABLE` (0x0), `FOGENABLE` (0x0), `SPECULARENABLE` (0x0), `ZVISIBLE` (0x1), `FOGCOLOR` (0x0), `FOGTABLEMODE` (0x1), `FOGSTART` (0x0), `FOGEND` (0x0), `FOGDENSITY` (0x0), `EDGEANTIALIAS` (0x0), `ZBIAS` (0x0), `RANGEFOGENABLE` (0x0), `STENCILENABLE` (0x0), `STENCILFAIL` (0x1), `STENCILZFAIL` (0x1), `STENCILPASS` (0x1), `STENCILFUNC` (0x8), `STENCILREF` (0xFFFFFFFF), `STENCILMASK` (0xFFFFFFFF), `STENCILWRITEMASK` (0xFFFFFFFF), `TEXTUREFACTOR` (0x0), `WRAP0` to `WRAP7` (0x0), `CLIPPING` (0x1), `LIGHTING` (0x0), `AMBIENT` (0x0), `FOGVERTEXMODE` (0x0), `COLORVERTEX` (0x0), `LOCALVIEWER` (0x0), `NORMALIZENORMALS` (0x0), `DIFFUSEMATERIALSOURCE` (0x1), `SPECULARMATERIALSOURCE` (0x2), `AMBIENTMATERIALSOURCE` (0x2), `EMISSIVEMATERIALSOURCE` (0x0), `VERTEXBLEND` (0x0), `CLIPPLANEENABLE` (0x0), `SOFTWAREVERTEXPROCESSING` (0x0), `POINTSIZE` (0x3F800000), `POINTSIZE_MIN` (0x3F800000), `POINTSPRITEENABLE` (0x0), `POINTSCALEENABLE` (0x0), `POINTSCALE_A` (0x3F800000), `POINTSCALE_B` (0x0), `POINTSCALE_C` (0x0), `MULTISAMPLEANTIALIAS` (0x1), `MULTISAMPLEMASK` (0xFFFFFFFF), `PATCHEDGESTYLE` (0x0), `PATCHSEGMENTS` (0x0), `DEBUGMONITORTOKEN` (0x0), `POINTSIZE_MAX` (0x3F800000), `INDEXEDVERTEXBLENDENABLE` (0x0), `COLORWRITEENABLE` (0xF), `TWEENFACTOR` (0x0), `BLENDOP` (0x1), `POSITIONORDER` (0x1), `NORMALORDER` (0x1).
 
@@ -187,7 +187,7 @@ Notes:
 
 ### 8.5 `[TextureFormatClasses]` (optional)
 
-Read by `FDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/RP9/RP9.cpp#L1428)); the section is optional and not present in the file in `bin\`s. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
+Read by `FDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/RP9/RP9.cpp#L1384)); the section is optional and not present in the file in `bin\`s. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
 
 | Line | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

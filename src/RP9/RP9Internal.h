@@ -618,7 +618,6 @@ public:
 // Helpers of the RP9 sources (RP9.cpp, StateCache.cpp, Texture.cpp, VertexConvert.cpp,
 // Buffers.cpp) that more than one of them uses.
 
-// __FILE__ strings pushed by the retail FDUMP sites (read from rp8.dll .data).
 extern const char g_SrcRpDx8[];
 
 // ---- Direct3D 8 numbering kept by the caches (dx8/include/d3d8types.h) ----

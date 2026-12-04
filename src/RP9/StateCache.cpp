@@ -8,6 +8,7 @@
 #include "Port/BitCast.h"
 #include "X86Math/X86Math.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <map>
@@ -17,7 +18,6 @@
 // Helpers local to this file.
 namespace
 {
-    // __FILE__ string pushed by the retail FDUMP sites (read from rp8.dll .data).
     const char g_SrcStateCache[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\StateCache.cpp";
 

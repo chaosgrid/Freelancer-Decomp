@@ -28,10 +28,9 @@
 // ===========================================================================
 
 // Global types used in Server.dll exports
-struct FmtStr;
 struct CBaseHint; // BaseProperties.h (pub::Player::LoadHint)
 struct AmbientScriptDescription; // BaseProperties.h (pub::GF::AmbientScriptCreate)
-struct CharacterBehaviorDescription; // IObjInspectImpl.h (pub::GF::CharacterBehaviorCreate)
+struct CharacterBehaviorDescription; // ScriptBehavior.h (pub::GF::CharacterBehaviorCreate)
 struct NewsBroadcastDescription; // BaseProperties.h (pub::GF::NewsBroadcastCreate)
 struct MissionVendorOfferDescription; // BaseProperties.h (pub::GF::MissionVendorOfferCreate)
 struct EquipDescVector; // EquipDesc.h (pub::GetLoadout / pub::Player::SetShipAndLoadout)

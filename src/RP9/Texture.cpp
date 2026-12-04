@@ -31,7 +31,6 @@ static_assert(D3DXIFF_DDS == 4 && D3DXIFF_DIB == 6, "D3DXIMAGE_FILEFORMAT ids 0.
 // Helpers local to this file.
 namespace
 {
-    // __FILE__ string pushed by the retail FDUMP sites (read from rp8.dll .data).
     const char g_SrcDx8Texture[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_texture.h";
 

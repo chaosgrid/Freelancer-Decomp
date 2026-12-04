@@ -27,7 +27,7 @@ namespace AlchemyImpl
     // units, so it must be a real constant expression, not an extern const.
     constexpr unsigned long ALE_NAME_MAX = 0x100;
 
-    // Node_ClassName, the first property of every node's set (GenericFXObjectBase.cpp's base table).
+    // Node_ClassName, the first property of every node's set (NodePropertySet.cpp's base table).
     constexpr unsigned long NODE_CLASS_NAME_HASH = 0xF54EF296;
 
     // FUN_062013f0 / LAB_06201330 FDUMP - EXE/alchemy.dll exact bytes.

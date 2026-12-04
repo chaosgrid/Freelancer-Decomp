@@ -232,7 +232,7 @@ namespace AlchemyImpl
     }
 
     // FUN_06244f30 (the frame lookup the draws make) is FXTextureWrapper::LookupFrame
-    // (GenericFXObjectBase.cpp).
+    // (FXTextureWrapper.cpp).
 
     // FUN_06208aa0 (thiscall on a draw context, RET 0x18), 0x06208aa0..0x06208af4:
     //   (u16 count at +4, zero-extended) > [+0x18] (signed JG) -> return (u16)[+0x18], nothing

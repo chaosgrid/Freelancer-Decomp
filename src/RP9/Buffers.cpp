@@ -1,7 +1,8 @@
 // CDirectX9's vertex and index buffers: the pooled dynamic vertex buffers and the IB and
 // VB slots (create, destroy, resize, copy, lock, select).
 //
-// Retail: rp8.dll, Src\RenderPipeline\DX8\dx8_index_buffer.h and dx8_vertex_buffer.h.
+// Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp, dx8_index_buffer.h and
+// dx8_vertex_buffer.h.
 
 #include "RP9Internal.h"
 
@@ -14,7 +15,6 @@
 // Helpers local to this file.
 namespace
 {
-    // __FILE__ string pushed by the retail FDUMP sites (read from rp8.dll .data).
     const char g_SrcDx8VertexBuffer[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RenderPipeline\\DX8\\dx8_vertex_buffer.h";
 

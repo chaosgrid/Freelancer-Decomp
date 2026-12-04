@@ -1,6 +1,6 @@
-// HardpointInfo, the hardpoint record of an engine instance, FindHardpoint and its object and
-// parent space variants, HardpointToWorld, and HardpointSummary, the enumeration of all the
-// hardpoints of an instance.
+// The hardpoint lookups of an engine instance: FindHardpoint and its object and parent space
+// variants, HardpointToWorld, and HardpointSummary, the enumeration of all the hardpoints of an
+// instance. The record they fill, HardpointInfo, is in EngBase/HardpointInfo.h.
 //
 // Implemented in Objects/Hierarchy.cpp.
 //
