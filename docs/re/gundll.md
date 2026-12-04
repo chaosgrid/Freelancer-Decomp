@@ -61,14 +61,14 @@ One source file per part of the original, in the original's address order. The r
 | `GunDllMain.cpp`, `gundll.def` | `DllMain`, the exports | `0x10001000..0x1000117f` |
 | `GunClassFactory.*` | class factory and class table | `0x10001180..0x100012bf`, `0x10050040` |
 | `GunConnection.*` | `CGunConnection` (0x9c bytes, nine base vtables in the original's order): creation, `QueryInterface`, reference count, the `IGunConnection` methods, the internal sink of the event queue, sending, the field encryption, the handshake | `0x10001560..0x10001d1f`, `0x10002880..0x10002ba4`, `0x10006e90..0x1000746d`, `0x10008070..0x100080c4` |
-| `GunHost.*` | the `IGunHost` methods, the host tables, the HostData difference and its flush | `0x10004790..0x1000601f`, `0x1001b800..0x1001c17f` |
+| `GunHost.cpp` | the `IGunHost` methods, the host tables, the HostData difference and its flush | `0x10004790..0x1000601f`, `0x1001b800..0x1001c17f` |
 | `GunBrowser.cpp` | the `IGunBrowser` methods | `0x10006bc0..0x10006e3c` |
 | `GunUnused.cpp` | the HTTP, account, chat, friends and row helper interfaces | `0x10002bb0`, `0x100030f0..0x1000478f`, `0x10006e40..0x10006e7f` |
 | `Crypto.*` | `CCryptContext`, `CCryptKey` (CryptoAPI wrappers) | `0x10007470..0x1000806f` |
 | `GunMemory.*`, `Text.*` | operator new and delete, heap blocks, pools, blobs; string copies, code page conversion, GUID text, number parsing, the 64-character coding | `0x10001d20..0x1000287f`, `0x1000c140..0x1000c64f`, `0x1001ac80..0x1001af1f` |
 | `GunHashTable.h`, `GunAttributes.*` | hash tables, attribute records and tables, item lists | `0x10004af0..0x10004b3f`, `0x10006020..0x10006bbf`, `0x1001b030..0x1001b7a0` |
 | `XMLParser.*`, `XMLDocument.*`, `XMLWriter.*` | lexer, grammar, document; formatting and escaping | `0x1001c660`, `0x1001cb50..0x1001dadf`, `0x1002af80`, `0x1002e2a0..0x1002ef2f` |
-| `GunMessages.*`, `GunMessageFields.*`, `GunMessageTable.h`, `MessageFactory.*` | message base classes, the message classes of Freelancer's paths, the generic message, field encodings, the table of all 179 classes, name lookup and factory | `0x1000cba0..0x1000db51`, `0x10019250..0x1001a8cc`, `0x1001c190..0x1001ca6f`, `0x1002af80..0x1002e29f`, `0x10008de0`, `0x10008e60`, `0x10008f80..0x1000c0af`, `0x1001b110` |
+| `GunMessages.*`, `GunConnectMessages.cpp`, `GunHostMessages.cpp`, `GunMessageFields.*`, `GunMessageTable.h`, `MessageFactory.*` | message base classes, the message classes of Freelancer's paths, the generic message, field encodings, the table of all 179 classes, name lookup and factory | `0x1000cba0..0x1000db51`, `0x10019250..0x1001a8cc`, `0x1001c190..0x1001ca6f`, `0x1002af80..0x1002e29f`, `0x10008de0`, `0x10008e60`, `0x10008f80..0x1000c0af`, `0x1001b110` |
 | `GunEventQueue.*`, `GunAllocator.*` | the event queue; the transport's heap allocator | `0x1002ef30..0x1002f84f`, `0x10008dc0` |
 | `NetGlue.*` | the network sink and the client glue between a connection and its DirectPlay client | `0x100080d0..0x1000846f`, `0x10008900..0x100089df`, `0x10008c00..0x10008dbf`, `0x1000c960..0x1000cb9f` |
 | `GunDP8Client.*`, `GunEndpoint.*`, `GunNetShared.*` | the DirectPlay 8 client, the send buffer, transport records, clock, event log | `0x1002f850..0x10031050`, `0x10033230..0x100340df`, `0x10034340..0x100343df` |

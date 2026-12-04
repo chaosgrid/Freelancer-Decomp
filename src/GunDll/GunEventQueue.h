@@ -28,6 +28,19 @@ constexpr unsigned long GUN_QUEUE_FLAG_FRONT = 1;     // queued at the front
 constexpr unsigned long GUN_QUEUE_FLAG_COM_BODY = 2;   // the body is AddRef'ed, then Released
 constexpr unsigned long GUN_QUEUE_FLAG_KEEP_BODY = 4;  // the body pointer is kept, never freed
 
+// The queue item {Flags, Kind, Word, Size, Body}, built inline by every poster of the original.
+inline Gun2::GUNQueueMessage GunQueueItem(unsigned long flags, unsigned long kind, unsigned long word,
+                                          unsigned long size, void* body)
+{
+    Gun2::GUNQueueMessage item;
+    item.Field_0x00 = flags;
+    item.kind = kind;
+    item.Field_0x08 = word;
+    item.size = size;
+    item.body = static_cast<Gun2::GUNMessage*>(body);
+    return item;
+}
+
 // The handler a queue's Pop calls with each item: slot +0x00, __stdcall, RET 8. The connection's
 // internal sink (vtable 0x100492b0) and the transport glue (vtable 0x10049540) implement it.
 class CGunQueueHandler

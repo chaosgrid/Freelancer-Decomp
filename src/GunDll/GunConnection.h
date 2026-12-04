@@ -39,14 +39,6 @@ struct GunTransportEvent;
 // The ProtoVer of Connect (L"3.3" at 0x10049adc).
 extern const wchar_t g_GunProtocolVersion[];
 
-// 0x10008070: both flags clear.
-GunComInit* GunComInitConstruct(GunComInit* comInit);
-// 0x10008080: CoUninitialize when CoInitializeEx succeeded.
-void GunComInitDestroy(GunComInit* comInit);
-// 0x10008090: CoInitializeEx(0, COINIT_MULTITHREADED) on the calling thread, then the library's
-// allocator (E_OUTOFMEMORY when it cannot be created).
-HRESULT __stdcall GunComInitStart(GunComInit* comInit);
-
 // The bases are in the original's order: the vtable pointers at +0x00..+0x20 (constructor
 // 0x100015c0). The secondary interfaces reach QueryInterface, AddRef and Release through
 // adjustor thunks (0x10001bd0..0x10001d10); the internal sink is not handed out.

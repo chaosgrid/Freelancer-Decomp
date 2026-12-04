@@ -22,6 +22,11 @@
 #include <cstddef>
 
 class CXmlDocument;
+struct FXMLNode;
+
+// The 0x10075060 the original passes as the node of every document call: never written, so
+// always the root element.
+inline FXMLNode* const g_RootNode = nullptr;
 
 // The base, vtable 0x1004a8a8 (slot 0 is _purecall in the original).
 class CGunMessage

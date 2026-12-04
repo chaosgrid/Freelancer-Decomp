@@ -11,8 +11,6 @@
 // Retail: gundll.dll, CGunConnection host methods (0x10004790..0x1000601f), HostData difference
 // (0x1001b800..0x1001c17f).
 
-#include "GunHost.h"
-
 #include "GunConnection.h"
 #include "GunMemory.h"
 #include "GunMessageFields.h"
@@ -38,40 +36,6 @@ namespace
         Callback callback;    // +0x08
         void* context;         // +0x0c
     };
-
-    // Port-only: a new item list as the original builds it inline (e.g. 0x100047f1..0x10004833):
-    // ids as their own hash, 8 buckets, id 0.
-    GunItemList* NewItemList()
-    {
-        GunItemList* const list = new (std::nothrow) GunItemList(GunHashItemID, GunCompareItemID, nullptr, 8);
-        if (list != nullptr)
-        {
-            list->id = 0;
-            list->Field_0x38 = 0;
-        }
-        return list;
-    }
-
-    // Port-only: a new attribute table with the given id as the original builds it inline (e.g.
-    // 0x1000484f..0x10004892).
-    GunAttributeTable* NewAttributeTable(unsigned long id)
-    {
-        GunAttributeTable* const table = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
-        if (table != nullptr)
-        {
-            table->id = id;
-            table->Field_0x38 = 0;
-        }
-        return table;
-    }
-
-    // Port-only: an item list destroyed and freed, as the original does inline (e.g.
-    // 0x10005b18..0x10005bb7): every item deleted, the nodes and buckets freed.
-    void DeleteItemList(GunItemList* list)
-    {
-        GunDestroyItemList(list);
-        GunFree(list);
-    }
 
     // 0x10037b0e (_wcsicmp) in the "C" locale, which the library never changes: A-Z are folded
     // to a-z, nothing else.
@@ -160,7 +124,7 @@ namespace
             ++data->m_DelCount;
             return true;
         }
-        GunAttributeTable* const mod = NewAttributeTable(newObject->id);
+        GunAttributeTable* const mod = GunAttributeTable::Create(newObject->id);
         if (mod == nullptr)
             return false;
         GunDiffPass<GunAttribute> pass;
@@ -200,26 +164,26 @@ namespace
 }
 
 // 0x1001b800
-HRESULT __stdcall GunHostDataAllocate(GunHostData* data, unsigned long delCapacity)
+HRESULT GunHostData::Allocate(unsigned long delCapacity)
 {
-    GunItemList* const newList = NewItemList();
+    GunItemList* const newList = GunItemList::Create();
     if (newList == nullptr)
         return E_OUTOFMEMORY;
-    GunItemList* const modList = NewItemList();
+    GunItemList* const modList = GunItemList::Create();
     if (modList != nullptr)
     {
         int* const del = static_cast<int*>(GunAlloc(delCapacity * 4 + 4));
         if (del != nullptr)
         {
-            data->m_Del = del;
-            data->m_New = newList;
-            data->m_Mod = modList;
+            m_Del = del;
+            m_New = newList;
+            m_Mod = modList;
             return S_OK;
         }
     }
-    DeleteItemList(newList);
+    delete newList;
     if (modList != nullptr)
-        DeleteItemList(modList);
+        delete modList;
     return E_OUTOFMEMORY;
 }
 
@@ -227,29 +191,29 @@ HRESULT __stdcall GunHostDataAllocate(GunHostData* data, unsigned long delCapaci
 // without a new list every old id goes to Del; with both, GunMatchItem runs over the new items
 // (new ones) and then over the old ones (changed and gone). Lists left empty are freed and
 // cleared, and so is Del without ids.
-HRESULT __stdcall GunHostDataCompute(GunHostData* data, GunItemList* old, GunItemList* newObject)
+HRESULT GunHostData::Compute(GunItemList* old, GunItemList* newObject)
 {
-    HRESULT result = GunHostDataAllocate(data, old != nullptr ? (unsigned long)old->m_Count : 0);
+    HRESULT result = Allocate(old != nullptr ? (unsigned long)old->m_Count : 0);
     if (result < 0)
         return result;
     if (old == nullptr)
     {
         if (newObject != nullptr)
         {
-            if (!newObject->ForEach(GunItemList::CopyItem, data->m_New))
+            if (!newObject->ForEach(GunItemList::CopyItem, m_New))
                 return E_FAIL;
             result = S_OK;
         }
     }
     else if (newObject == nullptr)
     {
-        old->ForEach(GunCollectDeletedID, data);
+        old->ForEach(GunCollectDeletedID, this);
     }
     else
     {
         GunDiffPass<GunAttributeTable> pass;
         pass.callback = &GunDiffItem;
-        pass.context = data;
+        pass.context = this;
         pass.other = old;
         pass.second = false;
         newObject->ForEach(GunMatchItem, &pass);
@@ -258,20 +222,20 @@ HRESULT __stdcall GunHostDataCompute(GunHostData* data, GunItemList* old, GunIte
         old->ForEach(GunMatchItem, &pass);
         result = S_OK;
     }
-    if (data->m_New->m_Count == 0)
+    if (m_New->m_Count == 0)
     {
-        DeleteItemList(data->m_New);
-        data->m_New = nullptr;
+        delete m_New;
+        m_New = nullptr;
     }
-    if (data->m_Mod->m_Count == 0)
+    if (m_Mod->m_Count == 0)
     {
-        DeleteItemList(data->m_Mod);
-        data->m_Mod = nullptr;
+        delete m_Mod;
+        m_Mod = nullptr;
     }
-    if (data->m_DelCount == 0)
+    if (m_DelCount == 0)
     {
-        GunFree(data->m_Del);
-        data->m_Del = nullptr;
+        GunFree(m_Del);
+        m_Del = nullptr;
     }
     return result;
 }
@@ -287,14 +251,14 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
         return E_INVALIDARG;
     if (m_SessionItems != nullptr)
         return GUN_E_ALREADYINITIALIZED;
-    GunItemList* const items = NewItemList();
+    GunItemList* const items = GunItemList::Create();
     if (items == nullptr)
         return E_OUTOFMEMORY;
     HRESULT result = E_OUTOFMEMORY;
-    GunAttributeTable* const session = NewAttributeTable(0);
+    GunAttributeTable* const session = GunAttributeTable::Create(0);
     if (session != nullptr)
     {
-        GunAttributeTable* const connection = NewAttributeTable(0);
+        GunAttributeTable* const connection = GunAttributeTable::Create(0);
         if (connection != nullptr)
         {
             result = connection->SetAttribute(g_GunProp_GameV, m_GameVersion);
@@ -315,7 +279,7 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
             }
         }
     }
-    DeleteItemList(items);
+    delete items;
     if (session != nullptr)
         delete session;
     return result;
@@ -465,7 +429,7 @@ void CGunConnection::FreeLastSentHostData()
 {
     if (m_LastSentItems != nullptr)
     {
-        DeleteItemList(m_LastSentItems);
+        delete m_LastSentItems;
         m_LastSentItems = nullptr;
     }
 }
@@ -493,14 +457,14 @@ HRESULT __stdcall CGunConnection::SendHostData()
             else
             {
                 data->Clear();
-                GunHostDataCompute(data, m_LastSentItems, snapshot);
+                data->Compute(m_LastSentItems, snapshot);
                 result = message.Init(0, data);
                 if (result >= 0)
                     result = SendGunMessage(&message);
                 if (result >= 0)
                 {
                     if (m_LastSentItems != nullptr)
-                        DeleteItemList(m_LastSentItems);
+                        delete m_LastSentItems;
                     m_LastSentItems = snapshot;
                     snapshot = nullptr;
                     m_HostDataDirty = 0;
@@ -513,7 +477,7 @@ HRESULT __stdcall CGunConnection::SendHostData()
         FreeLastSentHostData();
     }
     if (snapshot != nullptr)
-        DeleteItemList(snapshot);
+        delete snapshot;
     if (data != nullptr)
     {
         data->Free();
@@ -528,7 +492,7 @@ HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
 {
     if (m_SessionItems == nullptr)
         return S_OK;
-    GunItemList* const items = NewItemList();
+    GunItemList* const items = GunItemList::Create();
     if (items == nullptr)
         return E_OUTOFMEMORY;
     HRESULT result;
@@ -555,7 +519,7 @@ HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
             }
         }
     }
-    DeleteItemList(items);
+    delete items;
     return result;
 }
 
@@ -566,14 +530,9 @@ HRESULT __stdcall CGunConnection::ScheduleHostDataFlush()
     if (m_FlushPosted)
         return S_OK;
 
-    Gun2::GUNQueueMessage item;
-    item.Field_0x00 = 0;
-    item.size = 0;
-    item.body = nullptr;
+    const Gun2::GUNQueueMessage item = GunQueueItem(0, 2, 0, 0, nullptr);
     m_HostDataDirty = 1;
     m_FlushPosted = 1;
-    item.kind = 2;
-    item.Field_0x08 = 0;
     m_EventQueue->Post(&item);
     return S_OK;
 }

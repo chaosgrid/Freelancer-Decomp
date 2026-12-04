@@ -19,11 +19,7 @@
 namespace
 {
     const wchar_t g_FormatBlob[] = L"<%hs %hs=\"%hs\"/>";     // 0x100514f8
-    const wchar_t g_FormatOpen[] = L"<%hs ";                  // 0x10050c18
-    const wchar_t g_FormatColumn[] = L"%hs=\"%ls\" ";         // 0x10050d08
-    const wchar_t g_FormatEmptyEnd[] = L"/>";                 // 0x100502b0
     const wchar_t g_FormatListOpen[] = L"<%hs >";             // 0x100514a4
-    const wchar_t g_FormatListClose[] = L"</%hs> ";           // 0x10050244
     const wchar_t g_FormatItemOpen[] = L"<%hs %hs=\"%d\" ";   // 0x100514b4
     const wchar_t g_FormatNum[] = L"<%hs %hs=\"%d\" />";      // 0x1005135c
     const char g_EmptyCoded[] = "";                           // 0x1005503c
@@ -47,7 +43,7 @@ namespace
             context->buffer = nullptr;
             return false;
         }
-        const int written = _snwprintf(context->buffer, context->maxChars, g_FormatColumn, attribute->m_Name, escaped);
+        const int written = _snwprintf(context->buffer, context->maxChars, g_XMLFormatStringAttr, attribute->m_Name, escaped);
         if (attribute->m_Value != escaped)
             GunFree(escaped);
         if (written < 0)
@@ -82,7 +78,7 @@ namespace
             context->buffer = nullptr;
             return false;
         }
-        written = _snwprintf(context->buffer, context->maxChars, g_FormatEmptyEnd);
+        written = _snwprintf(context->buffer, context->maxChars, g_XMLFormatEmptyEnd);
         if (written < 0)
         {
             context->buffer = nullptr;
@@ -92,42 +88,6 @@ namespace
         context->maxChars -= written;
         context->buffer += written;
         return true;
-    }
-
-    // 0x1002cfb0: an attribute table for a copied item (the constructor 0x100069f0 inlined).
-    GunAttributeTable* NewHostItem()
-    {
-        return new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
-    }
-
-    // 0x1002e240: links Value at the front of Key's bucket; nothing happens when the pool has no
-    // node (Value is then neither linked nor freed).
-    void __stdcall InsertItem(GunItemList* list, unsigned long key, GunAttributeTable* value)
-    {
-        const unsigned long index = list->m_Hash(key) & list->m_Mask;
-        GunItemList::Node* const head = &list->m_Buckets[index];
-        GunItemList::Node* const node = static_cast<GunItemList::Node*>(GunHashNodePool::s_Pool->Alloc());
-        if (node == nullptr)
-            return;
-        node->value = value;
-        node->bucket = index;
-        node->prev = head;
-        node->next = head->next;
-        head->next = node;
-        node->next->prev = node;
-        ++list->m_Count;
-    }
-
-    // An item list as 0x1002c9bf / 0x1002ce66 build it: item ids as keys, 8 buckets, Id 0.
-    GunItemList* NewItemList()
-    {
-        GunItemList* const list = new (std::nothrow) GunItemList(GunHashItemID, GunCompareItemID, nullptr, 8);
-        if (list != nullptr)
-        {
-            list->id = 0;
-            list->Field_0x38 = 0;
-        }
-        return list;
     }
 }
 
@@ -447,7 +407,7 @@ HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const 
         *length = 0;
         return result;
     }
-    int written = _snwprintf(buffer, maxChars, g_FormatOpen, childName);
+    int written = _snwprintf(buffer, maxChars, g_XMLFormatOpen, childName);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     maxChars -= written;
@@ -459,7 +419,7 @@ HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const 
         result = GunXMLEscape(row->columns[index], &escaped);
         if (result < 0)
             return result;
-        written = _snwprintf(buffer, maxChars, g_FormatColumn, g_GunAttr_RowColumn, escaped);
+        written = _snwprintf(buffer, maxChars, g_XMLFormatStringAttr, g_GunAttr_RowColumn, escaped);
         if (row->columns[index] != escaped)
             GunFree(escaped);
         if (written < 0)
@@ -468,7 +428,7 @@ HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const 
         maxChars -= written;
         buffer += written;
     }
-    written = _snwprintf(buffer, maxChars, g_FormatEmptyEnd);
+    written = _snwprintf(buffer, maxChars, g_XMLFormatEmptyEnd);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     *length = total + written;
@@ -625,23 +585,10 @@ void GunHostData::Init(GunItemList* newIn, GunItemList* modIn, int* delIn, unsig
 void GunHostData::Free()
 {
     if (m_New != nullptr)
-    {
-        GunDestroyItemList(m_New);
-        GunFree(m_New);
-    }
+        delete m_New;
     if (m_Mod != nullptr)
-    {
-        GunDestroyItemList(m_Mod);
-        GunFree(m_Mod);
-    }
+        delete m_Mod;
     GunFree(m_Del);
-}
-
-// 0x10004ba0
-void GunDestroyItemList(GunItemList* list)
-{
-    list->RemoveAll(GunDeleteItem, nullptr);
-    list->~GunItemList();
 }
 
 // 0x1002c860. The walk over the items is ForEach inlined (0x1002c8af..0x1002c90d).
@@ -658,7 +605,7 @@ HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* leng
         if (context.buffer == nullptr)
             return GUN_E_BUFFERTOOSMALL;
     }
-    const int closing = _snwprintf(context.buffer, context.maxChars, g_FormatListClose, childName);
+    const int closing = _snwprintf(context.buffer, context.maxChars, g_XMLFormatClose, childName);
     if (closing < 0)
         return GUN_E_BUFFERTOOSMALL;
     *length = context.written + closing;
@@ -699,13 +646,13 @@ HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, c
     maxChars -= written;
     out += written;
     total += written;
-    written = _snwprintf(out, maxChars, g_FormatListClose, g_GunAttr_Del);
+    written = _snwprintf(out, maxChars, g_XMLFormatClose, g_GunAttr_Del);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     maxChars -= written;
     out += written;
     total += written;
-    written = _snwprintf(out, maxChars, g_FormatListClose, childName);
+    written = _snwprintf(out, maxChars, g_XMLFormatClose, childName);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     *length = total + written;
@@ -716,7 +663,7 @@ HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, c
 // pointer and faults (0x1002cb58, 0x1002cb7c); only an allocation failure leads there.
 HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, GunItemList** items)
 {
-    GunItemList* list = NewItemList();
+    GunItemList* list = GunItemList::Create();
     GunAttributeTable* item = nullptr;
     unsigned long children = 0;
     HRESULT result = document->GetChildCount(node, &children);
@@ -738,12 +685,7 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, G
         result = document->GetAttrInt(child, g_GunAttr_ItemID, &itemID);
         if (result < 0)
             goto m_FreeList;
-        item = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
-        if (item != nullptr)
-        {
-            item->id = (unsigned long)itemID;
-            item->Field_0x38 = 0;
-        }
+        item = GunAttributeTable::Create((unsigned long)itemID);
         unsigned long attrCount = 0;
         result = document->GetAttrCount(child, &attrCount);
         if (result < 0)
@@ -782,8 +724,7 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, G
     }
     if (list->m_Count == 0)
     {
-        GunDestroyItemList(list);
-        GunFree(list);
+        delete list;
         list = nullptr;
     }
     *items = list;
@@ -794,10 +735,7 @@ FreeItem:
         delete item;
 m_FreeList:
     if (list != nullptr)
-    {
-        GunDestroyItemList(list);
-        GunFree(list);
-    }
+        delete list;
     return result;
 }
 
@@ -851,20 +789,15 @@ HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, cons
 
 Failed:
     if (newObject != nullptr)
-    {
-        GunDestroyItemList(newObject);
-        GunFree(newObject);
-    }
+        delete newObject;
     if (mod != nullptr)
-    {
-        GunDestroyItemList(mod);
-        GunFree(mod);
-    }
+        delete mod;
     GunFree(del);
     return result;
 }
 
-// 0x1002ce10. Each item is copied with 0x1002cfb0 and 0x1001bef0 (ForEach with
+// 0x1002ce10. The walk over the items is ForEach with GunItemList::CopyItem inlined: each item
+// is copied with 0x1002cfb0 (the table) and 0x1001bef0 (ForEach with
 // GunAttributeTable::CopyAttribute), an item of the same id is replaced. When the copy cannot
 // be allocated the original reads its id through a null pointer (0x1002cf4f).
 HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items)
@@ -874,31 +807,10 @@ HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items)
         *copy = nullptr;
         return S_OK;
     }
-    GunItemList* const list = NewItemList();
+    GunItemList* const list = GunItemList::Create();
     if (list == nullptr)
         return E_OUTOFMEMORY;
-    ++items->m_IterationDepth;
-    for (unsigned short bucket = 0; bucket < items->m_BucketCount; ++bucket)
-    {
-        GunItemList::Node* const head = &items->m_Buckets[bucket];
-        for (GunItemList::Node* node = head->next; node != head; node = node->next)
-        {
-            if ((node->bucket & GunItemList::REMOVED_BIT) != 0)
-                continue;
-            GunAttributeTable* const item = node->value;
-            GunAttributeTable* const duplicate = NewHostItem();
-            if (duplicate != nullptr)
-            {
-                item->ForEach(GunAttributeTable::CopyAttribute, duplicate);
-                duplicate->id = item->id;
-            }
-            GunAttributeTable* const old = list->Remove(item->id);
-            if (old != nullptr)
-                delete old;
-            InsertItem(list, duplicate->id, duplicate);
-        }
-    }
-    --items->m_IterationDepth;
+    items->ForEach(GunItemList::CopyItem, list);
     *copy = list;
     return S_OK;
 }
@@ -932,15 +844,9 @@ HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostDat
 
 Failed:
     if (newObject != nullptr)
-    {
-        GunDestroyItemList(newObject);
-        GunFree(newObject);
-    }
+        delete newObject;
     if (mod != nullptr)
-    {
-        GunDestroyItemList(mod);
-        GunFree(mod);
-    }
+        delete mod;
     GunFree(del);
     return result;
 }

@@ -18,11 +18,9 @@
 namespace
 {
     // The format and length table of the tree writer (.data 0x10050cd0): each entry a format and
-    // the characters it adds besides its strings.
-    const wchar_t g_XMLTreeOpen[] = L"<%hs ";          // 0x10050c18, 2
-    const wchar_t g_XMLTreeAttr[] = L"%hs=\"%ls\" ";   // 0x10050d08, 4
-    const wchar_t g_XMLTreeEmpty[] = L"/>";            // 0x100502b0, 2
-    const wchar_t g_XMLTreeClose[] = L">";             // 0x100502fc, 1
+    // the characters it adds besides its strings. The formats of the first four entries are
+    // XMLWriter.h's g_XMLFormatOpen, g_XMLFormatStringAttr, g_XMLFormatEmptyEnd and
+    // g_XMLFormatTagEnd.
     const wchar_t g_XMLTreeEnd[] = L"</%hs>";          // 0x10050cf8, 3
     const int XML_TREE_OPEN_LENGTH = 2;
     const int XML_TREE_ATTR_LENGTH = 4;
@@ -346,7 +344,7 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node
     wchar_t* escaped = nullptr;
     if (maxChars <= 0)
         return GUN_E_BUFFERTOOSMALL;
-    int written = _snwprintf(buffer, maxChars, g_XMLTreeOpen, node->m_Name);
+    int written = _snwprintf(buffer, maxChars, g_XMLFormatOpen, node->m_Name);
     if (written < 0)
         return GUN_E_BUFFERTOOSMALL;
     int left = maxChars - written;
@@ -356,7 +354,7 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node
         result = GunXMLEscapeTree(document, node->m_Values[index], &escaped, nullptr);
         if (result < 0)
             return result;
-        written = _snwprintf(out, left, g_XMLTreeAttr, node->m_Names[index], escaped);
+        written = _snwprintf(out, left, g_XMLFormatStringAttr, node->m_Names[index], escaped);
         if (node->m_Values[index] != escaped)
             GunFree(escaped);
         escaped = nullptr;
@@ -367,13 +365,13 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node
     }
     if (node->m_FirstChild == nullptr)
     {
-        written = _snwprintf(out, left, g_XMLTreeEmpty);
+        written = _snwprintf(out, left, g_XMLFormatEmptyEnd);
         if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
     }
     else
     {
-        written = _snwprintf(out, left, g_XMLTreeClose);
+        written = _snwprintf(out, left, g_XMLFormatTagEnd);
         if (written < 0)
             return GUN_E_BUFFERTOOSMALL;
         out += written;

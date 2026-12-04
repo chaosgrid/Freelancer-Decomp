@@ -13,12 +13,35 @@
 #include "Log.h"
 #include "Text.h"
 
+#include "GunDll/Protocol.h"
+
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
 namespace
 {
+    // The element name of Type: its first entry in Protocol.h's name table.
+    constexpr const char* ElementName(GunMessageType type)
+    {
+        for (const GunMessageName& entry : g_GunMessageNames)
+        {
+            if (entry.type == type)
+                return entry.element;
+        }
+        return "";
+    }
+
+    // The messages the server reads and the responses it writes.
+    constexpr const char* ELEMENT_CONNECT = ElementName(GUN_TYPE_CONNECT);               // Connect
+    constexpr const char* ELEMENT_CON_INFO = ElementName(GUN_TYPE_CON_INFO);             // ConInfo
+    constexpr const char* ELEMENT_HOST_DATA = ElementName(GUN_TYPE_HOST_DATA);           // HostData
+    constexpr const char* ELEMENT_PAGE = ElementName(GUN_TYPE_PAGE);                     // Page
+    constexpr const char* ELEMENT_CONNECT_RES = ElementName(GUN_TYPE_CONNECT_RES);       // ConnectRes
+    constexpr const char* ELEMENT_CON_INFO_RES = ElementName(GUN_TYPE_CON_INFO_RES);     // ConInfoRes
+    constexpr const char* ELEMENT_HOST_DATA_RES = ElementName(GUN_TYPE_HOST_DATA_RES);   // HostDataRes
+    constexpr const char* ELEMENT_PAGE_RES = ElementName(GUN_TYPE_PAGE_RES);             // PageRes
+
     const HRESULT HOSTDATA_INVALID = (HRESULT)0x80070057;     // E_INVALIDARG
     const HRESULT HOSTDATA_LIMIT = (HRESULT)0x80070005;       // E_ACCESSDENIED
     const size_t PAGE_HEAD_RESERVE = 160;   // bytes kept for the PageRes start and end tags
@@ -166,21 +189,21 @@ void ListServer::HandleReceived(ClientConnection& connection, const std::string&
     const std::string& name = document.elements[0].name;
     void (ListServer::*handler)(ClientConnection&, const XMLMessage&) = nullptr;
     ConnectionState wanted = CONNECTION_READY;
-    if (NameEquals(name, "Connect"))
+    if (NameEquals(name, ELEMENT_CONNECT))
     {
         handler = &ListServer::HandleConnect;
         wanted = CONNECTION_NEW;
     }
-    else if (NameEquals(name, "ConInfo"))
+    else if (NameEquals(name, ELEMENT_CON_INFO))
     {
         handler = &ListServer::HandleConInfo;
         wanted = CONNECTION_KEY_EXCHANGE;
     }
-    else if (NameEquals(name, "HostData"))
+    else if (NameEquals(name, ELEMENT_HOST_DATA))
     {
         handler = &ListServer::HandleHostData;
     }
-    else if (NameEquals(name, "Page"))
+    else if (NameEquals(name, ELEMENT_PAGE))
     {
         handler = &ListServer::HandlePage;
     }
@@ -202,7 +225,7 @@ void ListServer::HandleReceived(ClientConnection& connection, const std::string&
 // <Connect Cx ProtoVer/>: ConnectRes with the Cx, a Random and the public key.
 void ListServer::HandleConnect(ClientConnection& connection, const XMLMessage& document)
 {
-    const std::string* const cxText = FindAttribute(document, 0, "Cx");
+    const std::string* const cxText = FindAttribute(document, 0, g_GunAttr_Cx);
     unsigned long cx = 0;
     if (cxText == nullptr || !ParseHex(*cxText, &cx))
     {
@@ -210,8 +233,9 @@ void ListServer::HandleConnect(ClientConnection& connection, const XMLMessage& d
         ++m_Malformed;
         return;
     }
-    const std::string text = Format("<ConnectRes Cx=\"0x%lx\" HR=\"0x0\" Random=\"%ld\" ><RSAKey Val=\"", cx, m_Keys->GetRandom()) +
-                             m_Keys->GetPublicKeyText() + "\"/></ConnectRes>";
+    const std::string text = Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"%ld\" ><%s %s=\"", ELEMENT_CONNECT_RES, g_GunAttr_Cx, cx,
+                                    g_GunAttr_HR, g_GunAttr_Random, m_Keys->GetRandom(), g_GunAttr_RSAKey, g_GunAttr_Val) +
+                             m_Keys->GetPublicKeyText() + "\"/></" + ELEMENT_CONNECT_RES + ">";
     m_Transport->Send(connection.player, text);
     connection.state = CONNECTION_KEY_EXCHANGE;
     connection.lastActivity = GetTickCount();
@@ -221,9 +245,9 @@ void ListServer::HandleConnect(ClientConnection& connection, const XMLMessage& d
 // ConInfoRes. A failed check leaves the connection unanswered until its handshake deadline.
 void ListServer::HandleConInfo(ClientConnection& connection, const XMLMessage& document)
 {
-    const std::string* const cxText = FindAttribute(document, 0, "Cx");
-    const std::string* const cdKeyText = FirstAttributeOfChild(document, 0, "CdKey");
-    const std::string* const wrappedText = FirstAttributeOfChild(document, 0, "Random");
+    const std::string* const cxText = FindAttribute(document, 0, g_GunAttr_Cx);
+    const std::string* const cdKeyText = FirstAttributeOfChild(document, 0, g_GunAttr_CDKey);
+    const std::string* const wrappedText = FirstAttributeOfChild(document, 0, g_GunAttr_Random);
     unsigned long cx = 0;
     std::vector<unsigned char> cdKey;
     std::vector<unsigned char> wrappedKey;
@@ -241,7 +265,8 @@ void ListServer::HandleConInfo(ClientConnection& connection, const XMLMessage& d
         LogEvent("connection %lu: key exchange failed (%s); not served", connection.number, why);
         return;
     }
-    m_Transport->Send(connection.player, Format("<ConInfoRes Cx=\"0x%lx\" HR=\"0x0\" Time=\"0\" />", cx));
+    m_Transport->Send(connection.player, Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"0\" />", ELEMENT_CON_INFO_RES, g_GunAttr_Cx, cx,
+                                                g_GunAttr_HR, g_GunAttr_Time));
     connection.state = CONNECTION_READY;
     connection.lastActivity = GetTickCount();
 }
@@ -258,9 +283,9 @@ bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fou
     for (size_t index = 0; index < document.elements.size(); ++index)
     {
         const XMLElement& item = document.elements[index];
-        if (item.parent != list || !NameEquals(item.name, "Item"))
+        if (item.parent != list || !NameEquals(item.name, g_GunAttr_Item))
             continue;
-        const std::string* const idText = FindAttribute(document, (int)index, "ItemId");
+        const std::string* const idText = FindAttribute(document, (int)index, g_GunAttr_ItemID);
         long id = 0;
         if (idText == nullptr || !ParseInt(*idText, &id))
         {
@@ -277,7 +302,7 @@ bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fou
         *found = true;
         for (const XMLAttribute& attribute : item.attributes)
         {
-            if (NameEquals(attribute.name, "ItemId"))
+            if (NameEquals(attribute.name, g_GunAttr_ItemID))
                 continue;
             if (FindProperty(*properties, attribute.name.c_str()) != nullptr)
             {
@@ -300,8 +325,8 @@ bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fou
 // client does not read the HR of HostDataRes.
 void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& document)
 {
-    const std::string* const cxText = FindAttribute(document, 0, "Cx");
-    const int data = FindChild(document, 0, "HostData");
+    const std::string* const cxText = FindAttribute(document, 0, g_GunAttr_Cx);
+    const int data = FindChild(document, 0, g_GunAttr_HostData);
     unsigned long cx = 0;
     if (cxText == nullptr || !ParseHex(*cxText, &cx) || data < 0)
     {
@@ -318,16 +343,16 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
     bool deleted = false;
     std::vector<HostProperty> newProperties;
     std::vector<HostProperty> modProperties;
-    if (ReadSessionItem(document, FindChild(document, data, "New"), &newFound, &newProperties, &why) &&
-        ReadSessionItem(document, FindChild(document, data, "Mod"), &modFound, &modProperties, &why))
+    if (ReadSessionItem(document, FindChild(document, data, g_GunAttr_New), &newFound, &newProperties, &why) &&
+        ReadSessionItem(document, FindChild(document, data, g_GunAttr_Mod), &modFound, &modProperties, &why))
     {
-        const int del = FindChild(document, data, "Del");
+        const int del = FindChild(document, data, g_GunAttr_Del);
         for (size_t index = 0; del >= 0 && index < document.elements.size() && why == nullptr; ++index)
         {
             const XMLElement& item = document.elements[index];
-            if (item.parent != del || !NameEquals(item.name, "Item"))
+            if (item.parent != del || !NameEquals(item.name, g_GunAttr_Item))
                 continue;
-            const std::string* const numText = FindAttribute(document, (int)index, "Num");
+            const std::string* const numText = FindAttribute(document, (int)index, g_GunAttr_Num);
             long id = 0;
             if (numText == nullptr || !ParseInt(*numText, &id))
                 why = "a deleted item without Num";
@@ -430,7 +455,7 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
         }
         else
         {
-            const std::string* const name = FindProperty(result, "GName");
+            const std::string* const name = FindProperty(result, g_GunProp_GName);
             const std::string* const gameOpts = FindProperty(result, "GameOpts");
             HostEntry& entry = m_Entries[m_NextSerial];
             entry.serial = m_NextSerial++;
@@ -455,24 +480,27 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
     {
         hr = S_OK;
     }
-    m_Transport->Send(connection.player, Format("<HostDataRes Cx=\"0x%lx\" HR=\"0x%lx\" />", cx, (unsigned long)hr));
+    m_Transport->Send(connection.player, Format("<%s %s=\"0x%lx\" %s=\"0x%lx\" />", ELEMENT_HOST_DATA_RES, g_GunAttr_Cx, cx,
+                                                g_GunAttr_HR, (unsigned long)hr));
 }
 
 // <Row A=serial A=GName A=GameDesc A=GameV A=gameOpts A=address />: the client reads columns 1 to
 // 5; every row has all six.
 void ListServer::AppendRow(std::string* out, const HostEntry& entry) const
 {
-    static const char* const COLUMNS[] = {"GName", "GameDesc", "GameV", "GameOpts"};
-    *out += Format("<Row A=\"%llu\" ", entry.serial);
+    static const char* const COLUMNS[] = {g_GunProp_GName, "GameDesc", g_GunProp_GameV, "GameOpts"};
+    *out += Format("<%s %s=\"%llu\" ", g_GunAttr_Row, g_GunAttr_RowColumn, entry.serial);
     for (const char* column : COLUMNS)
     {
         const std::string* const value = FindProperty(entry.properties, column);
-        *out += "A=\"";
+        *out += g_GunAttr_RowColumn;
+        *out += "=\"";
         if (value != nullptr)
             AppendEscaped(out, *value);
         *out += "\" ";
     }
-    *out += "A=\"" + entry.address + "\" />";
+    *out += g_GunAttr_RowColumn;
+    *out += "=\"" + entry.address + "\" />";
 }
 
 // <Page Cx Vid PageNo Num Str/>: page 0 starts a pass over the listed entries in registration
@@ -481,9 +509,9 @@ void ListServer::AppendRow(std::string* out, const HostEntry& entry) const
 // (their server identity is held by another address) are passed over.
 void ListServer::HandlePage(ClientConnection& connection, const XMLMessage& document)
 {
-    const std::string* const cxText = FindAttribute(document, 0, "Cx");
-    const std::string* const pageText = FindAttribute(document, 0, "PageNo");
-    const std::string* const vidText = FindAttribute(document, 0, "Vid");
+    const std::string* const cxText = FindAttribute(document, 0, g_GunAttr_Cx);
+    const std::string* const pageText = FindAttribute(document, 0, g_GunAttr_PageNo);
+    const std::string* const vidText = FindAttribute(document, 0, g_GunAttr_Vid);
     unsigned long cx = 0;
     long pageNo = 0;
     long vid = 0;
@@ -545,9 +573,11 @@ void ListServer::HandlePage(ClientConnection& connection, const XMLMessage& docu
         Close(connection, "limit max_send_queue_bytes");
         return;
     }
-    m_Transport->Send(connection.player, Format("<PageRes Cx=\"0x%lx\" HR=\"0x0\" Cnt=\"%lu\" Vid=\"%ld\" VIdx=\"%lu\" VTotal=\"%lu\" >", cx,
-                                                count, vid, index, (unsigned long)(m_Entries.size() - m_Identities.GetWithheldCount())) +
-                                             rows + "</PageRes>");
+    m_Transport->Send(connection.player, Format("<%s %s=\"0x%lx\" %s=\"0x0\" %s=\"%lu\" %s=\"%ld\" %s=\"%lu\" %s=\"%lu\" >",
+                                                ELEMENT_PAGE_RES, g_GunAttr_Cx, cx, g_GunAttr_HR, g_GunAttr_Cnt, count,
+                                                g_GunAttr_Vid, vid, g_GunAttr_VIdx, index, g_GunAttr_VTotal,
+                                                (unsigned long)(m_Entries.size() - m_Identities.GetWithheldCount())) +
+                                             rows + "</" + ELEMENT_PAGE_RES + ">");
 }
 
 // A refusal or limit in the log, at most once per connection and rate window.

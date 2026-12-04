@@ -66,9 +66,6 @@
     <ClInclude Include="Crypto.h">
       <Filter>Connection</Filter>
     </ClInclude>
-    <ClInclude Include="GunHost.h">
-      <Filter>Connection</Filter>
-    </ClInclude>
     <ClInclude Include="GunClassFactory.h">
       <Filter>Interface</Filter>
     </ClInclude>
@@ -114,6 +111,12 @@
       <Filter>Messages</Filter>
     </ClCompile>
     <ClCompile Include="GunMessages.cpp">
+      <Filter>Messages</Filter>
+    </ClCompile>
+    <ClCompile Include="GunConnectMessages.cpp">
+      <Filter>Messages</Filter>
+    </ClCompile>
+    <ClCompile Include="GunHostMessages.cpp">
       <Filter>Messages</Filter>
     </ClCompile>
     <ClCompile Include="XMLParser.cpp">

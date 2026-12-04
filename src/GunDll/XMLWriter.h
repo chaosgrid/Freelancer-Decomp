@@ -12,6 +12,15 @@
 
 class CXmlDocument;
 
+// The writer formats that the message serialisers (GunMessages.cpp), the host data writers
+// (GunMessageFields.cpp) and the tree writer (XMLDocument.cpp) share; one string each in the
+// original's .rdata.
+inline const wchar_t g_XMLFormatOpen[] = L"<%hs ";                // 0x10050c18
+inline const wchar_t g_XMLFormatStringAttr[] = L"%hs=\"%ls\" ";   // 0x10050d08
+inline const wchar_t g_XMLFormatEmptyEnd[] = L"/>";               // 0x100502b0
+inline const wchar_t g_XMLFormatClose[] = L"</%hs> ";             // 0x10050244
+inline const wchar_t g_XMLFormatTagEnd[] = L">";                  // 0x100502fc
+
 // 0x1001c660 (__cdecl): Format into Buffer (MaxChars characters); Length receives the characters
 // written. 0xC1120002 when the text does not fit.
 HRESULT __cdecl GunXMLPrintf(wchar_t* buffer, int maxChars, int* length, const wchar_t* format, ...);

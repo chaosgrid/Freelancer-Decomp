@@ -107,12 +107,7 @@ CGunDP8Client::CGunDP8Client(CGunAllocator* newAllocator, CGunNetCallbacks* newC
     m_DirectPlay = nullptr;
     m_Callbacks = newCallbacks;
     m_Queue = newQueue;
-    m_Endpoints.allocator = (unsigned char)reinterpret_cast<uintptr_t>(newAllocator);
-    GunEndpointNode* const sentinel = static_cast<GunEndpointNode*>(GunAlloc(sizeof(GunEndpointNode)));
-    sentinel->next = sentinel;
-    sentinel->prev = sentinel;
-    m_Endpoints.head = sentinel;
-    m_Endpoints.size = 0;
+    m_Endpoints.Init((unsigned char)reinterpret_cast<uintptr_t>(newAllocator));
     m_RoundTrip = 0;
     m_ClockOffset = 0.0;
     m_LocalPlayerID = 0;
@@ -129,16 +124,7 @@ CGunDP8Client::CGunDP8Client(CGunAllocator* newAllocator, CGunNetCallbacks* newC
 // releases its last reference.
 CGunDP8Client::~CGunDP8Client()
 {
-    while (m_Endpoints.size > 0)
-    {
-        GunEndpointNode* const node = m_Endpoints.head->next;
-        if (node->endpoint != nullptr)
-            delete node->endpoint;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
-        GunFree(node);
-        --m_Endpoints.size;
-    }
+    m_Endpoints.DeleteAll();
     Close(0);
     if (m_DirectPlay != nullptr)
     {
@@ -156,18 +142,7 @@ CGunDP8Client::~CGunDP8Client()
         m_Queue = nullptr;
     }
     timeEndPeriod(1);
-    for (GunEndpointNode* node = m_Endpoints.head->next; node != m_Endpoints.head;)
-    {
-        GunEndpointNode* const next = node->next;
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
-        GunFree(node);
-        --m_Endpoints.size;
-        node = next;
-    }
-    GunFree(m_Endpoints.head);
-    m_Endpoints.head = nullptr;
-    m_Endpoints.size = 0;
+    m_Endpoints.Destroy();
 }
 
 // 0x1002fa40. The client is DirectPlay's context for every message.
@@ -473,7 +448,7 @@ HRESULT __stdcall CGunDP8Client::NotSupported(void* argument)
 // 0x100303c0. The first node's endpoint, read without a test for an empty list.
 CGunEndpoint* __stdcall CGunDP8Client::GetServerEndpoint()
 {
-    CGunClientEndpoint* const endpoint = m_Endpoints.head->next->endpoint;
+    CGunClientEndpoint* const endpoint = m_Endpoints.FrontEndpoint();
     if (endpoint == nullptr)
         return nullptr;
     return static_cast<CGunEndpoint*>(endpoint);
@@ -704,12 +679,8 @@ HRESULT WINAPI CGunDP8Client::MessageHandler(void* context, DWORD messageID, voi
     CGunDP8Client* const client = static_cast<CGunDP8Client*>(context);
     CGunQueue* const queue = client->GetQueue();
     HRESULT result = S_OK;
-    Gun2::GUNQueueMessage item;
-    item.Field_0x00 = 0;
-    item.kind = messageID != DPN_MSGID_RECEIVE ? GUN_TRANSPORT_MESSAGE : GUN_TRANSPORT_RECEIVE;
-    item.Field_0x08 = messageID;
-    item.size = 0;
-    item.body = static_cast<Gun2::GUNMessage*>(message);
+    Gun2::GUNQueueMessage item = GunQueueItem(
+        0, messageID != DPN_MSGID_RECEIVE ? GUN_TRANSPORT_MESSAGE : GUN_TRANSPORT_RECEIVE, messageID, 0, message);
     switch (messageID)
     {
     case DPN_MSGID_ASYNC_OP_COMPLETE:

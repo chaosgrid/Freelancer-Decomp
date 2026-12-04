@@ -107,16 +107,23 @@ struct GunHostData
     void Init(GunItemList* newIn, GunItemList* modIn, int* delIn, unsigned long delCountIn);
     // 0x1001b7c0: destroys both lists and frees the ids; the object itself is not freed.
     void Free();
+    // 0x1001b800 (__stdcall, the record as first argument): empty New and Mod lists and room
+    // for DelCapacity + 1 ids (m_DelCount is not set). E_OUTOFMEMORY, with nothing kept, when one
+    // of them cannot be allocated.
+    HRESULT Allocate(unsigned long delCapacity);
+    // 0x1001ba60 (__stdcall, the record as first argument): the difference between the item
+    // lists Old (last sent; null: none) and NewObject (now; null: none), into this record, which
+    // must be clear. New: items of NewObject not in Old, with every property; Mod: per item in
+    // both, a table of the properties added or changed (with the new value) and removed (with an
+    // empty value), only when not empty; Del: the ids of items of Old not in NewObject. Empty
+    // lists and an empty Del are null. S_OK, or the allocation's E_OUTOFMEMORY.
+    HRESULT Compute(GunItemList* old, GunItemList* newObject);
 
     GunItemList* m_New;        // +0x00 null when empty
     GunItemList* m_Mod;        // +0x04 null when empty
     int* m_Del;                 // +0x08
     unsigned long m_DelCount;   // +0x0c
 };
-
-// 0x10004ba0 (an item list's destructor, inlined at every place that destroys a list here):
-// every item deleted, the nodes returned, the buckets freed. The list itself is not freed.
-void GunDestroyItemList(GunItemList* list);
 
 // 0x1002d0b0: <ChildName ><New >items</New> <Mod >items</Mod> <Del >ids</Del> </ChildName> .
 // HostData must not be null.

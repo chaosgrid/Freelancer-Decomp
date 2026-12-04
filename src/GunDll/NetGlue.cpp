@@ -18,24 +18,14 @@
 
 GUID g_GunInstanceGUID = {};
 
-namespace
+HRESULT GunPostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSinkBase* sink, HRESULT result)
 {
-    // A transport event posted to the connection's queue (0x1000c9e0..0x1000cb1a): {0, 0, 0,
-    // 0x0c, &event}, copied by the queue.
-    HRESULT PostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSinkBase* sink, HRESULT result)
-    {
-        GunTransportEvent event;
-        event.kind = kind;
-        event.sink = sink;
-        event.result = result;
-        Gun2::GUNQueueMessage item;
-        item.Field_0x00 = 0;
-        item.kind = 0;
-        item.Field_0x08 = 0;
-        item.size = sizeof(GunTransportEvent);
-        item.body = reinterpret_cast<Gun2::GUNMessage*>(&event);
-        return queue->Post(&item);
-    }
+    GunTransportEvent event;
+    event.kind = kind;
+    event.sink = sink;
+    event.result = result;
+    const Gun2::GUNQueueMessage item = GunQueueItem(0, 0, 0, sizeof(GunTransportEvent), &event);
+    return queue->Post(&item);
 }
 
 // 0x10008900
@@ -109,14 +99,14 @@ CNetSinkBase* CNetSink::Clone()
 // 0x1000c9e0
 HRESULT __stdcall CNetSink::OnConnectResult(HRESULT result)
 {
-    return PostTransportEvent(m_Queue, result < 0 ? GUN_TRANSPORT_CONNECT_FAILED : GUN_TRANSPORT_CONNECTED, this, result);
+    return GunPostTransportEvent(m_Queue, result < 0 ? GUN_TRANSPORT_CONNECT_FAILED : GUN_TRANSPORT_CONNECTED, this, result);
 }
 
 // 0x1000ca30
 HRESULT __stdcall CNetSink::Slot_0x08(unsigned long value)
 {
     (void)value;
-    return PostTransportEvent(m_Queue, 3, this, S_OK);
+    return GunPostTransportEvent(m_Queue, 3, this, S_OK);
 }
 
 // 0x1000cb20
@@ -126,12 +116,7 @@ HRESULT __stdcall CNetSink::OnReceive(const char* data, unsigned long length)
     HRESULT result = GunParseMessage(data, length, &message);
     if (result >= 0)
     {
-        Gun2::GUNQueueMessage item;
-        item.Field_0x00 = GUN_QUEUE_FLAG_KEEP_BODY;
-        item.kind = 1;
-        item.Field_0x08 = 0;
-        item.size = 0;
-        item.body = reinterpret_cast<Gun2::GUNMessage*>(message);
+        const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, 1, 0, 0, message);
         result = m_Queue->Post(&item);
         if (result >= 0)
             return result;
@@ -144,13 +129,13 @@ HRESULT __stdcall CNetSink::OnReceive(const char* data, unsigned long length)
 // 0x1000ca80
 HRESULT __stdcall CNetSink::OnDisconnected(HRESULT reason)
 {
-    return PostTransportEvent(m_Queue, GUN_TRANSPORT_DISCONNECTED, this, reason);
+    return GunPostTransportEvent(m_Queue, GUN_TRANSPORT_DISCONNECTED, this, reason);
 }
 
 // 0x1000cad0
 HRESULT __stdcall CNetSink::Slot_0x14(unsigned long value)
 {
-    return PostTransportEvent(m_Queue, 4, this, (HRESULT)value);
+    return GunPostTransportEvent(m_Queue, 4, this, (HRESULT)value);
 }
 
 // 0x100080d0. The client's Connect gets the host, {0, Port}, the application and the instance
@@ -162,7 +147,7 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
     GUID instance = g_GunInstanceGUID;
     CGunDP8Client* client = nullptr;
     CGunQueue* queue = nullptr;
-    if (!comInit->allocatorReady)
+    if (!comInit->IsAllocatorReady())
         return GUN_E_CONNECTFAILED;
     HRESULT result;
     CNetClientGlue* const glue = new (std::nothrow) CNetClientGlue;

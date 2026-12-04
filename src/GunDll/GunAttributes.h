@@ -59,6 +59,11 @@ public:
     // attribute, then the table.
     ~GunAttributeTable();
 
+    // A new table for item ItemID as the original builds it inline (e.g. 0x1000484f..0x10004892):
+    // GunHashName, GunCompareName, no touch function, 8 buckets, +0x38 cleared. Null when it
+    // cannot be allocated.
+    static GunAttributeTable* Create(unsigned long itemID);
+
     // 0x1001b280: replaces the value of Name or adds the attribute. When the new value is too
     // long for an existing attribute, the attribute keeps its old value (the original frees it
     // and leaves the freed pointer in the table, 0x1001b2fd). 0xC1120003 when no node can be
@@ -107,6 +112,13 @@ class GunItemList : public GunTable<GunAttributeTable, unsigned long>
 {
 public:
     GunItemList(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size);
+    // 0x10004ba0: deletes every item, then the table (the nodes returned, the buckets freed).
+    ~GunItemList();
+
+    // A new item list as the original builds it inline (e.g. 0x100047f1..0x10004833, 0x1002c9bf,
+    // 0x1002ce66): item ids as their own hash, 8 buckets, id 0, +0x38 cleared. Null when it
+    // cannot be allocated.
+    static GunItemList* Create();
 
     // The lookup of an item the original inlines (e.g. 0x1000541c..0x10005480): the first item
     // not removed whose id matches, after the touch function; null when there is none.

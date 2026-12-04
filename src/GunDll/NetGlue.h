@@ -47,6 +47,11 @@ struct GunTransportEvent
 
 static_assert(sizeof(GunTransportEvent) == 0x0c, "transport event");
 
+// The transport event {Kind, Sink, Result} posted to Queue as {0, 0, 0, 0x0c, &event}, copied by
+// the queue (the derived sink's reports, 0x1000c9e0..0x1000cb1a, and the connection's port-only
+// GUN_TRANSPORT_SINK_RELEASED). Returns the post's result.
+HRESULT GunPostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSinkBase* sink, HRESULT result);
+
 class CNetSinkBase
 {
 public:
@@ -113,14 +118,28 @@ public:
 
 static_assert(sizeof(CNetSink) == 0x14, "CNetSink footprint");
 
-// The connection's COM initialisation object (+0x38, 3 bytes, 0x10008070): its first byte says
-// that the library's allocator exists, the second that CoInitializeEx succeeded. Its functions
-// belong with the connection object.
+// The connection's COM initialisation object (+0x38, 3 bytes): its first byte says that the
+// library's allocator exists, the second that CoInitializeEx succeeded. The connection creates
+// it in InitCom and deletes it in its destructor; the members are defined with the connection
+// (GunConnection.cpp).
 struct GunComInit
 {
-    unsigned char allocatorReady;   // +0x00
-    unsigned char comInitialized;   // +0x01
-    unsigned char Field_0x02;        // +0x02
+    // 0x10008070: both flags clear.
+    GunComInit();
+    // 0x10008080: CoUninitialize when CoInitializeEx succeeded.
+    ~GunComInit();
+
+    // 0x10008090 (__stdcall, the object as first argument): CoInitializeEx(0,
+    // COINIT_MULTITHREADED) on the calling thread, then the library's allocator (E_OUTOFMEMORY
+    // when it cannot be created).
+    HRESULT Start();
+
+    bool IsAllocatorReady() const { return m_AllocatorReady != 0; }
+
+private:
+    unsigned char m_AllocatorReady;   // +0x00
+    unsigned char m_ComInitialized;   // +0x01
+    unsigned char Field_0x02;         // +0x02 cleared by the constructor, never read
 };
 
 // .data 0x1005502c: the instance GUID of every connect; always GUID_NULL (any instance): nothing

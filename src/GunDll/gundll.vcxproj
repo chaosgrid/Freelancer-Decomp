@@ -80,7 +80,6 @@
     <ClInclude Include="GunClassFactory.h" />
     <ClInclude Include="GunConnection.h" />
     <ClInclude Include="Crypto.h" />
-    <ClInclude Include="GunHost.h" />
     <ClInclude Include="GunEndpoint.h" />
     <ClInclude Include="NetGlue.h" />
     <ClInclude Include="GunEventQueue.h" />
@@ -97,6 +96,8 @@
     <ClCompile Include="MessageFactory.cpp" />
     <ClCompile Include="GunMessageFields.cpp" />
     <ClCompile Include="GunMessages.cpp" />
+    <ClCompile Include="GunConnectMessages.cpp" />
+    <ClCompile Include="GunHostMessages.cpp" />
     <ClCompile Include="XMLParser.cpp" />
     <ClCompile Include="XMLDocument.cpp" />
     <ClCompile Include="XMLWriter.cpp" />

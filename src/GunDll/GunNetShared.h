@@ -127,7 +127,9 @@ void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMe
 void __stdcall GunPostTerminateSession(CGunEventQueue* queue);
 
 // The client's endpoint list (+0x1c): a VC6 std::list of endpoints (one allocator byte, the
-// sentinel node, the size).
+// sentinel node, the size), which the original writes out inline. The client creates and
+// destroys it explicitly at the original's points (Init in its constructor, DeleteAll and
+// Destroy in its destructor); the list has no constructor or destructor of its own.
 struct GunEndpointNode
 {
     GunEndpointNode* next;
@@ -135,11 +137,31 @@ struct GunEndpointNode
     class CGunClientEndpoint* endpoint;
 };
 
-struct GunEndpointList
+class GunEndpointList
 {
-    unsigned char allocator;   // +0x00 the list's allocator object (empty)
-    GunEndpointNode* head;    // +0x04
-    unsigned long size;        // +0x08
+public:
+    // 0x1002f8a2..0x1002f8c3: the allocator byte, a sentinel (a 12-byte block of operator new,
+    // not tested for null) linked to itself, size 0.
+    void Init(unsigned char allocator);
+    // 0x1002f920..: until the list is empty, the first node's endpoint is deleted (when not
+    // null) and the node unlinked.
+    void DeleteAll();
+    // The nodes left unlinked front first, then the sentinel freed; head null, size 0.
+    void Destroy();
+    // A node for Endpoint behind the last node (or linked to itself when the sentinel has no
+    // predecessor); a 12-byte block of operator new, not tested for null.
+    void PushBack(class CGunClientEndpoint* endpoint);
+    // Unlinks Node, frees it and counts it off.
+    void Unlink(GunEndpointNode* node);
+
+    GunEndpointNode* Head() const { return m_Head; }
+    // The first node's endpoint (the sentinel's own field for an empty list).
+    class CGunClientEndpoint* FrontEndpoint() const { return m_Head->next->endpoint; }
+
+private:
+    unsigned char m_Allocator;   // +0x00 the list's allocator object (empty)
+    GunEndpointNode* m_Head;     // +0x04
+    unsigned long m_Size;        // +0x08
 };
 
 // 0x10033680: a new endpoint (Sender, Owner, Allocator) at the end of List; *Out (when given) its

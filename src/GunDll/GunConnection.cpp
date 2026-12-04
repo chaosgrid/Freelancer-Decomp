@@ -27,30 +27,29 @@
 const wchar_t g_GunProtocolVersion[] = L"3.3";
 
 // 0x10008070
-GunComInit* GunComInitConstruct(GunComInit* comInit)
+GunComInit::GunComInit()
 {
-    comInit->allocatorReady = 0;
-    comInit->comInitialized = 0;
-    comInit->Field_0x02 = 0;
-    return comInit;
+    m_AllocatorReady = 0;
+    m_ComInitialized = 0;
+    Field_0x02 = 0;
 }
 
 // 0x10008080
-void GunComInitDestroy(GunComInit* comInit)
+GunComInit::~GunComInit()
 {
-    if (comInit->comInitialized)
+    if (m_ComInitialized)
         CoUninitialize();
 }
 
 // 0x10008090. A failing CoInitializeEx (e.g. the thread is in a single-threaded apartment) is
 // not an error; the flag stays clear and the destructor does not uninitialise.
-HRESULT __stdcall GunComInitStart(GunComInit* comInit)
+HRESULT GunComInit::Start()
 {
     if (CoInitializeEx(nullptr, COINIT_MULTITHREADED) >= 0)
-        comInit->comInitialized = 1;
+        m_ComInitialized = 1;
     if (GunCreateGlobalAllocator() == nullptr)
         return E_OUTOFMEMORY;
-    comInit->allocatorReady = 1;
+    m_AllocatorReady = 1;
     return S_OK;
 }
 
@@ -71,23 +70,6 @@ namespace
         }();
         (void)filled;
         return table + 1;
-    }
-
-    // Port-only: the transport event {GUN_TRANSPORT_SINK_RELEASED, sink, S_OK}, posted as the
-    // sink's own events are ({0, 0, 0, 0x0c, &event}, copied by the queue).
-    void PostSinkRelease(CGunEventQueue* queue, CNetSinkBase* sink)
-    {
-        GunTransportEvent event;
-        event.kind = GUN_TRANSPORT_SINK_RELEASED;
-        event.sink = sink;
-        event.result = S_OK;
-        Gun2::GUNQueueMessage item;
-        item.Field_0x00 = 0;
-        item.kind = 0;
-        item.Field_0x08 = 0;
-        item.size = sizeof(GunTransportEvent);
-        item.body = reinterpret_cast<Gun2::GUNMessage*>(&event);
-        queue->Post(&item);
     }
 
     // Port-only: empties the event queue in the destructor. The sink of each release event is
@@ -168,10 +150,7 @@ CGunConnection::~CGunConnection()
     if (m_Allocator != nullptr)
         m_Allocator->Release();
     if (m_ComInit != nullptr)
-    {
-        GunComInitDestroy(m_ComInit);
-        GunFree(m_ComInit);
-    }
+        delete m_ComInit;
     if (m_Sink != nullptr)
         delete m_Sink;
     GunFree(m_GameVersion);
@@ -184,10 +163,7 @@ CGunConnection::~CGunConnection()
     // The host tables (+0x8c, +0x90), freed as DestroySession (0x10004b40) frees them; the
     // original's destructor does not free them.
     if (m_SessionItems != nullptr)
-    {
-        GunDestroyItemList(m_SessionItems);
-        GunFree(m_SessionItems);
-    }
+        delete m_SessionItems;
     if (m_ConnectionAttributes != nullptr)
         delete m_ConnectionAttributes;
     DeleteCriticalSection(&m_Lock);
@@ -267,20 +243,14 @@ HRESULT __stdcall CGunConnection::CreateQueue()
 // 0x10001a70
 HRESULT __stdcall CGunConnection::InitCom()
 {
-    GunComInit* const newComInit = static_cast<GunComInit*>(GunAlloc(sizeof(GunComInit)));
+    GunComInit* const newComInit = new (std::nothrow) GunComInit;
     if (newComInit == nullptr)
         return E_OUTOFMEMORY;
-    GunComInitConstruct(newComInit);
-    const HRESULT result = GunComInitStart(newComInit);
+    const HRESULT result = newComInit->Start();
     if (result >= 0)
-    {
         m_ComInit = newComInit;
-    }
     else
-    {
-        GunComInitDestroy(newComInit);
-        GunFree(newComInit);
-    }
+        delete newComInit;
     return result;
 }
 
@@ -380,7 +350,7 @@ long __stdcall CGunConnection::Disconnect()
     m_Sink->Field_0x0c = nullptr;
     // The closed sink gets a release event behind its last event; OnTransportEvent deletes it
     // there. The original does not free the sink.
-    PostSinkRelease(m_EventQueue, m_Sink);
+    GunPostTransportEvent(m_EventQueue, GUN_TRANSPORT_SINK_RELEASED, m_Sink, S_OK);
     m_Sink = nullptr;
     FreeLastSentHostData();
     m_Status = IGunConnection::STATUS_DISCONNECTED;
@@ -481,23 +451,6 @@ HRESULT __stdcall CGunConnection::OnHostDataFlush()
     return S_OK;
 }
 
-namespace
-{
-    // Port-only helper: the queue item that hands a message to the reader, {4, 1, 0, 0, message},
-    // which the original builds inline (0x10006f90, 0x1000735c); flag 4 makes the queue keep the
-    // pointer.
-    Gun2::GUNQueueMessage MessageItem(CGunMessage* message)
-    {
-        Gun2::GUNQueueMessage item;
-        item.Field_0x00 = 4;
-        item.kind = 1;
-        item.Field_0x08 = 0;
-        item.size = 0;
-        item.body = reinterpret_cast<Gun2::GUNMessage*>(message);
-        return item;
-    }
-}
-
 // 0x10001970
 HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* message)
 {
@@ -586,7 +539,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
             delete eventSink;
             m_Sink = nullptr;
         }
-        const Gun2::GUNQueueMessage item = MessageItem(failed);
+        const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, 1, 0, 0, failed);
         m_EventQueue->Post(&item);
         m_LastError = event->result;
         m_Status = IGunConnection::STATUS_FAILED;
@@ -601,7 +554,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
             delete eventSink;
             m_Sink = nullptr;
         }
-        const Gun2::GUNQueueMessage item = MessageItem(disconnected);
+        const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, 1, 0, 0, disconnected);
         m_EventQueue->Post(&item);
         m_Status = IGunConnection::STATUS_DISCONNECTED;
         break;
@@ -726,7 +679,7 @@ HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg* message)
     }
     CGunConnectEvMsg* const connected = new (std::nothrow) CGunConnectEvMsg;
     connected->Init(0, time);
-    const Gun2::GUNQueueMessage item = MessageItem(connected);
+    const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, 1, 0, 0, connected);
     result = m_EventQueue->Post(&item);
     if (result < 0)
     {

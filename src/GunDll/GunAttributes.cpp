@@ -102,6 +102,18 @@ GunAttributeTable::~GunAttributeTable()
     RemoveAll(GunDeleteAttribute, nullptr);
 }
 
+// Inlined in the original, e.g. 0x1000484f..0x10004892.
+GunAttributeTable* GunAttributeTable::Create(unsigned long itemID)
+{
+    GunAttributeTable* const table = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, 8);
+    if (table != nullptr)
+    {
+        table->id = itemID;
+        table->Field_0x38 = 0;
+    }
+    return table;
+}
+
 GunAttribute* GunAttributeTable::Find(const char* name)
 {
     Node* const head = &m_Buckets[m_Hash(name) & m_Mask];
@@ -305,6 +317,24 @@ void __stdcall GunDeleteItem(GunAttributeTable* item, void* context)
 GunItemList::GunItemList(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size)
     : GunTable<GunAttributeTable, unsigned long>(hashIn, compareIn, touchIn, size)
 {
+}
+
+// 0x10004ba0
+GunItemList::~GunItemList()
+{
+    RemoveAll(GunDeleteItem, nullptr);
+}
+
+// Inlined in the original, e.g. 0x100047f1..0x10004833, 0x1002c9bf, 0x1002ce66.
+GunItemList* GunItemList::Create()
+{
+    GunItemList* const list = new (std::nothrow) GunItemList(GunHashItemID, GunCompareItemID, nullptr, 8);
+    if (list != nullptr)
+    {
+        list->id = 0;
+        list->Field_0x38 = 0;
+    }
+    return list;
 }
 
 GunAttributeTable* GunItemList::Find(unsigned long itemID)
