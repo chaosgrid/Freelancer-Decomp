@@ -42,144 +42,6 @@ struct CRPCLocalCostumeHint final : public CCostumeHint
 
 // ----- 0x03 CHARACTERINFO receiver -----
 
-// RS 06bdfdae (+0x274; +0x278 likewise): the new-expression test only skips the zero stores
-// (a null block is written through, reproduced on purpose); the copy is bounded by the
-// DESTINATION's count; the decoder admits at most eight ids.
-static void RPCServerCostumeBlockCopy(RPCServerCostumeBlock** out,
-    const RPCServerCostumeBlock* source) {
-    if (source == nullptr) return;
-    RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
-        ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
-    if (block != nullptr) {
-        block->ids = nullptr;
-        block->count = 0;
-        block->rightHand = 0;
-        block->leftHand = 0;
-        block->body = 0;
-        block->head = 0;
-    }
-    *out = block;
-    block->body = source->body;
-    block->head = source->head;
-    block->rightHand = source->rightHand;
-    block->leftHand = source->leftHand;
-    block->count = source->count;
-    if ((unsigned int)block->count == 0)
-        return;
-    block->ids = static_cast<unsigned int*>(
-        ::operator new((unsigned int)block->count << 2, std::nothrow));
-    for (unsigned int index = 0; index < (unsigned int)block->count; ++index) {
-        block->ids[index] = source->ids[index];
-    }
-}
-
-// RS 06bdfb70 (packet method, = rpclocal 06d94460). The new-expression test only skips the
-// ctor; the copy runs on the result either way (reproduced on purpose).
-static void RPCServerCharacterRecordListCopy(std::list<RPCServerCharacterRecord*>& dest,
-    const std::list<RPCServerCharacterRecord*>& source) {
-    for (std::list<RPCServerCharacterRecord*>::const_iterator it = source.begin();
-         it != source.end(); ++it) {
-        const RPCServerCharacterRecord* from = *it;
-        if (from == nullptr) continue;
-        RPCServerCharacterRecord* to = new (std::nothrow) RPCServerCharacterRecord();
-        to->name = from->name;
-        to->isRestart = from->isRestart;
-        to->isAutoSave = from->isAutoSave;
-        to->characterName = from->characterName;
-        to->description = from->description;
-        to->descripStrID = from->descripStrID;
-        to->timestampLow = from->timestampLow;
-        to->timestampHigh = from->timestampHigh;
-        to->shipArchetype = from->shipArchetype;
-        to->money = from->money;
-        to->systemID = from->systemID;
-        to->baseID = from->baseID;
-        to->locationID = from->locationID;
-        to->voiceID = from->voiceID;
-        to->rank = from->rank;
-        to->Field_0x24c = from->Field_0x24c;
-        to->hullStatusBits = from->hullStatusBits;
-        to->numKills = from->numKills;
-        to->numMissionFailures = from->numMissionFailures;
-        to->numMissionSuccesses = from->numMissionSuccesses;
-        RPCServerCostumeBlockCopy(&to->comCostume, from->comCostume);
-        RPCServerCostumeBlockCopy(&to->baseCostume, from->baseCostume);
-        to->equipment.AppendCopy(from->equipment);
-        // +0x260 = low byte of the copied list's size, or 0.
-        to->equipmentCount = (to->equipment.m_Records != nullptr)
-            ? (unsigned char)(to->equipment.m_Records->size() & 0xff) : 0u;
-        to->collisionGroups = from->collisionGroups;
-        dest.push_back(to);
-    }
-}
-
-// HandleCharacterInfo 06bd48e7: one CharacterSet::CharacterInfo from one wire record (the
-// inverse of the sender's permutation).
-static void RPCServerCharacterInfoFromRecord(CharacterSet::CharacterInfo* dest,
-    const RPCServerCharacterRecord* source) {
-    dest->id = source->name;
-    dest->isRestart = (source->isRestart != 0) ? 1u : 0u;
-    dest->isAutoSave = (source->isAutoSave != 0) ? 1u : 0u;
-    dest->name = source->characterName;
-    dest->description = source->description;
-    dest->descripStrID = source->descripStrID;
-    dest->timestampLow = source->timestampLow;
-    dest->timestampHigh = source->timestampHigh;
-    dest->shipArchetype = source->shipArchetype;
-    dest->money = (int)source->money;
-    dest->voiceID = source->voiceID;                                    // -> +0x26c
-    dest->rank = source->rank;                                       // -> +0x270
-    dest->baseID = source->baseID;                                     // -> +0x264
-    dest->locationID = source->locationID;                                 // -> +0x268
-    dest->systemID = source->systemID;                                   // -> +0x260
-    std::memcpy(&dest->hullStatus, &source->hullStatusBits, sizeof(dest->hullStatus));               // -> +0x244
-    dest->numKills = (int)source->numKills;                 // -> +0x238
-    dest->numMissionFailures = (int)source->numMissionFailures;       // -> +0x240
-    dest->numMissionSuccesses = (int)source->numMissionSuccesses;      // -> +0x23c
-    // A null block leaves the Costume as constructed; otherwise [1],[0],[3],[2], the count,
-    // and an unsigned copy bounded by the count alone in retail; the decoder admits at most
-    // eight; the bound re-read from the block every round.
-    const RPCServerCostumeBlock* blocks[2] = { source->comCostume, source->baseCostume };
-    Costume* costumes[2] = { &dest->comCostume, &dest->baseCostume };
-    for (int which = 0; which < 2; ++which) {
-        const RPCServerCostumeBlock* block = blocks[which];
-        if (block == nullptr) continue;
-        Costume& out = *costumes[which];
-        out.m_PartIDs[1] = block->body;
-        out.m_PartIDs[0] = block->head;
-        out.m_PartIDs[3] = block->rightHand;
-        out.m_PartIDs[2] = block->leftHand;
-        out.m_AccessoryCount = (unsigned int)block->count;
-        unsigned int* outIDs = &out.m_AccessoryIDs[0];
-        for (unsigned int index = 0; index < (unsigned int)block->count; ++index) {
-            outIDs[index] = block->ids[index];
-        }
-    }
-    // Only the handle's list header is tested. Each element is a default EquipDesc appended to
-    // +0x248, then the setters on the appended node.
-    if (source->equipment.m_Records != nullptr) {
-        for (std::list<RPCEquipWireRecord*>::const_iterator it =
-                 source->equipment.m_Records->begin();
-             it != source->equipment.m_Records->end(); ++it) {
-            const RPCEquipWireRecord* e = *it;
-            dest->equipment.m_Items.push_back(EquipDesc());
-            EquipDesc& item = dest->equipment.m_Items.back();
-            item.SetArchID(e->archID);
-            item.SetCount(e->count);
-            item.SetID(e->id);
-            item.SetEquipped(e->equipped);                                // raw byte
-            item.SetStatus(e->health);
-            // The wire byte stored raw into EquipDesc +0x18.
-            std::memcpy(&item.m_Mission, &e->mission, sizeof(item.m_Mission));
-            CacheString hardpoint;
-            hardpoint.m_Value = StringAlloc(e->hardpoint, false);
-            item.SetHardpoint(hardpoint);
-        }
-    }
-    // Onto +0x254.
-    dest->collisionGroups = source->collisionGroups;
-}
-
 // RS 06bd4750 (exported; identical to rpclocal 06d84490). The packet is dereferenced
 // untested. The packet's list is deep-copied into a local list; per copy a new(0x2dc) record
 // whose null result skips the conversion but is still appended to the set, and the copy is then
@@ -192,13 +54,13 @@ static bool RPCServerHandleCharacterInfo(const CDAPacket* packet, IClient* clien
         static_cast<const CDAPCharacterInfo*>(packet);
     CharacterSet set;
     std::list<RPCServerCharacterRecord*> local;
-    RPCServerCharacterRecordListCopy(local, typed->m_Records);
+    typed->CopyRecordsTo(local);
     for (std::list<RPCServerCharacterRecord*>::iterator it = local.begin(); it != local.end();
          ++it) {
         const RPCServerCharacterRecord* source = *it;                      // untested
         CharacterSet::CharacterInfo* info = new (std::nothrow) CharacterSet::CharacterInfo();
         if (info != nullptr) {
-            RPCServerCharacterInfoFromRecord(info, source);
+            source->FillInfo(info);
         }
         set.characters.Append(info);
         if (*it != nullptr) {

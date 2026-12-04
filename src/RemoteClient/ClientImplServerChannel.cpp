@@ -50,108 +50,6 @@ void CClientImpl::SendServerSetShipArch(unsigned int clientID, unsigned int ship
 // and PushToClient. An allocation failure sends nothing. The client id is never in the payload.
 // "RC xxxx, IClient +0xNN" headers give the RemoteClient.dll body and its IClient vtable slot.
 
-// CHARACTERINFO id block from an inline Costume (RC 06b355f8, used for record +0x274 <- src+0x274
-// and +0x278 <- src+0x2a8). The new-expression test only skips the zero stores (a null block is
-// written through, reproduced on purpose); part ids in the order [1],[0],[2],[3]; the accessory
-// copy is not bounded by the eight slots.
-static RPCServerCostumeBlock* RPCServerCostumeBlockFromCostume(const Costume& source) {
-    RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
-        ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
-    if (block != nullptr) {
-        block->ids = nullptr;
-        block->count = 0;
-        block->rightHand = 0;
-        block->leftHand = 0;
-        block->body = 0;
-        block->head = 0;
-    }
-    block->body = source.m_PartIDs[1];
-    block->head = source.m_PartIDs[0];
-    block->leftHand = source.m_PartIDs[2];
-    block->rightHand = source.m_PartIDs[3];
-    block->count = (int)source.m_AccessoryCount;
-    if ((unsigned int)block->count == 0)
-        return block;
-    block->ids = static_cast<unsigned int*>(
-        ::operator new((unsigned int)block->count << 2, std::nothrow));
-    const unsigned int* sourceIDs = &source.m_AccessoryIDs[0];
-    for (unsigned int index = 0; index < (unsigned int)block->count; ++index) {
-        block->ids[index] = sourceIDs[index];
-    }
-    return block;
-}
-
-// One wire record from one CharacterSet::CharacterInfo (RC 06b353cf). Retail builds it twice:
-// hop 1 here into a stack list, hop 2 (06b42690, = rpclocal 06d955c0) deep-copies every non-null
-// value into the packet and derives +0x260 from the equipment list's size. Every hop
-// re-allocates, so one hop plus that postscript yields the same record.
-static void RPCServerCharacterRecordFromInfo(RPCServerCharacterRecord* record,
-    const CharacterSet::CharacterInfo* source) {
-    record->name = source->id;
-    record->isRestart = source->isRestart;                     // raw byte
-    record->isAutoSave = source->isAutoSave;                    // raw byte
-    record->characterName = source->name;
-    record->description = source->description;
-    record->descripStrID = source->descripStrID;
-    record->timestampLow = source->timestampLow;
-    record->timestampHigh = source->timestampHigh;
-    record->shipArchetype = source->shipArchetype;
-    record->money = (unsigned int)source->money;
-    record->systemID = source->systemID;                       // <- +0x260
-    record->voiceID = source->voiceID;                        // <- +0x26c
-    record->rank = source->rank;                           // <- +0x270
-    record->baseID = source->baseID;                         // <- +0x264
-    record->locationID = source->locationID;                     // <- +0x268
-    record->hullStatusBits = BitCast<unsigned int>(source->hullStatus);   // integer move
-    record->numKills = (unsigned int)source->numKills;             // <- +0x238
-    record->numMissionFailures = (unsigned int)source->numMissionFailures;   // <- +0x240
-    record->numMissionSuccesses = (unsigned int)source->numMissionSuccesses;  // <- +0x23c
-    record->comCostume = RPCServerCostumeBlockFromCostume(source->comCostume);
-    record->baseCostume = RPCServerCostumeBlockFromCostume(source->baseCostume);
-    // One 0x18 record per EquipDesc, no filter.
-    for (std::list<EquipDesc>::const_iterator it = source->equipment.m_Items.begin();
-         it != source->equipment.m_Items.end(); ++it) {
-        // The new-expression test only skips the zero stores; a null record is written
-        // through, reproduced on purpose.
-        RPCEquipWireRecord* e = static_cast<RPCEquipWireRecord*>(
-            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        if (e != nullptr) {
-            e->archID = 0;
-            e->count = 0;
-            e->health = 0.0f;
-            e->id = 0;
-            e->hardpointSize = 0;
-            e->hardpoint = nullptr;
-            e->equipped = 0;
-            e->mission = 0;
-        }
-        e->archID = it->m_ArchID;
-        e->count = it->m_Count;
-        e->health = it->m_Health;
-        e->id = it->m_ID;
-        e->equipped = it->m_Equipped;                             // raw byte
-        // EquipDesc +0x18 (bMission) copied as a raw byte.
-        e->mission = it->m_Mission;
-        // Bare new(strlen + 1); the size is stored truncated to a word.
-        const unsigned int length = (unsigned int)std::strlen(it->m_Hardpoint) + 1;
-        e->hardpoint = static_cast<char*>(::operator new(length, std::nothrow));
-        const char* text = it->m_Hardpoint;
-        char* out = e->hardpoint;
-        char value;
-        do {
-            value = *text++;
-            *out++ = value;
-        } while (value != '\0');
-        e->hardpointSize = (unsigned short)length;
-        record->equipment.PushBack(e);
-    }
-    // Hop 2's postscript: +0x260 = low byte of the equipment list size, or 0.
-    record->equipmentCount = (record->equipment.m_Records != nullptr)
-        ? (unsigned char)(record->equipment.m_Records->size() & 0xff) : 0u;
-    // From src+0x254.
-    record->collisionGroups = source->collisionGroups;
-}
-
 // RC 06b35350, IClient +0x34: CHARACTERINFO (= rpclocal 06d89890). Walks the NULL-terminated
 // MetaList; every record is converted and appended (hops 1 and 2 folded). A null entry appends
 // the PREVIOUS entry's copy again, so hop 2 ships that record twice; the port converts the
@@ -174,7 +72,7 @@ void CClientImpl::SendServerCharacterInfo(unsigned int clientID, const Character
         // new(0x27c); the null test only skips the ctor, the conversion runs on the result
         // either way: reproduced on purpose.
         RPCServerCharacterRecord* record = new (std::nothrow) RPCServerCharacterRecord();
-        RPCServerCharacterRecordFromInfo(record, info);
+        record->FillFromInfo(info);
         typed->m_Records.push_back(record);
         previous = info;
     }

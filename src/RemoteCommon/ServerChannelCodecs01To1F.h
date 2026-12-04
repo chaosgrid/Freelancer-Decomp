@@ -9,6 +9,7 @@
 #pragma once
 
 #include "ServerChannelCodecs.h"
+#include "Server/CharacterSet.h" // CharacterSet::CharacterInfo (CHARACTERINFO)
 
 // 0x01 FLPACKET_SERVER_CONNECTRESPONSE and 0x02 FLPACKET_SERVER_LOGINRESPONSE: one scalar each,
 // the types OnConnect and CClientImpl::SendServerLoginResponse take.
@@ -230,6 +231,11 @@ struct RPCServerCostumeBlock {
     unsigned int rightHand; // +0x0c Costume::m_PartIDs[3]
     int count;               // +0x10 Costume::AccessoryCount
     unsigned int* ids;       // +0x14 Costume::m_AccessoryIDs, count entries
+
+    // The sender's block from an inline Costume (RC 06b355f8).
+    static RPCServerCostumeBlock* FromCostume(const Costume& source);
+    // The receiver's deep copy of source into *out (RS 06bdfdae); a null source leaves *out.
+    static void Copy(RPCServerCostumeBlock** out, const RPCServerCostumeBlock* source);
 };
 
 // RS 06bd4ed0 (scalar deleting dtor, = rpclocal 06d84c10) and the packet dtor's
@@ -251,6 +257,10 @@ struct RPCServerCharacterRecord {
     ~RPCServerCharacterRecord();
     RPCServerCharacterRecord(const RPCServerCharacterRecord&) = delete;
     RPCServerCharacterRecord& operator=(const RPCServerCharacterRecord&) = delete;
+    // The sender's fill from one CharacterInfo (RC 06b353cf).
+    void FillFromInfo(const CharacterSet::CharacterInfo* source);
+    // The receiver's fill of one CharacterInfo (HandleCharacterInfo, RS 06bd48e7).
+    void FillInfo(CharacterSet::CharacterInfo* dest) const;
 
     CharacterID name;               // +0x000
     unsigned char isRestart;       // +0x200 CharacterInfo::isRestart, raw on the wire
@@ -297,6 +307,8 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
+    // Appends a deep copy of every non-null record to dest (RS 06bdfb70).
+    void CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest) const;
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CDAPCharacterInfo>(outPacket);
     }

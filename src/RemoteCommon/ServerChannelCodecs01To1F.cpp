@@ -5,6 +5,9 @@
 
 #include "ServerChannelCodecs.h"
 #include "ServerChannelCodecs01To1F.h"
+#include "Common/EquipDesc.h"
+#include "Port/BitCast.h"
+#include <cstring>
 #include <new>
 #include <string>
 
@@ -337,6 +340,243 @@ CDAPCharacterInfo::~CDAPCharacterInfo() {
     for (std::list<RPCServerCharacterRecord*>::iterator it = m_Records.begin();
          it != m_Records.end(); ++it) {
         if (*it != nullptr) delete *it;
+    }
+}
+
+// CHARACTERINFO id block from an inline Costume (RC 06b355f8, used for record +0x274 <- src+0x274
+// and +0x278 <- src+0x2a8). The new-expression test only skips the zero stores (a null block is
+// written through, reproduced on purpose); part ids in the order [1],[0],[2],[3]; the accessory
+// copy is not bounded by the eight slots.
+RPCServerCostumeBlock* RPCServerCostumeBlock::FromCostume(const Costume& source) {
+    RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
+        ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
+    if (block != nullptr) {
+        block->ids = nullptr;
+        block->count = 0;
+        block->rightHand = 0;
+        block->leftHand = 0;
+        block->body = 0;
+        block->head = 0;
+    }
+    block->body = source.m_PartIDs[1];
+    block->head = source.m_PartIDs[0];
+    block->leftHand = source.m_PartIDs[2];
+    block->rightHand = source.m_PartIDs[3];
+    block->count = (int)source.m_AccessoryCount;
+    if ((unsigned int)block->count == 0)
+        return block;
+    block->ids = static_cast<unsigned int*>(
+        ::operator new((unsigned int)block->count << 2, std::nothrow));
+    const unsigned int* sourceIDs = &source.m_AccessoryIDs[0];
+    for (unsigned int index = 0; index < (unsigned int)block->count; ++index) {
+        block->ids[index] = sourceIDs[index];
+    }
+    return block;
+}
+
+// RS 06bdfdae (+0x274; +0x278 likewise): the new-expression test only skips the zero stores
+// (a null block is written through, reproduced on purpose); the copy is bounded by the
+// DESTINATION's count; the decoder admits at most eight ids.
+void RPCServerCostumeBlock::Copy(RPCServerCostumeBlock** out,
+    const RPCServerCostumeBlock* source) {
+    if (source == nullptr) return;
+    RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
+        ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
+    if (block != nullptr) {
+        block->ids = nullptr;
+        block->count = 0;
+        block->rightHand = 0;
+        block->leftHand = 0;
+        block->body = 0;
+        block->head = 0;
+    }
+    *out = block;
+    block->body = source->body;
+    block->head = source->head;
+    block->rightHand = source->rightHand;
+    block->leftHand = source->leftHand;
+    block->count = source->count;
+    if ((unsigned int)block->count == 0)
+        return;
+    block->ids = static_cast<unsigned int*>(
+        ::operator new((unsigned int)block->count << 2, std::nothrow));
+    for (unsigned int index = 0; index < (unsigned int)block->count; ++index) {
+        block->ids[index] = source->ids[index];
+    }
+}
+
+// One wire record from one CharacterSet::CharacterInfo (RC 06b353cf). Retail builds it twice:
+// hop 1 here into a stack list, hop 2 (RC 06b42690, = rpclocal 06d955c0) deep-copies every
+// non-null value into the packet and derives +0x260 from the equipment list's size. Every hop
+// re-allocates, so one hop plus that postscript yields the same record.
+void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* source) {
+    name = source->id;
+    isRestart = source->isRestart;                     // raw byte
+    isAutoSave = source->isAutoSave;                    // raw byte
+    characterName = source->name;
+    description = source->description;
+    descripStrID = source->descripStrID;
+    timestampLow = source->timestampLow;
+    timestampHigh = source->timestampHigh;
+    shipArchetype = source->shipArchetype;
+    money = (unsigned int)source->money;
+    systemID = source->systemID;                       // <- +0x260
+    voiceID = source->voiceID;                        // <- +0x26c
+    rank = source->rank;                           // <- +0x270
+    baseID = source->baseID;                         // <- +0x264
+    locationID = source->locationID;                     // <- +0x268
+    hullStatusBits = BitCast<unsigned int>(source->hullStatus);   // integer move
+    numKills = (unsigned int)source->numKills;             // <- +0x238
+    numMissionFailures = (unsigned int)source->numMissionFailures;   // <- +0x240
+    numMissionSuccesses = (unsigned int)source->numMissionSuccesses;  // <- +0x23c
+    comCostume = RPCServerCostumeBlock::FromCostume(source->comCostume);
+    baseCostume = RPCServerCostumeBlock::FromCostume(source->baseCostume);
+    // One 0x18 record per EquipDesc, no filter.
+    for (std::list<EquipDesc>::const_iterator it = source->equipment.m_Items.begin();
+         it != source->equipment.m_Items.end(); ++it) {
+        // The new-expression test only skips the zero stores; a null record is written
+        // through, reproduced on purpose.
+        RPCEquipWireRecord* e = static_cast<RPCEquipWireRecord*>(
+            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
+        if (e != nullptr) {
+            e->archID = 0;
+            e->count = 0;
+            e->health = 0.0f;
+            e->id = 0;
+            e->hardpointSize = 0;
+            e->hardpoint = nullptr;
+            e->equipped = 0;
+            e->mission = 0;
+        }
+        e->archID = it->m_ArchID;
+        e->count = it->m_Count;
+        e->health = it->m_Health;
+        e->id = it->m_ID;
+        e->equipped = it->m_Equipped;                             // raw byte
+        // EquipDesc +0x18 (bMission) copied as a raw byte.
+        e->mission = it->m_Mission;
+        // Bare new(strlen + 1); the size is stored truncated to a word.
+        const unsigned int length = (unsigned int)std::strlen(it->m_Hardpoint) + 1;
+        e->hardpoint = static_cast<char*>(::operator new(length, std::nothrow));
+        const char* text = it->m_Hardpoint;
+        char* out = e->hardpoint;
+        char value;
+        do {
+            value = *text++;
+            *out++ = value;
+        } while (value != '\0');
+        e->hardpointSize = (unsigned short)length;
+        equipment.PushBack(e);
+    }
+    // Hop 2's postscript: +0x260 = low byte of the equipment list size, or 0.
+    equipmentCount = (equipment.m_Records != nullptr)
+        ? (unsigned char)(equipment.m_Records->size() & 0xff) : 0u;
+    // From src+0x254.
+    collisionGroups = source->collisionGroups;
+}
+
+// HandleCharacterInfo 06bd48e7: one CharacterSet::CharacterInfo from one wire record (the
+// inverse of the sender's permutation).
+void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const {
+    dest->id = name;
+    dest->isRestart = (isRestart != 0) ? 1u : 0u;
+    dest->isAutoSave = (isAutoSave != 0) ? 1u : 0u;
+    dest->name = characterName;
+    dest->description = description;
+    dest->descripStrID = descripStrID;
+    dest->timestampLow = timestampLow;
+    dest->timestampHigh = timestampHigh;
+    dest->shipArchetype = shipArchetype;
+    dest->money = (int)money;
+    dest->voiceID = voiceID;                                    // -> +0x26c
+    dest->rank = rank;                                       // -> +0x270
+    dest->baseID = baseID;                                     // -> +0x264
+    dest->locationID = locationID;                                 // -> +0x268
+    dest->systemID = systemID;                                   // -> +0x260
+    std::memcpy(&dest->hullStatus, &hullStatusBits, sizeof(dest->hullStatus));               // -> +0x244
+    dest->numKills = (int)numKills;                 // -> +0x238
+    dest->numMissionFailures = (int)numMissionFailures;       // -> +0x240
+    dest->numMissionSuccesses = (int)numMissionSuccesses;      // -> +0x23c
+    // A null block leaves the Costume as constructed; otherwise [1],[0],[3],[2], the count,
+    // and an unsigned copy bounded by the count alone in retail; the decoder admits at most
+    // eight; the bound re-read from the block every round.
+    const RPCServerCostumeBlock* blocks[2] = { comCostume, baseCostume };
+    Costume* costumes[2] = { &dest->comCostume, &dest->baseCostume };
+    for (int which = 0; which < 2; ++which) {
+        const RPCServerCostumeBlock* block = blocks[which];
+        if (block == nullptr) continue;
+        Costume& out = *costumes[which];
+        out.m_PartIDs[1] = block->body;
+        out.m_PartIDs[0] = block->head;
+        out.m_PartIDs[3] = block->rightHand;
+        out.m_PartIDs[2] = block->leftHand;
+        out.m_AccessoryCount = (unsigned int)block->count;
+        unsigned int* outIDs = &out.m_AccessoryIDs[0];
+        for (unsigned int index = 0; index < (unsigned int)block->count; ++index) {
+            outIDs[index] = block->ids[index];
+        }
+    }
+    // Only the handle's list header is tested. Each element is a default EquipDesc appended to
+    // +0x248, then the setters on the appended node.
+    if (equipment.m_Records != nullptr) {
+        for (std::list<RPCEquipWireRecord*>::const_iterator it =
+                 equipment.m_Records->begin();
+             it != equipment.m_Records->end(); ++it) {
+            const RPCEquipWireRecord* e = *it;
+            dest->equipment.m_Items.push_back(EquipDesc());
+            EquipDesc& item = dest->equipment.m_Items.back();
+            item.SetArchID(e->archID);
+            item.SetCount(e->count);
+            item.SetID(e->id);
+            item.SetEquipped(e->equipped);                                // raw byte
+            item.SetStatus(e->health);
+            // The wire byte stored raw into EquipDesc +0x18.
+            std::memcpy(&item.m_Mission, &e->mission, sizeof(item.m_Mission));
+            CacheString hardpoint;
+            hardpoint.m_Value = StringAlloc(e->hardpoint, false);
+            item.SetHardpoint(hardpoint);
+        }
+    }
+    // Onto +0x254.
+    dest->collisionGroups = collisionGroups;
+}
+
+// RS 06bdfb70 (packet method, = rpclocal 06d94460). The new-expression test only skips the
+// ctor; the copy runs on the result either way (reproduced on purpose).
+void CDAPCharacterInfo::CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest) const {
+    for (std::list<RPCServerCharacterRecord*>::const_iterator it = m_Records.begin();
+         it != m_Records.end(); ++it) {
+        const RPCServerCharacterRecord* from = *it;
+        if (from == nullptr) continue;
+        RPCServerCharacterRecord* to = new (std::nothrow) RPCServerCharacterRecord();
+        to->name = from->name;
+        to->isRestart = from->isRestart;
+        to->isAutoSave = from->isAutoSave;
+        to->characterName = from->characterName;
+        to->description = from->description;
+        to->descripStrID = from->descripStrID;
+        to->timestampLow = from->timestampLow;
+        to->timestampHigh = from->timestampHigh;
+        to->shipArchetype = from->shipArchetype;
+        to->money = from->money;
+        to->systemID = from->systemID;
+        to->baseID = from->baseID;
+        to->locationID = from->locationID;
+        to->voiceID = from->voiceID;
+        to->rank = from->rank;
+        to->Field_0x24c = from->Field_0x24c;
+        to->hullStatusBits = from->hullStatusBits;
+        to->numKills = from->numKills;
+        to->numMissionFailures = from->numMissionFailures;
+        to->numMissionSuccesses = from->numMissionSuccesses;
+        RPCServerCostumeBlock::Copy(&to->comCostume, from->comCostume);
+        RPCServerCostumeBlock::Copy(&to->baseCostume, from->baseCostume);
+        to->equipment.AppendCopy(from->equipment);
+        // +0x260 = low byte of the copied list's size, or 0.
+        to->equipmentCount = (to->equipment.m_Records != nullptr)
+            ? (unsigned char)(to->equipment.m_Records->size() & 0xff) : 0u;
+        to->collisionGroups = from->collisionGroups;
+        dest.push_back(to);
     }
 }
 
