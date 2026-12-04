@@ -137,7 +137,7 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
     float shieldMax = 0.0f;
     bool shieldActive = false;
     {
-        IObjRW* const object = WatchedObject(sys->m_Watcher);
+        IObjRW* const object = sys->OwnerObject();
         (void)object->GetShieldStatus(shieldCur, shieldMax, shieldActive);
     }
 
@@ -216,12 +216,7 @@ int CFleeBehavior::Perform()
         {
             // Fallback: type 3, the cached physical centre pushed 10000 along X only.
             type = CContentCallback::FLEE_DEST_POINT;
-            if (sys->m_SelfTarget.m_PosValid == 0)
-            {
-                sys->m_SelfTarget.m_PosValid = 1;
-                (void)sys->m_SelfTarget.m_Iface->GetPhysicalRadius(
-                    sys->m_SelfTarget.m_CachedRadius, sys->m_SelfTarget.m_CachedPos);
-            }
+            sys->m_SelfTarget.RefreshPos();
             destination.x = sys->m_SelfTarget.m_CachedPos.x + FLEE_DESTINATION_OFFSET_X;
             destination.y = sys->m_SelfTarget.m_CachedPos.y;
             destination.z = sys->m_SelfTarget.m_CachedPos.z;

@@ -19,7 +19,7 @@
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // FUN_062fd620. Behavior's ctor FUN_062d2020 runs first. The sub-ideas are FUN_062d4e60 (MoveIdea), FUN_062d6750 (FaceIdea) and
-// FUN_062d9bf0 (SplineMoveIdea); m_Watcher370 opens the FUN_062c29b0 POD.
+// FUN_062d9bf0 (SplineMoveIdea); m_ProxWatcher370 is the FUN_062c29b0 POD.
 CGotoBehavior::CGotoBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_Move()
@@ -50,17 +50,11 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
     , m_GotoCruise(0)
     , m_GotoNoCruise(0)
     , m_WaitForFace(1)
-    , m_Watcher370()
-    , m_ProxNearDistance(0.0f)
-    , m_ProxFarDistance(0.0f)
-    // m_ProxCruiseSpeedRatio/m_ProxZoneFlags/m_SavedFlags388 are the tail of the shared 0x1c-byte
-    // proximity-watcher struct. Deviation: retail's FUN_062c29b0 zeroes only its first four
-    // dwords and leaves these three uninitialised (as DockBehavior's ctor does at
-    // +0x460/+0x464/+0x468); they are zeroed here because Update reads m_ProxZoneFlags (062fe1c4) on
-    // a path reachable before FUN_062c2af0 writes it.
-    , m_ProxCruiseSpeedRatio(0.0f)
-    , m_ProxZoneFlags(0)
-    , m_SavedFlags388(0)
+    // Deviation: retail's FUN_062c29b0 zeroes only the watcher's first four dwords and leaves
+    // m_CruiseSpeedRatio, m_ZoneFlags and m_SavedFlags18 uninitialised (as DockBehavior's ctor
+    // does at +0x460/+0x464/+0x468); AllZero zeroes them too because Update reads m_ZoneFlags
+    // (062fe1c4) on a path reachable before FUN_062c2af0 writes it.
+    , m_ProxWatcher370(ProximityWatcher::AllZero())
     , m_GotoOp()
 {
 }
@@ -70,7 +64,7 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
 // +0x40 (Move). ~Behavior (FUN_062d2080) chains after.
 CGotoBehavior::~CGotoBehavior()
 {
-    m_Watcher370.Set(nullptr);
+    m_ProxWatcher370.m_Watcher.Set(nullptr);
     m_Watcher310.Set(nullptr);
     m_SplineMove.m_Face.m_Watcher.Set(nullptr);
     m_SplineMove.m_Move.m_Watcher.Set(nullptr);
@@ -193,9 +187,9 @@ void CGotoBehavior::OnObjectLeftSystem(void* arg)
     IObjRW* const dest = WatchedObject(m_Watcher310);
     if (dest != nullptr && dest->GetID() == leftID)
         m_Watcher310.Set(nullptr);
-    IObjRW* const prox = WatchedObject(m_Watcher370);
+    IObjRW* const prox = WatchedObject(m_ProxWatcher370.m_Watcher);
     if (prox != nullptr && prox->GetID() == leftID)
-        m_Watcher370.Set(nullptr);
+        m_ProxWatcher370.m_Watcher.Set(nullptr);
 }
 
 // Slot 24, LAB_062c6db0.
@@ -213,12 +207,6 @@ IObjRW const* CGotoBehavior::GetTarget()
 
 namespace
 {
-    // The IObjRW behind a BaseWatcher; a raw value of 8 also counts as "nothing watched".
-    IObjRW* GotoWatchedObject(BaseWatcher const& watcher)
-    {
-        return WatchedObject(watcher);
-    }
-
     // The negated third column of a frame's rotation, each component stored to float.
     Vector NegatedColumn2(Matrix const& rotation)
     {
@@ -257,12 +245,7 @@ int CGotoBehavior::Update()
     int result = 3;
     owner->IsCruiseActive(ownerCruise);
 
-    // PosValid refill (flag set before the call).
-    if (elem->m_PosValid == 0)
-    {
-        elem->m_PosValid = 1;
-        elem->m_Iface->GetPhysicalRadius(elem->m_CachedRadius, elem->m_CachedPos);
-    }
+    elem->RefreshPos();
 
     // The lead point starts as our own cached position.
     m_ActiveTargetPos = elem->m_CachedPos;
@@ -286,11 +269,7 @@ int CGotoBehavior::Update()
         {
             Vector const dir = NegatedColumn2(elem->m_Iface->GetTransform().rotation);
 
-            if (elem->m_PosValid == 0)
-            {
-                elem->m_PosValid = 1;
-                elem->m_Iface->GetPhysicalRadius(elem->m_CachedRadius, elem->m_CachedPos);
-            }
+            elem->RefreshPos();
 
             // Ahead = m_CachedPos + Dir * 1750.0f (DAT_063a22f0). x and y round the product
             // before the add; z adds the unrounded product.
@@ -336,7 +315,7 @@ int CGotoBehavior::Update()
     }
     else if (m_GotoKind == GOTO_KIND_OBJECT)
     {
-        if (GotoWatchedObject(m_Watcher310) == nullptr)
+        if (WatchedObject(m_Watcher310) == nullptr)
         {
             // The watched object is gone. Retail disengages and reports twice.
             m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
@@ -360,7 +339,7 @@ int CGotoBehavior::Update()
         // (DAT_063a227c = 25.0f).
         if (elem->m_Iface->IsPlayer())
         {
-            Vector const velocity = GotoWatchedObject(m_Watcher310)->GetVelocity();
+            Vector const velocity = WatchedObject(m_Watcher310)->GetVelocity();
             if (LengthSquaredXyz(velocity) > 25.0)
             {
                 ObjAffectOf(m_OwnerContext)->Slot6C(2, 0);
@@ -375,9 +354,9 @@ int CGotoBehavior::Update()
         }
 
         Vector watchedPos;
-        GetIfacePositionOrZero(&watchedPos, GotoWatchedObject(m_Watcher310));
+        GetIfacePositionOrZero(&watchedPos, WatchedObject(m_Watcher310));
         m_ActiveTargetPos = watchedPos;
-        clearance = static_cast<float>(GetInterceptClearanceOfIface(elem, GotoWatchedObject(m_Watcher310)));
+        clearance = static_cast<float>(GetInterceptClearanceOfIface(elem, WatchedObject(m_Watcher310)));
 
         if (m_SteerAxisSet != 0)
         {
@@ -399,13 +378,13 @@ int CGotoBehavior::Update()
         }
         else
         {
-            m_Move.SetWatchObject(GotoWatchedObject(m_Watcher310));
-            m_Face.SetWatchObject(GotoWatchedObject(m_Watcher310));
+            m_Move.SetWatchObject(WatchedObject(m_Watcher310));
+            m_Face.SetWatchObject(WatchedObject(m_Watcher310));
         }
     }
 
     // The proximity watcher at +0x370.
-    ProximityWatcher* const proxWatcher = reinterpret_cast<ProximityWatcher*>(&m_Watcher370);
+    ProximityWatcher* const proxWatcher = &m_ProxWatcher370;
     proxWatcher->RecomputeZoneFlags(m_SysMgr, m_ActiveTargetPos);
     proxWatcher->NotifyZoneChange(m_SysMgr, m_BehaviorMgr, m_ActiveTargetPos);
 
@@ -415,7 +394,7 @@ int CGotoBehavior::Update()
         m_ActiveTargetPos = m_Spline.m_P2;
         m_SplineMove.SetBankBlendCap(throttle);
 
-        if (GotoWatchedObject(m_Watcher370) != nullptr)
+        if (WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr)
         {
             // Clearance is reused for the speed cap.
             clearance = static_cast<float>(
@@ -439,7 +418,7 @@ int CGotoBehavior::Update()
         {
             // Done with the spline: keep going while the watcher still has an object outside
             // zone 2 and m_FlyThrough is clear.
-            if (GotoWatchedObject(m_Watcher370) != nullptr && (m_ProxZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
+            if (WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr && (m_ProxWatcher370.m_ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
             {
                 result = 1;
                 m_UpdateResult = result;
@@ -501,18 +480,18 @@ int CGotoBehavior::Update()
         }
 
         unsigned char targetCruise = 0;
-        if (GotoWatchedObject(m_Watcher370) != nullptr)
+        if (WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr)
         {
             bool watchedCruise = false;
-            GotoWatchedObject(m_Watcher370)->IsCruiseActive(watchedCruise);
+            WatchedObject(m_ProxWatcher370.m_Watcher)->IsCruiseActive(watchedCruise);
             targetCruise = watchedCruise ? 1 : 0;
         }
 
         // Unless forced, a watched object that is not cruising and is not one of our formation
         // followers (FUN_062c2ab0, FUN_062ec520) cancels cruise.
-        if (m_GotoCruise == 0 && GotoWatchedObject(m_Watcher370) != nullptr && targetCruise == 0)
+        if (m_GotoCruise == 0 && WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr && targetCruise == 0)
         {
-            if (!sys->m_FormationLeaders.IsIDAmongOwnerFormationFollowers(m_Watcher370.GetWatchedID()))
+            if (!sys->m_FormationLeaders.IsIDAmongOwnerFormationFollowers(m_ProxWatcher370.m_Watcher.GetWatchedID()))
                 cruise = 0;
         }
 
@@ -534,7 +513,7 @@ int CGotoBehavior::Update()
 
         // Speed cap from the proximity watcher (selector 4 in cruise, else 1). The query type
         // is cruise only while both we and the watched object cruise.
-        if (GotoWatchedObject(m_Watcher370) != nullptr)
+        if (WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr)
         {
             clearance = static_cast<float>(proxWatcher->ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising != 0 ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle));
             ThrustEquipType const queryType =
@@ -591,7 +570,7 @@ int CGotoBehavior::Update()
             }
 
             // Same keep-going test as the spline arm.
-            if (GotoWatchedObject(m_Watcher370) != nullptr && (m_ProxZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
+            if (WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr && (m_ProxWatcher370.m_ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
             {
                 result = 1;
                 m_UpdateResult = result;
@@ -694,7 +673,7 @@ bool CGotoBehavior::OnApplyDirective(void* directiveOp)
         proxFar = op.m_TetherFarRange;
         proxRatio = *reinterpret_cast<float const*>(&op.m_TetherCruiseRatio);
     }
-    reinterpret_cast<ProximityWatcher*>(&m_Watcher370)->Init(m_SysMgr, proxTarget,
+    m_ProxWatcher370.Init(m_SysMgr, proxTarget,
                     proxNear, proxFar, proxRatio);                  // FUN_062c29f0
 
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);

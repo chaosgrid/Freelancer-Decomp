@@ -868,14 +868,9 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 namespace CmnAiSteer
 {
     // The own ship's position cache: retail inlines AITarget::RefreshPos on Sys+0x14fc.
-    void RefreshCachedIfacePosition(SystemManager* sys)
-    {
-        sys->m_SelfTarget.RefreshPos();
-    }
-
     Vector CachedIfacePosition(SystemManager* sys)
     {
-        RefreshCachedIfacePosition(sys);
+        sys->m_SelfTarget.RefreshPos();
         return sys->m_SelfTarget.m_CachedPos;
     }
 

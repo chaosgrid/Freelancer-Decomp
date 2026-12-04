@@ -165,9 +165,6 @@ private:
     // BaseIdea slot 1 (Update) / slot 4 (Commit) on either Idea.
     int TickSubObject(CBaseIdea* subObject, float deltaTime);
     void ReleaseSubObject(CBaseIdea* subObject);
-    // Case 5: FUN_062e6d40's cache refresh, inlined -- SystemManager+0x14fc's +0x84
-    // get_physical_radius (vt+0x2c), gated by +0x14fc+0x7e.
-    void EnsureNestedNavPositionCached();
     // FUN_062d93c0(Face, pi/8), case 6: the folded `MOV [ECX+0x8c],EAX` setter,
     // FaceIdea::m_FacingTolerance.
     void SetHardpointCone(float angle);

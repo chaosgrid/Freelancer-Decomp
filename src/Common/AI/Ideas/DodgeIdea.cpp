@@ -164,7 +164,7 @@ int CDodgeIdea::Update(float deltaTime)
             // Not ported: retail then computes, per m_Field98, a vector from +0x9c/+0xa8
             // (or -column 2) into stack slots that every later path overwrites before
             // reading. All helpers involved are pure, so the work is dead.
-            RefreshCachedIfacePosition(sys);
+            sys->m_SelfTarget.RefreshPos();
 
             switch (m_DodgeStyle)
             {
@@ -304,7 +304,7 @@ int CDodgeIdea::Update(float deltaTime)
     // caseD_4 (062d8178).
     if (pathfind->m_AvoidRecordKind == AVOID_RECORD_POINT)
     {
-        RefreshCachedIfacePosition(sys);
+        sys->m_SelfTarget.RefreshPos();
         Vector const recomputeDir = Sub(pathfind->m_AvoidTargetPoint, CachedIfacePosition(sys));
         BuildOrientationBasis(m_WorkingFrame, *IfaceOrientation(sys), recomputeDir, nullptr);
     }
@@ -369,7 +369,7 @@ int CDodgeIdea::Update(float deltaTime)
         ComputeBankedSteeringFrame(navRecord, up, m_WorkingFrame, axisThrottle, 1);
 
         IObjRW* const turnObject =
-            WatchedObject(sys->m_Watcher);
+            sys->OwnerObject();
         Vector limited;
         LimitAxisThrottleForTurn(limited, ObjInspectOf(turnObject), axisThrottle, &m_WorkingFrame,
                                  0.0f, 0.3926991f /* 0x3ec90fdb */, true);
@@ -430,7 +430,7 @@ int CDodgeIdea::Update(float deltaTime)
         ComputeBankedSteeringFrame(navRecord, up, frame, axisThrottle, 1);
 
         IObjRW* const turnObject =
-            WatchedObject(sys->m_Watcher);
+            sys->OwnerObject();
         Vector limited;
         LimitAxisThrottleForTurn(limited, ObjInspectOf(turnObject), axisThrottle, &frame,
                                  0.0f, 0.3926991f /* 0x3ec90fdb */, true);

@@ -22,12 +22,6 @@
 
 namespace
 {
-    // `MOV EAX,[Sys+8]; ... LEA ECX,[EAX-8]` -- the owner ship, null arm included.
-    IObjRW* OwnShip(SystemManager* sys)
-    {
-        return WatchedObject(sys->m_Watcher);
-    }
-
     // The inlined `cobject(); (+0x4c & Mask) == Mask ? obj : 0` filter.
     CObject const* CObjectOfClass(IObjInspect const* obj, unsigned mask)
     {
@@ -42,7 +36,7 @@ namespace
     // fraction exceeds 0.2 (double .rdata:0639fa50).
     bool OwnHoldHasRoom(SystemManager* sys)
     {
-        CShip const* const ship = static_cast<CShip const*>(CObjectOfClass(OwnShip(sys), CObject::CLASS_SHIP));
+        CShip const* const ship = static_cast<CShip const*>(CObjectOfClass(sys->OwnerObject(), CObject::CLASS_SHIP));
         Archetype::CShipArchetype const* const arch = static_cast<Archetype::CShipArchetype const*>(ship->m_Archetype);
         double fraction = 0.0;
         if ((double)arch->m_HoldSize > 0.0)
@@ -79,7 +73,7 @@ namespace
         if (current != nullptr && current->GetID() == target->GetID())
             return false;
         sys->m_TractorTargetWatcher.Set(reinterpret_cast<CWatchable const*>(reinterpret_cast<char*>(target) + 8));
-        IObjRW* const owner = WatchedObject(sys->m_TractorOwner->m_Watcher);
+        IObjRW* const owner = sys->m_TractorOwner->OwnerObject();
         int const result = static_cast<IObjAffect*>(owner)->TractorSingle(id, WatchedObject(sys->m_TractorTargetWatcher), -1);
         return result == 0;
     }
@@ -93,7 +87,7 @@ namespace
         if (*id == SUBOBJ_ID_NONE)
             return false;
         sys->m_TractorTargetWatcher.Set(nullptr);
-        IObjRW* const owner = WatchedObject(sys->m_TractorOwner->m_Watcher);
+        IObjRW* const owner = sys->m_TractorOwner->OwnerObject();
         return static_cast<IObjAffect*>(owner)->ToggleItem(id, false, -1) == 0;
     }
 }
@@ -141,11 +135,11 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     EquipmentVal tractor;
     tractor.value = 0.0f;
     tractor.equipID = SUBOBJ_ID_NONE;
-    IObjRW* const ship = OwnShip(m_SysMgr);
+    IObjRW* const ship = m_SysMgr->OwnerObject();
     if (ship->FindEquipment(&tractor.equipID, 1, EQUIP_TYPE_TRACTOR) == 0)  // tractor class
     {
         m_HasTractor164 = 1;
-        if (OwnShip(m_SysMgr)->GetEquipmentVal(tractor, tractor.equipID,
+        if (m_SysMgr->OwnerObject()->GetEquipmentVal(tractor, tractor.equipID,
                                                   EQUIP_VAL_RANGE, 0.0f) == 0)
         {
             // Double 0.75 (.rdata:0639fe28), rounded once.
@@ -217,7 +211,7 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
     for (int index = 0; (unsigned)index < (unsigned)list->m_Count; ++index)   // unsigned compare
     {
         IObjRW* const other = WatchedObject(list->m_Entries[index]);
-        if (other == OwnShip(m_SysMgr))
+        if (other == m_SysMgr->OwnerObject())
             continue;
         unsigned otherType = 0;                                     // not pre-set in retail
         other->GetType(otherType);                                 // result unread
@@ -385,19 +379,12 @@ int CLootBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    // The AITarget type refresh (guard set after the call).
-    AITarget* const nav = &sys->m_SelfTarget;
-    if (nav->m_FlagsValid == 0)
-    {
-        nav->m_Iface->GetType(nav->m_CachedFlags);
-        nav->m_FlagsValid = 1;
-    }
     // `(x & 0x10000) | 0x20000` is never zero, so the block below (a distance gate on
     // m_TractorReach168, then Move.Commit and FUN_062ecd90, or the release exit) is unreachable
     // in retail; it is kept behind the same constant test.
-    if ((((nav->m_CachedFlags & OBJ_FIGHTER) | OBJ_FREIGHTER)) == 0)
+    if ((((sys->m_SelfTarget.GetFlags() & OBJ_FIGHTER) | OBJ_FREIGHTER)) == 0)
     {
-        IObjRW* const ship = OwnShip(sys);
+        IObjRW* const ship = sys->OwnerObject();
         double const distance = FastDistance(ship->GetPosition(), loot->GetPosition());
         if (distance < m_TractorReach168)
         {

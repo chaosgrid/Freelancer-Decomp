@@ -404,16 +404,8 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
     float const headingDot = (float)DotZyx(refForward, targetForward);
 
     // Reference first, then Target.
-    if (reference->m_PosValid == 0)
-    {
-        reference->m_PosValid = 1;
-        reference->m_Iface->GetPhysicalRadius(reference->m_CachedRadius, reference->m_CachedPos);
-    }
-    if (target->m_PosValid == 0)
-    {
-        target->m_PosValid = 1;
-        target->m_Iface->GetPhysicalRadius(target->m_CachedRadius, target->m_CachedPos);
-    }
+    reference->RefreshPos();
+    target->RefreshPos();
 
     Vector direction;
     direction.x = target->m_CachedPos.x - reference->m_CachedPos.x;

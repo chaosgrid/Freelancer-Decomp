@@ -40,18 +40,6 @@ namespace
         return sys->m_PersonalityData.m_TrailParams;
     }
 
-    // The inlined get_type refresh on the AITarget (latch +0x1579); the flag is raised after
-    // the call.
-    unsigned RefreshNavFlags(AITarget* nav)
-    {
-        if (nav->m_FlagsValid == 0)
-        {
-            nav->m_Iface->GetType(nav->m_CachedFlags);
-            nav->m_FlagsValid = 1;
-        }
-        return nav->m_CachedFlags;
-    }
-
     bool OwnShipIsPlayer(SystemManager* sys)
     {
         return sys->m_SelfTarget.m_Iface->IsPlayer();
@@ -235,7 +223,7 @@ int CTrailBehavior::OnEvaluateReadiness(float unused)
                     m_Readiness = m_Disabled ? 3 : result;
                     return m_Readiness;
                 }
-                if ((RefreshNavFlags(NavOf(sys)) & OBJ_SHIP_MASK) != 0)
+                if ((NavOf(sys)->GetFlags() & OBJ_SHIP_MASK) != 0)
                     result = 1;
                 // FUN_062e1aa0 against pi/2 (.rdata:0639f5d4); >= or unordered falls through.
                 if (BearingAngleToIface(leader, m_OwnerContext) < 1.5707964f)

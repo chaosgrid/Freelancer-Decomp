@@ -62,21 +62,11 @@ namespace CmnAiSteer
     }
 
     // FaceIdea::Update / DodgeIdea::Update plumbing.
-    void RefreshCachedIfacePosition(SystemManager* sys);
     Vector CachedIfacePosition(SystemManager* sys);
     Matrix const* IfaceOrientation(SystemManager* sys);
 
     // FUN_062e3730, cdecl (Out, Reference, RelDir, UpHint).
     void SteeringFrameFromRelativeDir(Matrix& out, Matrix const& reference, Vector const& relDir, Vector const& upHint);
-
-    // The owner object PathfindManager's ctor and ObstacleAvoidance::AttachOwner query: the
-    // watched object behind IBehaviorManager+0xF0 (Watchable - 8), 0 when nothing is
-    // watched. Retail re-reads it before every call and dereferences it without a further
-    // test.
-    inline IObjRW* PathfindOwnerObject(IBehaviorManager const* owner)
-    {
-        return ObjRwFromWatchable(owner->m_WatchablePtr);
-    }
 }
 
 namespace
@@ -351,8 +341,8 @@ bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIfac
 
 // FUN_062e4bb0. Same body as IsWithinInterceptRangeOfIface, returning the clamped
 // clearance instead of comparing it (both parameters' stack slots are reused as
-// scratch). MoveIdea::Update reaches it through
-// NavInterceptClearanceOfIface. Returns double: retail leaves the clearance in ST0.
+// scratch). Called by CMoveIdea::Update and the break-away idea. Returns double: retail leaves
+// the clearance in ST0.
 double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface); // FUN_062e4bb0
 
 // FUN_062e53e0, __cdecl, nine call sites.

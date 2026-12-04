@@ -22,19 +22,4 @@ namespace CmnIdea
     // BaseIdea::Handle is the owning SystemManager: retail reaches m_SelfTarget
     // (`[this+8] + 0x14fc`) and Thrust (`[this+8] + 0x18`) with plain ADDs and never
     // tests Handle.
-
-    // FUN_062e4bb0 (GetInterceptClearanceOfIface, AIIntercept.cpp). Both retail
-    // sites (062d50a2, 062d92ea) pass m_SelfTarget and the watched object untested and
-    // keep the ST0 return unrounded, so this forwards unguarded and returns double.
-    inline double NavInterceptClearanceOfIface(AITarget* navBlock, IObjInspect const* targetIface)
-    {
-        return GetInterceptClearanceOfIface(navBlock, targetIface);
-    }
-
-    // The DirectionPicker's watcher (this+0x28) downcast `EAX ? EAX - 8 : 0` from the
-    // Watchable sub-object to the whole IObjRW.
-    inline IObjRW* WatchedObjectOf(BaseWatcher const& watcher)
-    {
-        return WatchedObject(watcher);
-    }
 }

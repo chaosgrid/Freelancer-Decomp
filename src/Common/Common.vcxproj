@@ -72,8 +72,6 @@
     <ClInclude Include="AI\AISteerInternal.h" />
     <ClInclude Include="AI\Ideas\IdeaInternal.h" />
     <ClInclude Include="Reputation\ReputationInternal.h" />
-    <ClInclude Include="AI\BehaviorInternal.h" />
-    <ClInclude Include="AI\SystemManagerInternal.h" />
     <ClInclude Include="Universe\UniverseInternal.h" />
     <ClInclude Include="Physics\PhySysInternal.h" />
     <ClInclude Include="..\include\Common\FLIDMaker.h" />

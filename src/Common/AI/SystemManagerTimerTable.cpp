@@ -151,7 +151,7 @@ bool SystemManagerTimerTable::GetOwnScanList(ScanList const*& outList, unsigned 
 
     // Retail re-derives the ProviderBase chain here with no null test (a null owner faults on
     // the vtable read in retail, as here).
-    IObjRW* const providerBase2 = WatchedObject(m_Owner->m_Watcher);
+    IObjRW* const providerBase2 = m_Owner->OwnerObject();
 
     int const result = providerBase2->GetScanlist(outList, filterMask, m_KeepCache != 0);
     return result == 0;
@@ -335,14 +335,13 @@ bool SystemManagerTimerTable::Arm(SystemManager* owner)
     if (owner == nullptr)
         return false;
 
-    CWatchable const* const watcherTarget = owner->m_Watcher.Target();
-    if (watcherTarget == nullptr || reinterpret_cast<std::uintptr_t>(watcherTarget) == 8)
+    if (!IsWatcherLive(owner->m_Watcher))
         return false;
 
     this->m_Owner = owner;
 
     // Retail re-reads the watcher here.
-    IObjRW* const object = WatchedObject(owner->m_Watcher);
+    IObjRW* const object = owner->OwnerObject();
     // The scanner equipment id the AI target list rebuild is gated on.
     if (object->FindEquipment(&m_ScannerEquipID, 1, EQUIP_TYPE_SCANNER) != 0)
         return false;
@@ -475,7 +474,7 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
 
         // A null (or literal 8) target is gone: unlink, destroy, free and keep walking --
         // the list's garbage collector.
-        if (watched == nullptr || reinterpret_cast<std::uintptr_t>(watched) == 8)
+        if (!IsLiveWatchable(watched))
         {
             SystemManagerTimerListNode* const next = cur->next;
             SystemManagerTimerListNode* const prev = cur->prev;
@@ -494,12 +493,7 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
             SystemManager* const owner = this->m_Owner;
 
             // Lazily cached centre/radius; Iface is not null-tested.
-            if (owner->m_SelfTarget.m_PosValid == 0)
-            {
-                owner->m_SelfTarget.m_PosValid = 1;
-                (void)owner->m_SelfTarget.m_Iface->GetPhysicalRadius(
-                    owner->m_SelfTarget.m_CachedRadius, owner->m_SelfTarget.m_CachedPos);
-            }
+            owner->m_SelfTarget.RefreshPos();
 
             Vector const& candidatePos = candidate->GetPosition();
             Vector delta;
@@ -623,24 +617,6 @@ namespace
     {
         return &sys->m_SelfTarget;
     }
-
-    // SystemManagerTimerTable::FindClosestObstacleToAvoid re-derives this nine times (once per candidate in the loop)
-    // rather than caching it; reproduced, since the watcher target can go null in between.
-    IObjRW* AIOwnerObjectOf(SystemManager* sys)
-    {
-        return WatchedObject(sys->m_Watcher);
-    }
-
-    // Lazily cached type flags, inlined three times in SystemManagerTimerTable::FindClosestObstacleToAvoid. Unlike
-    // AITarget::RefreshPos, the guard is raised after the vcall (as in the copies in
-    // LargeShipBehavior.cpp and AITargetList.cpp). No null test on Iface.
-    void RefreshAITargetFlags(AITarget& self)
-    {
-        if (self.m_FlagsValid != 0)
-            return;
-        self.m_Iface->GetType(self.m_CachedFlags);
-        self.m_FlagsValid = 1;
-    }
 }
 
 // FUN_062e7a30. See AISteerInternal.h for the receiver identification, the inverted reject
@@ -670,13 +646,13 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     // FUN_062e6150 returns the negated column 2 of the rotation -- this module's "forward",
     // so the dot test below reads as "is the candidate ahead".
     Vector heading{ 0.0f, 0.0f, 0.0f };
-    GetNegatedIfaceDirection(&heading, AIOwnerObjectOf(sys));
+    GetNegatedIfaceDirection(&heading, sys->OwnerObject());
 
     // ---- engine-readiness gate ----
     // 0.5 is the double at .rdata:0639df88, so the product is evaluated in double; a NaN
     // readiness goes on.
     double const readiness =
-        (double)(Behavior_GetSpeed(AIOwnerObjectOf(sys), 1.0f,
+        (double)(Behavior_GetSpeed(sys->OwnerObject(), 1.0f,
                                                          THRUST_EQUIP_TRADELANE)) * 0.5;
     if (readiness <= 1.0) // .rdata:0639a1d0
         return nullptr;
@@ -686,7 +662,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     // ship travels in it. LookAheadTime is the rounded image, but ReachSq is built from the
     // unrounded time and rounded once.
     double const lookAheadTimeExact =
-        (double)(Behavior_QueryChainedRadiusEffect(AIOwnerObjectOf(sys), 0.0f,
+        (double)(Behavior_QueryChainedRadiusEffect(sys->OwnerObject(), 0.0f,
                                                               THRUST_EQUIP_TRADELANE)) / speed
         + 6.0; // .rdata:063a07e0
     float const lookAheadTime = (float)(lookAheadTimeExact);
@@ -703,7 +679,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     {
         Vector ownerMin{ 0.0f, 0.0f, 0.0f };
         Vector ownerMax{ 0.0f, 0.0f, 0.0f };
-        if (AIOwnerObjectOf(sys)->GetArchetypeExtents(ownerMin, ownerMax) == 0)
+        if (sys->OwnerObject()->GetArchetypeExtents(ownerMin, ownerMax) == 0)
         {
             ownerBox[0] = ownerMin.x * 1.5f;
             ownerBox[1] = ownerMax.x * 1.5f;
@@ -717,11 +693,11 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     // ---- who the owner is flying formation with ----
     // No null test on the watcher target, as in retail.
     IObjRW* ownerFormationLeader = nullptr;
-    AIOwnerObjectOf(sys)->GetFormationLeader(ownerFormationLeader);
+    sys->OwnerObject()->GetFormationLeader(ownerFormationLeader);
 
     // ---- the scanner, and its scan list ----
     // The one watcher read retail guards.
-    IObjRW* const scanner = AIOwnerObjectOf(sys);
+    IObjRW* const scanner = sys->OwnerObject();
     if (scanner == nullptr)
         return nullptr;
 
@@ -736,7 +712,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     {
         // A destroyed scanner leaves List null: "no obstacle". No null test on the watcher
         // target, as in retail.
-        AIOwnerObjectOf(sys)->GetScanlist(list, AVOID_SCAN_TYPE_MASK, m_KeepCache != 0);
+        sys->OwnerObject()->GetScanlist(list, AVOID_SCAN_TYPE_MASK, m_KeepCache != 0);
     }
     if (list == nullptr)
         return nullptr;
@@ -760,11 +736,10 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
             continue;
 
         // The owner is the attitude reference (+0x80), the contact goes in +0x84.
-        candidate.Init(AIOwnerObjectOf(sys), candidateObj);
+        candidate.Init(sys->OwnerObject(), candidateObj);
 
         // The caller's own type filter.
-        RefreshAITargetFlags(candidate);
-        if ((candidate.m_CachedFlags & typeMask) == 0)
+        if ((candidate.GetFlags() & typeMask) == 0)
             continue;
 
         candidate.RefreshPos();
@@ -798,8 +773,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         }
 
         // The scan-list mask re-applied; the scanner can return contacts outside it.
-        RefreshAITargetFlags(candidate);
-        if ((candidate.m_CachedFlags & AVOID_SCAN_TYPE_MASK) == 0)
+        if ((candidate.GetFlags() & AVOID_SCAN_TYPE_MASK) == 0)
             continue;
 
         // Too big to dodge (planets, stations): reject on a strict radius > 1000.
@@ -808,10 +782,9 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
             continue;
 
         // ---- pick the geometry arm and the horizon ----
-        RefreshAITargetFlags(candidate);
         float effectiveTime = lookAheadTime;
         // Bit 29 of the type flags.
-        bool useBoxTest = ((candidate.m_CachedFlags >> 29) & 1) != 0;
+        bool useBoxTest = ((candidate.GetFlags() >> 29) & 1) != 0;
 
         IObjRW* candidateLeader = nullptr;
         candidate.m_Iface->GetFormationLeader(candidateLeader);
@@ -929,13 +902,7 @@ bool SystemManagerTimerTable::HasTargetInForwardArc(float maxAngle, float maxRan
     AITargetVector* const list = BuildAITargetList();
     for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
     {
-        // Lazily cached type (flag raised after the call).
-        if (elem->m_FlagsValid == 0)
-        {
-            elem->m_Iface->GetType(elem->m_CachedFlags);
-            elem->m_FlagsValid = 1;
-        }
-        if ((elem->m_CachedFlags & OBJ_SHIP_MASK) == 0)
+        if ((elem->GetFlags() & OBJ_SHIP_MASK) == 0)
             continue;
 
         elem->RefreshPos();

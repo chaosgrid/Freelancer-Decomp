@@ -82,7 +82,7 @@ void ObstacleAvoidance::AttachOwner(IBehaviorManager* newOwner)
 
     Vector minimum;
     Vector maximum;
-    PathfindOwnerObject(newOwner)->GetArchetypeExtents(minimum, maximum);
+    ObjRwFromWatchable(newOwner->m_WatchablePtr)->GetArchetypeExtents(minimum, maximum);
 
     m_NoseDistance = -minimum.z;
 
@@ -146,7 +146,7 @@ void ObstacleAvoidance::Update(float dt)
     // a retail `FSTP dword`.
 
     // The watched object (0 when nothing is watched); retail dereferences it without a test.
-    IObjRW* const ship = PathfindOwnerObject(m_Owner);
+    IObjRW* const ship = ObjRwFromWatchable(m_Owner->m_WatchablePtr);
 
     // Age the slot timers; the unrounded difference is compared with 0 for the clamp.
     for (int index = 0; index < 25; ++index)

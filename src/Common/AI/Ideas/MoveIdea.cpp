@@ -142,7 +142,7 @@ int CMoveIdea::Update(float deltaTime)
     if (m_TargetKind48 == MOVE_TARGET_OBJECT)
     {
         // FUN_062e4bb0; the unrounded clearance squared, rounded once.
-        double const clearance = NavInterceptClearanceOfIface(nav, watchedOuter);
+        double const clearance = GetInterceptClearanceOfIface(nav, watchedOuter);
         bestDistSq = (float)(clearance * clearance);
     }
     else if (m_TargetKind48 == MOVE_TARGET_POINT)

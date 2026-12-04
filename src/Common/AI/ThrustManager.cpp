@@ -48,7 +48,7 @@ void InitThrustManager(ThrustManager* self, SystemManager* owner)
 
     // A player ship gets no auto-avoidance.
     IObjRW* const target =
-        WatchedObject(owner->m_Watcher);
+        owner->OwnerObject();
     if (target != nullptr && target->IsPlayer())
         self->m_AutoAvoidance = 0;
 }
@@ -70,13 +70,13 @@ void ThrustManager::EngageCruise(bool engage)
     // The owner ship is not null-tested, as in retail.
     bool cruiseActive = false;
     bool tradeLaneActive = false;  // retail's `local_1` scratch byte, never read again
-    (void)OwnerShip()->IsCruiseActive(cruiseActive, tradeLaneActive);
+    (void)m_Owner->OwnerObject()->IsCruiseActive(cruiseActive, tradeLaneActive);
 
     unsigned char const activeByte = cruiseActive ? 1 : 0;
     if (activeByte == engageByte && m_CruiseEngaged == engageByte)
         return;
 
-    ObjAffectOf(OwnerShip())->ToggleCruise(engageByte != 0, false, -1);
+    ObjAffectOf(m_Owner->OwnerObject())->ToggleCruise(engageByte != 0, false, -1);
 
     m_CruiseEngaged = engageByte;
 }
@@ -117,15 +117,10 @@ bool ThrustManager::CheckSteeringGate()
 // every interface call, as retail does; none null-tests it beyond the entry gates noted.
 // ============================================================================
 
-IObjRW* ThrustManager::OwnerShip() const
-{
-    return WatchedObject(m_Owner->m_Watcher);
-}
-
 // FUN_062e91d0, RET 4.
 void ThrustManager::SetEngineActive(bool active)
 {
-    if (OwnerShip() == nullptr)
+    if (m_Owner->OwnerObject() == nullptr)
         return;
 
     // A non-player whose cached byte already equals bActive returns.
@@ -135,12 +130,12 @@ void ThrustManager::SetEngineActive(bool active)
 
     // SUBOBJ_ID_NONE is .rdata:063a4aa4.
     unsigned short id = SUBOBJ_ID_NONE;
-    OwnerShip()->FindEquipment(&id, 1, EQUIP_TYPE_ENGINE);
+    m_Owner->OwnerObject()->FindEquipment(&id, 1, EQUIP_TYPE_ENGINE);
 
     if (id != SUBOBJ_ID_NONE)
     {
         EquipStatus status{};
-        OwnerShip()->GetEquipmentStatus(status, id);
+        m_Owner->OwnerObject()->GetEquipmentStatus(status, id);
         unsigned char const statusByte = status.flags;
 
         // Gate on the status byte just written (not the bActive argument): not
@@ -148,7 +143,7 @@ void ThrustManager::SetEngineActive(bool active)
         if ((statusByte & EQUIP_STATUS_FLAG_DESTROYED) == 0 &&
             ((statusByte & EQUIP_STATUS_FLAG_ACTIVE) != 0) != active)
         {
-            ObjAffectOf(OwnerShip())->ToggleItem(&id, active, -1);
+            ObjAffectOf(m_Owner->OwnerObject())->ToggleItem(&id, active, -1);
         }
     }
 
@@ -158,10 +153,10 @@ void ThrustManager::SetEngineActive(bool active)
 // FUN_062e8c20, RET 4.
 void ThrustManager::SetAxisThrottle(Vector const& wanted)
 {
-    if (OwnerShip() == nullptr)
+    if (m_Owner->OwnerObject() == nullptr)
         return;
 
-    if (OwnerShip()->GetAxisThrottle(m_AxisThrottle) != 0)
+    if (m_Owner->OwnerObject()->GetAxisThrottle(m_AxisThrottle) != 0)
         return;
 
     // Epsilon = DAT_063a07e4 raw bits (~1.049e-6f).
@@ -174,7 +169,7 @@ void ThrustManager::SetAxisThrottle(Vector const& wanted)
     if (deltaX * deltaX <= epsilon && deltaY * deltaY <= epsilon && deltaZ * deltaZ <= epsilon)
         return;
 
-    ObjAffectOf(OwnerShip())->SetAxisThrottle(wanted);
+    ObjAffectOf(m_Owner->OwnerObject())->SetAxisThrottle(wanted);
 
     m_AxisThrottle = wanted;
 }
@@ -185,12 +180,12 @@ void ThrustManager::SetStrafeDir(StrafeDir dir)
     SetEngineActive(true);
 
     StrafeDir current = STRAFE_NONE;
-    if (OwnerShip()->GetStrafeDir(current) != 0)
+    if (m_Owner->OwnerObject()->GetStrafeDir(current) != 0)
         return;
     if (current == dir)
         return;
 
-    ObjAffectOf(OwnerShip())->SetStrafeDir(dir);
+    ObjAffectOf(m_Owner->OwnerObject())->SetStrafeDir(dir);
 }
 
 // FUN_062e9120, RET 4.
@@ -198,7 +193,7 @@ void ThrustManager::SetThrustersActive(bool active)
 {
     bool cruise = false;
     bool tradeLane = false;
-    (void)OwnerShip()->IsCruiseActive(cruise, tradeLane);
+    (void)m_Owner->OwnerObject()->IsCruiseActive(cruise, tradeLane);
     if (cruise && !tradeLane)
         return;
 
@@ -206,21 +201,21 @@ void ThrustManager::SetThrustersActive(bool active)
         SetEngineActive(true);
 
     bool thrusters = false;
-    (void)OwnerShip()->AreThrustersActive(thrusters);
+    (void)m_Owner->OwnerObject()->AreThrustersActive(thrusters);
     if (thrusters == active)
         return;
 
-    ObjAffectOf(OwnerShip())->ToggleThrusters(active, -1);
+    ObjAffectOf(m_Owner->OwnerObject())->ToggleThrusters(active, -1);
 }
 
 // FUN_062e89a0, RET 8.
 bool ThrustManager::SetThrottle(float throttle, int mode)
 {
-    if (OwnerShip() == nullptr)
+    if (m_Owner->OwnerObject() == nullptr)
         return false;
 
     // Retail asks is_player and discards the answer.
-    (void)OwnerShip()->IsPlayer();
+    (void)m_Owner->OwnerObject()->IsPlayer();
 
     float clamped = (throttle > m_MaxThrottle) ? m_MaxThrottle : throttle;
     int const effectiveMode = (m_CruiseUnobstructed == 0 && mode == THROTTLE_MODE_CRUISE) ? THROTTLE_MODE_ENGINE : mode;
@@ -236,12 +231,12 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
 
         bool cruise = false;
         bool tradeLane = false;
-        (void)OwnerShip()->IsCruiseActive(cruise, tradeLane);
+        (void)m_Owner->OwnerObject()->IsCruiseActive(cruise, tradeLane);
 
         // Cruising outside a trade lane: the set_throttle commit moves to the tail.
         bool const deferCommitToTail = (cruise && !tradeLane);
         if (!deferCommitToTail)
-            ObjAffectOf(OwnerShip())->SetThrottle(clamped);
+            ObjAffectOf(m_Owner->OwnerObject())->SetThrottle(clamped);
 
         if (clamped > 0.0f && m_CruiseUnobstructed != 0)
         {
@@ -249,17 +244,17 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
 
             bool cruiseNow = false;
             bool tradeLaneNow = false;
-            (void)OwnerShip()->IsCruiseActive(cruiseNow, tradeLaneNow);
+            (void)m_Owner->OwnerObject()->IsCruiseActive(cruiseNow, tradeLaneNow);
 
             if (!(cruiseNow && m_CruiseEngaged == 1))
             {
-                ObjAffectOf(OwnerShip())->ToggleCruise(true, false, -1);
+                ObjAffectOf(m_Owner->OwnerObject())->ToggleCruise(true, false, -1);
                 m_CruiseEngaged = 1;
             }
         }
 
         if (deferCommitToTail)
-            ObjAffectOf(OwnerShip())->SetThrottle(clamped);
+            ObjAffectOf(m_Owner->OwnerObject())->SetThrottle(clamped);
         return true;
     }
 
@@ -271,17 +266,17 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
 
     bool cruise = false;
     bool tradeLane = false;
-    (void)OwnerShip()->IsCruiseActive(cruise, tradeLane);
+    (void)m_Owner->OwnerObject()->IsCruiseActive(cruise, tradeLane);
 
     if (!(!cruise && m_CruiseEngaged == 0))
     {
-        ObjAffectOf(OwnerShip())->ToggleCruise(false, false, -1);
+        ObjAffectOf(m_Owner->OwnerObject())->ToggleCruise(false, false, -1);
         m_CruiseEngaged = 0;
     }
 
     SetEngineActive(true);
 
-    ObjAffectOf(OwnerShip())->SetThrottle(clamped);
+    ObjAffectOf(m_Owner->OwnerObject())->SetThrottle(clamped);
     return true;
 }
 
@@ -300,13 +295,13 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
 
     // Local into ship space (FUN_062e61f0 for the frame; DAT_063fca58 is this function's
     // engine cache) -- the nudge vector to apply.
-    Transform const* const frame = Behavior_GetTransform(OwnerShip());
+    Transform const* const frame = Behavior_GetTransform(m_Owner->OwnerObject());
     Vector nudge;
     Acquire3DMathEngine()->TransposeTransform(nudge, frame->rotation, local);
 
     // A failed query returns without committing.
     Vector current;
-    if (OwnerShip()->GetNudgeVec(current) != 0)
+    if (m_Owner->OwnerObject()->GetNudgeVec(current) != 0)
         return;
 
     // Commit when any axis differs by more than 1e-6f (DAT_063a07e4) squared; unordered
@@ -317,7 +312,7 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
     float const epsilon = 1.0000001111620804e-06f;                  // 0x358637be
     if (!(deltaX * deltaX <= epsilon) || !(deltaY * deltaY <= epsilon) || !(deltaZ * deltaZ <= epsilon))
     {
-        ObjAffectOf(OwnerShip())->SetNudgeVec(nudge);
+        ObjAffectOf(m_Owner->OwnerObject())->SetNudgeVec(nudge);
     }
 }
 
@@ -336,7 +331,7 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
 
     // No null test on the owner ship, as in retail.
     Vector nudgeLocal;
-    OwnerShip()->GetNudgeVec(nudgeLocal);
+    m_Owner->OwnerObject()->GetNudgeVec(nudgeLocal);
 
     // The nudge into world space by the own ship's transform (DAT_063fca58 engine cache).
     Vector nudgeWorld;

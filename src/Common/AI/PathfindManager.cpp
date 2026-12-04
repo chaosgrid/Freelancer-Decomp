@@ -20,13 +20,12 @@
 #include "Common/SystemManager.h" // SystemManager (Owner->Sys)
 #include "Common/Universe.h"      // Universe::ISystem::GetSphereProperties (PathfindManager::Update's zone probe), GetId
 #include "X86Math/X86Math.h"              // CI3DMathEngine::TransposeTransform (vtable +0x38)
-#include "AISteerInternal.h" // CmnAiSteer::PathfindOwnerObject
+#include "AISteerInternal.h"
 
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 
-using CmnAiSteer::PathfindOwnerObject;
 
 // ============================================================================
 // PathfindManager (PathfindManager.h)
@@ -100,7 +99,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_MaxSpeedCoastDistance = 0.0f;
     m_CoastDistanceFrom300 = 0.0f;
 
-    PathfindOwnerObject(m_Owner)->GetType(m_OwnerType);
+    ObjRwFromWatchable(m_Owner->m_WatchablePtr)->GetType(m_OwnerType);
 
     m_Avoidance.AttachOwner(m_Owner);
 
@@ -127,7 +126,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_BlendEnabled = false;
 
     // Only an exact -1.0f (DAT_06399404) zeroes both distances; unordered goes on.
-    float const speed = PathfindOwnerObject(m_Owner)->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
+    float const speed = ObjRwFromWatchable(m_Owner->m_WatchablePtr)->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
     m_MaxEngineSpeed = speed;
     if (speed == -1.0f)
     {
@@ -137,9 +136,9 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     else
     {
         // 1000.0f is DAT_063a05b4.
-        m_MaxSpeedCoastDistance = PathfindOwnerObject(m_Owner)->GetDistanceTravelled(
+        m_MaxSpeedCoastDistance = ObjRwFromWatchable(m_Owner->m_WatchablePtr)->GetDistanceTravelled(
             0.0f, speed, 1000.0f, IObject::THRUST_EQUIP_ENGINE);
-        m_CoastDistanceFrom300 = PathfindOwnerObject(m_Owner)->GetDistanceTravelled(
+        m_CoastDistanceFrom300 = ObjRwFromWatchable(m_Owner->m_WatchablePtr)->GetDistanceTravelled(
             0.0f, 300.0f, 1000.0f, IObject::THRUST_EQUIP_ENGINE);
     }
 
@@ -248,7 +247,7 @@ void PathfindManager::Update(float dt)
                                                 (double)m_ZoneProbePeriod);
 
         // Zone properties of a 20.0f sphere around the owner.
-        Vector const& position = PathfindOwnerObject(m_Owner)->GetPosition();
+        Vector const& position = ObjRwFromWatchable(m_Owner->m_WatchablePtr)->GetPosition();
         Universe::ISystem const* const system = m_Owner->m_ObjectDB->GetZoneDB();
         Geometry::Sphere probe;
         probe.center = position;
@@ -333,7 +332,7 @@ void PathfindManager::Update(float dt)
     }
 
     // Retail calls is_player and drops the result; no null test.
-    (void)PathfindOwnerObject(m_Owner)->IsPlayer();
+    (void)ObjRwFromWatchable(m_Owner->m_WatchablePtr)->IsPlayer();
 }
 
 void PathfindManager::RefreshAvoidance()
@@ -358,7 +357,7 @@ void PathfindManager::RefreshAvoidance()
         m_AvoidRecordKind = AVOID_RECORD_POINT;
         m_AvoidRecordSource = kind;
         // Retail reads get_center_of_mass into a local that is never used.
-        (void)PathfindOwnerObject(m_Owner)->GetCenterOfMass();
+        (void)ObjRwFromWatchable(m_Owner->m_WatchablePtr)->GetCenterOfMass();
         return;
     }
 
@@ -379,7 +378,7 @@ void PathfindManager::RefreshAvoidance()
     m_AvoidRecordSource = 4;
 
     bool cruise = false;
-    PathfindOwnerObject(m_Owner)->IsCruiseActive(cruise);
+    ObjRwFromWatchable(m_Owner->m_WatchablePtr)->IsCruiseActive(cruise);
     unsigned obstacleType = 0;
     if (m_AvoidObstacleWatcher.Target() != nullptr
         && WatchedObject(m_AvoidObstacleWatcher) != nullptr)
@@ -408,7 +407,7 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, int
     }
 
     // The user-zone exit direction first.
-    IObjRW* const ship = PathfindOwnerObject(m_Owner);
+    IObjRW* const ship = ObjRwFromWatchable(m_Owner->m_WatchablePtr);
     Vector exitDirection;
     if (GetUserZoneApproachDirection(&exitDirection) == 0)
     {
@@ -427,7 +426,7 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, int
     {
         // Kind 3: 100 units along the reaction heading; x and y are summed unrounded, z is
         // rounded first.
-        IObjRW* const self = PathfindOwnerObject(m_Owner);
+        IObjRW* const self = ObjRwFromWatchable(m_Owner->m_WatchablePtr);
         Transform const& xform = self->GetTransform();
         double const reachX = static_cast<double>(m_Reaction.m_Heading.x) * 100.0f;
         double const reachY = static_cast<double>(m_Reaction.m_Heading.y) * 100.0f;
@@ -618,7 +617,7 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
         return true;
 
     Vector ownerPos;
-    GetIfacePositionOrZero(&ownerPos, PathfindOwnerObject(m_Owner));
+    GetIfacePositionOrZero(&ownerPos, ObjRwFromWatchable(m_Owner->m_WatchablePtr));
 
     bool inside = false;
 
@@ -706,7 +705,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         return 2;
 
     Vector ownerPos;
-    GetIfacePositionOrZero(&ownerPos, PathfindOwnerObject(m_Owner));
+    GetIfacePositionOrZero(&ownerPos, ObjRwFromWatchable(m_Owner->m_WatchablePtr));
 
     int const mode = m_Zone.mode;
 

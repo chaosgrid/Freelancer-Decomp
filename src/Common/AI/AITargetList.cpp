@@ -168,27 +168,6 @@ namespace
         elem->m_AttitudeValid = 1;
     }
 
-    // The cached-position idiom, guarded by m_PosValid. One get_physical_radius call fills both
-    // m_CachedRadius (+0x18) and m_CachedPos (+0x0C).
-    void RefreshCachedPosition(AITarget* elem)
-    {
-        if (elem->m_PosValid == 0)
-        {
-            elem->m_PosValid = 1;
-            elem->m_Iface->GetPhysicalRadius(elem->m_CachedRadius, elem->m_CachedPos);
-        }
-    }
-
-    // The cached object-type flags, guarded by m_FlagsValid. Slot +0x88.
-    void RefreshCachedFlags(AITarget* elem)
-    {
-        if (elem->m_FlagsValid == 0)
-        {
-            elem->m_Iface->GetType(elem->m_CachedFlags);
-            elem->m_FlagsValid = 1;
-        }
-    }
-
     // .rdata:063a0790 == 0xBF19999A.
     float const HOSTILE_ATTITUDE_STRICT = -0.6f;
     // .rdata:063a0794 == 0xBE4CCCCD.
@@ -509,8 +488,7 @@ float SystemManagerTimerTable::GetClosestTrailingShipDistance()
 
     for (AITarget* elem = vec->m_Begin; elem != vec->m_End; ++elem)
     {
-        RefreshCachedFlags(elem);
-        if ((elem->m_CachedFlags & SHIP_TYPE_MASK) == 0)
+        if ((elem->GetFlags() & SHIP_TYPE_MASK) == 0)
         {
             continue;
         }
@@ -548,8 +526,8 @@ float SystemManagerTimerTable::GetClosestTrailingShipDistance()
         }
 
         // Retail's guard here is Sys+0x157A, OwnerElem->m_PosValid.
-        RefreshCachedPosition(ownerElem);
-        RefreshCachedPosition(elem);
+        ownerElem->RefreshPos();
+        elem->RefreshPos();
 
         // Retail's inlined 0x5F3759DF Newton step: everything stays on the x87 stack except
         // the bit-hack input; 0.5f at DAT_0639c13c, 1.5f at DAT_0639e6d0.
@@ -587,8 +565,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestHostileTarget(float maxClearanc
 
     for (AITarget* elem = vec->m_Begin; elem != vec->m_End; ++elem)
     {
-        RefreshCachedFlags(elem);
-        if ((elem->m_CachedFlags & SHIP_TYPE_MASK) == 0)
+        if ((elem->GetFlags() & SHIP_TYPE_MASK) == 0)
         {
             continue;
         }
@@ -608,7 +585,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestHostileTarget(float maxClearanc
             }
         }
 
-        RefreshCachedPosition(elem);
+        elem->RefreshPos();
 
         // Distance3 (FUN_062e4f20). The unrounded result is compared (strictly less) and
         // rounded to float only when taken.

@@ -124,20 +124,11 @@ public:
     unsigned char m_WaitForFace;         // +0x36c. Ctor/OnEngage 1; DockBehavior clears it on its pilot. While clear the
                                         // face counts as done
 
-    // +0x370 (ends +0x38c): the same 0x1c-byte proximity watcher DockBehavior embeds at +0x450
-    // (ProximityWatcher): built by the shared FUN_062c29b0, and Update calls
-    // FUN_062c2af0 / FUN_062c2c70 / FUN_062c2d90 on this+0x370 (.text:062fe0dd ...).
-    // TODO: these six members are an ProximityWatcher laid out member by member; make them one.
-    BaseWatcher m_Watcher370;        // +0x370 (ends +0x378). Struct-relative +0x00.
-    float m_ProxNearDistance;        // +0x378. Struct +0x08. Zeroed by the shared ctor; near
-                                   // threshold.
-    float m_ProxFarDistance;         // +0x37c. Struct +0x0c. Zeroed by the shared ctor; far
-                                   // threshold.
-    float m_ProxCruiseSpeedRatio;    // +0x380. Struct +0x10. Written by ProximityWatcher::Init
-                                   // (FUN_062c29f0); not zeroed by the shared ctor.
-    unsigned m_ProxZoneFlags;        // +0x384. Struct +0x14: ProxWatcherZone bits recomputed by FUN_062c2af0;
-                                   // PROX_ZONE_NEAR gates arrival
-    unsigned m_SavedFlags388;        // +0x388. Struct +0x18. Previous-tick snapshot of m_ProxZoneFlags.
+    // +0x370 (ends +0x38c): the same 0x1c-byte proximity watcher DockBehavior embeds at +0x450:
+    // built by the shared FUN_062c29b0, and Update calls FUN_062c2af0 / FUN_062c2c70 /
+    // FUN_062c2d90 on this+0x370 (.text:062fe0dd ...). Its zone flags (+0x384) gate arrival
+    // (PROX_ZONE_NEAR, read at .text:062fe1c4).
+    ProximityWatcher m_ProxWatcher370;
     pub::AI::CDirectiveGotoOp m_GotoOp; // +0x38c (ends +0x3fc).
 
     // ------------------------------------------------------------------
@@ -200,11 +191,6 @@ static_assert(offsetof(CGotoBehavior, m_Flag369) == 0x369, "CGotoBehavior::Flag3
 static_assert(offsetof(CGotoBehavior, m_GotoCruise) == 0x36a, "CGotoBehavior::bGotoCruise offset");
 static_assert(offsetof(CGotoBehavior, m_GotoNoCruise) == 0x36b, "CGotoBehavior::bGotoNoCruise offset");
 static_assert(offsetof(CGotoBehavior, m_WaitForFace) == 0x36c, "CGotoBehavior::bWaitForFace offset");
-static_assert(offsetof(CGotoBehavior, m_Watcher370) == 0x370, "CGotoBehavior::Watcher370 offset");
-static_assert(offsetof(CGotoBehavior, m_ProxNearDistance) == 0x378, "CGotoBehavior::ProxNearDistance offset");
-static_assert(offsetof(CGotoBehavior, m_ProxFarDistance) == 0x37c, "CGotoBehavior::ProxFarDistance offset");
-static_assert(offsetof(CGotoBehavior, m_ProxCruiseSpeedRatio) == 0x380, "CGotoBehavior::ProxCruiseSpeedRatio offset");
-static_assert(offsetof(CGotoBehavior, m_ProxZoneFlags) == 0x384, "CGotoBehavior::ProxZoneFlags offset (== Watcher370 + 0x14, the DockProximityWatcher::Flags14 slot read at .text:062fe1c4)");
-static_assert(offsetof(CGotoBehavior, m_SavedFlags388) == 0x388, "CGotoBehavior::SavedFlags388 offset");
+static_assert(offsetof(CGotoBehavior, m_ProxWatcher370) == 0x370, "CGotoBehavior::ProxWatcher370 offset");
 static_assert(offsetof(CGotoBehavior, m_GotoOp) == 0x38c, "CGotoBehavior::GotoOp offset");
 static_assert(sizeof(CGotoBehavior) == 0x3fc, "CGotoBehavior size == retail operator_new(0x3fc)");

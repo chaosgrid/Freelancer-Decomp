@@ -140,29 +140,6 @@ bool CFollowBehavior::OnApplyDirective(void* param)
 // The two virtuals BaseFollowerBehavior adds to Behavior's 27 (vtable offsets 0x6c and 0x70).
 // ============================================================================
 
-namespace
-{
-
-// The `m_LeadWatcher.target() - 8` downcast. Retail does not special-case the 0x8 "watching
-// nothing" sentinel, because 8 - 8 is 0 anyway.
-IObjRW* LeaderObjectOf(BaseWatcher const& watcher)
-{
-    return WatchedObject(watcher);
-}
-
-// Lazy per-frame bounds refill, inlined twice into UpdateFollowerSteering (062cd236,
-// 062cd2cc): the valid flag is set BEFORE get_physical_radius runs. No null tests in retail.
-void RefreshNavPhysicalBounds(SystemManager* nav)
-{
-    if (nav->m_SelfTarget.m_PosValid != 0)
-        return;
-    nav->m_SelfTarget.m_PosValid = 1;
-    (void)nav->m_SelfTarget.m_Iface->GetPhysicalRadius(nav->m_SelfTarget.m_CachedRadius,
-                                                                nav->m_SelfTarget.m_CachedPos);
-}
-
-} // namespace
-
 // Inlined twice in retail (062ccf83, 062cd0a3: UpdateFollowerSteering's watch and point
 // blocks). Toggles m_LeaderInRange when the leader crosses the follow range and reports the
 // transition to the manager (FUN_062d29c0). Retail re-reads m_LeadWatcher for every use.
@@ -170,7 +147,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
 {
     // The range sum is rounded to float once.
     bool const inRange = IsWithinInterceptRangeOfIface(
-        &m_SysMgr->m_SelfTarget, LeaderObjectOf(m_LeadWatcher),
+        &m_SysMgr->m_SelfTarget, WatchedObject(m_LeadWatcher),
         m_FollowRangeBias + m_FollowDistance);
 
     if (inRange)
@@ -178,7 +155,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
         if (m_LeaderInRange != 0)
             return;
         m_LeaderInRange = 1;
-        IObjRW* const leader = LeaderObjectOf(m_LeadWatcher);
+        IObjRW* const leader = WatchedObject(m_LeadWatcher);
         unsigned const ownID = m_SysMgr->m_SelfTarget.m_Iface->GetID();
         // Retail pushes the range and status before the leader's get_id() runs.
         float const range = m_FollowRangeBias + m_FollowDistance;
@@ -191,7 +168,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
     if (m_LeaderInRange == 0)
         return;
     m_LeaderInRange = 0;
-    IObjRW* const leader = LeaderObjectOf(m_LeadWatcher);
+    IObjRW* const leader = WatchedObject(m_LeadWatcher);
     unsigned const ownID = m_SysMgr->m_SelfTarget.m_Iface->GetID();
     unsigned const leaderID = leader->GetID();
     // Disengage passes the raw m_FollowDistance, not the biased range.
@@ -203,7 +180,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
 // Own vtable slot 27 (offset 0x6c), LAB_062ccd30.
 void CFollowBehavior::UpdateFollowerSteering()
 {
-    if (LeaderObjectOf(m_LeadWatcher) == nullptr)
+    if (WatchedObject(m_LeadWatcher) == nullptr)
         return;
 
     // Nothing reads the result; retail issues the call anyway.
@@ -211,11 +188,11 @@ void CFollowBehavior::UpdateFollowerSteering()
     (void)m_OwnerContext->IsCruiseActive(cruiseActive);
 
     // Only the 3x3 of the leader's transform is copied (nine dwords).
-    Matrix leaderBasis = Behavior_GetTransform(LeaderObjectOf(m_LeadWatcher))->rotation;
+    Matrix leaderBasis = Behavior_GetTransform(WatchedObject(m_LeadWatcher))->rotation;
     float speed = m_FollowDistance;
 
     Vector leaderPos;
-    GetIfacePositionOrZero(&leaderPos, LeaderObjectOf(m_LeadWatcher));
+    GetIfacePositionOrZero(&leaderPos, WatchedObject(m_LeadWatcher));
 
     Transform probe;
     TransformSetIdentity(probe);
@@ -234,7 +211,7 @@ void CFollowBehavior::UpdateFollowerSteering()
     // Only with a zero offset does the leader get to generate one.
     bool const generated =
         !hasOffset &&
-        LeaderObjectOf(m_LeadWatcher)
+        WatchedObject(m_LeadWatcher)
             ->GenerateFollowOffset(m_OwnerContext, probe);
 
     if (generated)
@@ -264,16 +241,16 @@ void CFollowBehavior::UpdateFollowerSteering()
 
     if (watchBlock)
     {
-        m_MatchThrottle.SetWatchAndDistance(LeaderObjectOf(m_LeadWatcher), speed);
-        m_Face.SetWatchObject(LeaderObjectOf(m_LeadWatcher));
+        m_MatchThrottle.SetWatchAndDistance(WatchedObject(m_LeadWatcher), speed);
+        m_Face.SetWatchObject(WatchedObject(m_LeadWatcher));
     }
     else
     {
-        m_MatchThrottle.SetWatchAndPosition(LeaderObjectOf(m_LeadWatcher), targetPoint);
+        m_MatchThrottle.SetWatchAndPosition(WatchedObject(m_LeadWatcher), targetPoint);
 
         // The bound (DAT_0639fb58 = 100.0f) stays unrounded on the x87 stack.
         double const clearance = GetInterceptClearanceOfIface(
-            &m_SysMgr->m_SelfTarget, LeaderObjectOf(m_LeadWatcher));
+            &m_SysMgr->m_SelfTarget, WatchedObject(m_LeadWatcher));
         if (!(clearance < (double)m_Distance2a8 + 100.0))
         {
             m_Face.SetPosition(targetPoint);
@@ -281,7 +258,7 @@ void CFollowBehavior::UpdateFollowerSteering()
         else
         {
             // The unrounded magnitude is compared with 1.0f (DAT_0639a1d0).
-            double const leaderSpeed = GetIfaceVectorMagnitude(LeaderObjectOf(m_LeadWatcher));
+            double const leaderSpeed = GetIfaceVectorMagnitude(WatchedObject(m_LeadWatcher));
             float weight = (float)leaderSpeed;
             if (leaderSpeed < 1.0)
             {
@@ -295,7 +272,7 @@ void CFollowBehavior::UpdateFollowerSteering()
             // Column 2 of LeaderBasis.
             Vector const forward{ leaderBasis.e[0][2], leaderBasis.e[1][2], leaderBasis.e[2][2] };
 
-            RefreshNavPhysicalBounds(m_SysMgr);
+            m_SysMgr->m_SelfTarget.RefreshPos();
 
             Vector const delta{ m_SysMgr->m_SelfTarget.m_CachedPos.x - targetPoint.x,
                                 m_SysMgr->m_SelfTarget.m_CachedPos.y - targetPoint.y,
@@ -311,7 +288,7 @@ void CFollowBehavior::UpdateFollowerSteering()
             if (speed < 0.0f)
                 speed = 0.0f;
 
-            RefreshNavPhysicalBounds(m_SysMgr);
+            m_SysMgr->m_SelfTarget.RefreshPos();
 
             // Scalar stays unrounded. The x and y products are stored to float before
             // TargetPoint is added; the z product stays on the x87 stack and is added unrounded.
@@ -332,7 +309,7 @@ void CFollowBehavior::UpdateFollowerSteering()
 
     // Retail computes the clearance again and discards it.
     (void)GetInterceptClearanceOfIface(&m_SysMgr->m_SelfTarget,
-                                       LeaderObjectOf(m_LeadWatcher));
+                                       WatchedObject(m_LeadWatcher));
     (void)m_Face.Update(m_DeltaTime);
 }
 
@@ -341,7 +318,7 @@ Vector CFollowBehavior::GetRotatedOffset()
 {
     Vector out;
 
-    Transform const* const leaderXform = Behavior_GetTransform(LeaderObjectOf(m_LeadWatcher));
+    Transform const* const leaderXform = Behavior_GetTransform(WatchedObject(m_LeadWatcher));
 
     // No null tests in retail.
     Acquire3DMathEngine()->TransformMatrix(out, leaderXform->rotation, m_Offset290);

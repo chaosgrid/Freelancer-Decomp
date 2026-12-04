@@ -9,7 +9,6 @@
 // Retail: Common.dll, class SystemManager.
 
 #include "Common/SystemManager.h"
-#include "SystemManagerInternal.h" // CmnSysMgr:: -- IsWatcherLive / WatchedObject
 #include "Common/AISteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
 #include "Behavior.h"
 #include "Common/CmnMisc.h"      // SUBOBJ_ID_NONE
@@ -27,7 +26,6 @@
 #include <cstdint>
 #include <new>
 
-using CmnSysMgr::IsWatcherLive;
 
 // ============================================================================
 // SystemManager
@@ -108,8 +106,7 @@ void SystemManager::SetSharedListHead(IObjDB* newHead)
 
     // Timers.Owner is dereferenced with no null test, as in retail.
     SystemManager* owner = m_Timers.m_Owner;
-    CWatchable const* watcherTarget = owner->m_Watcher.Target();
-    if (watcherTarget == nullptr || reinterpret_cast<std::uintptr_t>(watcherTarget) == 8 || newHead == nullptr)
+    if (!IsWatcherLive(owner->m_Watcher) || newHead == nullptr)
         return;
 
     // Empty the cached AI target list so the next SystemManagerTimerTable::BuildAITargetList rebuilds it (retail
@@ -154,7 +151,7 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
     m_Owner = manager;
 
     // The object is dereferenced without a test.
-    m_OwnerObjectID = (int)WatchedObject(m_Watcher)->GetID();
+    m_OwnerObjectID = (int)OwnerObject()->GetID();
 
     (void)m_Timers.Arm(this);
 
@@ -162,8 +159,8 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
     {
         // AITarget::Init inlined. Timers.Owner (just set by SystemManagerTimerTable::Arm, which
         // succeeds on this branch) is dereferenced blind.
-        IObjRW* const own = WatchedObject(m_Watcher);
-        IObjRW* const timersOwnerObject = WatchedObject(m_Timers.m_Owner->m_Watcher);
+        IObjRW* const own = OwnerObject();
+        IObjRW* const timersOwnerObject = m_Timers.m_Owner->OwnerObject();
         m_SelfTarget.Init(timersOwnerObject, own);
     }
 
@@ -195,7 +192,7 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
     if (IsWatcherLive(m_Watcher))
     {
         m_TractorOwner = this;
-        (void)WatchedObject(m_Watcher)
+        (void)OwnerObject()
             ->FindEquipment(&m_TractorEquipID, 1, EQUIP_TYPE_TRACTOR);
     }
 
@@ -205,7 +202,7 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
         m_Repair.m_CheckTimer = 0.0f;
         m_Repair.m_Hull.m_Count = 0;
         m_Repair.m_Shield.m_Count = 0;
-        (void)WatchedObject(m_Watcher)->EnumerateCargo(&m_Repair);
+        (void)OwnerObject()->EnumerateCargo(&m_Repair);
     }
 
     // FUN_062eb9d0 on Sys+0x1344.
@@ -221,8 +218,8 @@ void SystemManager::Update(float dt)
     // dereferenced blind.
     if (IsWatcherLive(m_Watcher))
     {
-        IObjRW* const own = WatchedObject(m_Watcher);
-        IObjRW* const timersOwnerObject = WatchedObject(m_Timers.m_Owner->m_Watcher);
+        IObjRW* const own = OwnerObject();
+        IObjRW* const timersOwnerObject = m_Timers.m_Owner->OwnerObject();
         m_SelfTarget.Init(timersOwnerObject, own);          // AITarget::Init inlined
     }
 
@@ -239,7 +236,7 @@ void SystemManager::Update(float dt)
 
     // In cruise with the gate closed: disengage. The watched object is dereferenced blind.
     bool cruise = false;
-    (void)WatchedObject(m_Thrust.m_Owner->m_Watcher)->IsCruiseActive(cruise);
+    (void)m_Thrust.m_Owner->OwnerObject()->IsCruiseActive(cruise);
     if (cruise && m_Thrust.m_CruiseUnobstructed == 0)
         m_Thrust.EngageCruise(false);
 
@@ -254,10 +251,10 @@ void SystemManager::Update(float dt)
         repair.m_CheckTimer = 0.0f;
         repair.m_Hull.m_Count = 0;
         repair.m_Shield.m_Count = 0;
-        (void)WatchedObject(repair.m_Owner->m_Watcher)->EnumerateCargo(&repair);
+        (void)repair.m_Owner->OwnerObject()->EnumerateCargo(&repair);
     }
-    repair.m_Hull.Update(dt, WatchedObject(repair.m_Owner->m_Watcher));
-    repair.m_Shield.Update(dt, WatchedObject(repair.m_Owner->m_Watcher));
+    repair.m_Hull.Update(dt, repair.m_Owner->OwnerObject());
+    repair.m_Shield.Update(dt, repair.m_Owner->OwnerObject());
 
     m_FormationLeaders.Update(dt);
 

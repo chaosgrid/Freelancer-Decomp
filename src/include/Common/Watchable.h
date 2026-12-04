@@ -105,6 +105,19 @@ private:
 
 static_assert(sizeof(BaseWatcher) == 0x08, "BaseWatcher sizeof 0x08 (two 4-byte pointers)");
 
+// A watcher target that names an object: neither 0 nor the literal 8. Retail tests the watched
+// pointer for 0, subtracts 8 (the Watchable -> IObjRW downcast) and tests again, so 8 counts
+// as empty too; the same as WatchedObject(watcher) != nullptr.
+inline bool IsLiveWatchable(CWatchable const* target)
+{
+    return target != nullptr && target != reinterpret_cast<CWatchable const*>(8);
+}
+
+inline bool IsWatcherLive(BaseWatcher const& watcher)
+{
+    return IsLiveWatchable(watcher.Target());
+}
+
 struct CSimple;  // SimpleWatcher's owner
 
 // Retail's typed watcher: a BaseWatcher with no data and no vtable of its own whose Watched

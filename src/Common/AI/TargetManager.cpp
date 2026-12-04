@@ -119,14 +119,14 @@ void CTargetManager::SetAttackState(int newState)
         {
             unsigned int targetID = 0;
             IObjRW* target = nullptr;
-            WatchedObject(sys->m_Watcher)->GetTarget(target);
+            sys->OwnerObject()->GetTarget(target);
             if (target != nullptr)
             {
                 targetID = target->GetID();
             }
 
             // The owner is re-resolved here.
-            unsigned int const ownerID = WatchedObject(sys->m_Watcher)->GetID();
+            unsigned int const ownerID = sys->OwnerObject()->GetID();
             listener->CombatStateNotification(pub::AI::CContentCallback::CSN_ENGAGE, ownerID, targetID);
         }
 
@@ -139,14 +139,14 @@ void CTargetManager::SetAttackState(int newState)
     case ATTACK_STATE_NO_ENGAGE:
         if (listener != nullptr)
         {
-            unsigned int const ownerID = WatchedObject(sys->m_Watcher)->GetID();
+            unsigned int const ownerID = sys->OwnerObject()->GetID();
             listener->CombatStateNotification(pub::AI::CContentCallback::CSN_NO_ENGAGE, ownerID, 0);
         }
         break;
     case ATTACK_STATE_COMBAT_OVER:
         if (listener != nullptr)
         {
-            unsigned int const ownerID = WatchedObject(sys->m_Watcher)->GetID();
+            unsigned int const ownerID = sys->OwnerObject()->GetID();
             listener->CombatStateNotification(pub::AI::CContentCallback::CSN_COMBAT_OVER, ownerID, 0);
         }
         break;
@@ -222,17 +222,6 @@ CTargetManager::CTargetManager()
     m_SubtargetID = SUBOBJ_ID_NONE;
 }
 
-// The cache refresh retail inlines twice in EnumerateEquip (the same block FaceBehavior and
-// FUN_062e6d40 inline); the latch is raised before the call.
-static void TargetManagerEnsurePhysicalCacheFresh(SystemManager* sys)
-{
-    if (sys->m_SelfTarget.m_PosValid != 0)
-        return;
-    sys->m_SelfTarget.m_PosValid = 1;
-    sys->m_SelfTarget.m_Iface->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius,
-                                                         sys->m_SelfTarget.m_CachedPos);
-}
-
 bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
 {
     // LAB_062ee9d0, vftable .rdata:063a0888 slot 0, RET 8. Only guns (Type 0x80) score: a
@@ -242,10 +231,10 @@ bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
     double value = 3.4028235e+38f; // DAT_0639c39c
     if (type == EQUIP_TYPE_GUN)
     {
-        TargetManagerEnsurePhysicalCacheFresh(m_Owner);
+        m_Owner->m_SelfTarget.RefreshPos();
 
         IObjRW* target = nullptr;
-        IObjRW* const obj = WatchedObject(m_Owner->m_Watcher);
+        IObjRW* const obj = m_Owner->OwnerObject();
         obj->GetTarget(target);
 
         Vector subCenter;
@@ -268,7 +257,7 @@ bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
 
         if (ClampedDot3(subOffset, toTarget) < 0.0f)
         {
-            TargetManagerEnsurePhysicalCacheFresh(m_Owner);
+            m_Owner->m_SelfTarget.RefreshPos();
             double const dx = (double)(targetPos.x) - m_Owner->m_SelfTarget.m_CachedPos.x;
             double const dy = (double)(targetPos.y) - m_Owner->m_SelfTarget.m_CachedPos.y;
             double const dz = (double)(targetPos.z) - m_Owner->m_SelfTarget.m_CachedPos.z;
@@ -338,7 +327,7 @@ IObjRW* CTargetManager::GetTarget() const
 {
     // FUN_062ed5a0. The owner object is not null-tested, as in retail.
     IObjRW* target = nullptr;
-    IObjRW* const obj = WatchedObject(m_Owner->m_Watcher);
+    IObjRW* const obj = m_Owner->OwnerObject();
     obj->GetTarget(target);
     return target;
 }
@@ -347,7 +336,7 @@ unsigned short CTargetManager::GetSubTarget() const
 {
     // FUN_062ed5e0; resolved as in GetTarget.
     unsigned short subTarget = SUBOBJ_ID_NONE;
-    IObjRW* const obj = WatchedObject(m_Owner->m_Watcher);
+    IObjRW* const obj = m_Owner->OwnerObject();
     obj->GetSubtarget(subTarget);
     return subTarget;
 }
@@ -358,23 +347,16 @@ double CTargetManager::GetHostilePowerRatio()
     float hostile = 0.0f;
 
     // The owner object is not null-tested, as in retail.
-    IObjRW* const self = WatchedObject(m_Owner->m_Watcher);
+    IObjRW* const self = m_Owner->OwnerObject();
     float own = (float)(self->GetToughness());
 
-    TargetManagerEnsurePhysicalCacheFresh(m_Owner);
+    m_Owner->m_SelfTarget.RefreshPos();
 
     // FUN_062e7580; End is re-read on every pass.
     AITargetVector* const list = GetAITargetList(m_Owner)->BuildAITargetList();
     for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
     {
-        // The lazily cached type; the guard is raised after the get_type call.
-        if (elem->m_FlagsValid == 0)
-        {
-            elem->m_Iface->GetType(elem->m_CachedFlags);
-            elem->m_FlagsValid = 1;
-        }
-
-        if ((elem->m_CachedFlags & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_STATION | OBJ_SATELLITE)) == 0)
+        if ((elem->GetFlags() & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_STATION | OBJ_SATELLITE)) == 0)
             continue;
 
         // Three FUN_062e6a80 calls: reverse attitude, then attitude, <= -0.6f (DAT_063a0808,
@@ -496,13 +478,7 @@ bool CTargetManager::MatchesAttackOrder(AITarget* candidate)
         unsigned const mask = AttackOrderClassMask(
             m_Owner->m_PersonalityData.m_JobParams.attackPreferences[index].shipClass);
 
-        if (candidate->m_FlagsValid == 0)
-        {
-            candidate->m_Iface->GetType(candidate->m_CachedFlags);
-            candidate->m_FlagsValid = 1;
-        }
-
-        if ((mask & candidate->m_CachedFlags) != 0)
+        if ((mask & candidate->GetFlags()) != 0)
             return true;
     }
     return false;
@@ -546,13 +522,7 @@ AITarget* CTargetManager::SelectAttackCandidate(
         {
             AITarget* const cand = candidates[i];
 
-            if (cand->m_FlagsValid == 0)
-            {
-                cand->m_Iface->GetType(cand->m_CachedFlags);
-                cand->m_FlagsValid = 1;
-            }
-
-            unsigned typeFlags = classMask & cand->m_CachedFlags;
+            unsigned typeFlags = classMask & cand->GetFlags();
 
             if (cand->m_Iface->IsPlayer() != 0)
             {
@@ -566,14 +536,9 @@ AITarget* CTargetManager::SelectAttackCandidate(
 
             // The owner object is not null-tested, as in retail.
             Vector const ownerPos =
-                WatchedObject(m_Owner->m_Watcher)->GetPosition();
+                m_Owner->OwnerObject()->GetPosition();
 
-            // AITarget::RefreshPos inlined (guard raised before the call).
-            if (cand->m_PosValid == 0)
-            {
-                cand->m_PosValid = 1;
-                cand->m_Iface->GetPhysicalRadius(cand->m_CachedRadius, cand->m_CachedPos);
-            }
+            cand->RefreshPos();
 
             // Unrounded throughout; retail's inlined fast length.
             double const dx = (double)cand->m_CachedPos.x - ownerPos.x;
@@ -693,12 +658,12 @@ AITarget* CTargetManager::SelectAttackCandidate(
 static void NotifyOverrideCommitTail(SystemManager* sys)
 {
     IObjRW* ownerTarget = nullptr;
-    WatchedObject(sys->m_Watcher)->GetTarget(ownerTarget);
+    sys->OwnerObject()->GetTarget(ownerTarget);
     if (ownerTarget == nullptr)
     {
         return;
     }
-    IObjRW* const owner = WatchedObject(sys->m_Watcher);
+    IObjRW* const owner = sys->OwnerObject();
     static_cast<IObjAffect*>(owner)->SetTarget(nullptr, SUBOBJ_ID_NONE, -1);
 }
 
@@ -714,7 +679,7 @@ void CTargetManager::UpdateAttackTargetOverride()
     IBehaviorManager* behaviorMgr = sys->m_Owner;
     // Loaded at entry; the receiver of the two user-zone probes.
     PathfindManager* const probe = behaviorMgr->m_Pathfind;
-    IObjRW* const owner0 = WatchedObject(sys->m_Watcher);
+    IObjRW* const owner0 = sys->OwnerObject();
     // Sys+0x1584, the personality; m_JobParams is at +0x2A0 (Sys+0x1824).
     pub::AI::Personality::JobStruct const& job = sys->m_PersonalityData.m_JobParams;
 
@@ -775,7 +740,7 @@ void CTargetManager::UpdateAttackTargetOverride()
 
     // The owner object is not null-tested, as in retail.
     Vector const selfPos =
-        WatchedObject(sys->m_Watcher)->GetPosition();
+        sys->OwnerObject()->GetPosition();
 
     bool committedThisTick = false;
     if (m_AttackState == ATTACK_STATE_ENGAGED)
@@ -952,15 +917,9 @@ void CTargetManager::UpdateAttackTargetOverride()
             }
         }
 
-        if (cand->m_FlagsValid == 0)
-        {
-            cand->m_Iface->GetType(cand->m_CachedFlags);
-            cand->m_FlagsValid = 1;
-        }
-
         // Anything whose flags survive the 0xFDFF mask must also be alive. The threshold is
         // the double 0.0 at DAT_0639c430 and only exact equality rejects: NaN passes.
-        if ((cand->m_CachedFlags & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
+        if ((cand->GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         {
             float health = 1.0f; // retail seeds the out slot with 1.0f
             cand->m_Iface->GetStatus(health);
@@ -1071,7 +1030,7 @@ void CTargetManager::UpdateAttackTargetOverride()
         // The current target is the sticky candidate; retail re-reads the owner here, with no
         // null guard.
         IObjRW* stickyTarget = nullptr;
-        WatchedObject(m_Owner->m_Watcher)->GetTarget(stickyTarget);
+        m_Owner->OwnerObject()->GetTarget(stickyTarget);
 
         AITarget* const selected = SelectAttackCandidate(candidateSlots, matchCount,
                                                           stickyTarget, &selectionPriority);
@@ -1090,7 +1049,7 @@ void CTargetManager::UpdateAttackTargetOverride()
             unsigned const subObjNone = 0; // SUBOBJ_ID_NONE
             // The owner is re-resolved with no null guard, as in retail.
             IObjRW* currentTarget = nullptr;
-            WatchedObject(m_Owner->m_Watcher)->GetTarget(currentTarget);
+            m_Owner->OwnerObject()->GetTarget(currentTarget);
 
             bool alreadyOnTarget = (static_cast<void*>(currentTarget) == static_cast<void*>(selectedIface));
             if (!alreadyOnTarget && currentTarget != nullptr && selectedIface != nullptr)
@@ -1101,7 +1060,7 @@ void CTargetManager::UpdateAttackTargetOverride()
             }
             if (!alreadyOnTarget)
             {
-                (void)static_cast<IObjAffect*>(WatchedObject(m_Owner->m_Watcher))
+                (void)static_cast<IObjAffect*>(m_Owner->OwnerObject())
                     ->SetTarget(static_cast<IObjRW*>(selectedIface), (unsigned short)subObjNone, -1);
             }
 
@@ -1117,13 +1076,13 @@ void CTargetManager::UpdateAttackTargetOverride()
                 // Leader-override path: the owner is re-pointed at the leader's target
                 // (directiveProbeTarget) unless already on it. No null guards on the owner.
                 IObjRW* ownerTargetD = nullptr;
-                WatchedObject(m_Owner->m_Watcher)->GetTarget(ownerTargetD);
+                m_Owner->OwnerObject()->GetTarget(ownerTargetD);
                 if (directiveProbeTarget == ownerTargetD)
                 {
                     return;
                 }
                 IObjRW* ownerTargetE = nullptr;
-                WatchedObject(m_Owner->m_Watcher)->GetTarget(ownerTargetE);
+                m_Owner->OwnerObject()->GetTarget(ownerTargetE);
                 if (ownerTargetE == directiveProbeTarget)
                 {
                     return;
@@ -1137,7 +1096,7 @@ void CTargetManager::UpdateAttackTargetOverride()
                         return;
                     }
                 }
-                (void)static_cast<IObjAffect*>(WatchedObject(m_Owner->m_Watcher))
+                (void)static_cast<IObjAffect*>(m_Owner->OwnerObject())
                     ->SetTarget(directiveProbeTarget, (unsigned short)subObjNone, -1);
                 return;
             }
@@ -1145,7 +1104,7 @@ void CTargetManager::UpdateAttackTargetOverride()
             // No leader override: push the new target onto every non-player formation
             // follower of the owner's ship instead.
             CShip* ownerShip = (CShip*)
-                WatchedObject(m_Owner->m_Watcher)->Cobject();
+                m_Owner->OwnerObject()->Cobject();
             if (ownerShip == nullptr || !IsObjectClass(ownerShip, CObject::CLASS_SHIP))
             {
                 ownerShip = nullptr;
@@ -1175,10 +1134,10 @@ void CTargetManager::UpdateAttackTargetOverride()
     // When the owner still holds a target, retail clears it. No null guards on the owner.
     {
         IObjRW* previousTarget = nullptr;
-        WatchedObject(m_Owner->m_Watcher)->GetTarget(previousTarget);
+        m_Owner->OwnerObject()->GetTarget(previousTarget);
         if (previousTarget != nullptr)
         {
-            (void)static_cast<IObjAffect*>(WatchedObject(m_Owner->m_Watcher))
+            (void)static_cast<IObjAffect*>(m_Owner->OwnerObject())
                 ->SetTarget(nullptr, SUBOBJ_ID_NONE, -1);
         }
     }
@@ -1192,7 +1151,7 @@ bool CTargetManager::RetargetOwner(IObjRW* target, unsigned short subTarget)
 {
     // No null guard on the ship, as in retail.
     IObjRW* current = nullptr;
-    IObjRW* const ship = WatchedObject(m_Owner->m_Watcher);
+    IObjRW* const ship = m_Owner->OwnerObject();
     ship->GetTarget(current);
 
     if (current == target)
@@ -1202,7 +1161,7 @@ bool CTargetManager::RetargetOwner(IObjRW* target, unsigned short subTarget)
         return true;
 
     // The ship is re-resolved, then its IObjAffect sub-object.
-    IObjRW* const again = WatchedObject(m_Owner->m_Watcher);
+    IObjRW* const again = m_Owner->OwnerObject();
     static_cast<IObjAffect*>(again)->SetTarget(target, subTarget, -1);
     return true;
 }

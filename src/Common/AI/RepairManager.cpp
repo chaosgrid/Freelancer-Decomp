@@ -161,7 +161,7 @@ bool CRepairManager::RefreshFromPersonality()
     {
         // +0x1370 watcher; the node is tested against null and the literal 8 (node - 8).
         CWatchable const* const node = owner->m_FormationLeaders.m_FormationLeaderWatcher.Target();
-        if (node != nullptr && node != reinterpret_cast<CWatchable const*>(8))
+        if (IsLiveWatchable(node))
         {
             IObjRW* const handle = ObjRwFromWatchable(node);
             CObject const* const obj = handle->Cobject();   // IObjInspect slot 84

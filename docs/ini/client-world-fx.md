@@ -38,7 +38,7 @@ Both header spellings run the same code ([L281](../../src/Freelancer/Client/Spac
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `space_color` | byte x3 (`float[0..2]`) | `0, 0, 64` | RGB clear colour of space. | [L285](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L285) |
-| `space_farclip` | float | 21000 (draw range 20000 + 1000) | Far clip distance. Values below 1000 are raised to 1000; the draw range becomes the value minus 1000. | [L291](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L291), [SceneObjDraw.cpp:2299](../../src/Freelancer/Client/Space/SceneObjDraw.cpp#L2299) |
+| `space_farclip` | float | 21000 (draw range 20000 + 1000) | Far clip distance. Values below 1000 are raised to 1000; the draw range becomes the value minus 1000. | [L291](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L291), [SceneObjDraw.cpp:2294](../../src/Freelancer/Client/Space/SceneObjDraw.cpp#L2294) |
 
 The defaults for the far clip are re-applied (`SpaceResetFarClip`) at the start of every system load. The same section is also parsed by Common and Content (see [world-data.md](world-data.md)).
 

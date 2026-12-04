@@ -66,7 +66,7 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
     }
 
     // Retail's second downcast test can only fire on the raw value 8.
-    IObjRW* const missile = WatchedObjectOf(m_MissileWatcher);
+    IObjRW* const missile = WatchedObject(m_MissileWatcher);
     if (missile == nullptr)
     {
         return 1;

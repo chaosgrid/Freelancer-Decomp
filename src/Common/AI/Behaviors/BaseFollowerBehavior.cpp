@@ -3,14 +3,12 @@
 //
 // Holds the constructor, destructor and per-tick OnUpdate of BaseFollowerBehavior and its slot
 // overrides; the leader-relative steering itself is left to the subclasses'
-// UpdateFollowerSteering. The class is declared in BaseFollowerBehavior.h and the follower
-// helpers it calls are in Behavior.cpp (BehaviorInternal.h).
+// UpdateFollowerSteering. The class is declared in BaseFollowerBehavior.h.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class BaseFollowerBehavior.
 
 #include "BaseFollowerBehavior.h"
 #include "GotoBehavior.h"   // GotoKind
-#include "AI/BehaviorInternal.h" // CmnBehavior:: follower helpers (Behavior.cpp)
 #include "Common/AISteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
 #include "Common/SystemManager.h" // SystemManager -- BaseFollowerBehavior::m_SysMgr's real type
 #include "Common/CmnMisc.h" // SinglePlayer() -- OnUpdate's multiplayer group test
@@ -25,9 +23,6 @@
 #include <cstdint>
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
-
-using CmnBehavior::OwnerIsPlayer;
-using CmnBehavior::ShipOrNull;
 
 // ============================================================================
 // BaseFollowerBehavior
@@ -133,7 +128,7 @@ int CBaseFollowerBehavior::OnUpdate()
         m_LeadWatcher.Set(override);   // null stays null
     }
 
-    if (OwnerIsPlayer(sys))
+    if (sys->m_SelfTarget.m_Iface->IsPlayer())
     {
         IObjRW* node = WatchedObject(m_LeadWatcher);
         if (node == nullptr)
@@ -146,8 +141,8 @@ int CBaseFollowerBehavior::OnUpdate()
         // non-zero and equal.
         if (!SinglePlayer())
         {
-            CShip const* const ownerShip = ShipOrNull(owner->Cobject());
-            CShip const* const leaderShip = ShipOrNull(node->Cobject());
+            CShip const* const ownerShip = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
+            CShip const* const leaderShip = ObjectCast<CShip>(node->Cobject(), CObject::CLASS_SHIP);
             if (ownerShip != nullptr && leaderShip != nullptr &&
                 ownerShip->IsPlayer() && leaderShip->IsPlayer())
             {
@@ -320,12 +315,7 @@ int CBaseFollowerBehavior::OnUpdate()
         if (!commitDirectly)
         {
             // Refresh the cached physical centre unless the +0x157a latch says this frame did.
-            if (sys->m_SelfTarget.m_PosValid == 0)
-            {
-                sys->m_SelfTarget.m_PosValid = 1;
-                sys->m_SelfTarget.m_Iface->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius,
-                                                                      sys->m_SelfTarget.m_CachedPos);
-            }
+            sys->m_SelfTarget.RefreshPos();
             // Kept on the x87 stack, so double; ((dz*dz + dx*dx) + dy*dy) in retail's order.
             double const dx = (double)sys->m_SelfTarget.m_CachedPos.x - candidateCenter.x;
             double const dy = (double)sys->m_SelfTarget.m_CachedPos.y - candidateCenter.y;
@@ -419,13 +409,8 @@ void CBaseFollowerBehavior::UpdateTickPayload(float delta)
     case FORMATION_EXIT_BREAK_AWAY_FROM_CENTER:
     {
         IObjRW* const leader = WatchedObject(m_LeadWatcher);
-        // The cached-physical-bounds latch (+0x157a), set before the call.
-        if (sys->m_SelfTarget.m_PosValid == 0)
-        {
-            sys->m_SelfTarget.m_PosValid = 1;
-            sys->m_SelfTarget.m_Iface->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius,
-                                                                  sys->m_SelfTarget.m_CachedPos);
-        }
+        // The cached physical centre (latch +0x157a).
+        sys->m_SelfTarget.RefreshPos();
         Vector leaderPos{ 0.0f, 0.0f, 0.0f };
         GetIfacePositionOrZero(&leaderPos, leader);   // FUN_062e60e0
         Vector const away{ sys->m_SelfTarget.m_CachedPos.x - leaderPos.x,

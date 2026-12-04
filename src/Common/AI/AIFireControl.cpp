@@ -9,7 +9,6 @@
 
 #include "Common/AISteer.h"
 #include "AISteerInternal.h"
-#include "SystemManagerInternal.h" // CmnSysMgr::IsWatcherLive / WatchedObject
 #include "X86Math/X86Math.h"
 #include "Common/Csys.h"          // Acquire3DMathEngine, Matrix
 #include "Common/PhySys.h"        // PhySys::FindRayCollisions, RayHit
@@ -28,7 +27,6 @@
 #include <cstring>
 
 using namespace CmnAiSteer;
-using CmnSysMgr::IsWatcherLive;
 
 // FUN_062e6a20, thiscall, RET 8. Both compares need strictly-greater (unordered fails).
 bool SustainedThresholdTimer::Update(float deltaTime, float level)
@@ -52,12 +50,6 @@ bool SustainedThresholdTimer::Update(float deltaTime, float level)
         return false;
     }
     return true;
-}
-
-// `[[this+4]+8] ? -8 : 0`, the pattern every method below repeats (e.g. 062ea0f4-062ea0fe).
-IObjRW* SystemManagerGunGroupManager::OwnShip() const
-{
-    return WatchedObject(m_Owner->m_Watcher);
 }
 
 // `[this+8] ? -8 : 0` (e.g. 062eae19-062eae22).
@@ -95,7 +87,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
 
         // The gun's own target id; nonzero status or (id & 0x3fffffff) == 0 skips.
         EquipmentVal val{};
-        int const status = OwnShip()->GetEquipmentVal(val, slot.hardpointID, EQUIP_VAL_TARGET_ID, 0.0f);
+        int const status = m_Owner->OwnerObject()->GetEquipmentVal(val, slot.hardpointID, EQUIP_VAL_TARGET_ID, 0.0f);
         if (status != 0)
             continue;
         unsigned targetID;
@@ -112,14 +104,14 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
 
         // 0x3d567750 == pi/60.
         bool pointing = false;
-        OwnShip()->IsPointingAt(pointing, slot.hardpointID, 0.05235988f);
+        m_Owner->OwnerObject()->IsPointingAt(pointing, slot.hardpointID, 0.05235988f);
         if (!pointing)
             continue;
 
         Vector firePos;
         ComputeLeadFirePosition(&firePos, target, SUBOBJ_ID_NONE, 1, spreadAngle, slot.hardpointID);
 
-        OwnShip()->FireWeapons(&slot.hardpointID, 1, &firePos, -1);
+        m_Owner->OwnerObject()->FireWeapons(&slot.hardpointID, 1, &firePos, -1);
 
         // A classified munition restarts its phase at -fireInterval.
         if (slot.munitionKind != GunGroupSlot::KIND_PLAIN)
@@ -140,7 +132,7 @@ int SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpoi
     // Retail clears only some EquipStatus bits before the call; every bit read below
     // is one of them.
     EquipStatus status{};
-    int const callResult = OwnShip()->GetEquipmentStatus(status, hardpointID);
+    int const callResult = m_Owner->OwnerObject()->GetEquipmentStatus(status, hardpointID);
     unsigned char const flags = status.flags;
     unsigned char const equipFlags = (unsigned char)status.equipFlags;
 
@@ -152,7 +144,7 @@ int SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpoi
 
         // Retail does not test the CEqObj before using its m_EquipManager (+0xe4): the
         // own ship is always one here.
-        CObject* obj = (CObject*)OwnShip()->Cobject();
+        CObject* obj = (CObject*)m_Owner->OwnerObject()->Cobject();
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
             obj = nullptr;
         CEqObj* const eqObj = static_cast<CEqObj*>(obj);
@@ -195,7 +187,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
     unsigned const targetID = target->GetID();
 
     // Retail fetches the own ship's cobject() and discards it.
-    (void)OwnShip()->Cobject();
+    (void)m_Owner->OwnerObject()->Cobject();
 
     // A hit on the target itself is not a blocker.
     CObject const* targetObj = target->Cobject();
@@ -247,7 +239,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
     slot.age = 0.0f;
 
     // No null test before the m_EquipManager access: the own ship is a CEqObj.
-    CObject* own = (CObject*)OwnShip()->Cobject();
+    CObject* own = (CObject*)m_Owner->OwnerObject()->Cobject();
     if (own == nullptr || !IsObjectClass(own, CObject::CLASS_EQ_OBJ))
         own = nullptr;
     CELauncher* const launcher = CELauncher::Cast(static_cast<CEqObj*>(own)->m_EquipManager.FindByID(hardpointID));
@@ -332,13 +324,13 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
     {
         if (subtargetID != SUBOBJ_ID_NONE)
         {
-            (void)OwnShip()->GetTgtLeadFirePos(subtargetID, leadPos);
+            (void)m_Owner->OwnerObject()->GetTgtLeadFirePos(subtargetID, leadPos);
         }
         else
         {
             // CShip::get_tgt_lead_fire_pos on the own ship; a null object, another class
             // or a false answer falls back to the target's position.
-            CObject const* const obj = OwnShip()->Cobject();
+            CObject const* const obj = m_Owner->OwnerObject()->Cobject();
             bool got = false;
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SHIP))
                 got = static_cast<CShip const*>(obj)->GetTgtLeadFirePos(leadPos);
@@ -441,7 +433,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     unsigned char override = 0;
     float spreadAngle = m_GunFireAccuracyConeAngle;
     IObjRW* unusedTarget = nullptr;
-    (void)OwnShip()->GetTarget(unusedTarget);
+    (void)m_Owner->OwnerObject()->GetTarget(unusedTarget);
 
     if ((m_TargetType & 0x30000000) != 0)
     {
@@ -487,11 +479,11 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
         if (result != 1 && forceAll == 0)
             continue;
 
-        OwnShip()->SetGunTarget(&slot.hardpointID, CurrentTarget(), SUBOBJ_ID_NONE, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&slot.hardpointID, CurrentTarget(), SUBOBJ_ID_NONE, -1);
 
         // 0x3d567750 == pi/60. No bound check on FireIds in retail.
         bool pointing = false;
-        OwnShip()->IsPointingAt(pointing, slot.hardpointID, 0.05235988f);
+        m_Owner->OwnerObject()->IsPointingAt(pointing, slot.hardpointID, 0.05235988f);
         if (pointing || forceAll != 0)
         {
             fireIDs[count] = slot.hardpointID;
@@ -511,7 +503,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     // CShip::get_tgt_lead_fire_pos of the own ship, else the target's position.
     IObjRW* const positionSource = CurrentTarget();
     Vector targetPos;
-    CObject const* const obj = OwnShip()->Cobject();
+    CObject const* const obj = m_Owner->OwnerObject()->Cobject();
     bool got = false;
     if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SHIP))
         got = static_cast<CShip const*>(obj)->GetTgtLeadFirePos(targetPos);
@@ -526,7 +518,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     Acquire3DMathEngine()->TransformXform(world, targetXform, m_AimOffset);
     Vector const firePos = world;
 
-    OwnShip()->FireWeapons(fireIDs, (unsigned)count, &firePos, -1);
+    m_Owner->OwnerObject()->FireWeapons(fireIDs, (unsigned)count, &firePos, -1);
     return result;
 }
 
@@ -613,16 +605,16 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
         if (result != 1)
             continue;
 
-        OwnShip()->SetGunTarget(&slot.hardpointID, CurrentTarget(), SUBOBJ_ID_NONE, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&slot.hardpointID, CurrentTarget(), SUBOBJ_ID_NONE, -1);
 
         bool pointing = false;
         float const angle = wide != 0 ? m_WideConeAngle : m_MissileLaunchConeAngle;
-        OwnShip()->IsPointingAt(pointing, slot.hardpointID, angle);
+        m_Owner->OwnerObject()->IsPointingAt(pointing, slot.hardpointID, angle);
         if (!pointing && forceFire == 0)
             continue;
 
         // A classified munition restarts its phase at -fireInterval.
-        OwnShip()->FireWeapons(&slot.hardpointID, 1, nullptr, -1);
+        m_Owner->OwnerObject()->FireWeapons(&slot.hardpointID, 1, nullptr, -1);
         if (slot.munitionKind != GunGroupSlot::KIND_PLAIN)
             slot.phase = -slot.fireInterval;
     }
@@ -683,7 +675,7 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
                 continue;
         }
 
-        OwnShip()->GetEquipmentStatus(status, slot.hardpointID);
+        m_Owner->OwnerObject()->GetEquipmentStatus(status, slot.hardpointID);
         if ((status.equipFlags & (LAUNCHER_STATUS_REFIRE_ELAPSED | LAUNCHER_STATUS_POWER_NEEDS_MET)) != (LAUNCHER_STATUS_REFIRE_ELAPSED | LAUNCHER_STATUS_POWER_NEEDS_MET))
             continue;
 
@@ -692,7 +684,7 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
         if (g_NearFieldAimResetSuppressed != 0)
             continue;
 
-        OwnShip()->FireWeapons(&slot.hardpointID, 1, nullptr, -1);
+        m_Owner->OwnerObject()->FireWeapons(&slot.hardpointID, 1, nullptr, -1);
         if (slot.munitionKind != GunGroupSlot::KIND_PLAIN)
             slot.phase = -slot.fireInterval;
     }
@@ -710,7 +702,7 @@ void SystemManagerGunGroupManager::DropAllMines()
     unsigned index = 0;
     do
     {
-        OwnShip()->FireWeapons(&m_MineDroppers[index].hardpointID, 1, nullptr, -1);
+        m_Owner->OwnerObject()->FireWeapons(&m_MineDroppers[index].hardpointID, 1, nullptr, -1);
         ++index;
     } while (index < (unsigned)m_MineDropperCount);
 }
@@ -732,7 +724,7 @@ bool SystemManagerGunGroupManager::ComputeGunRangeStats(float* outAverage, float
     {
         GunGroupSlot const& slot = m_Guns[index];
         if (slot.munitionKind == GunGroupSlot::KIND_PLAIN &&
-            OwnShip()->GetEquipmentVal(value, slot.hardpointID, EQUIP_VAL_RANGE, 0.0f) == 0)
+            m_Owner->OwnerObject()->GetEquipmentVal(value, slot.hardpointID, EQUIP_VAL_RANGE, 0.0f) == 0)
         {
             // Only a strictly greater value replaces Max.
             ++matchCount;
@@ -869,7 +861,7 @@ bool SystemManagerGunGroupManager::HasReadyWeaponSlot()
         unsigned short const& slotID = m_Guns[index].hardpointID;
 
         EquipmentVal val{};
-        int const callResult = OwnShip()->GetEquipmentVal(val, slotID, EQUIP_VAL_MUNITION_KIND, 0.0f);
+        int const callResult = m_Owner->OwnerObject()->GetEquipmentVal(val, slotID, EQUIP_VAL_MUNITION_KIND, 0.0f);
 
         // Signed range test on the returned dword.
         int classify;
@@ -879,7 +871,7 @@ bool SystemManagerGunGroupManager::HasReadyWeaponSlot()
             // Retail clears only some EquipStatus bits; zero-init is the defined
             // superset. The call's result is not tested.
             EquipStatus status{};
-            (void)OwnShip()->GetEquipmentStatus(status, slotID);
+            (void)m_Owner->OwnerObject()->GetEquipmentStatus(status, slotID);
 
             if ((status.flags & (EQUIP_STATUS_FLAG_DESTROYED | EQUIP_STATUS_FLAG_DISABLED)) == 0)
                 return true;
@@ -923,7 +915,7 @@ void CmDropperWatcher::SetActive(unsigned char newState)
     for (int index = 0; index < m_Count; ++index, ++id)
     {
         // No null test on the watched object in retail.
-        IObjRW* const obj = WatchedObject(m_Owner->m_Watcher);
+        IObjRW* const obj = m_Owner->OwnerObject();
         if (obj->GetEquipmentStatus(status, *id) != 0)
             continue;
 
@@ -931,7 +923,7 @@ void CmDropperWatcher::SetActive(unsigned char newState)
             continue;
 
         // Retail re-reads Owner and the watcher.
-        IObjRW* const obj2 = WatchedObject(m_Owner->m_Watcher);
+        IObjRW* const obj2 = m_Owner->OwnerObject();
         obj2->ToggleItem(id, newState != 0, -1);
     }
 
@@ -964,7 +956,7 @@ bool CmDropperWatcher::Bind(SystemManager* newOwner)
     // formation-leader block, and from nine on the ids do too. The port passes 8 and counts
     // at most 8: a ship with more droppers cycles the first eight.
     int const MAX_IDS = (int)(sizeof(m_IDs) / sizeof(m_IDs[0]));
-    IObjRW* const obj = WatchedObject(m_Owner->m_Watcher);
+    IObjRW* const obj = m_Owner->OwnerObject();
     int const result = obj->FindEquipment(m_IDs, (unsigned)MAX_IDS, EQUIP_TYPE_CM_DROPPER);
 
     // Count the ids up to the first zero, at most 8.
@@ -1013,7 +1005,7 @@ void CmDropperWatcher::Update(float dt)
         return;
 
     // No null test on the watched object.
-    IObjRW* const obj = WatchedObject(sys->m_Watcher);
+    IObjRW* const obj = sys->OwnerObject();
     if (!obj->IsPlayer())
         SetActive(0);
 }

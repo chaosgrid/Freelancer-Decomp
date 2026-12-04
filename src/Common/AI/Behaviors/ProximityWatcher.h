@@ -29,6 +29,19 @@ struct ProximityWatcher
     unsigned m_ZoneFlags;     // +0x14 ProxWatcherZone bits, recomputed by ProximityWatcher::RecomputeZoneFlags (FUN_062c2af0)
     unsigned m_SavedFlags18;  // +0x18 previous-tick snapshot of ZoneFlags
 
+    // Default construction builds only the watcher (DockBehavior sets the distances itself).
+    // AllZero is CGotoBehavior's: the watcher and the two distances, as FUN_062c29b0 does, and
+    // the three tail fields, which the port zeroes too (see CGotoBehavior's constructor).
+    struct AllZero
+    {
+    };
+    ProximityWatcher() = default;
+    explicit ProximityWatcher(AllZero)
+        : m_Watcher(), m_NearDistance(0.0f), m_FarDistance(0.0f), m_CruiseSpeedRatio(0.0f),
+          m_ZoneFlags(0), m_SavedFlags18(0)
+    {
+    }
+
     // FUN_062c29f0 (RET 0x14). Re-arms the watcher:
     // +0x08 = Near, +0x0c = Far, watch Target (Target+8, deduplicated), clear +0x14/+0x18; then,
     // when something is watched, +0x10 = CruiseRatio if it is > 0.0, else own ship's

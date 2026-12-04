@@ -245,7 +245,7 @@ int CBreakAwayIdea::Update(float deltaTime)
         // Retail's second watcher test (`- 8 == 0`) can only fire on raw value 8
         // and is folded into the null check. Picker.m_AlongWatchedHeading picks the sign:
         // BreakAwayIdea's ctor sets it to 1 (negate), DodgeIdea's to 0.
-        IObjRW* const watched = WatchedObjectOf(m_Picker.m_Watcher);
+        IObjRW* const watched = WatchedObject(m_Picker.m_Watcher);
         if (watched != nullptr)
         {
             Vector const col2 = MatrixColumn2(ObjInspectOf(watched)->GetTransform().rotation);
@@ -310,7 +310,7 @@ int CBreakAwayIdea::Update(float deltaTime)
 
         // Retail quirk: this arm does not null-check the watcher before the range
         // test, unlike the m_BreakStyle == 0 arm.
-        IObjRW* const rangeTarget = WatchedObjectOf(m_Picker.m_Watcher);
+        IObjRW* const rangeTarget = WatchedObject(m_Picker.m_Watcher);
         if (IsWithinInterceptRangeOfIface(&m_Handle->m_SelfTarget, rangeTarget, m_BreakAwayRange))
         {
             return 0;
@@ -345,7 +345,7 @@ int CBreakAwayIdea::Update(float deltaTime)
 
     // Retail re-tests the watcher a third time with a second, unreachable call
     // setup (062d91f2); only the first is reachable.
-    IObjRW* const rangeTarget = WatchedObjectOf(m_Picker.m_Watcher);
+    IObjRW* const rangeTarget = WatchedObject(m_Picker.m_Watcher);
     if (rangeTarget == nullptr)
     {
         return 0;
@@ -364,7 +364,7 @@ int CBreakAwayIdea::Update(float deltaTime)
 int CBreakAwayIdea::EvaluateBreakAwayClearance()
 {
     // Retail's second downcast test can only fire on the raw value 8.
-    IObjRW* const watched = WatchedObjectOf(m_Picker.m_Watcher);
+    IObjRW* const watched = WatchedObject(m_Picker.m_Watcher);
     if (watched == nullptr)
     {
         return 2;
@@ -388,7 +388,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     m_Handle->m_Thrust.SetAxisThrottle(zeroVector);
 
     // The ST0 return stays unrounded until the compare below.
-    double const clearance = NavInterceptClearanceOfIface(&m_Handle->m_SelfTarget, watched);
+    double const clearance = GetInterceptClearanceOfIface(&m_Handle->m_SelfTarget, watched);
 
     if (m_Reversing == 0)
     {
@@ -416,7 +416,7 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     m_Handle->m_Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
 
     // Retail re-reads the watcher rather than reusing the value.
-    IObjRW* const target = WatchedObjectOf(m_Picker.m_Watcher);
+    IObjRW* const target = WatchedObject(m_Picker.m_Watcher);
     if (target == nullptr)
     {
         return 0;

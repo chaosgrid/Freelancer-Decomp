@@ -1,13 +1,11 @@
 // The Formation behavior (type 10): places the ship in its slot of the leader's formation.
 //
 // The class is declared in FormationBehavior.h. This file has the
-// constructor, the slot overrides, UpdateFollowerSteering and GetRotatedOffset; the follower
-// helpers are in Behavior.cpp (BehaviorInternal.h).
+// constructor, the slot overrides, UpdateFollowerSteering and GetRotatedOffset.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class FormationBehavior.
 
 #include "FormationBehavior.h"
-#include "AI/BehaviorInternal.h" // CmnBehavior:: follower helpers (Behavior.cpp)
 #include "Common/AISteer.h"
 #include "Common/SystemManager.h" // SystemManager -- m_SysMgr's real type
 #include "Common/CmnMisc.h" // SinglePlayer() -- evaluate()'s multiplayer group test
@@ -21,8 +19,6 @@
 #include <cstdint>
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
-
-using CmnBehavior::ShipOrNull;
 
 // FUN_062cbfe0. m_FaceAxis2ac is not written by retail; the port zeroes it.
 CFormationBehavior::CFormationBehavior(int inTypeID)
@@ -93,7 +89,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     (void)owner->GetTarget(target);
 
     // The owner's ship and its group id, or (0, 0).
-    CShip const* const ownShip = ShipOrNull(owner->Cobject());
+    CShip const* const ownShip = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
     unsigned int const ownGroup = (ownShip != nullptr) ? ownShip->GetGroupID() : 0;
 
     if (target == nullptr)
@@ -106,8 +102,8 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     // Multiplayer, both player ships: their group ids must match.
     if (!SinglePlayer())
     {
-        CShip const* const a = ShipOrNull(owner->Cobject());
-        CShip const* const b = ShipOrNull(target->Cobject());
+        CShip const* const a = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
+        CShip const* const b = ObjectCast<CShip>(target->Cobject(), CObject::CLASS_SHIP);
         if (a != nullptr && b != nullptr && a->IsPlayer() && b->IsPlayer())
         {
             unsigned int const groupA = a->GetGroupID();
@@ -154,7 +150,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
         return EVAL_SKIP;
 
     // Against the owner's ship captured at the top.
-    CShip const* const targetShip = ShipOrNull(target->Cobject());
+    CShip const* const targetShip = ObjectCast<CShip>(target->Cobject(), CObject::CLASS_SHIP);
     if (ownShip != nullptr && targetShip != nullptr && targetShip->IsPlayer())
     {
         if (ownGroup == 0)
@@ -165,12 +161,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
 
     // Own cached centre (latch +0x157a, set before the call).
     SystemManager* const sys = m_SysMgr;
-    if (sys->m_SelfTarget.m_PosValid == 0)
-    {
-        sys->m_SelfTarget.m_PosValid = 1;
-        sys->m_SelfTarget.m_Iface->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius,
-                                                              sys->m_SelfTarget.m_CachedPos);
-    }
+    sys->m_SelfTarget.RefreshPos();
     // DAT_0639fbd8 = 25000000.0f. Summed in double in retail's (x, z, y) order; unordered
     // leaves.
     Vector const& targetPos = target->GetPosition();
@@ -225,18 +216,6 @@ void CFormationBehavior::SetDirection(Vector const& dir)
     m_FaceAxis2ac.x = !(m_FaceAxis2ac.x > -1.0f) ? -1.0f : (!(m_FaceAxis2ac.x < 1.0f) ? 1.0f : m_FaceAxis2ac.x);
     m_FaceAxis2ac.y = !(m_FaceAxis2ac.y > -1.0f) ? -1.0f : (!(m_FaceAxis2ac.y < 1.0f) ? 1.0f : m_FaceAxis2ac.y);
     m_FaceAxis2ac.z = -dir.z;
-}
-
-// The m_SysMgr cached-physical-bounds latch (+0x157a), inlined twice in
-// UpdateFollowerSteering (062cc6b6, 062cc748). The latch is set before get_physical_radius
-// runs; no null tests.
-static void NavRefreshPhysicalBounds(SystemManager* nav)
-{
-    if (nav->m_SelfTarget.m_PosValid != 0)
-        return;
-    nav->m_SelfTarget.m_PosValid = 1;
-    (void)nav->m_SelfTarget.m_Iface->GetPhysicalRadius(nav->m_SelfTarget.m_CachedRadius,
-                                                               nav->m_SelfTarget.m_CachedPos);
 }
 
 // Own vtable slot 27 (.rdata:0639fbd0), LAB_062cc470.
@@ -307,7 +286,7 @@ void CFormationBehavior::UpdateFollowerSteering()
                             + (double)ownBackward.x * leaderBackward.x;
         if (facing > 0.0)
         {
-            NavRefreshPhysicalBounds(m_SysMgr);
+            m_SysMgr->m_SelfTarget.RefreshPos();
 
             // Retail computes these and never reads them again (get_transform is still called).
             Vector const fromCentre{ slotPoint.x - m_SysMgr->m_SelfTarget.m_CachedPos.x,
@@ -318,7 +297,7 @@ void CFormationBehavior::UpdateFollowerSteering()
             (void)fromCentre;
             (void)ownBackward2;
 
-            NavRefreshPhysicalBounds(m_SysMgr);
+            m_SysMgr->m_SelfTarget.RefreshPos();
 
             // Radius + Standoff stays unrounded; kept when >= 0 or unordered.
             double const reach = (double)m_SysMgr->m_SelfTarget.m_CachedRadius + standoff;

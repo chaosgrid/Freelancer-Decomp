@@ -129,7 +129,7 @@ Outside the convention:
   function that a DLL exports is declared there.
 - Include lines: a shared header by module and name (`#include "Common/Ship.h"`), a header of
   the file's own folder by its name alone (`#include "ObjectInternal.h"`), a header of the own
-  module in another folder from the module's root (`#include "AI/BehaviorInternal.h"`). No
+  module in another folder from the module's root (`#include "AI/AISteerInternal.h"`). No
   include reaches `src/include` through `../`.
 - The first comment of a file says what the file holds and, where it is known, names the
   original's binary and source file in one line (`// Retail: Common.dll, Common\CShip.cpp.`).

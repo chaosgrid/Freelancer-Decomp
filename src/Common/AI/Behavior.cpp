@@ -1,16 +1,13 @@
 // Behavior, the base class of the AI behaviors, and the Behavior_* helpers that ask the owner's
 // thrust model about speed, throttle, turning and coasting.
 //
-// Also the two helpers the follower behaviors share, OwnerIsPlayer and ShipOrNull
-// (BehaviorInternal.h). The class is declared in Behavior.h.
+// The class is declared in Behavior.h.
 //
 // Retail: Common.dll, class Behavior.
 
 #include "Behavior.h"
-#include "BehaviorInternal.h" // CmnBehavior:: -- the shared follower helpers defined here
 #include "Common/AISteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
 #include "Common/SystemManager.h" // SystemManager -- BaseFollowerBehavior::m_SysMgr's real type
-#include "Common/Object.h" // CObject::m_ObjectClass -- CmnBehavior::ShipOrNull
 #include "Common/CmnMisc.h" // FastInvSqrt
 #include "Common/Csys.h"  // Matrix, Transform, MatrixSetIdentity, Acquire3DMathEngine
 #include "Common/IObjInspectImpl.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
@@ -330,24 +327,4 @@ void CBehavior::SetAfterburner(bool on)
 void CBehavior::SlideStrafeBurst(StrafeDir dir)
 {
     m_SysMgr->m_Thrust.SetStrafeDir(dir);
-}
-
-// ============================================================================
-// Shared follower helpers (BehaviorInternal.h, namespace CmnBehavior). Neither is a
-// retail function: both are inlined instruction sequences, on the SystemManager and on a
-// CObject.
-// ============================================================================
-
-// Sys+0x1580 (m_SelfTarget.Iface, the owner) -> IObjInspect::is_player (slot 0xbc). Retail
-// tests neither pointer (e.g. .text:062ecb23, 062cb76a).
-bool CmnBehavior::OwnerIsPlayer(SystemManager* sys)
-{
-    return sys->m_SelfTarget.m_Iface->IsPlayer();
-}
-
-// The `(m_ObjectClass & CLASS_SHIP) == CLASS_SHIP` test (0x503 on [obj+0x4c]). Used at
-// .text:062cb7bd and 062cb7e2 to reduce a cobject() result to "a ship, else null".
-CShip const* CmnBehavior::ShipOrNull(CObject const* object)
-{
-    return ObjectCast<CShip>(object, CObject::CLASS_SHIP);
 }

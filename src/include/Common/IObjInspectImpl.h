@@ -30,22 +30,6 @@ class PathfindManager; // PathfindManager.h -- IBehaviorManager+0x0C
 #include "Ship.h"
 
 
-// Needs IObjInspect complete (the TargetManager at SystemManager+0x142C); see the note at the
-// top of this file.
-#include "SystemManager.h"
-
-// Every `IObjRW` carries its `IObjInspect` sub-object at offset 0. RTTI-proven, not assumed:
-// Common.dll's ClassHierarchyDescriptor for IObjRW (.rdata:063a8b8c, numBaseClasses=4) lists
-// the bases at .rdata:063a8b78 as IObjRW, IObjInspect, IObjAffect, Watchable, and the
-// CompleteObjectLocator at .rdata:063a8b9c puts the IObjAffect sub-object at offset 4 -- which
-// leaves IObjInspect at 0. That is why the Behavior family's shared context initializer
-// (FUN_062d2090) can do `MOV EAX,[owner]; CALL [EAX+0x20]` on a bare owner pointer.
-// This helper exists because the Behavior family still holds the owner as a bare `void*`.
-inline IObjInspect const* ObjInspectOf(void const* object)
-{
-    return static_cast<IObjInspect const*>(object);
-}
-
 // `Watchable` is IObjRW's third base and sits at +8, so the `- 8` the AI state machines
 // do on a watcher target is a downcast to the whole object. The AI TUs (AISteer.cpp,
 // IBehaviorManager.cpp, TargetManager.cpp, ...) all spell it out by hand; this names it.
@@ -67,10 +51,27 @@ inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable)
 
 // The object a watcher watches, or null: ObjRwFromWatchable of its target(). Reads the target
 // once per call; a caller that reads it twice calls this twice. Callers that use the result
-// without a test do so where the original does.
+// without a test do so where the original does. It stands above the SystemManager.h include
+// because SystemManager::OwnerObject uses it.
 inline IObjRW* WatchedObject(BaseWatcher const& watcher)
 {
     return ObjRwFromWatchable(watcher.Target());
+}
+
+// Needs IObjInspect complete (the TargetManager at SystemManager+0x142C); see the note at the
+// top of this file.
+#include "SystemManager.h"
+
+// Every `IObjRW` carries its `IObjInspect` sub-object at offset 0. RTTI-proven, not assumed:
+// Common.dll's ClassHierarchyDescriptor for IObjRW (.rdata:063a8b8c, numBaseClasses=4) lists
+// the bases at .rdata:063a8b78 as IObjRW, IObjInspect, IObjAffect, Watchable, and the
+// CompleteObjectLocator at .rdata:063a8b9c puts the IObjAffect sub-object at offset 4 -- which
+// leaves IObjInspect at 0. That is why the Behavior family's shared context initializer
+// (FUN_062d2090) can do `MOV EAX,[owner]; CALL [EAX+0x20]` on a bare owner pointer.
+// This helper exists because the Behavior family still holds the owner as a bare `void*`.
+inline IObjInspect const* ObjInspectOf(void const* object)
+{
+    return static_cast<IObjInspect const*>(object);
 }
 
 // The RequestType of IObjAffect::RequestEvent / RequestCancel and the first argument of

@@ -217,7 +217,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     auto noTargetFallback = [&]()
     {
         bool const gate = sys->m_Thrust.CheckSteeringGate();
-        RefreshCachedIfacePosition(sys);
+        sys->m_SelfTarget.RefreshPos();
 
         Vector targetPos{};
         GetIfacePositionOrZero(&targetPos, WatchedObject(m_Watcher));
@@ -272,7 +272,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
         nodeUp.y = nodeTransform->rotation.e[1][1];
         nodeUp.z = nodeTransform->rotation.e[2][1];
 
-        RefreshCachedIfacePosition(sys);
+        sys->m_SelfTarget.RefreshPos();
 
         Vector targetPos;
         GetIfacePositionOrZero(&targetPos, adjusted);
@@ -296,7 +296,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
             gate = sys->m_Thrust.CheckSteeringGate();
         }
 
-        RefreshCachedIfacePosition(sys);
+        sys->m_SelfTarget.RefreshPos();
         Vector const relDir = Sub(m_Position1c, CachedIfacePosition(sys));
 
         Matrix const* const reference = IfaceOrientation(sys);
@@ -384,7 +384,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     if (((unsigned char)pathfind->m_AvoidRecordKind & AVOID_RECORD_POINT) != 0)
     {
         bool const gate = sys->m_Thrust.CheckSteeringGate();
-        RefreshCachedIfacePosition(sys);
+        sys->m_SelfTarget.RefreshPos();
 
         Vector const recomputeDir = Sub(pathfind->m_AvoidTargetPoint, CachedIfacePosition(sys));
 
@@ -433,12 +433,12 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     {
         // The second delta leads the target by one second of its velocity; the
         // angle between the two deltas is how far the aim point has to swing.
-        RefreshCachedIfacePosition(sys);
+        sys->m_SelfTarget.RefreshPos();
         Vector nodePos{};
         GetIfacePositionOrZero(&nodePos, leadNode);
         Vector const directDelta = Sub(nodePos, CachedIfacePosition(sys));
 
-        RefreshCachedIfacePosition(sys);
+        sys->m_SelfTarget.RefreshPos();
         Vector nodePosAgain{};
         GetIfacePositionOrZero(&nodePosAgain, leadNode);
         Vector const nodeVelocity = leadNode->GetVelocity();

@@ -227,10 +227,6 @@ private:
     // FUN_062c47f0 (thiscall). Computes this tick's linear and angular speed caps and
     // pushes them into the three Idea sub-objects; see the .cpp.
     void AdvancePreamble();
-    // Retail's inlined "refresh the m_SysMgr's lead point unless already recomputed this
-    // frame" (062c4a72, 062c4b0e, 062c3e97): if m_SysMgr+0x157a is clear, set
-    // +0x14fc+0x7e and call slot 0x2c of +0x14fc+0x84 with (+0x14fc+0x18, +0x14fc+0xc).
-    void NavHelperRefreshLeadPoint();
     // .rdata:DAT_0639f518, the double 0.6, the only multiplier EnterState()'s case 9 applies
     // to m_DockPointRadius (.text:062c439f).
     static double const ENTER_STATE9_RADIUS_SCALE;   // DAT_0639f518, a double

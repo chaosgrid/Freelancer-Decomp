@@ -11,24 +11,11 @@
 #include "Common/SystemManager.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"    // IObjRW, IBehaviorManager, ObjInspectOf, ObjRwFromWatchable, ObjAffectOf
-#include "BehaviorInternal.h" // CmnBehavior::OwnerIsPlayer (gates A / B)
 #include "Behavior.h"
 #include "AISteerInternal.h"
 #include "X86Math/X86Math.h"
 
 #include <cmath>
-
-using CmnBehavior::OwnerIsPlayer;
-
-namespace
-{
-    // Retail's `W != 0 && W - 8 != 0` validity test on an embedded watcher.
-    bool IsWatchingObject(BaseWatcher const& watcher)
-    {
-        CWatchable const* const w = watcher.Target();
-        return w != nullptr && w != reinterpret_cast<CWatchable const*>(8);
-    }
-}
 
 // FUN_062ecaf0. +0xC5 is the gate byte (non-zero -> null); the follow-leader slot +0x14 wins
 // over the formation-leader slot +0x0C unless it holds one of the sentinels 0 / 8; the raw
@@ -38,7 +25,7 @@ IObjRW* FormationLeaderState::GetCurrentLeader() const
     if (m_LeaderSuppressed != 0)
         return nullptr;
     CWatchable const* slot = m_FollowLeaderWatcher.Target();
-    if (slot == nullptr || slot == reinterpret_cast<CWatchable const*>(8))
+    if (!IsLiveWatchable(slot))
         slot = m_FormationLeaderWatcher.Target();
     return ObjRwFromWatchable(slot);
 }
@@ -128,7 +115,7 @@ void FormationLeaderState::Update(float dt)
             m_ForceAttackCycleTimer = 0.0f;
 
         if (sys->m_FormationLeaders.m_LeaderSuppressed == 0 &&
-            IsWatchingObject(sys->m_FormationLeaders.m_FormationLeaderWatcher))
+            IsWatcherLive(sys->m_FormationLeaders.m_FormationLeaderWatcher))
             m_BreakingFormation = 0;
     }
 
@@ -136,7 +123,7 @@ void FormationLeaderState::Update(float dt)
     if (sys->m_Timers.m_Timers[9].m_Active != 0 && active != 0 &&
         sys->m_FormationLeaders.m_LeaderSuppressed == 0)
     {
-        if (IsWatchingObject(sys->m_FormationLeaders.m_FormationLeaderWatcher))
+        if (IsWatcherLive(sys->m_FormationLeaders.m_FormationLeaderWatcher))
             m_BreakingFormation = 1;
     }
 
@@ -147,7 +134,7 @@ void FormationLeaderState::Update(float dt)
         float const threshold = sys->m_Timers.m_Owner->m_PersonalityData.m_FormationParams.breakFormationMissileReactionTime;
         if (missileValue <= threshold && active != 0 && sys->m_FormationLeaders.m_LeaderSuppressed == 0)
         {
-            if (IsWatchingObject(sys->m_FormationLeaders.m_FormationLeaderWatcher))
+            if (IsWatcherLive(sys->m_FormationLeaders.m_FormationLeaderWatcher))
                 m_BreakingFormation = 1;
         }
     }
@@ -176,7 +163,7 @@ void FormationLeaderState::Update(float dt)
             m_BreakApartNotified = 1;
             float const duration = formation.breakApartFormationMissileReactionTime;
             IObjRW* leader = nullptr;
-            IObjRW* const own = WatchedObject(sys->m_Watcher);
+            IObjRW* const own = sys->OwnerObject();
             (void)own->GetFormationLeader(leader);
             if (leader != nullptr)
             {
@@ -194,7 +181,7 @@ void FormationLeaderState::Update(float dt)
         m_BreakApartNotified = 1;
         float const duration = formation.breakFormationDamageTriggerTime;
         IObjRW* leader = nullptr;
-        IObjRW* const own = WatchedObject(sys->m_Watcher);
+        IObjRW* const own = sys->OwnerObject();
         (void)own->GetFormationLeader(leader);
         if (leader != nullptr)
         {
@@ -232,43 +219,22 @@ void FormationLeaderState::Update(float dt)
 // and 0.2 and 0.99 are not representable in float.
 // ============================================================================
 
-namespace
-{
-    // The SystemManager's Watcher (+0x08) target, `-8` downcast. Retail re-walks this chain at
-    // all seven sites that need the owner, hence a function rather than a hoisted local.
-    IObjRW* OwnerObjOf(SystemManager* sys)
-    {
-        return WatchedObject(sys->m_Watcher);
-    }
-
-    // Once-per-tick physical-bounds cache (latch +0x157a), inlined twice (062ec05c,
-    // 062ec154). Retail sets the latch first and does not null-test the interface.
-    void RefreshCachedPhysicalExtents(SystemManager* sys)
-    {
-        if (sys->m_SelfTarget.m_PosValid != 0)
-            return;
-        sys->m_SelfTarget.m_PosValid = 1;
-        sys->m_SelfTarget.m_Iface
-            ->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius, sys->m_SelfTarget.m_CachedPos);
-    }
-}
-
 bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnvelope* out)
 {
     SystemManager* const sys = m_Owner;
-    if (OwnerObjOf(sys) == nullptr)
+    if (sys->OwnerObject() == nullptr)
         return false;
 
     // The one-argument is_cruise_active overload (+0x60), not the (bool&, bool&) one at +0x5c.
     bool cruise = false;
-    OwnerObjOf(sys)->IsCruiseActive(cruise);
+    sys->OwnerObject()->IsCruiseActive(cruise);
 
     // FLT_MAX sentinel for the per-follower minimum (an immediate store, not .rdata).
     float minFollowerAngularSpeed = 3.402823466e+38f; // 0x7f7fffff
 
     ThrustEquipType const thrustType = cruise ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
     float minFollowerSpeed =
-        Behavior_GetSpeed(OwnerObjOf(sys), 1.0f, thrustType); // FUN_062e5af0
+        Behavior_GetSpeed(sys->OwnerObject(), 1.0f, thrustType); // FUN_062e5af0
 
     // Four of the five out fields are written before the follower-count early-out, so a
     // `false` return still leaves this partial result for the caller.
@@ -280,7 +246,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     // 0x503 is the "is a CShip" mask. Retail calls CShip::get_formation_followers
     // non-virtually even when the mask misses (this == 0, a fault at 062b4ac0; 062ec04d); the
     // port counts no followers for a non-ship owner.
-    CObject const* const obj = OwnerObjOf(sys)->Cobject();
+    CObject const* const obj = sys->OwnerObject()->Cobject();
     CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
 
     // The receiver's embedded 32-entry scratch array (+0x1c..+0x9c).
@@ -292,14 +258,14 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     if (count == 0)
         return false;
 
-    RefreshCachedPhysicalExtents(sys);
+    sys->m_SelfTarget.RefreshPos();
 
     // Retail calls get_transform once and reads through the pointer for the whole loop.
     IObjInspect const* const ext = sys->m_SelfTarget.m_Iface;
     Transform const* const hoistedXform = &ext->GetTransform();
 
     Vector ownerFacing = { 0.0f, 0.0f, 0.0f };
-    GetNegatedIfaceDirection(&ownerFacing, OwnerObjOf(sys));
+    GetNegatedIfaceDirection(&ownerFacing, sys->OwnerObject());
 
     float maxProjection = -10000.0f;
     float maxDistance = -10000.0f;
@@ -325,7 +291,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         Vector formationOffset = { 0.0f, 0.0f, 0.0f };
         follower->GetFormationOffset(formationOffset);
 
-        RefreshCachedPhysicalExtents(sys);
+        sys->m_SelfTarget.RefreshPos();
 
         // Retail passes the Transform where an Matrix is expected: rotate only.
         Vector rotatedOffset;
@@ -406,7 +372,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
 
         // FUN_062e5b70.
         out->throttle =
-            Behavior_GetProjectedThrottle(OwnerObjOf(sys), targetSpeed, thrustType);
+            Behavior_GetProjectedThrottle(sys->OwnerObject(), targetSpeed, thrustType);
 
         // The first compare uses the unrounded angle, the second the rounded copy.
         double const angleExact = std::acos((double)minAlignCos);
@@ -446,15 +412,15 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         out->angularSpeed = angularTarget;
 
         // FUN_062e5ba0.
-        out->angularThrottle = Behavior_GetProjectedAxisThrottleXY(OwnerObjOf(sys), angularTarget);
+        out->angularThrottle = Behavior_GetProjectedAxisThrottleXY(sys->OwnerObject(), angularTarget);
     }
     else
     {
         // Nothing to hold back for: the owner's own full speed and turn rate.
-        out->speed = Behavior_GetSpeed(OwnerObjOf(sys), 1.0f, thrustType);
+        out->speed = Behavior_GetSpeed(sys->OwnerObject(), 1.0f, thrustType);
         out->throttle = 1.0f;
         // FUN_062e5b20 with both arguments 1.0f, unlike the in-loop (1.0f, 0.0f).
-        out->angularSpeed = Behavior_GetAngularSpeedXY(OwnerObjOf(sys), 1.0f, 1.0f);
+        out->angularSpeed = Behavior_GetAngularSpeedXY(sys->OwnerObject(), 1.0f, 1.0f);
         out->angularThrottle = 1.0f;
     }
 
@@ -497,7 +463,7 @@ void FormationLeaderState::SetFormationLeader(IObjRW* target)
             return;
 
         // Target's id first, then the watched leader's.
-        if (IsWatchingObject(m_FormationLeaderWatcher))
+        if (IsWatcherLive(m_FormationLeaderWatcher))
         {
             unsigned int const targetID = target->GetID();
             if (WatchedObject(m_FormationLeaderWatcher)->GetID() != targetID)
@@ -506,7 +472,7 @@ void FormationLeaderState::SetFormationLeader(IObjRW* target)
 
         // The watched leader's id first, then Target's.
         bool sameLeader = false;
-        if (IsWatchingObject(m_FormationLeaderWatcher))
+        if (IsWatcherLive(m_FormationLeaderWatcher))
         {
             unsigned int const watchedID = WatchedObject(m_FormationLeaderWatcher)->GetID();
             sameLeader = target->GetID() == watchedID;
@@ -540,7 +506,7 @@ void FormationLeaderState::SetFollowLeader(IObjRW* target)
         else
         {
             // The watched leader's id first, then Target's (both tests).
-            if (IsWatchingObject(m_FollowLeaderWatcher))
+            if (IsWatcherLive(m_FollowLeaderWatcher))
             {
                 unsigned int const watchedID = WatchedObject(m_FollowLeaderWatcher)->GetID();
                 if (watchedID != target->GetID())
@@ -548,7 +514,7 @@ void FormationLeaderState::SetFollowLeader(IObjRW* target)
             }
 
             bool sameLeader = false;
-            if (IsWatchingObject(m_FollowLeaderWatcher))
+            if (IsWatcherLive(m_FollowLeaderWatcher))
             {
                 unsigned int const watchedID = WatchedObject(m_FollowLeaderWatcher)->GetID();
                 sameLeader = target->GetID() == watchedID;
@@ -572,16 +538,16 @@ void FormationLeaderState::SetFollowLeader(IObjRW* target)
     // Tail JMP to the owning ship's IObjAffect slot 9 (+0x24), `[[this+8]+8] - 8 + 4`. The
     // owning ship is not null-tested; retail's null arm reads [4].
     IObjRW* const followLeader = WatchedObject(m_FollowLeaderWatcher);
-    IObjRW* const ownerObj = WatchedObject(m_Owner->m_Watcher);
+    IObjRW* const ownerObj = m_Owner->OwnerObject();
     static_cast<IObjAffect*>(ownerObj)->SetFollowLeader(followLeader);
 }
 
 // FUN_062ec6b0.
 void FormationLeaderState::SyncFormationLeader()
 {
-    if (m_Owner != nullptr && IsWatchingObject(m_Owner->m_Watcher))
+    if (m_Owner != nullptr && IsWatcherLive(m_Owner->m_Watcher))
     {
-        IObjRW* const ownerObj = WatchedObject(m_Owner->m_Watcher);
+        IObjRW* const ownerObj = m_Owner->OwnerObject();
 
         IObjRW* formationLeader = nullptr;
         ownerObj->GetFormationLeader(formationLeader); // +0xB0
@@ -619,7 +585,7 @@ void FormationLeaderState::SyncFormationLeader()
             // is_dying is asked again (a second call on the dying path).
             if (formationLeader->IsDying())
             {
-                IObjRW* const ship = WatchedObject(m_Owner->m_Watcher);
+                IObjRW* const ship = m_Owner->OwnerObject();
                 static_cast<IObjAffect*>(ship)->Slot6C(SHIP_VOICE_FORMATION_LOST, 0); // +0x6C
                 SetFormationLeader(nullptr);
                 m_ReleaseRequested = 0;
@@ -629,10 +595,10 @@ void FormationLeaderState::SyncFormationLeader()
     }
 
     // The owning ship is re-read without a null test (retail's null arm reads [4]).
-    if (m_ReleaseRequested == 0 && m_LeaderSuppressed == 0 && IsWatchingObject(m_FormationLeaderWatcher) &&
+    if (m_ReleaseRequested == 0 && m_LeaderSuppressed == 0 && IsWatcherLive(m_FormationLeaderWatcher) &&
         m_LeaderExitGateIDValid == 0)
     {
-        IObjRW* const ship = WatchedObject(m_Owner->m_Watcher);
+        IObjRW* const ship = m_Owner->OwnerObject();
         static_cast<IObjAffect*>(ship)->Slot6C(SHIP_VOICE_FORMATION_LOST, 0);
     }
 
@@ -711,7 +677,7 @@ bool FormationLeaderState::TryGetLeaderExitGateID(unsigned int* out) const
 bool FormationLeaderState::FollowerDirectiveGateB() const
 {
     SystemManager* const sys = m_Owner;
-    if (OwnerIsPlayer(sys))
+    if (sys->m_SelfTarget.m_Iface->IsPlayer())
         return false;
     if (m_BreakingFormation == 0)
         return false;
@@ -725,7 +691,7 @@ bool FormationLeaderState::FollowerDirectiveGateB() const
 bool FormationLeaderState::FollowerDirectiveGateA() const
 {
     SystemManager* const sys = m_Owner;   // [ESI+8], no null test
-    if (OwnerIsPlayer(sys))
+    if (sys->m_SelfTarget.m_Iface->IsPlayer())
         return false;
     // Sys+0x1958: m_JobParams.bForceAttackFormation.
     if (sys->m_PersonalityData.m_JobParams.forceAttackFormation == 0)
@@ -752,7 +718,7 @@ bool FormationLeaderState::FollowerDirectiveGateA() const
     // Sys->Owner (the IBehaviorManager), no null test.
     if (sys->m_Owner->m_CurrentBehaviorIndex != BEHAVIOR_FORMATION)
         return false;
-    if (OwnerIsPlayer(sys))
+    if (sys->m_SelfTarget.m_Iface->IsPlayer())
         return false;
     if (m_BreakingFormation == 0)
         return false;
@@ -765,7 +731,7 @@ bool FormationLeaderState::FollowerDirectiveGateA() const
 // downcast without testing it.
 static IObjRW* FormationLeaderOfRecordOwner(SystemManager* sys)
 {
-    IObjRW* const self = WatchedObject(sys->m_Watcher);
+    IObjRW* const self = sys->OwnerObject();
     IObjRW* leader = nullptr;
     self->GetFormationLeader(leader);
     return leader;
@@ -814,7 +780,7 @@ int FormationLeaderState::RequestRelease()
     SystemManager* const sys = m_Owner;
     m_ReleaseRequested = 1;
     unsigned int const id = sys->m_SelfTarget.m_Iface->GetID();
-    IObjRW* const self = WatchedObject(sys->m_Watcher);
+    IObjRW* const self = sys->OwnerObject();
     return ObjAffectOf(self)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
 
@@ -836,7 +802,7 @@ IObjRW* FormationLeaderState::GetFormationLeader() const
 // the loop compares unsigned, so the count is modelled as unsigned.
 bool FormationLeaderState::IsIDAmongOwnerFormationFollowers(unsigned wantedID)
 {
-    IObjRW* const ownerObj = WatchedObject(m_Owner->m_Watcher);
+    IObjRW* const ownerObj = m_Owner->OwnerObject();
     if (ownerObj == nullptr)
         return false;
 

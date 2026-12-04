@@ -737,12 +737,6 @@
     <ClInclude Include="Reputation\ReputationInternal.h">
       <Filter>Reputation</Filter>
     </ClInclude>
-    <ClInclude Include="AI\BehaviorInternal.h">
-      <Filter>AI</Filter>
-    </ClInclude>
-    <ClInclude Include="AI\SystemManagerInternal.h">
-      <Filter>AI</Filter>
-    </ClInclude>
     <ClInclude Include="Universe\UniverseInternal.h">
       <Filter>Universe</Filter>
     </ClInclude>

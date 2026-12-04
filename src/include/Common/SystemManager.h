@@ -248,10 +248,6 @@ struct ThrustManager
     // longer of the two, and hands the result to SetNudgeDirection.
     void BlendNudgeDirection(Vector const& worldDir, float deltaTime);
 
-private:
-    // The owner's watched ship: `[Owner+8] ? [Owner+8] - 8 : 0` (the -8 Watchable
-    // adjustment), which every method above re-evaluates before each use.
-    IObjRW* OwnerShip() const;
 };
 
 static_assert(sizeof(ThrustManager) == 0x1C,
@@ -754,9 +750,6 @@ struct SystemManagerGunGroupManager
     BaseWatcher& TargetWatcher() { return *reinterpret_cast<BaseWatcher*>(m_TargetWatcherBytes); }
     BaseWatcher const& TargetWatcher() const { return *reinterpret_cast<BaseWatcher const*>(m_TargetWatcherBytes); }
 
-    // `[[this+4]+8] ? -8 : 0` -- the own ship (Owner->Watcher's object), or null. Retail
-    // dereferences it untested at most sites; so do the callers.
-    IObjRW* OwnShip() const;
     // `[this+8] ? -8 : 0` -- the current target, or null.
     IObjRW* CurrentTarget() const;
 
@@ -1081,6 +1074,10 @@ class SystemManager
 public:
     SystemManager();
     ~SystemManager();
+
+    // The owner ship: the object of the watcher at +0x08 (`[Sys+8] ? [Sys+8] - 8 : 0`), or null.
+    // Retail re-reads the watcher at every use (e.g. 062ea0f4), so nothing is cached.
+    IObjRW* OwnerObject() const { return WatchedObject(m_Watcher); }
 
     int m_OwnerObjectID;                                 // +0x00 the owner's get_id, cached by SystemManager::Init
     // +0x04: back-pointer to the owning IBehaviorManager; zeroed by the ctor, set by

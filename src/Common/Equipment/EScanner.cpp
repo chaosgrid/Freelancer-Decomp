@@ -73,7 +73,7 @@ ScanList::ScanList(ScanList const& other)
     for (int index = 0; index < 256; ++index)
     {
         CWatchable const* srcWatched = other.m_Entries[index].Target();
-        if (srcWatched != nullptr && srcWatched != reinterpret_cast<CWatchable const*>(8))
+        if (IsLiveWatchable(srcWatched))
             m_Entries[index].Set(srcWatched);
     }
 }

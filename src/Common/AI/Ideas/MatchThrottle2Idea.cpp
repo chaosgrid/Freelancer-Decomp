@@ -33,18 +33,13 @@ namespace
         return context->m_Pathfind;
     }
 
-    IObjRW* MatchWatched(BaseWatcher const& watcher)
-    {
-        return WatchedObject(watcher);
-    }
-
     // The shared tail of FUN_062d65f0 / FUN_062d6670: the watcher is re-read with no
     // null test (a null watch faults in retail) and its position copied to
     // Pathfind+0x200.
     void MirrorWatchedPosition(IBehaviorManager* context, BaseWatcher const& watcher)
     {
         PathfindManager* const pathfind = MatchPathfindOf(context);
-        pathfind->m_CachedTargetPosition = MatchWatched(watcher)->GetPosition();
+        pathfind->m_CachedTargetPosition = WatchedObject(watcher)->GetPosition();
     }
 }
 
@@ -105,7 +100,7 @@ bool CMatchThrottle2Idea::SetContext(IObjRW* inObject, SystemManager* inHandle, 
 void CMatchThrottle2Idea::SyncCruise(float deltaTime)
 {
     (void)deltaTime;
-    IObjRW* const watched = MatchWatched(m_Watcher);
+    IObjRW* const watched = WatchedObject(m_Watcher);
     if (watched == nullptr || m_Object == nullptr)
         return;
 
@@ -179,7 +174,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
 {
     (void)deltaTime;
     m_CatchingUp = 0;
-    IObjRW* const watched = MatchWatched(m_Watcher);
+    IObjRW* const watched = WatchedObject(m_Watcher);
     if (watched == nullptr || m_Object == nullptr)
         return 3;
 

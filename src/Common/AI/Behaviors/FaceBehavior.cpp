@@ -180,19 +180,6 @@ EvaluateResult CFaceBehavior::Evaluate(unsigned int context)
 }
 
 // ----------------------------------------------------------------------------
-// Inlined twice in FaceBehavior::Update (byte-identical); the same once-per-tick refresh
-// FUN_062e6d40 performs on SystemManager's cached physical extent (latch +0x157a, set before
-// the call).
-static void EnsurePhysicalCacheFresh(SystemManager* sys)
-{
-    if (sys->m_SelfTarget.m_PosValid != 0)
-        return;
-    sys->m_SelfTarget.m_PosValid = 1;
-    sys->m_SelfTarget.m_Iface->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius,
-                                                         sys->m_SelfTarget.m_CachedPos);
-}
-
-// ----------------------------------------------------------------------------
 // FaceBehavior::Update, slot 7, LAB_062c8de0 (with a four-entry jump table at 062c9308).
 //
 // The engine-kill manoeuvre: cut the engines, coast, and rotate to face a target. The five
@@ -394,7 +381,7 @@ int CFaceBehavior::Update()
             bool frameBuilt = false;
             if (!sys->m_Thrust.CheckSteeringGate())   // FUN_062e92e0
             {
-                EnsurePhysicalCacheFresh(sys);
+                sys->m_SelfTarget.RefreshPos();
 
                 Vector diff;
                 Vec3Assign(&diff,
@@ -408,7 +395,7 @@ int CFaceBehavior::Update()
             if (!frameBuilt)
             {
                 // Retail recomputes the cache check and the difference here.
-                EnsurePhysicalCacheFresh(sys);
+                sys->m_SelfTarget.RefreshPos();
 
                 Vector diff;
                 Vec3Assign(&diff,

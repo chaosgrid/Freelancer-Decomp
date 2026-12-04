@@ -42,7 +42,7 @@ void ProximityWatcher::Init(SystemManager* sysMgr, void* target, float nearValue
     {
         // Own cruise speed (stored to float) over the watched object's engine speed; the
         // quotient is stored to float.
-        IObjRW* const self = WatchedObject(sysMgr->m_Watcher);
+        IObjRW* const self = sysMgr->OwnerObject();
         float const ownSpeed = Behavior_GetSpeed(
             self, 1.0f, IObject::THRUST_EQUIP_CRUISE);
         double const watchedSpeed = Behavior_GetSpeed(

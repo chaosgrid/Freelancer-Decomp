@@ -260,12 +260,7 @@ namespace
         // FUN_0051b250's head: the watcher at +0xc0 set, and the object it yields (watcher - 8)
         // non-null. There is no test of `this`; the caller test lives in SpaceApp::Update.
         CGameCamera* gc = reinterpret_cast<CGameCamera*>(cam);
-        const void* watched = gc->m_Watched.Target();
-        if (watched == nullptr)
-            return false;
-        if (reinterpret_cast<uintptr_t>(watched) == 8)
-            return false;
-        return true;
+        return IsWatcherLive(gc->m_Watched);
     }
 
     // FUN_0051ed20 (thiscall on the queue DAT_00675360) -- for each of the five bucket vectors:

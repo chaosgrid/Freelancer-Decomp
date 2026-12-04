@@ -110,32 +110,6 @@ int CLargeShipBehavior::OnEvaluateReadiness(float value)
 // RefreshPos (FUN_062c47c0) are in AITargetList.cpp.
 // ============================================================================
 
-// The lazily-cached type-flags fetch retail inlines at six sites in Update(). Unlike
-// RefreshPos, the guard is set AFTER the call.
-static void RefreshAITargetFlags(AITarget& self)
-{
-    if (self.m_FlagsValid != 0)
-    {
-        return;
-    }
-    self.m_Iface->GetType(self.m_CachedFlags);   // no null test, as retail
-    self.m_FlagsValid = 1;
-}
-
-// The owning ship's IObjInspect: the object of the SystemManager+0x08 watcher, or null.
-// Retail inlines it three times and re-reads it each iteration.
-static IObjInspect const* OwnerObjInspectOf(SystemManager* sys)
-{
-    return WatchedObject(sys->m_Watcher);
-}
-
-// Retail inlines the 0x5f3759df fast length three times in Update(); the squared length and
-// the Newton step stay unrounded (CmnAiSteer::InlineFastLength).
-static double FastLengthFromSquared(double lengthSq)
-{
-    return CmnAiSteer::InlineFastLength(lengthSq);
-}
-
 // ----------------------------------------------------------------------------
 // Slot 7, LAB_062d0050.
 //
@@ -168,8 +142,7 @@ int CLargeShipBehavior::Update()
         threatCooldownExpired = true;
     }
 
-    RefreshAITargetFlags(scratch);
-    if ((scratch.m_CachedFlags & (OBJ_STATION | OBJ_CRUISER | OBJ_CAPITAL)) != 0)
+    if ((scratch.GetFlags() & (OBJ_STATION | OBJ_CRUISER | OBJ_CAPITAL)) != 0)
     {
         // Steer straight at the threat and hold that decision for 30 seconds.
         scratch.RefreshPos();
@@ -195,7 +168,7 @@ int CLargeShipBehavior::Update()
         SystemManager* const sys = m_SysMgr;
 
         // The owning ship's own world position; no null test, as retail.
-        Vector const selfPos = OwnerObjInspectOf(sys)->GetPosition();
+        Vector const selfPos = sys->OwnerObject()->GetPosition();
 
         // Rebuilt (or reused within one IBehaviorManager tick), see AITargetList.h.
         Vector hostileCentre = {0.0f, 0.0f, 0.0f};
@@ -242,7 +215,7 @@ int CLargeShipBehavior::Update()
                 for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
                 {
                     // Neither pointer is tested.
-                    IObjInspect const* const owner = OwnerObjInspectOf(sys);
+                    IObjInspect const* const owner = sys->OwnerObject();
                     // Candidate id first.
                     unsigned const candID = elem->m_Iface->GetID();
                     unsigned const selfID = owner->GetID();
@@ -251,16 +224,13 @@ int CLargeShipBehavior::Update()
                         continue;
                     }
 
-                    // Exact equality on the whole flags dword (CMP, not TEST), each test
-                    // preceded by its own copy of the lazy refresh.
-                    RefreshAITargetFlags(*elem);
-                    if (elem->m_CachedFlags != OBJ_CRUISER)
+                    // Exact equality on the whole flags dword (CMP, not TEST); retail repeats
+                    // the inlined GetFlags before each test.
+                    if (elem->GetFlags() != OBJ_CRUISER)
                     {
-                        RefreshAITargetFlags(*elem);
-                        if (elem->m_CachedFlags != OBJ_TRANSPORT)
+                        if (elem->GetFlags() != OBJ_TRANSPORT)
                         {
-                            RefreshAITargetFlags(*elem);
-                            if (elem->m_CachedFlags != OBJ_CAPITAL)
+                            if (elem->GetFlags() != OBJ_CAPITAL)
                             {
                                 continue;
                             }
@@ -275,7 +245,7 @@ int CLargeShipBehavior::Update()
                     double const distSq = ((double)delta.x * delta.x
                                            + (double)delta.z * delta.z)
                                         + (double)delta.y * delta.y;
-                    if (!(FastLengthFromSquared(distSq) < 1500.0))  // DAT_0639ff94
+                    if (!(CmnAiSteer::InlineFastLength(distSq) < 1500.0))  // DAT_0639ff94
                     {
                         continue;
                     }
@@ -342,7 +312,7 @@ int CLargeShipBehavior::Update()
                 double const toGoalSq = ((double)toGoal.x * toGoal.x
                                          + (double)toGoal.z * toGoal.z)
                                       + (double)toGoal.y * toGoal.y;
-                if (FastLengthFromSquared(toGoalSq) < 100.0)  // DAT_0639fb58
+                if (CmnAiSteer::InlineFastLength(toGoalSq) < 100.0)  // DAT_0639fb58
                 {
                     m_Face.Update(m_DeltaTime);
                     m_Move.Update(m_DeltaTime);
@@ -362,7 +332,7 @@ int CLargeShipBehavior::Update()
                 for (AITarget* elem = list->m_Begin; elem != list->m_End; ++elem)
                 {
                     // Neither pointer is tested.
-                    IObjInspect const* const owner = OwnerObjInspectOf(sys);
+                    IObjInspect const* const owner = sys->OwnerObject();
                     // Own id first here, the reverse of pass 2's order.
                     unsigned const selfID = owner->GetID();
                     unsigned const candID = elem->m_Iface->GetID();
@@ -372,11 +342,9 @@ int CLargeShipBehavior::Update()
                     }
 
                     // A mask test this time, with an exact-equality fallback.
-                    RefreshAITargetFlags(*elem);
-                    if ((elem->m_CachedFlags & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
+                    if ((elem->GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
                     {
-                        RefreshAITargetFlags(*elem);
-                        if (elem->m_CachedFlags != OBJ_CAPITAL)
+                        if (elem->GetFlags() != OBJ_CAPITAL)
                         {
                             continue;
                         }
@@ -401,7 +369,7 @@ int CLargeShipBehavior::Update()
                     double const DX = (double)selfPos.x - elem->m_CachedPos.x;
                     double const DY = (double)selfPos.y - elem->m_CachedPos.y;
                     double const DZ = (double)selfPos.z - elem->m_CachedPos.z;
-                    if (FastLengthFromSquared((DZ * DZ + DY * DY) + DX * DX) < limit)
+                    if (CmnAiSteer::InlineFastLength((DZ * DZ + DY * DY) + DX * DX) < limit)
                     {
                         blocked = true;
                         continue;

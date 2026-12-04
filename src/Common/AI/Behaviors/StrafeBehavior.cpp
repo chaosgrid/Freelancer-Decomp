@@ -45,13 +45,6 @@ namespace
         v.z = (float)(v.z * inv);
     }
 
-    // The SystemManager's own watched object (SystemManager::Watcher, +0x08), minus 8, or a
-    // null receiver -- retail dispatches through it either way.
-    IObjInspect const* WatchedSelf(SystemManager* sys)
-    {
-        return WatchedObject(sys->m_Watcher);
-    }
-
     // The SystemManager+0x14fc self record (an AITarget, see AITargetList.cpp).
     AITarget* SelfRecord(SystemManager* sys)
     {
@@ -201,7 +194,7 @@ void CStrafeBehavior::OnEngage()
 
     Vector extentMin{ 0.0f, 0.0f, 0.0f };
     Vector extentMax{ 0.0f, 0.0f, 0.0f };
-    (void)WatchedSelf(sys)->GetArchetypeExtents(extentMin, extentMax);
+    (void)sys->OwnerObject()->GetArchetypeExtents(extentMin, extentMax);
     m_ForwardExtent44 = extentMin.z;
 
     Transform const& xform = sys->m_SelfTarget.m_Iface->GetTransform();
@@ -373,7 +366,7 @@ void CStrafeBehavior::SelectStrafePoint(int mode, IObjInspect const* target)
     if (mode == STRAFE_MODE_RUN_AWAY)
     {
         // This ship (SystemManager::Watcher's object).
-        Vector const selfPos = WatchedSelf(sys)->GetPosition();
+        Vector const selfPos = sys->OwnerObject()->GetPosition();
 
         Vector const targetPos = target->GetPosition();
 
@@ -419,12 +412,7 @@ void CStrafeBehavior::SelectStrafePoint(int mode, IObjInspect const* target)
         m_Move.SetPosition(m_StrafePoint4c);   // FUN_062d5840
         m_Face.SetPosition(m_StrafePoint4c);   // FUN_062d7560
 
-        if (sys->m_SelfTarget.m_PosValid == 0)
-        {
-            sys->m_SelfTarget.m_PosValid = 1;
-            sys->m_SelfTarget.m_Iface
-                ->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius, sys->m_SelfTarget.m_CachedPos);
-        }
+        sys->m_SelfTarget.RefreshPos();
 
         // Radius times the double 5.0 (DAT_0639fa58).
         m_Move.SetRange3c((float)((double)sys->m_SelfTarget.m_CachedRadius * 5.0));
@@ -453,7 +441,7 @@ void CStrafeBehavior::SelectStrafePoint(int mode, IObjInspect const* target)
             // Non-zero skips.
             Vector subCenter{ 0.0f, 0.0f, 0.0f };
             int const subCenterFailed =
-                WatchedSelf(sys)->GetSubObjCenterOfMass(subtargetIDAgain, subCenter);
+                sys->OwnerObject()->GetSubObjCenterOfMass(subtargetIDAgain, subCenter);
 
             if (subCenterFailed == 0)
             {

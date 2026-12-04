@@ -303,8 +303,7 @@ int CLaunchBehavior::Update()
 
         // The inlined FUN_062e6d40 cache refresh.
         SystemManager* const sys = m_SysMgr;
-        if (sys->m_SelfTarget.m_PosValid == 0)
-            EnsureNestedNavPositionCached();
+        sys->m_SelfTarget.RefreshPos();
 
         // Delta2 is loaded unconditionally and never stored; a tick result of 1 then skips
         // the dot test.
@@ -425,8 +424,7 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
     SystemManager* const sys = m_SysMgr;
 
     // The same inlined cache refresh case 5 uses (latch +0x157a).
-    if (sys->m_SelfTarget.m_PosValid == 0)
-        EnsureNestedNavPositionCached();
+    sys->m_SelfTarget.RefreshPos();
 
     m_LaunchOffset.x = hardpointPos.x - sys->m_SelfTarget.m_CachedPos.x;
     m_LaunchOffset.y = hardpointPos.y - sys->m_SelfTarget.m_CachedPos.y;
@@ -595,16 +593,6 @@ void CLaunchBehavior::SetApproachMode(int mode)
 // BaseIdea slot 1 (Update) / slot 4 (Commit).
 int CLaunchBehavior::TickSubObject(CBaseIdea* subObject, float deltaTime) { return subObject->Update(deltaTime); }
 void CLaunchBehavior::ReleaseSubObject(CBaseIdea* subObject) { subObject->Commit(); }
-
-// FUN_062e6d40's cache refresh, inlined in case 5 (062cdd89) and reached only when the
-// latch (+0x157a) is clear. The latch is set BEFORE the call.
-void CLaunchBehavior::EnsureNestedNavPositionCached()
-{
-    SystemManager* const sys = m_SysMgr;
-    sys->m_SelfTarget.m_PosValid = 1;
-    sys->m_SelfTarget.m_Iface->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius,
-                                                         sys->m_SelfTarget.m_CachedPos);
-}
 
 // FUN_062d93c0: FaceIdea+0x8c (m_FacingTolerance).
 void CLaunchBehavior::SetHardpointCone(float angle)

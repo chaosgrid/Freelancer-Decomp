@@ -8,7 +8,6 @@
 // Retail: Common.dll.
 
 #include "Common/SystemManager.h"
-#include "SystemManagerInternal.h" // CmnSysMgr::IsWatcherLive / WatchedObject
 #include "Common/AISteer.h"   // AITarget, AITarget::GetCachedRange
 #include "Common/CmnMisc.h"      // SUBOBJ_ID_NONE
 #include "Common/IObjInspectImpl.h"     // IObjInspect, IObjRW, ObjRwFromWatchable
@@ -21,7 +20,6 @@
 #include <cstdlib>
 #include <cstdint>
 
-using CmnSysMgr::IsWatcherLive;
 
 // ============================================================================
 // SystemManagerGunGroupManager -- FUN_062e9330.
@@ -222,7 +220,7 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
         else
         {
             EquipmentVal val{};
-            int const result = OwnShip()->GetEquipmentVal(val, slot->hardpointID, EQUIP_VAL_MUNITION_KIND, 0.0f);
+            int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->hardpointID, EQUIP_VAL_MUNITION_KIND, 0.0f);
             if (result == 0)
             {
                 int classify;
@@ -244,7 +242,7 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
         {
             // Only the low byte is tested.
             EquipmentVal val{};
-            int const result = OwnShip()->GetEquipmentVal(val, slot->hardpointID, EQUIP_VAL_AUTO_TURRET, 0.0f);
+            int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->hardpointID, EQUIP_VAL_AUTO_TURRET, 0.0f);
             unsigned char lowByte;
             std::memcpy(&lowByte, &val, sizeof(lowByte));
             if (result == 0 && lowByte != 0)
@@ -254,17 +252,17 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
         {
             // Its low byte is stored.
             EquipmentVal val{};
-            int const result = OwnShip()->GetEquipmentVal(val, slot->hardpointID, EQUIP_VAL_SEEKER, 0.0f);
+            int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->hardpointID, EQUIP_VAL_SEEKER, 0.0f);
             if (result == 0)
                 std::memcpy(&slot->seekerMunition, &val, sizeof(slot->seekerMunition));
         }
 
         // A non-player ship whose Status bit 0 is clear toggles the item on.
-        if (OwnShip()->GetEquipmentStatus(status, slot->hardpointID) == 0 &&
-            !OwnShip()->IsPlayer() &&
+        if (m_Owner->OwnerObject()->GetEquipmentStatus(status, slot->hardpointID) == 0 &&
+            !m_Owner->OwnerObject()->IsPlayer() &&
             (status.flags & EQUIP_STATUS_FLAG_ACTIVE) == 0)
         {
-            OwnShip()->ToggleItem(sourceCursor, true, -1);
+            m_Owner->OwnerObject()->ToggleItem(sourceCursor, true, -1);
         }
 
         ++sourceCursor;
@@ -279,13 +277,13 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
 bool SystemManagerGunGroupManager::ResolveHardpoints()
 {
     // Only this first resolution is null-tested, as in retail.
-    if (OwnShip() == nullptr)
+    if (m_Owner->OwnerObject() == nullptr)
         return false;
 
     m_GunCount = 0;
     {
         unsigned short gunIDs[0x40];
-        int const result = OwnShip()->FindEquipment(gunIDs, 0x40, EQUIP_TYPE_GUN);
+        int const result = m_Owner->OwnerObject()->FindEquipment(gunIDs, 0x40, EQUIP_TYPE_GUN);
         if (result == 0)
             m_GunCount = PopulateSlots(gunIDs, 0x40, m_Guns, false);
     }
@@ -293,7 +291,7 @@ bool SystemManagerGunGroupManager::ResolveHardpoints()
     m_MineDropperCount = 0;
     {
         unsigned short mineDropperIDs[0x40];
-        int const result = OwnShip()->FindEquipment(mineDropperIDs, 0x40, EQUIP_TYPE_MINE_DROPPER);
+        int const result = m_Owner->OwnerObject()->FindEquipment(mineDropperIDs, 0x40, EQUIP_TYPE_MINE_DROPPER);
         if (result == 0)
             m_MineDropperCount = PopulateSlots(mineDropperIDs, 0x40, m_MineDroppers, true);
     }
@@ -305,16 +303,16 @@ bool SystemManagerGunGroupManager::ResolveHardpoints()
 // find_equipment fails.
 bool SystemManagerGunGroupManager::SetShieldActive(int mode)
 {
-    if (OwnShip() == nullptr)
+    if (m_Owner->OwnerObject() == nullptr)
         return false;
 
     // The re-resolved owners are not null-tested, as in retail. Every retail caller passes 0
     // or 1 for Mode.
     unsigned short hardpointID = SUBOBJ_ID_NONE;
-    int const result = OwnShip()->FindEquipment(&hardpointID, 1, EQUIP_TYPE_SHIELD);
+    int const result = m_Owner->OwnerObject()->FindEquipment(&hardpointID, 1, EQUIP_TYPE_SHIELD);
     if (result == 0)
     {
-        OwnShip()->ToggleItem(&hardpointID, mode != 0, -1);
+        m_Owner->OwnerObject()->ToggleItem(&hardpointID, mode != 0, -1);
     }
 
     return true;
@@ -341,14 +339,14 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
         (void)CurrentTarget()->GetType(scratch);
     }
 
-    OwnShip()->SetTarget(CurrentTarget(), SUBOBJ_ID_NONE, -1);
+    m_Owner->OwnerObject()->SetTarget(CurrentTarget(), SUBOBJ_ID_NONE, -1);
 
     // A player ship stops here.
-    if (OwnShip()->IsPlayer())
+    if (m_Owner->OwnerObject()->IsPlayer())
         return true;
 
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
-        OwnShip()->SetGunTarget(&m_Guns[index].hardpointID, newTarget, SUBOBJ_ID_NONE, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].hardpointID, newTarget, SUBOBJ_ID_NONE, -1);
     return true;
 }
 
@@ -357,7 +355,7 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
 void SystemManagerGunGroupManager::ClearGunTargets()
 {
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
-        OwnShip()->SetGunTarget(&m_Guns[index].hardpointID, nullptr, SUBOBJ_ID_NONE, -1);
+        m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].hardpointID, nullptr, SUBOBJ_ID_NONE, -1);
 }
 
 // FUN_062e9c50, RET 4. The only caller is IBehaviorManager::UpdateBehaviorTick
@@ -400,15 +398,9 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
         }
     }
 
-    // The self record's lazily cached type flags; the guard is raised after the call.
+    // The self record's lazily cached type flags.
     AITarget* const selfRecord = &sys->m_SelfTarget;
-    if (selfRecord->m_FlagsValid == 0)
-    {
-        selfRecord->m_Iface->GetType(selfRecord->m_CachedFlags);
-        selfRecord->m_FlagsValid = 1;
-    }
-
-    bool const selfMayEngage = (selfRecord->m_CachedFlags & (OBJ_DOCKING_RING | OBJ_TRADELANE_RING)) == 0;
+    bool const selfMayEngage = (selfRecord->GetFlags() & (OBJ_DOCKING_RING | OBJ_TRADELANE_RING)) == 0;
     bool anyHostile = false;
 
     // Unsigned index, m_GunCount re-read on every pass.
@@ -430,7 +422,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
                 continue;
 
             // Retail does not null-test the CEqObj before reading its m_EquipManager (+0xE4).
-            CObject const* const ownerCObj = OwnShip()->Cobject();
+            CObject const* const ownerCObj = m_Owner->OwnerObject()->Cobject();
             CEqObj* const ownerEq = ObjectCast<CEqObj>(const_cast<CObject*>(ownerCObj), CObject::CLASS_EQ_OBJ);
             CELauncher* const launcher = CELauncher::Cast(ownerEq->m_EquipManager.FindByID(slot.hardpointID));
             if (launcher == nullptr)
@@ -468,7 +460,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
                 continue;
 
             bool canPoint = false;
-            OwnShip()->CanPointAt(canPoint, slot.hardpointID, elem->m_Iface->GetPosition(), 0.3f);
+            m_Owner->OwnerObject()->CanPointAt(canPoint, slot.hardpointID, elem->m_Iface->GetPosition(), 0.3f);
 
             // Strictly nearer, ordered.
             if (canPoint && distSq < bestDistSq)
@@ -483,17 +475,11 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
             ? playerSubTarget
             : SUBOBJ_ID_NONE;
 
-        OwnShip()->SetGunTarget(&slot.hardpointID, static_cast<IObjRW*>(bestIface), subTarget, -1);
-    }
-
-    if (selfRecord->m_FlagsValid == 0)
-    {
-        selfRecord->m_Iface->GetType(selfRecord->m_CachedFlags);
-        selfRecord->m_FlagsValid = 1;
+        m_Owner->OwnerObject()->SetGunTarget(&slot.hardpointID, static_cast<IObjRW*>(bestIface), subTarget, -1);
     }
 
     // FUN_062ee280: 0 when any hostile was seen this scan, 2 otherwise.
-    if ((selfRecord->m_CachedFlags & OBJ_SHIP_MASK) != 0)
+    if ((selfRecord->GetFlags() & OBJ_SHIP_MASK) != 0)
         return;
     sys->m_Targeting.SetAttackState(anyHostile ? CTargetManager::ATTACK_STATE_ENGAGED : CTargetManager::ATTACK_STATE_COMBAT_OVER);
 }

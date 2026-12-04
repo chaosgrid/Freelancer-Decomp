@@ -289,12 +289,7 @@ bool CDockBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemM
 
     // Inlined physical-radius cache refresh (SystemManager+0x14fc block).
     SystemManager* const sys = m_SysMgr;
-    if (sys->m_SelfTarget.m_PosValid == 0)
-    {
-        sys->m_SelfTarget.m_PosValid = 1;
-        sys->m_SelfTarget.m_Iface->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius,
-                                                              sys->m_SelfTarget.m_CachedPos);
-    }
+    sys->m_SelfTarget.RefreshPos();
 
     // Hardpoint minus cached centre, stored to +0x430 and kept in a local.
     Vector delta;
@@ -700,8 +695,8 @@ void CDockBehavior::EnterState(int newState)
         if ((m_StateFlags32c & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
             // Each FSTP to a float is a float below; everything kept on the x87 stack is double.
-            NavHelperRefreshLeadPoint();
             SystemManager* const sys = m_SysMgr;
+            sys->m_SelfTarget.RefreshPos();
 
             Vector delta;
             delta.x = (float)((double)sys->m_SelfTarget.m_CachedPos.x - m_DestPoint3cc.x);
@@ -1022,7 +1017,7 @@ int CDockBehavior::UpdateApproachTail()
     {
         CWatchable const* proxWatched = m_ProxWatcher450.m_Watcher.Target();
         if (aborted ||
-            ((proxWatched != nullptr) && (proxWatched != reinterpret_cast<CWatchable const*>(8)) &&
+            (IsLiveWatchable(proxWatched) &&
              ((m_ProxWatcher450.m_ZoneFlags & PROX_ZONE_NEAR) == 0)))
         {
             m_Move.SetField44(MOVE_STOP_THROTTLE_CUT);     // FUN_062d88b0
@@ -1060,8 +1055,8 @@ int CDockBehavior::UpdateApproachTail()
         {
             // ((Dz*Fz + Dy*Fy) + Dx*Fx) on the x87 stack; >= 0 or unordered falls to
             // LAB_062c4c04, < 0 exits to LAB_062c4c35.
-            NavHelperRefreshLeadPoint();
             SystemManager* const sys = m_SysMgr;
+            sys->m_SelfTarget.RefreshPos();
             Vector delta;
             delta.x = sys->m_SelfTarget.m_CachedPos.x - m_DestPoint3cc.x;
             delta.y = sys->m_SelfTarget.m_CachedPos.y - m_DestPoint3cc.y;
@@ -1275,7 +1270,7 @@ bool CDockBehavior::CheckCanProceed()
     {
         if ((m_StateFlags32c & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) == 0)
             break;
-        NavHelperRefreshLeadPoint();   // FUN_062c47c0
+        sys->m_SelfTarget.RefreshPos();   // FUN_062c47c0
         Vector delta;
         delta.x = sys->m_SelfTarget.m_CachedPos.x - m_DestPoint3cc.x;
         delta.y = sys->m_SelfTarget.m_CachedPos.y - m_DestPoint3cc.y;
@@ -1383,7 +1378,7 @@ void CDockBehavior::BuildFinalApproachSpline()
         formationOffset = rotated;
     }
 
-    NavHelperRefreshLeadPoint();   // FUN_062c47c0
+    sys->m_SelfTarget.RefreshPos();   // FUN_062c47c0
     m_Spline.m_P1.x = sys->m_SelfTarget.m_CachedPos.x + formationOffset.x;
     m_Spline.m_P1.y = sys->m_SelfTarget.m_CachedPos.y + formationOffset.y;
     m_Spline.m_P1.z = sys->m_SelfTarget.m_CachedPos.z + formationOffset.z;
@@ -1441,18 +1436,6 @@ void CDockBehavior::BuildFinalApproachSpline()
 
     m_Spline.CalculateArclength();
     m_SplineMove.SetSpline(&m_Spline);                                   // FUN_062da380
-}
-
-// Inlined in retail (062c4a72, 062c4b0e, 062c3e97): the SystemManager's physical-radius cache,
-// latch +0x157a, centre +0x1508, radius +0x1514. Neither pointer is null-tested.
-void CDockBehavior::NavHelperRefreshLeadPoint()
-{
-    SystemManager* const sys = m_SysMgr;
-    if (sys->m_SelfTarget.m_PosValid != 0)
-        return;
-    sys->m_SelfTarget.m_PosValid = 1;
-    sys->m_SelfTarget.m_Iface->GetPhysicalRadius(sys->m_SelfTarget.m_CachedRadius,
-                                                          sys->m_SelfTarget.m_CachedPos);
 }
 
 // Idea setters used above (MoveIdea.h, FaceIdea.h, SplineMoveIdea.h):
@@ -1536,7 +1519,7 @@ bool CDockBehavior::OnApplyDirective(void* directiveOp)
         {
             // Own cruise speed rounded to float, divided by the prox object's engine speed.
             SystemManager* const sys = m_SysMgr;
-            IObjRW* const self = WatchedObject(sys->m_Watcher);
+            IObjRW* const self = sys->OwnerObject();
             float const ownSpeed = Behavior_GetSpeed(
                 self, 1.0f, IObject::THRUST_EQUIP_CRUISE);
             double const proxSpeed = Behavior_GetSpeed(
