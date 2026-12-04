@@ -633,9 +633,9 @@ struct IThornSaveParser
                                      IThornComContext* comContext) = 0; // 3, retail 06f2aa10
 };
 
-// 45-slot IScriptEngine (PTR_LAB_06f5af50), implemented by thorn's FScriptEngine (Thorn.cpp).
-// Slot = offset/4. Names come from what the retail bodies do; slots 3, 25 and 27..30 are
-// stubs or an alias with no recovered purpose and keep placeholders.
+// 45-slot IScriptEngine (PTR_LAB_06f5af50), implemented by thorn's CScriptEngine
+// (ScriptEngine.cpp). Slot = offset/4. Names come from what the retail bodies do; slots 3, 25
+// and 27..30 are stubs or an alias with no recovered purpose and keep placeholders.
 struct IScriptEngine : IDAComponent
 {
     virtual Genresult DACOM_API Slot3(void* a, void* b) = 0;                          // 3  RET 0xC, returns 0

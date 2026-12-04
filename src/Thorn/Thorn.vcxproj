@@ -66,6 +66,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Thorn.cpp" />
+    <ClCompile Include="ScriptEngine.cpp" />
     <ClCompile Include="ThornScene.cpp" />
     <ClCompile Include="ThornEvent.cpp" />
     <ClCompile Include="ThornEventPlayback.cpp" />

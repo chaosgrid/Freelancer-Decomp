@@ -133,7 +133,7 @@ Read by `TriMeshPluginReadProfile` ([TriMesh.cpp](../../src/RendComp/TriMesh.cpp
 
 ## 8. `[RenderPipeline]` (RP9, the Direct3D 9 pipeline)
 
-The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of retail's RP8 (Direct3D 8) pipeline, read in the same order. All keys are read once in `FDirectX9::Startup` ([RP9.cpp](../../src/RP9/RP9.cpp#L1964)) with the retail integer parser (1.1) unless stated. `Pipeline->Startup(nullptr)` is how the client starts it.
+The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherName` (section 5). The keys are those of retail's RP8 (Direct3D 8) pipeline, read in the same order. All keys are read once in `CDirectX9::Startup` ([RP9.cpp](../../src/RP9/RP9.cpp#L1964)) with the retail integer parser (1.1) unless stated. `Pipeline->Startup(nullptr)` is how the client starts it.
 
 ### 8.1 Device creation and flags
 
@@ -187,7 +187,7 @@ Notes:
 
 ### 8.5 `[TextureFormatClasses]` (optional)
 
-Read by `FDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/RP9/RP9.cpp#L1384)); the section is optional and not present in the file in `bin\`s. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
+Read by `CDirectX9::PopulateFormatCatalog` ([RP9.cpp](../../src/RP9/RP9.cpp#L1384)); the section is optional and not present in the file in `bin\`s. It adjusts which pixel formats are tried, in order, for each texture class. Built-in classes are keyed by a four-character code: `DAOP`, `DAOT`, `DAA1`, `DAA4`, `DAA8`, `DXT1` to `DXT5`.
 
 | Line | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

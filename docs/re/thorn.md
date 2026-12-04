@@ -8,7 +8,8 @@ The sources are in `src/Thorn/`. The public interfaces are `src/include/Thorn/Th
 
 | Part | Files |
 |------|-------|
-| DACOM factories and engine facets | `Thorn.cpp`, `ThornInternal.h` |
+| DACOM factories | `Thorn.cpp`, `ThornInternal.h` |
+| Script engine and its facets | `ScriptEngine.cpp` |
 | Lua/native boundary and descriptors | `ThornLuaLoadParser.cpp`, `lua32/` |
 | Scene, entities, events, playback | `ThornScene.h`, `ThornScene.cpp` (scene, tick), `ThornEvent.cpp` (event descriptors), `ThornEventPlayback.cpp` (event playback), `ThornEntity.cpp`, `ThornSceneSave.cpp` (saving), `ThornSceneHelpers.cpp` and `ThornSceneInternal.h` (helpers the three share) |
 | Control-interface calls | `ControlCalls.h`, `ControlCalls.cpp` |

@@ -21,30 +21,6 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // {Pipeline, State, Saved} render-state saver of FUN_06206850 (stack +0x8/+0xc/+0x10):
-        // the constructor is inlined there; the destructor is FUN_06208a20, reached both from
-        // the normal exit and from the EH unwind.
-        struct ScopedRenderState
-        {
-            IRenderPipeline* pipeline;
-            int state;
-            int saved;
-
-            ScopedRenderState(IRenderPipeline* inPipeline, int inState)
-                : pipeline(inPipeline), state(inState), saved(0)
-            {
-                CallGetRenderState(pipeline, state, &saved);
-            }
-
-            ~ScopedRenderState()
-            {
-                CallSetRenderState(pipeline, state, saved);
-            }
-
-            ScopedRenderState(const ScopedRenderState&) = delete;
-            ScopedRenderState& operator=(const ScopedRenderState&) = delete;
-        };
-
         // FUN_06208b00 / the beam's inline triangle stores: indices (A, B, C) in that order.
         void StoreBeamTriangle(unsigned short a, unsigned short b, unsigned short c)
         {
@@ -383,7 +359,8 @@ namespace AlchemyImpl
         }
         g_RenderPipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(texture));
 
-        // Retail arms the unwind only after both GetRenderState and SetRenderState.
+        // Retail arms the unwind only after both GetRenderState and SetRenderState. The
+        // destructor is FUN_06208a20, reached both from the normal exit and from the EH unwind.
         struct BeamFillModeState
         {
             IRenderPipeline* pipeline;
