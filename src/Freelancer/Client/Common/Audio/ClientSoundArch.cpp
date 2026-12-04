@@ -154,11 +154,43 @@ namespace
     // LAB_004278e0.
     struct PlayingSourceList
     {
+        // Walks the nodes from the head's next on; operator* is the node's source. A walk whose
+        // body can stop the current source steps past its node before the call.
+        class Iterator
+        {
+        public:
+            explicit Iterator(PlayingSourceNode* node) : m_Node(node) {}
+
+            CSoundSource* operator*() const { return m_Node->value; }
+            Iterator& operator++()
+            {
+                m_Node = m_Node->next;
+                return *this;
+            }
+            Iterator& operator--()
+            {
+                m_Node = m_Node->prev;
+                return *this;
+            }
+            bool operator!=(Iterator other) const { return m_Node != other.m_Node; }
+
+        private:
+            PlayingSourceNode* m_Node;
+        };
+
         PlayingSourceList();
         ~PlayingSourceList();
 
-        PlayingSourceNode* head;
-        unsigned size;
+        // The first node (the head's next) and the head itself; each call reads the head.
+        Iterator begin() const { return Iterator(m_Head->next); }
+        Iterator end() const { return Iterator(m_Head); }
+
+        PlayingSourceNode* PushBack(CSoundSource* source);
+        void Erase(PlayingSourceNode* node);
+
+    private:
+        PlayingSourceNode* m_Head;
+        unsigned m_Size;
     };
 
     // CSoundSource::Flags (+0x0C).
@@ -1532,10 +1564,10 @@ namespace
     // itself, size 0 (and LAB_004278e0 registered with atexit -- here the destructor).
     PlayingSourceList::PlayingSourceList()
     {
-        head = static_cast<PlayingSourceNode*>(::operator new(sizeof(PlayingSourceNode)));
-        head->next = head;
-        head->prev = head;
-        size = 0;
+        m_Head = static_cast<PlayingSourceNode*>(::operator new(sizeof(PlayingSourceNode)));
+        m_Head->next = m_Head;
+        m_Head->prev = m_Head;
+        m_Size = 0;
     }
 
     // LAB_004278e0 -- every node still in the list is unlinked and freed (FUN_005b7e1d), the
@@ -1543,27 +1575,24 @@ namespace
     // nodes named are not touched.
     PlayingSourceList::~PlayingSourceList()
     {
-        PlayingSourceNode* node = head->next;
-        while (node != head)
+        PlayingSourceNode* node = m_Head->next;
+        while (node != m_Head)
         {
             PlayingSourceNode* const erased = node;
             node = node->next;
-            erased->prev->next = erased->next;
-            erased->next->prev = erased->prev;
-            ::operator delete(erased);
-            --size;
+            Erase(erased);
         }
-        ::operator delete(head);
-        head = nullptr;
-        size = 0;
+        ::operator delete(m_Head);
+        m_Head = nullptr;
+        m_Size = 0;
     }
 
     // The push_back FUN_004291c0 inlines twice: a node made before the head (the list's
     // _Buynode FUN_0042a7e0), linked in, the size + 1. The source's +0x2c then takes
     // head->prev, which is that node.
-    PlayingSourceNode* PlayingListPushBack(CSoundSource* source)
+    PlayingSourceNode* PlayingSourceList::PushBack(CSoundSource* source)
     {
-        PlayingSourceNode* const head = g_PlayingSources.head;
+        PlayingSourceNode* const head = m_Head;
         PlayingSourceNode* const node =
             static_cast<PlayingSourceNode*>(::operator new(sizeof(PlayingSourceNode)));
         node->next = head;
@@ -1571,18 +1600,18 @@ namespace
         head->prev = node;
         node->prev->next = node;
         node->value = source;
-        ++g_PlayingSources.size;
-        return g_PlayingSources.head->prev;
+        ++m_Size;
+        return m_Head->prev;
     }
 
     // The erase every stop path inlines (FUN_004293e0, FUN_004290a0, FUN_00429140,
-    // FUN_0042a0c0).
-    void PlayingListErase(PlayingSourceNode* node)
+    // FUN_0042a0c0): unlinked, freed, the size - 1.
+    void PlayingSourceList::Erase(PlayingSourceNode* node)
     {
         node->prev->next = node->next;
         node->next->prev = node->prev;
         ::operator delete(node);
-        --g_PlayingSources.size;
+        --m_Size;
     }
 
     // What every stop path does once the source is known to be playing: under flag 4 the
@@ -1597,7 +1626,7 @@ namespace
             if ((m_Flags & SOURCE_PLAYED) != 0)
                 DALib::g_Sound->DetachPlayKey(this);
         }
-        PlayingListErase(m_ListNode);
+        g_PlayingSources.Erase(m_ListNode);
         m_ListNode = nullptr;
         Release();
     }
@@ -1670,7 +1699,7 @@ namespace
         // AddRef (vt+4) for the list, then the push_back; +0x2c = the new node. Playing it is
         // the mixer's job (FUN_00428040 hands the ranked sources to g_SoundManager).
         AddRef();
-        m_ListNode = PlayingListPushBack(this);
+        m_ListNode = g_PlayingSources.PushBack(this);
         return 1;
     }
 
@@ -2836,10 +2865,9 @@ unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey co
 {
     // FUN_004285f0.
     int count = 0;
-    PlayingSourceNode* const head = g_PlayingSources.head;
-    for (PlayingSourceNode* node = head->next; node != head; node = node->next)
+    for (CSoundSource* const source : g_PlayingSources)
     {
-        if (static_cast<void*>(node->value->m_Arch) == arch)
+        if (static_cast<void*>(source->m_Arch) == arch)
             ++count;
     }
     if (count != 0)
@@ -2850,12 +2878,11 @@ unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey co
 void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey, ISoundSource** outHandle)
 {
     // FUN_00428640.
-    PlayingSourceNode* const head = g_PlayingSources.head;
-    for (PlayingSourceNode* node = head->next; node != head; node = node->next)
+    for (CSoundSource* const source : g_PlayingSources)
     {
-        if (static_cast<void*>(node->value->m_Arch) == arch)
+        if (static_cast<void*>(source->m_Arch) == arch)
         {
-            node->value->SetStartOffset(0);
+            source->SetStartOffset(0);
             return;
         }
     }
@@ -2866,11 +2893,10 @@ void StopClientSoundArch(Archetype::ISound* arch)
 {
     // FUN_004285c0: the next node is loaded before the match test, so a source that Stop
     // unlinks does not break the walk; the head is re-read after the call.
-    PlayingSourceNode* node = g_PlayingSources.head->next;
-    while (node != g_PlayingSources.head)
+    for (PlayingSourceList::Iterator it = g_PlayingSources.begin(); it != g_PlayingSources.end();)
     {
-        CSoundSource* const source = node->value;
-        node = node->next;
+        CSoundSource* const source = *it;
+        ++it;
         if (static_cast<void*>(source->m_Arch) == arch)
             source->Stop();
     }
@@ -2880,10 +2906,9 @@ int CountClientSoundArchSources(Archetype::ISound* arch)
 {
     // FUN_00428000 (cdecl).
     int count = 0;
-    PlayingSourceNode* const head = g_PlayingSources.head;
-    for (PlayingSourceNode* node = head->next; node != head; node = node->next)
+    for (CSoundSource* const source : g_PlayingSources)
     {
-        if (static_cast<void*>(node->value->m_Arch) == arch)
+        if (static_cast<void*>(source->m_Arch) == arch)
             count = count + 1;
     }
     return count;
@@ -2892,24 +2917,18 @@ int CountClientSoundArchSources(Archetype::ISound* arch)
 void PauseAllClientSounds()
 {
     // FUN_00428550 (cdecl): the next node is read after the call.
-    PlayingSourceNode* node = g_PlayingSources.head->next;
-    while (node != g_PlayingSources.head)
-    {
-        node->value->Pause();
-        node = node->next;
-    }
+    for (PlayingSourceList::Iterator it = g_PlayingSources.begin(); it != g_PlayingSources.end(); ++it)
+        (*it)->Pause();
 }
 
 void ResumePausedClientSounds()
 {
     // FUN_00428580 (cdecl): the next node is read after the calls.
-    PlayingSourceNode* node = g_PlayingSources.head->next;
-    while (node != g_PlayingSources.head)
+    for (PlayingSourceList::Iterator it = g_PlayingSources.begin(); it != g_PlayingSources.end(); ++it)
     {
-        CSoundSource* const source = node->value;
+        CSoundSource* const source = *it;
         if (source->IsPaused() != 0)
             source->Resume();
-        node = node->next;
     }
 }
 
@@ -3016,11 +3035,10 @@ void StopAllClientSoundsExceptArch(Archetype::ISound* keepArch)
         g_BackgroundAmbient = nullptr;
     }
     // The next node is read before the call and the head re-read after it.
-    PlayingSourceNode* node = g_PlayingSources.head->next;
-    while (node != g_PlayingSources.head)
+    for (PlayingSourceList::Iterator it = g_PlayingSources.begin(); it != g_PlayingSources.end();)
     {
-        CSoundSource* const source = node->value;
-        node = node->next;
+        CSoundSource* const source = *it;
+        ++it;
         if (static_cast<void*>(source->m_Arch) != keepArch)
             source->Stop();
     }
@@ -3128,13 +3146,13 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
     // (4) The audible sources: DAT_00667c70 walked from the LAST node back to the first. A
     // score equal to DAT_00667c58 (a NaN is ranked) or a full table takes the start latch
     // instead of a place in DAT_00667a58.
-    PlayingSourceNode* walk = g_PlayingSources.head;
-    if (walk->next != walk)
+    PlayingSourceList::Iterator walk = g_PlayingSources.end();
+    if (g_PlayingSources.begin() != walk)
     {
         do
         {
-            walk = walk->prev;
-            CSoundSource* const source = walk->value;
+            --walk;
+            CSoundSource* const source = *walk;
             if (source->IsPaused() != 0)
                 continue;
             if (source->Update(&g_MixerListener, deltaSeconds) == 0)
@@ -3151,7 +3169,7 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
             {
                 source->MarkStarted();
             }
-        } while (walk != g_PlayingSources.head->next);
+        } while (walk != g_PlayingSources.begin());
     }
 
     // (5) With a g_SoundManager: VC6 std::sort by score, the count cut to the voice budget, the
@@ -3173,11 +3191,10 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
     }
 
     // (6) The retirement: finished, unpaused sources are stopped.
-    PlayingSourceNode* node = g_PlayingSources.head->next;
-    while (node != g_PlayingSources.head)
+    for (PlayingSourceList::Iterator it = g_PlayingSources.begin(); it != g_PlayingSources.end();)
     {
-        CSoundSource* const source = node->value;
-        node = node->next;
+        CSoundSource* const source = *it;
+        ++it;
         if (source->IsPaused() == 0 && source->IsFinished() != 0)
             source->Stop();
     }
