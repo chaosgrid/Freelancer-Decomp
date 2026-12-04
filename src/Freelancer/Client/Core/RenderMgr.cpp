@@ -16,7 +16,7 @@
 #include "Common/Fonts/FontAtlas.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Common/Mouse.h"
-#include "Interface/Win3DEngineSubmit.h"
+#include "Interface/Win3D.h"
 #include "Space/Cameras/SpaceCamera.h"
 
 #include "Common/TextRenderContext.h"
@@ -292,7 +292,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const DisplaySettings* mode, DisplaySetti
         viewRect[1] = 0;
         viewRect[2] = (int)g_RenderSurfaceWidth - 1;
         viewRect[3] = (int)g_RenderSurfaceHeight - 1;
-        GetWin3DSceneCamera()->SetViewportEx(viewRect, 1);
+        Win3DGetCamera()->SetViewportEx(viewRect, 1);
     }
     // The current client state's slot 11 Resize: SpaceApp.cpp, GF.cpp /
     // MenuNavState.cpp (shared LAB_00437400), MissionBriefing.cpp.

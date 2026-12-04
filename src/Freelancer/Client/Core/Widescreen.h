@@ -56,3 +56,24 @@ inline bool WidescreenGetDesktopSize(int* outWidth, int* outHeight)
     *outHeight = (int)desktop.dmPelsHeight;
     return true;
 }
+
+struct PrefVideoMode;
+
+// Port-only replacement for the five fixed resolutions Create writes (0x004a982f..0x004a98bc:
+// 800x600, 1024x768, 1152x864, 1280x960 and 1600x1200 at 16 bpp, copied to entries 5..9 at
+// 32 bpp). The port lists, in this order:
+//   1. every device resolution of at least 800x600 whose aspect ratio is within
+//      PREF_DESKTOP_ASPECT_TOLERANCE of the desktop's, ascending, including those above the
+//      desktop size; none when the desktop size is unknown or the desktop is narrower than 4:3;
+//   2. those of the original's five that are not in group 1;
+//   3. the resolution the game runs in, when it is in neither group, so that the page can show
+//      it and switch back to it.
+// At most PREF_VIDEO_RESOLUTION_COUNT resolutions; group 1 loses its smallest ones first, and
+// groups 2 and 3 are formed against what group 1 keeps, so a resolution cut from group 1 that
+// belongs to group 2 or 3 is listed there; the running mode is always listed.
+// Entries 0..PREF_VIDEO_RESOLUTION_COUNT-1 hold the list at 16 bpp, the next
+// PREF_VIDEO_RESOLUTION_COUNT entries the same list at 32 bpp, as in the original's table. The
+// original keeps both halves when 32-bit modes are possible; the port then removes the 16-bit
+// entries except the running mode's own. ProbeModes drops what the device does not report.
+// Unused entries get width -1, which FindVideoMode never matches.
+void BuildWidescreenModeTable(PrefVideoMode* modes);

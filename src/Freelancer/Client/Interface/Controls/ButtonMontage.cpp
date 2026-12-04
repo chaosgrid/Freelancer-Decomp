@@ -227,6 +227,13 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
     return true;
 }
 
+void ButtonMontageEnsure()
+{
+    // FUN_00559c10
+    if (!g_ButtonMontageLoaded)
+        LoadButtonMontage();
+}
+
 void NNMontageFlushButtons()
 {
     // FUN_00559c20. Two render-state savers (EH-tracked in retail) around FUN_00403ea0, which

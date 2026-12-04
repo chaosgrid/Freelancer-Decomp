@@ -25,8 +25,9 @@
 // current-STL containers, so from +0x3fc on the C++ offsets differ.
 //
 // Update and its helpers live in NNNavMapUpdate.cpp / NNNavMapView.cpp, Draw in
-// NNNavMapDraw.cpp, MouseEvent / SetProperty in NNNavMapInput.cpp. The info card's base
-// sections are FUN_00476080 (NNHelpAppendBaseGoods, NNHelp.cpp).
+// NNNavMapDraw.cpp (its zone layers in NNNavMapZones.cpp), MouseEvent / SetProperty in
+// NNNavMapInput.cpp. The info card's base sections are FUN_00476080 (NNHelpAppendBaseGoods,
+// NNHelp.cpp).
 
 #include "Interface/Controls/ButtonMover.h"
 #include "Common/Graphics/MeshHolder.h"
@@ -416,6 +417,8 @@ public:
     // FUN_004a1ce0 -- the group members' markers (NAV_playership.3db) in the current system, in
     // multiplayer.
     void DrawGroupMarkers();
+
+    // --- The zone layers (NNNavMapZones.cpp) ---
     // FUN_0049dcc0 -- the filter-mode shading of the system's zones (the vertex / index arrays
     // BuildZoneShading fills) through the pipeline's vertex / index buffers.
     void DrawZoneShading();

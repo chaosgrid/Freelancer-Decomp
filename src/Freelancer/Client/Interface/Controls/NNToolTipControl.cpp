@@ -17,8 +17,7 @@
 #include "Core/PerfOptions.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/Letterbox.h"
-#include "Interface/Win3D.h"              // Win3DGetMouseRay / Win3DTransformByMatrix
-#include "Interface/Win3DEngineSubmit.h"
+#include "Interface/Win3D.h"              // Win3DGetMouseRay
 
 #include "Common/Csys.h"        // Acquire3DMathEngine (FUN_005b73e0)
 #include "X86Math/X86Math.h"            // CI3DMathEngine, Vector, Matrix
@@ -50,7 +49,7 @@ namespace
     {
         ProjectedPoint point;
         float depth;
-        int const result = AsCamera(GetWin3DSceneCamera())->Project(
+        int const result = AsCamera(Win3DGetCamera())->Project(
             &point.x, &point.y, &depth, (const Vector*)position);
         if ((unsigned char)result == 0)
         {
@@ -136,7 +135,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
 {
     // FUN_004bda70 (thiscall, RET 4). Every camera read is off the Win3D scene camera
     // DAT_0067dbf8.
-    CSpaceCamera* const cam = GetWin3DSceneCamera();
+    CSpaceCamera* const cam = Win3DGetCamera();
 
     // The viewport's top-left corner on the near plane (FUN_004bdd40).
     Vector topLeftLocal;

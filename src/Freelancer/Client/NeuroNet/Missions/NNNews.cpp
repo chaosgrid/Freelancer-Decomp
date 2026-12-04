@@ -24,12 +24,11 @@
 #include "GameFlow/MirrorPropertyBucket.h"
 #include "GameFlow/NavBar.h"                // NavBarCloseService (FUN_004424f0)
 #include "Common/MiscUtil.h"              // MiscUtilLoadMaterialLibrary (FUN_0041c850)
-#include "Interface/Controls/ButtonMontage.h"        // NNMontageFlushButtons (FUN_00559c20)
+#include "Interface/Controls/ButtonMontage.h"        // NNMontageFlushButtons / ButtonMontageEnsure
 #include "Interface/Controls/NNTextControl.h"        // CNNTextControl::GetFontString (FUN_0058a5d0)
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"                  // Win3DFindByName, CWin3D::DeleteTree
-#include "Interface/Win3DRenderables.h"      // ButtonMontageEnsure (FUN_00559c10)
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"          // WireControlsJoinColumn (FUN_005a4b50)
 #include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle

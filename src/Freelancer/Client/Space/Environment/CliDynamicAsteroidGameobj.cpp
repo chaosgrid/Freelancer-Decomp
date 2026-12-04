@@ -858,3 +858,26 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
     pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaBlend);
     ApplyRsTable(pipe, g_RsAsteroidOpaque);
 }
+
+// Inlined in FUN_00520850: a new manager's tints from the field's -- diffuse (+0xbc) =
+// color_shift * the field's diffuse (+0xb4), ambient (+0xc8) = color_shift * the field's
+// ambient (+0xc0), both clamped to 1.0 from above only.
+void CliDynamicAsteroid::ApplyParentTints(CliAsteroid* parent)
+{
+    ColorRGB diffuse;
+    diffuse.r = parent->m_DiffuseColor0 * m_ColorShift0;
+    diffuse.g = m_ColorShift1 * parent->m_DiffuseColor1;
+    diffuse.b = m_ColorShift2 * parent->m_DiffuseColor2;
+    m_TintedDiffuse0 = diffuse.r;
+    m_TintedDiffuse1 = diffuse.g;
+    m_TintedDiffuse2 = diffuse.b;
+
+    ColorRGB ambient;
+    CliAsteroidMulColor(&ambient, &m_ColorShift0, &parent->m_AmbientColor0);
+    m_TintedAmbient0 = ambient.r;
+    m_TintedAmbient1 = ambient.g;
+    m_TintedAmbient2 = ambient.b;
+
+    CliAsteroidClampColorToOne(&m_TintedDiffuse0);
+    CliAsteroidClampColorToOne(&m_TintedAmbient0);
+}

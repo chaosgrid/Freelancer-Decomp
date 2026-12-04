@@ -99,13 +99,6 @@ namespace
     }
 }
 
-CSpaceCamera* GetWin3DSceneCamera()
-{
-    // FUN_0059da60. The camera's viewport is written only by Win3DSetViewportSize, with the
-    // created surface size.
-    return &g_Win3DSceneCamera;
-}
-
 void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned char depthTested,
                                                   float scale, unsigned long flags)
 {

@@ -64,5 +64,8 @@ void ClearButtonMontage();
 bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
                          unsigned char const* rgba, float size, int mode, float angle);
 
+// FUN_00559c10 -- LoadButtonMontage unless the montage is loaded.
+void ButtonMontageEnsure();
+
 // FUN_00559c20 — flush the "buttons" material batch (ScreenQuadFlush).
 void NNMontageFlushButtons();

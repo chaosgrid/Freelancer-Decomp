@@ -25,6 +25,7 @@
 #include <math.h>
 #include <string.h>
 #include "Common/ColorRGB.h"
+#include "CliAsteroidInternal.h"
 
 namespace
 {
@@ -1036,4 +1037,219 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     BillboardApplyRenderStates(pipe, g_RenderStatesMaterialOff);
     BillboardApplyRenderStates(pipe, g_RenderStatesRestore);
+}
+
+// Helpers local to this file.
+namespace
+{
+    // Retail rand() returns 0..0x7fff; DAT_005caeec is 1/32768. 1 only when strictly above 0.5.
+    unsigned char BillboardRandomBool()
+    {
+        double const unit = (double)rand() * 3.0517578125e-05;
+        return unit > 0.5 ? 1 : 0;
+    }
+    constexpr float BILLBOARD_MARGIN_SCALE = 1.25f; // DAT_005c9804
+} // namespace
+
+// FUN_00550000 -- the two quality scalars, then EnsureRocks, which rebuilds the rock
+// array at the new m_QualityA / m_QualityB. Called from the [AsteroidBillboards] header (before
+// ParseINI, m_Parsed still 0, so the rebuild only frees) and from the detail slider
+// (FCliAsteroid::ApplyDetail).
+void AsteroidBillboardBlock::SetQuality(float detail)
+{
+    // 0.25 at DAT_005c94f8.
+    m_QualityA = (1.0f - detail) * 0.25f + detail;
+    // d*d stays unrounded; 0.75 at DAT_005c8930.
+    double const detailSq = (double)detail * detail;
+    m_QualityB = (float)((1.0 - detailSq) * 0.75 + detailSq);
+    EnsureRocks();
+}
+
+// FUN_0054feb0 -- m_NearFadeEnd = max(A, B), m_NearFadeStart = min(A, B). Both callers (the field-ini load
+// and FCliAsteroid::ApplyDetail) pass A = m_FillDist*m_FillDetailScale, B = m_CubeSize*1.25 + A.
+void AsteroidBillboardBlock::SetFadePlanes(float a, float b)
+{
+    if (a < b)
+    {
+        m_NearFadeStart = a;
+        m_NearFadeEnd = b;
+    }
+    else
+    {
+        m_NearFadeEnd = a;
+        m_NearFadeStart = b;
+    }
+}
+
+// FUN_0054fee0(&m_DiffuseColor0, &m_AmbientColor0) on the billboard block.
+void AsteroidBillboardBlock::ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient)
+{
+    m_TintedDiffuse0 = ClampTintUpper(m_ColorShift0 * diffuse->r);
+    m_TintedDiffuse1 = ClampTintUpper(m_ColorShift1 * diffuse->g);
+    m_TintedDiffuse2 = ClampTintUpper(m_ColorShift2 * diffuse->b);
+    m_TintedAmbient0 = ClampTintUpper(ambient->r);
+    m_TintedAmbient1 = ClampTintUpper(ambient->g);
+    m_TintedAmbient2 = ClampTintUpper(ambient->b);
+}
+
+// FUN_0054dbe0 -- [AsteroidBillboards] values into the +0x19C block; `shape` is found in the
+// field's ShapeDB passed as the second argument (retail inlines the find).
+void AsteroidBillboardBlock::ParseINI(INIReader& reader, ShapeDB* shapes)
+{
+    m_FadeDistPercent = 0.3f;
+    m_Parsed = 1;
+
+    if (!reader.ReadValue())
+        return;
+
+    do
+    {
+        if (reader.IsValue("shape"))
+        {
+            char const* name = reader.GetValueString();
+            TexShape const* shape = shapes->Find(name);
+            this->m_Shape = shape;
+        }
+        else if (reader.IsValue("count"))
+        {
+            m_Count = FloatToIntTrunc(reader.GetValueFloat(0));
+        }
+        else if (reader.IsValue("size"))
+        {
+            float a = reader.GetValueFloat(0);
+            float b = reader.GetValueFloat(1);
+            if (b < a)
+            {
+                float t = a;
+                a = b;
+                b = t;
+            }
+            m_SizeMin = a;
+            m_SizeMax = b;
+        }
+        else if (reader.IsValue("start_dist"))
+        {
+            m_StartDist = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("fade_dist_percent"))
+        {
+            float v = reader.GetValueFloat(0);
+            if (v > 1.0f)
+                v = 1.0f;
+            else if (v < 0.0f)
+                v = 0.0f;
+            m_FadeDistPercent = v;
+        }
+        else if (reader.IsValue("ambient_intensity"))
+        {
+            m_AmbientIntensity = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("color_shift"))
+        {
+            m_ColorShift0 = reader.GetValueFloat(0);
+            m_ColorShift1 = reader.GetValueFloat(1);
+            m_ColorShift2 = reader.GetValueFloat(2);
+        }
+    } while (reader.ReadValue());
+}
+
+// FUN_0054de10 (thiscall on the billboard block) -- rebuild the rock array.
+void AsteroidBillboardBlock::EnsureRocks()
+{
+    // The pointer is not cleared, as retail (it is overwritten below, or left alone when
+    // m_Parsed is clear).
+    if (m_Rocks != nullptr)
+        operator delete(m_Rocks);
+
+    if (m_Parsed == 0)
+        return;
+
+    m_RockCount = (int)((double)m_Count * m_QualityA);
+    if (m_RockCount <= 0)
+    {
+        // An error, not a return -- the allocation still happens.
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
+              "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp", 0x297,
+              "Billboard rock count is not > 0  If we have no rocks to draw, this instance "
+              "should not exist");
+    }
+
+    // 1.0 at DAT_005c89b8 is a double.
+    m_Rocks = static_cast<AsteroidBillboardRock*>(
+        operator new((unsigned)m_RockCount << 5));
+    float const range = m_SizeMax - m_SizeMin;
+    float const invCount = (float)(1.0 / (double)m_RockCount);
+
+    int index = 0;
+    for (index = 0; index < m_RockCount; ++index)
+    {
+        AsteroidBillboardRock* const rock = &m_Rocks[index];
+        rock->pos = {0.0f, 0.0f, 0.0f};
+        // One unrounded chain, rounded to float once.
+        rock->halfSize = (float)(
+            ((double)rand() * range * 3.0517578125e-05 + m_SizeMin) * 0.5);
+        rock->alpha = 1.0f;
+        rock->visible = 1;
+        // Four rand() draws, in field order.
+        rock->flipU = BillboardRandomBool();
+        rock->flipV = BillboardRandomBool();
+        rock->swapAxes = BillboardRandomBool();
+        rock->negateApex = BillboardRandomBool();
+        rock->phase = (float)((double)index * invCount);
+    }
+
+    // Only for start_dist > 0 (NaN skips). T = tan(35 degrees, DAT_005e0b00).
+    if (m_StartDist > 0.0f)
+    {
+        double const a = (double)m_QualityB * m_StartDist;
+        double const t = tan(0.6108652353286743);
+        double const r = a * t / (1.0 - t);
+        m_SphereRadius = (float)r;
+        m_SphereAhead = (float)(r + a);
+        m_SphereFadeWidth = (float)(r * m_FadeDistPercent);
+    }
+
+    // A shape whose frame-0 handle IsTexture rejects (non-zero) is dropped.
+    if (m_Shape != nullptr)
+    {
+        void* const handle = m_Shape->GetGPUHandle(0);
+        if (DALib::g_Pipeline->IsTexture(handle) != 0)
+            m_Shape = nullptr;
+    }
+}
+
+// FUN_0054e040 -- zone-proximity gate for the billboard draw. The block is never tested.
+bool AsteroidBillboardBlock::NearCamera(Vector const& camPos)
+{
+    Universe::IZone* zone = m_ZoneRef;
+    if (zone == nullptr)
+        return true;
+
+    // Stored as a float.
+    float const margin = (m_SphereAhead + m_SphereRadius) * BILLBOARD_MARGIN_SCALE;
+
+    Vector const& zonePos = zone->GetPos();
+    Vector dir;
+    dir.x = camPos.x - zonePos.x;
+    dir.y = camPos.y - zonePos.y;
+    dir.z = camPos.z - zonePos.z;
+
+    // Reach and the squared distance are compared unrounded; the float copy of the
+    // distance feeds the sqrt below.
+    double const reach = (double)zone->GetRadius() + margin;
+    double const distSq = ((double)dir.x * dir.x + (double)dir.z * dir.z) +
+                          (double)dir.y * dir.y;
+    float const distSqF = (float)distSq;
+    if (distSq > reach * reach)
+        return false;
+
+    // No zero test.
+    float const dist = (float)sqrt((double)distSqF);
+    double const inv = 1.0f / (double)dist;
+    dir.x = (float)(dir.x * inv);
+    dir.y = (float)(dir.y * inv);
+    dir.z = (float)(dir.z * inv);
+
+    // NaN -> false.
+    return ((double)dist - zone->GetRadiusAlong(dir)) <= margin;
 }

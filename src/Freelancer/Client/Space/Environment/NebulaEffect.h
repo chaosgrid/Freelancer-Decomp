@@ -267,7 +267,7 @@ struct CNebulaEffect : INebula
     void DrawFogShell(CSpaceCamera* camera) override;
     void DrawExteriorBitsPass(CSpaceCamera* camera) override;
     void DrawExclusionShell(CSpaceCamera* camera) override;
-    void DrawCloudsPanels(CSpaceCamera* camera) override; // LAB_005091a0, TexturePanels.cpp
+    void DrawCloudsPanels(CSpaceCamera* camera) override; // LAB_005091a0
     float ZoneExteriorFactor(float const* camPos3) override;
     float GetInsideFade() override;
     float GetSunBurnthroughIntensity() override;

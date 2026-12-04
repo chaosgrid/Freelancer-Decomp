@@ -226,34 +226,8 @@ namespace
     // DAT_00679868/69/6a — lerped ambient when the object's nebula supplies RGB.
     unsigned char g_AmbientLerpRGB[3] = {0, 0, 0};
 
-    // DAT_00678980..9c — embedded light-grid root node (FUN_00537c30 / FUN_00537d20).
-    // Layout: Child[4] @+0, Payload @+0x10, CellX @+0x14, CellZ @+0x18, halfSize @+0x1c.
-    struct FLightGridPayload
-    {
-        FLightGridPayload* next; // +0
-        CEngineLight* light;     // +4
-        int ix;                  // +8
-        int iz;                  // +0xc
-        int range;               // +0x10
-    };
-    struct FLightGridNode
-    {
-        FLightGridNode* child[4]; // +0,+4,+8,+0xc
-        FLightGridPayload* payload; // +0x10
-        int cellX;                // +0x14
-        int cellZ;                // +0x18
-        int halfSize;             // +0x1c
-    };
     static_assert(sizeof(FLightGridPayload) == 0x14, "payload node 0x14");
     static_assert(sizeof(FLightGridNode) == 0x20, "tree node 0x20");
-
-    FLightGridNode g_LightGridRoot = {};
-    // DAT_00675578 — 256×0x14 payload pool; free head DAT_00676978.
-    FLightGridPayload g_LightPayloadPool[256] = {};
-    FLightGridPayload* g_LightPayloadFree = nullptr;
-    // DAT_0067697c — 256×0x20 tree pool; free head DAT_0067897c.
-    FLightGridNode g_LightTreePool[256] = {};
-    FLightGridNode* g_LightTreeFree = nullptr;
 
     bool CameraHasWatchedObject(CSpaceCamera* cam)
     {
@@ -457,215 +431,16 @@ namespace
     // FUN_00532170 is RemoveAppearanceInstanceValue in ClientEquipFX.cpp, next to its other
     // caller, the cloak wrapper's notify.
 
-
     // FUN_004f70c0 — 1.0 - DAT_006129c8, returned on the FPU, never rounded to a float.
     double EffectPerfOneMinus()
     {
         return 1.0 - (double)GetPerfGenericEffectPerf();
     }
 
-    // The body shared by LAB_00537ba0, FUN_00537c30 and FUN_005382f0: the root's first seven
-    // dwords (DAT_00678980..98) zeroed, halfSize (DAT_0067899c) set, and each pool rethreaded
-    // through its first dword only (element i -> element i-1, the head the last element).
-    void LightGridResetPools(int rootHalfSize)
-    {
-        g_LightGridRoot.child[0] = nullptr;
-        g_LightGridRoot.child[1] = nullptr;
-        g_LightGridRoot.child[2] = nullptr;
-        g_LightGridRoot.child[3] = nullptr;
-        g_LightGridRoot.payload = nullptr;
-        g_LightGridRoot.cellX = 0;
-        g_LightGridRoot.cellZ = 0;
-        g_LightGridRoot.halfSize = rootHalfSize;
-
-        FLightGridPayload* payloadPrev = nullptr;
-        for (int i = 0; i < 256; ++i)
-        {
-            g_LightPayloadPool[i].next = payloadPrev;
-            payloadPrev = &g_LightPayloadPool[i];
-        }
-        g_LightPayloadFree = payloadPrev;
-
-        FLightGridNode* treePrev = nullptr;
-        for (int i = 0; i < 256; ++i)
-        {
-            g_LightTreePool[i].child[0] = treePrev;
-            treePrev = &g_LightTreePool[i];
-        }
-        g_LightTreeFree = treePrev;
-    }
-
-    // DAT_006789a0 -- the grid extent: 0x8ca0 from the static initializer, 0x30d40 once
-    // FUN_00537c30 has run. FUN_005382f0 halves it into the root's halfSize.
-    int g_LightGridExtent = 0;
-
-    // LAB_00537ba0 (XC static initializer): extent 0x8ca0, halfSize 0x4650, pools threaded.
-    bool LightGridStaticInit()
-    {
-        g_LightGridExtent = 0x8ca0;
-        LightGridResetPools(0x4650);
-        return true;
-    }
+    // LAB_00537ba0's initialiser; LightGridStaticInit is in GameLight.cpp with the grid.
     bool const LIGHT_GRID_STATIC_INIT = LightGridStaticInit();
 
-    FLightGridNode* LightGridAllocTreeNode()
-    {
-        FLightGridNode* node = g_LightTreeFree;
-        if (node == nullptr)
-            return nullptr;
-        g_LightTreeFree = reinterpret_cast<FLightGridNode*>(node->child[0]);
-        node->child[0] = nullptr;
-        node->child[1] = nullptr;
-        node->child[2] = nullptr;
-        node->child[3] = nullptr;
-        node->payload = nullptr;
-        return node;
-    }
-
-    FLightGridPayload* LightGridAllocPayload()
-    {
-        FLightGridPayload* node = g_LightPayloadFree;
-        if (node == nullptr)
-            return nullptr;
-        g_LightPayloadFree = node->next;
-        node->next = nullptr;
-        return node;
-    }
-
-    // FUN_00537d20 — insert light record into the XZ quadtree (thiscall on pool owner).
-    void LightGridInsert(FLightGridNode* node, int const* record5)
-    {
-        if (node == nullptr || record5 == nullptr)
-            return;
-
-        int radius = record5[4];
-        FLightGridNode* cur = node;
-        while (radius <= cur->halfSize)
-        {
-            int relX = record5[2] - cur->cellX;
-            int relZ = record5[3] - cur->cellZ;
-
-            if (relX < radius)
-            {
-                if (relZ < radius)
-                {
-                    FLightGridNode* child = cur->child[1];
-                    if (child == nullptr)
-                    {
-                        child = LightGridAllocTreeNode();
-                        if (child == nullptr)
-                            goto AfterChild1;
-                        int half = cur->halfSize / 2;
-                        child->halfSize = half;
-                        child->cellX = cur->cellX - half;
-                        child->cellZ = cur->cellZ - half;
-                        cur->child[1] = child;
-                    }
-                    LightGridInsert(child, record5);
-                }
-            AfterChild1:
-                if (-relZ < radius)
-                {
-                    FLightGridNode* child = cur->child[3];
-                    if (child == nullptr)
-                    {
-                        child = LightGridAllocTreeNode();
-                        if (child == nullptr)
-                            goto AfterChild3;
-                        int half = cur->halfSize / 2;
-                        child->halfSize = half;
-                        child->cellX = cur->cellX - half;
-                        child->cellZ = cur->cellZ + half;
-                        cur->child[3] = child;
-                    }
-                    LightGridInsert(child, record5);
-                }
-            }
-        AfterChild3:
-            if (radius <= -relX)
-                return;
-            if (relZ < radius)
-            {
-                FLightGridNode* child = cur->child[0];
-                if (child == nullptr)
-                {
-                    child = LightGridAllocTreeNode();
-                    if (child == nullptr)
-                        goto AfterChild0;
-                    int half = cur->halfSize / 2;
-                    child->halfSize = half;
-                    child->cellX = cur->cellX + half;
-                    child->cellZ = cur->cellZ - half;
-                    cur->child[0] = child;
-                }
-                LightGridInsert(child, record5);
-            }
-        AfterChild0:
-            if (radius <= -relZ)
-                return;
-            {
-                FLightGridNode* child = cur->child[2];
-                if (child == nullptr)
-                {
-                    child = LightGridAllocTreeNode();
-                    if (child == nullptr)
-                        return;
-                    int half = cur->halfSize / 2;
-                    child->halfSize = half;
-                    child->cellX = cur->cellX + half;
-                    child->cellZ = cur->cellZ + half;
-                    cur->child[2] = child;
-                }
-                radius = record5[4];
-                cur = child;
-            }
-        }
-
-        FLightGridPayload* payload = LightGridAllocPayload();
-        if (payload == nullptr)
-            return;
-        payload->next = cur->payload;
-        payload->light = reinterpret_cast<CEngineLight*>((uintptr_t)(
-            (unsigned)record5[1]));
-        payload->ix = record5[2];
-        payload->iz = record5[3];
-        payload->range = record5[4];
-        cur->payload = payload;
-    }
-
-    // FUN_00537c30 — reset pools + insert every Flags&8 light from DAT_00675570.
-    void LightGridRebuildImpl()
-    {
-        g_LightGridExtent = 0x30d40;
-        LightGridResetPools(0x186a0);
-
-        for (CEngineLight* light = EngineLightGameListHead(); light != nullptr;
-             light = EngineLightGameListNext(light))
-        {
-            if ((light->m_Flags & LIGHT_FLAG_ENABLED) == 0)
-                continue;
-            int record[5];
-            record[0] = 0;
-            record[1] = (int)reinterpret_cast<uintptr_t>(light);
-            record[2] = (int)light->m_Position.x;
-            record[3] = (int)light->m_Position.z;
-            record[4] = (int)light->m_D3d.range;
-            LightGridInsert(&g_LightGridRoot, record);
-        }
-    }
 } // namespace
-
-void LightGridRebuild()
-{
-    LightGridRebuildImpl();
-}
-
-void LightGridReset()
-{
-    // FUN_005382f0: halfSize = DAT_006789a0 / 2 (signed, rounds toward zero), then the same
-    // root/pool reset.
-    LightGridResetPools(g_LightGridExtent / 2);
-}
 
 namespace
 {
@@ -1797,7 +1572,6 @@ void CGameCamera::EnqueueTexturePanelPieces()
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
 
-
     // FUN_00509f20's list.
     TexturePanelsGlobalNode* const sentinel = TexturePanelsListSentinel();
     for (TexturePanelsGlobalNode* node = sentinel->next; node != sentinel; node = node->next)
@@ -2154,7 +1928,6 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     DrainBucket2Special(cam);   // FUN_0051f8d0
     DrainMeshAndAsteroids(cam); // FUN_0051f950
 
-
     // Layer bit 0x100 -- the effects.
     if ((layerFlags & SCENE_LAYER_EFFECTS) != 0)
     {
@@ -2216,7 +1989,6 @@ void SpaceCameraRenderSlot78(CHUDCamera* cam, unsigned layerFlags, unsigned para
         return;
 
     cam->CGameCamera::DrawScene(layerFlags, param2);
-
 
     if (GetGameOption(GAME_OPT_HUD) != 0)
         ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);

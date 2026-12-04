@@ -9,7 +9,6 @@
 #include "Core/RenderMgr.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Interface/Win3D.h"                 // Win3DGetCamera (DAT_0067dbf8)
-#include "Interface/Win3DEngineSubmit.h"
 #include "Common/Graphics/OpenGL.h"       // Win3DDisable, Win3DColor3Ub, Win3DBegin, Win3DVertex3f, Win3DEnd
 #include "Interface/WinFactory.h"
 
@@ -256,7 +255,7 @@ namespace UIPage
             return false;
 
         // The Win3D camera (DAT_0067dbf8).
-        ICamera* camera = AsCamera(GetWin3DSceneCamera());
+        ICamera* camera = AsCamera(Win3DGetCamera());
         Vector topLeft;
         camera->Unproject(&topLeft, 0.0f, 0.0f);
         Vector bottomRight;

@@ -114,17 +114,17 @@ Graph names are defined by `[IGraph]` sections of `igraph.ini` (client UI/config
 
 ### 1.8 `[Object]` (client half)
 
-`[Object]` sections are consumed three times: by Common (`CSolar::ReadObj`, which creates the object from its own keys such as `nickname`, `pos`, `archetype`; see [world-data.md](world-data.md)), by the client pre-pass (`archetype`, section 1), and by the client solar game object `FClientSolarGameobj::ReadIni` ([EquippedObj.cpp:1100](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp#L1100)), which re-reads the same section after Common finished ([SolarWorld.cpp:32](../../src/Freelancer/Client/Space/Environment/SolarWorld.cpp#L32)). The client half tests the keys below in this order and the first matching key wins; every other key is ignored.
+`[Object]` sections are consumed three times: by Common (`CSolar::ReadObj`, which creates the object from its own keys such as `nickname`, `pos`, `archetype`; see [world-data.md](world-data.md)), by the client pre-pass (`archetype`, section 1), and by the client solar game object `FClientSolarGameobj::ReadIni` ([ClientSolarGameobj.cpp:1100](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1100)), which re-reads the same section after Common finished ([SolarWorld.cpp:32](../../src/Freelancer/Client/Space/Environment/SolarWorld.cpp#L32)). The client half tests the keys below in this order and the first matching key wins; every other key is ignored.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `archetype` | solar nickname (`str`) | - | Pre-pass only: pins the solar archetype while the system loads. An unknown nickname logs the error "unknown Solar archetype (%s)" and is not guarded afterwards. | [StarSys.cpp:233](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L233) |
-| `ring` | `str[0]`, `str[1]` | - | `ring = <zone nickname>, <ini file>`: creates a texture-panel ring around the named zone of this system, read from the INI file (data-path relative). Repeatable; each key creates one ring. A zone that does not exist is dereferenced without a check. The ring file format (`[TexturePanels]`, `[Exterior]`, `[Clouds]`) is read by `FTexturePanels::Load` ([TexturePanels.cpp:932](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L932)); see [client-ui-config.md](client-ui-config.md). | [L1108](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp#L1108) |
-| `burn_color` | float x3 | unset | Burn colour of the object, 0..255 per channel (divided by 255 on read). | [L1118](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp#L1118) |
-| `dock_script` | str (whole value) | empty | Stored as the object's dock script name; truncated to 259 characters. | [L1130](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp#L1130) |
-| `voice` | id (`str`) | 0 | Voice nickname stored on the solar object. | [L1134](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp#L1134) |
-| `jump_effect` | id (`str`) | 0 (uses `jump_effect_default`) | Nickname of a `[JumpGateEffect]` block of the jump-effect file ([client-world-fx-effects.md](client-world-fx-effects.md)). | [L1141](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp#L1141) |
-| `star` | str (whole value) | - | Nickname of a `[star]` block of `solar\StarArch.ini` (section 2). Creates a star sphere for this object. | [L1145](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp#L1145) |
+| `ring` | `str[0]`, `str[1]` | - | `ring = <zone nickname>, <ini file>`: creates a texture-panel ring around the named zone of this system, read from the INI file (data-path relative). Repeatable; each key creates one ring. A zone that does not exist is dereferenced without a check. The ring file format (`[TexturePanels]`, `[Exterior]`, `[Clouds]`) is read by `FTexturePanels::Load` ([TexturePanels.cpp:932](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L932)); see [client-ui-config.md](client-ui-config.md). | [L1108](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1108) |
+| `burn_color` | float x3 | unset | Burn colour of the object, 0..255 per channel (divided by 255 on read). | [L1118](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1118) |
+| `dock_script` | str (whole value) | empty | Stored as the object's dock script name; truncated to 259 characters. | [L1130](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1130) |
+| `voice` | id (`str`) | 0 | Voice nickname stored on the solar object. | [L1134](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1134) |
+| `jump_effect` | id (`str`) | 0 (uses `jump_effect_default`) | Nickname of a `[JumpGateEffect]` block of the jump-effect file ([client-world-fx-effects.md](client-world-fx-effects.md)). | [L1141](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1141) |
+| `star` | str (whole value) | - | Nickname of a `[star]` block of `solar\StarArch.ini` (section 2). Creates a star sphere for this object. | [L1145](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1145) |
 
 After the keys the object looks up the nebula that contains it (no key involved).
 
@@ -296,36 +296,36 @@ Behaviour:
 
 ### 3.3 `[Band]` and `[ExclusionBand]`
 
-A band is a ring of "spoke" meshes around the zone. `[Band]` (at most one is meaningful; a later one re-parses into the same band) belongs to the field's own zone ([L873](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L873)); each `[ExclusionBand]` creates an additional band and takes the zone named by its `zone` key ([L887](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L887)). Both use the same value parser ([FAsteroidBand::ParseIni, L169](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L169)).
+A band is a ring of "spoke" meshes around the zone. `[Band]` (at most one is meaningful; a later one re-parses into the same band) belongs to the field's own zone ([L873](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L873)); each `[ExclusionBand]` creates an additional band and takes the zone named by its `zone` key ([L887](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L887)). Both use the same value parser ([FAsteroidBand::ParseIni, L169](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L169)).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `shape` | str (whole value) | none | Shape name in the field's shape library. A name that is not found logs the shape-library warning and leaves no shape. | [L181](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L181) |
-| `texture_aspect` | float | 1.0 (the stored value is the key times 1.15) | Aspect ratio of one spoke; the ring circumference is divided by `aspect * height` to get the number of ring points. | [L186](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L186), [L2826](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2826) |
-| `height` | float | 1000 | Height of a spoke. The four `fade` distances are multiplied by it when the band is built, and it is then halved for use. | [L192](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L192), [L2864](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2864) |
-| `offset_dist` | float | 0 | Distance mode: the ring radius is the zone size (per axis, X and Z) **minus** this value. Clears the percent mode. | [L196](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L196), [L2895](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2895) |
-| `offset_percent` | float | - | Percent mode: the ring radius is the zone size **times** this value (1.0 = the zone edge). The last of `offset_dist`/`offset_percent` in the section selects the mode. | [L201](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L201), [L2890](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2890) |
-| `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the band tint. | [L206](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L206) |
-| `fade` | float x4 | `1500, 2500, 100000, 130000` | Four distances a, b, c, d, **in units of the band `height`** (they are multiplied by it). A spoke is invisible nearer than `a`, fades in between `a` and `b`, is fully visible from `b` to `c`, fades out between `c` and `d` and is invisible beyond `d`. Not validated (ascending order is assumed). | [L212](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L212), [L1468](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L1468) |
-| `vert_increase` | float, truncated to int | 1 | Multiplier of the number of ring points; values below 1 are raised to 1. | [L219](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L219) |
-| `render_parts` | float, truncated to int | 1 | Number of parts the ring is split into for drawing; values below 1 are raised to 1 and the value is limited to half the number of ring points. | [L226](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L226), [L2983](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L2983) |
-| `cull_mode` | float, truncated to int | 0 | Culling mode of the band mesh (passed through; the accepted numbers are not checked). | [L233](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L233) |
-| `ambient_intensity` | float | 1.0 | Ambient lighting multiplier. | [L237](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L237) |
+| `shape` | str (whole value) | none | Shape name in the field's shape library. A name that is not found logs the shape-library warning and leaves no shape. | [L181](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L181) |
+| `texture_aspect` | float | 1.0 (the stored value is the key times 1.15) | Aspect ratio of one spoke; the ring circumference is divided by `aspect * height` to get the number of ring points. | [L186](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L186), [L2826](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L2826) |
+| `height` | float | 1000 | Height of a spoke. The four `fade` distances are multiplied by it when the band is built, and it is then halved for use. | [L192](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L192), [L2864](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L2864) |
+| `offset_dist` | float | 0 | Distance mode: the ring radius is the zone size (per axis, X and Z) **minus** this value. Clears the percent mode. | [L196](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L196), [L2895](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L2895) |
+| `offset_percent` | float | - | Percent mode: the ring radius is the zone size **times** this value (1.0 = the zone edge). The last of `offset_dist`/`offset_percent` in the section selects the mode. | [L201](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L201), [L2890](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L2890) |
+| `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the band tint. | [L206](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L206) |
+| `fade` | float x4 | `1500, 2500, 100000, 130000` | Four distances a, b, c, d, **in units of the band `height`** (they are multiplied by it). A spoke is invisible nearer than `a`, fades in between `a` and `b`, is fully visible from `b` to `c`, fades out between `c` and `d` and is invisible beyond `d`. Not validated (ascending order is assumed). | [L212](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L212), [L1468](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L1468) |
+| `vert_increase` | float, truncated to int | 1 | Multiplier of the number of ring points; values below 1 are raised to 1. | [L219](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L219) |
+| `render_parts` | float, truncated to int | 1 | Number of parts the ring is split into for drawing; values below 1 are raised to 1 and the value is limited to half the number of ring points. | [L226](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L226), [L2983](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L2983) |
+| `cull_mode` | float, truncated to int | 0 | Culling mode of the band mesh (passed through; the accepted numbers are not checked). | [L233](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L233) |
+| `ambient_intensity` | float | 1.0 | Ambient lighting multiplier. | [L237](../../src/Freelancer/Client/Space/Environment/AsteroidBand.cpp#L237) |
 | `zone` (`[ExclusionBand]` only) | str (whole value) | field zone | Zone nickname of the exclusion zone this band surrounds; repeatable, the last valid one wins. An unknown zone logs "Exband (exclusion zone band) linked to missing Zone (%s)". | [L906](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L906) |
 
 ### 3.4 `[AsteroidBillboards]`
 
-Distant billboard rocks ([FAsteroidBillboardBlock::ParseIni, L419](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L419)). Read once; a later section re-parses into the same block.
+Distant billboard rocks ([FAsteroidBillboardBlock::ParseIni, L419](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L419)). Read once; a later section re-parses into the same block.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `shape` | str (whole value) | none | Shape name in the field's shape library. | [L429](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L429) |
-| `count` | float, truncated to int | 100 | Number of billboard rocks. The field may raise it to the exclusion manager's maximum. | [L435](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L435) |
-| `size` | float x2 | 500 / 100 | Minimum and maximum rock size. The two parameters are swapped when the second is smaller, so order does not matter. | [L439](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L439) |
-| `start_dist` | float | 1500 | Distance at which billboards start. | [L452](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L452) |
-| `fade_dist_percent` | float | 0.3 | Fraction of the distance used for fading; clamped to `0..1`. | [L456](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L456) |
-| `ambient_intensity` | float | 1.0 | Ambient lighting multiplier. | [L465](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L465) |
-| `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the tint. | [L469](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L469) |
+| `shape` | str (whole value) | none | Shape name in the field's shape library. | [L429](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L429) |
+| `count` | float, truncated to int | 100 | Number of billboard rocks. The field may raise it to the exclusion manager's maximum. | [L435](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L435) |
+| `size` | float x2 | 500 / 100 | Minimum and maximum rock size. The two parameters are swapped when the second is smaller, so order does not matter. | [L439](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L439) |
+| `start_dist` | float | 1500 | Distance at which billboards start. | [L452](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L452) |
+| `fade_dist_percent` | float | 0.3 | Fraction of the distance used for fading; clamped to `0..1`. | [L456](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L456) |
+| `ambient_intensity` | float | 1.0 | Ambient lighting multiplier. | [L465](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L465) |
+| `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the tint. | [L469](../../src/Freelancer/Client/Space/Environment/AsteroidBillboardBatch.cpp#L469) |
 
 ### 3.5 `[DynamicAsteroids]`
 
@@ -385,7 +385,7 @@ Loaded by `FNebulaEffect::Load(file, zone)` ([NebulaEffect.cpp:1557](../../src/F
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
 | `bit_radius` | float | unset | Radius of one exterior bit. | [L1100](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1100) |
-| `color` | float x3 (/255) | unset | Tint of the bits. | [L1392](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1392) |
+| `color` | float x3 (/255) | unset | Tint of the bits. | [L1392](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1392) |
 | `shape` | str (whole value) | - | Adds one shape (shape-library name). At most eight are kept; further `shape` keys are ignored. A missing shape yields a null entry and the library's warning. | [L1108](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1108) |
 | `shape_weights` | float, one parameter per shape read so far | all 1.0 | Relative selection weight of each shape; must come after the `shape` keys. | [L1121](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1121) |
 | `fill_shape` | str (whole value) | none | Shape used to fill the interior. | [L1127](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1127) |
@@ -399,35 +399,35 @@ Loaded by `FNebulaEffect::Load(file, zone)` ([NebulaEffect.cpp:1557](../../src/F
 
 ### 4.3 `[Clouds]`
 
-[NebulaClouds::ParseINI, L815](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L815). All defaults are re-applied at the start of every `[Clouds]` section. Switch keys (`no_cloud_blend` ... `disable_batcher`) are floats truncated to int, 0 = off.
+[NebulaClouds::ParseINI, L815](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L815). All defaults are re-applied at the start of every `[Clouds]` section. Switch keys (`no_cloud_blend` ... `disable_batcher`) are floats truncated to int, 0 = off.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `puff_count` | float, truncated to int | 0 | Number of puff sprites. | [L865](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L865) |
-| `puff_radius` | float | 50 | Radius of one puff. | [L869](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L869) |
-| `puff_colora`, `puff_colorb` | float x3 (/255) | unset | The two colours puffs are blended between. **Both spellings fill the next free slot in file order**: the first key read becomes colour 1 (and also seeds colour 2), the second becomes colour 2, further ones are ignored. | [L873](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L873) |
-| `puff_shape` | str (whole value) | - | Adds one puff shape, at most eight; later keys ignored. A missing shape logs "Texture Shape (%s) not found for [Clouds] in file (%s)" and a null shape is still stored. | [L896](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L896) |
-| `puff_weights` | float, one parameter per shape read so far | all 1.0 | Selection weights; normalised to sum 1 after the section. Must come after the `puff_shape` keys. | [L917](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L917) |
-| `puff_opacity` | (value ignored) | - | Recognised but ignored. | [L922](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L922) |
-| `puff_max_alpha` | float | 0.75 | Maximum alpha of a puff. | [L926](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L926) |
-| `puff_drift` | float | 0 | Drift speed range. | [L930](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L930) |
-| `lightning_shape` | str[0..3] (four shape names) | null shapes | Four shapes for the lightning sprite, each up to 31 characters; a miss stores null. | [L934](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L934) |
-| `lightning_color` | float x3 (/255) | unset | Colour of the cloud-embedded lightning. | [L954](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L954) |
-| `lightning_gap` | float | unset | Seconds between flashes. | [L958](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L958) |
-| `lightning_duration` | float | 0 | Duration of a flash. | [L962](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L962) |
-| `lightning_size` | float | 1.0 | Size of the lightning. | [L966](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L966) |
-| `llight_range` | float | 0 | Range of the light produced by a flash. | [L970](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L970) |
-| `llight_color` | float x3 (/255) | unset | Colour of that light. | [L974](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L974) |
-| `lightning_intensity` | float | 1.0 | Intensity of the flash. | [L978](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L978) |
-| `max_distance` | float | 1500 | Extent of the cloud volume; puffs are placed within a radius of `max_distance/2 + puff_radius` around the layer centre. | [L982](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L982) |
-| `near_fade_distance` | float x2 | `50, 100` | Near-fade start and end. If the second is smaller they are swapped and the warning "near_fade_distances are flipped" is logged. | [L986](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L986) |
-| `no_cloud_blend` | switch | off | Disable blending of the cloud sprites. | [L1001](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1001) |
-| `zwrite_clouds` | switch | off | Write the cloud sprites to the depth buffer. | [L1005](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1005) |
-| `disable_clouds` | switch | off | Do not draw the puffs. | [L1009](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1009) |
-| `disable_wisps` | switch | not initialised by the loader | Do not draw the wisps. Unlike the other switches no default is assigned, so set it explicitly. | [L1013](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1013) |
-| `disable_lightning_flash` | switch | off | Do not draw the flash. | [L1017](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1017) |
-| `disable_lightning_bolts` | switch | off | Do not draw the bolts. | [L1021](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1021) |
-| `disable_batcher` | switch | off | Draw without the material batcher. | [L1025](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1025) |
+| `puff_count` | float, truncated to int | 0 | Number of puff sprites. | [L865](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L865) |
+| `puff_radius` | float | 50 | Radius of one puff. | [L869](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L869) |
+| `puff_colora`, `puff_colorb` | float x3 (/255) | unset | The two colours puffs are blended between. **Both spellings fill the next free slot in file order**: the first key read becomes colour 1 (and also seeds colour 2), the second becomes colour 2, further ones are ignored. | [L873](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L873) |
+| `puff_shape` | str (whole value) | - | Adds one puff shape, at most eight; later keys ignored. A missing shape logs "Texture Shape (%s) not found for [Clouds] in file (%s)" and a null shape is still stored. | [L896](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L896) |
+| `puff_weights` | float, one parameter per shape read so far | all 1.0 | Selection weights; normalised to sum 1 after the section. Must come after the `puff_shape` keys. | [L917](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L917) |
+| `puff_opacity` | (value ignored) | - | Recognised but ignored. | [L922](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L922) |
+| `puff_max_alpha` | float | 0.75 | Maximum alpha of a puff. | [L926](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L926) |
+| `puff_drift` | float | 0 | Drift speed range. | [L930](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L930) |
+| `lightning_shape` | str[0..3] (four shape names) | null shapes | Four shapes for the lightning sprite, each up to 31 characters; a miss stores null. | [L934](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L934) |
+| `lightning_color` | float x3 (/255) | unset | Colour of the cloud-embedded lightning. | [L954](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L954) |
+| `lightning_gap` | float | unset | Seconds between flashes. | [L958](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L958) |
+| `lightning_duration` | float | 0 | Duration of a flash. | [L962](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L962) |
+| `lightning_size` | float | 1.0 | Size of the lightning. | [L966](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L966) |
+| `llight_range` | float | 0 | Range of the light produced by a flash. | [L970](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L970) |
+| `llight_color` | float x3 (/255) | unset | Colour of that light. | [L974](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L974) |
+| `lightning_intensity` | float | 1.0 | Intensity of the flash. | [L978](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L978) |
+| `max_distance` | float | 1500 | Extent of the cloud volume; puffs are placed within a radius of `max_distance/2 + puff_radius` around the layer centre. | [L982](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L982) |
+| `near_fade_distance` | float x2 | `50, 100` | Near-fade start and end. If the second is smaller they are swapped and the warning "near_fade_distances are flipped" is logged. | [L986](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L986) |
+| `no_cloud_blend` | switch | off | Disable blending of the cloud sprites. | [L1001](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1001) |
+| `zwrite_clouds` | switch | off | Write the cloud sprites to the depth buffer. | [L1005](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1005) |
+| `disable_clouds` | switch | off | Do not draw the puffs. | [L1009](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1009) |
+| `disable_wisps` | switch | not initialised by the loader | Do not draw the wisps. Unlike the other switches no default is assigned, so set it explicitly. | [L1013](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1013) |
+| `disable_lightning_flash` | switch | off | Do not draw the flash. | [L1017](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1017) |
+| `disable_lightning_bolts` | switch | off | Do not draw the bolts. | [L1021](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1021) |
+| `disable_batcher` | switch | off | Draw without the material batcher. | [L1025](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1025) |
 
 ### 4.4 `[Fog]`
 
@@ -437,18 +437,18 @@ Loaded by `FNebulaEffect::Load(file, zone)` ([NebulaEffect.cpp:1557](../../src/F
 |---|---|---|---|---|
 | `distance` | float | 10000 | Far fog distance. | [L1179](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1179) |
 | `near` | float | 0 | Near fog distance. | [L1183](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1183) |
-| `color` | float x3 (/255) | unset | Fog colour; each channel is capped at 1.0. | [L1392](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1392) |
+| `color` | float x3 (/255) | unset | Fog colour; each channel is capped at 1.0. | [L1392](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1392) |
 
 ### 4.5 `[Lightning]`
 
-Whole-nebula lightning ([NebulaLightning::LoadINI, L1383](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1383)). The loader assigns no defaults: keys that are absent keep whatever the object held. The first flash is scheduled at a random negative countdown scaled by `gap`.
+Whole-nebula lightning ([NebulaLightning::LoadINI, L1383](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1383)). The loader assigns no defaults: keys that are absent keep whatever the object held. The first flash is scheduled at a random negative countdown scaled by `gap`.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `gap` | float | unset | Seconds between flashes. | [L1390](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1390) |
-| `color` | float x3 (/255) | unset | Flash colour. | [L1392](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1392) |
-| `size` | float | unset | Size. | [L1398](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1398) |
-| `duration` | float | unset | Duration of a flash. | [L1400](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1400) |
+| `gap` | float | unset | Seconds between flashes. | [L1390](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1390) |
+| `color` | float x3 (/255) | unset | Flash colour. | [L1392](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1392) |
+| `size` | float | unset | Size. | [L1398](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1398) |
+| `duration` | float | unset | Duration of a flash. | [L1400](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1400) |
 
 ### 4.6 `[BackgroundLightning]`
 
@@ -456,9 +456,9 @@ Whole-nebula lightning ([NebulaLightning::LoadINI, L1383](../../src/Freelancer/C
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `gap` | float | 10 | Seconds between flashes (the negated value is stored alongside). | [L1390](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1390) |
-| `duration` | float | 0.5 | Flash duration. | [L1400](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1400) |
-| `color` | float x3 (/255) | `0.25, 0.25, 0.25` | Flash colour. | [L1392](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1392) |
+| `gap` | float | 10 | Seconds between flashes (the negated value is stored alongside). | [L1390](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1390) |
+| `duration` | float | 0.5 | Flash duration. | [L1400](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1400) |
+| `color` | float x3 (/255) | `0.25, 0.25, 0.25` | Flash colour. | [L1392](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1392) |
 | `intensity` | float | 1.0 | Flash intensity. | [L1217](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1217) |
 
 ### 4.7 `[DynamicLightning]`
@@ -467,9 +467,9 @@ Whole-nebula lightning ([NebulaLightning::LoadINI, L1383](../../src/Freelancer/C
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `gap` | float | 3.0 | Seconds between flashes. | [L1390](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1390) |
-| `duration` | float | 0.5 | Flash duration. | [L1400](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1400) |
-| `color` | float x3 (/255) | `1, 1, 1` | Light colour. | [L1392](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1392) |
+| `gap` | float | 3.0 | Seconds between flashes. | [L1390](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1390) |
+| `duration` | float | 0.5 | Flash duration. | [L1400](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1400) |
+| `color` | float x3 (/255) | `1, 1, 1` | Light colour. | [L1392](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L1392) |
 | `ambient_intensity` | float | 0.25 | Ambient contribution. | [L1235](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1235) |
 | `intensity_increase` | float | 0.75 | Additional intensity at the peak of a flash. | [L1237](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L1237) |
 

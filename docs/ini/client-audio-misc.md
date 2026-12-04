@@ -325,7 +325,7 @@ A record is added **as soon as all three keys have been seen in the section** (i
 
 ## 10. Planet-ring file (`FTexturePanels::Load`)
 
-A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([EquippedObj.cpp:1108](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp#L1108), see [systems-and-bases.md](systems-and-bases.md)). The `<file>` is read by `FTexturePanels::Load` ([TexturePanels.cpp:932](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L932)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
+A solar object in a system file can name a ring with `ring = <zone nickname>, <file>` ([ClientSolarGameobj.cpp:1108](../../src/Freelancer/Client/Space/Objects/ClientSolarGameobj.cpp#L1108), see [systems-and-bases.md](systems-and-bases.md)). The `<file>` is read by `FTexturePanels::Load` ([TexturePanels.cpp:932](../../src/Freelancer/Client/Space/Environment/TexturePanels.cpp#L932)); the zone must exist in the active system (without it the log reads `planet ring must have zone` and no ring is built). The ring is a flat band between the zone's two sizes, drawn as a mesh.
 
 ### 10.1 `[TexturePanels]`
 
@@ -350,4 +350,4 @@ A solar object in a system file can name a ring with `ring = <zone nickname>, <f
 
 ### 10.3 `[Clouds]` (repeated)
 
-Adds a layer of cloud panels to the ring. The keys are those of a nebula `[Clouds]` section, parsed by the nebula code ([NebulaEffect.cpp:815](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp#L815)); see [client-world-fx.md](client-world-fx.md). Each section creates one cloud layer.
+Adds a layer of cloud panels to the ring. The keys are those of a nebula `[Clouds]` section, parsed by the nebula code ([NebulaClouds.cpp:815](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L815)); see [client-world-fx.md](client-world-fx.md). Each section creates one cloud layer.

@@ -14,7 +14,7 @@
 #include "Space/HUD/HUDTarget.h"              // HUDIsMousePickBlocked (FUN_0045a740)
 #include "Common/CliArch.h"                  // Archetype::CCliShipArchetype (ship companion camera block)
 #include "FirstPersonCamera.h"      // g_FirstPersonMathEngine (DAT_00675220)
-#include "Interface/Win3D.h"                   // Win3DTransformByMatrix (FUN_00423b90)
+#include "Common/Graphics/OpenGL.h"   // Win3DTransformByMatrix (FUN_00423b90)
 
 #include "Common/Archetype.h"        // Archetype::Root::Companion (+0x04)
 #include "Common/Object.h"          // CObject::get_archetype

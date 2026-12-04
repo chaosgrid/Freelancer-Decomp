@@ -7,6 +7,7 @@
 
 #include "WidescreenHUDShiftScope.h"
 
+#include "Interface/Controls/ButtonMontage.h"
 #include "Interface/Controls/ButtonMover.h"        // ButtonMover::IsActive
 #include "HUDComm.h"            // HUD_Receiver
 #include "Common/Mouse.h"       // GetClientSoftwareCursor
@@ -16,7 +17,7 @@
 #include "Core/Widescreen.h"
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"     // Win3DApplyCamera
-#include "Interface/Win3DRenderables.h"   // the immediate and montage batches
+#include "Interface/Win3DRenderables.h"   // the immediate batches
 
 #include <math.h>
 #include <string.h>
@@ -137,7 +138,7 @@ namespace
     {
         Win3DImmedBatchFlushAll();
         Win3DImmedBatchReset();
-        ButtonMontageFlushBatch();
+        NNMontageFlushButtons();
         ButtonMontageEnsure();
     }
 }

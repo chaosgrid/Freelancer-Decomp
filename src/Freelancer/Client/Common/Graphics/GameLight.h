@@ -211,3 +211,35 @@ void* GameLightHeapAlloc(size_t size);
 // FUN_00537ab0 — Heap::Shrink on the GameLight pool. Retail calls it from the space teardown
 // FUN_0054aec0 (SpaceApp::Destroy), right before FUN_00538ab0.
 void GameLightHeapShrink();
+
+// ---- The light grid (retail gamelit.cpp; read by SpaceCollectNearbyLights in SceneObjDraw.cpp) ----
+
+// DAT_00678980..9c — embedded light-grid root node (FUN_00537c30 / FUN_00537d20).
+// Layout: Child[4] @+0, Payload @+0x10, CellX @+0x14, CellZ @+0x18, halfSize @+0x1c.
+struct FLightGridPayload
+{
+    FLightGridPayload* next; // +0
+    CEngineLight* light;     // +4
+    int ix;                  // +8
+    int iz;                  // +0xc
+    int range;               // +0x10
+};
+struct FLightGridNode
+{
+    FLightGridNode* child[4]; // +0,+4,+8,+0xc
+    FLightGridPayload* payload; // +0x10
+    int cellX;                // +0x14
+    int cellZ;                // +0x18
+    int halfSize;             // +0x1c
+};
+
+extern FLightGridNode g_LightGridRoot;
+
+// LAB_00537ba0 (XC static initializer): extent 0x8ca0, halfSize 0x4650, pools threaded.
+bool LightGridStaticInit();
+
+// FUN_00537c30 — rebuild DAT_00678980 light XZ quadtree from gamelit list.
+void LightGridRebuild();
+// FUN_005382f0 (callers: the space teardown and StarSysLeave): the grid root emptied with halfSize = DAT_006789a0 / 2 (the extent is left as is) and both node pools
+// rethreaded as free lists.
+void LightGridReset();

@@ -294,6 +294,9 @@
     <ClCompile Include="Client\Space\Objects\EquippedObj.cpp">
       <Filter>Space\Objects</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Space\Objects\ClientSolarGameobj.cpp">
+      <Filter>Space\Objects</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\Objects\ClientShipGameobj.cpp">
       <Filter>Space\Objects</Filter>
     </ClCompile>
@@ -396,6 +399,9 @@
     <ClCompile Include="Client\Space\Environment\CliAsteroid.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Space\Environment\AsteroidBand.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\Environment\CliDynamicAsteroidGameobj.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
@@ -406,6 +412,9 @@
       <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Environment\NebulaEffect.cpp">
+      <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\Environment\NebulaClouds.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Environment\TexturePanels.cpp">
@@ -547,6 +556,18 @@
       <Filter>Space\HUD</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\HUD\HUDTargetableObjects.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsPick.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsOffScreen.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsAlerts.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUDHazardWarning.cpp">
       <Filter>Space\HUD</Filter>
     </ClCompile>
     <ClCompile Include="Client\Interface\Controls\ButtonMover.cpp">
@@ -699,6 +720,9 @@
     <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapDraw.cpp">
       <Filter>NeuroNet\NavMap</Filter>
     </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapZones.cpp">
+      <Filter>NeuroNet\NavMap</Filter>
+    </ClCompile>
     <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapInput.cpp">
       <Filter>NeuroNet\NavMap</Filter>
     </ClCompile>
@@ -739,6 +763,9 @@
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Client\Core\RenderMgr.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Core\Widescreen.cpp">
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Client\Core\MessagePump.cpp">
@@ -1103,6 +1130,9 @@
     <ClInclude Include="Client\Space\Environment\CliAsteroid.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Space\Environment\CliAsteroidInternal.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Space\Environment\CliDynamicAsteroidGameobj.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
@@ -1191,6 +1221,9 @@
       <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\NavMap\NNNavMap.h">
+      <Filter>NeuroNet\NavMap</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NavMap\NNNavMapInternal.h">
       <Filter>NeuroNet\NavMap</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Environment\MissionCreatedSolars.h">
@@ -1320,6 +1353,9 @@
       <Filter>Space\HUD</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\HUD\HUDTargetableObjects.h">
+      <Filter>Space\HUD</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\HUD\HUDTargetableObjectsInternal.h">
       <Filter>Space\HUD</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\Controls\ButtonMover.h">
@@ -1505,6 +1541,9 @@
     <ClInclude Include="Client\Space\Environment\NebulaEffect.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Space\Environment\NebulaEffectInternal.h">
+      <Filter>Space\Environment</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Space\Objects\GameObj.h">
       <Filter>Space\Objects</Filter>
     </ClInclude>
@@ -1515,6 +1554,9 @@
       <Filter>Space\Objects</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Objects\ClientShipGameobj.h">
+      <Filter>Space\Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\Objects\CreateEffect.h">
       <Filter>Space\Objects</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\Objects\Munition.h">

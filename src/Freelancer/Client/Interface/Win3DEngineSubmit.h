@@ -10,15 +10,13 @@
 #include "Common/Graphics/MeshHolder.h"
 #include "Space/Cameras/SpaceCamera.h"
 
-// DAT_0067dbf8 — the Win3D scene camera: the submit's arch anchor and the UI unproject camera.
+// DAT_0067dbf8 — the Win3D scene camera: the submit's arch anchor and the UI unproject camera
+// (Win3DGetCamera).
 extern CSpaceCamera g_Win3DSceneCamera;
 
 // DAT_0067dd10 -- the lazily acquired 3DMathEngine of the plain submit and WinButton::Update.
 struct CI3DMathEngine;
 extern CI3DMathEngine* g_Win3DObjectMath;
-
-// FUN_0059da60
-CSpaceCamera* GetWin3DSceneCamera();
 
 // FUN_00434310 (cdecl, 7 args) — tinted submit (RGBA bytes). MaterialSelector goes to
 // IFLAppearance::GetOverrideMaterial; bDepthTested picks the depth func / z-write states as

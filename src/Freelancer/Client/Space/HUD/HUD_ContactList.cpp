@@ -38,7 +38,8 @@
 #include "Space/Cameras/SpaceCamera.h"            // CSpaceCamera
 #include "Space/Letterbox.h"         // IsLetterboxVisible (FUN_0041a3e0)
 #include "Interface/UIPage/UIScroll.h"
-#include "Interface/Win3D.h"                   // Win3DGetCamera, Win3DTransformByMatrix
+#include "Interface/Win3D.h"                   // Win3DGetCamera
+#include "Common/Graphics/OpenGL.h"   // Win3DTransformByMatrix (FUN_00423b90)
 #include "X86Math/X86Math.h"                 // Vector, Matrix, CI3DMathEngine
 
 #include "Common/Archetype.h"

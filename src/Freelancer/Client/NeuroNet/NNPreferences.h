@@ -107,11 +107,23 @@ struct PrefVideoMode
     int bpp;
 };
 
+// The 0x18-byte record IRenderPipeline slot 10 fills (rp8 FUN_06d084f2 writes +0x00..+0x10).
+struct PipelineDisplayMode
+{
+    int index;       // +0x00
+    int width;       // +0x04
+    int height;      // +0x08
+    int refreshRate; // +0x0c
+    int format;      // +0x10 FUN_005b7010(0) before the call
+    int field14;     // +0x14 seeded with FUN_005b7010(0) before the call; rp8 FUN_06d084f2 writes only
+                     // +0x00..+0x10; never read
+};
+
 // Port-only: the resolutions come from the device instead of retail's fixed five, so the table
 // grows (retail: PREF_VIDEO_RESOLUTION_COUNT = 5). The layout past +0x8cc does not match retail.
 // At most 32 resolutions in all: those of the desktop's shape (up to all 32 on a 4:3 desktop,
 // where the original's five are among them), the original's five not among them and the
-// running mode (see BuildWidescreenModeTable in the .cpp).
+// running mode (see BuildWidescreenModeTable, Core/Widescreen.h).
 constexpr int PREF_VIDEO_RESOLUTION_COUNT = 32;
 constexpr int PREF_VIDEO_MODE_COUNT = PREF_VIDEO_RESOLUTION_COUNT * 2;
 

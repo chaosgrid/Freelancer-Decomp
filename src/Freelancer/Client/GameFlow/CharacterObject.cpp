@@ -25,6 +25,7 @@
 #include "Interface/Controls/ToolTipHoverInfo.h"     // ToolTipHoverInfo / NNToolTipFeedHover (FUN_004be370)
 #include "Core/Widescreen.h"      // port-only (Hor+)
 #include "Interface/Win3D.h"
+#include "Common/Graphics/OpenGL.h"   // Win3DTransformByMatrix (FUN_00423b90)
 
 #include "DALib/DALib.h"
 #include "Deformable2/IDeformable.h"

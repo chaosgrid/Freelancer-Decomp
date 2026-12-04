@@ -49,12 +49,13 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/Cameras/GameCam.h"
 #include "Letterbox.h"        // IsLetterboxVisible / SetLetterboxTarget (FUN_0041a3e0 / 0041a0f0)
-#include "SceneObjDraw.h"   // LightGridRebuild (FUN_00537c30), SpaceDrawQueueRelease (FUN_0051fbc0)
+#include "SceneObjDraw.h"   // SpaceDrawQueueRelease (FUN_0051fbc0)
 #include "Space/Environment/StarSphere.h"
 #include "Space/Environment/StarSys.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Interface/Win3D.h"                  // Win3DDrawAll (FUN_0059e300)
 #include "Interface/Win3DRenderables.h"
+#include "Interface/Controls/ButtonMontage.h"
 #include "Common/AnimDB.h"
 #include "Common/Archetype.h"  // Archetype::GetShip (SpaceApp::Init)
 #include "Common/IObjInspectImpl.h"
@@ -1012,7 +1013,7 @@ int CSpaceApp::Update(float deltaSeconds)
         }
 
         Win3DImmedBatchFlushAll();    // FUN_005a2a20
-        ButtonMontageFlushBatch();    // FUN_00559c20
+        NNMontageFlushButtons();      // FUN_00559c20
         UIOverlayPrepPipeline();      // FUN_00417f10
         Win3DDrawAll();               // FUN_0059e300 (NN_Pause is one of its roots)
 

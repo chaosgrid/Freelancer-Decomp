@@ -21,7 +21,8 @@
 #include "Space/PlayerSpawn.h"           // waypoints (FUN_004c4690 / 46a0), GetPlayerConnectionID
 #include "Space/Cameras/SpaceCamera.h"           // CSpaceCamera, AsCamera, FUN_0040f8c0 / FUN_0040fb80
 #include "Interface/Controls/ToolTipHoverInfo.h"
-#include "Interface/Win3D.h"                  // Win3DGetMouseRay / Win3DGetCamera / FUN_00423b90
+#include "Interface/Win3D.h"                  // Win3DGetMouseRay / Win3DGetCamera
+#include "Common/Graphics/OpenGL.h"   // Win3DTransformByMatrix (FUN_00423b90)
 #include "X86Math/X86Math.h"                // Transform, Vector, Matrix, CI3DMathEngine
 #include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
 #include "Common/CmnMisc.h"

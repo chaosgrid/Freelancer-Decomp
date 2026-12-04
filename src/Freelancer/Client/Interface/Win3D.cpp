@@ -8,9 +8,11 @@
 #include "Common/CliArch.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Graphics/EngineLight.h"
+#include "ClientIMEFocus.h"
 #include "EventHandler.h"
 #include "Space/HUD/WidescreenHUDShiftScope.h"    // port-only (widescreen)
 #include "Common/Mouse.h"
+#include "Interface/Controls/ButtonMontage.h"
 #include "Interface/Controls/NNRolloverControl.h"
 #include "Interface/Controls/NNToolTipControl.h"
 #include "Interface/Controls/UIPulse.h"
@@ -659,8 +661,9 @@ Vector* Win3DGetMouseRay(Vector* out)
 
 CSpaceCamera* Win3DGetCamera()
 {
-    // FUN_0059da60 (g_Win3DSceneCamera, Win3DEngineSubmit.cpp).
-    return GetWin3DSceneCamera();
+    // FUN_0059da60. The camera's viewport is written only by Win3DSetViewportSize, with the
+    // created surface size.
+    return &g_Win3DSceneCamera;
 }
 
 void Win3DSetViewportSize(int width, int height)
@@ -1091,7 +1094,7 @@ void Win3DDrawAll()
         }
     }
 
-    ButtonMontageFlushBatch();
+    NNMontageFlushButtons();
     Win3DImmedBatchFlushAll();
     UIOverlayPrepPipeline();
     IMEFocusDrawPass();
@@ -1281,19 +1284,6 @@ void CWin3D::ShutdownManager()
 
 namespace
 {
-    // DAT_006679d8 -- FUN_00423b90's lazily acquired 3DMathEngine.
-    CI3DMathEngine* g_TransformMathEngine = nullptr;
-
-    // FUN_00423b90
-    void TransformByMatrix(Vector& out, Matrix const& mat, Vector const& source)
-    {
-        if (g_TransformMathEngine == nullptr)
-            g_TransformMathEngine = Acquire3DMathEngine();
-        Vector result;
-        g_TransformMathEngine->TransformMatrix(result, mat, source);
-        out = result;
-    }
-
     // FUN_0041a390 (thiscall on the vector): scale by 1 / |v|. There is no zero test: a zero
     // vector divides by zero exactly as retail does.
     void NormalizeInPlace(Vector& v)
@@ -1397,7 +1387,7 @@ namespace
             Matrix orientation;
             orientation = cam->m_World;
             Vector world;
-            TransformByMatrix(world, orientation, local);
+            Win3DTransformByMatrix(world, orientation, local);
             NormalizeInPlace(world);
             g_MouseRay[0] = world.x;
             g_MouseRay[1] = world.y;
@@ -1465,17 +1455,4 @@ namespace
 
     // DAT_0067dbf0 (static init LAB_0059d060).
     CWin3DInputHandler g_Win3DInputHandler;
-}
-
-void Win3DTransformByMatrix(Vector& out, Matrix const& mat, Vector const& source)
-{
-    // FUN_00423b90
-    TransformByMatrix(out, mat, source);
-}
-
-CI3DMathEngine* Win3DTransformMathEngine()
-{
-    if (g_TransformMathEngine == nullptr)
-        g_TransformMathEngine = Acquire3DMathEngine();
-    return g_TransformMathEngine;
 }

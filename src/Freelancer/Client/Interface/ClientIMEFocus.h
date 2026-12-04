@@ -50,3 +50,8 @@ unsigned long ClientIMETextKey();
 
 // FUN_00417790 -- swap the font atlas material key; the previous one goes to OutPrev.
 void ClientIMESwapFontMaterialKey(unsigned* outPrev, unsigned newKey);
+
+// FUN_00563af0 -- IME focus overlay pass: with a singleton that has input boxes, IMEFocus::Draw(0)
+// under a 2D projection, point filtering, depth func ALWAYS / no depth write and no culling, then
+// the "IMEbkground" and "IMEtext" screen-quad lists flushed.
+void IMEFocusDrawPass();

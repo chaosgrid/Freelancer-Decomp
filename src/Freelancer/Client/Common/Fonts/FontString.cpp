@@ -14,8 +14,9 @@
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
 #include "Common/Graphics/ScreenQuadState.h"
-#include "Interface/Win3DEngineSubmit.h" // GetWin3DSceneCamera (DAT_0067dbf8)
+#include "Interface/Win3D.h" // Win3DGetCamera (DAT_0067dbf8)
 #include "Port/TextOrEmpty.h"
+#include "Space/Cameras/SpaceCamera.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -806,7 +807,7 @@ void FontString::SetScale(float worldSize, float viewDepth)
     // (+0x78) and ZNear (+0xa4) of the Win3D scene camera DAT_0067dbf8, read straight out of it.
     // Retail compares against double 0.001; no float lies in [0.001, 0.001f), so the float
     // compare is the same test.
-    CSpaceCamera const* const cam = GetWin3DSceneCamera();
+    CSpaceCamera const* const cam = Win3DGetCamera();
     float depth = std::fabs(viewDepth);
     if (depth < 0.001f)
     {

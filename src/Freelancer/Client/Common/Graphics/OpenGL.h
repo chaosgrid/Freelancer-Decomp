@@ -268,3 +268,7 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line);
 // FUN_004231f0 (cdecl Line). The curved sibling: the arc about Control from Start through the
 // angle to End, stepped by quaternion rotations of (Start - Control), jittered the same way.
 void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line);
+
+// FUN_00423b90 (cdecl Out, Matrix, Source) -- TransformMatrix through the engine cached in
+// DAT_006679d8, into a local that is then copied to Out.
+void Win3DTransformByMatrix(Vector& out, Matrix const& mat, Vector const& source);

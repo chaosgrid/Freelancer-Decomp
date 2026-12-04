@@ -346,12 +346,3 @@ bool Win3DAnyCaptured();
 // (DAT_0067dbc8). Caller: InitializeEngine.
 void Win3DStartupManager(int width, int height);
 
-class Vector;
-class Matrix;
-// FUN_00423b90 (cdecl Out, Matrix, Source) -- TransformMatrix through the engine cached in
-// DAT_006679d8, into a local that is then copied to Out.
-void Win3DTransformByMatrix(Vector& out, Matrix const& mat, Vector const& source);
-// DAT_006679d8 itself, acquired when still null -- the test-and-fill the OpenGL.cpp sites repeat
-// inline before calling the engine directly.
-struct CI3DMathEngine;
-CI3DMathEngine* Win3DTransformMathEngine();

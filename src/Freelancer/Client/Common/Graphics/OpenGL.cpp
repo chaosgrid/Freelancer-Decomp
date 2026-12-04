@@ -221,6 +221,18 @@ namespace
             value = 0xff;
         return value;
     }
+
+    // DAT_006679d8 -- Win3DTransformByMatrix's lazily acquired 3DMathEngine.
+    CI3DMathEngine* g_TransformMathEngine = nullptr;
+
+    // DAT_006679d8, acquired when still null -- the test-and-fill the fuzzy arc repeats inline
+    // before calling the engine directly.
+    CI3DMathEngine* TransformMathEngine()
+    {
+        if (g_TransformMathEngine == nullptr)
+            g_TransformMathEngine = Acquire3DMathEngine();
+        return g_TransformMathEngine;
+    }
 }
 
 Transform g_Win3DModelview = {Matrix(1.0f, 0.0f, 0.0f,
@@ -1385,9 +1397,9 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
 
             // Through DAT_006679d8 directly.
             Matrix mat;
-            Win3DTransformMathEngine()->QuaternionToMatrix(mat, rotation);
+            TransformMathEngine()->QuaternionToMatrix(mat, rotation);
             Vector rotated;
-            Win3DTransformMathEngine()->TransformMatrix(rotated, mat, source);
+            TransformMathEngine()->TransformMatrix(rotated, mat, source);
 
             Vector const onArc = {rotated.x + line->control.x, rotated.y + line->control.y,
                                   rotated.z + line->control.z};
@@ -1430,7 +1442,7 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
             rotation.z = vec.z;
 
             Matrix mat;
-            Win3DTransformMathEngine()->QuaternionToMatrix(mat, rotation);
+            TransformMathEngine()->QuaternionToMatrix(mat, rotation);
             Vector rotated;
             Win3DTransformByMatrix(rotated, mat, source);
             Vector const rotatedXyz = {rotated.x, rotated.y, rotated.z};
@@ -1469,6 +1481,16 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
 
         cur = next;
     }
+}
+
+void Win3DTransformByMatrix(Vector& out, Matrix const& mat, Vector const& source)
+{
+    // FUN_00423b90
+    if (g_TransformMathEngine == nullptr)
+        g_TransformMathEngine = Acquire3DMathEngine();
+    Vector result;
+    g_TransformMathEngine->TransformMatrix(result, mat, source);
+    out = result;
 }
 
 // FUN_00564f90 lies outside this file's address range (0x004213d0..0x00423be0), next to the

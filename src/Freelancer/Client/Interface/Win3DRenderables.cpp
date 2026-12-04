@@ -1,5 +1,5 @@
-// The helpers Win3DDrawAll calls around its draw loop: the batched immediate lines, the button
-// montage and the UI overlay pipeline state. Declared in Win3DRenderables.h.
+// The helpers Win3DDrawAll calls around its draw loop: the batched immediate lines and the UI
+// overlay pipeline state. Declared in Win3DRenderables.h.
 //
 // Retail: freelancer.exe, Win3D draw helpers (FUN_0059e300 and neighbours).
 
@@ -110,60 +110,6 @@ namespace
         g_ImmedBatchB.Flush();
     }
 
-    void EnsureButtonMontage()
-    {
-        // FUN_00559c10
-        if (!g_ButtonMontageLoaded)
-            LoadButtonMontage();
-    }
-
-    void FlushMontageButtons()
-    {
-        // FUN_00559c20 -- the body lives in NNMontageFlushButtons (ButtonMontage.cpp).
-        NNMontageFlushButtons();
-    }
-
-    void PrepUIOverlayPipeline()
-    {
-        // FUN_00417f10. Retail first calls an empty function (0x00401e90) with 0x1701.
-        Win3DPushProjection();
-        Win3DSetOrtho2D();
-
-        IRenderPipeline* pipe = GetPipe();
-        if (pipe != nullptr)
-        {
-            int savedTss10 = 0;
-            int savedTss11 = 0;
-            pipe->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedTss10);
-            pipe->GetTextureStageState(0, D3DTSS_MINFILTER, &savedTss11);
-            if (g_UIOverlayForceTss != 0)
-            {
-                pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
-                pipe->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
-            }
-
-            int saved17 = 0;
-            int saved0E = 0;
-            pipe->GetRenderState(D3DRS_ZFUNC, &saved17);
-            pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-            pipe->GetRenderState(D3DRS_ZWRITEENABLE, &saved0E);
-            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-
-            // The font atlas list (DAT_00616670), found by its key with no material-key call
-            // before it.
-            ScreenQuadFlush(pipe, FontAtlasMaterialKey());
-
-            pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, savedTss10);
-            pipe->SetTextureStageState(0, D3DTSS_MINFILTER, savedTss11);
-            Win3DPopProjection();
-            pipe->SetRenderState(D3DRS_ZWRITEENABLE, saved0E);
-            pipe->SetRenderState(D3DRS_ZFUNC, saved17);
-        }
-        else
-        {
-            Win3DPopProjection();
-        }
-    }
 }
 
 // FUN_005a2ee0 (thiscall).
@@ -377,19 +323,46 @@ void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
     g_ImmedBatchB.AddLine(a, b, color, edgeColor, width);
 }
 
-void ButtonMontageEnsure()
-{
-    EnsureButtonMontage();
-}
-
-void ButtonMontageFlushBatch()
-{
-    FlushMontageButtons();
-}
-
 void UIOverlayPrepPipeline()
 {
-    PrepUIOverlayPipeline();
+    // FUN_00417f10. Retail first calls an empty function (0x00401e90) with 0x1701.
+    Win3DPushProjection();
+    Win3DSetOrtho2D();
+
+    IRenderPipeline* pipe = GetPipe();
+    if (pipe != nullptr)
+    {
+        int savedTss10 = 0;
+        int savedTss11 = 0;
+        pipe->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedTss10);
+        pipe->GetTextureStageState(0, D3DTSS_MINFILTER, &savedTss11);
+        if (g_UIOverlayForceTss != 0)
+        {
+            pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
+            pipe->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
+        }
+
+        int saved17 = 0;
+        int saved0E = 0;
+        pipe->GetRenderState(D3DRS_ZFUNC, &saved17);
+        pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+        pipe->GetRenderState(D3DRS_ZWRITEENABLE, &saved0E);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+
+        // The font atlas list (DAT_00616670), found by its key with no material-key call
+        // before it.
+        ScreenQuadFlush(pipe, FontAtlasMaterialKey());
+
+        pipe->SetTextureStageState(0, D3DTSS_MAGFILTER, savedTss10);
+        pipe->SetTextureStageState(0, D3DTSS_MINFILTER, savedTss11);
+        Win3DPopProjection();
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, saved0E);
+        pipe->SetRenderState(D3DRS_ZFUNC, saved17);
+    }
+    else
+    {
+        Win3DPopProjection();
+    }
 }
 
 void Win3DFlushBeforeOverlayDraw()
@@ -397,7 +370,7 @@ void Win3DFlushBeforeOverlayDraw()
     // FUN_0045a9f0, in retail's call order.
     FlushImmedBatchers();
     ResetImmedBatchDirty();
-    FlushMontageButtons();
-    EnsureButtonMontage();
-    PrepUIOverlayPipeline();
+    NNMontageFlushButtons();
+    ButtonMontageEnsure();
+    UIOverlayPrepPipeline();
 }

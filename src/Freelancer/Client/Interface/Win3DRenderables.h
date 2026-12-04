@@ -72,22 +72,12 @@ void Win3DImmedBatchFlushAll();
 void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
                         unsigned long edgeColor, float width);
 
-// FUN_00559c10 -- ButtonMontage.ini loaded once.
-void ButtonMontageEnsure();
-
-// FUN_00559c20 -- flush the "buttons" material batch with RS 0x17 / 0xe saved around it.
-void ButtonMontageFlushBatch();
-
 // FUN_00417f10 -- 2D overlay prep and the font-atlas screen-quad flush.
 void UIOverlayPrepPipeline();
 
-// FUN_00563af0 -- IME focus overlay pass (defined in ClientIMEFocus.cpp): with a singleton that
-// has input boxes, IMEFocus::Draw(0) under a 2D projection, point filtering, depth func ALWAYS /
-// no depth write and no culling, then the "IMEbkground" and "IMEtext" screen-quad lists flushed.
-void IMEFocusDrawPass();
-
 // FUN_0045a9f0 -- Tip Draw and other overlay callers: flush and reset the immediate batchers,
-// flush the montage buttons, make sure ButtonMontage.ini is loaded, then the UI overlay prep.
+// flush the montage buttons (NNMontageFlushButtons), make sure ButtonMontage.ini is loaded
+// (ButtonMontageEnsure), then the UI overlay prep.
 void Win3DFlushBeforeOverlayDraw();
 
 // Defined in Win3DRenderables.cpp; no code writes or reads it.

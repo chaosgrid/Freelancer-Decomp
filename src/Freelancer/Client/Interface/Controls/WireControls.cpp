@@ -18,6 +18,7 @@
 #include "Space/Cameras/SpaceCamera.h"        // CSpaceCamera (DAT_0067dbf8)
 #include "ToolTipHoverInfo.h"       // ToolTipHoverInfo / NNToolTipFeedHover (FUN_004be370)
 #include "Interface/Win3D.h"
+#include "Common/Graphics/OpenGL.h"   // Win3DTransformByMatrix (FUN_00423b90)
 #include "Interface/Win3DRenderables.h"   // Win3DImmedBatchFlushAll / Win3DImmedBatchReset
 #include "Interface/WinFactory.h"
 

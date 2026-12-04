@@ -158,6 +158,7 @@
     <ClInclude Include="Client\Space\Effects\EffectTypeBucket.h" />
     <ClInclude Include="Client\Space\Effects\TradeLaneRingRuntime.h" />
     <ClInclude Include="Client\Space\Environment\CliAsteroid.h" />
+    <ClInclude Include="Client\Space\Environment\CliAsteroidInternal.h" />
     <ClInclude Include="Client\Space\Environment\CliDynamicAsteroidGameobj.h" />
     <ClInclude Include="Client\Space\Environment\CliAsteroidMed.h" />
     <ClInclude Include="Client\Space\Environment\AsteroidBillboardBatch.h" />
@@ -188,6 +189,7 @@
     <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h" />
     <ClInclude Include="Client\NeuroNet\Missions\NNNews.h" />
     <ClInclude Include="Client\NeuroNet\NavMap\NNNavMap.h" />
+    <ClInclude Include="Client\NeuroNet\NavMap\NNNavMapInternal.h" />
     <ClInclude Include="Client\Space\Environment\MissionCreatedSolars.h" />
     <ClInclude Include="Client\NeuroNet\NNScanner.h" />
     <ClInclude Include="Client\Interface\Controls\TextScratch.h" />
@@ -231,6 +233,7 @@
     <ClInclude Include="Client\Interface\EventHandler.h" />
     <ClInclude Include="Client\Space\HUD\HUDComm.h" />
     <ClInclude Include="Client\Space\HUD\HUDTargetableObjects.h" />
+    <ClInclude Include="Client\Space\HUD\HUDTargetableObjectsInternal.h" />
     <ClInclude Include="Client\Interface\Controls\ButtonMover.h" />
     <ClInclude Include="Client\Space\HUD\HUDTarget.h" />
     <ClInclude Include="Client\Space\HUD\HUDTargetBase.h" />
@@ -292,10 +295,12 @@
     <ClInclude Include="Client\Space\Effects\ClientEquipFX.h" />
     <ClInclude Include="Client\Space\Effects\ClientFuse.h" />
     <ClInclude Include="Client\Space\Environment\NebulaEffect.h" />
+    <ClInclude Include="Client\Space\Environment\NebulaEffectInternal.h" />
     <ClInclude Include="Client\Space\Objects\GameObj.h" />
     <ClInclude Include="Client\Space\Objects\EquippedObj.h" />
     <ClInclude Include="Client\Space\Objects\ClientSolarGameobj.h" />
     <ClInclude Include="Client\Space\Objects\ClientShipGameobj.h" />
+    <ClInclude Include="Client\Space\Objects\CreateEffect.h" />
     <ClInclude Include="Client\Space\Objects\Munition.h" />
     <ClInclude Include="Client\Space\Objects\ClientObjDB.h" />
     <ClInclude Include="Client\Space\SpaceApp.h" />
@@ -377,6 +382,7 @@
     <ClCompile Include="Client\Space\Objects\ClientObjDB.cpp" />
     <ClCompile Include="Client\Space\Objects\GameObj.cpp" />
     <ClCompile Include="Client\Space\Objects\EquippedObj.cpp" />
+    <ClCompile Include="Client\Space\Objects\ClientSolarGameobj.cpp" />
     <ClCompile Include="Client\Space\Objects\ClientShipGameobj.cpp" />
     <ClCompile Include="Client\Space\Objects\Munition.cpp" />
     <ClCompile Include="Client\Space\Objects\Debris.cpp" />
@@ -417,10 +423,12 @@
     <ClCompile Include="Client\Space\Cameras\DeathCamera.cpp" />
     <ClCompile Include="Client\Common\Graphics\OpenGL.cpp" />
     <ClCompile Include="Client\Space\Environment\CliAsteroid.cpp" />
+    <ClCompile Include="Client\Space\Environment\AsteroidBand.cpp" />
     <ClCompile Include="Client\Space\Environment\CliDynamicAsteroidGameobj.cpp" />
     <ClCompile Include="Client\Space\Environment\CliAsteroidMed.cpp" />
     <ClCompile Include="Client\Space\Environment\AsteroidBillboardBatch.cpp" />
     <ClCompile Include="Client\Space\Environment\NebulaEffect.cpp" />
+    <ClCompile Include="Client\Space\Environment\NebulaClouds.cpp" />
     <ClCompile Include="Client\Space\Environment\TexturePanels.cpp" />
     <ClCompile Include="Client\Space\Environment\StarSphere.cpp" />
     <ClCompile Include="Client\Space\Environment\StarSys.cpp" />
@@ -467,7 +475,11 @@
     <ClCompile Include="Client\Space\HUD\HUD.cpp" />
     <ClCompile Include="Client\Interface\EventHandler.cpp" />
     <ClCompile Include="Client\Space\HUD\HUDComm.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsAlerts.cpp" />
     <ClCompile Include="Client\Space\HUD\HUDTargetableObjects.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsPick.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsOffScreen.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUDHazardWarning.cpp" />
     <ClCompile Include="Client\Interface\Controls\ButtonMover.cpp" />
     <ClCompile Include="Client\Space\HUD\HUDTargetBase.cpp" />
     <ClCompile Include="Client\Space\HUD\HUDTarget.cpp" />
@@ -480,6 +492,7 @@
     <ClCompile Include="Client\Space\HUD\HUD_Maneuvers.cpp" />
     <ClCompile Include="Client\Space\HUD\HUD_Waypoint.cpp" />
     <ClCompile Include="Client\Space\HUD\WidescreenHUDShiftScope.cpp" />
+    <ClCompile Include="Client\Core\Widescreen.cpp" />
     <ClCompile Include="Client\Space\Effects\JumpEffect.cpp" />
     <ClCompile Include="Client\NeuroNet\Missions\BestPath.cpp" />
     <ClCompile Include="Client\Common\CliArch.cpp" />
@@ -522,6 +535,7 @@
     <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapBuild.cpp" />
     <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapView.cpp" />
     <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapDraw.cpp" />
+    <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapZones.cpp" />
     <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapInput.cpp" />
     <ClCompile Include="Client\Space\Environment\MissionCreatedSolars.cpp" />
     <ClCompile Include="Client\NeuroNet\NNScanner.cpp" />

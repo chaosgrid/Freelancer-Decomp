@@ -68,6 +68,7 @@
 #include "Space/Environment/TexturePanels.h"      // TexturePanelsCreate / Load (Solar "ring", FUN_005485c0)
 #include "Space/Effects/TradeLaneRingRuntime.h"        // TradeLaneShipGoHandler (the LAB_00546e90 tail)
 #include "Common/Graphics/VisEffectArch.h"     // FindEffectArch / EffectArch::AddRef / EffectArch::Release
+#include "CreateEffect.h"
 
 #include <cmath>
 #include <cstdio>
@@ -188,27 +189,6 @@ namespace
 {
     char const g_CreateEffectSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\createeffect.h";
 
-    // EffectArch's constructor / destructor (FUN_0040e250 / FUN_0040e2a0), used for the stack
-    // archetypes the notify handlers build, live with the registry in VisEffectArch.cpp.
-    // The stack archetype is EH state 0 of those frames, so its destructor also runs on the
-    // unwind path: hence a scoped object.
-    struct ScopedEffectArch
-    {
-        ScopedEffectArch()
-        {
-            arch.Construct();
-        }
-        ~ScopedEffectArch()
-        {
-            arch.Destruct();
-        }
-        EffectArch arch;
-
-    private:
-        ScopedEffectArch(ScopedEffectArch const&) = delete;
-        ScopedEffectArch& operator=(ScopedEffectArch const&) = delete;
-    };
-
     // The createeffect.h companion {Arch, sound, particle, light} (FUN_005154a0), EH state 1
     // of the same frames: cleared by FUN_00502d90 on both paths.
     struct ScopedEffectCompanion
@@ -295,41 +275,6 @@ namespace
         return false;
     }
 
-    // The createeffect.h sequence the notify handlers inline (ship FUN_00545670, solar
-    // FUN_005478f0 three times; the attach step is out of line as FUN_005480c0 in the solar
-    // copies). Only with EFFECTS on. The archetype is not AddRef'd; on success the companion is
-    // copied into Go's effect list (FUN_004fcea0) -- slot 0 there keeps the address of the
-    // caller's stack archetype, exactly as retail's does. The local companion is cleared
-    // (FUN_00502d90) either way.
-    void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineIndex,
-                               Transform const* pose)
-    {
-        if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
-            return;
-
-        ScopedEffectCompanion scoped(arch); // FUN_005154a0; FUN_00502d90 at scope exit
-        EffectCompanion* const companion = &scoped.slots;
-        if (GetGameOption(GAME_OPT_PARTICLES) != 0 && arch->m_VisEffect != nullptr &&
-            arch->m_VisEffect->m_Nickname[0] != '\0')
-            companion->m_Effect = ParticleEffectCreate();
-        if (arch->m_SndEffect != nullptr)
-            companion->m_Sound = CreateClientSoundSource3D();
-        if (arch->m_LgtRadius > 0.0f)
-            companion->m_Light = GameLightConstruct(static_cast<CGameLight*>(GameLightHeapAlloc(0x12c)));
-
-        if (companion->m_Effect != nullptr)
-            companion->m_Effect->Attach(go, engineIndex,
-                                      pose);
-        if (companion->m_Sound != nullptr)
-            companion->m_Sound->SetPose(engineIndex, pose);
-        if (companion->m_Light != nullptr)
-            companion->m_Light->AttachLocalXform(engineIndex,
-                                               pose);
-
-        if (CreateEffectStart(companion, arch))
-            go->m_EffectList.Insert(companion);
-    }
-
     // FUN_00545670 case 2: the bay doors' sound at the hull's
     // m_HPBaySurface hardpoint -- bay_doors_open_snd when the event's byte is set, else
     // bay_doors_close_snd. It is the createeffect.h sequence inlined on a stack EffectArch
@@ -374,6 +319,41 @@ namespace
 
         CreateEffectOnGameobj(go, &arch, engineIndex, &pose);
     }
+}
+
+// The createeffect.h sequence the notify handlers inline (ship FUN_00545670, solar
+// FUN_005478f0 three times; the attach step is out of line as FUN_005480c0 in the solar
+// copies). Only with EFFECTS on. The archetype is not AddRef'd; on success the companion is
+// copied into Go's effect list (FUN_004fcea0) -- slot 0 there keeps the address of the
+// caller's stack archetype, exactly as retail's does. The local companion is cleared
+// (FUN_00502d90) either way.
+void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineIndex,
+                           Transform const* pose)
+{
+    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
+        return;
+
+    ScopedEffectCompanion scoped(arch); // FUN_005154a0; FUN_00502d90 at scope exit
+    EffectCompanion* const companion = &scoped.slots;
+    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && arch->m_VisEffect != nullptr &&
+        arch->m_VisEffect->m_Nickname[0] != '\0')
+        companion->m_Effect = ParticleEffectCreate();
+    if (arch->m_SndEffect != nullptr)
+        companion->m_Sound = CreateClientSoundSource3D();
+    if (arch->m_LgtRadius > 0.0f)
+        companion->m_Light = GameLightConstruct(static_cast<CGameLight*>(GameLightHeapAlloc(0x12c)));
+
+    if (companion->m_Effect != nullptr)
+        companion->m_Effect->Attach(go, engineIndex,
+                                  pose);
+    if (companion->m_Sound != nullptr)
+        companion->m_Sound->SetPose(engineIndex, pose);
+    if (companion->m_Light != nullptr)
+        companion->m_Light->AttachLocalXform(engineIndex,
+                                           pose);
+
+    if (CreateEffectStart(companion, arch))
+        go->m_EffectList.Insert(companion);
 }
 
 void CClientShipGameobj::PlayCargoJettisonSound()
@@ -479,92 +459,6 @@ void CClientShipGameobj::Notify(Event code, void* param)
     }
     default:
         break;
-    }
-    CClientEquippedObj::Notify(code, param);
-}
-
-namespace
-{
-    // FUN_005478f0 codes 0 and 1: the solar's open_sound (CliSolar +0x54) or close_sound
-    // (+0x58) at the root, pose identity -- the same createeffect.h sequence as the ship's bay
-    // doors, with FUN_005480c0 doing the attach.
-    void SolarDoorSound(CClientSolarGameobj* go, bool open)
-    {
-        // The archetype is read through the 0x303 narrowing without a null test.
-        CObject* const obj = go->m_Object;
-        CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
-        ScopedEffectArch scoped; // FUN_0040e250; FUN_0040e2a0 at scope exit
-        EffectArch& arch = scoped.arch;
-        IDString const* const soundID =
-            Archetype::CliSolarDoorSound(solar->m_Archetype->m_Companion, open);
-        arch.m_SndEffect = LookupClientSoundArch(soundID);
-
-        Transform pose = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
-        long const engineIndex = go->GetIndex();
-        CreateEffectOnGameobj(go, &arch, engineIndex, &pose);
-    }
-}
-
-void CClientSolarGameobj::Notify(Event code, void* param)
-{
-    // FUN_005478f0 (INotify slot 0 on the +0xac sub-object). Codes 0, 1 and 0x11; every path
-    // ends in EquippedObj's notify.
-    int const kind = (int)code;
-    if (kind == INotify::DOCK_ANIM_ENDED)
-    {
-        // The archetype is read through the narrowing without a null test.
-        CObject* const obj = m_Object;
-        CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
-        Archetype::CEqObjArchetype const* const solarArch =
-            static_cast<Archetype::CEqObjArchetype const*>(solar->m_Archetype);
-        if (solarArch->m_DockingCamera)
-            SolarDoorSound(this, *static_cast<unsigned char const*>(param) != 0);
-    }
-    else if (kind == INotify::SOLAR_GATE_STATE_CHANGED)
-    {
-        // A sub-code in the first dword of Param -- 0, 2 and 3 (1 does nothing). The "has a
-        // jump gate effect" test calls GetTypeBits twice, as retail does.
-        int const sub = *static_cast<int const*>(param);
-        if (sub == 0)
-        {
-            // operator new(0xe0) + FUN_00502ba0; a failed allocation stores null.
-            SolarDoorSound(this, true);
-            if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
-            {
-                if (m_JumpGateEffect == nullptr)
-                    m_JumpGateEffect = new (std::nothrow) JumpGateEffect(this);
-            }
-        }
-        else if (sub == 2)
-        {
-            // FUN_00503380 sets the effect's +0x18 fire flag.
-            SolarDoorSound(this, false);
-            if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
-            {
-                if (m_JumpGateEffect != nullptr)
-                    m_JumpGateEffect->Fire();
-            }
-        }
-        else if (sub == 3)
-        {
-            if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
-            {
-                if (m_JumpGateEffect != nullptr)
-                    delete m_JumpGateEffect;
-                m_JumpGateEffect = nullptr;
-            }
-        }
-    }
-    else if (kind == INotify::SHIELD_OFFLINE_STATE_CHANGED)
-    {
-        // A trade lane ring (TypeBits bit 7) switches its lane (FUN_00516910) when its shield
-        // goes offline or back online. No null test on
-        // the narrowed object.
-        CObject* const obj = m_Object;
-        CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SOLAR);
-        if ((simple->m_TypeBits & OBJ_TRADELANE_RING) != 0)
-            m_TradeLaneIdle =
-                TradeLaneSolarLaneSwitch(this, *static_cast<unsigned char const*>(param));
     }
     CClientEquippedObj::Notify(code, param);
 }

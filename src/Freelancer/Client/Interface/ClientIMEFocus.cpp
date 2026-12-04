@@ -13,7 +13,6 @@
 #include "Core/RenderMgr.h"
 #include "Common/Graphics/ScreenQuadState.h"
 #include "Common/Graphics/OpenGL.h"
-#include "Win3DRenderables.h"   // IMEFocusDrawPass
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"

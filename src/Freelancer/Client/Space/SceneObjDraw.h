@@ -54,12 +54,6 @@ enum SceneLayer
     SCENE_LAYER_LOOT = 0x800        // the loot list (with option DEBRIS)
 };
 
-// FUN_00537c30 — rebuild DAT_00678980 light XZ quadtree from gamelit list.
-void LightGridRebuild();
-// FUN_005382f0 (callers: the space teardown and StarSysLeave): the grid root emptied with halfSize = DAT_006789a0 / 2 (the extent is left as is) and both node pools
-// rethreaded as free lists.
-void LightGridReset();
-
 // FUN_00537f40 — nearby light collect from the XZ light grid (max 4 typical).
 int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
                              unsigned char flag);
