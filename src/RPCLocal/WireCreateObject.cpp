@@ -173,8 +173,8 @@ static void RPCEncodeCreateObjectEquip(RPCMarshalStream& stream,
         flags |= EQUIP_RECORD_UNIT_COUNT;
     }
     // float vs double 1.0 (.rdata:06db3c58): the bit is set only on equality, so an
-    // undamaged item ships no status byte.
-    if ((double)record->status == 1.0) {
+    // undamaged item ships no health byte.
+    if ((double)record->health == 1.0) {
         flags |= EQUIP_RECORD_FULL_HEALTH;
     }
 
@@ -188,8 +188,8 @@ static void RPCEncodeCreateObjectEquip(RPCMarshalStream& stream,
         }
     }
     if ((flags & EQUIP_RECORD_FULL_HEALTH) == 0) {
-        // status * 255.0 (DAT_06db60f0), ftol, one byte.
-        stream.PutQuantized(record->status, RPCMarshalStream::PERCENT_SCALE);
+        // health * 255.0 (DAT_06db60f0), ftol, one byte.
+        stream.PutQuantized(record->health, RPCMarshalStream::PERCENT_SCALE);
     }
     stream.PutWord(Archetype::LargeIDToSmallID(record->archID));
     if ((flags & EQUIP_RECORD_WIDE_ID) != 0) {
@@ -240,8 +240,8 @@ static bool RPCDecodeCreateObjectEquip(RPCMarshalStream& stream,
 
     if ((flags & EQUIP_RECORD_FULL_HEALTH) != 0) {
         // Exactly 1.0f, the constant the encoder compared against.
-        record->status = 1.0f;
-    } else if (!stream.GetQuantizedUnsigned(record->status,
+        record->health = 1.0f;
+    } else if (!stream.GetQuantizedUnsigned(record->health,
                                             RPCMarshalStream::PERCENT_INV_SCALE)) {
         return false;
     }

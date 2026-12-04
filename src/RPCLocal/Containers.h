@@ -13,6 +13,7 @@
 // The CREATESHIP / CREATESOLAR source record, shared with Server.dll and freelancer.exe.
 #include "Server/CreateInfo.h"
 #include "Server/CharacterSet.h"   // CharacterSet::CharacterInfo (ch2 0x03)
+#include "RPC/EquipWireRecord.h"
 
 #include <list>
 #include <new>
@@ -69,8 +70,9 @@
 // Retail rpclocal.dll imports COMMON.DLL, DACOM.DLL, KERNEL32.DLL, MSVCP60.DLL and MSVCRT.DLL,
 // and takes the EquipDesc accessors by name (.rdata:06db3070..06db308c, is_internal at
 // 06db30d8); the port links Common.lib the same way. The module-private structs below are
-// the WIRE layouts (the 0x18 record, the 0x0c/0x10/0x14 nodes, the 4-byte handle), which are
-// rpclocal's own and not Common.dll types; the real Common types cross the interface.
+// the WIRE layouts (the 0x0c/0x10/0x14 nodes, the 4-byte handle), which are rpclocal's own and
+// not Common.dll types; the real Common types cross the interface. The 0x18 record is
+// RPCEquipWireRecord (RPC/EquipWireRecord.h), shared with RemoteCommon.
 
 // The equipment-list packet base (PacketClasses.h), the parameter of the shared
 // equipment-list codec below.
@@ -167,25 +169,8 @@ static_assert(sizeof(RPCCollisionGroupDescMirror) == 8,
               "CollisionGroupDesc mirror must be 8 like the real one");
 
 // ===========================================================================
-// The equipment wire record and its list
+// The equipment wire list: nodes of RPCEquipWireRecord pointers, and its handle
 // ===========================================================================
-
-// operator new(0x18); see the field derivation at the top of this file.
-struct RPCEquipWireRecord {
-    unsigned int archID;            // +0x00 -> EquipDesc::set_arch_id
-    int count;                      // +0x04 -> EquipDesc::set_count
-    float status;                   // +0x08 -> EquipDesc::set_status (EquipDesc::Health)
-    unsigned short id;              // +0x0c -> EquipDesc::set_id
-    unsigned char equipped;        // +0x0e -> EquipDesc::set_equipped
-    // +0x0f: EquipDesc+0x18 (bMission), set and read back raw only by ch2 0x03 CHARACTERINFO
-    // (sender 06d89d72, receiver 06d848fa); every other user zeroes or copies it.
-    unsigned char mission;       // +0x0f  EquipDesc::bMission
-    unsigned short hardpointSize;   // +0x10  strlen + 1, or 0 for internal equipment
-    char* hardpoint;                // +0x14  owned by the record
-};
-
-static_assert(sizeof(RPCEquipWireRecord) == 0x18,
-              "retail equipment wire record is operator new(0x18)");
 
 // One node of the equipment list. operator new(0x0c) -- the value is a POINTER.
 struct RPCEquipWireNode {

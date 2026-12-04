@@ -28,6 +28,8 @@ using CServerPlaySoundEffectPacket = CScalarPacket<FLPACKET_SERVER_PLAY_SOUND_EF
 using CServerGFMissionVendorWhyEmptyPacket = CScalarPacket<FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY, unsigned char, false>;
 // 0x5b MISSIONSAVEA        RC 06b4d440/06b4d480, RS 06be8080/06be80c0; ctor leaves +0x20.
 using CServerMissionSaveAPacket = CScalarPacket<FLPACKET_SERVER_MISSIONSAVEA, unsigned int, false>;
+// 0x49 SETHULLSTATUS       one float; ctor zeroes +0x20.
+using CSetHullStatusPacket = CScalarPacket<FLPACKET_SERVER_SETHULLSTATUS, float>;
 // 0x4c REVERT_CAMERA       RC 06b4b730/06b4b770, RS 06be6250/06be6290; header only.
 using CServerRevertCameraPacket = CEmptyPacket<FLPACKET_SERVER_REVERT_CAMERA>;
 // 0x58 CANCEL_MUSIC        RC 06b4d300/06b4d340, RS 06be7f40/06be7f80; header only.
@@ -44,7 +46,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerBurnFusePacket>(outPacket);
+        return RPCPacketFactory<CServerBurnFusePacket>(outPacket);
     }
     unsigned int m_SourceID;      // +0x20
     unsigned int m_ObjectID;      // +0x24
@@ -65,7 +67,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerRequestReturnedPacket>(outPacket);
+        return RPCPacketFactory<CServerRequestReturnedPacket>(outPacket);
     }
     unsigned int m_ObjectID;        // +0x20  SendServerRequestReturned shipID (Server: the requesting object's id)
     unsigned char m_RequestType;    // +0x24  A2 low byte; the receiver zero-extends it
@@ -88,7 +90,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetMissionMessagePacket>(outPacket);
+        return RPCPacketFactory<CServerSetMissionMessagePacket>(outPacket);
     }
     unsigned int m_TextSize;        // +0x20
     unsigned char* m_TextData;      // +0x24  owned, operator new / operator delete
@@ -105,7 +107,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerMarkObjPacket>(outPacket);
+        return RPCPacketFactory<CServerMarkObjPacket>(outPacket);
     }
     unsigned int m_ObjectID;        // +0x20  pub::Player::MarkObj obj_id
     unsigned char m_MarkType;       // +0x24  low byte of mark_type
@@ -122,7 +124,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerCfgInterfaceNotificationPacket>(outPacket);
+        return RPCPacketFactory<CServerCfgInterfaceNotificationPacket>(outPacket);
     }
     unsigned int m_NotifType;       // +0x20
     unsigned int m_Param;           // +0x24
@@ -140,7 +142,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetGuidedTargetPacket>(outPacket);
+        return RPCPacketFactory<CServerSetGuidedTargetPacket>(outPacket);
     }
     // TODO: semantic names; SendServerSetGuidedTarget's guidedID, targetID and
     // targetSubObjID (a word), in this order.
@@ -161,7 +163,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetCameraPacket>(outPacket);
+        return RPCPacketFactory<CServerSetCameraPacket>(outPacket);
     }
     Vector m_Position;              // +0x20
     Quaternion m_Orientation;       // +0x2c
@@ -180,7 +182,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerUseItemPacket>(outPacket);
+        return RPCPacketFactory<CServerUseItemPacket>(outPacket);
     }
     unsigned int m_ObjectID;        // +0x20
     unsigned short m_EquipID;       // +0x24
@@ -198,7 +200,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerFormationUpdatePacket>(outPacket);
+        return RPCPacketFactory<CServerFormationUpdatePacket>(outPacket);
     }
     unsigned int m_LeaderID;        // +0x20  SendServerFormationUpdate leaderID
     Vector m_Offset;                // +0x24  SendServerFormationUpdate offset
@@ -216,7 +218,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerObjectCargoUpdatePacket>(outPacket);
+        return RPCPacketFactory<CServerObjectCargoUpdatePacket>(outPacket);
     }
     unsigned int m_ObjectID;        // +0x20  SendServerObjectCargoUpdate objectID
     unsigned int m_ArchID;          // +0x24  EquipDesc::m_ArchID
@@ -238,7 +240,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetMusicPacket>(outPacket);
+        return RPCPacketFactory<CServerSetMusicPacket>(outPacket);
     }
     // TODO: semantic names of the Tryptich fields.
     unsigned int m_SpaceMusic;
@@ -265,7 +267,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int inSize,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerLoadHintPacket>(outPacket);
+        return RPCPacketFactory<CServerLoadHintPacket>(outPacket);
     }
     unsigned char* m_Data;          // +0x20  owned, operator new / operator delete
     unsigned int m_Size;            // +0x24
@@ -287,7 +289,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetDirectivePacket>(outPacket);
+        return RPCPacketFactory<CServerSetDirectivePacket>(outPacket);
     }
     PayloadServerSetDirective m_Directive; // +0x20
 };
@@ -312,7 +314,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerPlayerListPacket>(outPacket);
+        return RPCPacketFactory<CServerPlayerListPacket>(outPacket);
     }
     unsigned int m_Kind;            // +0x20  PLAYER_LIST_KIND_* (IClientArgs.h): 0 clear
                                   //        (SendServerPlayerListClear), 1 entry
@@ -339,7 +341,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetCollisionGroupsPacket>(outPacket);
+        return RPCPacketFactory<CServerSetCollisionGroupsPacket>(outPacket);
     }
     std::list<CollisionGroupDesc> m_Groups; // +0x20
 };
@@ -368,7 +370,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSendCommPacket>(outPacket);
+        return RPCPacketFactory<CServerSendCommPacket>(outPacket);
     }
     // TODO: semantic names. SendServerSendComm's senderID, receiverID, voiceID in this order.
     unsigned int m_SenderID;      // +0x20
@@ -413,7 +415,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerMiscObjUpdatePacket>(outPacket);
+        return RPCPacketFactory<CServerMiscObjUpdatePacket>(outPacket);
     }
     unsigned short m_Flags;         // +0x20  (0x100 is bit 0 of the byte +0x21)
     // TODO: semantic names; the flag bit that carries each field is proven.
@@ -452,7 +454,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerCreateSolarPacket>(outPacket);
+        return RPCPacketFactory<CServerCreateSolarPacket>(outPacket);
     }
     RPCServerCreateObjectFields m_Object; // +0x20..+0x9b
     unsigned char m_Destructible;     // +0x9c  <- CSolarCreateInfo::bDestructible

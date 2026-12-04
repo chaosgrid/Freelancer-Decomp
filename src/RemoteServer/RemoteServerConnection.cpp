@@ -1,7 +1,6 @@
 ﻿// RemoteServer's connection object and exports: connects to the server through DALib's DirectPlay
-// client, sends the queued packets (PushToServer), receives incoming data, and calls
-// RPCHandleIncomingPacket, which rebuilds the arguments of each common packet and calls the game's
-// IClient.
+// client, sends the queued packets (PushToServer), receives incoming data and hands each decoded
+// packet to IServerImpl::HandlePacket (ServerPacketReceivers.cpp).
 //
 // Exports GetServerInterface and GetChatServerInterface.
 //
@@ -14,30 +13,21 @@
 #undef REMOTESERVER_INSTANCE_DEFINITION
 #include "Server/Pub.h"
 #include "RPC/IClient.h"
-#include "Freelancer/IClientImpl.h"
 #include "Common/CmnMisc.h" // SinglePlayer
 // CollisionGroupDesc's complete definition (server packet 0x48, IClient::SendServerSetCollisionGroups).
 #include "Common/Archetype.h"
 #include "DALib/Net.h"
 #include "RPC/Packet.h"
-#include "../RemoteCommon/PacketCodecs.h"
 #include "../RemoteCommon/ServerChannelCodecs.h" // Canonical hardpoint dictionary builder.
 #include "Port/MsvcrtCompat.h"
-#include "ServerPacketReceivers.h"
 
 #include <list>
 #include <cstdio>
 #include <cstdlib>
 #include <cwchar>
 
-#include "RPC/IClientArgs.h"
-#include "Common/EquipDesc.h"
-
 namespace
 {
-    IClient* g_GameClient = static_cast<IClient*>(&g_Client);
-    IChatClient* g_GameChatClient = static_cast<IChatClient*>(&g_Client);
-
     HMODULE g_ClientModule = nullptr;
     IClient* g_LoadedClient = nullptr;
     IChatClient* g_LoadedChatClient = nullptr;
@@ -172,11 +162,10 @@ void CRemoteServerImpl::PushToServer(CDAPacket* packet)
     unsigned char buffer[0x2800];
     unsigned char* bufferStart = buffer;
     unsigned int length;
-    CDAPacket* typedPacket = reinterpret_cast<CDAPacket*>(packet);
-    if (typedPacket->Encode(&bufferStart, sizeof(buffer), &length) == 0) {
+    if (packet->Encode(&bufferStart, sizeof(buffer), &length) == 0) {
         m_Connection->Send(buffer, length);
     }
-    typedPacket->Release();
+    packet->Release();
 }
 
 // 06bd9cd0 (LAB_06bd98a0 tail-jumps here). Retail skips only the 2-byte id
@@ -213,7 +202,7 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
         }
         cursor += bytesRead;
         remaining -= bytesRead;
-        HandlePacket(packet->AsRaw());
+        HandlePacket(packet);
     }
 }
 
@@ -306,244 +295,4 @@ extern "C" __declspec(dllexport) void* __cdecl GetChatServerInterface()
 IClient::IClient() {}
 IClient::IClient(const IClient& other) {}
 IClient& IClient::operator=(const IClient& other) { return *this; }
-
-void RPCHandleIncomingPacket(unsigned int clientID, CDAPacket* packet)
-{
-    IClient* client = g_GameClient;
-
-    unsigned int channel = packet->GetChannel();
-    unsigned int opcode = packet->GetOpcode();
-
-    if (channel == PACKET_CHANNEL_COMMON)
-    {
-        // COMMON payloads are reconstructed into real owning argument objects.
-        switch (opcode)
-        {
-            case FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT):
-            {
-                const CUpdateObjectPacket* wire = static_cast<const CUpdateObjectPacket*>(packet);
-                CommonUpdateObjectInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.orientation = wire->m_Orientation;
-                info.position = wire->m_Position;
-                // 06bd3b9a: retail moves both floats through the x87 stack.
-                info.timestamp = wire->m_UpdateTime;
-                info.throttle = wire->m_Throttle;
-                info.state = wire->m_State;
-                client->SendCommonUpdateObject(1, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON):
-            {
-                const CFireWeaponPacket* wire = static_cast<const CFireWeaponPacket*>(packet);
-                FireWeaponInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.targetPos = wire->m_TargetPos;
-                info.hardpoints = wire->m_Hardpoints;
-                client->SendCommonFireWeapon(1, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_SETTARGET):
-            {
-                const CSetTargetPacket* wire = static_cast<const CSetTargetPacket*>(packet);
-                SetTargetInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.subObjID = wire->m_SubObjID;
-                info.targetObjectID = wire->m_TargetID;
-                info.targetSubObjID = wire->m_TargetSubObjID;
-                client->SendCommonSetTarget(1, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_CHATMSG):
-            {
-                const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
-                g_GameChatClient->SendCommonChatMsg(ChatID(1), ChatID(wire->m_SenderID), wire->m_DataSize,
-                    wire->m_Data);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP):
-            {
-                const CActivateEquipPacket* wire = static_cast<const CActivateEquipPacket*>(packet);
-                ActivateEquipInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.equipID = wire->m_EquipID;
-                info.activate = (wire->m_Active != 0);
-                client->SendCommonActivateEquip(1, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE):
-            {
-                const CActivateCruisePacket* wire = static_cast<const CActivateCruisePacket*>(packet);
-                ActivateCruiseInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.activate = (wire->m_Active != 0);
-                info.disruptCruise = (wire->m_DisruptCruise != 0);
-                client->SendCommonActivateCruise(1, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE):
-            {
-                const CGoTradeLanePacket* wire = static_cast<const CGoTradeLanePacket*>(packet);
-                GoTradelaneInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.tradelaneRing1 = wire->m_TradelaneRing1;
-                info.tradelaneRing2 = wire->m_TradelaneRing2;
-                info.midLane = (wire->m_MidLane != 0);
-                client->SendCommonGoTradeLane(1, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE):
-            {
-                const CStopTradeLanePacket* wire = static_cast<const CStopTradeLanePacket*>(packet);
-                client->SendCommonStopTradeLane(1, wire->m_ShipID, wire->m_TradeLaneRing1, wire->m_TradeLaneRing2);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP):
-            {
-                const CSetWeaponGroupPacket* wire = static_cast<const CSetWeaponGroupPacket*>(packet);
-                client->SendCommonSetWeaponGroup(1, wire->m_Data, wire->m_DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE):
-            {
-                const CPlayerTradePacket* wire = static_cast<const CPlayerTradePacket*>(packet);
-                switch (wire->m_Action)
-                {
-                    case PLAYER_TRADE_INITIATE_TRADE:
-                        client->SendCommonPlayerTradeInitiateTrade(1, wire->m_TargetPlayer);
-                        break;
-                    case PLAYER_TRADE_TERMINATE_TRADE:
-                        client->SendCommonPlayerTradeTerminateTrade(1, wire->m_Reason);
-                        break;
-                    case PLAYER_TRADE_SET_TRADE_MONEY:
-                        client->SendCommonPlayerTradeSetTradeMoney(1, wire->m_TargetPlayer,
-                            (unsigned long)wire->m_Money);
-                        break;
-                    case PLAYER_TRADE_ADD_TRADE_EQUIP:
-                    {
-                        EquipDesc equip;
-                        equip.SetArchID(wire->m_EquipArchID);
-                        equip.SetCount(wire->m_EquipCount);
-                        equip.SetStatus(wire->m_EquipHealth);
-                        equip.SetID(wire->m_EquipID);
-                        client->SendCommonPlayerTradeAddTradeEquip(1, wire->m_TargetPlayer, equip);
-                        break;
-                    }
-                    case PLAYER_TRADE_DEL_TRADE_EQUIP:
-                    {
-                        EquipDesc equip;
-                        equip.SetArchID(wire->m_EquipArchID);
-                        equip.SetCount(wire->m_EquipCount);
-                        equip.SetID(wire->m_EquipID);
-                        client->SendCommonPlayerTradeDelTradeEquip(1, wire->m_TargetPlayer, equip);
-                        break;
-                    }
-                    case PLAYER_TRADE_REQUEST_TRADE:
-                        client->SendCommonPlayerTradeRequestTrade(1, wire->m_TargetPlayer);
-                        break;
-                    case PLAYER_TRADE_ACCEPT_TRADE:
-                        // The wire byte as the bool: the callee keeps one byte (rpclocal
-                        // 06d8b963), so only values above 1 would differ.
-                        client->SendCommonPlayerTradeAcceptTrade(1, wire->m_TargetPlayer, wire->m_Accepted != 0);
-                        break;
-                    case PLAYER_TRADE_STOP_TRADE_REQUEST:
-                        client->SendCommonPlayerTradeStopTradeRequest(1, wire->m_TargetPlayer);
-                        break;
-                }
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE):
-            {
-                const CSetVisitedStatePacket* wire = static_cast<const CSetVisitedStatePacket*>(packet);
-                client->SendCommonSetVisitedState(1, wire->m_Data, wire->m_DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO):
-            {
-                const CJettisonCargoPacket* wire = static_cast<const CJettisonCargoPacket*>(packet);
-                JettisonCargoInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.itemID = wire->m_ItemID;
-                info.count = wire->m_Count;
-                client->SendCommonJettisonCargo(1, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS):
-            {
-                const CActivateThrustersPacket* wire = static_cast<const CActivateThrustersPacket*>(packet);
-                ActivateThrustersInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.activate = (wire->m_Active != 0);
-                client->SendCommonActivateThrusters(1, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH):
-            {
-                const CRequestBestPathPacket* wire = static_cast<const CRequestBestPathPacket*>(packet);
-                client->SendCommonRequestBestPath(1, wire->m_Data, wire->m_DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS):
-            {
-                const CRequestGroupPositionsPacket* wire = static_cast<const CRequestGroupPositionsPacket*>(packet);
-                client->SendCommonRequestGroupPositions(1, wire->m_Data, wire->m_DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS):
-            {
-                const CRequestPlayerStatsPacket* wire = static_cast<const CRequestPlayerStatsPacket*>(packet);
-                client->SendCommonRequestPlayerStats(1, wire->m_Data, wire->m_DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG):
-            {
-                const CSetMissionLogPacket* wire = static_cast<const CSetMissionLogPacket*>(packet);
-                client->SendCommonSetMissionLog(1, wire->m_Data, wire->m_DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL):
-            {
-                const CRequestRankLevelPacket* wire = static_cast<const CRequestRankLevelPacket*>(packet);
-                client->SendCommonRequestRankLevel(1, wire->m_Data, wire->m_DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
-            {
-                const CPopUpDialogPacket* wire = static_cast<const CPopUpDialogPacket*>(packet);
-                // FmtStr::unflatten (Common 0630e010) ignores the block size; a block that does
-                // not hold the FmtStr it starts is dropped here (retail reads on past it).
-                if (!RPCFlatFmtStrFits(wire->m_TitleData, wire->m_TitleSize) ||
-                    !RPCFlatFmtStrFits(wire->m_TextData, wire->m_TextSize))
-                    break;
-                FmtStr textA;
-                FmtStr textB;
-                textA.Unflatten(wire->m_TitleData, wire->m_TitleSize);
-                textB.Unflatten(wire->m_TextData, wire->m_TextSize);
-                client->SendCommonPopUpDialog(1, textA, textB, wire->m_Buttons);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE):
-            {
-                const CSetInterfaceStatePacket* wire = static_cast<const CSetInterfaceStatePacket*>(packet);
-                client->SendCommonSetInterfaceState(1, wire->m_Data, wire->m_DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS):
-            {
-                const CTractorObjectsPacket* wire = static_cast<const CTractorObjectsPacket*>(packet);
-                TractorObjectsInfo info;
-                info.objectID = wire->m_ObjectID;
-                info.tractorEquipID = wire->m_TractorEquipID;
-                info.targetIDs = wire->m_TargetIDs;
-                client->SendCommonTractorObjects(1, info);
-                break;
-            }
-        }
-    }
-
-    if (channel == PACKET_CHANNEL_SERVER)
-    {
-        RPCHandleServerPacket(clientID, packet, client);
-    }
-}
 

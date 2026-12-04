@@ -206,7 +206,7 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
                      item != equip->head && !stream.Failed(); item = item->next) {
                     const RPCEquipWireRecord* e = item->value;
                     stream.PutDword((unsigned int)e->count);        // e+0x04
-                    stream.PutFloat(e->status);                     // e+0x08
+                    stream.PutFloat(e->health);                     // e+0x08
                     stream.PutDword(e->archID);                     // e+0x00
                     stream.PutWord(e->id);                          // e+0x0c
                     stream.PutByte(e->equipped);                   // e+0x0e
@@ -327,7 +327,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
             RPCContainerInitRecord(e);
             if (!stream.GetDword(scratch)) { return stream.GetError(); }   // e+0x04
             e->count = (int)scratch;
-            if (!stream.GetFloat(e->status)) { return stream.GetError(); } // e+0x08
+            if (!stream.GetFloat(e->health)) { return stream.GetError(); } // e+0x08
             if (!stream.GetDword(e->archID)) { return stream.GetError(); } // e+0x00
             if (!stream.GetWord(e->id)) { return stream.GetError(); }      // e+0x0c
             if (!stream.GetByte(e->equipped)) { return stream.GetError(); }

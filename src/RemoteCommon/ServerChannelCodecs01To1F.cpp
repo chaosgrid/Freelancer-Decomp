@@ -11,6 +11,15 @@
 // ===== SERVER 0x01..0x1f =====
 // Bodies compiled into both DLLs: each RC/RS pair below differs only in addresses.
 
+void CConnectResponsePacket::Dump(std::ostream& out) const {
+    out << "   Client ID: " << m_Value << "\n";
+}
+
+void CLoginResponsePacket::Dump(std::ostream& out) const {
+    // Retail selects the unsigned-character inserter, not a decimal integer.
+    out << "   Result   : " << m_Value << "\n";
+}
+
 // RC 06b3e780 / RS 06bdb450 (= rpclocal 06d90480). The count is the low word of the list's
 // size. Retail loads all three entry fields before writing (the error exit pops the unused
 // float); PutFloat loads after the check instead, with the same bytes and error paths.
@@ -403,10 +412,10 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
             // The stored count byte, then the whole list.
             if (!stream.Put(&record->equipmentCount, 1)) return PACKET_ENCODE_OVERFLOW;
             if (record->equipment.m_Records != nullptr) {
-                for (std::list<RPCServerEquipRecord*>::const_iterator item =
+                for (std::list<RPCEquipWireRecord*>::const_iterator item =
                          record->equipment.m_Records->begin();
                      item != record->equipment.m_Records->end(); ++item) {
-                    const RPCServerEquipRecord* equipRecord = *item;
+                    const RPCEquipWireRecord* equipRecord = *item;
                     if (!stream.Put(&equipRecord->count, 4)) return PACKET_ENCODE_OVERFLOW;
                     if (!stream.PutFloat(equipRecord->health)) return PACKET_ENCODE_OVERFLOW;
                     if (!stream.Put(&equipRecord->archID, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -542,8 +551,8 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         for (unsigned short item = 0; item < (unsigned short)record->equipmentCount;
              ++item) {
             // A null record skips this element's reads.
-            RPCServerEquipRecord* equipRecord = static_cast<RPCServerEquipRecord*>(
-                ::operator new(sizeof(RPCServerEquipRecord), std::nothrow));
+            RPCEquipWireRecord* equipRecord = static_cast<RPCEquipWireRecord*>(
+                ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
             if (equipRecord == nullptr) continue;
             equipRecord->archID = 0;
             equipRecord->count = 0;

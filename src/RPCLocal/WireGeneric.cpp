@@ -737,7 +737,7 @@ unsigned int CCommonSetWeaponGroupPacket::Decode(const unsigned char* buffer,
 //   word  count            the list's size, only its low word
 //   per element:
 //   dword count            record+0x04
-//   float status           record+0x08, FLD/FSTP, not quantised
+//   float health           record+0x08, FLD/FSTP, not quantised
 //   dword archID           record+0x00
 //   word  id               record+0x0c
 //   byte  equipped         record+0x0e
@@ -745,7 +745,7 @@ unsigned int CCommonSetWeaponGroupPacket::Decode(const unsigned char* buffer,
 //   word  hardpointSize    record+0x10
 //   hardpointSize bytes    (bytes, not characters)
 //
-// status here is a raw float, unlike CREATESHIP's 255.0-scaled equipment status byte. The
+// health here is a raw float, unlike CREATESHIP's 255.0-scaled equipment health byte. The
 // decoder moves it back with a plain dword copy (bit-exact). ch2 0x03 CHARACTERINFO embeds
 // the same seven fields in the same order.
 //
@@ -790,7 +790,7 @@ bool CRPCEquipListPacket::PutEquipList(RPCMarshalStream& stream) {
         if (!stream.PutDword((unsigned int)item->count)) {      // 06da2304
             return false;
         }
-        if (!stream.PutFloat(item->status)) {                   // 06da232c FLD/FSTP
+        if (!stream.PutFloat(item->health)) {                   // 06da232c FLD/FSTP
             return false;
         }
         if (!stream.PutDword(item->archID)) {                   // 06da235c
@@ -846,7 +846,7 @@ bool CRPCEquipListPacket::GetEquipList(RPCMarshalStream& stream) {
         // All eight fields zeroed, in retail's order.
         item->archID = 0;
         item->count = 0;
-        item->status = 0.0f;
+        item->health = 0.0f;
         item->id = 0;
         item->equipped = 0;
         item->mission = 0;
@@ -859,7 +859,7 @@ bool CRPCEquipListPacket::GetEquipList(RPCMarshalStream& stream) {
         }
         item->count = (int)scratch;                                 // record+0x04
         // A raw dword copy on this side.
-        if (!stream.GetFloat(item->status)) {
+        if (!stream.GetFloat(item->health)) {
             return false;
         }
         if (!stream.GetDword(item->archID)) {                       // 06da25a3

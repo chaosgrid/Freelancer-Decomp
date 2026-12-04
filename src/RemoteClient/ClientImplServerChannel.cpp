@@ -7,7 +7,6 @@
 // Retail: RemoteClient.dll, class CClientImpl.
 
 #include "ClientImpl.h"
-#include "../RemoteCommon/PacketCodecs.h"
 #include "../RemoteCommon/ServerChannelCodecs.h"
 #include "../RemoteCommon/ServerChannelCodecs01To1F.h"
 #include "../RemoteCommon/ServerChannelCodecs20To3F.h"
@@ -33,7 +32,7 @@ void CClientImpl::SendServerLoginResponse(unsigned int clientID, const unsigned 
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_LOGINRESPONSE), &packet) == 0)
     {
         static_cast<CLoginResponsePacket*>(packet)->m_Value = status;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -42,7 +41,7 @@ void CClientImpl::SendServerSetShipArch(unsigned int clientID, unsigned int ship
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETSHIPARCH), &packet) == 0)
     {
         static_cast<CSetShipArchPacket*>(packet)->m_Value = shipArchID;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -114,8 +113,8 @@ static void RPCServerCharacterRecordFromInfo(RPCServerCharacterRecord* record,
          it != source->equipment.m_Items.end(); ++it) {
         // The new-expression test only skips the zero stores; a null record is written
         // through, reproduced on purpose.
-        RPCServerEquipRecord* e = static_cast<RPCServerEquipRecord*>(
-            ::operator new(sizeof(RPCServerEquipRecord), std::nothrow));
+        RPCEquipWireRecord* e = static_cast<RPCEquipWireRecord*>(
+            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
         if (e != nullptr) {
             e->archID = 0;
             e->count = 0;
@@ -180,7 +179,7 @@ void CClientImpl::SendServerCharacterInfo(unsigned int clientID, const Character
         previous = info;
     }
     typed->m_SaveFailureCount = source->saveFailureCount;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b34660, IClient +0xfc: DAMAGEOBJECT (= rpclocal 06d88c10). +0x20 = objectID; the
@@ -192,7 +191,7 @@ void CClientImpl::SendServerDamageObject(unsigned int clientID, unsigned int obj
     CDAPDamageSpaceObj* typed = static_cast<CDAPDamageSpaceObj*>(packet);
     typed->m_ObjectID = objectID;
     typed->m_Damage = damage;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b35af0, IClient +0x38: CHARSELECTVERIFIED. The double is copied as two integer dwords,
@@ -205,7 +204,7 @@ void CClientImpl::SendServerCharSelectVerified(unsigned int clientID, const Serv
         static_cast<CServerCharSelectVerifiedPacket*>(packet);
     typed->m_RepInstance = (unsigned int)info.vibeHandle;
     std::memcpy(&typed->m_Time, &info.serverTime, sizeof(typed->m_Time));
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b34120, IClient +0x70: SETSTARTROOM.
@@ -216,7 +215,7 @@ void CClientImpl::SendServerSetStartRoom(unsigned int clientID, unsigned int bas
     CServerSetStartRoomPacket* typed = static_cast<CServerSetStartRoomPacket*>(packet);
     typed->Field_0x00 = baseID;
     typed->Field_0x04 = roomID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b34c00, IClient +0xdc: DESTROYOBJECT from {dword, byte}.
@@ -227,7 +226,7 @@ void CClientImpl::SendServerDestroyObject(unsigned int clientID, const ServerDes
     CServerDestroyObjectPacket* typed = static_cast<CServerDestroyObjectPacket*>(packet);
     typed->m_ObjectID = info.objectID;
     typed->m_DestroyType = info.destroyType;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b35230, IClient +0xe0: ACTIVATEOBJECT; native store order +0x20, +0x28, then the raw
@@ -240,7 +239,7 @@ void CClientImpl::SendServerActivateObject(unsigned int clientID, const PayloadS
     typed->m_ObjectID = info.objectID;
     typed->m_ActivateParam = info.activateParam;
     typed->m_Activate = info.activate;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b36450, IClient +0xec: LAND; native store order [0], [8], [4].
@@ -252,7 +251,7 @@ void CClientImpl::SendServerLand(unsigned int clientID, const ServerLandInfo& in
     typed->Field_0x00 = info.shipID;
     typed->Field_0x08 = info.baseID;
     typed->Field_0x04 = info.dockID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b35b40, IClient +0xf0: LAUNCH. Argument struct {3 dwords, orientation +0x0c,
@@ -267,7 +266,7 @@ void CClientImpl::SendServerLaunch(unsigned int clientID, const ServerLaunchInfo
     typed->m_LaunchPosIndex = info.launchPosIndex;
     std::memcpy(&typed->m_Position, &info.position, sizeof(typed->m_Position));
     std::memcpy(&typed->m_Orientation, &info.orientation, sizeof(typed->m_Orientation));
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // GF list senders 0x0e..0x1f.
@@ -281,7 +280,7 @@ void CClientImpl::SendServerGFDestroyCharacter(unsigned int clientID, unsigned i
         static_cast<CServerGFDestroyCharacterPacket*>(packet);
     typed->Field_0x00 = roomID;
     typed->Field_0x04 = key;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b34210, IClient +0x7c: GFCOMPLETECHARLIST 0x0f; +0x20 = roomID.
@@ -289,7 +288,7 @@ void CClientImpl::SendServerGFCompleteCharList(unsigned int clientID, unsigned i
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETECHARLIST), &packet) == 0) {
         static_cast<CServerGFCompleteCharListPacket*>(packet)->m_Value = roomID;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -298,7 +297,7 @@ void CClientImpl::SendServerGFScriptBehavior(unsigned int clientID, const unsign
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFSCRIPTBEHAVIOR), &packet) == 0) {
         static_cast<CServerGFScriptBehaviorPacket*>(packet)->SetData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -311,7 +310,7 @@ void CClientImpl::SendServerGFDestroyScriptBehavior(unsigned int clientID, unsig
         static_cast<CServerGFDestroyScriptBehaviorPacket*>(packet);
     typed->Field_0x00 = roomID;
     typed->Field_0x04 = behaviorID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b342f0, IClient +0x88: GFCOMPLETESCRIPTBEHAVIORLIST 0x11; +0x20 = roomID.
@@ -319,7 +318,7 @@ void CClientImpl::SendServerGFCompleteScriptBehaviorList(unsigned int clientID, 
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST), &packet) == 0) {
         static_cast<CServerGFCompleteScriptBehaviorListPacket*>(packet)->m_Value = roomID;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -329,7 +328,7 @@ void CClientImpl::SendServerGFUpdateAmbientScript(unsigned int clientID, const u
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT), &packet) == 0) {
         static_cast<CServerGFUpdateAmbientScriptPacket*>(packet)->SetData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -343,7 +342,7 @@ void CClientImpl::SendServerGFDestroyAmbientScript(unsigned int clientID, unsign
         static_cast<CServerGFDestroyAmbientScriptPacket*>(packet);
     typed->Field_0x04 = key;
     typed->Field_0x00 = roomID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b343d0, IClient +0x94: GFCOMPLETEAMBIENTSCRIPTLIST 0x13; +0x20 = roomID.
@@ -351,7 +350,7 @@ void CClientImpl::SendServerGFCompleteAmbientScriptList(unsigned int clientID, u
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST), &packet) == 0) {
         static_cast<CServerGFCompleteAmbientScriptListPacket*>(packet)->m_Value = roomID;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -365,7 +364,7 @@ void CClientImpl::SendServerGFDestroyMissionComputer(unsigned int clientID, unsi
         static_cast<CServerGFDestroyMissionComputerPacket*>(packet);
     typed->Field_0x04 = key;
     typed->Field_0x00 = baseID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b34460, IClient +0x9c: GFUPDATEMISSIONCOMPUTER 0x1d; set helper 06b3d9b0.
@@ -373,7 +372,7 @@ void CClientImpl::SendServerGFUpdateMissionComputer(unsigned int clientID, const
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER), &packet) == 0) {
         static_cast<CServerGFUpdateMissionComputerPacket*>(packet)->SetData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -382,7 +381,7 @@ void CClientImpl::SendServerGFCompleteMissionComputerList(unsigned int clientID,
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST), &packet) == 0) {
         static_cast<CServerGFCompleteMissionComputerListPacket*>(packet)->m_Value = baseID;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -395,7 +394,7 @@ void CClientImpl::SendServerGFDestroyNewsBroadcast(unsigned int clientID, unsign
         static_cast<CServerGFDestroyNewsBroadcastPacket*>(packet);
     typed->Field_0x00 = baseID;
     typed->Field_0x04 = key;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b345d0, IClient +0xb0: GFUPDATENEWSBROADCAST 0x1e; set helper 06b3e200.
@@ -403,7 +402,7 @@ void CClientImpl::SendServerGFUpdateNewsBroadcast(unsigned int clientID, const u
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATENEWSBROADCAST), &packet) == 0) {
         static_cast<CServerGFUpdateNewsBroadcastPacket*>(packet)->SetData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -412,7 +411,7 @@ void CClientImpl::SendServerGFCompleteNewsBroadcastList(unsigned int clientID, u
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST), &packet) == 0) {
         static_cast<CServerGFCompleteNewsBroadcastListPacket*>(packet)->m_Value = baseID;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -466,7 +465,7 @@ void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateI
         Reputation::Vibe::AttitudeTowards(typed->m_Object.vibeGroupID, info.m_VibeOtherGroupID,
             typed->m_Attitude);
     }
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // ===== end SERVER 0x01..0x1f =====
@@ -484,7 +483,7 @@ void CClientImpl::SendServerSetEquipment(unsigned int clientID, const EquipDescV
     RPCServerEquipHandle handle;
     RPCServerEquipHandleFromVector(&equipment, &handle, true);
     static_cast<CServerSetEquipmentPacket*>(packet)->AssignEquipment(handle);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b33f80, IClient +0x64: SETCARGO. Same body as SendServerSetEquipment, also with
@@ -496,7 +495,7 @@ void CClientImpl::SendServerSetCargo(unsigned int clientID, const EquipDescVecto
     RPCServerEquipHandle handle;
     RPCServerEquipHandleFromVector(&cargo, &handle, true);
     static_cast<CServerSetCargoPacket*>(packet)->AssignEquipment(handle);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b34010, IClient +0x68: SETADDITEM 0x2e. Offsets: +0x20 m_ArchID, +0x30 m_ID (zero-extended),
@@ -518,7 +517,7 @@ void CClientImpl::SendServerSetAddItem(unsigned int clientID, int addResult, con
         typed->SetHardpoint(item.m_Hardpoint,
             (unsigned int)std::strlen(item.m_Hardpoint));
     }
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b36700, IClient +0x124: SETMISSIONOBJECTIVESTATE 0x33. +0x20 = [info], +0x24 = byte
@@ -533,7 +532,7 @@ void CClientImpl::SendServerSetMissionObjectiveState(const unsigned int& clientI
     typed->m_MissionID = info.missionID;
     typed->m_ObjectiveIndex = info.objectiveIndex;
     typed->m_State = (unsigned short)info.state;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b36500, IClient +0xf8: REQUESTSPACESCRIPT 0x32. +0x20 = [info], +0x28..+0x30 =
@@ -555,7 +554,7 @@ void CClientImpl::SendServerRequestSpaceScript(unsigned int clientID, const Serv
         typed->m_Mode = 0;
     }
     typed->SetName(info.name, (unsigned int)std::strlen(info.name));
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b36850, IClient +0x11c: REPLACEMISSIONOBJECTIVE 0x34. +0x20 = [info], +0x24 = byte
@@ -573,7 +572,7 @@ void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID
     typed->m_TextSize = RPCGetFlattenedFmtStrSize(info.text);
     typed->m_TextData = static_cast<unsigned char*>(::operator new(typed->m_TextSize, std::nothrow));
     info.text.Flatten(typed->m_TextData, typed->m_TextSize);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b36ae0, IClient +0x120: SETMISSIONOBJECTIVES 0x35. +0x20 = [info], +0x24 = byte
@@ -609,7 +608,7 @@ void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
         entry.text.Flatten(record->data, record->size);
         typed->PushObjective(record);
     }
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b340c0, IClient +0x6c: SETREMOVEITEM. +0x28 = removeResult, +0x20 =
@@ -622,7 +621,7 @@ void CClientImpl::SendServerSetRemoveItem(unsigned int clientID, int removeResul
     typed->Field_0x08 = (unsigned int)removeResult;
     typed->Field_0x00 = itemID;
     typed->Field_0x04 = (unsigned int)count;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b341c0, IClient +0x78: GFUPDATECHAR 0x26; set helper 06b3cdd0. Same body as
@@ -631,7 +630,7 @@ void CClientImpl::SendServerGFUpdateChar(unsigned int clientID, const unsigned c
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATECHAR), &packet) == 0) {
         static_cast<CServerGFUpdateCharPacket*>(packet)->SetData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -641,7 +640,7 @@ void CClientImpl::SendServerGFMissionVendorAcceptance(unsigned int clientID, con
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE), &packet) == 0) {
         static_cast<CServerGFMissionVendorAcceptancePacket*>(packet)->SetData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -657,7 +656,7 @@ void CClientImpl::SendServerExplodeAsteroidMine(unsigned int clientID, const Min
     std::memcpy(&typed->m_Position.x, &info.offset.x, sizeof(typed->m_Position.x));
     std::memcpy(&typed->m_Position.y, &info.offset.y, sizeof(typed->m_Position.y));
     std::memcpy(&typed->m_Position.z, &info.offset.z, sizeof(typed->m_Position.z));
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b36370, IClient +0xe8: SYSTEM_SWITCH_IN 0x22. Retail stages position/orientation in
@@ -671,7 +670,7 @@ void CClientImpl::SendServerSystemSwitchIn(unsigned int clientID, const PayloadS
     typed->m_JumpObjTypeBits = info.jumpObjTypeBits;
     std::memcpy(&typed->m_Position, &info.position, sizeof(typed->m_Position));
     std::memcpy(&typed->m_Orientation, &info.orientation, sizeof(typed->m_Orientation));
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b346b0, IClient +0x100: ITEMTRACTORED 0x38.
@@ -684,7 +683,7 @@ void CClientImpl::SendServerItemTractored(unsigned int clientID, const PayloadSe
     typed->m_ShipID = info.shipID;
     typed->m_TractorEquipID = info.tractorEquipID;
     typed->m_UnitsTaken = info.unitsTaken;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b37aa0, IClient +0x150: REPAIROBJECT 0x3c; native store order +0x24 = word [info+4],
@@ -697,7 +696,7 @@ void CClientImpl::SendServerRepairObject(unsigned int clientID, const ServerRepa
     typed->m_EquipID = info.equipID;
     typed->m_ObjectID = info.objectID;
     typed->m_Points = (int)info.points;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b36320, IClient +0xe4: SYSTEM_SWITCH_OUT.
@@ -708,7 +707,7 @@ void CClientImpl::SendServerSystemSwitchOut(unsigned int clientID, const ServerS
     CServerSystemSwitchOutPacket* typed = static_cast<CServerSystemSwitchOutPacket*>(packet);
     typed->Field_0x00 = info.shipID;
     typed->Field_0x04 = info.gateID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b35bf0, IClient +0xf4: REQUESTCREATESHIPRESP. +0x24 = shipID, then the
@@ -721,7 +720,7 @@ void CClientImpl::SendServerRequestCreateShipResp(unsigned int clientID, bool su
         static_cast<CServerRequestCreateShipRespPacket*>(packet);
     typed->m_ShipID = shipID;
     typed->m_Success = (unsigned char)success;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b34a30, IClient +0x10c: ADJUSTATTITUDE; the float moves through the x87 stack.
@@ -732,7 +731,7 @@ void CClientImpl::SendServerAdjustAttitude(unsigned int clientID, const PayloadS
     CServerAdjustAttitudePacket* typed = static_cast<CServerAdjustAttitudePacket*>(packet);
     typed->m_VibeHandle = info.vibeHandle;
     typed->m_Attitude = info.attitude;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b361f0, IClient +0xc8: CREATEGUIDED 0x37. Integer copies (no x87), in retail order.
@@ -756,7 +755,7 @@ void CClientImpl::SendServerCreateGuided(const unsigned int& clientID, const Ser
     std::memcpy(&typed->m_Orientation.x, &info.orientation.x, sizeof(typed->m_Orientation.x));
     std::memcpy(&typed->m_Orientation.y, &info.orientation.y, sizeof(typed->m_Orientation.y));
     std::memcpy(&typed->m_Orientation.z, &info.orientation.z, sizeof(typed->m_Orientation.z));
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b35d30, IClient +0xcc: CREATECOUNTER 0x2d. Integer copies in retail order. Client id by
@@ -784,7 +783,7 @@ void CClientImpl::SendServerCreateCounter(const unsigned int& clientID, const Se
     std::memcpy(&typed->m_AngularVelocity.x, &info.angularVelocity.x, sizeof(typed->m_AngularVelocity.x));
     std::memcpy(&typed->m_AngularVelocity.y, &info.angularVelocity.y, sizeof(typed->m_AngularVelocity.y));
     std::memcpy(&typed->m_AngularVelocity.z, &info.angularVelocity.z, sizeof(typed->m_AngularVelocity.z));
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b36cd0, IClient +0x134: SETCASH. Client id by reference.
@@ -792,7 +791,7 @@ void CClientImpl::SendServerSetCash(const unsigned int& clientID, int cash) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETCASH), &packet) == 0) {
         static_cast<CServerSetCashPacket*>(packet)->m_Value = (unsigned int)cash;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -801,7 +800,7 @@ void CClientImpl::SendServerSetNumKills(const unsigned int& clientID, int numKil
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETNUMKILLS), &packet) == 0) {
         static_cast<CServerSetNumKillsPacket*>(packet)->m_Value = (unsigned int)numKills;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -812,7 +811,7 @@ void CClientImpl::SendServerSetMissionSuccesses(const unsigned int& clientID, in
         return;
     static_cast<CServerSetMissionSuccessesPacket*>(packet)->m_Value =
         (unsigned int)numSuccesses;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b35ef0, IClient +0x1b4: SCANNOTIFY. +0x20 = scannerID, +0x24 = goodID.
@@ -823,7 +822,7 @@ void CClientImpl::SendServerScanNotify(unsigned int clientID, unsigned int scann
     CServerScanNotifyPacket* typed = static_cast<CServerScanNotifyPacket*>(packet);
     typed->Field_0x00 = scannerID;
     typed->Field_0x04 = goodID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b365a0, IClient +0xc0: CREATELOOT 0x28. +0x20 = [info], +0x24 = byte [info+4]; per item
@@ -860,7 +859,7 @@ void CClientImpl::SendServerCreateLoot(unsigned int clientID, const ServerCreate
         record.temporary = desc->m_Temporary;
         typed->AddLoot(record);
     }
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b35c40, IClient +0xc4: CREATEMINE 0x2c. Integer moves: +0x20..+0x28 = info +0x00..+0x08,
@@ -880,7 +879,7 @@ void CClientImpl::SendServerCreateMine(unsigned int clientID, const ServerCreate
     std::memcpy(&typed->m_Velocity, &info.velocity, sizeof(typed->m_Velocity));
     std::memcpy(&typed->m_AngularVelocity, &info.angularVelocity, sizeof(typed->m_AngularVelocity));
     typed->m_OwnerPlayer = info.ownerPlayer;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b34830, IClient +0x108: SETREPUTATION 0x29. m_Target = [info], m_Affiliation = [info+8];
@@ -912,7 +911,7 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
     }
     RPCServerRelationListAppendCopy(typed->m_Relations, local);
     std::memcpy(&typed->m_Attitude, &info.attitude, sizeof(typed->m_Attitude));
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
     for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it) {
         if (*it != nullptr) ::operator delete(*it);
     }
@@ -936,7 +935,7 @@ void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const Server
         local.push_back(copy);
     }
     RPCServerRelationListAppendCopy(typed->m_Relations, local);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
     for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it) {
         if (*it != nullptr) ::operator delete(*it);
     }
@@ -956,7 +955,7 @@ void CClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& clientID
     RPCServerEquipHandle handle;
     RPCServerEquipHandleFromVector(&cargo, &handle, false);
     typed->AssignEquipment(handle);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // ===== end SERVER 0x20..0x3f =====
@@ -969,7 +968,7 @@ void CClientImpl::SendServerSetHullStatus(unsigned int clientID, float hullStatu
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETHULLSTATUS), &packet) == 0) {
         static_cast<CSetHullStatusPacket*>(packet)->m_Value = hullStatus;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -980,7 +979,7 @@ void CClientImpl::SendServerGFMissionVendorWhyEmpty(unsigned int clientID, unsig
         return;
     static_cast<CServerGFMissionVendorWhyEmptyPacket*>(packet)->m_Value =
         (unsigned char)reason;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b362c0, 0x4a SETGUIDEDTARGET, by value: guidedID, targetID, low word of the third.
@@ -993,7 +992,7 @@ void CClientImpl::SendServerSetGuidedTarget(unsigned int clientID, unsigned int 
     typed->m_GuidedID = guidedID;
     typed->m_TargetID = targetID;
     typed->m_TargetSubObjID = targetSubObjID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b34710, 0x51 USE_ITEM, by value.
@@ -1005,7 +1004,7 @@ void CClientImpl::SendServerUseItem(unsigned int clientID, const PayloadServerUs
     typed->m_ObjectID = info.objectID;
     typed->m_EquipID = info.equipID;
     typed->m_Count = info.count;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b34bc0, 0x56 SENDNNMESSAGE, by value.
@@ -1013,7 +1012,7 @@ void CClientImpl::SendServerSendNNMessage(unsigned int clientID, unsigned int me
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SENDNNMESSAGE), &packet) == 0) {
         static_cast<CServerSendNNMessagePacket*>(packet)->m_Value = messageID;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -1028,7 +1027,7 @@ void CClientImpl::SendServerSetMissionMessage(const unsigned int& clientID, cons
     typed->m_TextData = static_cast<unsigned char*>(::operator new(typed->m_TextSize, std::nothrow));
     message.text.Flatten(typed->m_TextData, typed->m_TextSize);
     typed->m_Type = message.type;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b36760, 0x5b MISSIONSAVEA, by value.
@@ -1036,7 +1035,7 @@ void CClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long mi
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISSIONSAVEA), &packet) == 0) {
         static_cast<CServerMissionSaveAPacket*>(packet)->m_Value = missionID;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -1048,7 +1047,7 @@ void CClientImpl::SendServerMarkObj(const unsigned int& clientID, unsigned int o
     CServerMarkObjPacket* typed = static_cast<CServerMarkObjPacket*>(packet);
     typed->m_ObjectID = objectID;
     typed->m_MarkType = (unsigned char)markType;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b367f0, 0x47 CFGINTERFACENOTIFICATION, BY REF: two dwords and the raw byte of info.
@@ -1062,7 +1061,7 @@ void CClientImpl::SendServerCfgInterfaceNotification(const unsigned int& clientI
     typed->m_NotifType = info.notifType;
     typed->m_Param = info.param;
     typed->m_Enable = info.enable;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b36d90, 0x40 SETMISSIONFAILURES, BY REF.
@@ -1072,7 +1071,7 @@ void CClientImpl::SendServerSetMissionFailures(const unsigned int& clientID, int
         return;
     static_cast<CServerSetMissionFailuresPacket*>(packet)->m_Value =
         (unsigned int)numFailures;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b364a0, 0x44 REQUEST_RETURNED, BY REF: shipID and the low bytes of the last three.
@@ -1086,7 +1085,7 @@ void CClientImpl::SendServerRequestReturned(const unsigned int& clientID, unsign
     typed->m_RequestType = (unsigned char)requestType;
     typed->m_Response = (unsigned char)response;
     typed->m_DockPort = (unsigned char)extra;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b37bb0, 0x55 OBJECTCARGOUPDATE, BY REF: objectID, then EquipDesc word +0x02, dword +0x04,
@@ -1103,7 +1102,7 @@ void CClientImpl::SendServerObjectCargoUpdate(const unsigned int& clientID, unsi
     typed->m_Count = (unsigned short)item.m_Count;
     typed->m_Status = item.m_Health;
     typed->m_Mission = *reinterpret_cast<const unsigned char*>(&item.m_Mission);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b37c30, 0x41 BURNFUSE, BY REF: every field an integer move (the two floats included).
@@ -1119,7 +1118,7 @@ void CClientImpl::SendServerBurnFuse(const unsigned int& clientID, const ServerB
     std::memcpy(&typed->m_AtT, &info.atT, sizeof(typed->m_AtT));
     std::memcpy(&typed->m_Lifetime, &info.lifetime, sizeof(typed->m_Lifetime));
     typed->m_Lit = info.lit;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b36950, 0x4b SET_CAMERA, BY REF: the nine dwords of info by integer moves.
@@ -1137,14 +1136,14 @@ void CClientImpl::SendServerSetCamera(const unsigned int& clientID, const Payloa
     std::memcpy(&typed->m_Orientation.z, &info.orient.z, sizeof(typed->m_Orientation.z));
     std::memcpy(&typed->m_Fov, &info.fov, sizeof(typed->m_Fov));
     std::memcpy(&typed->m_Aspect, &info.aspect, sizeof(typed->m_Aspect));
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b369e0, 0x4c REVERT_CAMERA, BY REF: header only.
 void CClientImpl::SendServerRevertCamera(const unsigned int& clientID) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REVERT_CAMERA), &packet) == 0) {
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -1153,7 +1152,7 @@ void CClientImpl::SendServerSetStoryCue(const unsigned int& clientID, const unsi
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SET_STORY_CUE), &packet) == 0) {
         static_cast<CServerSetStoryCuePacket*>(packet)->m_Value = cueID;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -1167,7 +1166,7 @@ void CClientImpl::SendServerFormationUpdate(unsigned int clientID, unsigned int 
     std::memcpy(&typed->m_Offset.x, &offset.x, sizeof(typed->m_Offset.x));
     std::memcpy(&typed->m_Offset.y, &offset.y, sizeof(typed->m_Offset.y));
     std::memcpy(&typed->m_Offset.z, &offset.z, sizeof(typed->m_Offset.z));
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b38120, 0x57 SET_MUSIC, by value; fade moves through x87.
@@ -1184,14 +1183,14 @@ void CClientImpl::SendServerSetMusic(unsigned int clientID, unsigned int spaceMu
     typed->m_OverrideMusic = overrideMusic;
     typed->m_NoLoop = (unsigned char)flag;
     typed->m_Fade = fade;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b381a0, 0x58 CANCEL_MUSIC, by value: header only.
 void CClientImpl::SendServerCancelMusic(unsigned int clientID) {
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CANCEL_MUSIC), &packet) == 0) {
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -1200,7 +1199,7 @@ void CClientImpl::SendServerPlaySoundEffect(unsigned int clientID, unsigned int 
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_PLAY_SOUND_EFFECT), &packet) == 0) {
         static_cast<CServerPlaySoundEffectPacket*>(packet)->m_Value = soundID;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -1216,7 +1215,7 @@ void CClientImpl::SendServerLoadHint(const unsigned int& clientID, CBaseHint* hi
     typed->SetData(serialized, serializedSize);
     typed->m_Kind = hint->m_Kind;
     hint->CleanUp(serialized);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b35f40, 0x4e SETDIRECTIVE, BY REF: copied field by field (padding bytes not copied).
@@ -1224,7 +1223,7 @@ void CClientImpl::SendServerSetDirective(const unsigned int& clientID, const Pay
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETDIRECTIVE), &packet) == 0) {
         static_cast<CServerSetDirectivePacket*>(packet)->SetDirective(info);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -1238,7 +1237,7 @@ void CClientImpl::SendServerPlayerListAdd(unsigned int clientID, const wchar_t* 
     typed->m_Kind = PLAYER_LIST_KIND_ENTRY;
     typed->m_AlreadyPresent = (unsigned char)alreadyPresent;
     typed->SetEntry(name, playerID);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b38020, 0x52 PLAYERLIST m_Kind 2, by value.
@@ -1249,7 +1248,7 @@ void CClientImpl::SendServerPlayerListRemove(unsigned int clientID, unsigned int
     CServerPlayerListPacket* typed = static_cast<CServerPlayerListPacket*>(packet);
     typed->m_Kind = PLAYER_LIST_KIND_DROP;
     typed->SetEntry(nullptr, playerID);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b38070, 0x52 PLAYERLIST m_Kind 0, by value.
@@ -1260,7 +1259,7 @@ void CClientImpl::SendServerPlayerListClear(unsigned int clientID) {
     CServerPlayerListPacket* typed = static_cast<CServerPlayerListPacket*>(packet);
     typed->m_Kind = PLAYER_LIST_KIND_CLEAR;
     typed->SetEntry(nullptr, 0);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b33eb0, 0x48 SETCOLLISIONGROUPS, by value; list assignment 06b3a360.
@@ -1268,7 +1267,7 @@ void CClientImpl::SendServerSetCollisionGroups(unsigned int clientID, const std:
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETCOLLISIONGROUPS), &packet) == 0) {
         static_cast<CServerSetCollisionGroupsPacket*>(packet)->SetGroups(groups);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -1333,7 +1332,7 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     typed->m_PermutationIDs = permutationIDs;
     typed->m_Duration = duration;
     typed->m_ReceiverIsOwnShip = (unsigned char)receiverIsOwnShip;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // The eight MISCOBJUPDATE senders (0x54), all by value, through the setters RC 06b45830..06b45a60.
@@ -1345,7 +1344,7 @@ void CClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int clientID, unsi
     CServerMiscObjUpdatePacket* typed = static_cast<CServerMiscObjUpdatePacket*>(packet);
     typed->SetObjectID(objectID);
     typed->SetGroupID(groupID);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b37d50: +0x38 = missionID, +0x3c = missionSetBy (0x02).
@@ -1353,7 +1352,7 @@ void CClientImpl::SendServerMiscObjUpdateMission(unsigned int clientID, unsigned
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), &packet) == 0) {
         static_cast<CServerMiscObjUpdatePacket*>(packet)->SetMission(missionID, missionSetBy);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -1362,7 +1361,7 @@ void CClientImpl::SendServerMiscObjUpdateMotd(unsigned int clientID, const std::
     CDAPacket* packet = nullptr;
     if (m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), &packet) == 0) {
         static_cast<CServerMiscObjUpdatePacket*>(packet)->SetText(motd);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -1375,7 +1374,7 @@ void CClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int clientID, unsi
     CServerMiscObjUpdatePacket* typed = static_cast<CServerMiscObjUpdatePacket*>(packet);
     typed->SetObjectID(objectID);
     typed->SetAffiliation(affiliation);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b37da0: +0x24 (0x04) = playerID, the low word of rank into +0x2c (0x40).
@@ -1386,7 +1385,7 @@ void CClientImpl::SendServerMiscObjUpdateRank(unsigned int clientID, unsigned in
     CServerMiscObjUpdatePacket* typed = static_cast<CServerMiscObjUpdatePacket*>(packet);
     typed->SetPlayerID(playerID);
     typed->SetRank((unsigned short)rank);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b37e50: +0x24 (0x04) = playerID, +0x34 (0x01) = groupID.
@@ -1397,7 +1396,7 @@ void CClientImpl::SendServerMiscObjUpdatePlayerGroup(unsigned int clientID, unsi
     CServerMiscObjUpdatePacket* typed = static_cast<CServerMiscObjUpdatePacket*>(packet);
     typed->SetPlayerID(playerID);
     typed->SetGroupID(groupID);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b37ea0: +0x24 (0x04) = playerID, +0x30 (0x80) = systemID.
@@ -1408,7 +1407,7 @@ void CClientImpl::SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned 
     CServerMiscObjUpdatePacket* typed = static_cast<CServerMiscObjUpdatePacket*>(packet);
     typed->SetPlayerID(playerID);
     typed->SetSystemID(systemID);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b37df0: every element of memberIDs, first to last (the end re-read each pass), through
@@ -1421,7 +1420,7 @@ void CClientImpl::SendServerMiscObjUpdateFormation(unsigned int clientID, const 
     for (std::vector<unsigned int>::const_iterator it = memberIDs.begin(); it != memberIDs.end(); ++it) {
         typed->AddID(*it);
     }
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // RC 06b34c50, 0x42 CREATESOLAR, by value. Block fill 06b382f0, +0x9c = info+0xad, +0x9d =
@@ -1450,7 +1449,7 @@ void CClientImpl::SendServerCreateSolar(unsigned int clientID, const CSolarCreat
         typed->m_NameB = static_cast<unsigned char*>(::operator new(typed->m_NameBSize, std::nothrow));
         nameB.Flatten(typed->m_NameB, typed->m_NameBSize);
     }
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 // ===== end SERVER 0x40..0x5b =====

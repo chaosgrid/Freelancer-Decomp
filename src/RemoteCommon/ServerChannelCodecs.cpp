@@ -1,7 +1,6 @@
-// The server packets' part of the wire codec: the registration table of the server packet
-// types and the helpers the id ranges share (the 127-scale quantizer, the hardpoint dictionary,
-// the create-object block of CREATESHIP and CREATESOLAR). Compiled into both RemoteClient.dll
-// and RemoteServer.dll. Declared in ServerChannelCodecs.h.
+// The server packets' part of the wire codec: the helpers the id ranges share (the 127-scale
+// quantizer, the hardpoint dictionary, the create-object block of CREATESHIP and CREATESOLAR).
+// Compiled into both RemoteClient.dll and RemoteServer.dll. Declared in ServerChannelCodecs.h.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
@@ -124,7 +123,7 @@ RPCServerCreateObjectFields::RPCServerCreateObjectFields()
 
 // 06c08ac0, one record; the node's record is used untested.
 static bool RPCServerEncodeCreateObjectEquip(RPCWireStream& stream,
-    const RPCServerEquipRecord* record) {
+    const RPCEquipWireRecord* record) {
     unsigned char flags = 0;
     if (record->equipped != 0) flags = EQUIP_RECORD_EQUIPPED;
     if (record->mission != 0) flags |= EQUIP_RECORD_MISSION;
@@ -210,14 +209,14 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
         if (!stream.Put(&fields.loadoutID, 4)) return PACKET_ENCODE_OVERFLOW;
     }
     // A null equipment list ships a zero word.
-    const std::list<RPCServerEquipRecord*>* records = fields.equipment.m_Records;
+    const std::list<RPCEquipWireRecord*>* records = fields.equipment.m_Records;
     if (records == nullptr) {
         const unsigned short none = 0;
         if (!stream.Put(&none, 2)) return PACKET_ENCODE_OVERFLOW;
     } else {
         const unsigned short count = (unsigned short)(records->size() & 0xffff);
         if (!stream.Put(&count, 2)) return PACKET_ENCODE_OVERFLOW;
-        for (std::list<RPCServerEquipRecord*>::const_iterator it = records->begin();
+        for (std::list<RPCEquipWireRecord*>::const_iterator it = records->begin();
              it != records->end(); ++it) {
             if (!RPCServerEncodeCreateObjectEquip(stream, *it)) return PACKET_ENCODE_OVERFLOW;
         }
@@ -250,7 +249,7 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
 // 06c09341, one record into the zeroed 0x18 block. Returns 0, the stream error, or (RC) 5
 // when the hardpoint text allocation fails.
 static unsigned int RPCServerDecodeCreateObjectEquip(CDAPacket& packet,
-    RPCWireStream& stream, RPCServerEquipRecord* record) {
+    RPCWireStream& stream, RPCEquipWireRecord* record) {
     unsigned char flags = 0;
     if (!stream.Get(&flags, 1)) return packet.m_MarshalError;
     record->mission = (unsigned char)((flags >> 1) & 1);
@@ -391,8 +390,8 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     unsigned int equipIndex = 0;
     for (; (unsigned short)equipIndex < equipCount; ++equipIndex) {
         // A null record skips every read.
-        RPCServerEquipRecord* record = static_cast<RPCServerEquipRecord*>(
-            ::operator new(sizeof(RPCServerEquipRecord), std::nothrow));
+        RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
+            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
         if (record == nullptr) continue;
         record->archID = 0;
         record->count = 0;
@@ -540,11 +539,11 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     std::memcpy(&info->m_Orientation, &fields->orientation, sizeof(info->m_Orientation));
     // Per record (used untested) a default EquipDesc is appended and filled through Common's
     // setters in this order.
-    const std::list<RPCServerEquipRecord*>* records = fields->equipment.m_Records;
+    const std::list<RPCEquipWireRecord*>* records = fields->equipment.m_Records;
     if (records != nullptr) {
-        for (std::list<RPCServerEquipRecord*>::const_iterator it = records->begin();
+        for (std::list<RPCEquipWireRecord*>::const_iterator it = records->begin();
              it != records->end(); ++it) {
-            const RPCServerEquipRecord* record = *it;
+            const RPCEquipWireRecord* record = *it;
             const EquipDesc blank;
             RPCServerEquipDescVectorInsertEnd(&info->m_Equipment, blank);
             EquipDesc* slot = info->m_Equipment.m_End - 1;
@@ -566,150 +565,3 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->m_Damage = fields->damage;
 }
 // ===== end shared SERVER helpers =====
-
-// RC 06b49675 / RS 06be4135: the same table in both images. Native registration order;
-// every RegisterType result is ignored.
-int RPCRegisterServerPackets(CPacketFactory* packetFactory) {
-    if (packetFactory == nullptr) {
-        return 4;
-    }
-    packetFactory->RegisterType(FLPACKET_SERVER_CONNECTRESPONSE, "FLPACKET_SERVER_CONNECTRESPONSE", &CConnectResponsePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_LOGINRESPONSE, "FLPACKET_SERVER_LOGINRESPONSE", &CLoginResponsePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_DAMAGEOBJECT, "FLPACKET_SERVER_DAMAGEOBJECT",
-        &CDAPDamageSpaceObj::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_DESTROYOBJECT, "FLPACKET_SERVER_DESTROYOBJECT",
-        &CServerDestroyObjectPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATESHIP, "FLPACKET_SERVER_CREATESHIP", &CServerCreateShipPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_REQUEST_RETURNED, "FLPACKET_SERVER_REQUEST_RETURNED",
-        &CServerRequestReturnedPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_CHARACTERINFO, "FLPACKET_SERVER_CHARACTERINFO",
-        &CDAPCharacterInfo::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_LAUNCH, "FLPACKET_SERVER_LAUNCH", &CServerLaunchPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_CHARSELECTVERIFIED, "FLPACKET_SERVER_CHARSELECTVERIFIED",
-        &CServerCharSelectVerifiedPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_ACTIVATEOBJECT, "FLPACKET_SERVER_ACTIVATEOBJECT",
-        &CServerActivateObjectPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_LAND, "FLPACKET_SERVER_LAND", &CServerLandPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, "FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST",
-        &CServerGFCompleteNewsBroadcastListPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, "FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST",
-        &CServerGFCompleteMissionComputerListPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFCOMPLETECHARLIST, "FLPACKET_SERVER_GFCOMPLETECHARLIST",
-        &CServerGFCompleteCharListPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, "FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST",
-        &CServerGFCompleteScriptBehaviorListPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, "FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST",
-        &CServerGFCompleteAmbientScriptListPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SYSTEM_SWITCH_OUT, "FLPACKET_SERVER_SYSTEM_SWITCH_OUT",
-        &CServerSystemSwitchOutPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SYSTEM_SWITCH_IN, "FLPACKET_SERVER_SYSTEM_SWITCH_IN",
-        &CServerSystemSwitchInPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETSHIPARCH, "FLPACKET_SERVER_SETSHIPARCH", &CSetShipArchPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETEQUIPMENT, "FLPACKET_SERVER_SETEQUIPMENT",
-        &CServerSetEquipmentPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETCARGO, "FLPACKET_SERVER_SETCARGO", &CServerSetCargoPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_REQUESTCREATESHIPRESP, "FLPACKET_SERVER_REQUESTCREATESHIPRESP",
-        &CServerRequestCreateShipRespPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETSTARTROOM, "FLPACKET_SERVER_SETSTARTROOM",
-        &CServerSetStartRoomPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFDESTROYCHARACTER, "FLPACKET_SERVER_GFDESTROYCHARACTER",
-        &CServerGFDestroyCharacterPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST, "FLPACKET_SERVER_GFDESTROYNEWSBROADCAST",
-        &CServerGFDestroyNewsBroadcastPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER, "FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER",
-        &CServerGFDestroyMissionComputerPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR, "FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR",
-        &CServerGFDestroyScriptBehaviorPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT, "FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT",
-        &CServerGFDestroyAmbientScriptPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFSCRIPTBEHAVIOR, "FLPACKET_SERVER_GFSCRIPTBEHAVIOR",
-        &CServerGFScriptBehaviorPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT, "FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT",
-        &CServerGFUpdateAmbientScriptPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_MISSIONSAVEA, "FLPACKET_SERVER_MISSIONSAVEA",
-        &CServerMissionSaveAPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER, "FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER",
-        &CServerGFUpdateMissionComputerPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFUPDATENEWSBROADCAST, "FLPACKET_SERVER_GFUPDATENEWSBROADCAST",
-        &CServerGFUpdateNewsBroadcastPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE, "FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE",
-        &CServerGFMissionVendorAcceptancePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY, "FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY",
-        &CServerGFMissionVendorWhyEmptyPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_GFUPDATECHAR, "FLPACKET_SERVER_GFUPDATECHAR",
-        &CServerGFUpdateCharPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATELOOT, "FLPACKET_SERVER_CREATELOOT", &CServerCreateLootPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETREPUTATION, "FLPACKET_SERVER_SETREPUTATION",
-        &CServerSetReputationPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_ADJUSTATTITUDE, "FLPACKET_SERVER_ADJUSTATTITUDE",
-        &CServerAdjustAttitudePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETGROUPFEELINGS, "FLPACKET_SERVER_SETGROUPFEELINGS",
-        &CServerSetGroupFeelingsPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATEMINE, "FLPACKET_SERVER_CREATEMINE", &CServerCreateMinePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATECOUNTER, "FLPACKET_SERVER_CREATECOUNTER",
-        &CServerCreateCounterPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_EXPLODEASTEROIDMINE, "FLPACKET_SERVER_EXPLODEASTEROIDMINE",
-        &CServerExplodeAsteroidMinePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_LOADHINT, "FLPACKET_SERVER_LOADHINT", &CServerLoadHintPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETDIRECTIVE, "FLPACKET_SERVER_SETDIRECTIVE",
-        &CServerSetDirectivePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATEGUIDED, "FLPACKET_SERVER_CREATEGUIDED",
-        &CServerCreateGuidedPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_ITEMTRACTORED, "FLPACKET_SERVER_ITEMTRACTORED",
-        &CServerItemTractoredPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETREMOVEITEM, "FLPACKET_SERVER_SETREMOVEITEM",
-        &CServerSetRemoveItemPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETADDITEM, "FLPACKET_SERVER_SETADDITEM", &CServerSetAddItemPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETCASH, "FLPACKET_SERVER_SETCASH", &CServerSetCashPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_REQUESTSPACESCRIPT, "FLPACKET_SERVER_REQUESTSPACESCRIPT",
-        &CServerRequestSpaceScriptPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE, "FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE",
-        &CServerSetMissionObjectiveStatePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_CFGINTERFACENOTIFICATION, "FLPACKET_SERVER_CFGINTERFACENOTIFICATION",
-        &CServerCfgInterfaceNotificationPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_MARKOBJ, "FLPACKET_SERVER_MARKOBJ", &CServerMarkObjPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETMISSIONOBJECTIVES, "FLPACKET_SERVER_SETMISSIONOBJECTIVES",
-        &CServerSetMissionObjectivesPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE, "FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE",
-        &CServerReplaceMissionObjectivePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SET_STORY_CUE, "FLPACKET_SERVER_SET_STORY_CUE",
-        &CServerSetStoryCuePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SET_CAMERA, "FLPACKET_SERVER_SET_CAMERA", &CServerSetCameraPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_REVERT_CAMERA, "FLPACKET_SERVER_REVERT_CAMERA",
-        &CServerRevertCameraPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SET_MISSION_MESSAGE, "FLPACKET_SERVER_SET_MISSION_MESSAGE",
-        &CServerSetMissionMessagePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_REPAIROBJECT, "FLPACKET_SERVER_REPAIROBJECT",
-        &CServerRepairObjectPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETNUMKILLS, "FLPACKET_SERVER_SETNUMKILLS", &CServerSetNumKillsPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETMISSIONSUCCESSES, "FLPACKET_SERVER_SETMISSIONSUCCESSES",
-        &CServerSetMissionSuccessesPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETMISSIONFAILURES, "FLPACKET_SERVER_SETMISSIONFAILURES",
-        &CServerSetMissionFailuresPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_BURNFUSE, "FLPACKET_SERVER_BURNFUSE", &CServerBurnFusePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_CREATESOLAR, "FLPACKET_SERVER_CREATESOLAR", &CServerCreateSolarPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETCOLLISIONGROUPS, "FLPACKET_SERVER_SETCOLLISIONGROUPS",
-        &CServerSetCollisionGroupsPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETHULLSTATUS, "FLPACKET_SERVER_SETHULLSTATUS", &CSetHullStatusPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SETGUIDEDTARGET, "FLPACKET_SERVER_SETGUIDEDTARGET",
-        &CServerSetGuidedTargetPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SENDCOMM, "FLPACKET_SERVER_SENDCOMM", &CServerSendCommPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_USE_ITEM, "FLPACKET_SERVER_USE_ITEM", &CServerUseItemPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SCANNOTIFY, "FLPACKET_SERVER_SCANNOTIFY", &CServerScanNotifyPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_PLAYERLIST, "FLPACKET_SERVER_PLAYERLIST", &CServerPlayerListPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE, "FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE",
-        &CServerRemoteObjectCargoUpdatePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_MISCOBJUPDATE, "FLPACKET_SERVER_MISCOBJUPDATE",
-        &CServerMiscObjUpdatePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_FORMATION_UPDATE, "FLPACKET_SERVER_FORMATION_UPDATE",
-        &CServerFormationUpdatePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_OBJECTCARGOUPDATE, "FLPACKET_SERVER_OBJECTCARGOUPDATE",
-        &CServerObjectCargoUpdatePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SENDNNMESSAGE, "FLPACKET_SERVER_SENDNNMESSAGE",
-        &CServerSendNNMessagePacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_SET_MUSIC, "FLPACKET_SERVER_SET_MUSIC", &CServerSetMusicPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_CANCEL_MUSIC, "FLPACKET_SERVER_CANCEL_MUSIC", &CServerCancelMusicPacket::Factory);
-    packetFactory->RegisterType(FLPACKET_SERVER_PLAY_SOUND_EFFECT, "FLPACKET_SERVER_PLAY_SOUND_EFFECT",
-        &CServerPlaySoundEffectPacket::Factory);
-    return 0;
-}

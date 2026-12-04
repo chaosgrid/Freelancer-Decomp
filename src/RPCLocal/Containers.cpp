@@ -216,7 +216,7 @@ void RPCEquipWireHandle::Copy(const RPCEquipWireHandle* source) {
         RPCContainerInitRecord(to);
         to->hardpointSize = from->hardpointSize;
         to->archID = from->archID;
-        to->status = from->status;
+        to->health = from->health;
         to->count = from->count;
         to->id = from->id;
         to->equipped = from->equipped;
@@ -283,7 +283,7 @@ void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
         }
         record->archID = item->m_ArchID;
         record->count = item->m_Count;
-        record->status = item->m_Health;
+        record->health = item->m_Health;
         record->id = item->m_ID;
         record->equipped = item->m_Equipped;
 
@@ -346,7 +346,7 @@ __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
         ++dest->m_End;
         slot->SetArchID(record->archID);
         slot->SetCount(record->count);
-        slot->SetStatus(record->status);
+        slot->SetStatus(record->health);
         slot->SetID(record->id);
         slot->SetEquipped(record->equipped);
         // Interning is not cosmetic: set_hardpoint just stores the pointer, and the RECORD's
@@ -383,7 +383,7 @@ __declspec(dllexport) void RPCEquipListFromHandle(EquipDescList& dest, const RPC
         EquipDesc desc;
         desc.SetArchID(record->archID);
         desc.SetCount(record->count);
-        desc.SetStatus(record->status);
+        desc.SetStatus(record->health);
         desc.SetID(record->id);
         desc.SetEquipped(record->equipped);
         // A zero length is the internal case. Interning is not cosmetic: set_hardpoint only
@@ -422,7 +422,7 @@ void RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& sou
         }
         record->archID = it->m_ArchID;
         record->count = it->m_Count;
-        record->status = it->m_Health;
+        record->health = it->m_Health;
         record->id = it->m_ID;
         record->equipped = it->m_Equipped;
 
@@ -648,7 +648,7 @@ __declspec(dllexport) void RPCCollisionGroupListFromWire(std::list<CollisionGrou
 }
 
 // 06d8c8e2, inlined in FUN_06d8c830: one 0x18 wire record per EquipDesc, with NO m_Equipped
-// filter (this is not FUN_06d8c750's cargo path). status goes through x87; the same field map
+// filter (this is not FUN_06d8c750's cargo path). health goes through x87; the same field map
 // and is_internal() gate as RPCEquipHandleFromList.
 static void RPCEquipHandleFromEquipDescVector(RPCEquipWireHandle* handle,
                                               const EquipDescVector& source) {
@@ -662,7 +662,7 @@ static void RPCEquipHandleFromEquipDescVector(RPCEquipWireHandle* handle,
         }
         record->archID = item->m_ArchID;
         record->count = item->m_Count;
-        record->status = item->m_Health;
+        record->health = item->m_Health;
         record->id = item->m_ID;
         record->equipped = item->m_Equipped;
         // The size is stored before the allocation it sizes.
@@ -716,7 +716,7 @@ static void RPCEquipDescVectorAppendFromHandle(EquipDescVector& dest,
         slot.SetCount(record->count);
         slot.SetID(record->id);
         slot.SetEquipped(record->equipped);
-        slot.SetStatus(record->status);
+        slot.SetStatus(record->health);
         if (record->hardpointSize != 0) {
             CacheString hardpoint;
             hardpoint.m_Value = StringAlloc(record->hardpoint, false);
@@ -1001,7 +1001,7 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
         }
         record->archID = it->m_ArchID;
         record->count = it->m_Count;
-        record->status = it->m_Health;
+        record->health = it->m_Health;
         record->id = it->m_ID;
         record->equipped = it->m_Equipped;
         // EquipDesc+0x18 (bMission) -> record +0x0f (06d89d72); the receiver puts it straight
@@ -1066,7 +1066,7 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
             item.SetCount(record->count);
             item.SetID(record->id);
             item.SetEquipped(record->equipped);
-            item.SetStatus(record->status);
+            item.SetStatus(record->health);
             item.m_Mission = (record->mission != 0);        // a direct store at +0x18
             // Unlike the other two equipment receivers this one has NO conditional and no
             // make_internal branch -- it interns and stores whatever the record holds.

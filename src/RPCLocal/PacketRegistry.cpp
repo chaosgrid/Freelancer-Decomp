@@ -30,7 +30,7 @@
 //
 // FACTORIES. All 162 have the same body (e.g. FUN_06d9af70): clear *outPacket, operator new,
 // return 5 on failure, construct, store, return 0 -- __cdecl, one argument, no null test
-// on it. RPCPacketFactory<T> below is that body.
+// on it. RPCPacketFactory<T> (RPC/Packet.h) is that body.
 //
 // CONSTRUCTORS store exactly what the retail ctor stores and nothing else: retail's
 // operator new does not zero, so neither does the port. The CDAPacket stores (+0x04 = 1,

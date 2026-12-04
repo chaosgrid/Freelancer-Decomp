@@ -90,7 +90,7 @@ inline bool RPCPayloadWrite(T& wire, const T& value) {
 // base its classes share); the table holds it through these, which supply the generic
 // RPCMarshalFn / RPCDeliverFn / RPCServerBoundDeliverFn signature. The packet factory built the
 // class registered for the entry's (channel, opcode) (RPCPacketFactory<T>,
-// PacketClasses.h), so the downcast is exact.
+// RPC/Packet.h), so the downcast is exact.
 // ===========================================================================
 template<typename FnType>
 struct RPCCodecPacket;

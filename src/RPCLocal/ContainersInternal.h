@@ -15,7 +15,7 @@ static void RPCContainerInitRecord(RPCEquipWireRecord* record) {
     // Retail (06d8c78d, 06d8cffe, 06d9149f) zeroes all fields first, in this order.
     record->archID = 0;
     record->count = 0;
-    record->status = 0.0f;
+    record->health = 0.0f;
     record->id = 0;
     record->equipped = 0;
     record->mission = 0;

@@ -7,7 +7,8 @@
 #include <windows.h>
 #include "ClientImpl.h"
 #include "RPC/Packet.h"
-#include "../RemoteCommon/PacketCodecs.h"
+#include "../RemoteCommon/ClientPacketCodecs.h"
+#include "../RemoteCommon/CommonPacketCodecs.h"
 #include "DACOM/DACOM.h"
 #include "Server/IServerTypes.h"
 #include "Server/Pub.h"
@@ -415,10 +416,10 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
             wire->ExtractEquipment(&snapshot);
             if (snapshot.m_Records != nullptr)
             {
-                for (std::list<RPCServerEquipRecord*>::const_iterator it = snapshot.m_Records->begin();
+                for (std::list<RPCEquipWireRecord*>::const_iterator it = snapshot.m_Records->begin();
                      it != snapshot.m_Records->end(); ++it)
                 {
-                    const RPCServerEquipRecord* record = *it;
+                    const RPCEquipWireRecord* record = *it;
                     const EquipDesc blankEquip;
                     list.m_Items.push_back(blankEquip);
                     EquipDesc& desc = list.m_Items.back();
@@ -451,10 +452,10 @@ static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
             wire->ExtractEquipment(&snapshot);
             if (snapshot.m_Records != nullptr)
             {
-                for (std::list<RPCServerEquipRecord*>::const_iterator it = snapshot.m_Records->begin();
+                for (std::list<RPCEquipWireRecord*>::const_iterator it = snapshot.m_Records->begin();
                      it != snapshot.m_Records->end(); ++it)
                 {
-                    const RPCServerEquipRecord* record = *it;
+                    const RPCEquipWireRecord* record = *it;
                     const EquipDesc blankEquip;
                     list.m_Items.push_back(blankEquip);
                     EquipDesc& desc = list.m_Items.back();

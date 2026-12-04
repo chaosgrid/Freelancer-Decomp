@@ -136,7 +136,7 @@ public:
             packet->Release();
             return;
         }
-        PushToClient(pushClientID, packet->AsRaw());
+        PushToClient(pushClientID, packet);
     }
 
     // Channel 1 opcode 0x12 FLPACKET_COMMON_PLAYER_TRADE carries eight logical messages
@@ -224,7 +224,7 @@ public:
     void PushToClient(unsigned int clientID, CDAPacket* packet) override {
         (void)clientID;
         if (g_ClientConnection != nullptr) {
-            g_ClientConnection->PushClientBound(reinterpret_cast<CDAPacket*>(packet));
+            g_ClientConnection->PushClientBound(packet);
         }
     }
 

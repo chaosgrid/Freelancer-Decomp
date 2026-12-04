@@ -15,7 +15,7 @@
 
 #include "RPC/Packet.h"
 #include "DALib/Net.h"
-#include "../RemoteCommon/PacketCodecs.h"
+#include "../RemoteCommon/CommonPacketCodecs.h"
 
 CClientImpl g_Client;
 
@@ -37,7 +37,7 @@ void CClientImpl::SendCommonFireWeapon(unsigned int clientID, const FireWeaponIn
     typedPacket->m_ObjectID = info.objectID;
     typedPacket->m_TargetPos = info.targetPos;
     typedPacket->m_Hardpoints = info.hardpoints;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) {
@@ -49,7 +49,7 @@ void CClientImpl::SendCommonActivateEquip(unsigned int clientID, const ActivateE
     typedPacket->m_ObjectID = info.objectID;
     typedPacket->m_EquipID = info.equipID;
     typedPacket->m_Active = info.activate;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) {
@@ -61,7 +61,7 @@ void CClientImpl::SendCommonActivateCruise(unsigned int clientID, const Activate
     typedPacket->m_ObjectID = info.objectID;
     typedPacket->m_Active = info.activate;
     typedPacket->m_DisruptCruise = info.disruptCruise;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) {
@@ -72,7 +72,7 @@ void CClientImpl::SendCommonActivateThrusters(unsigned int clientID, const Activ
     CActivateThrustersPacket* typedPacket = static_cast<CActivateThrustersPacket*>(packet);
     typedPacket->m_ObjectID = info.objectID;
     typedPacket->m_Active = info.activate;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) {
@@ -85,7 +85,7 @@ void CClientImpl::SendCommonSetTarget(unsigned int clientID, const SetTargetInfo
     typedPacket->m_TargetID = info.targetObjectID;
     typedPacket->m_SubObjID = info.subObjID;
     typedPacket->m_TargetSubObjID = info.targetSubObjID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) {
@@ -97,7 +97,7 @@ void CClientImpl::SendCommonTractorObjects(unsigned int clientID, const TractorO
     typedPacket->m_ObjectID = info.objectID;
     typedPacket->m_TractorEquipID = info.tractorEquipID;
     typedPacket->m_TargetIDs = info.targetIDs;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) {
@@ -110,7 +110,7 @@ void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const GoTradelane
     typedPacket->m_TradelaneRing1 = info.tradelaneRing1;
     typedPacket->m_TradelaneRing2 = info.tradelaneRing2;
     typedPacket->m_MidLane = info.midLane;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
@@ -120,7 +120,7 @@ void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int sh
     {
         // Retail ignores the last two arguments; the constructor zeroes both rings.
         static_cast<CStopTradeLanePacket*>(packet)->m_ShipID = shipID;
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -133,7 +133,7 @@ void CClientImpl::SendCommonJettisonCargo(unsigned int clientID, const JettisonC
     typedPacket->m_ObjectID = info.objectID;
     typedPacket->m_ItemID = info.itemID;
     typedPacket->m_Count = info.count;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::OnConnect(unsigned int clientID) {
@@ -151,7 +151,7 @@ void CClientImpl::SendCommonUpdateObject(unsigned int clientID, const CommonUpda
     typedPacket->m_Orientation = info.orientation;
     memcpy(&typedPacket->m_UpdateTime, &info.timestamp, sizeof(float));
     memcpy(&typedPacket->m_Throttle, &info.throttle, sizeof(float));
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size) {
@@ -163,7 +163,7 @@ void CClientImpl::SendCommonSetWeaponGroup(unsigned int clientID, const unsigned
     // BorrowData keeps the caller's block with the ownership byte 0 (never writes or
     // frees it); its parameter is non-const only because the packet field is.
     typedPacket->BorrowData(const_cast<unsigned char*>(data), size);
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size) {
@@ -172,7 +172,7 @@ void CClientImpl::SendCommonSetVisitedState(unsigned int clientID, unsigned char
     {
         CSetVisitedStatePacket* typedPacket = static_cast<CSetVisitedStatePacket*>(packet);
         typedPacket->AdoptData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -182,7 +182,7 @@ void CClientImpl::SendCommonRequestBestPath(unsigned int clientID, const unsigne
     {
         CRequestBestPathPacket* typedPacket = static_cast<CRequestBestPathPacket*>(packet);
         typedPacket->CopyData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -192,7 +192,7 @@ void CClientImpl::SendCommonRequestPlayerStats(unsigned int clientID, const unsi
     {
         CRequestPlayerStatsPacket* typedPacket = static_cast<CRequestPlayerStatsPacket*>(packet);
         typedPacket->CopyData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -210,7 +210,7 @@ void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& tit
     typedPacket->m_TextData = static_cast<unsigned char*>(::operator new(typedPacket->m_TextSize, std::nothrow));
     text.Flatten(typedPacket->m_TextData, typedPacket->m_TextSize);
     typedPacket->m_Buttons = buttons;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size) {
@@ -219,7 +219,7 @@ void CClientImpl::SendCommonRequestGroupPositions(unsigned int clientID, unsigne
     {
         CRequestGroupPositionsPacket* typedPacket = static_cast<CRequestGroupPositionsPacket*>(packet);
         typedPacket->AdoptData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -229,7 +229,7 @@ void CClientImpl::SendCommonSetMissionLog(unsigned int clientID, unsigned char* 
     {
         CSetMissionLogPacket* typedPacket = static_cast<CSetMissionLogPacket*>(packet);
         typedPacket->AdoptData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -239,7 +239,7 @@ void CClientImpl::SendCommonSetInterfaceState(unsigned int clientID, unsigned ch
     {
         CSetInterfaceStatePacket* typedPacket = static_cast<CSetInterfaceStatePacket*>(packet);
         typedPacket->AdoptData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -249,7 +249,7 @@ void CClientImpl::SendCommonRequestRankLevel(unsigned int clientID, unsigned cha
     {
         CRequestRankLevelPacket* typedPacket = static_cast<CRequestRankLevelPacket*>(packet);
         typedPacket->AdoptData(data, size);
-        PushToClient(clientID, packet->AsRaw());
+        PushToClient(clientID, packet);
     }
 }
 
@@ -261,7 +261,7 @@ void CClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsi
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_INITIATE_TRADE;
     typedPacket->m_TargetPlayer = shipID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason) {
@@ -272,7 +272,7 @@ void CClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_TERMINATE_TRADE;
     typedPacket->m_Reason = reason;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted) {
@@ -284,7 +284,7 @@ void CClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsign
     typedPacket->m_Action = PLAYER_TRADE_ACCEPT_TRADE;
     typedPacket->m_TargetPlayer = shipID;
     typedPacket->m_Accepted = (unsigned char)accepted;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID, unsigned long money) {
@@ -296,7 +296,7 @@ void CClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsi
     typedPacket->m_Action = PLAYER_TRADE_SET_TRADE_MONEY;
     typedPacket->m_Money = (int)money;
     typedPacket->m_TargetPlayer = shipID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) {
@@ -311,7 +311,7 @@ void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsi
     typedPacket->m_EquipHealth = item.m_Health;
     typedPacket->m_TargetPlayer = shipID;
     typedPacket->m_EquipID = item.m_ID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) {
@@ -325,7 +325,7 @@ void CClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsi
     typedPacket->m_EquipCount = item.m_Count;
     typedPacket->m_TargetPlayer = shipID;
     typedPacket->m_EquipID = item.m_ID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID) {
@@ -336,7 +336,7 @@ void CClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsig
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_REQUEST_TRADE;
     typedPacket->m_TargetPlayer = shipID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID) {
@@ -347,7 +347,7 @@ void CClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, u
     CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
     typedPacket->m_Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
     typedPacket->m_TargetPlayer = shipID;
-    PushToClient(clientID, packet->AsRaw());
+    PushToClient(clientID, packet);
 }
 
 void CClientImpl::DumpPacketStats(const char* name) {
@@ -374,6 +374,6 @@ void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned l
     typedPacket->m_TargetID = targetID.m_ID;
     typedPacket->m_SenderID = senderID.m_ID;
     // The client id is the CHAT_ID's low word (.text:06d8c4ed).
-    PushToClient((unsigned short)targetID.m_ID, packet->AsRaw());
+    PushToClient((unsigned short)targetID.m_ID, packet);
 }
 

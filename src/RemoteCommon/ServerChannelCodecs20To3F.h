@@ -23,7 +23,7 @@ class CServerEquipListPacket : public CServerEquipListPacketBase {
 public:
     CServerEquipListPacket() : CServerEquipListPacketBase(packetTypeID) {}
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerEquipListPacket>(outPacket);
+        return RPCPacketFactory<CServerEquipListPacket>(outPacket);
     }
 };
 
@@ -46,7 +46,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerRequestCreateShipRespPacket>(outPacket);
+        return RPCPacketFactory<CServerRequestCreateShipRespPacket>(outPacket);
     }
     unsigned char m_Success; // +0x20 TODO: response byte semantics; kept raw
     unsigned int m_ShipID;  // +0x24 TODO: semantics unproven
@@ -63,7 +63,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerAdjustAttitudePacket>(outPacket);
+        return RPCPacketFactory<CServerAdjustAttitudePacket>(outPacket);
     }
     unsigned int m_VibeHandle; // +0x20 TODO: group/vibe id semantics unproven
     float m_Attitude;        // +0x24 TODO: attitude delta semantics unproven
@@ -79,7 +79,7 @@ public:
         Field_0x08 = 0xffffffff;
     }
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetRemoveItemPacket>(outPacket);
+        return RPCPacketFactory<CServerSetRemoveItemPacket>(outPacket);
     }
 };
 
@@ -89,6 +89,9 @@ public:
 using CServerSetCashPacket = CScalarPacket<FLPACKET_SERVER_SETCASH, unsigned int, false>;
 using CServerSetNumKillsPacket = CScalarPacket<FLPACKET_SERVER_SETNUMKILLS, unsigned int, false>;
 using CServerSetMissionSuccessesPacket = CScalarPacket<FLPACKET_SERVER_SETMISSIONSUCCESSES, unsigned int, false>;
+
+// 0x23 FLPACKET_SERVER_SETSHIPARCH: one dword the ctor zeroes.
+using CSetShipArchPacket = CScalarPacket<FLPACKET_SERVER_SETSHIPARCH, unsigned int>;
 
 // 0x39 FLPACKET_SERVER_SCANNOTIFY: RC 06b4ce40 / ctor 06b4ce80, RS 06be7a40 /
 // 06be7a80; two dwords, ctor writes neither.
@@ -115,7 +118,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSystemSwitchInPacket>(outPacket);
+        return RPCPacketFactory<CServerSystemSwitchInPacket>(outPacket);
     }
     unsigned int m_ShipID; // +0x20 object id (argument +0x00)
     unsigned int m_JumpObjTypeBits; // +0x24 jump object type bits (argument +0x04)
@@ -134,7 +137,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerExplodeAsteroidMinePacket>(outPacket);
+        return RPCPacketFactory<CServerExplodeAsteroidMinePacket>(outPacket);
     }
     unsigned int m_MineID; // +0x20 TODO: object id per contract; semantics unproven
     Vector m_Position;         // +0x24 TODO: explosion position; semantics unproven
@@ -151,7 +154,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerItemTractoredPacket>(outPacket);
+        return RPCPacketFactory<CServerItemTractoredPacket>(outPacket);
     }
     unsigned int m_LootID;   // +0x20 loot object id
     unsigned int m_ShipID;   // +0x24 tractoring ship id
@@ -176,7 +179,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetAddItemPacket>(outPacket);
+        return RPCPacketFactory<CServerSetAddItemPacket>(outPacket);
     }
     // RC 06b3cd50 (thiscall, RET 8): when length > 0 and source is non-null, m_Hardpoint =
     // operator new(length + 1) with no null test, copy length + 1 bytes, m_HardpointSize =
@@ -211,7 +214,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerRequestSpaceScriptPacket>(outPacket);
+        return RPCPacketFactory<CServerRequestSpaceScriptPacket>(outPacket);
     }
     // RC 06b44240 (thiscall, RET 8): when length > 0 and source is non-null, free the old
     // m_Name, m_Name = operator new(length + 1) with no null test, copy length + 1 bytes,
@@ -236,7 +239,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetMissionObjectiveStatePacket>(outPacket);
+        return RPCPacketFactory<CServerSetMissionObjectiveStatePacket>(outPacket);
     }
     unsigned int m_MissionID;   // +0x20 argument +0x00
     unsigned int m_ObjectiveIndex;   // +0x24 argument byte +0x04, zero-extended
@@ -261,7 +264,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerReplaceMissionObjectivePacket>(outPacket);
+        return RPCPacketFactory<CServerReplaceMissionObjectivePacket>(outPacket);
     }
     unsigned int m_MissionID;  // +0x20 mission id (argument +0x00)
     unsigned int m_ObjectiveIndex;       // +0x24 argument byte +0x20, zero-extended
@@ -316,7 +319,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetMissionObjectivesPacket>(outPacket);
+        return RPCPacketFactory<CServerSetMissionObjectivesPacket>(outPacket);
     }
     // RC 06b44e20 (thiscall, RET 4): a null record is ignored; otherwise append it and
     // increment m_Count.
@@ -343,7 +346,7 @@ public:
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerRepairObjectPacket>(outPacket);
+        return RPCPacketFactory<CServerRepairObjectPacket>(outPacket);
     }
     unsigned int m_ObjectID; // +0x20 Dump label "Object ID"
     unsigned int m_EquipID;  // +0x24 Dump label "Equip ID"; the sender zero-extends a word
@@ -364,7 +367,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerCreateCounterPacket>(outPacket);
+        return RPCPacketFactory<CServerCreateCounterPacket>(outPacket);
     }
     unsigned int m_ArchetypeNickname; // +0x20 info +0x04
     unsigned int m_ObjID;             // +0x24 info +0x00
@@ -391,7 +394,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerCreateGuidedPacket>(outPacket);
+        return RPCPacketFactory<CServerCreateGuidedPacket>(outPacket);
     }
     unsigned int m_OwnerPlayer;        // +0x20 info +0x2c, not on the wire
     unsigned int m_ArchetypeNickname; // +0x24 info +0x28
@@ -441,7 +444,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerCreateLootPacket>(outPacket);
+        return RPCPacketFactory<CServerCreateLootPacket>(outPacket);
     }
     // RC 06b44b40 (thiscall, RET 4): append a copy of record.
     void AddLoot(const RPCServerLootRecord& record);
@@ -480,7 +483,7 @@ public:
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetReputationPacket>(outPacket);
+        return RPCPacketFactory<CServerSetReputationPacket>(outPacket);
     }
     // RC 06b3f670 (thiscall, RET 8): when source is non-null and length > 0, m_DisplayName =
     // operator new((length + 1) * 4) with no null test, (length + 1) * 2 bytes copied,
@@ -520,7 +523,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerSetGroupFeelingsPacket>(outPacket);
+        return RPCPacketFactory<CServerSetGroupFeelingsPacket>(outPacket);
     }
     // RC 06b43920 (thiscall, RET 8): free the old m_Name, m_Name = operator new(size) with no
     // null test, strncpy(m_Name, source, size), m_NameSize = size.
@@ -544,7 +547,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerCreateMinePacket>(outPacket);
+        return RPCPacketFactory<CServerCreateMinePacket>(outPacket);
     }
     unsigned int m_ObjID;             // +0x20 info +0x00
     unsigned int m_ArchetypeNickname; // +0x24 info +0x04
@@ -570,7 +573,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerRemoteObjectCargoUpdatePacket>(outPacket);
+        return RPCPacketFactory<CServerRemoteObjectCargoUpdatePacket>(outPacket);
     }
     unsigned char m_Flag;    // +0x24 IClient::SendServerRemoteObjectCargoUpdate flag, raw byte
     unsigned int m_ObjectID; // +0x28 IClient::SendServerRemoteObjectCargoUpdate objectID

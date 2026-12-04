@@ -5,8 +5,8 @@
 // Retail: RemoteServer.dll.
 
 #include "RPC/Packet.h"
-#include "../RemoteCommon/PacketCodecs.h"
-#include "../RemoteCommon/ServerChannelCodecs.h"
+#include "../RemoteCommon/RPCWireStream.h"
+#include "../RemoteCommon/PacketRegistry.h"
 #include <map>
 #include "Common/INIReader.h"
 #include "Common/PhySys.h"

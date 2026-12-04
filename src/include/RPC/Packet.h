@@ -17,10 +17,11 @@
 
 #include <iosfwd>
 #include <map>
+#include <new>
 #include <string>
 
 class CDAPacket;
-class RPCWireStream;                // RemoteCommon (PacketCodecs.h)
+class RPCWireStream;                // RemoteCommon (RPCWireStream.h)
 struct RPCServerCreateObjectFields; // RemoteCommon (ServerChannelCodecs.h)
 
 // ===========================================================================
@@ -374,8 +375,6 @@ public:
     unsigned int* PayloadDwords() { return reinterpret_cast<unsigned int*>(Payload()); }
     const unsigned int* PayloadDwords() const { return reinterpret_cast<const unsigned int*>(Payload()); }
 
-    CDAPacket* AsRaw() { return reinterpret_cast<CDAPacket*>(this); }
-
     // m_MarshalPtr holds an address (the original's +0x18 is an unsigned char*); it stays an
     // integer because a pointer-typed member changes the reloads the codecs compile to.
     unsigned char* MarshalBuffer() const { return reinterpret_cast<unsigned char*>(m_MarshalPtr); }
@@ -535,12 +534,23 @@ static_assert(sizeof(CDAPacket) == 0x20, "CDAPacket must be 0x20 bytes, as the o
 // FLPACKET_COMMON_FIREWEAPON's, FUN_06d9af70, is the model for all 162 (__cdecl, one
 // CDAPacket** argument): *out = 0; operator new(size) -- the size lives here, not in the
 // registry; null -> 5; ctor; *out = packet; return 0. The generated body is
-// RPCPacketFactory<T> in src/RPCLocal/PacketRegistry.cpp.
+// RPCPacketFactory<T> below.
 typedef int (*PacketFactoryFn)(CDAPacket** outPacket);
 
 // Retail's two factory return codes.
 const int PACKET_FACTORY_OK = 0;
 const int PACKET_FACTORY_NO_MEMORY = 5;
+
+// The factory every packet class registers, one instantiation per class: rpclocal's
+// registrators (src/RPCLocal/PacketRegistry.cpp) and RemoteCommon's take its address.
+template<typename T>
+inline int RPCPacketFactory(CDAPacket** outPacket) {
+    *outPacket = nullptr;
+    T* packet = new (std::nothrow) T;
+    if (packet == nullptr) return PACKET_FACTORY_NO_MEMORY;
+    *outPacket = packet;
+    return PACKET_FACTORY_OK;
+}
 // FUN_06d960a0's duplicate-id answer.
 const int PACKET_REGISTER_DUPLICATE = 0x42;
 // FUN_06d96300's two failures: a null out pointer, and an id not in the map.

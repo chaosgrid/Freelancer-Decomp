@@ -1,6 +1,6 @@
-// The server packets' part of the wire codec: the registration of the server packets, the
-// helpers shared by the packets of the two remote DLLs, the create-object block shared by
-// CREATESHIP and CREATESOLAR, and the blob packet template. The packet classes of the three id
+// The server packets' part of the wire codec: the helpers shared by the packets of the two
+// remote DLLs, the create-object block shared by CREATESHIP and CREATESOLAR, and the blob
+// packet template. The packet classes of the three id
 // ranges are declared in ServerChannelCodecs01To1F.h, ServerChannelCodecs20To3F.h and
 // ServerChannelCodecs40To5B.h.
 //
@@ -11,27 +11,26 @@
 
 #pragma once
 
-#include "PacketCodecs.h"
+#include "RPCWireStream.h"
 #include "EquipmentCodecs.h"
 #include "Common/Archetype.h"
 #include "Common/CmnMisc.h"
+#include "Common/Costume.h"
 #include "Common/DamageList.h"
 #include "Common/Reputation.h"
 #include "RPC/IClientArgs.h"
+#include "Server/IServerTypes.h" // CharacterID
 #include <cstring>
 #include <iostream>
 #include <list>
 #include <string>
 #include <vector>
 
-// Registers the server packet types; compiled into both remote DLLs.
-int RPCRegisterServerPackets(CPacketFactory* packetFactory);
-
 // ===== shared SERVER helpers =====
 struct FmtStr;
 
 // The length-prefixed block decoder (RC 06b4eb30 / RS 06bec240) and the FmtStr flattened
-// size (RC 06b347e0) are PacketCodecs.h's RPCWireDecodeOwnedBlock and
+// size (RC 06b347e0) are RPCWireStream.h's RPCWireDecodeOwnedBlock and
 // RPCGetFlattenedFmtStrSize.
 
 // Attitude component quantizer: FLD float, FMUL double 127.0, MSVCRT _ftol (truncating
@@ -184,7 +183,7 @@ public:
         return stream.Finish(outLength, false);
     }
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerBlobPacket>(outPacket);
+        return RPCPacketFactory<CServerBlobPacket>(outPacket);
     }
 };
 

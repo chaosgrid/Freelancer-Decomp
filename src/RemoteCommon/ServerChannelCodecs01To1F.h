@@ -10,11 +10,22 @@
 
 #include "ServerChannelCodecs.h"
 
-// These two aliases and their registered factories use exactly the types consumed
-// by OnConnect and CClientImpl::SendServerLoginResponse.
-using CPacketServerConnectResponse = CConnectResponsePacket;
-
-using CPacketServerLoginResponse = CLoginResponsePacket;
+// 0x01 FLPACKET_SERVER_CONNECTRESPONSE and 0x02 FLPACKET_SERVER_LOGINRESPONSE: one scalar each,
+// the types OnConnect and CClientImpl::SendServerLoginResponse take.
+class CConnectResponsePacket : public CScalarPacket<FLPACKET_SERVER_CONNECTRESPONSE, unsigned int> {
+public:
+    void Dump(std::ostream& out) const override;
+    static int Factory(CDAPacket** outPacket) {
+        return RPCPacketFactory<CConnectResponsePacket>(outPacket);
+    }
+};
+class CLoginResponsePacket : public CScalarPacket<FLPACKET_SERVER_LOGINRESPONSE, unsigned char> {
+public:
+    void Dump(std::ostream& out) const override;
+    static int Factory(CDAPacket** outPacket) {
+        return RPCPacketFactory<CLoginResponsePacket>(outPacket);
+    }
+};
 
 // ===== SERVER 0x01..0x1f =====
 // Native SERVER classes shared by both remote DLLs; RC and RS bodies are identical.
@@ -38,7 +49,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CDAPDamageSpaceObj>(outPacket);
+        return RPCPacketFactory<CDAPDamageSpaceObj>(outPacket);
     }
     // RC 06b3e690 (sender helper, packet <- Source) and RS 06bdb260 (receiver helper,
     // Dest <- packet, returns 0): both are DamageList::operator= inlined (list
@@ -57,7 +68,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerDestroyObjectPacket>(outPacket);
+        return RPCPacketFactory<CServerDestroyObjectPacket>(outPacket);
     }
     unsigned int m_ObjectID;
     unsigned char m_DestroyType;  // 0 = vanish / out-of-range, 1 = destroyed
@@ -76,7 +87,7 @@ public:
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerLaunchPacket>(outPacket);
+        return RPCPacketFactory<CServerLaunchPacket>(outPacket);
     }
     unsigned int m_ShipID;
     unsigned int m_LaunchObjID;
@@ -97,7 +108,7 @@ public:
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerCharSelectVerifiedPacket>(outPacket);
+        return RPCPacketFactory<CServerCharSelectVerifiedPacket>(outPacket);
     }
     unsigned int m_RepInstance; // Dump label "RepInstance"
     double m_Time;              // Dump label "time"
@@ -113,7 +124,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerActivateObjectPacket>(outPacket);
+        return RPCPacketFactory<CServerActivateObjectPacket>(outPacket);
     }
     unsigned int m_ObjectID;
     unsigned char m_Activate; // Raw native byte, never normalized.
@@ -180,7 +191,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CServerCreateShipPacket>(outPacket);
+        return RPCPacketFactory<CServerCreateShipPacket>(outPacket);
     }
     RPCServerCreateObjectFields m_Object; // +0x20..+0x9b
     unsigned char m_UsingTradelane;       // +0x9c <- CShipCreateInfo::bUsingTradelane (+0xdc)
@@ -287,7 +298,7 @@ public:
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
     static int Factory(CDAPacket** outPacket) {
-        return RPCWirePacketFactory<CDAPCharacterInfo>(outPacket);
+        return RPCPacketFactory<CDAPCharacterInfo>(outPacket);
     }
     unsigned int m_SaveFailureCount;                   // +0x20 CharacterSet +0x14
     std::list<RPCServerCharacterRecord*> m_Records;   // +0x24 retail VC6 list<record*>

@@ -1,30 +1,15 @@
-// The equipment wire records of the RPC packets: RPCServerEquipRecord, the owning equipment
-// handle and the packet base shared by the packets that carry equipment lists.
-//
-// One record is allocated with operator new(0x18) in every producer; its member order is the
-// record's, not the wire's.
+// The equipment lists of the RPC packets: the owning handle of RPCEquipWireRecord pointers
+// (RPC/EquipWireRecord.h) and the packet base shared by the packets that carry equipment lists.
 //
 // Retail: RemoteClient.dll and remoteserver.dll.
 
 #pragma once
 
 #include "RPC/Packet.h"
+#include "RPC/EquipWireRecord.h"
 #include <list>
 
 class RPCWireStream;
-
-// One equipment wire record, operator new(0x18) in every producer (RC 06b38210,
-// 06b3a510, 06b4fb10). Member order is the record's, not the wire's.
-struct RPCServerEquipRecord {
-    unsigned int archID;          // +0x00 EquipDesc +0x04
-    int count;                    // +0x04 EquipDesc +0x14
-    float health;                 // +0x08 EquipDesc +0x10
-    unsigned short id;            // +0x0c EquipDesc +0x02
-    unsigned char equipped;      // +0x0e EquipDesc +0x0c, raw byte
-    unsigned char mission;       // +0x0f EquipDesc::bMission
-    unsigned short hardpointSize; // +0x10 strlen + 1; 0 for the internal cargo bay
-    char* hardpoint;              // +0x14 operator new(hardpointSize)
-};
 
 // The 4-byte object retail allocates with operator new(4): it owns a list of records
 // that is created on the first push_back (RC 06b3a820). Retail's list is VC6
@@ -39,10 +24,10 @@ public:
     RPCServerEquipHandle& operator=(const RPCServerEquipHandle&) = delete;
     // RC 06b3a820: create the list if absent (allocation failure drops the record),
     // then append.
-    void PushBack(RPCServerEquipRecord* record);
+    void PushBack(RPCEquipWireRecord* record);
     // RC 06b3a510 / RS 06bdc850: append a deep copy of every record of source.
     void AppendCopy(const RPCServerEquipHandle& source);
-    std::list<RPCServerEquipRecord*>* m_Records;
+    std::list<RPCEquipWireRecord*>* m_Records;
 };
 
 // Common base of the equipment-list packets: vtable RC 06b6e0f4, dtor RC 06b4f860.

@@ -18,18 +18,6 @@
 #include <new>
 #include <ostream>
 
-// The factory every class registers; see the header comment.
-template<typename T>
-int RPCPacketFactory(CDAPacket** outPacket) {
-    *outPacket = nullptr;
-    T* packet = new (std::nothrow) T;
-    if (packet == nullptr) {
-        return PACKET_FACTORY_NO_MEMORY;
-    }
-    *outPacket = packet;
-    return PACKET_FACTORY_OK;
-}
-
 // Vtable 06db5e54 { 06da26f0, ... }: the five classes that carry one equipment handle
 // POINTER at +0x20. Retail folds its constructor into the derived ones.
 class CRPCEquipListPacket : public CDAPacket {

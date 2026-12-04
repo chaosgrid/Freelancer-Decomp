@@ -17,8 +17,8 @@
 #include "Server/IServerImpl.h"
 #include "RPC/Packet.h"
 #include "Common/INIReader.h"                 // StringCacheSetSource
-#include "../RemoteCommon/PacketCodecs.h"
-#include "../RemoteCommon/ServerChannelCodecs.h"
+#include "../RemoteCommon/PacketRegistry.h"
+#include "../RemoteCommon/ServerChannelCodecs01To1F.h"
 #include "Port/MsvcrtCompat.h"
 
 #include <cstdarg>
@@ -205,11 +205,10 @@ void CClientImpl::Shutdown()
 
 void CClientImpl::PushToClient(unsigned int clientID, CDAPacket* packet)
 {
-    CDAPacket* wirePacket = reinterpret_cast<CDAPacket*>(packet);
     CDPClientProxy* proxy = FindProxy(clientID);
     if (proxy != nullptr)
     {
-        if (wirePacket == nullptr)
+        if (packet == nullptr)
         {
             proxy->Disconnect();
             return;
@@ -218,22 +217,22 @@ void CClientImpl::PushToClient(unsigned int clientID, CDAPacket* packet)
         unsigned char stackBuffer[0x2800];
         unsigned char* buffer = stackBuffer;
         unsigned int written = 0;
-        if (wirePacket->Encode(&buffer, sizeof(stackBuffer), &written) == 0)
+        if (packet->Encode(&buffer, sizeof(stackBuffer), &written) == 0)
         {
             proxy->Send(stackBuffer, written);
-            wirePacket->Release();
+            packet->Release();
             return;
         }
 
         buffer = static_cast<unsigned char*>(malloc(0x19000));
         if (buffer != nullptr)
         {
-            if (wirePacket->Encode(&buffer, 0x19000, &written) == 0)
+            if (packet->Encode(&buffer, 0x19000, &written) == 0)
                 proxy->Send(buffer, written);
             free(buffer);
         }
     }
-    wirePacket->Release();
+    packet->Release();
 }
 
 void SetRemoteClientResponseData(bool allowPvp, bool allowNewPlayers,
@@ -364,7 +363,7 @@ void CRemoteClientProxy::OnConnect(long result)
     if (g_Client.m_PacketFactory->Allocate(PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CONNECTRESPONSE), &packet) == 0)
     {
         static_cast<CConnectResponsePacket*>(packet)->m_Value = m_ClientID;
-        g_Client.PushToClient(m_ClientID, packet->AsRaw());
+        g_Client.PushToClient(m_ClientID, packet);
     }
     RemoteClientGetServer()->OnConnect(m_ClientID);
 }

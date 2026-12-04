@@ -216,7 +216,7 @@ static void RPCSendToServer(IServerImpl* self, unsigned int channel, unsigned in
     }
 
     // Always through the vtable (+0x170).
-    self->PushToServer(packet->AsRaw());
+    self->PushToServer(packet);
 }
 
 // The common case: the codec table knows this type.
@@ -390,7 +390,7 @@ int IServerImpl::Update() {
 
     CDAPacket* packet = g_ServerConnection->PopClientBound();
     while (packet != nullptr) {
-        HandlePacket(packet->AsRaw());   // releases the packet
+        HandlePacket(packet);   // releases the packet
         packet = g_ServerConnection->PopClientBound();
     }
 
@@ -910,7 +910,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
 // silently and never released (leaked); FUN_06d86150's answer is ignored too.
 void IServerImpl::PushToServer(CDAPacket* packet) {
     if (g_ServerConnection != nullptr) {
-        g_ServerConnection->PushServerBound(reinterpret_cast<CDAPacket*>(packet));
+        g_ServerConnection->PushServerBound(packet);
     }
 }
 
@@ -933,8 +933,7 @@ void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* ms
 // bodies are the Deliver halves in PayloadChannel1.cpp / PayloadChannel2.cpp, selected by
 // RPCHandleIncomingPacket. Every path, the default included, releases the packet
 // (FUN_06d8f4a0).
-void IServerImpl::HandlePacket(CDAPacket* pkt) {
-    CDAPacket* packet = reinterpret_cast<CDAPacket*>(pkt);
+void IServerImpl::HandlePacket(CDAPacket* packet) {
     RPCHandleIncomingPacket(packet);
     packet->Release();
 }

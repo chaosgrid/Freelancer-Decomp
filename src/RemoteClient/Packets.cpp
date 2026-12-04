@@ -4,7 +4,6 @@
 // Retail: RemoteClient.dll.
 
 #include "RPC/Packet.h"
-#include "../RemoteCommon/PacketCodecs.h"
 #include "../RemoteCommon/ServerChannelCodecs.h"
 #include "Common/CmnMisc.h" // SinglePlayer
 #include "Port/TextOrEmpty.h"

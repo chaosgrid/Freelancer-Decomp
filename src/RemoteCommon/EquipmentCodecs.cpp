@@ -17,9 +17,9 @@
 // list (nodes, dummy node, header). The handle pointer itself is left as it is.
 RPCServerEquipHandle::~RPCServerEquipHandle() {
     if (m_Records == nullptr) return;
-    for (std::list<RPCServerEquipRecord*>::iterator it = m_Records->begin();
+    for (std::list<RPCEquipWireRecord*>::iterator it = m_Records->begin();
         it != m_Records->end(); ++it) {
-        RPCServerEquipRecord* record = *it;
+        RPCEquipWireRecord* record = *it;
         if (record != nullptr) {
             if (record->hardpoint != nullptr) ::operator delete(record->hardpoint);
             ::operator delete(record);
@@ -30,9 +30,9 @@ RPCServerEquipHandle::~RPCServerEquipHandle() {
 
 // RC 06b3a820: the list is created on the first push_back; when that allocation fails the
 // record is dropped.
-void RPCServerEquipHandle::PushBack(RPCServerEquipRecord* record) {
+void RPCServerEquipHandle::PushBack(RPCEquipWireRecord* record) {
     if (m_Records == nullptr) {
-        m_Records = new (std::nothrow) std::list<RPCServerEquipRecord*>();
+        m_Records = new (std::nothrow) std::list<RPCEquipWireRecord*>();
         if (m_Records == nullptr) return;
     }
     m_Records->push_back(record);
@@ -44,14 +44,14 @@ void RPCServerEquipHandle::PushBack(RPCServerEquipRecord* record) {
 void RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source) {
     if (source.m_Records == nullptr) return;
     if (m_Records == nullptr) {
-        m_Records = new (std::nothrow) std::list<RPCServerEquipRecord*>();
+        m_Records = new (std::nothrow) std::list<RPCEquipWireRecord*>();
         if (m_Records == nullptr) return;
     }
-    for (std::list<RPCServerEquipRecord*>::const_iterator it = source.m_Records->begin();
+    for (std::list<RPCEquipWireRecord*>::const_iterator it = source.m_Records->begin();
         it != source.m_Records->end(); ++it) {
-        const RPCServerEquipRecord* from = *it;
-        RPCServerEquipRecord* record = static_cast<RPCServerEquipRecord*>(
-            ::operator new(sizeof(RPCServerEquipRecord), std::nothrow));
+        const RPCEquipWireRecord* from = *it;
+        RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
+            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
         if (record == nullptr) continue;
         record->hardpoint = nullptr;
         record->hardpointSize = from->hardpointSize;
@@ -85,8 +85,8 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
     const EquipDesc* end = source->m_End;
     for (const EquipDesc* desc = source->m_Begin; desc != end; ++desc) {
         if (!all && desc->m_Equipped != 0) continue;
-        RPCServerEquipRecord* record = static_cast<RPCServerEquipRecord*>(
-            ::operator new(sizeof(RPCServerEquipRecord), std::nothrow));
+        RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
+            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
         // Retail's inlined record constructor zeroes every field (RC 06b38210); the copies below
         // overwrite all but mission and, for internal equipment, hardpointSize and hardpoint.
         if (record != nullptr) {
@@ -126,7 +126,7 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
 // Every caller passes a fresh vector, so the native insert never grows it here.
 void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
     EquipDescVector* dest) {
-    const std::list<RPCServerEquipRecord*>* list = handle->m_Records;
+    const std::list<RPCEquipWireRecord*>* list = handle->m_Records;
     if (list == nullptr) return;
     const unsigned int wanted = (unsigned int)list->size();
     const unsigned int capacity = (dest->m_Begin == nullptr)
@@ -143,9 +143,9 @@ void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
         dest->m_End = block + oldSize;
         dest->m_Begin = block;
     }
-    for (std::list<RPCServerEquipRecord*>::const_iterator it = list->begin();
+    for (std::list<RPCEquipWireRecord*>::const_iterator it = list->begin();
         it != list->end(); ++it) {
-        const RPCServerEquipRecord* record = *it;
+        const RPCEquipWireRecord* record = *it;
         if (record == nullptr) continue;
         EquipDesc* slot = new (dest->m_End) EquipDesc();
         ++dest->m_End;
@@ -213,7 +213,7 @@ unsigned int CServerEquipListPacketBase::Decode(const unsigned char* buffer,
 // hardpointSize, hardpointSize raw bytes. The walk covers the whole list, not the truncated
 // count. A failed reservation returns 0x16 without rewriting the sticky m_MarshalError.
 unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream) {
-    const std::list<RPCServerEquipRecord*>* countList =
+    const std::list<RPCEquipWireRecord*>* countList =
         (m_Equipment != nullptr) ? m_Equipment->m_Records : nullptr;
     const unsigned short count =
         (countList != nullptr) ? (unsigned short)countList->size() : (unsigned short)0;
@@ -221,12 +221,12 @@ unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream) 
     if (count == 0) return 0;
     // The list is fetched again after the count write; a null holder ends the encode
     // successfully.
-    const std::list<RPCServerEquipRecord*>* list =
+    const std::list<RPCEquipWireRecord*>* list =
         (m_Equipment != nullptr) ? m_Equipment->m_Records : nullptr;
     if (list == nullptr) return 0;
-    for (std::list<RPCServerEquipRecord*>::const_iterator it = list->begin();
+    for (std::list<RPCEquipWireRecord*>::const_iterator it = list->begin();
         it != list->end(); ++it) {
-        const RPCServerEquipRecord* record = *it;
+        const RPCEquipWireRecord* record = *it;
         if (!stream.Put(&record->count, 4)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.PutFloat(record->health)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&record->archID, 4)) return PACKET_ENCODE_OVERFLOW;
@@ -253,8 +253,8 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream) 
         m_Equipment = new (std::nothrow) RPCServerEquipHandle();
     }
     for (unsigned short index = 0; index < count; ++index) {
-        RPCServerEquipRecord* record = static_cast<RPCServerEquipRecord*>(
-            ::operator new(sizeof(RPCServerEquipRecord), std::nothrow));
+        RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
+            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
         if (record == nullptr) continue;
         record->archID = 0;
         record->count = 0;

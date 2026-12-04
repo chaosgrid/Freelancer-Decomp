@@ -58,15 +58,15 @@
     <ClCompile Include="ServerPacketReceivers.cpp" />
     <ClCompile Include="IServerImpl.cpp" />
     <ClCompile Include="Packets.cpp" />
-    <ClCompile Include="..\RemoteCommon\PacketCodecs.cpp" />
+    <ClCompile Include="..\RemoteCommon\RPCWireStream.cpp" />
+    <ClCompile Include="..\RemoteCommon\ClientPacketCodecs.cpp" />
+    <ClCompile Include="..\RemoteCommon\CommonPacketCodecs.cpp" />
     <ClCompile Include="..\RemoteCommon\ServerChannelCodecs.cpp" />
     <ClCompile Include="..\RemoteCommon\ServerChannelCodecs01To1F.cpp" />
     <ClCompile Include="..\RemoteCommon\EquipmentCodecs.cpp" />
     <ClCompile Include="..\RemoteCommon\ServerChannelCodecs20To3F.cpp" />
     <ClCompile Include="..\RemoteCommon\ServerChannelCodecs40To5B.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="ServerPacketReceivers.h" />
+    <ClCompile Include="..\RemoteCommon\PacketRegistry.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DACOM\dacom.vcxproj">
