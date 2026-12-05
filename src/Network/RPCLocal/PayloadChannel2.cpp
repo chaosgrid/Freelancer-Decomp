@@ -51,17 +51,19 @@ namespace
         std::memcpy(&out, &bits, sizeof(bits));
     }
 
-    // The payload at packet+0x20 (PayloadAs), written with no size test. Senders store field by field rather
+    // The payload member, written with no size test. Senders store field by field rather
     // than via RPCPayloadWrite, which would also write the pad bytes retail leaves untouched.
 
     // ===========================================================================
     // Generic marshallers. Retail repeats these shapes across dozens of types; the codec
-    // table below names the sender address of every type that uses each one.
+    // table below names the sender address of every type that uses each one. A shape that
+    // serves several packet classes is a template on the class.
     // ===========================================================================
 
     // payload+0x00 = the 2nd argument, by value.
-    bool MarshalServerDword(CDAPacket* packet, const unsigned int* args, unsigned int argCount) {
-        PayloadServerDword* wire = packet->PayloadAs<PayloadServerDword>();
+    template<typename PacketType>
+    bool MarshalServerDword(PacketType& packet, const unsigned int* args, unsigned int argCount) {
+        PayloadServerDword* wire = &packet.m_Wire;
         wire->Field_0x00 = args[1];
         return true;
     }
@@ -91,9 +93,10 @@ namespace
     }
 
     // payload+0x00 = 2nd argument, payload+0x04 = 3rd argument.
-    bool MarshalServerDwordPair(CDAPacket* packet, const unsigned int* args, unsigned int argCount) {
+    template<typename PacketType>
+    bool MarshalServerDwordPair(PacketType& packet, const unsigned int* args, unsigned int argCount) {
         // Some senders (0x06d88930, 0x06d889c0) store the two in the other order; same bytes.
-        PayloadServerDwordPair* wire = packet->PayloadAs<PayloadServerDwordPair>();
+        PayloadServerDwordPair* wire = &packet.m_Wire;
         wire->Field_0x00 = args[1];
         wire->Field_0x04 = args[2];
         return true;
@@ -101,8 +104,9 @@ namespace
 
     // FUN_06d97b00: payload+0x00 = size (3rd argument), payload+0x04 = an owned copy of the
     // buffer at the 2nd argument.
-    bool MarshalServerBlob(CDAPacket* packet, const unsigned int* args, unsigned int argCount) {
-        PayloadServerBlob* wire = packet->PayloadAs<PayloadServerBlob>();
+    template<typename PacketType>
+    bool MarshalServerBlob(PacketType& packet, const unsigned int* args, unsigned int argCount) {
+        PayloadServerBlob* wire = &packet.m_Wire;
         wire->buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
         wire->size = args[2];
         return true;
@@ -2686,55 +2690,66 @@ const RPCPayloadCodec g_ServerPacketCodecs[] = {
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_LAND), "FLPACKET_SERVER_LAND",                         0x0c,
       RPCMarshalAs<MarshalThreeDwordsByRef>,         RPCDeliverAs<DeliverLand> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETSTARTROOM), "FLPACKET_SERVER_SETSTARTROOM",                 0x08,
-      MarshalServerDwordPair,                           RPCDeliverAs<DeliverSetStartRoom> },
+      RPCMarshalAs<MarshalServerDwordPair<CServerSetStartRoomPacket>>,
+      RPCDeliverAs<DeliverSetStartRoom> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST), "FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST",  0x04,
-      MarshalServerDword,
+      RPCMarshalAs<MarshalServerDword<CServerGFCompleteNewsBroadcastListPacket>>,
       RPCDeliverAs<DeliverGFCompleteNewsBroadcastList> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETECHARLIST), "FLPACKET_SERVER_GFCOMPLETECHARLIST",           0x04,
-      MarshalServerDword,                               RPCDeliverAs<DeliverGFCompleteCharList> },
+      RPCMarshalAs<MarshalServerDword<CServerGFCompleteCharListPacket>>,
+      RPCDeliverAs<DeliverGFCompleteCharList> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST), "FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST",0x04,
-      MarshalServerDword,
+      RPCMarshalAs<MarshalServerDword<CServerGFCompleteMissionComputerListPacket>>,
       RPCDeliverAs<DeliverGFCompleteMissionComputerList> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST), "FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST", 0x04,
-      MarshalServerDword,
+      RPCMarshalAs<MarshalServerDword<CServerGFCompleteScriptBehaviorListPacket>>,
       RPCDeliverAs<DeliverGFCompleteScriptBehaviorList> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST), "FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST",  0x04,
-      MarshalServerDword,
+      RPCMarshalAs<MarshalServerDword<CServerGFCompleteAmbientScriptListPacket>>,
       RPCDeliverAs<DeliverGFCompleteAmbientScriptList> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST), "FLPACKET_SERVER_GFDESTROYNEWSBROADCAST",       0x08,
-      MarshalServerDwordPair,                           RPCDeliverAs<DeliverGFDestroyNewsBroadcast> },
+      RPCMarshalAs<MarshalServerDwordPair<CServerGFDestroyNewsBroadcastPacket>>,
+      RPCDeliverAs<DeliverGFDestroyNewsBroadcast> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFDESTROYCHARACTER), "FLPACKET_SERVER_GFDESTROYCHARACTER",           0x08,
-      MarshalServerDwordPair,                           RPCDeliverAs<DeliverGFDestroyCharacter> },
+      RPCMarshalAs<MarshalServerDwordPair<CServerGFDestroyCharacterPacket>>,
+      RPCDeliverAs<DeliverGFDestroyCharacter> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER), "FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER",     0x08,
-      MarshalServerDwordPair,
+      RPCMarshalAs<MarshalServerDwordPair<CServerGFDestroyMissionComputerPacket>>,
       RPCDeliverAs<DeliverGFDestroyMissionComputer> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR), "FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR",      0x08,
-      MarshalServerDwordPair,                           RPCDeliverAs<DeliverGFDestroyScriptBehavior> },
+      RPCMarshalAs<MarshalServerDwordPair<CServerGFDestroyScriptBehaviorPacket>>,
+      RPCDeliverAs<DeliverGFDestroyScriptBehavior> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT), "FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT",       0x08,
-      MarshalServerDwordPair,                           RPCDeliverAs<DeliverGFDestroyAmbientScript> },
+      RPCMarshalAs<MarshalServerDwordPair<CServerGFDestroyAmbientScriptPacket>>,
+      RPCDeliverAs<DeliverGFDestroyAmbientScript> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFSCRIPTBEHAVIOR), "FLPACKET_SERVER_GFSCRIPTBEHAVIOR",             0x08,
-      MarshalServerBlob,                                RPCDeliverAs<DeliverGFScriptBehavior> },
+      RPCMarshalAs<MarshalServerBlob<CServerGFScriptBehaviorPacket>>,
+      RPCDeliverAs<DeliverGFScriptBehavior> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER), "FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER",      0x08,
-      MarshalServerBlob,                                RPCDeliverAs<DeliverGFUpdateMissionComputer> },
+      RPCMarshalAs<MarshalServerBlob<CServerGFUpdateMissionComputerPacket>>,
+      RPCDeliverAs<DeliverGFUpdateMissionComputer> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATENEWSBROADCAST), "FLPACKET_SERVER_GFUPDATENEWSBROADCAST",        0x08,
-      MarshalServerBlob,                                RPCDeliverAs<DeliverGFUpdateNewsBroadcast> },
+      RPCMarshalAs<MarshalServerBlob<CServerGFUpdateNewsBroadcastPacket>>,
+      RPCDeliverAs<DeliverGFUpdateNewsBroadcast> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT), "FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT",        0x08,
       RPCMarshalAs<MarshalServerBlobReversed>,          RPCDeliverAs<DeliverGFUpdateAmbientScript> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE), "FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE",    0x08,
-      MarshalServerBlob,
+      RPCMarshalAs<MarshalServerBlob<CServerGFMissionVendorAcceptancePacket>>,
       RPCDeliverAs<DeliverGFMissionVendorAcceptance> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_OUT), "FLPACKET_SERVER_SYSTEM_SWITCH_OUT",            0x08,
       RPCMarshalAs<MarshalDwordPairByRef>,           RPCDeliverAs<DeliverSystemSwitchOut> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_IN), "FLPACKET_SERVER_SYSTEM_SWITCH_IN",             0x24,
       RPCMarshalAs<MarshalSystemSwitchIn>,           RPCDeliverAs<DeliverSystemSwitchIn> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETSHIPARCH), "FLPACKET_SERVER_SETSHIPARCH",                  0x04,
-      MarshalServerDword,                               RPCDeliverAs<DeliverSetShipArch> },
+      RPCMarshalAs<MarshalServerDword<CServerSetShipArchPacket>>,
+      RPCDeliverAs<DeliverSetShipArch> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETEQUIPMENT), "FLPACKET_SERVER_SETEQUIPMENT",                 0x04,
       RPCMarshalAs<MarshalSetEquipment>,             RPCDeliverAs<DeliverSetEquipment> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETCARGO), "FLPACKET_SERVER_SETCARGO",                     0x04,
       RPCMarshalAs<MarshalSetCargo>,                 RPCDeliverAs<DeliverSetCargo> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFUPDATECHAR), "FLPACKET_SERVER_GFUPDATECHAR",                 0x08,
-      MarshalServerBlob,                                RPCDeliverAs<DeliverGFUpdateChar> },
+      RPCMarshalAs<MarshalServerBlob<CServerGFUpdateCharPacket>>,
+      RPCDeliverAs<DeliverGFUpdateChar> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REQUESTCREATESHIPRESP), "FLPACKET_SERVER_REQUESTCREATESHIPRESP",        0x08,
       RPCMarshalAs<MarshalRequestCreateShipResp>,    RPCDeliverAs<DeliverRequestCreateShipResp> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATELOOT), "FLPACKET_SERVER_CREATELOOT",                   0x14,
@@ -2754,7 +2769,8 @@ const RPCPayloadCodec g_ServerPacketCodecs[] = {
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETREMOVEITEM), "FLPACKET_SERVER_SETREMOVEITEM",                0x0c,
       RPCMarshalAs<MarshalSetRemoveItem>,            RPCDeliverAs<DeliverSetRemoveItem> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETCASH), "FLPACKET_SERVER_SETCASH",                      0x04,
-      MarshalServerDword,                               RPCDeliverAs<DeliverSetCash> },
+      RPCMarshalAs<MarshalServerDword<CServerSetCashPacket>>,
+      RPCDeliverAs<DeliverSetCash> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_EXPLODEASTEROIDMINE), "FLPACKET_SERVER_EXPLODEASTEROIDMINE",          0x10,
       RPCMarshalAs<MarshalFourDwordsByRef>,          RPCDeliverAs<DeliverExplodeAsteroidMine> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT), "FLPACKET_SERVER_REQUESTSPACESCRIPT",           0x1c,
@@ -2771,17 +2787,21 @@ const RPCPayloadCodec g_ServerPacketCodecs[] = {
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_ITEMTRACTORED), "FLPACKET_SERVER_ITEMTRACTORED",                0x0c,
       RPCMarshalAs<MarshalItemTractored>,            RPCDeliverAs<DeliverItemTractored> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SCANNOTIFY), "FLPACKET_SERVER_SCANNOTIFY",                   0x08,
-      MarshalServerDwordPair,                           RPCDeliverAs<DeliverScanNotify> },
+      RPCMarshalAs<MarshalServerDwordPair<CServerScanNotifyPacket>>,
+      RPCDeliverAs<DeliverScanNotify> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REPAIROBJECT), "FLPACKET_SERVER_REPAIROBJECT",                 0x0c,
       RPCMarshalAs<MarshalRepairObject>,             RPCDeliverAs<DeliverRepairObject> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE), "FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE",      0x0c,
       RPCMarshalAs<MarshalRemoteObjectCargoUpdate>,  RPCDeliverAs<DeliverRemoteObjectCargoUpdate> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETNUMKILLS), "FLPACKET_SERVER_SETNUMKILLS",                  0x04,
-      MarshalServerDword,                               RPCDeliverAs<DeliverSetNumKills> },
+      RPCMarshalAs<MarshalServerDword<CServerSetNumKillsPacket>>,
+      RPCDeliverAs<DeliverSetNumKills> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONSUCCESSES), "FLPACKET_SERVER_SETMISSIONSUCCESSES",          0x04,
-      MarshalServerDword,                               RPCDeliverAs<DeliverSetMissionSuccesses> },
+      RPCMarshalAs<MarshalServerDword<CServerSetMissionSuccessesPacket>>,
+      RPCDeliverAs<DeliverSetMissionSuccesses> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SETMISSIONFAILURES), "FLPACKET_SERVER_SETMISSIONFAILURES",           0x04,
-      MarshalServerDword,                               RPCDeliverAs<DeliverSetMissionFailures> },
+      RPCMarshalAs<MarshalServerDword<CServerSetMissionFailuresPacket>>,
+      RPCDeliverAs<DeliverSetMissionFailures> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_BURNFUSE), "FLPACKET_SERVER_BURNFUSE",                     0x1c,
       RPCMarshalAs<MarshalBurnFuse>,                 RPCDeliverAs<DeliverBurnFuse> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CREATESOLAR), "FLPACKET_SERVER_CREATESOLAR",                 0x98,
@@ -2824,17 +2844,20 @@ const RPCPayloadCodec g_ServerPacketCodecs[] = {
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_OBJECTCARGOUPDATE), "FLPACKET_SERVER_OBJECTCARGOUPDATE",            0x14,
       RPCMarshalAs<MarshalObjectCargoUpdate>,        RPCDeliverAs<DeliverObjectCargoUpdate> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SENDNNMESSAGE), "FLPACKET_SERVER_SENDNNMESSAGE",                0x04,
-      MarshalServerDword,                               RPCDeliverAs<DeliverSendNNMessage> },
+      RPCMarshalAs<MarshalServerDword<CServerSendNNMessagePacket>>,
+      RPCDeliverAs<DeliverSendNNMessage> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_SET_MUSIC), "FLPACKET_SERVER_SET_MUSIC",                    0x18,
       RPCMarshalAs<MarshalSetMusic>,                 RPCDeliverAs<DeliverSetMusic> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_CANCEL_MUSIC), "FLPACKET_SERVER_CANCEL_MUSIC",                 0x00,
       MarshalServerEmpty,                               RPCDeliverAs<DeliverCancelMusic> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_PLAY_SOUND_EFFECT), "FLPACKET_SERVER_PLAY_SOUND_EFFECT",            0x04,
-      MarshalServerDword,                               RPCDeliverAs<DeliverPlaySoundEffect> },
+      RPCMarshalAs<MarshalServerDword<CServerPlaySoundEffectPacket>>,
+      RPCDeliverAs<DeliverPlaySoundEffect> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY), "FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY",      0x04,
       RPCMarshalAs<MarshalServerByte>,                  RPCDeliverAs<DeliverGFMissionVendorWhyEmpty> },
     { PACKET_CHANNEL_SERVER, FLPacketOpcode(FLPACKET_SERVER_MISSIONSAVEA), "FLPACKET_SERVER_MISSIONSAVEA",                 0x04,
-      MarshalServerDword,                               RPCDeliverAs<DeliverMissionSaveA> },
+      RPCMarshalAs<MarshalServerDword<CServerMissionSaveAPacket>>,
+      RPCDeliverAs<DeliverMissionSaveA> },
 };
 
 const unsigned int SERVER_PACKET_CODEC_COUNT =

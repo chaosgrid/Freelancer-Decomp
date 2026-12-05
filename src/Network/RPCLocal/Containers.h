@@ -802,29 +802,6 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
 void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
                                     const RPCCharacterInfoWireRecord* wire);
 
-// --- WireVarLen.cpp: the two codec pairs whose length is read out of the packet ---
-// 0x06daf830 / 0x06daf970 -- { word length; char Text[length] }, the strlen of the
-// CHARACTER_ID at payload+0x00, shared outright by ch3 0x06 SELECTCHARACTER and ch3 0x3a
-// DESTROYCHAR (.rdata:06db5c88/06db5c98 and 06db5c8c/06db5c9c): CRPCCharacterIDPacket's
-// Encode / Decode. 0x06dacca0 / 0x06dacd70, bodies FUN_06d8f530 / FUN_06d8f5e0 -- { word
-// count; { word id; float health; } * count } over the payload's own
-// RPCCollisionGroupList, shared outright by ch2 0x48 SETCOLLISIONGROUPS and ch3 0x36
-// REQCOLLISIONGROUPS (.rdata:06db52b0/06db5df8 and 06db52b4/06db5dfc):
-// CRPCCollisionGroupPacket's Encode / Decode (PacketClasses.h).
-
-// ===========================================================================
-// The hardpoint-name dictionary (FUN_06da2820 / FUN_06da2980 / FUN_06da2a80)
-//
-// A fixed 42-entry table in rpclocal's own .data (06dbb770..06dbb814), used by the
-// CREATESHIP / CREATESOLAR equipment codec to ship a common hardpoint name as one byte.
-// Codes run 1..42; 0 means "not in the table", and both directions fall back to the
-// literal string for it. The derivation and the whole table are in WireCreateObject.cpp.
-// RPCBuildHardpointDictionary (FUN_06da2820, declared in Transport.h) builds it from
-// the packet factory's construction (retail 06d95f07); both lookups read what it built.
-// ===========================================================================
-unsigned int RPCHardpointNameToCode(const char* name);
-const char* RPCHardpointCodeToName(unsigned int code);
-
 // The type's constructor FUN_06da0e20 is CClientDebugCreateShipPacket's, with
 // its identity quaternion, in PacketRegistry.cpp.
 

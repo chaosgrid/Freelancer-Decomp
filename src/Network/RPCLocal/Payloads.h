@@ -62,19 +62,9 @@ extern "C" __declspec(dllexport) const RPCPayloadCodec* RPCFindPayloadCodec(unsi
 // Typed payload access. Unchecked, as retail's own field stores are: the packet is the
 // concrete class the registry built, whose size is retail's operator new argument.
 // ===========================================================================
-template<typename T>
-inline bool RPCPayloadWrite(CDAPacket* packet, unsigned int offset, const T& value) {
-    unsigned char* base = packet->Payload() + offset;
-    const unsigned char* src = reinterpret_cast<const unsigned char*>(&value);
-    for (unsigned int i = 0; i < (unsigned int)sizeof(T); ++i) {
-        base[i] = src[i];
-    }
-    return true;
-}
-
-// The whole of value copied byte for byte into wire (a packet's payload member, or a local
-// of the same type), pad bytes included: a struct assignment need not copy those, and a
-// float member is not moved through the FPU.
+// The whole of value copied byte for byte into wire (a packet's payload member or one of its
+// fields, or a local of the same type), pad bytes included: a struct assignment need not copy
+// those, and a float member is not moved through the FPU.
 template<typename T>
 inline bool RPCPayloadWrite(T& wire, const T& value) {
     unsigned char* dst = reinterpret_cast<unsigned char*>(&wire);
@@ -413,7 +403,7 @@ static_assert(sizeof(PayloadServerBlobReversed) == 0x08, "ch2 reversed-blob payl
 // --- per-type shapes -----------------------------------------------------
 
 // ch2 0x49 FLPACKET_SERVER_SETHULLSTATUS, size 0x24 -> payload 0x04: the float shape
-// (PayloadServerFloat, the view of the shared codec EncodeWireFloat) under the name of
+// (PayloadServerFloat, the view of the original's shared float codec) under the name of
 // IClient::SendServerSetHullStatus's argument.
 struct PayloadServerSetHullStatus {
     float hullStatus;           // +0x00
@@ -454,7 +444,7 @@ struct PayloadServerLaunch {
 // .data:0x06dbb8f4 / 0x06dbb8f8 / 0x06dbb8fc). The payload is the argument struct, so
 // PayloadServerActivateObject is declared in IClientArgs.h.
 
-// payload 0x0c: three dwords, the view of the shared shape-5 codec (WireGeneric.cpp).
+// payload 0x0c: three dwords, the view of the original's shared shape-5 codec.
 struct PayloadServerThreeDwords {
     unsigned int Field_0x00;
     unsigned int Field_0x04;
@@ -537,7 +527,7 @@ struct PayloadServerSetRemoveItem {
 };
 static_assert(sizeof(PayloadServerSetRemoveItem) == 0x0c, "SETREMOVEITEM payload 0x0c");
 
-// payload 0x10: four dwords, the view of the shared shape-6 codec (WireGeneric.cpp). For
+// payload 0x10: four dwords, the view of the original's shared shape-6 codec. For
 // the packets that use it with a vector behind the first dword, xBits..zBits are that vector's
 // bits; the codec moves them as dwords, which is why they are not declared float.
 struct PayloadServerFourDwords {
@@ -618,8 +608,7 @@ struct PayloadServerRequestReturned {
     unsigned char Pad_0x07;
 };
 
-// payload 0x08: a dword and a byte, the view of the shared shape-4 codec
-// (WireGeneric.cpp).
+// payload 0x08: a dword and a byte, the view of the original's shared shape-4 codec.
 // Retail size 0x8.
 struct PayloadServerDwordByte {
     unsigned int Field_0x00;
@@ -1084,8 +1073,8 @@ struct PayloadServerSetReputation {
     void* nameBBuffer;              // +0x0c
     float attitude;                 // +0x10  <- arg+0x04 ; ctor seeds 0
     // +0x14..+0x24 are the codec's five presence-flag constants, not payload fields: the
-    // ctor seeds 1, 2, 4, 8, 0x10, and both codec slots (LAB_06d91ed0 / LAB_06d92350,
-    // WireChannel2.cpp) read these values to test against the mask byte at +0x34.
+    // ctor seeds 1, 2, 4, 8, 0x10, and the original's two codec slots (LAB_06d91ed0 /
+    // LAB_06d92350) read these values to test against the mask byte at +0x34.
     unsigned int maskAffiliation;        // +0x14  ctor seeds 1
     unsigned int maskNames;        // +0x18  ctor seeds 2
     unsigned int maskDisplayName;        // +0x1c  ctor seeds 4
@@ -1295,8 +1284,8 @@ struct RPCCostume {
 // Retail facts reproduced:
 //   * textCount is a byte on the wire though the sender takes a dword, and the reader
 //     sign-extends it: a count of 0x80..0xff arrives negative at the slot.
-//   * receiverIsOwnShip (+0x54) is never read by the delivery path, but the wire codec
-//     pair (WireChannel2.cpp) uses it as the discriminator for the whole id block: when it
+//   * receiverIsOwnShip (+0x54) is never read by the delivery path, but the original's wire
+//     codec pair uses it as the discriminator for the whole id block: when it
 //     is zero the encoder skips payload+0x0c..+0x3c and the decoder zeroes it. The
 //     constructor FUN_06d9eab0 defaults it to 1.
 // Retail size 0x58.
@@ -1349,7 +1338,7 @@ struct PayloadClientDword {
 static_assert(sizeof(PayloadClientDword) == 0x04, "ch3 single-dword payload 0x04");
 
 // payload 0x04: one float. ch3 0x3b REQHULLSTATUS, 0x46 REQDIFFICULTYSCALE (encoded through
-// x87 by EncodeWireFloat, decoded as a dword).
+// x87 by the original's shared float codec, decoded as a dword).
 struct PayloadClientFloat {
     float Field_0x00;
 };
@@ -1438,7 +1427,7 @@ static_assert(sizeof(PayloadClientCommComplete) == sizeof(PayloadClientDwordQuad
               "COMMCOMPLETE payload 0x10");
 
 // ch3 0x12 GFGOODBUY: IServer::GFGoodBuy(SGFGoodBuyInfo const&, uint); the sender copies the
-// struct's four dwords straight through (MarshalClientStructHead<4>), the receiver rebuilds it
+// struct's four dwords straight through (MarshalGFGoodBuy), the receiver rebuilds it
 // in the same order.
 struct PayloadClientGFGoodBuy {
     unsigned int baseID;          // +0x00  SGFGoodBuyInfo+0x00
@@ -1647,7 +1636,7 @@ struct PayloadClientBlob {
 static_assert(sizeof(PayloadClientBlob) == 0x08, "TRADERESPONSE payload 0x08");
 
 // ch3 0x2d FLPACKET_CLIENT_DBGCONSOLE, size 0xa4 -> payload 0x84.
-// Encoder LAB_06db1670, decoder LAB_06db17a0 (WireFields.cpp). The encoder reserves 4
+// The original's encoder LAB_06db1670 and decoder LAB_06db17a0. The encoder reserves 4
 // bytes for the leading dword and 0x80 for the run at payload+0x04; 4 + 128 == 0x84.
 //
 // The 128-byte run is copied whole, not as a NUL-terminated string (no length prefix either

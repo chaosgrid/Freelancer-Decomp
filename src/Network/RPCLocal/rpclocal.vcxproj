@@ -73,14 +73,7 @@
     <ClCompile Include="PayloadChannel2.cpp" />
     <ClCompile Include="PayloadChannel3.cpp" />
     <ClCompile Include="Containers.cpp" />
-    <ClCompile Include="WireCharacterInfo.cpp" />
     <ClCompile Include="WireCreateObject.cpp" />
-    <ClCompile Include="WireChannel1.cpp" />
-    <ClCompile Include="WireChannel2.cpp" />
-    <ClCompile Include="WireGeneric.cpp" />
-    <ClCompile Include="WireFields.cpp" />
-    <ClCompile Include="WireVarLen.cpp" />
-    <ClCompile Include="WireChannel3.cpp" />
     <ClCompile Include="PacketDump.cpp" />
   </ItemGroup>
   <ItemGroup>

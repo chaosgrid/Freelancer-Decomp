@@ -58,17 +58,26 @@ unsigned short RPCPacketHeaderWord(unsigned int packetID) {
     return (unsigned short)(opcode | (channelByte << 8));
 }
 
-// CDAPacket's own slot +0x04, 06da13d0: the header and nothing else. Five of the 162
-// classes keep it (their vtables hold 06da13d0); the rest override it with their codec.
+// CDAPacket's own slot +0x04, 06da13d0: the header and nothing else, and it cannot fail (see
+// PutHeaderUnchecked). In the original five of the 162 classes keep it and the others override
+// it, and the Decode slot below, with field-by-field codecs. Here every class keeps both:
+// local packets pass between client and server by pointer and are never encoded or decoded.
 unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity,
                                  unsigned int* outLength) {
-    return EncodeWireEmptyInline(bufferHolder, capacity, outLength);
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
+    *outLength = stream.Length();                                  // always 2
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
+    return 0;
 }
 
-// CDAPacket's own slot +0x08, 06da1470.
+// CDAPacket's own slot +0x08, 06da1470. Consumes nothing.
 unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size,
                                  unsigned int* outLength) {
-    return DecodeWireEmptyInline(buffer, size, outLength);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    *outLength = stream.Length();                                  // always 0
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
+    return 0;
 }
 
 // Slot +0x0c: the shared `RET 0x4` body 150 classes keep. Twelve override it.
@@ -126,15 +135,6 @@ void RPCPacketDestroyEmbeddedList(void* listHeader) {
 // RPCMarshalStream -- see the derivation in Transport.h.
 // ===========================================================================
 
-const double RPCMarshalStream::ORIENTATION_SCALE = 127.0;
-const double RPCMarshalStream::ORIENTATION_INV_SCALE = 0.007874015748031496;
-const double RPCMarshalStream::PERCENT_SCALE = 255.0;
-const double RPCMarshalStream::PERCENT_INV_SCALE = 0.00392156862745098;
-// DAT_06db6554 is a FLOAT (cd cc cc 3d), widened by the FMUL; DAT_06db6558 is the
-// double 14 14 14 14 14 14 a4 3f.
-const double RPCMarshalStream::TENTH_SCALE = 0.10000000149011612;
-const double RPCMarshalStream::TENTH_INV_SCALE = 0.0392156862745098;
-
 RPCMarshalStream::RPCMarshalStream(CDAPacket& inPacket, void* inBuffer,
                                      unsigned int inCapacity)
     : m_Packet(inPacket) {
@@ -144,132 +144,8 @@ RPCMarshalStream::RPCMarshalStream(CDAPacket& inPacket, void* inBuffer,
     m_Packet.m_MarshalError = 0;
 }
 
-// The shared prologue: advance, bounds-check, then short-circuit if the stream has already
-// failed. m_MarshalCursor == m_MarshalLimit is still in bounds (JBE).
-bool RPCMarshalStream::Advance(unsigned int width, unsigned int errorCode) {
-    m_Packet.m_MarshalCursor += width;
-    if (m_Packet.m_MarshalCursor > m_Packet.m_MarshalLimit) {
-        m_Packet.m_MarshalError = errorCode;
-    }
-    return m_Packet.m_MarshalError == 0;
-}
-
-// The bare cursor bump, with no access and no pointer move. See the note on the
-// declaration: ch1 0x12 PLAYER_TRADE is the codec that needs the two apart.
-bool RPCMarshalStream::Reserve(unsigned int width, unsigned int errorCode) {
-    return Advance(width, errorCode);
-}
-
-// The JC variant: continues only while m_MarshalCursor < m_MarshalLimit, where every other bounds
-// check in the module lets m_MarshalCursor == m_MarshalLimit through. The advanced cursor is stored
-// before the test, so a failure still leaves it moved.
-bool RPCMarshalStream::AdvanceStrict(unsigned int width, unsigned int errorCode) {
-    m_Packet.m_MarshalCursor += width;
-    if (m_Packet.m_MarshalCursor >= m_Packet.m_MarshalLimit) {
-        return false;
-    }
-    (void)errorCode;   // retail returns the code, it does not store it -- see the header
-    return true;
-}
-
-// FUN_06da14f0.
-bool RPCMarshalStream::PutWideString(const wchar_t* text) {
-    if (!AdvanceStrict(2, ENCODE_OVERFLOW)) {
-        return false;
-    }
-    unsigned int length = 0;
-    if (text != nullptr) {
-        while (text[length] != 0) {
-            ++length;
-        }
-    }
-    const unsigned short count = (unsigned short)(length & 0xffff);
-    unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &count, sizeof(count));
-    // Retail writes the advanced pointer back only on the success path: both failure exits
-    // leave it in place even though the length word is already written.
-    unsigned char* local = ptr + 2;
-    const unsigned int bytes = (unsigned int)count * 2;
-    if (!AdvanceStrict(bytes, ENCODE_OVERFLOW)) {
-        return false;
-    }
-    if (bytes != 0 && text != nullptr) {
-        memcpy(local, text, bytes);
-    }
-    m_Packet.SetMarshalBuffer(local + bytes);
-    return true;
-}
-
-// FUN_06da1580.
-bool RPCMarshalStream::GetWideString(wchar_t*& outText) {
-    if (!AdvanceStrict(2, DECODE_OVERRUN)) {
-        return false;
-    }
-    unsigned char* ptr = m_Packet.MarshalBuffer();
-    unsigned short count = 0;
-    memcpy(&count, ptr, sizeof(count));
-    unsigned char* after = ptr + 2;
-    const unsigned int bytes = (unsigned int)count * 2;
-    if (!AdvanceStrict(bytes, DECODE_OVERRUN)) {
-        return false;
-    }
-    outText = nullptr;
-    if (count == 0) {
-        // Retail quirk: this path skips the only store of the advanced pointer, so the
-        // length word's two bytes move the cursor but not MarshalBuffer(). Reproduced.
-        return true;
-    }
-    wchar_t* block = static_cast<wchar_t*>(
-        ::operator new(bytes + 2, std::nothrow));                     // bare new in retail
-    memcpy(block, after, bytes);
-    block[count] = 0;
-    outText = block;
-    m_Packet.SetMarshalBuffer(after + bytes);
-    return true;
-}
-
-bool RPCMarshalStream::PutDwordUncounted(unsigned int value) {
-    if (m_Packet.m_MarshalError != 0) {
-        return false;
-    }
-    unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &value, sizeof(value));
-    m_Packet.m_MarshalPtr += 4;
-    return true;
-}
-
-bool RPCMarshalStream::GetDwordUncounted(unsigned int& outValue) {
-    if (m_Packet.m_MarshalError != 0) {
-        return false;
-    }
-    const unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(&outValue, ptr, sizeof(outValue));
-    m_Packet.m_MarshalPtr += 4;
-    return true;
-}
-
-bool RPCMarshalStream::PutDword(unsigned int value) {
-    if (!Advance(4, ENCODE_OVERFLOW)) {
-        return false;
-    }
-    unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &value, sizeof(value));
-    m_Packet.m_MarshalPtr += 4;
-    return true;
-}
-
-bool RPCMarshalStream::PutWord(unsigned short value) {
-    if (!Advance(2, ENCODE_OVERFLOW)) {
-        return false;
-    }
-    unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &value, sizeof(value));
-    m_Packet.m_MarshalPtr += 2;
-    return true;
-}
-
-// See the note on the declaration. No Advance, no check; covers both the inlined
-// LAB_06da13d0 and the out-of-line FUN_06da1380.
+// See the note on the declaration. No bounds check; covers both the inlined LAB_06da13d0
+// and the out-of-line FUN_06da1380.
 void RPCMarshalStream::PutHeaderUnchecked(unsigned short value) {
     unsigned char* ptr = m_Packet.MarshalBuffer();
     memcpy(ptr, &value, sizeof(value));
@@ -281,188 +157,6 @@ void RPCMarshalStream::PutHeaderUnchecked(unsigned short value) {
     m_Packet.m_MarshalError = 0;
 }
 
-bool RPCMarshalStream::PutByte(unsigned char value) {
-    if (!Advance(1, ENCODE_OVERFLOW)) {
-        return false;
-    }
-    unsigned char* ptr = m_Packet.MarshalBuffer();
-    *ptr = value;
-    m_Packet.m_MarshalPtr += 1;
-    return true;
-}
-
-bool RPCMarshalStream::PutFloat(float value) {
-    if (!Advance(4, ENCODE_OVERFLOW)) {
-        return false;
-    }
-    unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(ptr, &value, sizeof(value));
-    m_Packet.m_MarshalPtr += 4;
-    return true;
-}
-
-// The cursor is advanced by the whole run first, then the run is copied. A zero-length run
-// cannot fail. The source is not tested.
-bool RPCMarshalStream::PutBytes(const void* source, unsigned int count) {
-    if (!Advance(count, ENCODE_OVERFLOW)) {
-        return false;
-    }
-    if (count != 0) {
-        memcpy(m_Packet.MarshalBuffer(), source, count);
-    }
-    m_Packet.m_MarshalPtr += count;
-    return true;
-}
-
-// The cursor moves over count bytes and nothing is written -- the three-byte holes of
-// ch2 0x4e SETDIRECTIVE (see WireChannel2.cpp), which retail fills from its own
-// uninitialised stack temporary. Same bounds check as PutBytes.
-bool RPCMarshalStream::PutGap(unsigned int count) {
-    if (!Advance(count, ENCODE_OVERFLOW)) {
-        return false;
-    }
-    m_Packet.m_MarshalPtr += count;
-    return true;
-}
-
-// Float times scale, MSVCRT ftol, one byte. ftol truncates toward zero, as the cast does.
-bool RPCMarshalStream::PutQuantized(float value, double scale) {
-    const long scaled = (long)((double)value * scale);
-    return PutByte((unsigned char)((unsigned long)scaled & 0xff));
-}
-
-// The FIREWEAPON middle tier: the same truncating ftol, stored as a word.
-bool RPCMarshalStream::PutQuantizedWord(float value, double scale) {
-    const long scaled = (long)((double)value * scale);
-    return PutWord((unsigned short)((unsigned long)scaled & 0xffff));
-}
-
-// The SENDCOMM tier: float times 0.1f, times 255.0, ftol, one byte. Two separate
-// multiplies on purpose -- see the note on the declaration.
-bool RPCMarshalStream::PutQuantizedTwoStage(float value, double scale1, double scale2) {
-    const double stage1 = (double)value * scale1;
-    const long scaled = (long)(stage1 * scale2);
-    return PutByte((unsigned char)((unsigned long)scaled & 0xff));
-}
-
-bool RPCMarshalStream::GetDword(unsigned int& outValue) {
-    if (!Advance(4, DECODE_OVERRUN)) {
-        return false;
-    }
-    const unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(&outValue, ptr, sizeof(outValue));
-    m_Packet.m_MarshalPtr += 4;
-    return true;
-}
-
-bool RPCMarshalStream::GetWord(unsigned short& outValue) {
-    if (!Advance(2, DECODE_OVERRUN)) {
-        return false;
-    }
-    const unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(&outValue, ptr, sizeof(outValue));
-    m_Packet.m_MarshalPtr += 2;
-    return true;
-}
-
-bool RPCMarshalStream::GetByte(unsigned char& outValue) {
-    if (!Advance(1, DECODE_OVERRUN)) {
-        return false;
-    }
-    const unsigned char* ptr = m_Packet.MarshalBuffer();
-    outValue = *ptr;
-    m_Packet.m_MarshalPtr += 1;
-    return true;
-}
-
-bool RPCMarshalStream::GetFloat(float& outValue) {
-    if (!Advance(4, DECODE_OVERRUN)) {
-        return false;
-    }
-    const unsigned char* ptr = m_Packet.MarshalBuffer();
-    memcpy(&outValue, ptr, sizeof(outValue));
-    m_Packet.m_MarshalPtr += 4;
-    return true;
-}
-
-// The destination is not tested either: retail decoders copy into it once the bounds check
-// has passed.
-bool RPCMarshalStream::GetBytes(void* dest, unsigned int count) {
-    if (!Advance(count, DECODE_OVERRUN)) {
-        return false;
-    }
-    if (count != 0) {
-        memcpy(dest, m_Packet.MarshalBuffer(), count);
-    }
-    m_Packet.m_MarshalPtr += count;
-    return true;
-}
-
-// The decode-side twin of PutGap: consumes count bytes and stores none of them.
-bool RPCMarshalStream::GetGap(unsigned int count) {
-    if (!Advance(count, DECODE_OVERRUN)) {
-        return false;
-    }
-    m_Packet.m_MarshalPtr += count;
-    return true;
-}
-
-// The encoders inline this pair (CREATESHIP 06d9803b / 06d980d8, CREATESOLAR 06dac923 /
-// 06dac9aa, SETREPUTATION, the ch1 blobs).
-bool RPCMarshalStream::PutSizedBlock(unsigned int size, const void* buffer) {
-    if (!PutDword(size)) {
-        return false;
-    }
-    return PutBytes(buffer, size);
-}
-
-// FUN_06da1620. Retail takes one pointer to the contiguous {size, buffer} pair (RET 4); the
-// port passes the two fields as separate references. Retail allocates BEFORE the second
-// bounds check, so the pointer is stored even when the read then fails -- the packet's
-// destructor frees it either way.
-bool RPCMarshalStream::GetSizedBlock(unsigned int& outSize, void*& outBuffer) {
-    if (!GetDword(outSize)) {
-        return false;
-    }
-    outBuffer = ::operator new(outSize, std::nothrow);                   // untested
-    return GetBytes(outBuffer, outSize);
-}
-
-// The inverse of PutQuantized: the byte is sign-extended, then multiplied by the
-// reciprocal (DAT_06db3fe0), so the 127.0 scale covers [-1,1].
-bool RPCMarshalStream::GetQuantizedSigned(float& outValue, double invScale) {
-    unsigned char raw = 0;
-    if (!GetByte(raw)) {
-        return false;
-    }
-    const double signedValue = (double)(signed char)raw;
-    outValue = (float)(signedValue * invScale);
-    return true;
-}
-
-// The word is sign-extended, so the 32767.0 scale covers [-1,+1].
-bool RPCMarshalStream::GetQuantizedWordSigned(float& outValue, double invScale) {
-    unsigned short raw = 0;
-    if (!GetWord(raw)) {
-        return false;
-    }
-    const double signedValue = (double)(short)raw;
-    outValue = (float)(signedValue * invScale);
-    return true;
-}
-
-// The 255.0 family (equipment status, collision-group health) widens without sign, so the
-// byte covers [0,+1] and 0xff is +1.0.
-bool RPCMarshalStream::GetQuantizedUnsigned(float& outValue, double invScale) {
-    unsigned char raw = 0;
-    if (!GetByte(raw)) {
-        return false;
-    }
-    const double unsignedValue = static_cast<double>((unsigned int)raw);
-    outValue = static_cast<float>(unsignedValue * invScale);
-    return true;
-}
-
 // ===========================================================================
 // CPacketFactory -- the retail packet-type registry.
 // Registration call: FUN_06d960a0(packetFactory, channel << 16 | opcode, name, factory).
@@ -470,7 +164,7 @@ bool RPCMarshalStream::GetQuantizedUnsigned(float& outValue, double invScale) {
 
 // The body FUN_06d95e50 inlines after operator new(0x1c): the CRPCRefObject base, the empty
 // map at +0x08, vtable 06db3e18, then FUN_06da2820 builds the hardpoint-name dictionary the
-// CREATESHIP / CREATESOLAR equipment codec reads.
+// original's CREATESHIP / CREATESOLAR equipment codec reads.
 CPacketFactory::CPacketFactory() {
     RPCBuildHardpointDictionary();
 }

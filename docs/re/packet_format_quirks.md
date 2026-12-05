@@ -7,7 +7,7 @@ This page lists the quirks that the port reproduces. It is not a list of deviati
 Conventions:
 
 - Addresses without a module name are in `rpclocal.dll` of the original.
-- The port code is in `src/Network/RPCLocal/`. The codec comments (`Wire*.cpp`, `Containers.cpp`, `Transport.cpp`, `PayloadChannel*.cpp`) carry the addresses too.
+- The port code is in `src/Network/RPCLocal/`. Its comments (`Containers.cpp`, `Transport.cpp`, `PayloadChannel*.cpp`) carry the addresses too. The port's rpclocal has no field-by-field encoders and decoders (see [deviations.md](../deviations.md), "rpclocal: the packet classes have no field-by-field Encode and Decode"), so a quirk of the original's encoders and decoders has no rpclocal code to point at.
 - Channel 1 is `FLPACKET_COMMON_*` (both directions), channel 2 is `FLPACKET_SERVER_*` (server to client), and channel 3 is `FLPACKET_CLIENT_*` (client to server).
 - "ch2 `0x29`" is the packet `0x20029`.
 
@@ -15,7 +15,7 @@ Conventions:
 
 ### 1.1 Routing header without bounds checking
 
-`FUN_06da1380` (`06da1380..06da13b2`) contains no `CMP`, `TEST` or conditional jumps. It always returns 0, and it sets the cursor to 2. The port uses `CRPCMarshalStream::PutHeaderUnchecked` (`Transport.h`, `Transport.cpp`) in all 48 encoders. With `Capacity < 2`, two bytes are written past the buffer and success is reported, as in retail. The `if (result) return 0x16` branches are never taken in retail either. The sticky error is cleared at the call site (74 sites, `06dae650..06dae65a` and others).
+`FUN_06da1380` (`06da1380..06da13b2`) contains no `CMP`, `TEST` or conditional jumps. It always returns 0, and it sets the cursor to 2. The port uses `CRPCMarshalStream::PutHeaderUnchecked` (`Transport.h`, `Transport.cpp`) in `CDAPacket::Encode`. With `Capacity < 2`, two bytes are written past the buffer and success is reported, as in retail. The `if (result) return 0x16` branches are never taken in retail either. The sticky error is cleared at the call site (74 sites, `06dae650..06dae65a` and others).
 
 ### 1.2 Delivery: always through the queue, some from file-level statics
 
@@ -63,7 +63,7 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 
 ### 2.4 `0x12 PLAYER_TRADE`
 
-- The `IsMPServer` test is inverted between the encoder (`06da70ad JNZ`) and the decoder (`06da74ac JZ`) — the bounds check and the reported length differ (`CRPCMarshalStream::Reserve`, `PutDwordUncounted`, `GetDwordUncounted`).
+- The `IsMPServer` test is inverted between the encoder (`06da70ad JNZ`) and the decoder (`06da74ac JZ`) — the bounds check and the reported length differ.
 - The decoder's sub-type `0x40` branch returns code `0x16` instead of `0x17` (`06da7541/52`).
 - A sub-type with several bits sends only the header and the sub-type byte (jump table `06da73b0` / `06da7818`).
 - The packet factory writes `0xffffffff` at `packet+0x34` (`06d9bafa`): `src/Network/RPCLocal/PacketRegistry.cpp`, per-type classes. (Ch3 `0x22 DBGCREATESHIP` writes `0x3f800000` at `packet+0x4c`, `06da0e46`, see section 4.)
@@ -73,7 +73,7 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 
 ### 2.5 `0x1b POP_UP_DIALOG`
 
-`LAB_06da5de0`: the length of the second block is written as `sizeB` (`06da5ede`), but `sizeA` bytes are copied from `bufferB` (`06da5ee8`, `06da5f14`/`06da5f19`, `06da5f29`); the decoder `LAB_06da5fe0` reads `sizeB` back. The stream desynchronises when the sizes differ. Port: `src/Network/RPCLocal/WireChannel1.cpp` (`CCommonPopUpDialogPacket::Encode`), the same bytes as retail.
+`LAB_06da5de0`: the length of the second block is written as `sizeB` (`06da5ede`), but `sizeA` bytes are copied from `bufferB` (`06da5ee8`, `06da5f14`/`06da5f19`, `06da5f29`); the decoder `LAB_06da5fe0` reads `sizeB` back. The stream desynchronises when the sizes differ.
 
 ## 3. Channel 2 (`FLPACKET_SERVER_*`, server to client)
 
@@ -104,7 +104,7 @@ ch2 `0x02 LOGINRESPONSE`, `0x06 DESTROYOBJECT`, `0x0a ACTIVATEOBJECT`, `0x21 SYS
 
 ### 3.6 `0x2b SETGROUPFEELINGS`
 
-`LAB_06d91890` / `LAB_06d91a40`: the encoder does not write the relation counter (`06d91960` only compares it), the decoder reads a counter word (`06d91b3b`). Reproduced in both directions (`WireChannel2.cpp`, `CServerSetGroupFeelingsPacket::Encode`); safe — an element is 8 bytes, the counter is bounded by the decoder's checks.
+`LAB_06d91890` / `LAB_06d91a40`: the encoder does not write the relation counter (`06d91960` only compares it), the decoder reads a counter word (`06d91b3b`). Safe — an element is 8 bytes, the counter is bounded by the decoder's checks.
 
 ### 3.7 `0x2c CREATEMINE`, `0x2d CREATECOUNTER`, `0x37 CREATEGUIDED`
 
@@ -112,20 +112,20 @@ ch2 `0x02 LOGINRESPONSE`, `0x06 DESTROYOBJECT`, `0x0a ACTIVATEOBJECT`, `0x21 SYS
 
 ### 3.8 `0x2e SETADDITEM`
 
-Decoder (`WireChannel2.cpp`): `operator new` (`06d97398`) *before* the bounds check (`06d973a3..06d973b1`) — with a truncated packet the block stays allocated (the packet destructor frees it); the old hardpoint is not freed (unlike `0x4f`, `06dad539/44`) — a twice-decoded packet leaks.
+Decoder: `operator new` (`06d97398`) *before* the bounds check (`06d973a3..06d973b1`) — with a truncated packet the block stays allocated (the packet destructor frees it); the old hardpoint is not freed (unlike `0x4f`, `06dad539/44`) — a twice-decoded packet leaks.
 
 ### 3.9 `0x32 REQUESTSPACESCRIPT`
 
-Decode (`LAB_06d98850`): copies `Name` into a packet pointer (`06d98911`, `06d9891f`) that nobody allocated (the ctor `FUN_06d9db10` zeroes it). The port repeats the copy without its own allocation (`WireChannel2.cpp`, the decoder, next to `CServerRequestSpaceScriptPacket::Encode`).
+Decode (`LAB_06d98850`): copies `Name` into a packet pointer (`06d98911`, `06d9891f`) that nobody allocated (the ctor `FUN_06d9db10` zeroes it).
 
 ### 3.10 `0x4e SETDIRECTIVE`
 
-Retail does not write six padding bytes (wire+0x09..0x0b, +0x91..0x93); the port does not write them either (null-source `PutBytes`), the size 0x94 is the same.
+Retail does not write six padding bytes (wire+0x09..0x0b, +0x91..0x93).
 
 ### 3.11 `0x4f SENDCOMM`
 
 - `payload+0x54` is written (`06d890db`) and not read (`06d83083` pushes 0).
-- `payload+0x50` is quantized in two steps — `FMUL float 0.1f` and `FMUL double 255.0` (`06dad26d`, `06dad278`), `PutQuantizedTwoStage` (`WireChannel2.cpp:682`), the decoder multiplies by `1/25.5` (`06dad614`) and zero-extends the byte. Do not fold into a single constant. The reason for the two steps is not known. The explanation by x87 53-bit precision and the statement in `src/Directory.Build.props` (24-bit precision after `CreateDevice`) contradict each other.
+- `payload+0x50` is quantized in two steps — `FMUL float 0.1f` and `FMUL double 255.0` (`06dad26d`, `06dad278`), the decoder multiplies by `1/25.5` (`06dad614`) and zero-extends the byte. Do not fold into a single constant. The reason for the two steps is not known. The explanation by x87 53-bit precision and the statement in `src/Directory.Build.props` (24-bit precision after `CreateDevice`) contradict each other.
 
 ### 3.12 `0x54 MISCOBJUPDATE`
 
@@ -133,13 +133,13 @@ The string decoder takes `wcslen` of a copy with a terminator (`06d992d2`) — a
 
 ## 4. Channel 3 (`FLPACKET_CLIENT_*`, client to server)
 
-- **`0x01 LOGIN`**: delivered from `.data:0x06dbba38` (a static in `PayloadChannel3.cpp`); a real MSVCRT `_wcslwr` over the packet (`06dafc1d`, `WireChannel3.cpp:89`).
+- **`0x01 LOGIN`**: delivered from `.data:0x06dbba38` (a static in `PayloadChannel3.cpp`); a real MSVCRT `_wcslwr` over the packet (`06dafc1d`).
 - **`0x05 REQUESTCHARINFO`** does not transmit the `bool` (the receiver pushes the literal 0).
 - **`0x0a GFREQUESTSHIPINFO`** is registered, but retail has no sender.
 - **`0x22 DBGCREATESHIP`**: ch3 `0x22` writes `0x3f800000` at `packet+0x4c` (`06da0e46`); `src/Network/RPCLocal/PacketRegistry.cpp`, per-type classes.
 - **`0x27 TRADERESPONSE`** does not round-trip: the common encoder `LAB_06da9110` sends the address of `Buffer`, the decoder allocates `Size` bytes and overwrites the pointer with the second dword (`06d9a6d3..06d9a702`).
 - **`0x31 REQUEST_EVENT` / `0x32 REQUEST_CANCEL`** narrow `int` and `unsigned long` to a byte.
-- **`0x39 CREATENEWCHAR`**: delivered from `.data:0x06dbbb10` (a static in `PayloadChannel3.cpp`). `FUN_06da1580` with a zero length does not store the advanced buffer pointer (`06da1612` is skipped by the jump `06da1614`) — the port leaves `m_MarshalPtr` untouched (`Transport.cpp`, `GetWideString`; `WireChannel3.cpp:518`); `wcscpy` into the name without a clamp under the retail null test (`06daf621`, `WireChannel3.cpp:521-527`).
+- **`0x39 CREATENEWCHAR`**: delivered from `.data:0x06dbbb10` (a static in `PayloadChannel3.cpp`). `FUN_06da1580` with a zero length does not store the advanced buffer pointer (`06da1612` is skipped by the jump `06da1614`); `wcscpy` into the name without a clamp under the retail null test (`06daf621`).
 
 ## How source comments refer to this page
 

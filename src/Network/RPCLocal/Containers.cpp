@@ -1,8 +1,6 @@
 // The container serializer: builds, copies and frees the std::list-shaped containers (equipment
 // handles and collision-group lists) that seven packet types carry in their payload. The
-// layouts are documented at the top of Containers.h. The wire codecs that use them are in
-// WireCharacterInfo.cpp, WireCreateObject.cpp, WireGeneric.cpp and WireVarLen.cpp. The FmtStr
-// flatten helpers are at the end.
+// layouts are documented at the top of Containers.h. The FmtStr flatten helpers are at the end.
 //
 // Retail: rpclocal.dll.
 

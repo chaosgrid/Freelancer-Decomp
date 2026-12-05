@@ -8,7 +8,7 @@ Where things are:
 
 - The registry of all packet types: `src/Network/RPCLocal/PacketRegistry.cpp`.
 - Payload layouts: `Payloads.h`, `PayloadChannel1.cpp`, `PayloadChannel2.cpp` and `PayloadChannel3.cpp`.
-- Codec serializers: `Wire*.cpp`.
+- The Encode and Decode slots: `CDAPacket`'s own in `Transport.cpp`, kept by every class (see [deviations.md](../deviations.md), "rpclocal: the packet classes have no field-by-field Encode and Decode").
 - Containers: `Containers.{h,cpp}`.
 - Slots: the headers and the comments in the code.
 

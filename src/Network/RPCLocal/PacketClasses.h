@@ -1,7 +1,7 @@
 // The 162 retail packet classes (and the two shared bases), one per packet type. Each class is
-// its constructor's stores, its destructor and its vtable slots; the codec bodies of the classes
-// that have their own are defined in Wire*.cpp, PayloadChannel*.cpp, Containers.cpp and
-// PacketDump.cpp. Registered by PacketRegistry.cpp.
+// its constructor's stores, its destructor and its dump slot; the Encode and Decode slots are
+// CDAPacket's. The member functions the classes declare are defined in PayloadChannel*.cpp,
+// Containers.cpp and PacketDump.cpp. Registered by PacketRegistry.cpp.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.
 
@@ -40,24 +40,6 @@ public:
 
     // +0x20. A POINTER to the operator new(4) handle the list hangs off.
     RPCEquipWireHandle* m_EquipHandle;
-
-    // 0x06d916a0 + 0x06da2240 / 0x06d95bf0 + 0x06da2480 -- the equipment/cargo list. Four
-    // types: ch2 0x24 SETEQUIPMENT, ch2 0x25 SETCARGO, ch3 0x16 REQEQUIPMENT, ch3 0x17
-    // REQCARGO. A word count then one { dword, float, dword, word, byte, byte, word, run }
-    // record per element; the payload's four bytes are the handle POINTER, not the handle.
-    unsigned int EncodeWireEquipList(unsigned char** bufferHolder, unsigned int capacity,
-                                     unsigned int* outLength);
-    unsigned int DecodeWireEquipList(const unsigned char* buffer, unsigned int size,
-                                     unsigned int* outLength);
-
-protected:
-    // FUN_06da2240 / FUN_06da2480 -- the list on the wire, { word Count; Count * { dword
-    // count, float status, dword archID, word id, byte equipped, byte mission, word
-    // hardpointSize, hardpointSize bytes } }. Called from the four equipment / cargo slots
-    // (06d916f6 / 06d95c3f) and from the ch2 0x3d REMOTEOBJECTCARGOUPDATE slots (06d8f902 /
-    // 06d8fa17). Bodies in WireGeneric.cpp, where the field derivation is.
-    bool PutEquipList(RPCMarshalStream& stream);
-    bool GetEquipList(RPCMarshalStream& stream);
 };
 
 // Vtable 06db3fb4, slot 0 the purecall stub LAB_06db1dd0: abstract. CREATESHIP and
@@ -74,20 +56,6 @@ protected:
 class CRPCCreateObjectPacket : public CDAPacket {
 protected:
     explicit CRPCCreateObjectPacket(unsigned int inPacketID) : CDAPacket(inPacketID) {}
-
-    // The shared 0x7c-byte header codec of ch2 0x04 CREATESHIP / 0x42 CREATESOLAR,
-    // FUN_06da3720 (encode) and FUN_06da4020 (decode), in WireCreateObject.cpp. NOT
-    // whole-packet codecs: the concrete type's Encode/Decode slot sets the marshalling cursor
-    // up, deals with the routing header, calls one of these for the shared header, and then
-    // writes its own tail. Both stop at wire+0x6c -- the four-field wire tail belongs to the
-    // slot.
-    //
-    // Retail passes three stack dwords on top of the `this` in ECX and reads none of them:
-    // the state is entirely the packet's own four marshalling dwords, which is what the
-    // RPCMarshalStream view is. Return value is 0, or the direction's sticky error --
-    // RPCMarshalStream::ENCODE_OVERFLOW / ::DECODE_OVERRUN.
-    unsigned int EncodeCreateObjectHeader(RPCMarshalStream& stream, const RPCCreateObjectWire* wire);
-    unsigned int DecodeCreateObjectHeader(RPCMarshalStream& stream, RPCCreateObjectWire* wire);
 public:
     ~CRPCCreateObjectPacket() override = 0;
 };
@@ -99,7 +67,7 @@ inline CRPCCreateObjectPacket::~CRPCCreateObjectPacket() {
 
 // The two collision-group classes, SETCOLLISIONGROUPS (vtable 06db52ac) and
 // REQCOLLISIONGROUPS (06db5df4): their vtables hold the same four slots { 06da1130,
-// 06dacca0, 06dacd70, no-op dump }, so the destructor and the codec pair live here. The
+// 06dacca0, 06dacd70, no-op dump }, so the destructor lives here. The
 // derived constructors (FUN_06d9e8b0 / FUN_06da10b0) build the list.
 // Retail size 0x2c.
 class CRPCCollisionGroupPacket : public CDAPacket {
@@ -111,10 +79,6 @@ public:
         // 06d9e935..06d9e978: the list at +0x20 (m_Head +0x24, m_Size +0x28).
         RPCPacketDestroyEmbeddedList(&m_Wire);
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dacca0 (WireVarLen.cpp)
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dacd70
     // FUN_06d8f710 -- the payload list = source (std::list::operator=). Called by the two
     // senders, SendServerSetCollisionGroups (06d88482) and IServerImpl::ReqCollisionGroups
     // (06d8cf72). Defined in Containers.cpp.
@@ -124,17 +88,13 @@ public:
 };
 
 // The two CHARACTER_ID classes, SELECTCHARACTER (vtable 06db5c94) and DESTROYCHAR
-// (06db5c84): the same four slots { 06d9af50, 06daf830, 06daf970, 06dafab0 }, so the codec
-// pair and the dump live here. 06d9af50 is the shared bare destructor.
+// (06db5c84): the same four slots { 06d9af50, 06daf830, 06daf970, 06dafab0 }, so the dump
+// lives here. 06d9af50 is the shared bare destructor.
 // Retail size 0x220.
 class CRPCCharacterIDPacket : public CDAPacket {
 protected:
     explicit CRPCCharacterIDPacket(unsigned int inPacketID) : CDAPacket(inPacketID) {}
 public:
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06daf830 (WireVarLen.cpp)
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06daf970
     void Dump(std::ostream& out) const override;            // 06dafab0 (PacketDump.cpp)
     // +0x20. A CHARACTER_ID image (its Buffer); held as raw bytes because CHARACTER_ID's
     // own constructor zeroes all 0x200 bytes, while the packet constructors store only the
@@ -170,10 +130,6 @@ public:
         m_Wire.hardpoints.m_End = nullptr;
         m_Wire.hardpoints.m_Cap = nullptr;
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da4f60
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da5550
     PayloadCommonFireWeapon m_Wire;   // +0x20
 };
 
@@ -189,10 +145,6 @@ public:
         m_Wire.orientation.y = 0.0f;              // +0x3c
         m_Wire.orientation.z = 0.0f;              // +0x40
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da49e0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da4ca0
     PayloadCommonUpdateObject m_Wire;   // +0x20
 };
 
@@ -213,10 +165,6 @@ public:
             ::operator delete(m_Wire.buffer);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da6420
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da65d0
     PayloadCommonChatMsg m_Wire;   // +0x20
 };
 
@@ -228,10 +176,6 @@ public:
     CCommonActivateEquipPacket() : CDAPacket(FLPACKET_COMMON_ACTIVATEEQUIP) {
         m_Wire.equipID = 0;                       // +0x26
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da67a0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da68f0
     PayloadCommonActivateEquip m_Wire;   // +0x20
 };
 
@@ -243,14 +187,6 @@ public:
     CCommonSetTargetPacket() : CDAPacket(FLPACKET_COMMON_SETTARGET) {
         m_Wire.subObjID = 0;                      // +0x28
         m_Wire.targetSubObjID = 0;                // +0x2a
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da8b50
-        return EncodeWireDwordDwordWordWord(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da8cd0
-        return DecodeWireDwordDwordWordWord(buffer, size, outLength);
     }
     PayloadCommonSetTarget m_Wire;   // +0x20
 };
@@ -264,14 +200,6 @@ class CCommonActivateCruisePacket : public CDAPacket {
 public:
     CCommonActivateCruisePacket() : CDAPacket(FLPACKET_COMMON_ACTIVATECRUISE) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db1b60
-        return EncodeWireDwordTwoBytes(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da6a50
-        return DecodeWireDwordTwoBytes(buffer, size, outLength);
-    }
     PayloadCommonActivateCruise m_Wire;   // +0x20
 };
 static_assert(sizeof(CCommonActivateCruisePacket) == 0x28, "FLPACKET_COMMON_ACTIVATECRUISE is operator new(0x28)");
@@ -283,14 +211,6 @@ static_assert(offsetof(CCommonActivateCruisePacket, m_Wire) == 0x20, "COMMON_ACT
 class CCommonActivateThrustersPacket : public CDAPacket {
 public:
     CCommonActivateThrustersPacket() : CDAPacket(FLPACKET_COMMON_ACTIVATETHRUSTERS) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06dab0e0
-        return EncodeWireDwordByte(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06daf230
-        return DecodeWireDwordByte(buffer, size, outLength);
     }
     PayloadCommonActivateThrusters m_Wire;   // +0x20
 };
@@ -304,10 +224,6 @@ class CCommonGoTradeLanePacket : public CDAPacket {
 public:
     CCommonGoTradeLanePacket() : CDAPacket(FLPACKET_COMMON_GOTRADELANE) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da6b80
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da6cf0
     PayloadCommonGoTradelane m_Wire;   // +0x20
 };
 
@@ -320,14 +236,6 @@ public:
         m_Wire.shipID = 0;                        // +0x20
         m_Wire.tradelaneRing1 = 0;                // +0x24
         m_Wire.tradelaneRing2 = 0;                // +0x28
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0160
-        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da6e40
-        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     PayloadCommonStopTradelane m_Wire;   // +0x20
 };
@@ -347,19 +255,13 @@ public:
     ~CCommonSetWeaponGroupPacket() override {
         // The byte at +0x28 says whether the packet owns the block at +0x20 -- the
         // IClient-side sender sets it on the CALLER's pointer, the IServerImpl-side one on
-        // its own copy, the wire decoder on its own allocation.
+        // its own copy (the original's wire decoder also sets it, on its own allocation).
         if (m_Wire.ownsBuffer != 0 &&
             m_Wire.buffer != nullptr) {   // 06d9b0f0
             ::operator delete(m_Wire.buffer);
             m_Wire.buffer = nullptr;
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da6190
-        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da5bc0
     PayloadCommonBuffer m_Wire;   // +0x20
 };
 static_assert(sizeof(CCommonSetWeaponGroupPacket) == 0x2c, "FLPACKET_COMMON_SET_WEAPON_GROUP is operator new(0x2c)");
@@ -382,10 +284,6 @@ public:
         m_Wire.money = 0;                         // +0x2c
         m_Wire.accepted = 0;                     // +0x30
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da7030
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da7430
     PayloadCommonPlayerTrade m_Wire;   // +0x20
 };
 
@@ -407,14 +305,6 @@ public:
             m_Wire.buffer = nullptr;
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da6190
-        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da62d0
-        return DecodeWireOwnedBuffer(buffer, size, outLength);
-    }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
 static_assert(sizeof(CCommonSetVisitedStatePacket) == 0x2c, "FLPACKET_COMMON_SET_VISITED_STATE is operator new(0x2c)");
@@ -431,14 +321,6 @@ public:
         m_Wire.objectID = 0;                      // +0x20
         m_Wire.itemID = 0;                        // +0x24
         m_Wire.count = 0;                         // +0x28
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06dae620
-        return EncodeWireDwordWordDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da78d0
-        return DecodeWireDwordWordDword(buffer, size, outLength);
     }
     PayloadCommonJettisonCargo m_Wire;   // +0x20
 };
@@ -462,14 +344,6 @@ public:
             ::operator delete(m_Wire.buffer);
             m_Wire.buffer = nullptr;
         }
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da6190
-        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da62d0
-        return DecodeWireOwnedBuffer(buffer, size, outLength);
     }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
@@ -495,14 +369,6 @@ public:
             ::operator delete(m_Wire.buffer);
             m_Wire.buffer = nullptr;
         }
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da6190
-        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da62d0
-        return DecodeWireOwnedBuffer(buffer, size, outLength);
     }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
@@ -533,10 +399,6 @@ public:
             ::operator delete(m_Wire.bufferA);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da5de0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da5fe0
     PayloadCommonPopUpDialog m_Wire;   // +0x20
 };
 
@@ -557,14 +419,6 @@ public:
             ::operator delete(m_Wire.buffer);
             m_Wire.buffer = nullptr;
         }
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da6190
-        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da62d0
-        return DecodeWireOwnedBuffer(buffer, size, outLength);
     }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
@@ -591,14 +445,6 @@ public:
             m_Wire.buffer = nullptr;
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da6190
-        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da62d0
-        return DecodeWireOwnedBuffer(buffer, size, outLength);
-    }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
 static_assert(sizeof(CCommonSetMissionLogPacket) == 0x2c, "FLPACKET_COMMON_SET_MISSION_LOG is operator new(0x2c)");
@@ -624,14 +470,6 @@ public:
             m_Wire.buffer = nullptr;
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da6190
-        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da62d0
-        return DecodeWireOwnedBuffer(buffer, size, outLength);
-    }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
 static_assert(sizeof(CCommonRequestRankLevelPacket) == 0x2c, "FLPACKET_COMMON_REQUEST_RANK_LEVEL is operator new(0x2c)");
@@ -656,14 +494,6 @@ public:
             ::operator delete(m_Wire.buffer);
             m_Wire.buffer = nullptr;
         }
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da6190
-        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da62d0
-        return DecodeWireOwnedBuffer(buffer, size, outLength);
     }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
@@ -693,10 +523,6 @@ public:
         m_Wire.targetIDs.m_End = nullptr;
         m_Wire.targetIDs.m_Cap = nullptr;
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da7a00
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da7b90
     PayloadCommonTractorObjects m_Wire;   // +0x20
 };
 
@@ -712,14 +538,6 @@ public:
     CServerConnectResponsePacket() : CDAPacket(FLPACKET_SERVER_CONNECTRESPONSE) {
         m_Wire.clientID = 0;                      // +0x20
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     void Dump(std::ostream& out) const override;   // 06da8240
     PayloadServerConnectResponse m_Wire;   // +0x20
 };
@@ -733,14 +551,6 @@ class CServerLoginResponsePacket : public CDAPacket {
 public:
     CServerLoginResponsePacket() : CDAPacket(FLPACKET_SERVER_LOGINRESPONSE) {
         m_Wire.Field_0x00 = 0;                    // +0x20
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da82e0
-        return EncodeWireByte(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da83c0
-        return DecodeWireByte(buffer, size, outLength);
     }
     void Dump(std::ostream& out) const override;   // 06da84a0
     PayloadServerByte m_Wire;   // +0x20
@@ -760,10 +570,6 @@ public:
         // Retail inlines the DamageList destructor here; the payload holds Common.dll's
         // DamageList itself, whose destructor runs after this body.
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d90480
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d906c0
     PayloadServerDamageObject m_Wire;   // +0x20; objectID is left alone, as retail's ctor does
 };
 static_assert(sizeof(CDAPDamageSpaceObj) == 0x20 + sizeof(PayloadServerDamageObject),
@@ -777,14 +583,6 @@ public:
     CServerDestroyObjectPacket() : CDAPacket(FLPACKET_SERVER_DESTROYOBJECT) {
         m_Wire.objectID = 0;                      // +0x20
         m_Wire.destroyType = 0;                   // +0x24
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06dab0e0
-        return EncodeWireDwordByte(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06daf230
-        return DecodeWireDwordByte(buffer, size, outLength);
     }
     PayloadServerDestroyObject m_Wire;   // +0x20
 };
@@ -839,10 +637,6 @@ public:
         // 06d97bf9 stores the abstract base vptr 06db3fb4; m_Wire.header's destructor and
         // ~CDAPacket follow.
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d97d20
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d98250
     PayloadServerCreateShip m_Wire;   // +0x20; retail's class is operator new(0xec)
 };
 static_assert(sizeof(CServerCreateShipPacket) == 0x20 + sizeof(PayloadServerCreateShip),
@@ -855,10 +649,6 @@ class CServerRequestReturnedPacket : public CDAPacket {
 public:
     CServerRequestReturnedPacket() : CDAPacket(FLPACKET_SERVER_REQUEST_RETURNED) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06daa820
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06daa990
     PayloadServerRequestReturned m_Wire;   // +0x20
 };
 
@@ -876,10 +666,6 @@ public:
         // two strings, the record), then the nodes through FUN_06d901f0 and the sentinel.
         m_Wire.records.Release();
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d949d0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d934d0
     void Dump(std::ostream& out) const override;   // 06d93310
     PayloadServerCharacterInfo m_Wire;   // +0x20
 };
@@ -896,10 +682,6 @@ public:
         m_Wire.orientation.y = 0.0f;              // +0x40
         m_Wire.orientation.z = 0.0f;              // +0x44
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06daab40
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06daad40
     void Dump(std::ostream& out) const override;   // 06daaee0
     PayloadServerLaunch m_Wire;   // +0x20
 };
@@ -911,10 +693,6 @@ class CServerCharSelectVerifiedPacket : public CDAPacket {
 public:
     CServerCharSelectVerifiedPacket() : CDAPacket(FLPACKET_SERVER_CHARSELECTVERIFIED) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dabdf0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dabf10
     void Dump(std::ostream& out) const override;   // 06dac020
     PayloadServerCharSelectVerified m_Wire;   // +0x20
 };
@@ -926,10 +704,6 @@ class CServerActivateObjectPacket : public CDAPacket {
 public:
     CServerActivateObjectPacket() : CDAPacket(FLPACKET_SERVER_ACTIVATEOBJECT) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da8e30
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da8f80
     PayloadServerActivateObject m_Wire;   // +0x20
 };
 
@@ -939,14 +713,6 @@ public:
 class CServerLandPacket : public CDAPacket {
 public:
     CServerLandPacket() : CDAPacket(FLPACKET_SERVER_LAND) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0160
-        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da6e40
-        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     ServerLandInfo m_Wire;   // +0x20
 };
@@ -960,14 +726,6 @@ class CServerGFCompleteNewsBroadcastListPacket : public CDAPacket {
 public:
     CServerGFCompleteNewsBroadcastListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadServerDword m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerGFCompleteNewsBroadcastListPacket) == 0x24, "FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST is operator new(0x24)");
@@ -979,14 +737,6 @@ static_assert(offsetof(CServerGFCompleteNewsBroadcastListPacket, m_Wire) == 0x20
 class CServerGFCompleteMissionComputerListPacket : public CDAPacket {
 public:
     CServerGFCompleteMissionComputerListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1000,14 +750,6 @@ class CServerGFCompleteCharListPacket : public CDAPacket {
 public:
     CServerGFCompleteCharListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETECHARLIST) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadServerDword m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerGFCompleteCharListPacket) == 0x24, "FLPACKET_SERVER_GFCOMPLETECHARLIST is operator new(0x24)");
@@ -1019,14 +761,6 @@ static_assert(offsetof(CServerGFCompleteCharListPacket, m_Wire) == 0x20, "SERVER
 class CServerGFCompleteScriptBehaviorListPacket : public CDAPacket {
 public:
     CServerGFCompleteScriptBehaviorListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1040,14 +774,6 @@ class CServerGFCompleteAmbientScriptListPacket : public CDAPacket {
 public:
     CServerGFCompleteAmbientScriptListPacket() : CDAPacket(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadServerDword m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerGFCompleteAmbientScriptListPacket) == 0x24, "FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST is operator new(0x24)");
@@ -1059,14 +785,6 @@ static_assert(offsetof(CServerGFCompleteAmbientScriptListPacket, m_Wire) == 0x20
 class CServerSystemSwitchOutPacket : public CDAPacket {
 public:
     CServerSystemSwitchOutPacket() : CDAPacket(FLPACKET_SERVER_SYSTEM_SWITCH_OUT) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
     }
     ServerSystemSwitchOutInfo m_Wire;   // +0x20
 };
@@ -1085,10 +803,6 @@ public:
         m_Wire.orientation.y = 0.0f;              // +0x3c
         m_Wire.orientation.z = 0.0f;              // +0x40
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da9260
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da9430
     PayloadServerSystemSwitchIn m_Wire;   // +0x20
 };
 
@@ -1099,14 +813,6 @@ class CServerSetShipArchPacket : public CDAPacket {
 public:
     CServerSetShipArchPacket() : CDAPacket(FLPACKET_SERVER_SETSHIPARCH) {
         m_Wire.Field_0x00 = 0;                    // +0x20
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1125,14 +831,6 @@ public:
     ~CServerSetEquipmentPacket() override {
         // Own vptr store, then JMP FUN_06da21d0 -- ~CRPCEquipListPacket.
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06d916a0
-        return EncodeWireEquipList(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95bf0
-        return DecodeWireEquipList(buffer, size, outLength);
-    }
 };
 static_assert(sizeof(CServerSetEquipmentPacket) == 0x24, "FLPACKET_SERVER_SETEQUIPMENT is operator new(0x24)");
 
@@ -1148,14 +846,6 @@ public:
     ~CServerSetCargoPacket() override {
         // Own vptr store, then JMP FUN_06da21d0 -- ~CRPCEquipListPacket.
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06d916a0
-        return EncodeWireEquipList(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95bf0
-        return DecodeWireEquipList(buffer, size, outLength);
-    }
 };
 static_assert(sizeof(CServerSetCargoPacket) == 0x24, "FLPACKET_SERVER_SETCARGO is operator new(0x24)");
 
@@ -1166,10 +856,6 @@ class CServerRequestCreateShipRespPacket : public CDAPacket {
 public:
     CServerRequestCreateShipRespPacket() : CDAPacket(FLPACKET_SERVER_REQUESTCREATESHIPRESP) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da7fe0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da8100
     PayloadServerRequestCreateShipResp m_Wire;   // +0x20
 };
 
@@ -1179,14 +865,6 @@ public:
 class CServerSetStartRoomPacket : public CDAPacket {
 public:
     CServerSetStartRoomPacket() : CDAPacket(FLPACKET_SERVER_SETSTARTROOM) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
@@ -1200,14 +878,6 @@ class CServerGFDestroyCharacterPacket : public CDAPacket {
 public:
     CServerGFDestroyCharacterPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYCHARACTER) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
-    }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerGFDestroyCharacterPacket) == 0x28, "FLPACKET_SERVER_GFDESTROYCHARACTER is operator new(0x28)");
@@ -1219,14 +889,6 @@ static_assert(offsetof(CServerGFDestroyCharacterPacket, m_Wire) == 0x20, "SERVER
 class CServerGFDestroyNewsBroadcastPacket : public CDAPacket {
 public:
     CServerGFDestroyNewsBroadcastPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
@@ -1240,14 +902,6 @@ class CServerGFDestroyMissionComputerPacket : public CDAPacket {
 public:
     CServerGFDestroyMissionComputerPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
-    }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerGFDestroyMissionComputerPacket) == 0x28, "FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER is operator new(0x28)");
@@ -1260,14 +914,6 @@ class CServerGFDestroyScriptBehaviorPacket : public CDAPacket {
 public:
     CServerGFDestroyScriptBehaviorPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
-    }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerGFDestroyScriptBehaviorPacket) == 0x28, "FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR is operator new(0x28)");
@@ -1279,14 +925,6 @@ static_assert(offsetof(CServerGFDestroyScriptBehaviorPacket, m_Wire) == 0x20, "S
 class CServerGFDestroyAmbientScriptPacket : public CDAPacket {
 public:
     CServerGFDestroyAmbientScriptPacket() : CDAPacket(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
@@ -1307,14 +945,6 @@ public:
         if (m_Wire.buffer != nullptr) {   // 06d97543..06d97551
             ::operator delete(m_Wire.buffer);
         }
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06d97570
-        return EncodeWireBlobSizeFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d978f0
-        return DecodeWireBlobSizeFirst(buffer, size, outLength);
     }
     PayloadServerBlob m_Wire;   // +0x20
 };
@@ -1337,12 +967,6 @@ public:
             ::operator delete(m_Wire.buffer);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da6190
-        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d97730
     PayloadServerBlobReversed m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerGFUpdateAmbientScriptPacket) == 0x28, "FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT is operator new(0x28)");
@@ -1355,14 +979,6 @@ static_assert(offsetof(CServerGFUpdateAmbientScriptPacket, m_Wire.buffer) == 0x2
 class CServerMissionSaveAPacket : public CDAPacket {
 public:
     CServerMissionSaveAPacket() : CDAPacket(FLPACKET_SERVER_MISSIONSAVEA) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1383,14 +999,6 @@ public:
         if (m_Wire.buffer != nullptr) {   // 06d978c3..06d978d1
             ::operator delete(m_Wire.buffer);
         }
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06d97570
-        return EncodeWireBlobSizeFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d978f0
-        return DecodeWireBlobSizeFirst(buffer, size, outLength);
     }
     PayloadServerBlob m_Wire;   // +0x20
 };
@@ -1413,14 +1021,6 @@ public:
             ::operator delete(m_Wire.buffer);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06d97570
-        return EncodeWireBlobSizeFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d978f0
-        return DecodeWireBlobSizeFirst(buffer, size, outLength);
-    }
     PayloadServerBlob m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerGFUpdateNewsBroadcastPacket) == 0x28, "FLPACKET_SERVER_GFUPDATENEWSBROADCAST is operator new(0x28)");
@@ -1442,14 +1042,6 @@ public:
             ::operator delete(m_Wire.buffer);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06d97570
-        return EncodeWireBlobSizeFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d978f0
-        return DecodeWireBlobSizeFirst(buffer, size, outLength);
-    }
     PayloadServerBlob m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerGFMissionVendorAcceptancePacket) == 0x28, "FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE is operator new(0x28)");
@@ -1462,14 +1054,6 @@ static_assert(offsetof(CServerGFMissionVendorAcceptancePacket, m_Wire.buffer) ==
 class CServerGFMissionVendorWhyEmptyPacket : public CDAPacket {
 public:
     CServerGFMissionVendorWhyEmptyPacket() : CDAPacket(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da82e0
-        return EncodeWireByte(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da83c0
-        return DecodeWireByte(buffer, size, outLength);
     }
     PayloadServerByte m_Wire;   // +0x20
 };
@@ -1490,14 +1074,6 @@ public:
         if (m_Wire.buffer != nullptr) {   // 06d974c3..06d974d1
             ::operator delete(m_Wire.buffer);
         }
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06d97570
-        return EncodeWireBlobSizeFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d978f0
-        return DecodeWireBlobSizeFirst(buffer, size, outLength);
     }
     PayloadServerBlob m_Wire;   // +0x20
 };
@@ -1520,10 +1096,6 @@ public:
         // 06d9d1f5..06d9d238: the list at +0x28 (head +0x2c, size +0x30).
         RPCPacketDestroyEmbeddedList(&m_Wire.items);
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d928c0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d92d20
 
     // The list at m_Wire.items (retail accessor FUN_06d931b0); bodies in Containers.cpp.
     // The constructor's share, for a list not built yet: dummy node pointing at itself,
@@ -1578,10 +1150,6 @@ public:
             ::operator delete(m_Wire.nameABuffer);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d91ed0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d92350
     void Dump(std::ostream& out) const override;   // 06d92860
     PayloadServerSetReputation m_Wire;   // +0x20
 };
@@ -1592,12 +1160,6 @@ public:
 class CServerAdjustAttitudePacket : public CDAPacket {
 public:
     CServerAdjustAttitudePacket() : CDAPacket(FLPACKET_SERVER_ADJUSTATTITUDE) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06daa0c0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerAdjustAttitude m_Wire;   // +0x20
 };
@@ -1628,10 +1190,6 @@ public:
         }
         RPCPacketDestroyEmbeddedList(&m_Wire.relations);
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d91890
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d91a40
     PayloadServerSetGroupFeelings m_Wire;   // +0x20
 };
 
@@ -1660,10 +1218,6 @@ public:
         m_Wire.angVelZBits = 0;                   // +0x60
         m_Wire.ownerPlayer = 0;                   // +0x64
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da95d0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da98d0
     PayloadServerCreateMine m_Wire;   // +0x20
 };
 
@@ -1692,10 +1246,6 @@ public:
         m_Wire.angVelYBits = 0;                   // +0x60
         m_Wire.angVelZBits = 0;                   // +0x64
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da9b50
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da9e40
     PayloadServerCreateCounter m_Wire;   // +0x20
 };
 
@@ -1709,14 +1259,6 @@ public:
         m_Wire.offsetXBits = 0;                   // +0x24
         m_Wire.offsetYBits = 0;                   // +0x28
         m_Wire.offsetZBits = 0;                   // +0x2c
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db14f0
-        return EncodeWireDwordBlock12(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06dad820
-        return DecodeWireDwordBlock12(buffer, size, outLength);
     }
     PayloadServerExplodeAsteroidMine m_Wire;   // +0x20
 };
@@ -1740,10 +1282,6 @@ public:
             m_Wire.buffer = nullptr;
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d90a50
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d90ba0
     PayloadServerLoadHint m_Wire;   // +0x20
 };
 
@@ -1789,10 +1327,6 @@ public:
         m_Wire.gotoNoCruise = 0;                 // +0xaf
         m_Wire.gotoDisableAvoidance = 0;         // +0xb0
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d90d10
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d90f70
     PayloadServerSetDirective m_Wire;   // +0x20
 };
 
@@ -1810,10 +1344,6 @@ public:
         m_Wire.orientYBits = 0;                   // +0x50
         m_Wire.orientZBits = 0;                   // +0x54
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06da84e0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06da8810
     PayloadServerCreateGuided m_Wire;   // +0x20
 };
 
@@ -1827,14 +1357,6 @@ public:
         m_Wire.shipID = 0;                        // +0x24
         m_Wire.tractorEquipID = 0;                // +0x28
         m_Wire.unitsTaken = 0;                    // +0x2a
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da8b50
-        return EncodeWireDwordDwordWordWord(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da8cd0
-        return DecodeWireDwordDwordWordWord(buffer, size, outLength);
     }
     PayloadServerItemTractored m_Wire;   // +0x20
 };
@@ -1854,14 +1376,6 @@ public:
     // FUN_06da7fa0
     ~CServerSetRemoveItemPacket() override {
         // Own vptr store, then straight into CDAPacket's dtor: nothing to free.
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0160
-        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da6e40
-        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     PayloadServerSetRemoveItem m_Wire;   // +0x20
 };
@@ -1884,10 +1398,6 @@ public:
             ::operator delete(m_Wire.hardpoint);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d96f90
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d97210
     PayloadServerSetAddItem m_Wire;   // +0x20
 };
 
@@ -1897,14 +1407,6 @@ public:
 class CServerSetCashPacket : public CDAPacket {
 public:
     CServerSetCashPacket() : CDAPacket(FLPACKET_SERVER_SETCASH) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1930,10 +1432,6 @@ public:
             ::operator delete(m_Wire.name);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d986e0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d98850
     PayloadServerRequestSpaceScript m_Wire;   // +0x20
 };
 
@@ -1943,14 +1441,6 @@ public:
 class CServerSetMissionObjectiveStatePacket : public CDAPacket {
 public:
     CServerSetMissionObjectiveStatePacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06daaf90
-        return EncodeWireDwordDwordWord(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06dacea0
-        return DecodeWireDwordDwordWord(buffer, size, outLength);
     }
     PayloadServerSetMissionObjectiveState m_Wire;   // +0x20
 };
@@ -1964,10 +1454,6 @@ class CServerCfgInterfaceNotificationPacket : public CDAPacket {
 public:
     CServerCfgInterfaceNotificationPacket() : CDAPacket(FLPACKET_SERVER_CFGINTERFACENOTIFICATION) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dab200
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dab350
     PayloadServerCfgInterfaceNotification m_Wire;   // +0x20
 };
 
@@ -1977,14 +1463,6 @@ public:
 class CServerMarkObjPacket : public CDAPacket {
 public:
     CServerMarkObjPacket() : CDAPacket(FLPACKET_SERVER_MARKOBJ) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06dab0e0
-        return EncodeWireDwordByte(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06daf230
-        return DecodeWireDwordByte(buffer, size, outLength);
     }
     PayloadServerMarkObj m_Wire;   // +0x20
 };
@@ -2025,10 +1503,6 @@ public:
             ::operator delete(m_Wire.textABuffer);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d8fc90
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d8ffd0
     PayloadServerSetMissionObjectives m_Wire;   // +0x20
 };
 
@@ -2047,10 +1521,6 @@ public:
             ::operator delete(m_Wire.textBuffer);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dab4b0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dab630
     PayloadServerReplaceMissionObjective m_Wire;   // +0x20
 };
 
@@ -2060,14 +1530,6 @@ public:
 class CServerSetStoryCuePacket : public CDAPacket {
 public:
     CServerSetStoryCuePacket() : CDAPacket(FLPACKET_SERVER_SET_STORY_CUE) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -2086,10 +1548,6 @@ public:
         m_Wire.orient.y = 0.0f;                   // +0x34
         m_Wire.orient.z = 0.0f;                   // +0x38
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dab780
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dab960
     PayloadServerSetCamera m_Wire;   // +0x20
 };
 
@@ -2099,14 +1557,6 @@ public:
 class CServerRevertCameraPacket : public CDAPacket {
 public:
     CServerRevertCameraPacket() : CDAPacket(FLPACKET_SERVER_REVERT_CAMERA) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06dae0d0
-        return EncodeWireEmpty(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06dabad0
-        return DecodeWireEmpty(buffer, size, outLength);
     }
 };
 static_assert(sizeof(CServerRevertCameraPacket) == 0x20, "FLPACKET_SERVER_REVERT_CAMERA is operator new(0x20)");
@@ -2126,10 +1576,6 @@ public:
             ::operator delete(m_Wire.textBuffer);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dabbb0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dabd00
     PayloadServerSetMissionMessage m_Wire;   // +0x20
 };
 
@@ -2142,14 +1588,6 @@ public:
         m_Wire.objectID = 0;                      // +0x20
         m_Wire.equipID = 0;                       // +0x24
         m_Wire.points = 0;                        // +0x28
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0160
-        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da6e40
-        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     void Dump(std::ostream& out) const override;   // 06dac2b0
     PayloadServerRepairObject m_Wire;   // +0x20
@@ -2164,14 +1602,6 @@ class CServerSetNumKillsPacket : public CDAPacket {
 public:
     CServerSetNumKillsPacket() : CDAPacket(FLPACKET_SERVER_SETNUMKILLS) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadServerDword m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerSetNumKillsPacket) == 0x24, "FLPACKET_SERVER_SETNUMKILLS is operator new(0x24)");
@@ -2184,14 +1614,6 @@ class CServerSetMissionSuccessesPacket : public CDAPacket {
 public:
     CServerSetMissionSuccessesPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONSUCCESSES) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadServerDword m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerSetMissionSuccessesPacket) == 0x24, "FLPACKET_SERVER_SETMISSIONSUCCESSES is operator new(0x24)");
@@ -2203,14 +1625,6 @@ static_assert(offsetof(CServerSetMissionSuccessesPacket, m_Wire) == 0x20, "SERVE
 class CServerSetMissionFailuresPacket : public CDAPacket {
 public:
     CServerSetMissionFailuresPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONFAILURES) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -2231,10 +1645,6 @@ public:
         m_Wire.lifetimeBits = 0xbf800000;        // +0x34; -1.0f
         m_Wire.lit = 0;                          // +0x38
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dac3c0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dac5c0
     PayloadServerBurnFuse m_Wire;   // +0x20
 };
 
@@ -2268,10 +1678,6 @@ public:
         // 06d9e78a stores the abstract base vptr 06db3fb4; m_Wire.header's destructor and
         // ~CDAPacket follow.
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dac7c0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06daca80
     PayloadServerCreateSolar m_Wire;   // +0x20; retail's class is operator new(0xb8)
 };
 
@@ -2293,14 +1699,6 @@ public:
     CServerSetHullStatusPacket() : CDAPacket(FLPACKET_SERVER_SETHULLSTATUS) {
         m_Wire.hullStatus = 0.0f;                 // +0x20
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db1cd0
-        return EncodeWireFloat(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadServerSetHullStatus m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerSetHullStatusPacket) == 0x24, "FLPACKET_SERVER_SETHULLSTATUS is operator new(0x24)");
@@ -2315,14 +1713,6 @@ public:
         m_Wire.guidedID = 0;                      // +0x20
         m_Wire.targetID = 0;                      // +0x24
         m_Wire.targetSubObjID = 0;                // +0x28
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06daaf90
-        return EncodeWireDwordDwordWord(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06dacea0
-        return DecodeWireDwordDwordWord(buffer, size, outLength);
     }
     PayloadServerSetGuidedTarget m_Wire;   // +0x20
 };
@@ -2350,10 +1740,6 @@ public:
         }
         m_Wire.textIDs = nullptr;           // unconditional
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dad000
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dad320
     PayloadServerSendComm m_Wire;   // +0x20
 };
 
@@ -2367,14 +1753,6 @@ public:
         m_Wire.equipID = 0;                       // +0x24
         m_Wire.count = 0;                         // +0x26
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db19b0
-        return EncodeWireDwordWordWord(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06dad690
-        return DecodeWireDwordWordWord(buffer, size, outLength);
-    }
     PayloadServerUseItem m_Wire;   // +0x20
 };
 static_assert(sizeof(CServerUseItemPacket) == 0x28, "FLPACKET_SERVER_USE_ITEM is operator new(0x28)");
@@ -2386,14 +1764,6 @@ static_assert(offsetof(CServerUseItemPacket, m_Wire) == 0x20, "SERVER_USE_ITEM: 
 class CServerScanNotifyPacket : public CDAPacket {
 public:
     CServerScanNotifyPacket() : CDAPacket(FLPACKET_SERVER_SCANNOTIFY) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
@@ -2420,10 +1790,6 @@ public:
             m_Wire.name = nullptr;
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d99990
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d99b60
     PayloadServerPlayerList m_Wire;   // +0x20
 };
 
@@ -2441,10 +1807,6 @@ public:
     ~CServerRemoteObjectCargoUpdatePacket() override {
         // Own vptr store, then JMP FUN_06da21d0 -- ~CRPCEquipListPacket.
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d8f840
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d8f970
     // The rest of PayloadServerRemoteObjectCargoUpdate; its +0x00 is equipHandle.
     unsigned char m_Flag;          // +0x24  always 1 from Server.dll, never read by the receiver
     unsigned int m_ObjectID;       // +0x28  the ship whose cargo is synced
@@ -2474,10 +1836,6 @@ public:
         // std members here, destroyed in reverse declaration order: m_IDs, then m_Text -- the
         // same order.
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d98d30
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d990d0
     PayloadServerMiscObjUpdate m_Wire;   // +0x20
 };
 
@@ -2489,14 +1847,6 @@ public:
     CServerFormationUpdatePacket() : CDAPacket(FLPACKET_SERVER_FORMATION_UPDATE) {
         m_Wire.leaderID = 0;                      // +0x20
         m_Wire.offset = {0.0f, 0.0f, 0.0f};       // +0x24
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db14f0
-        return EncodeWireDwordBlock12(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06dad820
-        return DecodeWireDwordBlock12(buffer, size, outLength);
     }
     PayloadServerFormationUpdate m_Wire;   // +0x20
 };
@@ -2520,10 +1870,6 @@ public:
     ~CServerObjectCargoUpdatePacket() override {
         // Own vptr store, then straight into CDAPacket's dtor: nothing to free.
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dad9b0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dadb80
     PayloadServerObjectCargoUpdate m_Wire;   // +0x20
 };
 
@@ -2534,14 +1880,6 @@ class CServerSendNNMessagePacket : public CDAPacket {
 public:
     CServerSendNNMessagePacket() : CDAPacket(FLPACKET_SERVER_SENDNNMESSAGE) {
         m_Wire.Field_0x00 = 0;                    // +0x20
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -2555,10 +1893,6 @@ class CServerSetMusicPacket : public CDAPacket {
 public:
     CServerSetMusicPacket() : CDAPacket(FLPACKET_SERVER_SET_MUSIC) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dadd60
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dadf30
     PayloadServerSetMusic m_Wire;   // +0x20
 };
 
@@ -2569,14 +1903,6 @@ class CServerCancelMusicPacket : public CDAPacket {
 public:
     CServerCancelMusicPacket() : CDAPacket(FLPACKET_SERVER_CANCEL_MUSIC) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06dae0d0
-        return EncodeWireEmpty(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06dabad0
-        return DecodeWireEmpty(buffer, size, outLength);
-    }
 };
 static_assert(sizeof(CServerCancelMusicPacket) == 0x20, "FLPACKET_SERVER_CANCEL_MUSIC is operator new(0x20)");
 
@@ -2586,14 +1912,6 @@ static_assert(sizeof(CServerCancelMusicPacket) == 0x20, "FLPACKET_SERVER_CANCEL_
 class CServerPlaySoundEffectPacket : public CDAPacket {
 public:
     CServerPlaySoundEffectPacket() : CDAPacket(FLPACKET_SERVER_PLAY_SOUND_EFFECT) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -2611,14 +1929,6 @@ class CClientRequestChangeCashPacket : public CDAPacket {
 public:
     CClientRequestChangeCashPacket() : CDAPacket(FLPACKET_CLIENT_REQCHANGECASH) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadClientDword m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientRequestChangeCashPacket) == 0x24, "FLPACKET_CLIENT_REQCHANGECASH is operator new(0x24)");
@@ -2630,14 +1940,6 @@ static_assert(offsetof(CClientRequestChangeCashPacket, m_Wire) == 0x20, "CLIENT_
 class CClientRequestSetCashPacket : public CDAPacket {
 public:
     CClientRequestSetCashPacket() : CDAPacket(FLPACKET_CLIENT_REQSETCASH) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -2656,14 +1958,6 @@ public:
     // FUN_06dae240
     ~CClientRequestRemoveItemPacket() override {
         // Own vptr store, then straight into CDAPacket's dtor: nothing to free.
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadClientReqRemoveItem m_Wire;   // +0x20
 };
@@ -2689,10 +1983,6 @@ public:
             ::operator delete(m_Wire.hardpoint);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d9a220
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d9a410
     PayloadClientReqModifyItem m_Wire;   // +0x20
 };
 
@@ -2707,14 +1997,6 @@ public:
     // FUN_06d95cf0
     ~CClientRequestCargoPacket() override {
         // Own vptr store, then JMP FUN_06da21d0 -- ~CRPCEquipListPacket.
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06d916a0
-        return EncodeWireEquipList(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95bf0
-        return DecodeWireEquipList(buffer, size, outLength);
     }
 };
 static_assert(sizeof(CClientRequestCargoPacket) == 0x24, "FLPACKET_CLIENT_REQCARGO is operator new(0x24)");
@@ -2738,10 +2020,6 @@ public:
             ::operator delete(m_Wire.hardpoint);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d99d90
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d99f80
     PayloadClientReqAddItem m_Wire;   // +0x20
 };
 
@@ -2751,14 +2029,6 @@ public:
 class CClientRequestShipArchPacket : public CDAPacket {
 public:
     CClientRequestShipArchPacket() : CDAPacket(FLPACKET_CLIENT_REQSHIPARCH) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -2777,14 +2047,6 @@ public:
     ~CClientRequestEquipmentPacket() override {
         // Own vptr store, then JMP FUN_06da21d0 -- ~CRPCEquipListPacket.
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06d916a0
-        return EncodeWireEquipList(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95bf0
-        return DecodeWireEquipList(buffer, size, outLength);
-    }
 };
 static_assert(sizeof(CClientRequestEquipmentPacket) == 0x24, "FLPACKET_CLIENT_REQEQUIPMENT is operator new(0x24)");
 
@@ -2802,10 +2064,6 @@ public:
         m_Wire.hitPosY = 0;                       // +0x34
         m_Wire.hitPosZ = 0;                       // +0x38
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dae280
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dae430
     PayloadClientMunCollision m_Wire;   // +0x20
 };
 
@@ -2818,14 +2076,6 @@ public:
         m_Wire.objectID = 0;                      // +0x20
         m_Wire.subObjID = 0;                      // +0x24
         m_Wire.badLandsObjID = 0;                 // +0x28
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06dae620
-        return EncodeWireDwordWordDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da78d0
-        return DecodeWireDwordWordDword(buffer, size, outLength);
     }
     PayloadClientBadLandsObjCollision m_Wire;   // +0x20
 };
@@ -2844,10 +2094,6 @@ public:
         m_Wire.targetSubObjID = 0;                // +0x2c
         m_Wire.damageBits = 0;                    // +0x30
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dae770
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dae910
     PayloadClientObjCollision m_Wire;   // +0x20
 };
 
@@ -2858,10 +2104,6 @@ class CClientRequestEventPacket : public CDAPacket {
 public:
     CClientRequestEventPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_EVENT) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06daa240
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06daa3e0
     PayloadClientRequestEvent m_Wire;   // +0x20
 };
 
@@ -2872,10 +2114,6 @@ class CClientRequestCancelPacket : public CDAPacket {
 public:
     CClientRequestCancelPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_CANCEL) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06daa560
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06daa6d0
     PayloadClientRequestCancel m_Wire;   // +0x20
 };
 
@@ -2885,14 +2123,6 @@ public:
 class CClientCargoScanPacket : public CDAPacket {
 public:
     CClientCargoScanPacket() : CDAPacket(FLPACKET_CLIENT_CARGOSCAN) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadClientScanCargo m_Wire;   // +0x20
 };
@@ -2905,14 +2135,6 @@ static_assert(offsetof(CClientCargoScanPacket, m_Wire) == 0x20, "CLIENT_CARGOSCA
 class CClientRequestLaunchPacket : public CDAPacket {
 public:
     CClientRequestLaunchPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTLAUNCH) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     void Dump(std::ostream& out) const override;   // 06daf370
     PayloadClientDword m_Wire;   // +0x20
@@ -2955,14 +2177,6 @@ class CClientCommCompletePacket : public CDAPacket {
 public:
     CClientCommCompletePacket() : CDAPacket(FLPACKET_CLIENT_COMMCOMPLETE) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06daffc0
-        return EncodeWireFourDwords(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d9ab00
-        return DecodeWireFourDwords(buffer, size, outLength);
-    }
     PayloadClientCommComplete m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientCommCompletePacket) == 0x30, "FLPACKET_CLIENT_COMMCOMPLETE is operator new(0x30)");
@@ -2984,10 +2198,6 @@ class CClientCreateNewCharacterPacket : public CDAPacket {
 public:
     CClientCreateNewCharacterPacket() : CDAPacket(FLPACKET_CLIENT_CREATENEWCHAR) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06daf410
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06daf5b0
     void Dump(std::ostream& out) const override;   // 06daf760
     PayloadClientCreateNewChar m_Wire;   // +0x20
 };
@@ -3009,10 +2219,6 @@ class CClientLoginPacket : public CDAPacket {
 public:
     CClientLoginPacket() : CDAPacket(FLPACKET_CLIENT_LOGIN) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06dafb10
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06dafd40
     void Dump(std::ostream& out) const override;   // 06daff50
     PayloadClientLogin m_Wire;   // +0x20
 };
@@ -3023,14 +2229,6 @@ public:
 class CClientEnterBasePacket : public CDAPacket {
 public:
     CClientEnterBasePacket() : CDAPacket(FLPACKET_CLIENT_ENTERBASE) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3044,14 +2242,6 @@ class CClientRequestBaseInfoPacket : public CDAPacket {
 public:
     CClientRequestBaseInfoPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTBASEINFO) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06dab0e0
-        return EncodeWireDwordByte(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06daf230
-        return DecodeWireDwordByte(buffer, size, outLength);
-    }
     PayloadClientInfoRequest m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientRequestBaseInfoPacket) == 0x28, "FLPACKET_CLIENT_REQUESTBASEINFO is operator new(0x28)");
@@ -3063,14 +2253,6 @@ static_assert(offsetof(CClientRequestBaseInfoPacket, m_Wire) == 0x20, "CLIENT_RE
 class CClientRequestLocationInfoPacket : public CDAPacket {
 public:
     CClientRequestLocationInfoPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTLOCATIONINFO) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06dab0e0
-        return EncodeWireDwordByte(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06daf230
-        return DecodeWireDwordByte(buffer, size, outLength);
     }
     PayloadClientInfoRequest m_Wire;   // +0x20
 };
@@ -3093,14 +2275,6 @@ class CClientSystemSwitchOutCompletePacket : public CDAPacket {
 public:
     CClientSystemSwitchOutCompletePacket() : CDAPacket(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadClientDword m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientSystemSwitchOutCompletePacket) == 0x24, "FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE is operator new(0x24)");
@@ -3112,14 +2286,6 @@ static_assert(offsetof(CClientSystemSwitchOutCompletePacket, m_Wire) == 0x20, "C
 class CClientExitBasePacket : public CDAPacket {
 public:
     CClientExitBasePacket() : CDAPacket(FLPACKET_CLIENT_EXITBASE) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3133,14 +2299,6 @@ class CClientEnterLocationPacket : public CDAPacket {
 public:
     CClientEnterLocationPacket() : CDAPacket(FLPACKET_CLIENT_ENTERLOCATION) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadClientDword m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientEnterLocationPacket) == 0x24, "FLPACKET_CLIENT_ENTERLOCATION is operator new(0x24)");
@@ -3152,14 +2310,6 @@ static_assert(offsetof(CClientEnterLocationPacket, m_Wire) == 0x20, "CLIENT_ENTE
 class CClientExitLocationPacket : public CDAPacket {
 public:
     CClientExitLocationPacket() : CDAPacket(FLPACKET_CLIENT_EXITLOCATION) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3182,14 +2332,6 @@ class CClientInterfaceItemUsedPacket : public CDAPacket {
 public:
     CClientInterfaceItemUsedPacket() : CDAPacket(FLPACKET_CLIENT_INTERFACEITEMUSED) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadClientDword m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientInterfaceItemUsedPacket) == 0x24, "FLPACKET_CLIENT_INTERFACEITEMUSED is operator new(0x24)");
@@ -3203,14 +2345,6 @@ public:
     CClientRTCDonePacket() : CDAPacket(FLPACKET_CLIENT_RTCDONE) {
         m_Wire.Field_0x00 = 0;                    // +0x20
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadClientDword m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientRTCDonePacket) == 0x24, "FLPACKET_CLIENT_RTCDONE is operator new(0x24)");
@@ -3223,14 +2357,6 @@ class CClientAbortMissionPacket : public CDAPacket {
 public:
     CClientAbortMissionPacket() : CDAPacket(FLPACKET_CLIENT_ABORT_MISSION) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadClientDword m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientAbortMissionPacket) == 0x24, "FLPACKET_CLIENT_ABORT_MISSION is operator new(0x24)");
@@ -3242,14 +2368,6 @@ static_assert(offsetof(CClientAbortMissionPacket, m_Wire) == 0x20, "CLIENT_ABORT
 class CClientLaunchCompletePacket : public CDAPacket {
 public:
     CClientLaunchCompletePacket() : CDAPacket(FLPACKET_CLIENT_LAUNCHCOMPLETE) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadClientLaunchComplete m_Wire;   // +0x20
 };
@@ -3264,14 +2382,6 @@ public:
     CClientJumpInCompletePacket() : CDAPacket(FLPACKET_CLIENT_JUMPINCOMPLETE) {
         m_Wire.systemID = 0;                      // +0x20
         m_Wire.shipID = 0;                        // +0x24
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d95d40
-        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadClientJumpInComplete m_Wire;   // +0x20
 };
@@ -3288,14 +2398,6 @@ public:
         m_Wire.targetID = 0;                      // +0x24
         m_Wire.systemID = 0;                      // +0x28
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0160
-        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da6e40
-        return DecodeWireThreeDwords(buffer, size, outLength);
-    }
     PayloadClientHail m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientHailPacket) == 0x2c, "FLPACKET_CLIENT_HAIL is operator new(0x2c)");
@@ -3307,14 +2409,6 @@ static_assert(offsetof(CClientHailPacket, m_Wire) == 0x20, "CLIENT_HAIL: payload
 class CClientGFGoodBuyPacket : public CDAPacket {
 public:
     CClientGFGoodBuyPacket() : CDAPacket(FLPACKET_CLIENT_GFGOODBUY) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06daffc0
-        return EncodeWireFourDwords(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06d9ab00
-        return DecodeWireFourDwords(buffer, size, outLength);
     }
     PayloadClientGFGoodBuy m_Wire;   // +0x20
 };
@@ -3328,14 +2422,6 @@ class CClientGFGoodSellPacket : public CDAPacket {
 public:
     CClientGFGoodSellPacket() : CDAPacket(FLPACKET_CLIENT_GFGOODSELL) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0160
-        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da6e40
-        return DecodeWireThreeDwords(buffer, size, outLength);
-    }
     PayloadClientDwordTriple m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientGFGoodSellPacket) == 0x2c, "FLPACKET_CLIENT_GFGOODSELL is operator new(0x2c)");
@@ -3348,14 +2434,6 @@ class CClientGFGoodVaporizedPacket : public CDAPacket {
 public:
     CClientGFGoodVaporizedPacket() : CDAPacket(FLPACKET_CLIENT_GFGOODVAPORIZED) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0160
-        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da6e40
-        return DecodeWireThreeDwords(buffer, size, outLength);
-    }
     PayloadClientDwordTriple m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientGFGoodVaporizedPacket) == 0x2c, "FLPACKET_CLIENT_GFGOODVAPORIZED is operator new(0x2c)");
@@ -3367,14 +2445,6 @@ static_assert(offsetof(CClientGFGoodVaporizedPacket, m_Wire) == 0x20, "CLIENT_GF
 class CClientGFSelectObjectPacket : public CDAPacket {
 public:
     CClientGFSelectObjectPacket() : CDAPacket(FLPACKET_CLIENT_GFSELECTOBJECT) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3395,10 +2465,6 @@ public:
             ::operator delete(m_Wire.description);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06d9a800
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d9a950
     PayloadClientSaveGame m_Wire;   // +0x20
 };
 
@@ -3412,10 +2478,6 @@ public:
         m_Wire.positionY = 0.0f;                  // +0x28
         m_Wire.positionZ = 0.0f;                  // +0x2c
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06daeac0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06daeca0
     PayloadClientMineAsteroid m_Wire;   // +0x20
 };
 
@@ -3426,10 +2488,6 @@ class CClientMissionResponsePacket : public CDAPacket {
 public:
     CClientMissionResponsePacket() : CDAPacket(FLPACKET_CLIENT_MISSIONRESPONSE) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06daeec0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06daf010
     PayloadClientMissionResponse m_Wire;   // +0x20
 };
 
@@ -3447,12 +2505,6 @@ public:
         ::operator delete(m_Wire.buffer);   // no test
         m_Wire.buffer = nullptr;
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da9110
-        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06d9a660
     PayloadClientBlob m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientTradeResponsePacket) == 0x28, "FLPACKET_CLIENT_TRADERESPONSE is operator new(0x28)");
@@ -3500,10 +2552,6 @@ public:
             ::operator delete(m_Wire.dwordArray);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06db0560
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06db0b30
     PayloadClientDbgCreateShip m_Wire;   // +0x20
 };
 
@@ -3522,12 +2570,6 @@ public:
             ::operator delete(m_Wire.buffer);
         }
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06da6190
-        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06db10e0
     PayloadServerBlobReversed m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientDebugLoadSystemPacket) == 0x28, "FLPACKET_CLIENT_DBGLOADSYSTEM is operator new(0x28)");
@@ -3545,14 +2587,6 @@ public:
     ~CClientDebugFreeSystemPacket() override {
         // Own vptr store, then straight into CDAPacket's dtor: nothing to free.
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06dae0d0
-        return EncodeWireEmpty(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06dabad0
-        return DecodeWireEmpty(buffer, size, outLength);
-    }
 };
 static_assert(sizeof(CClientDebugFreeSystemPacket) == 0x20, "FLPACKET_CLIENT_DBGFREESYSTEM is operator new(0x20)");
 
@@ -3562,14 +2596,6 @@ static_assert(sizeof(CClientDebugFreeSystemPacket) == 0x20, "FLPACKET_CLIENT_DBG
 class CClientDockPacket : public CDAPacket {
 public:
     CClientDockPacket() : CDAPacket(FLPACKET_CLIENT_DOCK) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3584,10 +2610,6 @@ public:
     CClientDebugConsolePacket() : CDAPacket(FLPACKET_CLIENT_DBGCONSOLE) {
         m_Wire.Field_0x00 = 0;                    // +0x20
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06db1670
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06db17a0
     PayloadClientDbgConsole m_Wire;   // +0x20
 };
 
@@ -3598,10 +2620,6 @@ class CClientDebugDestroyObjectPacket : public CDAPacket {
 public:
     CClientDebugDestroyObjectPacket() : CDAPacket(FLPACKET_CLIENT_DBGDESTROYOBJECT) {
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override;   // 06db12c0
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override;   // 06db13e0
     PayloadClientDbgDestroyObject m_Wire;   // +0x20
 };
 
@@ -3614,14 +2632,6 @@ public:
         m_Wire.xBits = 0;                    // +0x24
         m_Wire.yBits = 0;                    // +0x28
         m_Wire.zBits = 0;                    // +0x2c
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db14f0
-        return EncodeWireDwordBlock12(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06dad820
-        return DecodeWireDwordBlock12(buffer, size, outLength);
     }
     PayloadServerFourDwords m_Wire;   // +0x20
 };
@@ -3637,14 +2647,6 @@ public:
         m_Wire.Field_0x00 = 0;                    // +0x20
         m_Wire.Field_0x04 = 0;                    // +0x24
         m_Wire.Field_0x08 = 0;                    // +0x28
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0160
-        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da6e40
-        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     PayloadClientDwordTriple m_Wire;   // +0x20
 };
@@ -3669,14 +2671,6 @@ public:
     CClientRequestHullStatusPacket() : CDAPacket(FLPACKET_CLIENT_REQHULLSTATUS) {
         m_Wire.Field_0x00 = 0.0f;                 // +0x20
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db1cd0
-        return EncodeWireFloat(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
-    }
     PayloadClientFloat m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientRequestHullStatusPacket) == 0x24, "FLPACKET_CLIENT_REQHULLSTATUS is operator new(0x24)");
@@ -3691,14 +2685,6 @@ public:
         m_Wire.objectID = 0;                      // +0x20
         m_Wire.itemID = 0;                        // +0x24
         m_Wire.count = 0;                         // +0x26
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db19b0
-        return EncodeWireDwordWordWord(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06dad690
-        return DecodeWireDwordWordWord(buffer, size, outLength);
     }
     PayloadClientUseItem m_Wire;   // +0x20
 };
@@ -3715,14 +2701,6 @@ public:
         m_Wire.reason = 0;                        // +0x24
         m_Wire.invincible = 0;                   // +0x25
     }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db1b60
-        return EncodeWireDwordTwoBytes(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06da6a50
-        return DecodeWireDwordTwoBytes(buffer, size, outLength);
-    }
     PayloadClientInvincibility m_Wire;   // +0x20
 };
 static_assert(sizeof(CClientRequestInvincibilityPacket) == 0x28, "FLPACKET_CLIENT_REQINVINCIBILITY is operator new(0x28)");
@@ -3734,14 +2712,6 @@ static_assert(offsetof(CClientRequestInvincibilityPacket, m_Wire) == 0x20, "CLIE
 class CClientMissionSaveBPacket : public CDAPacket {
 public:
     CClientMissionSaveBPacket() : CDAPacket(FLPACKET_CLIENT_MISSIONSAVEB) {
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db0310
-        return EncodeWireDword(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3755,14 +2725,6 @@ class CClientRequestDifficultyScalePacket : public CDAPacket {
 public:
     CClientRequestDifficultyScalePacket() : CDAPacket(FLPACKET_CLIENT_REQDIFFICULTYSCALE) {
         m_Wire.Field_0x00 = 1.0f;                 // +0x20
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-                        unsigned int* outLength) override {   // 06db1cd0
-        return EncodeWireFloat(bufferHolder, capacity, outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-                        unsigned int* outLength) override {   // 06db03f0
-        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientFloat m_Wire;   // +0x20
 };

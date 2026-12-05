@@ -77,7 +77,6 @@ These are known uses of a function whose behaviour differs. Defects of the origi
 - `RichTextEditWin::OnChar` (`0057ceb0`): UCRT `iswcntrl(U+00AD)` is true. The original goes on to the filter and the insertion.
 - Thorn's Lua `io_date` (`liolib.c`, original `06f55f30`): `strftime("%c")` gives a different format by default.
 - Common `FUN_06328f20` / `SplitTextAtSize`: `iswspace(U+0085)` changes the wrap boundary.
-- Allocation failure in the rpclocal decoders (`06da5550`, `06da7b90`).
 - `setlocale` in Thorn accepts current aliases (`en-US`, `.UTF8`). The old runtime refuses them.
 
 It is not known whether each difference can be reached with the shipped data and scripts.

@@ -15,6 +15,7 @@
 // the payload's own list to IServer+0x6c, the port builds a real
 // std::list<CollisionGroupDesc>.
 #include "Common/Object.h"
+#include "Port/BitCast.h"
 
 #include <cstring>
 #include <list>
@@ -71,24 +72,33 @@ namespace
 
     // ===========================================================================
     // Generic marshallers. The argument index is the position in the retail IServer
-    // signature (src/include/Server/Pub.h), NOT counting `this`.
+    // signature (src/include/Server/Pub.h), NOT counting `this`. A shape that serves several
+    // packet classes is a template on the class.
     // ===========================================================================
 
     // payload+0x00 = args[index], by value.
-    template<unsigned int index>
-    bool MarshalClientDwordAt(CDAPacket* packet, const unsigned int* args, unsigned int argCount) {
+    template<unsigned int index, typename PacketType>
+    bool MarshalClientDwordAt(PacketType& packet, const unsigned int* args, unsigned int argCount) {
         PayloadClientDword wire;
         wire.Field_0x00 = args[index];
-        return RPCPayloadWrite(packet, 0, wire);
+        return RPCPayloadWrite(packet.m_Wire, wire);
+    }
+
+    // payload+0x00 = the bits of args[index], a float argument passed as its bits.
+    template<unsigned int index, typename PacketType>
+    bool MarshalClientFloatAt(PacketType& packet, const unsigned int* args, unsigned int argCount) {
+        PayloadClientFloat wire;
+        BitCopy(wire.Field_0x00, args[index]);
+        return RPCPayloadWrite(packet.m_Wire, wire);
     }
 
     // payload+0x00 = *(dword*)args[index], where the method takes `uint const&` (Dock's first
     // argument).
-    template<unsigned int index>
-    bool MarshalClientDwordByRefAt(CDAPacket* packet, const unsigned int* args, unsigned int argCount) {
+    template<unsigned int index, typename PacketType>
+    bool MarshalClientDwordByRefAt(PacketType& packet, const unsigned int* args, unsigned int argCount) {
         PayloadClientDword wire;
         wire.Field_0x00 = *reinterpret_cast<const unsigned int*>(args[index]);
-        return RPCPayloadWrite(packet, 0, wire);
+        return RPCPayloadWrite(packet.m_Wire, wire);
     }
 
     // Nothing is serialized at all. ch3 0x05, 0x10, 0x38, 0x42 -- the whole call is the
@@ -97,13 +107,27 @@ namespace
         return true;
     }
 
-    // The first N dwords of the struct args[0] points at, copied straight through.
-    template<unsigned int dwordCount>
-    bool MarshalClientStructHead(CDAPacket* packet, const unsigned int* args, unsigned int argCount) {
+    // The first three dwords of the struct args[0] points at, copied straight through, each
+    // byte for byte.
+    template<typename PacketType>
+    bool MarshalClientStructHead(PacketType& packet, const unsigned int* args, unsigned int argCount) {
         const unsigned int* src = reinterpret_cast<const unsigned int*>(args[0]);
-        for (unsigned int i = 0; i < dwordCount; ++i) {
-            RPCPayloadWrite(packet, i * 4, src[i]);
-        }
+        PayloadClientDwordTriple& wire = packet.m_Wire;
+        RPCPayloadWrite(wire.Field_0x00, src[0]);
+        RPCPayloadWrite(wire.Field_0x04, src[1]);
+        RPCPayloadWrite(wire.Field_0x08, src[2]);
+        return true;
+    }
+
+    // The same for the four dwords of GFGOODBUY's payload.
+    bool MarshalGFGoodBuy(CClientGFGoodBuyPacket& packet, const unsigned int* args,
+                          unsigned int argCount) {
+        const unsigned int* src = reinterpret_cast<const unsigned int*>(args[0]);
+        PayloadClientGFGoodBuy& wire = packet.m_Wire;
+        RPCPayloadWrite(wire.baseID, src[0]);
+        RPCPayloadWrite(wire.null04, src[1]);
+        RPCPayloadWrite(wire.goodID, src[2]);
+        RPCPayloadWrite(wire.count, src[3]);
         return true;
     }
 
@@ -341,14 +365,15 @@ namespace
     // ch3 0x08 REQUESTBASEINFO / 0x09 REQUESTLOCATIONINFO -- sender 0x06d8d500 / 0x06d8d550.
     // IServer slots 39 (+0x9c) and 40 (+0xa0), both (uint, uint, bool).
     // ===========================================================================
-    bool MarshalInfoRequest(CDAPacket* packet, const unsigned int* args, unsigned int argCount) {
+    template<typename PacketType>
+    bool MarshalInfoRequest(PacketType& packet, const unsigned int* args, unsigned int argCount) {
         PayloadClientInfoRequest wire;
         wire.id = args[0];
         wire.full = (unsigned char)(args[2] & 0xff);
         wire.Pad_0x05[0] = 0;
         wire.Pad_0x05[1] = 0;
         wire.Pad_0x05[2] = 0;
-        return RPCPayloadWrite(packet, 0, wire);
+        return RPCPayloadWrite(packet.m_Wire, wire);
     }
 
     bool DeliverBaseInfoRequest(const CClientRequestBaseInfoPacket& packet,
@@ -823,11 +848,20 @@ namespace
     // ch3 0x3e LAUNCHCOMPLETE / 0x43 JUMPINCOMPLETE -- senders 0x06d8d8e0 / 0x06d8d930,
     // IServer slots 49 (+0xc4) and 50 (+0xc8). Both arguments travel; no session is appended.
     // ===========================================================================
-    bool MarshalDwordPair(CDAPacket* packet, const unsigned int* args, unsigned int argCount) {
-        PayloadClientDwordPair wire;
-        wire.Field_0x00 = args[0];
-        wire.Field_0x04 = args[1];
-        return RPCPayloadWrite(packet, 0, wire);
+    bool MarshalLaunchComplete(CClientLaunchCompletePacket& packet, const unsigned int* args,
+                               unsigned int argCount) {
+        PayloadClientLaunchComplete wire;
+        wire.baseObjID = args[0];
+        wire.shipID = args[1];
+        return RPCPayloadWrite(packet.m_Wire, wire);
+    }
+
+    bool MarshalJumpInComplete(CClientJumpInCompletePacket& packet, const unsigned int* args,
+                               unsigned int argCount) {
+        PayloadClientJumpInComplete wire;
+        wire.systemID = args[0];
+        wire.shipID = args[1];
+        return RPCPayloadWrite(packet.m_Wire, wire);
     }
 
     bool DeliverLaunchComplete(const CClientLaunchCompletePacket& packet,
@@ -1047,41 +1081,50 @@ const RPCServerBoundCodec g_ClientPacketCodecs[] = {
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION), "FLPACKET_CLIENT_MUNCOLLISION",               0x1c,
       RPCMarshalAs<MarshalMunCollision>,           RPCDeliverToServerAs<DeliverMunCollision> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUESTLAUNCH), "FLPACKET_CLIENT_REQUESTLAUNCH",              0x04,
-      MarshalClientDwordAt<0>,                        RPCDeliverToServerAs<DeliverPlayerLaunch> },
+      RPCMarshalAs<MarshalClientDwordAt<0, CClientRequestLaunchPacket>>,
+      RPCDeliverToServerAs<DeliverPlayerLaunch> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUESTCHARINFO), "FLPACKET_CLIENT_REQUESTCHARINFO",            0x00,
       MarshalClientEmpty,                             RPCDeliverToServerAs<DeliverCharacterInfoReq> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_SELECTCHARACTER), "FLPACKET_CLIENT_SELECTCHARACTER",            0x200,
       RPCMarshalAs<MarshalCharacterID>,            RPCDeliverToServerAs<DeliverCharacterSelect> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_ENTERBASE), "FLPACKET_CLIENT_ENTERBASE",                  0x04,
-      MarshalClientDwordAt<0>,                        RPCDeliverToServerAs<DeliverBaseEnter> },
+      RPCMarshalAs<MarshalClientDwordAt<0, CClientEnterBasePacket>>,
+      RPCDeliverToServerAs<DeliverBaseEnter> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUESTBASEINFO), "FLPACKET_CLIENT_REQUESTBASEINFO",            0x08,
-      MarshalInfoRequest,                          RPCDeliverToServerAs<DeliverBaseInfoRequest> },
+      RPCMarshalAs<MarshalInfoRequest<CClientRequestBaseInfoPacket>>,
+      RPCDeliverToServerAs<DeliverBaseInfoRequest> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUESTLOCATIONINFO), "FLPACKET_CLIENT_REQUESTLOCATIONINFO",        0x08,
-      MarshalInfoRequest,
+      RPCMarshalAs<MarshalInfoRequest<CClientRequestLocationInfoPacket>>,
       RPCDeliverToServerAs<DeliverLocationInfoRequest> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE), "FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE", 0x04,
-      MarshalClientDwordAt<0>,
+      RPCMarshalAs<MarshalClientDwordAt<0, CClientSystemSwitchOutCompletePacket>>,
       RPCDeliverToServerAs<DeliverSystemSwitchOutComplete> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_OBJCOLLISION), "FLPACKET_CLIENT_OBJCOLLISION",               0x14,
       RPCMarshalAs<MarshalObjCollision>,           RPCDeliverToServerAs<DeliverObjCollision> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_EXITBASE), "FLPACKET_CLIENT_EXITBASE",                   0x04,
-      MarshalClientDwordAt<0>,                        RPCDeliverToServerAs<DeliverBaseExit> },
+      RPCMarshalAs<MarshalClientDwordAt<0, CClientExitBasePacket>>,
+      RPCDeliverToServerAs<DeliverBaseExit> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_ENTERLOCATION), "FLPACKET_CLIENT_ENTERLOCATION",              0x04,
-      MarshalClientDwordAt<0>,                        RPCDeliverToServerAs<DeliverLocationEnter> },
+      RPCMarshalAs<MarshalClientDwordAt<0, CClientEnterLocationPacket>>,
+      RPCDeliverToServerAs<DeliverLocationEnter> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_EXITLOCATION), "FLPACKET_CLIENT_EXITLOCATION",               0x04,
-      MarshalClientDwordAt<0>,                        RPCDeliverToServerAs<DeliverLocationExit> },
+      RPCMarshalAs<MarshalClientDwordAt<0, CClientExitLocationPacket>>,
+      RPCDeliverToServerAs<DeliverLocationExit> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUESTCREATESHIP), "FLPACKET_CLIENT_REQUESTCREATESHIP",          0x00,
       MarshalClientEmpty,                             RPCDeliverToServerAs<DeliverRequestCreateShip> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_GFGOODSELL), "FLPACKET_CLIENT_GFGOODSELL",                 0x0c,
-      MarshalClientStructHead<3>,                     RPCDeliverToServerAs<DeliverGFGoodSell> },
+      RPCMarshalAs<MarshalClientStructHead<CClientGFGoodSellPacket>>,
+      RPCDeliverToServerAs<DeliverGFGoodSell> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_GFGOODBUY), "FLPACKET_CLIENT_GFGOODBUY",                  0x10,
-      MarshalClientStructHead<4>,                     RPCDeliverToServerAs<DeliverGFGoodBuy> },
+      RPCMarshalAs<MarshalGFGoodBuy>,              RPCDeliverToServerAs<DeliverGFGoodBuy> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_GFSELECTOBJECT), "FLPACKET_CLIENT_GFSELECTOBJECT",             0x04,
-      MarshalClientDwordAt<0>,                        RPCDeliverToServerAs<DeliverGFObjSelect> },
+      RPCMarshalAs<MarshalClientDwordAt<0, CClientGFSelectObjectPacket>>,
+      RPCDeliverToServerAs<DeliverGFObjSelect> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_MISSIONRESPONSE), "FLPACKET_CLIENT_MISSIONRESPONSE",            0x0c,
       RPCMarshalAs<MarshalMissionResponse>,        RPCDeliverToServerAs<DeliverMissionResponse> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQSHIPARCH), "FLPACKET_CLIENT_REQSHIPARCH",                0x04,
-      MarshalClientDwordAt<0>,                        RPCDeliverToServerAs<DeliverReqShipArch> },
+      RPCMarshalAs<MarshalClientDwordAt<0, CClientRequestShipArchPacket>>,
+      RPCDeliverToServerAs<DeliverReqShipArch> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQEQUIPMENT), "FLPACKET_CLIENT_REQEQUIPMENT",               0x04,
       RPCMarshalAs<MarshalReqEquipmentCommon>,     RPCDeliverToServerAs<DeliverReqEquipment> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQCARGO), "FLPACKET_CLIENT_REQCARGO",                   0x04,
@@ -1093,9 +1136,11 @@ const RPCServerBoundCodec g_ClientPacketCodecs[] = {
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM), "FLPACKET_CLIENT_REQMODIFYITEM",              0x18,
       RPCMarshalAs<MarshalReqModifyItem>,          RPCDeliverToServerAs<DeliverReqModifyItem> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQSETCASH), "FLPACKET_CLIENT_REQSETCASH",                 0x04,
-      MarshalClientDwordAt<0>,                        RPCDeliverToServerAs<DeliverReqSetCash> },
+      RPCMarshalAs<MarshalClientDwordAt<0, CClientRequestSetCashPacket>>,
+      RPCDeliverToServerAs<DeliverReqSetCash> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQCHANGECASH), "FLPACKET_CLIENT_REQCHANGECASH",              0x04,
-      MarshalClientDwordAt<0>,                        RPCDeliverToServerAs<DeliverReqChangeCash> },
+      RPCMarshalAs<MarshalClientDwordAt<0, CClientRequestChangeCashPacket>>,
+      RPCDeliverToServerAs<DeliverReqChangeCash> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_SAVEGAME), "FLPACKET_CLIENT_SAVEGAME",                   0x208,
       RPCMarshalAs<MarshalSaveGame>,               RPCDeliverToServerAs<DeliverSaveGame> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_MINEASTEROID), "FLPACKET_CLIENT_MINEASTEROID",               0x1c,
@@ -1105,7 +1150,8 @@ const RPCServerBoundCodec g_ClientPacketCodecs[] = {
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_DBGLOADSYSTEM), "FLPACKET_CLIENT_DBGLOADSYSTEM",              0x08,
       nullptr,                                     RPCDeliverToServerAs<DeliverDbgLoadSystem> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_DOCK), "FLPACKET_CLIENT_DOCK",                       0x04,
-      MarshalClientDwordByRefAt<0>,                   RPCDeliverToServerAs<DeliverDock> },
+      RPCMarshalAs<MarshalClientDwordByRefAt<0, CClientDockPacket>>,
+      RPCDeliverToServerAs<DeliverDock> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_DBGDESTROYOBJECT), "FLPACKET_CLIENT_DBGDESTROYOBJECT",           0x08,
       nullptr,                                     RPCDeliverToServerAs<DeliverDbgDestroyObject> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE), "FLPACKET_CLIENT_TRADERESPONSE",              0x08,
@@ -1125,7 +1171,8 @@ const RPCServerBoundCodec g_ClientPacketCodecs[] = {
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUEST_CANCEL), "FLPACKET_CLIENT_REQUEST_CANCEL",             0x10,
       RPCMarshalAs<MarshalRequestCancel>,          RPCDeliverToServerAs<DeliverRequestCancel> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_INTERFACEITEMUSED), "FLPACKET_CLIENT_INTERFACEITEMUSED",          0x04,
-      MarshalClientDwordAt<1>,                        RPCDeliverToServerAs<DeliverInterfaceItemUsed> },
+      RPCMarshalAs<MarshalClientDwordAt<1, CClientInterfaceItemUsedPacket>>,
+      RPCDeliverToServerAs<DeliverInterfaceItemUsed> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQCOLLISIONGROUPS), "FLPACKET_CLIENT_REQCOLLISIONGROUPS",         0x0c,
       RPCMarshalAs<MarshalReqCollisionGroups>,
       RPCDeliverToServerAs<DeliverReqCollisionGroups> },
@@ -1140,35 +1187,40 @@ const RPCServerBoundCodec g_ClientPacketCodecs[] = {
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_DESTROYCHAR), "FLPACKET_CLIENT_DESTROYCHAR",                0x200,
       RPCMarshalAs<MarshalCharacterID>,            RPCDeliverToServerAs<DeliverDestroyCharacter> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQHULLSTATUS), "FLPACKET_CLIENT_REQHULLSTATUS",              0x04,
-      MarshalClientDwordAt<0>,                        RPCDeliverToServerAs<DeliverReqHullStatus> },
+      RPCMarshalAs<MarshalClientFloatAt<0, CClientRequestHullStatusPacket>>,
+      RPCDeliverToServerAs<DeliverReqHullStatus> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_GFGOODVAPORIZED), "FLPACKET_CLIENT_GFGOODVAPORIZED",            0x0c,
-      MarshalClientStructHead<3>,                     RPCDeliverToServerAs<DeliverGFGoodVaporized> },
+      RPCMarshalAs<MarshalClientStructHead<CClientGFGoodVaporizedPacket>>,
+      RPCDeliverToServerAs<DeliverGFGoodVaporized> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_BADLANDSOBJCOLLISION), "FLPACKET_CLIENT_BADLANDSOBJCOLLISION",       0x0c,
       RPCMarshalAs<MarshalBadLandsObjCollision>,
       RPCDeliverToServerAs<DeliverBadLandsObjCollision> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_LAUNCHCOMPLETE), "FLPACKET_CLIENT_LAUNCHCOMPLETE",             0x08,
-      MarshalDwordPair,                            RPCDeliverToServerAs<DeliverLaunchComplete> },
+      RPCMarshalAs<MarshalLaunchComplete>,         RPCDeliverToServerAs<DeliverLaunchComplete> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_HAIL), "FLPACKET_CLIENT_HAIL",                       0x0c,
       RPCMarshalAs<MarshalHail>,                   RPCDeliverToServerAs<DeliverHail> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQUEST_USE_ITEM), "FLPACKET_CLIENT_REQUEST_USE_ITEM",           0x08,
       RPCMarshalAs<MarshalSPRequestUseItem>,       RPCDeliverToServerAs<DeliverSPRequestUseItem> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_ABORT_MISSION), "FLPACKET_CLIENT_ABORT_MISSION",              0x04,
-      MarshalClientDwordAt<1>,                        RPCDeliverToServerAs<DeliverAbortMission> },
+      RPCMarshalAs<MarshalClientDwordAt<1, CClientAbortMissionPacket>>,
+      RPCDeliverToServerAs<DeliverAbortMission> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_SKIP_AUTOSAVE), "FLPACKET_CLIENT_SKIP_AUTOSAVE",              0x00,
       MarshalClientEmpty,
       RPCDeliverToServerAs<DeliverCharacterSkipAutosave> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_JUMPINCOMPLETE), "FLPACKET_CLIENT_JUMPINCOMPLETE",             0x08,
-      MarshalDwordPair,                            RPCDeliverToServerAs<DeliverJumpInComplete> },
+      RPCMarshalAs<MarshalJumpInComplete>,         RPCDeliverToServerAs<DeliverJumpInComplete> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQINVINCIBILITY), "FLPACKET_CLIENT_REQINVINCIBILITY",           0x08,
       RPCMarshalAs<MarshalSPRequestInvincibility>,
       RPCDeliverToServerAs<DeliverSPRequestInvincibility> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_MISSIONSAVEB), "FLPACKET_CLIENT_MISSIONSAVEB",               0x04,
-      MarshalClientDwordAt<1>,                        RPCDeliverToServerAs<DeliverMissionSaveB> },
+      RPCMarshalAs<MarshalClientDwordAt<1, CClientMissionSaveBPacket>>,
+      RPCDeliverToServerAs<DeliverMissionSaveB> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQDIFFICULTYSCALE), "FLPACKET_CLIENT_REQDIFFICULTYSCALE",         0x04,
-      MarshalClientDwordAt<0>,
+      RPCMarshalAs<MarshalClientFloatAt<0, CClientRequestDifficultyScalePacket>>,
       RPCDeliverToServerAs<DeliverReqDifficultyScale> },
     { PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_RTCDONE), "FLPACKET_CLIENT_RTCDONE",                    0x04,
-      MarshalClientDwordAt<1>,                        RPCDeliverToServerAs<DeliverRTCDone> },
+      RPCMarshalAs<MarshalClientDwordAt<1, CClientRTCDonePacket>>,
+      RPCDeliverToServerAs<DeliverRTCDone> },
 };
 
 const unsigned int CLIENT_PACKET_CODEC_COUNT =

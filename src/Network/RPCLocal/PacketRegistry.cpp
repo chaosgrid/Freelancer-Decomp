@@ -43,9 +43,9 @@
 // ~CDAPacket at the end is retail's closing jump to FUN_06da1370. A class without one
 // shares retail's scalar dtor 06d9af50, whose dtor is the thunk 06da11e0 -> 06da1370.
 //
-// ENCODE / DECODE / DUMP are the class's own vtable slots, forwarding to the codec bodies
-// in Wire*.cpp / Containers.cpp / PacketDump.cpp. Five classes keep
-// CDAPacket's own 06da13d0 / 06da1470, and 150 keep the no-op dump.
+// ENCODE / DECODE are CDAPacket's own 06da13d0 / 06da1470 in every class (in the original
+// five classes keep them). DUMP is the class's own slot, with its body in PacketDump.cpp;
+// 150 classes keep the no-op dump.
 
 // Retail FUN_06d9ace0, __cdecl, one argument. A null packet factory returns 4; otherwise
 // every RegisterType result is ignored and the function returns 0.

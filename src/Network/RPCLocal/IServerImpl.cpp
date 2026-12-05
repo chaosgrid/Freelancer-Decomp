@@ -137,7 +137,8 @@ namespace
     // allocates only when the slot is still empty. SET_WEAPON_GROUP (0x06d8dfb0) stores the raw
     // pair without the flag, so the shared MarshalSetWeaponGroup is correct for it.
     // ---------------------------------------------------------------------------
-    bool MarshalServerBoundBufferCopy(CDAPacket* packet, const unsigned int* args,
+    template<typename PacketType>
+    bool MarshalServerBoundBufferCopy(PacketType& packet, const unsigned int* args,
                                         unsigned int argCount) {
         PayloadCommonBuffer wire;
         wire.buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[1]), args[2]);
@@ -146,7 +147,7 @@ namespace
         wire.Pad_0x09[0] = 0;
         wire.Pad_0x09[1] = 0;
         wire.Pad_0x09[2] = 0;
-        return RPCPayloadWrite(packet, 0, wire);
+        return RPCPayloadWrite(packet.m_Wire, wire);
     }
 
     // IServerImpl::StopTradelane 06d8e770 writes ship, entrance and exit; IClient's mirror
@@ -784,7 +785,8 @@ void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, i
     const unsigned int args[3] = {
         sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
     };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE), args, 3, MarshalServerBoundBufferCopy);
+    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE), args, 3,
+                    RPCMarshalAs<MarshalServerBoundBufferCopy<CCommonSetVisitedStatePacket>>);
 }
 void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, int size) {
     // retail 0x06d8e080: ch1 op 0x16, copies in both directions
@@ -810,28 +812,32 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
     const unsigned int args[3] = {
         sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
     };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS), args, 3, MarshalServerBoundBufferCopy);
+    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS), args, 3,
+                    RPCMarshalAs<MarshalServerBoundBufferCopy<CCommonRequestGroupPositionsPacket>>);
 }
 void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int size) {
     // retail 0x06d8e240: ch1 op 0x19, operator_new + REP MOVS
     const unsigned int args[3] = {
         sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
     };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG), args, 3, MarshalServerBoundBufferCopy);
+    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG), args, 3,
+                    RPCMarshalAs<MarshalServerBoundBufferCopy<CCommonSetMissionLogPacket>>);
 }
 void IServerImpl::SetInterfaceState(unsigned int sessionID, unsigned char* data, int size) {
     // retail 0x06d8e2c0: ch1 op 0x1c, operator_new + REP MOVS
     const unsigned int args[3] = {
         sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
     };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE), args, 3, MarshalServerBoundBufferCopy);
+    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE), args, 3,
+                    RPCMarshalAs<MarshalServerBoundBufferCopy<CCommonSetInterfaceStatePacket>>);
 }
 void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, int size) {
     // retail 0x06d8e340: ch1 op 0x1a, operator_new + REP MOVS
     const unsigned int args[3] = {
         sessionID, reinterpret_cast<unsigned int>(data), (unsigned int)size
     };
-    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL), args, 3, MarshalServerBoundBufferCopy);
+    RPCSendToServer(this, PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL), args, 3,
+                    RPCMarshalAs<MarshalServerBoundBufferCopy<CCommonRequestRankLevelPacket>>);
 }
 
 // === Slots 79-86: trade (all ch1 op 0x12, distinguished by the bitmask at packet+0x20) ===

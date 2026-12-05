@@ -52,155 +52,38 @@ void RPCPacketDestroyEmbeddedList(void* listHeader);
 // ===========================================================================
 // RPCMarshalStream -- the cursor the packet codec slots run on.
 //
-// Modelled on the CREATESHIP/CREATESOLAR codec pair (encoder FUN_06da3720, decoder
-// FUN_06da4020, driven from the Encode/Decode slots 0x06d97d20 / 0x06d98250 and 0x06dac7c0 /
-// 0x06daca80).
-//
 // The state is not a separate object: it is the four dwords at packet+0x10..+0x1c
 // (m_MarshalCursor = 0, m_MarshalLimit = capacity, m_MarshalPtr = buffer, m_MarshalError = 0),
-// set up by the slot, addressed off `this` (CDAPacket) by the codec. Every field follows one idiom:
+// set up by the slot, addressed off `this` (CDAPacket) by the codec. In the original every
+// field of a codec follows one idiom:
 //     m_MarshalCursor += width;
 //     if (m_MarshalCursor > m_MarshalLimit) m_MarshalError = errorCode;  // == is OK (JBE)
 //     if (m_MarshalError) return errorCode;
 //     <write *m_MarshalPtr / read *m_MarshalPtr>; m_MarshalPtr += width;
-// The cursor is checked before the access, and once m_MarshalError is set every later field
-// short-circuits, so a codec never partially writes past the end.
-//
-// Error codes are per direction and double as the codec's return value: 0x16 encode, 0x17
-// decode.
+// Here only CDAPacket's own Encode and Decode slots use it; they write the header and
+// nothing else.
 // ===========================================================================
 class RPCMarshalStream {
 public:
-    // Retail's two direction codes, used both as the sticky error and as the value the
-    // codec returns to its caller.
-    static const unsigned int ENCODE_OVERFLOW = 0x16;
-    static const unsigned int DECODE_OVERRUN = 0x17;
-
-    // The quantizer constants from .rdata. Encode multiplies by the scale; decode multiplies
-    // by a separate precomputed reciprocal rather than dividing.
-    //   DAT_06db3fd8 = 00 00 00 00 00 c0 5f 40 = 127.0
-    //   DAT_06db3fe0 = 08 04 02 81 40 20 80 3f = 0.007874015748031496
-    //   DAT_06db60f0 = 00 00 00 00 00 e0 6f 40 = 255.0
-    //   DAT_06db60f8 = 10 10 10 10 10 10 70 3f = 0.00392156862745098
-    static const double ORIENTATION_SCALE;      // 127.0
-    static const double ORIENTATION_INV_SCALE;   // 1/127
-    static const double PERCENT_SCALE;          // 255.0
-    static const double PERCENT_INV_SCALE;       // 1/255
-    // A third tier (ch2 0x4f SENDCOMM): two multiplies before the ftol, the float 0.1f
-    // (DAT_06db6554, cd cc cc 3d) then 255.0, so the field covers [0,10] in 255 steps. The
-    // decoder uses a single constant, DAT_06db6558 = 14 14 14 14 14 14 a4 3f = 1/25.5 --
-    // ten times PERCENT_INV_SCALE and a different .rdata slot, so not interchangeable.
-    static const double TENTH_SCALE;            // 0.1f widened to double
-    static const double TENTH_INV_SCALE;         // 1/25.5
-
     // Mirrors the slot prologue. inBuffer/inCapacity are the codec's own two arguments.
     RPCMarshalStream(CDAPacket& inPacket, void* inBuffer, unsigned int inCapacity);
 
-    unsigned int GetError() const { return m_Packet.m_MarshalError; }
-    bool Failed() const { return m_Packet.m_MarshalError != 0; }
     // Bytes emitted or consumed so far -- what the slot reports back through its
     // out-parameter.
     unsigned int Length() const { return m_Packet.m_MarshalCursor; }
 
-    // --- encode side, sticky error ENCODE_OVERFLOW ---
-    bool PutDword(unsigned int value);
-    bool PutWord(unsigned short value);
-    bool PutByte(unsigned char value);
-    bool PutFloat(float value);
-    bool PutBytes(const void* source, unsigned int count);
-    // Advances over count bytes without writing them (a hole retail leaves unwritten).
-    bool PutGap(unsigned int count);
     // The two header bytes written without a bounds check, cursor set to 2 and the sticky
     // error cleared. Retail's FUN_06da1380 (and its inlined twin LAB_06da13d0) contains no
     // compare at all: it ignores the Limit argument, writes unconditionally and returns 0,
-    // so every encoder's `if (result) return 0x16` is unreachable. The call sites, not the
-    // callee, store that zero into the sticky error. Every header write is the first write
-    // on its stream, so "set cursor to 2" equals "advance by 2".
+    // so every retail encoder's `if (result) return 0x16` is unreachable. The call sites, not
+    // the callee, store that zero into the sticky error. Every header write is the first
+    // write on its stream, so "set cursor to 2" equals "advance by 2".
     //
     // Reproduced on purpose: with a capacity below 2, retail writes the two routing bytes
     // past the end of the buffer and reports success (docs/re/packet_format_quirks.md).
     void PutHeaderUnchecked(unsigned short value);
-    // ftol(value * scale) truncated into one byte. ftol truncates toward zero, as a plain
-    // cast to long does.
-    bool PutQuantized(float value, double scale);
-    // The same into two bytes; retail's only user is the middle precision tier of ch1 0x02
-    // FIREWEAPON (DAT_06db6120, DAT_06db6118).
-    bool PutQuantizedWord(float value, double scale);
-    // ftol(value * scale1 * scale2) into one byte. Not folded into one product: x87 at
-    // 53-bit precision rounds each FMUL to double, so the chain really is two multiplies.
-    // Retail's only user is the SENDCOMM tier described above.
-    bool PutQuantizedTwoStage(float value, double scale1, double scale2);
-
-    // --- decode side, sticky error DECODE_OVERRUN ---
-    // Out-parameters are references (never null-tested) and are left untouched when the
-    // stream has already failed.
-    bool GetDword(unsigned int& outValue);
-    bool GetWord(unsigned short& outValue);
-    bool GetByte(unsigned char& outValue);
-    bool GetFloat(float& outValue);
-    bool GetBytes(void* dest, unsigned int count);
-    // Consumes count bytes without storing them.
-    bool GetGap(unsigned int count);
-
-    // The {dword size, that many raw bytes} pair, the only variable-length primitive
-    // outside the strings. The encode side is inlined at every retail call site; the
-    // decode side is the packet method FUN_06da1620, which allocates the buffer with
-    // operator new BEFORE its second bounds check, so the pointer is stored even when the
-    // byte run then overruns, and the packet's destructor frees it. Retail passes one pointer
-    // to the contiguous {size, buffer} pair; the port passes the two as separate references.
-    bool PutSizedBlock(unsigned int size, const void* buffer);
-    bool GetSizedBlock(unsigned int& outSize, void*& outBuffer);
-    // invScale is the reciprocal constant (ORIENTATION_INV_SCALE / PERCENT_INV_SCALE).
-    //
-    // The two extensions are not interchangeable (the wrong one silently corrupts one bit
-    // per byte). In FUN_06da4020 the orientation quadruple sign-extends, so 127.0 covers
-    // [-1,+1]; every 255.0-scaled percentage (hull fraction, equipment status,
-    // collision-group health) zero-extends and covers [0,+1].
-    bool GetQuantizedSigned(float& outValue, double invScale);
-    bool GetQuantizedUnsigned(float& outValue, double invScale);
-    // The 16-bit inverse of PutQuantizedWord; retail sign-extends the word. There is no
-    // unsigned 16-bit form in retail.
-    bool GetQuantizedWordSigned(float& outValue, double invScale);
-
-    // --- the cursor and the buffer pointer, moved separately ---
-    //
-    // Most codecs move both together. ch1 0x12 PLAYER_TRADE does not: its trailing dword is
-    // always written and read, but the cursor bump for it depends on COMMON.DLL::IsMPServer,
-    // and the encoder and decoder disagree on which way round (see WireChannel1.cpp).
-    //
-    // Reserve is the bare advance-and-check; errorCode is a parameter because retail's
-    // PLAYER_TRADE decoder stores the encoder's 0x16 at one of its bounds checks
-    // (06da7541), reproduced.
-    bool Reserve(unsigned int width, unsigned int errorCode);
-
-    // --- the wide-string pair, FUN_06da14f0 / FUN_06da1580 ---
-    //
-    // A separate primitive from PutSizedBlock's {dword size, bytes}; only ch3 0x39
-    // CREATENEWCHAR uses them. Differences from everything else here:
-    //  * the count is a word, wcslen without the terminator;
-    //  * the bounds test is JC, not JBE, so m_MarshalCursor == m_MarshalLimit is an error
-    //    and a string that exactly fills the buffer is rejected;
-    //  * a failure does not set the sticky error: retail returns 0x16 / 0x17 straight out
-    //    of the helper, so the caller must return on false (Failed() stays false).
-    //
-    // GetWideString allocates 2*len+2 and NUL-terminates; the caller owns the block. When
-    // len is zero it yields null and leaves the buffer pointer un-advanced although the
-    // cursor moved by 2 -- a retail asymmetry, reproduced.
-    bool PutWideString(const wchar_t* text);
-    bool GetWideString(wchar_t*& outText);
-    // Store / load four bytes at the buffer pointer and move it on, leaving the cursor
-    // alone. Both refuse to touch memory once the stream has failed, as retail's
-    // `if (packet+0x1c) return` gate does.
-    bool PutDwordUncounted(unsigned int value);
-    bool GetDwordUncounted(unsigned int& outValue);
 
 private:
-    // The advance-and-check prologue every field shares.
-    bool Advance(unsigned int width, unsigned int errorCode);
-    // The same, with the JC comparison of the wide-string helpers: reaching the limit
-    // exactly is already an error.
-    bool AdvanceStrict(unsigned int width, unsigned int errorCode);
-
     // No state beyond the packet's own four dwords, as in retail.
     CDAPacket& m_Packet;
 };
@@ -212,7 +95,7 @@ private:
 unsigned short RPCPacketHeaderWord(unsigned int packetID);
 
 // ===========================================================================
-// PacketWireStats -- the per-packet-type byte counters every codec feeds.
+// PacketWireStats -- the per-packet-type byte counters the Encode and Decode slots feed.
 //
 // Field names come from retail's own CSV header (.rdata:06db3e40, written by FUN_06d961b0
 // DumpPacketStats); the fprintf argument order fixes the offsets:
