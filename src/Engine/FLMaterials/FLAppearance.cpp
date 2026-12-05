@@ -377,10 +377,10 @@ namespace
             return;
         }
 
-        unsigned long crcStruct[2];
-        crcStruct[0] = (unsigned long)(name);
-        crcStruct[1] = DACOM_CRC::GetCRC32(name);
-        materials->RemoveMaterial(0, crcStruct);
+        NameKey crcStruct;
+        crcStruct.name = name;
+        crcStruct.crc = DACOM_CRC::GetCRC32(name);
+        materials->RemoveMaterial(0, &crcStruct);
     }
 
     void CreateOverrides(IDAComponent* library)

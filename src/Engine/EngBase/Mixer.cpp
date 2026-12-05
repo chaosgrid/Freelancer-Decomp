@@ -811,7 +811,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     MixerAppend(list, blend);
     list->m_BlendDuration = duration;
 
-    if (typed->m_Kind != BIND_KIND_OBJECT)
+    if (typed->m_BindOut.kind != BIND_KIND_OBJECT)
         return;
     if ((flags & (LOOP_FLAG_POSE_AXIS_X | LOOP_FLAG_POSE_AXIS_Y | LOOP_FLAG_POSE_AXIS_Z)) == 0)
         return;
@@ -819,7 +819,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     Vector predicted;
     leaf->SampleDisplacement(&predicted, duration);
     blend->m_Flags |= MIXER_FLAG_POSE;
-    const Vector* start = g_AnimEngine->GetInstancePosition(typed->m_Instance);
+    const Vector* start = g_AnimEngine->GetInstancePosition((InstanceIndex)typed->m_BindOut.instance);
     blend->m_PoseStart = *start;
     Vector anchorOut;
     const Vector* rate = anchor->SampleDisplacement(&anchorOut, duration);
@@ -980,7 +980,7 @@ void AnimPlayback::WriteOverlayPos(const Vector* pos, MixerDescMap* inner)
     {
         CTypedChannel* typed = this->m_Typed[index];
         typed->SetOverlayPos(pos);
-        if (typed->m_Kind == BIND_KIND_OBJECT)
+        if (typed->m_BindOut.kind == BIND_KIND_OBJECT)
         {
             MixerDescMap::iterator entry = inner->find(*typed->BindDesc());
             if (entry != inner->end())
@@ -1016,7 +1016,7 @@ void AnimPlayback::WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner)
     {
         CTypedChannel* typed = this->m_Typed[index];
         typed->SetOverlayExtra(mat);
-        if (typed->m_Kind == BIND_KIND_OBJECT)
+        if (typed->m_BindOut.kind == BIND_KIND_OBJECT)
         {
             MixerDescMap::iterator entry = inner->find(*typed->BindDesc());
             if (entry != inner->end())
@@ -1048,7 +1048,7 @@ void AnimPlayback::AddOverlayPos(const Vector* delta, MixerDescMap* inner)
     {
         CTypedChannel* typed = this->m_Typed[index];
         typed->AddOverlayPos(delta);
-        if (typed->m_Kind == BIND_KIND_OBJECT)
+        if (typed->m_BindOut.kind == BIND_KIND_OBJECT)
         {
             MixerDescMap::iterator entry = inner->find(*typed->BindDesc());
             if (entry != inner->end())

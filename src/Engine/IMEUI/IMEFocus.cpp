@@ -130,7 +130,7 @@ namespace
 
     // Bridges ImeUiCore's fan callback to retail DrawTextW's arity. Count == 1
     // skips the underline loop in the client's LAB_00563cf0.
-    void StaticDrawFan(void* layout, unsigned count)
+    void StaticDrawFan(IMEToolbarVertex* layout, unsigned count)
     {
         if (g_IMEFocusSingleton != nullptr)
             g_IMEFocusSingleton->DrawTextW(g_SymbolFont.m_Symbol, g_SymbolFont.m_Color, layout, count);

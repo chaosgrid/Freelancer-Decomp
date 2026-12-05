@@ -684,25 +684,18 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
     Geometry::Sphere sphere;
     sphere.center = *pos;
     sphere.radius = radius;
-    struct BucketResult
-    {
-        unsigned int capacity;
-        unsigned int count;
-        IObjRW* data[0x800];
-    } found;
+    SpatialQueryResult found;
     found.capacity = 0x800;
     found.count = 0;
-    // ISpatialPartition +0x1c (sphere query); the stack result has the layout of
-    // SpatialQueryResult.
-    bucket->QuerySphere(&sphere,
-                                                         reinterpret_cast<SpatialQueryResult*>(&found));
+    // ISpatialPartition +0x1c (sphere query).
+    bucket->QuerySphere(&sphere, &found);
 
     // Each hit while the buffer has room; a non-zero get_type result skips it.
     for (unsigned int index = 0; index < found.count; ++index)
     {
         if (count >= maxCount)
             return count;
-        IObjRW* const hit = (index < found.count) ? found.data[index] : nullptr;
+        IObjRW* const hit = (index < found.count) ? static_cast<IObjRW*>(found.items[index]) : nullptr;
         unsigned int hitType;
         if (hit->GetType(hitType) != 0)
             continue;
@@ -766,16 +759,11 @@ void CStarSystem::UpdateNearShips(float step)
     if (bucket == nullptr)
         return;
 
-    struct ScanList {
-        unsigned int capacity;
-        unsigned int count;
-        IObjRW* items[0x800];
-    };
-    ScanList scan;                     // on retail's 0x20a0-byte frame
+    SpatialQueryResult scan;           // on retail's 0x20a0-byte frame
     scan.capacity = 0x800;
     scan.count = 0;
 
-    // ISpatialPartition +0x1c (sphere query); FScanList has the layout of SpatialQueryResult.
+    // ISpatialPartition +0x1c (sphere query).
     ISpatialPartition* const partition = bucket;
 
     for (SystemPlayerNode* node = m_PlayerListHead->next;
@@ -789,7 +777,7 @@ void CStarSystem::UpdateNearShips(float step)
         Geometry::Sphere sphere;
         sphere.radius = 10000.0f;       // DAT_06d88af0
         sphere.center = ship->GetPosition();
-        partition->QuerySphere(&sphere, reinterpret_cast<SpatialQueryResult*>(&scan));
+        partition->QuerySphere(&sphere, &scan);
     }
 
     SystemListNode* it = nullptr;
@@ -810,7 +798,7 @@ void CStarSystem::UpdateNearShips(float step)
         int kept = 0;
         for (int index = 0; index < count; ++index)
         {
-            IObjRW* const item = scan.items[index];
+            IObjRW* const item = static_cast<IObjRW*>(scan.items[index]);
             if (item == nullptr)
                 continue;
             for (int later = index + 1; later < count; ++later)
@@ -830,7 +818,7 @@ void CStarSystem::UpdateNearShips(float step)
     for (unsigned int index = 0; index < scan.count; ++index)
     {
         CSrvGameObject* const obj =
-            dynamic_cast<CSrvGameObject*>(scan.items[index]);
+            dynamic_cast<CSrvGameObject*>(static_cast<IObjRW*>(scan.items[index]));
         if (obj != nullptr)
             obj->Update(step);
     }

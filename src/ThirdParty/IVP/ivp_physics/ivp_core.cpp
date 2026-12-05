@@ -38,8 +38,8 @@
 
 // IVP_Real_Object::mindist_list (+0x28) heads the object's contact-point nodes:
 // the node is the record's per-object link (IVP_Contact_Point +0x08 / +0x1c),
-// node+0 is the next node and the int16 at node+0x0c is record - node (Delta1 /
-// Delta2).
+// node+0 is the next node and the int16 at node+0x0c is record - node (contact_point_offset of
+// Synapse1 / Synapse2).
 // Helpers local to this file.
 namespace
 {
@@ -127,10 +127,10 @@ void IVP_Core::recalc_contact_points_of_fixed_core()
             IVP_ListManager* const FrictionSystem = Record->ListManagerOwner;              // :063464e5
             FrictionSystem->union_find_necessary = 1;                                      // :063464e8-:063464f4
 
-            IVP_Core* OtherCore = Record->Object1->core;                                   // :063464f7-:063464fa
+            IVP_Core* OtherCore = Record->Synapse1.l_obj->core;                                   // :063464f7-:063464fa
             if (OtherCore == this)
             {
-                OtherCore = Record->Object2->core;                                         // :06346504-:06346507
+                OtherCore = Record->Synapse2.l_obj->core;                                         // :06346504-:06346507
             }
 
             if ((static_cast<uint8_t>(OtherCore->Flags) & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0)                      // :0634650d

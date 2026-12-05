@@ -59,8 +59,8 @@ class IVP_Template_Phantom;   // IVP/ivp_phantom.h
 //                                                      -> KeyThreshold at pool+0x08
 // matching IVP_Hull_Manager's +0x20-relative map (hull+0x24 -> pool+0x04, ...).
 //
-// Member names keep the `Pool...` spelling that IVP_Hull_Manager and
-// src/Game/Common/Physics/FLControllerGolem.cpp use.
+// Member names keep the `Pool...` spelling that IVP_Hull_Manager's users
+// (src/Game/Common/Physics/FLControllerGolem.cpp among them) read through Hull.Pool.
 // ============================================================================
 class IVP_Priority_Pool
 {
@@ -195,23 +195,11 @@ public:
     // (hull check inlined in 06351b90 / 06351f80; golem controller :06343f31-:06343f53).
     int32_t TimeOfNextReset = 0;    // +0x1c
 
-    // +0x20..+0x33: the embedded pool (initial capacity 8, see ctor).
-    uint16_t PoolCapacity = 0;         // +0x20: 06362ef7.
-    uint16_t PoolFreeHead = 0xffff;     // +0x22: 0xffff == free list empty; 06362eff (ctor) / 06362fa2 (Insert check).
-    Entry* PoolEntries = nullptr;        // +0x24: 06362f0f (ctor alloc); read as `this+0x24` by WalkActiveEntries / DrainAndShift.
-    float PoolMinKey = 0.0f;        // +0x28: the smallest key; 1e10f (0x501502f9, 06362f59) when empty. Insert takes Key <= it as the new minimum (0636309e); DrainAndShift shifts it (06352279-06352288).
-    uint16_t PoolSortedHead = 0xffff;      // +0x2c: 0xffff == empty; 06362f4d (ctor).
-    uint16_t PoolLiveIndex = 0xffff;        // +0x2e: 0xffff == empty; 06362f53 (ctor); the iteration cursor of WalkActiveEntries / DrainAndShift.
-    uint16_t PoolCount = 0;                  // +0x30: incremented by Insert (06362f98); the loop guard of WalkActiveEntries / DrainAndShift.
-    uint16_t Field_0x32 = 0;                  // +0x32: trailing bytes, never read by this class.
-
-    // The seven fields above are an IVP_Priority_Pool (retail calls the pool functions on
-    // `this+0x20`, .text:0635217e ctor, 063521d8 dtor). They stay spelled out because
-    // FLControllerGolem.cpp reads Hull.PoolEntries / PoolLiveIndex / PoolMinKey by name;
-    // Pool() is the bridge and the static_asserts below pin the aliasing.
-    // TODO: replace them with an `IVP_Priority_Pool Pool;` member.
-    IVP_Priority_Pool& Pool() { return *reinterpret_cast<IVP_Priority_Pool*>(&PoolCapacity); }
-    const IVP_Priority_Pool& Pool() const { return *reinterpret_cast<const IVP_Priority_Pool*>(&PoolCapacity); }
+    // +0x20..+0x33: the embedded pool, initial capacity 8 (retail calls the pool functions on
+    // `this+0x20`, .text:0635217e ctor, 063521d8 dtor). PoolEntries is read as `this+0x24`,
+    // PoolLiveIndex is the iteration cursor and PoolCount the loop guard of
+    // WalkActiveEntries / DrainAndShift; DrainAndShift shifts PoolMinKey (06352279-06352288).
+    IVP_Priority_Pool Pool;
 
     // FUN_06352150.
     IVP_Hull_Manager();
@@ -235,19 +223,10 @@ public:
     // FUN_06362f90 / FUN_06363280 on this pool (forwarders to IVP_Priority_Pool).
     // PoolInsert returns the slot index callers keep for PoolRemove (e.g.
     // IVP_OV_Element::HullPoolSlot).
-    uint16_t PoolInsert(void* Payload, float Key) { return Pool().Insert(Payload, Key); }
-    void PoolRemove(uint16_t Slot) { Pool().Remove(Slot); }
+    uint16_t PoolInsert(void* Payload, float Key) { return Pool.Insert(Payload, Key); }
+    void PoolRemove(uint16_t Slot) { Pool.Remove(Slot); }
 };
 static_assert(sizeof(IVP_Hull_Manager) == 0x34, "IVP_Hull_Manager size must be 0x34 (52 bytes)");
-// The embedded-pool aliasing contract: every IVP_Priority_Pool field must land
-// on the identically-named IVP_Hull_Manager field, offset by exactly 0x20.
-static_assert(offsetof(IVP_Hull_Manager, PoolCapacity)     == 0x20 + offsetof(IVP_Priority_Pool, PoolCapacity),     "hull/pool alias: PoolCapacity");
-static_assert(offsetof(IVP_Hull_Manager, PoolFreeHead)     == 0x20 + offsetof(IVP_Priority_Pool, PoolFreeHead),     "hull/pool alias: PoolFreeHead");
-static_assert(offsetof(IVP_Hull_Manager, PoolEntries)      == 0x20 + offsetof(IVP_Priority_Pool, PoolEntries),      "hull/pool alias: PoolEntries");
-static_assert(offsetof(IVP_Hull_Manager, PoolMinKey) == 0x20 + offsetof(IVP_Priority_Pool, PoolMinKey), "hull/pool alias: PoolMinKey");
-static_assert(offsetof(IVP_Hull_Manager, PoolSortedHead)   == 0x20 + offsetof(IVP_Priority_Pool, PoolSortedHead),   "hull/pool alias: PoolSortedHead");
-static_assert(offsetof(IVP_Hull_Manager, PoolLiveIndex)    == 0x20 + offsetof(IVP_Priority_Pool, PoolLiveIndex),    "hull/pool alias: PoolLiveIndex");
-static_assert(offsetof(IVP_Hull_Manager, PoolCount)        == 0x20 + offsetof(IVP_Priority_Pool, PoolCount),        "hull/pool alias: PoolCount");
 static_assert(offsetof(IVP_Hull_Manager, LastEditTimeHi) == 0x00, "IVP_Hull_Manager+0x00");
 static_assert(offsetof(IVP_Hull_Manager, LastEditTimeLo) == 0x04, "IVP_Hull_Manager+0x04");
 static_assert(offsetof(IVP_Hull_Manager, OuterGradient) == 0x08, "IVP_Hull_Manager+0x08");
@@ -255,11 +234,7 @@ static_assert(offsetof(IVP_Hull_Manager, InnerGradient) == 0x0c, "IVP_Hull_Manag
 static_assert(offsetof(IVP_Hull_Manager, OuterValueAtLastEdit) == 0x10, "IVP_Hull_Manager+0x10");
 static_assert(offsetof(IVP_Hull_Manager, InnerValueAtLastEdit) == 0x14, "IVP_Hull_Manager+0x14");
 static_assert(offsetof(IVP_Hull_Manager, AccumulatedDeltaA) == 0x18, "IVP_Hull_Manager+0x18");
-static_assert(offsetof(IVP_Hull_Manager, PoolCapacity) == 0x20, "IVP_Hull_Manager+0x20");
-static_assert(offsetof(IVP_Hull_Manager, PoolEntries) == 0x24, "IVP_Hull_Manager+0x24");
-static_assert(offsetof(IVP_Hull_Manager, PoolMinKey) == 0x28, "IVP_Hull_Manager+0x28");
-static_assert(offsetof(IVP_Hull_Manager, PoolLiveIndex) == 0x2e, "IVP_Hull_Manager+0x2e");
-static_assert(offsetof(IVP_Hull_Manager, PoolCount) == 0x30, "IVP_Hull_Manager+0x30");
+static_assert(offsetof(IVP_Hull_Manager, Pool) == 0x20, "IVP_Hull_Manager+0x20");
 
 // One narrow-phase cache slot (public because the ray solver reads it: 0634a600 reads
 // slot->WorldTransform.vv at +0x4c). +0x0/+0x4/+0x8 from FUN_0634d530 / FUN_06353510;

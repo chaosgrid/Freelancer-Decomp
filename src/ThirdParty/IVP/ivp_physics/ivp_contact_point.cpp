@@ -425,7 +425,7 @@ namespace
     //
     //   1. Direction = RecomputeTangentDirection(), which in this SolverMode
     //      also returns ClampTangentDirection's refinement scalar.
-    //   2. Cores[0..1] = Object1->friction_core and Object2->friction_core
+    //   2. Cores[0..1] = Synapse1.l_obj->friction_core and Synapse2.l_obj->friction_core
     //      (+0x9c on both, NOT ->core/+0x98). Any core with (Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0
     //      is kinematic and is skipped everywhere below, contributing nothing.
     //   3. RelativeSpeed = dot(v0 - v1, Direction), with vN the world-space
@@ -453,8 +453,8 @@ namespace
         const float Refinement = Contact->RecomputeTangentDirection(&Direction);
 
         IVP_Core* Cores[2];
-        Cores[0] = Contact->Object1->friction_core;
-        Cores[1] = Contact->Object2->friction_core;
+        Cores[0] = Contact->Synapse1.l_obj->friction_core;
+        Cores[1] = Contact->Synapse2.l_obj->friction_core;
 
         IVP_Impact_Solver_Long_Term* Frame = Contact->Owner;
         const Vector* const ContactPointOS[2] = { &Frame->CoordOS[0], &Frame->CoordOS[1] };
@@ -874,7 +874,7 @@ namespace
 
     // FUN_06354dc0, with retail's x87 rounding points (extended kept as double, float at
     // each store):
-    //   Sign = -1 unless A->Object1->core == B->Object1->core (+0x10 -> +0x98);
+    //   Sign = -1 unless A->Synapse1.l_obj->core == B->Synapse1.l_obj->core (+0x10 -> +0x98);
     //   TA / TB = the two tangential spans in world space (FUN_0628be60);
     //   R = float(A->Owner->+0x20 - B->Owner->+0x20) per component, then FUN_06347ef0:
     //       below 1e-10 (or unordered) R is LEFT AS IS, otherwise normalised;
@@ -887,7 +887,7 @@ namespace
     void IVP_MergeContactPairImpulse(IVP_Contact_Point* A, IVP_Contact_Point* B,
                                       Vector* AccumForA, Vector* AccumForB, float Weight)
     {
-        const float Sign = (A->Object1->core != B->Object1->core) ? -1.0f : 1.0f;
+        const float Sign = (A->Synapse1.l_obj->core != B->Synapse1.l_obj->core) ? -1.0f : 1.0f;
 
         const IVP_Impact_Solver_Long_Term* FrameA = A->Owner;
         const IVP_Impact_Solver_Long_Term* FrameB = B->Owner;
@@ -1218,7 +1218,7 @@ float IVP_Contact_Point::ClampTangentDirection(Vector* InOutDir)
             continue;
         }
 
-        IVP_Real_Object* SideObject = (Side == 0) ? Object1 : Object2;
+        IVP_Real_Object* SideObject = (Side == 0) ? Synapse1.l_obj : Synapse2.l_obj;
         const IVP_U_Matrix& CoreMatrix = SideObject->friction_core->MWorldFCore;
         Vector Axis;
         Axis.x = CoreMatrix.rows[0].k[0];
@@ -1703,7 +1703,7 @@ namespace
     // FUN_063594d0 (thiscall on the contact point, no arguments, result on the
     // FPU stack). Sum = 0.0f; for side 0
     // then 1 -- core = Cp->Owner->contact core (+0x70 / +0x74), type byte =
-    // Cp+0x16 / Cp+0x2a (low byte of Status1 / Status2) -- a non-null core whose
+    // Cp+0x16 / Cp+0x2a (low byte of Synapse1.status / Synapse2.status) -- a non-null core whose
     // type byte is not 3 adds
     //   s = ((w.x*w.x + w.y*w.y) + w.z*w.z) * 2.5e-5f   (w = RotSpeed, +0x94)
     //   s > 0.25f -> s = 0.25f   (<= or unordered keeps s)
@@ -1719,7 +1719,7 @@ namespace
             {
                 continue;
             }
-            const uint16_t SideTypeWord = (Side == 0) ? Cp->Status1 : Cp->Status2;
+            const uint16_t SideTypeWord = (Side == 0) ? Cp->Synapse1.status : Cp->Synapse2.status;
             if (static_cast<uint8_t>(SideTypeWord & 0xffu) == IVP_SYNAPSE_BALL)
             {
                 continue;
@@ -1766,7 +1766,7 @@ double IVP_Contact_Point::GetRescueSpeedImpact(IVP_Environment* Env)
 //   LongTerm = Cp->+0x40; dword +0x54 = (x & 0xffffff01) | 1 -- the state
 //     byte becomes 1, the upper bytes are kept.
 //   A gap above DAT_0658ab30 (settings +0x120) gives priority 1e20f, return.
-//   Env = Cp->Object1->environment; LongTerm->+0x58 =
+//   Env = Cp->Synapse1.l_obj->environment; LongTerm->+0x58 =
 //     float(FUN_06359560(Cp, Env)).
 //   contact core 0: local_8 = float(Dot(w0, +0xb8) + ((v0.z*n.z + v0.y*n.y)
 //     + v0.x*n.x)), else 0.
@@ -1783,7 +1783,7 @@ void IVP_Contact_Point::CalcImpactPriority()
         return;
     }
 
-    IVP_Environment* const Env = Object1->environment;
+    IVP_Environment* const Env = Synapse1.l_obj->environment;
     LongTerm->LastImpactTimeStep = (float)(GetRescueSpeedImpact(Env));
 
     float Closing = GImpactZero;
@@ -1835,7 +1835,7 @@ void IVP_Impact_Solver::CalcSecondFriction(IVP_Contact_Point* Cp)
             continue;
         }
 
-        IVP_Real_Object* const SideObject = (Side == 0) ? Cp->Object1 : Cp->Object2;
+        IVP_Real_Object* const SideObject = (Side == 0) ? Cp->Synapse1.l_obj : Cp->Synapse2.l_obj;
         const IVP_U_Matrix& CoreMatrix = SideObject->friction_core->MWorldFCore;
         Vector Axis;
         Axis.x = CoreMatrix.rows[0].k[0];
@@ -2031,28 +2031,28 @@ IVP_Contact_Point::IVP_Contact_Point(IVP_Ledge_Mindist* Mindist)
     const IVP_Synapse_Real* const Side1Syn = Mindist->get_sorted_synapse(0);
     IVP_Real_Object* const Side1Obj = Side1Syn->l_obj;
     IVP_Synapse_Friction* const OldHead1 = Side1Obj->mindist_list;
-    Object1 = Side1Obj;
-    Delta1 = -0x08;
-    Next1 = OldHead1;
-    Prev1 = nullptr;
+    Synapse1.l_obj = Side1Obj;
+    Synapse1.contact_point_offset = -0x08;
+    Synapse1.next = OldHead1;
+    Synapse1.prev = nullptr;
     if (OldHead1 != nullptr)
-        OldHead1->prev = reinterpret_cast<IVP_Synapse_Friction*>(&Next1);
-    Side1Obj->mindist_list = reinterpret_cast<IVP_Synapse_Friction*>(&Next1);
-    Status1 = static_cast<uint16_t>((Status1 & 0xff00u) | (static_cast<uint16_t>(Side1Syn->status) & 0xffu));
-    Feature1 = Side1Syn->edge;
+        OldHead1->prev = &Synapse1;
+    Side1Obj->mindist_list = &Synapse1;
+    Synapse1.status = static_cast<uint16_t>((Synapse1.status & 0xff00u) | (static_cast<uint16_t>(Side1Syn->status) & 0xffu));
+    Synapse1.edge = Side1Syn->edge;
 
     const IVP_Synapse_Real* const Side2Syn = Mindist->get_sorted_synapse(1);
     IVP_Real_Object* const Side2Obj = Side2Syn->l_obj;
     IVP_Synapse_Friction* const OldHead2 = Side2Obj->mindist_list;
-    Object2 = Side2Obj;
-    Delta2 = -0x1C;
-    Next2 = OldHead2;
-    Prev2 = nullptr;
+    Synapse2.l_obj = Side2Obj;
+    Synapse2.contact_point_offset = -0x1C;
+    Synapse2.next = OldHead2;
+    Synapse2.prev = nullptr;
     if (OldHead2 != nullptr)
-        OldHead2->prev = reinterpret_cast<IVP_Synapse_Friction*>(&Next2);
-    Side2Obj->mindist_list = reinterpret_cast<IVP_Synapse_Friction*>(&Next2);
-    Status2 = static_cast<uint16_t>((Status2 & 0xff00u) | (static_cast<uint16_t>(Side2Syn->status) & 0xffu));
-    Feature2 = Side2Syn->edge;
+        OldHead2->prev = &Synapse2;
+    Side2Obj->mindist_list = &Synapse2;
+    Synapse2.status = static_cast<uint16_t>((Synapse2.status & 0xff00u) | (static_cast<uint16_t>(Side2Syn->status) & 0xffu));
+    Synapse2.edge = Side2Syn->edge;
 
     // Raw dword copies of the float time halves (MOV, no FPU).
     LastRecalcTimeBase = Mindist->synapse[0].l_obj->environment->current_time.time_base;

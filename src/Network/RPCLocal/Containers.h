@@ -119,16 +119,23 @@ void RPCRetailVectorAppend(RetailVector<T>& vector, T value) {
 // The retail std::list, laid out by hand
 // ===========================================================================
 
+// The 8-byte element on its own: a CollisionGroupDesc, { ushort Id; ushort Pad; float Health; }.
+// The CREATESHIP/CREATESOLAR codec sends only the id's LOW BYTE and the health as a 255-scale
+// byte. The fields stay `unsigned int` because every other user moves the pair as raw
+// dwords; the codecs bit-cast. TODO: retype +0x04 to float.
+struct RPCCollisionGroupDescMirror {
+    unsigned int id;                // +0x00  low byte == CollisionGroupDesc::Id
+    unsigned int healthBits;        // +0x04  float health fraction, bit pattern
+};
+
+static_assert(sizeof(RPCCollisionGroupDescMirror) == 8,
+              "CollisionGroupDesc mirror must be 8 like the real one");
+
 // One node of a retail list whose value is a CollisionGroupDesc. operator new(0x10).
 struct RPCCollisionGroupNode {
     RPCCollisionGroupNode* next;   // +0x00
     RPCCollisionGroupNode* prev;   // +0x04
-    // CollisionGroupDesc, 8 bytes: { ushort Id; ushort Pad; float Health; }. The
-    // CREATESHIP/CREATESOLAR codec sends only the id's LOW BYTE and the health as a 255-scale
-    // byte. The fields stay `unsigned int` because every other user moves the pair as raw
-    // dwords; the codecs bit-cast. TODO: retype +0x04 to float.
-    unsigned int id;        // +0x08  low byte == CollisionGroupDesc::Id
-    unsigned int healthBits;        // +0x0c  float health fraction, bit pattern
+    RPCCollisionGroupDescMirror value; // +0x08
 };
 
 static_assert(sizeof(RPCCollisionGroupNode) == 0x10,
@@ -136,8 +143,6 @@ static_assert(sizeof(RPCCollisionGroupNode) == 0x10,
 
 // The 0x0c-byte list header. For the two COLLISIONGROUPS types this struct IS the
 // payload, at packet+0x20, exactly as retail keeps it.
-struct RPCCollisionGroupDescMirror;
-
 // Retail size 0xc.
 struct RPCCollisionGroupList {
     unsigned char m_Allocator;        // +0x00  VC6 allocator<T>: one byte, never read back
@@ -156,15 +161,6 @@ struct RPCCollisionGroupList {
     // Init, then AssignRange over count 8-byte values; with count 0 every node is erased.
     void Assign(const RPCCollisionGroupDescMirror* items, unsigned int count);
 };
-
-// The 8-byte element on its own, for callers that only want the value.
-struct RPCCollisionGroupDescMirror {
-    unsigned int id;
-    unsigned int healthBits;
-};
-
-static_assert(sizeof(RPCCollisionGroupDescMirror) == 8,
-              "CollisionGroupDesc mirror must be 8 like the real one");
 
 // ===========================================================================
 // The equipment wire list: nodes of RPCEquipWireRecord pointers, and its handle
@@ -304,7 +300,7 @@ struct RPCCollisionGroupNodeIterator {
     explicit RPCCollisionGroupNodeIterator(const RPCCollisionGroupNode* inNode)
         : node(inNode) {}
     const RPCCollisionGroupDescMirror& operator*() const {
-        return *reinterpret_cast<const RPCCollisionGroupDescMirror*>(&node->id);
+        return node->value;
     }
     RPCCollisionGroupNodeIterator& operator++() {
         node = node->next;
@@ -514,8 +510,8 @@ void RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
     RPCCollisionGroupNode* node = dummy->next;
     while (node != dummy && first != last) {
         const unsigned int* value = reinterpret_cast<const unsigned int*>(&(*first));
-        node->id = value[0];
-        node->healthBits = value[1];
+        node->value.id = value[0];
+        node->value.healthBits = value[1];
         node = node->next;
         ++first;
     }
@@ -544,8 +540,8 @@ void RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
         dummy->prev = newNode;
         newNode->prev->next = newNode;
         const unsigned int* value = reinterpret_cast<const unsigned int*>(&(*first));
-        newNode->id = value[0];
-        newNode->healthBits = value[1];
+        newNode->value.id = value[0];
+        newNode->value.healthBits = value[1];
         ++m_Size;
         ++first;
     }

@@ -134,12 +134,12 @@ public:
     // from. FUN_063599f0 stores it; FUN_0635a1e0 moves it along the normal.
     Vector             SolverContactPointWS; // +0x20..0x2B
     uint8_t            _pad2c[0x04];       // +0x2C..0x2F: unconfirmed
-    IVP_Real_Object*   Objects[2];         // +0x30: copied from the contact point's Object1/Object2 (FUN_06358c50)
+    IVP_Real_Object*   Objects[2];         // +0x30: copied from the contact point's Synapse1.l_obj/Synapse2.l_obj (FUN_06358c50)
     // +0x38..0x47: filled by FUN_06358c50 / FUN_06358bb0 (IVP_Contact_Point::PopulateOwner,
     // ivp_contact_frame.cpp).
-    IVP_Compact_Edge*  Feature0;           // +0x38: tagged IVP_Compact_Edge* copy of Candidate->Feature1; mask
+    IVP_Compact_Edge*  Feature0;           // +0x38: tagged IVP_Compact_Edge* copy of Candidate->Synapse1.edge; mask
                                             // `&0xfffffff0` before use, as for IVP_Synapse_Real::edge.
-    IVP_Compact_Edge*  Feature1;           // +0x3c: mirror of Feature0, Candidate->Feature2.
+    IVP_Compact_Edge*  Feature1;           // +0x3c: mirror of Feature0, Candidate->Synapse2.edge.
     IVP_Material*      Materials[2];       // +0x40, +0x44: per-side FUN_06358bb0 output (the object's material,
                                             // or the manager's get_material_by_index for a tagged feature).
     // +0x48 / +0x4C: per-core kinetic energy deltas across the impact system
@@ -362,9 +362,9 @@ public:
 // IVP_Contact_Point (Ipion name): the per-(Object1, Object2) contact record.
 // ---------------------------------------------------------------------------
 // operator_new(0x74) + ctor FUN_063539d0, found-or-created by FUN_0635a950
-// (lookup FUN_0635a900 walks Object1->+0x28's list). Two embedded list nodes,
+// (lookup FUN_0635a900 walks Synapse1.l_obj->+0x28's list). Two embedded list nodes,
 // one per side, let it be found from either object's list; each node's
-// self-relative Delta recovers the record base. Fields whose purpose is not
+// self-relative contact_point_offset recovers the record base. Fields whose purpose is not
 // established keep `_fieldNN` names.
 class IVP_ListManager;
 
@@ -372,8 +372,7 @@ class IVP_ListManager;
 
 // IVP_Synapse_Friction (Ipion name): one side's node of an IVP_Contact_Point on
 // that side's object's mindist_list (IVP_Real_Object +0x28). The record embeds
-// the two nodes field by field (Next1..Feature1 at +0x08, Next2..Feature2 at
-// +0x1c, stride 0x14; asserted after IVP_Contact_Point); the list links point
+// the two nodes (Synapse1 at +0x08, Synapse2 at +0x1c); the list links point
 // at the nodes, and contact_point_offset maps a node back to its record
 // (FUN_0635a900, 063464a0, 06346630, FUN_06355200).
 struct IVP_Synapse_Friction
@@ -397,29 +396,22 @@ static_assert(sizeof(IVP_Synapse_Friction) == 0x14, "IVP_Synapse_Friction stride
 struct IVP_Contact_Point
 {
     // +0x00/+0x04: links on IVP_ListManager::CtxListHead (InsertCtx / RemoveCtx,
-    // FUN_0634b9a0 / FUN_0634b8d0); a separate list from Next1/Prev1.
+    // FUN_0634b9a0 / FUN_0634b8d0); a separate list from Synapse1's links.
     IVP_Contact_Point* ListManagerListNext; // +0x00
     IVP_Contact_Point* ListManagerListPrev; // +0x04
 
-    // Node #1, on Object1->+0x28's list. The links are NODE pointers (record+0x08
-    // or record+0x1C), mapped back to a record via the node's Delta; see
+    // Node #1, on Synapse1.l_obj->+0x28's list. The links are NODE pointers (record+0x08
+    // or record+0x1C), mapped back to a record via the node's contact_point_offset; see
     // IVP_FindExistingPairRecord / the ctor in ivp_listmanager_topology.cpp.
-    IVP_Synapse_Friction* Next1; // +0x08
-    IVP_Synapse_Friction* Prev1; // +0x0C
-    IVP_Real_Object* Object1;       // +0x10: one of the mindist's two objects, picked by StateFlags bit 0x100
-    int16_t Delta1;                 // +0x14: self-relative link, base(this+0x8) to record base (always -0x8)
-    // +0x16: low byte = side 1's synapse status (shape type) at construction,
-    // read as a signed byte; the high byte is kept.
-    uint16_t Status1;                // +0x16
-    IVP_Compact_Edge* Feature1;      // +0x18: tagged IVP_Compact_Edge* copy (side 1's synapse edge)
+    //   l_obj (+0x10): one of the mindist's two objects, picked by StateFlags bit 0x100;
+    //   contact_point_offset (+0x14): always -0x8;
+    //   status (+0x16): low byte = side 1's synapse status (shape type) at construction,
+    //     read as a signed byte; the high byte is kept;
+    //   edge (+0x18): tagged IVP_Compact_Edge* copy (side 1's synapse edge).
+    IVP_Synapse_Friction Synapse1; // +0x08
 
-    // Node #2: mirror of node #1 for Object2.
-    IVP_Synapse_Friction* Next2; // +0x1C
-    IVP_Synapse_Friction* Prev2; // +0x20
-    IVP_Real_Object* Object2;       // +0x24
-    int16_t Delta2;                  // +0x28: self-relative link (always -0x1c)
-    uint16_t Status2;                 // +0x2A: mirror of Status1
-    IVP_Compact_Edge* Feature2;       // +0x2C: mirror of Feature1, other side
+    // Node #2: mirror of node #1 for the other object; contact_point_offset is always -0x1c.
+    IVP_Synapse_Friction Synapse2; // +0x1C
 
     // +0x30: 1 / reduced effective mass of the two cores (FUN_063562d0, via
     // IVP_Core::calc_conservative_effective_mass).
@@ -542,23 +534,9 @@ struct IVP_Contact_Point
 };
 #pragma pack(pop)
 static_assert(sizeof(IVP_Contact_Point) == 0x74, "retail operator_new(0x74), FUN_0635a950/FUN_063539d0");
-static_assert(offsetof(IVP_Contact_Point, Next1) == 0x08, "IVP_Contact_Point+0x08");
-static_assert(offsetof(IVP_Contact_Point, Prev1) == 0x0C, "IVP_Contact_Point+0x0C");
+static_assert(offsetof(IVP_Contact_Point, Synapse1) == 0x08, "IVP_Contact_Point+0x08");
 static_assert(offsetof(IVP_Contact_Point, MassFactor) == 0x30, "IVP_Contact_Point+0x30");
-static_assert(offsetof(IVP_Contact_Point, Object1) == 0x10, "IVP_Contact_Point+0x10");
-static_assert(offsetof(IVP_Contact_Point, Delta1) == 0x14, "IVP_Contact_Point+0x14");
-static_assert(offsetof(IVP_Contact_Point, Feature1) == 0x18, "IVP_Contact_Point+0x18");
-static_assert(offsetof(IVP_Contact_Point, Next2) == 0x1C, "IVP_Contact_Point+0x1C");
-static_assert(offsetof(IVP_Contact_Point, Prev2) == 0x20, "IVP_Contact_Point+0x20");
-static_assert(offsetof(IVP_Contact_Point, Object2) == 0x24, "IVP_Contact_Point+0x24");
-static_assert(offsetof(IVP_Contact_Point, Delta2) == 0x28, "IVP_Contact_Point+0x28");
-static_assert(offsetof(IVP_Contact_Point, Feature2) == 0x2C, "IVP_Contact_Point+0x2C");
-static_assert(offsetof(IVP_Contact_Point, Delta1) - offsetof(IVP_Contact_Point, Next1) ==
-                  offsetof(IVP_Synapse_Friction, contact_point_offset) &&
-              offsetof(IVP_Contact_Point, Feature1) - offsetof(IVP_Contact_Point, Next1) ==
-                  offsetof(IVP_Synapse_Friction, edge) &&
-              offsetof(IVP_Contact_Point, Next2) - offsetof(IVP_Contact_Point, Next1) == sizeof(IVP_Synapse_Friction),
-              "IVP_Contact_Point embeds two IVP_Synapse_Friction nodes at +0x08 / +0x1c");
+static_assert(offsetof(IVP_Contact_Point, Synapse2) == 0x1C, "IVP_Contact_Point+0x1C");
 static_assert(offsetof(IVP_Contact_Point, Owner) == 0x40, "IVP_Contact_Point+0x40 -- the resolved Owner field");
 static_assert(offsetof(IVP_Contact_Point, ListManagerListNext) == 0x00, "IVP_Contact_Point+0x00");
 static_assert(offsetof(IVP_Contact_Point, SolverMode) == 0x34, "IVP_Contact_Point+0x34");

@@ -22,7 +22,7 @@
 #define MAX_COMPSTRING_SIZE 256
 
 typedef void (*PfnDrawrectFn)(int x1, int y1, int x2, int y2, DWORD color);
-typedef void (*PfnDrawfanFn)(void* layout, unsigned count);
+typedef void (*PfnDrawfanFn)(IMEToolbarVertex* layout, unsigned count);
 typedef void (*PfnSendcharFn)(unsigned character);
 typedef void (*PfnSendkeyFn)(unsigned key);
 

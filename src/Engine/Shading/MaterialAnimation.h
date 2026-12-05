@@ -96,7 +96,7 @@ public:
     unsigned long DACOM_API Release() override;
     void* DACOM_API LoadAnimationGroup(IFileSystem* fileSystem) override;
     Genresult DACOM_API UnloadAnimationGroup(void* arg) override;
-    Genresult DACOM_API CreateAnimationInstance(int unused, void* query, IImaInstance** outInstance) override;
+    Genresult DACOM_API CreateAnimationInstance(int unused, const NameKey* query, IImaInstance** outInstance) override;
     Genresult DACOM_API TickAnimationInstances(int filter, float dt) override;
 
     CMatAnimAggregate m_Aggregate; // +4

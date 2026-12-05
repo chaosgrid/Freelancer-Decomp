@@ -566,12 +566,12 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     int guard = 100;
     // The difference goes to the listener as a float but is compared unrounded (a tiny
     // negative value would round to -0.0f). The loop continues while it is negative or NaN.
-    double excessExact = (double)hull.PoolMinKey - hull.AccumulatedDeltaA;
+    double excessExact = (double)hull.Pool.PoolMinKey - hull.AccumulatedDeltaA;
     float excess = (float)excessExact;
     while (!(excessExact >= 0.0))
     {
         // The live entry's IVP_Listener_Hull gets hull_limit_exceeded_event (slot 1).
-        IVP_Hull_Manager::Entry& e = hull.PoolEntries[hull.PoolLiveIndex];
+        IVP_Hull_Manager::Entry& e = hull.Pool.PoolEntries[hull.Pool.PoolLiveIndex];
         static_cast<IVP_Listener_Hull*>(e.Payload)->hull_limit_exceeded_event(&hull, excess);
 
         int const guardBeforeDecrement = guard;
@@ -579,7 +579,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
         if (guardBeforeDecrement < 0)
             break;
 
-        excessExact = (double)hull.PoolMinKey - hull.AccumulatedDeltaA;
+        excessExact = (double)hull.Pool.PoolMinKey - hull.AccumulatedDeltaA;
         excess = (float)excessExact;
     }
 

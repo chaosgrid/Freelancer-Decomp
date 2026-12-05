@@ -37,7 +37,7 @@ namespace
         IVP_Contact_Point* ContactPoint;   // +0x08
         uint8_t SituationBlock[0x30];           // +0x0c: not written here
         IVP_Real_Object* Objects[2];            // +0x3c / +0x40
-        void* CompactEdges[2];                  // +0x44 / +0x48: Feature1 / Feature2
+        void* CompactEdges[2];                  // +0x44 / +0x48: Synapse1.edge / Synapse2.edge
     };
 } // namespace
 
@@ -45,19 +45,19 @@ namespace
 // FUN_06355200, the contact point's destructor body (called from FUN_06355490
 // before operator delete). Releases each feature's ledge through
 // surface_manager slot 8, fires FUN_0634cfe0 and, for each object with flag
-// 0x2000, FUN_0634b140 -- both on Object1's environment -- then unlinks both
+// 0x2000, FUN_0634b140 -- both on Synapse1.l_obj's environment -- then unlinks both
 // embedded list nodes (undoing IVP_Contact_Point's ctor insert).
 // ---------------------------------------------------------------------
 void IVP_Contact_Point::UnlinkFromObjects()
 {
-    IVP_Real_Object* Object1 = this->Object1;
-    IVP_Real_Object* Object2 = this->Object2;
+    IVP_Real_Object* Object1 = this->Synapse1.l_obj;
+    IVP_Real_Object* Object2 = this->Synapse2.l_obj;
     IVP_Environment* Environment = Object1->environment;
 
     Object1->surface_manager->remove_reference_to_ledge(
-        Feature1->GetCompactLedge());
+        Synapse1.edge->GetCompactLedge());
     Object2->surface_manager->remove_reference_to_ledge(
-        Feature2->GetCompactLedge());
+        Synapse2.edge->GetCompactLedge());
 
     FIVP_ContactPointDeletedEvent Event;
     std::memset(&Event, 0, sizeof(Event));
@@ -66,8 +66,8 @@ void IVP_Contact_Point::UnlinkFromObjects()
     Event.ContactPoint = this;
     Event.Objects[0] = Object1;
     Event.Objects[1] = Object2;
-    Event.CompactEdges[0] = Feature1;
-    Event.CompactEdges[1] = Feature2;
+    Event.CompactEdges[0] = Synapse1.edge;
+    Event.CompactEdges[1] = Synapse2.edge;
 
     Environment->notify_friction_deleted(&Event);
 
@@ -80,23 +80,23 @@ void IVP_Contact_Point::UnlinkFromObjects()
         Environment->cluster_manager->fire_event_friction_deleted(Object2, &Event); // 0634b140
     }
 
-    // Node #1 (Next1/Prev1, +0x08/+0x0c) from Object1->mindist_list.
-    if (Next1 != nullptr)
-        Next1->prev = Prev1;
+    // Node #1 (Synapse1, +0x08) from Synapse1.l_obj->mindist_list.
+    if (Synapse1.next != nullptr)
+        Synapse1.next->prev = Synapse1.prev;
 
-    if (Prev1 != nullptr)
-        Prev1->next = Next1;
+    if (Synapse1.prev != nullptr)
+        Synapse1.prev->next = Synapse1.next;
     else
-        this->Object1->mindist_list = Next1;
+        this->Synapse1.l_obj->mindist_list = Synapse1.next;
 
-    // Node #2 (Next2/Prev2, +0x1c/+0x20) from Object2->mindist_list.
-    if (Next2 != nullptr)
-        Next2->prev = Prev2;
+    // Node #2 (Synapse2, +0x1c) from Synapse2.l_obj->mindist_list.
+    if (Synapse2.next != nullptr)
+        Synapse2.next->prev = Synapse2.prev;
 
-    if (Prev2 != nullptr)
-        Prev2->next = Next2;
+    if (Synapse2.prev != nullptr)
+        Synapse2.prev->next = Synapse2.next;
     else
-        this->Object2->mindist_list = Next2;
+        this->Synapse2.l_obj->mindist_list = Synapse2.next;
 }
 
 // ---------------------------------------------------------------------------
@@ -642,7 +642,7 @@ namespace
 
     // FUN_06356740: thiscall(this = one record side's node, Record+8 or
     // Record+0x1c; arg = one of the mindist's synapse slots). The node's kind
-    // byte (node+0xE, the low byte of Status1/Status2) is read as a SIGNED
+    // byte (node+0xE, the low byte of Synapse1.status/Synapse2.status) is read as a SIGNED
     // int8_t and compared with the slot's shape type, then:
     //   0 (Vertex): same owning ledge AND same start point index.
     //   1 (Edge): same edge, or the node's opposite edge is the slot's.
@@ -682,16 +682,16 @@ namespace
     {
         const IVP_Synapse_Real& SynA = Mindist->synapse[0];
         const IVP_Synapse_Real& SynB = Mindist->synapse[1];
-        if (Record->Object1 == SynA.l_obj && Record->Object2 == SynB.l_obj)
+        if (Record->Synapse1.l_obj == SynA.l_obj && Record->Synapse2.l_obj == SynB.l_obj)
         {
-            if (IVP_CompareSideFeature(Record->Status1, Record->Feature1, SynA.status, SynA.edge)
-             && IVP_CompareSideFeature(Record->Status2, Record->Feature2, SynB.status, SynB.edge))
+            if (IVP_CompareSideFeature(Record->Synapse1.status, Record->Synapse1.edge, SynA.status, SynA.edge)
+             && IVP_CompareSideFeature(Record->Synapse2.status, Record->Synapse2.edge, SynB.status, SynB.edge))
                 return true;
         }
-        if (Record->Object2 == SynA.l_obj && Record->Object1 == SynB.l_obj)
+        if (Record->Synapse2.l_obj == SynA.l_obj && Record->Synapse1.l_obj == SynB.l_obj)
         {
-            if (IVP_CompareSideFeature(Record->Status2, Record->Feature2, SynA.status, SynA.edge)
-             && IVP_CompareSideFeature(Record->Status1, Record->Feature1, SynB.status, SynB.edge))
+            if (IVP_CompareSideFeature(Record->Synapse2.status, Record->Synapse2.edge, SynA.status, SynA.edge)
+             && IVP_CompareSideFeature(Record->Synapse1.status, Record->Synapse1.edge, SynB.status, SynB.edge))
                 return true;
         }
         return false;
@@ -711,7 +711,7 @@ namespace
         while (Node != nullptr)
         {
             IVP_Contact_Point* Record = Node->get_contact_point();
-            if ((Record->Object1 == ObjB || Record->Object2 == ObjB)
+            if ((Record->Synapse1.l_obj == ObjB || Record->Synapse2.l_obj == ObjB)
                 && IVP_ConfirmPairRecordMatch(Record, Mindist))
                 return Record;
             Node = Node->next;
@@ -818,8 +818,8 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
     // (063555e5, 06356d33, 06356e84) reads it.
     void IVP_ListManager::FindOrAttachCorePairEntry(IVP_Contact_Point* Ctx)
     {
-        IVP_Core* CoreA = Ctx->Object1->core;
-        IVP_Core* CoreB = Ctx->Object2->core;
+        IVP_Core* CoreA = Ctx->Synapse1.l_obj->core;
+        IVP_Core* CoreB = Ctx->Synapse2.l_obj->core;
 
         IVP_ListManager_CorePairEntry* Entry = FindCorePairEntry(CoreA, CoreB);
         if (Entry == nullptr)
@@ -876,8 +876,8 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
     // (:0634b87a), reproduced.
     int IVP_ListManager::RetirePairRecordBookkeeping(IVP_Contact_Point* Dist)
     {
-        IVP_Core* CoreA = Dist->Object1->core;
-        IVP_Core* CoreB = Dist->Object2->core;
+        IVP_Core* CoreA = Dist->Synapse1.l_obj->core;
+        IVP_Core* CoreB = Dist->Synapse2.l_obj->core;
         IVP_ListManager_CorePairEntry* Entry = FindCorePairEntry(CoreA, CoreB);
         if (Entry == nullptr)
         {

@@ -36,7 +36,7 @@ namespace
     // and FUN_06358c50 follow.
 
     // FUN_06356730: the 7-bit material tag in bits 24-30 of the triangle
-    // header of a tagged IVP_Compact_Edge* (Feature1/Feature2).
+    // header of a tagged IVP_Compact_Edge* (Synapse1.edge/Synapse2.edge).
     inline uint32_t IVP_ReadFeatureTag7(void* TaggedFeature)
     {
         uint32_t* Base = reinterpret_cast<uint32_t*>(reinterpret_cast<uintptr_t>(TaggedFeature) & ~static_cast<uintptr_t>(0xF));
@@ -48,14 +48,14 @@ namespace
 // FUN_06358bb0, thiscall (this = the contact point), RET 4. Per side: tag 0 ->
 // the object's material (+0x8c); otherwise the environment material
 // manager's get_material_by_index(nullptr, Tag). The `else` branch always
-// uses Object1's environment (EBX is loaded once before the loop).
+// uses Synapse1.l_obj's environment (EBX is loaded once before the loop).
 // Callers: 06353b50, 063562d0, 06358c50, 06359390.
 void IVP_Contact_Point::ResolveSideMaterials(IVP_Material** OutArray)
 {
     for (int Side = 0; Side < 2; ++Side)
     {
-        IVP_Real_Object* SideObject = (Side == 0) ? Object1 : Object2;
-        void* SideFeature = (Side == 0) ? Feature1 : Feature2;
+        IVP_Real_Object* SideObject = (Side == 0) ? Synapse1.l_obj : Synapse2.l_obj;
+        void* SideFeature = (Side == 0) ? Synapse1.edge : Synapse2.edge;
 
         const uint32_t Tag = IVP_ReadFeatureTag7(SideFeature);
         if (Tag == 0)
@@ -64,7 +64,7 @@ void IVP_Contact_Point::ResolveSideMaterials(IVP_Material** OutArray)
         }
         else
         {
-            OutArray[Side] = Object1->environment->l_material_manager
+            OutArray[Side] = Synapse1.l_obj->environment->l_material_manager
                 ->get_material_by_index(nullptr, static_cast<int>(Tag));
         }
     }
@@ -74,15 +74,15 @@ void IVP_Contact_Point::ResolveSideMaterials(IVP_Material** OutArray)
 // is read once and used for both dispatches.
 void IVP_Contact_Point::PopulateOwner(IVP_Impact_Solver_Long_Term* Owner)
 {
-    IVP_Real_Object* ObjectA = this->Object1;
-    IVP_Real_Object* ObjectB = this->Object2;
+    IVP_Real_Object* ObjectA = this->Synapse1.l_obj;
+    IVP_Real_Object* ObjectB = this->Synapse2.l_obj;
 
     ResolveSideMaterials(Owner->Materials);
 
     Owner->Objects[0] = ObjectA;
     Owner->Objects[1] = ObjectB;
-    Owner->Feature0 = this->Feature1;
-    Owner->Feature1 = this->Feature2;
+    Owner->Feature0 = this->Synapse1.edge;
+    Owner->Feature1 = this->Synapse2.edge;
 
     // Slot 2 (elasticity) into Owner+0x60, then slot 1 (friction) into
     // this+0x44.
@@ -109,7 +109,7 @@ namespace
         // retail's 0xd8 request consume the same 0xe0-byte arena slot.
         static_assert(((sizeof(IVP_Impact_Solver_Long_Term) + 0x1fu) & ~size_t(0x1f)) == 0xe0u,
                       "Contact frame must retain the listing's rounded arena stride");
-        IVP_Environment* const Environment = Candidate->Object1->environment;
+        IVP_Environment* const Environment = Candidate->Synapse1.l_obj->environment;
         void* const Storage = Environment->sim_unit_mem->GetMem(
             static_cast<int>(sizeof(IVP_Impact_Solver_Long_Term)));
         IVP_Impact_Solver_Long_Term* const Owner = ::new (Storage) IVP_Impact_Solver_Long_Term;
@@ -365,26 +365,26 @@ void IVP_Contact_Point::UpdateContactFrame()
 {
     IVP_Impact_Solver_Long_Term* const NewOwner = IVP_AllocatePairRecordOwner(this);
 
-    const int32_t ShapeTag1 = static_cast<int8_t>(static_cast<uint8_t>(Status1 & 0xFFu));
-    const int32_t ShapeTag2 = static_cast<int8_t>(static_cast<uint8_t>(Status2 & 0xFFu));
+    const int32_t ShapeTag1 = static_cast<int8_t>(static_cast<uint8_t>(Synapse1.status & 0xFFu));
+    const int32_t ShapeTag2 = static_cast<int8_t>(static_cast<uint8_t>(Synapse2.status & 0xFFu));
     Vector Situation = { 0.0f, 0.0f, 0.0f };
 
-    IVP_Compact_Edge* const Edge2 = Feature2;
+    IVP_Compact_Edge* const Edge2 = Synapse2.edge;
     IVP_Cache_Ledge_Point Cache2;
     Cache2.compact_ledge = Edge2->GetCompactLedge();
-    Cache2.cache_object = Object2->ResolveNarrowPhaseCacheSlot(); // FUN_06353510
-    Cache2.object = Object2;
+    Cache2.cache_object = Synapse2.l_obj->ResolveNarrowPhaseCacheSlot(); // FUN_06353510
+    Cache2.object = Synapse2.l_obj;
     Cache2.compact_poly_points = Cache2.compact_ledge->GetPointArray();
     // The library's friction synapse (record+0x1c); none of the leaves reads it.
-    Cache2.friction_synapse = reinterpret_cast<IVP_Synapse_Friction*>(&Next2);
+    Cache2.friction_synapse = &Synapse2;
 
-    IVP_Compact_Edge* const Edge1 = Feature1;
+    IVP_Compact_Edge* const Edge1 = Synapse1.edge;
     IVP_Cache_Ledge_Point Cache1;
     Cache1.compact_ledge = Edge1->GetCompactLedge();
-    Cache1.cache_object = Object1->ResolveNarrowPhaseCacheSlot();
-    Cache1.object = Object1;
+    Cache1.cache_object = Synapse1.l_obj->ResolveNarrowPhaseCacheSlot();
+    Cache1.object = Synapse1.l_obj;
     Cache1.compact_poly_points = Cache1.compact_ledge->GetPointArray();
-    Cache1.friction_synapse = reinterpret_cast<IVP_Synapse_Friction*>(&Next1); // record+0x8
+    Cache1.friction_synapse = &Synapse1; // record+0x8
 
     IVP_U_Point PointA; // local_38
     IVP_U_Point PointB; // local_68
@@ -435,13 +435,13 @@ void IVP_Contact_Point::UpdateContactFrame()
     }
 
     // FUN_0628be60(dst = base = &SolverContactPointWS, dir = &ContactNormalWS, r1).
-    const float Radius1 = Object1->extra_radius;
+    const float Radius1 = Synapse1.l_obj->extra_radius;
     NewOwner->SolverContactPointWS.y = (float)((double)(Radius1) * NewOwner->ContactNormalWS.y + NewOwner->SolverContactPointWS.y);
     NewOwner->SolverContactPointWS.z = (float)((double)(Radius1) * NewOwner->ContactNormalWS.z + NewOwner->SolverContactPointWS.z);
     NewOwner->SolverContactPointWS.x = (float)((double)(Radius1) * NewOwner->ContactNormalWS.x + NewOwner->SolverContactPointWS.x);
 
     const double SurfaceGap = (double)(GapDistance) -
-                              ((double)(Object2->extra_radius) + Radius1);
+                              ((double)(Synapse2.l_obj->extra_radius) + Radius1);
     GapDistance = (float)(SurfaceGap);
     if (!(SurfaceGap >= 0.0))
         GapDistance = 0.0f;
@@ -461,7 +461,7 @@ void IVP_Contact_Point::UpdateContactFrame()
     Vector RelativeSpeed; // local_58
 
     // ---- side 1, object1's core ----
-    IVP_Core* const Core0 = Object1->core;
+    IVP_Core* const Core0 = Synapse1.l_obj->core;
     if ((*reinterpret_cast<const uint8_t*>(Core0) & 0x0Cu) != 0)
     {
         RelativeSpeed.x = 0.0f;
@@ -514,7 +514,7 @@ void IVP_Contact_Point::UpdateContactFrame()
     }
 
     // ---- side 2, object2's core: the same with its own operand order ----
-    IVP_Core* const Core1 = Object2->core;
+    IVP_Core* const Core1 = Synapse2.l_obj->core;
     if ((*reinterpret_cast<const uint8_t*>(Core1) & 0x0Cu) != 0)
     {
         NewOwner->CoordOS[1].x = 0.0f;
@@ -569,7 +569,7 @@ void IVP_Contact_Point::UpdateContactFrame()
 
     NewOwner->EffectiveMassDenomRecip = (float)(1.0 / (double)(NewOwner->EffectiveMassDenom)); // DAT_063a53d0 = 1.0f
 
-    IVP_Environment* const Env = Object1->environment;
+    IVP_Environment* const Env = Synapse1.l_obj->environment;
     const float NowBase = Env->current_time.time_base;
     const float NowOffset = Env->current_time.time_offset;
     const double DeltaTime = (((double)(NowBase) - LastRecalcTimeBase) + NowOffset) - LastRecalcTimeOffset;
@@ -640,8 +640,8 @@ void IVP_Contact_Point::ComputeMassFactor()
         SolverMode = 1;
     }
 
-    IVP_Core* Core1 = Object1->core;
-    IVP_Core* Core2 = Object2->core;
+    IVP_Core* Core1 = Synapse1.l_obj->core;
+    IVP_Core* Core2 = Synapse2.l_obj->core;
 
     if ((Core1->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0 || (Core1->Flags & IVP_CORE_PINNED) != 0)
     {

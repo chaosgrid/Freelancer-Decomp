@@ -2371,15 +2371,15 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float /*Delta*/)
         if (m_MatAnim == nullptr)
         {
             const char* name = m_InstanceName;
-            unsigned long crcStruct[2];
-            crcStruct[0] = (unsigned long)(name);
-            crcStruct[1] = DACOM_CRC::GetCRC32(name);
+            NameKey crcStruct;
+            crcStruct.name = name;
+            crcStruct.crc = DACOM_CRC::GetCRC32(name);
             if (m_MatAnim != nullptr)
             {
                 m_MatAnim->Release();
                 m_MatAnim = nullptr;
             }
-            (static_cast<IMatAnimLibrary*>(animLib.object))->CreateAnimationInstance(-1, crcStruct, &m_MatAnim);
+            (static_cast<IMatAnimLibrary*>(animLib.object))->CreateAnimationInstance(-1, &crcStruct, &m_MatAnim);
         }
     }
     else if (m_MatAnim != nullptr)

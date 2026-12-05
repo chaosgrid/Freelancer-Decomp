@@ -199,10 +199,10 @@ int CFVMeshPart::HookUp()
         bool found = false;
         if (crc != 0)
         {
-            unsigned long query[2];
-            query[0] = 0;
-            query[1] = crc;
-            found = library->FindMaterialByCRC(query, slot) >= 0;
+            NameKey query;
+            query.name = nullptr;
+            query.crc = crc;
+            found = library->FindMaterialByCRC(&query, slot) >= 0;
         }
         if (found)
         {

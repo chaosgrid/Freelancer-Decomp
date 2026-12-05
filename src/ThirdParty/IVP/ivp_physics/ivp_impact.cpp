@@ -208,8 +208,8 @@ void IVP_Impact_System::init_and_solve_impact_system(IVP_Ledge_Mindist* Mindist,
                                                      IVP_ListManager_CorePairEntry* Pair,
                                                      IVP_Contact_Point* Cp)
 {
-    IVP_Core* const Core0 = Cp->Object1->core;
-    IVP_Core* const Core1 = Cp->Object2->core;
+    IVP_Core* const Core0 = Cp->Synapse1.l_obj->core;
+    IVP_Core* const Core1 = Cp->Synapse2.l_obj->core;
     ImpactsWhileSystem = 0;
     AssociatedFs = Fs;
     LEnvironment = Pair->CoreA->Environment;

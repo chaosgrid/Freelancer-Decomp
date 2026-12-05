@@ -64,9 +64,9 @@ public:
     Genresult DACOM_API GetGroupName(int groupID, char* buffer, unsigned long size) override;
     Genresult DACOM_API FindOrCreate(const char* name, const char* type, IDAComponent* aggregateOuter,
                                      IMaterial** out) override;
-    Genresult DACOM_API FindMaterialByCRC(void* query, IMaterial** out) override;
-    Genresult DACOM_API AddMaterial(int groupID, void* record, IMaterial* material) override;
-    Genresult DACOM_API RemoveMaterial(unsigned long groupID, void* record) override;
+    Genresult DACOM_API FindMaterialByCRC(const NameKey* query, IMaterial** out) override;
+    Genresult DACOM_API AddMaterial(int groupID, const NameKey* record, IMaterial* material) override;
+    Genresult DACOM_API RemoveMaterial(unsigned long groupID, const NameKey* record) override;
     Genresult DACOM_API GetGroupCount(unsigned long* outCount) override;
     Genresult DACOM_API EnumGroup(unsigned long index, unsigned long* outID) override;
     Genresult DACOM_API GetGroupMaterialCount(unsigned long groupID, int* outCount) override;

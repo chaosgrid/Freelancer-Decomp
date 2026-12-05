@@ -34,10 +34,7 @@ struct CTypedChannel
     virtual unsigned long Step(Vector* out, float dt);
 
     IChannelOwner* m_Owner;                            // +0x04
-    unsigned long m_Kind;                              // +0x08
-    unsigned long m_Sink;                              // +0x0C IChannelSink* / callback sink
-    unsigned long m_SinkContext;                       // +0x10 sink user context
-    unsigned long m_Instance;                          // +0x14 EngineInstance* / 0xFFFFFFFF unbound
+    AnimBindOut m_BindOut;                             // +0x08 kind, sink, sink context, instance (-1 unbound)
     void* m_Bind;                                      // +0x18
     float m_Time;                                      // +0x1C
     // Retail +0x20: header[1] as FUN_0661af30 stores it; bit 1 loop, bit 2 ping-pong.
@@ -68,11 +65,10 @@ struct CTypedChannel
     unsigned long Collect(float t0, float t1, unsigned long mode, float* buf, unsigned long cap,
                           unsigned long* count);
 
-    // &typed+0x08: Kind / Sink / SinkContext / Instance read as the 16-byte bind descriptor
-    // (layout checked below the class).
+    // &typed+0x08: the 16-byte bind descriptor.
     AnimBindOut* BindDesc()
     {
-        return reinterpret_cast<AnimBindOut*>(&m_Kind);
+        return &m_BindOut;
     }
 
     // The mixer-map key: Bind (+0x18) read as a signed int, the key CAnimationObject::MixerFindKey
@@ -171,12 +167,6 @@ private:
 
 // Retail sizes, on the 32-bit target the port builds for.
 static_assert(sizeof(void*) != 4 || sizeof(CTypedChannel) == 0x3C, "type-8 channel 0x3C");
-
-// &typed+0x08: the 16-byte bind descriptor. CTypedChannel keeps Kind/Sink/SinkContext/Instance
-// as four consecutive dwords, which is AnimBindOut's layout on this 32-bit target.
-static_assert(offsetof(CTypedChannel, m_Instance) - offsetof(CTypedChannel, m_Kind) == 0xC,
-              "bind descriptor is four consecutive dwords");
-static_assert(sizeof(AnimBindOut) == 0x10, "bind descriptor is 16 bytes");
 
 // Live typed channels keyed by pointer, also shared by playback records.
 using TypedChannelSet = std::set<CTypedChannel*>;

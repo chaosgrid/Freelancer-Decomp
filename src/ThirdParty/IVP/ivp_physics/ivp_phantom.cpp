@@ -110,7 +110,7 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
     // Walk the owner's hull-manager pool (+0x64) from PoolLiveIndex. A null
     // payload ends the walk; a listener with get_type() == 0 is a synapse, and
     // its mindist gets 0x1000 / ~0x2000 unless 0x3000 is already set.
-    IVP_Priority_Pool& Pool = object->hull_manager.Pool();
+    IVP_Priority_Pool& Pool = object->hull_manager.Pool;
     uint32_t Index = Pool.PoolLiveIndex;
     while (Index != 0xffffu)
     {

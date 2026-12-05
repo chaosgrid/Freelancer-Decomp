@@ -322,9 +322,8 @@ Genresult DACOM_API CMaterialLibrary::LoadFromFileSystem(IFileSystem* fileSystem
                             "Unable to load material '%s' as type '%s'\n", childName, type);
                         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
                               sourceFile, 0x1C1, message);
-                        unsigned long record[2] = {
-                            (unsigned long)childName, crc};
-                        RemoveMaterial(0, record);
+                        NameKey record = {childName, crc};
+                        RemoveMaterial(0, &record);
                     }
                 }
             }
@@ -526,10 +525,10 @@ Genresult DACOM_API CMaterialLibrary::FindOrCreate(const char* name, const char*
     return GR_OK;
 }
 
-Genresult DACOM_API CMaterialLibrary::FindMaterialByCRC(void* query, IMaterial** out)
+Genresult DACOM_API CMaterialLibrary::FindMaterialByCRC(const NameKey* query, IMaterial** out)
 {
     // LAB_06ecd5c0: a miss leaves the caller's output untouched.
-    const unsigned long crc = ((unsigned long*)query)[1];
+    const unsigned long crc = query->crc;
     CRCSlot* slot = FindByCRC(crc);
     if (slot == nullptr)
         return (Genresult)-1;
@@ -538,9 +537,9 @@ Genresult DACOM_API CMaterialLibrary::FindMaterialByCRC(void* query, IMaterial**
     return GR_OK;
 }
 
-Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, void* record, IMaterial* material)
+Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, const NameKey* record, IMaterial* material)
 {
-    const unsigned long crc = ((unsigned long*)record)[1];
+    const unsigned long crc = record->crc;
     MaterialGroup* group = nullptr;
     if (groupID != 0)
     {
@@ -569,9 +568,9 @@ Genresult DACOM_API CMaterialLibrary::AddMaterial(int groupID, void* record, IMa
     return GR_OK;
 }
 
-Genresult DACOM_API CMaterialLibrary::RemoveMaterial(unsigned long groupID, void* record)
+Genresult DACOM_API CMaterialLibrary::RemoveMaterial(unsigned long groupID, const NameKey* record)
 {
-    const unsigned long crc = ((unsigned long*)record)[1];
+    const unsigned long crc = record->crc;
     CRCSlot* slot = FindByCRC(crc);
     Genresult result = GR_OK;
     if (groupID != 0)

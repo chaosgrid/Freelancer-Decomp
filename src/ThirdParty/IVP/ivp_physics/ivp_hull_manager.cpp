@@ -55,22 +55,21 @@ void IVP_Priority_Pool::Destroy()
 // FUN_06352150: the eight dwords +0x00..+0x1c are zeroed by the default member
 // initializers, then the pool is built with capacity 8.
 IVP_Hull_Manager::IVP_Hull_Manager()
+    : Pool(static_cast<uint16_t>(8))
 {
-    Pool().Init(static_cast<uint16_t>(8));
 }
 
-// FUN_063521b0
+// FUN_063521b0: the pool's destructor frees its entries.
 IVP_Hull_Manager::~IVP_Hull_Manager()
 {
-    Pool().Destroy();
 }
 
 // FUN_063521f0. No null test on the entries pointer, as in retail.
 void IVP_Hull_Manager::WalkActiveEntries()
 {
-    while (PoolCount > 0)
+    while (Pool.PoolCount > 0)
     {
-        IVP_Listener_Hull* Listener = static_cast<IVP_Listener_Hull*>(PoolEntries[PoolLiveIndex].Payload);
+        IVP_Listener_Hull* Listener = static_cast<IVP_Listener_Hull*>(Pool.PoolEntries[Pool.PoolLiveIndex].Payload);
         Listener->hull_manager_is_going_to_be_deleted_event(this);
     }
 }
@@ -81,12 +80,12 @@ void IVP_Hull_Manager::DrainAndShift()
     const float NegDeltaA = -OuterValueAtLastEdit;
     const float NegDeltaB = -InnerValueAtLastEdit;
 
-    uint16_t Index = PoolLiveIndex;
+    uint16_t Index = Pool.PoolLiveIndex;
     while (Index != 0xffff)
     {
         // Retail's null test on &Entries[Index] follows the read of its +4, so
         // it can never stop the loop; not reproduced.
-        Entry& E = PoolEntries[Index];
+        Entry& E = Pool.PoolEntries[Index];
         void* Payload = E.Payload;
         const uint16_t NextIndex = E.Next; // read before E.Key changes, as in retail
 
@@ -97,7 +96,7 @@ void IVP_Hull_Manager::DrainAndShift()
         Index = NextIndex;
     }
 
-    PoolMinKey += NegDeltaA;
+    Pool.PoolMinKey += NegDeltaA;
     OuterValueAtLastEdit = 0.0f;
     InnerValueAtLastEdit = 0.0f;
     AccumulatedDeltaA += NegDeltaA;

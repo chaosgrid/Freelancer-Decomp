@@ -761,16 +761,11 @@ bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned filterA
     queryPos.z = queryPoint.z;
 
     // The phantom controller's mindist set, walked from slot SizeMm down to 0.
-    struct FVHashSlot
-    {
-        unsigned hashIndex;
-        IVP_Mindist_Base* elem;
-    };
     IVP_Controller_Phantom* const controller = body->controller_phantom;
     float bestDistSq = FLT_MAX;
     for (int slot = controller->mindist_set.SizeMm; slot >= 0; --slot)
     {
-        IVP_Mindist_Base* const mindist = (reinterpret_cast<FVHashSlot*>(controller->mindist_set.Elems))[slot].elem;
+        IVP_Mindist_Base* const mindist = static_cast<IVP_Mindist_Base*>(controller->mindist_set.Elems[slot].Elem);
         if (mindist == nullptr)
             continue;
 

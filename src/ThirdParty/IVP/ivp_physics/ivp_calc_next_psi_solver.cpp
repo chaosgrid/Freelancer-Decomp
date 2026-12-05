@@ -73,7 +73,7 @@ namespace
     // rebase the manager once its reset time (+0x1c, an int) is behind its edit time.
     void CheckHullSynapsesAndReset(IVP_Hull_Manager* Hull)
     {
-        double Delta = (double)(Hull->PoolMinKey) - Hull->AccumulatedDeltaA;
+        double Delta = (double)(Hull->Pool.PoolMinKey) - Hull->AccumulatedDeltaA;
         float DeltaStored = (float)(Delta);
         int32_t LoopsLeft = 100;
         if (!(Delta >= GIvpZero))
@@ -81,7 +81,7 @@ namespace
             for (;;)
             {
                 // The payload of the minimum entry.
-                IVP_Listener_Hull* Listener = static_cast<IVP_Listener_Hull*>(Hull->PoolEntries[Hull->PoolLiveIndex].Payload);
+                IVP_Listener_Hull* Listener = static_cast<IVP_Listener_Hull*>(Hull->Pool.PoolEntries[Hull->Pool.PoolLiveIndex].Payload);
                 Listener->hull_limit_exceeded_event(Hull, DeltaStored);
                 const int32_t Previous = LoopsLeft;
                 --LoopsLeft;
@@ -89,7 +89,7 @@ namespace
                 {
                     break;
                 }
-                Delta = (double)(Hull->PoolMinKey) - Hull->AccumulatedDeltaA;
+                Delta = (double)(Hull->Pool.PoolMinKey) - Hull->AccumulatedDeltaA;
                 DeltaStored = (float)(Delta);
                 if (Delta >= GIvpZero)
                 {
@@ -267,7 +267,7 @@ void IVP_Calc_Next_PSI_Solver::calc_next_PSI_matrix(IVP_Event_Sim* EventSim, IVP
         const double NextValue = (double)(HullGradient) * DeltaTime + Hull->OuterValueAtLastEdit;
         Hull->AccumulatedDeltaA = (float)(NextValue);
 
-        if (!((double)(Hull->PoolMinKey) - NextValue >= GIvpZero))
+        if (!((double)(Hull->Pool.PoolMinKey) - NextValue >= GIvpZero))
         {
             ActiveHullManagers->Add(Hull); // FUN_06352140 + inline append
         }

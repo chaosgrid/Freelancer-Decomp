@@ -468,8 +468,8 @@ void RPCCollisionGroupList::Init() {
                                                             std::nothrow));
     dummy->next = dummy;
     dummy->prev = dummy;
-    dummy->id = 0;   // the dummy's value is never read
-    dummy->healthBits = 0;
+    dummy->value.id = 0;   // the dummy's value is never read
+    dummy->value.healthBits = 0;
     m_Allocator = 0;
     m_Head = dummy;
     m_Size = 0;
@@ -646,14 +646,14 @@ __declspec(dllexport) void RPCCollisionGroupListFromWire(std::list<CollisionGrou
     const RPCCollisionGroupNode* node = dummy->next;
     std::list<CollisionGroupDesc>::iterator it = dest.begin();
     while (it != dest.end() && node != dummy) {
-        RPCCollisionGroupDescDecode(*it, node->id, node->healthBits);
+        RPCCollisionGroupDescDecode(*it, node->value.id, node->value.healthBits);
         ++it;
         node = node->next;
     }
     dest.erase(it, dest.end());
     while (node != dummy) {
         CollisionGroupDesc desc;
-        RPCCollisionGroupDescDecode(desc, node->id, node->healthBits);
+        RPCCollisionGroupDescDecode(desc, node->value.id, node->value.healthBits);
         dest.push_back(desc);
         node = node->next;
     }
@@ -1109,7 +1109,7 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
          node != wire->collisionGroups.m_Head; node = node->next) {
         // The value moves as two raw dwords, pad included.
         CollisionGroupDesc item;
-        std::memcpy(&item, &node->id, sizeof(item));
+        std::memcpy(&item, &node->value, sizeof(item));
         dest->collisionGroups.push_back(item);
     }
 }

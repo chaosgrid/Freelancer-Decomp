@@ -216,6 +216,19 @@ struct IMEBoxNode
     IMEInputBox* box;  // +0x08
 };
 
+// One of the sixteen 0x20-byte XYZRHW/color vertices of the IME on/off symbol (FUN_06715600),
+// handed to IMEFocus::DrawTextW as its layout.
+struct IMEToolbarVertex
+{
+    float x;
+    float y;
+    float z;
+    float rhw;
+    unsigned color;
+    unsigned Reserved[3];
+};
+static_assert(sizeof(IMEToolbarVertex) == 0x20, "IME draw-fan vertex stride");
+
 #pragma pack(push, 4)
 struct IMEUI_API IMEFocus
 {
@@ -230,8 +243,8 @@ public:
     // +0x00 FUN_00564150 dtor, +0x04 LAB_00563e70 DrawRect, +0x08 LAB_00563cf0 DrawTextW.
     virtual void DrawRect(int x1, int y1, int x2, int y2, DWORD color) = 0;
     // LAB_06711150 push order -> (TextW, Color, LayoutBuf, EntryCount).
-    // Layout entries are 0x20 bytes (float X/Y + RGB at +0x10); Count>1 draws underlines.
-    virtual void DrawTextW(const wchar_t* text, unsigned color, void* layout, unsigned count) = 0;
+    // The layout's x, y and color are read; Count>1 draws underlines.
+    virtual void DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout, unsigned count) = 0;
 
     virtual void OnSize(HWND wnd, UINT uMsg, LPARAM lParam);
     virtual void OnSetFocus();

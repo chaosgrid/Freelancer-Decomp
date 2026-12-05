@@ -187,31 +187,28 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
     ScreenQuadAppendRecord(record);
 }
 
-void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, void* layout,
+void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout,
                                unsigned count)
 {
-    // LAB_00563cf0 -- a triangle fan over the 0x20-byte layout entries, then the text centred on
-    // the first entry.
-    float* const entries = static_cast<float*>(layout);
-
+    // LAB_00563cf0 -- a triangle fan over the layout entries, then the text centred on the
+    // first entry.
     Win3DBegin(WIN3D_TRIANGLE_FAN);
-    Win3DVertex3f(entries[0], entries[1], 0.0f);
+    Win3DVertex3f(layout[0].x, layout[0].y, 0.0f);
 
     if (count > 1)
     {
-        unsigned char* const base = static_cast<unsigned char*>(layout);
         for (unsigned index = 1; index < count; ++index)
         {
-            unsigned char* const entry = base + (index << 5);
-            // The entry's AARRGGBB dword at +0x10: R (+0x12), G (+0x11), B (+0x10).
-            Win3DColor3Ub(entry[0x12], entry[0x11], entry[0x10]);
+            const IMEToolbarVertex* const entry = &layout[index];
+            // The entry's AARRGGBB color, read byte by byte: R (byte 2), G (byte 1), B (byte 0).
+            const unsigned char* const colorBytes = reinterpret_cast<const unsigned char*>(&entry->color);
+            Win3DColor3Ub(colorBytes[2], colorBytes[1], colorBytes[0]);
 
-            float* const cur = reinterpret_cast<float*>(entry);
-            Win3DVertex3f(cur[0], cur[1], 0.0f);
+            Win3DVertex3f(entry->x, entry->y, 0.0f);
 
             unsigned nextIdx = (index == count - 1) ? 1u : (index + 1);
-            float* const next = reinterpret_cast<float*>(base + (nextIdx << 5));
-            Win3DVertex3f(next[0], next[1], 0.0f);
+            const IMEToolbarVertex* const next = &layout[nextIdx];
+            Win3DVertex3f(next->x, next->y, 0.0f);
         }
     }
 
@@ -220,8 +217,8 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, void* layou
     unsigned prevMat = 0;
     SwapFontAtlasMaterialKey(&prevMat, (unsigned)g_IMETextKey);
 
-    int posX = (int)entries[0];
-    int posY = (int)entries[1];
+    int posX = (int)layout[0].x;
+    int posY = (int)layout[0].y;
     FontAtlasSetDrawColor(PackDrawColorBytes(color));
 
     m_ConfirmText->SetText(text);

@@ -424,8 +424,8 @@ void IVP_Real_Object::recheck_ov_element_as_moving()
 // ============================================================================
 
 // FUN_06345550. mindist_list (+0x28) heads this object's contact-point
-// records, threaded through the record's per-object node (+0x08 for Object1,
-// +0x1c for Object2); the node's int16 at +0x0c is record - node. The head is
+// records, threaded through the record's per-object node (+0x08 for Synapse1,
+// +0x1c for Synapse2); the node's int16 at +0x0c is record - node. The head is
 // re-read each pass because RemoveDistFromSystem unlinks the record.
 void IVP_Real_Object::unlink_contact_points(bool bSilently)
 {
@@ -438,12 +438,12 @@ void IVP_Real_Object::unlink_contact_points(bool bSilently)
         }
         IVP_Contact_Point* const Record = Node->get_contact_point();
         IVP_ListManager* const FrictionSystem = Record->ListManagerOwner; // +0x70
-        IVP_Core* const Core2 = Record->Object2->friction_core;
+        IVP_Core* const Core2 = Record->Synapse2.l_obj->friction_core;
 
-        // Not silent: wake both cores, Object1's first (FUN_06347d80).
+        // Not silent: wake both cores, Synapse1.l_obj's first (FUN_06347d80).
         if (!bSilently)
         {
-            Record->Object1->friction_core->wake_or_ensure_simulation();
+            Record->Synapse1.l_obj->friction_core->wake_or_ensure_simulation();
             Core2->wake_or_ensure_simulation();
         }
 

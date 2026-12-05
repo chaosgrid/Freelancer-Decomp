@@ -135,12 +135,12 @@ unsigned int CRPCCollisionGroupPacket::Encode(unsigned char** bufferHolder,
     if (count != 0) {
         const RPCCollisionGroupNode* node = list->m_Head->next;
         while (node != list->m_Head) {
-            stream.PutWord((unsigned short)(node->id & 0xffff));
+            stream.PutWord((unsigned short)(node->value.id & 0xffff));
             if (stream.Failed()) {
                 return stream.GetError();
             }
             // FLD/FSTP of a single-precision slot is a bit-exact 4-byte move.
-            stream.PutDword(node->healthBits);                         // / 06d8f5bc
+            stream.PutDword(node->value.healthBits);                         // / 06d8f5bc
             if (stream.Failed()) {
                 return stream.GetError();
             }
@@ -188,20 +188,20 @@ unsigned int CRPCCollisionGroupPacket::Decode(const unsigned char* buffer, unsig
         dummy->prev = newNode;
         tail->next = newNode;
         // Retail's FUN_06d85500 copies eight uninitialised bytes here.
-        newNode->id = 0;
-        newNode->healthBits = 0;
+        newNode->value.id = 0;
+        newNode->value.healthBits = 0;
         ++list->m_Size;
 
         unsigned short id = 0;
         if (!stream.GetWord(id)) {                                     // 06d8f68c / 06d8f6ac
             return stream.GetError();
         }
-        newNode->id = (unsigned int)id;                            // low word only
+        newNode->value.id = (unsigned int)id;                            // low word only
         unsigned int health = 0;
         if (!stream.GetDword(health)) {                                // 06d8f6be / 06d8f6db
             return stream.GetError();
         }
-        newNode->healthBits = health;
+        newNode->value.healthBits = health;
     }
 
     if (stream.Failed()) {

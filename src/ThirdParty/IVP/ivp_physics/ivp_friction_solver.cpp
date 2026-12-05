@@ -143,8 +143,8 @@ void IVP_Friction_Solver::SetupCoordsMindists(IVP_ListManager* FrictionSystem)
         }
 
         ++Position;
-        LongTerm->FrictionInfos[0] = Dist->Object1->core->find_object_hash_entry(IVP_FrictionKey(FrictionSystem));
-        LongTerm->FrictionInfos[1] = Dist->Object2->core->find_object_hash_entry(IVP_FrictionKey(FrictionSystem));
+        LongTerm->FrictionInfos[0] = Dist->Synapse1.l_obj->core->find_object_hash_entry(IVP_FrictionKey(FrictionSystem));
+        LongTerm->FrictionInfos[1] = Dist->Synapse2.l_obj->core->find_object_hash_entry(IVP_FrictionKey(FrictionSystem));
         LongTerm->GapDistance = Dist->GapDistance;
         LongTerm->HasNegativePullSince = Dist->HasNegativePullSince;
         DistsOfSystem.Add(LongTerm);
@@ -562,8 +562,8 @@ void IVP_Friction_Solver::DoResultingPushes(IVP_ListManager* FrictionSystem)
 // 06355490
 void IVP_ListManager::RemoveDistFromSystem(IVP_Contact_Point* Dist)
 {
-    IVP_Core* Core1 = Dist->Object1->core;
-    IVP_Core* Core2 = Dist->Object2->core;
+    IVP_Core* Core1 = Dist->Synapse1.l_obj->core;
+    IVP_Core* Core2 = Dist->Synapse2.l_obj->core;
     Core1->update_time_of_last_motion();   // 063470e0
     Core2->update_time_of_last_motion();
     RemoveCtx(Dist);                       // 0634b8d0
@@ -696,7 +696,7 @@ void IVP_ListManager::RecheckFrDistsBeforeSolve()
             if (!(Limit >= (double)(Dist->GapDistance)))
             {
                 // Both original cores share Flags bit 0 or 1: move to the head.
-                const unsigned Shared = Dist->Object2->friction_core->Flags & Dist->Object1->friction_core->Flags;
+                const unsigned Shared = Dist->Synapse2.l_obj->friction_core->Flags & Dist->Synapse1.l_obj->friction_core->Flags;
                 if ((Shared & 0x3) != 0)
                 {
                     RemoveCtx(Dist); // 0634b8d0

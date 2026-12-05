@@ -1619,15 +1619,15 @@ Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void* /*Context*/, void* /*
     const Genresult queryResult = m_Pipeline->QueryInterface(Iids::g_MatAnimLibrary, (void**)&animationLibrary);
     if (queryResult >= 0)
     {
-        unsigned long query[2];
-        query[0] = (unsigned long)m_InstanceName;
-        query[1] = DACOM_CRC::GetCRC32(m_InstanceName);
+        NameKey query;
+        query.name = m_InstanceName;
+        query.crc = DACOM_CRC::GetCRC32(m_InstanceName);
         if (m_MatAnim != nullptr)
         {
             m_MatAnim->Release();
             m_MatAnim = nullptr;
         }
-        animationLibrary->CreateAnimationInstance(-1, query, &m_MatAnim);
+        animationLibrary->CreateAnimationInstance(-1, &query, &m_MatAnim);
     }
     Setup();
     Bind(nullptr);

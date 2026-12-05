@@ -371,11 +371,11 @@ struct IMaterialLibrary : IDAComponent
     virtual Genresult DACOM_API GetGroupName(int groupID, char* buffer, unsigned long size) = 0;
     virtual Genresult DACOM_API FindOrCreate(const char* name, const char* type,
                                              IDAComponent* aggregateOuter, IMaterial** out) = 0; // 15 +0x3C
-    // 16 +0x40 RET 0xC LAB_06ecd5c0: query+4 CRC lookup, AddRef, no create. Miss → −1.
-    virtual Genresult DACOM_API FindMaterialByCRC(void* query, IMaterial** out) = 0;
+    // 16 +0x40 RET 0xC LAB_06ecd5c0: lookup by the query's CRC, AddRef, no create. Miss → −1.
+    virtual Genresult DACOM_API FindMaterialByCRC(const NameKey* query, IMaterial** out) = 0;
     // Add to the material map and, for nonzero GroupId, to the group.
-    virtual Genresult DACOM_API AddMaterial(int groupID, void* record, IMaterial* material) = 0;
-    virtual Genresult DACOM_API RemoveMaterial(unsigned long groupID, void* record) = 0; // 18 +0x48 RET 0xC
+    virtual Genresult DACOM_API AddMaterial(int groupID, const NameKey* record, IMaterial* material) = 0;
+    virtual Genresult DACOM_API RemoveMaterial(unsigned long groupID, const NameKey* record) = 0; // 18 +0x48 RET 0xC
     // 19 +0x4C LAB_06ecd830: group-tree size plus reserved group zero.
     virtual Genresult DACOM_API GetGroupCount(unsigned long* outCount) = 0;
     // Enumerate group IDs, including the reserved group zero.
@@ -475,8 +475,8 @@ struct IMatAnimLibrary : IDAComponent
     // +0x10 LAB_06ec70c0 RET 4: null/-1 no-op; first erase current data CRCs
     // from the library map, then release all group references and the group.
     virtual Genresult DACOM_API UnloadAnimationGroup(void* arg) = 0;
-    // +0x14 LAB_06ec7190 RET 0xC: Query+4 CRC -> IMAInstance; Unused ignored.
-    virtual Genresult DACOM_API CreateAnimationInstance(int unused, void* query, IImaInstance** outInstance) = 0;
+    // +0x14 LAB_06ec7190 RET 0xC: the query's CRC -> IMAInstance; Unused ignored.
+    virtual Genresult DACOM_API CreateAnimationInstance(int unused, const NameKey* query, IImaInstance** outInstance) = 0;
     // +0x18 LAB_06ec7430 RET 8: Filter==-1 ticks every linked instance.
     virtual Genresult DACOM_API TickAnimationInstances(int filter, float dt) = 0;
 };

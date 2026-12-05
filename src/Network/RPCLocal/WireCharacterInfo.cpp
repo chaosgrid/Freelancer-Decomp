@@ -227,8 +227,8 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
                  group = group->next) {
                 // Only the LOW HALF of the first dword travels, which fits CollisionGroupDesc
                 // as { ushort Id; ushort Pad; float Health; } (Archetype.h).
-                stream.PutWord((unsigned short)(group->id & 0xffff));
-                stream.PutDword(group->healthBits);                 // x87 in retail
+                stream.PutWord((unsigned short)(group->value.id & 0xffff));
+                stream.PutDword(group->value.healthBits);                 // x87 in retail
             }
         }
     }
@@ -360,8 +360,8 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
             if (!stream.GetWord(groupID)) {
                 return stream.GetError();
             }
-            group->id = (group->id & 0xffff0000) | (unsigned int)groupID;
-            if (!stream.GetDword(group->healthBits)) {
+            group->value.id = (group->value.id & 0xffff0000) | (unsigned int)groupID;
+            if (!stream.GetDword(group->value.healthBits)) {
                 return stream.GetError();
             }
         }

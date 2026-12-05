@@ -523,10 +523,10 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* arg)
     return GR_OK;
 }
 
-Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*Unused*/, void* query, IImaInstance** outInstance)
+Genresult DACOM_API CMaterialAnimation::CreateAnimationInstance(int /*Unused*/, const NameKey* query, IImaInstance** outInstance)
 {
     // LAB_06ec7190: lookup miss leaves the caller's output untouched.
-    const unsigned long crc = *(const unsigned long*)((const unsigned char*)query + 4);
+    const unsigned long crc = query->crc;
     size_t mapIndex = 0;
     while (mapIndex < m_CRCMap.size() && m_CRCMap[mapIndex].crc != crc)
         ++mapIndex;

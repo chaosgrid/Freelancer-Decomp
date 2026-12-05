@@ -20,7 +20,7 @@ struct CClientIMEFocus : public IMEFocus
     ~CClientIMEFocus() override;
 
     void DrawRect(int x1, int y1, int x2, int y2, DWORD color) override; // LAB_00563e70
-    void DrawTextW(const wchar_t* text, unsigned color, void* layout,
+    void DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout,
                    unsigned count) override; // LAB_00563cf0
 
     CFontStringChild* m_ConfirmText; // retail wrapper +0x18

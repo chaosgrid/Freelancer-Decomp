@@ -8,18 +8,6 @@
 #include "IMEUICore.h"
 #include <cmath>
 
-// FUN_06715600: sixteen 0x20-byte XYZRHW/color vertices, then the symbol font.
-struct IMEToolbarVertex
-{
-    float x;
-    float y;
-    float z;
-    float rhw;
-    unsigned color;
-    unsigned Reserved[3];
-};
-static_assert(sizeof(IMEToolbarVertex) == 0x20, "IME draw-fan vertex stride");
-
 // Variables local to this file.
 namespace
 {

@@ -40,8 +40,8 @@ static RPCCollisionGroupNode* RPCCollisionGroupListPushBack(RPCCollisionGroupLis
     newNode->prev = tail;
     dummy->prev = newNode;
     newNode->prev->next = newNode;
-    newNode->id = Field_0x00;
-    newNode->healthBits = Field_0x04;
+    newNode->value.id = Field_0x00;
+    newNode->value.healthBits = Field_0x04;
     ++list->m_Size;
     return newNode;
 }

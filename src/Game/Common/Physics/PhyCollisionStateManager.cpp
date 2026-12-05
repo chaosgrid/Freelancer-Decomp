@@ -262,14 +262,6 @@ CObject* PhySys::CPhyCollisionStateManager::MindistToCobject(IVP_Mindist_Base* m
 // FUN_062817c0
 int PhySys::CPhyCollisionStateManager::GetIntrudingCobjs(bool root, CheapSet<CObject*, std::less<CObject*>>& out)
 {
-    // An IVP_VHash slot: {hash index, element}. IVP_VHash has no typed slot accessor; this is
-    // the only view of its Elems array outside ivp_vhash.h.
-    struct FVHashSlot
-    {
-        unsigned hashIndex;
-        IVP_Mindist_Base* elem;
-    };
-
     IVP_Real_Object* const body = m_OwnerObject->m_BodyPtr;
     if (body != nullptr)
     {
@@ -279,7 +271,7 @@ int PhySys::CPhyCollisionStateManager::GetIntrudingCobjs(bool root, CheapSet<COb
             // SizeMm + 1 slots, the bound re-read on every pass.
             for (int slot = 0; slot < phantom->mindist_set.SizeMm + 1; ++slot)
             {
-                IVP_Mindist_Base* const mindist = (reinterpret_cast<FVHashSlot*>(phantom->mindist_set.Elems))[slot].elem;
+                IVP_Mindist_Base* const mindist = static_cast<IVP_Mindist_Base*>(phantom->mindist_set.Elems[slot].Elem);
                 if (mindist == nullptr)
                     continue;
 
