@@ -681,7 +681,7 @@ unsigned long DACOM_API CSoundStreamer::QueryStatus(void* handle)
 {
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
-        return 0;
+        return STREAM_STATUS_INVALID;
     switch (stream->m_State - 1)
     {
     case STREAM_READY - 1:

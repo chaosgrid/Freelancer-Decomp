@@ -464,7 +464,7 @@ namespace
         IRenderPipeline* m_Pipeline;
         IVertexBufferManager* m_VertexBuffers;
         ITextureLibrary2* m_TextureLibrary;
-        CCameraBlob* m_Scratch88;
+        CCameraBlob* m_Camera;
         IDAComponent* m_Outer;
         CInner m_Inner;
     };
@@ -494,7 +494,7 @@ namespace
           m_Pipeline(nullptr),
           m_VertexBuffers(nullptr),
           m_TextureLibrary(nullptr),
-          m_Scratch88(nullptr),
+          m_Camera(nullptr),
           m_Outer(nullptr)
     {
         m_Inner.m_RefCount = 1;
@@ -505,7 +505,7 @@ namespace
     {
         // LAB_066ff8d0: base phase, overrides, direct camera deletion, owner free.
         ReleaseOverrides();
-        delete m_Scratch88;
+        delete m_Camera;
     }
 
     Genresult DACOM_API CFLAppearanceBase::CEngineFace::QueryInterface(const char* iid, void** out)
@@ -682,7 +682,7 @@ namespace
         CreateOverrides(reference.library);
 
         CCameraBlob* camera = new (std::nothrow) CCameraBlob();
-        m_Scratch88 = camera;
+        m_Camera = camera;
         return GR_OK;
     }
 
@@ -1103,7 +1103,7 @@ namespace
     {
         if (m_Renderer == nullptr)
             return GR_OK;
-        CCameraBlob* camera = m_Scratch88;
+        CCameraBlob* camera = m_Camera;
         IDAComponent* const override = g_Overrides[5];
         camera->BindArg(a, 1, 0);
         CallSetPerspective(m_Pipeline, camera);
@@ -1120,9 +1120,9 @@ namespace
         }
         // LAB_066fe41c: Inst is the second argument, Extra is the Backdrop override.
         IRenderer2* const renderer = m_Renderer;
-        camera = m_Scratch88;
+        camera = m_Camera;
         renderer->RenderInstance(camera, extra, 1.0f, 0, nullptr, override);
-        camera = m_Scratch88;
+        camera = m_Camera;
         if (camera->BackdropClip() != 0)
         {
             camera->SetBackdropClip(0);
@@ -1139,7 +1139,7 @@ namespace
         // The pipeline (+0x14) is used with no null test, as in retail.
         AppearanceRenderStateScope savedState(m_Pipeline);
         IDAComponent* const override = g_Overrides[6];
-        CCameraBlob* camera = m_Scratch88;
+        CCameraBlob* camera = m_Camera;
         camera->BindArg(a, 0, 1);
         {
             const float* orientation = (const float*)(static_cast<ICamera*>(a))->GetOrientation();
@@ -1153,9 +1153,9 @@ namespace
         }
         // LAB_066fe667: Inst is the second argument, Extra is the Starsphere override.
         IRenderer2* const renderer = m_Renderer;
-        camera = m_Scratch88;
+        camera = m_Camera;
         renderer->RenderInstance(camera, extra, 1.0f, DRAW_KEEP_CURRENT, nullptr, override);
-        camera = m_Scratch88;
+        camera = m_Camera;
         if (camera->BackdropClip() != 0)
         {
             camera->SetBackdropClip(0);

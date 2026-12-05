@@ -209,11 +209,11 @@ bool CHUD_Core::Create(CWin3D* newParent, void* data)
 
     Vector const velocityPos = {0.108f, 0.008f, 0.0f};
     m_VelocityText = CreateTextControl("VelocityText", "Normal", &velocityPos, nullptr, 0.056f, 0.03f,
-                                     1.0f, 0, 1, 0, 1);
+                                     1.0f, 0, FONT_ALIGN_CENTER, 0, 1);
 
     Vector const thrustPos = {-0.16f, 0.008f, 0.0f};
     m_ThrustText = CreateTextControl("ThrustText", "Normal", &thrustPos, nullptr, 0.056f, 0.03f, 1.0f,
-                                   0, 1, 0, 1);
+                                   0, FONT_ALIGN_CENTER, 0, 1);
 
     m_HalfExtents = {0.1f, 0.02f, 0.0f};
     m_HitOffset = {0.005f, 0.0f, 0.0f};

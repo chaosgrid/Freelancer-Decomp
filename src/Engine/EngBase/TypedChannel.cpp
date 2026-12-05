@@ -184,16 +184,16 @@ unsigned long CTypedChannel::BindMap(unsigned long* map, void* bind)
         unsigned long mixKind = 0;
         if (relative != nullptr)
         {
-            const unsigned long caseValue = relative->type - 1;
-            if (caseValue == 0 || caseValue == 1)
+            const unsigned long jointType = relative->type;
+            if (jointType == JOINT_TYPE_PRIS || jointType == JOINT_TYPE_REV)
                 mixKind = MIX_KIND_SCALAR;
-            else if (caseValue == 2)
+            else if (jointType == JOINT_TYPE_CYL)
                 mixKind = 2;
-            else if (caseValue == 4)
+            else if (jointType == JOINT_TYPE_TRANS)
                 mixKind = MIX_KIND_VEC3;
-            else if (caseValue == 3)
+            else if (jointType == JOINT_TYPE_SPHERE)
                 mixKind = MIX_KIND_QUAT;
-            else if (caseValue == 5)
+            else if (jointType == JOINT_TYPE_LOOSE)
                 mixKind = MIX_KIND_POS_QUAT;
         }
         if (mixKind * 4 == bytes)

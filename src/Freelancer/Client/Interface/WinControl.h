@@ -30,6 +30,7 @@
 //   size 0x32c
 
 #include "Common/Graphics/MeshHolder.h"
+#include "Common/Fonts/IFont.h" // FontAlign, the justification of text controls
 #include "Win3D.h"
 
 #include <stddef.h>

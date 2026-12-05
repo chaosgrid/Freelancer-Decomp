@@ -5,6 +5,7 @@
 
 #include "ServerChannelCodecs.h"
 #include "ServerChannelCodecs40To5B.h"
+#include "Common/PubTypes.h" // GOTO_KIND_NONE
 #include <cstdlib>
 #include <cwchar>
 #include <new>
@@ -384,7 +385,7 @@ CServerSetDirectivePacket::CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERV
     m_Directive.followDistance = 0.0f;
     m_Directive.followOffset = {0.0f, 0.0f, 0.0f};
     m_Directive.followEngageRange = 0.0f;
-    m_Directive.gotoMode = 3;
+    m_Directive.gotoMode = GOTO_KIND_NONE;
     m_Directive.gotoDestination = {0.0f, 0.0f, 0.0f};
     m_Directive.gotoTargetID = 0;
     m_Directive.splineP1 = RPCDirectiveBlock{0u, 0u, 0u};

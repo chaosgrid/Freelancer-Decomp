@@ -531,7 +531,7 @@ HRESULT __stdcall CGunConnection::ScheduleHostDataFlush()
     if (m_FlushPosted)
         return S_OK;
 
-    const Gun2::GUNQueueMessage item = GunQueueItem(0, 2, 0, 0, nullptr);
+    const Gun2::GUNQueueMessage item = GunQueueItem(0, GUN_QUEUE_ITEM_HOST_DATA_FLUSH, 0, 0, nullptr);
     m_HostDataDirty = 1;
     m_FlushPosted = 1;
     m_EventQueue->Post(&item);

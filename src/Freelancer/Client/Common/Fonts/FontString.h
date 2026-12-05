@@ -297,8 +297,8 @@ struct FontStringDrawOrigin
     float m_Y;     // +0x04
     float m_Scale; // +0x08 box width: ftol -> m_ScaleKey; FUN_004142f0 aligns X in it
     float m_Height; // +0x0c box height; FUN_004142f0 aligns Y in it
-    unsigned m_HAlign; // +0x10 horizontal mode (FUN_004142f0): 1 centre, 2 right, else left
-    unsigned m_VAlign; // +0x14 vertical mode: 1 centre, 2 bottom, else top
+    unsigned m_HAlign; // +0x10 FontAlign (FUN_004142f0)
+    unsigned m_VAlign; // +0x14 FontAlign
 
     void DrawChildren(FontString* self, float drawCtx, float drawArg);
 

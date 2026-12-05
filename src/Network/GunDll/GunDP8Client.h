@@ -39,6 +39,48 @@ struct _BUFFERDESC;
 constexpr unsigned long GUN_TRANSPORT_RECEIVE = 50000;
 constexpr unsigned long GUN_TRANSPORT_MESSAGE = 50001;
 
+// The send priority of an endpoint (CGunClientEndpoint::m_Priority) and of
+// CGunDP8Transport::GetSendQueueInfo.
+enum GunSendPriority : unsigned long
+{
+    GUN_PRIORITY_LOW = 0,
+    GUN_PRIORITY_NORMAL = 1,
+    GUN_PRIORITY_HIGH = 2,
+};
+
+// The result CGunNetCallbacks::OnConnectComplete gets.
+enum GunConnectResult : unsigned long
+{
+    GUN_CONNECT_OK = 0,
+    GUN_CONNECT_FAILED = 1,
+    GUN_CONNECT_REJECTED = 2, // refused by the host
+};
+
+// The result CGunNetCallbacks::OnSendComplete gets.
+enum GunSendResult : unsigned long
+{
+    GUN_SEND_OK = 0,
+    GUN_SEND_TIMED_OUT = 1,
+    GUN_SEND_FAILED = 2,
+    GUN_SEND_CANCELLED = 3,
+};
+
+// The reason CGunNetCallbacks::OnTerminateSession gets.
+enum GunTerminateReason : unsigned long
+{
+    GUN_TERMINATE_HOST = 0,            // the host ended the session
+    GUN_TERMINATE_CONNECTION_LOST = 1,
+    GUN_TERMINATE_CANCELLED = 2,       // closed by the library
+    GUN_TERMINATE_OTHER = 3,
+};
+
+// GunConnectRequest::kind.
+enum GunRequestKind : unsigned long
+{
+    GUN_REQUEST_ENUMERATION = 0,
+    GUN_REQUEST_CONNECT = 2,
+};
+
 // Host and port of a connect, passed by value (0x100081ca): the IPv4 bytes used when Host is
 // null, then the port.
 struct GunHostPort
@@ -60,7 +102,7 @@ public:
     virtual unsigned long __stdcall OnReceive(const unsigned char* data, CGunDP8Client* client,
                                               GunRecordContext* recordContext, unsigned long length,
                                               unsigned long context, unsigned long time) = 0;
-    // +0x04 0x10008c00 (RET 0x14): Result 0 connected, 1 failed, 2 refused by the host.
+    // +0x04 0x10008c00 (RET 0x14): Result is a GunConnectResult.
     virtual void __stdcall OnConnectComplete(unsigned long asyncHandle, unsigned long result,
                                              CGunRecordReader* replyData, unsigned long context) = 0;
     // +0x08 0x100082c0 (RET 0x40): nothing.
@@ -75,10 +117,10 @@ public:
     // +0x14 0x100082f0 (RET 0x14): nothing; never called by the client.
     virtual void __stdcall Slot_0x14(unsigned long arg1, unsigned long arg2, unsigned long arg3,
                                      unsigned long arg4) = 0;
-    // +0x18 0x10008300 (RET 0x18): a queued SEND_COMPLETE; nothing.
+    // +0x18 0x10008300 (RET 0x18): a queued SEND_COMPLETE (Result a GunSendResult); nothing.
     virtual void __stdcall OnSendComplete(unsigned long result, unsigned long asyncHandle, unsigned long sendTime,
                                           unsigned long headerWord, unsigned long context) = 0;
-    // +0x1c 0x10008c90 (RET 0x10): the session ended; Reason 0..3.
+    // +0x1c 0x10008c90 (RET 0x10): the session ended; Reason is a GunTerminateReason.
     virtual void __stdcall OnTerminateSession(unsigned long reason, CGunRecordReader* terminateData,
                                               unsigned long context) = 0;
     // +0x20 0x10008320 (RET 0x10): a clock record; nothing.
@@ -156,7 +198,7 @@ public:
 // A connect or enumeration request (0x3c bytes; on the stack of Connect, 0x10030180).
 struct GunConnectRequest
 {
-    unsigned long kind;            // +0x00 2 connect, 0 enumeration
+    GunRequestKind kind;           // +0x00
     const void* userData;          // +0x04 Connect's user connect data: null
     unsigned short userDataSize;   // +0x08 0
     const char* host;              // +0x0c

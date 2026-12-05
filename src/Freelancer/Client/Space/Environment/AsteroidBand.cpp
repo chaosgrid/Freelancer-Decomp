@@ -92,7 +92,7 @@ void AsteroidBand::Init()
     m_VertIncrease = 1;
     m_Pieces = nullptr;
     m_RenderParts = 0;
-    m_CullMode = 0;
+    m_CullMode = ASTEROID_BAND_CULL_NONE;
     m_FirstPiece = 0;
     m_MaxAlpha = 1.0f;
 }
@@ -456,7 +456,7 @@ void AsteroidBand::DrawPiece(int pieceIndex)
 
     for (int pass = 0; pass < 2; ++pass)
     {
-        // Cull mode 1 drops pass 0, mode 2 drops pass 1.
+        // ASTEROID_BAND_CULL_BACK drops pass 0, ASTEROID_BAND_CULL_FRONT pass 1.
         if (pass + 1 == cullMode)
             continue;
         if (startIdx >= endIdx)
@@ -502,25 +502,25 @@ void AsteroidBand::DrawPiece(int pieceIndex)
                 float* colorB = nullptr;
                 if (flagA == 0)
                 {
-                    if (cullMode == 1)
+                    if (cullMode == ASTEROID_BAND_CULL_BACK)
                         alphaA = 0.0f;
                     colorA = partA->m_ColorBack;
                 }
                 else
                 {
-                    if (cullMode == 2)
+                    if (cullMode == ASTEROID_BAND_CULL_FRONT)
                         alphaA = 0.0f;
                     colorA = partA->m_ColorFront;
                 }
                 if (flagB == 0)
                 {
-                    if (cullMode == 1)
+                    if (cullMode == ASTEROID_BAND_CULL_BACK)
                         alphaB = 0.0f;
                     colorB = partB->m_ColorBack;
                 }
                 else
                 {
-                    if (cullMode == 2)
+                    if (cullMode == ASTEROID_BAND_CULL_FRONT)
                         alphaB = 0.0f;
                     colorB = partB->m_ColorFront;
                 }

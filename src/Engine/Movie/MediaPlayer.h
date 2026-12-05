@@ -18,7 +18,7 @@ struct IVideoWindow;
 struct IUnknown;
 
 // Global state variables (BSS)
-extern int g_StateFlag;           // DAT_06ae0930: 0=not initialized, 1=active, 2=fullscreen
+extern MediaPlayer::Approach g_StateFlag; // DAT_06ae0930: the player PlayMovie uses; SetApproach stores APPROACH_STANDARD whatever it is given
 extern CApproach2Player* g_PlayerObject; // DAT_06ae092c
 extern IGraphBuilder* g_GraphBuilder;     // DAT_06ae0940
 extern IMediaEventEx* g_MediaEventEx;     // DAT_06ae0934

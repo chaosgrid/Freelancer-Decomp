@@ -571,9 +571,9 @@ namespace
     // the source marks it as belonging to the cockpit/interior mix.
     float SourceModeDB(CSoundSource const* source, int mode)
     {
-        if (mode == 2 && (source->m_Flags & SOURCE_COCKPIT) == 0)
+        if (mode == CLIENT_AUDIO_MODE_HUD && (source->m_Flags & SOURCE_COCKPIT) == 0)
             return GetClientCockpitAttenuation(); // _DAT_00667c9c
-        if (mode == 1 && (source->m_Flags & SOURCE_COCKPIT) != 0)
+        if (mode == CLIENT_AUDIO_MODE_SPACE && (source->m_Flags & SOURCE_COCKPIT) != 0)
             return -1e10f;
         return 0.f;
     }
@@ -581,8 +581,8 @@ namespace
     // The category switch FUN_004299e0 and FUN_0042a420 inline, the same one LAB_00429450
     // reaches through FUN_00429950. Source type (+0x4) picks the audio_* master volume;
     // sfx / music / ambient / voice-5 add the ducking offset DAT_00667ca4 at x87 precision
-    // (double here), interface and voice-2 do not. The audio-mode term is 0, DAT_00667c9c or -1e10 (DAT_005ca238): mode 2
-    // without flag 2 / mode 1 with flag 2 for sfx and ambient; mode 1 alone for interface, where
+    // (double here), interface and voice-2 do not. The audio-mode term is 0, DAT_00667c9c or -1e10 (DAT_005ca238): HUD mode
+    // without flag 2 / space mode with flag 2 for sfx and ambient; space mode alone for interface, where
     // it also drops the master volume. Types above 5 contribute nothing.
     void SourceCategoryDB(CSoundSource const* source, double* outBase, double* outMode)
     {
@@ -598,7 +598,7 @@ namespace
             duck = true;
             break;
         case SOUND_SOURCE_INTERFACE:
-            if (mode == 1)
+            if (mode == CLIENT_AUDIO_MODE_SPACE)
                 modeDB = -1e10f;
             else
                 base = g_AudioInterfaceDB;
@@ -1771,7 +1771,7 @@ namespace
             {
                 ApplyVolume();
                 DALib::g_Streamer->StartStream(m_StreamHandle);
-                if (DALib::g_Streamer->QueryStatus(m_StreamHandle) == 0)
+                if (DALib::g_Streamer->QueryStatus(m_StreamHandle) == STREAM_STATUS_INVALID)
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: Bad streamer status upon starting sound %s",

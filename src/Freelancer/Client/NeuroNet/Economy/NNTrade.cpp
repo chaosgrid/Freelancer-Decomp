@@ -404,14 +404,14 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     FormatTradeWidgetName("TitleText");
     m_TitleText = CreateTextControl(g_TradeWidgetName, "PageHeader", &zero, "hp_title_text", 0.172f,
-                                  0.051f, 2.0f, IDS_TRADE, 1, 0, 0);
+                                  0.051f, 2.0f, IDS_TRADE, FONT_ALIGN_CENTER, 0, 0);
 
     FormatTradeWidgetName("PlayerName");
     m_PlayerName = CreateTextControl(g_TradeWidgetName, "TradePlayerName", &zero, "hp_player_name",
-                                   0.415f, 0.039f, 2.0f, 0, 1, 0, 0);
+                                   0.415f, 0.039f, 2.0f, 0, FONT_ALIGN_CENTER, 0, 0);
     FormatTradeWidgetName("TargetName");
     m_TargetName = CreateTextControl(g_TradeWidgetName, "TradePlayerName", &zero, "hp_target_name",
-                                   0.415f, 0.039f, 2.0f, 0, 1, 0, 0);
+                                   0.415f, 0.039f, 2.0f, 0, FONT_ALIGN_CENTER, 0, 0);
     m_PlayerName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(GetPlayerCharacterNameRetail()), 0); // DAT_006732f0
     m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(g_TargetNamePlaceholder), 0);
 
@@ -419,11 +419,11 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("PlayerAcceptedText");
     m_PlayerAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
                                            "hp_player_accepted", 0.415f, 0.029f, 1.5f, 0,
-                                           1, 0, 0);
+                                           FONT_ALIGN_CENTER, 0, 0);
     FormatTradeWidgetName("TargetAcceptedText");
     m_TargetAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
                                            "hp_target_accepted", 0.415f, 0.029f, 1.5f, 0,
-                                           1, 0, 0);
+                                           FONT_ALIGN_CENTER, 0, 0);
     m_PlayerAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
     m_PlayerAcceptedText->m_TextColour = TradeColour(0xff, 0, 0, 0xc0);
     m_TargetAcceptedText->SetProperty(TEXT_PROP_SET_IDS, 0x75a, 0);
@@ -441,7 +441,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("PlayerCargoText");
     m_PlayerCargoText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero, "hp_player_cargo_text",
                                         m_PlayerCargoFull->m_HalfExtents.x + m_PlayerCargoFull->m_HalfExtents.x,
-                                        0.051f, 1.25f, 0x755, 1, 0, 0); // "CARGO"
+                                        0.051f, 1.25f, 0x755, FONT_ALIGN_CENTER, 0, 0); // "CARGO"
 
     // The empty bar under the same name and hardpoint; the full one is hidden.
     FormatTradeWidgetName("PlayerCargoBarFull");
@@ -463,7 +463,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("TargetCargoText");
     m_TargetCargoText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero, "hp_traget_cargo_text",
                                         m_TargetCargoFull->m_HalfExtents.x + m_TargetCargoFull->m_HalfExtents.x,
-                                        0.051f, 1.25f, 0x755, 1, 0, 0); // "CARGO"
+                                        0.051f, 1.25f, 0x755, FONT_ALIGN_CENTER, 0, 0); // "CARGO"
 
     FormatTradeWidgetName("TargetCargoBarFull");
     m_TargetCargoEmpty = CreateStaticControl(g_TradeWidgetName, g_CargoEmptyMesh, &zero,
@@ -484,7 +484,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     FormatTradeWidgetName("QuantTitTxt");
     m_QuantityTitle = CreateTextControl(g_TradeWidgetName, "ItemName", &zero, "hp_quantity_title",
-                                      0.415f, 0.051f, 1.5f, 0, 1, 0, 0);
+                                      0.415f, 0.051f, 1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
 
     FormatTradeWidgetName("QuantFrame");
     m_QuantityFrame = CreateStaticControl(g_TradeWidgetName, g_QuantityBoxMesh, &zero,
@@ -498,7 +498,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_QuantityText = CreateTextControl(
         g_TradeWidgetName, "ItemName", &numberAt, "hp_quantity_number_frame",
         m_QuantityFrame->m_HalfExtents.x + m_QuantityFrame->m_HalfExtents.x, m_QuantityFrame->m_HalfExtents.y,
-        1.5f, 0, 1, 0, 0);
+        1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
     SetQuantity(0);
 
     FormatTradeWidgetName("QuantAccept");
@@ -534,7 +534,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_AcceptTradeText = CreateTextControl(
         g_TradeWidgetName, "ButtonText", &zero, "hp_center_trade_accept",
         m_AcceptTradeFrame->m_HalfExtents.x + m_AcceptTradeFrame->m_HalfExtents.x,
-        m_AcceptTradeFrame->m_HalfExtents.y + m_AcceptTradeFrame->m_HalfExtents.y, 2.0f, 0x756, 1, 0, 0); // "ACCEPT TRADE"
+        m_AcceptTradeFrame->m_HalfExtents.y + m_AcceptTradeFrame->m_HalfExtents.y, 2.0f, 0x756, FONT_ALIGN_CENTER, 0, 0); // "ACCEPT TRADE"
 
     // The player's info card, hidden: frame, close button, a turning ship view (+0x518 bit 7
     // cleared), the item's name and a RichTextWin for the info text.
@@ -566,7 +566,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     Vector const playerTitleAt = {0.095f, 0.0125f, 0.0f};
     FormatTradeWidgetName("PICTitle");
     m_PlayerCardTitle = CreateTextControl(g_TradeWidgetName, "SubHeader", &playerTitleAt,
-                                        "hp_player_infocard_itemname", 0.255f, 0.01f, 1.5f, 0, 0,
+                                        "hp_player_infocard_itemname", 0.255f, 0.01f, 1.5f, 0, FONT_ALIGN_START,
                                         0, 0);
     m_PlayerCardTitle->Hide();
     m_PlayerCardTitle->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 1);
@@ -606,7 +606,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     Vector const targetTitleAt = {0.105f, 0.0125f, 0.0f};
     FormatTradeWidgetName("TICTitle");
     m_TargetCardTitle = CreateTextControl(g_TradeWidgetName, "SubHeader", &targetTitleAt,
-                                        "hp_target_infocard_itemname", 0.255f, 0.01f, 1.5f, 0, 0,
+                                        "hp_target_infocard_itemname", 0.255f, 0.01f, 1.5f, 0, FONT_ALIGN_START,
                                         0, 0);
     m_TargetCardTitle->Hide();
     m_TargetCardTitle->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 1);

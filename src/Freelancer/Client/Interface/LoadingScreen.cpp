@@ -60,7 +60,7 @@ bool CLoadingProgressBar::Create(CWin3D* newParent, void* data)
     // FUN_00578b70 (RET 8).
     Vector textPosition = {-0.095f, 0.0192f, 0.0f};
     m_Text = CreateTextControl("LoadingProgressText", "PageHeader", &textPosition, nullptr, 0.2f,
-                             0.04f, 2.0f, 0, 1, 0, 1);
+                             0.04f, 2.0f, 0, FONT_ALIGN_CENTER, 0, 1);
 
     Vector barPosition = {0.0f, 0.0f, -1.0f};
     Vector barHalfExtents = {0.0f, 0.0f, 0.0f};

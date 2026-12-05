@@ -104,7 +104,7 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
     Vector const captionPosition = {-0.45f, 0.24f, 0.0f};
     m_Caption = CreateTextControl(
         "ArrivalText", "PageHeader", &captionPosition, nullptr, 0.95f,
-        0.06f, 1.4f, 0, 0, 0, 1);
+        0.06f, 1.4f, 0, FONT_ALIGN_START, 0, 1);
 
     // The colour override; no null test on the control.
     m_Caption->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPalettePaleGreen), 1);

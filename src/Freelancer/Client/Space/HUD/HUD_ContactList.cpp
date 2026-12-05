@@ -565,7 +565,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     // The formation-list title, hidden.
     Vector const titlePos = {-0.189f, 0.043f, 0.0f};   // 0xbe418937, 0x3d3020c5
     m_FormationTitle = CreateTextControl("FormationTitle", "PageHeader", &titlePos, nullptr, 0.269f,
-                                       0.015f, 1.7f, IDS_FORMATION, 1, 0, 1);
+                                       0.015f, 1.7f, IDS_FORMATION, FONT_ALIGN_CENTER, 0, 1);
     m_FormationTitle->HideAndDeactivate();
 
     for (int index = 0; index < 8; ++index)
@@ -579,7 +579,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
         float const rowTopF = (float)rowTop;
         Vector const rangePos = {-0.126f, (float)(rowTop + RANGE_ROW_OFFSET), 0.0f};
         m_RangeTexts[index] = CreateTextControl(controlName, "HudSmall", &rangePos, nullptr, 0.043f,
-                                              0.015f, 0.9f, 0, 1, 0, 0);
+                                              0.015f, 0.9f, 0, FONT_ALIGN_CENTER, 0, 0);
         m_RangeTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
         _snprintf(controlName, 0x100, "ContactListNameText%d", index);
@@ -587,7 +587,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
                                 (float)((double)rowTopF + NAME_ROW_OFFSET),
                                 0.0f};
         m_NameTexts[index] = CreateTextControl(controlName, "HudSmall", &namePos, nullptr, LABEL_SCALE,
-                                             ROW_STEP, 0.9f, 0, 0, 0, 1);
+                                             ROW_STEP, 0.9f, 0, FONT_ALIGN_START, 0, 1);
         m_NameTexts[index]->m_HomeOffset = namePos;
         m_NameTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
         m_NameTexts[index]->SetMaxLines(1); // FUN_0058b770

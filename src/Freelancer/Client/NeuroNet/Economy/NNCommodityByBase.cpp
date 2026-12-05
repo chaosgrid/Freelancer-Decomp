@@ -379,7 +379,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
     Vector const titlePosition = {-0.417f, 0.258f, 0.0f};
     CWinControl* const title = CreateTextControl(
         "CommodityByBaseTitle", "PageHeader", &titlePosition, nullptr, 0.837f,
-        0.06f, 1.5f, 0, 1, 0, 1);
+        0.06f, 1.5f, 0, FONT_ALIGN_CENTER, 0, 1);
 
     // ids 0x3d5, then " - " and the equipment's name when the archetype is equipment.
     GetIDsStringWWithRawFallback(IDS_TRADE_ROUTE_INFORMATION, g_NNTextScratchB, g_NNTextScratchCapacity);
@@ -412,28 +412,28 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
         Vector const position = {CBB_PRICE_X, CBB_TITLE_Y, 0.0f};
         m_PriceTitle = CreateTextControl("CommodityByBasePriceTitle", "SubHeader", &position, nullptr,
                                        CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT,
-                                       CBB_FONT_SCALE, IDS_PRICES, 0, 0, 1);
+                                       CBB_FONT_SCALE, IDS_PRICES, FONT_ALIGN_START, 0, 1);
         m_PriceTitle->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
     }
     {
         Vector const position = {CBB_BASE_X, CBB_TITLE_Y, 0.0f};
         m_BaseTitle = CreateTextControl("CommodityByBaseBaseTitle", "SubHeader", &position, nullptr,
                                       CBB_BASE_WIDTH, CBB_TEXT_HEIGHT,
-                                      CBB_FONT_SCALE, IDS_BASE_NAMES, 0, 0, 1);
+                                      CBB_FONT_SCALE, IDS_BASE_NAMES, FONT_ALIGN_START, 0, 1);
         m_BaseTitle->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
     }
     {
         Vector const position = {CBB_SYSTEM_X, CBB_TITLE_Y, 0.0f};
         m_SystemTitle = CreateTextControl("CommodityByBaseSystemTitle", "SubHeader", &position,
                                         nullptr, CBB_SYSTEM_WIDTH, CBB_TEXT_HEIGHT,
-                                        CBB_FONT_SCALE, IDS_SYSTEM_NAMES, 0, 0, 1);
+                                        CBB_FONT_SCALE, IDS_SYSTEM_NAMES, FONT_ALIGN_START, 0, 1);
         m_SystemTitle->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
     }
     {
         Vector const position = {CBB_BUY_SELL_X, CBB_TITLE_Y, 0.0f};
         m_BuySellTitle = CreateTextControl("CommodityByBaseBuySellTitle", "SubHeader", &position,
                                          nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT,
-                                         CBB_FONT_SCALE, IDS_BASE_SELLS, 0, 0, 1);
+                                         CBB_FONT_SCALE, IDS_BASE_SELLS, FONT_ALIGN_START, 0, 1);
         m_BuySellTitle->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
     }
 
@@ -453,28 +453,28 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
         Vector const pricePosition = {CBB_PRICE_X, y, 0.0f};
         controls.price = CreateTextControl(name, "ItemName", &pricePosition, nullptr,
                                            CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT,
-                                           CBB_FONT_SCALE, 0, 0, 0, 1);
+                                           CBB_FONT_SCALE, 0, FONT_ALIGN_START, 0, 1);
         controls.price->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
         sprintf(name, "CommodityByBuySellPrice%d", line);
         Vector const buySellPosition = {CBB_BUY_SELL_X, y, 0.0f};
         controls.buySell = CreateTextControl(name, "ItemName", &buySellPosition, nullptr,
                                              CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT,
-                                             CBB_FONT_SCALE, 0, 0, 0, 1);
+                                             CBB_FONT_SCALE, 0, FONT_ALIGN_START, 0, 1);
         controls.buySell->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
         sprintf(name, "CommodityByBaseBase%d", line);
         Vector const basePosition = {CBB_BASE_X, y, 0.0f};
         controls.base = CreateTextControl(name, "ItemName", &basePosition, nullptr,
                                           CBB_BASE_WIDTH, CBB_TEXT_HEIGHT,
-                                          CBB_FONT_SCALE, 0, 0, 0, 1);
+                                          CBB_FONT_SCALE, 0, FONT_ALIGN_START, 0, 1);
         controls.base->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
 
         sprintf(name, "CommodityByBaseSystem%d", line);
         Vector const systemPosition = {CBB_SYSTEM_X, y, 0.0f};
         controls.system = CreateTextControl(name, "ItemName", &systemPosition, nullptr,
                                             CBB_SYSTEM_WIDTH, CBB_TEXT_HEIGHT,
-                                            CBB_FONT_SCALE, 0, 0, 0, 1);
+                                            CBB_FONT_SCALE, 0, FONT_ALIGN_START, 0, 1);
         controls.system->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
     }
 

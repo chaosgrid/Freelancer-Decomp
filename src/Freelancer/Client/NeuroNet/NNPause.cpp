@@ -91,7 +91,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     Vector const titlePosition = {-0.000000014901161f, 0.22000001f, -1.0f};
     m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr,
                               0.35f, 0.03f,
-                              2.7f, 0, 1, 0, 0);
+                              2.7f, 0, FONT_ALIGN_CENTER, 0, 0);
 
     // The button actions; the first is always 1 (resume). FUN_004568a0 (CanSkipAll) is asked
     // before the docked byte is tested (0x004a6ce2).
@@ -163,7 +163,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         Vector const textPosition = {0.000000010244548f, textY, -1.0f};
         m_ButtonText[index] = CreateTextControl(name, "ButtonText", &textPosition, nullptr,
                                               0.27f, 0.03f,
-                                              1.5f, 0, 1, 0, 0);
+                                              1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
     }
 
     for (int index = count; index < 5; ++index)

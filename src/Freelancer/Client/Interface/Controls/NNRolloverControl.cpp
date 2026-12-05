@@ -457,8 +457,8 @@ void CNNRolloverControl::Draw()
     origin.m_Y = screenY;
     origin.m_Scale = extentW;
     origin.m_Height = extentH;
-    origin.m_HAlign = 0;
-    origin.m_VAlign = 0;
+    origin.m_HAlign = FONT_ALIGN_START;
+    origin.m_VAlign = FONT_ALIGN_START;
     origin.DrawChildren(&m_Text, 0.0f, 0.0f);
 
     Win3DEnable(WIN3D_DEPTH_TEST); // FUN_00421dd0(0xb71)

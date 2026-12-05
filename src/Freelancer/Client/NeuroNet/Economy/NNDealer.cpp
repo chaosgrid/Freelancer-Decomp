@@ -146,7 +146,7 @@ void CNNDealer::CreateControls()
     {
         Vector const titlePosition = {1.0550001f, -0.039f, 0.0f}; // one ulp above 1.055f
         CreateTextControl("PlayerTitle", "PageHeader", &titlePosition, nullptr, 0.394f, 0.03f,
-                          1.65f, IDS_DEALER, 1, 0, 0); // FUN_005a0e30
+                          1.65f, IDS_DEALER, FONT_ALIGN_CENTER, 0, 0); // FUN_005a0e30
     }
 
     // The price column's x.
@@ -199,7 +199,7 @@ void CNNDealer::CreateControls()
                 1.092f,
                 (float)((double)rowY - (double)0.118f),                 
                 0.0f};
-            CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, 0, 0, 0,
+            CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, 0, FONT_ALIGN_START, 0,
                               0); // FUN_005a0e30
         }
 
@@ -210,7 +210,7 @@ void CNNDealer::CreateControls()
             (float)((double)rowY - (double)0.148f); // DAT_005d14b0
         {
             Vector const quantityPosition = {1.01f, quantityY, 0.0f};
-            CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0, 0,
+            CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0, FONT_ALIGN_START,
                               IDS_TIP_QUANTITY, 0); // FUN_005a0e30
         }
 
@@ -220,7 +220,7 @@ void CNNDealer::CreateControls()
                 priceX,
                 (float)((double)rowY - (double)0.152f),                 
                 0.0f};
-            CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE, 2,
+            CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE, FONT_ALIGN_END,
                               IDS_UNIT_SELL_PRICE, 0); // FUN_005a0e30
         }
 
@@ -271,7 +271,7 @@ void CNNDealer::CreateControls()
     {
         Vector const welcomePosition = {0.645f, -0.05f, 0.0f};
         m_WelcomeText = CreateTextControl("WelcomeText", "SubHeader", &welcomePosition, nullptr,
-                                        0.37f, 0.06f, 1.8f, 0, 1, 0, 0);
+                                        0.37f, 0.06f, 1.8f, 0, FONT_ALIGN_CENTER, 0, 0);
         NNDealerMakeMultiLine(m_WelcomeText);
     }
 
@@ -323,7 +323,7 @@ void CNNDealer::CreateControls()
     {
         Vector const helpPosition = {0.657f, helpY, 0.0f};
         m_WelcomeHelp = CreateTextControl("WelcomeHelp", "Normal", &helpPosition, nullptr, 0.35f,
-                                        0.06f, 1.4f, helpIDs, 0, 0, 0);
+                                        0.06f, 1.4f, helpIDs, FONT_ALIGN_START, 0, 0);
         NNDealerMakeMultiLine(m_WelcomeHelp);
     }
 
@@ -359,7 +359,7 @@ void CNNDealer::CreateControls()
     {
         Vector const buyTextPosition = {0.683f, -0.081f, 0.0f};
         m_BuyText = CreateTextControl("BuyText", "ButtonText", &buyTextPosition, nullptr, 0.164f,
-                                    0.06f, 2.0f, IDS_BUY, 1, 0, 0);
+                                    0.06f, 2.0f, IDS_BUY, FONT_ALIGN_CENTER, 0, 0);
     }
 
     {
@@ -372,7 +372,7 @@ void CNNDealer::CreateControls()
     {
         Vector const sellTextPosition = {0.601f, -0.081f, 0.0f};
         m_SellText = CreateTextControl("SellText", "ButtonText", &sellTextPosition, nullptr, 0.164f,
-                                     0.06f, 2.0f, IDS_SELL, 1, 0, 0);
+                                     0.06f, 2.0f, IDS_SELL, FONT_ALIGN_CENTER, 0, 0);
     }
 
     {
@@ -416,13 +416,13 @@ void CNNDealer::CreateControls()
     {
         Vector const namePosition = {0.691f, -0.15799999f, 0.0f}; // one ulp above -0.158f
         m_TransferItemName = CreateTextControl("TransferItemName", "ItemName", &namePosition, nullptr,
-                                             0.27f, 0.04f, 1.5f, 0, 0, 0, 0);
+                                             0.27f, 0.04f, 1.5f, 0, FONT_ALIGN_START, 0, 0);
     }
     {
         Vector const quantityPosition = {0.60899997f, -0.188f, 0.0f}; // one ulp below 0.609f
         m_TransferItemQuantity = CreateTextControl("TransferItemQuantity", "ItemName",
                                                  &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0,
-                                                 0, IDS_TIP_QUANTITY, 0); // +0x9d0
+                                                 FONT_ALIGN_START, IDS_TIP_QUANTITY, 0); // +0x9d0
     }
     {
         // A horizontal cargo bar with the empty mesh path DAT_005c865c and the
@@ -439,7 +439,7 @@ void CNNDealer::CreateControls()
         // x = the price column + 0.728 (the float at 0x005d1b40).
         Vector const pricePosition = {priceColumn + 0.72800004f, -0.192f, 0.0f};
         m_TransferItemPrice = CreateTextControl("TransferItemPrice", "ItemName", &pricePosition,
-                                              nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE, 2, IDS_UNIT_SELL_PRICE, 0);
+                                              nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE, FONT_ALIGN_END, IDS_UNIT_SELL_PRICE, 0);
     }
     {
         Vector const dealPosition = {0.8f, -0.188f, 0.001f};
@@ -469,7 +469,7 @@ void CNNDealer::CreateControls()
     {
         Vector const promptPosition = {0.648f, promptY, 0.0f};
         m_QuantityPrompt = CreateTextControl("QuantityPrompt", "Normal", &promptPosition, nullptr,
-                                           0.384f, 0.06f, 1.8f, IDS_SELECT_QUANTITY, 1, 0, 0);
+                                           0.384f, 0.06f, 1.8f, IDS_SELECT_QUANTITY, FONT_ALIGN_CENTER, 0, 0);
     }
 
     // "m_QuantitySlider" -> +0x9b8 (no null test before the two stores).
@@ -485,23 +485,23 @@ void CNNDealer::CreateControls()
     {
         Vector const textPosition = {0.706f, textY, 0.0f};
         m_QuantityText = CreateTextControl("QuantityText", "Normal", &textPosition, nullptr, 0.384f,
-                                         0.06f, 1.6f, IDS_QUANTITY, 0, 0, 0);
+                                         0.06f, 1.6f, IDS_QUANTITY, FONT_ALIGN_START, 0, 0);
         Vector const pricePosition = {0.706f, priceY, 0.0f};
         m_QuantityPrice = CreateTextControl("QuantityPrice", "Normal", &pricePosition, nullptr,
-                                          0.384f, 0.06f, 1.6f, IDS_PRICE, 0, 0, 0);
+                                          0.384f, 0.06f, 1.6f, IDS_PRICE, FONT_ALIGN_START, 0, 0);
         Vector const totalPosition = {0.706f, totalY, 0.0f};
         m_QuantityTotal = CreateTextControl("QuantityTotal", "Normal", &totalPosition, nullptr,
-                                          0.384f, 0.06f, 1.6f, IDS_TOTAL, 0, 0, 0);
+                                          0.384f, 0.06f, 1.6f, IDS_TOTAL, FONT_ALIGN_START, 0, 0);
     }
 
     // "m_TransferPriceText" (+0x380) and "m_QuantityTotalText" (+0x9c8).
     {
         Vector const pricePosition = {0.864f, priceY, 0.0f};
         m_TransferPriceText = CreateTextControl("TransferPriceText", "Normal", &pricePosition,
-                                              nullptr, 0.384f, 0.06f, 1.6f, 0, 0, 0, 0);
+                                              nullptr, 0.384f, 0.06f, 1.6f, 0, FONT_ALIGN_START, 0, 0);
         Vector const totalPosition = {0.864f, totalY, 0.0f};
         m_QuantityTotalText = CreateTextControl("QuantityTotalText", "Normal", &totalPosition,
-                                              nullptr, 0.384f, 0.06f, 1.6f, 0, 0, 0, 0);
+                                              nullptr, 0.384f, 0.06f, 1.6f, 0, FONT_ALIGN_START, 0, 0);
     }
 
     // "m_ErrorHelp" -> +0x9d4, multi-line, then property 0x33 with the colour
@@ -510,7 +510,7 @@ void CNNDealer::CreateControls()
     {
         Vector const errorPosition = {0.645f, -0.072f, 0.0f};
         m_ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &errorPosition, nullptr, 0.352f,
-                                      0.06f, 1.4f, 0, 0, 0, 0);
+                                      0.06f, 1.4f, 0, FONT_ALIGN_START, 0, 0);
         NNDealerMakeMultiLine(m_ErrorHelp);
         m_ErrorHelp->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(white), 1);
     }
@@ -518,7 +518,7 @@ void CNNDealer::CreateControls()
     {
         Vector const plusMinusPosition = {0.677f, totalY, 0.0f};
         m_PlusMinus = CreateTextControl("PlusMinus", "Normal", &plusMinusPosition, nullptr, 0.05f,
-                                      0.06f, 1.8f, IDS_PLUS_SIGN, 0, 0, 0);
+                                      0.06f, 1.8f, IDS_PLUS_SIGN, FONT_ALIGN_START, 0, 0);
     }
 
     // "m_QuantityEdit" (FUN_005a0e90) -> +0x9cc, then properties 0x43 (1, 8)
@@ -526,7 +526,7 @@ void CNNDealer::CreateControls()
     {
         Vector const editPosition = {0.864f, textY, 0.0f};
         m_QuantityEdit = CreateEditControl("QuantityEdit", "Normal", &editPosition, nullptr, 0.384f,
-                                         0.06f, 1.6f, 0, 0, 0);
+                                         0.06f, 1.6f, 0, FONT_ALIGN_START, 0);
         m_QuantityEdit->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
         m_QuantityEdit->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
     }
@@ -548,7 +548,7 @@ void CNNDealer::CreateControls()
                                                  0); // FUN_005a0d00
         Vector const textPosition = {0.643f, -0.4816f, 0.0f};
         m_ContinueText = CreateTextControl("ContinueText", "ButtonText", &textPosition, nullptr,
-                                         0.265f, 0.06f, 1.8f, IDS_DEALER_CONTINUE, 1, 0, 0);
+                                         0.265f, 0.06f, 1.8f, IDS_DEALER_CONTINUE, FONT_ALIGN_CENTER, 0, 0);
     }
 
     // The rest only when the player owns a ship.
@@ -568,7 +568,7 @@ void CNNDealer::CreateControls()
     {
         Vector const pricePosition = {1.051f, -0.072f, 0.0f};
         m_ShipDealerShipPrice = CreateTextControl("ShipDealerShipPrice", "SubHeader", &pricePosition,
-                                                nullptr, 0.403f, 0.03f, 1.4f, IDS_SHIP_PRICE, 1, 0, 0);
+                                                nullptr, 0.403f, 0.03f, 1.4f, IDS_SHIP_PRICE, FONT_ALIGN_CENTER, 0, 0);
     }
 
     // "m_ShipBuyProblem" -> +0x9e8, multi-line, property 0x33 with the same
@@ -576,7 +576,7 @@ void CNNDealer::CreateControls()
     {
         Vector const problemPosition = {0.474f, -0.431f, 0.0f};
         m_ShipBuyProblem = CreateTextControl("ShipBuyProblem", "SubHeader", &problemPosition, nullptr,
-                                           0.36f, 0.06f, 1.6f, 0, 0, 0, 1);
+                                           0.36f, 0.06f, 1.6f, 0, FONT_ALIGN_START, 0, 1);
         NNDealerMakeMultiLine(m_ShipBuyProblem);
         m_ShipBuyProblem->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(white), 1);
     }

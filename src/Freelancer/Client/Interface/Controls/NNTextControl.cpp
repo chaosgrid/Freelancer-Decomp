@@ -81,7 +81,7 @@ CNNTextControl::CNNTextControl()
     m_Width = 0.0f;
     m_Height = 0.0f;
     m_Highlighted = 0;
-    m_Justification = 0;
+    m_Justification = FONT_ALIGN_START;
     // DAT_00679bb0 at full alpha.
     m_TextColour = (g_NNPaletteCyan & 0x00ffffffUL) | 0xff000000UL;
     m_Field338 = -1;
@@ -747,8 +747,8 @@ void CNNTextControl::Draw()
     FontStringDrawOrigin origin;
     origin.m_X = 0.0f;
     origin.m_Y = 0.0f;
-    origin.m_HAlign = 0;
-    origin.m_VAlign = 0;
+    origin.m_HAlign = FONT_ALIGN_START;
+    origin.m_VAlign = FONT_ALIGN_START;
     float screenWidth = 0.0f;
     float screenHeight = 0.0f;
     TextWinProjectExtent(m_Width, m_Height, world.z, &screenWidth, &screenHeight);
@@ -775,7 +775,7 @@ void CNNTextControl::Draw()
             m_CachedSurfaceWidth = g_RenderSurfaceWidth;
         }
         // Left-aligned at the cached point.
-        origin.m_HAlign = 0;
+        origin.m_HAlign = FONT_ALIGN_START;
         origin.m_X = m_CachedX;
         origin.m_Y = m_CachedY;
     }

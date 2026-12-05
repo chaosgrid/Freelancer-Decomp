@@ -157,7 +157,7 @@ namespace
 #pragma warning(suppress: 4996)
         if (GetVersionExA(&version) != 0)
         {
-            if (version.dwPlatformId == 2)
+            if (version.dwPlatformId == VER_PLATFORM_WIN32_NT)
             {
                 g_PlatformNt = 1;
             }

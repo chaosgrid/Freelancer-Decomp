@@ -226,7 +226,7 @@ namespace
             DALib::g_MaterialLib->ResolveTexturesGroup(0, 0.0f);
         }
         if (DALib::g_TextureLib != nullptr)
-            DALib::g_TextureLib->SetGenericSlot(4, highDetail != 0 ? 0u : 0x80u);
+            DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, highDetail != 0 ? 0u : 0x80u);
         g_Slots[PERF_SLOT_HIGH_DETAIL_TEXTURES] = highDetail != 0 ? 1.f : 0.f;
         pipe = DALib::g_Pipeline;
         if (pipe != nullptr)

@@ -212,7 +212,7 @@ struct PayloadServerSetDirective {
     float followDistance;               // +0x2c  follow op+0x10 (m_FollowDistance)
     Vector followOffset;              // +0x30  follow op+0x14..0x1c
     float followEngageRange;        // +0x3c  follow op+0x20 (m_EngageRange)
-    int gotoMode;                 // +0x40  ctor seed 3; goto op+0x0c
+    int gotoMode;                 // +0x40  GotoKind, ctor seed GOTO_KIND_NONE; goto op+0x0c
     Vector gotoDestination;              // +0x44  goto op+0x10 (Destination)
     int gotoTargetID;                 // +0x50  goto op+0x1c
     RPCDirectiveBlock splineP1;  // +0x54  goto op+0x20..0x28

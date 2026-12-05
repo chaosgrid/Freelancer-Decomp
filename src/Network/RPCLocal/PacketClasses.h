@@ -11,6 +11,7 @@
 #include "Containers.h"
 #include "Payloads.h"
 #include "Common/CmnMisc.h"        // SUBOBJ_ID_NONE, the default of three word fields
+#include "Common/PubTypes.h"       // GOTO_KIND_NONE, the default of SETDIRECTIVE's goto kind
 
 #include <cfloat>        // FLT_MAX, FIREWEAPON's target-position seed
 #include <cstddef>       // offsetof
@@ -1197,7 +1198,7 @@ public:
         m_Wire.followDistance = 0.0f;             // +0x4c
         m_Wire.followOffset = {0.0f, 0.0f, 0.0f}; // +0x50
         m_Wire.followEngageRange = 0.0f;          // +0x5c
-        m_Wire.gotoMode = 3;                      // +0x60
+        m_Wire.gotoMode = GOTO_KIND_NONE;         // +0x60
         m_Wire.gotoDestination = {0.0f, 0.0f, 0.0f}; // +0x64
         m_Wire.gotoTargetID = 0;                  // +0x70
         m_Wire.splineP1.xBits = 0;           // +0x74

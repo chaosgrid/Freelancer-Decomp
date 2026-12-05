@@ -81,7 +81,7 @@ namespace
         HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override
         {
             const GunTransportEvent* const event = reinterpret_cast<const GunTransportEvent*>(item->body);
-            if (item->kind == 0 && event->kind == GUN_TRANSPORT_SINK_RELEASED)
+            if (item->kind == GUN_QUEUE_ITEM_TRANSPORT_EVENT && event->kind == GUN_TRANSPORT_SINK_RELEASED)
                 delete event->sink;
             return S_OK;
         }
@@ -406,11 +406,11 @@ HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage* item)
 {
     switch (item->kind)
     {
-    case 0:
+    case GUN_QUEUE_ITEM_TRANSPORT_EVENT:
         return OnTransportEvent(reinterpret_cast<const GunTransportEvent*>(item->body));
-    case 1:
+    case GUN_QUEUE_ITEM_MESSAGE:
         return OnMessage(item);
-    case 2:
+    case GUN_QUEUE_ITEM_HOST_DATA_FLUSH:
         return OnHostDataFlush();
     default:
         return S_OK;
@@ -540,7 +540,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
             delete eventSink;
             m_Sink = nullptr;
         }
-        const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, 1, 0, 0, failed);
+        const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, failed);
         m_EventQueue->Post(&item);
         m_LastError = event->result;
         m_Status = IGunConnection::STATUS_FAILED;
@@ -555,7 +555,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
             delete eventSink;
             m_Sink = nullptr;
         }
-        const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, 1, 0, 0, disconnected);
+        const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, disconnected);
         m_EventQueue->Post(&item);
         m_Status = IGunConnection::STATUS_DISCONNECTED;
         break;
@@ -680,7 +680,7 @@ HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg* message)
     }
     CGunConnectEvMsg* const connected = new (std::nothrow) CGunConnectEvMsg;
     connected->Init(0, time);
-    const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, 1, 0, 0, connected);
+    const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, connected);
     result = m_EventQueue->Post(&item);
     if (result < 0)
     {

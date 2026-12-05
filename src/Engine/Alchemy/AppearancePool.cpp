@@ -262,7 +262,7 @@ namespace AlchemyImpl
             *axis = {0.0f, 0.0f, 0.0f};
         }
         else if (pool->m_Stride >= 0x34)
-            AssignComPtr(&reinterpret_cast<PooledBeamParticle*>(item)->Field_0x30, nullptr);
+            AssignComPtr(&reinterpret_cast<PooledBeamParticle*>(item)->component, nullptr);
         return particle;
     }
 
@@ -398,7 +398,7 @@ namespace AlchemyImpl
         else if (pool->m_Stride != STRIDE_PERP && pool->m_Stride >= 0x34 &&
                  pool != &g_PoolParticle)
         {
-            ReleaseComPtr(&reinterpret_cast<PooledBeamParticle*>(bytes)->Field_0x30);
+            ReleaseComPtr(&reinterpret_cast<PooledBeamParticle*>(bytes)->component);
         }
         if (pool == &g_PoolParticle)
         {

@@ -612,9 +612,9 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
         }
         if (localParser != nullptr)
             localParser->Release();
-        m_Owner->SetGenericSlot(0, value); // EBP was reset to zero at 06ec0936.
+        m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_LOAD, value); // EBP was reset to zero at 06ec0936.
         ReadProfileInteger(manager, parser, "TextureLibrary", "TEXTURE_LOD_LOAD_MIN", 0, &value);
-        m_Owner->SetGenericSlot(4, value);
+        m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, value);
     }
     if (parser != nullptr)
         parser->Release();
@@ -931,7 +931,7 @@ unsigned long CTextureLibrary::SelectTextureMipLevels(unsigned long* width, unsi
 {
     // FUN_06ec1110, unused argument omitted from this internal native helper.
     unsigned long count = 0;
-    const unsigned long limit = m_GenericSlots[4];
+    const unsigned long limit = m_GenericSlots[TEXTURE_SLOT_LOD_SIZE_LIMIT];
     if (limit == 0)
         return count;
 
@@ -952,13 +952,13 @@ Genresult CTextureLibrary::SelectTextureDimensions(unsigned long width, unsigned
     *outHeight = height;
     if (width == 0 || height == 0)
         return GR_GENERIC;
-    if (m_GenericSlots[3] == 1 || m_GenericSlots[3] == 2)
+    if (m_GenericSlots[TEXTURE_SLOT_POWER_OF_TWO] == 1 || m_GenericSlots[TEXTURE_SLOT_POWER_OF_TWO] == 2)
     {
         *outWidth = RoundTexturePowerOfTwo(*outWidth);
         *outHeight = RoundTexturePowerOfTwo(*outHeight);
     }
-    bool square = m_GenericSlots[2] == 2;
-    if (m_GenericSlots[2] == 1)
+    bool square = m_GenericSlots[TEXTURE_SLOT_SQUARE] == 2;
+    if (m_GenericSlots[TEXTURE_SLOT_SQUARE] == 1)
     {
         RefreshDeviceAbilities();
         square = *outWidth != *outHeight && m_SquareTexturesOnly != 0;
@@ -1017,7 +1017,7 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
     unsigned long height = info.Height;
     unsigned long skip = 0;
     unsigned long levels = 1;
-    if (m_GenericSlots[0] != 0)
+    if (m_GenericSlots[TEXTURE_SLOT_LOD_LOAD] != 0)
     {
         skip = SelectTextureMipLevels(&width, &height);
         levels = info.MipLevels - skip;
@@ -1189,7 +1189,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
         unsigned long width = (short)ReadU16(header, 12);
         unsigned long height = (short)ReadU16(header, 14);
         levels = 1;
-        if (m_GenericSlots[0] != 0)
+        if (m_GenericSlots[TEXTURE_SLOT_LOD_LOAD] != 0)
         {
             skip = SelectTextureMipLevels(&width, &height);
             levels = count - skip;

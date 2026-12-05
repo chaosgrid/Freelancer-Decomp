@@ -189,7 +189,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
     Vector const rangePos = {0.003f, 0.0f, 0.0f};
     m_ReticleRangeText = CreateTextControl("ReticleRangeText", "HudSmall", &rangePos, nullptr,
                                          0.171f /* DAT_005d8f0c */, 0.03f,
-                                         1.0f, IDS_TARGET_RANGE, 1, 0, 0);
+                                         1.0f, IDS_TARGET_RANGE, FONT_ALIGN_CENTER, 0, 0);
     m_ReticleRangeText->Hide();
     unsigned char const white[4] = {0xff, 0xff, 0xff, 0xff};
     m_ReticleRangeText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(white), 1);

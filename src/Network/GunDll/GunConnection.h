@@ -160,8 +160,8 @@ public:
     long __stdcall FreeRow(Gun2::GUNServerRow* row) override;
     long __stdcall CopyRow(const Gun2::GUNServerRow* row, Gun2::GUNServerRow** copy) override;
 
-    // 0x10006e90, the internal sink: an item of the event queue by its kind: 0 a transport event
-    // (OnTransportEvent with the event), 1 a message (OnMessage), 2 the HostData flush
+    // 0x10006e90, the internal sink: an item of the event queue by its kind: a transport event
+    // (OnTransportEvent with the event), a message (OnMessage), the HostData flush
     // (OnHostDataFlush); any other kind S_OK. The result goes back to the queue's Pop.
     HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override;
 
@@ -192,7 +192,7 @@ public:
     // 0x10001b10: Text as UTF-8 with its NUL, encrypted with the session key, in a new blob.
     // 0xC1120405 without a session key.
     HRESULT __stdcall EncryptString(GunBlob** blob, const wchar_t* text);
-    // 0x10005a40: marks the host data changed and posts one flush item (kind 2) unless one is
+    // 0x10005a40: marks the host data changed and posts one flush item unless one is
     // pending. Returns S_OK.
     HRESULT __stdcall ScheduleHostDataFlush();
 

@@ -146,7 +146,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.0f, -0.216f, 0.0f};
         m_RepairText = CreateTextControl("RepairText", "ButtonText", &position, nullptr, 0.265f, 0.06f,
-                                       1.5f, IDS_REPAIR, 1, 0, 0);
+                                       1.5f, IDS_REPAIR, FONT_ALIGN_CENTER, 0, 0);
         m_RepairText->Hide();
     }
     {
@@ -207,13 +207,13 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
         {
             Vector const position = {-0.01f, rowY, 0.0f};
             m_ItemNames[index] = CreateTextControl(name, "ItemName", &position, nullptr, 0.27f, 0.03f,
-                                                 1.2f, IDS_NEURAL_NET, 0, 0, 0);
+                                                 1.2f, IDS_NEURAL_NET, FONT_ALIGN_START, 0, 0);
         }
         sprintf(name, "RepairItemPrice%d", index);
         {
             Vector const position = {0.136f, rowY, 0.0f};
             m_ItemPrices[index] = CreateTextControl(name, "ItemName", &position, nullptr, 0.105f, 0.03f,
-                                                  1.2f, IDS_CHANGE_VIEW, 2, 0, 0);
+                                                  1.2f, IDS_CHANGE_VIEW, FONT_ALIGN_END, 0, 0);
         }
         sprintf(name, "RepairItemDamage%d", index);
         {
@@ -233,7 +233,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.01f, 0.233f, 0.0f};
         CreateTextControl("RepairList", "PageHeader", &position, nullptr, 0.483f, 0.03f, 1.7f, IDS_DAMAGED_ITEMS,
-                          1, 0, 0);
+                          FONT_ALIGN_CENTER, 0, 0);
     }
     {
         Vector const position = {-0.215f, -0.13f, 0.0f};
@@ -245,22 +245,22 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.005f, 0.192f, 0.0f};
         m_PlayerCash = CreateTextControl("RepairPlayerCash", "Normal", &position, nullptr, 0.488f, 0.03f,
-                                       1.4f, 0, 1, 0, 0);
+                                       1.4f, 0, FONT_ALIGN_CENTER, 0, 0);
     }
     {
         Vector const position = {-0.067f, -0.13f, 0.0f};
         CreateTextControl("RepairTotalCostText", "Normal", &position, nullptr, 0.15f, 0.03f, 1.2f,
-                          IDS_TOTAL_COST, 0, 0, 0);
+                          IDS_TOTAL_COST, FONT_ALIGN_START, 0, 0);
     }
     {
         Vector const position = {0.12f, -0.13f, 0.0f};
         m_TotalCost = CreateTextControl("RepairTotalCost", "Normal", &position, nullptr, 0.15f, 0.03f,
-                                      1.2f, 0, 2, 0, 0);
+                                      1.2f, 0, FONT_ALIGN_END, 0, 0);
     }
     {
         Vector const position = {0.005f, -0.195f, 0.0f};
         m_NotEnoughCash = CreateTextControl("RepairNotEnoughCash", "Normal", &position, nullptr, 0.488f,
-                                          0.03f, 1.2f, IDS_ERR_NO_CREDITS_TO_REPAIR, 1, 0, 0);
+                                          0.03f, 1.2f, IDS_ERR_NO_CREDITS_TO_REPAIR, FONT_ALIGN_CENTER, 0, 0);
         m_NotEnoughCash->Hide();
     }
 

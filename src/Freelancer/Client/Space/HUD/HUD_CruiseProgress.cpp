@@ -49,7 +49,7 @@ bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
     // FUN_004d5db0 (this = the WinControl face).
     Vector const textPos = {-0.243f, -0.263f, 0.0f}; // 0xbe78d4fe, 0xbe86a7f0, 0
     m_CruiseProgressText = CreateTextControl("CruiseProgressText", "SubHeader", &textPos, nullptr,
-                                           0.485f, 0.04f, 0.9f, 0, 1, 0, 1);
+                                           0.485f, 0.04f, 0.9f, 0, FONT_ALIGN_CENTER, 0, 1);
 
     // The label's Font::String goes multi-line (and its layout is dropped) unless it already
     // is. The factory's result is not tested, as in retail.

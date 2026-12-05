@@ -1294,7 +1294,7 @@ Genresult __thiscall CColorizeMaterial::StoreParameterValue(unsigned long index,
         case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
-        case 10:
+        case MATERIAL_PARAM_UNKNOWN_10:
             destWords[0] = srcWords[1];
             break;
         case MATERIAL_PARAM_STRING:
@@ -2226,7 +2226,7 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index, voi
         case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
-        case 10:
+        case MATERIAL_PARAM_UNKNOWN_10:
             destWords[0] = srcWords[1];
             break;
         case MATERIAL_PARAM_STRING:

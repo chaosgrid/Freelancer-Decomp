@@ -239,7 +239,7 @@ CThornEvent::CThornEvent(int descriptorStorageType)
                                   ? m_SetCameraDesc.paramCurvePeriod : descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM
                                       ? m_FloorDesc.common.paramCurvePeriod : descriptorStorageType == THORN_TYPE_PATH_ANIM
                                           ? m_PathDesc.common.paramCurvePeriod : m_UserEventDesc.common.paramCurvePeriod), m_SpatialMask(0),
-      m_AxisRotAngle(0.0f), m_AxisRotAxis(1), m_AxisRotApplied(0.0f), m_SpatialWrapLast(0.0f),
+      m_AxisRotAngle(0.0f), m_AxisRotAxis(THORN_AXIS_Y), m_AxisRotApplied(0.0f), m_SpatialWrapLast(0.0f),
       m_HasTargetPos(false),
       m_HasTargetOrient(false), m_Captured(false), m_UserEventString(nullptr), m_CamMask(m_CameraDesc.mask), m_CamTarget(m_CameraDesc.target), m_LightMask(m_LightDesc.mask), m_LightTarget(m_LightDesc.target),
       m_StartPercent(m_PathDesc.startPercent), m_StopPercent(m_PathDesc.stopPercent),
@@ -269,8 +269,8 @@ CThornEvent::CThornEvent(int descriptorStorageType)
     m_StartPercent = 0.0f;
     m_StopPercent = 1.0f;
     m_PercentDelta = 1.0f;
-    m_LookAtUpAxis = 1;
-    m_LookAtFrontAxis = 5;
+    m_LookAtUpAxis = THORN_AXIS_Y;
+    m_LookAtFrontAxis = THORN_AXIS_NEG_Z;
     std::memset(&m_TargetPos, 0, sizeof(m_TargetPos));
     MatrixSetIdentity(m_TargetOrient);
     std::memset(&m_CapturePos, 0, sizeof(m_CapturePos));
@@ -711,8 +711,8 @@ void CThornEvent::ApplyAttachDesc(const void* descIn)
     {
         std::memset(&m_PathOffset, 0, sizeof(m_PathOffset));
         m_TargetType = 0;
-        m_LookAtUpAxis = 1;
-        m_LookAtFrontAxis = 5;
+        m_LookAtUpAxis = THORN_AXIS_Y;
+        m_LookAtFrontAxis = THORN_AXIS_NEG_Z;
     }
     FinalizeDesc();
 }
@@ -739,8 +739,8 @@ void CThornEvent::ApplyPathAnimDesc(const void* descIn)
         m_StopPercent = 1.0f;
         m_PercentDelta = 1.0f;
         m_PathOffset = {0.0f, 0.0f, 0.0f};
-        m_LookAtUpAxis = 1;
-        m_LookAtFrontAxis = 5;
+        m_LookAtUpAxis = THORN_AXIS_Y;
+        m_LookAtFrontAxis = THORN_AXIS_NEG_Z;
     }
     FinalizeDesc();
 }
@@ -833,7 +833,7 @@ void CThornEvent::ApplySpatialPropAnimDesc(const void* descIn)
     // The Lua loader (FUN_06f25340 case 7) writes the same slots.
     m_AxisRotAngle = 0.0f;
     m_AxisRotApplied = 0.0f;
-    m_AxisRotAxis = 1;
+    m_AxisRotAxis = THORN_AXIS_Y;
     ApplyCommonDesc(descIn);
     m_Desc.type = THORN_TYPE_SPATIAL_PROP_ANIM;
     m_SpatialMask = 0;
@@ -1120,8 +1120,8 @@ namespace
         else
         {
             event->m_CountToRoot = 0;
-            event->m_LookAtUpAxis = 1;
-            event->m_LookAtFrontAxis = 5;
+            event->m_LookAtUpAxis = THORN_AXIS_Y;
+            event->m_LookAtFrontAxis = THORN_AXIS_NEG_Z;
             event->m_Damping = 1.0f;
             event->m_PointAtFlag = 0;
             event->m_MoveTo = 0;

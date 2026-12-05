@@ -316,9 +316,9 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     ITextureLibrary2* const library = DALib::g_TextureLib;
 
     // Generic slot 4 is saved, cleared for the load and restored at the end.
-    unsigned long savedSlot4 = 0;
-    library->GetGenericSlot(4, &savedSlot4);
-    library->SetGenericSlot(4, 0);
+    unsigned long savedSizeLimit = 0;
+    library->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedSizeLimit);
+    library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, 0);
 
     char fullPath[0x104];
     if (baseDir != nullptr)
@@ -360,7 +360,7 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     for (std::vector<int>::iterator it = loadedGroups.begin(); it != loadedGroups.end(); ++it)
         library->GarbageCollect(*it);
     loadedGroups.clear();
-    library->SetGenericSlot(4, savedSlot4);
+    library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedSizeLimit);
     return (int)Count();
 }
 

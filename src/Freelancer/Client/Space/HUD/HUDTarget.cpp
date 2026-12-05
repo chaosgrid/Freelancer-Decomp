@@ -501,13 +501,13 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
 
     Vector const shipNamePos = {-0.488f, -0.2f, 0.0f};
     m_ShipName = CreateTextControl("TargetShipName", "HudSmall", &shipNamePos, nullptr, 0.205f,
-                                 0.03f, 1.0f, 0, 1, 0, 1);
+                                 0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 1);
     m_ShipName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
     m_ShipName->m_HomeOffset = shipNamePos;
 
     Vector const subNamePos = {-0.488f, -0.218f, 0.0f};
     m_SubtargetName = CreateTextControl("SubtargetName", "HudSmall", &subNamePos, nullptr, 0.205f,
-                                      0.03f, 1.0f, 0, 1, 0, 1);
+                                      0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 1);
     m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
     m_SubtargetName->m_HomeOffset = subNamePos;
 
@@ -584,7 +584,7 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
 
     Vector const rankPos = {-0.49f, -0.361f, 0.0f};
     m_RankText = CreateTextControl("TargetRankText", "HudSmall", &rankPos, nullptr, 0.228f, 0.03f,
-                                 0.9f, 0, 1, IDS_TIP_TOUGHNESS_RATING, 1);
+                                 0.9f, 0, FONT_ALIGN_CENTER, IDS_TIP_TOUGHNESS_RATING, 1);
 
     HideExpandedControls(true);
     m_PreviousButton->Hide();

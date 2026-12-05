@@ -75,7 +75,7 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
     Vector const titlePosition = {-0.418f, 0.253f, 0.0f};
     m_Title = CreateTextControl("OfferDialogTitle", "PageHeader", &titlePosition, nullptr,
                               0.839f, 0.06f,
-                              1.2f, IDS_NEURAL_NET_PROPERTIES, 1, 0, 1);
+                              1.2f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER, 0, 1);
 
     // 0.785 x 0.34 at {-0.4, 0.181, 0}.
     Vector const textOffset = {-0.4f, 0.181f, 0.0f};
@@ -104,14 +104,14 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
     Vector const acceptTextPosition = {-0.23f, -0.188f, 0.0f};
     m_AcceptText = CreateTextControl("OfferDialogAcceptText", "ButtonText", &acceptTextPosition,
                                    nullptr, 0.172f, 0.06f,
-                                   1.5f, IDS_ACCEPT, 1, 0, 1);
+                                   1.5f, IDS_ACCEPT, FONT_ALIGN_CENTER, 0, 1);
 
     // {0.041, -0.188, 0}, 0.177 x 0.06.
     Vector const declineTextPosition = {0.041f, -0.188f,
                                         0.0f};
     m_DeclineText = CreateTextControl("OfferDialogDeclineText", "ButtonText", &declineTextPosition,
                                     nullptr, 0.177f, 0.06f,
-                                    1.5f, IDS_DECLINE, 1, 0, 1);
+                                    1.5f, IDS_DECLINE, FONT_ALIGN_CENTER, 0, 1);
 
     Vector const close2Position = {0.0f, -0.21f, 0.0f};
     m_Close2Button = CreateWireButtonControl("OfferDialogClose2Button", g_OfferDialogSelectSound,
@@ -121,7 +121,7 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
     Vector const closeTextPosition = {-0.09f, -0.19f, 0.0f};
     m_CloseText = CreateTextControl("OfferDialogCloseText", "ButtonText", &closeTextPosition,
                                   nullptr, 0.179f, 0.06f,
-                                  1.5f, IDS_CLOSE, 1, 0, 1);
+                                  1.5f, IDS_CLOSE, FONT_ALIGN_CENTER, 0, 1);
 
     // {0, 0, -1.288}
     Vector const windowPosition = {0.0f, 0.0f, -1.288f};

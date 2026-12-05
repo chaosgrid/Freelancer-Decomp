@@ -98,8 +98,8 @@ void CFLIMEInputBox::DrawString(int x, int y, unsigned color, const wchar_t* tex
     origin.m_Y = (float)(double)sumY;
     origin.m_Scale = 0.0f;
     origin.m_Height = 0.0f;
-    origin.m_HAlign = 0;
-    origin.m_VAlign = 0;
+    origin.m_HAlign = FONT_ALIGN_START;
+    origin.m_VAlign = FONT_ALIGN_START;
     m_TextString->Paint(&origin, 0.0f, 0.0f);
 
     unsigned discard = 0;

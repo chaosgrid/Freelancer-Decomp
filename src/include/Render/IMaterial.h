@@ -68,10 +68,10 @@ struct IMaterial : IDAComponent
     virtual unsigned long DACOM_API InnerRelease() = 0;
 };
 // Tag of a typed material parameter cell: ShadingPropertyValue::Type and the matching cells of
-// every material's parameter descriptor table. Tag 10 is copied like the other single-dword
-// tags; no table declares it.
+// every material's parameter descriptor table.
 enum MaterialParamType
 {
+    MATERIAL_PARAM_NONE = 0,        // an empty cell; a schema whose first cell has it is not built yet
     MATERIAL_PARAM_INTEGER = 1,     // raw dword read from the property file as is
     MATERIAL_PARAM_FLOAT = 2,       // one float (range-checked against Minimum / Maximum)
     MATERIAL_PARAM_VECTOR3 = 3,     // three floats, 12 bytes in the property file
@@ -81,6 +81,7 @@ enum MaterialParamType
     MATERIAL_PARAM_TEXTURE_NAME = 7, // string like 5; one texture block per entry ("Dt_name")
     MATERIAL_PARAM_WRAP_MODE = 8,    // texture wrap mode, bits 4..7 of the "Dt_flags" word
     MATERIAL_PARAM_ADDRESS_MODE = 9, // texture U or V address mode, a 2-bit field of "Dt_flags"
+    MATERIAL_PARAM_UNKNOWN_10 = 10,  // copied like the other single-dword tags; no table declares it
 };
 
 // Flags dword of a material parameter descriptor (ShadingPropertyRecord::Flags).

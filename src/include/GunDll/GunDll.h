@@ -107,11 +107,12 @@ namespace Gun2
     // Retail size 0x14.
     struct GUNQueueMessage
     {
-        unsigned long Field_0x00;      // 4 in every item the library posts; bit 0 queues the
+        unsigned long flags;           // +0x00 4 in every item the library posts; bit 0 queues the
                                        // item at the front (0x1002f210); not read by readers
         unsigned long kind;            // +0x04 1 for a message (0 transport event, 2 host data
                                        // flush; those two never reach a reader)
-        unsigned long Field_0x08;      // 0 in every posted item; not read by readers
+        unsigned long messageID;       // +0x08 the DirectPlay message id of a transport item; 0 in
+                                       // every item a reader gets
         unsigned long size;            // +0x0c added to the queue's byte count (0x1002f210); 0
         GUNMessage* body;              // +0x10 the message, owned by the library
     };

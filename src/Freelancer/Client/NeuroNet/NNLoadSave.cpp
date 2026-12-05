@@ -122,7 +122,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     // {0.145, 0.25, -1.05}, 0.27 x 0.03 (FUN_005a0e30).
     Vector const titlePosition = {0.145f, 0.25f, zFar};
     m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr,
-                              0.27f, 0.03f, 1.0f, 0, 1, 0, 0);
+                              0.27f, 0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
     m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x586, 0);
 
     // The five buttons (FUN_005a0c90). Save and Load share {-0.33, 0.27, -1.05}; Delete, Main
@@ -156,22 +156,22 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     Vector const saveTextPosition = {buttonX, buttonY + 0.0018f, zFar};
     m_ButtonTexts[0] = CreateTextControl("LoadSave_SaveGameText", "ButtonText", &saveTextPosition,
                                        nullptr, 0.27f, 0.03f,
-                                       1.0f, 0, 1, 0, 0);
+                                       1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
     m_ButtonTexts[1] = CreateTextControl("LoadSave_LoadGameText", "ButtonText", &saveTextPosition,
                                        nullptr, 0.27f, 0.03f,
-                                       1.0f, 0, 1, 0, 0);
+                                       1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
     Vector const deleteTextPosition = {buttonX, buttonY - 0.0898f, zFar};
     m_ButtonTexts[2] = CreateTextControl("LoadSave_DeleteText", "ButtonText", &deleteTextPosition,
                                        nullptr, 0.27f, 0.03f,
-                                       1.0f, 0, 1, 0, 0);
+                                       1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
     Vector const mainMenuTextPosition = {buttonX, buttonY - 0.1814f, zFar};
     m_ButtonTexts[3] = CreateTextControl("LoadSave_MainMenuText", "ButtonText",
                                        &mainMenuTextPosition, nullptr, 0.27f,
-                                       0.03f, 1.0f, 0, 1, 0, 0);
+                                       0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
     Vector const resumeTextPosition = {buttonX, buttonY - 0.273f, zFar};
     m_ButtonTexts[4] = CreateTextControl("LoadSave_ResumeGameText", "ButtonText",
                                        &resumeTextPosition, nullptr, 0.27f,
-                                       0.03f, 1.0f, 0, 1, 0, 0);
+                                       0.03f, 1.0f, 0, FONT_ALIGN_CENTER, 0, 0);
 
     for (int index = 0; index < 5; ++index)
         m_ButtonTexts[index]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)(0x587 + index), 0);
@@ -206,28 +206,28 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         // Spelled out per text so every subtraction is retail's single float FSUB.
         Vector const locationTitlePosition = {infoX, infoY, zFar};
         m_InfoTitles[0] = CreateTextControl(infoTitleNames[0], "Normal", &locationTitlePosition,
-                                          nullptr, infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
+                                          nullptr, infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
         Vector const locationDataPosition = {infoX, infoY - 0.02f, zFar};
         m_InfoValues[0] = CreateTextControl(infoDataNames[0], "Normal", &locationDataPosition,
-                                          nullptr, infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
+                                          nullptr, infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
         Vector const creditsTitlePosition = {infoX, infoY - 0.0425f, zFar};
         m_InfoTitles[1] = CreateTextControl(infoTitleNames[1], "Normal", &creditsTitlePosition,
-                                          nullptr, infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
+                                          nullptr, infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
         Vector const creditsDataPosition = {infoX, infoY - 0.0625f, zFar};
         m_InfoValues[1] = CreateTextControl(infoDataNames[1], "Normal", &creditsDataPosition,
-                                          nullptr, infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
+                                          nullptr, infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
         Vector const rankTitlePosition = {infoX, infoY - 0.085f, zFar};
         m_InfoTitles[2] = CreateTextControl(infoTitleNames[2], "Normal", &rankTitlePosition, nullptr,
-                                          infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
+                                          infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
         Vector const rankDataPosition = {infoX, infoY - 0.105000004f, zFar};
         m_InfoValues[2] = CreateTextControl(infoDataNames[2], "Normal", &rankDataPosition, nullptr,
-                                          infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
+                                          infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
         Vector const shipTitlePosition = {infoX, infoY - 0.1275f, zFar};
         m_InfoTitles[3] = CreateTextControl(infoTitleNames[3], "Normal", &shipTitlePosition, nullptr,
-                                          infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
+                                          infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
         Vector const shipDataPosition = {infoX, infoY - 0.14750001f, zFar};
         m_InfoValues[3] = CreateTextControl(infoDataNames[3], "Normal", &shipDataPosition, nullptr,
-                                          infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
+                                          infoWidth, infoHeight, 1.0f, 0, FONT_ALIGN_START, 0, 0);
     }
 
     m_InfoTitles[0]->SetProperty(TEXT_PROP_SET_IDS, 0x593, 0);
@@ -294,7 +294,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
                                             zFar};
         m_DescripText = CreateTextControl("LoadSave_DescripText", "ListText", &descripTextPosition,
                                         nullptr, 0.27f, 0.03f,
-                                        1.0f, 0, 0, 0, 0);
+                                        1.0f, 0, FONT_ALIGN_START, 0, 0);
         m_DescripText->SetProperty(TEXT_PROP_SET_IDS, 0x592, 0);
     }
     else

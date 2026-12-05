@@ -232,7 +232,7 @@ IMEFocus::IMEFocus(HWND window)
     if (initOk)
         m_IMEAvailable = CheckAnyIME();
 
-    IMEUI_SetSupportLevel(2);
+    IMEUI_SetSupportLevel(IME_SUPPORT_DRAW_COMPOSITION);
     HideLanguageBar();
 
     m_UIInitOk = IsWindowUnicode(window) != FALSE;

@@ -109,7 +109,7 @@ const LOGFONTA* IMEInputBox::GetFont()
 
 bool IMEInputBox::IsIMEOn() const
 {
-    return m_HasFocus && IMEUI_GetState() == 1;
+    return m_HasFocus && IMEUI_GetState() == IME_STATE_ON;
 }
 
 void IMEInputBox::SetFont(LOGFONTA* font)

@@ -72,7 +72,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
 
     Vector const textPosition = {base[0] + TEXT_OFFSET_X, base[1] + ROW_OFFSET_Y, base[2]};
     m_Text = CreateTextControl("Confirm_delTxt", payload->style, &textPosition, nullptr,
-                             0.4f, 0.12f, 1.0f, IDS_ACCEPT, 1, 0,
+                             0.4f, 0.12f, 1.0f, IDS_ACCEPT, FONT_ALIGN_CENTER, 0,
                              0);
 
     // The text's Font::String goes multi-line (re-laid out) unless it already is. No null test
@@ -96,10 +96,10 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
 
     // The captions on the boxes' positions.
     m_YesText = CreateTextControl("Confirm_delBtnYesText", "ButtonText", &yesPosition, nullptr,
-                                0.27f, 0.03f, 1.0f, IDS_YES, 1,
+                                0.27f, 0.03f, 1.0f, IDS_YES, FONT_ALIGN_CENTER,
                                 0, 0);
     m_NoText = CreateTextControl("Confirm_delBtnNoText", "ButtonText", &noPosition, nullptr,
-                               0.27f, 0.03f, 1.0f, IDS_NO, 1, 0,
+                               0.27f, 0.03f, 1.0f, IDS_NO, FONT_ALIGN_CENTER, 0,
                                0);
 
     m_DrawLayer = 0x6e;

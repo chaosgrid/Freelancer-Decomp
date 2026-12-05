@@ -21,6 +21,23 @@
 #define MAX_CANDLIST 10
 #define MAX_COMPSTRING_SIZE 256
 
+// What IMEUI_GetState reports. A Chinese IME is on in alphanumeric mode when its conversion mode
+// lacks IME_CMODE_NATIVE; the toolbar shows the language symbol only for IME_STATE_ON.
+enum IMEState : DWORD
+{
+    IME_STATE_OFF = 0,
+    IME_STATE_ON = 1,
+    IME_STATE_ALPHANUMERIC = 2,
+};
+
+// The support levels IMEUI_SetSupportLevel accepts; it ignores other values, and a Korean layout
+// always gets IME_SUPPORT_SEND_COMPOSITION.
+enum IMESupportLevel : DWORD
+{
+    IME_SUPPORT_DRAW_COMPOSITION = 2, // IMEUI draws the composition string and its caret; the string is sent when finalized
+    IME_SUPPORT_SEND_COMPOSITION = 3, // the string is sent to the window as it changes; IMEUI draws only its backgrounds
+};
+
 typedef void (*PfnDrawrectFn)(int x1, int y1, int x2, int y2, DWORD color);
 typedef void (*PfnDrawfanFn)(IMEToolbarVertex* layout, unsigned count);
 typedef void (*PfnSendcharFn)(unsigned character);
@@ -29,7 +46,7 @@ typedef void (*PfnSendkeyFn)(unsigned key);
 // Global IME UI engine functions
 bool IMEUI_Initialize(HWND window, bool disabled = false);
 void IMEUI_SetState(bool state);
-DWORD IMEUI_GetState();
+IMEState IMEUI_GetState();
 void IMEUI_SetSupportLevel(DWORD level);
 void IMEUI_SetAppearance(const IMEUIAPPEARANCE* appearance);
 void IMEUI_SetInsertMode(bool insert);
@@ -53,4 +70,4 @@ extern PfnDrawrectFn g_DrawRect;
 extern PfnDrawfanFn g_DrawFan;
 extern PfnSendcharFn g_SendChar;
 extern PfnSendkeyFn g_SendKey;
-void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding, int screenWidth, int screenHeight, const DWORD& state, const DWORD& language, const wchar_t* const& symbol);
+void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding, int screenWidth, int screenHeight, const IMEState& state, const DWORD& language, const wchar_t* const& symbol);

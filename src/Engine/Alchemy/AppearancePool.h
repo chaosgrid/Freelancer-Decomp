@@ -117,10 +117,10 @@ namespace AlchemyImpl
     // COM slot (FUN_062257b0 / Release).
     struct PooledBeamParticle : PooledParticle
     {
-        IDAComponent* Field_0x30;   // +0x30 always null for beams: spawn FUN_0620e430 stores 0, the shared emit/release
+        IDAComponent* component;    // +0x30 always null for beams: spawn FUN_0620e430 stores 0, the shared emit/release
                                     // only reset or Release it
     };
-    static_assert(offsetof(PooledBeamParticle, Field_0x30) == 0x30, "beam record +0x30");
+    static_assert(offsetof(PooledBeamParticle, component) == 0x30, "beam record +0x30");
     static_assert(sizeof(PooledBeamParticle) == 0x34, "beam record stride 0x34");
 
     extern const char g_AlchemySection[];

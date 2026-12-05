@@ -17,7 +17,7 @@
 #include <new>
 
 // Global state variables initialization
-int g_StateFlag = 0;
+MediaPlayer::Approach g_StateFlag = MediaPlayer::APPROACH_STANDARD;
 CApproach2Player* g_PlayerObject = nullptr; // DAT_06ae092c
 IGraphBuilder* g_GraphBuilder = nullptr; // DAT_06ae0940
 IMediaEventEx* g_MediaEventEx = nullptr; // DAT_06ae0934
@@ -171,7 +171,7 @@ namespace MediaPlayer
 void __cdecl Startup()
 {
     g_MovieModule = GetModuleHandleA(nullptr);
-    if (g_StateFlag == 2)
+    if (g_StateFlag == APPROACH_MCI)
     {
         Approach2RegisterParentClass();
     }
@@ -180,7 +180,7 @@ void __cdecl Startup()
 bool __cdecl UpdateMovie()
 {
     Sleep(0x12c);
-    if (g_StateFlag == 0)
+    if (g_StateFlag == APPROACH_STANDARD)
     {
         return Movie_IsPlaying();
     }
@@ -200,7 +200,7 @@ bool __cdecl UpdateMovie()
 
 void __cdecl StopMovie()
 {
-    if (g_StateFlag == 0)
+    if (g_StateFlag == APPROACH_STANDARD)
     {
         Movie_ReleaseComAndRestoreWndProc();
         return;
@@ -215,7 +215,7 @@ void __cdecl StopMovie()
 
 long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
 {
-    if (g_StateFlag == 0)
+    if (g_StateFlag == APPROACH_STANDARD)
     {
         return BuildAndRunWmAsfGraph(hwnd, (int)fullscreen, path);
     }
@@ -305,7 +305,7 @@ long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
         }
     }
 
-    if (g_StateFlag == 0)
+    if (g_StateFlag == APPROACH_STANDARD)
     {
         Movie_Nop();
     }
@@ -356,7 +356,7 @@ long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
 
 void __cdecl FreeMovie()
 {
-    if (g_StateFlag == 0)
+    if (g_StateFlag == APPROACH_STANDARD)
     {
         Movie_Nop();
         return;
@@ -366,7 +366,7 @@ void __cdecl FreeMovie()
 
 void __cdecl Shutdown()
 {
-    if (g_StateFlag == 0)
+    if (g_StateFlag == APPROACH_STANDARD)
     {
         Movie_Nop();
     }
@@ -375,12 +375,12 @@ void __cdecl Shutdown()
         ReleaseApproach2Object();
     }
 
-    if (g_StateFlag == 0)
+    if (g_StateFlag == APPROACH_STANDARD)
     {
         Movie_Nop();
         return;
     }
-    if (g_StateFlag == 2)
+    if (g_StateFlag == APPROACH_MCI)
     {
         Approach2UnregisterParentClass();
     }
@@ -388,7 +388,7 @@ void __cdecl Shutdown()
 
 void __cdecl SetApproach(Approach)
 {
-    g_StateFlag = 0;
+    g_StateFlag = APPROACH_STANDARD;
 }
 
 } // namespace MediaPlayer

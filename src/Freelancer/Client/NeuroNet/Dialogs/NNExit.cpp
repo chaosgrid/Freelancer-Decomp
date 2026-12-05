@@ -76,7 +76,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     Vector textPosition = {0.0f, 0.033999994f, -1.0f};
     m_ExitText = CreateTextControl("ExitText", "PageHeader", &textPosition, nullptr,
                                  0.36f, 0.03f,
-                                 1.5f, 0, 1, 0, 0);
+                                 1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
 
     // Two buttons side by side. The row coordinate i * step - origin is rounded to float; the
     // box and the caption add their offsets to it as the X component.
@@ -99,7 +99,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
         Vector captionPosition = {row + CAPTION_OFFSET, -0.071f, -1.0f};
         m_ButtonText[index] = CreateTextControl(name, "ButtonText", &captionPosition, nullptr,
                                               0.27f, 0.03f,
-                                              1.5f, 0, 1, 0, 0);
+                                              1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
     }
 
     // No null test on the three captions.

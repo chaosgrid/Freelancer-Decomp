@@ -56,10 +56,10 @@ unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CG
 {
     switch (*reinterpret_cast<const unsigned short*>(record))
     {
-    case 0:
+    case GUN_RECORD_LATENCY:
         GunOnLatencyRecord(record, client, context, time);
         return 8;
-    case 1:
+    case GUN_RECORD_CLOCK:
     {
         const GunClockRecord* const clock = reinterpret_cast<const GunClockRecord*>(record);
         GunOnClockRecord(clock, client, context, time);
@@ -311,9 +311,9 @@ void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunR
     (void)client;
     const DWORD now = timeGetTime();
     const unsigned long value = *reinterpret_cast<const unsigned long*>(record + 4) - time + now;
-    if (context->kind == 0)
+    if (context->kind == GUN_RECORD_CONTEXT_CLIENT)
         context->client->OnLatencyProbe(value);
-    // Kind 2 (the peer transport, 0x100362d0) is not rebuilt (R1).
+    // GUN_RECORD_CONTEXT_PEER (0x100362d0) is not rebuilt (R1).
 }
 
 // 0x10033860
@@ -322,9 +322,9 @@ void GunOnClockRecord(const GunClockRecord* record, CGunDP8Client* client, GunRe
 {
     (void)client;
     (void)time;
-    if (context->kind == 0)
+    if (context->kind == GUN_RECORD_CONTEXT_CLIENT)
         context->client->OnClockRecord(record);
-    // Kind 2 (the peer transport, 0x10036900) is not rebuilt (R1).
+    // GUN_RECORD_CONTEXT_PEER (0x10036900) is not rebuilt (R1).
 }
 
 // 0x10033890

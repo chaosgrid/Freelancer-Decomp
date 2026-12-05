@@ -108,14 +108,14 @@ public:
 class CGunClientEndpoint : public CGunEndpointBuffer, public CGunEndpoint
 {
 public:
-    // 0x10033d00: priority 1 (normal), guaranteed off, no auto flush, completion flag 0; the word
+    // 0x10033d00: GUN_PRIORITY_NORMAL, guaranteed off, no auto flush, completion flag 0; the word
     // at +0x2c is not set.
     CGunClientEndpoint(CGunDP8Sender* sender, unsigned long owner, CGunAllocator* allocator);
     // 0x10033e00 / 0x10033e20: the buffer part's destructor.
     ~CGunClientEndpoint() override;
 
     // 0x10033fd0: one DirectPlay send of the buffer through Sender, then the buffer is forgotten.
-    // Flags: DPNSEND_NOCOPY with priority 2 high (0x80), 0 low (0x40); DPNSEND_GUARANTEED unless
+    // Flags: DPNSEND_NOCOPY with GUN_PRIORITY_HIGH (0x80), GUN_PRIORITY_LOW (0x40); DPNSEND_GUARANTEED unless
     // m_NoGuarantee. DPNSUCCESS_PENDING counts as S_OK.
     HRESULT SendBuffer();
     // 0x10034060: grows the buffer for Length more bytes: to used + Length when that is more than

@@ -214,7 +214,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     }
     {
         Vector const position = {x - 0.003f, y + 0.471f, z};
-        CreateTextControl("NewsTitle", "PageHeader", &position, nullptr, 1.22f, 0.03f, 2.0f, IDS_NEWS, 1,
+        CreateTextControl("NewsTitle", "PageHeader", &position, nullptr, 1.22f, 0.03f, 2.0f, IDS_NEWS, FONT_ALIGN_CENTER,
                           0, 0);
     }
     m_MaterialGroup = MiscUtilLoadMaterialLibrary(g_VideoScreenMesh);
@@ -265,7 +265,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
             m_HeadlinePositions[row].y = rowY + 0.036f;
             m_HeadlinePositions[row].z = top[2];
             m_Headlines[row] = CreateTextControl(name, "NewsMission", &m_HeadlinePositions[row], nullptr, 0.475f,
-                                               0.03f, 1.5f, 0, 0, 0, 1);
+                                               0.03f, 1.5f, 0, FONT_ALIGN_START, 0, 1);
         }
         // The headline goes multi-line (the factory's result is not tested).
         {
@@ -286,7 +286,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {x + 0.105f, y - 0.342f, z};
         m_Ticker = CreateTextControl("NewsTicker", g_NewsTickerStyle, &position, nullptr, 1.35f, 0.03f,
-                                   2.7f, 0, 0, 0, 0);
+                                   2.7f, 0, FONT_ALIGN_START, 0, 0);
     }
     // Fixed x / y, the base's z.
     {
@@ -299,7 +299,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     sprintf(name, "NewsStoryHeadline");
     {
         Vector const position = {x + 0.02f, y - 0.006f, z};
-        m_StoryHeadline = CreateTextControl(name, "Normal", &position, nullptr, 1.18f, 0.03f, 1.8f, 0, 1,
+        m_StoryHeadline = CreateTextControl(name, "Normal", &position, nullptr, 1.18f, 0.03f, 1.8f, 0, FONT_ALIGN_CENTER,
                                           0, 0);
     }
     {

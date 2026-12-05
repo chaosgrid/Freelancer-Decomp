@@ -119,14 +119,14 @@ namespace Archetype
                 if (groupOverride < 0)
                     groupOverride = 0x80;
 
-                DALib::g_TextureLib->GetGenericSlot(4, &savedGroup);
-                DALib::g_TextureLib->SetGenericSlot(4, (unsigned long)groupOverride);
+                DALib::g_TextureLib->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedGroup);
+                DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, (unsigned long)groupOverride);
             }
 
             Genresult const result = DALib::g_TextureLib->LoadTextureGroup(filesys, &entry->m_TextureID);
 
             if (restoreGroup)
-                DALib::g_TextureLib->SetGenericSlot(4, savedGroup);
+                DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedGroup);
 
             // The texture id is not looked at.
             return result >= 0;

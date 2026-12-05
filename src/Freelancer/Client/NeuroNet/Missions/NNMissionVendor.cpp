@@ -204,7 +204,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {x - 0.6f, y + 0.486f, z};
         m_Title = CreateTextControl("MissionVendorTitle", "PageHeader", &position, nullptr, 1.2f, 0.03f,
-                                  2.0f, IDS_JOB_BOARD, 1, 0, 1);
+                                  2.0f, IDS_JOB_BOARD, FONT_ALIGN_CENTER, 0, 1);
     }
 
     // Retail counts the offers of the current room's base (FUN_0043a460's +0x34, 0x0048b8d1)
@@ -241,7 +241,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         }
         Vector const position = {-0.54f, -0.01f, m_BasePosition.z};
         CreateTextControl("MissionVendorNoMissions", "SubHeader", &position, nullptr, 1.055f, 0.03f,
-                          2.0f, ids, 1, 0, 1);
+                          2.0f, ids, FONT_ALIGN_CENTER, 0, 1);
         PushCancelHandler(0); // FUN_00576360
         return CWin3D::Create(newParent, data);      // FUN_004b5060
     }
@@ -273,7 +273,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {x + 0.237f, y + 0.105f, z};
         CreateTextControl("MissionVendorAcceptText", "ButtonText", &position, nullptr, 0.277f, 0.03f,
-                          2.0f, IDS_ACCEPT_JOB, 1, 0, 1);
+                          2.0f, IDS_ACCEPT_JOB, FONT_ALIGN_CENTER, 0, 1);
     }
     {
         Vector const position = {x + 0.37f, y + 0.078f, z};
@@ -317,19 +317,19 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         {
             Vector const position = {rowPos[0] + 0.195f, rowPos[1] + 0.017f, rowPos[2]};
             m_SummaryDests[row] = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f, 0.03f,
-                                                  1.5f, 0, 0, 0, 0);
+                                                  1.5f, 0, FONT_ALIGN_START, 0, 0);
         }
         sprintf(name, "MissionVendorSummaryTitle%d", row);
         {
             Vector const position = {rowPos[0] + 0.195f, rowPos[1] - 0.009f, rowPos[2]};
             m_SummaryTitles[row] = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
-                                                   0.03f, 1.5f, 0, 0, 0, 0);
+                                                   0.03f, 1.5f, 0, FONT_ALIGN_START, 0, 0);
         }
         sprintf(name, "MissionVendorSummaryReward%d", row);
         {
             Vector const position = {rowPos[0] + 0.293f, rowPos[1] + 0.004f, rowPos[2]};
             m_SummaryRewards[row] = CreateTextControl(name, "NewsMission", &position, nullptr, 0.27f,
-                                                    0.03f, 1.5f, 0, 2, 0, 0);
+                                                    0.03f, 1.5f, 0, FONT_ALIGN_END, 0, 0);
         }
     }
 
@@ -343,22 +343,22 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {x - 0.493f, y + 0.0085f, z};
         m_MissionReject = CreateTextControl("MissionVendorMissionReject", "Normal", &position, nullptr,
-                                          0.7f, 0.03f, 1.8f, IDS_MISSION_REJECTED, 0, 0, 1);
+                                          0.7f, 0.03f, 1.8f, IDS_MISSION_REJECTED, FONT_ALIGN_START, 0, 1);
     }
     {
         Vector const position = {x - 0.494f, y + 0.022f, z};
         m_MissionDest = CreateTextControl("MissionVendorMissionDest", "NewsMission", &position, nullptr,
-                                        0.7f, 0.03f, 1.5f, 0, 0, 0, 1);
+                                        0.7f, 0.03f, 1.5f, 0, FONT_ALIGN_START, 0, 1);
     }
     {
         Vector const position = {x - 0.494f, y - 0.006f, z};
         m_MissionTitle = CreateTextControl("MissionVendorMissionTitle", "NewsMission", &position,
-                                         nullptr, 0.7f, 0.03f, 1.5f, 0, 0, 0, 1);
+                                         nullptr, 0.7f, 0.03f, 1.5f, 0, FONT_ALIGN_START, 0, 1);
     }
     {
         Vector const position = {x + 0.348f, y + 0.009f, z};
         m_MissionReward = CreateTextControl("MissionVendorMissionReward", "NewsMission", &position,
-                                          nullptr, 0.2f, 0.03f, 1.5f, 0, 2, 0, 1);
+                                          nullptr, 0.2f, 0.03f, 1.5f, 0, FONT_ALIGN_END, 0, 1);
     }
     {
         Vector const position = {x - 0.556f, y - 0.051f, z};

@@ -112,7 +112,7 @@ void CTextWin::Draw()
     origin.m_Scale = screenWidth;
     origin.m_Height = screenHeight;
     origin.m_HAlign = m_HAlign;
-    origin.m_VAlign = 0;
+    origin.m_VAlign = FONT_ALIGN_START;
     origin.DrawChildren(&m_Text, 0.0f, 0.0f);
 }
 
@@ -130,7 +130,7 @@ void CTextWin::InitTextDefaults()
     m_DrawBackground = 0;
     m_FlagE2 = 1;
     m_Enabled = 1;
-    m_HAlign = 0;
+    m_HAlign = FONT_ALIGN_START;
     m_TextScale = 0.002f; // DAT_005e5f88
     m_ColorIdle = g_NNPaletteCyan;
     m_ColorPulse = g_NNPaletteAmber;

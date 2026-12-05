@@ -22,19 +22,39 @@ class CGunEventQueue;
 class CGunEndpoint;
 struct GunHostPort;
 
-// The context a record handler gets (the client's +0x3c): Kind 0 for the client, 2 for the peer
-// transport.
+// GunRecordContext::kind: the transport whose records the handler gets.
+enum GunRecordContextKind : unsigned long
+{
+    GUN_RECORD_CONTEXT_CLIENT = 0, // CGunDP8Client
+    GUN_RECORD_CONTEXT_PEER = 2,   // the peer transport (not rebuilt)
+};
+
+// The context a record handler gets (the client's +0x3c).
 struct GunRecordContext
 {
-    unsigned long kind;        // +0x00
+    GunRecordContextKind kind; // +0x00
     CGunDP8Client* client;     // +0x04 the transport that received the record
 };
 
-// A head of a clock record (type 1).
+// The type word at the head of a transport record (GunHandleTransportRecord).
+enum GunTransportRecordType : unsigned short
+{
+    GUN_RECORD_LATENCY = 0,
+    GUN_RECORD_CLOCK = 1,
+};
+
+// GunClockRecord::phase: the half of a clock measurement.
+enum GunClockPhase : unsigned char
+{
+    GUN_CLOCK_FIRST_HALF = 1,  // the client notes the time
+    GUN_CLOCK_SECOND_HALF = 2, // the client takes the time since then out of its clock offset
+};
+
+// A head of a clock record (type GUN_RECORD_CLOCK).
 struct GunClockRecord
 {
-    unsigned short type;       // +0x00 1
-    unsigned char Field_0x02;  // +0x02 1 the first half of a measurement, 2 the second
+    unsigned short type;       // +0x00 GUN_RECORD_CLOCK
+    unsigned char phase;       // +0x02 GunClockPhase
     unsigned char Field_0x03;
     unsigned short offset;     // +0x04 bytes between the head and the data
     unsigned short length;     // +0x06 bytes of data

@@ -241,7 +241,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     iconAt.z = base.z;
     FormatTradeWidgetName("ItemName");
     m_ItemName = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.23f,
-                                         0.066f, 1.5f, 0, 0, 0, 0);
+                                         0.066f, 1.5f, 0, FONT_ALIGN_START, 0, 0);
 
     // DAT_005d011c, DAT_005c99c8.
     iconAt.x = base.x + 0.03f;
@@ -249,7 +249,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     iconAt.z = base.z;
     FormatTradeWidgetName("ItemCount");
     m_ItemCount = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.19f,
-                                          0.025f, 1.5f, 0, 2, 0, 0);
+                                          0.025f, 1.5f, 0, FONT_ALIGN_END, 0, 0);
 
     // The health bar straight from the factory (no Init, no null test); 0.176 is the string
     // "X94>" read as a float (0x005d6030), 0.0272 DAT_005d602c.

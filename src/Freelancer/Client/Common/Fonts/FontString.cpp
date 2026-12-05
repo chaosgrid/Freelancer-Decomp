@@ -1024,13 +1024,13 @@ void FontStringDrawOrigin::DrawChildAligned(CFontStringElement* child, float dra
     FontStringDrawOrigin local;
     // Centring reads the width unsigned, right alignment signed.
     unsigned const hMode = m_HAlign;
-    if (hMode == 1)
+    if (hMode == FONT_ALIGN_CENTER)
     {
         double const span =
             (double)m_Scale - (double)(unsigned)size[0];
         local.m_X = (float)(span * 0.5 + (double)m_X);
     }
-    else if (hMode == 2)
+    else if (hMode == FONT_ALIGN_END)
     {
         local.m_X = (float)((double)m_Scale +
                                      (double)m_X -
@@ -1041,13 +1041,13 @@ void FontStringDrawOrigin::DrawChildAligned(CFontStringElement* child, float dra
         local.m_X = m_X;
     }
     unsigned const vMode = m_VAlign;
-    if (vMode == 1)
+    if (vMode == FONT_ALIGN_CENTER)
     {
         double const span =
             (double)m_Height - (double)(unsigned)size[1];
         local.m_Y = (float)(span * 0.5 + (double)m_Y);
     }
-    else if (vMode == 2)
+    else if (vMode == FONT_ALIGN_END)
     {
         local.m_Y = (float)((double)m_Height +
                                      (double)m_Y -
@@ -1061,8 +1061,8 @@ void FontStringDrawOrigin::DrawChildAligned(CFontStringElement* child, float dra
     // unconverted into the float Scale / Height fields; the child paints read only x and y.
     BitCopy(local.m_Scale, size[0]);
     BitCopy(local.m_Height, size[1]);
-    local.m_HAlign = 0;
-    local.m_VAlign = 0;
+    local.m_HAlign = FONT_ALIGN_START;
+    local.m_VAlign = FONT_ALIGN_START;
 
     child->Paint(&local, drawCtx, drawArg);
 }

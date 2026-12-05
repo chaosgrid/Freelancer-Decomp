@@ -78,7 +78,7 @@ struct ShadingPropertyValue
         case MATERIAL_PARAM_INTEGER:
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
-        case 10:
+        case MATERIAL_PARAM_UNKNOWN_10:
             m_Payload0 = (unsigned long)source;
             break;
         case MATERIAL_PARAM_FLOAT:
@@ -198,10 +198,21 @@ enum TextureFrameSelector
     TEXTURE_FRAME_LAST = -2,    // the last frame of the record
 };
 
+// The slots of ITextureLibrary2::SetGenericSlot / GetGenericSlot that the library reads;
+// slots 1, 5 and 6 have no reader.
+enum TextureLibrarySlot
+{
+    TEXTURE_SLOT_LOD_LOAD = 0,        // TEXTURE_LOD_LOAD: nonzero skips the mip levels above the size limit
+    TEXTURE_SLOT_SQUARE = 2,          // 1 square when the device needs it, 2 always
+    TEXTURE_SLOT_POWER_OF_TWO = 3,    // 1 or 2 rounds the size up to powers of two
+    TEXTURE_SLOT_LOD_SIZE_LIMIT = 4,  // TEXTURE_LOD_LOAD_MIN: the largest width and height loaded; 0 none
+};
+
 // Texture groups, records, frames and playback state share one library object.
 struct ITextureLibrary2 : IDAComponent
 {
-    // 3/4 +0x0C/+0x10 LAB_06ec0d10/0d30: generic dword-slot array at this+0x10 (7 words).
+    // 3/4 +0x0C/+0x10 LAB_06ec0d10/0d30: generic dword-slot array at this+0x10 (7 words),
+    // indexed by TextureLibrarySlot.
     virtual Genresult DACOM_API SetGenericSlot(int index, unsigned long value) = 0;
     virtual Genresult DACOM_API GetGenericSlot(int index, unsigned long* out) = 0;
     // LAB_06ec1c40: load every child below "Texture library" and return the

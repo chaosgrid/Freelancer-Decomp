@@ -1015,7 +1015,7 @@ void CNNInventory::CreateControls()
     {
         Vector const titlePosition = {-0.42f, 0.261f, 0.0f};
         CreateTextControl("PlayerTitle", "PageHeader", &titlePosition, nullptr, 0.839f, 0.03f,
-                          1.65f, IDS_INVENTORY, 1, 0, 1);
+                          1.65f, IDS_INVENTORY, FONT_ALIGN_CENTER, 0, 1);
     }
     else
     {
@@ -1023,7 +1023,7 @@ void CNNInventory::CreateControls()
         Vector const titlePosition = {base[0] + delta[0], base[1] + delta[1],
                                       base[2] + delta[2]}; // FUN_00423b30
         CreateTextControl("PlayerTitle", "PageHeader", &titlePosition, nullptr, 0.394f, 0.03f,
-                          1.65f, IDS_INVENTORY, 1, 0, 0);
+                          1.65f, IDS_INVENTORY, FONT_ALIGN_CENTER, 0, 0);
     }
 
     {
@@ -1031,7 +1031,7 @@ void CNNInventory::CreateControls()
         Vector const cashPosition = {base[0] + delta[0], base[1] + delta[1],
                                      base[2] + delta[2]}; // FUN_00423b30
         CreateTextControl("PlayerCash", "SubHeader", &cashPosition, nullptr, 0.394f, 0.03f, 1.4f,
-                          0, 1, 0, 0);
+                          0, FONT_ALIGN_CENTER, 0, 0);
     }
 
     float const priceX = priceColumn + 0.293f; // DAT_005d1554
@@ -1088,7 +1088,7 @@ void CNNInventory::CreateControls()
                 (float)((double)rowY - (double)0.118f +
                                    (double)base[1]),                
                 base[2]};
-            CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, 0, 0,
+            CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, 1.5f, 0, FONT_ALIGN_START,
                               0, 0); // FUN_005a0e30
         }
 
@@ -1101,7 +1101,7 @@ void CNNInventory::CreateControls()
                 base[0] + 0.171f,                
                 (float)(quantityOffset + (double)base[1]), base[2]};
             CreateTextControl(name, "ItemName", &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0,
-                              0, IDS_TIP_QUANTITY, 0); // FUN_005a0e30
+                              FONT_ALIGN_START, IDS_TIP_QUANTITY, 0); // FUN_005a0e30
         }
 
         // Mount / unmount toggle (FUN_005a0fb0).
@@ -1141,7 +1141,7 @@ void CNNInventory::CreateControls()
                                    (double)base[1]),                
                 base[2]};
             CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE,
-                              2, IDS_UNIT_SELL_PRICE, 0); // FUN_005a0e30
+                              FONT_ALIGN_END, IDS_UNIT_SELL_PRICE, 0); // FUN_005a0e30
         }
 
         if (m_Dealer != nullptr && m_Dealer->m_TradeMode == TRADE_MODE_COMMODITY)
@@ -1161,7 +1161,7 @@ void CNNInventory::CreateControls()
             Vector const missionPosition = {base[0] + 0.183f,                
                                             meshRowY + base[1], base[2]};
             m_CargoMissionText[row] = CreateTextControl(name, "ItemName", &missionPosition, nullptr,
-                                                      0.17f, 0.04f, 1.5f, 0, 2, 0, 1);
+                                                      0.17f, 0.04f, 1.5f, 0, FONT_ALIGN_END, 0, 1);
         }
     }
 
@@ -1221,7 +1221,7 @@ void CNNInventory::CreateControls()
                                                    0, 0); // +0x970
         Vector const routeTextPosition = {base[0] + 0.54f, base[1] - 0.433f, base[2]};
         m_TradeRouteText = CreateTextControl("TradeRouteText", "ButtonText", &routeTextPosition,
-                                           nullptr, 0.201f, 0.06f, 1.6f, IDS_TRADE_ROUTES, 1, 0,
+                                           nullptr, 0.201f, 0.06f, 1.6f, IDS_TRADE_ROUTES, FONT_ALIGN_CENTER, 0,
                                            1); // +0x96c
     }
 
@@ -1249,7 +1249,7 @@ void CNNInventory::CreateControls()
         Vector const labelPosition = {filterBase[0] + 0.166f, filterBase[1] - 0.489f,
                                       filterBase[2]};
         m_CargoLabel = CreateTextControl("CargoLabel", "Normal", &labelPosition, nullptr, 0.26f,
-                                       0.06f, 1.5f, IDS_CARGO_SPACE, 0, 0, 0); // +0x4dc
+                                       0.06f, 1.5f, IDS_CARGO_SPACE, FONT_ALIGN_START, 0, 0); // +0x4dc
     }
 
     // FUN_005a1020, created hidden.
@@ -1271,7 +1271,7 @@ void CNNInventory::CreateControls()
         {
             Vector const titlePosition = {0.027f, 0.202f, 0.0f};
             m_InfoCardTitle = CreateTextControl("Infocard_Title", "SubHeader", &titlePosition, nullptr,
-                                              0.364f, 0.016f, 1.4f, IDS_SHIP_INFOCARD, 1, 0, 1); // +0x944
+                                              0.364f, 0.016f, 1.4f, IDS_SHIP_INFOCARD, FONT_ALIGN_CENTER, 0, 1); // +0x944
         }
         else if (m_Dealer != nullptr && m_Dealer->m_TradeMode != TRADE_MODE_COMMODITY)
         {
@@ -1300,7 +1300,7 @@ void CNNInventory::CreateControls()
     {
         Vector const titlePosition = {base[0] + 0.62f, base[1] - 0.121f, base[2]};
         m_QuantityControl[0] = CreateTextControl("Inv_Jettison_Title", "SubHeader", &titlePosition,
-                                               nullptr, 0.26f, 0.016f, 1.4f, IDS_JETTISON_HOW_MANY, 1, 0,
+                                               nullptr, 0.26f, 0.016f, 1.4f, IDS_JETTISON_HOW_MANY, FONT_ALIGN_CENTER, 0,
                                                0); // +0x91c
     }
     {
@@ -1314,13 +1314,13 @@ void CNNInventory::CreateControls()
     {
         Vector const textPosition = {base[0] + 0.706f, base[1] - 0.258f, base[2]};
         m_QuantityControl[2] = CreateTextControl("JettisonQuantityText", "Normal", &textPosition,
-                                               nullptr, 0.384f, 0.06f, 1.6f, IDS_QUANTITY, 0, 0,
+                                               nullptr, 0.384f, 0.06f, 1.6f, IDS_QUANTITY, FONT_ALIGN_START, 0,
                                                0); // +0x924
     }
     {
         Vector const editPosition = {base[0] + 0.864f, base[1] - 0.258f, base[2]};
         m_QuantityControl[3] = CreateEditControl("JettisonQuantityEdit", "Normal", &editPosition,
-                                               nullptr, 0.384f, 0.06f, 1.6f, 0, 0,
+                                               nullptr, 0.384f, 0.06f, 1.6f, 0, FONT_ALIGN_START,
                                                0); // FUN_005a0e90, +0x928
         m_QuantityControl[3]->SetProperty(EDIT_PROP_EDITABLE, 1, 8);
         m_QuantityControl[3]->SetProperty(EDIT_PROP_DIGITS_ONLY, 1, 0);
@@ -1334,7 +1334,7 @@ void CNNInventory::CreateControls()
         Vector const cancelTextPosition = {base[0] + 0.52f, base[1] - 0.297f, base[2]};
         m_QuantityControl[5] = CreateTextControl("JettisonCancelText", "ButtonText",
                                                &cancelTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
-                                               IDS_DIALOG_CANCEL, 1, 0, 1); // +0x930
+                                               IDS_DIALOG_CANCEL, FONT_ALIGN_CENTER, 0, 1); // +0x930
     }
     {
         Vector const acceptPosition = {base[0] + 0.621f, base[1] - 0.391f, base[2]};
@@ -1344,7 +1344,7 @@ void CNNInventory::CreateControls()
         Vector const acceptTextPosition = {base[0] + 0.52f, base[1] - 0.369f, base[2]};
         m_QuantityControl[7] = CreateTextControl("JettisonAcceptText", "ButtonText",
                                                &acceptTextPosition, nullptr, 0.201f, 0.06f, 1.6f,
-                                               IDS_JETTISON, 1, 0, 1); // +0x938
+                                               IDS_JETTISON, FONT_ALIGN_CENTER, 0, 1); // +0x938
     }
     m_JettisonQuantity = 1;
     m_JettisonMaxQuantity = 100;

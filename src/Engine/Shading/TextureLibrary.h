@@ -161,7 +161,7 @@ public:
     std::map<int, TexturePlayback*> m_ActivePlayback;
     int m_NextPlaybackID; // retail +0x90, independent of group counter +0x50
     int m_NextID;
-    unsigned long m_GenericSlots[7]; // slots 3/4 — this+0x10 generic dword array
+    unsigned long m_GenericSlots[7]; // this+0x10, indexed by TextureLibrarySlot
 
     Genresult RefreshDeviceAbilities();
     TexturePlayback* FindPlayback(int id);

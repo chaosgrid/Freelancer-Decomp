@@ -591,6 +591,8 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
 
     // No test of Dst, Src or Count (a zero Count reaches the converters, which copy nothing).
     const unsigned int srcFvf = src->srcFvf;
+    // Bit 0 of the selector: the source has the destination's FVF.
+    const unsigned int SELECT_SAME_FVF = 1;
     const unsigned int selector = (unsigned int)(srcFvf == dstFvf) | (src->flags & (RP_VERTEX_SRC_INTERLEAVED | RP_VERTEX_SRC_INDEXED));
 
     switch (selector)
@@ -598,13 +600,13 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
     case 0:
         DispatchFamilyASeqHardcoded(dst, dstFvf, src, startVertex, count, srcFvf);
         break;
-    case 1:
+    case SELECT_SAME_FVF:
         g_FamilyASeqJumpTable[Rp9JumpTableIndex(dstFvf)](dst, dstFvf, src, startVertex, count);
         break;
-    case 2:
+    case RP_VERTEX_SRC_INTERLEAVED:
         ConvSeqGeneric(dst, dstFvf, src, startVertex, count);
         break;
-    case 3:
+    case RP_VERTEX_SRC_INTERLEAVED | SELECT_SAME_FVF:
     {
         // Direct/interleaved source, matching layout: byte-for-byte copy.
         const unsigned int stride = FvfStride(dstFvf);
@@ -612,17 +614,17 @@ Genresult DACOM_API CDirectX9::CopyVertexData(void* destination, unsigned int ds
         std::memcpy(dst + startVertex * stride, srcBuf, (size_t)(stride) * count);
         break;
     }
-    case 4:
+    case RP_VERTEX_SRC_INDEXED:
         DispatchFamilyBHardcoded(dst, dstFvf, src, startVertex, count, srcFvf);
         break;
-    case 5:
+    case RP_VERTEX_SRC_INDEXED | SELECT_SAME_FVF:
         g_FamilyBIndexedJumpTable[Rp9JumpTableIndex(dstFvf)](dst, dstFvf, src, startVertex, count);
         break;
-    case 7:
+    case RP_VERTEX_SRC_INDEXED | RP_VERTEX_SRC_INTERLEAVED | SELECT_SAME_FVF:
         ConvIndexedGeneric(dst, dstFvf, src, startVertex, count);
         break;
     default:
-        // case 6 (Flags&6 == 6, SrcFvf != DstFvf): retail's switch has no case for this value,
+        // Indexed and interleaved with another FVF: retail's switch has no case for this value,
         // so nothing is copied.
         break;
     }

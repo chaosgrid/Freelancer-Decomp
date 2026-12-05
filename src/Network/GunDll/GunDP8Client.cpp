@@ -48,7 +48,7 @@ namespace
     constexpr HRESULT GUN_DPN_HOST_REJECTED = (HRESULT)0x80158260;
     constexpr HRESULT GUN_DPN_CONNECTION_LOST = (HRESULT)0x80158270;
     constexpr HRESULT GUN_DPN_HOST_TERMINATED = (HRESULT)0x80158480;
-    constexpr HRESULT GUN_DPN_SEND_RESULT1 = (HRESULT)0x80158630;
+    constexpr HRESULT GUN_DPN_TIMED_OUT = (HRESULT)0x80158630; // DPNERR_TIMEDOUT
     constexpr HRESULT GUN_DPN_USER_CANCEL = (HRESULT)0x80158650;
 
     // The event-log entry of a failed CoCreateInstance (0x1002fa69): source "GunService"
@@ -114,7 +114,7 @@ CGunDP8Client::CGunDP8Client(CGunAllocator* newAllocator, CGunNetCallbacks* newC
     m_LocalPlayerID = 0;
     m_ClockPending = 0;
     m_ClockStart = 0.0;
-    m_RecordContext.kind = 0;
+    m_RecordContext.kind = GUN_RECORD_CONTEXT_CLIENT;
     m_RecordContext.client = this;
     m_Allocator->AddRef();
     m_Queue->AddRef();
@@ -203,9 +203,9 @@ HRESULT __stdcall CGunDP8Client::OnAsyncOp(void* argument, void* operation)
     (void)argument;
     GunConnectRequest* const request = static_cast<GunConnectRequest*>(operation);
     HRESULT result = E_FAIL;
-    if (request->kind == 0)
+    if (request->kind == GUN_REQUEST_ENUMERATION)
         result = E_NOTIMPL;   // R1: the enumeration 0x10030460 is not rebuilt.
-    else if (request->kind == 2)
+    else if (request->kind == GUN_REQUEST_CONNECT)
         result = DoConnect(request);
     GunFree(request);
     return result;
@@ -266,14 +266,14 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
     }
     else if (item->kind == GUN_TRANSPORT_MESSAGE)
     {
-        switch (item->Field_0x08)
+        switch (item->messageID)
         {
         case DPN_MSGID_CONNECT_COMPLETE:
         {
             DPNMSG_CONNECT_COMPLETE* const complete = reinterpret_cast<DPNMSG_CONNECT_COMPLETE*>(item->body);
-            unsigned long outcome = 0;
+            GunConnectResult outcome = GUN_CONNECT_OK;
             if (complete->hResultCode != S_OK)
-                outcome = complete->hResultCode == GUN_DPN_HOST_REJECTED ? 2 : 1;
+                outcome = complete->hResultCode == GUN_DPN_HOST_REJECTED ? GUN_CONNECT_REJECTED : GUN_CONNECT_FAILED;
             GunStripTransportRecords(reinterpret_cast<const unsigned char**>(const_cast<const void**>(&complete->pvApplicationReplyData)),
                                      &complete->dwApplicationReplyDataSize, this, &m_RecordContext, complete->dwSize);
             CGunRecordReader* reader = nullptr;
@@ -306,13 +306,13 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
         case DPN_MSGID_SEND_COMPLETE:
         {
             const DPNMSG_SEND_COMPLETE* const complete = reinterpret_cast<const DPNMSG_SEND_COMPLETE*>(item->body);
-            unsigned long outcome;
+            GunSendResult outcome;
             if (complete->hResultCode == S_OK)
-                outcome = 0;
-            else if (complete->hResultCode == GUN_DPN_SEND_RESULT1)
-                outcome = 1;
+                outcome = GUN_SEND_OK;
+            else if (complete->hResultCode == GUN_DPN_TIMED_OUT)
+                outcome = GUN_SEND_TIMED_OUT;
             else
-                outcome = complete->hResultCode == GUN_DPN_USER_CANCEL ? 3 : 2;
+                outcome = complete->hResultCode == GUN_DPN_USER_CANCEL ? GUN_SEND_CANCELLED : GUN_SEND_FAILED;
             const unsigned long* const header = static_cast<const unsigned long*>(complete->pvUserContext);
             m_Callbacks->OnSendComplete(outcome, complete->hAsyncOp, complete->dwSendTime, header[1], context);
             m_Allocator->Free(complete->pvUserContext);
@@ -321,13 +321,13 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
         case DPN_MSGID_TERMINATE_SESSION:
         {
             const DPNMSG_TERMINATE_SESSION* const terminate = reinterpret_cast<const DPNMSG_TERMINATE_SESSION*>(item->body);
-            unsigned long reason;
+            GunTerminateReason reason;
             if (terminate->hResultCode == GUN_DPN_HOST_TERMINATED)
-                reason = 0;
+                reason = GUN_TERMINATE_HOST;
             else if (terminate->hResultCode == GUN_DPN_CONNECTION_LOST)
-                reason = 1;
+                reason = GUN_TERMINATE_CONNECTION_LOST;
             else
-                reason = terminate->hResultCode != GUN_DPN_USER_CANCEL ? 3 : 2;
+                reason = terminate->hResultCode != GUN_DPN_USER_CANCEL ? GUN_TERMINATE_OTHER : GUN_TERMINATE_CANCELLED;
             CGunRecordReader* reader = nullptr;
             if (terminate->dwTerminateDataSize > 0)
                 reader = new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(terminate->pvTerminateData),
@@ -345,7 +345,7 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
     {
         result = E_INVALIDARG;
     }
-    if (item->Field_0x00 == GUN_QUEUE_FLAG_KEEP_BODY)
+    if (item->flags == GUN_QUEUE_FLAG_KEEP_BODY)
         m_Allocator->Free(item->body);
     return result;
 }
@@ -391,7 +391,7 @@ HRESULT __stdcall CGunDP8Client::Connect(const char* host, GunHostPort hostPort,
         return E_NOTIMPL;
     GunConnectRequest request;
     request.host = host;
-    request.kind = 2;
+    request.kind = GUN_REQUEST_CONNECT;
     request.userDataSize = 0;
     request.userData = nullptr;
     std::memcpy(request.hostPort.address, hostPort.address, sizeof(hostPort.address));
@@ -594,16 +594,16 @@ void CGunDP8Client::OnLatencyProbe(unsigned long value)
     }
 }
 
-// 0x10030940. Priority 0 asks DirectPlay for the low queue (4), 1 normal, 2 high, any other
-// value for no queue (0).
+// 0x10030940. A priority asks DirectPlay for its queue (low 4, normal 1, high 2), any other value
+// for no queue (0).
 HRESULT __stdcall CGunDP8Client::GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority)
 {
     DWORD flags = 0;
-    if (priority == 0)
+    if (priority == GUN_PRIORITY_LOW)
         flags = 4;
-    else if (priority == 1)
+    else if (priority == GUN_PRIORITY_NORMAL)
         flags = 1;
-    else if (priority == 2)
+    else if (priority == GUN_PRIORITY_HIGH)
         flags = 2;
     return m_DirectPlay->GetSendQueueInfo(messages, bytes, flags);
 }
@@ -626,18 +626,18 @@ void CGunDP8Client::OnCreatePlayer(const void* message)
     m_LocalPlayerID = static_cast<const DPNMSG_CREATE_PLAYER*>(message)->dpnidPlayer;
 }
 
-// 0x100309b0. State 1 notes the clock; state 2 takes the time since then out of the clock
-// offset. Then the record's data (Offset bytes past the head, Length bytes) goes to the glue in a
-// record reader, with the record's state and the address behind the head.
+// 0x100309b0. The first half notes the clock; the second half takes the time since then out of
+// the clock offset. Then the record's data (Offset bytes past the head, Length bytes) goes to the
+// glue in a record reader, with the record's phase and the address behind the head.
 void CGunDP8Client::OnClockRecord(const GunClockRecord* record)
 {
-    if (record->Field_0x02 == 1)
+    if (record->phase == GUN_CLOCK_FIRST_HALF)
     {
         m_ClockStart = GunClockNow();
         m_ClockPending = 1;
         NoOp((unsigned long)(-1));
     }
-    else if (record->Field_0x02 == 2)
+    else if (record->phase == GUN_CLOCK_SECOND_HALF)
     {
         const double now = GunClockNow();
         m_ClockPending = 0;
@@ -649,7 +649,7 @@ void CGunDP8Client::OnClockRecord(const GunClockRecord* record)
     CGunRecordReader* reader = nullptr;
     if (record->length > 0)
         reader = new (std::nothrow) CGunRecordReader(data, record->length, &m_RecordContext, this);
-    m_Callbacks->OnClockRecord(record->Field_0x02, head + sizeof(GunClockRecord), reader);
+    m_Callbacks->OnClockRecord(record->phase, head + sizeof(GunClockRecord), reader);
     // The original (0x10030c68) never frees the reader: every clock record with data leaks it.
     if (reader != nullptr)
         delete reader;
@@ -728,7 +728,7 @@ HRESULT WINAPI CGunDP8Client::MessageHandler(void* context, DWORD messageID, voi
         if (copy == nullptr)
             return E_OUTOFMEMORY;
         item.body = static_cast<Gun2::GUNMessage*>(copy);
-        item.Field_0x00 = GUN_QUEUE_FLAG_KEEP_BODY;
+        item.flags = GUN_QUEUE_FLAG_KEEP_BODY;
         response->pAddressSender->AddRef();
         break;
     }
@@ -743,7 +743,7 @@ HRESULT WINAPI CGunDP8Client::MessageHandler(void* context, DWORD messageID, voi
         if (copy == nullptr)
             return E_OUTOFMEMORY;
         item.body = static_cast<Gun2::GUNMessage*>(copy);
-        item.Field_0x00 = GUN_QUEUE_FLAG_KEEP_BODY;
+        item.flags = GUN_QUEUE_FLAG_KEEP_BODY;
         break;
     }
     case DPN_MSGID_TERMINATE_SESSION:
@@ -756,7 +756,7 @@ HRESULT WINAPI CGunDP8Client::MessageHandler(void* context, DWORD messageID, voi
         if (copy == nullptr)
             return E_OUTOFMEMORY;
         item.body = static_cast<Gun2::GUNMessage*>(copy);
-        item.Field_0x00 = GUN_QUEUE_FLAG_KEEP_BODY;
+        item.flags = GUN_QUEUE_FLAG_KEEP_BODY;
         break;
     }
     case DPN_MSGID_CREATE_PLAYER:

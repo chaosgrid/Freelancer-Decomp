@@ -168,7 +168,7 @@ unsigned long CGunEndpointBuffer::GetFree()
 CGunClientEndpoint::CGunClientEndpoint(CGunDP8Sender* newSender, unsigned long newOwner, CGunAllocator* newAllocator)
     : CGunEndpointBuffer(newOwner, newAllocator)
 {
-    m_Priority = 1;
+    m_Priority = GUN_PRIORITY_NORMAL;
     m_NoGuarantee = 1;
     m_Timeout = 0;
     m_AutoFlush = 0;
@@ -191,9 +191,9 @@ HRESULT CGunClientEndpoint::SendBuffer()
     buffer.dwBufferSize = GetUsed();
     buffer.pBufferData = bytes;
     unsigned long flags = 1;
-    if (m_Priority == 2)
+    if (m_Priority == GUN_PRIORITY_HIGH)
         flags = 0x81;
-    else if (m_Priority == 0)
+    else if (m_Priority == GUN_PRIORITY_LOW)
         flags = 0x41;
     if (m_NoGuarantee == 0)
         flags |= 8;

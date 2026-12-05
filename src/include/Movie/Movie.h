@@ -24,7 +24,8 @@ namespace MediaPlayer
     // Inside the namespace so that the decorated name of SetApproach matches retail.
     enum Approach
     {
-        APPROACH_STANDARD = 0
+        APPROACH_STANDARD = 0, // the DirectShow player
+        APPROACH_MCI = 2,      // the MCI player (CApproach2Player)
     };
 
     MOVIE_API void __cdecl Startup();

@@ -16,7 +16,7 @@ namespace
 } // namespace
 
 void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding,
-                        int screenWidth, int screenHeight, const DWORD& state,
+                        int screenWidth, int screenHeight, const IMEState& state,
                         const DWORD& language, const wchar_t* const& symbol)
 {
     const bool active = state != 0;
@@ -101,7 +101,7 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     fontHeight *= 1.33333337306976318359375f;
     font->SetHeight((int)fontHeight); // retail ftol truncates.
     appearance.symbolFont->SetColor(((unsigned)appearance.symbolAlpha << 24) | appearance.symbolBackgroundColor);
-    const wchar_t* text = state == 1 ? symbol : L"A";
+    const wchar_t* text = state == IME_STATE_ON ? symbol : L"A";
     int textWidth;
     int textHeight;
     appearance.symbolFont->GetTextExtent(text, &textWidth, &textHeight);

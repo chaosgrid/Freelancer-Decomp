@@ -153,6 +153,15 @@ struct AsteroidBandPiece
 };
 #pragma pack(pop)
 
+// AsteroidBand::m_CullMode, the cull_mode key: the side of the ring that is not drawn (a
+// particle faces front when the camera is on its normal's side).
+enum AsteroidBandCull
+{
+    ASTEROID_BAND_CULL_NONE = 0,
+    ASTEROID_BAND_CULL_BACK = 1,
+    ASTEROID_BAND_CULL_FRONT = 2,
+};
+
 // A [Band] / [ExclusionBand] ring, 0x84 bytes: embedded at FCliAsteroid+0xFC and allocated
 // (operator new(0x84)) per exclusion band. FUN_0054c580 initialises it, FUN_0054c630 parses it.
 struct AsteroidBand
@@ -169,7 +178,7 @@ struct AsteroidBand
     int m_ParticleCount;                // +0x44
     float m_Height;                     // +0x48 height; halved by FUN_0054c8b0
     int m_VertIncrease;                 // +0x4C vert_increase (at least 1)
-    int m_CullMode;                     // +0x50 cull_mode: 1 drops the front pass, 2 the back pass
+    int m_CullMode;                     // +0x50 AsteroidBandCull, the cull_mode key
     float m_MaxAlpha;                   // +0x54 1.0; an exclusion band's near-field fraction
     int m_RenderParts;                  // +0x58 render_parts: the piece count
     int m_FirstPiece;                   // +0x5C the field-wide index of piece 0

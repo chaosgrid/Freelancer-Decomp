@@ -210,7 +210,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     Vector const titlePosition = {-0.417f, 0.258f, 0.0f};
     m_Title = CreateTextControl("MissionMessageTitle", "PageHeader", &titlePosition, nullptr,
                               0.837f, 0.06f, 1.5f, titleIDs,
-                              1, 0, 1);
+                              FONT_ALIGN_CENTER, 0, 1);
 
     // The answer buttons share one size; each caption sits below its button.
     Vector const answerExtents = {0.1f, 0.026f, 0.0f};
@@ -231,7 +231,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                                                 &answerExtents, 0, 0, IDS_TIP_MISSION_OFFER_ACCEPT, 0, 0);
             Vector const captionPosition = {-0.33f, -0.187f, 0.0f};
             CreateTextControl("MMYesText", g_ButtonTextStyle, &captionPosition, nullptr,
-                              0.198f, captionHeight, captionArg6, IDS_YES, 1, 0, 1);
+                              0.198f, captionHeight, captionArg6, IDS_YES, FONT_ALIGN_CENTER, 0, 1);
         }
         if ((g_NNMissionMessageButtons & POP_UP_BUTTON_NO) != 0)
         {
@@ -240,7 +240,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                                                0, 0, IDS_TIP_MISSION_OFFER_DECLINE, 0, 0);
             Vector const captionPosition = {-0.098f, -0.187f, 0.0f};
             CreateTextControl("MMNoText", g_ButtonTextStyle, &captionPosition, nullptr,
-                              0.198f, captionHeight, captionArg6, IDS_NO, 1, 0, 1);
+                              0.198f, captionHeight, captionArg6, IDS_NO, FONT_ALIGN_CENTER, 0, 1);
         }
         if ((g_NNMissionMessageButtons & POP_UP_BUTTON_LATER) != 0)
         {
@@ -249,7 +249,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                                                   &answerExtents, 0, 0, IDS_TIP_MISSION_OFFER_POSTPONE, 0, 0);
             Vector const captionPosition = {0.132f, -0.187f, 0.0f};
             CreateTextControl("MMLaterText", g_ButtonTextStyle, &captionPosition, nullptr,
-                              0.198f, captionHeight, captionArg6, IDS_LATER, 1, 0,
+                              0.198f, captionHeight, captionArg6, IDS_LATER, FONT_ALIGN_CENTER, 0,
                               1);
         }
         // Ok comes with the close box after all.
@@ -263,7 +263,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                                                0, 0, 0, 0, 0);
             Vector const captionPosition = {-0.109f, -0.187f, 0.0f};
             CreateTextControl("MMOkText", g_ButtonTextStyle, &captionPosition, nullptr,
-                              0.195f, captionHeight, captionArg6, IDS_OK, 1, 0, 1);
+                              0.195f, captionHeight, captionArg6, IDS_OK, FONT_ALIGN_CENTER, 0, 1);
         }
     }
 
@@ -276,14 +276,14 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
         Vector const dropTextPosition = {-0.313f, -0.187f, 0.0f};
         m_DropCargoText = CreateTextControl("DropCargoText", g_ButtonTextStyle, &dropTextPosition,
                                           nullptr, 0.26f, captionHeight,
-                                          captionArg6, IDS_DROP_CARGO, 1, 0, 1);
+                                          captionArg6, IDS_DROP_CARGO, FONT_ALIGN_CENTER, 0, 1);
         Vector const cancelPosition = {0.18f, -0.209f, 0.0f};
         m_CancelButton = CreateWireButtonControl("DCCancelButton", g_SelectSound, &cancelPosition,
                                                &extents, 0, 0, IDS_TIP_DONT_DROP_REQUESTED_CARGO, 0, 0);
         Vector const cancelTextPosition = {0.05f, -0.187f, 0.0f};
         m_CancelText = CreateTextControl("DCCancelText", g_ButtonTextStyle, &cancelTextPosition,
                                        nullptr, 0.26f, captionHeight,
-                                       captionArg6, IDS_CANCEL, 1, 0, 1);
+                                       captionArg6, IDS_CANCEL, FONT_ALIGN_CENTER, 0, 1);
 
         // A scanner that is still there and ship-class ((class & 3) == 3) gives its pilot name
         // as the title.

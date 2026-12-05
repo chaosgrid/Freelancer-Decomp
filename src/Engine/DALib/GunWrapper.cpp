@@ -107,7 +107,7 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
     Field_0x08 = 0;
     m_ServerName = _strdup(serverNameIn);
     m_Port = portIn;
-    m_Status = (IGunConnection::ConnectStatus)0;
+    m_Status = IGunConnection::STATUS_NONE;
     m_RetryTime = 0;
 
     m_Module = LoadLibraryA(dllPath);
@@ -196,14 +196,14 @@ void CGunWrapper::Update()
 {
     if (m_Connection == nullptr)
         return;
-    IGunConnection::ConnectStatus current = (IGunConnection::ConnectStatus)0;
+    IGunConnection::ConnectStatus current = IGunConnection::STATUS_NONE;
     m_Connection->GetStatus(&current);
     const int currentValue = (int)current;
-    if (currentValue != 4 && m_Status == current)
+    if (currentValue != IGunConnection::STATUS_FAILED && m_Status == current)
         return;
     m_Status = current;
 
-    if (currentValue == 2)
+    if (currentValue == IGunConnection::STATUS_CONNECTED)
     {
         if (m_Host == nullptr)
             m_Connection->QueryInterface(g_IIDGunHost, (void**)(&m_Host));
@@ -211,8 +211,8 @@ void CGunWrapper::Update()
             m_Connection->QueryInterface(g_IIDGunBrowser, (void**)(&m_Browser));
         return;
     }
-    // Signed compares: only 3 and 4 reconnect.
-    if (currentValue < 2 || currentValue > 4)
+    // Signed compares: only STATUS_DISCONNECTED and STATUS_FAILED reconnect.
+    if (currentValue < IGunConnection::STATUS_CONNECTED || currentValue > IGunConnection::STATUS_FAILED)
         return;
     // Unsigned compare.
     if (timeGetTime() <= m_RetryTime)
@@ -220,7 +220,7 @@ void CGunWrapper::Update()
 
     m_Connection->Connect(m_ServerName, (unsigned short)m_Port);
     m_Connection->GetStatus(&current);
-    if ((int)current == 4)
+    if ((int)current == IGunConnection::STATUS_FAILED)
         m_RetryTime = timeGetTime() + 10000;
     else
         m_RetryTime = 0;

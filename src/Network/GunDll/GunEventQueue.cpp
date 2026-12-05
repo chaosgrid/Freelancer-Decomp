@@ -185,7 +185,7 @@ HRESULT __stdcall CGunQueue::Post(const Gun2::GUNQueueMessage* item)
         else
         {
             link->item = copy;
-            if ((copy->Field_0x00 & GUN_QUEUE_FLAG_FRONT) != 0)
+            if ((copy->flags & GUN_QUEUE_FLAG_FRONT) != 0)
             {
                 link->prev = &m_Head;
                 link->next = m_Head.next;
@@ -297,13 +297,13 @@ Gun2::GUNQueueMessage* CGunQueue::CopyItem(const Gun2::GUNQueueMessage* item)
     if (copy == nullptr)
         return nullptr;
     Gun2::GUNMessage* body;
-    if ((item->Field_0x00 & GUN_QUEUE_FLAG_COM_BODY) != 0)
+    if ((item->flags & GUN_QUEUE_FLAG_COM_BODY) != 0)
     {
         IUnknown* const object = reinterpret_cast<IUnknown*>(item->body);
         object->AddRef();
         body = item->body;
     }
-    else if ((item->Field_0x00 & GUN_QUEUE_FLAG_KEEP_BODY) != 0)
+    else if ((item->flags & GUN_QUEUE_FLAG_KEEP_BODY) != 0)
     {
         body = item->body;
     }
@@ -322,8 +322,8 @@ Gun2::GUNQueueMessage* CGunQueue::CopyItem(const Gun2::GUNQueueMessage* item)
         std::memcpy(body, item->body, item->size);
     }
     copy->kind = item->kind;
-    copy->Field_0x00 = item->Field_0x00;
-    copy->Field_0x08 = item->Field_0x08;
+    copy->flags = item->flags;
+    copy->messageID = item->messageID;
     copy->body = body;
     copy->size = item->size;
     return copy;
@@ -334,13 +334,13 @@ void CGunQueue::FreeItem(Gun2::GUNQueueMessage* item)
 {
     if (item->body != nullptr)
     {
-        if ((item->Field_0x00 & GUN_QUEUE_FLAG_COM_BODY) != 0)
+        if ((item->flags & GUN_QUEUE_FLAG_COM_BODY) != 0)
         {
             reinterpret_cast<IUnknown*>(item->body)->Release();
             m_Allocator->Free(item);
             return;
         }
-        if ((item->Field_0x00 & GUN_QUEUE_FLAG_KEEP_BODY) == 0 && item->size != 0)
+        if ((item->flags & GUN_QUEUE_FLAG_KEEP_BODY) == 0 && item->size != 0)
             m_Allocator->Free(item->body);
     }
     m_Allocator->Free(item);

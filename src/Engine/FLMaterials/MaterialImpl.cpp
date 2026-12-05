@@ -76,7 +76,7 @@ namespace
         case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
-        case 10:
+        case MATERIAL_PARAM_UNKNOWN_10:
             dest->m_Payload0 = src->m_Payload0;
             break;
         case MATERIAL_PARAM_STRING:
@@ -336,7 +336,7 @@ void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const v
     case MATERIAL_PARAM_INTEGER:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
-    case 10:
+    case MATERIAL_PARAM_UNKNOWN_10:
         subBlock[1] = (unsigned long)(valuePtr);
         break;
     case MATERIAL_PARAM_FLOAT:
@@ -523,7 +523,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         value.words[3] = raw[2];
         value.words[2] = raw[1];
         [[fallthrough]];
-    case MATERIAL_PARAM_INTEGER: case MATERIAL_PARAM_FLOAT: case MATERIAL_PARAM_WRAP_MODE: case MATERIAL_PARAM_ADDRESS_MODE: case 10:
+    case MATERIAL_PARAM_INTEGER: case MATERIAL_PARAM_FLOAT: case MATERIAL_PARAM_WRAP_MODE: case MATERIAL_PARAM_ADDRESS_MODE: case MATERIAL_PARAM_UNKNOWN_10:
         value.words[1] = raw[0];
         break;
     case MATERIAL_PARAM_STRING: case MATERIAL_PARAM_TEXTURE_NAME:
@@ -735,7 +735,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     m_TextureVerifyCount = 0;
     for (unsigned long index = 0; index < paramCount; ++index)
     {
-        if (descriptors[index].current.m_Type == 7)
+        if (descriptors[index].current.m_Type == MATERIAL_PARAM_TEXTURE_NAME)
             ++m_TextureVerifyCount;
     }
     if (m_TextureVerifyCount != 0)
@@ -984,7 +984,7 @@ Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* 
     case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
-    case 10:
+    case MATERIAL_PARAM_UNKNOWN_10:
         result->m_Payload0 = rawWords[0];
         return GR_OK;
     case MATERIAL_PARAM_STRING:
@@ -1139,7 +1139,7 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, voi
         case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
-        case 10:
+        case MATERIAL_PARAM_UNKNOWN_10:
             destWords[0] = srcWords[1];
             break;
         case MATERIAL_PARAM_STRING:

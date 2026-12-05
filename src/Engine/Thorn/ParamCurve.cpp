@@ -151,12 +151,27 @@ namespace
         float mOut;
     };
 
+    // How a Hermite curve sets the tangents of its keys (the names of the curve classes in
+    // SpecFor); a free-form curve keeps the tangents of its keys.
+    enum HermiteType
+    {
+        HERMITE_NONE = -1, // not a Hermite curve
+        HERMITE_STEP = 0,
+        HERMITE_LINEAR = 1,
+        HERMITE_RAMP_UP = 2,
+        HERMITE_RAMP_DOWN = 3,
+        HERMITE_SMOOTH = 4,
+        HERMITE_BUMP_OUT = 5,
+        HERMITE_BUMP_IN = 6,
+        HERMITE_FREE_FORM = 7,
+    };
+
     struct CurveSpec
     {
         const char* factoryName;
         const char* displayName;
         CurveEval eval;
-        int hermiteType;
+        HermiteType hermiteType;
         bool clampNonNegative;
     };
 
@@ -418,7 +433,7 @@ namespace
         Hermite1D(*left, *right, t, output);
     }
 
-    void ApplyHermiteTangents(HermiteKnot* knots, int count, int tangentMode)
+    void ApplyHermiteTangents(HermiteKnot* knots, int count, HermiteType tangentMode)
     {
         if (count == 0 || count == 1)
             return;
@@ -435,21 +450,21 @@ namespace
                 deltaT = MIN_DELTA_T;
             switch (tangentMode)
             {
-            case 0:
+            case HERMITE_STEP:
                 BitCopy(current->mOut, STEP_TANGENT_BITS); // a marker, tested as an integer
                 break;
-            case 1:
+            case HERMITE_LINEAR:
             {
                 const float slope = deltaV / deltaT;
                 next->mIn = slope;
                 current->mOut = slope;
                 break;
             }
-            case 4:
+            case HERMITE_SMOOTH:
                 current->mOut = 0.0f;
                 next->mIn = 0.0f;
                 break;
-            case 5:
+            case HERMITE_BUMP_OUT:
             {
                 // Bump out: the outgoing tangent unless the value strictly falls.
                 const float tangent = deltaV / (deltaT * SCALAR_HALF_FLOAT);
@@ -465,13 +480,13 @@ namespace
                 }
                 break;
             }
-            case 2:
-            case 3:
-            case 6:
+            case HERMITE_RAMP_UP:
+            case HERMITE_RAMP_DOWN:
+            case HERMITE_BUMP_IN:
             {
-                // Mode 6 uses the incoming tangent only where the value strictly rises.
+                // Bump in uses the incoming tangent only where the value strictly rises.
                 const float tangent = deltaV / (deltaT * SCALAR_HALF_FLOAT);
-                const bool incoming = tangentMode == 2 || (tangentMode == 6 && current->value < next->value);
+                const bool incoming = tangentMode == HERMITE_RAMP_UP || (tangentMode == HERMITE_BUMP_IN && current->value < next->value);
                 if (incoming)
                 {
                     current->mOut = 0.0f;
@@ -493,18 +508,18 @@ namespace
     const CurveSpec* SpecFor(const char* factoryName, bool deadSecondLinear)
     {
         static const CurveSpec specs[] = {
-            {"CatmullRomPCurve", "CatmullRom", EVAL_CATMULL_ROM, -1, false},
-            {"ThornParamCurve", "CatmullRom(non-negative)", EVAL_CATMULL_ROM, -1, true},
-            {"LinearPCurve", "Linear", EVAL_LERP, -1, false},
-            {"ThornLPCurve", "Linear(non-negative)", EVAL_LERP, -1, true},
-            {"SmoothPCurve", "Smooth", EVAL_HERMITE, 4, false},
-            {"StepPCurve", "Step", EVAL_HERMITE, 0, false},
-            {"LinearPCurve", "Linear", EVAL_HERMITE, 1, false},
-            {"RampUpPCurve", "Ramp Up", EVAL_HERMITE, 2, false},
-            {"RampDownPCurve", "Ramp Down", EVAL_HERMITE, 3, false},
-            {"BumpOutPCurve", "Bump Out", EVAL_HERMITE, 5, false},
-            {"BumpInPCurve", "Bump In", EVAL_HERMITE, 6, false},
-            {"FreeFormPCurve", "Free Form", EVAL_HERMITE, 7, false},
+            {"CatmullRomPCurve", "CatmullRom", EVAL_CATMULL_ROM, HERMITE_NONE, false},
+            {"ThornParamCurve", "CatmullRom(non-negative)", EVAL_CATMULL_ROM, HERMITE_NONE, true},
+            {"LinearPCurve", "Linear", EVAL_LERP, HERMITE_NONE, false},
+            {"ThornLPCurve", "Linear(non-negative)", EVAL_LERP, HERMITE_NONE, true},
+            {"SmoothPCurve", "Smooth", EVAL_HERMITE, HERMITE_SMOOTH, false},
+            {"StepPCurve", "Step", EVAL_HERMITE, HERMITE_STEP, false},
+            {"LinearPCurve", "Linear", EVAL_HERMITE, HERMITE_LINEAR, false},
+            {"RampUpPCurve", "Ramp Up", EVAL_HERMITE, HERMITE_RAMP_UP, false},
+            {"RampDownPCurve", "Ramp Down", EVAL_HERMITE, HERMITE_RAMP_DOWN, false},
+            {"BumpOutPCurve", "Bump Out", EVAL_HERMITE, HERMITE_BUMP_OUT, false},
+            {"BumpInPCurve", "Bump In", EVAL_HERMITE, HERMITE_BUMP_IN, false},
+            {"FreeFormPCurve", "Free Form", EVAL_HERMITE, HERMITE_FREE_FORM, false},
         };
 
         if (factoryName == nullptr)
@@ -530,7 +545,7 @@ namespace
               m_Knots(nullptr), m_KnotCount(0), m_KnotCapacity(0), m_NextID(2)
         {
             const CurveSpec* requestedSpec = m_Spec;
-            const bool derivedHermiteConstruction = m_Spec->eval == EVAL_HERMITE && m_Spec->hermiteType != 4;
+            const bool derivedHermiteConstruction = m_Spec->eval == EVAL_HERMITE && m_Spec->hermiteType != HERMITE_SMOOTH;
             // Each derived Hermite ctor first calls Smooth2fa40/mode4/rebuild:
             // Step2fbf0, Linear2fc90, RampUp2fd30, RampDown2fdd0,
             // BumpOut2fe70, BumpIn2ff10 and FreeForm2ffb0. Then its own

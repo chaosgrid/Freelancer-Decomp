@@ -195,19 +195,19 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {-0.418f, 0.257f, 0.0f}; // 0xbed60419, 0x3e839581
         CreateTextControl("PlayerInfoMainTitle", "PageHeader", &position, nullptr, 0.839f, 0.03f,
-                          1.65f, IDS_PLAYER_STATUS, 1, 0, 1);
+                          1.65f, IDS_PLAYER_STATUS, FONT_ALIGN_CENTER, 0, 1);
     }
     // ids 0x632 "REPUTATION"
     {
         Vector const position = {-0.405f, 0.21f, 0.0f}; // 0xbecf5c29, 0x3e570a3d
         CreateTextControl("PlayerInfoTitle", "SubHeader", &position, nullptr, 0.35f, 0.03f, 1.65f,
-                          IDS_REPUTATION, 1, 0, 1);
+                          IDS_REPUTATION, FONT_ALIGN_CENTER, 0, 1);
     }
     // ids 0x640 "STATS"
     {
         Vector const position = {0.009f, 0.21f, 0.0f}; // 0x3c1374bc
         m_PlayerStatsTitle = CreateTextControl("PlayerStatsTitle", "SubHeader", &position, nullptr,
-                                             0.355f, 0.03f, 1.65f, IDS_STATS, 1, 0, 1);
+                                             0.355f, 0.03f, 1.65f, IDS_STATS, FONT_ALIGN_CENTER, 0, 1);
     }
     // The infocard, created invisible.
     {
@@ -227,7 +227,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.07f, -0.19f, 0.0f}; // 0x3d8f5c29, 0xbe428f5c
         m_CloseInfocardText = CreateTextControl("NavMapCloseInfocardText", "ButtonText", &position,
-                                              nullptr, 0.262f, 0.03f, 1.9f, IDS_CLOSE, 1, 0, 1);
+                                              nullptr, 0.262f, 0.03f, 1.9f, IDS_CLOSE, FONT_ALIGN_CENTER, 0, 1);
     }
     m_CloseInfocardButton->HideAndDeactivate();
     m_CloseInfocardText->HideAndDeactivate();
@@ -259,7 +259,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
                 (float)((double)rowYf + (double)0.16f),
                 0.0f}; // DAT_005d4938
             m_FactionNames[row] = CreateTextControl(controlName,"ItemName", &position, nullptr, 0.358f,
-                                                  0.04f, 1.5f, 0, 1, 0, 0);
+                                                  0.04f, 1.5f, 0, FONT_ALIGN_CENTER, 0, 0);
         }
 
         // Shared by both bars (0.134f is 0x005d4918).
@@ -317,14 +317,14 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
             sprintf(controlName,"PlayerInfoHeading%d", pair);
             Vector const headingPosition = {0.19f, pairY, 0.0f}; // 0x3e428f5c
             CWinControl* const heading = CreateTextControl(controlName,"ItemName", &headingPosition,
-                                                          nullptr, 0.358f, 0.04f, 1.5f, ids, 0,
+                                                          nullptr, 0.358f, 0.04f, 1.5f, ids, FONT_ALIGN_START,
                                                           0, 0);
             m_StatHeadings[pair] = heading;
 
             sprintf(controlName,"PlayerInfoStat%d", pair);
             Vector const statPosition = {0.38f, pairY, 0.0f}; // 0x3ec28f5c
             m_StatValues[pair] = CreateTextControl(controlName,"ItemName", &statPosition, nullptr, 0.188f,
-                                                 0.04f, 1.5f, 0, 0, 0, 0);
+                                                 0.04f, 1.5f, 0, FONT_ALIGN_START, 0, 0);
 
             if (!SinglePlayer() && (tableIndex == 1 || tableIndex == 2))
             {

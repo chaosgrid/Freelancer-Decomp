@@ -5,9 +5,8 @@
 //
 // Items are Gun2::GUNQueueMessage (GunDll.h): {flags, kind, word, size, body}. Post copies the
 // item (0x1002f530), so it may live on the caller's stack: with flag 4 the body pointer is kept
-// as it is (a message, kind 1, owned by the queue from then on), with flags 0 the Size bytes at
-// Body are copied (a transport event, kind 0) or, for Size 0, there is no body (the HostData
-// flush, kind 2). Flag 2 makes the body a COM object the queue AddRefs and Releases; flag 1 puts
+// as it is (a message, owned by the queue from then on), with flags 0 the Size bytes at Body are
+// copied (a transport event) or, for Size 0, there is no body (the HostData flush). Flag 2 makes the body a COM object the queue AddRefs and Releases; flag 1 puts
 // the item at the front. A spin lock (InterlockedExchange, 50 spins, then Sleep(0)) guards the
 // list; the item and byte counts are interlocked.
 //
@@ -28,14 +27,23 @@ constexpr unsigned long GUN_QUEUE_FLAG_FRONT = 1;     // queued at the front
 constexpr unsigned long GUN_QUEUE_FLAG_COM_BODY = 2;   // the body is AddRef'ed, then Released
 constexpr unsigned long GUN_QUEUE_FLAG_KEEP_BODY = 4;  // the body pointer is kept, never freed
 
-// The queue item {Flags, Kind, Word, Size, Body}, built inline by every poster of the original.
-inline Gun2::GUNQueueMessage GunQueueItem(unsigned long flags, unsigned long kind, unsigned long word,
+// Kinds of the items of a connection's event queue (Gun2::GUNQueueMessage::kind). The items of the
+// transport queue have the kinds GUN_TRANSPORT_RECEIVE and GUN_TRANSPORT_MESSAGE (GunDP8Client.h).
+enum GunQueueItemKind : unsigned long
+{
+    GUN_QUEUE_ITEM_TRANSPORT_EVENT = 0, // a GunTransportEvent, copied by the queue
+    GUN_QUEUE_ITEM_MESSAGE = 1,         // a message, owned by the queue
+    GUN_QUEUE_ITEM_HOST_DATA_FLUSH = 2, // no body
+};
+
+// The queue item {Flags, Kind, MessageID, Size, Body}, built inline by every poster of the original.
+inline Gun2::GUNQueueMessage GunQueueItem(unsigned long flags, unsigned long kind, unsigned long messageID,
                                           unsigned long size, void* body)
 {
     Gun2::GUNQueueMessage item;
-    item.Field_0x00 = flags;
+    item.flags = flags;
     item.kind = kind;
-    item.Field_0x08 = word;
+    item.messageID = messageID;
     item.size = size;
     item.body = static_cast<Gun2::GUNMessage*>(body);
     return item;

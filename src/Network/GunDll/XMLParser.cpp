@@ -106,6 +106,21 @@ enum XMLToken
     XML_TOKEN_ERROR = 12,
 };
 
+// XMLLexer::m_State: the scanner NextToken runs on the next character.
+enum XMLLexState : unsigned long
+{
+    XML_STATE_CONTENT_SPACE = 0, // whitespace between elements, then XML_STATE_CONTENT
+    XML_STATE_TAG_SPACE = 1,     // whitespace inside a tag, then XML_STATE_TAG
+    XML_STATE_CONTENT = 2,       // between elements
+    XML_STATE_TEXT = 3,          // a text run, up to '<'
+    XML_STATE_TAG = 4,           // inside a tag
+    XML_STATE_VALUE = 5,         // a quoted attribute value
+    XML_STATE_CLOSE_QUOTE = 6,   // the quote that ends a value
+    XML_STATE_AFTER_OPEN = 7,    // after '<'
+    XML_STATE_AFTER_SLASH = 8,   // after '/' inside a tag
+    XML_STATE_NAME = 9,          // a name inside a tag
+};
+
 // The lexer and grammar, 0x440 bytes, built on the stack of GunXMLParse.
 class XMLLexer
 {
@@ -119,7 +134,7 @@ public:
     // 0x1002e380: line and column of the last failure.
     HRESULT GetErrorPos(int* line, int* column);
 
-    unsigned long m_State;          // +0x00 scanner state 0..9
+    XMLLexState m_State;            // +0x00
     wchar_t* m_Base;                // +0x04
     wchar_t* m_Cursor;              // +0x08 the end sentinel once the text is used up
     int m_Length;                   // +0x0c
@@ -144,16 +159,16 @@ private:
     // Steps back one character (inlined by every scanner, e.g. 0x1002e465..0x1002e483).
     void Unget();
 
-    int ScanPunct();              // 0x1002e3e0 state 4, punctuation
-    int ScanAfterOpen();          // 0x1002e450 state 7, after '<'
-    int ScanAfterSlash();         // 0x1002e490 state 8, after '/'
-    int ScanValue();              // 0x1002e4e0 state 5
-    int ScanCloseQuote();         // 0x1002e560 state 6
-    int ScanSpace(unsigned long nextState); // 0x1002e580 states 0 and 1
-    int ScanName();               // 0x1002e5e0 state 9
-    int ScanContent();            // 0x1002e650 state 2
-    int ScanText();               // 0x1002e6a0 state 3
-    int ScanTag();                // 0x1002e6d0 state 4
+    int ScanPunct();              // 0x1002e3e0 XML_STATE_TAG, punctuation
+    int ScanAfterOpen();          // 0x1002e450
+    int ScanAfterSlash();         // 0x1002e490
+    int ScanValue();              // 0x1002e4e0
+    int ScanCloseQuote();         // 0x1002e560
+    int ScanSpace(XMLLexState nextState); // 0x1002e580 both whitespace states
+    int ScanName();               // 0x1002e5e0
+    int ScanContent();            // 0x1002e650
+    int ScanText();               // 0x1002e6a0
+    int ScanTag();                // 0x1002e6d0
     // 0x1002e750: the next token.
     int NextToken();
 
@@ -388,7 +403,7 @@ void GunXMLInitCharClasses()
 // 0x1002e2a0
 XMLLexer::XMLLexer()
 {
-    m_State = 2;
+    m_State = XML_STATE_CONTENT;
     m_Line = 1;
     m_LineStart = 0;
     m_ErrorLine = 0;
@@ -421,7 +436,7 @@ HRESULT XMLLexer::Init(CXmlSaxHandler* handlerIn)
 // 0x1002e320
 HRESULT XMLLexer::Parse(wchar_t* text, int lengthIn)
 {
-    m_State = 2;
+    m_State = XML_STATE_CONTENT;
     m_Line = 1;
     m_LineStart = 0;
     m_Token = 0;
@@ -472,15 +487,15 @@ int XMLLexer::ScanPunct()
     switch (*m_Cursor)
     {
     case L'/':
-        m_State = 8;
+        m_State = XML_STATE_AFTER_SLASH;
         return XML_TOKEN_MORE;
     case L'<':
-        m_State = 7;
+        m_State = XML_STATE_AFTER_OPEN;
         return XML_TOKEN_MORE;
     case L'=':
         return XML_TOKEN_EQUALS;
     case L'>':
-        m_State = 2;
+        m_State = XML_STATE_CONTENT;
         return XML_TOKEN_CLOSE;
     default:
         return XML_TOKEN_ERROR;
@@ -490,7 +505,7 @@ int XMLLexer::ScanPunct()
 // 0x1002e450
 int XMLLexer::ScanAfterOpen()
 {
-    m_State = 4;
+    m_State = XML_STATE_TAG;
     if (*m_Cursor == L'/')
         return XML_TOKEN_END_OPEN;
     Unget();
@@ -500,7 +515,7 @@ int XMLLexer::ScanAfterOpen()
 // 0x1002e490
 int XMLLexer::ScanAfterSlash()
 {
-    m_State = 2;
+    m_State = XML_STATE_CONTENT;
     if (*m_Cursor == L'>')
     {
         m_TokenStart = m_Cursor + 1;
@@ -517,7 +532,7 @@ int XMLLexer::ScanValue()
     if (character == L'"')
     {
         m_TokenLength = (int)(m_Cursor - m_TokenStart);
-        m_State = 6;
+        m_State = XML_STATE_CLOSE_QUOTE;
         Unget();
         return XML_TOKEN_VALUE;
     }
@@ -530,12 +545,12 @@ int XMLLexer::ScanValue()
 // 0x1002e560
 int XMLLexer::ScanCloseQuote()
 {
-    m_State = 4;
+    m_State = XML_STATE_TAG;
     return *m_Cursor == L'"' ? XML_TOKEN_QUOTE : XML_TOKEN_ERROR;
 }
 
 // 0x1002e580
-int XMLLexer::ScanSpace(unsigned long nextState)
+int XMLLexer::ScanSpace(XMLLexState nextState)
 {
     const wchar_t character = *m_Cursor;
     if (character <= 0x7f && g_XMLCharClass[character] == XML_CLASS_SPACE)
@@ -557,7 +572,7 @@ int XMLLexer::ScanName()
         return XML_TOKEN_MORE;
     m_TokenLength = (int)(m_Cursor - m_TokenStart);
     Unget();
-    m_State = 4;
+    m_State = XML_STATE_TAG;
     return XML_TOKEN_NAME;
 }
 
@@ -569,17 +584,17 @@ int XMLLexer::ScanContent()
     {
         if (g_XMLCharClass[character] == XML_CLASS_SPACE)
         {
-            m_State = 0;
+            m_State = XML_STATE_CONTENT_SPACE;
             return XML_TOKEN_MORE;
         }
         if (character == L'<')
         {
-            m_State = 7;
+            m_State = XML_STATE_AFTER_OPEN;
             return XML_TOKEN_MORE;
         }
     }
     m_TokenStart = m_Cursor;
-    m_State = 3;
+    m_State = XML_STATE_TEXT;
     return XML_TOKEN_MORE;
 }
 
@@ -589,7 +604,7 @@ int XMLLexer::ScanText()
     if (*m_Cursor == L'<')
     {
         m_TokenLength = (int)(m_Cursor - m_TokenStart);
-        m_State = 7;
+        m_State = XML_STATE_AFTER_OPEN;
         return XML_TOKEN_TEXT;
     }
     return XML_TOKEN_MORE;
@@ -604,17 +619,17 @@ int XMLLexer::ScanTag()
     switch (g_XMLCharClass[character])
     {
     case XML_CLASS_SPACE:
-        m_State = 1;
+        m_State = XML_STATE_TAG_SPACE;
         return XML_TOKEN_MORE;
     case XML_CLASS_PUNCT:
         return ScanPunct();
     case XML_CLASS_LETTER:
         m_TokenStart = m_Cursor;
-        m_State = 9;
+        m_State = XML_STATE_NAME;
         return XML_TOKEN_MORE;
     case XML_CLASS_QUOTE:
         m_TokenStart = m_Cursor + 1;
-        m_State = 5;
+        m_State = XML_STATE_VALUE;
         return XML_TOKEN_QUOTE;
     case XML_CLASS_NUL:
         return XML_TOKEN_END;
@@ -647,34 +662,34 @@ int XMLLexer::NextToken()
         int result;
         switch (m_State)
         {
-        case 0:
-            result = ScanSpace(2);
+        case XML_STATE_CONTENT_SPACE:
+            result = ScanSpace(XML_STATE_CONTENT);
             break;
-        case 1:
-            result = ScanSpace(4);
+        case XML_STATE_TAG_SPACE:
+            result = ScanSpace(XML_STATE_TAG);
             break;
-        case 2:
+        case XML_STATE_CONTENT:
             result = ScanContent();
             break;
-        case 3:
+        case XML_STATE_TEXT:
             result = ScanText();
             break;
-        case 4:
+        case XML_STATE_TAG:
             result = ScanTag();
             break;
-        case 5:
+        case XML_STATE_VALUE:
             result = ScanValue();
             break;
-        case 6:
+        case XML_STATE_CLOSE_QUOTE:
             result = ScanCloseQuote();
             break;
-        case 7:
+        case XML_STATE_AFTER_OPEN:
             result = ScanAfterOpen();
             break;
-        case 8:
+        case XML_STATE_AFTER_SLASH:
             result = ScanAfterSlash();
             break;
-        case 9:
+        case XML_STATE_NAME:
             result = ScanName();
             break;
         default:
@@ -683,14 +698,14 @@ int XMLLexer::NextToken()
         if (result != XML_TOKEN_MORE)
             return result;
     }
-    if (m_State == 0)
+    if (m_State == XML_STATE_CONTENT_SPACE)
     {
-        m_State = 2;
+        m_State = XML_STATE_CONTENT;
         return XML_TOKEN_SPACE;
     }
-    if (m_State == 2)
+    if (m_State == XML_STATE_CONTENT)
         return XML_TOKEN_END;
-    m_State = 2;
+    m_State = XML_STATE_CONTENT;
     return XML_TOKEN_ERROR;
 }
 

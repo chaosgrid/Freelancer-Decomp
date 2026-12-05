@@ -24,7 +24,7 @@ HRESULT GunPostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSin
     event.kind = kind;
     event.sink = sink;
     event.result = result;
-    const Gun2::GUNQueueMessage item = GunQueueItem(0, 0, 0, sizeof(GunTransportEvent), &event);
+    const Gun2::GUNQueueMessage item = GunQueueItem(0, GUN_QUEUE_ITEM_TRANSPORT_EVENT, 0, sizeof(GunTransportEvent), &event);
     return queue->Post(&item);
 }
 
@@ -116,7 +116,7 @@ HRESULT __stdcall CNetSink::OnReceive(const char* data, unsigned long length)
     HRESULT result = GunParseMessage(data, length, &message);
     if (result >= 0)
     {
-        const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, 1, 0, 0, message);
+        const Gun2::GUNQueueMessage item = GunQueueItem(GUN_QUEUE_FLAG_KEEP_BODY, GUN_QUEUE_ITEM_MESSAGE, 0, 0, message);
         result = m_Queue->Post(&item);
         if (result >= 0)
             return result;
@@ -333,14 +333,14 @@ void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(unsigned long async
     if (self->m_Closed)
         return;
     HRESULT error = S_OK;
-    if (result == 1)
+    if (result == GUN_CONNECT_FAILED)
         error = GUN_E_CONNECTFAILED;
-    else if (result == 2)
+    else if (result == GUN_CONNECT_REJECTED)
         error = E_ACCESSDENIED;
     CNetSinkBase* const sink = self->m_Sink;
     if (sink != nullptr)
     {
-        if (result != 0)
+        if (result != GUN_CONNECT_OK)
         {
             sink->Field_0x04 = nullptr;
             sink->m_Endpoint = nullptr;
@@ -413,8 +413,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnSendComplete(unsigned long result, 
 }
 
 // 0x10008c90. The terminate data is not looked at. The sink's pointers are cleared, the sink gets
-// the reason (0 host terminated 0xC112040E, 1 connection lost 0xC112040C, 2 closed by the library
-// 0xC112040D, 3 other 0xC112040F) and is forgotten; then the glue closes itself.
+// an error for the reason and is forgotten; then the glue closes itself.
 void __stdcall CNetClientGlue::CCallbacks::OnTerminateSession(unsigned long reason, CGunRecordReader* terminateData,
                                                               unsigned long context)
 {
@@ -423,16 +422,16 @@ void __stdcall CNetClientGlue::CCallbacks::OnTerminateSession(unsigned long reas
     HRESULT error = S_OK;
     switch (reason)
     {
-    case 0:
+    case GUN_TERMINATE_HOST:
         error = GUN_E_DROPPED_0E;
         break;
-    case 1:
+    case GUN_TERMINATE_CONNECTION_LOST:
         error = GUN_E_DROPPED_0C;
         break;
-    case 2:
+    case GUN_TERMINATE_CANCELLED:
         error = GUN_E_DROPPED_0D;
         break;
-    case 3:
+    case GUN_TERMINATE_OTHER:
         error = GUN_E_DROPPED_0F;
         break;
     default:

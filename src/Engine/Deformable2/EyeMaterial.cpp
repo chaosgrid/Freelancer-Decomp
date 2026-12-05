@@ -228,16 +228,16 @@ namespace
 // =============================================================================================
 
 MaterialParamValue::MaterialParamValue()
-    : m_Type(0)
+    : m_Type(MATERIAL_PARAM_NONE)
 {
     m_Value[0] = 0;
 }
 
 MaterialParamValue::MaterialParamValue(int inType)
-    : m_Type(0)
+    : m_Type(MATERIAL_PARAM_NONE)
 {
     m_Value[0] = 0;
-    if (inType != 0)
+    if (inType != MATERIAL_PARAM_NONE)
         Clear();
     m_Type = inType;
 }
@@ -311,7 +311,7 @@ MaterialParamValue& MaterialParamValue::operator=(const MaterialParamValue& src)
     case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
-    case 10:
+    case MATERIAL_PARAM_UNKNOWN_10:
         m_Value[0] = src.m_Value[0];
         break;
     case MATERIAL_PARAM_VECTOR4:
@@ -346,7 +346,7 @@ void MaterialParamValue::Set(int inType, unsigned long arg)
     case MATERIAL_PARAM_INTEGER:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
-    case 10:
+    case MATERIAL_PARAM_UNKNOWN_10:
         m_Value[0] = arg;
         break;
     case MATERIAL_PARAM_FLOAT:
@@ -617,7 +617,7 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
                 case MATERIAL_PARAM_FLOAT:
                 case MATERIAL_PARAM_WRAP_MODE:
                 case MATERIAL_PARAM_ADDRESS_MODE:
-                case 10:
+                case MATERIAL_PARAM_UNKNOWN_10:
                     cell.m_Value[0] = address[0];
                     break;
                 case MATERIAL_PARAM_VECTOR4:
@@ -914,7 +914,7 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index, voi
     case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
-    case 10:
+    case MATERIAL_PARAM_UNKNOWN_10:
         out->m_Value[0] = address[0];
         break;
     case MATERIAL_PARAM_VECTOR4:
@@ -1083,7 +1083,7 @@ Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, 
         case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
-        case 10:
+        case MATERIAL_PARAM_UNKNOWN_10:
             address[0] = cell->m_Value[0];
             break;
         case MATERIAL_PARAM_VECTOR4:
@@ -1377,7 +1377,7 @@ const char* __thiscall CEyeMaterial::ClassName()
 unsigned long __thiscall CEyeMaterial::GetParameterTable(void** outBase)
 {
     static MaterialParamDesc table[10];
-    if (table[0].m_Value.m_Type == 0)
+    if (table[0].m_Value.m_Type == MATERIAL_PARAM_NONE)
     {
         const unsigned long ones = PointerToDword(g_ParamOnes);
         const unsigned long zeros = PointerToDword(g_ParamZeros);

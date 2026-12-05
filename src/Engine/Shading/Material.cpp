@@ -347,11 +347,11 @@ namespace
 // FUN_06eb2a60 clears only metadata, tags and first payload words.
 ShadingPropertyRecord* ShadingPropertyRecord::Construct()
 {
-    current.m_Type = 0;
+    current.m_Type = MATERIAL_PARAM_NONE;
     current.m_Payload0 = 0;
-    minimum.m_Type = 0;
+    minimum.m_Type = MATERIAL_PARAM_NONE;
     minimum.m_Payload0 = 0;
-    maximum.m_Type = 0;
+    maximum.m_Type = MATERIAL_PARAM_NONE;
     maximum.m_Payload0 = 0;
     flags = 0;
     name = nullptr;
@@ -490,7 +490,7 @@ void InitializeAtmospherePropertySchema()
         ConstructPropertyRecords(g_AtmospherePropertySchema, 9);
         std::atexit(DestroyAtmospherePropertySchema);
     }
-    if (g_AtmospherePropertySchema[0].current.m_Type != 0)
+    if (g_AtmospherePropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -554,7 +554,7 @@ void InitializeSinglePassPropertySchema()
         ConstructPropertyRecords(g_SinglePassPropertySchema, 10);
         std::atexit(DestroySinglePassPropertySchema);
     }
-    if (g_SinglePassPropertySchema[0].current.m_Type != 0)
+    if (g_SinglePassPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -685,7 +685,7 @@ void InitializeIllumDetailPropertySchema()
         std::atexit(DestroyIllumDetailPropertySchema);
     }
     // Retail's second guard tests record 0's Current.Type on its own.
-    if (g_IllumDetailPropertySchema[0].current.m_Type != 0)
+    if (g_IllumDetailPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
         return;
     InitializeDetailPropertyRecords(g_IllumDetailPropertySchema);
 }
@@ -704,7 +704,7 @@ void InitializeMaskedDetailPropertySchema()
         std::atexit(DestroyMaskedDetailPropertySchema);
     }
     // Retail's second guard tests record 0's Current.Type on its own.
-    if (g_MaskedDetailPropertySchema[0].current.m_Type != 0)
+    if (g_MaskedDetailPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
         return;
     InitializeDetailPropertyRecords(g_MaskedDetailPropertySchema);
 }
@@ -768,7 +768,7 @@ void InitializeDetail2PassPropertySchema()
         std::atexit(DestroyDetail2PassPropertySchema);
     }
     // Retail's second guard tests record 0's Current.Type on its own.
-    if (g_Detail2PassPropertySchema[0].current.m_Type != 0)
+    if (g_Detail2PassPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
         return;
     InitializeDetail2PassPropertyRecords(g_Detail2PassPropertySchema);
 }
@@ -787,7 +787,7 @@ void InitializeDetailMapPropertySchema()
         ConstructPropertyRecords(g_DetailMapPropertySchema, 13);
         std::atexit(DestroyDetailMapPropertySchema);
     }
-    if (g_DetailMapPropertySchema[0].current.m_Type != 0)
+    if (g_DetailMapPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -866,7 +866,7 @@ void InitializeBtDetailPropertySchema()
         ConstructPropertyRecords(g_BtDetailPropertySchema, 13);
         std::atexit(DestroyBtDetailPropertySchema);
     }
-    if (g_BtDetailPropertySchema[0].current.m_Type != 0)
+    if (g_BtDetailPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -981,7 +981,7 @@ void InitializeNebulaPropertySchema()
         ConstructPropertyRecords(g_NebulaPropertySchema, 4);
         std::atexit(DestroyNebulaPropertySchema);
     }
-    if (g_NebulaPropertySchema[0].current.m_Type != 0)
+    if (g_NebulaPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
         return;
     InitializeTexturePropertyRecords(g_NebulaPropertySchema);
 }
@@ -1000,7 +1000,7 @@ void InitializeLightMapPropertySchema()
         ConstructPropertyRecords(g_LightMapPropertySchema, 4);
         std::atexit(DestroyLightMapPropertySchema);
     }
-    if (g_LightMapPropertySchema[0].current.m_Type != 0)
+    if (g_LightMapPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
         return;
     InitializeTexturePropertyRecords(g_LightMapPropertySchema);
 }
@@ -1013,7 +1013,7 @@ void InitializeEcEtPropertySchema()
         ConstructPropertyRecords(g_EcEtPropertySchema, 5);
         std::atexit(DestroyEcEtPropertySchema);
     }
-    if (g_EcEtPropertySchema[0].current.m_Type != 0)
+    if (g_EcEtPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -1049,7 +1049,7 @@ void InitializeDcDtEtPropertySchema()
         ConstructPropertyRecords(g_DcDtEtPropertySchema, 9);
         std::atexit(DestroyDcDtEtPropertySchema);
     }
-    if (g_DcDtEtPropertySchema[0].current.m_Type != 0)
+    if (g_DcDtEtPropertySchema[0].current.m_Type != MATERIAL_PARAM_NONE)
         return;
 
     static const unsigned long payload0_0[] = {0x3F800000, 0x3F800000, 0x3F800000};
@@ -2906,7 +2906,7 @@ Genresult DACOM_API CMaterial::GetParameterValue(unsigned long index, void* inOu
     case MATERIAL_PARAM_FLOAT:
     case MATERIAL_PARAM_WRAP_MODE:
     case MATERIAL_PARAM_ADDRESS_MODE:
-    case 10:
+    case MATERIAL_PARAM_UNKNOWN_10:
         result->m_Payload0 = *(unsigned long*)target;
         break;
     case MATERIAL_PARAM_VECTOR4:
@@ -3135,7 +3135,7 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
         case MATERIAL_PARAM_FLOAT:
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
-        case 10:
+        case MATERIAL_PARAM_UNKNOWN_10:
             words[0] = typed->m_Payload0;
             break;
         case MATERIAL_PARAM_STRING:

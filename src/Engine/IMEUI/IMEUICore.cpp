@@ -34,6 +34,37 @@ enum
     LANG_ID_CHINESE_SIMPLIFIED = MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED),
 };
 
+// File versions of the Chinese IMEs that GetIMEID recognizes: the major version in the top byte,
+// the minor version in the next.
+enum IMEVersion : DWORD
+{
+    IME_VERSION_4_1 = 0x04010000,
+    IME_VERSION_4_2 = 0x04020000,
+    IME_VERSION_4_3 = 0x04030000,
+    IME_VERSION_4_4 = 0x04040000,
+    IME_VERSION_5_0 = 0x05000000,
+    IME_VERSION_5_1 = 0x05010000,
+    IME_VERSION_5_2 = 0x05020000,
+    IME_VERSION_5_3 = 0x05030000,
+    IME_VERSION_6_0 = 0x06000000,
+};
+
+// The ids GetIMEID returns: the IME's version in the high word, its language id in the low word.
+// CHT is Chinese Traditional, CHS Chinese Simplified.
+enum IMEID : DWORD
+{
+    IME_ID_CHS_4_1 = IME_VERSION_4_1 | LANG_ID_CHINESE_SIMPLIFIED,
+    IME_ID_CHS_4_2 = IME_VERSION_4_2 | LANG_ID_CHINESE_SIMPLIFIED,
+    IME_ID_CHS_5_3 = IME_VERSION_5_3 | LANG_ID_CHINESE_SIMPLIFIED,
+    IME_ID_CHT_4_2 = IME_VERSION_4_2 | LANG_ID_CHINESE_TRADITIONAL,
+    IME_ID_CHT_4_3 = IME_VERSION_4_3 | LANG_ID_CHINESE_TRADITIONAL,
+    IME_ID_CHT_4_4 = IME_VERSION_4_4 | LANG_ID_CHINESE_TRADITIONAL,
+    IME_ID_CHT_5_0 = IME_VERSION_5_0 | LANG_ID_CHINESE_TRADITIONAL,
+    IME_ID_CHT_5_1 = IME_VERSION_5_1 | LANG_ID_CHINESE_TRADITIONAL,
+    IME_ID_CHT_5_2 = IME_VERSION_5_2 | LANG_ID_CHINESE_TRADITIONAL,
+    IME_ID_CHT_6_0 = IME_VERSION_6_0 | LANG_ID_CHINESE_TRADITIONAL,
+};
+
 // Global variables
 HWND g_Window = NULL;
 HWND g_MessageWindow = NULL;
@@ -49,7 +80,7 @@ bool g_VerticalCandidates = true;
 namespace
 {
     bool g_Disabled = false;
-    DWORD g_IMEState = 0;
+    IMEState g_IMEState = IME_STATE_OFF;
     int g_ScreenWidth = 0;
     int g_ScreenHeight = 0;
     CImeUiFont_Base* g_CompositionFont = NULL;
@@ -114,12 +145,12 @@ namespace
 {
     void UpdateCompositionColors()
     {
-        DWORD alpha = g_SupportLevel == 2 ? 0xff000000 : DWORD(g_Appearance.compositionAlpha) << 24;
-        g_CompositionBackgrounds[0] = g_Appearance.compositionInputColor | alpha;
-        g_CompositionBackgrounds[1] = g_Appearance.compositionTargetColor | alpha;
-        g_CompositionBackgrounds[2] = g_Appearance.compositionConvertedColor | alpha;
-        g_CompositionBackgrounds[3] = g_Appearance.compositionTargetConvertedColor | alpha;
-        g_CompositionBackgrounds[4] = g_Appearance.compositionErrorColor | alpha;
+        DWORD alpha = g_SupportLevel == IME_SUPPORT_DRAW_COMPOSITION ? 0xff000000 : DWORD(g_Appearance.compositionAlpha) << 24;
+        g_CompositionBackgrounds[ATTR_INPUT] = g_Appearance.compositionInputColor | alpha;
+        g_CompositionBackgrounds[ATTR_TARGET_CONVERTED] = g_Appearance.compositionTargetColor | alpha;
+        g_CompositionBackgrounds[ATTR_CONVERTED] = g_Appearance.compositionConvertedColor | alpha;
+        g_CompositionBackgrounds[ATTR_TARGET_NOTCONVERTED] = g_Appearance.compositionTargetConvertedColor | alpha;
+        g_CompositionBackgrounds[ATTR_INPUT_ERROR] = g_Appearance.compositionErrorColor | alpha;
     }
 } // namespace
 PfnDrawrectFn g_DrawRect = NULL;
@@ -199,7 +230,7 @@ bool IMEUI_Initialize(HWND window, bool disabled)
     g_CompositionColor = 0;
     g_Bounding = { 0, 0, 640, 480 };
     IMEUI_CheckLanguage();
-    IMEUI_SetSupportLevel(3);
+    IMEUI_SetSupportLevel(IME_SUPPORT_SEND_COMPOSITION);
     IMEUI_GetState();
     IMEUI_SetState(false);
     SetupReadingApi();
@@ -235,14 +266,14 @@ bool IMEUI_IsCompositionEmpty()
     return !g_Initialized || g_Composition[0] == 0;
 }
 
-DWORD IMEUI_GetState()
+IMEState IMEUI_GetState()
 {
     if (!g_Initialized)
-        return 0;
+        return IME_STATE_OFF;
     IMEUI_CheckLanguage();
     HIMC context = ImmGetContext(g_Window);
     if (!context)
-        return g_IMEState = 0;
+        return g_IMEState = IME_STATE_OFF;
     if (ImmIsIME(g_KeyboardLayout))
     {
         if (PRIMARYLANGID(LOWORD(g_Language)) == LANG_CHINESE)
@@ -250,13 +281,13 @@ DWORD IMEUI_GetState()
             DWORD conversion;
             DWORD sentence;
             ImmGetConversionStatus(context, &conversion, &sentence);
-            g_IMEState = (conversion & 1) ? 1 : 2;
+            g_IMEState = (conversion & IME_CMODE_NATIVE) ? IME_STATE_ON : IME_STATE_ALPHANUMERIC;
         }
         else
-            g_IMEState = ImmGetOpenStatus(context) ? 1 : 0;
+            g_IMEState = ImmGetOpenStatus(context) ? IME_STATE_ON : IME_STATE_OFF;
     }
     else
-        g_IMEState = 0;
+        g_IMEState = IME_STATE_OFF;
     ImmReleaseContext(g_Window, context);
     return g_IMEState;
 }
@@ -266,12 +297,12 @@ void IMEUI_SetSupportLevel(DWORD level)
     if (!g_Initialized)
         return;
     g_RequestedSupportLevel = level;
-    if (level < 2 || level > 3)
+    if (level < IME_SUPPORT_DRAW_COMPOSITION || level > IME_SUPPORT_SEND_COMPOSITION)
         return;
 
     if ((g_Language & 0x3FF) == LANG_KOREAN) // Korean
     {
-        level = 3;
+        level = IME_SUPPORT_SEND_COMPOSITION;
     }
     g_SupportLevel = level;
     IMEUI_FinalizeString(true);
@@ -374,7 +405,7 @@ void IMEUI_FinalizeString(bool sendMsg)
         return;
     }
     g_Finalizing = true;
-    if (g_SupportLevel == 2 && sendMsg)
+    if (g_SupportLevel == IME_SUPPORT_DRAW_COMPOSITION && sendMsg)
     {
         SendComposition();
     }
@@ -578,14 +609,14 @@ void IMEUI_GetReadingString(HWND window)
         BYTE* record = NULL;
         switch (id)
         {
-        case 0x04020404:
-        case 0x04030404:
-        case 0x04040404:
+        case IME_ID_CHT_4_2:
+        case IME_ID_CHT_4_3:
+        case IME_ID_CHT_4_4:
             privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
             record = *reinterpret_cast<BYTE**>(privateObject + 0x18);
             if (record) { const IMEReadingRecord4* reading4 = reinterpret_cast<const IMEReadingRecord4*>(record); length = reading4->length; error = reading4->error; text = reading4->reading; unicode = true; }
             break;
-        case 0x04010804:
+        case IME_ID_CHS_4_1:
         {
             unsigned offset = GetIMEID(1) < 2 ? 0x1c : 0x20;
             privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
@@ -601,7 +632,7 @@ void IMEUI_GetReadingString(HWND window)
             unicode = true;
             break;
         }
-        case 0x04020804:
+        case IME_ID_CHS_4_2:
             privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
             record = *reinterpret_cast<BYTE**>(privateObject + 0x20);
             if (record)
@@ -613,15 +644,15 @@ void IMEUI_GetReadingString(HWND window)
                 unicode = nt;
             }
             break;
-        case 0x05000404:
+        case IME_ID_CHT_5_0:
             privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
             record = *reinterpret_cast<BYTE**>(privateObject + 0x0c);
             if (record) record = *reinterpret_cast<BYTE**>(record + 0x20);
             if (record) { const IMETypingInfoA* typing = reinterpret_cast<const IMETypingInfoA*>(record); length = typing->length; error = typing->error; text = typing->reading; }
             break;
-        case 0x05010404:
-        case 0x05020404:
-        case 0x05030804:
+        case IME_ID_CHT_5_1:
+        case IME_ID_CHT_5_2:
+        case IME_ID_CHS_5_3:
             privateObject = static_cast<BYTE*>(g_LockImcc(privateHandle));
             record = *reinterpret_cast<BYTE**>(privateObject + 4);
             if (record) record = *reinterpret_cast<BYTE**>(record + 0x18);
@@ -708,7 +739,7 @@ namespace
         int spaceWidth = 0;
         int fontHeight = 0;
         g_CompositionFont->GetTextExtent(L" ", &spaceWidth, &fontHeight);
-        if (g_SupportLevel == 3 && g_ClientCaret && g_Composition[0])
+        if (g_SupportLevel == IME_SUPPORT_SEND_COMPOSITION && g_ClientCaret && g_Composition[0])
         {
             wchar_t saved = g_Composition[g_ClientCaret];
             g_Composition[g_ClientCaret] = 0;
@@ -737,17 +768,17 @@ namespace
                 DWORD background = 0;
                 bool target = false;
                 BYTE attribute = g_CompositionAttributes[index];
-                if (attribute <= 4)
+                if (attribute <= ATTR_INPUT_ERROR)
                 {
                     background = g_CompositionBackgrounds[attribute];
                     if (attribute == ATTR_TARGET_CONVERTED && LOWORD(GetIMEID(0)) != LANG_ID_CHINESE_SIMPLIFIED) target = true;
                 }
-                if (g_SupportLevel == 3)
+                if (g_SupportLevel == IME_SUPPORT_SEND_COMPOSITION)
                 {
                     if (drawComposition && previousX >= g_Bounding.left && previousX <= g_Bounding.right)
                         g_DrawRect(previousX, y, x, y + fontHeight, background);
                 }
-                else if (g_SupportLevel == 2)
+                else if (g_SupportLevel == IME_SUPPORT_DRAW_COMPOSITION)
                 {
                     g_DrawRect(previousX, y, x, y + fontHeight, background);
                     if (renderedLength < 251) g_RenderedComposition[renderedLength++] = g_Composition[index];
@@ -760,7 +791,7 @@ namespace
                 }
             }
         }
-        if (g_SupportLevel == 2)
+        if (g_SupportLevel == IME_SUPPORT_DRAW_COMPOSITION)
         {
             if (length && index == g_ClientCaret) DrawCompositionCaret(x, y, fontHeight);
             g_RenderedComposition[renderedLength] = 0;
@@ -914,7 +945,7 @@ namespace
 void IMEUI_Render(bool drawComposition, bool showToolbar)
 {
     if (!g_Initialized || !g_Enabled || !g_CompositionFont || (!drawComposition && !showToolbar)) return;
-    if (g_SupportLevel == 2 && !showToolbar) return;
+    if (g_SupportLevel == IME_SUPPORT_DRAW_COMPOSITION && !showToolbar) return;
     if (showToolbar) IMEUI_RenderToolbar(g_Appearance, g_Bounding, g_ScreenWidth, g_ScreenHeight, g_IMEState, g_Language, g_LanguageSymbol);
     const CompositionLayout layout = RenderComposition(drawComposition);
     if (!showToolbar || !g_CandidateCount || !g_Candidates[0][0]) return;
@@ -972,7 +1003,7 @@ namespace
             }
             g_ClientCaret = GetComposition(context, GCS_CURSORPOS, NULL, 0);
             g_CompositionCursor = g_ClientCaret;
-            if (g_SupportLevel == 3)
+            if (g_SupportLevel == IME_SUPPORT_SEND_COMPOSITION)
             {
                 SendComposition();
                 SendKey(VK_LEFT, (unsigned)wcslen(g_Composition + g_ClientCaret));
@@ -996,7 +1027,7 @@ int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARA
             if (oldLanguage != newLanguage)
             {
                 DWORD requested = g_RequestedSupportLevel;
-                IMEUI_SetSupportLevel(newLanguage == LANG_KOREAN ? 3 : requested);
+                IMEUI_SetSupportLevel(newLanguage == LANG_KOREAN ? IME_SUPPORT_SEND_COMPOSITION : requested);
                 g_RequestedSupportLevel = requested;
             }
             SetupReadingApi();
@@ -1078,18 +1109,18 @@ int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARA
                 bool handledFlag;
                 switch (id)
                 {
-                case 0x04010804:
-                case 0x04020804:
-                case 0x04020404:
-                case 0x04030404:
-                case 0x04040404:
+                case IME_ID_CHS_4_1:
+                case IME_ID_CHS_4_2:
+                case IME_ID_CHT_4_2:
+                case IME_ID_CHT_4_3:
+                case IME_ID_CHT_4_4:
                     handledFlag = messageData == 1 || messageData == 2;
                     break;
-                case 0x05000404:
-                case 0x05010404:
-                case 0x05020404:
-                case 0x05030804:
-                case 0x06000404:
+                case IME_ID_CHT_5_0:
+                case IME_ID_CHT_5_1:
+                case IME_ID_CHT_5_2:
+                case IME_ID_CHS_5_3:
+                case IME_ID_CHT_6_0:
                     handledFlag = messageData == 0x10 || messageData == 0x11 || messageData == 0x1a || messageData == 0x1b || messageData == 0x1c;
                     break;
                 default:
@@ -1168,9 +1199,9 @@ namespace
                                 DWORD id = (((version->dwFileVersionMS & 0xff) << 8) | (version->dwFileVersionMS & 0xffff0000)) * 256;
                                 bool versionRecognized = g_GetReadingString != NULL;
                                 if (language == LANG_ID_CHINESE_TRADITIONAL)
-                                    versionRecognized = versionRecognized || id == 0x04020000 || id == 0x04030000 || id == 0x04040000 || id == 0x05000000 || id == 0x05010000 || id == 0x05020000 || id == 0x06000000;
+                                    versionRecognized = versionRecognized || id == IME_VERSION_4_2 || id == IME_VERSION_4_3 || id == IME_VERSION_4_4 || id == IME_VERSION_5_0 || id == IME_VERSION_5_1 || id == IME_VERSION_5_2 || id == IME_VERSION_6_0;
                                 else if (language == LANG_ID_CHINESE_SIMPLIFIED)
-                                    versionRecognized = versionRecognized || id == 0x04010000 || id == 0x04020000 || id == 0x05030000;
+                                    versionRecognized = versionRecognized || id == IME_VERSION_4_1 || id == IME_VERSION_4_2 || id == IME_VERSION_5_3;
                                 if (versionRecognized)
                                 {
                                     g_IMEID[0] = id | language;
