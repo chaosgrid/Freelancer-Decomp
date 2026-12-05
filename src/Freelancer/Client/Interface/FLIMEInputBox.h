@@ -32,11 +32,13 @@ public:
     // slot 12 FUN_005643f0 (RET 0x10)
     void DrawString(int x, int y, unsigned color, const wchar_t* text) override;
 
+    CFontStringChild* GetCompositionString() const { return m_CompositionString; }
+
+private:
     CRichTextEditWin* m_Owner;             // +0x94
     CFontStringChild* m_TextString;        // +0x98 -- the text DrawString paints
     CFontStringChild* m_CompositionString; // +0x9c -- the composed text, measured for the X offset
 
-private:
     CFLIMEInputBox(CFLIMEInputBox const&) = delete;
     CFLIMEInputBox& operator=(CFLIMEInputBox const&) = delete;
 };

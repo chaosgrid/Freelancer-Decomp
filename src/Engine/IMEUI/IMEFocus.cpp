@@ -38,6 +38,10 @@ public:
         wcsncpy(m_Symbol, text, 5);
         m_Symbol[4] = 0;
     }
+    const wchar_t* GetSymbol() const { return m_Symbol; }
+    unsigned GetColor() const { return m_Color; }
+
+private:
     wchar_t m_Symbol[5];
     unsigned m_Color;
 };
@@ -133,7 +137,7 @@ namespace
     void StaticDrawFan(IMEToolbarVertex* layout, unsigned count)
     {
         if (g_IMEFocusSingleton != nullptr)
-            g_IMEFocusSingleton->DrawTextW(g_SymbolFont.m_Symbol, g_SymbolFont.m_Color, layout, count);
+            g_IMEFocusSingleton->DrawTextW(g_SymbolFont.GetSymbol(), g_SymbolFont.GetColor(), layout, count);
     }
 
     void StaticSendChar(unsigned character)

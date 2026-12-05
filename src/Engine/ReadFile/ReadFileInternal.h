@@ -362,11 +362,42 @@ public:
 
     void CloseAllOpenFiles();
 
+    // The DOS root factory's lock serializes the locked callbacks of every file system.
+    CRITICAL_SECTION& GetMutableLock() { return m_Lock; }
+
+    HANDLE GetFileHandle() const { return m_FileHandle; }
+    void SetFileHandle(HANDLE value) { m_FileHandle = value; }
+    void SetMappingHandle(HANDLE value) { m_MappingHandle = value; }
+    void* GetMappedView() const { return m_MappedView; }
+    void SetMappedView(void* value) { m_MappedView = value; }
+    unsigned long GetMappedSize() const { return m_MappedSize; }
+    void SetMappedSize(unsigned long value) { m_MappedSize = value; }
+    void SetMappedPos(unsigned long value) { m_MappedPos = value; }
+    void SetAccessFlags(unsigned long value) { m_AccessFlags = value; }
+    void SetFileInstance(unsigned long value) { m_FileInstance = value; }
+    // Copies the path into the root path, and the root has no sealed prefix.
+    void SetRootFromPath(const char* path)
+    {
+        std::strncpy(m_RootPath, path, 0x108);
+        m_PathPrefix = 0;
+    }
+
+private:
     unsigned long m_RefCount;
+
+protected:
     char m_RootPath[264];
+
+private:
     IFileSystem* m_NestedChild;
+
+protected:
     unsigned long m_PathPrefix;
+
+private:
     CRITICAL_SECTION m_Lock;
+
+protected:
     HANDLE m_FileHandle;
     HANDLE m_MappingHandle;
     void* m_MappedView;
@@ -377,6 +408,8 @@ public:
     // Retail DOS +0x128: 1 once this instance is bound to one file (or to a nested
     // parent file); CDosFileSystem::CreateInstance refuses to run on such an instance.
     unsigned long m_FileInstance;
+
+private:
     std::map<unsigned long, DosOpenFile*> m_OpenFiles;
     std::vector<DosMapToken*> m_MapTokens;
 };
@@ -479,6 +512,7 @@ public:
     int DACOM_API FindNext(unsigned long handle, WIN32_FIND_DATAA* findData) override;
     int DACOM_API FindClose(unsigned long handle) override;
 
+private:
     // +0x20: the path this object was created from (Desc->Path, "\" for the factory),
     // +0x124: its length / the clone's prefix, +0x128: the current path OpenNode keeps.
     char m_OwnPath[264];
@@ -510,7 +544,7 @@ public:
         // size [MEM+0xC]. No argument checks.
         Genresult DACOM_API GetBuffer(void** outPtr, unsigned long* outSize) override
         {
-            *outPtr = m_Owner->m_MappedView;
+            *outPtr = m_Owner->GetMappedView();
             *outSize = m_Owner->m_AllocSize;
             return GR_OK;
         }
@@ -617,6 +651,7 @@ public:
     int DACOM_API SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
                          unsigned long origin) override;
 
+private:
     CMemDataBuffer m_Inner;
     unsigned long m_AllocSize;
     unsigned long m_MemFlags;

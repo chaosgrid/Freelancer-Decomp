@@ -1087,50 +1087,50 @@ namespace
     {
         return descriptor->common.type;
     }
-
-    template <typename FDescriptorType>
-    void ApplyIkPayload(CThornEvent* event, const FDescriptorType* descriptor)
-    {
-        event->m_Desc.type = THORN_TYPE_START_IK;
-        event->m_IkStorageActive = true;
-        // Cleared before the type gate and either string assignment.
-        event->m_EndEffector = nullptr;
-        event->m_TargetPart = nullptr;
-        if (GetIkDescriptorType(descriptor) == THORN_TYPE_START_IK)
-        {
-            event->m_CountToRoot = descriptor->countToRoot;
-            event->m_LookAtUpAxis = descriptor->lookAtUpAxis;
-            event->m_LookAtFrontAxis = descriptor->lookAtFrontAxis;
-            CopyPoseWordsForward(&event->m_Damping, &descriptor->damping, 1);
-            event->m_PointAtFlag = descriptor->pointAt;
-            event->m_MoveTo = descriptor->moveTo;
-            CopyPoseWordsForward(&event->m_TransitionDuration, &descriptor->transitionDuration, 1);
-            if (descriptor->endEffector != nullptr)
-            {
-                event->m_IkEndEffectorStorage.Assign(descriptor->endEffector);
-                event->m_EndEffector = event->m_IkEndEffectorStorage.GetPublishedData();
-            }
-            if (descriptor->targetPart != nullptr)
-            {
-                event->m_IkTargetPartStorage.Assign(descriptor->targetPart);
-                event->m_TargetPart = event->m_IkTargetPartStorage.GetPublishedData();
-            }
-            event->m_TargetType = descriptor->targetType;
-        }
-        else
-        {
-            event->m_CountToRoot = 0;
-            event->m_LookAtUpAxis = THORN_AXIS_Y;
-            event->m_LookAtFrontAxis = THORN_AXIS_NEG_Z;
-            event->m_Damping = 1.0f;
-            event->m_PointAtFlag = 0;
-            event->m_MoveTo = 0;
-            event->m_TransitionDuration = 1.0f;
-            event->m_TargetType = 0;
-        }
-        event->FinalizeDesc();
-    }
 } // namespace
+
+template <typename FDescriptorType>
+void CThornEvent::ApplyIkPayload(const FDescriptorType* descriptor)
+{
+    m_Desc.type = THORN_TYPE_START_IK;
+    m_IkStorageActive = true;
+    // Cleared before the type gate and either string assignment.
+    m_EndEffector = nullptr;
+    m_TargetPart = nullptr;
+    if (GetIkDescriptorType(descriptor) == THORN_TYPE_START_IK)
+    {
+        m_CountToRoot = descriptor->countToRoot;
+        m_LookAtUpAxis = descriptor->lookAtUpAxis;
+        m_LookAtFrontAxis = descriptor->lookAtFrontAxis;
+        CopyPoseWordsForward(&m_Damping, &descriptor->damping, 1);
+        m_PointAtFlag = descriptor->pointAt;
+        m_MoveTo = descriptor->moveTo;
+        CopyPoseWordsForward(&m_TransitionDuration, &descriptor->transitionDuration, 1);
+        if (descriptor->endEffector != nullptr)
+        {
+            m_IkEndEffectorStorage.Assign(descriptor->endEffector);
+            m_EndEffector = m_IkEndEffectorStorage.GetPublishedData();
+        }
+        if (descriptor->targetPart != nullptr)
+        {
+            m_IkTargetPartStorage.Assign(descriptor->targetPart);
+            m_TargetPart = m_IkTargetPartStorage.GetPublishedData();
+        }
+        m_TargetType = descriptor->targetType;
+    }
+    else
+    {
+        m_CountToRoot = 0;
+        m_LookAtUpAxis = THORN_AXIS_Y;
+        m_LookAtFrontAxis = THORN_AXIS_NEG_Z;
+        m_Damping = 1.0f;
+        m_PointAtFlag = 0;
+        m_MoveTo = 0;
+        m_TransitionDuration = 1.0f;
+        m_TargetType = 0;
+    }
+    FinalizeDesc();
+}
 
 void CThornEvent::ApplyStartIkDesc(const void* descIn)
 {
@@ -1138,18 +1138,65 @@ void CThornEvent::ApplyStartIkDesc(const void* descIn)
     // parser's) has none. The payload is read after the common callback.
     const ThornStartIkDesc* descriptor = static_cast<const ThornStartIkDesc*>(descIn);
     ApplyCommonDesc(&descriptor->common);
-    ApplyIkPayload(this, descriptor);
+    ApplyIkPayload(descriptor);
 }
 
-// Helpers local to this file.
-namespace
+ThornPathEventDesc* CThornEvent::GetPathEventDesc(CThornEvent* event)
 {
-    ThornPathEventDesc* GetPathEventDesc(CThornEvent* event)
-    {
-        // LAB_06f4a4b0: the live PATH descriptor.
-        return event != nullptr ? &event->m_PathDesc : nullptr;
-    }
-} // namespace
+    // LAB_06f4a4b0: the live PATH descriptor.
+    return event != nullptr ? &event->m_PathDesc : nullptr;
+}
+
+// Event +0x20 up / +0x24 front point at the scene's axis fields; the parent frame is borrowed.
+void CThornEvent::BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis)
+{
+    m_ParentCsys = parentCsys;
+    m_OwnsParentCsys = 0;
+    m_SceneUpAxis = upAxis;
+    m_SceneFrontAxis = frontAxis;
+}
+
+char* CThornEvent::PublishSpatialTargetPart(const char* source)
+{
+    m_SpatialTargetPartStorage.Assign(source);
+    return m_SpatialTargetPartStorage.GetPublishedData();
+}
+
+char* CThornEvent::PublishAttachTargetPart(const char* source)
+{
+    m_AttachTargetPartStorage.Assign(source);
+    return m_AttachTargetPartStorage.GetPublishedData();
+}
+
+char* CThornEvent::PublishIkEndEffector(const char* source)
+{
+    m_IkEndEffectorStorage.Assign(source);
+    return m_IkEndEffectorStorage.GetPublishedData();
+}
+
+char* CThornEvent::PublishIkTargetPart(const char* source)
+{
+    m_IkTargetPartStorage.Assign(source);
+    return m_IkTargetPartStorage.GetPublishedData();
+}
+
+char* CThornEvent::PublishMotionAnimation(const char* source)
+{
+    m_MotionAnimationStorage.Assign(source);
+    return m_MotionAnimationStorage.GetPublishedData();
+}
+
+char* CThornEvent::PublishMotionLockedBone(const char* source)
+{
+    m_MotionLockedBoneStorage.Assign(source);
+    return m_MotionLockedBoneStorage.GetPublishedData();
+}
+
+void CThornEvent::PublishFloorTargetPart(const char* name)
+{
+    m_FloorTargetPartStorage.Assign(name);
+    m_TargetPart = m_FloorTargetPartStorage.GetPublishedData();
+}
 
 void* CThornEvent::GetDesc()
 {

@@ -52,6 +52,14 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
+    void SetSelf(CSoundStreamer* value) { m_Self = value; }
+    void Init(CSoundStreamer* self)
+    {
+        m_RefCount = 1;
+        m_Self = self;
+    }
+
+private:
     unsigned long m_RefCount;
     CSoundStreamer* m_Self;
 };
@@ -89,6 +97,14 @@ enum StreamerThreadFlag
 // Heap handle — retail StreamingSound 0x110 (FUN_06ef1200 / FUN_06ef13d0).
 struct StreamingSound
 {
+    unsigned long GetState() const { return m_State; }
+    void SetLoop(unsigned char value) { m_Loop = value; }
+    unsigned short GetPcmBlock() const { return m_PcmBlock; }
+    unsigned long GetBytesPerSec() const { return m_BytesPerSec; }
+
+private:
+    struct LayoutCheck;
+
     char* m_Path;                      // +0x00
     unsigned long m_PathLen;           // +0x04
     unsigned long m_PathCap;           // +0x08
@@ -144,6 +160,7 @@ struct StreamingSound
     void* m_LockPtr2;                  // +0x108
     unsigned long m_LockBytes2;        // +0x10C
 
+public:
     // Retail StreamingSound members (thiscall, this = the stream). Defined in StreamingSound.cpp.
     void Construct(const char* name, IDAComponent* fs);          // FUN_06ef1200, the constructor body
     bool LoadWav(IDirectSound* directSound, float gain);         // FUN_06ef1560
@@ -240,19 +257,22 @@ public:
 
 static_assert(sizeof(ACMSTREAMHEADER) == 0x54, "ACMSTREAMHEADER is 0x54");
 static_assert(sizeof(StreamingSound) == 0x110, "StreamingSound is 0x110");
-static_assert(offsetof(StreamingSound, m_FileSystem) == 0x10, "FS +0x10");
-static_assert(offsetof(StreamingSound, m_AcmStream) == 0x28, "HACMSTREAM +0x28");
-static_assert(offsetof(StreamingSound, m_AcmHeader) == 0x2C, "ACM header +0x2C");
-static_assert(offsetof(StreamingSound, m_State) == 0x80, "state +0x80");
-static_assert(offsetof(StreamingSound, m_DataPtr) == 0x9C, "data +0x9C");
-static_assert(offsetof(StreamingSound, m_DecodeHeap) == 0xA8, "decode heap +0xA8");
-static_assert(offsetof(StreamingSound, m_Buffer) == 0xB8, "DS buffer +0xB8");
-static_assert(offsetof(StreamingSound, m_TrimSamples) == 0xCC, "trim +0xCC");
-static_assert(offsetof(StreamingSound, m_EncoderDelayBytes) == 0xD0, "delay +0xD0");
-static_assert(offsetof(StreamingSound, m_FmtBlob) == 0xD4, "fmt +0xD4");
-static_assert(offsetof(StreamingSound, m_PcmTag) == 0xD8, "pcm tag +0xD8");
-static_assert(offsetof(StreamingSound, m_AlignedSize) == 0xEC, "aligned +0xEC");
-static_assert(offsetof(StreamingSound, m_BytesPerSec) == 0xF0, "bytes/sec +0xF0");
-static_assert(offsetof(StreamingSound, m_DrainStartCursor) == 0xF4, "drain start +0xF4");
-static_assert(offsetof(StreamingSound, m_DrainEndCursor) == 0xF8, "drain end +0xF8");
-static_assert(offsetof(StreamingSound, m_SilenceBytes) == 0xFC, "silence +0xFC");
+struct StreamingSound::LayoutCheck
+{
+    static_assert(offsetof(StreamingSound, m_FileSystem) == 0x10, "FS +0x10");
+    static_assert(offsetof(StreamingSound, m_AcmStream) == 0x28, "HACMSTREAM +0x28");
+    static_assert(offsetof(StreamingSound, m_AcmHeader) == 0x2C, "ACM header +0x2C");
+    static_assert(offsetof(StreamingSound, m_State) == 0x80, "state +0x80");
+    static_assert(offsetof(StreamingSound, m_DataPtr) == 0x9C, "data +0x9C");
+    static_assert(offsetof(StreamingSound, m_DecodeHeap) == 0xA8, "decode heap +0xA8");
+    static_assert(offsetof(StreamingSound, m_Buffer) == 0xB8, "DS buffer +0xB8");
+    static_assert(offsetof(StreamingSound, m_TrimSamples) == 0xCC, "trim +0xCC");
+    static_assert(offsetof(StreamingSound, m_EncoderDelayBytes) == 0xD0, "delay +0xD0");
+    static_assert(offsetof(StreamingSound, m_FmtBlob) == 0xD4, "fmt +0xD4");
+    static_assert(offsetof(StreamingSound, m_PcmTag) == 0xD8, "pcm tag +0xD8");
+    static_assert(offsetof(StreamingSound, m_AlignedSize) == 0xEC, "aligned +0xEC");
+    static_assert(offsetof(StreamingSound, m_BytesPerSec) == 0xF0, "bytes/sec +0xF0");
+    static_assert(offsetof(StreamingSound, m_DrainStartCursor) == 0xF4, "drain start +0xF4");
+    static_assert(offsetof(StreamingSound, m_DrainEndCursor) == 0xF8, "drain end +0xF8");
+    static_assert(offsetof(StreamingSound, m_SilenceBytes) == 0xFC, "silence +0xFC");
+};

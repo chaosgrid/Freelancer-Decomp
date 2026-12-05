@@ -182,6 +182,9 @@ struct VmeshData
 // Shared-buffer group, 0x28 bytes: operator new(0x28) + ten zero stores (LAB_06c2ee30).
 struct VmeshGroup
 {
+    int GetCount() const { return m_Count; }
+
+private:
     unsigned long m_VertexTotal;  // +0x00 sum of member Header->Vertices
     unsigned long m_IndexTotal;   // +0x04 sum of member Header->Indices
     unsigned long m_Fvf;          // +0x08 0 until the first member is added
@@ -193,6 +196,7 @@ struct VmeshGroup
     VmeshData* m_Last;           // +0x20
     int m_Count;                  // +0x24
 
+public:
     int EnsureVB();
     void DestroyVB();
     void DestroyIB();

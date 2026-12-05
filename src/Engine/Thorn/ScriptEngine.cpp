@@ -229,7 +229,7 @@ namespace
             // Retail constructs this heap event and never frees it.
             CThornEvent* temporary = new(std::nothrow) CThornEvent(THORN_TYPE_SET_CAMERA, desc);
             const void* temporaryDesc = temporary != nullptr
-                ? &temporary->m_SetCameraDesc : nullptr;
+                ? &temporary->GetSetCameraDesc() : nullptr;
             int eventID;
             AddEvent(temporaryDesc, &eventID);
             return result;

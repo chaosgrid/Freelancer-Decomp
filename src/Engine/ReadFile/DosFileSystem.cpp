@@ -82,11 +82,10 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
         if (child == nullptr)
             return GR_GENERIC;
         child->AttachNestedChild(static_cast<IFileSystem*>(fsDesc->m_Parent));
-        child->m_FileHandle = (HANDLE)(fsDesc->m_Extra);
-        child->m_FileInstance = 1;
-        child->m_AccessFlags = fsDesc->m_Access;
-        std::strncpy(child->m_RootPath, fsDesc->m_Path, 0x108);
-        child->m_PathPrefix = 0;
+        child->SetFileHandle((HANDLE)(fsDesc->m_Extra));
+        child->SetFileInstance(1);
+        child->SetAccessFlags(fsDesc->m_Access);
+        child->SetRootFromPath(fsDesc->m_Path);
         return GR_OK;
     }
 
@@ -95,16 +94,15 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
     {
         if ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
         {
-            child->m_AccessFlags = fsDesc->m_Access;
+            child->SetAccessFlags(fsDesc->m_Access);
             child->AdoptDirectoryRoot(fsDesc->m_Path);
             return GR_OK;
         }
         if (child->OpenWin32File(fsDesc->m_Path, fsDesc))
         {
-            std::strncpy(child->m_RootPath, fsDesc->m_Path, 0x108);
-            child->m_PathPrefix = 0;
-            child->m_AccessFlags = fsDesc->m_Access;
-            child->m_FileInstance = 1;
+            child->SetRootFromPath(fsDesc->m_Path);
+            child->SetAccessFlags(fsDesc->m_Access);
+            child->SetFileInstance(1);
             return GR_OK;
         }
     }
@@ -153,10 +151,9 @@ Genresult CDosFileSystem::CreateRelative(Aggdesc* desc, void** created)
             return (Genresult)(0xFFFFFFFA);
         }
         // The root keeps Desc->Path as given, not the resolved path.
-        std::strncpy(child->m_RootPath, fsDesc->m_Path, 0x108);
-        child->m_PathPrefix = 0;
-        child->m_AccessFlags = fsDesc->m_Access;
-        child->m_FileInstance = 1;
+        child->SetRootFromPath(fsDesc->m_Path);
+        child->SetAccessFlags(fsDesc->m_Access);
+        child->SetFileInstance(1);
         *created = static_cast<IFileSystem*>(child);
         return GR_OK;
     }

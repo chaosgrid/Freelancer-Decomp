@@ -668,12 +668,7 @@ Genresult DACOM_API CRp9Factory::CreateInstance(Aggdesc* desc, void** instance)
         if (memory != nullptr)
         {
             object = new (memory) CDirectX9();
-            object->m_Inner.m_Owner = object;
-            object->m_Outer = ext->outer;
-            if (object->m_Outer == nullptr)
-                object->m_Outer = &object->m_Inner;
-            else
-                *ext->innerOut = &object->m_Inner;
+            object->InitAggregate(ext->outer, ext->innerOut);
         }
         if (object == nullptr)
         {
@@ -736,7 +731,7 @@ CDirectX9::CDirectX9()
     memset(&m_VBList, 0, sizeof(m_VBList));
     memset(&m_IBList, 0, sizeof(m_IBList));
     m_RenderStates.Initialize();
-    m_Inner.m_Owner = this;
+    m_Inner.SetOwner(this);
 }
 
 // RP8: FDirectX8::~FDirectX8
@@ -803,8 +798,7 @@ unsigned long DACOM_API CDirectX9::AddRef()
 {
     if (m_Outer != nullptr && m_Outer != &m_Inner)
         return m_Outer->AddRef();
-    ++m_Inner.m_RefCount;
-    return m_Inner.m_RefCount;
+    return m_Inner.AddRef();
 }
 
 // RP8: FDirectX8::Release
@@ -1752,9 +1746,9 @@ void CDirectX9::ApplyIdentityTransforms()
         }
         else
             block.StoreAffine(&identity12);
-        block.m_Committed = 0;
+        block.ClearCommitted();
         block.Commit(m_Device, steps[index].type);
-        block.m_ApplyMarker = 1;
+        block.MarkApplied();
     }
 }
 
@@ -1818,7 +1812,7 @@ void CDirectX9::ApplyDefaultTextureStages()
         textureTransform.StoreAffine(&identity12);
         textureTransform.Commit(m_Device,
                            (D3DTRANSFORMSTATETYPE)(D3DTS_TEXTURE0 + stage));
-        textureTransform.m_ApplyMarker = 1;
+        textureTransform.MarkApplied();
 
         Rp9PropertyMap& states = m_StageStateMaps[stage];
         for (Rp9PropertyMap::iterator it = states.begin(); it != states.end(); ++it)
@@ -3120,7 +3114,7 @@ Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
         m_Transforms.world.StoreAffine(m12);
     }
 
-    if (m_Transforms.view.m_ApplyMarker != 0)
+    if (m_Transforms.view.GetApplyMarker() != 0)
         return GR_OK;
 
     const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
@@ -3135,7 +3129,7 @@ Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
     {
         m_Transforms.view.StoreAffine(&identity12);
     }
-    m_Transforms.view.m_ApplyMarker = 1;
+    m_Transforms.view.MarkApplied();
     return GR_OK;
 }
 
@@ -3265,12 +3259,12 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
         m_Transforms.world.StoreAffine(&flipped);
         // Only while the VIEWSPACE view is unset (+0x41 clear): FUN_06d172f0(+0x21FC, device,
         // flip=0, D3DTS_VIEW, &Identity, 0).
-        if (m_Transforms.view.m_ApplyMarker == 0)
+        if (m_Transforms.view.GetApplyMarker() == 0)
         {
             const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                           {0.0f, 0.0f, 0.0f}};
             m_Transforms.view.StoreAffine(&identity12);
-            m_Transforms.view.m_ApplyMarker = 1;
+            m_Transforms.view.MarkApplied();
         }
     }
     else
@@ -3302,8 +3296,8 @@ Genresult DACOM_API CDirectX9::SetOrtho(float left, float right, float bottom, f
     matrix._42 = (float)(-((double)bottom + (double)top) / height);
     matrix._43 = (float)(-(double)nearPlane / depth);
     matrix._44 = 1.0f;
-    m_Transforms.projection.m_Matrix = matrix;
-    m_Transforms.projection.m_Committed = 0;
+    m_Transforms.projection.SetMatrix(matrix);
+    m_Transforms.projection.ClearCommitted();
     return GR_OK;
 }
 
@@ -3336,8 +3330,8 @@ Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float 
     matrix._34 = 1.0f;
     matrix._43 = (float)(-(double)farPlane * (double)nearPlane *
                                     (double)invDepth);
-    m_Transforms.projection.m_Matrix = matrix;
-    m_Transforms.projection.m_Committed = 0;
+    m_Transforms.projection.SetMatrix(matrix);
+    m_Transforms.projection.ClearCommitted();
     return GR_OK;
 }
 

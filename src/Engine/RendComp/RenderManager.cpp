@@ -86,14 +86,34 @@ public:
     // list; the outer interfaces above forward QI/AddRef/Release to Outer.
     struct CInner : public IDAComponent
     {
+    private:
         unsigned long m_RefCount; // +0x38
         CRenderManager* m_Owner;  // +0x3C
+
+    public:
+        void Init(CRenderManager* owner)
+        {
+            m_RefCount = 1;
+            m_Owner = owner;
+        }
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
     };
 
+    // The aggregate wiring: with an outer, the outer receives the inner unknown; without one
+    // the inner unknown is the outer.
+    void AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
+    {
+        m_Outer = outer;
+        if (m_Outer != nullptr)
+            *innerOut = static_cast<IDAComponent*>(&m_Inner);
+        else
+            m_Outer = &m_Inner;
+    }
+
+private:
     ArchetypeMap m_Archetypes; // +0x08
     IDAComponent* m_Parent;     // +0x28, FUN_06c32350 from AGGDESC+0x14
     IDAComponent* m_Outer;      // +0x30, AGGDESC+8, or &Inner when not aggregated
@@ -102,6 +122,7 @@ public:
     PluginNode m_PluginSentinel;
     unsigned long m_PluginCount;
 
+public:
     FLODSet* FindSet(int id);
     int MultiLevel(int id, IFileSystem* file);
     int WalkPlugins(int id, IFileSystem* file);
@@ -169,8 +190,7 @@ CRenderManager::CRenderManager()
     , m_PluginsLoaded(0)
     , m_PluginCount(0)
 {
-    m_Inner.m_RefCount = 1;
-    m_Inner.m_Owner = this;
+    m_Inner.Init(this);
     m_PluginSentinel.next = &m_PluginSentinel;
     m_PluginSentinel.prev = &m_PluginSentinel;
     m_PluginSentinel.plugin = nullptr;
@@ -1056,11 +1076,7 @@ Genresult DACOM_API CRenderManagerFactory::CreateInstance(Aggdesc* desc, void** 
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    object->m_Outer = extended->outer;
-    if (object->m_Outer != nullptr)
-        *extended->innerOut = static_cast<IDAComponent*>(&object->m_Inner);
-    else
-        object->m_Outer = &object->m_Inner;
+    object->AttachOuter(extended->outer, extended->innerOut);
 
     const int result = object->SetParentFromDesc(extended);
     if (result != GR_OK)

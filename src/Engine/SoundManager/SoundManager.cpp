@@ -325,10 +325,19 @@ namespace
     class CArchetypeWavSink final : public CWavSink
     {
     public:
+        void Init(CSoundArchetype* archetype, IDirectSound* directSound, unsigned long flags)
+        {
+            m_Archetype = archetype;
+            m_DirectSound = directSound;
+            m_Flags = flags;
+        }
+
+    private:
         CSoundArchetype* m_Archetype; // +0x04
         IDirectSound* m_DirectSound;  // +0x08
         unsigned long m_Flags;        // +0x0C
 
+    public:
         // LAB_06ee12f0: no zero test on the block size; loop end is the frame count.
         unsigned char Consume(const unsigned short* fmt8, const void* samples,
                               unsigned long byteCount) override
@@ -409,8 +418,8 @@ namespace
     {
         if (archetype == nullptr)
             return 0;
-        unsigned long duration = archetype->m_DurationMs;
-        if ((archetype->m_Flags & SOUND_ARCH_FREQUENCY) == 0)
+        unsigned long duration = archetype->GetDurationMs();
+        if ((archetype->GetFlags() & SOUND_ARCH_FREQUENCY) == 0)
             return duration;
         float pitch = 0.0f;
         if (playKey->GetPitch(&pitch) != 0)
@@ -913,9 +922,7 @@ Genresult CSoundArchetype::FillFromWav(IDAComponent* fileSystem, IDirectSound* d
     // FUN_06ee1240. The failure message takes the name from FS+0x84. Nothing else reads the
     // file.
     CArchetypeWavSink sink;
-    sink.m_Archetype = this;
-    sink.m_DirectSound = directSound;
-    sink.m_Flags = inFlags;
+    sink.Init(this, directSound, inFlags);
     IFileSystem* fs = static_cast<IFileSystem*>(fileSystem);
     if (WavLibLoad(fs, &sink) != 0)
         return GR_OK;
@@ -1033,7 +1040,7 @@ CSoundManager::CSoundManager()
     m_Up = {0.0f, 1.0f, 0.0f};
     m_Position = {};
     m_Velocity = {};
-    m_Inner.m_Self = this;
+    m_Inner.SetSelf(this);
     m_Controlling = &m_Inner;
     g_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
 }
@@ -1056,8 +1063,7 @@ void CSoundManager::BindOuter(AggDesc14* desc)
 {
     // Inner unknown at retail +0x140 (vtable 06ee95c0), controlling unknown at retail +0x13C. With an outer,
     // *desc+0xC = inner is written unconditionally.
-    m_Inner.m_RefCount = 1;
-    m_Inner.m_Self = this;
+    m_Inner.Init(this);
     if (desc->outer != nullptr)
     {
         m_Controlling = desc->outer;
@@ -1776,7 +1782,7 @@ unsigned char CSoundManager::MixerAllowCreate(ISoundSource* playKey)
     if (archetype == nullptr)
         return 0;
     unsigned char allow = 1;
-    if ((archetype->m_Flags & SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE) != 0)
+    if ((archetype->GetFlags() & SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE) != 0)
     {
         // The position local is not pre-initialised; GetPosition fills it.
         Vector srcPos;
@@ -2018,7 +2024,7 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
     if ((node->statusFlags & INSTANCE_FREQUENCY) != 0)
     {
         // Unsigned clamp to [100, 100000].
-        const int rate = (int)archetype->m_NSamplesPerSec;
+        const int rate = (int)archetype->GetNSamplesPerSec();
         float pitch;
         if (playKey->GetPitch(&pitch) >= 0)
         {
@@ -2036,7 +2042,7 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
             }
         }
     }
-    const float archGain = archetype->m_Gain;
+    const float archGain = archetype->GetGain();
     archetype->Release();
 
     // Computed on the FPU; NaN passes both clamps.
@@ -2137,14 +2143,14 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
     unsigned long samples =
         Ftol32(((double)(unsigned long long)delta *
                 (double)0.001f) *
-               (double)(int)archetype->m_NSamplesPerSec);
+               (double)(int)archetype->GetNSamplesPerSec());
     // No zero-length loop guard in retail.
-    if (playKey->IsLooping() != 0 && samples > archetype->m_LoopEnd)
-        samples = ((samples - archetype->m_LoopStart) % (archetype->m_LoopEnd - archetype->m_LoopStart)) +
-                  archetype->m_LoopStart;
-    const unsigned long byteOffset = (unsigned long)archetype->m_NBlockAlign * samples;
+    if (playKey->IsLooping() != 0 && samples > archetype->GetLoopEnd())
+        samples = ((samples - archetype->GetLoopStart()) % (archetype->GetLoopEnd() - archetype->GetLoopStart())) +
+                  archetype->GetLoopStart();
+    const unsigned long byteOffset = (unsigned long)archetype->GetNBlockAlign() * samples;
     const unsigned long maxBytes =
-        archetype->m_NumFrames * (unsigned long)archetype->m_NBlockAlign;
+        archetype->GetNumFrames() * (unsigned long)archetype->GetNBlockAlign();
     // Returns WITHOUT releasing the archetype the lookup AddRef'd: a retail reference leak,
     // reproduced on purpose.
     if (maxBytes <= byteOffset)
@@ -2193,7 +2199,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
     InitInstancePayload(node);
 
     // A failed duplicate falls into the lookup-miss tail, so both warnings are emitted.
-    if (m_DirectSound->DuplicateSoundBuffer(archetype->m_Buffer, &node->buffer) < 0)
+    if (m_DirectSound->DuplicateSoundBuffer(archetype->GetBuffer(), &node->buffer) < 0)
     {
         Fdump(FDUMP_WARNING, 0xCDD,
               FormatFdumpText(message, "SoundMgr:Couldn't duplicate archetype buffer %d.\n", archID)); // 06eeabb8
@@ -2244,9 +2250,9 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
 
     if ((caps.dwFlags & DSBCAPS_CTRLPOSITIONNOTIFY) != 0)
     {
-        const unsigned long align = archetype->m_NBlockAlign;
-        node->loopStartBytes = archetype->m_LoopStart * align;
-        node->loopEndBytes = archetype->m_LoopEnd * align;
+        const unsigned long align = archetype->GetNBlockAlign();
+        node->loopStartBytes = archetype->GetLoopStart() * align;
+        node->loopEndBytes = archetype->GetLoopEnd() * align;
     }
 
     archetype->Release();
@@ -3423,7 +3429,7 @@ float DACOM_API CSoundManager::GetArchetypeGain(void* id)
     CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
     if (archetype == nullptr)
         return 0.0f;
-    const float value = archetype->m_Gain;
+    const float value = archetype->GetGain();
     archetype->Release();
     return value;
 }
@@ -3434,7 +3440,7 @@ unsigned long DACOM_API CSoundManager::GetArchetypeChannels(void* id)
     CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
     if (archetype == nullptr)
         return 0;
-    const unsigned long count = archetype->m_NChannels;
+    const unsigned long count = archetype->GetChannelCount();
     archetype->Release();
     return count;
 }

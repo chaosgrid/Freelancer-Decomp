@@ -99,7 +99,15 @@ public:
     Genresult FillFromWav(IDAComponent* fileSystem, IDirectSound* directSound,
                           unsigned long inFlags);
 
-    unsigned short m_NChannels;      // +0x04
+    unsigned short GetNSamplesPerSec() const { return m_NSamplesPerSec; }
+    unsigned short GetNBlockAlign() const { return m_NBlockAlign; }
+    unsigned long GetLoopStart() const { return m_LoopStart; }
+    unsigned long GetLoopEnd() const { return m_LoopEnd; }
+    unsigned long GetFlags() const { return m_Flags; }
+    IDirectSoundBuffer* GetBuffer() const { return m_Buffer; }
+
+private:
+    unsigned short m_NChannels;     // +0x04
     unsigned short m_BytesPerSample; // +0x06
     unsigned short m_NSamplesPerSec; // +0x08
     unsigned short m_NBlockAlign;    // +0x0A
@@ -184,6 +192,14 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
+    void SetSelf(CSoundManager* value) { m_Self = value; }
+    void Init(CSoundManager* self)
+    {
+        m_RefCount = 1;
+        m_Self = self;
+    }
+
+private:
     unsigned long m_RefCount;
     CSoundManager* m_Self;
 };

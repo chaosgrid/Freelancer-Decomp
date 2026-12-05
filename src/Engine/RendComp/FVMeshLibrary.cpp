@@ -223,17 +223,39 @@ public:
     // +0xC: non-delegating unknown (vtable PTR_LAB_06c364f8).
     struct CInner : public IDAComponent
     {
+    private:
         unsigned long m_RefCount; // +0x10
         CFVMeshLibrary* m_Owner;   // +0x14
+
+    public:
+        void Init(CFVMeshLibrary* owner)
+        {
+            m_RefCount = 1;
+            m_Owner = owner;
+        }
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
     };
 
+    // The aggregate wiring: without an outer the inner unknown is the outer; with one, the
+    // outer receives the inner unknown.
+    void InitAggregate(IDAComponent* outer, IDAComponent** innerOut)
+    {
+        m_Inner.Init(this);
+        m_Outer = outer;
+        if (m_Outer == nullptr)
+            m_Outer = &m_Inner;
+        else
+            *innerOut = &m_Inner;
+    }
+
+private:
     IDAComponent* m_Outer;        // +0x08 AGGDESC+8, or &Inner when not aggregated
     CInner m_Inner;
 
+public:
     // LAB_06c2f430 / 440 / 450 (and the -4 thunks 06c2f460 / 470 / 480 for the IVMeshLibrary
     // face): everything goes to the controlling unknown.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
@@ -352,7 +374,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
                     group = new VmeshGroup();
                 if (!group->Add(data))
                 {
-                    if (group->m_Count == 0)
+                    if (group->GetCount() == 0)
                     {
                         group->ReleaseBuffers();
                         delete group;
@@ -383,7 +405,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
         delete list;
         list = nullptr;
     }
-    if (group != nullptr && group->m_Count == 0)
+    if (group != nullptr && group->GetCount() == 0)
     {
         group->ReleaseBuffers();
         delete group;
@@ -422,13 +444,7 @@ Genresult DACOM_API CVMeshLibraryFactory::CreateInstance(Aggdesc* desc, void** o
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    object->m_Inner.m_RefCount = 1;
-    object->m_Inner.m_Owner = object;
-    object->m_Outer = extended->outer;
-    if (object->m_Outer == nullptr)
-        object->m_Outer = &object->m_Inner;
-    else
-        *extended->innerOut = &object->m_Inner;
+    object->InitAggregate(extended->outer, extended->innerOut);
     *out = static_cast<IAggregateComponent*>(object);
     return GR_OK;
 }

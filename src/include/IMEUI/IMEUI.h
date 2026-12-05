@@ -96,6 +96,10 @@ public:
     void SetInputBufferSize(DWORD size);
     bool HandleWideChar(unsigned short ch);
     bool HandleMultiByteChar(char ch);
+    unsigned short* GetBuffer() const { return m_Buffer; }
+    DWORD GetCaretPos() const { return m_CaretPos; }
+    bool HasFocus() const { return m_HasFocus; }
+    bool IsInsertMode() const { return m_InsertMode; }
 
 protected:
     virtual void ToggleInsertMode();                                        // Slot 7
@@ -112,7 +116,7 @@ protected:
     bool MoveCaretTail();
     int GetFreeInputBufferSize() const;
 
-public:
+private:
     Caret m_Caret;             // +0x04 (0x18 bytes: +0x04 .. +0x1C)
     RECT m_RcBounding;          // +0x1C (16 bytes: +0x1C .. +0x2C)
     int m_NCaretPosX;           // +0x2C
@@ -158,7 +162,7 @@ protected:
     virtual bool CalcCaretPos(POINT* point) override;                      // Slot 9
     void UpdateAppearance();
 
-public:
+private:
     CImeUiFont* m_Font;        // +0x90
 };
 

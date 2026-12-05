@@ -25,7 +25,9 @@ public:
     void UpdateFont();
     HFONT GetHFont();
     const LOGFONTA* GetLogFont() const;
+    HDC GetHDC() const { return m_HDC; }
 
+private:
     HDC m_HDC;
     HFONT m_Font;
     LOGFONTA m_LogFont;

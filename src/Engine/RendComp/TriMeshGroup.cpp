@@ -159,6 +159,12 @@ void TriMeshGroup::FreeExtraStreams()
     m_ExtraStreams = nullptr;
 }
 
+void TriMeshGroup::AppendIndex(unsigned short index)
+{
+    m_Indices[m_IndexCount] = index;
+    m_IndexCount += 1;
+}
+
 // FUN_06c27910 (thiscall): Count ushorts and, with angles, Count / 2 floats.
 void TriMeshGroup::SetEdges(unsigned long count, const unsigned short* indices, const float* angles)
 {

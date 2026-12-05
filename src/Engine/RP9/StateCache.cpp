@@ -156,7 +156,7 @@ namespace
     // its enable state changes or it is on with data to resend.
     void LightQueueDirty(Rp9LightManager* manager, Rp9LightRecord* record)
     {
-        if (record->generation == manager->m_Generation)
+        if (record->generation == manager->GetGeneration())
             return;
         if (record->enabled == record->wantEnabled)
         {
@@ -168,7 +168,7 @@ namespace
         const size_t count = g_DirtyLights.size();
         g_DirtyLights.resize(count + 1, nullptr);
         g_DirtyLights[count] = record;
-        record->generation = manager->m_Generation;
+        record->generation = manager->GetGeneration();
     }
 } // namespace
 

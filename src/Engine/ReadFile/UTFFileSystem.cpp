@@ -305,17 +305,17 @@ Genresult CUTFFileSystem::OpenArchive(FileSystemDesc* desc, UTFArchiveMap* map, 
     }
     object->m_Walker = new UTFWalker(header.nodeSize == UTF_NODE2C);
 
-    object->m_FileHandle = map->file;
+    object->SetFileHandle(map->file);
     map->file = INVALID_HANDLE_VALUE;
-    object->m_MappingHandle = map->mapping;
-    object->m_MappedView = map->view;
-    object->m_MappedSize = map->size;
-    object->m_MappedPos = map->pos;
+    object->SetMappingHandle(map->mapping);
+    object->SetMappedView(map->view);
+    object->SetMappedSize(map->size);
+    object->SetMappedPos(map->pos);
     map->mapping = nullptr;
     map->view = nullptr;
     object->SetOwnPath(desc->m_Path, nullptr);
-    object->m_AccessFlags = desc->m_Access;
-    if (!object->m_Walker->InitializeArchiveView(object->m_FileHandle, object->m_MappedView, object->m_MappedSize))
+    object->SetAccessFlags(desc->m_Access);
+    if (!object->m_Walker->InitializeArchiveView(object->GetFileHandle(), object->GetMappedView(), object->GetMappedSize()))
     {
         object->Release();
         *out = nullptr;
@@ -355,7 +355,7 @@ Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc* desc, void** created)
         child->m_ArchiveOwner = topmost;
         topmost->AddRef();
     }
-    child->m_AccessFlags = m_AccessFlags & desc->m_Access;
+    child->SetAccessFlags(m_AccessFlags & desc->m_Access);
     return GR_OK;
 }
 
@@ -582,7 +582,7 @@ int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned 
         AddRef();
         Release();
     }
-    if ((archive->m_FileHandle == INVALID_HANDLE_VALUE && archive->m_MappedView == nullptr) ||
+    if ((archive->GetFileHandle() == INVALID_HANDLE_VALUE && archive->GetMappedView() == nullptr) ||
         archive->m_Walker == nullptr)
     {
         m_LastError = 0x1E;
@@ -597,15 +597,15 @@ int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned 
         end = handleSize;
     utfHandle->m_Position = end;
     unsigned long count = end - position;
-    if (fileOff > archive->m_MappedSize)
+    if (fileOff > archive->GetMappedSize())
     {
         m_LastError = 0x1E;
         return 0;
     }
-    if (count > archive->m_MappedSize - fileOff)
-        count = archive->m_MappedSize - fileOff;
-    std::memcpy(buffer, static_cast<const char*>(archive->m_MappedView) + fileOff, count);
-    archive->m_MappedPos = fileOff + count;
+    if (count > archive->GetMappedSize() - fileOff)
+        count = archive->GetMappedSize() - fileOff;
+    std::memcpy(buffer, static_cast<const char*>(archive->GetMappedView()) + fileOff, count);
+    archive->SetMappedPos(fileOff + count);
     if (count == 0)
     {
         m_LastError = 0x1E;
@@ -618,7 +618,7 @@ int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned 
 int DACOM_API CUTFFileSystem::CreateMapping(unsigned long fileKey, unsigned long, unsigned long protect,
                      unsigned long, unsigned long, unsigned long)
 {
-    if (protect != PAGE_READONLY || m_ArchiveOwner == nullptr || m_ArchiveOwner->m_MappedView == nullptr ||
+    if (protect != PAGE_READONLY || m_ArchiveOwner == nullptr || m_ArchiveOwner->GetMappedView() == nullptr ||
         m_ArchiveOwner->m_Walker == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
@@ -664,7 +664,7 @@ int DACOM_API CUTFFileSystem::MapFileView(unsigned long token, unsigned long acc
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
     }
-    if (m_ArchiveOwner == nullptr || m_ArchiveOwner->m_MappedView == nullptr)
+    if (m_ArchiveOwner == nullptr || m_ArchiveOwner->GetMappedView() == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
         return 0;
@@ -677,7 +677,7 @@ int DACOM_API CUTFFileSystem::MapFileView(unsigned long token, unsigned long acc
     const unsigned long dataSection = ReadUTFDword(activeW->GetView(), 0x24);
     const unsigned long fileOff = dataSection + utfHandle->DataOffset();
     return (int)(
-        (unsigned long)(static_cast<const char*>(m_ArchiveOwner->m_MappedView)) +
+        (unsigned long)(static_cast<const char*>(m_ArchiveOwner->GetMappedView())) +
         fileOff + offLow);
 }
 

@@ -142,7 +142,7 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
     // LAB_00563e70 (RET 0x14; `this` is not read). The focused box is an FLImeInputBox; the x
     // extents move left by the width of its composition string (+0x9c).
     IMEInputBox* box = GetFocus();
-    CFontStringChild* sizeProbe = static_cast<CFLIMEInputBox*>(box)->m_CompositionString;
+    CFontStringChild* sizeProbe = static_cast<CFLIMEInputBox*>(box)->GetCompositionString();
     int sizeWH[2];
     sizeProbe->GetSize(sizeWH);
     int const left = x1 - sizeWH[0];

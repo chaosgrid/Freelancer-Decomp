@@ -24,9 +24,9 @@ CFVMeshPart::CFVMeshPart()
     , m_Data(nullptr)
     , m_Ref(nullptr)
 {
-    m_Mesh.m_Owner = this;
-    m_Hook.m_Owner = this;
-    m_Renderable.m_Owner = this;
+    m_Mesh.SetOwner(this);
+    m_Hook.SetOwner(this);
+    m_Renderable.SetOwner(this);
 }
 
 CFVMeshPart::~CFVMeshPart()

@@ -140,7 +140,7 @@ public:
         // LAB_06c29830: tail-jumps to the live archetype's (+0x10) IMatHookUp facet, slot 3.
         int DACOM_API HookUpMaterials() override
         {
-            return m_Owner->m_MeshLive->m_HookFacet.HookUpMaterials();
+            return m_Owner->m_MeshLive->HookUpMaterials();
         }
     };
 
@@ -176,7 +176,7 @@ public:
             CTriMeshAnim* anim = m_Owner;
             if (anim->m_UVTrack == nullptr)
                 return;
-            const TriMeshUVAnim* uv = &anim->m_MeshLive->m_UVAnim;
+            const TriMeshUVAnim* uv = &anim->m_MeshLive->GetUVAnim();
             float* dest = (float*)((unsigned char*)anim->m_UVTrack->base);
             if (uv->lookupCount == 0)
                 return;
@@ -222,6 +222,16 @@ public:
         }
     };
 
+    CTriMeshArch* GetMesh() const { return m_Mesh; }
+    CTriMeshArch* GetMeshLive() const { return m_MeshLive; }
+    void BindMesh(CTriMeshArch* mesh)
+    {
+        m_Mesh = mesh;
+        m_MeshLive = mesh;
+    }
+    void AdvanceUVAnimation(float dt) { m_AnimFacet.AdvanceUVAnimation(dt); }
+
+private:
     CHookFacet m_HookFacet;         // +0x04
     CAnimFacet m_AnimFacet;         // +0x08
     CTriMeshArch* m_Mesh;           // +0x0C
@@ -230,6 +240,7 @@ public:
     float m_Clock;                  // +0x18 UV0_anim clock (LAB_06c293a0)
     InstanceIndex m_InstID;                 // +0x1C
 
+public:
     // FUN_06c292b0.
     CTriMeshAnim()
         : m_HookFacet(this)
@@ -249,10 +260,10 @@ public:
         m_MeshLive = inMesh;
         m_Mesh = inMesh;
         m_InstID = inInstID;
-        if (inMesh->m_UVAnim.lookupCount > 0)
+        if (inMesh->GetUVAnim().lookupCount > 0)
         {
             m_UVTrack = new RpVertexStream;
-            TriMeshStreamCopy(&inMesh->m_Vertices.tex[0], m_UVTrack, inMesh->m_Vertices.srcCount);
+            TriMeshStreamCopy(&inMesh->GetVertices().tex[0], m_UVTrack, inMesh->GetVertices().srcCount);
         }
         return 0;
     }
@@ -281,7 +292,7 @@ public:
         PipelineApplySubmit(camera, m_InstID, extraXform, &cameraView, &world);
 
         CTriMeshArch* arch = m_MeshLive;
-        RpVertexSrcDesc* desc = &arch->m_Vertices;
+        RpVertexSrcDesc* desc = &arch->GetMutableVertices();
         unsigned long drawFlags = flags | 0xC;
         if (m_UVTrack != nullptr)
         {
@@ -308,29 +319,29 @@ public:
         context.world = world;
         context.view = cameraView;
         context.vbListing = &lock.listing;
-        for (size_t index = 0; index < arch->m_Groups.size(); ++index)
+        for (size_t index = 0; index < arch->GetGroups().size(); ++index)
         {
-            TriMeshGroup* group = arch->m_Groups[index];
-            if (group->m_Vertices != group->m_SharedVertices)
+            TriMeshGroup* group = arch->GetGroups()[index];
+            if (group->GetVertices() != group->GetSharedVertices())
                 context.vbListing = nullptr;
-            context.sourceVertices = group->m_Vertices;
-            context.indices = group->m_Indices;
-            IMaterial* material = group->m_Material;
-            context.materialContext = group->m_MaterialContext;
+            context.sourceVertices = group->GetVertices();
+            context.indices = group->GetIndices();
+            IMaterial* material = group->GetMaterial();
+            context.materialContext = group->GetMaterialContext();
             context.replacedMaterial = nullptr;
             if (extra != nullptr)
             {
                 context.replacedMaterial = material;
-                context.materialContext = group->m_MaterialContext;
+                context.materialContext = group->GetMaterialContext();
                 material = extra;
             }
-            if (group->m_IndexCount == 0 || material == nullptr)
+            if (group->GetIndexCount() == 0 || material == nullptr)
                 continue;
             material->Bind(&context);
-            material->Submit(&context, group->m_Type, group->m_MinIndex, group->m_MaxIndex - group->m_MinIndex + 1, 0,
-                             group->m_IndexCount, drawFlags);
+            material->Submit(&context, group->GetType(), group->GetMinIndex(), group->GetMaxIndex() - group->GetMinIndex() + 1, 0,
+                             group->GetIndexCount(), drawFlags);
             material->Teardown(&context);
-            if ((long)group->m_Bucket >= 2)
+            if ((long)group->GetBucket() >= 2)
                 context.vbListing = nullptr;
         }
 
@@ -562,7 +573,7 @@ void CRenderPlugin::TickInstance(void* instID, void* arg)
     if (anim == nullptr)
         return;
     // FUN_06c21940: the instance's ITriMeshAnim facet (+8), slot 3.
-    anim->m_AnimFacet.AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)arg));
+    anim->AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)arg));
 }
 
 // Arg as in TickInstance.
@@ -573,7 +584,7 @@ void CRenderPlugin::TickAllInstances(void* arg)
     {
         CTriMeshAnim* anim = walk->second;
         if (anim != nullptr)
-            anim->m_AnimFacet.AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)arg));
+            anim->AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)arg));
     }
 }
 
@@ -595,10 +606,9 @@ int DACOM_API CRenderPlugin::BindMeshInstance(InstanceIndex instID, void* handle
     CTriMeshAnim* anim = FindInstance((void*)instID);
     if (anim == nullptr)
         return -1;
-    if (anim->m_MeshLive != anim->m_Mesh)
+    if (anim->GetMeshLive() != anim->GetMesh())
         return -1;
-    anim->m_Mesh = static_cast<CTriMeshArch*>(handle);
-    anim->m_MeshLive = static_cast<CTriMeshArch*>(handle);
+    anim->BindMesh(static_cast<CTriMeshArch*>(handle));
     return 0;
 }
 

@@ -21,6 +21,10 @@ public:
     MaKeyBlock* DACOM_API KeyBlock() override;
     void DACOM_API CRCOut(unsigned long* out) override;
 
+    unsigned long GetNameCRC() const { return m_NameCRC; }
+    void SetNameCRC(unsigned long value) { m_NameCRC = value; }
+
+private:
     unsigned long m_NameCRC; // +4
     MaKeyBlock m_Keys;      // +8
     unsigned long m_RefCount; // +18
@@ -42,6 +46,12 @@ public:
     void DACOM_API Tick(float dt) override;
     unsigned char DACOM_API FillUVMatrix(float* out) override;
 
+    CImaInstance* GetNext() const { return m_Next; }
+    // Appends the instance to the tick list / takes it out again.
+    void LinkInstance();
+    void UnlinkInstance();
+
+private:
     CImaData* m_Data;        // +4
     float m_Time;            // +8
     unsigned long m_Frame;   // +C
@@ -76,6 +86,9 @@ public:
     unsigned long DACOM_API Release() override;
     Genresult DACOM_API Initialize() override;
 
+    void SetOwner(CMaterialAnimation* value) { m_Owner = value; }
+
+private:
     CMaterialAnimation* m_Owner;
 };
 
@@ -99,11 +112,20 @@ public:
     Genresult DACOM_API CreateAnimationInstance(int unused, const NameKey* query, IImaInstance** outInstance) override;
     Genresult DACOM_API TickAnimationInstances(int filter, float dt) override;
 
+    // The aggregate wiring: with an outer, the outer receives the non-delegating unknown.
+    void AttachOuter(IDAComponent* outer, IDAComponent** innerOut);
+
+private:
+    // The aggregate face and the non-delegating unknown work on the library's own state.
+    friend class CMatAnimAggregate;
+    friend class CMaterialAnimationController;
+
     CMatAnimAggregate m_Aggregate; // +4
     unsigned long m_RefCount;
     IDAComponent* m_Outer; // retail controlling unknown at +0x1C
     CMaterialAnimationController m_Controller; // retail non-delegating unknown @ +0x20
     std::vector<CRCAnimSlot> m_CRCMap;
 
+public:
     void StoreData(unsigned long crc, CImaData* data);
 };

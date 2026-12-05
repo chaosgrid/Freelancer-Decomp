@@ -30,10 +30,18 @@ namespace
 class CFVMeshPlugin : public IRenderComponent
 {
 public:
+    void Init()
+    {
+        m_Bound = nullptr;
+        m_RefCount = 1;
+    }
+
+private:
     CFVMeshPart* m_Bound;          // +0x04 set by BindMeshInstance
     unsigned long m_Field08;      // +0x08 TODO: calloc-zeroed, no reader in 06c2d710..06c2dd19
     unsigned long m_RefCount;     // +0x0C
 
+public:
     // LAB_06c2dc30: table {"1.11_IRenderComponent", 0}; miss -> 0, -3.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
@@ -119,7 +127,7 @@ public:
         if (!VMeshHandleValid(handle))
             return 0;
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
-        part->m_UseCount += 1;
+        part->IncrementUseCount();
         part->AddRef();
         // Retail passes the Handle argument's own stack slot as the radius out-parameter
         // (@ 06c2d958), so the start value is the handle's bits.
@@ -130,8 +138,8 @@ public:
         if (!(radius <= 0.0f))
             return 1;
 
-        center = part->m_Ref->center;
-        radius = part->m_Ref->radius;
+        center = part->GetRef()->center;
+        radius = part->GetRef()->radius;
         g_Engine->SetInstanceExtent(instID, 1, radius, &center);
         return 1;
     }
@@ -141,11 +149,11 @@ public:
         if (!VMeshHandleValid(handle))
             return 0;
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
-        part->m_UseCount -= 1;
-        if (part->m_UseCount <= 0 && part->m_Data != nullptr && part->m_Data->m_Group != nullptr)
+        part->DecrementUseCount();
+        if (part->GetUseCount() <= 0 && part->GetData() != nullptr && part->GetData()->m_Group != nullptr)
         {
-            part->m_Data->m_Group->DestroyVB();
-            part->m_Data->m_Group->DestroyIB();
+            part->GetData()->m_Group->DestroyVB();
+            part->GetData()->m_Group->DestroyIB();
         }
         return (int)(part->Release());
     }
@@ -174,7 +182,7 @@ public:
         if (!VMeshHandleValid(handle))
             return 0;
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
-        if (part->m_Data == nullptr)
+        if (part->GetData() == nullptr)
             return 0;
         const int mode = (int)((intptr_t)a);
         const unsigned long flags = (unsigned long)((uintptr_t)b);
@@ -184,7 +192,7 @@ public:
         if ((flags & 0xFFF) != 3 || (flags & 0x4000) == 0 || out == nullptr)
             return 0;
         if (mode == 3)
-            *out = part->m_Ref->vertexCount;
+            *out = part->GetRef()->vertexCount;
         else
             *out = part->TriangleCount();
         return 1;
@@ -195,7 +203,7 @@ public:
     {
         if (!VMeshHandleValid(handle))
             return 0;
-        std::memcpy(out, static_cast<CFVMeshPart*>(handle)->m_Ref->bounds, 6 * sizeof(unsigned long));
+        std::memcpy(out, static_cast<CFVMeshPart*>(handle)->GetRef()->bounds, 6 * sizeof(unsigned long));
         return 1;
     }
 
@@ -204,7 +212,7 @@ public:
     {
         if (!VMeshHandleValid(handle))
             return 0;
-        std::memcpy(out, &static_cast<CFVMeshPart*>(handle)->m_Ref->center, 3 * sizeof(float));
+        std::memcpy(out, &static_cast<CFVMeshPart*>(handle)->GetRef()->center, 3 * sizeof(float));
         return 1;
     }
 
@@ -258,8 +266,7 @@ Genresult DACOM_API CVMeshPluginFactory::CreateInstance(Aggdesc* desc, void** ou
         return GR_OUT_OF_MEMORY;
     }
     CFVMeshPlugin* plugin = new (memory) CFVMeshPlugin();
-    plugin->m_Bound = nullptr;
-    plugin->m_RefCount = 1;
+    plugin->Init();
     Genresult result = GR_OK;
     if (extended->parent == nullptr || extended->engine == nullptr)
         result = GR_INVALID_PARMS;

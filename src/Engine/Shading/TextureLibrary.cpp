@@ -621,10 +621,17 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
     return GR_OK;
 }
 
+void CTextureLibrary::AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
+{
+    m_Outer = outer;
+    if (m_Outer != nullptr)
+        *innerOut = static_cast<IDAComponent*>(&m_Controller);
+}
+
 CTextureLibrary::CTextureLibrary()
     : m_RefCount(1), m_AggregateOwner(nullptr), m_Outer(nullptr), m_Controller(this), m_Pipeline(nullptr), m_CapabilitiesCached(false), m_SquareTexturesOnly(1), m_MaxTextureWidth(256), m_MaxTextureHeight(256), m_NextPlaybackID(1), m_NextID(1)
 {
-    m_Aggregate.m_Owner = this;
+    m_Aggregate.SetOwner(this);
     std::memset(m_GenericSlots, 0, sizeof(m_GenericSlots));
 }
 

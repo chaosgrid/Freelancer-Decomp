@@ -104,9 +104,9 @@ namespace
         {
             TriMeshGroup* group = list[groupIndex];
             group->Unrebase();
-            for (unsigned long corner = 0; corner < group->m_IndexCount; ++corner)
+            for (unsigned long corner = 0; corner < group->GetIndexCount(); ++corner)
             {
-                const unsigned short vertex = group->m_Indices[corner];
+                const unsigned short vertex = group->GetIndices()[corner];
                 if (vertexMap[vertex] != -1)
                     continue;
                 verticesUsed += 1;
@@ -165,10 +165,10 @@ namespace
         for (int groupIndex = 0; groupIndex < groupCount; ++groupIndex)
         {
             TriMeshGroup* group = list[groupIndex];
-            for (unsigned long corner = 0; corner < group->m_IndexCount; ++corner)
-                group->m_Indices[corner] = (unsigned short)(vertexMap[group->m_Indices[corner]]);
-            for (unsigned long edge = 0; edge < group->m_EdgeCount; ++edge)
-                group->m_EdgeIndices[edge] = (unsigned short)(positionMap[group->m_EdgeIndices[edge]]);
+            for (unsigned long corner = 0; corner < group->GetIndexCount(); ++corner)
+                group->GetIndices()[corner] = (unsigned short)(vertexMap[group->GetIndices()[corner]]);
+            for (unsigned long edge = 0; edge < group->GetEdgeCount(); ++edge)
+                group->GetEdgeIndices()[edge] = (unsigned short)(positionMap[group->GetEdgeIndices()[edge]]);
             group->Rebase();
         }
         dest->srcCount = verticesUsed;
@@ -683,8 +683,7 @@ namespace
             TriMeshStreamAppend(&desc->tex[1], desc->srcCount, tex1);
         if (colorFlag)
             TriMeshStreamAppend(&desc->diffuse, desc->srcCount, color);
-        group->m_Indices[group->m_IndexCount] = (unsigned short)desc->srcCount;
-        group->m_IndexCount += 1;
+        group->AppendIndex((unsigned short)desc->srcCount);
         desc->srcCount += 1;
     }
 
@@ -692,10 +691,10 @@ namespace
     // source's Flags, srcFvf and the byteSize / Stride of every stream.
     void TriMeshClipPrepareDesc(TriMeshGroup* group, const RpVertexSrcDesc* source)
     {
-        if (group->m_SharedVertices != group->m_Vertices)
+        if (group->GetSharedVertices() != group->GetVertices())
             return;
         RpVertexSrcDesc* desc = TriMeshDescNew();
-        group->m_Vertices = desc;
+        group->SetVertices(desc);
         desc->flags = source->flags;
         desc->srcFvf = source->srcFvf;
         desc->position.byteSize = source->position.byteSize;

@@ -80,6 +80,9 @@ struct CApproach2Player : CApproach2Base
     bool Open(HWND hwnd, const RECT* clientRect, const char* path);
     LRESULT HandleParentMessage(UINT message, WPARAM wParam, LPARAM lParam);
 
+    void SetParentWindow(HWND value) { m_ParentWindow = value; }
+
+private:
     HWND m_ParentWindow; // +0x04 MPMCIParent
     HWND m_MciWindow;    // +0x08 MCIWndCreateA child
     uint8_t m_Stopped;  // +0x0C 1 until MCI_PLAY returns 0; MCI_MODE_STOP sets it back to 1

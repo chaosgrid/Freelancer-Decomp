@@ -108,10 +108,18 @@ Genresult CMaterialLibrary::InitializeBase(IDAComponent* inOuter)
     return GR_OK;
 }
 
+void CMaterialLibrary::AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
+{
+    m_ControllingUnknown = outer != nullptr
+        ? outer : static_cast<IDAComponent*>(&m_Controller);
+    if (outer != nullptr)
+        *innerOut = static_cast<IDAComponent*>(&m_Controller);
+}
+
 CMaterialLibrary::CMaterialLibrary()
     : m_RefCount(1), m_Outer(nullptr), m_OwnerBatcher(nullptr), m_NextGroupID(1), m_Controller(this), m_ControllingUnknown(&m_Controller)
 {
-    m_Aggregate.m_Owner = this;
+    m_Aggregate.SetOwner(this);
     m_RemapScratch[0] = '\0';
 }
 
@@ -695,10 +703,12 @@ static_assert(sizeof(GlobalMaterialRecord) == 8, "global material record stride"
 // Byte counts preserve 32-bit shifts/wrap; each record includes uninitialized padding.
 struct GlobalMaterialRecordBuffer
 {
+private:
     unsigned char* m_Data;
     unsigned long m_SizeBytes;
     unsigned long m_CapacityBytes;
 
+public:
     unsigned long Size() const
     {
         return m_Data != nullptr ? (unsigned long)((long)m_SizeBytes >> 3) : 0;
@@ -719,6 +729,33 @@ struct GlobalMaterialRecordBuffer
     // FUN_06ecdf00, the insert retail only calls at the end.
     void Append(unsigned long count, const GlobalMaterialRecord& value);
     void Resize(unsigned long size);
+
+    unsigned char* GetData() const { return m_Data; }
+
+    // Releases the storage and clears the buffer.
+    void Free()
+    {
+        delete[] m_Data;
+        m_Data = nullptr;
+        m_SizeBytes = 0;
+        m_CapacityBytes = 0;
+    }
+
+    void Clear()
+    {
+        m_Data = nullptr;
+        m_SizeBytes = 0;
+        m_CapacityBytes = 0;
+    }
+
+    // Releases the old storage and takes Data, full, with Bytes of capacity.
+    void ReplaceStorage(unsigned char* data, unsigned long bytes)
+    {
+        delete[] m_Data;
+        m_CapacityBytes = bytes;
+        m_SizeBytes = bytes;
+        m_Data = data;
+    }
 };
 
 // Helpers local to this file.
@@ -730,10 +767,7 @@ namespace
     void DestroyGlobalMaterialRecords()
     {
         // FUN_06ecf780: release storage and clear it; the lazy guard stays set.
-        delete[] g_GlobalMaterialRecords.m_Data;
-        g_GlobalMaterialRecords.m_Data = nullptr;
-        g_GlobalMaterialRecords.m_SizeBytes = 0;
-        g_GlobalMaterialRecords.m_CapacityBytes = 0;
+        g_GlobalMaterialRecords.Free();
     }
 
     GlobalMaterialRecordBuffer& GlobalMaterialRecords()
@@ -743,9 +777,7 @@ namespace
         if ((g_GlobalMaterialRecordsInitialized & 1) == 0)
         {
             g_GlobalMaterialRecordsInitialized |= 1;
-            g_GlobalMaterialRecords.m_Data = nullptr;
-            g_GlobalMaterialRecords.m_SizeBytes = 0;
-            g_GlobalMaterialRecords.m_CapacityBytes = 0;
+            g_GlobalMaterialRecords.Clear();
             GlobalMaterialRecord empty;
             empty.active = 0;
             empty.value = (unsigned long)-1;
@@ -756,10 +788,7 @@ namespace
                 if (destination != nullptr)
                     std::memcpy(destination, &empty, sizeof(empty));
             }
-            delete[] g_GlobalMaterialRecords.m_Data;
-            g_GlobalMaterialRecords.m_CapacityBytes = 5 * 8;
-            g_GlobalMaterialRecords.m_SizeBytes = 5 * 8;
-            g_GlobalMaterialRecords.m_Data = data;
+            g_GlobalMaterialRecords.ReplaceStorage(data, 5 * 8);
             std::atexit(DestroyGlobalMaterialRecords);
         }
         return g_GlobalMaterialRecords;
@@ -887,7 +916,7 @@ Genresult DACOM_API CMaterialLibrary::SetGlobalRecordValue(unsigned long index,
                                                             const unsigned long* value)
 {
     GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
-    unsigned long* recordValue = (unsigned long*)((uintptr_t)records.m_Data +
+    unsigned long* recordValue = (unsigned long*)((uintptr_t)records.GetData() +
         index * sizeof(GlobalMaterialRecord) + offsetof(GlobalMaterialRecord, value));
     // Retail tests only the computed address; Index is not range-checked.
     if (recordValue == nullptr)
@@ -900,7 +929,7 @@ Genresult DACOM_API CMaterialLibrary::GetGlobalRecordValue(unsigned long index,
                                                             unsigned long* outValue)
 {
     GlobalMaterialRecordBuffer& records = GlobalMaterialRecords();
-    const unsigned long* recordValue = (const unsigned long*)((uintptr_t)records.m_Data +
+    const unsigned long* recordValue = (const unsigned long*)((uintptr_t)records.GetData() +
         index * sizeof(GlobalMaterialRecord) + offsetof(GlobalMaterialRecord, value));
     // As above; OutValue is not null-checked.
     if (recordValue == nullptr)
@@ -986,9 +1015,9 @@ MaterialLibraryRecord* DACOM_API CMaterialLibrary::CreateAfterMap(const char* na
         std::strcpy(selectedType, typeCopy);
 
     bool wrap = false;
-    for (size_t index = 0; index < m_OwnerBatcher->m_RuleList.size(); ++index)
+    for (size_t index = 0; index < m_OwnerBatcher->GetRuleList().size(); ++index)
     {
-        const BatchRule& rule = m_OwnerBatcher->m_RuleList[index];
+        const BatchRule& rule = m_OwnerBatcher->GetRuleList()[index];
         const char* candidate = nullptr;
         if (rule.kind == BATCH_RULE_TYPE)
             candidate = selectedType;

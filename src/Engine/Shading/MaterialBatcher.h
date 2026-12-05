@@ -101,6 +101,15 @@ public:
     Genresult DACOM_API SetRecordTagContext(void* value) override;
     Genresult DACOM_API GetRecordTagContext(void* arg) override;
 
+    const std::vector<BatchRule>& GetRuleList() const { return m_RuleList; }
+    // The aggregate wiring: the controlling unknown is the outer, else the non-delegating
+    // unknown; with an outer, the outer receives the non-delegating unknown.
+    void AttachOuter(IDAComponent* outer, IDAComponent** innerOut);
+
+private:
+    // The non-delegating unknown works on the batcher's own state.
+    friend class CMaterialBatcherController;
+
     CMaterialLibrary m_Library; // +4  QI 1.11_IMaterialLibrary
     std::vector<BatchRule> m_RuleList; // retail this+0x58/+0x5C, slots 3/4/5
     unsigned long m_RefCount;
@@ -122,6 +131,7 @@ public:
     CMaterialBatcherController m_Controller; // retail nondelegating unknown @ +0x94
     IDAComponent* m_ControllingUnknown; // retail +90, distinct from initialized Outer+50
 
+public:
     Genresult InitializeFromDescriptor(const AggDesc14* desc);
     Genresult StartupFromOuter();
     void ResetScratch();

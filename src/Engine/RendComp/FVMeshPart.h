@@ -16,8 +16,12 @@ class CFVMeshPart;
 class CFVMeshPartMesh : public IMesh
 {
 public:
+    void SetOwner(CFVMeshPart* value) { m_Owner = value; }
+
+private:
     CFVMeshPart* m_Owner;
 
+public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
@@ -54,8 +58,12 @@ public:
 class CFVMeshPartHook : public IMatHookUp
 {
 public:
+    void SetOwner(CFVMeshPart* value) { m_Owner = value; }
+
+private:
     CFVMeshPart* m_Owner;
 
+public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
@@ -66,8 +74,12 @@ public:
 class CFVMeshPartRenderable : public IRenderableMesh
 {
 public:
+    void SetOwner(CFVMeshPart* value) { m_Owner = value; }
+
+private:
     CFVMeshPart* m_Owner;
 
+public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
@@ -83,6 +95,17 @@ public:
 class CFVMeshPart : public IVMeshPart
 {
 public:
+    int GetUseCount() const { return m_UseCount; }
+    void IncrementUseCount() { m_UseCount += 1; }
+    void DecrementUseCount() { m_UseCount -= 1; }
+    VmeshData* GetData() const { return m_Data; }
+
+private:
+    // The three interface faces work on the part's own state.
+    friend class CFVMeshPartMesh;
+    friend class CFVMeshPartHook;
+    friend class CFVMeshPartRenderable;
+
     CFVMeshPartMesh m_Mesh;
     CFVMeshPartHook m_Hook;
     CFVMeshPartRenderable m_Renderable;
@@ -92,6 +115,7 @@ public:
     VmeshRef* m_Ref;             // +0x1C the VMeshRef leaf, owned
     RpVertexSrcDesc m_VertexDesc;       // +0x20 FUN_06c31730, built by the first HookUp
 
+public:
     CFVMeshPart();
     ~CFVMeshPart();
 

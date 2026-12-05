@@ -16,9 +16,17 @@
 class CVmeshWireInstance : public IVMeshWire
 {
 public:
+    void Init(VwireDataHeader* blob)
+    {
+        m_RefCount = 1;
+        m_Blob = blob;
+    }
+
+private:
     VwireDataHeader* m_Blob;     // +0x04 the whole VWireData leaf, owned
     unsigned long m_RefCount;     // +0x08
 
+public:
     // LAB_06c304f0: table {"1.11_IVMeshWire", 0}; hit -> AddRef, *Out = this, 0; miss -> 0, -3.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
@@ -107,19 +115,41 @@ public:
     // +0x1C: vtable PTR_LAB_06c36564.
     struct CInner : public IDAComponent
     {
+    private:
         unsigned long m_RefCount; // +0x20
         CFVMeshWire* m_Owner;      // +0x24
+
+    public:
+        void Init(CFVMeshWire* owner)
+        {
+            m_RefCount = 1;
+            m_Owner = owner;
+        }
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
     };
 
+    // The aggregate wiring: without an outer the inner unknown is the outer; with one, the
+    // outer receives the inner unknown.
+    void InitAggregate(IDAComponent* outer, IDAComponent** innerOut)
+    {
+        m_Inner.Init(this);
+        m_Outer = outer;
+        if (m_Outer == nullptr)
+            m_Outer = &m_Inner;
+        else
+            *innerOut = &m_Inner;
+    }
+
+private:
     // Stored instances retain their own references.
     std::map<int, CVmeshWireInstance*> m_Archetypes;
     IDAComponent* m_Outer;        // +0x18 AGGDESC+8, or &Inner when not aggregated
     CInner m_Inner;
 
+public:
     // Releases every value, then drops the nodes (the map clear in LAB_06c306c0).
     void ClearArchetypes()
     {
@@ -271,8 +301,7 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
     }
 
     CVmeshWireInstance* wire = new CVmeshWireInstance();
-    wire->m_RefCount = 1;
-    wire->m_Blob = static_cast<VwireDataHeader*>(blob);
+    wire->Init(static_cast<VwireDataHeader*>(blob));
     if (result >= 0)
     {
         const int key = (int)((intptr_t)archetype);
@@ -371,13 +400,7 @@ Genresult DACOM_API CVMeshWireFactory::CreateInstance(Aggdesc* desc, void** out)
         *out = nullptr;
         return GR_OUT_OF_MEMORY;
     }
-    object->m_Inner.m_RefCount = 1;
-    object->m_Inner.m_Owner = object;
-    object->m_Outer = extended->outer;
-    if (object->m_Outer == nullptr)
-        object->m_Outer = &object->m_Inner;
-    else
-        *extended->innerOut = &object->m_Inner;
+    object->InitAggregate(extended->outer, extended->innerOut);
     *out = static_cast<IEngineComponent*>(object);
     return GR_OK;
 }

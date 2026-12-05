@@ -637,6 +637,12 @@ public:
     unsigned long DACOM_API InnerRelease() override;
     void ConfigureAggregation(AggDesc14* desc);
     Genresult InitializeFromDescriptor(AggDesc14* desc);
+
+private:
+    // The batched face and the non-delegating unknown work on the material's own state.
+    friend class CBatchedFace;
+    friend class CBatchedController;
+
     CBatchedFace m_Batched; // +4  QI 1.11_IBatchedMaterial (vptr only)
     unsigned long m_BatchBin; // +8  LAB_06eb4480 / FUN_06eb40f0 default -1
     IDAComponent* m_InnerController; // +C retained nondelegating factory controller
@@ -646,5 +652,7 @@ public:
     IDAComponent* m_Outer;
 
     CBatchedController m_Controller;
+
+public:
     IMaterial* InnerMaterial() const;
 };

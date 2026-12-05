@@ -122,9 +122,7 @@ namespace
                 *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            texture->m_Outer = textureDesc->outer;
-            if (texture->m_Outer != nullptr)
-                *textureDesc->innerOut = static_cast<IDAComponent*>(&texture->m_Controller);
+            texture->AttachOuter(textureDesc->outer, textureDesc->innerOut);
             const Genresult result = texture->InitializeFromDescriptor(textureDesc);
             if (result != GR_OK)
             {
@@ -161,9 +159,7 @@ namespace
                 *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            animation->m_Outer = animationDesc->outer;
-            if (animation->m_Outer != nullptr)
-                *animationDesc->innerOut = static_cast<IDAComponent*>(&animation->m_Controller);
+            animation->AttachOuter(animationDesc->outer, animationDesc->innerOut);
             *instance = static_cast<IMatAnimLibrary*>(animation);
             return GR_OK;
         }
@@ -191,10 +187,7 @@ namespace
                 *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            batcher->m_ControllingUnknown = batcherDesc->outer != nullptr
-                ? batcherDesc->outer : static_cast<IDAComponent*>(&batcher->m_Controller);
-            if (batcherDesc->outer != nullptr)
-                *batcherDesc->innerOut = static_cast<IDAComponent*>(&batcher->m_Controller);
+            batcher->AttachOuter(batcherDesc->outer, batcherDesc->innerOut);
             const Genresult result = batcher->InitializeFromDescriptor(batcherDesc);
             if (result != GR_OK)
             {
@@ -232,10 +225,7 @@ namespace
                 *instance = nullptr;
                 return GR_OUT_OF_MEMORY;
             }
-            library->m_ControllingUnknown = libraryDesc->outer != nullptr
-                ? libraryDesc->outer : static_cast<IDAComponent*>(&library->m_Controller);
-            if (libraryDesc->outer != nullptr)
-                *libraryDesc->innerOut = static_cast<IDAComponent*>(&library->m_Controller);
+            library->AttachOuter(libraryDesc->outer, libraryDesc->innerOut);
             const Genresult result = library->InitializeFromDescriptor(libraryDesc);
             if (result != GR_OK)
             {

@@ -518,6 +518,61 @@ public:
     void ApplyFogPropAnimDesc(const void* descIn);
     void ApplyReverbPropAnimDesc(const void* descIn);
 
+    // Effector pose of an IK event from the primary's hardpoint and the secondary's position.
+    void BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEntry, Vector* pos, Matrix* orient);
+    void ApplyEndTime();
+    void FloorWrapScale(const ThornExtendedProgress* progress, float* scaleOutput);
+    void EvaluateAnimT(int timeMs, ThornExtendedProgress* result);
+    static ThornPathEventDesc* GetPathEventDesc(CThornEvent* event);
+    template <typename FDescriptorType>
+    void ApplyIkPayload(const FDescriptorType* descriptor);
+
+    void BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis);
+    int GetStartTimeMs() const { return m_StartTimeMs; }
+    int& GetMutableStartTimeMs() { return m_StartTimeMs; }
+    int GetUniqueID() const { return m_UniqueID; }
+    int GetType() const { return m_Type; }
+    int GetPrimaryIndex() const { return m_PrimaryIndex; }
+    int GetSecondaryIndex() const { return m_SecondaryIndex; }
+    int GetEndTimeMs() const { return m_EndTimeMs; }
+    const ThornEventDesc& GetSetCameraDesc() const { return m_SetCameraDesc; }
+    void SetTargetType(int value) { m_TargetType = value; }
+    void AddPsysMaskBits(int bits) { m_PsysMask |= bits; }
+    void AddAudioMaskBits(int bits) { m_AudioMask |= bits; }
+    void AddCamMaskBits(int bits) { m_CamMask |= bits; }
+
+    // Each assigns the event-owned string and returns its published pointer.
+    char* PublishSpatialTargetPart(const char* source);
+    char* PublishAttachTargetPart(const char* source);
+    char* PublishIkEndEffector(const char* source);
+    char* PublishIkTargetPart(const char* source);
+    char* PublishMotionAnimation(const char* source);
+    char* PublishMotionLockedBone(const char* source);
+    // Assigns the floor target-part string and points TargetPart at it.
+    void PublishFloorTargetPart(const char* name);
+
+    // The script loader fills these through pointers.
+    ThornUserEventDesc& GetMutableUserEventDesc() { return m_UserEventDesc; }
+    ThornFogEventDesc& GetMutableFogDesc() { return m_FogDesc; }
+    ThornPsysPropEventDesc& GetMutablePsysPropDesc() { return m_PsysPropDesc; }
+    ThornAudioPropEventDesc& GetMutableAudioPropDesc() { return m_AudioPropDesc; }
+    ThornLightEventDesc& GetMutableLightDesc() { return m_LightDesc; }
+    ThornReverbEventDesc& GetMutableReverbDesc() { return m_ReverbDesc; }
+    ThornCameraEventDesc& GetMutableCameraDesc() { return m_CameraDesc; }
+    ThornEventDesc& GetMutableSetCameraDesc() { return m_SetCameraDesc; }
+    ThornFloorEventDesc& GetMutableFloorDesc() { return m_FloorDesc; }
+    float* GetMutableCamTarget() { return m_CamTarget; }
+    int& GetMutableLightMask() { return m_LightMask; }
+    ThornLightProps& GetMutableLightTarget() { return m_LightTarget; }
+    float& GetMutableSparamTarget() { return m_SparamTarget; }
+    ThornAudio8& GetMutableAudioTarget() { return m_AudioTarget; }
+    int& GetMutableFogMask() { return m_FogMask; }
+    ThornFog8& GetMutableFogTarget() { return m_FogTarget; }
+    int& GetMutableReverbMask() { return m_ReverbMask; }
+    ThornReverb4& GetMutableReverbTarget() { return m_ReverbTarget; }
+    float& GetMutableFloorTarget() { return m_FloorTarget; }
+
+private:
     ThornCsys* m_ParentCsys;
     unsigned char m_OwnsParentCsys;
     const unsigned int* m_SceneUpAxis;
@@ -594,8 +649,12 @@ public:
     ThornConnectString m_ConnectHardpointStorage;
     ThornConnectString m_ConnectParentHardpointStorage;
     bool m_ConnectStorageActive = false;
+
+public:
     void AdoptConnectStringStorage();
     void ReleaseConnectStringStorage();
+
+private:
     char* m_EndEffector;
     const char* m_LegacyTargetPart;
     const char*& m_TargetPart;
@@ -609,12 +668,20 @@ public:
     bool m_AttachStorageActive = false;
     ThornConnectString m_SpatialTargetPartStorage;
     bool m_SpatialStorageActive = false;
+
+public:
     void AdoptSpatialStringStorage();
+
+private:
     ThornConnectString m_FloorTargetPartStorage;
     bool m_FloorStorageActive = false;
+
+public:
     void AdoptFloorStringStorage();
     void SetFloorTargetPart(const char* name);
     void ReleaseFloorOwnedState();
+
+private:
     int m_LegacyTargetType;
     int& m_TargetType;
     int& m_LookAtUpAxis;
@@ -652,32 +719,50 @@ public:
     int m_Strid;
     ThornSubtitleEventDesc m_SubtitleDesc;
     ThornAttachEventDesc m_AttachDesc;
+
+public:
     void PackAttachDesc();
+
+private:
     bool m_UserDescriptorOwner = false; // USER_EVENT: FUN_06f44be0 releases no curve.
     int m_SoundStartTime;
     ThornSubSceneEventDesc m_SubSceneDesc;
     ThornSoundEventDesc m_SoundDesc;
+
+public:
     void PackSoundDesc();
+
+private:
 
     // START_MOTION's published descriptor (Thorn.h ThornMotionEventDesc): retail keeps
     // the common words and motion fields contiguous at event +0x28 and hands that to
     // ICompoundControl slots 3 / 4 and IScriptEngine slots 15 / 16. PackMotionDesc refreshes
     // it before each use.
     ThornMotionEventDesc m_MotionDesc;
+
+public:
     void PackMotionDesc();
+
+private:
 
     // START_IK's published descriptor (Thorn.h ThornStartIkDesc), the IK twin of
     // m_MotionDesc: retail FUN_06f43f40 lays the IK fields out after the common words at event
     // +0x28, with the event's own address at +0x2c, and IIKControl slots 3 / 4 / 5 and
     // IScriptEngine slots 15 / 16 receive that. Refreshed by PackIkDesc before each use.
     ThornStartIkDesc m_IkDesc;
+
+public:
     void PackIkDesc();
+
+private:
 
     // CONNECT_HARDPOINTS' published descriptor (Thorn.h ThornConnectEventDesc): retail
     // keeps the common words and the two hardpoint name pointers contiguous at event +0x28
     // (+0x54 / +0x58 = desc +0x2c / +0x30) and hands event +0x28 to ICompoundControl slot 7
     // (LAB_06f48340) and slot 8 (LAB_06f483c0). Refreshed by PackConnectDesc before each use.
     ThornConnectEventDesc m_ConnectDesc;
+
+public:
     void PackConnectDesc();
 };
 

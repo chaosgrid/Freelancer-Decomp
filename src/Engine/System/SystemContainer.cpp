@@ -89,6 +89,11 @@ public:
     // The inner unknown's QueryInterface and its destruction of the container at a count of 0.
     Genresult NonDelegatingQueryInterface(const char* iid, void** out);
     void DestroyFromInner();
+    // Appends the node to the component list and probes its system and aggregate faces.
+    void LinkAndProbeNode(ComponentNode* node);
+
+private:
+    struct LayoutCheck;
 
     ComponentNode* m_Head;
     ComponentNode* m_Tail;
@@ -98,12 +103,15 @@ public:
     unsigned long m_Loaded;
 };
 
-static_assert(offsetof(CSystemContainer, m_Head) == 0x08, "Head at +8");
-static_assert(offsetof(CSystemContainer, m_Tail) == 0x0C, "Tail at +0xC");
-static_assert(offsetof(CSystemContainer, m_Inner) == 0x10, "Inner at +0x10");
-static_assert(offsetof(CSystemContainer, m_Controlling) == 0x1C, "Controlling at +0x1C");
-static_assert(offsetof(CSystemContainer, m_Aggregated) == 0x20, "bAggregated at +0x20");
-static_assert(offsetof(CSystemContainer, m_Loaded) == 0x24, "bLoaded at +0x24");
+struct CSystemContainer::LayoutCheck
+{
+    static_assert(offsetof(CSystemContainer, m_Head) == 0x08, "Head at +8");
+    static_assert(offsetof(CSystemContainer, m_Tail) == 0x0C, "Tail at +0xC");
+    static_assert(offsetof(CSystemContainer, m_Inner) == 0x10, "Inner at +0x10");
+    static_assert(offsetof(CSystemContainer, m_Controlling) == 0x1C, "Controlling at +0x1C");
+    static_assert(offsetof(CSystemContainer, m_Aggregated) == 0x20, "bAggregated at +0x20");
+    static_assert(offsetof(CSystemContainer, m_Loaded) == 0x24, "bLoaded at +0x24");
+};
 static_assert(sizeof(CSystemContainer) == 0x28, "calloc(0x28, 1) @06f118f6");
 
 // QueryInterface LAB_06f11830 (*Out = 0, then an exact compare with "1.11_IComponentFactory"),
@@ -133,23 +141,24 @@ namespace
         }
     }
 
-    void LinkAndProbeNode(CSystemContainer* container, ComponentNode* node)
-    {
-        if (container->m_Tail != nullptr)
-            container->m_Tail->next = node;
-        else
-            container->m_Head = node;
-        container->m_Tail = node;
-
-        if (node->inner->QueryInterface(Iids::g_SystemComponent,
-                                        reinterpret_cast<void**>(&node->systemComponent)) == GR_OK)
-            node->systemComponent->Release();
-
-        if (node->inner->QueryInterface(Iids::g_AggregateComponent,
-                                        reinterpret_cast<void**>(&node->aggregate)) == GR_OK)
-            node->aggregate->Release();
-    }
 } // namespace
+
+void CSystemContainer::LinkAndProbeNode(ComponentNode* node)
+{
+    if (m_Tail != nullptr)
+        m_Tail->next = node;
+    else
+        m_Head = node;
+    m_Tail = node;
+
+    if (node->inner->QueryInterface(Iids::g_SystemComponent,
+                                    reinterpret_cast<void**>(&node->systemComponent)) == GR_OK)
+        node->systemComponent->Release();
+
+    if (node->inner->QueryInterface(Iids::g_AggregateComponent,
+                                    reinterpret_cast<void**>(&node->aggregate)) == GR_OK)
+        node->aggregate->Release();
+}
 
 Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** out)
 {
@@ -329,7 +338,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                 else
                 {
                     status = g_StatusOk;
-                    LinkAndProbeNode(this, node);
+                    LinkAndProbeNode(node);
                 }
 
                 char scratch[FDUMP_SCRATCH_SIZE];
@@ -394,7 +403,7 @@ Genresult DACOM_API CSystemContainer::AddComponent(Aggdesc* desc)
         return result;
     }
 
-    LinkAndProbeNode(this, node);
+    LinkAndProbeNode(node);
     systemDesc->outer = savedOuter;
     systemDesc->innerOut = savedInnerOut;
     return result;

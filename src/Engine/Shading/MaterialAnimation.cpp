@@ -24,35 +24,35 @@ struct MatAnimLoadGroup
     std::vector<MatAnimLoadEntry> entries;
 };
 
+void CImaInstance::LinkInstance()
+{
+    m_Next = nullptr;
+    m_Prev = g_ImaTail;
+    if (g_ImaTail != nullptr)
+        g_ImaTail->m_Next = this;
+    else
+        g_ImaHead = this;
+    g_ImaTail = this;
+    ++g_ImaCount;
+}
+
+void CImaInstance::UnlinkInstance()
+{
+    if (m_Prev != nullptr)
+        m_Prev->m_Next = m_Next;
+    else
+        g_ImaHead = m_Next;
+    if (m_Next != nullptr)
+        m_Next->m_Prev = m_Prev;
+    else
+        g_ImaTail = m_Prev;
+    // The dying instance's own links stay intact through Data->Release.
+    --g_ImaCount;
+}
+
 // Helpers local to this file.
 namespace
 {
-    void LinkInstance(CImaInstance* inst)
-    {
-        inst->m_Next = nullptr;
-        inst->m_Prev = g_ImaTail;
-        if (g_ImaTail != nullptr)
-            g_ImaTail->m_Next = inst;
-        else
-            g_ImaHead = inst;
-        g_ImaTail = inst;
-        ++g_ImaCount;
-    }
-
-    void UnlinkInstance(CImaInstance* inst)
-    {
-        if (inst->m_Prev != nullptr)
-            inst->m_Prev->m_Next = inst->m_Next;
-        else
-            g_ImaHead = inst->m_Next;
-        if (inst->m_Next != nullptr)
-            inst->m_Next->m_Prev = inst->m_Prev;
-        else
-            g_ImaTail = inst->m_Prev;
-        // The dying instance's own links stay intact through Data->Release.
-        --g_ImaCount;
-    }
-
     void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
     {
         // FUN_06ec6a60: scalar reads commit only on success with four bytes;
@@ -174,12 +174,12 @@ void DACOM_API CImaData::CRCOut(unsigned long* out)
 CImaInstance::CImaInstance()
     : m_Data(nullptr), m_Time(0.0f), m_Frame(0), m_Next(nullptr), m_Prev(nullptr), m_RefCount(1)
 {
-    LinkInstance(this);
+    LinkInstance();
 }
 
 CImaInstance::~CImaInstance()
 {
-    UnlinkInstance(this);
+    UnlinkInstance();
     if (m_Data != nullptr)
     {
         m_Data->Release();
@@ -364,9 +364,16 @@ unsigned long DACOM_API CMaterialAnimationController::Release()
     return next;
 }
 
+void CMaterialAnimation::AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
+{
+    m_Outer = outer;
+    if (m_Outer != nullptr)
+        *innerOut = static_cast<IDAComponent*>(&m_Controller);
+}
+
 CMaterialAnimation::CMaterialAnimation() : m_RefCount(1), m_Outer(nullptr), m_Controller(this)
 {
-    m_Aggregate.m_Owner = this;
+    m_Aggregate.SetOwner(this);
 }
 
 CMaterialAnimation::~CMaterialAnimation()
@@ -444,7 +451,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
 
             const unsigned long crc = DACOM_CRC::GetCRC32(childName);
             CImaData* data = new CImaData();
-            data->m_NameCRC = crc;
+            data->SetNameCRC(crc);
             FileSystemDesc desc;
             desc.Init(childName, "FileSystem");
             desc.m_FindHandle = (unsigned long)find;
@@ -457,9 +464,9 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
                 ParseMaKeys(childFs, data->KeyBlock());
                 if (group == nullptr)
                     group = new MatAnimLoadGroup();
-                StoreData(data->m_NameCRC, data);
+                StoreData(data->GetNameCRC(), data);
                 MatAnimLoadEntry entry;
-                entry.crc = data->m_NameCRC;
+                entry.crc = data->GetNameCRC();
                 entry.data = data;
                 data->AddRef(); // Temporary smart-pointer source (06ec7010).
                 group->entries.push_back(entry);
@@ -537,7 +544,7 @@ Genresult DACOM_API CMaterialAnimation::TickAnimationInstances(int filter, float
     while (inst != nullptr)
     {
         inst->Tick(dt);
-        inst = inst->m_Next;
+        inst = inst->GetNext();
     }
     return GR_OK;
 }

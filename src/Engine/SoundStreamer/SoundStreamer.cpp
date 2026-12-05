@@ -204,7 +204,7 @@ CSoundStreamer::CSoundStreamer()
 {
     InitializeCriticalSection(&m_Lock);
     m_WakeEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
-    m_Inner.m_Self = this;
+    m_Inner.SetSelf(this);
     m_Controlling = &m_Inner;
 }
 
@@ -227,8 +227,7 @@ CSoundStreamer::~CSoundStreamer()
 void CSoundStreamer::BindOuter(AggDesc14* desc)
 {
     // Inline in LAB_06ef3bf0; innerOut is written unchecked when there is an outer.
-    m_Inner.m_RefCount = 1;
-    m_Inner.m_Self = this;
+    m_Inner.Init(this);
     if (desc->outer != nullptr)
     {
         m_Controlling = desc->outer;
@@ -432,7 +431,7 @@ void CSoundStreamer::MovePendingActive()
     while (scan != m_ActiveEnd)
     {
         StreamingSound* stream = *scan;
-        if (stream->m_State == STREAM_PRIMING || stream->m_State == STREAM_PLAYING || stream->m_State == STREAM_DRAINING)
+        if (stream->GetState() == STREAM_PRIMING || stream->GetState() == STREAM_PLAYING || stream->GetState() == STREAM_DRAINING)
         {
             ++scan;
             continue;
@@ -445,7 +444,7 @@ void CSoundStreamer::MovePendingActive()
     while (scan != m_PendingEnd)
     {
         StreamingSound* stream = *scan;
-        if (stream->m_State != STREAM_PRIMING && stream->m_State != STREAM_PLAYING && stream->m_State != STREAM_DRAINING)
+        if (stream->GetState() != STREAM_PRIMING && stream->GetState() != STREAM_PLAYING && stream->GetState() != STREAM_DRAINING)
         {
             ++scan;
             continue;
@@ -479,17 +478,17 @@ unsigned long CSoundStreamer::PumpStreams()
                 if (stream == nullptr)
                     continue;
                 stream->Pump();
-                if (stream->m_State != STREAM_PLAYING && stream->m_State != STREAM_PRIMING)
+                if (stream->GetState() != STREAM_PLAYING && stream->GetState() != STREAM_PRIMING)
                     continue;
                 const unsigned long buffered = stream->GetBufferedBytes();
                 // A zero rate gives inf/NaN, which fails both '<' tests below, as in retail.
-                const float rate = (float)(unsigned long long)stream->m_BytesPerSec;
+                const float rate = (float)(unsigned long long)stream->GetBytesPerSec();
                 const double seconds =
                     (double)(unsigned long long)buffered / (double)rate;
                 if (seconds < (double)threshold)
                 {
                     unsigned long want = 0;
-                    const unsigned long block = stream->m_PcmBlock;
+                    const unsigned long block = stream->GetPcmBlock();
                     if (block != 0)
                     {
                         const unsigned long raw = (unsigned long)(
@@ -510,13 +509,13 @@ unsigned long CSoundStreamer::PumpStreams()
                 if (m_ActiveBegin != nullptr)
                     count = (unsigned long)(m_ActiveEnd - m_ActiveBegin);
                 unsigned long want = 0;
-                const unsigned long block = emptiest->m_PcmBlock;
+                const unsigned long block = emptiest->GetPcmBlock();
                 if (block != 0)
                 {
                     // 4.0f is DAT_06efc170; the rate is multiplied as a signed int.
                     const double raw = (double)(int)count * 4.0 *
                                        (double)0.04f *
-                                       (double)(int)emptiest->m_BytesPerSec;
+                                       (double)(int)emptiest->GetBytesPerSec();
                     const unsigned long bytes =
                         (unsigned long)(long long)raw;
                     want = ((bytes + block - 1) / block) * block;
@@ -572,7 +571,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
     // operator new(0x110) + FUN_06ef1200; a null allocation is dereferenced unchecked.
     StreamingSound* stream = static_cast<StreamingSound*>(calloc(1, sizeof(StreamingSound)));
     stream->Construct(name, fileSystem);
-    stream->m_Loop = (unsigned char)((flags >> 1) & 1);
+    stream->SetLoop((unsigned char)((flags >> 1) & 1));
     if (!stream->LoadWav(m_DirectSound, m_Gain))
     {
         char readMsg[0x2000];
@@ -682,7 +681,7 @@ unsigned long DACOM_API CSoundStreamer::QueryStatus(void* handle)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return STREAM_STATUS_INVALID;
-    switch (stream->m_State - 1)
+    switch (stream->GetState() - 1)
     {
     case STREAM_READY - 1:
     case STREAM_PRIMING - 1:

@@ -242,7 +242,7 @@ Genresult DACOM_API CMaterialBatcherController::QueryInterface(const char* iid, 
     else if (std::strcmp(iid, Iids::g_MaterialLibrary) == 0)
         face = &m_Owner->m_Library;
     else if (std::strcmp(iid, Iids::g_AggregateComponent) == 0)
-        face = &m_Owner->m_Library.m_Aggregate;
+        face = &m_Owner->m_Library.GetMutableAggregate();
     else
     {
         *out = nullptr;
@@ -274,6 +274,14 @@ unsigned long DACOM_API CMaterialBatcherController::Release()
     return next;
 }
 
+void CMaterialBatcher::AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
+{
+    m_ControllingUnknown = outer != nullptr
+        ? outer : static_cast<IDAComponent*>(&m_Controller);
+    if (outer != nullptr)
+        *innerOut = static_cast<IDAComponent*>(&m_Controller);
+}
+
 CMaterialBatcher::CMaterialBatcher()
     : m_RefCount(1),
       m_Outer(nullptr),
@@ -292,8 +300,8 @@ CMaterialBatcher::CMaterialBatcher()
       m_Controller(this),
       m_ControllingUnknown(&m_Controller)
 {
-    m_Library.m_OwnerBatcher = this;
-    m_Library.m_ControllingUnknown = this;
+    m_Library.SetOwnerBatcher(this);
+    m_Library.SetControllingUnknown(this);
     m_BinOrder[0] = (unsigned long)-1;
     m_BinOrder[1] = (unsigned long)-1;
 }

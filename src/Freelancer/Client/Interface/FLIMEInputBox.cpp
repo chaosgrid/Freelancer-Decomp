@@ -91,8 +91,8 @@ void CFLIMEInputBox::DrawString(int x, int y, unsigned color, const wchar_t* tex
 
     // The sums convert as unsigned 32-bit values. Retail's origin record tail is stack residue;
     // the port's Paint reads X and Y only, so the rest is zero.
-    unsigned const sumX = (unsigned)m_MarginX + (unsigned)left;
-    unsigned const sumY = (unsigned)m_MarginY + (unsigned)y;
+    unsigned const sumX = (unsigned)GetMarginX() + (unsigned)left;
+    unsigned const sumY = (unsigned)GetMarginY() + (unsigned)y;
     FontStringDrawOrigin origin;
     origin.m_X = (float)(double)sumX;
     origin.m_Y = (float)(double)sumY;

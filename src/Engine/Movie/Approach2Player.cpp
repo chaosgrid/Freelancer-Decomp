@@ -88,7 +88,7 @@ LRESULT __stdcall Approach2ParentWindowProc(HWND hwnd, UINT message, WPARAM wPar
     {
         player = static_cast<CApproach2Player*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams);
         SetWindowLongA(hwnd, GWL_USERDATA, (LONG)(uintptr_t)player);
-        player->m_ParentWindow = hwnd;
+        player->SetParentWindow(hwnd);
     }
     else
     {

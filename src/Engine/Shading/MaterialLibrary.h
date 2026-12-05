@@ -35,6 +35,9 @@ public:
     unsigned long DACOM_API Release() override;
     Genresult DACOM_API Initialize() override;
 
+    void SetOwner(class CMaterialLibrary* value) { m_Owner = value; }
+
+private:
     class CMaterialLibrary* m_Owner;
 };
 
@@ -83,6 +86,19 @@ public:
     MaterialLibraryRecord* CreateGenericRecord(const char* name, const char* type,
                                        unsigned char remap, IDAComponent* aggregateOuter);
 
+    // The batcher that embeds the library hands out its aggregate face.
+    CFLibraryAggregate& GetMutableAggregate() { return m_Aggregate; }
+    void SetOwnerBatcher(class CMaterialBatcher* value) { m_OwnerBatcher = value; }
+    void SetControllingUnknown(IDAComponent* value) { m_ControllingUnknown = value; }
+    // The aggregate wiring: the controlling unknown is the outer, else the non-delegating
+    // unknown; with an outer, the outer receives the non-delegating unknown.
+    void AttachOuter(IDAComponent* outer, IDAComponent** innerOut);
+
+private:
+    // The aggregate face and the non-delegating unknown work on the library's own state.
+    friend class CFLibraryAggregate;
+    friend class CMaterialLibraryController;
+
     CFLibraryAggregate m_Aggregate; // +4
     unsigned long m_RefCount;
     IDAComponent* m_Outer;
@@ -95,6 +111,7 @@ public:
     CMaterialLibraryController m_Controller;
     IDAComponent* m_ControllingUnknown; // standalone +44, distinct from base Outer+40
 
+public:
     Genresult ClearRuntime();
     Genresult InitializeBase(IDAComponent* inOuter);
     Genresult InitializeFromDescriptor(const AggDesc14* desc);

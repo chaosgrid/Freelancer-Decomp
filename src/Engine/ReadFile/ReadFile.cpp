@@ -102,7 +102,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
         g_DosFactory = new (std::nothrow) CDosFileSystem();
         if (g_DosFactory == nullptr)
             return TRUE;
-        g_DosRootLock = &g_DosFactory->m_Lock;
+        g_DosRootLock = &g_DosFactory->GetMutableLock();
         g_Dacom = DACOM_Acquire();
         if (g_Dacom == nullptr)
             return TRUE;

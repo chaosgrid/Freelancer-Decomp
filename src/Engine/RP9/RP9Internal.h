@@ -209,6 +209,12 @@ struct Rp9TransformCache
     void StoreTransposed(const float* matrix);
     void LoadTransposed(float* matrix) const;
 
+    void SetMatrix(const D3DMATRIX& value) { m_Matrix = value; }
+    void ClearCommitted() { m_Committed = 0; }
+    unsigned char GetApplyMarker() const { return m_ApplyMarker; }
+    void MarkApplied() { m_ApplyMarker = 1; }
+
+private:
     D3DMATRIX m_Matrix;
     unsigned char m_Committed;
     unsigned char m_ApplyMarker; // combined apply sets this; device submission clears it
@@ -258,6 +264,9 @@ struct Rp9LightManager
     void Reset();
     HRESULT Flush(IDirect3DDevice9* device);
 
+    long GetGeneration() const { return m_Generation; }
+
+private:
     long m_EnabledCount; // lights whose LightEnable state on the device is on
     long m_Generation;   // flush counter
 };
@@ -303,6 +312,9 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
+    void SetOwner(CDirectX9* value) { m_Owner = value; }
+
+private:
     unsigned long m_RefCount;
     CDirectX9* m_Owner;
 };
@@ -546,6 +558,19 @@ public:
     unsigned int FormatClassKeyFromPfID(unsigned int pfID);
     void PopulateFormatCatalog();
 
+    // The aggregate wiring: without an outer the inner unknown is the outer; with one, the
+    // outer receives the inner unknown.
+    void InitAggregate(IDAComponent* outer, IDAComponent** innerOut)
+    {
+        m_Inner.SetOwner(this);
+        m_Outer = outer;
+        if (m_Outer == nullptr)
+            m_Outer = &m_Inner;
+        else
+            *innerOut = &m_Inner;
+    }
+
+private:
     IProfileParser* m_Parser;
     // AGGDESC+0x10 (or "RenderPipeline") is strcpy'd here; startup(0) reads this.
     char m_SectionName[0x80];

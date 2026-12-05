@@ -33,7 +33,7 @@ namespace
     // FUN_06f400b0: signed event-type predicate; either null means false.
     bool ActiveEventTypePrecedes(const CThornEvent* left, const CThornEvent* right)
     {
-        return left != nullptr && right != nullptr && left->m_Type < right->m_Type;
+        return left != nullptr && right != nullptr && left->GetType() < right->GetType();
     }
 
     // FUN_06f400e0: the sorted first sixteen entries provide the sentinel.
@@ -42,7 +42,7 @@ namespace
         while (event != nullptr)
         {
             CThornEvent* previous = slot[-1];
-            if (previous == nullptr || event->m_Type >= previous->m_Type)
+            if (previous == nullptr || event->GetType() >= previous->GetType())
                 break;
             *slot = previous;
             --slot;
@@ -58,7 +58,7 @@ namespace
         for (CThornEvent** slot = begin + 1; slot != end; ++slot)
         {
             CThornEvent* event = *slot;
-            if (event != nullptr && *begin != nullptr && event->m_Type < (*begin)->m_Type)
+            if (event != nullptr && *begin != nullptr && event->GetType() < (*begin)->GetType())
             {
                 CThornEvent** write = slot;
                 while (write != begin)
@@ -77,8 +77,8 @@ namespace
     void InsertMasterEvent(CThornEvent** slot, CThornEvent* event)
     {
         while (event != nullptr && slot[-1] != nullptr &&
-               (unsigned int)event->m_StartTimeMs <
-                   (unsigned int)slot[-1]->m_StartTimeMs)
+               (unsigned int)event->GetStartTimeMs() <
+                   (unsigned int)slot[-1]->GetStartTimeMs())
         {
             *slot = slot[-1];
             --slot;
@@ -96,8 +96,8 @@ namespace
             CThornEvent* event = nodes[index];
             CThornEvent** slot = nodes + index;
             if (event == nullptr || nodes[0] == nullptr ||
-                (unsigned int)nodes[0]->m_StartTimeMs <=
-                    (unsigned int)event->m_StartTimeMs)
+                (unsigned int)nodes[0]->GetStartTimeMs() <=
+                    (unsigned int)event->GetStartTimeMs())
             {
                 InsertMasterEvent(slot, event);
             }
@@ -114,8 +114,8 @@ namespace
     bool MasterEventPrecedes(const CThornEvent* left, const CThornEvent* right)
     {
         return left != nullptr && right != nullptr &&
-               (unsigned int)left->m_StartTimeMs <
-                   (unsigned int)right->m_StartTimeMs;
+               (unsigned int)left->GetStartTimeMs() <
+                   (unsigned int)right->GetStartTimeMs();
     }
 
     // FUN_06f401b0: median of three by the unsigned +0x08 key. Branch order
@@ -126,13 +126,13 @@ namespace
         {
             if (second != nullptr)
             {
-                const unsigned int firstKey = (unsigned int)first->m_StartTimeMs;
-                const unsigned int secondKey = (unsigned int)second->m_StartTimeMs;
+                const unsigned int firstKey = (unsigned int)first->GetStartTimeMs();
+                const unsigned int secondKey = (unsigned int)second->GetStartTimeMs();
                 if (firstKey < secondKey)
                 {
                     if (third == nullptr)
                         return first;
-                    const unsigned int thirdKey = (unsigned int)third->m_StartTimeMs;
+                    const unsigned int thirdKey = (unsigned int)third->GetStartTimeMs();
                     if (secondKey < thirdKey)
                         return second;
                     if (thirdKey <= firstKey)
@@ -164,8 +164,8 @@ namespace
         {
             CThornEvent* leftNode = *left;
             while (leftNode != nullptr && pivot != nullptr &&
-                   (unsigned int)leftNode->m_StartTimeMs <
-                   (unsigned int)pivot->m_StartTimeMs)
+                   (unsigned int)leftNode->GetStartTimeMs() <
+                   (unsigned int)pivot->GetStartTimeMs())
             {
                 left = left + 1;
                 leftNode = *left;
@@ -177,8 +177,8 @@ namespace
                 if (pivot == nullptr || *right == nullptr)
                     break;
             }
-            while ((unsigned int)pivot->m_StartTimeMs <
-                   (unsigned int)(*right)->m_StartTimeMs);
+            while ((unsigned int)pivot->GetStartTimeMs() <
+                   (unsigned int)(*right)->GetStartTimeMs());
 
             if (right <= left)
                 return left;
@@ -237,9 +237,9 @@ namespace
             {
                 if (last == nullptr)
                     pivot = first;
-                else if (middle->m_Type < last->m_Type)
+                else if (middle->GetType() < last->GetType())
                     pivot = middle;
-                else if (first->m_Type < last->m_Type)
+                else if (first->GetType() < last->GetType())
                     pivot = last;
                 else
                     pivot = first;
@@ -265,7 +265,7 @@ namespace
                 {
                     --right;
                 }
-                while (pivot != nullptr && *right != nullptr && pivot->m_Type < (*right)->m_Type);
+                while (pivot != nullptr && *right != nullptr && pivot->GetType() < (*right)->GetType());
                 if (right <= left)
                     break;
                 *left = *right;
@@ -346,10 +346,7 @@ void ThornScene::BindEventSceneAxes(CThornEvent* event)
 {
     // Event +0x20 up / +0x24 front point at the scene's fields; every event
     // borrows the same forward scene frame.
-    event->m_ParentCsys = &m_SceneForwardCsys;
-    event->m_OwnsParentCsys = 0;
-    event->m_SceneUpAxis = &m_SceneUpAxis;
-    event->m_SceneFrontAxis = &m_SceneFrontAxis;
+    event->BindSceneAxes(&m_SceneForwardCsys, &m_SceneUpAxis, &m_SceneFrontAxis);
 }
 
 ThornScene::~ThornScene()
@@ -754,7 +751,7 @@ Genresult ThornScene::RemoveEntityAt(int index)
         do
         {
             CThornEvent* event = *eventSlot;
-            if (event->m_PrimaryIndex == index || event->m_SecondaryIndex == index)
+            if (event->GetPrimaryIndex() == index || event->GetSecondaryIndex() == index)
                 eventSlot = EraseMasterEventAt(eventSlot);
             else
                 ++eventSlot;
@@ -811,9 +808,9 @@ Genresult ThornScene::AddEventFromDesc(const void* desc, int* outID)
     BindEventSceneAxes(event);
     // Insert after equal start times (unsigned compare).
     int pos = 0;
-    const unsigned int startKey = (unsigned int)event->m_StartTimeMs;
+    const unsigned int startKey = (unsigned int)event->GetStartTimeMs();
     while (pos < m_MasterCount &&
-           (unsigned int)m_Master[pos]->m_StartTimeMs <= startKey)
+           (unsigned int)m_Master[pos]->GetStartTimeMs() <= startKey)
         ++pos;
 
     // As in retail, a failed grow leaks the event.
@@ -844,7 +841,7 @@ Genresult ThornScene::AddEventFromDesc(const void* desc, int* outID)
         m_Master[pos] = event;
         m_MasterCount = (int)((unsigned int)m_MasterCount + 1);
     }
-    *outID = event->m_UniqueID;
+    *outID = event->GetUniqueID();
     return GR_OK;
 }
 
@@ -854,7 +851,7 @@ Genresult ThornScene::RemoveEventByID(int id)
     for (int index = 0; index < m_MasterCount; ++index)
     {
         CThornEvent* event = m_Master[index];
-        if (event->m_UniqueID != id)
+        if (event->GetUniqueID() != id)
             continue;
         EraseMasterEventAt(m_Master + index);
         return GR_OK;
@@ -874,7 +871,7 @@ void* ThornScene::EventDescByID(int id)
 {
     for (int index = 0; index < m_MasterCount; ++index)
     {
-        if (m_Master[index]->m_UniqueID == id)
+        if (m_Master[index]->GetUniqueID() == id)
             return m_Master[index]->GetDesc();
     }
     return nullptr;
@@ -884,7 +881,7 @@ bool ThornScene::HasEventType(int type) const
 {
     for (int index = 0; index < m_MasterCount; ++index)
     {
-        if (m_Master[index]->m_Type == type)
+        if (m_Master[index]->GetType() == type)
             return true;
     }
     return false;
@@ -993,16 +990,16 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
     // prefix before it is not erased.
     int takeFrom = 0;
     while (takeFrom < m_PendingCount &&
-           (unsigned int)m_Pending[takeFrom]->m_StartTimeMs <
+           (unsigned int)m_Pending[takeFrom]->GetStartTimeMs() <
                (unsigned int)oldTime)
         ++takeFrom;
     if (takeFrom >= m_PendingCount ||
-        (unsigned int)m_Pending[takeFrom]->m_StartTimeMs >
+        (unsigned int)m_Pending[takeFrom]->GetStartTimeMs() >
             (unsigned int)newTime)
         return;
     int takeTo = takeFrom;
     while (takeTo < m_PendingCount &&
-           (unsigned int)m_Pending[takeTo]->m_StartTimeMs <=
+           (unsigned int)m_Pending[takeTo]->GetStartTimeMs() <=
                (unsigned int)newTime)
         ++takeTo;
     CThornEvent** selectedBegin = m_Pending + takeFrom;
@@ -1015,23 +1012,23 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
             // Retail looks the primary up with map operator[] (FUN_06f3ba50), so a missing
             // primary leaves a null entry in the registry; the port only looks it up. Either way
             // the event is skipped.
-            const int primaryID = (*pendingSlot)->m_PrimaryIndex;
+            const int primaryID = (*pendingSlot)->GetPrimaryIndex();
             const std::map<int, CThornEntity*>::iterator primary = m_Entities.find(primaryID);
             if (primary == m_Entities.end() || primary->second == nullptr)
                 continue;
             CThornEvent* event = *pendingSlot;
 
-            DrainTimedStops(&event->m_StartTimeMs, true, &updatedTimes);
-            if (updatedTimes.find(event->m_StartTimeMs) == updatedTimes.end())
+            DrainTimedStops(&event->GetMutableStartTimeMs(), true, &updatedTimes);
+            if (updatedTimes.find(event->GetStartTimeMs()) == updatedTimes.end())
             {
-                UpdateActive(event->m_StartTimeMs);
-                updatedTimes.insert(event->m_StartTimeMs);
+                UpdateActive(event->GetStartTimeMs());
+                updatedTimes.insert(event->GetStartTimeMs());
             }
 
             // Retail rejects types outside 1..19 here, before Start. Type is
             // reloaded from the slot after UpdateActive, but Start gets the
             // event read earlier.
-            const int currentType = (*pendingSlot)->m_Type;
+            const int currentType = (*pendingSlot)->GetType();
             if (currentType < THORN_EVENT_TYPE_MIN || currentType > THORN_EVENT_TYPE_MAX)
             {
                 char diagnostic[128];
@@ -1048,9 +1045,9 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
                 {
                     // Into ACTIVE before EndTime is read.
                     AppendActiveGroupEvent(event);
-                    if (event->m_EndTimeMs >= 0)
+                    if (event->GetEndTimeMs() >= 0)
                     {
-                        const float stopTime = (float)event->m_EndTimeMs;
+                        const float stopTime = (float)event->GetEndTimeMs();
                         std::list<float>::iterator stop = m_StopTimes->begin();
                         while (stop != m_StopTimes->end())
                         {
@@ -1060,7 +1057,7 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
                             else
                                 ++stop;
                         }
-                        m_StopTimes->push_back((float)event->m_EndTimeMs);
+                        m_StopTimes->push_back((float)event->GetEndTimeMs());
                         m_StopTimes->sort();
                     }
                 }
@@ -1128,11 +1125,11 @@ void ThornScene::EmitActiveGroup(std::map<int, ActiveGroup>& groups,
     while (slot != (events.empty() ? events.data() : events.data() + events.size()))
     {
         CThornEvent* event = *slot;
-        if (event->m_SecondaryIndex != -1)
+        if (event->GetSecondaryIndex() != -1)
         {
             std::map<int, ActiveGroup>::iterator dependency =
-                groups.lower_bound(event->m_SecondaryIndex);
-            if (dependency != groups.end() && event->m_SecondaryIndex >= dependency->first)
+                groups.lower_bound(event->GetSecondaryIndex());
+            if (dependency != groups.end() && event->GetSecondaryIndex() >= dependency->first)
                 EmitActiveGroup(groups, dependency);
         }
         AppendActiveGroupEvent(event);
@@ -1148,7 +1145,7 @@ void ThornScene::RebuildActiveGroups()
     while (slot != (m_ActiveCount == 0 ? m_Active : m_Active + m_ActiveCount))
     {
         CThornEvent* event = *slot;
-        const int primary = event->m_PrimaryIndex;
+        const int primary = event->GetPrimaryIndex();
         const std::pair<std::map<int, ActiveGroup>::iterator, bool> registration =
             groups.insert(std::make_pair(primary, ActiveGroup()));
         if (registration.second)

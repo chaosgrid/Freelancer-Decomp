@@ -85,6 +85,9 @@ public:
     unsigned long DACOM_API Release() override;
     Genresult DACOM_API Initialize() override;
 
+    void SetOwner(CTextureLibrary* value) { m_Owner = value; }
+
+private:
     CTextureLibrary* m_Owner;
 };
 
@@ -145,6 +148,14 @@ public:
     Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) override;
     Genresult DACOM_API AllocateNewTextureID(int* outID) override;
 
+    // The aggregate wiring: with an outer, the outer receives the non-delegating unknown.
+    void AttachOuter(IDAComponent* outer, IDAComponent** innerOut);
+
+private:
+    // The aggregate face and the non-delegating unknown work on the library's own state.
+    friend class CTexLibAggregate;
+    friend class CTextureLibraryController;
+
     CTexLibAggregate m_Aggregate; // +4
     unsigned long m_RefCount;
     IDAComponent* m_AggregateOwner; // borrowed descriptor +8, retail object +0x0c
@@ -163,6 +174,7 @@ public:
     int m_NextID;
     unsigned long m_GenericSlots[7]; // this+0x10, indexed by TextureLibrarySlot
 
+public:
     Genresult RefreshDeviceAbilities();
     TexturePlayback* FindPlayback(int id);
     int ReleasePlaybackReference(int id);

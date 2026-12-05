@@ -34,7 +34,13 @@
 class CSphereHandle : public IMatHookUp
 {
 public:
-    IMaterial** m_Materials;        // +0x04 operator new(Sides * 4), zeroed; filled by HookUpMaterials
+    IMaterial** GetMaterials() const { return m_Materials; }
+    unsigned long GetSides() const { return m_Sides; }
+    float GetRadius() const { return m_Radius; }
+    float GetScale() const { return m_Scale; }
+
+private:
+    IMaterial** m_Materials;       // +0x04 operator new(Sides * 4), zeroed; filled by HookUpMaterials
     unsigned long m_Sides;          // +0x08 "Sides": the number of materials
     float m_Radius;                 // +0x0C "Radius"; -1.0f after a reset
     float m_Scale;                  // +0x10 not written by the ctor; the load seeds 1.0f and an
@@ -43,6 +49,7 @@ public:
                                   //       names, 0 where the name did not load
     IMaterialLibrary* m_Library;    // +0x18 the load's library argument, AddRef'd
 
+public:
     // FUN_06c2a950, then the reset FUN_06c2a9a0.
     CSphereHandle()
         : m_Materials(nullptr)
@@ -830,14 +837,14 @@ public:
         m_Radius = 1.0f;
         if (m_Arch == nullptr)
             return 0;
-        m_Radius = m_Arch->m_Radius;
+        m_Radius = m_Arch->GetRadius();
         unsigned long index = 0;
-        if (m_Arch->m_Sides == 0)
+        if (m_Arch->GetSides() == 0)
             return 0;
-        for (; index < m_Arch->m_Sides; ++index)
+        for (; index < m_Arch->GetSides(); ++index)
         {
             SphereMaterialSlot* slot = new SphereMaterialSlot();
-            IMaterial* material = m_Arch->m_Materials[index];
+            IMaterial* material = m_Arch->GetMaterials()[index];
             slot->m_Material = material;
             if (material != nullptr)
                 material->AddRef();
@@ -854,11 +861,11 @@ public:
             return -1;
         m_Arch->HookUpMaterials();
         std::list<SphereMaterialSlot*>::iterator walk = m_MaterialSlots.begin();
-        for (unsigned long index = 0; index < m_Arch->m_Sides; ++index)
+        for (unsigned long index = 0; index < m_Arch->GetSides(); ++index)
         {
             SphereMaterialSlot* slot = *walk;
             IMaterial* previous = slot->m_Material;
-            slot->m_Material = m_Arch->m_Materials[index];
+            slot->m_Material = m_Arch->GetMaterials()[index];
             if (slot->m_Material != nullptr)
                 slot->m_Material->AddRef();
             if (previous != nullptr)
@@ -931,8 +938,8 @@ public:
             MathEngineCached(g_MathSphere)->MulTransform(modelview, *view, *world);
         Transform oriented = modelview;  // FUN_06c2c610
         Transform pipelined = oriented;
-        const float scaledRadius = m_Arch->m_Scale * m_Arch->m_Radius;
-        const float archRadius = m_Arch->m_Radius;
+        const float scaledRadius = m_Arch->GetScale() * m_Arch->GetRadius();
+        const float archRadius = m_Arch->GetRadius();
 
         // The corner indices of each cube face.
         const int faceCorners[6][4] = {
@@ -1342,9 +1349,9 @@ public:
         // FUN_06c2afb0: radius < 0.0f (unordered included) -> extent = radius, else
         // Scale * Radius.
         Vector center = {0.0f, 0.0f, 0.0f};
-        float extent = sphere->m_Radius;
-        if (0.0f <= sphere->m_Radius)
-            extent = sphere->m_Scale * sphere->m_Radius;
+        float extent = sphere->GetRadius();
+        if (0.0f <= sphere->GetRadius())
+            extent = sphere->GetScale() * sphere->GetRadius();
         g_Engine->SetInstanceExtent(instID, 1, extent, &center);
         // FUN_06c2a060: a non-multi insert. An InstId already mapped keeps its old node and the
         // new instance leaks; the returned iterator is never end(), so retail's == end branch
@@ -1413,9 +1420,9 @@ public:
             return 0;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
         float* box = out;
-        if (sphere->m_Radius >= 0.0f)
+        if (sphere->GetRadius() >= 0.0f)
         {
-            const float extent = sphere->m_Scale * sphere->m_Radius;
+            const float extent = sphere->GetScale() * sphere->GetRadius();
             const float neg = -extent;
             box[0] = extent;
             box[1] = neg;

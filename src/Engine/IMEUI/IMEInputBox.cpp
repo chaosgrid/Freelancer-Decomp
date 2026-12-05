@@ -70,18 +70,18 @@ void IMEInputBox::IMEShowToolbar(bool show)
 void IMEInputBox::ToggleInsertMode()
 {
     CInputBox::ToggleInsertMode();
-    IMEUI_SetInsertMode(m_InsertMode);
-    m_Caret.SetBlink(m_InsertMode);
+    IMEUI_SetInsertMode(IsInsertMode());
+    GetCaret()->SetBlink(IsInsertMode());
 }
 
 bool IMEInputBox::CalcCaretPos(POINT* position)
 {
-    if (!m_Font || !m_Buffer || m_Buffer[0] == 0) return false;
+    if (!m_Font || !GetBuffer() || GetBuffer()[0] == 0) return false;
     m_Font->UpdateFont();
     // The extent starts as the old position, so a call that writes nothing leaves it unchanged.
     SIZE extent = {position->x, position->y};
-    const BOOL found = IMEUI_GetTextExtent(m_Font->m_HDC, reinterpret_cast<wchar_t*>(m_Buffer),
-                                           (int)m_CaretPos, &extent);
+    const BOOL found = IMEUI_GetTextExtent(m_Font->GetHDC(), reinterpret_cast<wchar_t*>(GetBuffer()),
+                                           (int)GetCaretPos(), &extent);
     position->x = extent.cx;
     position->y = extent.cy;
     return found != 0;
@@ -89,11 +89,11 @@ bool IMEInputBox::CalcCaretPos(POINT* position)
 
 void IMEInputBox::UpdateAppearance()
 {
-    if (m_HasFocus)
+    if (HasFocus())
     {
         IMEFocus* focus = IMEFocus::GetSingleton();
         if (focus) IMEUI_SetAppearance(focus->GetDefaultAppearance());
-        IMEUI_SetFontAppearance(m_Font, 0, &m_RcBounding);
+        IMEUI_SetFontAppearance(m_Font, 0, GetRect());
     }
 }
 
@@ -109,7 +109,7 @@ const LOGFONTA* IMEInputBox::GetFont()
 
 bool IMEInputBox::IsIMEOn() const
 {
-    return m_HasFocus && IMEUI_GetState() == IME_STATE_ON;
+    return HasFocus() && IMEUI_GetState() == IME_STATE_ON;
 }
 
 void IMEInputBox::SetFont(LOGFONTA* font)

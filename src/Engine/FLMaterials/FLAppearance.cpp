@@ -432,6 +432,14 @@ namespace
             Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
             unsigned long DACOM_API AddRef() override;
             unsigned long DACOM_API Release() override;
+
+            void Init(CFLAppearanceBase* owner)
+            {
+                m_RefCount = 1;
+                m_Owner = owner;
+            }
+
+        private:
             unsigned long m_RefCount;
             CFLAppearanceBase* m_Owner;
         };
@@ -457,6 +465,12 @@ namespace
         Genresult FinishCreate(AggDesc18* desc, void** instance);
         Genresult EngineInitialize();
 
+        IDAComponent* GetOuter() const { return m_Outer; }
+        static CFLAppearanceBase* OwnerFromEngineFace(CEngineFace* face);
+        Genresult DrawShadowLike(unsigned char fadeAlpha, unsigned char scaleQuad, unsigned char addExtent,
+                                 unsigned char useBounds, void* a, void* b, void* c, void* d);
+
+    private:
         CEngineFace m_EngineFace;
         IEngine* m_Engine;
         IDAComponent* m_System;
@@ -475,13 +489,13 @@ namespace
     public:
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            return m_Outer->QueryInterface(iid, out);
+            return GetOuter()->QueryInterface(iid, out);
         }
-        unsigned long DACOM_API AddRef() override { return m_Outer->AddRef(); }
-        unsigned long DACOM_API Release() override { return m_Outer->Release(); }
+        unsigned long DACOM_API AddRef() override { return GetOuter()->AddRef(); }
+        unsigned long DACOM_API Release() override { return GetOuter()->Release(); }
     };
 
-    CFLAppearanceBase* OwnerFromEngineFace(CFLAppearanceBase::CEngineFace* face)
+    CFLAppearanceBase* CFLAppearanceBase::OwnerFromEngineFace(CEngineFace* face)
     {
         return reinterpret_cast<CFLAppearanceBase*>(((char*)face -
                                                 offsetof(CFLAppearanceBase, m_EngineFace)));
@@ -497,8 +511,7 @@ namespace
           m_Camera(nullptr),
           m_Outer(nullptr)
     {
-        m_Inner.m_RefCount = 1;
-        m_Inner.m_Owner = this;
+        m_Inner.Init(this);
     }
 
     CFLAppearanceBase::~CFLAppearanceBase() noexcept(false)
@@ -946,20 +959,20 @@ namespace
         }
     }
 
-    Genresult DrawShadowLike(CFLAppearanceBase* appearance, unsigned char fadeAlpha, unsigned char scaleQuad,
-                             unsigned char addExtent, unsigned char useBounds, void* a, void* b, void* c,
-                             void* d)
+    Genresult CFLAppearanceBase::DrawShadowLike(unsigned char fadeAlpha, unsigned char scaleQuad,
+                                                unsigned char addExtent, unsigned char useBounds, void* a, void* b,
+                                                void* c, void* d)
     {
         (void)d;
         unsigned long ability = 0;
-        PipelineQueryDeviceAbility(appearance->m_Pipeline, Render::DEVICE_ABILITY_DEPTH_BIAS, &ability);
+        PipelineQueryDeviceAbility(m_Pipeline, Render::DEVICE_ABILITY_DEPTH_BIAS, &ability);
         if (ability == 0)
             return (Genresult)-1;
         const int instanceCount = (int)((unsigned long)(c));
         if (instanceCount == 0)
             return GR_OK;
 
-        ShadowTextureScope texture(appearance->m_TextureLibrary);
+        ShadowTextureScope texture(m_TextureLibrary);
         unsigned long handle = 0;
         unsigned long crc[2] = {(unsigned long)("efxshadow"), DACOM_CRC::GetCRC32("efxshadow")};
         const Genresult found = texture.library->FindTextureByCRC(crc, &texture.record);
@@ -978,18 +991,18 @@ namespace
         if (handle == 0)
             return (Genresult)-1;
 
-        PipelineApplyRsTable(appearance->m_Pipeline, g_ShadowDrawRs);
-        PipelineSetModelview(appearance->m_Pipeline, static_cast<ICamera*>(a)->GetViewTransform());
-        ShadowRenderStateScope depthFunction(appearance->m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        ShadowRenderStateScope cullMode(appearance->m_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
-        ShadowRenderStateScope depthBias(appearance->m_Pipeline, D3DRS_ZBIAS, 4);
-        ShadowRenderStateScope depthWrite(appearance->m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
-        PipelineSetTextureStageState(appearance->m_Pipeline, 0, D3DTSS_TEXCOORDINDEX, 0);
-        PipelineSetTextureStageTexture(appearance->m_Pipeline, 0, handle);
-        PipelineApplyTssTable(appearance->m_Pipeline, 0, g_ShadowDrawTss0);
-        PipelineApplyTssTable(appearance->m_Pipeline, 1, g_ShadowDrawTss1);
+        PipelineApplyRsTable(m_Pipeline, g_ShadowDrawRs);
+        PipelineSetModelview(m_Pipeline, static_cast<ICamera*>(a)->GetViewTransform());
+        ShadowRenderStateScope depthFunction(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+        ShadowRenderStateScope cullMode(m_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+        ShadowRenderStateScope depthBias(m_Pipeline, D3DRS_ZBIAS, 4);
+        ShadowRenderStateScope depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+        PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXCOORDINDEX, 0);
+        PipelineSetTextureStageTexture(m_Pipeline, 0, handle);
+        PipelineApplyTssTable(m_Pipeline, 0, g_ShadowDrawTss0);
+        PipelineApplyTssTable(m_Pipeline, 1, g_ShadowDrawTss1);
 
-        ShadowInterfacesScope interfaces(appearance->m_Pipeline, appearance->m_VertexBuffers);
+        ShadowInterfacesScope interfaces(m_Pipeline, m_VertexBuffers);
         const unsigned long quadVertsBits = (unsigned long)instanceCount * 4;
         const int quadVerts = (int)quadVertsBits;
         const unsigned long lockCount = quadVertsBits + (unsigned long)(quadVerts / 4) * 2;
@@ -1004,7 +1017,7 @@ namespace
             const ShadowInstance* instances = static_cast<const ShadowInstance*>(b);
             for (int index = 0; index < instanceCount; ++index)
             {
-                IEngine* engine = appearance->m_Engine;
+                IEngine* engine = m_Engine;
                 const Transform* transform = engine->GetInstanceTransform(instances[index].id);
                 float posX = transform->translation.x;
                 float posY = transform->translation.y;
@@ -1014,7 +1027,7 @@ namespace
                 float extents[6];
                 bool usedFallback = true;
                 if (useBounds != 0 && archetype != INVALID_ARCHETYPE_INDEX)
-                    usedFallback = appearance->m_Renderer->GetBounds(archetype, 1.0f, extents) < 0;
+                    usedFallback = m_Renderer->GetBounds(archetype, 1.0f, extents) < 0;
                 if (usedFallback)
                 {
                     extents[0] = SHADOW_EXTENT_X;
@@ -1167,13 +1180,13 @@ namespace
 
     Genresult DACOM_API CFLAppearanceBase::DrawFadingShadows(void* a, void* b, void* c, void* d)
     {
-        DrawShadowLike(this, g_FadingShadowFadeAlpha, g_FadingShadowScaleQuad, g_FadingShadowAddExtent, g_FadingShadowUseBounds, a, b, c, d);
+        DrawShadowLike(g_FadingShadowFadeAlpha, g_FadingShadowScaleQuad, g_FadingShadowAddExtent, g_FadingShadowUseBounds, a, b, c, d);
         return GR_OK;
     }
 
     Genresult DACOM_API CFLAppearanceBase::DrawFixedShadows(void* a, void* b, void* c, void* d)
     {
-        DrawShadowLike(this, g_FixedShadowFadeAlpha, g_FixedShadowScaleQuad, g_FixedShadowAddExtent, g_FixedShadowUseBounds, a, b, c, d);
+        DrawShadowLike(g_FixedShadowFadeAlpha, g_FixedShadowScaleQuad, g_FixedShadowAddExtent, g_FixedShadowUseBounds, a, b, c, d);
         return GR_OK;
     }
 

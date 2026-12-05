@@ -686,74 +686,79 @@ namespace
             0x3f800000u, 0u, 0u, 0u, 0x3f800000u, 0u, 0u, 0u, 0x3f800000u};
         std::memcpy(frame, words, sizeof(words));
     }
-    // The effector xform is event-owned and kept after the first hardpoint write.
-    void BuildIkPose(CThornEvent* event, CThornEntity* primary, CThornEntity** secondaryEntry,
-                     Vector* pos, Matrix* orient)
+} // namespace
+
+// The effector xform is event-owned and kept after the first hardpoint write.
+void CThornEvent::BuildIkPose(CThornEntity* primary, CThornEntity** secondaryEntry,
+                              Vector* pos, Matrix* orient)
+{
+    if (primary->GetCompoundControl() != nullptr)
     {
-        if (primary->GetCompoundControl() != nullptr)
-        {
-            primary->GetCompoundControl()->GetHardpointXform(THORN_TARGET_PART, event->m_EndEffector,
-                                                      &event->m_IkEffectorXform);
-            const ThornCsys* parent = event->m_ParentCsys;
-            if (parent != nullptr)
-                MulXformByInverseCsys(parent, &event->m_IkEffectorXform);
-        }
+        primary->GetCompoundControl()->GetHardpointXform(THORN_TARGET_PART, m_EndEffector,
+                                                  &m_IkEffectorXform);
+        const ThornCsys* parent = m_ParentCsys;
+        if (parent != nullptr)
+            MulXformByInverseCsys(parent, &m_IkEffectorXform);
+    }
 
-        // Only the local frame is initialized: slot 5 returns the position and
-        // neither IK body reads the secondary's orientation.
-        InitializeEventFrameWords(orient);
-        std::memset(pos, 0, sizeof(float) * 3);
-        const Vector* secondaryPosition = (*secondaryEntry)->InnerGetPos();
-        *pos = *secondaryPosition;
+    // Only the local frame is initialized: slot 5 returns the position and
+    // neither IK body reads the secondary's orientation.
+    InitializeEventFrameWords(orient);
+    std::memset(pos, 0, sizeof(float) * 3);
+    const Vector* secondaryPosition = (*secondaryEntry)->InnerGetPos();
+    *pos = *secondaryPosition;
 
-        if (event->m_TargetPart != nullptr && event->m_TargetType != 0)
+    if (m_TargetPart != nullptr && m_TargetType != 0)
+    {
+        const int secondaryType = (*secondaryEntry)->GetType();
+        if (secondaryType == THORN_ENTITY_COMPOUND || secondaryType == THORN_ENTITY_DEFORMABLE)
         {
-            const int secondaryType = (*secondaryEntry)->GetType();
-            if (secondaryType == THORN_ENTITY_COMPOUND || secondaryType == THORN_ENTITY_DEFORMABLE)
+            ICompoundControl* compound = (*secondaryEntry)->GetCompoundControl();
+            if (compound != nullptr)
             {
-                ICompoundControl* compound = (*secondaryEntry)->GetCompoundControl();
-                if (compound != nullptr)
+                Transform hardpoint;
+                PackCsysWords(&hardpoint, orient, pos);
+                compound->GetHardpointXform(m_TargetType, m_TargetPart, &hardpoint);
+                const ThornCsys* parent = m_ParentCsys;
+                // With no parent the hardpoint result is ignored: the
+                // secondary position and identity frame stay.
+                if (parent != nullptr)
                 {
-                    Transform hardpoint;
-                    PackCsysWords(&hardpoint, orient, pos);
-                    compound->GetHardpointXform(event->m_TargetType, event->m_TargetPart, &hardpoint);
-                    const ThornCsys* parent = event->m_ParentCsys;
-                    // With no parent the hardpoint result is ignored: the
-                    // secondary position and identity frame stay.
-                    if (parent != nullptr)
-                    {
-                        MulXformByInverseCsys(parent, &hardpoint);
-                        *orient = hardpoint.rotation;
-                        *pos = hardpoint.translation;
-                    }
+                    MulXformByInverseCsys(parent, &hardpoint);
+                    *orient = hardpoint.rotation;
+                    *pos = hardpoint.translation;
                 }
             }
         }
-
-        Vector stablePosition;
-        stablePosition = *pos;
-        Vector direction;
-        direction.x = pos->x - event->m_IkEffectorXform.translation.x;
-        direction.y = pos->y - event->m_IkEffectorXform.translation.y;
-        direction.z = pos->z - event->m_IkEffectorXform.translation.z;
-        BuildAxisFrame(orient, &direction, (unsigned)event->m_LookAtFrontAxis,
-                       (unsigned)event->m_LookAtUpAxis, event->m_SceneFrontAxis,
-                       event->m_SceneUpAxis);
-        const ThornCsys* parent = event->m_ParentCsys;
-        if (parent == nullptr)
-            return;
-
-        CI3DMathEngine* math = AcquireSceneEventMathEngine();
-        Vector worldPosition;
-        SceneMathTransform(math, &worldPosition, parent, &stablePosition);
-        *pos = worldPosition;
-        // Retail rereads the parent and the math engine after the point transform.
-        parent = event->m_ParentCsys;
-        math = AcquireSceneEventMathEngine();
-        Matrix worldOrientation;
-        SceneMathMulMatrix(math, &worldOrientation, &parent->rotation, orient);
-        *orient = worldOrientation;
     }
+
+    Vector stablePosition;
+    stablePosition = *pos;
+    Vector direction;
+    direction.x = pos->x - m_IkEffectorXform.translation.x;
+    direction.y = pos->y - m_IkEffectorXform.translation.y;
+    direction.z = pos->z - m_IkEffectorXform.translation.z;
+    BuildAxisFrame(orient, &direction, (unsigned)m_LookAtFrontAxis,
+                   (unsigned)m_LookAtUpAxis, m_SceneFrontAxis,
+                   m_SceneUpAxis);
+    const ThornCsys* parent = m_ParentCsys;
+    if (parent == nullptr)
+        return;
+
+    CI3DMathEngine* math = AcquireSceneEventMathEngine();
+    Vector worldPosition;
+    SceneMathTransform(math, &worldPosition, parent, &stablePosition);
+    *pos = worldPosition;
+    // Retail rereads the parent and the math engine after the point transform.
+    parent = m_ParentCsys;
+    math = AcquireSceneEventMathEngine();
+    Matrix worldOrientation;
+    SceneMathMulMatrix(math, &worldOrientation, &parent->rotation, orient);
+    *orient = worldOrientation;
+}
+
+namespace
+{
 
     unsigned char HrToAl(Genresult hr)
     {
@@ -774,17 +779,22 @@ namespace
         return 0;
     }
 
-    void ApplyEndTime(CThornEvent* event)
+} // namespace
+
+void CThornEvent::ApplyEndTime()
+{
+    if ((m_Desc.flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
+        m_EndTimeMs = -1;
+    else
     {
-        if ((event->m_Desc.flags & THORN_FLAG_USE_SCRIPT_DURATION) != 0)
-            event->m_EndTimeMs = -1;
-        else
-        {
-            const unsigned int endBits = (unsigned int)event->m_Desc.durationMs +
-                                         (unsigned int)event->m_Desc.startMs;
-            event->m_EndTimeMs = (int)endBits;
-        }
+        const unsigned int endBits = (unsigned int)m_Desc.durationMs +
+                                     (unsigned int)m_Desc.startMs;
+        m_EndTimeMs = (int)endBits;
     }
+}
+
+namespace
+{
 
     // LAB_06f46a40: stores T as float but subtracts from the extended value;
     // later compares reload the stored float.
@@ -850,64 +860,69 @@ namespace
         *resultScale = scale;
     }
 
-    // FLOOR tick: extended T stays below Delta/Remain and is stored as float
-    // only by the conditional final Last update.
-    void FloorWrapScale(CThornEvent* event, const ThornExtendedProgress* progress, float* scaleOutput)
+} // namespace
+
+// FLOOR tick: extended T stays below Delta/Remain and is stored as float
+// only by the conditional final Last update.
+void CThornEvent::FloorWrapScale(const ThornExtendedProgress* progress, float* scaleOutput)
+{
+    float* last = &m_FloorWrapLast;
+    const float zero = 0.0f;
+    const float one = 1.0f;
+    const double oneDouble = 1.0;
+    float delta;
+    float scale;
+    __asm
     {
-        float* last = &event->m_FloorWrapLast;
-        const float zero = 0.0f;
-        const float one = 1.0f;
-        const double oneDouble = 1.0;
-        float delta;
-        float scale;
-        __asm
-        {
-            mov ecx, last
-            mov edx, progress
-            fld tbyte ptr [edx]
-            fld st(0)
-            fsub dword ptr [ecx]
-            fst delta
-            fcomp zero
-            fnstsw ax
-            test ah, 44h
-            // Equality=40h, odd parity -> JNP; unordered=44h continues.
-            jnp FloorScaleZero
-            fcom oneDouble
-            fnstsw ax
-            test ah, 05h
-            // Greater/equal=00h and unordered=05h -> even parity JP.
-            jp FloorScaleOne
-            fld one
-            fsub dword ptr [ecx]
-            fcom zero
-            fnstsw ax
-            test ah, 44h
-            // Nonzero/unordered has even parity -> divide; zero falls through.
-            jp FloorScaleDivide
-            fstp st(0)
-            mov scale, 3f800000h
-            fstp dword ptr [ecx]
-            jmp FloorScaleDone
-        FloorScaleDivide:
-            fld delta
-            fdiv st(0), st(1)
-            fstp scale
-            fstp st(0)
-            fstp dword ptr [ecx]
-            jmp FloorScaleDone
-        FloorScaleOne:
-            mov scale, 3f800000h
-            jmp FloorScalePopT
-        FloorScaleZero:
-            mov scale, 0
-        FloorScalePopT:
-            fstp st(0)
-        FloorScaleDone:
-        }
-        // Copied raw, as retail (no x87 load of a possibly denormal value).
-        BitCopy(*scaleOutput, scale);
+        mov ecx, last
+        mov edx, progress
+        fld tbyte ptr [edx]
+        fld st(0)
+        fsub dword ptr [ecx]
+        fst delta
+        fcomp zero
+        fnstsw ax
+        test ah, 44h
+        // Equality=40h, odd parity -> JNP; unordered=44h continues.
+        jnp FloorScaleZero
+        fcom oneDouble
+        fnstsw ax
+        test ah, 05h
+        // Greater/equal=00h and unordered=05h -> even parity JP.
+        jp FloorScaleOne
+        fld one
+        fsub dword ptr [ecx]
+        fcom zero
+        fnstsw ax
+        test ah, 44h
+        // Nonzero/unordered has even parity -> divide; zero falls through.
+        jp FloorScaleDivide
+        fstp st(0)
+        mov scale, 3f800000h
+        fstp dword ptr [ecx]
+        jmp FloorScaleDone
+    FloorScaleDivide:
+        fld delta
+        fdiv st(0), st(1)
+        fstp scale
+        fstp st(0)
+        fstp dword ptr [ecx]
+        jmp FloorScaleDone
+    FloorScaleOne:
+        mov scale, 3f800000h
+        jmp FloorScalePopT
+    FloorScaleZero:
+        mov scale, 0
+    FloorScalePopT:
+        fstp st(0)
+    FloorScaleDone:
     }
+    // Copied raw, as retail (no x87 load of a possibly denormal value).
+    BitCopy(*scaleOutput, scale);
+}
+
+namespace
+{
 
     void InterpolateFloorHeight(const float* capture, const float* target, const float* scaleSource, float* heightOutput)
     {
@@ -915,11 +930,16 @@ namespace
         *heightOutput = height;
     }
 
-    void EvaluateAnimT(CThornEvent* event, int timeMs, ThornExtendedProgress* result)
-    {
-        // Progress is kept in 80 bits.
-        event->EvaluateProgressExtended(timeMs, result, event->m_Type == THORN_TYPE_REVERB_PROP_ANIM);
-    }
+} // namespace
+
+void CThornEvent::EvaluateAnimT(int timeMs, ThornExtendedProgress* result)
+{
+    // Progress is kept in 80 bits.
+    EvaluateProgressExtended(timeMs, result, m_Type == THORN_TYPE_REVERB_PROP_ANIM);
+}
+
+namespace
+{
 
     // Write the final float directly; returning it would add a reload/store.
     void StoreAnimTValue(const ThornExtendedProgress* progress, float* output)
@@ -1376,7 +1396,7 @@ unsigned char CThornEvent::StartCameraPropAnim(ThornScene* scene)
     CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
     if (primary != nullptr && primary->GetType() == THORN_ENTITY_CAMERA)
         primary->CaptureCameraProps(m_CamCapture);
-    ApplyEndTime(this);
+    ApplyEndTime();
     return 1;
 }
 
@@ -1408,14 +1428,14 @@ unsigned char CThornEvent::StartSpatialPropAnim(ThornScene* scene)
         }
     }
     m_SpatialWrapLast = 0.0f;
-    ApplyEndTime(this);
+    ApplyEndTime();
     return 1;
 }
 
 unsigned char CThornEvent::StartAttachEntity(ThornScene* scene)
 {
     // LAB_06f478f0: an OR AL,80h makes the apparent flags gate unconditional.
-    ApplyEndTime(this);
+    ApplyEndTime();
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
     if (primaryEntry == nullptr)
         return 1;
@@ -1495,7 +1515,7 @@ unsigned char CThornEvent::StartFogPropAnim(ThornScene* scene)
         // Retail keeps the entity pointer captured before the GET.
         std::memcpy(&m_FogCapturePacked, &primary->GetLiveSceneBlob()[7], sizeof(m_FogCapturePacked));
     }
-    ApplyEndTime(this);
+    ApplyEndTime();
     return 1;
 }
 
@@ -1561,7 +1581,7 @@ unsigned char CThornEvent::StartPsysPropAnim(ThornScene* scene)
         m_SparamCapture = primary->GetPsysRuntimeSparam();
     }
     // Flags/duration/start are read after the capture callbacks.
-    ApplyEndTime(this);
+    ApplyEndTime();
     return 1;
 }
 
@@ -1582,7 +1602,7 @@ unsigned char CThornEvent::StartReverbPropAnim(ThornScene* scene)
         }
     }
     // Flags/start/duration are read after the GET.
-    ApplyEndTime(this);
+    ApplyEndTime();
     return 1;
 }
 
@@ -1638,7 +1658,7 @@ unsigned char CThornEvent::StartAudioPropAnim(ThornScene* scene)
         primary->CaptureAudioProps(capturedWords);
         std::memcpy(&m_AudioCapture, capturedWords, sizeof(m_AudioCapture));
     }
-    ApplyEndTime(this);
+    ApplyEndTime();
     return 1;
 }
 
@@ -1733,7 +1753,7 @@ unsigned char CThornEvent::StartFloorHeightAnim(ThornScene* scene)
         }
     }
     m_FloorWrapLast = 0.0f;
-    ApplyEndTime(this);
+    ApplyEndTime();
     return 1;
 }
 
@@ -1741,7 +1761,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
 {
     if (m_NativeEventType == THORN_TYPE_START_IK)
     {
-        ApplyEndTime(this);
+        ApplyEndTime();
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         if (primary == nullptr)
             return 0;
@@ -1750,13 +1770,13 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
             return 0;
         Vector pos;
         Matrix orient;
-        BuildIkPose(this, primary, secondaryEntry, &pos, &orient);
+        BuildIkPose(primary, secondaryEntry, &pos, &orient);
         PackIkDesc();
         return HrToAl(primary->GetIkControl()->StartIk(&m_IkDesc.common, &pos, &orient));
     }
     if (m_NativeEventType == THORN_TYPE_START_SUB_SCENE)
     {
-        ApplyEndTime(this);
+        ApplyEndTime();
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         if (primary == nullptr || primary->GetScriptControl() == nullptr)
             return 0;
@@ -1793,7 +1813,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
     }
     if (m_Type == THORN_TYPE_USER_EVENT)
     {
-        ApplyEndTime(this);
+        ApplyEndTime();
         CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
         if (primary == nullptr || primary->GetUserEventControl() == nullptr)
             return 0;
@@ -1823,13 +1843,13 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         // LAB_06f45160: only the percent delta and end time; the parent Csys
         // is not touched.
         m_PercentDelta = m_StopPercent - m_StartPercent;
-        ApplyEndTime(this);
+        ApplyEndTime();
         return 1;
     }
 
     if (m_Type == THORN_TYPE_START_MOTION)
     {
-        ApplyEndTime(this);
+        ApplyEndTime();
         if (primary == nullptr || primary->GetCompoundControl() == nullptr)
             return 0;
         // LAB_06f43cd0: slot 3 with event +0x28, the whole motion descriptor.
@@ -1838,7 +1858,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
 
     if (m_Type == THORN_TYPE_START_SOUND)
     {
-        ApplyEndTime(this);
+        ApplyEndTime();
         if (primary == nullptr || primary->GetSoundControl() == nullptr)
             return 0;
         return HrToAl(primary->GetSoundControl()->StartSound(GetDesc(), timeMs));
@@ -1853,7 +1873,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
             primary->CaptureLightProps(&m_LightCapture);
             primary->UnpackLightProps(&m_LightCapture);
         }
-        ApplyEndTime(this);
+        ApplyEndTime();
         return 1;
     }
 
@@ -1862,13 +1882,13 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         ISubtitleControl* sub = SubtitleOf(primary);
         if (sub != nullptr)
             sub->ShowSubtitle(m_Strid);
-        ApplyEndTime(this);
+        ApplyEndTime();
         return 1;
     }
 
     if (m_Type == THORN_TYPE_CONNECT_HARDPOINTS)
     {
-        ApplyEndTime(this);
+        ApplyEndTime();
         if (primary == nullptr || primary->GetCompoundControl() == nullptr)
             return 0;
         return HrToAl(primary->GetCompoundControl()->ConnectHardpoints(GetDesc()));
@@ -1878,12 +1898,12 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
     {
         // LAB_06f44140: both lookups + IIKControl; inverse after the hardpoint;
         // FUN_06f2e440; forward Csys; slot 3. Returns 0 on a miss.
-        ApplyEndTime(this);
+        ApplyEndTime();
         if (primary == nullptr || secondary == nullptr || primary->GetIkControl() == nullptr)
             return 0;
         Vector pos;
         Matrix orient;
-        BuildIkPose(this, primary, &secondary, &pos, &orient);
+        BuildIkPose(primary, &secondary, &pos, &orient);
         // Event +0x28: the descriptor, IK fields included.
         return HrToAl(primary->GetIkControl()->StartIk(GetDesc(), &pos, &orient));
     }
@@ -1918,7 +1938,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
             m_ReverbCapture[3] = 1.0f;
         }
     }
-    ApplyEndTime(this);
+    ApplyEndTime();
     return 1;
 
 }
@@ -2462,7 +2482,7 @@ unsigned char CThornEvent::TickFloorHeightAnim(int timeMs, ThornScene* scene)
     ThornExtendedProgress progress;
     EvaluateProgressExtended(timeMs, &progress, false);
     float scale;
-    FloorWrapScale(this, &progress, &scale);
+    FloorWrapScale(&progress, &scale);
     CThornEntity* primary = scene->EntityAt(m_PrimaryIndex);
     if (primary != nullptr)
     {
@@ -2530,7 +2550,7 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
             {
                 Vector pos;
                 Matrix orient;
-                BuildIkPose(this, primary, secondaryEntry, &pos, &orient);
+                BuildIkPose(primary, secondaryEntry, &pos, &orient);
                 PackIkDesc();
                 primary->GetIkControl()->UpdateIk(&m_IkDesc.common, &pos, &orient);
             }
@@ -2580,7 +2600,7 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
         float u = 0.0f;
         if (!skipCurve)
         {
-            EvaluateAnimT(this, timeMs, &progress);
+            EvaluateAnimT(timeMs, &progress);
             u = StoreAnimT(&progress);
         }
 
@@ -2590,7 +2610,7 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
             // LAB_06f444f0: same pose build as Start; IIKControl slot 5.
             Vector pos;
             Matrix orient;
-            BuildIkPose(this, primary, &secondary, &pos, &orient);
+            BuildIkPose(primary, &secondary, &pos, &orient);
             primary->GetIkControl()->UpdateIk(GetDesc(), &pos, &orient);
         }
         else if (m_Type == THORN_TYPE_REVERB_PROP_ANIM && m_ReverbMask != 0 && primary != nullptr &&
