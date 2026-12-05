@@ -117,18 +117,18 @@ public:
     CDodgeMissileIdea m_DodgeMissile; // +0x1ac
     CFaceIdea m_Face;               // +0x1cc
     CAfterburnerIdea m_Afterburner; // +0x28c
-    BaseWatcher m_Watcher2a0;      // +0x2a0, the object being evaded.
-    float m_DodgeTime2a8;          // +0x2a8. SetContext 10.0f; OnEngage: EvadeDodge.Field_30.
-    float m_BreakTime2ac;          // +0x2ac. Ctor 3.0f; OnEngage: EvadeBreak.Field_00.
-    float m_Elapsed2b0;            // +0x2b0. OnUpdate accumulates m_DeltaTime; SetContext/OnEngage zero
-                                 // it; OnEvaluateReadiness/PostUpdate set it to m_DodgeTime2a8.
-    unsigned char m_BreakDamageTriggered; // +0x2b4. Timers[0] (EvadeBreakDamageTrigger) active: m_Elapsed2b0 jumps to
-                                         // m_DodgeTime2a8 (skip the dodge)
+    BaseWatcher m_EvadedWatcher;      // +0x2a0, the object being evaded.
+    float m_DodgeTime;          // +0x2a8. SetContext 10.0f; OnEngage: EvadeDodge.Field_30.
+    float m_BreakTime;          // +0x2ac. Ctor 3.0f; OnEngage: EvadeBreak.Field_00.
+    float m_Elapsed;            // +0x2b0. OnUpdate accumulates m_DeltaTime; SetContext/OnEngage zero
+                                 // it; OnEvaluateReadiness/PostUpdate set it to m_DodgeTime.
+    unsigned char m_BreakDamageTriggered; // +0x2b4. Timers[0] (EvadeBreakDamageTrigger) active: m_Elapsed jumps to
+                                         // m_DodgeTime (skip the dodge)
     unsigned char m_DodgeMore;    // +0x2b5. Timers[1] (EvadeDodgeMoreDamageTrigger) latch: dodge with 3x cone and
                                  // shorter interval
     unsigned char m_SkipDodge;    // +0x2b6. Ctor 0, never set in retail; OnUpdate skips the dodge mode while set
     unsigned char m_SkipBreak;    // +0x2b7. Ctor 0, never set in retail; OnUpdate finishes instead of entering the break
                                  // mode while set
-    float m_ConeCos2b8;            // +0x2b8. Ctor 0; OnEngage -cos(pi/3) when the dodge style is 2.
-    float m_ConeCos2bc;            // +0x2bc. Ctor 0x3f34fdf4.
+    float m_DodgeConeCos;            // +0x2b8. Ctor 0; OnEngage -cos(pi/3) when the dodge style is 2.
+    float m_EvadeConeCos;            // +0x2bc. Ctor 0x3f34fdf4.
 };

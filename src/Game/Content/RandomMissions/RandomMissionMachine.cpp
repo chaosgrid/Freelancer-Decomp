@@ -512,11 +512,11 @@ CStateMachineMessage* CRmLootMessage::Clone() const
 
 // Inlined in LAB_06f86fb0.
 CRmLootPlayerMessage::CRmLootPlayerMessage(unsigned int type, unsigned int inObjectID,
-                                           unsigned int inValue0, unsigned int inValue1)
+                                           unsigned int inShipID, unsigned int inBaseID)
     : CStateMachineMessage(type)
     , m_ObjectID(inObjectID)
-    , m_Value0(inValue0)
-    , m_Value1(inValue1)
+    , m_ShipID(inShipID)
+    , m_BaseID(inBaseID)
 {
 }
 
@@ -1384,12 +1384,12 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
             BuildNNPath(system, &from, &target, &legs, 0x19, &range, 1);
 
             int ids = 0;
-            int const machineType = m_Offer->m_MachineType;
-            if (machineType == 1)
+            RmMachineType const machineType = m_Offer->m_MachineType;
+            if (machineType == RM_MACHINE_DESTROY_SOLARS)
                 ids = ((std::rand() * 3) >> 15) + 0x3307;
-            else if (machineType == 2)
+            else if (machineType == RM_MACHINE_ASSASSINATE_SHIP)
                 ids = ((std::rand() * 3) >> 15) + 0x3304;
-            else if (machineType == 3)
+            else if (machineType == RM_MACHINE_ASSASSINATE_SOLAR)
                 ids = ((std::rand() * 3) >> 15) + 0x330a;
 
             bool whereFlag = false;
@@ -1556,7 +1556,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
             op.m_Value = solar->m_Personality;
         }
         pub::AI::SubmitState(record.m_ObjectID, &op);
-        if ((solar->modeFlag & 1) != 0)
+        if ((solar->modeFlag & RM_RECORD_FLAG_INVINCIBLE) != 0)
         {
             pub::SpaceObj::SetInvincible(record.m_ObjectID, true, solar->playerCanDamage != 0,
                                          solar->maxHPLoss);
@@ -2165,7 +2165,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const* 
 bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out)
 {
     CRmRuntimeMachine* machine = nullptr;
-    if (offer->m_MachineType > 0 && offer->m_MachineType <= 3)
+    if (offer->m_MachineType > 0 && offer->m_MachineType <= RM_MACHINE_ASSASSINATE_SOLAR)
         machine = new CRmVignetteMachine(static_cast<CRmVignetteOffer*>(offer));
     *out = machine;
     return machine != nullptr;

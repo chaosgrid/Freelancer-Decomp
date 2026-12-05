@@ -735,10 +735,10 @@ void CTargetManager::UpdateAttackTargetOverride()
     if (!skipDirectiveGate)
     {
         IDirectiveInfo const* directive = behaviorMgr->GetCurrentDirective();
-        int const directiveKind = directive->m_Kind;
+        DirectiveInfoKind const directiveKind = directive->m_Kind;
         int const directiveArg = directive->m_Priority;
         int const directiveTag = (int)directive->m_BehaviorID;
-        bool const isIdleDirective = (directiveKind == 1 && directiveArg == 0);
+        bool const isIdleDirective = (directiveKind == DIRECTIVE_INFO_BEHAVIOR && directiveArg == pub::AI::DIR_PRI_NONE);
         if (directiveTag != BEHAVIOR_DELAY && directiveTag != BEHAVIOR_IDLE && isIdleDirective)
         {
             return;

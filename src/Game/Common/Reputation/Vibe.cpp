@@ -375,8 +375,8 @@ void Reputation::Vibe::VibeValue::CopyFieldsFrom(VibeValue const& other)
     m_Rank = other.m_Rank;
     if (&m_GroupFeelings != &other.m_GroupFeelings)
         m_GroupFeelings = other.m_GroupFeelings;
-    m_Name1 = other.m_Name1;
-    m_Name2 = other.m_Name2;
+    m_Name = other.m_Name;
+    m_PilotName = other.m_PilotName;
     m_AttitudeTowardsPlayer = other.m_AttitudeTowardsPlayer;
     m_Infocard = other.m_Infocard;
     wcsncpy(m_DisplayName, other.m_DisplayName, 0x17);
@@ -622,8 +622,8 @@ int __cdecl Reputation::Vibe::GetName(int const& groupID, FmtStr& name1Out, FmtS
     VibeValue* v = FindVibe(groupID);
     if (v == nullptr)
         return -2;
-    name1Out = v->m_Name1;
-    name2Out = v->m_Name2;
+    name1Out = v->m_Name;
+    name2Out = v->m_PilotName;
     displayNameOut = v->m_DisplayName;
     return 0;
 }
@@ -633,8 +633,8 @@ int __cdecl Reputation::Vibe::SetName(int const& groupID, FmtStr const& name1, F
     VibeValue* v = FindVibe(groupID);
     if (v == nullptr)
         return -2;
-    v->m_Name1 = name1;
-    v->m_Name2 = name2;
+    v->m_Name = name1;
+    v->m_PilotName = name2;
     if (displayName != nullptr)
     {
         wcsncpy(v->m_DisplayName, displayName, 0x17);
@@ -773,8 +773,8 @@ int __cdecl Reputation::Vibe::Get(int const& groupID, unsigned& affiliationOut, 
         ++countOut;
     }
 
-    name1Out = v->m_Name1;
-    name2Out = v->m_Name2;
+    name1Out = v->m_Name;
+    name2Out = v->m_PilotName;
     displayNameOut = v->m_DisplayName;
     return 0;
 }
@@ -808,8 +808,8 @@ int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsi
         v->m_GroupFeelings.push_back(entry);
     }
 
-    v->m_Name1 = name1;
-    v->m_Name2 = name2;
+    v->m_Name = name1;
+    v->m_PilotName = name2;
     wcsncpy(v->m_DisplayName, displayName, 0x17);
     v->m_DisplayName[0x17] = L'\0';
     v->UpdatePlayerAffiliation();

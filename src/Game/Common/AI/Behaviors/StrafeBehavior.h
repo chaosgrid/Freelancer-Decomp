@@ -32,11 +32,11 @@ struct IObjInspect;          // IObjInspectImpl.h -- SelectStrafePoint's second 
 //   10  LAB_062c96e0  OnApplyDirective
 // Every other slot is Behavior's own entry.
 // ============================================================================
-// StrafeBehavior::m_StrafeMode48 (+0x48) and the Mode argument of SelectStrafePoint.
+// StrafeBehavior::m_StrafeMode (+0x48) and the Mode argument of SelectStrafePoint.
 enum StrafeMode
 {
-    STRAFE_MODE_ATTACK = 0,    // run at the target (scale m_ScaleNear58 / m_ScaleFar5c); re-picks at m_TriggerRange2c
-    STRAFE_MODE_RUN_AWAY = 1,   // fly to the point m_StrafeDistance34 off to the side
+    STRAFE_MODE_ATTACK = 0,    // run at the target (scale m_AttackThrottle / m_TurnThrottle); re-picks at m_TriggerRange
+    STRAFE_MODE_RUN_AWAY = 1,   // fly to the point m_StrafeDistance off to the side
     STRAFE_MODE_START = 2,     // ctor / SetContext / OnEngage value: Update picks the first attack point
 };
 
@@ -81,23 +81,23 @@ public:
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // FUN_062c9810. Mode 0 aims at Target (or its subtarget),
-    // mode 1 picks a point m_StrafeDistance34 off to the side; both arms hand the point to the
-    // MoveIdea and FaceIdea, and every path ends with m_StrafeMode48 = Mode.
-    void SelectStrafePoint(int mode, IObjInspect const* target);
+    // mode 1 picks a point m_StrafeDistance off to the side; both arms hand the point to the
+    // MoveIdea and FaceIdea, and every path ends with m_StrafeMode = Mode.
+    void SelectStrafePoint(StrafeMode mode, IObjInspect const* target);
 
     // ---- StrafeBehavior's own fields ----
-    float m_TriggerRange2c;        // +0x2c. OnEngage: angular distance * (1 + the 0.1-step
+    float m_TriggerRange;        // +0x2c. OnEngage: angular distance * (1 + the 0.1-step
                                  // loop counter); OnUpdate mode 0 re-picks the strafe point
                                  // once the obstacle/target distance drops below it.
     unsigned char m_Opaque30[0x34 - 0x30];
-    float m_StrafeDistance34;      // +0x34. OnEngage: Personality.m_StrafeParams.strafeRunAwayDistance.
-    Vector m_StrafeDir38;          // +0x38. OnEngage: -column 2 of the ship's rotation.
-    float m_ForwardExtent44;       // +0x44. OnEngage: the watched object's archetype Min.z.
-    int m_StrafeMode48;            // +0x48. 0/1/2; ctor, SetContext and OnEngage set 2.
-    Vector m_StrafePoint4c;        // +0x4c
-    float m_ScaleNear58;           // +0x58. OnEngage: m_StrafeParams.strafeAttackThrottle (MoveIdea
+    float m_StrafeDistance;      // +0x34. OnEngage: Personality.m_StrafeParams.strafeRunAwayDistance.
+    Vector m_StrafeDir;          // +0x38. OnEngage: -column 2 of the ship's rotation.
+    float m_ForwardExtent;       // +0x44. OnEngage: the watched object's archetype Min.z.
+    StrafeMode m_StrafeMode;     // +0x48. Ctor, SetContext and OnEngage set START.
+    Vector m_StrafePoint;        // +0x4c
+    float m_AttackThrottle;           // +0x58. OnEngage: m_StrafeParams.strafeAttackThrottle (MoveIdea
                                  // scale when the bearing to the target is below pi/8).
-    float m_ScaleFar5c;            // +0x5c. OnEngage: m_StrafeParams.strafeTurnThrottle.
+    float m_TurnThrottle;            // +0x5c. OnEngage: m_StrafeParams.strafeTurnThrottle.
     int m_Field60;                 // +0x60. Ctor/SetContext 2; OnEvaluateReadiness writes 1; no reader
     unsigned char m_Field64;       // +0x64. SetContext/OnEngage clear it; no reader
     int m_Field68;                 // +0x68. SetContext: 999; no reader

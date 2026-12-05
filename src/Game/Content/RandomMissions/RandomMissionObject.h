@@ -125,8 +125,8 @@ protected:
     // mission's +0x48 (360.0f), after which the +0xd0 system flags are no longer updated.
     // Ctor 0.
     float m_ElapsedTime = 0.0f;
-    // +0x23c: fail reason stored by the DestroyMission state machine, ctor 0.
-    int m_FailReason = 0;
+    // +0x23c: RmFailReason stored by the DestroyMission state machine.
+    int m_FailReason = RM_FAIL_UNKNOWN_0;
 };
 
 // ---------------------------------------------------------------------------------------

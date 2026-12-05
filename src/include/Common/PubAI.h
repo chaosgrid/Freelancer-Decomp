@@ -159,12 +159,20 @@ struct CContentCallback  // retail: ContentCallback
 // DirectiveCallback — interface for directive-related callbacks
 // ============================================================================
 
+// How a directive ended: the second word a behavior hands IBehaviorManager::SetDirectiveResult
+// and the manager passes to OnDirectiveComplete as directiveResult. No receiver reads it.
+enum DirectiveResult
+{
+    DIRECTIVE_RESULT_COMPLETED = 0,    // arrived, docked, maneuver done
+    DIRECTIVE_RESULT_TARGET_LOST = 1,  // Guide: the escorted or destination object is gone
+    DIRECTIVE_RESULT_FAILED = 2,       // failed, or retired by the manager
+};
+
 // One virtual, no destructor: IBehaviorManager::UpdateBehaviorTick calls slot 0 of each of
 // its five m_DirectiveCallbacks with two arguments (.text:062d2ef7, again at 062d33ca), and
-// CLaunchAction's vtable (PTR_FUN_0639e57c) has exactly one slot. Arguments are manager
-// +0x11c then +0x118, the directive-result payload (meaning unrecovered, hence the offset
-// names). Nothing deletes through a DirectiveCallback*; callbacks are registered by pointer
-// and never owned by the manager.
+// CLaunchAction's vtable (PTR_FUN_0639e57c) has exactly one slot. Arguments are the finished
+// behavior and the DirectiveResult. Nothing deletes through a DirectiveCallback*; callbacks
+// are registered by pointer and never owned by the manager.
 // A struct in retail and not exported (RTTI .data:063ebca0); there is no vftable of its own,
 // so the slot is pure.
 struct CDirectiveCallback  // retail: DirectiveCallback

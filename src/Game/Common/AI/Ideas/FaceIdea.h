@@ -24,7 +24,7 @@ enum FaceTargetKind
 // ============================================================================
 // FaceIdea : public BaseIdea -- ".?AVFaceIdea@@", ctor FUN_062d6750, 0xc0 bytes.
 // ============================================================================
-// Ctor: zeroes Watcher, m_Direction28, m_ZeroBlock34 (REP STOSD, 9 dwords), m_Field64,
+// Ctor: zeroes Watcher, m_Direction, m_Basis (REP STOSD, 9 dwords), m_Field64,
 // m_TargetKind; +0x8c = 0.098175f, +0x90 = FUN_062e5ba0(Object, 1.0f) (0.0f, Object
 // still null), +0x94 = 1.0f, +0x98 = 0.61f, +0x9c = pi/16, +0xa8 = pi,
 // +0xbc = 0.976563f. Other bytes are left uninitialized.
@@ -34,7 +34,7 @@ enum FaceTargetKind
 //
 // Setters: GotoBehavior+0xa4 and BuzzBehavior+0xa4 are FaceIdeas (FUN_062d6750 on
 // them), and GotoBehavior::Update calls FUN_062d75e0/7560/7510/7610/9490 on +0xa4.
-// Each tag setter writes +0xa0 (m_TargetKind, the analogue of MoveIdea::m_TargetKind48):
+// Each tag setter writes +0xa0 (m_TargetKind, the analogue of MoveIdea::m_TargetKind):
 //   FUN_062d7510  tag 1 / 0   watch an object      (Watcher at +0x14)
 //   FUN_062d7560  tag 2       face a fixed point   (Vector at +0x1c)
 //   FUN_062d7590  tag 3       face a direction     (Vector at +0x28)
@@ -52,7 +52,7 @@ class CFaceIdea : public CBaseIdea  // retail: FaceIdea
 public:
     CFaceIdea();
 
-    // Slot 0, LAB_062d6820: BaseIdea's binding, then m_AngleWeight98 from the
+    // Slot 0, LAB_062d6820: BaseIdea's binding, then m_AngularDistanceTravelled from the
     // object's angular speed / distance (FUN_062e5b20 / FUN_062e5950), a discarded
     // FUN_062e5b50 query, m_AngleWeight9c = pi/16 and m_UpValid = 0.
     bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext) override;
@@ -72,18 +72,18 @@ public:
     // non-null, else m_TargetKind = 0 and Watcher.set(nullptr). No slot-array mirror.
     void SetWatchObject(IObjRW const* object);
 
-    // FUN_062d7560. m_TargetKind = 2, m_Position1c = Point.
+    // FUN_062d7560. m_TargetKind = 2, m_Position = Point.
     void SetPosition(Vector const& point);
 
-    // FUN_062d7590. m_TargetKind = 3, m_Direction28 = Dir; not renormalized (unlike
+    // FUN_062d7590. m_TargetKind = 3, m_Direction = Dir; not renormalized (unlike
     // MoveIdea::SetDirection).
     void SetDirection(Vector const& dir);
 
     // FUN_062d75c0. m_TargetKind = 4, then `MOV ECX,0x9; REP MOVSD` from Basis into
-    // m_ZeroBlock34.
+    // m_Basis.
     void SetBasis(Matrix const& basis);
 
-    // FUN_062d75e0. m_TargetKind = 5, m_Vector58 = Axis.
+    // FUN_062d75e0. m_TargetKind = 5, m_Axis = Axis.
     void SetAxis(Vector const& axis);
 
     // FUN_062d7610. m_Field90 = Value (raw) and m_TurnThrottle =
@@ -92,7 +92,7 @@ public:
     void SetThrottleScale(float value);
 
     // FUN_062d7640. If every component of Up equals 0.0f (`TEST AH,0x44; JP`),
-    // m_UpValid = 0 and nothing else is written; otherwise m_UpValid = 1, m_UpB0 = Up.
+    // m_UpValid = 0 and nothing else is written; otherwise m_UpValid = 1, m_UpVector = Up.
     void SetUpVector(Vector const& up);
 
     // .text:062d93c0: m_FacingTolerance = Value. Possible ICF fold (see above).
@@ -104,18 +104,20 @@ public:
 
     // ---- Fields. ----
     BaseWatcher m_Watcher;             // +0x14, ends +0x1c.
-    Vector m_Position1c;                 // +0x1c, ends +0x28. SetPosition(), tag 2.
-    Vector m_Direction28;                  // +0x28, ends +0x34. Ctor-zeroed (three
+    Vector m_Position;                 // +0x1c, ends +0x28. SetPosition(), tag 2.
+    Vector m_Direction;                  // +0x28, ends +0x34. Ctor-zeroed (three
                                           // dwords). SetDirection(), tag 3.
-    Matrix m_ZeroBlock34;                    // +0x34..+0x57. Ctor-zeroed; SetBasis(), tag 4.
-    Vector m_Vector58;                          // +0x58, ends +0x64. SetAxis(), tag 5.
+    Matrix m_Basis;                    // +0x34..+0x57. Ctor-zeroed; SetBasis(), tag 4.
+    Vector m_Axis;                          // +0x58, ends +0x64. SetAxis(), tag 5.
     // +0x64. Ctor-zeroed byte. Update() reads it twice: case 1 aims along the
     // watched node's up only when it is set (062d6959), case 2 takes the floats at
     // +0x6c/+0x78/+0x84 as the up hint when it is set (062d6c53). No writer other
     // than the ctor was found, so the meaning stays open.
     unsigned char m_UseUpHint; // +0x64. Ctor 0, never set in retail. Update: aim with an explicit up (case 1 target's
                               // up, case 2 +0x6c/78/84)
-    unsigned char m_Opaque65[0x8c - 0x65];          // +0x65, unconfirmed.
+    // Update reads its column 1 as the up hint while m_UseUpHint is set. Only the constructor
+    // writes it.
+    Matrix m_UpBasis;
     // +0x8c. Ctor default 0.098175f (0x3dc90fdb);
     // SetAngleWeight8c(). Update() returns 1 (facing reached) when m_RemainingAngle is
     // below it, 0 otherwise (062d7483-062d7499).
@@ -131,14 +133,13 @@ public:
     // the length of the axis-throttle vector it hands to ThrustManager::
     // SetAxisThrottle at this value (062d7385-062d7406).
     float m_TurnThrottle;
-    float m_AngleWeight98;                                       // +0x98. Ctor default 0.61f
+    float m_AngularDistanceTravelled;                                       // +0x98. Ctor default 0.61f
                                                                 // (0x3f1c28f6).
     float m_AngleWeight9c;                                         // +0x9c. Ctor default
                                                                   // 0.19634955f == pi/16 (0x3e490fdb).
-    // +0xa0. Ctor-zeroed. The 0..5 aim-mode tag every setter
-    // above stamps and Update() switches on (062d68db) -- FaceIdea's analogue of
-    // MoveIdea::m_TargetKind48.
-    int m_TargetKind;
+    // +0xa0. Ctor-zeroed. The aim-mode tag every setter above stamps and Update() switches
+    // on (062d68db) -- FaceIdea's analogue of MoveIdea::m_TargetKind.
+    FaceTargetKind m_TargetKind;
     unsigned char m_OpaqueA4[0xa8 - 0xa4];                             // +0xa4, unconfirmed.
     // +0xa8. Ctor default PI (0x40490fdb). Update() passes
     // its address as TurnHelper::get_angular_throttle's OutAngle (062d7083), i.e. the
@@ -154,7 +155,7 @@ public:
                                                                            // 0 otherwise. NOT
                                                                            // ctor-initialized in
                                                                            // retail.
-    Vector m_UpB0;                                                              // +0xb0, ends +0xbc.
+    Vector m_UpVector;                                                              // +0xb0, ends +0xbc.
                                                                                // SetUpVector(), only
                                                                                // written when
                                                                                // m_UpValid is set.
@@ -163,19 +164,19 @@ public:
                                                                             // (0x3f7ae148).
 };
 static_assert(offsetof(CFaceIdea, m_Watcher) == 0x14, "CFaceIdea::Watcher offset");
-static_assert(offsetof(CFaceIdea, m_Position1c) == 0x1c, "CFaceIdea::Position1c offset");
-static_assert(offsetof(CFaceIdea, m_Direction28) == 0x28, "CFaceIdea::Direction28 offset");
-static_assert(offsetof(CFaceIdea, m_ZeroBlock34) == 0x34, "CFaceIdea::ZeroBlock34 offset");
-static_assert(offsetof(CFaceIdea, m_Vector58) == 0x58, "CFaceIdea::Vector58 offset");
+static_assert(offsetof(CFaceIdea, m_Position) == 0x1c, "CFaceIdea::Position1c offset");
+static_assert(offsetof(CFaceIdea, m_Direction) == 0x28, "CFaceIdea::Direction28 offset");
+static_assert(offsetof(CFaceIdea, m_Basis) == 0x34, "CFaceIdea::ZeroBlock34 offset");
+static_assert(offsetof(CFaceIdea, m_Axis) == 0x58, "CFaceIdea::Vector58 offset");
 static_assert(offsetof(CFaceIdea, m_UseUpHint) == 0x64, "CFaceIdea::bUseUpHint offset");
 static_assert(offsetof(CFaceIdea, m_FacingTolerance) == 0x8c, "CFaceIdea::FacingTolerance offset");
 static_assert(offsetof(CFaceIdea, m_Field90) == 0x90, "CFaceIdea::Field90 offset");
 static_assert(offsetof(CFaceIdea, m_TurnThrottle) == 0x94, "CFaceIdea::TurnThrottle offset");
-static_assert(offsetof(CFaceIdea, m_AngleWeight98) == 0x98, "CFaceIdea::AngleWeight98 offset");
+static_assert(offsetof(CFaceIdea, m_AngularDistanceTravelled) == 0x98, "CFaceIdea::AngleWeight98 offset");
 static_assert(offsetof(CFaceIdea, m_AngleWeight9c) == 0x9c, "CFaceIdea::AngleWeight9c offset");
 static_assert(offsetof(CFaceIdea, m_TargetKind) == 0xa0, "CFaceIdea::TargetKind offset");
 static_assert(offsetof(CFaceIdea, m_RemainingAngle) == 0xa8, "CFaceIdea::RemainingAngle offset");
 static_assert(offsetof(CFaceIdea, m_UpValid) == 0xac, "CFaceIdea::bUpValid offset (retail 0xad)");
-static_assert(offsetof(CFaceIdea, m_UpB0) == 0xb0, "CFaceIdea::UpB0 offset");
+static_assert(offsetof(CFaceIdea, m_UpVector) == 0xb0, "CFaceIdea::UpB0 offset");
 static_assert(offsetof(CFaceIdea, m_ThresholdBc) == 0xbc, "CFaceIdea::ThresholdBc offset");
 static_assert(sizeof(CFaceIdea) == 0xc0, "CFaceIdea size 0xc0");

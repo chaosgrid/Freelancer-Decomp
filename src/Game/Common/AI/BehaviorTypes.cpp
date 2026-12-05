@@ -182,13 +182,13 @@ int __cdecl BehaviorTypes::GetBehaviorID(char const* name)
         if (CallDacomStricmp(g_BehaviorRegistry[i]->GetName(), name) == 0)
             return i;
     }
-    return -1;
+    return BEHAVIOR_NONE;
 }
 
 char const* __cdecl BehaviorTypes::GetBehaviorName(int id)
 {
-    // .text:062d1650. Id -1 returns the string DAT_063ec08c points at.
-    if (id == -1)
+    // .text:062d1650. BEHAVIOR_NONE returns the string DAT_063ec08c points at.
+    if (id == BEHAVIOR_NONE)
         return "BEHAVIOR_ID_NONE";
     CBehaviorTypeDesc* desc = g_BehaviorRegistry[id];
     if (desc == nullptr)

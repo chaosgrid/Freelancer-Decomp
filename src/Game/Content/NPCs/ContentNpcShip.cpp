@@ -419,8 +419,8 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
         sys->SendComm(m_SpaceObjID, objectID2, lineID, 0, 0, nullptr, 0.5f);
 
     pub::Controller::TetherObjectMessage msg;
-    msg.objectID1 = objectID1;
-    msg.objectID2 = objectID2;
+    msg.shipID = objectID1;
+    msg.watchedID = objectID2;
     msg.Field_0x08 = 0;
     msg.tetherReleased = 0;
     unsigned int controller = m_ControllerID;
@@ -495,8 +495,8 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
     }
 
     pub::Controller::LeadObjectMessage msg;
-    msg.objectID1 = objectID1;
-    msg.objectID2 = objectID2;
+    msg.shipID = objectID1;
+    msg.watchedID = objectID2;
     msg.progress = progressValue;
     msg.value = value;
     msg.position = position;

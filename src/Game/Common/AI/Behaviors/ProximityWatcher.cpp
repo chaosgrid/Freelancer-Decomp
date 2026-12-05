@@ -28,7 +28,7 @@ void ProximityWatcher::Init(SystemManager* sysMgr, void* target, float nearValue
     IObjRW* const targetObj = static_cast<IObjRW*>(target);
     w->Set(targetObj != nullptr ? static_cast<CWatchable const*>(targetObj) : nullptr);
     m_ZoneFlags = 0;
-    m_SavedFlags18 = 0;
+    m_PrevZoneFlags = 0;
     IObjRW* const watched = WatchedObject(*w);
     if (watched == nullptr)
         return;
@@ -62,7 +62,7 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
         return;
 
     // Snapshot last tick's zones; the hysteresis bands below OR it back in.
-    m_SavedFlags18 = m_ZoneFlags;
+    m_PrevZoneFlags = m_ZoneFlags;
 
     Vector const& pos = obj->GetPosition();
     float const dx = pos.x - refPoint.x;
@@ -108,7 +108,7 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
     if (clearance <= nearLimit - hysteresisBand)
         m_ZoneFlags |= PROX_ZONE_NEAR;
     else if (clearance <= nearLimit + hysteresisBand)
-        m_ZoneFlags |= m_SavedFlags18;
+        m_ZoneFlags |= m_PrevZoneFlags;
 
     // Same on the far limit, but retail returns right after setting bit 0x4.
     if (clearance <= farLimit - hysteresisBand)
@@ -117,7 +117,7 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
         return;
     }
     if (clearance <= farLimit + hysteresisBand)
-        m_ZoneFlags |= m_SavedFlags18;
+        m_ZoneFlags |= m_PrevZoneFlags;
 }
 
 // FUN_062c2c70.
@@ -185,7 +185,7 @@ void ProximityWatcher::NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager*
 
     // Three recognised transitions between last tick's snapshot (+0x18) and this tick's
     // zones (+0x14); anything else returns without notifying.
-    unsigned const saved = m_SavedFlags18;
+    unsigned const saved = m_PrevZoneFlags;
     unsigned const current = m_ZoneFlags;
 
     int code;

@@ -371,7 +371,7 @@ void CNNNews::LoadNews()
             switch (pass)
             {
             case 0: take = item.m_Autoselect; break;      // byte +9
-            case 1: take = (item.m_Icon == 1); break;      // dword +0xc
+            case 1: take = (item.m_Icon == NEWS_ICON_CRITICAL); break;      // dword +0xc
             case 2: take = item.m_Breaking; break;        // byte +8
             default: take = true; break;
             }

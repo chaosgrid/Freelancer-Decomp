@@ -35,11 +35,18 @@ struct IStateGraph;
 // IDirectiveInfo — directive info struct (12 bytes). Retail exports no member of it (it is
 // only named, `UIDirectiveInfo@@`, by IBehaviorManager's get/set_current_directive), so no
 // export macro: a dllexport POD would still export its implicit operator=.
+// What an IDirectiveInfo asks of the behavior manager. Written by Server's SubmitDirective,
+// the client's maneuver requests and CLaunchAction; IBehaviorManager stores and tests it.
+enum DirectiveInfoKind
+{
+    DIRECTIVE_INFO_CANCEL = 0,    // no directive: set_current_directive cancels the current one
+    DIRECTIVE_INFO_BEHAVIOR = 1,  // selects m_BehaviorID
+    DIRECTIVE_INFO_MANEUVER = 2,  // a player maneuver, completed by EVENT_SET_MANEUVER
+};
+
 struct IDirectiveInfo
 {
-    // +0x00: 0 no directive (set_current_directive cancels), 1 a directive that
-    // selects BehaviorId, 2 one that XSetManeuver (OnEvent case 2) completes.
-    int m_Kind;
+    DirectiveInfoKind m_Kind;
     // +0x04: BaseOp::Priority (Server's SubmitDirective, CLaunchAction); rewritten by
     // set_directive_priority.
     pub::AI::DirectivePriority m_Priority;

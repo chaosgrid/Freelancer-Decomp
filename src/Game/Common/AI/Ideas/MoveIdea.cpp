@@ -61,12 +61,12 @@ CMoveIdea::CMoveIdea()
     , m_ArrivalRange(200.0f)
     , m_Throttle(1.0f)
     , m_StopStyle(MOVE_STOP_THROTTLE_CUT)
-    , m_TargetKind48(MOVE_TARGET_NONE)
-    , m_Offset4c{}
+    , m_TargetKind(MOVE_TARGET_NONE)
+    , m_Offset{}
     , m_Field58(0)
     , m_KillEngineOffBearing(1)
-    , m_MaxSpeed5c(0.0f)
-    , m_MaxAngularSpeedXY60(0.0f)
+    , m_MaxSpeed(0.0f)
+    , m_MaxAngularSpeedXY(0.0f)
     , m_EmbeddedStop()
 {
 }
@@ -87,10 +87,10 @@ bool CMoveIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorM
     // Slot 0xf0, get_angular_speed_XY(Speed = 0, m_MaxSpeed = 1.0f): the opposite push
     // order from the slot-0xd8 call below.
     IObjInspect const* const inspect = inObject;
-    m_MaxAngularSpeedXY60 = inspect->GetAngularSpeedXY(0.0f, 1.0f);
+    m_MaxAngularSpeedXY = inspect->GetAngularSpeedXY(0.0f, 1.0f);
 
     // Slot 0xd8, get_speed(1.0f, THRUST_EQUIP_ENGINE).
-    m_MaxSpeed5c = inspect->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);
+    m_MaxSpeed = inspect->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);
 
     // Retail reloads the three pointers from this object's fields, not the args.
     m_EmbeddedStop.SetContext(m_Object, m_Handle, m_Context);
@@ -106,11 +106,11 @@ int CMoveIdea::Update(float deltaTime)
 {
     if (m_Object == nullptr)
     {
-        return 3;
+        return IDEA_RESULT_NO_TARGET;
     }
 
     // Retail's result slot only ever holds 0 (the store at 062d5676 is dead).
-    int const result = 0;
+    IdeaResult const result = IDEA_RESULT_RUNNING;
 
     float bestDistSq = BitCast<float>(0x7effffffu);
 
@@ -119,12 +119,12 @@ int CMoveIdea::Update(float deltaTime)
     AITarget* const nav = &m_Handle->m_SelfTarget;
     nav->RefreshPos();
 
-    // Rotate m_Offset4c out of the owner's frame with the 3DMathEngine singleton
+    // Rotate m_Offset out of the owner's frame with the 3DMathEngine singleton
     // (DAT_063fc974, never tested; slot 0x2c TransformMatrix), then add the cached
     // nav centre.
     Transform const& xform = m_Handle->m_SelfTarget.m_Iface->GetTransform();
     Vector rotated;
-    Acquire3DMathEngine()->TransformMatrix(rotated, xform.rotation, m_Offset4c);
+    Acquire3DMathEngine()->TransformMatrix(rotated, xform.rotation, m_Offset);
 
     Vector const& navCentre = nav->m_CachedPos;
     Vector lead;
@@ -137,13 +137,13 @@ int CMoveIdea::Update(float deltaTime)
     CWatchable const* const rawBlock = m_Watcher.Target();
     IObjRW const* const watchedOuter = ObjRwFromWatchable(rawBlock);
 
-    if (m_TargetKind48 == MOVE_TARGET_OBJECT)
+    if (m_TargetKind == MOVE_TARGET_OBJECT)
     {
         // FUN_062e4bb0; the unrounded clearance squared, rounded once.
         double const clearance = GetInterceptClearanceOfIface(nav, watchedOuter);
         bestDistSq = (float)(clearance * clearance);
     }
-    else if (m_TargetKind48 == MOVE_TARGET_POINT)
+    else if (m_TargetKind == MOVE_TARGET_POINT)
     {
         // (dz*dz + dy*dy) + dx*dx in double; rounded once.
         double const dx = (double)lead.x - m_Position.x;
@@ -157,7 +157,7 @@ int CMoveIdea::Update(float deltaTime)
     if (bestDistSq < (double)range * range)
     {
         Commit();
-        return 1;
+        return IDEA_RESULT_DONE;
     }
 
     // The steering body. Context->Pathfind is read once and never tested; the avoidance
@@ -171,15 +171,15 @@ int CMoveIdea::Update(float deltaTime)
     {
         goal = pathfind->m_AvoidTargetPoint;
     }
-    else if (m_TargetKind48 == MOVE_TARGET_OBJECT)
+    else if (m_TargetKind == MOVE_TARGET_OBJECT)
     {
         GetIfacePositionOrZero(&goal, watchedOuter);
     }
-    else if (m_TargetKind48 == MOVE_TARGET_POINT)
+    else if (m_TargetKind == MOVE_TARGET_POINT)
     {
         goal = m_Position;
     }
-    else if (m_TargetKind48 == MOVE_TARGET_DIRECTION)
+    else if (m_TargetKind == MOVE_TARGET_DIRECTION)
     {
         // A point 10 km (DAT_0639f7a4 == 10000.0f) down the requested direction.
         // z's product is rounded to float first; x's and y's stay unrounded until
@@ -229,7 +229,7 @@ int CMoveIdea::Update(float deltaTime)
     int modeEff = m_Mode;
     if (slotOverride)
     {
-        if (pathfind->m_AvoidRecordSource == 1)
+        if (pathfind->m_AvoidRecordSource == AVOID_SOURCE_AVOIDANCE)
         {
             modeEff = 0;
         }
@@ -354,7 +354,7 @@ int CMoveIdea::Update(float deltaTime)
         // FUN_062e5c00; the unrounded result is compared before it is stored.
         double const cost = EstimateTurnCircleApproachCost(
             m_Object, goal,
-            m_MaxAngularSpeedXY60, m_MaxSpeed5c);
+            m_MaxAngularSpeedXY, m_MaxSpeed);
         if (cost < (double)speed2)
         {
             speed2 = (float)cost;
@@ -366,7 +366,7 @@ int CMoveIdea::Update(float deltaTime)
     {
         return result;
     }
-    return 2;
+    return IDEA_RESULT_FAILED;
 }
 
 // Own vtable slot 4 override -- LAB_062d56b0. No null test on Handle or Context.
@@ -400,7 +400,7 @@ void CMoveIdea::Commit()
 // FUN_062d5840, RET 4.
 void CMoveIdea::SetPosition(Vector const& pos)
 {
-    m_TargetKind48 = MOVE_TARGET_POINT;
+    m_TargetKind = MOVE_TARGET_POINT;
     m_Position = pos;
 
     // Mirror into Pathfind+0x200, re-read from Position (not Pos).
@@ -414,7 +414,7 @@ void CMoveIdea::SetPosition(Vector const& pos)
 // FUN_062d5890, RET 4.
 void CMoveIdea::SetDirection(Vector const& dir)
 {
-    m_TargetKind48 = MOVE_TARGET_DIRECTION;
+    m_TargetKind = MOVE_TARGET_DIRECTION;
     m_Direction = dir;
     NormalizeInPlace(m_Direction);
 }
@@ -424,7 +424,7 @@ void CMoveIdea::SetDirection(Vector const& dir)
 void CMoveIdea::SetDirectionFrom(Matrix const* src)
 {
 
-    m_TargetKind48 = MOVE_TARGET_DIRECTION;
+    m_TargetKind = MOVE_TARGET_DIRECTION;
 
     // All three loads happen before any store (matters only if Src aliased
     // Direction).
@@ -446,7 +446,7 @@ void CMoveIdea::SetWatchObject(IObjRW const* object2)
 
     if (object2 == nullptr)
     {
-        m_TargetKind48 = MOVE_TARGET_NONE;
+        m_TargetKind = MOVE_TARGET_NONE;
         m_Watcher.Set(nullptr);
         m_Context->m_Pathfind->m_AvoidExcludeID = 0;
         Vector* const dest = &pathfind->m_CachedTargetPosition;
@@ -456,7 +456,7 @@ void CMoveIdea::SetWatchObject(IObjRW const* object2)
         return;
     }
 
-    m_TargetKind48 = MOVE_TARGET_OBJECT;
+    m_TargetKind = MOVE_TARGET_OBJECT;
     m_Watcher.Set(object2);
 
     // Both mirrors re-read the watcher (not Object2), untested. The id goes through

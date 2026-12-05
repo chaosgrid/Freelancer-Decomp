@@ -30,10 +30,10 @@
 // m_LaunchThrottleScale = 15.0f. Retail size 0x234.
 // ============================================================================
 
-// LaunchBehavior::m_ModeState164 (+0x164), the state Update (LAB_062cd950) steps through. 0 until
-// Engage sets 1.
+// LaunchBehavior::m_LaunchState (+0x164), the state Update (LAB_062cd950) steps through.
 enum LaunchState
 {
+    LAUNCH_STATE_NONE = 0,           // the ctor value, until Engage
     LAUNCH_STATE_DWELL = 1,          // waits m_LaunchDwellDuration in the bay
     LAUNCH_STATE_PLAN_APPROACH = 2,   // ComputeLaunchApproachTransform (the dock hardpoints)
     LAUNCH_STATE_AWAIT_PORT = 3,      // m_DockPortIndex >= 0 starts the launch sequence, -1 retries, -2 gives up
@@ -57,12 +57,12 @@ public:
     //   3  FUN_062cd830  Engage
     //   4  FUN_062cd8b0  Disengage
     //   5  LAB_062cd910  SetModeFromFlags
-    //   7  LAB_062cd950  Update (457 instructions; 6-way m_ModeState164 state machine)
+    //   7  LAB_062cd950  Update (457 instructions; 6-way m_LaunchState state machine)
     //  10  FUN_062cdf30  ApplyDirective
     // The rest are Behavior's entries or ICF stubs.
     // ------------------------------------------------------------------
 
-    // Destructor FUN_062cd700 (called by the thunk FUN_062cd6e0): clears m_Watcher168 and the
+    // Destructor FUN_062cd700 (called by the thunk FUN_062cd6e0): clears m_TargetWatcher and the
     // Ideas' watchers at +0xb8 / +0x40, then FUN_062d2080.
 
     // Slot 1, LAB_062cd790 (45 instructions): BindContext (FUN_062d2090); false -> false.
@@ -72,15 +72,15 @@ public:
     // (0x41700000 / 0x42700000).
     bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
 
-    // Slot 3, FUN_062cd830: Behavior::OnEngage (FUN_062d20d0); m_CachedSystemID170 =
-    // FetchSystemID(); m_TargetType174 = GetObjectTypeOrZero (FUN_062e6200) of m_Watcher168's
-    // target; FUN_062e9a60(SysMgr+0x12c, 0); m_ModeState164 = 1, m_StraightLaunch = 0,
+    // Slot 3, FUN_062cd830: Behavior::OnEngage (FUN_062d20d0); m_SystemID =
+    // FetchSystemID(); m_TargetType = GetObjectTypeOrZero (FUN_062e6200) of m_TargetWatcher's
+    // target; FUN_062e9a60(SysMgr+0x12c, 0); m_LaunchState = 1, m_StraightLaunch = 0,
     // m_LaunchDwellElapsed = m_TotalLaunchElapsed = 0.0f; SetAvoidanceAllowed(0, 3) (FUN_062d21d0).
     void Engage();
 
     // Slot 4, FUN_062cd8b0: Move.Commit(), Face.Commit(), Behavior::OnDisengage
     // (FUN_062d20f0), FUN_062e9a60(SysMgr+0x12c, 1), SetAvoidanceAllowed(1, 3), Flags28
-    // bit 0x2 cleared / bit 0x1 set, SetDirectiveResult(8, 0) on m_BehaviorMgr
+    // bit 0x2 cleared / bit 0x1 set, SetDirectiveResult(BEHAVIOR_LAUNCH, DIRECTIVE_RESULT_COMPLETED) on m_BehaviorMgr
     // (FUN_062d29a0).
     void Disengage();
 
@@ -94,17 +94,17 @@ public:
 
     // Slot 10, FUN_062cdf30 (46 instructions). FUN_062e74a0(SysMgr+0x34,
     // &op->m_LaunchObjectID) (FindVerifiedObject), adjusted by -8; if that differs from the
-    // current m_Watcher168.Watched, re-points m_Watcher168 via
+    // current m_TargetWatcher.Watched, re-points m_TargetWatcher via
     // `BaseWatcher::set_pointer` (Watchable.h); copies
     // op->m_DockPortIndex (+0x10) into m_DockPortIndex; then re-derives the (possibly
-    // just-updated) raw block from m_Watcher168 and, if non-null, sets Flags28
+    // just-updated) raw block from m_TargetWatcher and, if non-null, sets Flags28
     // bit 0x2 and m_UpdateResult=1 and returns true, otherwise clears Flags28
     // bit 0x2 and returns false.
     bool ApplyDirective(pub::AI::CDirectiveLaunchOp const* op);
 
-    // Slot 7, LAB_062cd950 (457 instructions): guards (m_CachedSystemID170 change -> 2,
+    // Slot 7, LAB_062cd950 (457 instructions): guards (m_SystemID change -> 2,
     // m_TotalLaunchElapsed > m_LaunchTimeout -> 3), DeltaTime accumulation and the
-    // m_ModeState164 dispatch, whose case payloads are the helpers below. Case 5 rotates
+    // m_LaunchState dispatch, whose case payloads are the helpers below. Case 5 rotates
     // m_LaunchBasis by pi in the (x,z) plane (DAT_0639e2d0) behind a dot-vs-zero gate. See the
     // .cpp.
     int Update();
@@ -131,7 +131,7 @@ private:
     bool NestedNavQuery0xbc();
 
     // Case 2 payload, .text:062cda2f-062cdbdd:
-    //   * m_Watcher168's object -> get_dock_hardpoints (vt+0xc8): six pushes at
+    //   * m_TargetWatcher's object -> get_dock_hardpoints (vt+0xc8): six pushes at
     //     .text:062cda42-062cda5f give (m_DockPortIndex, null, XformA = ESP+0x38,
     //     XformB = ESP+0x94, XformC = ESP+0x60, null).
     //   * m_OwnerContext->get_hardpoint("hpmount", ...) (vt+0xc0, .text:062cdb0d).
@@ -140,7 +140,7 @@ private:
     // Populates
     // m_DockPointA/m_ApproachBasis3 from XformA, m_DockPointB/m_ApproachBasis2 from XformB and
     // m_DockPointC/m_LaunchBasis from XformC, then (only when get_hardpoint FAILS) m_LaunchOffset
-    // and MoveIdea::m_Offset4c via FUN_062d5a80.
+    // and MoveIdea::m_Offset via FUN_062d5a80.
     void ComputeLaunchApproachTransform();
     // case 3: FUN_062cdfa0(this) -- re-reads the dock hardpoints, sets m_StraightLaunch
     // from three alignment dot products and special-cases the terminal type (m_HalfThrottleOnExit,
@@ -182,12 +182,12 @@ public:
     CMoveIdea m_Move;    // +0x2c, ends +0xa4.
     CFaceIdea m_Face;    // +0xa4, ends +0x164.
 
-    int m_ModeState164;           // +0x164. Zeroed by ctor; set to 1 by Engage().
-    BaseWatcher m_Watcher168;     // +0x168 (ends +0x170). Zeroed by ctor; cleared by dtor. The
+    LaunchState m_LaunchState;   // +0x164.
+    BaseWatcher m_TargetWatcher;     // +0x168 (ends +0x170). Zeroed by ctor; cleared by dtor. The
                                  // launch target.
-    unsigned m_CachedSystemID170; // +0x170. Engage(): m_ObjectDB->GetZoneDB()->GetId() (the current
+    unsigned m_SystemID; // +0x170. Engage(): m_ObjectDB->GetZoneDB()->GetId() (the current
                                  // system's id); Update() aborts with 2 when it changes.
-    unsigned m_TargetType174;     // +0x174. Engage(): FUN_062e6200 == GetObjectTypeOrZero on the
+    unsigned m_TargetType;     // +0x174. Engage(): FUN_062e6200 == GetObjectTypeOrZero on the
                                  // watched launch target (target - 8).
     int m_DockPortIndex;      // +0x178. Zeroed by ctor; copied from the DirectiveLaunchOp's m_DockPortIndex.
     unsigned char m_StraightLaunch;      // +0x17c. Cleared by Engage().

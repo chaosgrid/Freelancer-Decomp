@@ -13,6 +13,7 @@
 #include "Space/SrvGameObject.h"  // EqObj / GameObject slots every Trigger calls
 #include "Server/StarSystem.h"       // StarSystem::FindObject (FUN_06d0c8d0)
 #include "Server/CreateInfo.h"  // Server_MathEngine (FUN_06d5ff70)
+#include "Server/IServerTypes.h"  // INVINCIBILITY_FUSE
 #include "X86Math/X86Math.h"            // CI3DMathEngine::Rotate (TumbleAction)
 
 #include <cstdlib> // rand (retail: MSVCRT.DLL::rand)
@@ -990,7 +991,7 @@ void CMakeInvincibleAction::Trigger(unsigned sourceID, unsigned short subObjID)
     if (!IsTriggered())
     {
         Invincibility command;
-        command.type = 4;
+        command.type = INVINCIBILITY_FUSE;
         command.protect = m_TurnOn;
         command.fromPlayers = m_TurnOn;
         command.maxHPLoss = m_TurnOn ? 0.0f : 1.0f;

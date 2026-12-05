@@ -20,7 +20,7 @@ enum MoveMode
     MOVE_MODE_CRUISE = 2,
 };
 
-// MoveIdea::m_TargetKind48 (+0x48), stamped by the four target setters.
+// MoveIdea::m_TargetKind (+0x48), stamped by the four target setters.
 enum MoveTargetKind
 {
     MOVE_TARGET_NONE = 0,
@@ -42,7 +42,7 @@ enum MoveStopStyle
 // MoveIdea : public BaseIdea -- ".?AVMoveIdea@@", ctor FUN_062d4e60, 0x78 bytes.
 // ============================================================================
 // Ctor: zeroes Watcher (+0x14), Position/Direction (+0x1c/+0x28), Mode (+0x34),
-// +0x44, m_TargetKind48, m_Offset4c, +0x58, +0x5c/+0x60; +0x38 = pi, +0x3c = 200.0f,
+// +0x44, m_TargetKind, m_Offset, +0x58, +0x5c/+0x60; +0x38 = pi, +0x3c = 200.0f,
 // +0x40 = 1.0f, +0x59 = 1; builds the StopIdea at +0x64 inline (vptr 063a0448,
 // rel+0x0c untouched).
 //
@@ -98,20 +98,20 @@ public:
 
     // ---- Non-virtual setters (see the fold table above). ----
 
-    // FUN_062d5840, RET 4. m_TargetKind48 = 2, Position = Pos, then mirrors
+    // FUN_062d5840, RET 4. m_TargetKind = 2, Position = Pos, then mirrors
     // Position into the owning slot array at `[[Context+0xc]]+0x200..+0x208`.
     void SetPosition(Vector const& pos);
 
-    // FUN_062d5890, RET 4. m_TargetKind48 = 3, Direction = Dir, then renormalizes
+    // FUN_062d5890, RET 4. m_TargetKind = 3, Direction = Dir, then renormalizes
     // Direction in place (no zero-length guard, matching retail).
     void SetDirection(Vector const& dir);
 
-    // FUN_062d58f0, RET 4. m_TargetKind48 = 3, Direction = -(Src+0x08, Src+0x14,
+    // FUN_062d58f0, RET 4. m_TargetKind = 3, Direction = -(Src+0x08, Src+0x14,
     // Src+0x20) -- a foreign object's basis-vector column -- then renormalizes.
     void SetDirectionFrom(Matrix const* src);
 
-    // FUN_062d5760, RET 4. m_TargetKind48 = 1 and Watcher.set(Object+8) when
-    // Object is non-null, else m_TargetKind48 = 0 and Watcher.set(nullptr). Then
+    // FUN_062d5760, RET 4. m_TargetKind = 1 and Watcher.set(Object+8) when
+    // Object is non-null, else m_TargetKind = 0 and Watcher.set(nullptr). Then
     // mirrors the watched object's id into the slot array's +0x64 and its
     // position into +0x200..+0x208 (or zeroes both when cleared).
     void SetWatchObject(IObjRW const* object);
@@ -154,11 +154,11 @@ public:
     // ---- Fields. m_Field58 has no reader in MoveIdea's code (062d4e60-062d5a80). ----
     BaseWatcher m_Watcher;        // +0x14, ends +0x1c.
     Vector m_Position;              // +0x1c, ends +0x28. Written by SetPosition()
-                                   // (which also stamps m_TargetKind48 = 2) and
+                                   // (which also stamps m_TargetKind = 2) and
                                    // mirrored into the owning slot array.
     Vector m_Direction;               // +0x28, ends +0x34. Written by
                                      // SetDirection()/SetDirectionFrom() (both
-                                     // stamp m_TargetKind48 = 3), always kept
+                                     // stamp m_TargetKind = 3), always kept
                                      // normalized by those setters.
     int m_Mode;                         // +0x34. Ctor-zeroed. SetMode()'s 0/1/2
                                        // transition state; Commit() compares it
@@ -185,11 +185,9 @@ public:
     // lookahead, nothing done, and Mode 2 is not dropped near the target
     // (062d51e5). Commit() zeroes both throttles only for 0..1 (062d56e4).
     int m_StopStyle;
-    int m_TargetKind48;                           // +0x48. Ctor-zeroed. 0 = nothing,
-                                                 // 1 = watched object, 2 = fixed point,
-                                                 // 3 = direction vector -- stamped by
-                                                 // the four target setters above.
-    Vector m_Offset4c;                              // +0x4c, ends +0x58. Ctor-zeroed.
+    MoveTargetKind m_TargetKind;                // +0x48. Ctor-zeroed; stamped by the four
+                                                 // target setters above.
+    Vector m_Offset;                              // +0x4c, ends +0x58. Ctor-zeroed.
                                                    // An offset in the owner's frame:
                                                    // Update() rotates it into world
                                                    // space (TransformMatrix Source,
@@ -201,10 +199,10 @@ public:
     // when the bearing is not below m_MaxThrustBearing, Update() calls
     // ThrustManager::SetEngineActive(m_KillEngineOffBearing == 0).
     unsigned char m_KillEngineOffBearing;
-    float m_MaxSpeed5c;                                         // +0x5c. Ctor-zeroed;
+    float m_MaxSpeed;                                         // +0x5c. Ctor-zeroed;
                                                                // SetContext() fills it from
                                                                // Object->get_speed(1.0f, 1).
-    float m_MaxAngularSpeedXY60;                                  // +0x60. Ctor-zeroed;
+    float m_MaxAngularSpeedXY;                                  // +0x60. Ctor-zeroed;
                                                                  // SetContext() fills it from
                                                                  // Object->
                                                                  // get_angular_speed_XY(0,1).

@@ -45,12 +45,12 @@ namespace
 // ----------------------------------------------------------------------------
 
 // Ctor FUN_062d94b0. Retail writes only +0x04, +0x08, +0x10 (byte), +0x14, +0x18
-// and the vtable; Context (+0x0c) and m_Mode1c (+0x1c) are zeroed here as a
+// and the vtable; Context (+0x0c) and m_Mode (+0x1c) are zeroed here as a
 // port-only safety init (see the header).
 CDodgeMissileIdea::CDodgeMissileIdea()
     : CBaseIdea()
     , m_MissileWatcher()
-    , m_Mode1c(DODGE_MISSILE_AFTERBURN)           // not written by retail's ctor
+    , m_Mode(DODGE_MISSILE_AFTERBURN)           // not written by retail's ctor
 {
 }
 
@@ -60,14 +60,14 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
     // m_DeltaTime is unused by retail (RET 4, slot never read).
     if (m_Object == nullptr)
     {
-        return 3;
+        return IDEA_RESULT_NO_TARGET;
     }
 
     // Retail's second downcast test can only fire on the raw value 8.
     IObjRW* const missile = WatchedObject(m_MissileWatcher);
     if (missile == nullptr)
     {
-        return 1;
+        return IDEA_RESULT_DONE;
     }
 
     // Context is the IBehaviorManager; Context+0xc, Handle, Handle+0x14fc, its +0x84
@@ -111,13 +111,13 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
         // Unlike the mode ladder's tail, no SetThrustersActive here.
         thrust->SetAxisThrottle(command);
         thrust->SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
 
     // Mode ladder; values other than 0/1/2 return 0.
     Vector command{ 0.0f, 0.0f, 0.0f };
 
-    if (m_Mode1c == DODGE_MISSILE_SLIDE)
+    if (m_Mode == DODGE_MISSILE_SLIDE)
     {
         // Nudge sideways; never touches the throttle and returns on its own.
 
@@ -142,7 +142,7 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
                                + (double)dir.x * fwd.x;
         if (!(std::fabs(headOnDot) > headOnCosine))
         {
-            return 0;
+            return IDEA_RESULT_RUNNING;
         }
 
         // Up is column 1 of a re-fetched get_transform (retail does not reuse the
@@ -155,10 +155,10 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
         VecNormalize3(&cross, &sideways);
 
         thrust->SetNudgeDirection(sideways);
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
 
-    if (m_Mode1c == DODGE_MISSILE_BREAK)
+    if (m_Mode == DODGE_MISSILE_BREAK)
     {
         // The real dodge: fly a frame along the perpendicular escape direction.
         navTarget->RefreshPos();
@@ -215,17 +215,17 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
         ComputeBankedSteeringFrame(nav, up, basis, throttle, 1);
         command = throttle;
     }
-    else if (m_Mode1c != DODGE_MISSILE_AFTERBURN)
+    else if (m_Mode != DODGE_MISSILE_AFTERBURN)
     {
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
-    // else m_Mode1c == 0: zero command into the shared tail.
+    // else m_Mode == 0: zero command into the shared tail.
 
     // Shared by modes 0 and 1, so SetThrustersActive(true) fires on both.
     thrust->SetAxisThrottle(command);
     thrust->SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
     thrust->SetThrustersActive(true);
-    return 0;
+    return IDEA_RESULT_RUNNING;
 }
 
 // FUN_062d9ae0 (RET 4): BaseWatcher::set on m_MissileWatcher with the object's Watchable, or

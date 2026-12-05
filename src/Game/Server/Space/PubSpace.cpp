@@ -257,7 +257,7 @@ SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool p
     if (system == nullptr) return -2;
 
     Invincibility cmd;
-    cmd.type = 3;
+    cmd.type = INVINCIBILITY_SCRIPT;
     if (invincible) {
         cmd.protect = true;
         cmd.fromPlayers = !param3;
@@ -282,7 +282,7 @@ SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincib
     if (system == nullptr) return -2;
 
     Invincibility cmd;
-    cmd.type = 3;
+    cmd.type = INVINCIBILITY_SCRIPT;
     cmd.protect = invincible;
     cmd.fromPlayers = param3;
     cmd.maxHPLoss = duration;
@@ -1212,7 +1212,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
     if (obj != nullptr) {
         ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
         if (shipRw->m_DockInUse != 0) {                                   // Ship byte +0x98
-            shipRw->RequestReturned(0, (int)dockHostResponse, dockPort);
+            shipRw->RequestReturned(REQUEST_EVENT_DOCK, (int)dockHostResponse, dockPort);
             result = 0;
         }
 
@@ -1302,18 +1302,18 @@ SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRty
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -2;
     ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
-    shipRw->RequestReturned(1, (int)responseType, 0);
+    shipRw->RequestReturned(REQUEST_EVENT_FORMATION, (int)responseType, 0);
     return 0;
 }
 
 // SpaceObj::LaneResponse -- retail .text:06cfaa50 (cdecl). FormationResponse with
-// request type 2.
+// REQUEST_EVENT_TRADELANE; the response is a DockHostResponse.
 SERVER_API int __cdecl LaneResponse(const unsigned int& objID, int laneParam) {
     if ((objID & 0x3fffffff) == 0) return -4;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -2;
     ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
-    shipRw->RequestReturned(2, laneParam, 0);
+    shipRw->RequestReturned(REQUEST_EVENT_TRADELANE, laneParam, 0);
     return 0;
 }
 

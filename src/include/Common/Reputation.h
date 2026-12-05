@@ -122,8 +122,10 @@ namespace Reputation
             // relation". Opaque because the record type is private to Common
             // (CmnReputation::FGroup, src/Game/Common/Reputation/ReputationInternal.h).
             void const* m_AffiliationGroup;          // +0x0c
-            FmtStr m_Name1;                          // +0x10
-            FmtStr m_Name2;                           // +0x28
+            // +0x10: the object's caption name (Content: the solar's name, or the NPC's group
+            // and designation); +0x28: the NPC's pilot name, empty for solars.
+            FmtStr m_Name;                          // +0x10
+            FmtStr m_PilotName;                           // +0x28
             unsigned m_Infocard;                       // +0x40
             wchar_t m_DisplayName[0x18];                // +0x44, wcsncpy-filled, NUL-terminated
             unsigned m_Rank;                              // +0x74

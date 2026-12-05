@@ -23,7 +23,7 @@ CFollowBehavior::CFollowBehavior(int inTypeID)
     : CBaseFollowerBehavior(inTypeID)
     , m_FollowDistance(150.0f)
     , m_LeaderInRange(1)
-    , m_Distance2a8(0.0f)              // not written by retail; the port zeroes it
+    , m_OffsetDistance(0.0f)              // not written by retail; the port zeroes it
     , m_Field2ac(150.0f)
     , m_LeadClearanceScale(2.0f)
     , m_EngageRange(400.0f)
@@ -68,13 +68,13 @@ int CFollowBehavior::OnEvaluateReadiness(float value)
     IObjRW* const lead = WatchedObject(m_LeadWatcher);
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) == 0 || lead == nullptr)
     {
-        m_Readiness = (m_Disabled != 0) ? 3 : 2;
+        m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
         return m_Readiness;
     }
     if (IsWithinInterceptRangeOfIface(&m_SysMgr->m_SelfTarget, lead, m_EngageRange))
-        m_Readiness = (m_Disabled != 0) ? 3 : 1;
+        m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
     else
-        m_Readiness = (m_Disabled != 0) ? 3 : 0;
+        m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
     return m_Readiness;
 }
 
@@ -114,7 +114,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
             m_Offset290.y = op->m_FollowOffsetY;
             m_Offset290.z = op->m_FollowOffsetZ;
             // x87: summed and square-rooted in double, rounded to float once.
-            m_Distance2a8 = (float)std::sqrt(
+            m_OffsetDistance = (float)std::sqrt(
                 ((double)m_Offset290.x * m_Offset290.x
                  + (double)m_Offset290.y * m_Offset290.y)
                 + (double)m_Offset290.z * m_Offset290.z);
@@ -251,7 +251,7 @@ void CFollowBehavior::UpdateFollowerSteering()
         // The bound (DAT_0639fb58 = 100.0f) stays unrounded on the x87 stack.
         double const clearance = GetInterceptClearanceOfIface(
             &m_SysMgr->m_SelfTarget, WatchedObject(m_LeadWatcher));
-        if (!(clearance < (double)m_Distance2a8 + 100.0))
+        if (!(clearance < (double)m_OffsetDistance + 100.0))
         {
             m_Face.SetPosition(targetPoint);
         }

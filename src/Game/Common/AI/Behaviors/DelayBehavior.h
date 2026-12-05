@@ -9,7 +9,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "AI/Ideas/Idea.h"      // IdleIdea (m_Watcher2c)
+#include "AI/Ideas/Idea.h"      // IdleIdea (m_Idle)
 
 #include <cstddef>
 
@@ -46,14 +46,14 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 1, LAB_062d0a70. The binder FUN_062d2090; on success
-    // m_Watcher2c.SetContext(m_OwnerContext, m_SysMgr, Param2), then zeroes
+    // m_Idle.SetContext(m_OwnerContext, m_SysMgr, Param2), then zeroes
     // m_DelayDuration and m_DelayElapsed.
     bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
 
     // Slot 3, FUN_062d0ac0: FUN_062d20d0 (Behavior::OnEngage), then m_DelayElapsed = 0.
     void ResetTickState();
 
-    // Slot 4, FUN_062cd5e0 (shared with IdleBehavior::Disengage): m_Watcher2c.Commit(), then
+    // Slot 4, FUN_062cd5e0 (shared with IdleBehavior::Disengage): m_Idle.Commit(), then
     // FUN_062d20f0 (Behavior::OnDisengage).
     void Disengage();
 
@@ -62,7 +62,7 @@ public:
 
     // Slot 7, FUN_062d0ae0.
     //   if (m_OwnerContext == nullptr) { m_UpdateResult = 3; return 3; }
-    //   m_Watcher2c.Update(m_DeltaTime);
+    //   m_Idle.Update(m_DeltaTime);
     //   m_DelayElapsed += m_DeltaTime;     // compared unrounded, strictly greater
     //   if (m_DelayElapsed > m_DelayDuration) {
     //       m_DelayElapsed = <float bit-pattern 0xccbebc20>;
@@ -92,7 +92,7 @@ public:
     // Fields: Behavior's +0x04..+0x29, an IdleIdea, two floats. Retail size 0x48.
     // ------------------------------------------------------------------
 
-    CIdleIdea m_Watcher2c;        // +0x2c, 0x14 bytes (ctor FUN_062d9b10 at .text:062d0a42)
+    CIdleIdea m_Idle;        // +0x2c, 0x14 bytes (ctor FUN_062d9b10 at .text:062d0a42)
     float m_DelayDuration;             // +0x40. Zeroed by SetContext(); set to op->m_DelaySeconds by
                                // ApplyDirective(); compared (FCOMP) against m_DelayElapsed in Update().
     float m_DelayElapsed;             // +0x44. Zeroed by SetContext()/ResetTickState(); set to

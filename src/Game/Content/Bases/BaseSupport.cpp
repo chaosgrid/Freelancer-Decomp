@@ -73,17 +73,17 @@ namespace
             {
                 // Each compare re-reads the value; no match leaves Category alone.
                 if (_stricmp(reader->GetValueString(), "critical") == 0)
-                    item->desc.icon = 1;
+                    item->desc.icon = NEWS_ICON_CRITICAL;
                 else if (_stricmp(reader->GetValueString(), "world") == 0)
-                    item->desc.icon = 2;
+                    item->desc.icon = NEWS_ICON_WORLD;
                 else if (_stricmp(reader->GetValueString(), "mission") == 0)
-                    item->desc.icon = 3;
+                    item->desc.icon = NEWS_ICON_MISSION;
                 else if (_stricmp(reader->GetValueString(), "system") == 0)
-                    item->desc.icon = 4;
+                    item->desc.icon = NEWS_ICON_SYSTEM;
                 else if (_stricmp(reader->GetValueString(), "faction") == 0)
-                    item->desc.icon = 5;
+                    item->desc.icon = NEWS_ICON_FACTION;
                 else if (_stricmp(reader->GetValueString(), "universe") == 0)
-                    item->desc.icon = 6;
+                    item->desc.icon = NEWS_ICON_UNIVERSE;
             }
             else if (reader->IsValue("category"))
             {

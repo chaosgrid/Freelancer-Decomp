@@ -513,12 +513,13 @@ struct COMMON_API CSetZoneBehaviorParams : public CBaseOp  // retail: SetZoneBeh
 
 }} // namespace pub::AI
 
-// FaceBehavior::m_TargetKind2c (+0x2c), written by OnApplyDirective from DirectiveFaceOp::Mode
+// FaceBehavior::m_TargetKind (+0x2c), written by OnApplyDirective from DirectiveFaceOp::Mode
 // (Content's [ObjList] Face keywords give OBJECT 1 and POINT 2) and switched on by Update.
 enum FaceKind
 {
-    FACE_KIND_OBJECT = 1,        // face the object m_Watcher30 watches
-    FACE_KIND_POINT = 2,         // face m_TargetPosition5c
-    FACE_KIND_ORIENTATION = 3,   // face along m_OrientMatrix38
+    FACE_KIND_NONE = 0,          // the ctor value; Update only runs the shared tail
+    FACE_KIND_OBJECT = 1,        // face the object m_TargetWatcher watches
+    FACE_KIND_POINT = 2,         // face m_TargetPosition
+    FACE_KIND_ORIENTATION = 3,   // face along m_Orientation
     FACE_KIND_AHEAD = 4,         // keep facing the ship's own forward axis
 };

@@ -63,6 +63,15 @@ class IBehaviorManager; // BaseIdea::Context (pointer only)
 // MoveIdea's / FaceIdea's own first field.
 // ============================================================================
 
+// What an idea's Update (slot 1) reports to the behavior that ticks it.
+enum IdeaResult
+{
+    IDEA_RESULT_RUNNING = 0,    // still moving or turning
+    IDEA_RESULT_DONE = 1,       // the target point, direction or facing is reached
+    IDEA_RESULT_FAILED = 2,     // the watched target is gone, or the throttle gate refused
+    IDEA_RESULT_NO_TARGET = 3,  // no object bound, or no target set
+};
+
 class CBaseIdea  // retail: BaseIdea
 {
 public:

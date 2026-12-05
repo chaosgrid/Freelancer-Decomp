@@ -39,7 +39,7 @@
 //
 // The +0x1c/+0x20/+0x48/+0x4c/+0x54/+0x58/+0x5c offsets Update() writes are the embedded
 // MoveIdea's (this+0x14+N): Move.Handle / Context / Mode / m_MaxThrustBearing (restored to
-// its ctor default pi) / Throttle / m_StopStyle / m_TargetKind48.
+// its ctor default pi) / Throttle / m_StopStyle / m_TargetKind.
 // ============================================================================
 class CSplineMoveIdea : public CBaseIdea  // retail: SplineMoveIdea
 {
@@ -93,8 +93,8 @@ public:
     //   Spline                     = NewSpline;             // 062da39b
     //   Move.m_StopStyle             = 2;                     // 062da3a1
     //   Move.m_KillEngineOffBearing = 0;                     // 062da3a8
-    //   m_MaxSpeed15c  = Behavior_GetSpeed(Object, 1.0f, 1);  // 062da3ac
-    //   m_CoastDistance = Behavior_GetCoastDistance(Object, m_MaxSpeed15c);
+    //   m_MaxSpeed  = Behavior_GetSpeed(Object, 1.0f, 1);  // 062da3ac
+    //   m_CoastDistance = Behavior_GetCoastDistance(Object, m_MaxSpeed);
     //   m_SplineLength    = Spline->get_spline_length();         // 062da3d8
     // The middle pair is a genuine chain: retail FSTs the first result to a stack
     // slot at 062da3b1, reloads it as a raw dword at 062da3b5 and pushes THAT as
@@ -110,11 +110,11 @@ public:
     float m_BankBlendCap;             // +0x154. Ctor default 1.0f.
     int m_StopStyle;                   // +0x158. Ctor-zeroed. Integer (callers push
                                       // 0 / 2).
-    float m_MaxSpeed15c;               // +0x15c. Not ctor-initialized. SetSpline():
+    float m_MaxSpeed;               // +0x15c. Not ctor-initialized. SetSpline():
                                       // get_speed(1.0f, Engine) (.text:062da3b9),
-                                      // as MoveIdea::m_MaxSpeed5c.
+                                      // as MoveIdea::m_MaxSpeed.
     float m_CoastDistance;            // +0x160. NOT ctor-initialized. SetSpline():
-                                     // Behavior_GetCoastDistance(Object, m_MaxSpeed15c),
+                                     // Behavior_GetCoastDistance(Object, m_MaxSpeed),
                                      // the distance coasted from full speed.
     float m_SplineLength;              // +0x164. NOT ctor-initialized. SetSpline():
                                       // ICRSplineSegment::get_spline_length().

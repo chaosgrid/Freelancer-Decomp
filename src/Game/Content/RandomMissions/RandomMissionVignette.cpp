@@ -594,7 +594,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
         if (playerMap->find(player->m_PlayerID) == playerMap->end())
             return true;
-        m_FailReason = 13;
+        m_FailReason = RM_FAIL_DOCKED;
         SetState(RM_STATE_FAILED);
         return true;
     }
@@ -667,7 +667,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         if (m_Mission->DecrementPlayerCount() > 0)
             return true;
         m_VignetteOffer->m_General.SendConversations(RM_COMM_GLOBAL_FAIL_OTHER, this, it->second);
-        m_FailReason = pub::SinglePlayer() ? 2 : 3;
+        m_FailReason = pub::SinglePlayer() ? RM_FAIL_PLAYER_LOST_SP : RM_FAIL_PLAYER_LOST_MP;
         SetState(RM_STATE_FAILED);
         return true;
     }
@@ -737,7 +737,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
             return true;
         m_VignetteOffer->m_General.SendConversations(
             RM_COMM_GLOBAL_FAIL_COMBAT_RANGE, this, FindContentPlayerStateByShip(&fired->m_Activator));
-        m_FailReason = pub::SinglePlayer() ? 0xb : 0xc;
+        m_FailReason = pub::SinglePlayer() ? RM_FAIL_LEFT_COMBAT_SP : RM_FAIL_LEFT_COMBAT_MP;
         SetState(RM_STATE_FAILED);
         m_LeftAreaTime = -1.0f;
         return true;
@@ -895,7 +895,7 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
                                            SMMS_SELF, 0);
             }
         }
-        int const mode = m_VignetteOffer->m_TargetShips.m_EndTriggerMode;
+        RmEndTriggerMode const mode = m_VignetteOffer->m_TargetShips.m_EndTriggerMode;
         if (mode == RM_END_TIMER)
         {
             AddAndRecordStateMachine(new CRmTimerTrigger(
@@ -1500,7 +1500,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         RemoveObjective(RM_OBJ_TRACTOR_LOOT);
         m_VignetteOffer->m_General.SendConversations(RM_COMM_GLOBAL_FAIL_DESTROYED_CRITICAL_LOOT, this,
                                                  FindContentPlayerStateByShip(&destroyed->m_Value));
-        m_FailReason = mode == RM_CRITICAL_LOOT_TRACTOR ? 4 : 5;
+        m_FailReason = mode == RM_CRITICAL_LOOT_TRACTOR ? RM_FAIL_TRACTOR_LOOT_DESTROYED
+                                                        : RM_FAIL_RETURN_LOOT_DESTROYED;
         SetState(RM_STATE_FAILED);
         return true;
     }
@@ -1512,11 +1513,11 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         CRmLootRecord* record = static_cast<CRmLootRecord*>(m_Loot->m_Records.FindByID(lootID));
         int const mode = record->m_CriticalLootMode;
         if (mode == RM_CRITICAL_LOOT_DESTROY)
-            m_FailReason = 6;
+            m_FailReason = RM_FAIL_DESTROY_LOOT_LOST;
         else if (mode == RM_CRITICAL_LOOT_TRACTOR)
-            m_FailReason = 7;
+            m_FailReason = RM_FAIL_TRACTOR_LOOT_LOST;
         else if (mode == RM_CRITICAL_LOOT_RETURN)
-            m_FailReason = 8;
+            m_FailReason = RM_FAIL_RETURN_LOOT_LOST;
         SetState(RM_STATE_FAILED);
         return true;
     }
@@ -1535,7 +1536,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         CRmLootRecord* const first = static_cast<CRmLootRecord*>(critical.m_Records.front());
         if (first->m_State == RM_RECORD_TRACTORED && first->m_HolderID == destroyed->ownerPlayer)
         {
-            m_FailReason = 9;
+            m_FailReason = RM_FAIL_LOOT_HOLDER_DIED;
             SetState(RM_STATE_FAILED);
         }
         return false;
@@ -1550,13 +1551,13 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
             static_cast<CRmLootRecord*>(m_Loot->m_Records.FindByID(docked->m_ObjectID));
         if (record->m_CriticalLootMode != RM_CRITICAL_LOOT_RETURN)
             return true;
-        if (docked->m_Value1 == m_VignetteOffer->m_OfferBase)
+        if (docked->m_BaseID == m_VignetteOffer->m_OfferBase)
         {
             RemoveObjective(RM_OBJ_RETURN_LOOT);
             SetState(RM_STATE_SUCCEEDED);
             return true;
         }
-        m_FailReason = 10;
+        m_FailReason = RM_FAIL_LOOT_DOCKED_ELSEWHERE;
         SetState(RM_STATE_FAILED);
         return true;
     }

@@ -47,6 +47,37 @@ protected:
     ~IRmTextParamSource() = default;
 };
 
+// CRmSpawnRecord::Flags (the Mask argument of the machines' Query and of SetTargetRecords);
+// a solar record takes RmSolarSpawn::modeFlag.
+enum RmRecordFlags
+{
+    RM_RECORD_FLAG_INVINCIBLE = 0x1,   // solars: created invincible (FUN_06f926b0)
+    RM_RECORD_FLAG_TARGET = 0x2,   // the record is a mission target: CRmShipSpawn::m_TargetFlags (kill all
+                                // ships / the target ship), the critical loot, the vignette's flagged ships,
+                                // the solars the "pk_" flags name
+};
+
+// CRmOffer::m_MachineType: the runtime machine CreateRmRuntimeMachine (FUN_06f890f0) builds
+// for the offer (all three are the vignette machine); it also picks the objective texts.
+enum RmMachineType
+{
+    RM_MACHINE_DESTROY_SOLARS = 1,       // CRmDestroySolarsFilter
+    RM_MACHINE_ASSASSINATE_SHIP = 2,     // CRmAssassinateFilter with assassinate_ship
+    RM_MACHINE_ASSASSINATE_SOLAR = 3,    // CRmAssassinateFilter without it
+};
+
+// CRmOffer::m_Type, the mission type shown to the player (text 0x32fa + type) and counted in
+// the rm_* statistics; named after the filter and node flags that pick it.
+enum RmMissionType : unsigned char
+{
+    RM_MISSION_TYPE_ASSASSINATE_SOLAR = 0,
+    RM_MISSION_TYPE_DESTROY_SOLARS = 1,
+    RM_MISSION_TYPE_ASSASSINATE_SHIP = 2,
+    RM_MISSION_TYPE_ASSASSINATE_SHIP_DESTROY_LOOT = 3,
+    RM_MISSION_TYPE_ASSASSINATE_SHIP_BRING_BACK_LOOT = 4,
+    RM_MISSION_TYPE_ASSASSINATE_SHIP_TRACTOR_IN_LOOT = 5,
+};
+
 // ---------------------------------------------------------------------------------------
 // TU61 -- base offer (retail 0xb8 bytes). Primary vtable 06fbc908 ([0] GetTextParam
 // FUN_06f89550); the ref-counted CContentRefObject at +0x04 (vtable 06fbc8fc: AddRef
@@ -57,7 +88,7 @@ class CRmOffer : public IRmTextParamSource, public CContentRefObject
 {
 public:
     // FUN_06f89400.
-    explicit CRmOffer(int inMachineType);
+    explicit CRmOffer(RmMachineType inMachineType);
     CRmOffer(CRmOffer const&) = delete;
     CRmOffer& operator=(CRmOffer const&) = delete;
     // FUN_06f883e0.
@@ -70,9 +101,8 @@ public:
     // (FUN_06ef0100) writes it right before the factory, the runtime machine copies it to its
     // +0x88.
     CRandomMissionObject* m_Mission = nullptr;
-    // +0x10: the runtime machine FUN_06f890f0 builds (1..3; anything else builds none):
-    // destroy solars 1, assassinate 2 or 3.
-    int m_MachineType;
+    // +0x10: anything outside RmMachineType builds no runtime machine.
+    RmMachineType m_MachineType;
     CSystemInfo* m_System = nullptr;              // +0x14 the mission system (FUN_06f9e9b0)
     // +0x18: the offer group's CFactionProps::m_McCostume (FUN_06f9e9b0).
     int m_McCostume = 0;
@@ -87,9 +117,8 @@ public:
     float m_RepHit = 0.0f;                        // +0x34 FACTION_HIT (x 100)
     float m_RepReward = 0.0f;                     // +0x38 FACTION_REWARD (x 100)
     FmtStr m_Text;                                // +0x3c the offer text (FUN_06f9e1f0)
-    // +0x54: the mission type shown to the player (text 0x32fa + Type, rm_* statistics):
-    // destroy solars 1; assassinate 0, 2, 3, 4 or 5.
-    unsigned char m_Type = 0;
+    // +0x54.
+    RmMissionType m_Type = RM_MISSION_TYPE_ASSASSINATE_SOLAR;
     CRmParamText m_RewardText;                    // +0x58 node reward_text (FUN_06f9e1f0)
     CRmParamText m_FailureText;                   // +0x88 node failure_text (FUN_06f9e1f0)
 };
@@ -345,11 +374,10 @@ struct RmSolarSpawn : public MissionSolar
     RmKillableSolar const* arch = nullptr;     // +0x4cc KillableSolars entry
     int solarType = -1;                         // +0x4d0 g_RmSolarTypes value
     unsigned int destSys = 0;                   // +0x4d4 the mission system
-    // +0x4d8: 1 by default; FUN_06f9af40 writes 2 for a solar the player must kill ("pk_"
-    // flags), 0 otherwise. FUN_06f926b0: bit 0 makes the solar invincible; the value becomes
-    // the record's Flags. TODO: exact meaning of 2.
-    int modeFlag = 1;
-    // +0x4dc: SetInvincible's MaxHpLoss when modeFlag bit 0 is set (FUN_06f926b0).
+    // +0x4d8: RmRecordFlags, the record's Flags. FUN_06f9af40 writes TARGET for a solar the
+    // player must kill ("pk_" flags), 0 otherwise.
+    int modeFlag = RM_RECORD_FLAG_INVINCIBLE;
+    // +0x4dc: SetInvincible's MaxHpLoss when modeFlag has INVINCIBLE (FUN_06f926b0).
     float maxHPLoss = 0.0f;
     // +0x4e0: SetInvincible's third argument (!fromPlayers, FUN_06f926b0).
     unsigned char playerCanDamage = 0;
@@ -388,7 +416,7 @@ public:
     CRmTargetShipComponent() = default;         // inlined in FUN_06f88240
     ~CRmTargetShipComponent() override;         // FUN_06f88500 (ICF)
 
-    int m_EndTriggerMode = RM_END_NONE;             // +0x50 RmEndTriggerMode
+    RmEndTriggerMode m_EndTriggerMode = RM_END_NONE; // +0x50
     int m_EndTriggerParam = -1;                   // +0x54 seconds / ship count / health percent
 };
 
@@ -421,7 +449,7 @@ class CRmVignetteOffer : public CRmOffer
 {
 public:
     // FUN_06f88240.
-    explicit CRmVignetteOffer(int inMachineType);
+    explicit CRmVignetteOffer(RmMachineType inMachineType);
     // FUN_06f88710: ReleaseTargetName (FUN_06f88940), then the members.
     ~CRmVignetteOffer() override;
 

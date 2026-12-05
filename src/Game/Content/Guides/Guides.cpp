@@ -270,7 +270,7 @@ bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** inOutGuide)
 CTargetGuide::CTargetGuide(CGuideDesc const* desc)
     : CContentGuide(desc)
 {
-    desc->GetTargets(&m_TargetID1, &m_TargetID2, &m_TargetBase1, &m_TargetBase2);   // FUN_06f062d0
+    desc->GetTargets(&m_OriginID, &m_DestinationID, &m_OriginBase, &m_DestinationBase);   // FUN_06f062d0
 }
 
 // 06ebf720.
@@ -282,25 +282,25 @@ void CTargetGuide::Reset()
 void CTargetGuide::GetTargets(unsigned int* outID1, unsigned int* outID2,
                               CContentBase** outBase1, CContentBase** outBase2)
 {
-    *outID1 = m_TargetID1;
-    *outID2 = m_TargetID2;
+    *outID1 = m_OriginID;
+    *outID2 = m_DestinationID;
     if (outBase1 == nullptr)
         return;
-    *outBase1 = m_TargetBase1;
+    *outBase1 = m_OriginBase;
     if (outBase2 == nullptr)
         return;
-    *outBase2 = m_TargetBase2;
+    *outBase2 = m_DestinationBase;
 }
 
 // LAB_06f068d0.
 void CTargetGuide::SwapTargets()
 {
-    unsigned int const id1 = m_TargetID1;
-    CContentBase* const base1 = m_TargetBase1;
-    m_TargetID1 = m_TargetID2;
-    m_TargetBase1 = m_TargetBase2;
-    m_TargetID2 = id1;
-    m_TargetBase2 = base1;
+    unsigned int const id1 = m_OriginID;
+    CContentBase* const base1 = m_OriginBase;
+    m_OriginID = m_DestinationID;
+    m_OriginBase = m_DestinationBase;
+    m_DestinationID = id1;
+    m_DestinationBase = base1;
 }
 
 // FUN_06f06a50: a 20..30 s delay; retail converts the seconds through an int64 into the
@@ -332,7 +332,7 @@ void CTargetGuide::IssueDockDirective()
     CreateObjListDirective(OBJLIST_DOCK, &directive.pointer);
     unsigned int const zero = 0;                                        // DAT_06fb80e4
     CObjListDock* dock = static_cast<CObjListDock*>(directive.pointer);
-    dock->SetTarget(&m_TargetID2, &zero);                                 // FUN_06f276f0
+    dock->SetTarget(&m_DestinationID, &zero);                                 // FUN_06f276f0
     dock->m_Op.m_Priority = 1;
     IssueOnlyDirective(m_Ship, directive);
 }
@@ -345,19 +345,19 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
                                           Vector& outPosition, unsigned int& outParam,
                                           float& outFloat)
 {
-    if (m_TargetID1 == 0 || m_TargetID2 == 0)
+    if (m_OriginID == 0 || m_DestinationID == 0)
         return false;
 
     Vector position1;
     Matrix orientation;
-    pub::SpaceObj::GetLocation(m_TargetID1, position1, orientation);
+    pub::SpaceObj::GetLocation(m_OriginID, position1, orientation);
     Vector const delta1 = SubtractVectors(GetShipPosition(m_Ship), position1);   // 06f06b81
     float const distance1 = (float)(
         ((double)delta1.z * delta1.z + (double)delta1.y * delta1.y) +
         (double)delta1.x * delta1.x);
 
     Vector position2;
-    pub::SpaceObj::GetLocation(m_TargetID2, position2, orientation);
+    pub::SpaceObj::GetLocation(m_DestinationID, position2, orientation);
     Vector const delta2 = SubtractVectors(GetShipPosition(m_Ship), position2);   // 06f06bd1
     float const distance2 = (float)(
         ((double)delta2.z * delta2.z + (double)delta2.y * delta2.y) +
@@ -579,7 +579,7 @@ bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
 // ---------------------------------------------------------------------------------------
 
 // FUN_06f06fe0. The route (0x20): Ship = Desc->Ship, State 0, Center =
-// the GetRadius centre of m_TargetID2, Range = its radius + DAT_06fb83b4 (3000), +0x1c = 0.
+// the GetRadius centre of m_DestinationID, Range = its radius + DAT_06fb83b4 (3000), +0x1c = 0.
 CTradeGuide::CTradeGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
     , m_TradeGood(desc->m_TradeGood)
@@ -587,7 +587,7 @@ CTradeGuide::CTradeGuide(CGuideDesc const* desc)
 {
     float radius;
     Vector radiusCenter;
-    pub::SpaceObj::GetRadius(m_TargetID2, radius, radiusCenter);
+    pub::SpaceObj::GetRadius(m_DestinationID, radius, radiusCenter);
     CTradeRoute* newRoute = new CTradeRoute();
     newRoute->m_Ship = desc->m_Ship;
     newRoute->m_State = 0;
@@ -702,7 +702,7 @@ unsigned int CTradeGuide::GetReturnGood()
 }
 
 // LAB_06f076c0: goods and targets swapped; the route aims at the new
-// m_TargetID2: Center = its GetLocation position (the GetRadius centre is fetched and unused),
+// m_DestinationID: Center = its GetLocation position (the GetRadius centre is fetched and unused),
 // Range = its radius + 3000, State 0.
 void CTradeGuide::SwapTargets()
 {
@@ -713,17 +713,17 @@ void CTradeGuide::SwapTargets()
 
     Vector position;
     Matrix orientation;
-    pub::SpaceObj::GetLocation(m_TargetID2, position, orientation);
+    pub::SpaceObj::GetLocation(m_DestinationID, position, orientation);
     float radius;
     Vector radiusCenter;
-    pub::SpaceObj::GetRadius(m_TargetID2, radius, radiusCenter);
+    pub::SpaceObj::GetRadius(m_DestinationID, radius, radiusCenter);
     m_Route->m_Range = radius + 3000.0f;                                    // DAT_06fb83b4
     m_Route->m_Center = position;
     m_Route->m_State = 0;
 }
 
-// FUN_06f07470. Legs to m_TargetID2 (flags 1, range 1500, seventh argument 1). No legs, or a
-// free first leg: dock type 2 at m_TargetID2. A lane first leg: within 10000 (DAT_06fd0648,
+// FUN_06f07470. Legs to m_DestinationID (flags 1, range 1500, seventh argument 1). No legs, or a
+// free first leg: dock type 2 at m_DestinationID. A lane first leg: within 10000 (DAT_06fd0648,
 // not greater, so NaN counts as within) of its first ring -> type 2 at that ring; else type 3
 // towards it: the unit direction times 10000 (x / y rounded to float after the
 // normalisation, z kept on the x87 stack), OutFloat 500. Retail does not add the ship
@@ -737,14 +737,14 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     Vector const shipPosition = GetShipPosition(m_Ship);
     Vector targetPosition;
     Matrix orientation;
-    pub::SpaceObj::GetLocation(m_TargetID2, targetPosition, orientation);
+    pub::SpaceObj::GetLocation(m_DestinationID, targetPosition, orientation);
     float const range = 1500.0f;
     BuildNNPath(m_Ship->GetSystem(), &shipPosition, &targetPosition, &legs, 1, &range, 1);
 
     if (legs.empty() || legs.front().kind == NN_PATH_LEG_FLIGHT)
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-        outParam = m_TargetID2;
+        outParam = m_DestinationID;
         return true;
     }
 
@@ -1002,10 +1002,10 @@ void CWanderGuide::Start()
 void CGuideDesc::SetTargets(unsigned int const* id1, unsigned int const* id2,
                             std::vector<unsigned int> const* classIDs, int const* rep)
 {
-    m_TargetID1 = *id1;
-    m_TargetID2 = *id2;
-    m_TargetBase1 = FindTargetBase(id1, *classIDs, rep);
-    m_TargetBase2 = FindTargetBase(id2, *classIDs, rep);
+    m_OriginID = *id1;
+    m_DestinationID = *id2;
+    m_OriginBase = FindTargetBase(id1, *classIDs, rep);
+    m_DestinationBase = FindTargetBase(id2, *classIDs, rep);
 }
 
 // FUN_06f06300 (RET 0x18).

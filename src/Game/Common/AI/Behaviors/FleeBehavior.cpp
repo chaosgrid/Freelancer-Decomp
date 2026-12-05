@@ -101,7 +101,7 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
 
     // 2 is the "do not flee" answer.
     m_FollowFleeingTarget = 0;
-    int result = 2;
+    BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if (job.fleeWhenLeaderFleesStyle != 0)                                  // Sys+0x1950
     {
         IObjRW* const watched = sys->m_FormationLeaders.GetCurrentLeader();   // FUN_062ecaf0
@@ -123,11 +123,11 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
     {
         if (m_Disabled != 0)
         {
-            m_Readiness = 3;
-            return 3;
+            m_Readiness = BEHAVIOR_READINESS_DISABLED;
+            return BEHAVIOR_READINESS_DISABLED;
         }
-        m_Readiness = 0;
-        return 0;
+        m_Readiness = BEHAVIOR_READINESS_SELECT;
+        return BEHAVIOR_READINESS_SELECT;
     }
 
     RefreshDelegates();
@@ -176,17 +176,17 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
     if (job.fleeNoWeaponsStyle != 0 && !sys->m_GunGroups.HasReadyWeaponSlot())
     {
         m_FleeReason = CContentCallback::FLEE_REASON_NO_WEAPONS;
-        result = 0;
+        result = BEHAVIOR_READINESS_SELECT;
     }
     else if (flee)
     {
-        result = 0;
+        result = BEHAVIOR_READINESS_SELECT;
     }
 
     if (m_Disabled != 0)
     {
-        m_Readiness = 3;
-        return 3;
+        m_Readiness = BEHAVIOR_READINESS_DISABLED;
+        return BEHAVIOR_READINESS_DISABLED;
     }
     m_Readiness = result;
     return result;
@@ -309,7 +309,7 @@ int CFleeBehavior::Perform()
     }
 
     m_FleeActive = 0;
-    m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_FLEE, 0);                              // FUN_062d29a0
+    m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_FLEE, pub::AI::DIRECTIVE_RESULT_COMPLETED);                              // FUN_062d29a0
     m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
     return BEHAVIOR_UPDATE_FINISHED;
 }

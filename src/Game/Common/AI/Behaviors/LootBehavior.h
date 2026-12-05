@@ -78,8 +78,8 @@ public:
     // ---- LootBehavior's own fields ----
     CMoveIdea m_Move;                  // +0x2c
     CFaceIdea m_Face;                  // +0xa4
-    unsigned char m_HasTractor164;   // +0x164, SetContext: the owner carries tractor equipment
-    float m_TractorReach168;          // +0x168, SetContext: tractor range * 0.75
+    unsigned char m_HasTractor;   // +0x164, SetContext: the owner carries tractor equipment
+    float m_TractorReach;          // +0x168, SetContext: tractor range * 0.75
     unsigned char m_Flag16c;          // +0x16c, ctor 1; OnApplyDirective copies DirectiveTractorBeamOp::m_Field10; no
                                     // reader
     float m_Field170;                 // +0x170, ctor 13.0f; no reader in this class's code

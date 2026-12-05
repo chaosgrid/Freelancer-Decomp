@@ -2,7 +2,7 @@
 // a strafe point, over and over.
 //
 // The class is declared in StrafeBehavior.h. SelectStrafePoint picks the point;
-// m_StrafeMode48 says whether the ship is running at the target or away from it.
+// m_StrafeMode says whether the ship is running at the target or away from it.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class StrafeBehavior.
 
@@ -60,15 +60,15 @@ namespace
 // ----------------------------------------------------------------------------
 CStrafeBehavior::CStrafeBehavior(int inTypeID)
     : CBehavior(inTypeID)
-    , m_TriggerRange2c(0.0f)
+    , m_TriggerRange(0.0f)
     , m_Opaque30{}
-    , m_StrafeDistance34(0.0f)
-    , m_StrafeDir38{}
-    , m_ForwardExtent44(0.0f)
-    , m_StrafeMode48(STRAFE_MODE_START)
-    , m_StrafePoint4c{}
-    , m_ScaleNear58(0.0f)
-    , m_ScaleFar5c(0.0f)
+    , m_StrafeDistance(0.0f)
+    , m_StrafeDir{}
+    , m_ForwardExtent(0.0f)
+    , m_StrafeMode(STRAFE_MODE_START)
+    , m_StrafePoint{}
+    , m_AttackThrottle(0.0f)
+    , m_TurnThrottle(0.0f)
     , m_Field60(2)
     , m_Field64(0)
     , m_Field68(0)
@@ -97,7 +97,7 @@ bool CStrafeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
     m_Move.SetContext(owner, sys, manager);
     m_Afterburner.SetContext(owner, sys, manager);
     m_Field60 = 2;
-    m_StrafeMode48 = STRAFE_MODE_START;
+    m_StrafeMode = STRAFE_MODE_START;
     m_Field64 = 0;
     m_Field6c = 0;
     m_Field68 = 999;
@@ -129,7 +129,7 @@ int CStrafeBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
     SystemManager* const sys = m_SysMgr;
-    int result = 2;
+    BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if (!sys->m_FormationLeaders.FollowerDirectiveGateA())   // FUN_062ecb20
     {
         IObjRW* const target = sys->m_Targeting.GetTarget();         // FUN_062ed5a0
@@ -146,7 +146,7 @@ int CStrafeBehavior::OnEvaluateReadiness(float unused)
                     (double)velocity.z * velocity.z;
                 if (!(speedSq > 400.0))
                 {
-                    result = 1;
+                    result = BEHAVIOR_READINESS_WEIGHTED;
                     m_Field60 = 1;
                 }
             }
@@ -154,8 +154,8 @@ int CStrafeBehavior::OnEvaluateReadiness(float unused)
     }
     if (m_Disabled != 0)
     {
-        m_Readiness = 3;
-        return 3;
+        m_Readiness = BEHAVIOR_READINESS_DISABLED;
+        return BEHAVIOR_READINESS_DISABLED;
     }
     m_Readiness = result;
     return result;
@@ -190,25 +190,25 @@ void CStrafeBehavior::OnEngage()
 
     // FUN_062e5af0 (engine speed), times (Step + 1.0).
     float const speed = Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_ENGINE);
-    m_TriggerRange2c = (float)((double)speed *
+    m_TriggerRange = (float)((double)speed *
                                         ((double)step + 1.0));
 
     Vector extentMin{ 0.0f, 0.0f, 0.0f };
     Vector extentMax{ 0.0f, 0.0f, 0.0f };
     (void)sys->OwnerObject()->GetArchetypeExtents(extentMin, extentMax);
-    m_ForwardExtent44 = extentMin.z;
+    m_ForwardExtent = extentMin.z;
 
     Transform const& xform = sys->m_SelfTarget.m_Iface->GetTransform();
     Vector const column2 = MatrixColumn2(xform.rotation);
     m_Field64 = 0;
-    m_StrafeDir38 = Vector{ -column2.x, -column2.y, -column2.z };
+    m_StrafeDir = Vector{ -column2.x, -column2.y, -column2.z };
 
     // Personality.m_StrafeParams (Sys+0x16c8/+0x16cc/+0x16d0).
     pub::AI::Personality::StrafeUseStruct const& params = sys->m_PersonalityData.m_StrafeParams;
-    m_StrafeDistance34 = params.strafeRunAwayDistance;
-    m_ScaleNear58 = params.strafeAttackThrottle;
-    m_ScaleFar5c = params.strafeTurnThrottle;
-    m_StrafeMode48 = STRAFE_MODE_START;
+    m_StrafeDistance = params.strafeRunAwayDistance;
+    m_AttackThrottle = params.strafeAttackThrottle;
+    m_TurnThrottle = params.strafeTurnThrottle;
+    m_StrafeMode = STRAFE_MODE_START;
 }
 
 // ----------------------------------------------------------------------------
@@ -260,25 +260,25 @@ int CStrafeBehavior::OnUpdate()
     }
 
     AITarget* const self = SelfRecord(sys);
-    int result = 1;
+    int result = BEHAVIOR_UPDATE_RUNNING;
     self->RefreshPos();                                             // FUN_062c47c0
     Vector const& selfPos = self->m_CachedPos;
 
-    if (m_StrafeMode48 == STRAFE_MODE_ATTACK)
+    if (m_StrafeMode == STRAFE_MODE_ATTACK)
     {
         // MoveIdea scale by the unrounded bearing to the target, split at pi/8 (>= and
         // unordered take the far value).
         double const bearing = BearingAngleToIface(m_OwnerContext, target);
         if (bearing < 0.39269909262657166)
-            m_Move.SetScale40(m_ScaleNear58);
+            m_Move.SetScale40(m_AttackThrottle);
         else
-            m_Move.SetScale40(m_ScaleFar5c);
+            m_Move.SetScale40(m_TurnThrottle);
 
-        // Ahead = Transform * (0, 0, m_ForwardExtent44 * 1.2). Retail fetches the transform
+        // Ahead = Transform * (0, 0, m_ForwardExtent * 1.2). Retail fetches the transform
         // through slot 4 (get_orientation), ICF-folded with slot 3 get_transform, and
         // TransformXform reads its translation at +0x24; the port asks slot 3 explicitly.
         Vector const local{ 0.0f, 0.0f,
-                            (float)((double)m_ForwardExtent44 * 1.2) };
+                            (float)((double)m_ForwardExtent * 1.2) };
         Transform const& xform = sys->m_SelfTarget.m_Iface->GetTransform();
         Vector ahead{ 0.0f, 0.0f, 0.0f };
         Acquire3DMathEngine()->TransformXform(ahead, xform, local);
@@ -311,11 +311,11 @@ int CStrafeBehavior::OnUpdate()
         double const gapSq = ((double)gap.z * gap.z + (double)gap.y * gap.y)
                            + (double)gap.x * gap.x;
         double const gapLength = CmnAiSteer::InlineFastLength(gapSq);
-        if (gapLength < m_TriggerRange2c)
+        if (gapLength < m_TriggerRange)
             SelectStrafePoint(STRAFE_MODE_RUN_AWAY, target);
-        result = 0;
+        result = BEHAVIOR_UPDATE_BUSY;
     }
-    else if (m_StrafeMode48 == STRAFE_MODE_RUN_AWAY)
+    else if (m_StrafeMode == STRAFE_MODE_RUN_AWAY)
     {
         // Toward = (TargetPos - SelfPos) / fast length; only the length is stored to float.
         Vector const& targetPos = target->GetPosition();
@@ -338,14 +338,14 @@ int CStrafeBehavior::OnUpdate()
                             + (double)backward.x * toward.x;
         if (facing < 0.0)
         {
-            // FUN_062e6010(Target) + m_StrafeDistance34, strictly less than Length.
+            // FUN_062e6010(Target) + m_StrafeDistance, strictly less than Length.
             double const reach = (double)Behavior_GetIfaceMaxScalarAttribute(target) +
-                                 (double)m_StrafeDistance34;
+                                 (double)m_StrafeDistance;
             if (reach < (double)length)
                 SelectStrafePoint(STRAFE_MODE_ATTACK, target);
         }
     }
-    else if (m_StrafeMode48 == STRAFE_MODE_START)
+    else if (m_StrafeMode == STRAFE_MODE_START)
     {
         SelectStrafePoint(STRAFE_MODE_ATTACK, target);
     }
@@ -360,7 +360,7 @@ int CStrafeBehavior::OnUpdate()
 // FUN_062c9810. Retail null-tests neither m_SysMgr, the watched object nor the sub-object
 // centre receiver.
 // ----------------------------------------------------------------------------
-void CStrafeBehavior::SelectStrafePoint(int mode, IObjInspect const* target)
+void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* target)
 {
     SystemManager* const sys = m_SysMgr;
 
@@ -389,36 +389,36 @@ void CStrafeBehavior::SelectStrafePoint(int mode, IObjInspect const* target)
         // >= and unordered take the else arm.
         if (distance < targetExtent)
         {
-            m_StrafeDir38 = RandomSphereConstrained2(toTarget, 0.0f, 0.15707964f);   // 0x3e20d97c
+            m_StrafeDir = RandomSphereConstrained2(toTarget, 0.0f, 0.15707964f);   // 0x3e20d97c
         }
         else
         {
             // cross(ToTarget, (0,1,0)) with the multiplications by 1 folded and the ones by
             // 0.0f (DAT_06399408) kept.
-            m_StrafeDir38 = Vector{ toTarget.y * 0.0f - toTarget.z,
+            m_StrafeDir = Vector{ toTarget.y * 0.0f - toTarget.z,
                                   toTarget.z * 0.0f - toTarget.x * 0.0f,
                                   toTarget.x - toTarget.y * 0.0f };
-            NormalizeByVectorLengthX87(m_StrafeDir38);
-            m_StrafeDir38 = RandomSphereConstrained2(m_StrafeDir38, 0.0f, 0.34906587f);  // 0x3eb2b8c3
+            NormalizeByVectorLengthX87(m_StrafeDir);
+            m_StrafeDir = RandomSphereConstrained2(m_StrafeDir, 0.0f, 0.34906587f);  // 0x3eb2b8c3
         }
 
         // Flatten to the horizontal plane and renormalise.
-        m_StrafeDir38.y = 0.0f;
-        NormalizeByVectorLengthX87(m_StrafeDir38);
+        m_StrafeDir.y = 0.0f;
+        NormalizeByVectorLengthX87(m_StrafeDir);
 
-        m_StrafePoint4c = Vector{ selfPos.x + m_StrafeDir38.x * m_StrafeDistance34,
-                                selfPos.y + m_StrafeDir38.y * m_StrafeDistance34,
-                                selfPos.z + m_StrafeDir38.z * m_StrafeDistance34 };
+        m_StrafePoint = Vector{ selfPos.x + m_StrafeDir.x * m_StrafeDistance,
+                                selfPos.y + m_StrafeDir.y * m_StrafeDistance,
+                                selfPos.z + m_StrafeDir.z * m_StrafeDistance };
 
-        m_Move.SetPosition(m_StrafePoint4c);   // FUN_062d5840
-        m_Face.SetPosition(m_StrafePoint4c);   // FUN_062d7560
+        m_Move.SetPosition(m_StrafePoint);   // FUN_062d5840
+        m_Face.SetPosition(m_StrafePoint);   // FUN_062d7560
 
         sys->m_SelfTarget.RefreshPos();
 
         // Radius times the double 5.0 (DAT_0639fa58).
         m_Move.SetRange3c((float)((double)sys->m_SelfTarget.m_CachedRadius * 5.0));
 
-        m_StrafeMode48 = mode;
+        m_StrafeMode = mode;
         return;
     }
 
@@ -426,7 +426,7 @@ void CStrafeBehavior::SelectStrafePoint(int mode, IObjInspect const* target)
     {
         Vector targetPos{ 0.0f, 0.0f, 0.0f };
         GetIfacePositionOrZero(&targetPos, const_cast<IObjInspect*>(target));
-        m_StrafePoint4c = targetPos;
+        m_StrafePoint = targetPos;
 
         // This ship's own interface (Sys+0x1580).
         IObjInspect const* const selfExternal = sys->m_SelfTarget.m_Iface;
@@ -461,15 +461,15 @@ void CStrafeBehavior::SelectStrafePoint(int mode, IObjInspect const* target)
                 double const facing =
                     ((double)backward.z * toward.z + (double)backward.y * toward.y) + (double)backward.x * toward.x;
                 if (facing > 0.2)
-                    m_StrafePoint4c = subCenter;
+                    m_StrafePoint = subCenter;
             }
         }
 
         m_Move.SetField44(MOVE_STOP_FLY_THROUGH);                // FUN_062d88b0
         m_Move.SetRange3c(1.0f);             // ICF fold 062a66b0
-        m_Move.SetPosition(m_StrafePoint4c);
-        m_Face.SetPosition(m_StrafePoint4c);
+        m_Move.SetPosition(m_StrafePoint);
+        m_Face.SetPosition(m_StrafePoint);
     }
 
-    m_StrafeMode48 = mode;
+    m_StrafeMode = mode;
 }

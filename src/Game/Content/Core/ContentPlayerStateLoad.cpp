@@ -364,21 +364,21 @@ void CContentPlayerState::SetMissionNumber(unsigned int missionNumber, unsigned 
         {
         case 3:
         case 5:
-        case 7:
+        case STORY_CHAPTER_MISSION02:
         case 9:
-        case 10:
+        case STORY_CHAPTER_MISSION03:
         case 12:
-        case 13:
+        case STORY_CHAPTER_MISSION04:
         case 15:
-        case 16:
+        case STORY_CHAPTER_MISSION05:
         case 18:
-        case 19:
-        case 22:
+        case STORY_CHAPTER_MISSION06:
+        case STORY_CHAPTER_MISSION07:
         case 24:
-        case 25:
+        case STORY_CHAPTER_MISSION08:
         case 27:
-        case 28:
-        case 31:
+        case STORY_CHAPTER_MISSION09:
+        case STORY_CHAPTER_MISSION10:
         case STORY_CHAPTER_COMPLETE:
         {
             int rank;

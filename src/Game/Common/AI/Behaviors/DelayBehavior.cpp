@@ -12,7 +12,7 @@
 // FUN_062d0a10. FUN_062d2020 (Behavior's ctor), then the IdleIdea member.
 CDelayBehavior::CDelayBehavior(int inTypeID)
     : CBehavior(inTypeID)
-    , m_Watcher2c()   // FUN_062d9b10 (IdleIdea's ctor)
+    , m_Idle()   // FUN_062d9b10 (IdleIdea's ctor)
     , m_DelayDuration(0.0f)
     , m_DelayElapsed(0.0f)
 {
@@ -29,7 +29,7 @@ bool CDelayBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, System
     bool const ok = BindContext(param1, param2, param3);   // FUN_062d2090
     if (ok)
     {
-        m_Watcher2c.SetContext(m_OwnerContext, m_SysMgr, param2);
+        m_Idle.SetContext(m_OwnerContext, m_SysMgr, param2);
         m_DelayDuration = 0.0f;
         m_DelayElapsed = 0.0f;
     }
@@ -46,14 +46,14 @@ void CDelayBehavior::ResetTickState()
 // Slot 4, FUN_062cd5e0; ICF-shared with IdleBehavior::Disengage().
 void CDelayBehavior::Disengage()
 {
-    m_Watcher2c.Commit();     // IdleIdea, bare RET
+    m_Idle.Commit();     // IdleIdea, bare RET
     CBehavior::OnDisengage();      // FUN_062d20f0
 }
 
 // Slot 5; ICF-shared with CruiseBehavior/IdleBehavior::SetModeFromFlags().
 int CDelayBehavior::SetModeFromFlags()
 {
-    int const mode = (m_Disabled != 0) ? 3 : 1;
+    BehaviorReadiness const mode = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
     m_Readiness = mode;
     return mode;
 }
@@ -67,7 +67,7 @@ int CDelayBehavior::Update()
         return m_UpdateResult;
     }
 
-    m_Watcher2c.Update(m_DeltaTime);   // result discarded
+    m_Idle.Update(m_DeltaTime);   // result discarded
 
     // Retail compares the unrounded x87 sum; strictly greater.
     double const sum = (double)m_DelayElapsed + m_DeltaTime;
@@ -79,7 +79,7 @@ int CDelayBehavior::Update()
         m_DelayElapsed = *reinterpret_cast<float*>(&sentinelBits);
 
         // 0x14 is DelayBehavior's own index in the m_BehaviorDispatchTable (GuideBehavior uses 0xe).
-        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DELAY, 0);   // FUN_062d29a0
+        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DELAY, pub::AI::DIRECTIVE_RESULT_COMPLETED);   // FUN_062d29a0
     }
 
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;

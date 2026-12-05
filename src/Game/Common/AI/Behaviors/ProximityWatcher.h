@@ -27,7 +27,7 @@ struct ProximityWatcher
     float m_FarDistance;      // +0x0c far threshold. Ctor zeroes as a raw dword.
     float m_CruiseSpeedRatio; // +0x10 cruise multiplier. Not ctor-zeroed.
     unsigned m_ZoneFlags;     // +0x14 ProxWatcherZone bits, recomputed by ProximityWatcher::RecomputeZoneFlags (FUN_062c2af0)
-    unsigned m_SavedFlags18;  // +0x18 previous-tick snapshot of ZoneFlags
+    unsigned m_PrevZoneFlags;  // +0x18 previous-tick snapshot of ZoneFlags
 
     // Default construction builds only the watcher (DockBehavior sets the distances itself).
     // AllZero is CGotoBehavior's: the watcher and the two distances, as FUN_062c29b0 does, and
@@ -38,7 +38,7 @@ struct ProximityWatcher
     ProximityWatcher() = default;
     explicit ProximityWatcher(AllZero)
         : m_Watcher(), m_NearDistance(0.0f), m_FarDistance(0.0f), m_CruiseSpeedRatio(0.0f),
-          m_ZoneFlags(0), m_SavedFlags18(0)
+          m_ZoneFlags(0), m_PrevZoneFlags(0)
     {
     }
 
@@ -73,7 +73,7 @@ static_assert(offsetof(ProximityWatcher, m_NearDistance) == 0x08, "FProximityWat
 static_assert(offsetof(ProximityWatcher, m_FarDistance) == 0x0c, "FProximityWatcher::FarDistance offset");
 static_assert(offsetof(ProximityWatcher, m_CruiseSpeedRatio) == 0x10, "FProximityWatcher::CruiseSpeedRatio offset");
 static_assert(offsetof(ProximityWatcher, m_ZoneFlags) == 0x14, "FProximityWatcher::ZoneFlags offset");
-static_assert(offsetof(ProximityWatcher, m_SavedFlags18) == 0x18, "FProximityWatcher::SavedFlags18 offset");
+static_assert(offsetof(ProximityWatcher, m_PrevZoneFlags) == 0x18, "FProximityWatcher::SavedFlags18 offset");
 static_assert(sizeof(ProximityWatcher) == 0x1c, "FProximityWatcher size");
 
 // The proximity watcher's zone flags (struct +0x14, ProximityWatcher::m_ZoneFlags; +0x18 holds

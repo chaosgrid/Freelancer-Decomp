@@ -17,8 +17,8 @@ CInstantTradeLaneBehavior::CInstantTradeLaneBehavior(int inTypeID)
     , m_LaneState(ITL_STATE_START)
     , m_EntranceRing(nullptr)
     , m_ExitRing(nullptr)
-    , m_LaneStart3c()
-    , m_LaneEnd48()
+    , m_LaneStart()
+    , m_LaneEnd()
     , m_InTradeLane(0)
     , m_Flag55(0)
     , m_LaneRequestActive(0)
@@ -96,12 +96,12 @@ void CInstantTradeLaneBehavior::RequestExitTradeLane()
 // Slot 5, LAB_062ceeb0.
 int CInstantTradeLaneBehavior::UpdateMode()
 {
-    int mode = 2;
+    BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
 
     if (m_OwnerContext != nullptr)
     {
         if (m_InTradeLane != 0)
-            mode = 1;
+            mode = BEHAVIOR_READINESS_WEIGHTED;
 
         if (m_EntranceRing != nullptr)
         {
@@ -110,12 +110,12 @@ int CInstantTradeLaneBehavior::UpdateMode()
             unsigned subObjectType = 0;
             m_EntranceRing->GetType(subObjectType);
             if ((subObjectType & OBJ_TRADELANE_RING) != 0)
-                mode = 1;
+                mode = BEHAVIOR_READINESS_WEIGHTED;
         }
     }
 
     if (m_Disabled != 0)
-        mode = 3;
+        mode = BEHAVIOR_READINESS_DISABLED;
 
     m_Readiness = mode;
     return mode;
@@ -147,7 +147,7 @@ int CInstantTradeLaneBehavior::Update()
         {
             IObjInspect const* outLane = nullptr;
             int const laneResult = m_OwnerContext->GetLaneStart(
-                m_EntranceRing, outLane, m_LaneStart3c, m_LaneEnd48);
+                m_EntranceRing, outLane, m_LaneStart, m_LaneEnd);
 
             // Zero is success.
             if (laneResult != 0)
@@ -180,7 +180,7 @@ int CInstantTradeLaneBehavior::Update()
 
         // FUN_062d4520 with Extra 0 and Duration 0.0f: m_OwnerContext's formation followers get
         // notification 0 at once. No null test on the manager.
-        m_BehaviorMgr->QueueNotification(m_OwnerContext, 0, 0.0f);
+        m_BehaviorMgr->QueueNotification(m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
 
         m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         m_InTradeLane = 1;
@@ -193,11 +193,13 @@ int CInstantTradeLaneBehavior::Update()
     {
         // Retail picks the constant at the case label, before the virtual OnDisengage call,
         // so it must not be re-derived from m_LaneState afterwards.
-        int const managerArg118 = (m_LaneState == ITL_STATE_FAILED) ? 2 : 0;
+        pub::AI::DirectiveResult const directiveResult = (m_LaneState == ITL_STATE_FAILED)
+                                                             ? pub::AI::DIRECTIVE_RESULT_FAILED
+                                                             : pub::AI::DIRECTIVE_RESULT_COMPLETED;
 
         m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
         OnDisengage();
-        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_INSTANT_TRADE_LANE, managerArg118);    // FUN_062d29a0
+        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_INSTANT_TRADE_LANE, directiveResult);    // FUN_062d29a0
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }

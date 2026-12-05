@@ -131,7 +131,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
             return;
 
         Invincibility cmd;
-        cmd.type = 2;
+        cmd.type = INVINCIBILITY_DOCKING;
         cmd.protect = true;
         cmd.fromPlayers = true;
         cmd.maxHPLoss = 0.0f;

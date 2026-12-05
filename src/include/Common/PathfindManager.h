@@ -27,6 +27,17 @@ enum AvoidRecordKind
     AVOID_RECORD_POINT = 2,   // m_AvoidTargetPoint / m_AvoidPointScale, steered at by DodgeIdea and FaceIdea
 };
 
+// Where PathfindManager's avoidance record came from (m_AvoidRecordSource): SelectAvoidancePoint's
+// kind for a point record (also m_LastAvoidPointKind), or a nudge.
+enum AvoidSource
+{
+    AVOID_SOURCE_NONE = 0,
+    AVOID_SOURCE_AVOIDANCE = 1,   // the ObstacleAvoidance contact's avoid point
+    AVOID_SOURCE_USER_ZONE = 2,   // 100 units along the user-zone exit direction
+    AVOID_SOURCE_REACTION = 3,    // 100 units along the obstacle reaction's heading
+    AVOID_SOURCE_NUDGE = 4,       // a nudge around the obstacle SelectObstacleDirection found
+};
+
 // ============================================================================
 // PathfindManager -- the per-ship AI path/obstacle state IBehaviorManager owns at +0x0C.
 //
@@ -141,7 +152,7 @@ public:
     // FUN_062dda10, not exported, __thiscall, RET 0xc. 0 with *OutPoint / *OutScale /
     // *OutKind filled (kind 2 = user-zone exit, 3 = obstacle reaction, 1 = avoidance
     // point), 2 when nothing applies (*OutKind then 0 on the avoidance path).
-    int SelectAvoidancePoint(Vector* outPoint, float* outScale, int* outKind);
+    int SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outKind);
 
     // FUN_062de050, not exported, __thiscall, RET 0xc. 0 with a nudge direction and the
     // obstacle it avoids (m_NudgeObstacleFound = 1, m_NudgeObstacleID = its id), 2 otherwise.
@@ -243,9 +254,7 @@ public:
     Vector m_AvoidTargetPoint;                   // +0x22C ctor: 0 (stored z, y, x)
     unsigned char m_AvoidPointContact;           // +0x238 ctor: 0; RefreshAvoidance copies Avoidance.m_HasContact's raw byte
     float m_AvoidPointScale;                     // +0x23C ctor: 1.0f
-    // +0x240: where the record came from: SelectAvoidancePoint's kind (1 avoidance point,
-    // 2 user-zone exit, 3 obstacle reaction) or 4 for a nudge. ctor: 0.
-    int m_AvoidRecordSource;                     // +0x240
+    AvoidSource m_AvoidRecordSource;             // +0x240 ctor: NONE
     bool m_BlendAvoidNudge;                     // +0x244 nudge blended in by Update (else set once directly); ctor: 0
     // +0x245: pub::AI::SubmitState's SetFlagParams m_FlagID 0 stores the raw uint8_t there
     // (Server .text:06d5c93c); Common tests it as a byte (TEST AL,AL at .text:062dd937,
@@ -260,7 +269,7 @@ public:
     unsigned char m_AvoidPointAllowed;          // +0x254
     bool m_NudgeObstacleFound;                  // +0x255 SelectObstacleDirection found one; ctor: 0
     int m_NudgeObstacleID;                       // +0x258 its id; ctor: 0
-    int m_LastAvoidPointKind;                    // +0x25C SelectAvoidancePoint's last *OutKind; ctor: 0
+    AvoidSource m_LastAvoidPointKind;            // +0x25C SelectAvoidancePoint's last *OutKind; ctor: NONE
     unsigned int m_CachedObstacleID;             // +0x260 ctor: 0
     bool m_HasCachedObstacle;                   // +0x264 ctor: 0
     ObstacleAvoidance m_Avoidance;               // +0x268 (0x318 bytes -- ends exactly at 0x580)

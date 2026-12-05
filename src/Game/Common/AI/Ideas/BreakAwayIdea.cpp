@@ -79,7 +79,7 @@ CBreakAwayIdea::CBreakAwayIdea()
     , m_ReverseDistance(100.0f)
     , m_ReverseHoldTime(6.0f)
     , m_Reversing(0)
-    , m_Frame60(0.0f, 0.0f, 0.0f,          // +0x60: not touched by retail's ctor (Update's
+    , m_BreakFrame(0.0f, 0.0f, 0.0f,          // +0x60: not touched by retail's ctor (Update's
               0.0f, 0.0f, 0.0f,          // first reroll fills it before any read); zeroed
               0.0f, 0.0f, 0.0f)          // here as a port-only safety init.
     , m_IntervalElapsed(100000.0f)
@@ -104,7 +104,7 @@ int CBreakAwayIdea::Update(float deltaTime)
 {
     if (m_Object == nullptr)
     {
-        return 3;
+        return IDEA_RESULT_NO_TARGET;
     }
 
     // Handle, its Nav block, the +0x84 owner and Handle + 0x18 are re-derived at
@@ -141,7 +141,7 @@ int CBreakAwayIdea::Update(float deltaTime)
 
         m_Handle->m_Thrust.SetAxisThrottle(command);
         m_Handle->m_Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
 
     // Reroll timer: the unrounded sum is compared, reroll runs on >= (unordered
@@ -151,7 +151,7 @@ int CBreakAwayIdea::Update(float deltaTime)
     m_IntervalElapsed = (float)rerollClock;
     if (rerollClock >= m_IntervalTime)
     {
-        // m_Frame60 = look-at basis opposite the owner's heading, world up as hint.
+        // m_BreakFrame = look-at basis opposite the owner's heading, world up as hint.
         // Retail fetches get_transform() twice.
         Vector const worldUp{ 0.0f, 1.0f, 0.0f };
         Vector backward;
@@ -160,23 +160,23 @@ int CBreakAwayIdea::Update(float deltaTime)
         Matrix basis;
         BuildOrientationBasis(basis, m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation,
                               backward, &worldUp);
-        m_Frame60 = basis;
+        m_BreakFrame = basis;
 
         // FUN_062d76d0 on the picker.
         int const pick = GenericWeightedPick(m_Picker);
         switch (pick)
         {
         case DODGE_DIR_LEFT:
-            RotateFrameRowsXZ(m_Frame60, 2.0943951023931953); // DAT_063a0518, +2*pi/3
+            RotateFrameRowsXZ(m_BreakFrame, 2.0943951023931953); // DAT_063a0518, +2*pi/3
             break;
         case DODGE_DIR_RIGHT:
-            RotateFrameRowsXZ(m_Frame60, -2.0943951023931953); // DAT_063a0510, -2*pi/3
+            RotateFrameRowsXZ(m_BreakFrame, -2.0943951023931953); // DAT_063a0510, -2*pi/3
             break;
         case DODGE_DIR_UP:
-            RotateFrameRowsYZ(m_Frame60, 2.0943951023931953); // DAT_063a0518
+            RotateFrameRowsYZ(m_BreakFrame, 2.0943951023931953); // DAT_063a0518
             break;
         case DODGE_DIR_DOWN:
-            RotateFrameRowsYZ(m_Frame60, -2.0943951023931953); // DAT_063a0510
+            RotateFrameRowsYZ(m_BreakFrame, -2.0943951023931953); // DAT_063a0510
             break;
         default:
             break;
@@ -194,7 +194,7 @@ int CBreakAwayIdea::Update(float deltaTime)
             m_AttemptReverseElapsed = 0.0f;
             m_ReverseHoldElapsed = 0.0f;
             m_Reversing = 0;
-            return 0;
+            return IDEA_RESULT_RUNNING;
         }
 
         int const clearance = EvaluateBreakAwayClearance();
@@ -206,25 +206,25 @@ int CBreakAwayIdea::Update(float deltaTime)
             m_ReverseHoldElapsed = (float)waited;
             if (!(waited > m_ReverseHoldTime))
             {
-                return 0;
+                return IDEA_RESULT_RUNNING;
             }
             m_ReverseHoldElapsed = 0.0f;
-            return 1;
+            return IDEA_RESULT_DONE;
         }
         if (clearance == 1)
         {
             m_AttemptReverseElapsed = 0.0f;
             m_ReverseHoldElapsed = 0.0f;
-            return 1;
+            return IDEA_RESULT_DONE;
         }
         if (clearance != 2)
         {
-            return 0;
+            return IDEA_RESULT_RUNNING;
         }
 
         m_Reversing = 0;
         m_AttemptReverseElapsed += deltaTime;
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
 
     if (m_BreakStyle == BREAK_STYLE_SIDEWAYS)
@@ -274,23 +274,23 @@ int CBreakAwayIdea::Update(float deltaTime)
         {
             // Null OutAngle here, unlike the avoid path.
             Vector command = TurnHelper::GetAngularThrottle(
-                m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation, m_Frame60, nullptr);
+                m_Handle->m_SelfTarget.m_Iface->GetTransform().rotation, m_BreakFrame, nullptr);
 
             command.x *= m_TurnThrottle;
             command.y *= m_TurnThrottle;
             command.z *= m_TurnThrottle;
 
             Vector limited{ 0.0f, 0.0f, 0.0f };
-            LimitAxisThrottleForTurn(limited, ObjInspectOf(m_Object), command, &m_Frame60,
+            LimitAxisThrottleForTurn(limited, ObjInspectOf(m_Object), command, &m_BreakFrame,
                                      0.0f, 1.0f, true);
             command = limited;
 
             // Mode 0 here; the avoid path passes 1.
             Vector const up = manager->GetShipUpDirection();
-            ComputeBankedSteeringFrame(&m_Handle->m_SelfTarget, up, m_Frame60, command, 0);
+            ComputeBankedSteeringFrame(&m_Handle->m_SelfTarget, up, m_BreakFrame, command, 0);
 
             m_Handle->m_Thrust.SetAxisThrottle(command);
-            return 0;
+            return IDEA_RESULT_RUNNING;
         }
 
         // No steering: drive forward at m_RollThrottle along the owner's frame.
@@ -312,14 +312,14 @@ int CBreakAwayIdea::Update(float deltaTime)
         IObjRW* const rangeTarget = WatchedObject(m_Picker.m_Watcher);
         if (IsWithinInterceptRangeOfIface(&m_Handle->m_SelfTarget, rangeTarget, m_BreakAwayRange))
         {
-            return 0;
+            return IDEA_RESULT_RUNNING;
         }
-        return 1;
+        return IDEA_RESULT_DONE;
     }
 
     if (m_BreakStyle != BREAK_STYLE_OUTRUN)
     {
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
 
     // m_BreakStyle == 0: same "drive forward" shape as the tail above, plus a
@@ -347,13 +347,13 @@ int CBreakAwayIdea::Update(float deltaTime)
     IObjRW* const rangeTarget = WatchedObject(m_Picker.m_Watcher);
     if (rangeTarget == nullptr)
     {
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
     if (IsWithinInterceptRangeOfIface(&m_Handle->m_SelfTarget, rangeTarget, m_BreakAwayRange))
     {
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
-    return 1;
+    return IDEA_RESULT_DONE;
 }
 
 // FUN_062d9220. Only caller is BreakAwayIdea::Update (.text:062d8d9d, ECX = this);

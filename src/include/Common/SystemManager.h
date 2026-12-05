@@ -982,9 +982,10 @@ struct FormationLeaderState
     // FUN_062ecc50: +0xC3 = Value.
     void SetFlagC3(unsigned char value);
 
-    // FUN_062ecc60 / FUN_062ecce0: the owning ship's
-    // formation leader, when there is one, gets QueueNotification(Leader, 1, 0) and then
-    // (Leader, 2, Delay) when Delay > 0 / only (Leader, 2, 0) from the owning IBehaviorManager.
+    // FUN_062ecc60 / FUN_062ecce0: the owning ship's formation leader, when there is one, gets
+    // QueueNotification(Leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0) and then (Leader,
+    // FORMATION_NOTIFY_SET_ATTACK, Delay) when Delay > 0 / only (Leader,
+    // FORMATION_NOTIFY_SET_ATTACK, 0) from the owning IBehaviorManager.
     void NotifyFormationLeader1(float delay);
     void NotifyFormationLeader2();
 

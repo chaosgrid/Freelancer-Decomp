@@ -58,13 +58,13 @@ public:
 class CRmLootPlayerMessage : public CStateMachineMessage
 {
 public:
-    CRmLootPlayerMessage(unsigned int type, unsigned int inObjectID, unsigned int inValue0,
-                         unsigned int inValue1);
+    CRmLootPlayerMessage(unsigned int type, unsigned int inObjectID, unsigned int inShipID,
+                         unsigned int inBaseID);
     CStateMachineMessage* Clone() const override;
 
     unsigned int m_ObjectID;                          // +0x1c
-    unsigned int m_Value0;                            // +0x20 message 0x27 parms word 0
-    unsigned int m_Value1;                            // +0x24 message 0x27 parms word 1
+    unsigned int m_ShipID;                            // +0x20 DockEventMessage::shipID
+    unsigned int m_BaseID;                            // +0x24 DockEventMessage::baseID
 };
 
 // Vtable 06fbc87c (0x24 bytes, clone FUN_06f87c40): ship events of the ship machine (types
@@ -126,12 +126,6 @@ enum RmRecordState
                                     // in practice 2 (DESTROY_TRACTORED): a player took it
 };
 
-// CRmSpawnRecord::Flags (the Mask argument of the machines' Query and of SetTargetRecords).
-enum RmRecordFlags
-{
-    RM_RECORD_FLAG_TARGET = 0x2,   // the record is a mission target: CRmShipSpawn::m_TargetFlags (kill all
-                                // ships / the target ship), the critical loot, the vignette's flagged ships
-};
 
 class CRmSpawnRecord
 {
@@ -451,9 +445,8 @@ protected:
     // +0xa3: a player reached the 10000 range of the target or the main battle (an exclusion
     // sphere was added); message 0x27 fails the mission only after it.
     unsigned char m_AreaReached = 0;
-    // +0xa4: the fail reason the failed state sends (2/3 player killed, 4..10 critical loot,
-    // 0xb/0xc left the combat area, 13 docked).
-    int m_FailReason = 0;
+    // +0xa4: the fail reason the failed state sends.
+    RmFailReason m_FailReason = RM_FAIL_UNKNOWN_0;
 };
 
 // TU61 -- DAT_06fce778: 30.0, set to 45.0 (DAT_06fbc2dc) by the first runtime machine built

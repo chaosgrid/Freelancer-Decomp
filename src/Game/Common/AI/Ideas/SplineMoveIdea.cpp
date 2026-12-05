@@ -38,7 +38,7 @@ CSplineMoveIdea::CSplineMoveIdea()
     , m_WideMode(0)
     , m_BankBlendCap(1.0f)
     , m_StopStyle(MOVE_STOP_THROTTLE_CUT)
-    , m_MaxSpeed15c(0.0f)
+    , m_MaxSpeed(0.0f)
     , m_CoastDistance(0.0f)
     , m_SplineLength(0.0f)
     , m_StepNumerator(10.0f)
@@ -126,10 +126,10 @@ void CSplineMoveIdea::SetSpline(ICRSplineSegment* newSpline)
     m_Move.m_KillEngineOffBearing = 0;
 
     // FUN_062e5af0: get_speed at full engine throttle.
-    m_MaxSpeed15c = Behavior_GetSpeed(m_Object, 1.0f, THRUST_EQUIP_ENGINE);
+    m_MaxSpeed = Behavior_GetSpeed(m_Object, 1.0f, THRUST_EQUIP_ENGINE);
 
     // FUN_062e5ab0 consumes the rounded result above.
-    m_CoastDistance = Behavior_GetCoastDistance(m_Object, m_MaxSpeed15c);
+    m_CoastDistance = Behavior_GetCoastDistance(m_Object, m_MaxSpeed);
 
     // No null test on the spline, as retail.
     m_SplineLength = m_Spline->GetSplineLength();
@@ -141,11 +141,11 @@ void CSplineMoveIdea::SetSpline(ICRSplineSegment* newSpline)
 int CSplineMoveIdea::Update(float dt)
 {
     if (m_Attached == 0)
-        return 3;
+        return IDEA_RESULT_NO_TARGET;
     if (m_Spline == nullptr)
-        return 3;
+        return IDEA_RESULT_NO_TARGET;
     if (m_Object == nullptr)
-        return 3;
+        return IDEA_RESULT_NO_TARGET;
 
     // FUN_062ebf50 on Handle+0x1364 into an envelope retail zeroes first. Its
     // Throttle is read twice: here and as the tail's first min-clamp.
@@ -246,7 +246,7 @@ int CSplineMoveIdea::Update(float dt)
     // Move's bearing default back to pi (0x40490fdb).
     m_Move.m_Throttle = (float)bankBlend;
     m_Move.m_MaxThrustBearing = BitCast<float>(0x40490fdbu);
-    m_Move.m_TargetKind48 = MOVE_TARGET_POINT;
+    m_Move.m_TargetKind = MOVE_TARGET_POINT;
 
     // Retail dereferences the Context->Pathfind chain unconditionally.
     m_Move.m_Position = m_Spline->m_P2;
@@ -261,19 +261,19 @@ int CSplineMoveIdea::Update(float dt)
     if (!((double)t2 < 1.0))
     {
         Vector const chord{ m_Spline->m_P3.x - m_Spline->m_P2.x, m_Spline->m_P3.y - m_Spline->m_P2.y, m_Spline->m_P3.z - m_Spline->m_P2.z };
-        m_Face.m_Direction28 = chord;
+        m_Face.m_Direction = chord;
         m_Face.m_TargetKind = FACE_TARGET_DIRECTION;
     }
     else
     {
-        m_Face.m_Position1c = farPoint;
+        m_Face.m_Position = farPoint;
         m_Face.m_TargetKind = FACE_TARGET_POINT;
     }
     (void)m_Face.Update(dt);
 
     // Probe only when Move returned 1, or else when T1 > the double 1.0.
-    if (moveResult != 1 && !((double)t1 > 1.0))
-        return 0;
+    if (moveResult != IDEA_RESULT_DONE && !((double)t1 > 1.0))
+        return IDEA_RESULT_RUNNING;
 
     // ProbePos = m_P2 + normalize(m_P3 - m_P2) * s, s = -m_ExtrapolateBase - 1.0f unrounded;
     // the x and y products round before their adds, z's does not.
@@ -290,10 +290,10 @@ int CSplineMoveIdea::Update(float dt)
     };
     // FUN_062e53e0.
     if (!IsPointOutsideHeadingCone(probePos, m_Object, 0.0f))
-        return 0;
+        return IDEA_RESULT_RUNNING;
 
     // Commit() is a virtual call through this object's slot 4.
     m_Move.m_StopStyle = m_StopStyle;
     Commit();
-    return 1;
+    return IDEA_RESULT_DONE;
 }

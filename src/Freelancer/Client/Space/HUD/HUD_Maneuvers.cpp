@@ -102,10 +102,10 @@ namespace
     }
 
     // The IDirectiveInfo words {Kind, 0, BehaviorId} RequestManeuver builds on its stack.
-    IDirectiveInfo MakeDirectiveInfo(unsigned kind, int behaviorID)
+    IDirectiveInfo MakeDirectiveInfo(DirectiveInfoKind kind, int behaviorID)
     {
         IDirectiveInfo info;
-        info.m_Kind = (int)kind;
+        info.m_Kind = kind;
         info.m_Priority = pub::AI::DIR_PRI_NONE;
         info.m_BehaviorID = (unsigned)behaviorID;
         return info;
@@ -796,16 +796,16 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
     CShip* const ship = PlayerShip(player);
     IBehaviorManager* const behavior = ship->GetBehaviorInterface();
 
-    IDirectiveInfo const info = MakeDirectiveInfo(1, behaviorID);
+    IDirectiveInfo const info = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, behaviorID);
     bool result = false;
 
     switch (behaviorID)
     {
-    case -1:
+    case BEHAVIOR_NONE:
     case BEHAVIOR_FREE_FLIGHT:
     {
-        // Free flight -- {1, 0, 0x13} with no op, then the steering reset.
-        IDirectiveInfo const freeFlight = MakeDirectiveInfo(1, BEHAVIOR_FREE_FLIGHT);
+        // Free flight with no op, then the steering reset.
+        IDirectiveInfo const freeFlight = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_FREE_FLIGHT);
         result = behavior->SetCurrentDirective(freeFlight, nullptr);
         ResetPlayerBehaviorDirection();
         break;
@@ -938,7 +938,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
         m_FormationState = 1;
         if (behavior->m_CurrentBehaviorIndex == BEHAVIOR_DOCK)
         {
-            IDirectiveInfo const undock = MakeDirectiveInfo(0, behaviorID);
+            IDirectiveInfo const undock = MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, behaviorID);
             behavior->SetCurrentDirective(undock, nullptr);
         }
         unsigned const targetID = WatchedObject(m_FormationTarget)->GetID();

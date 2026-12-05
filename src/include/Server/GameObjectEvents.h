@@ -28,7 +28,7 @@ class CSrvGameObject;
 // MaxHpLoss 0.0f} (.text:06d0112c / 06d01130 / 06d01134 / 06d0113b).
 struct Invincibility
 {
-    unsigned int type;          // +0x00  list key
+    unsigned int type;          // +0x00  list key, InvincibilityReason
     unsigned char protect;     // +0x04  blocks non-player damage   -> GameObject+0x38
     unsigned char fromPlayers; // +0x05  blocks player damage too    -> GameObject+0x39
     float maxHPLoss;            // +0x08  fraction of max hp that may still be lost -> +0x3c

@@ -163,7 +163,7 @@ public:
 
 private:
     // FUN_062d75c0 and FUN_062d93c0 are plain FaceIdea field writes (a 9-dword basis copy
-    // into m_ZeroBlock34 with FieldA0 = 4, and AngleWeight8c = Value), done at the call sites.
+    // into m_Basis with FieldA0 = 4, and AngleWeight8c = Value), done at the call sites.
 
     // LAB_062c66cb/LAB_062c66f2 -- retail's own shared "commit a fate to
     // Dodge" epilogue, reached from five call sites across both m_HeadTowardStyle

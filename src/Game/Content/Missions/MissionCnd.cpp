@@ -2481,7 +2481,7 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*EventId*/, void const* 
     {
         pub::Controller::TetherObjectMessage const* const msg =
             static_cast<pub::Controller::TetherObjectMessage const*>(eventParms);
-        if (msg->objectID1 == m_ShipAID && msg->objectID2 == m_ShipBID)
+        if (msg->shipID == m_ShipAID && msg->watchedID == m_ShipBID)
             m_Tethered = (msg->tetherReleased == 0) ? 1 : 0;
     }
     if (m_Tethered == 0)

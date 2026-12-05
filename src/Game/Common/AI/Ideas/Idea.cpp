@@ -82,7 +82,7 @@ bool CStopIdea::SetContext(IObjRW* /*InObject*/, SystemManager* /*InHandle*/, IB
 // ICF-folded in retail Common.dll).
 int CStopIdea::Update(float /*m_DeltaTime*/)
 {
-    return 0;
+    return IDEA_RESULT_RUNNING;
 }
 
 // ----------------------------------------------------------------------------
@@ -101,13 +101,13 @@ int CAfterburnerIdea::Update(float /*m_DeltaTime*/)
 {
     if (m_Object == nullptr)
     {
-        return 3;
+        return IDEA_RESULT_NO_TARGET;
     }
 
     m_Handle->m_Thrust.SetThrustersActive(true);
     m_Handle->m_Thrust.SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
 
-    return 0;
+    return IDEA_RESULT_RUNNING;
 }
 
 // Own vtable slot 4 override -- LAB_062da570 (.rdata:063a0594). No null test on
@@ -132,7 +132,7 @@ CIdleIdea::CIdleIdea()
 int CIdleIdea::Update(float /*m_DeltaTime*/)
 {
     if (m_Object == nullptr)
-        return 3;
+        return IDEA_RESULT_NO_TARGET;
 
     ThrustManager* const thrust = &m_Handle->m_Thrust;
     thrust->SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
@@ -148,7 +148,7 @@ int CIdleIdea::Update(float /*m_DeltaTime*/)
     thrust->SetNudgeDirection(zero);
     thrust->SetStrafeDir(STRAFE_NONE);
     thrust->SetThrustersActive(false);
-    return 0;
+    return IDEA_RESULT_RUNNING;
 }
 
 // ----------------------------------------------------------------------------

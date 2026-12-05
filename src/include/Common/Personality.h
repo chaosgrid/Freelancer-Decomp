@@ -433,6 +433,16 @@ public:
             ATTACK_SUBTARGET_ANYTHING = 6,
             ATTACK_SUBTARGET_END = 7,
         };
+
+        // fieldTargeting, named as the "field_targeting" keywords (unknown text gives
+        // LOW_DENSITY): the highest zone density tier in which targeting still runs normally.
+        enum FieldTargeting
+        {
+            FIELD_TARGETING_NEVER = 0,
+            FIELD_TARGETING_LOW_DENSITY = 1,
+            FIELD_TARGETING_HIGH_DENSITY = 2,
+            FIELD_TARGETING_ALWAYS = 3,
+        };
         // One "attack_preference" / "attack_order" record (Content 06f3c9d8): ship class
         // (11 = ANYTHING; 12 terminates the list), range and weapon-type mask (1 GUNS,
         // 2 GUIDED, 4 UNGUIDED, 8 TORPEDO). The type name is the port's.
@@ -462,7 +472,7 @@ public:
         int32_t  attackSubtargetOrder[8];   // +0x0AC
         uint8_t  waitForLeaderTarget;      // +0x0CC  never written by the ctor; the port zeroes it
         float    maximumLeaderTargetDistance; // +0x0D0  5000.0
-        int32_t  fieldTargeting;            // +0x0D4  3   NEVER/LOW_DENSITY/HIGH_DENSITY/ALWAYS
+        int32_t  fieldTargeting;            // +0x0D4  FieldTargeting, ctor ALWAYS
         int32_t  lootPreference;            // +0x0D8  0   LootPreference mask
         int32_t  lootFleeThreshold;         // +0x0DC  2
         // +0x0E0 / +0x0E4: the faction's "scan_for_cargo" archetype ids (Content NpcShip

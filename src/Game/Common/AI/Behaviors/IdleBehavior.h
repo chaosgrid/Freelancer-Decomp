@@ -9,7 +9,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "AI/Ideas/Idea.h"      // IdleIdea (m_Watcher2c)
+#include "AI/Ideas/Idea.h"      // IdleIdea (m_Idle)
 
 #include <cstddef>
 
@@ -50,20 +50,20 @@ public:
     // ------------------------------------------------------------------
 
     // Slot 1, LAB_062cd590: BindContext (FUN_062d2090); on success
-    // m_Watcher2c.SetContext(m_OwnerContext, m_SysMgr, Param2).
+    // m_Idle.SetContext(m_OwnerContext, m_SysMgr, Param2).
     bool SetContext(IObjRW* param1, IBehaviorManager* param2, SystemManager* param3);
 
     // Slot 3, LAB_062cd5d0: Behavior::OnEngage.
     void ResetTickState();
 
-    // Slot 4, FUN_062cd5e0: m_Watcher2c.Commit(), then Behavior::OnDisengage.
+    // Slot 4, FUN_062cd5e0: m_Idle.Commit(), then Behavior::OnDisengage.
     void Disengage();
 
     // Slot 5, LAB_062ce3c0: Readiness = Flag29 ? 3 : 1, returned.
     int SetModeFromFlags();
 
     // Slot 7, FUN_062cd600: m_OwnerContext null -> m_UpdateResult = 3; else
-    // m_Watcher2c.Update(m_DeltaTime) (result discarded) and m_UpdateResult = 1.
+    // m_Idle.Update(m_DeltaTime) (result discarded) and m_UpdateResult = 1.
     int Update();
 
     // Slot 7: IBehaviorManager::UpdateBehaviorTick dispatches through vtable +0x1c.
@@ -82,5 +82,5 @@ public:
     // Fields; +0x04..+0x29 is Behavior's.
     // ------------------------------------------------------------------
 
-    CIdleIdea m_Watcher2c;        // +0x2c, ends +0x40.
+    CIdleIdea m_Idle;        // +0x2c, ends +0x40.
 };

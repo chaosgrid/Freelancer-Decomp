@@ -1943,13 +1943,13 @@ bool CRmPathFilter::CreateOffer(RmOfferQuery const* /*Query*/, CRmOffer** outOff
 // even after a failure; the results are ANDed.
 bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer)
 {
-    CRmVignetteOffer* const newOffer = new CRmVignetteOffer(1);
+    CRmVignetteOffer* const newOffer = new CRmVignetteOffer(RM_MACHINE_DESTROY_SOLARS);
     RmRef<CRmVignetteOffer> holder(newOffer);
     newOffer->Release();
     CRmVignetteOffer* const offer = holder.Get();
 
     offer->m_General.m_Active = true;
-    offer->m_Type = 1;
+    offer->m_Type = RM_MISSION_TYPE_DESTROY_SOLARS;
     bool success = FillSolarSpawns(query, &offer->m_Solars);
     Vector const position = query->objectivePos;
     offer->m_Ships.m_Position = position;
@@ -2154,12 +2154,12 @@ namespace
             if (arch->solarType == RM_SOLAR_BIG)
             {
                 if (pkBigSolar)
-                    mode = 2;
+                    mode = RM_RECORD_FLAG_TARGET;
             }
             else if (arch->solarType == RM_SOLAR_DEFENSIVE)
             {
                 if (pkDefensiveSolars)
-                    mode = 2;
+                    mode = RM_RECORD_FLAG_TARGET;
             }
 
             float used = 0.0f;
@@ -2234,7 +2234,8 @@ void CRmDestroySolarsFilter::SpawnSolars(
 // FUN_06f9b790. 0.9 is DAT_06fbd3e4.
 bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer)
 {
-    CRmVignetteOffer* const newOffer = new CRmVignetteOffer(m_Flags[RM_ASN_ASSASSINATE_SHIP] ? 2 : 3);
+    CRmVignetteOffer* const newOffer = new CRmVignetteOffer(
+        m_Flags[RM_ASN_ASSASSINATE_SHIP] ? RM_MACHINE_ASSASSINATE_SHIP : RM_MACHINE_ASSASSINATE_SOLAR);
     RmRef<CRmVignetteOffer> holder(newOffer);
     newOffer->Release();
     CRmVignetteOffer* const offer = holder.Get();
@@ -2243,17 +2244,17 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, CRmOffer** out
     if (m_Flags[RM_ASN_ASSASSINATE_SHIP])
     {
         if (m_Flags[RM_ASN_BRING_BACK_LOOT])
-            offer->m_Type = 4;
+            offer->m_Type = RM_MISSION_TYPE_ASSASSINATE_SHIP_BRING_BACK_LOOT;
         else if (m_Flags[RM_ASN_TRACTOR_IN_LOOT])
-            offer->m_Type = 5;
+            offer->m_Type = RM_MISSION_TYPE_ASSASSINATE_SHIP_TRACTOR_IN_LOOT;
         else if (m_Flags[RM_ASN_DESTROY_LOOT])
-            offer->m_Type = 3;
+            offer->m_Type = RM_MISSION_TYPE_ASSASSINATE_SHIP_DESTROY_LOOT;
         else
-            offer->m_Type = 2;
+            offer->m_Type = RM_MISSION_TYPE_ASSASSINATE_SHIP;
     }
     else
     {
-        offer->m_Type = 0;
+        offer->m_Type = RM_MISSION_TYPE_ASSASSINATE_SOLAR;
     }
 
     RmOfferQuery scaled = *query;
@@ -2364,8 +2365,8 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
                                            CRmTargetShipComponent* targetShips, float share,
                                            NpcNameParams* targetName) const
 {
-    int field50 = 0;
-    int field54 = -1;
+    RmEndTriggerMode endTriggerMode = RM_END_NONE;
+    int endTriggerParam = -1;
     bool success = true;
 
     Vector const offset = RandomInsideRing(6000.0f, 6000.0f - 500.0f, 300.0f);
@@ -2380,8 +2381,8 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
     {
         if (m_Flags[RM_ASN_PRE_BATTLE_WAVE_RUNS])
         {
-            field50 = 2;
-            field54 = 1;
+            endTriggerMode = RM_END_SHIP_COUNT;
+            endTriggerParam = 1;
         }
         ResetRmShipBlock(&block, 1, 0, 1, 0, 0, 0, -1);
         PickRmShipFormationSize(&block.size, share, query->enemyGroup);
@@ -2405,12 +2406,12 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
             {
                 if (m_Flags[RM_ASN_PRE_BATTLE_WAVE_RUNS])
                 {
-                    field50 = 2;
-                    field54 = 1;
+                    endTriggerMode = RM_END_SHIP_COUNT;
+                    endTriggerParam = 1;
                 }
                 else
                 {
-                    field50 = 0;
+                    endTriggerMode = RM_END_NONE;
                 }
             }
             PickRmShipFormationSize(&block.size, share, query->enemyGroup);
@@ -2440,8 +2441,8 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
             {
                 block.spawnTriggerMode = RM_SPAWN_DEFAULT;
             }
-            field50 = 3;
-            field54 = 0x63;
+            endTriggerMode = RM_END_SHIP_HEALTH;
+            endTriggerParam = 0x63;
             PickRmShipFormationSize(&block.size, share * 1.5f, query->enemyGroup);
             bool const built =
                 BuildRmShipGroup(query, targetShips, &block, &position, false, targetName);
@@ -2449,8 +2450,8 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
         }
     }
 
-    targetShips->m_EndTriggerMode = field50;
-    targetShips->m_EndTriggerParam = field54;
+    targetShips->m_EndTriggerMode = endTriggerMode;
+    targetShips->m_EndTriggerParam = endTriggerParam;
     return success;
 }
 
@@ -2730,7 +2731,7 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
         BuildOfferTexts(query, path, filter, *outOffer, outOffer);
         // *OutOffer is read again; a local holder plus its by-value copy for FUN_06f9e770.
         CRmOffer* const built = *outOffer;
-        if (built->m_MachineType > 0 && built->m_MachineType <= 3)
+        if (built->m_MachineType > 0 && built->m_MachineType <= RM_MACHINE_ASSASSINATE_SOLAR)
         {
             RmRef<CRmOffer> holder(built);
             BuildCommSequences(path, holder);

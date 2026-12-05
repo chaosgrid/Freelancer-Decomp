@@ -49,8 +49,8 @@ enum ItlState
     ITL_STATE_START = 0,     // OnEngage's value: looks up the lane (get_lane_start)
     ITL_STATE_ENTER = 3,     // lane found / request granted: go_tradelane, then directive result BEHAVIOR_INSTANT_TRADE_LANE
     ITL_STATE_IN_LANE = 4,    // go_tradelane succeeded; travelling
-    ITL_STATE_LEFT_LANE = 5,  // the ship left the lane (event 4, enteringLane == 0): finishes with result 0
-    ITL_STATE_FAILED = 6,    // request refused or go_tradelane failed: finishes with result 2
+    ITL_STATE_LEFT_LANE = 5,  // the ship left the lane (EVENT_TRADELANE, enteringLane == 0): finishes COMPLETED
+    ITL_STATE_FAILED = 6,    // request refused or go_tradelane failed: finishes FAILED
 };
 // Behavior (0x2c bytes) comes first, so the RequestCB vptr lands at +0x2c and m_LaneState at +0x30.
 // retail: InstantTradeLaneBehavior
@@ -96,16 +96,16 @@ public:
     int UpdateMode();   // returns the mode in EAX, RET 4
 
     // Slot 7, LAB_062cefb0 (124 instructions), switch on m_LaneState:
-    //   state 0: `m_OwnerContext->get_lane_start(m_EntranceRing, OutLane, m_LaneStart3c, m_LaneEnd48)`.
+    //   state 0: `m_OwnerContext->get_lane_start(m_EntranceRing, OutLane, m_LaneStart, m_LaneEnd)`.
     //            Nonzero -> m_UpdateResult = 3, return 3. Zero (`JZ` is the success path) ->
     //            m_ExitRing = OutLane, m_LaneState = 3, m_LaneRequestActive = 1, m_Flag55 = 0, m_UpdateResult = 1,
     //            return 1. Skipped when m_ExitRing is already set.
     //   state 3: go_tradelane(m_EntranceRing, m_ExitRing, 1, m_LaneSpeed) on m_OwnerContext's
-    //            IObjAffect. Zero -> m_BehaviorMgr->QueueNotification(m_OwnerContext, 0, 0.0f),
+    //            IObjAffect. Zero -> m_BehaviorMgr->QueueNotification(m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f),
     //            m_UpdateResult = 0, m_InTradeLane = 1, m_LaneState = 4, return 0. Nonzero -> m_LaneState = 6,
     //            m_UpdateResult = 1, return 1.
     //   states 5/6: StateFlags |= 1, RequestExitTradeLane(), SetDirectiveResult(9,
-    //            state 6 ? 2 : 0); m_UpdateResult = 2.
+    //            state 6 ? DIRECTIVE_RESULT_FAILED : DIRECTIVE_RESULT_COMPLETED); m_UpdateResult = 2.
     //   states 1/2/4 and above 6: m_UpdateResult = 1, no other effect.
     int Update();
 
@@ -153,8 +153,8 @@ public:
 
     // +0x3c / +0x48: get_lane_start's OutStart / OutEnd (arguments 3 / 4 by the push order at
     // .text:062ceffe-062cf005).
-    Vector m_LaneStart3c;
-    Vector m_LaneEnd48;
+    Vector m_LaneStart;
+    Vector m_LaneEnd;
     unsigned char m_InTradeLane; // +0x54. Set when go_tradelane succeeds (state 4); exit then calls
                                 // request_exit_tradelane; readiness 1
     unsigned char m_Flag55;       // +0x55. Only ever zeroed; OnResult cancels the lane request when it or m_LaneRequestActive is set

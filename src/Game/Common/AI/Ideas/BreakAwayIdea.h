@@ -92,7 +92,7 @@ public:
                                                          // cap on m_ReverseHoldElapsed.
     unsigned char m_Reversing;                             // +0x5c. Latched once the reverse (throttle -1) has begun;
                                                           // skips the start tests; cleared when past the beam
-    Matrix m_Frame60;                                           // +0x60, ends +0x84. Not
+    Matrix m_BreakFrame;                                           // +0x60, ends +0x84. Not
                                                                // ctor-initialized. Update's
                                                                // reroll copies
                                                                // BuildOrientationBasis's

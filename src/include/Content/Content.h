@@ -74,6 +74,16 @@ struct CStoryMissionCreateParms final : pub::Controller::CCreateParms
     IStoryMissionEvents* m_StoryEvents;
 };
 
+// The parms CStory::OnLoad (FUN_06ea6900) hands to a GenericMission controller: the same two
+// fields, then GenericMission's second token, which the GenericMission ctor reads. That
+// buffer runs up to the next local (0x3c bytes).
+struct CStoryOnLoadCreateParms final : pub::Controller::CCreateParms
+{
+    unsigned int m_PlayerID;
+    IStoryMissionEvents* m_StoryEvents;
+    char m_GenericMissionPath[0x3c];
+};
+
 extern "C" IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name,
                                         void const* parms);
 extern "C" void __cdecl DestroyInstance(IDLL* instance);

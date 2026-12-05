@@ -9,7 +9,7 @@
 
 #include <cstddef>
 
-// DodgeMissileIdea::m_Mode1c (+0x1c), set by EvadeBehavior::OnUpdate's mode 4 from which of the
+// DodgeMissileIdea::m_Mode (+0x1c), set by EvadeBehavior::OnUpdate's mode 4 from which of the
 // Personality MissileReaction EvadeBreak / EvadeSlide / EvadeAfterburn reaction times the
 // incoming missile is inside (SystemManagerTimerTable::MissileWithinReaction00 / 04 / 08).
 enum DodgeMissileMode
@@ -36,7 +36,7 @@ enum DodgeMissileMode
 //   2 / 5           BaseIdea's shared stubs
 //
 // A thin dispatcher: it turns one watched incoming object (m_MissileWatcher) and a
-// mode (m_Mode1c) into nav commands through shared helpers
+// mode (m_Mode) into nav commands through shared helpers
 // (AiVolumeProbeApproachDirection, BuildOrientationBasis, BuildRandomSpreadFrame,
 // TurnHelper::get_angular_throttle, ComputeBankedSteeringFrame). The dodge
 // direction is normalize(DirToMissile x Axis), Axis being the ship's up or forward
@@ -66,10 +66,9 @@ public:
     // .text:062d94d2/062d94d5), not an DirectionPicker.
     BaseWatcher m_MissileWatcher;
 
-    // +0x1c. Update's switch (.text:062d964b-062d965f): 0, 1, 2; anything else
-    // returns 0. Not ctor-initialized in retail; the port zeroes it. Written by
-    // EvadeBehavior::Slot7 mode 4 through .text:0631d950 (`MOV [ECX+0x1c],EAX;
-    // RET 4`, ICF-labelled CEquip::ConnectClientEquip) on this+0x1ac (062c7fb1)
-    // with 1, 2 or 0.
-    int m_Mode1c;
+    // +0x1c. Update's switch (.text:062d964b-062d965f); anything else returns 0. Not
+    // ctor-initialized in retail; the port zeroes it. Written by EvadeBehavior::Slot7 mode 4
+    // through .text:0631d950 (`MOV [ECX+0x1c],EAX; RET 4`, ICF-labelled
+    // CEquip::ConnectClientEquip) on this+0x1ac (062c7fb1).
+    DodgeMissileMode m_Mode;
 };

@@ -82,14 +82,34 @@ COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj);
 //     tick (FUN_062d4450: `FLD [node+0x20]; FSUB dt; FSTP [node+0x20]`) and
 //     compared against 0.0f (DAT_06399408) to detect expiry.
 // ----------------------------------------------------------------------------
+
+// Which delayed op a queued NotificationNode re-enters when its timer runs out; each op tags
+// the nodes it queues with its own value.
+enum NotificationMode : unsigned
+{
+    NOTIFICATION_MODE_QUEUE = 0,   // QueueNotification: fan the code out to the target's followers
+    NOTIFICATION_MODE_INSERT = 1,  // InsertNotification: act on the target's own manager
+};
+
+// The formation notification code QueueNotification and InsertNotification carry from a
+// formation leader's ship (or its behaviors) to the followers' managers, and what
+// InsertNotification's immediate path does with it.
+enum FormationNotification : unsigned
+{
+    FORMATION_NOTIFY_UPDATE_FORMATION = 0,  // a follower in Formation updates it, then as CLEAR_ATTACK
+    FORMATION_NOTIFY_CLEAR_ATTACK = 1,      // FormationLeaderState::m_ForceAttackFormation = 0
+    FORMATION_NOTIFY_SET_ATTACK = 2,        // FormationLeaderState::m_ForceAttackFormation = 1
+    FORMATION_NOTIFY_RELAY_CLEAR = 3,       // CLEAR_ATTACK queued again to the receiver's own followers
+};
+
 struct NotificationNode
 {
     NotificationNode* next;     // +0x00  intrusive list link
     NotificationNode* prev;     // +0x04  intrusive list link
-    unsigned mode;               // +0x08  0 -> re-fire QueueNotification, 1 -> re-fire InsertNotification
+    NotificationMode mode;       // +0x08
     BaseWatcher watcherA;         // +0x0C .. +0x13
     BaseWatcher watcherB;         // +0x14 .. +0x1B
-    unsigned extra;             // +0x1C  Extra (notification code), forwarded verbatim (see notes above)
+    FormationNotification extra; // +0x1C  forwarded verbatim (see notes above)
     float timer;                  // +0x20  countdown; <= 0.0f fires Mode's op and retires the node
 };
 
@@ -217,6 +237,23 @@ struct BehaviorMissileLaunchedEvent
     unsigned int missileID;  // +0x04
 };
 
+// The bits of IBehaviorManager::m_CombatAIFlags.
+enum CombatAIFlags
+{
+    // Run the NPC targeting and fire-control tick; set by the ctor, cleared for the player and
+    // for solars.
+    COMBAT_AI_FLAG_TARGETING = 0x1,
+};
+
+// What UpdateBehaviorTick found the player's running Dock or Formation behavior heading for;
+// GetDockingPort reports a port only for DOCKING_PORT_STATUS_DOCK.
+enum DockingPortStatus
+{
+    DOCKING_PORT_STATUS_NONE = 0,
+    DOCKING_PORT_STATUS_DOCK = 1,       // a dock target that is not a tradelane ring
+    DOCKING_PORT_STATUS_TRADELANE = 2,  // a tradelane ring
+};
+
 class IBehaviorManager
 {
 public:
@@ -315,8 +352,8 @@ public:
     // watcher teardown; FUN_062d4bf0 / FUN_062d4c90 full teardown and FUN_062d4c50 /
     // FUN_062d4d20 single unlink (each pair behaviorally identical).
     void UpdateNotificationQueue(float dt);
-    void QueueNotification(IObjRW* target, unsigned extra, float duration);
-    void InsertNotification(IObjRW* target, unsigned extra, float duration);
+    void QueueNotification(IObjRW* target, FormationNotification extra, float duration);
+    void InsertNotification(IObjRW* target, FormationNotification extra, float duration);
     void ClearNotificationQueue();
 
     // FUN_062d2b10 (665 instructions, not exported): the per-tick method -- transition
@@ -345,7 +382,7 @@ public:
     // `MOV [ECX+0x118],param_2; MOV [ECX+0x11c],param_1`. The behavior reports which
     // behavior index finished (CompletedBehavior) and the result word (DirectiveResult) that
     // NotifyDirectiveCallbacks later hands to every DirectiveCallback.
-    void SetDirectiveResult(int completedBehavior, int directiveResult);
+    void SetDirectiveResult(int completedBehavior, pub::AI::DirectiveResult directiveResult);
 
     // FUN_062d35c0, thiscall, `RET 4`, not exported (retail name unknown). While
     // m_LevelCameraFlag is set and bApply is non-zero: when the watched ship's forward axis
@@ -507,7 +544,7 @@ public:
     // the finished behavior index, the current directive's third dword, or -1 (the reset the
     // tail leaves). Further +0x118 stores: the ctor FUN_062d2220 (.text:062d2332, ESI = this)
     // and OnEvent (.text:062d4193, on the same ESI as its +0x170 store at 062d42cb).
-    int m_PendingDirectiveResult;                       // +0x118
+    pub::AI::DirectiveResult m_PendingDirectiveResult;  // +0x118
     int m_PendingCompletedBehavior;                       // +0x11C
     unsigned m_DefaultBehaviorIndex;                  // +0x120
     // Last direction vector passed to update_current_behavior_direction (or zeroed by
@@ -518,7 +555,7 @@ public:
     Vector m_CameraUp;                   // +0x140
     unsigned char m_Opaque14c[4];         // +0x14C .. +0x14F
     unsigned char m_UserTurningInputState; // +0x150
-    int m_CameraLevelStatus;              // +0x154
+    IBehaviorCameraMode m_CameraLevelStatus; // +0x154
     // Notification queue (see NotificationNode), a VC6 std::list: the allocator byte at +0x158
     // (stored by the ctor, 062d2282), the head at +0x15C and the size at +0x160. The queue
     // functions pass +0x158 as the list (erase 062d4c50 from 062d2692, _Buynode 062d4cf0 from
@@ -530,7 +567,7 @@ public:
     unsigned char m_AllowUserSteering;   // +0x168
     unsigned char m_DockingPortFlag;      // +0x169
     unsigned char m_Opaque16a[2];         // +0x16A .. +0x16B
-    int m_DockingPortStatus;              // +0x16C
+    DockingPortStatus m_DockingPortStatus; // +0x16C
     // Nonzero skips UpdateBehaviorTick (`TEST AL,AL; JNZ <early-return>`, read at 062d2b2d).
     // The ctor zeroes it (062d22c5); OnEvent case 7 sets 1 (.text:062d42cb) when the event
     // names the ship itself.
@@ -542,8 +579,7 @@ public:
     // +0x174 + 21*4 == m_CombatAIFlags. Reads of +0x190 / +0x19C are entries 7 / 10 with the index
     // constant-folded (guarded by m_CurrentBehaviorIndex == 7 / 0xa).
     CBehavior* m_BehaviorDispatchTable[21]; // +0x174 .. +0x1C7
-    unsigned char m_CombatAIFlags;        // +0x1C8 bit 0: run the NPC targeting / fire-control tick; cleared for the
-                                        // player and for solars
+    unsigned char m_CombatAIFlags;        // +0x1C8 CombatAIFlags bits
 };
 
 static_assert(offsetof(IBehaviorManager, m_InSightsTargetID) == 0xE8, "IBehaviorManager+0xE8 InSightsTargetId");
@@ -605,6 +641,7 @@ namespace BehaviorTypes
 // TBehaviorTypeDesc statics of BehaviorTypes.cpp, ctors 062d0bb0 .. 062d15b0).
 enum BehaviorTypeID
 {
+    BEHAVIOR_NONE = -1,  // "BEHAVIOR_ID_NONE": no current behavior, or an unknown name
     BEHAVIOR_NULL = 0,
     BEHAVIOR_BUZZ = 1,
     BEHAVIOR_GOTO = 2,

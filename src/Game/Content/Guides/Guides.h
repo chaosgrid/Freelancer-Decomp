@@ -125,13 +125,13 @@ struct CGuideDesc : public CGuideDescBase
     // +0x2c / +0x30 and swaps them together with the two targets.
     unsigned int m_TradeGood = 0;
     unsigned int m_ReturnGood = 0;
-    // +0x54 / +0x58: two object ids, +0x5c / +0x60: the bases reached from them
-    // (FUN_06f06260 through FUN_06f06300). The guides of types 1-4 copy them as their two
-    // targets (+0x14..+0x20).
-    unsigned int m_TargetID1 = 0;                  // +0x54
-    unsigned int m_TargetID2 = 0;                  // +0x58
-    CContentBase* m_TargetBase1 = nullptr;         // +0x5c
-    CContentBase* m_TargetBase2 = nullptr;         // +0x60
+    // +0x54 / +0x58: where the ship comes from and where it goes (the GCS "home" lines read
+    // the origin, "going to" the destination), +0x5c / +0x60: the bases reached from them
+    // (FUN_06f06260 through FUN_06f06300). The guides of types 1-4 copy them (+0x14..+0x20).
+    unsigned int m_OriginID = 0;                  // +0x54
+    unsigned int m_DestinationID = 0;                  // +0x58
+    CContentBase* m_OriginBase = nullptr;         // +0x5c
+    CContentBase* m_DestinationBase = nullptr;         // +0x60
 
     // FUN_06f061b0.
     CGuideDesc()
@@ -150,14 +150,14 @@ struct CGuideDesc : public CGuideDescBase
     void GetTargets(unsigned int* outID1, unsigned int* outID2, CContentBase** outBase1,
                     CContentBase** outBase2) const
     {
-        *outID1 = m_TargetID1;
-        *outID2 = m_TargetID2;
+        *outID1 = m_OriginID;
+        *outID2 = m_DestinationID;
         if (outBase1 == nullptr)
             return;
-        *outBase1 = m_TargetBase1;
+        *outBase1 = m_OriginBase;
         if (outBase2 == nullptr)
             return;
-        *outBase2 = m_TargetBase2;
+        *outBase2 = m_DestinationBase;
     }
 
     // FUN_06f06260 (RET 0x10; caller TU53 FUN_06f63cc0 06f647e5): the two

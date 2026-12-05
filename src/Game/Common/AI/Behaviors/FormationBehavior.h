@@ -53,12 +53,12 @@ public:
     // ---- FormationBehavior's own fields (+0x2a0..+0x2b8) ----
     // +0x2a0 / +0x2a4: the standoff UpdateFollowerSteering adds to the own physical radius -- +0x2a4 when
     // cruising outside a trade lane, +0x2a0 otherwise. Ctor 200.0f / 500.0f (062cc007/062cc011).
-    float m_StandoffDistance2a0;       // +0x2a0
-    float m_CruiseStandoffDistance2a4; // +0x2a4
+    float m_StandoffDistance;       // +0x2a0
+    float m_CruiseStandoffDistance; // +0x2a4
     // +0x2a8: SetDirection writes 1 (non-zero direction) or 0; OnEngage clears it; UpdateFollowerSteering
-    // steers along m_FaceAxis2ac while it is set. Ctor 0.
-    unsigned char m_DirectionSet2a8;  // +0x2a8
+    // steers along m_FaceAxis while it is set. Ctor 0.
+    unsigned char m_DirectionSet;  // +0x2a8
     // +0x2ac: SetDirection's (-y*k, -x*k, -z), the first two clamped to [-1, 1]; UpdateFollowerSteering hands
     // it to FaceIdea::SetAxis. Not ctor-initialised in retail.
-    Vector m_FaceAxis2ac;              // +0x2ac
+    Vector m_FaceAxis;              // +0x2ac
 };

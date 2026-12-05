@@ -33,7 +33,7 @@
 //   +0x2c  FUN_062d4e60  MoveIdea       (0x78 bytes)
 //   +0xa4  FUN_062d6750  FaceIdea       (0xc0 bytes)
 //   +0x164 FUN_062d9bf0  SplineMoveIdea (0x174 bytes, ends +0x2d8)
-// then zeroes m_Watcher310, builds the ICRSplineSegment at +0x318, the proximity watcher at
+// then zeroes m_DestinationWatcher, builds the ICRSplineSegment at +0x318, the proximity watcher at
 // +0x370 (FUN_062c29b0, zeroes 4 dwords) and the DirectiveGotoOp at +0x38c (ends +0x3fc,
 // operator_new(0x3fc) at every allocation site), installs the vptr (PTR_FUN_063a2284) and
 // sets the own fields +0x2d8..+0x36c. The `CMP [this+0x310],0` that follows is always taken
@@ -99,7 +99,7 @@ public:
     // here (.text:062fe76b-062fe783); FreeFlightBehavior::OnEngage sets all three to 1e6f.
     // The ctor zeroes them.
     Vector m_Destination;
-    BaseWatcher m_Watcher310;      // +0x310 (8 bytes, ends +0x318). Zeroed by ctor;
+    BaseWatcher m_DestinationWatcher;      // +0x310 (8 bytes, ends +0x318). Zeroed by ctor;
                                   // unwatched via set(nullptr) by the real destructor.
     ICRSplineSegment m_Spline;    // +0x318 (ends +0x358). Real, already-ported type
                                   // (ICRSplineSegment.h).
@@ -128,7 +128,7 @@ public:
     // built by the shared FUN_062c29b0, and Update calls FUN_062c2af0 / FUN_062c2c70 /
     // FUN_062c2d90 on this+0x370 (.text:062fe0dd ...). Its zone flags (+0x384) gate arrival
     // (PROX_ZONE_NEAR, read at .text:062fe1c4).
-    ProximityWatcher m_ProxWatcher370;
+    ProximityWatcher m_ProxWatcher;
     pub::AI::CDirectiveGotoOp m_GotoOp; // +0x38c (ends +0x3fc).
 
     // ------------------------------------------------------------------
@@ -178,7 +178,7 @@ static_assert(offsetof(CGotoBehavior, m_GotoKind) == 0x2f4, "CGotoBehavior::Goto
 static_assert(offsetof(CGotoBehavior, m_ActiveTargetPos) == 0x2f8, "CGotoBehavior::ActiveTargetPos offset");
 static_assert(offsetof(CGotoBehavior, m_Destination) == 0x304, "CGotoBehavior::Destination offset");
 static_assert(offsetof(CGotoBehavior, m_Flag367) == 0x367, "CGotoBehavior::Flag367 offset");
-static_assert(offsetof(CGotoBehavior, m_Watcher310) == 0x310, "CGotoBehavior::Watcher310 offset");
+static_assert(offsetof(CGotoBehavior, m_DestinationWatcher) == 0x310, "CGotoBehavior::Watcher310 offset");
 static_assert(offsetof(CGotoBehavior, m_Spline) == 0x318, "CGotoBehavior::Spline offset");
 static_assert(offsetof(CGotoBehavior, m_ArrivalRange) == 0x358, "CGotoBehavior::ArrivalRange offset");
 static_assert(offsetof(CGotoBehavior, m_MaxSpeed) == 0x35c, "CGotoBehavior::MaxSpeed offset");
@@ -191,6 +191,6 @@ static_assert(offsetof(CGotoBehavior, m_Flag369) == 0x369, "CGotoBehavior::Flag3
 static_assert(offsetof(CGotoBehavior, m_GotoCruise) == 0x36a, "CGotoBehavior::bGotoCruise offset");
 static_assert(offsetof(CGotoBehavior, m_GotoNoCruise) == 0x36b, "CGotoBehavior::bGotoNoCruise offset");
 static_assert(offsetof(CGotoBehavior, m_WaitForFace) == 0x36c, "CGotoBehavior::bWaitForFace offset");
-static_assert(offsetof(CGotoBehavior, m_ProxWatcher370) == 0x370, "CGotoBehavior::ProxWatcher370 offset");
+static_assert(offsetof(CGotoBehavior, m_ProxWatcher) == 0x370, "CGotoBehavior::ProxWatcher370 offset");
 static_assert(offsetof(CGotoBehavior, m_GotoOp) == 0x38c, "CGotoBehavior::GotoOp offset");
 static_assert(sizeof(CGotoBehavior) == 0x3fc, "CGotoBehavior size == retail operator_new(0x3fc)");

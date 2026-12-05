@@ -41,7 +41,7 @@ public:
     CMatchThrottle2Idea();
 
     // Slot 0, LAB_062d5b50 (RET 0xc): rejects a null Object or Handle; otherwise
-    // stores the three, Attached = 1, and seeds m_Speed4c / m_Speed50 from the
+    // stores the three, Attached = 1, and seeds m_CruiseSpeed / m_EngineSpeed from the
     // owner's thrust model (cruise and engine).
     bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext) override;
 
@@ -58,11 +58,11 @@ public:
     // Slot 4, LAB_062d6550 (RET 0).
     void Commit() override;
 
-    // FUN_062d65f0 (RET 8): watch Object, aim at Point, m_Distance28 = 0, and mirror
+    // FUN_062d65f0 (RET 8): watch Object, aim at Point, m_Distance = 0, and mirror
     // the watched object's position into PathfindManager::m_CachedTargetPosition.
     void SetWatchAndPosition(IObjRW const* object, Vector const& point);
 
-    // FUN_062d6670 (RET 8): watch Object, Position = 0, m_Distance28 = Distance, and
+    // FUN_062d6670 (RET 8): watch Object, Position = 0, m_Distance = Distance, and
     // the same mirror.
     void SetWatchAndDistance(IObjRW const* object, float distance);
 
@@ -75,32 +75,32 @@ public:
     void SetAllowAfterburner(unsigned char value) { m_AllowAfterburner = value; }
 
     // FUN_062d6740: `MOV EAX,[ESP+4]; MOV [ECX+0x58],EAX; RET 4`.
-    void SetCatchUpRange(float range) { m_CatchUpRange58 = range; }
+    void SetCatchUpRange(float range) { m_CatchUpRange = range; }
 
     // .text:063275d0 `MOV [ECX+0x34],EAX; RET 4` (ICF-folded; one call site on this
     // class, TrailBehavior::SetContext at .text:062ca5cf with pi).
-    void SetMaxBearing(float angle) { m_MaxBearing34 = angle; }
+    void SetMaxBearing(float angle) { m_MaxBearing = angle; }
 
     // ---- own fields (+0x14..+0x5b) ----
     BaseWatcher m_Watcher;          // +0x14  the ship being matched
     Vector m_Position;              // +0x1c  Update: the watched centre; FUN_062d65f0: the point
-    float m_Distance28;             // +0x28  standoff distance; NOT written by the ctor
-    float m_Speed2c;                // +0x2c  ctor 0; Update: m_Speed4c / m_Speed50 or a travel distance
-    float m_ThrottleBias30;         // +0x30  ctor 0; Update's throttle correction
-    float m_MaxBearing34;           // +0x34  ctor pi/4 (0x3f490fdb)
+    float m_Distance;             // +0x28  standoff distance; NOT written by the ctor
+    float m_ReferenceSpeed;                // +0x2c  ctor 0; Update: m_CruiseSpeed / m_EngineSpeed or a travel distance
+    float m_ThrottleBias;         // +0x30  ctor 0; Update's throttle correction
+    float m_MaxBearing;           // +0x34  ctor pi/4 (0x3f490fdb)
     unsigned char m_MatchCruise;   // +0x38  ctor 1: follow the watched ship's cruise (SyncCruise, Update's
                                   // is_cruise_active query)
     unsigned char m_KeepThrottleOnCommit; // +0x39  ctor 0: Commit leaves throttle and cruise alone when set
     unsigned char m_MatchNudge;    // +0x3a  ctor 0: copy the watched ship's nudge vector
     unsigned char m_AllowAfterburner; // +0x3b  ctor 0: afterburner allowed (else SetThrustersActive(false) unless
                                      // Timers[4] is active)
-    unsigned char m_AllowCatchUp;  // +0x3c  ctor 1: catch up (throttle 1.2, cruise) beyond m_CatchUpRange58
+    unsigned char m_AllowCatchUp;  // +0x3c  ctor 1: catch up (throttle 1.2, cruise) beyond m_CatchUpRange
     unsigned char m_CatchingUp;    // +0x3d  catching up this tick (Update writes it); SyncCruise keeps cruise while set
-    float m_ClosingFloor40;         // +0x40  ctor -200.0f
-    float m_ClosingBias44;          // +0x44  ctor -0.5f
+    float m_ClosingFloor;         // +0x40  ctor -200.0f
+    float m_ClosingBias;          // +0x44  ctor -0.5f
     float m_Field48;                // +0x48  ctor 0.05f (0x3d4ccccd); no reader in this class's code
-    float m_Speed4c;                // +0x4c  SetContext: cruise-type speed + 300
-    float m_Speed50;                // +0x50  SetContext: engine-type speed + 50
-    float m_ClosingWindow54;        // +0x54  ctor 5.0f
-    float m_CatchUpRange58;         // +0x58  ctor 500.0f; FUN_062d6740
+    float m_CruiseSpeed;                // +0x4c  SetContext: cruise-type speed + 300
+    float m_EngineSpeed;                // +0x50  SetContext: engine-type speed + 50
+    float m_ClosingWindow;        // +0x54  ctor 5.0f
+    float m_CatchUpRange;         // +0x58  ctor 500.0f; FUN_062d6740
 };

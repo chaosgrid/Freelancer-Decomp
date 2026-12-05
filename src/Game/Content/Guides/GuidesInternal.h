@@ -72,13 +72,13 @@ public:
     virtual void IssueDelayDirective();
     // +0x44, FUN_06f069c0: a Launch directive (no setter) as the ship's only directive.
     virtual void IssueLaunchDirective();
-    // +0x48, FUN_06f06920: a Dock directive at m_TargetID2 as the ship's only directive.
+    // +0x48, FUN_06f06920: a Dock directive at m_DestinationID as the ship's only directive.
     virtual void IssueDockDirective();
 
-    unsigned int m_TargetID1 = 0;                  // +0x14
-    unsigned int m_TargetID2 = 0;                  // +0x18
-    CContentBase* m_TargetBase1 = nullptr;         // +0x1c
-    CContentBase* m_TargetBase2 = nullptr;         // +0x20
+    unsigned int m_OriginID = 0;                  // +0x14
+    unsigned int m_DestinationID = 0;                  // +0x18
+    CContentBase* m_OriginBase = nullptr;         // +0x1c
+    CContentBase* m_DestinationBase = nullptr;         // +0x20
 };
 
 // ---------------------------------------------------------------------------------------
@@ -200,7 +200,7 @@ public:
 enum TradeGuideState
 {
     TRADE_GUIDE_ROUTE = 0,        // fly the route; finished -> TRADE_GUIDE_DOCK
-    TRADE_GUIDE_DOCK = 1,         // the Dock directive at m_TargetID2 is handed out
+    TRADE_GUIDE_DOCK = 1,         // the Dock directive at m_DestinationID is handed out
     TRADE_GUIDE_DOCKING = 2,      // docked -> the delay directive, else back to the route
     TRADE_GUIDE_LAUNCH = 3        // the delay is over: launch, swap the targets, fly on
 };
@@ -377,7 +377,7 @@ enum PatrolGuideState
 {
     PATROL_GUIDE_BEGIN = 0,       // -> PATROL_GUIDE_ROUTE
     PATROL_GUIDE_ROUTE = 1,       // fly the route; finished -> PATROL_GUIDE_DOCK
-    PATROL_GUIDE_DOCK = 2,        // dock at m_TargetID2, scanning off
+    PATROL_GUIDE_DOCK = 2,        // dock at m_DestinationID, scanning off
     PATROL_GUIDE_DOCKED = 3,      // docked -> the delay, else the targets swap and the route goes on
     PATROL_GUIDE_LAUNCH = 4,      // launch, swap the targets, pick the route's end point
     PATROL_GUIDE_SCAN = 5         // the cargo scanner's directives

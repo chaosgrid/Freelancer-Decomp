@@ -20,13 +20,13 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// FUN_062cbfe0. m_FaceAxis2ac is not written by retail; the port zeroes it.
+// FUN_062cbfe0. m_FaceAxis is not written by retail; the port zeroes it.
 CFormationBehavior::CFormationBehavior(int inTypeID)
     : CBaseFollowerBehavior(inTypeID)
-    , m_StandoffDistance2a0(200.0f)
-    , m_CruiseStandoffDistance2a4(500.0f)
-    , m_DirectionSet2a8(0)
-    , m_FaceAxis2ac{ 0.0f, 0.0f, 0.0f }
+    , m_StandoffDistance(200.0f)
+    , m_CruiseStandoffDistance(500.0f)
+    , m_DirectionSet(0)
+    , m_FaceAxis{ 0.0f, 0.0f, 0.0f }
 {
     m_LeftTradeLane = 0;                           // again, after the base ctor FUN_062cb2b0
     m_InTradeLane = 0;
@@ -43,7 +43,7 @@ void CFormationBehavior::OnEngage()
         m_MatchThrottle.SetKeepThrottleOnCommit(true);
         m_Move.SetField44(MOVE_STOP_FLY_THROUGH);                                         // FUN_062d88b0
     }
-    m_DirectionSet2a8 = 0;
+    m_DirectionSet = 0;
 }
 
 // Slot 4, LAB_062cc410.
@@ -61,7 +61,7 @@ void CFormationBehavior::OnDisengage()
 int CFormationBehavior::OnEvaluateReadiness(float value)
 {
     (void)value;
-    int result = (m_LeaderLeftSystem != 0) ? 1 : 2;
+    BehaviorReadiness result = (m_LeaderLeftSystem != 0) ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
     FormationLeaderState* const rec = &m_SysMgr->m_FormationLeaders;   // +0x1364
     if (rec->GetFollowLeader() != nullptr)
     {
@@ -73,8 +73,8 @@ int CFormationBehavior::OnEvaluateReadiness(float value)
         m_LeadWatcher.Set(defaultObject);
     }
     if (WatchedObject(m_LeadWatcher) != nullptr)
-        result = 1;
-    m_Readiness = (m_Disabled != 0) ? 3 : result;
+        result = BEHAVIOR_READINESS_WEIGHTED;
+    m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : result;
     return m_Readiness;
 }
 
@@ -194,26 +194,26 @@ void CFormationBehavior::SetDirection(Vector const& dir)
                          + (double)dir.z * dir.z;
     if (!(lenSq > 0.0))
     {
-        m_DirectionSet2a8 = 0;
+        m_DirectionSet = 0;
         return;
     }
-    m_DirectionSet2a8 = 1;
-    m_FaceAxis2ac.x = -dir.y;
-    m_FaceAxis2ac.z = 0.0f;
-    m_FaceAxis2ac.y = -dir.x;
+    m_DirectionSet = 1;
+    m_FaceAxis.x = -dir.y;
+    m_FaceAxis.z = 0.0f;
+    m_FaceAxis.y = -dir.x;
     // DAT_0639c430 = 0.0 (double). The reciprocal stays on the x87 stack; each product is
     // rounded once.
     double const factor = m_BehaviorMgr->GetTurnSensitivityFactor();
     if (factor > 0.0)
     {
         double const inverse = 1.0 / factor;
-        m_FaceAxis2ac.x = (float)(inverse * m_FaceAxis2ac.x);
-        m_FaceAxis2ac.y = (float)(inverse * m_FaceAxis2ac.y);
+        m_FaceAxis.x = (float)(inverse * m_FaceAxis.x);
+        m_FaceAxis.y = (float)(inverse * m_FaceAxis.y);
     }
     // Clamp to [-1, 1] in retail's compare order (NaN becomes -1).
-    m_FaceAxis2ac.x = !(m_FaceAxis2ac.x > -1.0f) ? -1.0f : (!(m_FaceAxis2ac.x < 1.0f) ? 1.0f : m_FaceAxis2ac.x);
-    m_FaceAxis2ac.y = !(m_FaceAxis2ac.y > -1.0f) ? -1.0f : (!(m_FaceAxis2ac.y < 1.0f) ? 1.0f : m_FaceAxis2ac.y);
-    m_FaceAxis2ac.z = -dir.z;
+    m_FaceAxis.x = !(m_FaceAxis.x > -1.0f) ? -1.0f : (!(m_FaceAxis.x < 1.0f) ? 1.0f : m_FaceAxis.x);
+    m_FaceAxis.y = !(m_FaceAxis.y > -1.0f) ? -1.0f : (!(m_FaceAxis.y < 1.0f) ? 1.0f : m_FaceAxis.y);
+    m_FaceAxis.z = -dir.z;
 }
 
 // Own vtable slot 27 (.rdata:0639fbd0), LAB_062cc470.
@@ -268,8 +268,8 @@ void CFormationBehavior::UpdateFollowerSteering()
     bool cruise = false;
     bool tradeLane = false;
     (void)m_OwnerContext->IsCruiseActive(cruise, tradeLane);   // no null test
-    float const standoff = (cruise && !tradeLane) ? m_CruiseStandoffDistance2a4
-                                                    : m_StandoffDistance2a0;
+    float const standoff = (cruise && !tradeLane) ? m_CruiseStandoffDistance
+                                                    : m_StandoffDistance;
 
     // Own backward column dotted with the leader's, summed (z, y, x) in double; <= 0 and
     // unordered skip the clearance.
@@ -317,10 +317,10 @@ void CFormationBehavior::UpdateFollowerSteering()
     if (m_SysMgr->m_Timers.IsTimer5Active())
         m_Face.SetUpVector(Vector{ 0.0f, 0.0f, 1.0f });
 
-    if (m_DirectionSet2a8 != 0)
+    if (m_DirectionSet != 0)
     {
         Matrix const& ownBasis = m_SysMgr->m_SelfTarget.m_Iface->GetTransform().rotation; // no null test
-        m_Face.SetAxis(m_FaceAxis2ac);
+        m_Face.SetAxis(m_FaceAxis);
         m_Move.SetDirection(Vector{ -ownBasis.e[0][2],
                                   -ownBasis.e[1][2],
                                   -ownBasis.e[2][2] });

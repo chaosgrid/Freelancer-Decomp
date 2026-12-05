@@ -306,11 +306,11 @@ FixedString<0x40> __cdecl MakeFleeReasonName(int reason, unsigned int voiceID)
     // FUN_06eec030. "-" is DAT_06fb6064.
     switch (reason)
     {
-    case 0:
+    case pub::AI::CContentCallback::FLEE_REASON_TOUGH:
         return MakeVoiceLineName("gcs_combat_fleereason_tough", "-", voiceID);
-    case 2:
+    case pub::AI::CContentCallback::FLEE_REASON_DAMAGED:
         return MakeVoiceLineName("gcs_combat_fleereason_damaged", "-", voiceID);
-    case 3:
+    case pub::AI::CContentCallback::FLEE_REASON_NO_WEAPONS:
         return MakeVoiceLineName("gcs_combat_fleereason_noweapons", "-", voiceID);
     default:
         return MakeVoiceLineName("gcs_combat_fleereason_other", "-", voiceID);

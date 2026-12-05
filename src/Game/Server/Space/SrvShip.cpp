@@ -88,7 +88,7 @@ void CSrvShip::ApplyLaunchInvincibility()
         return;
     m_LaunchInvincible = 1;
     Invincibility cmd = {};
-    cmd.type = 1;
+    cmd.type = INVINCIBILITY_LAUNCH;
     cmd.protect = true;
     cmd.fromPlayers = true;
     cmd.maxHPLoss = 0.0f;
@@ -495,7 +495,7 @@ void CSrvShip::CollectDroppableEquip(std::vector<EquipDesc>& out)
 // FUN_06d01e80. A m_PendingRequest (+0x9c) hears the result first (vtable slot
 // 0) and is dropped when it answers false; with none, the client is told
 // (IClient +0x14c, OwnerPlayer read unguarded) and m_DockInUse (+0x98) becomes
-// (RequestType == 0 && Response == 3).
+// (RequestType == REQUEST_EVENT_DOCK && Response == DOCK_HOST_RESPONSE_BUSY).
 void CSrvShip::RequestReturned(int requestType, int response, int arg3)
 {
     if (m_PendingRequest != nullptr)
@@ -564,7 +564,7 @@ int CSrvShip::LaunchComplete(unsigned baseObjID)
 
     m_LaunchInvincible = 0;
     Invincibility cmd = {};
-    cmd.type = 1;
+    cmd.type = INVINCIBILITY_LAUNCH;
     cmd.protect = false;
     cmd.fromPlayers = false;
     cmd.maxHPLoss = 1.0f;
@@ -585,7 +585,7 @@ int CSrvShip::JumpInComplete(unsigned systemID)
     msg.shipID = GetID();
     Server_ControllerDispatch(0, pub::Controller::Message::JUMP_IN_COMPLETE, &msg);
     Invincibility cmd = {};
-    cmd.type = 2;
+    cmd.type = INVINCIBILITY_DOCKING;
     cmd.protect = false;
     cmd.fromPlayers = false;
     cmd.maxHPLoss = 1.0f;
@@ -854,7 +854,7 @@ int CSrvShip::RequestCancel(int requestType, unsigned const* targetID, int arg3)
     }
 
     Invincibility cmd = {};
-    cmd.type = 2;
+    cmd.type = INVINCIBILITY_DOCKING;
     cmd.protect = false;
     cmd.fromPlayers = false;
     cmd.maxHPLoss = 1.0f;

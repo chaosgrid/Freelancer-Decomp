@@ -130,7 +130,7 @@ namespace
 int CDodgeIdea::Update(float deltaTime)
 {
     if (m_Object == nullptr)
-        return 3;
+        return IDEA_RESULT_NO_TARGET;
 
     SystemManager* const sys = m_Handle;
     IBehaviorManager* const manager = m_Context;
@@ -379,13 +379,13 @@ int CDodgeIdea::Update(float deltaTime)
             axisThrottle = TransformVectorByMatrix(*IfaceOrientation(sys), Vector{ 0.0f, 0.0f, 1.0f });
 
         sys->m_Thrust.SetAxisThrottle(axisThrottle);
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
 
     case DODGE_STYLE_SLIDE:
     {
         if (pathfind->m_AvoidRecordKind != AVOID_RECORD_NONE)
-            return 0;
+            return IDEA_RESULT_RUNNING;
 
         // Dot summed z, y, x in double; compared against (double)0.9999f, unordered
         // takes the else arm.
@@ -440,17 +440,17 @@ int CDodgeIdea::Update(float deltaTime)
             axisThrottle = TransformVectorByMatrix(*IfaceOrientation(sys), Vector{ 0.0f, 0.0f, 1.0f });
 
         sys->m_Thrust.SetAxisThrottle(axisThrottle);
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
 
     case DODGE_STYLE_CORKSCREW:
     {
         Vector transformed = TransformVectorByMatrix(*IfaceOrientation(sys), m_VectorCc);
         sys->m_Thrust.SetAxisThrottle(transformed);
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
 
     default:
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
 }

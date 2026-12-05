@@ -122,14 +122,14 @@ int CGuideBehavior::OnEvaluateReadiness(float value)
         if (lead != nullptr)
         {
             if (IsWithinInterceptRangeOfIface(&m_SysMgr->m_SelfTarget, lead, m_GuideRange))
-                m_Readiness = (m_Disabled != 0) ? 3 : 1;
+                m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
             else
-                m_Readiness = (m_Disabled != 0) ? 3 : 0;
+                m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
             return m_Readiness;
         }
-        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, 1);
+        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_TARGET_LOST);
     }
-    m_Readiness = (m_Disabled != 0) ? 3 : 2;
+    m_Readiness = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
     return m_Readiness;
 }
 
@@ -245,7 +245,7 @@ int CGuideBehavior::Update()
         if (objB == nullptr)
         {
             m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-            m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, 1);
+            m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_TARGET_LOST);
             m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;
         }
@@ -460,7 +460,7 @@ int CGuideBehavior::Update()
     }
 
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, 0);
+    m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GUIDE, pub::AI::DIRECTIVE_RESULT_COMPLETED);
     m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
     return BEHAVIOR_UPDATE_FINISHED;
 }

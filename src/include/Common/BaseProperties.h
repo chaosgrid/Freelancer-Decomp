@@ -71,6 +71,19 @@ struct MissionVendorOfferDescription
     void Init();
 };
 
+// NewsBroadcastDescription::icon / NewsBroadcastProperties::m_Icon, named as the news.ini "icon"
+// keywords; the client indexes its news icon tables with it.
+enum NewsIcon : unsigned
+{
+    NEWS_ICON_DEFAULT = 0,      // Init's value, also kept for an unknown keyword
+    NEWS_ICON_CRITICAL = 1,
+    NEWS_ICON_WORLD = 2,
+    NEWS_ICON_MISSION = 3,
+    NEWS_ICON_SYSTEM = 4,
+    NEWS_ICON_FACTION = 5,
+    NEWS_ICON_UNIVERSE = 6,
+};
+
 struct NewsBroadcastDescription
 {
     // +0x00. init() copies it to NewsBroadcastProperties+0x04, the key BaseDB::CreateNewsBroadcast
@@ -79,7 +92,7 @@ struct NewsBroadcastDescription
     // The rest from news.ini [NewsItem] keys (content FUN_06eb40c0).
     bool breaking;          // +0x04 "breaking"
     bool autoselect;        // +0x05 "autoselect"
-    unsigned icon;           // +0x08 "icon": critical 1, world 2, mission 3, system 4, faction 5, universe 6
+    unsigned icon;           // +0x08 "icon", NewsIcon
     FmtStr categoryName;     // +0x0C "category"
     FmtStr headline;         // +0x24 "headline"
     FmtStr text;             // +0x3C "text"

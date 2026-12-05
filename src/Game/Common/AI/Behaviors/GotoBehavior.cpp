@@ -20,7 +20,7 @@
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
 // FUN_062fd620. Behavior's ctor FUN_062d2020 runs first. The sub-ideas are FUN_062d4e60 (MoveIdea), FUN_062d6750 (FaceIdea) and
-// FUN_062d9bf0 (SplineMoveIdea); m_ProxWatcher370 is the ProximityWatcher FUN_062c29b0 builds.
+// FUN_062d9bf0 (SplineMoveIdea); m_ProxWatcher is the ProximityWatcher FUN_062c29b0 builds.
 CGotoBehavior::CGotoBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_Move()
@@ -37,7 +37,7 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
     , m_GotoKind(GOTO_KIND_NONE)
     , m_ActiveTargetPos{}    // not written by retail's ctor; value-initialised (OnApplyDirective/Update write it first)
     , m_Destination{}
-    , m_Watcher310()
+    , m_DestinationWatcher()
     , m_Spline()
     , m_ArrivalRange(200.0f)
     , m_MaxSpeed(-1.0f)
@@ -52,10 +52,10 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
     , m_GotoNoCruise(0)
     , m_WaitForFace(1)
     // Deviation: retail's FUN_062c29b0 zeroes only the watcher's first four dwords and leaves
-    // m_CruiseSpeedRatio, m_ZoneFlags and m_SavedFlags18 uninitialised (as DockBehavior's ctor
+    // m_CruiseSpeedRatio, m_ZoneFlags and m_PrevZoneFlags uninitialised (as DockBehavior's ctor
     // does at +0x460/+0x464/+0x468); AllZero zeroes them too because Update reads m_ZoneFlags
     // (062fe1c4) on a path reachable before FUN_062c2af0 writes it.
-    , m_ProxWatcher370(ProximityWatcher::AllZero())
+    , m_ProxWatcher(ProximityWatcher::AllZero())
     , m_GotoOp()
 {
 }
@@ -65,8 +65,8 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
 // +0x40 (Move). ~Behavior (FUN_062d2080) chains after.
 CGotoBehavior::~CGotoBehavior()
 {
-    m_ProxWatcher370.m_Watcher.Set(nullptr);
-    m_Watcher310.Set(nullptr);
+    m_ProxWatcher.m_Watcher.Set(nullptr);
+    m_DestinationWatcher.Set(nullptr);
     m_SplineMove.m_Face.m_Watcher.Set(nullptr);
     m_SplineMove.m_Move.m_Watcher.Set(nullptr);
     m_Face.m_Watcher.Set(nullptr);
@@ -133,11 +133,11 @@ void CGotoBehavior::OnDisengage()
 int CGotoBehavior::OnEvaluateReadiness(float value)
 {
     (void)value;
-    int result = 2;
+    BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
-        result = (m_Disabled != 0) ? 3 : 1;
+        result = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
     else if (m_Disabled != 0)
-        result = 3;
+        result = BEHAVIOR_READINESS_DISABLED;
     m_Readiness = result;
     return result;
 }
@@ -184,18 +184,18 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
 // Slot 21, FUN_062c6d30.
 void CGotoBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
-    IObjRW* const dest = WatchedObject(m_Watcher310);
+    IObjRW* const dest = WatchedObject(m_DestinationWatcher);
     if (dest != nullptr && dest->GetID() == leftID)
-        m_Watcher310.Set(nullptr);
-    IObjRW* const prox = WatchedObject(m_ProxWatcher370.m_Watcher);
+        m_DestinationWatcher.Set(nullptr);
+    IObjRW* const prox = WatchedObject(m_ProxWatcher.m_Watcher);
     if (prox != nullptr && prox->GetID() == leftID)
-        m_ProxWatcher370.m_Watcher.Set(nullptr);
+        m_ProxWatcher.m_Watcher.Set(nullptr);
 }
 
 // Slot 24, LAB_062c6db0.
 IObjRW const* CGotoBehavior::GetTarget()
 {
-    return WatchedObject(m_Watcher310);
+    return WatchedObject(m_DestinationWatcher);
 }
 
 // ============================================================================
@@ -243,7 +243,7 @@ int CGotoBehavior::Update()
 
     // Nothing reads bOwnerCruise; retail issues the call anyway.
     bool ownerCruise = false;
-    int result = 3;
+    int result = BEHAVIOR_UPDATE_ABORTED;
     owner->IsCruiseActive(ownerCruise);
 
     elem->RefreshPos();
@@ -301,7 +301,7 @@ int CGotoBehavior::Update()
                 m_Cruising = 0;
                 OnDisengage();
                 m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-                m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 0);
+                m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_COMPLETED);
                 m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
                 return BEHAVIOR_UPDATE_FINISHED;
             }
@@ -316,13 +316,13 @@ int CGotoBehavior::Update()
     }
     else if (m_GotoKind == GOTO_KIND_OBJECT)
     {
-        if (WatchedObject(m_Watcher310) == nullptr)
+        if (WatchedObject(m_DestinationWatcher) == nullptr)
         {
             // The watched object is gone. Retail disengages and reports twice.
             m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
             OnDisengage();
             m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-            m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 2);
+            m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
 
             if (elem->m_Iface->IsPlayer())
                 ObjAffectOf(m_OwnerContext)->Slot6C(3, 0);
@@ -331,7 +331,7 @@ int CGotoBehavior::Update()
             m_Cruising = 0;
             OnDisengage();
             m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-            m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 2);
+            m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
             m_UpdateResult = result;
             return result;
         }
@@ -340,7 +340,7 @@ int CGotoBehavior::Update()
         // (DAT_063a227c = 25.0f).
         if (elem->m_Iface->IsPlayer())
         {
-            Vector const velocity = WatchedObject(m_Watcher310)->GetVelocity();
+            Vector const velocity = WatchedObject(m_DestinationWatcher)->GetVelocity();
             if (LengthSquaredXyz(velocity) > 25.0)
             {
                 ObjAffectOf(m_OwnerContext)->Slot6C(2, 0);
@@ -348,16 +348,16 @@ int CGotoBehavior::Update()
                 m_Cruising = 0;
                 OnDisengage();
                 m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-                m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 2);
+                m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
                 m_UpdateResult = result;
                 return result;
             }
         }
 
         Vector watchedPos;
-        GetIfacePositionOrZero(&watchedPos, WatchedObject(m_Watcher310));
+        GetIfacePositionOrZero(&watchedPos, WatchedObject(m_DestinationWatcher));
         m_ActiveTargetPos = watchedPos;
-        clearance = static_cast<float>(GetInterceptClearanceOfIface(elem, WatchedObject(m_Watcher310)));
+        clearance = static_cast<float>(GetInterceptClearanceOfIface(elem, WatchedObject(m_DestinationWatcher)));
 
         if (m_SteerAxisSet != 0)
         {
@@ -372,20 +372,20 @@ int CGotoBehavior::Update()
                 m_Cruising = 0;
                 OnDisengage();
                 m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-                m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 0);
+                m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_COMPLETED);
                 m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
                 return BEHAVIOR_UPDATE_FINISHED;
             }
         }
         else
         {
-            m_Move.SetWatchObject(WatchedObject(m_Watcher310));
-            m_Face.SetWatchObject(WatchedObject(m_Watcher310));
+            m_Move.SetWatchObject(WatchedObject(m_DestinationWatcher));
+            m_Face.SetWatchObject(WatchedObject(m_DestinationWatcher));
         }
     }
 
     // The proximity watcher at +0x370.
-    ProximityWatcher* const proxWatcher = &m_ProxWatcher370;
+    ProximityWatcher* const proxWatcher = &m_ProxWatcher;
     proxWatcher->RecomputeZoneFlags(m_SysMgr, m_ActiveTargetPos);
     proxWatcher->NotifyZoneChange(m_SysMgr, m_BehaviorMgr, m_ActiveTargetPos);
 
@@ -395,7 +395,7 @@ int CGotoBehavior::Update()
         m_ActiveTargetPos = m_Spline.m_P2;
         m_SplineMove.SetBankBlendCap(throttle);
 
-        if (WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr)
+        if (WatchedObject(m_ProxWatcher.m_Watcher) != nullptr)
         {
             // Clearance is reused for the speed cap.
             clearance = static_cast<float>(
@@ -405,27 +405,27 @@ int CGotoBehavior::Update()
         }
 
         int const splineResult = m_SplineMove.Update(m_DeltaTime);
-        if (splineResult == 0)
+        if (splineResult == IDEA_RESULT_RUNNING)
         {
-            result = 1;
+            result = BEHAVIOR_UPDATE_RUNNING;
             m_UpdateResult = result;
             return result;
         }
-        if (splineResult != 1)
+        if (splineResult != IDEA_RESULT_DONE)
         {
-            result = 3;
+            result = BEHAVIOR_UPDATE_ABORTED;
         }
         else
         {
             // Done with the spline: keep going while the watcher still has an object outside
             // zone 2 and m_FlyThrough is clear.
-            if (WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr && (m_ProxWatcher370.m_ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
+            if (WatchedObject(m_ProxWatcher.m_Watcher) != nullptr && (m_ProxWatcher.m_ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
             {
-                result = 1;
+                result = BEHAVIOR_UPDATE_RUNNING;
                 m_UpdateResult = result;
                 return result;
             }
-            result = 2;
+            result = BEHAVIOR_UPDATE_FINISHED;
         }
     }
     else if (m_GotoKind == GOTO_KIND_OBJECT || m_GotoKind == GOTO_KIND_POINT)
@@ -481,18 +481,18 @@ int CGotoBehavior::Update()
         }
 
         unsigned char targetCruise = 0;
-        if (WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr)
+        if (WatchedObject(m_ProxWatcher.m_Watcher) != nullptr)
         {
             bool watchedCruise = false;
-            WatchedObject(m_ProxWatcher370.m_Watcher)->IsCruiseActive(watchedCruise);
+            WatchedObject(m_ProxWatcher.m_Watcher)->IsCruiseActive(watchedCruise);
             targetCruise = watchedCruise ? 1 : 0;
         }
 
         // Unless forced, a watched object that is not cruising and is not one of our formation
         // followers (FUN_062c2ab0, FUN_062ec520) cancels cruise.
-        if (m_GotoCruise == 0 && WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr && targetCruise == 0)
+        if (m_GotoCruise == 0 && WatchedObject(m_ProxWatcher.m_Watcher) != nullptr && targetCruise == 0)
         {
-            if (!sys->m_FormationLeaders.IsIDAmongOwnerFormationFollowers(m_ProxWatcher370.m_Watcher.GetWatchedID()))
+            if (!sys->m_FormationLeaders.IsIDAmongOwnerFormationFollowers(m_ProxWatcher.m_Watcher.GetWatchedID()))
                 cruise = 0;
         }
 
@@ -514,7 +514,7 @@ int CGotoBehavior::Update()
 
         // Speed cap from the proximity watcher (selector 4 in cruise, else 1). The query type
         // is cruise only while both we and the watched object cruise.
-        if (WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr)
+        if (WatchedObject(m_ProxWatcher.m_Watcher) != nullptr)
         {
             clearance = static_cast<float>(proxWatcher->ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising != 0 ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle));
             ThrustEquipType const queryType =
@@ -549,39 +549,39 @@ int CGotoBehavior::Update()
             index = (unsigned int)m_Move.Update(m_DeltaTime);
         }
 
-        // Jump table PTR_LAB_062fe658; an index above 3 keeps Result 3.
-        if (index == 0)
+        // Jump table PTR_LAB_062fe658; an index above IDEA_RESULT_NO_TARGET keeps ABORTED.
+        if (index == IDEA_RESULT_RUNNING)
         {
-            result = 1;
+            result = BEHAVIOR_UPDATE_RUNNING;
             m_UpdateResult = result;
             return result;
         }
-        if (index == 1)
+        if (index == IDEA_RESULT_DONE)
         {
             // The face counts as done while m_WaitForFace is clear. The player keeps going when
             // neither cruise nor the face is pending.
-            bool faceDone = (faceResult == 1);
+            bool faceDone = (faceResult == IDEA_RESULT_DONE);
             if (m_WaitForFace == 0)
                 faceDone = true;
             if (owner->IsPlayer() && cruise == 0 && !faceDone)
             {
-                result = 1;
+                result = BEHAVIOR_UPDATE_RUNNING;
                 m_UpdateResult = result;
                 return result;
             }
 
             // Same keep-going test as the spline arm.
-            if (WatchedObject(m_ProxWatcher370.m_Watcher) != nullptr && (m_ProxWatcher370.m_ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
+            if (WatchedObject(m_ProxWatcher.m_Watcher) != nullptr && (m_ProxWatcher.m_ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
             {
-                result = 1;
+                result = BEHAVIOR_UPDATE_RUNNING;
                 m_UpdateResult = result;
                 return result;
             }
-            result = 2;
+            result = BEHAVIOR_UPDATE_FINISHED;
         }
-        else if (index <= 3)
+        else if (index <= IDEA_RESULT_NO_TARGET)
         {
-            result = 3;
+            result = BEHAVIOR_UPDATE_ABORTED;
         }
     }
 
@@ -590,10 +590,10 @@ int CGotoBehavior::Update()
     m_Cruising = 0;
     OnDisengage();
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    if (result == 2)
-        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 0);
+    if (result == BEHAVIOR_UPDATE_FINISHED)
+        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_COMPLETED);
     else
-        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, 2);
+        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
     m_UpdateResult = result;
     return result;
 }
@@ -615,9 +615,9 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         // FUN_062e74a0: watch the object Op.TargetId names.
         IObjRW* const dest = static_cast<IObjRW*>(
             objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_GotoOp.m_TargetID)));
-        m_Watcher310.Set(dest != nullptr ? static_cast<CWatchable const*>(dest) : nullptr);
+        m_DestinationWatcher.Set(dest != nullptr ? static_cast<CWatchable const*>(dest) : nullptr);
         m_Move.SetRange3c(m_ArrivalRange);
-        IObjRW* const watched = WatchedObject(m_Watcher310);
+        IObjRW* const watched = WatchedObject(m_DestinationWatcher);
         m_Move.SetWatchObject(watched);
         m_Face.SetWatchObject(watched);
         break;
@@ -682,7 +682,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         proxFar = op.m_TetherFarRange;
         proxRatio = *reinterpret_cast<float const*>(&op.m_TetherCruiseRatio);
     }
-    m_ProxWatcher370.Init(m_SysMgr, proxTarget,
+    m_ProxWatcher.Init(m_SysMgr, proxTarget,
                     proxNear, proxFar, proxRatio);                  // FUN_062c29f0
 
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);

@@ -228,7 +228,7 @@ void CBuzzBehavior::Disengage()
 int CBuzzBehavior::EvaluateReadiness()
 {
     // Retail's JNZ is taken on less-or-unordered, so the reset runs only on a true >=.
-    int mode = 2;
+    BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
     if (m_HeadAwayElapsed >= m_MaxTimeToHeadAway)
     {
         m_HeadAwayElapsed = 0.0f;
@@ -241,14 +241,14 @@ int CBuzzBehavior::EvaluateReadiness()
         {
             IObjRW* const target = m_SysMgr->m_Targeting.GetTarget();
             if (target != nullptr && (GetObjectTypeOrZero(target) & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
-                mode = 1;
+                mode = BEHAVIOR_READINESS_WEIGHTED;
         }
     }
 
     if (m_Disabled != 0)
     {
-        m_Readiness = 3;
-        return 3;
+        m_Readiness = BEHAVIOR_READINESS_DISABLED;
+        return BEHAVIOR_READINESS_DISABLED;
     }
     m_Readiness = mode;
     return mode;
@@ -350,7 +350,7 @@ int CBuzzBehavior::Update()
     // +0x1678, m_FormationParams at +0x17cc.
     pub::AI::Personality const& pers = m_SysMgr->m_PersonalityData;
 
-    int result = 1;  // EDI throughout retail; becomes m_UpdateResult.
+    int result = BEHAVIOR_UPDATE_RUNNING;  // EDI throughout retail; becomes m_UpdateResult.
 
     Vector& candidatePos = record.m_CachedPos;
 
@@ -377,7 +377,7 @@ int CBuzzBehavior::Update()
 
                 // The return value is used here (CMP EAX,1).
                 int const faceTick = m_Face.Update(m_DeltaTime);
-                if (faceTick == 1)
+                if (faceTick == IDEA_RESULT_DONE)
                 {
                     // Strictly greater.
                     if (m_AlignedElapsed > m_AfterburnerDelay)
@@ -405,12 +405,12 @@ int CBuzzBehavior::Update()
             m_FastPathElapsed = (float)(sum308);
             if (sum308 > (double)(m_FastPathMaxDuration))
             {
-                result = 0;
+                result = BEHAVIOR_UPDATE_BUSY;
             }
             else
             {
                 m_FastPathElapsed = 0.0f;
-                result = 1;
+                result = BEHAVIOR_UPDATE_RUNNING;
             }
             fastPathTaken = true;
         }
@@ -510,12 +510,12 @@ int CBuzzBehavior::Update()
                 // Timer, LAB_062c6705: reached only by falling out of the switch; the
                 // m_BuzzState != 0 and head-toward-commit paths jump past it. Retail re-seeds
                 // Result (EDI was scratch in the cases) and compares the unrounded sum.
-                result = 1;
+                result = BEHAVIOR_UPDATE_RUNNING;
                 double const sum340 = (double)(m_DeltaTime) + (double)(m_HeadAwayElapsed);
                 m_HeadAwayElapsed = (float)(sum340);
                 if (!(sum340 < (double)(m_MaxTimeToHeadAway)))
                 {
-                    result = 2;
+                    result = BEHAVIOR_UPDATE_FINISHED;
                 }
             }
             else
@@ -669,7 +669,7 @@ int CBuzzBehavior::Update()
 
                 // LAB_062c6b4e: merge point for the second switch and the lost-lock path,
                 // not the pass-by transition.
-                result = 0;
+                result = BEHAVIOR_UPDATE_BUSY;
             }
         }
 
@@ -731,7 +731,7 @@ int CBuzzBehavior::Update()
                     }
                     break;
                 }
-                result = 0;
+                result = BEHAVIOR_UPDATE_BUSY;
             }
             else
             {
@@ -739,7 +739,7 @@ int CBuzzBehavior::Update()
                 m_PassByElapsed = 0.0f;
                 m_HeadAwayElapsed = 0.0f;
                 m_BuzzState = BUZZ_STATE_HEAD_AWAY;
-                result = 2;
+                result = BEHAVIOR_UPDATE_FINISHED;
             }
         }
     }
@@ -750,7 +750,7 @@ int CBuzzBehavior::Update()
     // ------------------------------------------------------------------
     if (CheckNavHelperTimeout(m_SysMgr))
     {
-        result = 2;
+        result = BEHAVIOR_UPDATE_FINISHED;
     }
 
     m_UpdateResult = result;

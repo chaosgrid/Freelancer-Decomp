@@ -181,6 +181,17 @@ enum BehaviorUpdateResult
     BEHAVIOR_UPDATE_ABORTED = 3,   // cannot run: no owner, target gone, timeout
 };
 
+// Behavior::m_Readiness (+0x0c), the answer of OnEvaluateReadiness (slot 5) that
+// IBehaviorManager::UpdateBehaviorTick turns into the behavior's weight when it re-evaluates.
+enum BehaviorReadiness
+{
+    BEHAVIOR_READINESS_SELECT = 0,     // weight 1.0: chosen over every weighted candidate
+    BEHAVIOR_READINESS_WEIGHTED = 1,   // keeps its state-graph transition weight; the OnEngage value
+    BEHAVIOR_READINESS_NOT_READY = 2,  // weight 0; the ctor value
+    BEHAVIOR_READINESS_DISABLED = 3,   // weight 0; every slot 5 answers it while m_Disabled is set
+    BEHAVIOR_READINESS_DONE = 4,       // weight 0; from the current behavior it ends the behavior
+};
+
 // The Mask argument of Behavior::SetAvoidanceAllowed / PathfindManager::SetAvoidanceAllowed
 // (FUN_062d21d0 / FUN_062dd3d0): which of the pathfinder's two latches the Value is stored in.
 // Every caller passes both.
@@ -372,9 +383,8 @@ public:
     // Nothing in Common.dll reads it back.
     int m_TypeID;                     // +0x04
     unsigned m_OwnerID;               // +0x08, the binder's Owner->get_id()
-    // +0x0c: OnEvaluateReadiness's result, stored and returned by every slot-5 override;
-    // the ctor leaves 2, OnEngage 1.
-    int m_Readiness;                  // +0x0c
+    // +0x0c: OnEvaluateReadiness's result, stored and returned by every slot-5 override.
+    BehaviorReadiness m_Readiness;    // +0x0c
     int m_UpdateResult;               // +0x10, OnUpdate's result; slot 9 (GetStatus) returns it
     IObjRW* m_OwnerContext;           // +0x14, the owner (binder's first argument)
     IObjDB* m_ObjectDB;               // +0x18, slot 2 (SetObjectDB)
@@ -386,8 +396,8 @@ public:
     // +0x28: bit 0x1 is cleared by OnEngage and set by Behavior::ReleaseDirectiveTarget; bit 0x2
     // is set by the slot-10 overrides that accept a directive and cleared by CancelNotify.
     unsigned char m_StateFlags;       // +0x28 BehaviorStateFlags bits: 0x1 disengage requested, 0x2 directive accepted
-    unsigned char m_Disabled;        // +0x29, only ever zeroed (ctor, OnDisengage) in retail; every slot 5 answers 3
-                                    // (ineligible) while set
+    unsigned char m_Disabled;        // +0x29, only ever zeroed (ctor, OnDisengage) in retail; every slot 5 answers
+                                    // BEHAVIOR_READINESS_DISABLED while set
 
     void ReleaseDirectiveTarget();
 };

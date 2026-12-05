@@ -90,7 +90,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
 
     // The current-directive storage (two zero dwords and a -1), the attack-override timer pair.
     int const minusOne = -1;
-    m_DirectiveStorage.m_Kind = 0;
+    m_DirectiveStorage.m_Kind = DIRECTIVE_INFO_CANCEL;
     m_DirectiveStorage.m_Priority = pub::AI::DIR_PRI_NONE;
     m_DirectiveStorage.m_BehaviorID = (unsigned int)minusOne;
     m_AttackOverrideTimer = 0.0f;
@@ -111,7 +111,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
 
     m_AllowUserSteering = 1;
     m_DockingPortFlag = 0;
-    m_DockingPortStatus = 0;
+    m_DockingPortStatus = DOCKING_PORT_STATUS_NONE;
     m_TickSuppressedFlag = 0;
     m_StateGraph = nullptr;
 
@@ -125,12 +125,12 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_Pathfind = nullptr;
     m_BehaviorDirty = 0;
     m_ScanState = 1;
-    m_CombatAIFlags = (unsigned char)(m_CombatAIFlags | 1);
+    m_CombatAIFlags = (unsigned char)(m_CombatAIFlags | COMBAT_AI_FLAG_TARGETING);
     for (int index = 0; index < 5; ++index)
         m_DirectiveCallbacks[index] = nullptr;
     m_ContentCbPtr = nullptr;
-    m_PendingDirectiveResult = 0;
-    m_PendingCompletedBehavior = -1;
+    m_PendingDirectiveResult = pub::AI::DIRECTIVE_RESULT_COMPLETED;
+    m_PendingCompletedBehavior = BEHAVIOR_NONE;
 
     // operator_new(0x580) + FUN_062db3b0(this). PathfindManager's ctor queries the watched
     // object without a null test.
@@ -148,7 +148,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
         (void)m_BehaviorDispatchTable[index]->SetContext(owner, this, m_Sys);
     }
 
-    m_CurrentBehaviorIndex = 0;
+    m_CurrentBehaviorIndex = BEHAVIOR_NULL;
 
     // Three phase offsets, each `(float)rand() * (1/32768) (DAT_063997d0) * Period`, rand()
     // called in this order. Periods: 3.0f (DAT_063a0340), 0.2f (DAT_063a0344), 1.0f.
@@ -163,9 +163,9 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
 
     // IObjInspect::is_player (+0xBC) on the owner.
     if (owner != nullptr && owner->IsPlayer())
-        m_DefaultBehaviorIndex = 0x13;
+        m_DefaultBehaviorIndex = BEHAVIOR_FREE_FLIGHT;
     else
-        m_DefaultBehaviorIndex = 6;
+        m_DefaultBehaviorIndex = BEHAVIOR_IDLE;
 
     m_LevelCameraFlag = 1;
     m_LastCommandedDirection.x = 0.0f;
@@ -180,7 +180,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_CameraUp.z = 0.0f;
     m_UserTurningInputState = 0;
     memset(m_Opaque14c, 0, sizeof(m_Opaque14c));
-    m_CameraLevelStatus = 0;
+    m_CameraLevelStatus = CAMERA_MODE_NORMAL;
     m_ManeuverMask = 0;
     m_LockManeuversByte = 0;
     m_InSightsTargetID = 0;
@@ -190,8 +190,8 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
 
 IBehaviorManager::~IBehaviorManager()
 {
-    if (m_CurrentBehaviorIndex != -1)
-        m_CurrentBehaviorIndex = -1;
+    if (m_CurrentBehaviorIndex != BEHAVIOR_NONE)
+        m_CurrentBehaviorIndex = BEHAVIOR_NONE;
 
     // PathfindManager's destructor is inlined (its two BaseWatchers, +0x218 then +0x1C8).
     delete m_Pathfind;
@@ -243,7 +243,7 @@ bool IBehaviorManager::AllowHeadTracking()
 {
     // 0x062d43e0: tail-jumps to the current behavior's slot 0x4c with no null test on the
     // entry; the ctor fills all 21 slots.
-    if (m_CurrentBehaviorIndex == -1)
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return false;
     return m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->AllowHeadTracking();
 }
@@ -252,7 +252,7 @@ bool IBehaviorManager::CancelBehavior(CancelRequestType request)
 {
     // 0x062d43c0: tail-jumps into the current behavior's slot 0x50 with the same
     // CancelRequestType; no null test on the entry.
-    if (m_CurrentBehaviorIndex == -1)
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return true;
     CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
     return current->CancelBehavior(request);
@@ -298,7 +298,7 @@ EvaluateResult IBehaviorManager::ExternalPlayerEvaluate(int playerIndex)
 bool IBehaviorManager::GetCameraLevelStatus()
 {
     // 0x062d4310.
-    if (m_CameraLevelStatus == 1)
+    if (m_CameraLevelStatus == CAMERA_MODE_LEVEL)
         return m_LevelCameraFlag != 0;
     return false;
 }
@@ -320,7 +320,7 @@ IObjRW const* IBehaviorManager::GetDebuggerTarget() const
 {
     // 0x062d49d0. Behavior slot 24 (get_target), no null test on the entry; the fallback is
     // FUN_062ed5a0 (TargetManager::GetTarget on Sys+0x142c).
-    if (m_CurrentBehaviorIndex == -1)
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return nullptr;
     IObjRW const* const target = m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->GetTarget();
     if (target != nullptr)
@@ -331,16 +331,16 @@ IObjRW const* IBehaviorManager::GetDebuggerTarget() const
 bool IBehaviorManager::GetDockingPort(IObjRW const*& outPort, int& outIndex)
 {
     // 0x062d4b30, RET 8. Every failure path leaves OutPort / OutIndex untouched.
-    if (m_CurrentBehaviorIndex != BEHAVIOR_DOCK || m_DockingPortFlag == 0 || m_DockingPortStatus != 1)
+    if (m_CurrentBehaviorIndex != BEHAVIOR_DOCK || m_DockingPortFlag == 0 || m_DockingPortStatus != DOCKING_PORT_STATUS_DOCK)
         return false;
 
-    // [this+0x190] is m_BehaviorDispatchTable[7], the DockBehavior; retail does null-test it.
-    CDockBehavior const* const dock = static_cast<CDockBehavior const*>(m_BehaviorDispatchTable[7]);
+    // Retail does null-test the DockBehavior entry.
+    CDockBehavior const* const dock = static_cast<CDockBehavior const*>(m_BehaviorDispatchTable[BEHAVIOR_DOCK]);
     if (dock == nullptr)
         return false;
 
-    // m_Watcher324 (+0x324) minus 8 (the Watchable base inside IObjRW); m_DockPortIndex is +0x43c.
-    CWatchable const* const watched = dock->m_Watcher324.Target();
+    // m_TargetWatcher (+0x324) minus 8 (the Watchable base inside IObjRW); m_DockPortIndex is +0x43c.
+    CWatchable const* const watched = dock->m_TargetWatcher.Target();
     outPort = watched != nullptr ? static_cast<IObjRW const*>(watched) : nullptr;
     outIndex = dock->m_DockPortIndex;
     return true;
@@ -428,7 +428,7 @@ void IBehaviorManager::ResetCurrentBehaviorDirection()
 void IBehaviorManager::SetCameraMode(IBehaviorManager::IBehaviorCameraMode mode)
 {
     // 0x062da4d0: this+0x154.
-    m_CameraLevelStatus = (int)mode;
+    m_CameraLevelStatus = mode;
 }
 
 void IBehaviorManager::SetContentCallback(pub::AI::CContentCallback* callback)
@@ -448,12 +448,12 @@ bool IBehaviorManager::SetCurrentDirective(IDirectiveInfo const& dir,
     // The directive is stored first; every branch reads it back.
     m_DirectiveStorage = dir;
 
-    if (dir.m_Kind == 0)
+    if (dir.m_Kind == DIRECTIVE_INFO_CANCEL)
     {
         // No directive: cancel the current behavior (no null test on the table entry), fall
         // back to m_DefaultBehaviorIndex, then drop the follow leader.
         m_DirectiveStorage.m_BehaviorID = 0;
-        if (m_CurrentBehaviorIndex != -1)
+        if (m_CurrentBehaviorIndex != BEHAVIOR_NONE)
             m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->CancelNotify();
         SetCurrentBehavior((int)m_DefaultBehaviorIndex, false, nullptr);
         m_Sys->m_FormationLeaders.SetFollowLeader(nullptr);
@@ -461,7 +461,7 @@ bool IBehaviorManager::SetCurrentDirective(IDirectiveInfo const& dir,
     }
 
     // Switch straight to the behavior index the directive carries; the result is discarded.
-    if (m_DirectiveStorage.m_Priority == pub::AI::DIR_PRI_LOW && dir.m_Kind == 1)
+    if (m_DirectiveStorage.m_Priority == pub::AI::DIR_PRI_LOW && dir.m_Kind == DIRECTIVE_INFO_BEHAVIOR)
     {
         SetCurrentBehavior((int)dir.m_BehaviorID, false, op);
         return true;
@@ -471,9 +471,9 @@ bool IBehaviorManager::SetCurrentDirective(IDirectiveInfo const& dir,
     for (int index = 0; index < 21; ++index)
         m_BehaviorDispatchTable[index]->CancelNotify();
 
-    // A type-1 directive forces the stored behavior and returns SetCurrentBehavior's own
+    // A behavior directive forces the stored behavior and returns SetCurrentBehavior's own
     // result.
-    if (m_DirectiveStorage.m_Kind == 1)
+    if (m_DirectiveStorage.m_Kind == DIRECTIVE_INFO_BEHAVIOR)
         return SetCurrentBehavior((int)m_DirectiveStorage.m_BehaviorID, true, op);
 
     SetCurrentBehavior((int)m_DefaultBehaviorIndex, false, nullptr);
@@ -510,7 +510,7 @@ pub::AI::OpRtype IBehaviorManager::SetDirectivePriority(
     pub::AI::DirectivePriority priority)
 {
     // 0x062d3e80.
-    if (m_DirectiveStorage.m_Kind != 0)
+    if (m_DirectiveStorage.m_Kind != DIRECTIVE_INFO_CANCEL)
     {
         m_DirectiveStorage.m_Priority = priority;
         return pub::AI::OP_R_TYPE_ACCEPTED;
@@ -549,7 +549,7 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
     IObjInspect const* const self = OwnerObject();
     if (self->IsPlayer())
     {
-        m_CombatAIFlags &= 0xFE;
+        m_CombatAIFlags &= (unsigned char)~COMBAT_AI_FLAG_TARGETING;
         effectiveGraphID = 0;
     }
 
@@ -558,7 +558,7 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
     unsigned int type = (unsigned int)force;   // the reused param_2 dword
     OwnerObject()->GetType(type);
     if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
-        m_CombatAIFlags &= 0xFE;
+        m_CombatAIFlags &= (unsigned char)~COMBAT_AI_FLAG_TARGETING;
 
     IStateGraph const* newGraph = pub::StateGraph::GetStateGraphInternal(effectiveGraphID);
     if (newGraph == m_StateGraph)
@@ -573,7 +573,7 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
     }
 
     IDirectiveInfo dir;
-    dir.m_Kind = 0;
+    dir.m_Kind = DIRECTIVE_INFO_CANCEL;
     dir.m_Priority = pub::AI::DIR_PRI_NONE;
     dir.m_BehaviorID = (unsigned)(-1);
     SetCurrentDirective(dir, nullptr);
@@ -614,7 +614,7 @@ void IBehaviorManager::SubmitCameraUp(Vector const& up)
 void IBehaviorManager::UpdateCurrentBehaviorAfterburner(bool on)
 {
     // 0x062d3c60: tail-jump to the current behavior's slot 0x40.
-    if (m_CurrentBehaviorIndex == -1)
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return;
     CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
     if (current == nullptr)
@@ -643,7 +643,7 @@ void IBehaviorManager::UpdateCurrentBehaviorAutoLevel(bool on)
 void IBehaviorManager::UpdateCurrentBehaviorBrakeReverse(bool on)
 {
     // 0x062d3cc0: the current behavior's slot 0x48.
-    if (m_CurrentBehaviorIndex == -1)
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return;
     CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
     if (current == nullptr)
@@ -655,7 +655,7 @@ void IBehaviorManager::UpdateCurrentBehaviorBrakeReverse(bool on)
 void IBehaviorManager::UpdateCurrentBehaviorCruise(bool on)
 {
     // 0x062d3be0.
-    if (m_CurrentBehaviorIndex == -1)
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return;
     CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
     if (current == nullptr)
@@ -694,12 +694,12 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
     float const levelThreshold = BitCast<float>(0x3f34fdf4u);
     float const blend = BitCast<float>(0x3dcccccdu);
 
-    if (m_CurrentBehaviorIndex != -1 && m_BehaviorDispatchTable[m_CurrentBehaviorIndex] != nullptr)
+    if (m_CurrentBehaviorIndex != BEHAVIOR_NONE && m_BehaviorDispatchTable[m_CurrentBehaviorIndex] != nullptr)
     {
         CBehavior* const behaviorObj = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
         m_BehaviorDirty = 1;   // stored before the m_CameraLevelStatus branch
 
-        if (m_CameraLevelStatus != 1 || m_LevelCameraFlag == 0)
+        if (m_CameraLevelStatus != CAMERA_MODE_LEVEL || m_LevelCameraFlag == 0)
         {
             m_ShipUpDirFlag = 0;
             behaviorObj->SetDirection(clamped);   // slot +0x30
@@ -790,7 +790,7 @@ void IBehaviorManager::UpdateCurrentBehaviorEngageEngine(bool on)
 {
     // 0x062d3bb0: the current behavior's slot 0x3c. Unlike every sibling
     // update_current_behavior_* function, retail does not set m_BehaviorDirty here.
-    if (m_CurrentBehaviorIndex == -1)
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return;
     CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
     if (current == nullptr)
@@ -801,7 +801,7 @@ void IBehaviorManager::UpdateCurrentBehaviorEngageEngine(bool on)
 void IBehaviorManager::UpdateCurrentBehaviorSlideStrafeBurst(StrafeDir dir)
 {
     // 0x062d3c90: the current behavior's slot 0x44.
-    if (m_CurrentBehaviorIndex == -1)
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return;
     CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
     if (current == nullptr)
@@ -813,7 +813,7 @@ void IBehaviorManager::UpdateCurrentBehaviorSlideStrafeBurst(StrafeDir dir)
 void IBehaviorManager::UpdateCurrentBehaviorThrottle(float throttle)
 {
     // 0x062d3b80: the current behavior's slot 0x34.
-    if (m_CurrentBehaviorIndex == -1)
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return;
     CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
     if (current == nullptr)
@@ -922,11 +922,11 @@ void IBehaviorManager::UpdateNotificationQueue(float dt)
 
         // Expired: pass the watched object and Extra as Extra with Duration 0, which in both
         // callees is the immediate path, never another queue insert.
-        if (cur->mode == 0)
+        if (cur->mode == NOTIFICATION_MODE_QUEUE)
         {
             QueueNotification(WatchedObject(cur->watcherA), cur->extra, 0.0f);
         }
-        else if (cur->mode == 1)
+        else if (cur->mode == NOTIFICATION_MODE_INSERT)
         {
             InsertNotification(WatchedObject(cur->watcherB), cur->extra, 0.0f);
         }
@@ -943,7 +943,7 @@ void IBehaviorManager::UpdateNotificationQueue(float dt)
     }
 }
 
-void IBehaviorManager::QueueNotification(IObjRW* target, unsigned extra, float duration)
+void IBehaviorManager::QueueNotification(IObjRW* target, FormationNotification extra, float duration)
 {
     // FUN_062d4520: notify Target's formation followers, now or after Duration seconds.
     // Duration <= 0 or unordered is the immediate fan-out; only Duration > 0 inserts a node,
@@ -954,7 +954,7 @@ void IBehaviorManager::QueueNotification(IObjRW* target, unsigned extra, float d
         // Retail builds the payload in on-stack watchers, inlines operator_new(0x24) and copies
         // it with FUN_062d4d60.
         NotificationNode* node = InsertNotificationNodeBefore(m_NotificationQueueHead);
-        node->mode = 0;
+        node->mode = NOTIFICATION_MODE_QUEUE;
         node->watcherA.Set(target);
         node->watcherB.Set(nullptr);
         node->extra = extra;
@@ -975,7 +975,7 @@ void IBehaviorManager::QueueNotification(IObjRW* target, unsigned extra, float d
     }
 }
 
-void IBehaviorManager::InsertNotification(IObjRW* target, unsigned extra, float duration)
+void IBehaviorManager::InsertNotification(IObjRW* target, FormationNotification extra, float duration)
 {
     // FUN_062d4750. Same dual-mode gate as QueueNotification. The immediate path resolves
     // Target's owner (cobject, +0x150) to a CEqObj, fetches its IBehaviorManager and switches
@@ -983,7 +983,7 @@ void IBehaviorManager::InsertNotification(IObjRW* target, unsigned extra, float 
     if (duration > 0.0f)
     {
         NotificationNode* node = InsertNotificationNodeBefore(m_NotificationQueueHead);
-        node->mode = 1;
+        node->mode = NOTIFICATION_MODE_INSERT;
         // watcherA is this manager's own m_WatchablePtr (+0xf0) when it is set (retail also tests
         // m_WatchablePtr - 8, which cannot be null then).
         CWatchable const* selfWatched = m_WatchablePtr;
@@ -1010,26 +1010,25 @@ void IBehaviorManager::InsertNotification(IObjRW* target, unsigned extra, float 
 
     switch (extra)
     {
-    case 0:
-        // Only when the target manager's current behavior is 10: [Mgr+0x19c] is
-        // m_BehaviorDispatchTable[10] (index constant-folded) and slot +0x1c is OnUpdate. Falls
-        // through into case 1 as retail does.
-        if (mgr->m_CurrentBehaviorIndex == BEHAVIOR_FORMATION && mgr->m_BehaviorDispatchTable[0xa] != nullptr)
+    case FORMATION_NOTIFY_UPDATE_FORMATION:
+        // Only when the target manager's current behavior is Formation (index constant-folded).
+        // Falls through into FORMATION_NOTIFY_CLEAR_ATTACK as retail does.
+        if (mgr->m_CurrentBehaviorIndex == BEHAVIOR_FORMATION && mgr->m_BehaviorDispatchTable[BEHAVIOR_FORMATION] != nullptr)
         {
-            mgr->m_BehaviorDispatchTable[0xa]->OnUpdate();
+            mgr->m_BehaviorDispatchTable[BEHAVIOR_FORMATION]->OnUpdate();
         }
         [[fallthrough]];
-    case 1:
+    case FORMATION_NOTIFY_CLEAR_ATTACK:
         // FUN_062ecc50 on Sys+0x1364: the record's +0xc3 byte.
         mgr->m_Sys->m_FormationLeaders.SetFlagC3(0);
         break;
-    case 2:
+    case FORMATION_NOTIFY_SET_ATTACK:
         mgr->m_Sys->m_FormationLeaders.SetFlagC3(1);
         break;
-    case 3:
+    case FORMATION_NOTIFY_RELAY_CLEAR:
         {
             // Re-enter QueueNotification on Mgr with its own object.
-            mgr->QueueNotification(mgr->OwnerObject(), 1, 0.0f);
+            mgr->QueueNotification(mgr->OwnerObject(), FORMATION_NOTIFY_CLEAR_ATTACK, 0.0f);
         }
         break;
     default:
@@ -1068,8 +1067,8 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // live watched object.
     bool const externalIfaceFlag = m_Sys->m_SelfTarget.m_Iface->IsPlayer();
 
-    // m_CombatAIFlags bit 0 gates both the attack-override timer and the target branch after it.
-    if ((m_CombatAIFlags & 1) != 0)
+    // COMBAT_AI_FLAG_TARGETING gates both the attack-override timer and the target branch after it.
+    if ((m_CombatAIFlags & COMBAT_AI_FLAG_TARGETING) != 0)
     {
         // The sum is stored rounded but compared unrounded; fmod runs on the rounded value.
         // Only a strictly greater sum wraps and fires FUN_062ed780 (Sys+0x142C).
@@ -1149,7 +1148,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     if (m_ContentCbPtr != nullptr)
     {
         bool newContentFlag = (m_Sys->m_Targeting.m_AttackState == CTargetManager::ATTACK_STATE_COMBAT_OVER) && (m_CurrentBehaviorIndex == BEHAVIOR_GOTO)
-                             && (m_DirectiveStorage.m_Kind == 0 || m_DirectiveStorage.m_Priority == pub::AI::DIR_PRI_LOW);
+                             && (m_DirectiveStorage.m_Kind == DIRECTIVE_INFO_CANCEL || m_DirectiveStorage.m_Priority == pub::AI::DIR_PRI_LOW);
         if (newContentFlag != (m_ScanState != 0))
         {
             m_ScanState = newContentFlag ? 1 : 0;
@@ -1184,9 +1183,9 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     }
 
     // Retail keeps this in the dead Dt parameter slot.
-    bool const directiveArmed = (m_DirectiveStorage.m_Kind != 0) && (m_DirectiveStorage.m_Priority == pub::AI::DIR_PRI_NONE);
+    bool const directiveArmed = (m_DirectiveStorage.m_Kind != DIRECTIVE_INFO_CANCEL) && (m_DirectiveStorage.m_Priority == pub::AI::DIR_PRI_NONE);
 
-    // Behavior 6 always resets m_BehaviorTimerA and counts as a wrap.
+    // Idle always resets m_BehaviorTimerA and counts as a wrap.
     bool currentIsIndex6 = false;
     if (m_CurrentBehaviorIndex == BEHAVIOR_IDLE)
     {
@@ -1197,7 +1196,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     }
 
     // Both guards exit through KeepCacheScope.
-    if (m_CurrentBehaviorIndex == -1)
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
     {
         return;
     }
@@ -1207,7 +1206,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         return;
     }
 
-    // On a timer wrap, poll the active behavior. A result of 4 means "this behavior is done":
+    // On a timer wrap, poll the active behavior. BEHAVIOR_READINESS_DONE ends the behavior:
     // back to m_DefaultBehaviorIndex plus a m_DirectiveCallbacks[] fan-out.
     if (timerAWrapped)
     {
@@ -1217,19 +1216,19 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         if (!currentIsIndex6 && directiveArmed)
             reevaluate = false;
 
-        if (polled == 4)
+        if (polled == BEHAVIOR_READINESS_DONE)
         {
             // Re-read (and re-tested against -1) because OnEvaluateReadiness may have changed it.
             int const finishedIndex = m_CurrentBehaviorIndex;
-            m_PendingDirectiveResult = 2;
+            m_PendingDirectiveResult = pub::AI::DIRECTIVE_RESULT_FAILED;
             m_PendingCompletedBehavior = finishedIndex;
-            if (finishedIndex != -1)
+            if (finishedIndex != BEHAVIOR_NONE)
             {
-                m_DirectiveStorage.m_Kind = 0;
+                m_DirectiveStorage.m_Kind = DIRECTIVE_INFO_CANCEL;
                 SetCurrentBehavior((int)m_DefaultBehaviorIndex, true, nullptr);
                 NotifyDirectiveCallbacks();
             }
-            m_PendingCompletedBehavior = -1;
+            m_PendingCompletedBehavior = BEHAVIOR_NONE;
             return;
         }
     }
@@ -1264,11 +1263,11 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         // Defaults, overwritten below.
         m_AllowUserSteering = 1;
         m_DockingPortFlag = 0;
-        m_DockingPortStatus = 0;
+        m_DockingPortStatus = DOCKING_PORT_STATUS_NONE;
         reevaluate = false;
 
-        // Behavior 19 has no docking-probe handling.
-        if (m_CurrentBehaviorIndex != -1 && m_CurrentBehaviorIndex != BEHAVIOR_FREE_FLIGHT)
+        // Free flight has no docking-probe handling.
+        if (m_CurrentBehaviorIndex != BEHAVIOR_NONE && m_CurrentBehaviorIndex != BEHAVIOR_FREE_FLIGHT)
         {
             // The entry is called (+0x2c) with no null test.
             CBehavior* const active = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
@@ -1295,17 +1294,17 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
                         if (SinglePlayer())
                         {
                             // Single player reaches through the partner ship's own behavior
-                            // manager and asks its dock behavior ([+0x190], table[7]).
+                            // manager and asks its dock behavior.
                             CObject const* const partnerObj = partner->Cobject();
                             if (partnerObj != nullptr
                                 && IsObjectClass(partnerObj, CObject::CLASS_SHIP))
                             {
                                 IBehaviorManager* const partnerMgr =
                                     static_cast<CEqObj*>(const_cast<CObject*>(partnerObj))->GetBehaviorInterface();
-                                // The manager is null-tested, its table[7] is not.
+                                // The manager is null-tested, its Dock entry is not.
                                 if (partnerMgr != nullptr && partnerMgr->m_CurrentBehaviorIndex == BEHAVIOR_DOCK)
                                 {
-                                    target = partnerMgr->m_BehaviorDispatchTable[7]->GetDockTarget();
+                                    target = partnerMgr->m_BehaviorDispatchTable[BEHAVIOR_DOCK]->GetDockTarget();
                                 }
                             }
                         }
@@ -1339,8 +1338,9 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
 
                     if (inRange)
                     {
-                        // Bit 7 of the target's type word picks status 2 over 1.
-                        m_DockingPortStatus = ((targetType & OBJ_TRADELANE_RING) != 0) ? 2 : 1;
+                        m_DockingPortStatus = ((targetType & OBJ_TRADELANE_RING) != 0)
+                                                  ? DOCKING_PORT_STATUS_TRADELANE
+                                                  : DOCKING_PORT_STATUS_DOCK;
                     }
                 }
             }
@@ -1370,20 +1370,20 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
 
             // An armed directive naming this behavior gets a token weight of 0.001f: enough to
             // stay in the running, not enough to beat a real transition.
-            if (m_DirectiveStorage.m_Kind == 1 && (int)m_DirectiveStorage.m_BehaviorID == index)
+            if (m_DirectiveStorage.m_Kind == DIRECTIVE_INFO_BEHAVIOR && (int)m_DirectiveStorage.m_BehaviorID == index)
                 weight = 0.001f;
 
             // A zero-weight transition is not allowed; the candidate is not polled.
             if (weight == 0.0)
                 continue;
 
-            // Retail polls without a null check. Verdict 0 means "definitely me" (1.0f), 2..4
-            // "definitely not me" (0.0f, rejected below); anything else keeps the weight.
+            // Retail polls without a null check. NOT_READY..DONE are rejected below; anything
+            // else keeps the weight.
             int const verdict = candidate->OnEvaluateReadiness(m_BehaviorTimerC);
             float value;
-            if (verdict == 0)
+            if (verdict == BEHAVIOR_READINESS_SELECT)
                 value = 1.0f;
-            else if (verdict >= 2 && verdict <= 4)
+            else if (verdict >= BEHAVIOR_READINESS_NOT_READY && verdict <= BEHAVIOR_READINESS_DONE)
                 value = 0.0f;
             else
                 value = weight;
@@ -1403,18 +1403,18 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         {
             // Nothing is eligible: retire any armed directive and fall back to
             // m_DefaultBehaviorIndex unless it is already current.
-            if (m_DirectiveStorage.m_Kind == 1)
+            if (m_DirectiveStorage.m_Kind == DIRECTIVE_INFO_BEHAVIOR)
             {
-                m_PendingDirectiveResult = 2;
+                m_PendingDirectiveResult = pub::AI::DIRECTIVE_RESULT_FAILED;
                 m_PendingCompletedBehavior = (int)m_DirectiveStorage.m_BehaviorID;
-                m_DirectiveStorage.m_Kind = 0;
+                m_DirectiveStorage.m_Kind = DIRECTIVE_INFO_CANCEL;
             }
             if (m_CurrentBehaviorIndex != (int)m_DefaultBehaviorIndex)
                 SetCurrentBehavior((int)m_DefaultBehaviorIndex, false, nullptr);
         }
         else
         {
-            int chosen = -1;
+            int chosen = BEHAVIOR_NONE;
             if (foundUnityWeight)
             {
                 // The draw is skipped and the last entry scoring exactly 1.0 wins.
@@ -1460,7 +1460,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
                 // .text:062d32f4: a chosen index of -1 hits INT3 (an assertion); execution past
                 // it still makes the SetCurrentBehavior call with the -1. The bounded walk above
                 // only reaches stored scores, so the port does not get here with -1.
-                if (chosen == -1)
+                if (chosen == BEHAVIOR_NONE)
                     __debugbreak();
                 SetCurrentBehavior(chosen, false, nullptr);
             }
@@ -1484,14 +1484,14 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         tickBehavior->PostUpdate();
     }
 
-    // A pending directive result whose behavior is still running, or is 8, completes now.
-    if (m_PendingCompletedBehavior != -1 && (m_PendingCompletedBehavior == m_CurrentBehaviorIndex || m_PendingCompletedBehavior == BEHAVIOR_LAUNCH))
+    // A pending directive result whose behavior is still running, or is Launch, completes now.
+    if (m_PendingCompletedBehavior != BEHAVIOR_NONE && (m_PendingCompletedBehavior == m_CurrentBehaviorIndex || m_PendingCompletedBehavior == BEHAVIOR_LAUNCH))
     {
-        m_DirectiveStorage.m_Kind = 0;
+        m_DirectiveStorage.m_Kind = DIRECTIVE_INFO_CANCEL;
         SetCurrentBehavior((int)m_DefaultBehaviorIndex, true, nullptr);
         NotifyDirectiveCallbacks();
     }
-    m_PendingCompletedBehavior = -1;
+    m_PendingCompletedBehavior = BEHAVIOR_NONE;
 
     // KeepCacheScope's destructor releases the keep-cache flag on the way out.
 }
@@ -1511,7 +1511,7 @@ void IBehaviorManager::NotifyDirectiveCallbacks()
 }
 
 // FUN_062d29a0, RET 8.
-void IBehaviorManager::SetDirectiveResult(int completedBehavior, int directiveResult)
+void IBehaviorManager::SetDirectiveResult(int completedBehavior, pub::AI::DirectiveResult directiveResult)
 {
     m_PendingDirectiveResult = directiveResult;
     m_PendingCompletedBehavior = completedBehavior;
@@ -1660,11 +1660,11 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
     if (m_CurrentBehaviorIndex == effectiveIndex && !force)
         return true;
 
-    // An index of -1 leaves its pointer at 0; no other bound is checked.
-    CBehavior* const outgoing = (m_CurrentBehaviorIndex != -1)
+    // BEHAVIOR_NONE leaves its pointer at 0; no other bound is checked.
+    CBehavior* const outgoing = (m_CurrentBehaviorIndex != BEHAVIOR_NONE)
                                    ? m_BehaviorDispatchTable[m_CurrentBehaviorIndex]
                                    : nullptr;
-    CBehavior* const incoming = (effectiveIndex != -1)
+    CBehavior* const incoming = (effectiveIndex != BEHAVIOR_NONE)
                                    ? m_BehaviorDispatchTable[effectiveIndex]
                                    : nullptr;
 
@@ -1702,7 +1702,7 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
 // SuppressCurrentLeader.
 void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 {
-    if (m_CurrentBehaviorIndex == -1)
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return;
     if ((unsigned int)event->type > 7)
         return;
@@ -1724,16 +1724,16 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 
     case BehaviorManagerEvent::EVENT_SET_MANEUVER:
     {
-        // A type-2 directive whose target is the maneuver's Flag is completed.
+        // A maneuver directive whose target is the maneuver's Flag is completed.
         SetManeuverInfo const* const maneuver = static_cast<SetManeuverInfo const*>(data);
-        if (m_DirectiveStorage.m_Kind != 2)
+        if (m_DirectiveStorage.m_Kind != DIRECTIVE_INFO_MANEUVER)
             return;
         int const oldTarget = (int)m_DirectiveStorage.m_BehaviorID;
         if ((int)maneuver->flag != oldTarget)
             return;
-        m_DirectiveStorage.m_Kind = 0;
+        m_DirectiveStorage.m_Kind = DIRECTIVE_INFO_CANCEL;
         m_DirectiveStorage.m_BehaviorID = (unsigned)-1;
-        m_PendingDirectiveResult = 0;
+        m_PendingDirectiveResult = pub::AI::DIRECTIVE_RESULT_COMPLETED;
         m_PendingCompletedBehavior = oldTarget;
         return;
     }
@@ -1826,7 +1826,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
         if (watched->GetID() !=
             request->shipID)
             return;
-        if ((request->targetType & 0x120) == 0)
+        if ((request->targetType & (OBJ_DOCKING_RING | OBJ_STATION)) == 0)
             return;
         rec->SetLeaderDockTargetID(request->targetID,
                         request->hasPort);

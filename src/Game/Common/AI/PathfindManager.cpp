@@ -76,7 +76,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_AvoidTargetPoint.x = 0.0f;
     m_AvoidPointContact = false;
     m_AvoidPointScale = 1.0f;
-    m_AvoidRecordSource = 0;
+    m_AvoidRecordSource = AVOID_SOURCE_NONE;
 
     m_CachedObstacleID = 0;
     m_HasCachedObstacle = false;
@@ -121,7 +121,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_ZoneProperties = 0;
     m_NudgeObstacleFound = false;
     m_NudgeObstacleID = 0;
-    m_LastAvoidPointKind = 0;
+    m_LastAvoidPointKind = AVOID_SOURCE_NONE;
     m_BlendTimer = 0.0f;
     m_BlendEnabled = false;
 
@@ -223,7 +223,7 @@ void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
     m_AvoidTargetPoint.z = 0.0f;
     m_AvoidPointContact = false;
     m_AvoidPointScale = 1.0f;
-    m_AvoidRecordSource = 0;
+    m_AvoidRecordSource = AVOID_SOURCE_NONE;
 }
 
 void PathfindManager::Update(float dt)
@@ -347,8 +347,8 @@ void PathfindManager::RefreshAvoidance()
     m_AvoidNudgeDirection.y = 0.0f;
     m_AvoidNudgeDirection.x = 0.0f;
     m_AvoidPointScale = 1.0f;
-    m_AvoidRecordSource = 0;
-    int kind;
+    m_AvoidRecordSource = AVOID_SOURCE_NONE;
+    AvoidSource kind;
     if (SelectAvoidancePoint(&m_AvoidTargetPoint, &m_AvoidPointScale, &kind) == 0)
     {
         // A point record.
@@ -375,7 +375,7 @@ void PathfindManager::RefreshAvoidance()
 
     // Watch the obstacle (its Watchable at +8).
     m_AvoidObstacleWatcher.Set(obstacle != nullptr ? static_cast<CWatchable const*>(obstacle) : nullptr);
-    m_AvoidRecordSource = 4;
+    m_AvoidRecordSource = AVOID_SOURCE_NUDGE;
 
     bool cruise = false;
     m_Owner->OwnerObject()->IsCruiseActive(cruise);
@@ -398,7 +398,7 @@ void PathfindManager::RefreshAvoidance()
     m_AvoidRecordKind = AVOID_RECORD_NUDGE;
 }
 
-int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, int* outKind)
+int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outKind)
 {
     // FUN_062dda10
     if (m_ObstacleAvoidanceEnabled == 0 || m_AvoidPointAllowed == 0)
@@ -411,10 +411,9 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, int
     Vector exitDirection;
     if (GetUserZoneApproachDirection(&exitDirection) == 0)
     {
-        // Kind 2: 100 units along the exit direction; *OutScale untouched. Retail calls
-        // get_orientation, folded with get_transform.
-        *outKind = 2;
-        m_LastAvoidPointKind = 2;
+        // *OutScale untouched. Retail calls get_orientation, folded with get_transform.
+        *outKind = AVOID_SOURCE_USER_ZONE;
+        m_LastAvoidPointKind = AVOID_SOURCE_USER_ZONE;
         Transform const& xform = ship->GetTransform();
         Vector const reach{ exitDirection.x * 100.0f, exitDirection.y * 100.0f, exitDirection.z * 100.0f };
         *outPoint = Vector{ reach.x + xform.translation.x, reach.y + xform.translation.y,
@@ -424,8 +423,7 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, int
 
     if (m_Reaction.m_State != 3)
     {
-        // Kind 3: 100 units along the reaction heading; x and y are summed unrounded, z is
-        // rounded first.
+        // x and y are summed unrounded, z is rounded first.
         IObjRW* const self = m_Owner->OwnerObject();
         Transform const& xform = self->GetTransform();
         double const reachX = static_cast<double>(m_Reaction.m_Heading.x) * 100.0f;
@@ -453,8 +451,8 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, int
         }
 
         // A point within 1 of the world origin still answers 2 (unordered too).
-        *outKind = 3;
-        m_LastAvoidPointKind = 3;
+        *outKind = AVOID_SOURCE_REACTION;
+        m_LastAvoidPointKind = AVOID_SOURCE_REACTION;
         double const lengthSq = static_cast<double>(outPoint->x) * outPoint->x
                                 + static_cast<double>(outPoint->y) * outPoint->y
                                 + static_cast<double>(outPoint->z) * outPoint->z;
@@ -472,12 +470,12 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, int
     {
         *outPoint = point;
         *outScale = m_Avoidance.GetCloseRateScale();
-        *outKind = 1;
-        m_LastAvoidPointKind = 1;
+        *outKind = AVOID_SOURCE_AVOIDANCE;
+        m_LastAvoidPointKind = AVOID_SOURCE_AVOIDANCE;
         return 0;
     }
-    *outKind = 0;
-    m_LastAvoidPointKind = 0;
+    *outKind = AVOID_SOURCE_NONE;
+    m_LastAvoidPointKind = AVOID_SOURCE_NONE;
     return 2;
 }
 

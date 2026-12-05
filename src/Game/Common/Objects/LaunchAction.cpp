@@ -163,12 +163,12 @@ void CLaunchAction::Start()
 
         EqObjOrNull(docked)->SetControlExclusion(6);
 
-        // IDirectiveInfo {1, Op+0x08, 8}; the middle dword is BaseOp::Priority, zeroed
-        // by the DirectiveLaunchOp ctor.
+        // A Launch behavior directive; the priority is BaseOp::Priority, zeroed by the
+        // DirectiveLaunchOp ctor.
         IDirectiveInfo dir;
-        dir.m_Kind = 1;
+        dir.m_Kind = DIRECTIVE_INFO_BEHAVIOR;
         dir.m_Priority = (pub::AI::DirectivePriority)op.m_Priority;
-        dir.m_BehaviorID = 8;
+        dir.m_BehaviorID = BEHAVIOR_LAUNCH;
 
         bm->SetCurrentDirective(dir, &op);
         return;

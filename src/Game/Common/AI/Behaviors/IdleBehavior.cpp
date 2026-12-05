@@ -9,7 +9,7 @@
 // FUN_062cd530 (vtable .rdata:0639fc5c).
 CIdleBehavior::CIdleBehavior(int inTypeID)
     : CBehavior(inTypeID)
-    , m_Watcher2c()   // FUN_062d9b10, IdleIdea's ctor
+    , m_Idle()   // FUN_062d9b10, IdleIdea's ctor
 {
 }
 
@@ -24,7 +24,7 @@ bool CIdleBehavior::SetContext(IObjRW* param1, IBehaviorManager* param2, SystemM
 {
     bool const ok = BindContext(param1, param2, param3);
     if (ok)
-        m_Watcher2c.SetContext(m_OwnerContext, m_SysMgr, param2);
+        m_Idle.SetContext(m_OwnerContext, m_SysMgr, param2);
     return ok;
 }
 
@@ -37,14 +37,14 @@ void CIdleBehavior::ResetTickState()
 // Slot 4, FUN_062cd5e0.
 void CIdleBehavior::Disengage()
 {
-    m_Watcher2c.Commit();     // IdleIdea's Commit is a bare RET
+    m_Idle.Commit();     // IdleIdea's Commit is a bare RET
     CBehavior::OnDisengage();
 }
 
 // Slot 5, LAB_062ce3c0.
 int CIdleBehavior::SetModeFromFlags()
 {
-    int const mode = (m_Disabled != 0) ? 3 : 1;
+    BehaviorReadiness const mode = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
     m_Readiness = mode;
     return mode;
 }
@@ -59,7 +59,7 @@ int CIdleBehavior::Update()
     }
 
     // Result discarded.
-    m_Watcher2c.Update(m_DeltaTime);
+    m_Idle.Update(m_DeltaTime);
 
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
     return m_UpdateResult;

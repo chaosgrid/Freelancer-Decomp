@@ -45,12 +45,14 @@ namespace
     class CGenericMission : public CMissionScript
     {
     public:
-        // FUN_06ea1220. The ini path is the char array that follows the CreateParms
-        // (parms+0xc, laid out by CStory::OnLoad); no validation.
+        // FUN_06ea1220. Only CStory::OnLoad creates a GenericMission, so the parms are a
+        // CStoryOnLoadCreateParms; the path is not validated.
         CGenericMission(unsigned int const* inControllerID, CStoryMissionCreateParms const* parms)
             : CMissionScript(inControllerID, parms)
         {
-            LoadMissionINI(reinterpret_cast<char const*>(parms) + 0xc);
+            CStoryOnLoadCreateParms const* const loadParms =
+                static_cast<CStoryOnLoadCreateParms const*>(static_cast<void const*>(parms));
+            LoadMissionINI(loadParms->m_GenericMissionPath);
         }
     };
 

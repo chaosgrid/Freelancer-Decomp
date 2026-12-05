@@ -251,7 +251,7 @@ namespace
 struct ChatCommandContext {
     ChatID sender;         // +0x00
     ChatID target;         // +0x04
-    const void* data;       // +0x08
+    const char* data;       // +0x08 the encoded message (RenderDisplayList bytes)
     unsigned long size;     // +0x0C
     bool passThrough;      // +0x10  set: continue with the rewritten message
 };
@@ -516,9 +516,9 @@ namespace
     }
 
     // True when Data holds whole binary RDL records (the layout BinaryRDLWriter::write_buffer gives
-    // every chat message): an 8-byte header {type, length}, then length bytes; a text record (2)
-    // holds a terminator within its length, a TRA (1), position (4) or style (6) record at least
-    // its 8, 9 or 2 bytes of fields.
+    // every chat message): an 8-byte header {type, length}, then length bytes; a text record
+    // holds a terminator within its length, a TRA, position or style record at least its 8, 9
+    // or 2 bytes of fields.
     bool Server_IsWholeRdlBuffer(const void* data, unsigned long size)
     {
         const unsigned char* cursor = static_cast<const unsigned char*>(data);
@@ -533,10 +533,11 @@ namespace
             if (length > left - 8)
                 return false;
             if (length != 0) {
-                if (type == 2 &&
+                if (type == RDL_RECORD_TEXT &&
                     wmemchr(reinterpret_cast<const wchar_t*>(cursor + 8), L'\0', length / 2) == nullptr)
                     return false;
-                if ((type == 1 && length < 8) || (type == 4 && length < 9) || (type == 6 && length < 2))
+                if ((type == RDL_RECORD_TRA && length < 8) || (type == RDL_RECORD_POSITION && length < 9) ||
+                    (type == RDL_RECORD_STYLE && length < 2))
                     return false;
             }
             cursor += 8 + length;
@@ -701,7 +702,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         ChatCommandContext ctx;
         ctx.sender = sender;
         ctx.target = target;
-        ctx.data = data;
+        ctx.data = static_cast<const char*>(data);
         ctx.size = size;
         ctx.passThrough = false;
         std::list<ChatCommand>::reverse_iterator it = g_ChatCommands.rbegin();

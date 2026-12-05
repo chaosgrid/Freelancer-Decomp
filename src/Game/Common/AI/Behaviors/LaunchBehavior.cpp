@@ -2,7 +2,7 @@
 // its shields down and a time limit.
 //
 // The class is declared in LaunchBehavior.h. The behavior has no name, so no directive
-// can ask for it; StartLaunchSequence sets it up and Update steps through m_ModeState164.
+// can ask for it; StartLaunchSequence sets it up and Update steps through m_LaunchState.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LaunchBehavior.
 
@@ -51,10 +51,10 @@ CLaunchBehavior::CLaunchBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_Move()
     , m_Face()
-    , m_ModeState164(0)
-    , m_Watcher168()
-    , m_CachedSystemID170(0)
-    , m_TargetType174(0)
+    , m_LaunchState(LAUNCH_STATE_NONE)
+    , m_TargetWatcher()
+    , m_SystemID(0)
+    , m_TargetType(0)
     , m_DockPortIndex(0)
     , m_StraightLaunch(0)
     , m_LaunchDwellDuration(3.5f)
@@ -78,7 +78,7 @@ CLaunchBehavior::CLaunchBehavior(int inTypeID)
 // (+0xb8), then Move's (+0x40); ~Behavior (FUN_062d2080) chains after.
 CLaunchBehavior::~CLaunchBehavior()
 {
-    m_Watcher168.Set(nullptr);
+    m_TargetWatcher.Set(nullptr);
     m_Face.m_Watcher.Set(nullptr);
     m_Move.m_Watcher.Set(nullptr);
 }
@@ -109,14 +109,14 @@ void CLaunchBehavior::Engage()
     CBehavior::OnEngage();
 
     // The current system's id through the manager's object database.
-    m_CachedSystemID170 = FetchSystemID();
+    m_SystemID = FetchSystemID();
 
     // FUN_062e6200 null-checks its argument itself.
-    m_TargetType174 = GetObjectTypeOrZero(WatchedObject(m_Watcher168));
+    m_TargetType = GetObjectTypeOrZero(WatchedObject(m_TargetWatcher));
 
     m_SysMgr->m_GunGroups.SetShieldActive(0); // FUN_062e9a60
 
-    m_ModeState164 = LAUNCH_STATE_DWELL;
+    m_LaunchState = LAUNCH_STATE_DWELL;
     m_StraightLaunch = 0;
     m_LaunchDwellElapsed = 0.0f;
     m_TotalLaunchElapsed = 0.0f;
@@ -138,19 +138,19 @@ void CLaunchBehavior::Disengage()
 
     m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
 
-    m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_LAUNCH, 0);
+    m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_LAUNCH, pub::AI::DIRECTIVE_RESULT_COMPLETED);
 }
 
 // Slot 5, LAB_062cd910.
 int CLaunchBehavior::SetModeFromFlags()
 {
-    int mode = (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) ? 0 : 2;
+    BehaviorReadiness mode = (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_NOT_READY;
     if (m_UpdateResult == BEHAVIOR_UPDATE_FINISHED || m_UpdateResult == BEHAVIOR_UPDATE_ABORTED)
-        mode = 2;
+        mode = BEHAVIOR_READINESS_NOT_READY;
     if (m_Disabled != 0)
     {
-        m_Readiness = 3;
-        return 3;
+        m_Readiness = BEHAVIOR_READINESS_DISABLED;
+        return BEHAVIOR_READINESS_DISABLED;
     }
     m_Readiness = mode;
     return mode;
@@ -163,12 +163,12 @@ bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
     IObjRW* const found = FindLaunchObject(m_SysMgr, op);
     CWatchable const* const foundWatchable = found;
 
-    if (foundWatchable != m_Watcher168.Target())
-        m_Watcher168.Set(foundWatchable);
+    if (foundWatchable != m_TargetWatcher.Target())
+        m_TargetWatcher.Set(foundWatchable);
 
     m_DockPortIndex = op->m_DockPortIndex;
 
-    if (WatchedObject(m_Watcher168) != nullptr)
+    if (WatchedObject(m_TargetWatcher) != nullptr)
     {
         m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -179,10 +179,8 @@ bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
     return false;
 }
 
-// Slot 7, LAB_062cd950. m_ModeState164:
-//   1 dwell for m_LaunchDwellDuration (3.5 s), 2 fetch the dock hardpoints and fall into 3,
-//   3 pick the launch path from m_DockPortIndex, 4 align along the approach (skipped when
-//   m_StraightLaunch), 5 fly out to m_DockPointC, 6 optional pi turn after exit.
+// Slot 7, LAB_062cd950: steps through m_LaunchState (see LaunchState); EXIT_BAY is skipped
+// when m_StraightLaunch.
 // Every out-of-range or mid-case abort lands on the plain tail 062cdc79 (result 0, mode
 // unchanged), a different address from case 6's entry 062cdea8.
 int CLaunchBehavior::Update()
@@ -192,7 +190,7 @@ int CLaunchBehavior::Update()
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
     }
-    CWatchable const* watched168 = m_Watcher168.Target();
+    CWatchable const* watched168 = m_TargetWatcher.Target();
     if (watched168 == nullptr)
     {
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
@@ -200,7 +198,7 @@ int CLaunchBehavior::Update()
     }
 
     // A system change since Engage() aborts with 2.
-    if (m_CachedSystemID170 != FetchSystemID())
+    if (m_SystemID != FetchSystemID())
     {
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
@@ -214,13 +212,13 @@ int CLaunchBehavior::Update()
     }
     m_TotalLaunchElapsed += m_DeltaTime;
 
-    switch (m_ModeState164)
+    switch (m_LaunchState)
     {
     case LAUNCH_STATE_DWELL:
     {
         // Strictly greater advances.
         if (m_LaunchDwellElapsed > m_LaunchDwellDuration)
-            m_ModeState164 = LAUNCH_STATE_PLAN_APPROACH;
+            m_LaunchState = LAUNCH_STATE_PLAN_APPROACH;
         m_LaunchDwellElapsed += m_DeltaTime;
         m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         return BEHAVIOR_UPDATE_BUSY;
@@ -230,7 +228,7 @@ int CLaunchBehavior::Update()
         ComputeLaunchApproachTransform();
         // Also reached by the helper's early return on a successful get_hardpoint; retail
         // then falls straight into case 3.
-        m_ModeState164 = LAUNCH_STATE_AWAIT_PORT;
+        m_LaunchState = LAUNCH_STATE_AWAIT_PORT;
         [[fallthrough]];
     }
     case LAUNCH_STATE_AWAIT_PORT:
@@ -238,13 +236,13 @@ int CLaunchBehavior::Update()
         if (m_DockPortIndex >= 0)
         {
             StartLaunchSequence();                                   // FUN_062cdfa0
-            m_ModeState164 = LAUNCH_STATE_EXIT_BAY;
+            m_LaunchState = LAUNCH_STATE_EXIT_BAY;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
         if (m_DockPortIndex == -1)
         {
-            m_ModeState164 = LAUNCH_STATE_PLAN_APPROACH;
+            m_LaunchState = LAUNCH_STATE_PLAN_APPROACH;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
@@ -263,7 +261,7 @@ int CLaunchBehavior::Update()
         {
             SetApproachSpeedParam(25.0f);
             ReleaseApproachStep(MOVE_MODE_ENGINE);
-            m_ModeState164 = LAUNCH_STATE_FLY_OUT;
+            m_LaunchState = LAUNCH_STATE_FLY_OUT;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
@@ -282,7 +280,7 @@ int CLaunchBehavior::Update()
             return BEHAVIOR_UPDATE_BUSY;
         }
         SetApproachSpeedParam(15.0f);
-        m_ModeState164 = LAUNCH_STATE_FLY_OUT;
+        m_LaunchState = LAUNCH_STATE_FLY_OUT;
         m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
         return BEHAVIOR_UPDATE_BUSY;
     }
@@ -331,7 +329,7 @@ int CLaunchBehavior::Update()
             // so sin() is -8.742278e-08, not 0.
             RotateBasisRowsXZ(m_LaunchBasis, 3.1415927410125732);
 
-            m_ModeState164 = LAUNCH_STATE_TURN_AROUND;
+            m_LaunchState = LAUNCH_STATE_TURN_AROUND;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
         }
@@ -391,11 +389,11 @@ bool CLaunchBehavior::NestedNavQuery0xbc()
 // Update() case 2's payload (062cda2f-062cdbdd). The three get_dock_hardpoints out-buffers
 // are disjoint 0x30-byte frame slots. A successful get_hardpoint("hpmount") on
 // m_OwnerContext skips the tail; the tail runs only on failure. FUN_062d5a80 stores
-// m_LaunchOffset into Move+0x4c (MoveIdea::m_Offset4c).
+// m_LaunchOffset into Move+0x4c (MoveIdea::m_Offset).
 void CLaunchBehavior::ComputeLaunchApproachTransform()
 {
     // Unguarded: Update()'s entry gate already proved both halves non-null.
-    IObjRW* const owner = WatchedObject(m_Watcher168);
+    IObjRW* const owner = WatchedObject(m_TargetWatcher);
 
     // Retail leaves these three uninitialised too -- get_dock_hardpoints fills them.
     Transform xformA;
@@ -435,7 +433,7 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
     math->TransposeTransform(rotated, ownerXform.rotation, m_LaunchOffset);
     m_LaunchOffset = rotated;
 
-    m_Move.m_Offset4c = m_LaunchOffset;                              // FUN_062d5a80
+    m_Move.m_Offset = m_LaunchOffset;                              // FUN_062d5a80
 }
 
 // FUN_062cdfa0, called only from Update() case 3, which ignores the result. Re-reads the
@@ -449,7 +447,7 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
 // DAT_0639fd40 / DAT_0639dfe8 / DAT_0639fd38); unordered clears it.
 bool CLaunchBehavior::StartLaunchSequence()
 {
-    CWatchable const* const watched = m_Watcher168.Target();
+    CWatchable const* const watched = m_TargetWatcher.Target();
     if (watched == nullptr)
         return false;
     IObjRW const* const owner = ObjRwFromWatchable(watched);
@@ -570,7 +568,7 @@ void CLaunchBehavior::SetApproachOffset(Vector const* offsetVector)
 void CLaunchBehavior::PushApproachBasisToSubObjectB(void const* srcVectorBlock)
 {
     m_Face.m_TargetKind = FACE_TARGET_BASIS;
-    std::memcpy(&m_Face.m_ZeroBlock34, srcVectorBlock, sizeof(m_Face.m_ZeroBlock34));
+    std::memcpy(&m_Face.m_Basis, srcVectorBlock, sizeof(m_Face.m_Basis));
 }
 
 // FUN_062d5a20, MoveIdea::SetThrottleScale (also called from DockBehavior::AdvancePreamble).

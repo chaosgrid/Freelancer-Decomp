@@ -31,25 +31,25 @@ using namespace CmnAiSteer;
 CFaceIdea::CFaceIdea()
     : CBaseIdea()
     , m_Watcher()
-    , m_Position1c{}
-    , m_Direction28{}
-    , m_ZeroBlock34{}
-    , m_Vector58{}
+    , m_Position{}
+    , m_Direction{}
+    , m_Basis{}
+    , m_Axis{}
     , m_UseUpHint(0)
-    , m_Opaque65{}
+    , m_UpBasis{}
     , m_FacingTolerance(BitCast<float>(0x3dc90fdbu))
     // Retail calls FUN_062e5ba0(this->Object, 1.0f) here while Object is still
     // null, so the result is 0.0f. SetThrottleScale() stores raw/derived the other
     // way round (raw in +0x90, derived in +0x94); that asymmetry is retail's.
     , m_Field90(Behavior_GetProjectedAxisThrottleXY(m_Object, 1.0f))   // FUN_062e5ba0
     , m_TurnThrottle(1.0f)
-    , m_AngleWeight98(BitCast<float>(0x3f1c28f6u))
+    , m_AngularDistanceTravelled(BitCast<float>(0x3f1c28f6u))
     , m_AngleWeight9c(BitCast<float>(0x3e490fdbu))
     , m_TargetKind(FACE_TARGET_NONE)
     , m_OpaqueA4{}
     , m_RemainingAngle(3.14159274f)        // 0x40490fdb
     , m_UpValid(0)     // not written by retail's ctor; port-only safety init
-    , m_UpB0{}
+    , m_UpVector{}
     , m_ThresholdBc(BitCast<float>(0x3f7ae148u))
 {
 }
@@ -66,7 +66,7 @@ bool CFaceIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorM
     float const rate = Behavior_GetAngularSpeedXY(obj, 1.0f, 0.0f);   // FUN_062e5b20
 
     // FUN_062e5950; DAT_063a0400 == 1000.0f.
-    m_AngleWeight98 = Behavior_GetAngularDistanceTravelled(obj, 0.0f, 0.0f, rate, 1000.0f);
+    m_AngularDistanceTravelled = Behavior_GetAngularDistanceTravelled(obj, 0.0f, 0.0f, rate, 1000.0f);
 
     // FUN_062e5b50: a third push (0) is not read by the callee; the result is dropped.
     (void)Behavior_GetAngularSpeedZ(obj, 1.0f);
@@ -106,14 +106,14 @@ void CFaceIdea::SetWatchObject(IObjRW const* object2)
 void CFaceIdea::SetPosition(Vector const& point)
 {
     m_TargetKind = FACE_TARGET_POINT;
-    m_Position1c = point;
+    m_Position = point;
 }
 
 // FUN_062d7590. No renormalization, unlike MoveIdea::SetDirection.
 void CFaceIdea::SetDirection(Vector const& dir)
 {
     m_TargetKind = FACE_TARGET_DIRECTION;
-    m_Direction28 = dir;
+    m_Direction = dir;
 }
 
 // FUN_062d75c0.
@@ -121,14 +121,14 @@ void CFaceIdea::SetBasis(Matrix const& basis)
 {
     m_TargetKind = FACE_TARGET_BASIS;
     // Nine dwords to +0x34: sizeof(Matrix), and the extent of the ctor-zeroed block.
-    m_ZeroBlock34 = basis;
+    m_Basis = basis;
 }
 
 // FUN_062d75e0.
 void CFaceIdea::SetAxis(Vector const& axis)
 {
     m_TargetKind = FACE_TARGET_AXIS;
-    m_Vector58 = axis;
+    m_Axis = axis;
 }
 
 // FUN_062d7610. Raw argument to +0x90, derived value to +0x94; the ctor assigns
@@ -150,7 +150,7 @@ void CFaceIdea::SetUpVector(Vector const& up)
     }
 
     m_UpValid = 1;
-    m_UpB0 = up;
+    m_UpVector = up;
 }
 
 // .text:062d93c0: `MOV [ECX+0x8c],EAX; RET 4`. Possible ICF fold with DodgeIdea's /
@@ -181,17 +181,14 @@ void CFaceIdea::SetScale94(float value)
 // (m_SelfTarget+0xc / +0x7e).
 // ============================================================================
 
-// The one raw read left (through `B`) is case 2's up-hint triple at +0x6c/+0x78/+0x84 (0xc
-// apart, inside m_Opaque65; no writer found). +0x94 (m_TurnThrottle) is the steering magnitude
+// Case 2's up hint is column 1 of m_UpBasis (no writer found). +0x94 (m_TurnThrottle) is the steering magnitude
 // cap; +0xa8 (m_RemainingAngle) is compared against +0x8c (m_FacingTolerance) for the return.
 //
 // Retail never reads m_DeltaTime here (no reroll timer on this variant).
 int CFaceIdea::Update(float /*m_DeltaTime*/)
 {
-    unsigned char const* const b = reinterpret_cast<unsigned char const*>(this);
-
     if (m_Object == nullptr)
-        return 3;
+        return IDEA_RESULT_NO_TARGET;
 
     SystemManager* const sys = m_Handle;
     IBehaviorManager* const manager = m_Context;
@@ -235,16 +232,16 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     switch (m_TargetKind)
     {
     case FACE_TARGET_NONE:
-        return 3;
+        return IDEA_RESULT_NO_TARGET;
 
     case FACE_TARGET_OBJECT:
     {
         CWatchable* const watched = const_cast<CWatchable*>(m_Watcher.Target());
         if (watched == nullptr)
-            return 2;
+            return IDEA_RESULT_FAILED;
         IObjRW* const adjusted = ObjRwFromWatchable(watched);
         if (adjusted == nullptr)
-            return 2;
+            return IDEA_RESULT_FAILED;
 
         Vector const angularVelocity = adjusted->GetAngularVelocity();   // slot 2
 
@@ -294,15 +291,12 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
         }
 
         sys->m_SelfTarget.RefreshPos();
-        Vector const relDir = Sub(m_Position1c, CachedIfacePosition(sys));
+        Vector const relDir = Sub(m_Position, CachedIfacePosition(sys));
 
         Matrix const* const reference = IfaceOrientation(sys);
         if (useRawUpHint)
         {
-            // The up-hint triple is 0xc apart, not packed.
-            Vector const upHint{ *reinterpret_cast<float const*>(b + 0x6c),
-                                  *reinterpret_cast<float const*>(b + 0x78),
-                                  *reinterpret_cast<float const*>(b + 0x84) };
+            Vector const upHint{ m_UpBasis.e[0][1], m_UpBasis.e[1][1], m_UpBasis.e[2][1] };
             BuildOrientationBasis(workingFrame, *reference, relDir, &upHint);
         }
         else if (gate)
@@ -319,25 +313,25 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
 
     case FACE_TARGET_DIRECTION:
     {
-        // m_Direction28 is used as-is (no subtraction of the cached position, unlike
+        // m_Direction is used as-is (no subtraction of the cached position, unlike
         // cases 1/2); the gate picks the builder as in the fallback.
         bool const gate = sys->m_Thrust.CheckSteeringGate();
         Matrix const* const reference = IfaceOrientation(sys);
         if (gate)
         {
             Vector const up = manager->GetShipUpDirection();
-            SteeringFrameFromRelativeDir(workingFrame, *reference, m_Direction28, up);
+            SteeringFrameFromRelativeDir(workingFrame, *reference, m_Direction, up);
         }
         else
         {
-            BuildOrientationBasis(workingFrame, *reference, m_Direction28, nullptr);
+            BuildOrientationBasis(workingFrame, *reference, m_Direction, nullptr);
         }
         break;
     }
 
     case FACE_TARGET_BASIS:
         // Raw 9-float frame, copied verbatim (no orientation rebuild at all).
-        workingFrame = m_ZeroBlock34;
+        workingFrame = m_Basis;
         break;
 
     default:
@@ -349,7 +343,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
         // Does not reach the shared tail: always ends in SetAxisThrottle and
         // returns 0. Retail's three paths collapse to two: non-player, or player
         // with camera-level status and the steering gate, take the banked frame
-        // (Mode 0, not the tail's 1) on m_Vector58; otherwise m_Vector58 is
+        // (Mode 0, not the tail's 1) on m_Axis; otherwise m_Axis is
         // transformed by a fresh get_transform().
         workingFrame = *IfaceOrientation(sys);
 
@@ -358,18 +352,18 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
             banked = manager->GetCameraLevelStatus() && sys->m_Thrust.CheckSteeringGate();
         if (banked)
         {
-            steerVector = m_Vector58;
+            steerVector = m_Axis;
             Vector const up = manager->GetShipUpDirection();
             ComputeBankedSteeringFrame(&sys->m_SelfTarget,up, workingFrame,
                                        steerVector, 0);
         }
         else
         {
-            steerVector = TransformVectorByMatrix(*IfaceOrientation(sys), m_Vector58);
+            steerVector = TransformVectorByMatrix(*IfaceOrientation(sys), m_Axis);
         }
 
         sys->m_Thrust.SetAxisThrottle(steerVector);
-        return 0;
+        return IDEA_RESULT_RUNNING;
     }
     }
 
@@ -464,7 +458,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     else
     {
         LimitAxisThrottleForTurn(limitedSteer, boundObject, steerVector, &throttleFrame,
-                                 0.0f, m_AngleWeight98, true);
+                                 0.0f, m_AngularDistanceTravelled, true);
     }
     steerVector = limitedSteer;
 
@@ -486,7 +480,7 @@ int CFaceIdea::Update(float /*m_DeltaTime*/)
     }
 
     if (m_UpValid != 0)
-        steerVector = Add(steerVector, TransformVectorByMatrix(*IfaceOrientation(sys), m_UpB0));
+        steerVector = Add(steerVector, TransformVectorByMatrix(*IfaceOrientation(sys), m_UpVector));
 
     m_UpValid = 0;
     sys->m_Thrust.SetAxisThrottle(steerVector);

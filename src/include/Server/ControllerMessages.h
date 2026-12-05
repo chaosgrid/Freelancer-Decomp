@@ -437,8 +437,8 @@ struct GuideNotFollowedMessage
 // LEAD_OBJECT (0x1008): lead_object_event of the NPC ship, to the ship's controller.
 struct LeadObjectMessage
 {
-    unsigned int objectID1;     // +0x00
-    unsigned int objectID2;     // +0x04
+    unsigned int shipID;        // +0x00 the NPC ship that leads
+    unsigned int watchedID;     // +0x04 the object it leads (GuideBehavior's watched object)
     unsigned int progress;      // +0x08 pub::AI::CContentCallback::LeadProgressType
     float value;                // +0x0c
     Vector position;            // +0x10
@@ -483,8 +483,8 @@ struct NpcSystemEnterMessage
 // TETHER_OBJECT (0x1011): tether_object_event of the NPC ship, to the ship's controller.
 struct TetherObjectMessage
 {
-    unsigned int objectID1;     // +0x00
-    unsigned int objectID2;     // +0x04
+    unsigned int shipID;        // +0x00 the NPC ship on the tether
+    unsigned int watchedID;     // +0x04 the object its ProximityWatcher watches
     unsigned int Field_0x08;    // +0x08 always 0; no receiver reads it
     // +0x0c: always 0 from the NPC ship; Cnd_TetherBroke keeps its tether while it is 0.
     unsigned char tetherReleased;

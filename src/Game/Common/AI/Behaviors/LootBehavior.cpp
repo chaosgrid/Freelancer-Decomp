@@ -100,8 +100,8 @@ CLootBehavior::CLootBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_Move()                        // FUN_062d4e60
     , m_Face()                        // FUN_062d6750
-    , m_HasTractor164(0)             // not written by retail's ctor; SetContext writes it
-    , m_TractorReach168(0.0f)         // not written by retail's ctor; SetContext writes it
+    , m_HasTractor(0)             // not written by retail's ctor; SetContext writes it
+    , m_TractorReach(0.0f)         // not written by retail's ctor; SetContext writes it
     , m_Flag16c(1)
     , m_Field170(13.0f)
     , m_Target{}
@@ -128,8 +128,8 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     // The rest runs whether or not the binder accepted the context.
     m_Target.watcher.Set(nullptr);
     m_Target.directed = 0;
-    m_HasTractor164 = 0;
-    m_TractorReach168 = 0.0f;
+    m_HasTractor = 0;
+    m_TractorReach = 0.0f;
 
     // Retail reuses its own two argument slots as one EquipmentVal{Value, EquipId}, the id
     // seeded with SUBOBJ_ID_NONE.
@@ -139,12 +139,12 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     IObjRW* const ship = m_SysMgr->OwnerObject();
     if (ship->FindEquipment(&tractor.equipID, 1, EQUIP_TYPE_TRACTOR) == 0)  // tractor class
     {
-        m_HasTractor164 = 1;
+        m_HasTractor = 1;
         if (m_SysMgr->OwnerObject()->GetEquipmentVal(tractor, tractor.equipID,
                                                   EQUIP_VAL_RANGE, 0.0f) == 0)
         {
             // Double 0.75 (.rdata:0639fe28), rounded once.
-            m_TractorReach168 = (float)((double)tractor.value * 0.75);
+            m_TractorReach = (float)((double)tractor.value * 0.75);
         }
     }
     return ok;
@@ -178,17 +178,17 @@ int CLootBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
     // Only with a tractor and the TargetManager in attack state 2.
-    if (m_HasTractor164 != 0 && m_SysMgr->m_Targeting.m_AttackState == CTargetManager::ATTACK_STATE_COMBAT_OVER)
+    if (m_HasTractor != 0 && m_SysMgr->m_Targeting.m_AttackState == CTargetManager::ATTACK_STATE_COMBAT_OVER)
     {
         if (WatchedObject(m_Target.watcher) == nullptr)
             (void)AcquireLootTarget(&m_Target);
         if (WatchedObject(m_Target.watcher) != nullptr)
         {
-            m_Readiness = m_Disabled ? 3 : 0;
+            m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
             return m_Readiness;
         }
     }
-    m_Readiness = m_Disabled ? 3 : 2;
+    m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
     return m_Readiness;
 }
 
@@ -380,13 +380,13 @@ int CLootBehavior::OnUpdate()
     }
 
     // `(x & 0x10000) | 0x20000` is never zero, so the block below (a distance gate on
-    // m_TractorReach168, then Move.Commit and FUN_062ecd90, or the release exit) is unreachable
+    // m_TractorReach, then Move.Commit and FUN_062ecd90, or the release exit) is unreachable
     // in retail; it is kept behind the same constant test.
     if ((((sys->m_SelfTarget.GetFlags() & OBJ_FIGHTER) | OBJ_FREIGHTER)) == 0)
     {
         IObjRW* const ship = sys->OwnerObject();
         double const distance = FastDistance(ship->GetPosition(), loot->GetPosition());
-        if (distance < m_TractorReach168)
+        if (distance < m_TractorReach)
         {
             m_Move.Commit();
             if (!TractorActivate(sys, loot))
@@ -404,12 +404,12 @@ int CLootBehavior::OnUpdate()
     // Fly within tractor reach, then face the loot and tractor it in.
     m_Move.SetWatchObject(loot);                                      // FUN_062d5760
     m_Move.SetField58(true);                                          // FUN_062d5a10
-    m_Move.SetRange3c(m_TractorReach168);                               // ICF fold 062a66b0
-    if (m_Move.Update(m_DeltaTime) == 1)
+    m_Move.SetRange3c(m_TractorReach);                               // ICF fold 062a66b0
+    if (m_Move.Update(m_DeltaTime) == IDEA_RESULT_DONE)
     {
         m_Move.Commit();
         m_Face.SetWatchObject(loot);                                  // FUN_062d7510
-        if (m_Face.Update(m_DeltaTime) == 1 && TractorActivate(sys, loot))
+        if (m_Face.Update(m_DeltaTime) == IDEA_RESULT_DONE && TractorActivate(sys, loot))
             return BEHAVIOR_UPDATE_FINISHED;                                               // m_UpdateResult not written
     }
     else

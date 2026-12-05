@@ -83,7 +83,7 @@ void CLargeShipBehavior::OnDisengage()
 int CLargeShipBehavior::OnEvaluateReadiness(float value)
 {
     (void)value;   // argument unread
-    int mode = 2;
+    BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
 
     // The mask is tested on the out-parameter; get_type's return value is discarded.
     unsigned objectType = 0;
@@ -91,13 +91,13 @@ int CLargeShipBehavior::OnEvaluateReadiness(float value)
     if ((objectType & OBJ_CRUISER) != 0)
     {
         if (m_SysMgr->m_Targeting.GetTarget() != nullptr)      // FUN_062ed5a0
-            mode = 1;
+            mode = BEHAVIOR_READINESS_WEIGHTED;
     }
 
     if (m_Disabled != 0)
     {
-        m_Readiness = 3;
-        return 3;
+        m_Readiness = BEHAVIOR_READINESS_DISABLED;
+        return BEHAVIOR_READINESS_DISABLED;
     }
     m_Readiness = mode;
     return mode;

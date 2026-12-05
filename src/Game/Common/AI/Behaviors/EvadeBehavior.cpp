@@ -58,21 +58,21 @@ CEvadeBehavior::CEvadeBehavior(int inTypeID)
     , m_DodgeMissile()             // FUN_062d94b0
     , m_Face()                     // FUN_062d6750
     , m_Afterburner()              // FUN_062da500
-    , m_Watcher2a0()
-    , m_DodgeTime2a8(0.0f)         // not written by the ctor; SetContext sets it
-    , m_BreakTime2ac(3.0f)
-    , m_Elapsed2b0(0.0f)           // not written by the ctor; SetContext sets it
+    , m_EvadedWatcher()
+    , m_DodgeTime(0.0f)         // not written by the ctor; SetContext sets it
+    , m_BreakTime(3.0f)
+    , m_Elapsed(0.0f)           // not written by the ctor; SetContext sets it
     , m_BreakDamageTriggered(0)
     , m_DodgeMore(0)
     , m_SkipDodge(0)
     , m_SkipBreak(0)
-    , m_ConeCos2b8(0.0f)
-    , m_ConeCos2bc(0.707f)         // 0x3f34fdf4 (0.707f, not cos 45)
+    , m_DodgeConeCos(0.0f)
+    , m_EvadeConeCos(0.707f)         // 0x3f34fdf4 (0.707f, not cos 45)
 {
 }
 
 // FUN_062c7900 (FUN_062c78e0 is the scalar-deleting thunk): the five set_pointer(0)
-// calls are the members' own BaseWatcher destructors (m_Watcher2a0, Face, m_DodgeMissile,
+// calls are the members' own BaseWatcher destructors (m_EvadedWatcher, Face, m_DodgeMissile,
 // m_BreakAway.Picker, Dodge.Picker -- reverse member order), then FUN_062d2080 (~Behavior).
 CEvadeBehavior::~CEvadeBehavior()
 {
@@ -97,8 +97,8 @@ bool CEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_Afterburner.SetContext(m_OwnerContext, m_SysMgr, manager);
 
-    m_DodgeTime2a8 = 10.0f;
-    m_Elapsed2b0 = 0.0f;
+    m_DodgeTime = 10.0f;
+    m_Elapsed = 0.0f;
     return ok;
 }
 
@@ -135,10 +135,10 @@ void CEvadeBehavior::OnEngage()
     CBehavior::OnEngage();                                              // FUN_062d20d0
     m_EvadeMode = 0;
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
-    m_Elapsed2b0 = 0.0f;
+    m_Elapsed = 0.0f;
 
-    m_Dodge.m_Picker.SetWatchObject(WatchedObject(m_Watcher2a0));         // FUN_062d88e0
-    m_BreakAway.m_Picker.SetWatchObject(WatchedObject(m_Watcher2a0));     // FUN_062d88e0
+    m_Dodge.m_Picker.SetWatchObject(WatchedObject(m_EvadedWatcher));         // FUN_062d88e0
+    m_BreakAway.m_Picker.SetWatchObject(WatchedObject(m_EvadedWatcher));     // FUN_062d88e0
 
     if (m_SysMgr->m_SelfTarget.m_Iface->IsPlayer())
     {
@@ -162,8 +162,8 @@ void CEvadeBehavior::OnEngage()
     m_Dodge.m_IntervalTimeVariancePercent = d.evadeDodgeIntervalTimeVariancePercent; // .text:063275f0 +0x38 <- 0x15ac
     m_Dodge.m_DodgeDistance = d.evadeDodgeDistance;                     // .text:062a33d0 +0x4c <- 0x15b0
 
-    m_DodgeTime2a8 = d.evadeDodgeTime;                                // <- 0x15b4
-    m_BreakTime2ac = b.evadeBreakTime;                                // <- 0x15dc
+    m_DodgeTime = d.evadeDodgeTime;                                // <- 0x15b4
+    m_BreakTime = b.evadeBreakTime;                                // <- 0x15dc
 
     m_Dodge.m_TurnThrottle = d.evadeDodgeTurnThrottle;                  // FUN_062d8910 +0x90 <- 0x15bc
     m_Dodge.m_SlideThrottle = d.evadeDodgeSlideThrottle;                // FUN_062d8930 +0xc8 <- 0x15b8
@@ -178,7 +178,7 @@ void CEvadeBehavior::OnEngage()
     if (style == DODGE_STYLE_SLIDE)
     {
         // Double .rdata:0639f8e0 through FCOS, negated, rounded to float.
-        m_ConeCos2b8 = -X87CosF(1.0471975803375244);
+        m_DodgeConeCos = -X87CosF(1.0471975803375244);
     }
 
     // The break-away fate: same weighted pick, strict less-than: r < Reverse -> 2,
@@ -245,45 +245,45 @@ int CEvadeBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
     SystemManager* const sys = m_SysMgr;
-    int result = 2;
+    BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
 
     // m_JobParams.bForceAttackFormation is Sys+0x1958.
     if (sys->m_PersonalityData.m_JobParams.forceAttackFormation != 0 && m_SysMgr->m_Timers.IsTimer0Active())
     {
         m_BreakDamageTriggered = 1;
-        m_Elapsed2b0 = m_DodgeTime2a8;
-        result = 0;
+        m_Elapsed = m_DodgeTime;
+        result = BEHAVIOR_READINESS_SELECT;
     }
 
     if (sys->m_Timers.HasMissileReactionTarget())   // FUN_062e8870
     {
-        m_Readiness = m_Disabled ? 3 : 0;
+        m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_SELECT;
         return m_Readiness;
     }
     if (sys->m_FormationLeaders.FollowerDirectiveGateA())       // FUN_062ecb20
     {
-        m_Readiness = m_Disabled ? 3 : 2;
+        m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_NOT_READY;
         return m_Readiness;
     }
 
     IObjInspect* const closest = sys->m_Timers.FindClosestHostileTarget(sys->m_PersonalityData.m_EvadeDodgeParams.evadeActivateRange);
-    m_Watcher2a0.Set(static_cast<IObjRW*>(closest));
+    m_EvadedWatcher.Set(static_cast<IObjRW*>(closest));
 
-    if (IsWatching(m_Watcher2a0))
+    if (IsWatching(m_EvadedWatcher))
     {
         IObjRW* victim = nullptr;
-        WatchedObject(m_Watcher2a0)->GetTarget(victim);
+        WatchedObject(m_EvadedWatcher)->GetTarget(victim);
         if (victim != nullptr)
         {
             // FUN_062e61a0, strictly greater.
-            if (GetIfaceVectorMagnitude(WatchedObject(m_Watcher2a0)) > 1.0f &&
-                WatchedOutsideCone(m_Watcher2a0, m_OwnerContext, m_ConeCos2bc))
+            if (GetIfaceVectorMagnitude(WatchedObject(m_EvadedWatcher)) > 1.0f &&
+                WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_EvadeConeCos))
             {
                 // Is the watched object's target this very ship?
                 unsigned int const selfID = sys->m_SelfTarget.m_Iface->GetID();
                 if (victim->GetID() == selfID)
                 {
-                    m_Readiness = m_Disabled ? 3 : 1;
+                    m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
                     return m_Readiness;
                 }
             }
@@ -297,18 +297,18 @@ int CEvadeBehavior::OnEvaluateReadiness(float unused)
                 if (follower == nullptr)
                     continue;
                 // The cone test is against the follower's heading.
-                if (!IsPointOutsideHeadingCone(WatchedObject(m_Watcher2a0)->GetPosition(), follower, m_ConeCos2bc))
+                if (!IsPointOutsideHeadingCone(WatchedObject(m_EvadedWatcher)->GetPosition(), follower, m_EvadeConeCos))
                     continue;
                 if (victim->GetID() == follower->GetID())
                 {
-                    m_Readiness = m_Disabled ? 3 : 1;
+                    m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
                     return m_Readiness;
                 }
             }
         }
     }
 
-    m_Readiness = m_Disabled ? 3 : result;
+    m_Readiness = m_Disabled ? BEHAVIOR_READINESS_DISABLED : result;
     return m_Readiness;
 }
 
@@ -322,7 +322,7 @@ void CEvadeBehavior::PostUpdate()
     if (sys->m_PersonalityData.m_JobParams.forceAttackFormation != 0)
         m_BreakDamageTriggered = m_SysMgr->m_Timers.IsTimer0Active() ? 1 : 0;    // FUN_062e8810
     if (m_BreakDamageTriggered != 0)
-        m_Elapsed2b0 = m_DodgeTime2a8;
+        m_Elapsed = m_DodgeTime;
     if (m_DodgeMore == 0)
         m_DodgeMore = m_SysMgr->m_Timers.IsTimer1Active() ? 1 : 0;    // FUN_062e8820
 }
@@ -339,7 +339,7 @@ int CEvadeBehavior::OnUpdate()
     // lies outside its own heading cone.
     if (!m_SysMgr->m_SelfTarget.m_Iface->IsPlayer())
     {
-        if (!IsWatching(m_Watcher2a0) || !WatchedOutsideCone(m_Watcher2a0, m_OwnerContext, m_ConeCos2bc))
+        if (!IsWatching(m_EvadedWatcher) || !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_EvadeConeCos))
         {
             m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;
@@ -356,7 +356,7 @@ int CEvadeBehavior::OnUpdate()
         m_EvadeMode = EVADE_MODE_BREAK_REVERSE;
     }
     // Strictly less (unordered fails).
-    else if (m_SkipDodge == 0 && m_Elapsed2b0 < m_DodgeTime2a8)
+    else if (m_SkipDodge == 0 && m_Elapsed < m_DodgeTime)
     {
         m_EvadeMode = EVADE_MODE_DODGE;
     }
@@ -368,7 +368,7 @@ int CEvadeBehavior::OnUpdate()
             return BEHAVIOR_UPDATE_FINISHED;
         }
         // Strictly greater, the sum unrounded.
-        if (!((double)m_BreakTime2ac + m_DodgeTime2a8 > m_Elapsed2b0))
+        if (!((double)m_BreakTime + m_DodgeTime > m_Elapsed))
         {
             m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;
@@ -395,13 +395,13 @@ int CEvadeBehavior::OnUpdate()
         OnDisengage();                                                    // virtual, slot 4
     }
 
-    m_Elapsed2b0 = m_Elapsed2b0 + m_DeltaTime;
+    m_Elapsed = m_Elapsed + m_DeltaTime;
 
     switch (m_EvadeMode)
     {
     case EVADE_MODE_DODGE:
     {
-        if (IsWatching(m_Watcher2a0) && !WatchedOutsideCone(m_Watcher2a0, m_OwnerContext, m_ConeCos2b8))
+        if (IsWatching(m_EvadedWatcher) && !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_DodgeConeCos))
         {
             // The threat is back inside the narrower cone: stop steering (FUN_062e8c20,
             // FUN_062e8ce0, FUN_062e89a0 on the ThrustManager).
@@ -444,7 +444,7 @@ int CEvadeBehavior::OnUpdate()
         m_Dodge.Update(m_DeltaTime);
 
         // FUN_062e4500.
-        if (IsWithinInterceptRangeOfIface(&sys->m_SelfTarget,WatchedObject(m_Watcher2a0), 50.0f))
+        if (IsWithinInterceptRangeOfIface(&sys->m_SelfTarget,WatchedObject(m_EvadedWatcher), 50.0f))
             m_Afterburner.Update(m_DeltaTime);
         else
             m_Afterburner.Commit();
@@ -455,7 +455,7 @@ int CEvadeBehavior::OnUpdate()
     case EVADE_MODE_BREAK:
     {
         int const r = m_BreakAway.Update(m_DeltaTime);
-        if (r != 0)
+        if (r != IDEA_RESULT_RUNNING)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;
@@ -466,14 +466,14 @@ int CEvadeBehavior::OnUpdate()
 
     case EVADE_MODE_BREAK_REVERSE:
     {
-        if (IsWatching(m_Watcher2a0) && !WatchedOutsideCone(m_Watcher2a0, m_OwnerContext, 0.7f))  // 0x3f333333
+        if (IsWatching(m_EvadedWatcher) && !WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, 0.7f))  // 0x3f333333
         {
             m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;
         }
         m_BreakAway.m_BreakStyle = BREAK_STYLE_REVERSE;                                   // .text:063275d0
         int const r = m_BreakAway.Update(m_DeltaTime);
-        if (r != 0)
+        if (r != IDEA_RESULT_RUNNING)
         {
             m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
             return BEHAVIOR_UPDATE_FINISHED;
@@ -487,7 +487,7 @@ int CEvadeBehavior::OnUpdate()
         // The missile the timer table tracks (Timers+0xe8, Sys+0x11c); the dodge mode comes from
         // the Personality::MissileReaction range it falls inside.
         void* const missileRaw = *reinterpret_cast<void* const*>(sys->m_Timers.m_BestCandidateWatcherBytes);
-        int mode;
+        DodgeMissileMode mode;
         if (sys->m_Timers.MissileWithinReaction00())        // FUN_062e8910
             mode = DODGE_MISSILE_BREAK;
         else if (sys->m_Timers.MissileWithinReaction04())   // FUN_062e8940
@@ -500,7 +500,7 @@ int CEvadeBehavior::OnUpdate()
             return BEHAVIOR_UPDATE_RUNNING;
         }
         m_DodgeMissile.SetWatchObject(ObjRwFromWatchable(missileRaw));    // FUN_062d9ae0
-        m_DodgeMissile.m_Mode1c = mode;                                 // .text:0631d950
+        m_DodgeMissile.m_Mode = mode;                                 // .text:0631d950
         m_DodgeMissile.Update(m_DeltaTime);
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;
@@ -529,7 +529,7 @@ bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         target = static_cast<IObjRW*>(
             sys->m_Timers.FindClosestHostileTarget(sys->m_PersonalityData.m_EvadeDodgeParams.evadeActivateRange));
     }
-    m_Watcher2a0.Set(target);
+    m_EvadedWatcher.Set(target);
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     return true;
 }
@@ -539,11 +539,11 @@ bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 // ----------------------------------------------------------------------------
 void CEvadeBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
-    if (!IsWatching(m_Watcher2a0))
+    if (!IsWatching(m_EvadedWatcher))
         return;
-    if (WatchedObject(m_Watcher2a0)->GetID() != leftID)
+    if (WatchedObject(m_EvadedWatcher)->GetID() != leftID)
         return;
-    m_Watcher2a0.Set(nullptr);
+    m_EvadedWatcher.Set(nullptr);
 }
 
 // ----------------------------------------------------------------------------
@@ -551,5 +551,5 @@ void CEvadeBehavior::OnObjectLeftSystem(unsigned int leftID)
 // ----------------------------------------------------------------------------
 IObjRW const* CEvadeBehavior::GetTarget()
 {
-    return WatchedObject(m_Watcher2a0);
+    return WatchedObject(m_EvadedWatcher);
 }

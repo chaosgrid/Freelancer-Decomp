@@ -24,6 +24,27 @@ class CRmOffer;
 struct CSystemInfo;
 struct MissionVendorOfferDescription;
 
+// Why a random mission failed or dropped a player: CDestroyMission::GetReasonIDs turns it into
+// the text, CRmVignetteMachine::m_FailReason and CRandomMissionObject::m_FailReason carry it.
+enum RmFailReason
+{
+    RM_FAIL_UNKNOWN_0 = 0,
+    RM_FAIL_LEFT_GROUP = 1,                 // the player left the mission's group
+    RM_FAIL_PLAYER_LOST_SP = 2,             // the last player died, or left the 10 km area
+    RM_FAIL_PLAYER_LOST_MP = 3,             // the same in multiplayer
+    RM_FAIL_TRACTOR_LOOT_DESTROYED = 4,     // a player destroyed the critical loot to tractor in
+    RM_FAIL_RETURN_LOOT_DESTROYED = 5,      // a player destroyed the critical loot to bring back
+    RM_FAIL_DESTROY_LOOT_LOST = 6,          // the critical loot was lost otherwise, by mode
+    RM_FAIL_TRACTOR_LOOT_LOST = 7,
+    RM_FAIL_RETURN_LOOT_LOST = 8,
+    RM_FAIL_LOOT_HOLDER_DIED = 9,           // the player holding the tractored loot died
+    RM_FAIL_LOOT_DOCKED_ELSEWHERE = 10,     // the loot holder docked away from the offer base
+    RM_FAIL_LEFT_COMBAT_SP = 11,            // the player stayed out of the combat area too long
+    RM_FAIL_LEFT_COMBAT_MP = 12,            // the same in multiplayer
+    RM_FAIL_DOCKED = 13,                    // the player docked
+    RM_FAIL_LOGGED_OUT = 14,                // the player logged out
+};
+
 // ---------------------------------------------------------------------------------------
 // TU63 -- one decision path from the root of the vignette tree (retail 0x14 bytes, vtable
 // 06fb7750: [0] Save LAB_06f99ea0, [1] Load FUN_06f99f10; built inline at 06ef0658,

@@ -157,26 +157,26 @@ void CDestroyMission::RemoveMissionPlayer(unsigned int inPlayerID, int reason)
     CRandomMissionObject::RemoveMissionPlayer(inPlayerID, reason);
 }
 
-// LAB_06ef01d0 (jump table 06ef0258; 11 and 13 share 0x3325).
+// LAB_06ef01d0 (jump table 06ef0258; LEFT_COMBAT_SP and DOCKED share 0x3325).
 unsigned int CDestroyMission::GetReasonIDs(int reason)
 {
     switch (reason)
     {
-    case 0: return 0x331d;
-    case 1: return 0x331e;
-    case 2: return 0x331f;
-    case 3: return 0x3320;
-    case 4: return 0x3321;
-    case 5: return 0x3322;
-    case 6: return 0x3328;
-    case 7: return 0x3329;
-    case 8: return 0x332a;
-    case 9: return 0x3323;
-    case 10: return 0x3324;
-    case 11: return 0x3325;
-    case 12: return 0x3326;
-    case 13: return 0x3325;
-    case 14: return 0x3327;
+    case RM_FAIL_UNKNOWN_0: return 0x331d;
+    case RM_FAIL_LEFT_GROUP: return 0x331e;
+    case RM_FAIL_PLAYER_LOST_SP: return 0x331f;
+    case RM_FAIL_PLAYER_LOST_MP: return 0x3320;
+    case RM_FAIL_TRACTOR_LOOT_DESTROYED: return 0x3321;
+    case RM_FAIL_RETURN_LOOT_DESTROYED: return 0x3322;
+    case RM_FAIL_DESTROY_LOOT_LOST: return 0x3328;
+    case RM_FAIL_TRACTOR_LOOT_LOST: return 0x3329;
+    case RM_FAIL_RETURN_LOOT_LOST: return 0x332a;
+    case RM_FAIL_LOOT_HOLDER_DIED: return 0x3323;
+    case RM_FAIL_LOOT_DOCKED_ELSEWHERE: return 0x3324;
+    case RM_FAIL_LEFT_COMBAT_SP: return 0x3325;
+    case RM_FAIL_LEFT_COMBAT_MP: return 0x3326;
+    case RM_FAIL_DOCKED: return 0x3325;
+    case RM_FAIL_LOGGED_OUT: return 0x3327;
     default: return 1;
     }
 }

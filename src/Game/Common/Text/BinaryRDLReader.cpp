@@ -15,20 +15,11 @@ namespace
     // Every binary RDL record starts with this 8-byte header; Length payload bytes follow.
     struct RdlRecordHeader
     {
-        int type;               // +0x00  1 TRA, 2 text, 4 position, 5 paragraph, 6 style
+        int type;               // +0x00  RdlRecordType
         unsigned int length;    // +0x04  payload bytes after the header
     };
     static_assert(sizeof(RdlRecordHeader) == 8, "FRdlRecordHeader must be 8 bytes");
 
-    // RdlRecordHeader::Type of the record kinds the reader and the writer handle.
-    enum RdlRecordType
-    {
-        RDL_RECORD_TRA = 1,
-        RDL_RECORD_TEXT = 2,
-        RDL_RECORD_POSITION = 4,
-        RDL_RECORD_PARAGRAPH = 5,
-        RDL_RECORD_STYLE = 6,
-    };
 
     // The fixed-size records. Type 2 (text) is a header plus Length bytes of NUL-terminated
     // UTF-16; type 5 (paragraph) is a bare header.

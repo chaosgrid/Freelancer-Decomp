@@ -30,7 +30,7 @@ class SystemManager;
 // RTTI: COL .rdata:0x063a8e94 -> ".?AVFaceBehavior@@", numBaseClasses = 2 (self +
 // Behavior): single inheritance, no secondary vtable.
 //
-// Constructor FUN_062c88e0: FUN_062d2020, zeroes m_TargetKind2c/m_Watcher30, then
+// Constructor FUN_062c88e0: FUN_062d2020, zeroes m_TargetKind/m_TargetWatcher, then
 //   +0x68  MoveIdea         FUN_062d4e60 (0x78 bytes)
 //   +0xe0  FaceIdea         FUN_062d6750 (0xc0 bytes)
 //   +0x1a0 AfterburnerIdea  FUN_062da500 (0x14 bytes, ends at m_FaceAxisSet)
@@ -64,7 +64,7 @@ public:
     // ------------------------------------------------------------------
 
     // FUN_062c8a30 (called by the slot-0 thunk FUN_062c8a10): set_pointer(nullptr) on
-    // +0xf4 (Face's watcher), +0x7c (Move's), +0x30 (m_Watcher30), then
+    // +0xf4 (Face's watcher), +0x7c (Move's), +0x30 (m_TargetWatcher), then
     // FUN_062d2080.
     ~CFaceBehavior() override;
 
@@ -78,13 +78,13 @@ public:
     // SetAvoidanceAllowed(0, 3), and FUN_062e91d0(SysMgr+0x18, m_KillEngine == 0).
     void OnEngage() override;
 
-    // Slot 4, FUN_062c9380. Clears m_Watcher30 unless StateFlags bit 0x2; Commit() on Face
+    // Slot 4, FUN_062c9380. Clears m_TargetWatcher unless StateFlags bit 0x2; Commit() on Face
     // and Afterburner (afterburner off); then FUN_062d20f0 (Behavior::OnDisengage).
     void OnDisengage() override;
 
     // Slot 5, LAB_062c8c10 (RET 4, argument unread). Fast path: StateFlags bit 0x2,
-    // m_TargetKind2c == 1 and a live m_Watcher30 give bDisabled ? 3 : 1. Otherwise re-derives
-    // m_Watcher30 (FUN_062e74a0) and runs the gate checks (+0x1364 FUN_062ecb20, the manager's
+    // m_TargetKind == 1 and a live m_TargetWatcher give bDisabled ? 3 : 1. Otherwise re-derives
+    // m_TargetWatcher (FUN_062e74a0) and runs the gate checks (+0x1364 FUN_062ecb20, the manager's
     // Pathfind +0x260/+0x264, +0x16e4 FUN_062e8280, a distance test against DAT_0639f9c8 and
     // FUN_062e8830); see the .cpp.
     int OnEvaluateReadiness(float unused) override;
@@ -100,9 +100,9 @@ public:
     int OnUpdate() override { return Update(); }
 
     // Slot 10, LAB_062c8b30. Reads the DirectiveFaceOp's m_KillEngine and Mode (kind 1..4)
-    // into m_TargetKind2c: kind 1 re-points m_Watcher30 at FUN_062e74a0's result; kind 2 copies
-    // a Vector from +0x14 into m_TargetPosition5c; kind 3 a Matrix from +0x20 into
-    // m_OrientMatrix38; kind 4 only sets the flag. Reached cases set StateFlags bit 0x2 and return
+    // into m_TargetKind: kind 1 re-points m_TargetWatcher at FUN_062e74a0's result; kind 2 copies
+    // a Vector from +0x14 into m_TargetPosition; kind 3 a Matrix from +0x20 into
+    // m_Orientation; kind 4 only sets the flag. Reached cases set StateFlags bit 0x2 and return
     // true; a null directiveOp or an out-of-range kind clears it and returns false.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
@@ -123,10 +123,10 @@ public:
     // Slot 16 is 062ed730, an empty `RET 4`, replacing Behavior's FUN_062d2110.
     void SetAfterburner(bool on) override { (void)on; }
 
-    // Slot 21, LAB_062c89c0: clears m_Watcher30 when its object's get_id() is Id.
+    // Slot 21, LAB_062c89c0: clears m_TargetWatcher when its object's get_id() is Id.
     void OnObjectLeftSystem(unsigned int leftID) override;
 
-    // Slot 24, LAB_062c8a00: m_Watcher30's watched pointer minus 8, or null.
+    // Slot 24, LAB_062c8a00: m_TargetWatcher's watched pointer minus 8, or null.
     IObjRW const* GetTarget() override;
 
     // The same `Ptr ? Ptr - 8 : 0` the slot-24 body computes, kept as the non-virtual helper
@@ -138,13 +138,12 @@ public:
     // Fields, ascending offset; +0x04..+0x29 is Behavior's. Retail size 0x1dc.
     // ------------------------------------------------------------------
 
-    int m_TargetKind2c;             // +0x2c. Zeroed by ctor. "Target kind" selector (1=watched-object
-                                   // candidate, 2=fixed Vector, 3=fixed Matrix, 4=flag-only) --
-                                   // written by OnApplyDirective() from Message->+0xc.
-    BaseWatcher m_Watcher30;        // +0x30 (ends +0x38). Zeroed by ctor; the dtor clears it.
-    Matrix m_OrientMatrix38;        // +0x38 (ends +0x5c). OnApplyDirective kind 3 copies 9 dwords
+    FaceKind m_TargetKind;         // +0x2c. Zeroed by ctor; written by OnApplyDirective() from
+                                   // the op's m_Mode.
+    BaseWatcher m_TargetWatcher;        // +0x30 (ends +0x38). Zeroed by ctor; the dtor clears it.
+    Matrix m_Orientation;        // +0x38 (ends +0x5c). OnApplyDirective kind 3 copies 9 dwords
                                    // from Message->+0x20.
-    Vector m_TargetPosition5c;      // +0x5c (ends +0x68). OnApplyDirective kind 2 copies 3 dwords
+    Vector m_TargetPosition;      // +0x5c (ends +0x68). OnApplyDirective kind 2 copies 3 dwords
                                    // from Message->+0x14.
 
     // +0x68. Unlike the sibling behaviors, SetContext/OnDisengage never call it; only the

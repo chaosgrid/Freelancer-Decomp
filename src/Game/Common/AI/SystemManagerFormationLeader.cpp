@@ -168,10 +168,10 @@ void FormationLeaderState::Update(float dt)
             if (leader != nullptr)
             {
                 // Receiver is Sys->Owner, the IBehaviorManager.
-                sys->m_Owner->QueueNotification(leader, 1, 0.0f);
+                sys->m_Owner->QueueNotification(leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0.0f);
                 // Only strictly greater makes the second call.
                 if (duration > 0.0f)
-                    sys->m_Owner->QueueNotification(leader, 2, duration);
+                    sys->m_Owner->QueueNotification(leader, FORMATION_NOTIFY_SET_ATTACK, duration);
             }
         }
     }
@@ -185,9 +185,9 @@ void FormationLeaderState::Update(float dt)
         (void)own->GetFormationLeader(leader);
         if (leader != nullptr)
         {
-            sys->m_Owner->QueueNotification(leader, 1, 0.0f);
+            sys->m_Owner->QueueNotification(leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0.0f);
             if (duration > 0.0f)
-                sys->m_Owner->QueueNotification(leader, 2, duration);
+                sys->m_Owner->QueueNotification(leader, FORMATION_NOTIFY_SET_ATTACK, duration);
         }
     }
 
@@ -580,7 +580,7 @@ void FormationLeaderState::SyncFormationLeader()
                 }
 
                 IDirectiveInfo const* const directive = leaderMgr->GetCurrentDirective();
-                bool const idleFormation = directive->m_Kind == 1 && directive->m_Priority == pub::AI::DIR_PRI_NONE;
+                bool const idleFormation = directive->m_Kind == DIRECTIVE_INFO_BEHAVIOR && directive->m_Priority == pub::AI::DIR_PRI_NONE;
                 m_ReleaseRequested = 0;
                 m_LeaderIdleFormation = idleFormation ? 1 : 0;
                 return;
@@ -751,10 +751,10 @@ void FormationLeaderState::NotifyFormationLeader1(float delay)
     IObjRW* const leader = FormationLeaderOfRecordOwner(m_Owner);
     if (leader == nullptr)
         return;
-    m_Owner->m_Owner->QueueNotification(leader, 1, 0.0f);
+    m_Owner->m_Owner->QueueNotification(leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0.0f);
     // The second notification needs Delay > 0 (unordered skips).
     if (delay > 0.0f)
-        m_Owner->m_Owner->QueueNotification(leader, 2, delay);
+        m_Owner->m_Owner->QueueNotification(leader, FORMATION_NOTIFY_SET_ATTACK, delay);
 }
 
 // FUN_062ecce0, RET 0.
@@ -763,7 +763,7 @@ void FormationLeaderState::NotifyFormationLeader2()
     IObjRW* const leader = FormationLeaderOfRecordOwner(m_Owner);
     if (leader == nullptr)
         return;
-    m_Owner->m_Owner->QueueNotification(leader, 2, 0.0f);
+    m_Owner->m_Owner->QueueNotification(leader, FORMATION_NOTIFY_SET_ATTACK, 0.0f);
 }
 
 // FUN_062ecc50, RET 4.

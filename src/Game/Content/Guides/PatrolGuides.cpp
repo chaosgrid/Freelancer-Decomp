@@ -1052,11 +1052,11 @@ CContentGuide* CPatrolGuide::Clone()
 //   0 -> 1.
 //   1  the route's next directives (local list, released afterwards): route finished (3) ->
 //      2; else the ship takes them (SetDirectives, priority 0).
-//   2  docking: m_Undocked 0, scanning off (slot 7), dock at m_TargetID2 (slot +0x48); -> 3.
+//   2  docking: m_Undocked 0, scanning off (slot 7), dock at m_DestinationID (slot +0x48); -> 3.
 //   3  docked (GetShipDockingTarget) -> 20..30 s delay (slot +0x40), -> 4; else swap the
 //      targets (slot +0x3c) -> 1.
 //   4  launch (slot +0x44), swap the targets; the route's end point = a random path point of
-//      the new m_TargetID2 (PatrolPath::GetObjectPointIndices; (rand() * count) / 32768, the
+//      the new m_DestinationID (PatrolPath::GetObjectPointIndices; (rand() * count) / 32768, the
 //      list not checked for emptiness), route State 1, direction reversed on an open path;
 //      -> 1, m_Undocked 1, scanning = m_ScanState.
 //   5  the scanner's directives (slot 4): busy (1) -> the ship takes them when there are
@@ -1107,7 +1107,7 @@ void CPatrolGuide::Start()
             IssueLaunchDirective();
             SwapTargets();
             std::vector<int> points;
-            m_Route->m_Path->GetObjectPointIndices(&m_TargetID2, &points);   // FUN_06f37d30
+            m_Route->m_Path->GetObjectPointIndices(&m_DestinationID, &points);   // FUN_06f37d30
             int const count = (int)points.size();
             m_Route->m_EndPoint = points[RandomIndex(count)];
             m_Route->m_State = PATROL_ROUTE_START;
@@ -1192,8 +1192,8 @@ void CPatrolGuide::OnScanStateChange(bool scanning)
 }
 
 // FUN_06f0b1e0 (RET 0x10). Retail first makes an empty local leg list, the ship's position
-// and m_TargetID2's location, none of which it reads; the port keeps them. The route's slot 6
-// answers; when it refuses: type 2 (dock) at m_TargetID2. Always true.
+// and m_DestinationID's location, none of which it reads; the port keeps them. The route's slot 6
+// answers; when it refuses: type 2 (dock) at m_DestinationID. Always true.
 bool CPatrolGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                           Vector& outPosition, unsigned int& outParam,
                                           float& outFloat)
@@ -1203,11 +1203,11 @@ bool CPatrolGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     (void)shipPosition;
     Vector targetPosition;
     Matrix orientation;
-    pub::SpaceObj::GetLocation(m_TargetID2, targetPosition, orientation);
+    pub::SpaceObj::GetLocation(m_DestinationID, targetPosition, orientation);
     if (!m_Route->RequestFleeDestination(outType, outPosition, outParam, outFloat))
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-        outParam = m_TargetID2;
+        outParam = m_DestinationID;
     }
     return true;
 }

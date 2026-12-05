@@ -285,15 +285,18 @@ enum LoginStatus : unsigned char
     LOGIN_ACCOUNT_LOCKED = 7,    // PlayerData::LoginAccount: CAccount::m_Locked
 };
 
-// InvincibilityReason — SPRequestInvincibility's 3rd argument. rpclocal writes it as one
-// byte; the ABI passes a dword. Server.dll's SPRequestInvincibility (0x11380) honours
-// turning it on for 2 (the ship is in a dockable solar's dock queue: the client sends it while
-// a docking is pending) and 5 (the client's script / static camera scenes) only. The other
-// values are unrecovered. The fixed underlying type admits every byte value decoded from the
-// wire.
+// InvincibilityReason — SPRequestInvincibility's 3rd argument, and the key of the server's
+// Invincibility records (one record per reason). rpclocal writes it as one byte; the ABI
+// passes a dword. Server.dll's SPRequestInvincibility (0x11380) honours turning it on for
+// DOCKING (the ship is in a dockable solar's dock queue) and CAMERA only. The fixed underlying
+// type admits every byte value decoded from the wire.
 enum InvincibilityReason : int {
-    INVINCIBILITY_DOCKING = 2,
-    INVINCIBILITY_CAMERA = 5,
+    INVINCIBILITY_LAUNCH = 1,    // the server, from launch until LaunchComplete
+    INVINCIBILITY_DOCKING = 2,   // the client while a docking is pending; the server through a jump
+                                 // gate or hole, cleared on the tradelane release
+    INVINCIBILITY_SCRIPT = 3,    // pub::SpaceObj::SetInvincible
+    INVINCIBILITY_FUSE = 4,      // a fuse's make-invincible action
+    INVINCIBILITY_CAMERA = 5,    // the client's script / static camera scenes
 };
 
 // CommResult enum

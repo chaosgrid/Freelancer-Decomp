@@ -806,11 +806,11 @@ namespace
             HandleFormationRequest(&request->shipID, &request->targetID, system); // FUN_06f66690
         if (result == 0)
         {
-            // The ship (not null-tested) leaves its old formation state, is told 0, and
+            // The ship (not null-tested) leaves its old formation state, is told OK, and
             // follows a docking leader.
             CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(request->shipID));
             ResetFormationState(ship);                                    // FUN_06f671a0
-            pub::SpaceObj::FormationResponse(request->shipID, (FormationRtype)0);
+            pub::SpaceObj::FormationResponse(request->shipID, FORMATION_RTYPE_OK);
             FollowLeaderIntoDock(ship);                                   // FUN_06f6ed10
         }
         else

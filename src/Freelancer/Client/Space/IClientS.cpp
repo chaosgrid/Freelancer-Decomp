@@ -100,11 +100,11 @@ namespace
         return static_cast<IObjRW const*>(go) == GetPlayerObjRW();
     }
 
-    // IDirectiveInfo as slot 100 writes it: three dwords {First, 0, Type}.
-    IDirectiveInfo MakeDirectiveInfo(unsigned first, unsigned type)
+    // IDirectiveInfo as slot 100 writes it: three dwords {Kind, 0, Type}.
+    IDirectiveInfo MakeDirectiveInfo(DirectiveInfoKind kind, unsigned type)
     {
         IDirectiveInfo info;
-        info.m_Kind = (int)first;
+        info.m_Kind = kind;
         info.m_Priority = pub::AI::DIR_PRI_NONE;
         info.m_BehaviorID = type;
         return info;
@@ -1748,8 +1748,8 @@ void IClientImpl::SendCommonRequestRankLevel(unsigned int /*ClientId*/, unsigned
 
 // FUN_0053db60 -- ch2 SETDIRECTIVE on the player's ship (no null test on the narrowed CEqObj or
 // its behavior manager). Kinds 0..4 build the op and set it; 5 sets the idle directive with no
-// op and zeroes the current behavior's throttle and cruise. The IDirectiveInfo is {1, 0, type}
-// (type 0x14 delay, 7 dock, 0x11 follow, 2 goto, 6 idle), for cancel {0, 0, -1}.
+// op and zeroes the current behavior's throttle and cruise. The IDirectiveInfo is a behavior
+// directive for Delay, Dock, Follow, Goto or Idle, or a cancel with behavior -1.
 void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const PayloadServerSetDirective& info)
 {
     IObjRW* const playerObj = GetPlayerObjRW();
@@ -1766,14 +1766,14 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
     case DIRECTIVE_KIND_CANCEL:
     {
         pub::AI::CDirectiveCancelOp op;
-        behavior->SetCurrentDirective(MakeDirectiveInfo(0, 0xffffffff), &op);
+        behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, 0xffffffff), &op);
         break;
     }
     case DIRECTIVE_KIND_DELAY:
     {
         pub::AI::CDirectiveDelayOp op;
         op.m_DelaySeconds = info.delaySeconds;
-        behavior->SetCurrentDirective(MakeDirectiveInfo(1, BEHAVIOR_DELAY), &op);
+        behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_DELAY), &op);
         break;
     }
     case DIRECTIVE_KIND_DOCK:
@@ -1786,7 +1786,7 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
         op.m_TetherObjectID = (int32_t)info.proxTargetID;
         op.m_TetherNearRange = info.proxNearDist;
         op.m_TetherFarRange = info.proxFarDist;
-        behavior->SetCurrentDirective(MakeDirectiveInfo(1, BEHAVIOR_DOCK), &op);
+        behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_DOCK), &op);
         break;
     }
     case DIRECTIVE_KIND_FOLLOW:
@@ -1798,7 +1798,7 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
         op.m_FollowOffsetY = info.followOffset.y;
         op.m_FollowOffsetZ = info.followOffset.z;
         op.m_EngageRange = info.followEngageRange;
-        behavior->SetCurrentDirective(MakeDirectiveInfo(1, BEHAVIOR_FOLLOW), &op);
+        behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_FOLLOW), &op);
         break;
     }
     case DIRECTIVE_KIND_GOTO:
@@ -1829,12 +1829,12 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
         op.m_TetherNearRange = info.proxNearDist;
         op.m_TetherFarRange = info.proxFarDist;
         op.m_DisableAvoidance = info.gotoDisableAvoidance;
-        behavior->SetCurrentDirective(MakeDirectiveInfo(1, BEHAVIOR_GOTO), &op);
+        behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_GOTO), &op);
         break;
     }
     case DIRECTIVE_KIND_IDLE:
     {
-        behavior->SetCurrentDirective(MakeDirectiveInfo(1, BEHAVIOR_IDLE), nullptr);
+        behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_IDLE), nullptr);
         behavior->UpdateCurrentBehaviorThrottle(0.0f);
         behavior->UpdateCurrentBehaviorCruise(false);
         break;

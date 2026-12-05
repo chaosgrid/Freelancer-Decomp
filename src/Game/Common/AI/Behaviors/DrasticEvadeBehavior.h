@@ -75,13 +75,13 @@ public:
 
     // Slot 10, LAB_062c87c0, `RET 4`: takes a
     // pub::AI::DirectiveDrasticEvadeOp: m_EvadeMode = Op.Mode; when it is 0, m_NudgeOffset =
-    // Op.m_Nudge; Flags28 |= 0x2; m_DurationThreshold30 = Op.Duration; returns true.
+    // Op.m_Nudge; Flags28 |= 0x2; m_Duration = Op.Duration; returns true.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
 public:
-    float m_StateTimer2c;        // +0x2c. OnUpdate accumulates the delta; OnEngage zeroes it. Not
+    float m_Elapsed;        // +0x2c. OnUpdate accumulates the delta; OnEngage zeroes it. Not
                                // written by the ctor (retail leaves it to OnEngage).
-    float m_DurationThreshold30; // +0x30. Ctor 4.0f; OnApplyDirective copies the op's Duration.
+    float m_Duration; // +0x30. Ctor 4.0f; OnApplyDirective copies the op's Duration.
     Vector m_NudgeOffset;       // +0x34. Ctor zero; OnApplyDirective copies the op's m_Nudge when the mode is 0.
     int m_EvadeMode;          // +0x40. Ctor 0; OnApplyDirective copies the op's Mode; OnUpdate switches on it.
 };

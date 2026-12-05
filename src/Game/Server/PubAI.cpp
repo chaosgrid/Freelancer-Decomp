@@ -58,13 +58,13 @@ namespace AI {
 //   5  op failed validate(), no object, not a CSimple, or no behavior for this op
 // (IBehaviorManager::set_directive_priority in Common adds 1 and 3.)
 
-// SubmitDirective builds the IDirectiveInfo at S+0x10: Kind (0 cancel, 1 behavior, 2 player
-// maneuver), Priority = BaseOp::Priority, BehaviorId (-1 until a branch sets it). Common's own
+// SubmitDirective builds the IDirectiveInfo at S+0x10: the DirectiveInfoKind, Priority =
+// BaseOp::Priority, BehaviorId (-1 until a branch sets it). Common's own
 // builders use the same three words (e.g. LaunchAction.cpp).
-static IDirectiveInfo Server_MakeDirectiveInfo(unsigned int kind, unsigned int opField08,
+static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned int opField08,
                                                unsigned int behaviorID) {
     IDirectiveInfo dir;
-    dir.m_Kind = (int)kind;
+    dir.m_Kind = kind;
     dir.m_Priority = (pub::AI::DirectivePriority)opField08;
     dir.m_BehaviorID = behaviorID;
     return dir;
@@ -173,19 +173,19 @@ struct SubmitDirectiveBehavior {
     unsigned int behaviorID;
 };
 static const SubmitDirectiveBehavior g_SubmitDirectiveBehaviors[] = {
-    { OP_TYPE_DIRECTIVE_GOTO_OP,              0x02 },
-    { OP_TYPE_DIRECTIVE_FOLLOW_OP,            0x11 },
-    { OP_TYPE_DIRECTIVE_TRAIL_OP,             0x03 },
-    { OP_TYPE_DIRECTIVE_DOCK_OP,              0x07 },
-    { OP_TYPE_DIRECTIVE_DELAY_OP,             0x14 },
-    { OP_TYPE_DIRECTIVE_IDLE_OP,              0x06 },
-    { OP_TYPE_DIRECTIVE_LAUNCH_OP,            0x08 },
-    { OP_TYPE_DIRECTIVE_INSTANT_TRADELANE_OP,  0x09 },
-    { OP_TYPE_DIRECTIVE_GUIDE_OP,             0x0e },
-    { OP_TYPE_DIRECTIVE_FACE_OP,              0x0f },
-    { OP_TYPE_DIRECTIVE_EVADE_OP,             0x05 },
-    { OP_TYPE_DIRECTIVE_DRASTIC_EVADE_OP,      0x12 },
-    { OP_TYPE_DIRECTIVE_TRACTOR_BEAM_OP,       0x10 },
+    { OP_TYPE_DIRECTIVE_GOTO_OP,              BEHAVIOR_GOTO },
+    { OP_TYPE_DIRECTIVE_FOLLOW_OP,            BEHAVIOR_FOLLOW },
+    { OP_TYPE_DIRECTIVE_TRAIL_OP,             BEHAVIOR_TRAIL },
+    { OP_TYPE_DIRECTIVE_DOCK_OP,              BEHAVIOR_DOCK },
+    { OP_TYPE_DIRECTIVE_DELAY_OP,             BEHAVIOR_DELAY },
+    { OP_TYPE_DIRECTIVE_IDLE_OP,              BEHAVIOR_IDLE },
+    { OP_TYPE_DIRECTIVE_LAUNCH_OP,            BEHAVIOR_LAUNCH },
+    { OP_TYPE_DIRECTIVE_INSTANT_TRADELANE_OP,  BEHAVIOR_INSTANT_TRADE_LANE },
+    { OP_TYPE_DIRECTIVE_GUIDE_OP,             BEHAVIOR_GUIDE },
+    { OP_TYPE_DIRECTIVE_FACE_OP,              BEHAVIOR_FACE },
+    { OP_TYPE_DIRECTIVE_EVADE_OP,             BEHAVIOR_EVADE },
+    { OP_TYPE_DIRECTIVE_DRASTIC_EVADE_OP,      BEHAVIOR_DRASTIC_EVADE },
+    { OP_TYPE_DIRECTIVE_TRACTOR_BEAM_OP,       BEHAVIOR_LOOT },
 };
 
 // pub::AI::SubmitDirective -- retail 0x7cbb0 (.text:06d5cbb0). Jump tables at .text:06d5d768
@@ -287,31 +287,31 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op) {
     IBehaviorManager* behavior = GetBehaviorManager(obj);
 
     if (op->m_OpType == OP_TYPE_DIRECTIVE_WAIT_FOR_PLAYER_MANEUVER_OP) {
-        // Kind 2 with the named behaviour; an unknown name returns 5.
+        // A maneuver directive with the named behaviour; an unknown name returns 5.
         CDirectiveWaitForPlayerManeuverOp* wait = static_cast<CDirectiveWaitForPlayerManeuverOp*>(op);
         int const behaviorID = BehaviorTypes::GetBehaviorID(wait->m_BehaviorName);
-        if (behaviorID == -1) return OP_R_TYPE_INVALID;
+        if (behaviorID == BEHAVIOR_NONE) return OP_R_TYPE_INVALID;
         behavior->SetCurrentDirective(
-            Server_MakeDirectiveInfo(2, op->m_Priority, (unsigned int)behaviorID), op);
+            Server_MakeDirectiveInfo(DIRECTIVE_INFO_MANEUVER, op->m_Priority, (unsigned int)behaviorID), op);
         return OP_R_TYPE_ACCEPTED;
     }
 
     if (op->m_OpType == OP_TYPE_DIRECTIVE_CANCEL_OP) {
         // The callee's result is ignored.
-        behavior->SetCurrentDirective(Server_MakeDirectiveInfo(0, op->m_Priority, 0xffffffff), op);
+        behavior->SetCurrentDirective(Server_MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, op->m_Priority, 0xffffffff), op);
         return OP_R_TYPE_ACCEPTED;
     }
 
-    // A current directive whose word 0 is non-zero blocks every other op.
-    int const currentKind = behavior->GetCurrentDirective()->m_Kind;
-    if (currentKind != 0) return OP_R_TYPE_DIRECTIVE_BUSY;
+    // A current directive blocks every other op.
+    DirectiveInfoKind const currentKind = behavior->GetCurrentDirective()->m_Kind;
+    if (currentKind != DIRECTIVE_INFO_CANCEL) return OP_R_TYPE_DIRECTIVE_BUSY;
 
     unsigned int result = OP_R_TYPE_INVALID;
     size_t const pairCount = sizeof(g_SubmitDirectiveBehaviors) / sizeof(g_SubmitDirectiveBehaviors[0]);
     for (size_t index = 0; index < pairCount; ++index) {
         if (op->m_OpType != g_SubmitDirectiveBehaviors[index].opType) continue;
         if (behavior->SetCurrentDirective(
-                Server_MakeDirectiveInfo(1, op->m_Priority, g_SubmitDirectiveBehaviors[index].behaviorID), op)) {
+                Server_MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, op->m_Priority, g_SubmitDirectiveBehaviors[index].behaviorID), op)) {
             result = OP_R_TYPE_ACCEPTED;
         }
     }

@@ -928,8 +928,8 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID
 }
 
 // SPRequestInvincibility -- retail .text:06cf1380. Raw (unmasked) ship id compare.
-// Turning invincibility on is honoured only for reason 2 (the ship is in some dockable
-// solar's dock queue, FUN_06d0cd60 / FUN_06ce7c50) or reason 5. The record's pad bytes
+// Turning invincibility on is honoured only for DOCKING (the ship is in some dockable
+// solar's dock queue, FUN_06d0cd60 / FUN_06ce7c50) or CAMERA. The record's pad bytes
 // (+6/+7) are never written by retail; the port zeroes them (safety fix, deviations.md
 // "indeterminate stack bytes are written as zeros").
 void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invincible,
@@ -950,7 +950,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invi
     {
         cmd.maxHPLoss = 0.0f;
         int const reasonValue = (int)reason;
-        if (reasonValue == 2)
+        if (reasonValue == INVINCIBILITY_DOCKING)
         {
             CStarSystem* const system = SysDB_LookupSystem(p->GetSystemID());
             if (system == nullptr)
@@ -969,7 +969,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invi
             if (!queued)
                 return;
         }
-        else if (reasonValue != 5)
+        else if (reasonValue != INVINCIBILITY_CAMERA)
         {
             return;
         }

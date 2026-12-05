@@ -560,6 +560,18 @@ protected:
 //   6 StyleNode     Length 2: +0 uint16 style id
 // An RDLRefNode is written as the records of the list it references, inline.
 // ============================================================================
+
+// The record type in each binary RDL record header (the table above); Server's chat checks
+// the same records.
+enum RdlRecordType
+{
+    RDL_RECORD_TRA = 1,
+    RDL_RECORD_TEXT = 2,
+    RDL_RECORD_POSITION = 4,
+    RDL_RECORD_PARAGRAPH = 5,
+    RDL_RECORD_STYLE = 6,
+};
+
 class COMMON_API CBinaryRDLReader  // retail: BinaryRDLReader
 {
 public:

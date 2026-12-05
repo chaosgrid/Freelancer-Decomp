@@ -45,7 +45,7 @@ void CCruiseBehavior::Disengage()
 // Slot 5, LAB_062ce3c0; ICF-shared with IdleBehavior::SetModeFromFlags.
 int CCruiseBehavior::SetModeFromFlags()
 {
-    int const mode = (m_Disabled != 0) ? 3 : 1;
+    BehaviorReadiness const mode = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
     m_Readiness = mode;
     return mode;
 }

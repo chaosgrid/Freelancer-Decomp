@@ -855,13 +855,15 @@ namespace
             {
                 char const* text = reader->GetValueString();
                 if (_stricmp(text, "NEVER") == 0)
-                    out->fieldTargeting = 0;
+                    out->fieldTargeting = JobStruct::FIELD_TARGETING_NEVER;
                 else if (_stricmp(text, "LOW_DENSITY") == 0)
-                    out->fieldTargeting = 1;
+                    out->fieldTargeting = JobStruct::FIELD_TARGETING_LOW_DENSITY;
                 else if (_stricmp(text, "HIGH_DENSITY") == 0)
-                    out->fieldTargeting = 2;
+                    out->fieldTargeting = JobStruct::FIELD_TARGETING_HIGH_DENSITY;
                 else
-                    out->fieldTargeting = _stricmp(text, "ALWAYS") == 0 ? 3 : 1;
+                    out->fieldTargeting = _stricmp(text, "ALWAYS") == 0
+                                              ? JobStruct::FIELD_TARGETING_ALWAYS
+                                              : JobStruct::FIELD_TARGETING_LOW_DENSITY;
             }
             else if (reader->IsValue("force_attack_formation"))
             {

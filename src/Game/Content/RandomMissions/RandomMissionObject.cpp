@@ -585,7 +585,7 @@ void CRandomMissionObject::OnPlayerLeftGroup(unsigned int const* inPlayerID)
     if (members.size() > 1)
         pub::Player::RemoveFromGroup(*inPlayerID);
     else
-        FailMission(1);
+        FailMission(RM_FAIL_LEFT_GROUP);
 }
 
 // FUN_06f4caa0. Unlike the ctor, the two mission messages are not broadcast.
@@ -693,9 +693,9 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         if (DecrementPlayerCount() > 0)
             return true;
         if (pub::SinglePlayer())
-            FailMission(2);
+            FailMission(RM_FAIL_PLAYER_LOST_SP);
         else
-            FailMission(3);
+            FailMission(RM_FAIL_PLAYER_LOST_MP);
         return true;
     }
     case Message::FORMATION_LEADER_CHANGED:
@@ -716,7 +716,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
     {
         unsigned int const leaving = *static_cast<unsigned int const*>(controller->m_DataPtr);
         if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
-            RemoveMissionPlayer(leaving, 0xe);
+            RemoveMissionPlayer(leaving, RM_FAIL_LOGGED_OUT);
         CMissionObject::HandleMissionMessage((Message)controller->m_ControllerID,
                                              controller->m_DataPtr);
         return true;
@@ -725,7 +725,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
     {
         unsigned int const leaving = *static_cast<unsigned int const*>(controller->m_DataPtr);
         if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
-            RemoveMissionPlayer(leaving, 1);
+            RemoveMissionPlayer(leaving, RM_FAIL_LEFT_GROUP);
         CMissionObject::HandleMissionMessage((Message)controller->m_ControllerID,
                                              controller->m_DataPtr);
         return true;

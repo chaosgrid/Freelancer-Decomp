@@ -60,7 +60,7 @@ public:
     // _purecall.
     void OnEngage() override {}                                   // 3 .text:062a8920 RET
     void OnDisengage() override {}                                   // 4 .text:062a8920 RET
-    int OnEvaluateReadiness(float) override { return 1; }                    // 5 LAB_062d1730
+    int OnEvaluateReadiness(float) override { return BEHAVIOR_READINESS_WEIGHTED; }                    // 5 LAB_062d1730
 
     // No fields of its own: Behavior's +0x04..+0x29, as FUN_062d2020 (called at
     // .text:062d170a) leaves them.

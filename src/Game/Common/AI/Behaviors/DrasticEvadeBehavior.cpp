@@ -14,8 +14,8 @@
 // +0x2c to OnEngage; the port zeroes it (OnEngage runs before OnUpdate reads it).
 CDrasticEvadeBehavior::CDrasticEvadeBehavior(int inTypeID)
     : CBehavior(inTypeID)
-    , m_StateTimer2c(0.0f)
-    , m_DurationThreshold30(4.0f)
+    , m_Elapsed(0.0f)
+    , m_Duration(4.0f)
     , m_NudgeOffset{}
     , m_EvadeMode(DRASTIC_EVADE_NUDGE)
 {
@@ -36,7 +36,7 @@ bool CDrasticEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager,
 void CDrasticEvadeBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    m_StateTimer2c = 0.0f;
+    m_Elapsed = 0.0f;
 }
 
 // Slot 4, FUN_062c87b0.
@@ -50,11 +50,11 @@ void CDrasticEvadeBehavior::OnDisengage()
 int CDrasticEvadeBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
-    int result = 2;
+    BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) != 0)
-        result = 0;
+        result = BEHAVIOR_READINESS_SELECT;
     if (m_Disabled != 0)
-        result = 3;
+        result = BEHAVIOR_READINESS_DISABLED;
     m_Readiness = result;
     return result;
 }
@@ -65,10 +65,10 @@ int CDrasticEvadeBehavior::OnUpdate()
     if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
     {
         // Strict timer < duration on the unrounded x87 sum (FST, not FSTP).
-        double const timer = (double)m_DeltaTime + (double)m_StateTimer2c;
-        m_StateTimer2c = (float)timer;
+        double const timer = (double)m_DeltaTime + (double)m_Elapsed;
+        m_Elapsed = (float)timer;
         IObjAffect* const affect = m_OwnerContext;   // [+0x14]+4
-        if (timer < (double)m_DurationThreshold30)
+        if (timer < (double)m_Duration)
         {
             Vector const nudge = { m_NudgeOffset.x, m_NudgeOffset.y, 0.0f };
             affect->SetNudgeVec(nudge);
@@ -84,10 +84,10 @@ int CDrasticEvadeBehavior::OnUpdate()
     if (m_EvadeMode == DRASTIC_EVADE_REVERSE)
     {
         // Same accumulate/compare; FUN_062e89a0 with full reverse while running, 0 when expired.
-        double const timer = (double)m_DeltaTime + (double)m_StateTimer2c;
-        m_StateTimer2c = (float)timer;
+        double const timer = (double)m_DeltaTime + (double)m_Elapsed;
+        m_Elapsed = (float)timer;
         ThrustManager* const thrust = &m_SysMgr->m_Thrust;
-        if (timer < (double)m_DurationThreshold30)
+        if (timer < (double)m_Duration)
         {
             thrust->SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -111,6 +111,6 @@ bool CDrasticEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp
     if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
         m_NudgeOffset = op->m_Nudge;
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    m_DurationThreshold30 = op->m_Duration;
+    m_Duration = op->m_Duration;
     return true;
 }

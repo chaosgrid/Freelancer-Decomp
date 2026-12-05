@@ -223,7 +223,7 @@ CBehavior::CBehavior(int inTypeID)
     m_DeltaTime = 0.0f;
     m_Disabled = 0;
     m_StateFlags = (unsigned char)(m_StateFlags & ~(BEHAVIOR_FLAG_DISENGAGE_REQUESTED | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED));
-    m_Readiness = 2;
+    m_Readiness = BEHAVIOR_READINESS_NOT_READY;
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
 }
 
@@ -243,7 +243,7 @@ void CBehavior::CancelNotify()
 // Vtable slot 3 (+0x0c), FUN_062d20d0.
 void CBehavior::OnEngage()
 {
-    m_Readiness = 1;
+    m_Readiness = BEHAVIOR_READINESS_WEIGHTED;
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
     m_DeltaTime = 0.0f;

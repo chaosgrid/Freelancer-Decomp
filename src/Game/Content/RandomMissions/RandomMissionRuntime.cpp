@@ -198,7 +198,7 @@ unsigned int g_RmShipGroupSerial = 0;                            // DAT_06fd3c08
 
 // FUN_06f89400. The members' defaults are the ctor's stores; +0x2c..+0x38 are not written by
 // retail (see the header).
-CRmOffer::CRmOffer(int inMachineType)
+CRmOffer::CRmOffer(RmMachineType inMachineType)
     : m_MachineType(inMachineType)
 {
 }
@@ -409,7 +409,7 @@ RmShipGroup::RmShipGroup()
 }
 
 // FUN_06f88240; the component ctors are inlined. Unwind states 1..0xc follow the member order.
-CRmVignetteOffer::CRmVignetteOffer(int inMachineType)
+CRmVignetteOffer::CRmVignetteOffer(RmMachineType inMachineType)
     : CRmOffer(inMachineType)
 {
 }

@@ -31,15 +31,6 @@ namespace
     // Retail DAT_06fcee14, last campaign controller created by Story.
     unsigned int g_StoryMissionController = 0;
 
-    // FUN_06ea6900 copies GenericMission's second token into the stack local right after its
-    // CreateParms, which the GenericMission ctor reads as CreateParms+0xC. That buffer runs
-    // up to the next local (0x3c bytes).
-    struct CStoryOnLoadCreateParms final : pub::Controller::CCreateParms
-    {
-        unsigned int m_PlayerID;
-        IStoryMissionEvents* m_StoryEvents;
-        char m_GenericMissionPath[0x3c];
-    };
 
     class CStory : public IDLL, public IStoryMissionEvents
     {
