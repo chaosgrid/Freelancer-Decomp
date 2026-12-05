@@ -894,6 +894,29 @@ namespace
     {
         return (unsigned)static_cast<long long>(x);
     }
+
+    void LockPuffVertices(int vertTotal, VertexMemoryLock& desc, BillboardVertexCursor& posCursor,
+                          BillboardVertexCursor& diffCursor, BillboardVertexCursor& uvCursor)
+    {
+        // DrawClouds' vertex lock: on success the three cursors point into the locked memory.
+        if (DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, (unsigned int)vertTotal,
+                                                   &desc) == GR_OK)
+        {
+            unsigned const fvf = (unsigned)desc.listing.fvf;
+            unsigned char* const base = (unsigned char*)desc.vertices;
+            int const normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 0xc : 0;
+            int const diffBytes = FvfDiffuseNormalBytes((unsigned char)fvf);
+            int const posBytes = FvfPositionBytes((unsigned char)fvf) + normalBytes;
+            int const stride = FvfTexcoordBlockBytes(fvf) + (posBytes + diffBytes);
+            posCursor.m_Ptr = base;
+            posCursor.m_Stride = stride;
+            diffCursor.m_Ptr = base + (FvfPositionBytes((unsigned char)fvf) + normalBytes);
+            diffCursor.m_Stride = stride;
+            uvCursor.m_Ptr = base + (FvfPositionBytes((unsigned char)fvf) +
+                                   (normalBytes + FvfDiffuseNormalBytes((unsigned char)fvf)));
+            uvCursor.m_Stride = stride;
+        }
+    }
 }
 
 // FUN_00551500 (__thiscall, RET 8): this = the clouds object, arg2 = the exclusion manager
@@ -923,32 +946,9 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     Vector w;
     CloudsMath()->Rotate(w, camXform, unitZ);
 
-    // C1 = N x W (N = Up, +0x6c) through FUN_00422b80, each component stored as a float.
+    // Up made square to W.
+    AlignUp(w);
     float* const n = &m_Up.x;
-    float c1[3];
-    c1[0] = static_cast<float>(static_cast<double>(w.z) * n[1] - static_cast<double>(w.y) * n[2]);
-    c1[1] = static_cast<float>(static_cast<double>(w.x) * n[2] - static_cast<double>(w.z) * n[0]);
-    c1[2] = static_cast<float>(static_cast<double>(w.y) * n[0] - static_cast<double>(w.x) * n[1]);
-
-    // C2 = W x C1, copied to N.
-    float c2[3];
-    c2[0] = static_cast<float>(static_cast<double>(w.y) * c1[2] - static_cast<double>(w.z) * c1[1]);
-    c2[1] = static_cast<float>(static_cast<double>(w.z) * c1[0] - static_cast<double>(w.x) * c1[2]);
-    c2[2] = static_cast<float>(static_cast<double>(w.x) * c1[1] - static_cast<double>(w.y) * c1[0]);
-    n[0] = c2[0];
-    n[1] = c2[1];
-    n[2] = c2[2];
-
-    // N normalised through FUN_00507e70.
-    {
-        float const lenSq = static_cast<float>(
-            (static_cast<double>(n[0]) * n[0] + static_cast<double>(n[1]) * n[1]) +
-            static_cast<double>(n[2]) * n[2]);
-        double const inv = CloudsInvSqrt(lenSq);
-        n[0] = static_cast<float>(inv * n[0]);
-        n[1] = static_cast<float>(inv * n[1]);
-        n[2] = static_cast<float>(inv * n[2]);
-    }
 
     // DAT_005d8d40 = 0.8f, DAT_005d8e80 = 0.7f.
     float const radius = m_CloudRadius;
@@ -1120,46 +1120,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         if (alpha2 < 0.02)
             continue;
 
-        float col[3];
-        col[0] = puff->m_Color.r;
-        col[1] = puff->m_Color.g;
-        col[2] = puff->m_Color.b;
-
-        // The wisp is added (FUN_004d7270) and each channel not ordered-less than 1 is set to 1.0f.
-        if (m_DisableLightningFlash == 0 && m_LightningIntensity > 0.0f &&
-            puff->m_LightningTimer >= 0.0f)
-        {
-            Vec3AddInPlace(col, wisp2);
-            if (!(col[0] < 1.0f))
-                col[0] = 1.0f;
-            if (!(col[1] < 1.0f))
-                col[1] = 1.0f;
-            if (!(col[2] < 1.0f))
-                col[2] = 1.0f;
-        }
-
-        // The diffuse word through _ftol (DAT_005c75d8 = 255.0f). Without alpha A = 0xff and each
-        // channel is colour * alpha2. Only the low byte of each _ftol survives.
-        unsigned diffuse = 0;
-        if (alphaFlag != 0)
-        {
-            unsigned const r = CloudsFtol(static_cast<double>(col[0]) * 255.0f);
-            unsigned const a = CloudsFtol(static_cast<double>(alpha2) * 255.0f);
-            unsigned word = ((r & 0xff) | (a << 8)) << 8;
-            unsigned const g = CloudsFtol(static_cast<double>(col[1]) * 255.0f);
-            word = (word | (g & 0xff)) << 8;
-            unsigned const bl = CloudsFtol(static_cast<double>(col[2]) * 255.0f);
-            diffuse = word | (bl & 0xff);
-        }
-        else
-        {
-            unsigned const r = CloudsFtol((static_cast<double>(col[0]) * alpha2) * 255.0f);
-            unsigned word = (r | 0xffffff00) << 8;
-            unsigned const g = CloudsFtol((static_cast<double>(col[1]) * alpha2) * 255.0f);
-            word = (word | (g & 0xff)) << 8;
-            unsigned const bl = CloudsFtol((static_cast<double>(col[2]) * alpha2) * 255.0f);
-            diffuse = word | (bl & 0xff);
-        }
+        unsigned const diffuse = PuffDiffuse(puff, wisp2, alpha2, alphaFlag);
 
         // The first puff that gets here locks the vertex buffer. The flag is set before the
         // call, so a failed lock is never retried and the cursors keep their null pointers (and
@@ -1167,23 +1128,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         if (locked == 0)
         {
             locked = 1;
-            if (DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, (unsigned int)vertTotal,
-                                                       &desc) == GR_OK)
-            {
-                unsigned const fvf = (unsigned)desc.listing.fvf;
-                unsigned char* const base = (unsigned char*)desc.vertices;
-                int const normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 0xc : 0;
-                int const diffBytes = FvfDiffuseNormalBytes((unsigned char)fvf);
-                int const posBytes = FvfPositionBytes((unsigned char)fvf) + normalBytes;
-                int const stride = FvfTexcoordBlockBytes(fvf) + (posBytes + diffBytes);
-                posCursor.m_Ptr = base;
-                posCursor.m_Stride = stride;
-                diffCursor.m_Ptr = base + (FvfPositionBytes((unsigned char)fvf) + normalBytes);
-                diffCursor.m_Stride = stride;
-                uvCursor.m_Ptr = base + (FvfPositionBytes((unsigned char)fvf) +
-                                       (normalBytes + FvfDiffuseNormalBytes((unsigned char)fvf)));
-                uvCursor.m_Stride = stride;
-            }
+            LockPuffVertices(vertTotal, desc, posCursor, diffCursor, uvCursor);
         }
 
         TexShape const* const shape = m_PuffShapes[puff->m_ShapeIndex];
@@ -1248,6 +1193,83 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         pipe->SetRenderState((D3DRENDERSTATETYPE)pair[0], (int)pair[1]);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+}
+
+void NebulaClouds::AlignUp(Vector const& w)
+{
+    // C1 = N x W (N = Up, +0x6c) through FUN_00422b80, each component stored as a float.
+    float* const n = &m_Up.x;
+    float c1[3];
+    c1[0] = static_cast<float>(static_cast<double>(w.z) * n[1] - static_cast<double>(w.y) * n[2]);
+    c1[1] = static_cast<float>(static_cast<double>(w.x) * n[2] - static_cast<double>(w.z) * n[0]);
+    c1[2] = static_cast<float>(static_cast<double>(w.y) * n[0] - static_cast<double>(w.x) * n[1]);
+
+    // C2 = W x C1, copied to N.
+    float c2[3];
+    c2[0] = static_cast<float>(static_cast<double>(w.y) * c1[2] - static_cast<double>(w.z) * c1[1]);
+    c2[1] = static_cast<float>(static_cast<double>(w.z) * c1[0] - static_cast<double>(w.x) * c1[2]);
+    c2[2] = static_cast<float>(static_cast<double>(w.x) * c1[1] - static_cast<double>(w.y) * c1[0]);
+    n[0] = c2[0];
+    n[1] = c2[1];
+    n[2] = c2[2];
+
+    // N normalised through FUN_00507e70.
+    {
+        float const lenSq = static_cast<float>(
+            (static_cast<double>(n[0]) * n[0] + static_cast<double>(n[1]) * n[1]) +
+            static_cast<double>(n[2]) * n[2]);
+        double const inv = CloudsInvSqrt(lenSq);
+        n[0] = static_cast<float>(inv * n[0]);
+        n[1] = static_cast<float>(inv * n[1]);
+        n[2] = static_cast<float>(inv * n[2]);
+    }
+}
+
+unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const* puff, float const* wisp2, float alpha2,
+                                    unsigned char alphaFlag)
+{
+    // The puff's diffuse word: its colour, the lightning wisp added, and Alpha2.
+    float col[3];
+    col[0] = puff->m_Color.r;
+    col[1] = puff->m_Color.g;
+    col[2] = puff->m_Color.b;
+
+    // The wisp is added (FUN_004d7270) and each channel not ordered-less than 1 is set to 1.0f.
+    if (m_DisableLightningFlash == 0 && m_LightningIntensity > 0.0f &&
+        puff->m_LightningTimer >= 0.0f)
+    {
+        Vec3AddInPlace(col, wisp2);
+        if (!(col[0] < 1.0f))
+            col[0] = 1.0f;
+        if (!(col[1] < 1.0f))
+            col[1] = 1.0f;
+        if (!(col[2] < 1.0f))
+            col[2] = 1.0f;
+    }
+
+    // The diffuse word through _ftol (DAT_005c75d8 = 255.0f). Without alpha A = 0xff and each
+    // channel is colour * alpha2. Only the low byte of each _ftol survives.
+    unsigned diffuse = 0;
+    if (alphaFlag != 0)
+    {
+        unsigned const r = CloudsFtol(static_cast<double>(col[0]) * 255.0f);
+        unsigned const a = CloudsFtol(static_cast<double>(alpha2) * 255.0f);
+        unsigned word = ((r & 0xff) | (a << 8)) << 8;
+        unsigned const g = CloudsFtol(static_cast<double>(col[1]) * 255.0f);
+        word = (word | (g & 0xff)) << 8;
+        unsigned const bl = CloudsFtol(static_cast<double>(col[2]) * 255.0f);
+        diffuse = word | (bl & 0xff);
+    }
+    else
+    {
+        unsigned const r = CloudsFtol((static_cast<double>(col[0]) * alpha2) * 255.0f);
+        unsigned word = (r | 0xffffff00) << 8;
+        unsigned const g = CloudsFtol((static_cast<double>(col[1]) * alpha2) * 255.0f);
+        word = (word | (g & 0xff)) << 8;
+        unsigned const bl = CloudsFtol((static_cast<double>(col[2]) * alpha2) * 255.0f);
+        diffuse = word | (bl & 0xff);
+    }
+    return diffuse;
 }
 
 // FUN_00552420 (thiscall on the format id) — ids 10..14 (the DXT formats) have alpha.

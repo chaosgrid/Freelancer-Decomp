@@ -101,6 +101,13 @@ struct AsteroidBillboardBlock
     // FUN_0054e900 (thiscall on the billboard block). The field tick passes the field's
     // ExclusionMgr (+0xdc) and ExcludeType 2 (billboards).
     void Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl, int excludeType);
+    // Draw's phases (FUN_0054e900 runs them inline).
+    Vector UpdateBasis(Vector const& forward);
+    bool PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, unsigned char scatterAll,
+                   double radiusSq, Exclusion::CAsteroidExclusionZoneMgr* excl, int excludeType,
+                   double& distSq);
+    bool FadeRock(AsteroidBillboardRock* rock, Vector const& camPos, Vector const& forward, double distSq,
+                  double radiusSq, double innerSq, double invFadeSq);
 
     // FUN_0054dbe0 -- the [AsteroidBillboards] values; `shape` is found in Shapes.
     void ParseINI(INIReader& reader, ShapeDB* shapes);

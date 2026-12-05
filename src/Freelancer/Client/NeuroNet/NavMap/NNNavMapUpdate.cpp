@@ -1306,8 +1306,7 @@ namespace
 
 void CNNNavMap::Update()
 {
-    // LAB_00494920. Retail keeps the hover record(s) below in an SEH frame; the
-    // port tears them down explicitly on its only (non-throwing) path.
+    // LAB_00494920.
     CWin3D::Update();       // FUN_005a17b0
     CButtonMover::Update(); // FUN_0055e170 (+0x330)
     SyncSidePanels();      // FUN_004a1620
@@ -1451,159 +1450,204 @@ void CNNNavMap::Update()
     unsigned char rebuild = 0;
     float const frameTime = (float)GetClientFrameTimeCapped(); // FUN_0042d680
 
-    // The hover tip -- skipped when the ToolTip was fed this frame or the
-    // info card / base list / known-objects filter mode (4 / 6 / 7) is up.
-    if (!NNToolTipWasFedThisFrame() && g_NavMapFilterMode != NAV_MAP_FILTER_LEGEND && g_NavMapFilterMode != NAV_MAP_FILTER_INFO_CARD &&
-        g_NavMapFilterMode != NAV_MAP_FILTER_BASE_LIST)
+    UpdateHoverTip();
+
+    if (UpdateDrag())
+        rebuild = 1;
+
+    UpdateScreenRect();
+
+    if (UpdateMarkers())
+        rebuild = 1;
+
+    // The blink flag toggles once per whole second.
     {
-        Vector mapPos;
-        if (MapPointUnderCursor(&mapPos))
+        double blink = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
+        m_BlinkTimer = (float)blink;
+        if (blink > 1.0)
         {
-            NavMapItem* const item = ItemAt(&mapPos, 0);
-            if (item != nullptr)
+            unsigned char newBlink = m_Blink;
+            do
             {
-                ToolTipHoverInfo record;
-                ToolTipHoverInit(&record); // FUN_004144b0 + FUN_00413df0(0, -1), -1 / 0 / 0
-                if (item->kind == NAV_MAP_ITEM_BEST_PATH && item->tooltipText.c_str()[0] != L'\0')
-                {
-                    // A best-path marker with its own text (wcscmp against
-                    // L"" at DAT_005c8ce0) shows that text, always fed.
-                    ToolTipHoverSetCaption(&record, item->tooltipText.c_str());
-                    NavMapPlaceHoverAtCursor(&record);
+                blink -= 1.0;
+                newBlink = newBlink == 0 ? 1 : 0;
+            } while (blink > 1.0);
+            m_BlinkTimer = (float)blink;
+            m_Blink = newBlink;
+        }
+    }
+
+    // The transition; when it ends on a view switch Update stops here.
+    if (m_Transition != 0 && !UpdateTransition(frameTime, &rebuild))
+        return;
+
+    UpdateTimers();
+
+    if (rebuild != 0)
+        PlaceItems();
+}
+
+void CNNNavMap::UpdateHoverTip()
+{
+    // The hover tip; nothing when the ToolTip was fed this frame or the
+    // info card / base list / known-objects filter mode (4 / 6 / 7) is up.
+    // Retail keeps the hover records in LAB_00494920's SEH frame; each record's
+    // destructor runs at the end of its block.
+    if (NNToolTipWasFedThisFrame() || g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND ||
+        g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
+        return;
+    Vector mapPos;
+    if (MapPointUnderCursor(&mapPos))
+    {
+        NavMapItem* const item = ItemAt(&mapPos, 0);
+        if (item != nullptr)
+        {
+            ToolTipHoverInfo record;
+            ToolTipHoverInit(&record); // FUN_004144b0 + FUN_00413df0(0, -1), -1 / 0 / 0
+            if (item->kind == NAV_MAP_ITEM_BEST_PATH && item->tooltipText.c_str()[0] != L'\0')
+            {
+                // A best-path marker with its own text (wcscmp against
+                // L"" at DAT_005c8ce0) shows that text, always fed.
+                ToolTipHoverSetCaption(&record, item->tooltipText.c_str());
+                NavMapPlaceHoverAtCursor(&record);
+                NavMapSubmitHover(&record);
+            }
+            else
+            {
+                // The item's name, keyed by the item; fed only with a
+                // name.
+                record.m_IDsAlt = item->stridName;
+                record.m_IDs = (int)reinterpret_cast<intptr_t>(item);
+                NavMapPlaceHoverAtCursor(&record);
+                if (record.m_IDsAlt != 0)
                     NavMapSubmitHover(&record);
-                }
-                else
+            }
+            // The record's dtor: ~ToolTipHoverInfo.
+        }
+        else if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
+        {
+            int rep = GroupMemberAt(&mapPos); // FUN_004a21f0
+            if (rep != -1)
+            {
+                // A group member -- named (Reputation::Vibe::GetName's
+                // display name) unless it has an affiliation.
+                ToolTipHoverInfo record;
+                ToolTipHoverInit(&record);
+                // Only read when GetAffiliation returns 0 (it then wrote it).
+                unsigned affiliation = 0;
+                if (Reputation::Vibe::GetAffiliation(rep, affiliation, false) != 0 ||
+                    affiliation == NO_AFFILIATION)
                 {
-                    // The item's name, keyed by the item; fed only with a
-                    // name.
-                    record.m_IDsAlt = item->stridName;
-                    record.m_IDs = (int)reinterpret_cast<intptr_t>(item);
+                    FmtStr name1; // [esp+0xd4]
+                    FmtStr name2; // [esp+0xbc]
+                    wchar_t const* display = nullptr;
+                    if (Reputation::Vibe::GetName(rep, name1, name2, display) == 0)
+                    {
+                        if (display != nullptr)
+                        {
+                            ToolTipHoverSetCaption(&record, display);
+                        }
+                        else if (record.m_CaptionW != nullptr && record.m_CaptionW[0] != L'\0')
+                        {
+                            record.m_CaptionW[0] = L'\0'; // FUN_00414280
+                        }
+                        record.m_IDs = rep + 1;
+                        NavMapPlaceHoverAtCursor(&record);
+                        NavMapSubmitHover(&record);
+                    }
+                }
+                // The record's dtor: ~ToolTipHoverInfo.
+            }
+            else
+            {
+                // The smallest named, visited zone under the cursor
+                // (map units back to system units).
+                float const invScale =
+                    (float)(1.0 / (double)m_SystemScale);
+                Vector pos;
+                pos.x = (float)((double)mapPos.x *
+                                            (double)invScale);
+                pos.y = (float)((double)invScale *
+                                            (double)mapPos.y);
+                pos.z = (float)((double)invScale *
+                                            (double)mapPos.z);
+                Universe::IZone const* const zone =
+                    NavMapZoneAt(m_CurrentSystem, &pos.x, 1, 0, m_DebugShowAll); // FUN_004a1b50
+                if (zone != nullptr)
+                {
+                    ToolTipHoverInfo record;
+                    ToolTipHoverInit(&record);
+                    record.m_IDsAlt = zone->GetName(); // IZone +0x84
+                    record.m_IDs = (int)reinterpret_cast<intptr_t>(zone);
                     NavMapPlaceHoverAtCursor(&record);
                     if (record.m_IDsAlt != 0)
                         NavMapSubmitHover(&record);
                 }
-                // The record's dtor: ~ToolTipHoverInfo.
-            }
-            else if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
-            {
-                int rep = GroupMemberAt(&mapPos); // FUN_004a21f0
-                if (rep != -1)
-                {
-                    // A group member -- named (Reputation::Vibe::GetName's
-                    // display name) unless it has an affiliation.
-                    ToolTipHoverInfo record;
-                    ToolTipHoverInit(&record);
-                    // Only read when GetAffiliation returns 0 (it then wrote it).
-                    unsigned affiliation = 0;
-                    if (Reputation::Vibe::GetAffiliation(rep, affiliation, false) != 0 ||
-                        affiliation == NO_AFFILIATION)
-                    {
-                        FmtStr name1; // [esp+0xd4]
-                        FmtStr name2; // [esp+0xbc]
-                        wchar_t const* display = nullptr;
-                        if (Reputation::Vibe::GetName(rep, name1, name2, display) == 0)
-                        {
-                            if (display != nullptr)
-                            {
-                                ToolTipHoverSetCaption(&record, display);
-                            }
-                            else if (record.m_CaptionW != nullptr && record.m_CaptionW[0] != L'\0')
-                            {
-                                record.m_CaptionW[0] = L'\0'; // FUN_00414280
-                            }
-                            record.m_IDs = rep + 1;
-                            NavMapPlaceHoverAtCursor(&record);
-                            NavMapSubmitHover(&record);
-                        }
-                    }
-                    // The record's dtor: ~ToolTipHoverInfo.
-                }
-                else
-                {
-                    // The smallest named, visited zone under the cursor
-                    // (map units back to system units).
-                    float const invScale =
-                        (float)(1.0 / (double)m_SystemScale);
-                    Vector pos;
-                    pos.x = (float)((double)mapPos.x *
-                                                (double)invScale);
-                    pos.y = (float)((double)invScale *
-                                                (double)mapPos.y);
-                    pos.z = (float)((double)invScale *
-                                                (double)mapPos.z);
-                    Universe::IZone const* const zone =
-                        NavMapZoneAt(m_CurrentSystem, &pos.x, 1, 0, m_DebugShowAll); // FUN_004a1b50
-                    if (zone != nullptr)
-                    {
-                        ToolTipHoverInfo record;
-                        ToolTipHoverInit(&record);
-                        record.m_IDsAlt = zone->GetName(); // IZone +0x84
-                        record.m_IDs = (int)reinterpret_cast<intptr_t>(zone);
-                        NavMapPlaceHoverAtCursor(&record);
-                        if (record.m_IDsAlt != 0)
-                            NavMapSubmitHover(&record);
-                    }
-                }
             }
         }
     }
+}
 
+bool CNNNavMap::UpdateDrag()
+{
     // The drag. A press (MouseEvent) arms it; with the left button still
     // down and no transition it starts after more than 4 px (Manhattan) and pans the map by
     // twice the cursor's move over the frame's pixel size, clamped to half m_MapSize.
-    if (m_MouseDown != 0)
+    // True when it panned.
+    if (m_MouseDown == 0)
+        return false;
+    int mouseX = 0;
+    int mouseY = 0;
+    GetClientSoftwareCursor(&mouseX, &mouseY, nullptr);
+    if (m_Transition == 0 && (GetClientMouseButtons() & 1) != 0)
     {
-        int mouseX = 0;
-        int mouseY = 0;
-        GetClientSoftwareCursor(&mouseX, &mouseY, nullptr);
-        if (m_Transition == 0 && (GetClientMouseButtons() & 1) != 0)
-        {
-            if (m_Dragging == 0 && abs(m_DragMouseY - mouseY) + abs(m_DragMouseX - mouseX) > 4)
-                m_Dragging = 1;
-        }
-        else
-        {
-            m_MouseDown = 0;
-            m_Dragging = 0;
-        }
-        if (m_Dragging != 0)
-        {
-            double const moveX = (double)(mouseX - m_DragMouseX) * 2.0 /
-                                 (double)m_ScreenRectSize.x;
-            double const moveY = (double)(m_DragMouseY - mouseY) * 2.0 /
-                                 (double)m_ScreenRectSize.y;
-            float const panScale = (float)(
-                (double)m_MapSize.x /
-                ((double)m_ZoomScale + (double)m_ZoomScale));
-            float const panX = (float)(moveX * (double)panScale);
-            double const panY = moveY * (double)panScale;
-            double const panZ = (double)panScale * 0.0;
-            m_PanOffset.x = (float)((double)panX +
-                                              (double)m_PanOffset.x);
-            m_PanOffset.y = (float)(panY + (double)m_PanOffset.y);
-            m_PanOffset.z = (float)(panZ + (double)m_PanOffset.z);
-
-            // Each bound only when strictly passed;
-            // the upper one is tested only when the lower one was not.
-            float const halfX = (float)((double)m_MapSize.x * 0.5);
-            float const halfY = (float)((double)m_MapSize.y * 0.5);
-            if (-halfX > m_PanOffset.x)
-                m_PanOffset.x = -halfX;
-            else if (m_PanOffset.x > halfX)
-                m_PanOffset.x = halfX;
-            if (-halfY > m_PanOffset.y)
-                m_PanOffset.y = -halfY;
-            else if (m_PanOffset.y > halfY)
-                m_PanOffset.y = halfY;
-
-            SetMapMeshTransform(m_ViewMode, 1.0f); // FUN_004963d0
-            m_DragMouseX = mouseX;
-            m_DragMouseY = mouseY;
-            rebuild = 1;
-            PlaceGridLabels(); // FUN_0049fbf0
-        }
+        if (m_Dragging == 0 && abs(m_DragMouseY - mouseY) + abs(m_DragMouseX - mouseX) > 4)
+            m_Dragging = 1;
     }
+    else
+    {
+        m_MouseDown = 0;
+        m_Dragging = 0;
+    }
+    if (m_Dragging == 0)
+        return false;
+    double const moveX = (double)(mouseX - m_DragMouseX) * 2.0 /
+                         (double)m_ScreenRectSize.x;
+    double const moveY = (double)(m_DragMouseY - mouseY) * 2.0 /
+                         (double)m_ScreenRectSize.y;
+    float const panScale = (float)(
+        (double)m_MapSize.x /
+        ((double)m_ZoomScale + (double)m_ZoomScale));
+    float const panX = (float)(moveX * (double)panScale);
+    double const panY = moveY * (double)panScale;
+    double const panZ = (double)panScale * 0.0;
+    m_PanOffset.x = (float)((double)panX +
+                                      (double)m_PanOffset.x);
+    m_PanOffset.y = (float)(panY + (double)m_PanOffset.y);
+    m_PanOffset.z = (float)(panZ + (double)m_PanOffset.z);
 
+    // Each bound only when strictly passed;
+    // the upper one is tested only when the lower one was not.
+    float const halfX = (float)((double)m_MapSize.x * 0.5);
+    float const halfY = (float)((double)m_MapSize.y * 0.5);
+    if (-halfX > m_PanOffset.x)
+        m_PanOffset.x = -halfX;
+    else if (m_PanOffset.x > halfX)
+        m_PanOffset.x = halfX;
+    if (-halfY > m_PanOffset.y)
+        m_PanOffset.y = -halfY;
+    else if (m_PanOffset.y > halfY)
+        m_PanOffset.y = halfY;
+
+    SetMapMeshTransform(m_ViewMode, 1.0f); // FUN_004963d0
+    m_DragMouseX = mouseX;
+    m_DragMouseY = mouseY;
+    PlaceGridLabels(); // FUN_0049fbf0
+    return true;
+}
+
+void CNNNavMap::UpdateScreenRect()
+{
     // ScreenRect -- the frame's two corners (with g_NavMapScreenRectOffset's
     // offset, at z -1.25) through the Win3D camera, floored; then this map's own camera takes
     // the Win3D camera's near / far / half fov and ScreenRect as its viewport.
@@ -1643,9 +1687,14 @@ void CNNNavMap::Update()
     m_Camera.m_ZFar = sceneCamera->m_ZFar;
     m_Camera.SetHalfFovX(sceneCamera->m_HalfFovXDeg); // FUN_0040f8c0
     m_Camera.SetViewportEx(viewport, 1);           // FUN_0040fb80
+}
 
+bool CNNNavMap::UpdateMarkers()
+{
     // The system view follows the player (marker position / heading) and
     // the waypoints; the universe view pulses its stars.
+    // True when the items need placing again.
+    bool moved = false;
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
     {
         if (m_PlayerItem != nullptr)
@@ -1659,151 +1708,141 @@ void CNNNavMap::Update()
             {
                 m_PlayerItem->position = pos;
                 m_PlayerItem->heading = heading;
-                rebuild = 1;
+                moved = true;
             }
         }
         if (RefreshWaypointItems()) // FUN_00496e50
-            rebuild = 1;
+            moved = true;
     }
     else
     {
         AnimateItems(); // FUN_004a1710
-        rebuild = 1;
+        moved = true;
     }
+    return moved;
+}
 
-    // The blink flag toggles once per whole second.
+bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
+{
+    // The running transition, FrameTime on. False when it ended on a view switch (back on
+    // the universe or the system, or a fade into the other view started): Update then
+    // returns at once. *Rebuild set when a zoom moved the map.
+    double const time = (double)frameTime + (double)m_TransitionTime;
+    m_TransitionTime = (float)time;
+    // x87: still running while less (or unordered).
+    if (time >= (double)m_TransitionDuration)
     {
-        double blink = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
-        m_BlinkTimer = (float)blink;
-        if (blink > 1.0)
+        // It ended.
+        int const view = m_TransitionView;
+        m_TransitionTime = m_TransitionDuration;
+        m_Transition = 0;
+        if (view == NAV_MAP_VIEW_UNIVERSE)
         {
-            unsigned char newBlink = m_Blink;
-            do
+            m_ViewSwitch = 0;
+            if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
             {
-                blink -= 1.0;
-                newBlink = newBlink == 0 ? 1 : 0;
-            } while (blink > 1.0);
-            m_BlinkTimer = (float)blink;
-            m_Blink = newBlink;
+                // Back on the universe -- the texts opaque again.
+                NavMapTintTexts(this, NavMapPaletteAlpha(), 0);
+                RefreshMissionInfo(); // FUN_0049a580
+                return false;
+            }
+            // Out of a system -- the universe view, faded back in.
+            m_ZoomScale = 1.0f;
+            EnterUniverseView(); // FUN_0049e550
+            m_ViewSwitch = 1;
+            m_Transition = 1;
+            m_TransitionView = NAV_MAP_VIEW_UNIVERSE;
+            m_TransitionTime = 0.0f;
+            m_TransitionDuration = NAV_MAP_SWITCH_SECONDS;
+            return false;
         }
+        if (view == NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
+        {
+            m_ViewSwitch = 0;
+            if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
+            {
+                NavMapTintTexts(this, NavMapPaletteAlpha(), 0);
+                RefreshMissionInfo();
+                return false;
+            }
+            // Into the system -- its view, its name, faded back in.
+            EnterSystemView(); // FUN_0049e1d0
+            NavMapShowSystemName(m_SystemNameText, m_CurrentSystem, m_SkipSystemIDs);
+            m_ViewSwitch = 1;
+            m_Transition = 1;
+            m_TransitionView = NAV_MAP_VIEW_SYSTEM;
+            m_TransitionTime = 0.0f;
+            m_TransitionDuration = NAV_MAP_SWITCH_SECONDS;
+            return false;
+        }
+        // A zoom ended -- the view is the target one; both zoomed map
+        // meshes opaque.
+        m_ViewMode = view;
+        m_ZoomedMapMesh.m_UserFloats[0] = 1.0f;
+        m_ZoomedMapMesh.m_UserFloats[1] = 1.0f;
+        m_ZoomedMapMesh.m_UserFloats[2] = 1.0f;
+        m_ZoomedMapMesh.m_UserFloats[4] = 1.0f;
+        m_ZoomedMapMesh2.m_UserFloats[0] = 1.0f;
+        m_ZoomedMapMesh2.m_UserFloats[1] = 1.0f;
+        m_ZoomedMapMesh2.m_UserFloats[2] = 1.0f;
+        m_ZoomedMapMesh2.m_UserFloats[4] = 1.0f;
     }
 
-    // The transition.
-    if (m_Transition != 0)
+    // Ease = 1 - (cos(pi t / T) + 1) / 2.
+    float const ease = (float)(
+        1.0 - (cos((double)m_TransitionTime /
+                   (double)m_TransitionDuration * (double)NAV_MAP_PI) +
+               1.0) *
+                  0.5);
+    m_TransitionEase = ease;
+    if (m_ViewSwitch != 0)
     {
-        double const time = (double)frameTime + (double)m_TransitionTime;
-        m_TransitionTime = (float)time;
-        // x87: still running while less (or unordered).
-        if (time >= (double)m_TransitionDuration)
-        {
-            // It ended.
-            int const view = m_TransitionView;
-            m_TransitionTime = m_TransitionDuration;
-            m_Transition = 0;
-            if (view == NAV_MAP_VIEW_UNIVERSE)
-            {
-                m_ViewSwitch = 0;
-                if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
-                {
-                    // Back on the universe -- the texts opaque again.
-                    NavMapTintTexts(this, NavMapPaletteAlpha(), 0);
-                    RefreshMissionInfo(); // FUN_0049a580
-                    return;
-                }
-                // Out of a system -- the universe view, faded back in.
-                m_ZoomScale = 1.0f;
-                EnterUniverseView(); // FUN_0049e550
-                m_ViewSwitch = 1;
-                m_Transition = 1;
-                m_TransitionView = NAV_MAP_VIEW_UNIVERSE;
-                m_TransitionTime = 0.0f;
-                m_TransitionDuration = NAV_MAP_SWITCH_SECONDS;
-                return;
-            }
-            if (view == NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
-            {
-                m_ViewSwitch = 0;
-                if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
-                {
-                    NavMapTintTexts(this, NavMapPaletteAlpha(), 0);
-                    RefreshMissionInfo();
-                    return;
-                }
-                // Into the system -- its view, its name, faded back in.
-                EnterSystemView(); // FUN_0049e1d0
-                NavMapShowSystemName(m_SystemNameText, m_CurrentSystem, m_SkipSystemIDs);
-                m_ViewSwitch = 1;
-                m_Transition = 1;
-                m_TransitionView = NAV_MAP_VIEW_SYSTEM;
-                m_TransitionTime = 0.0f;
-                m_TransitionDuration = NAV_MAP_SWITCH_SECONDS;
-                return;
-            }
-            // A zoom ended -- the view is the target one; both zoomed map
-            // meshes opaque.
-            m_ViewMode = view;
-            m_ZoomedMapMesh.m_UserFloats[0] = 1.0f;
-            m_ZoomedMapMesh.m_UserFloats[1] = 1.0f;
-            m_ZoomedMapMesh.m_UserFloats[2] = 1.0f;
-            m_ZoomedMapMesh.m_UserFloats[4] = 1.0f;
-            m_ZoomedMapMesh2.m_UserFloats[0] = 1.0f;
-            m_ZoomedMapMesh2.m_UserFloats[1] = 1.0f;
-            m_ZoomedMapMesh2.m_UserFloats[2] = 1.0f;
-            m_ZoomedMapMesh2.m_UserFloats[4] = 1.0f;
-        }
-
-        // Ease = 1 - (cos(pi t / T) + 1) / 2.
-        float const ease = (float)(
-            1.0 - (cos((double)m_TransitionTime /
-                       (double)m_TransitionDuration * (double)NAV_MAP_PI) +
-                   1.0) *
-                      0.5);
-        m_TransitionEase = ease;
-        if (m_ViewSwitch != 0)
-        {
-            // A view switch fades the texts (out, then -- on the way into
-            // the target view -- back in); nothing moves.
-            if (m_TransitionView == m_ViewMode)
-                m_TransitionEase = (float)(1.0 - (double)ease);
-            NavMapTintTexts(this, NavMapFadeAlpha(m_TransitionEase), 1);
-        }
-        else
-        {
-            // A zoom pans / scales towards the target.
-            m_PanOffset.x = (float)((double)ease *
-                                              (double)m_TransitionDelta.x);
-            m_PanOffset.y = (float)((double)ease *
-                                              (double)m_TransitionDelta.y);
-            m_PanOffset.z = (float)((double)ease *
-                                              (double)m_TransitionDelta.z);
-            rebuild = 1;
-            double const distance =
-                (double)m_ZoomDistance + (double)m_PanOffset.z;
-            m_PanOffset.z = 0.0f;
-            m_ZoomScale = (float)((double)m_MapExtentX / distance);
-            m_PanOffset.x = (float)((double)m_PanOffset.x +
-                                              (double)m_TransitionStart.x);
-            m_PanOffset.y = (float)((double)m_PanOffset.y +
-                                              (double)m_TransitionStart.y);
-            m_PanOffset.z = (float)((double)m_PanOffset.z +
-                                              (double)m_TransitionStart.z);
-            if (m_TransitionView != NAV_MAP_VIEW_UNIVERSE)
-            {
-                if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
-                {
-                    SetMapMeshTransform(m_ViewMode, (float)(1.0 - (double)ease));
-                    SetMapMeshTransform(m_TransitionView, ease);
-                }
-                else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
-                {
-                    SetMapMeshTransform(m_TransitionView, ease);
-                    SetMapMeshTransform(m_ViewMode, 1.0f);
-                }
-            }
-            PlaceGridLabels(); // FUN_0049fbf0
-        }
+        // A view switch fades the texts (out, then -- on the way into
+        // the target view -- back in); nothing moves.
+        if (m_TransitionView == m_ViewMode)
+            m_TransitionEase = (float)(1.0 - (double)ease);
+        NavMapTintTexts(this, NavMapFadeAlpha(m_TransitionEase), 1);
     }
+    else
+    {
+        // A zoom pans / scales towards the target.
+        m_PanOffset.x = (float)((double)ease *
+                                          (double)m_TransitionDelta.x);
+        m_PanOffset.y = (float)((double)ease *
+                                          (double)m_TransitionDelta.y);
+        m_PanOffset.z = (float)((double)ease *
+                                          (double)m_TransitionDelta.z);
+        *rebuild = 1;
+        double const distance =
+            (double)m_ZoomDistance + (double)m_PanOffset.z;
+        m_PanOffset.z = 0.0f;
+        m_ZoomScale = (float)((double)m_MapExtentX / distance);
+        m_PanOffset.x = (float)((double)m_PanOffset.x +
+                                          (double)m_TransitionStart.x);
+        m_PanOffset.y = (float)((double)m_PanOffset.y +
+                                          (double)m_TransitionStart.y);
+        m_PanOffset.z = (float)((double)m_PanOffset.z +
+                                          (double)m_TransitionStart.z);
+        if (m_TransitionView != NAV_MAP_VIEW_UNIVERSE)
+        {
+            if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
+            {
+                SetMapMeshTransform(m_ViewMode, (float)(1.0 - (double)ease));
+                SetMapMeshTransform(m_TransitionView, ease);
+            }
+            else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
+            {
+                SetMapMeshTransform(m_TransitionView, ease);
+                SetMapMeshTransform(m_ViewMode, 1.0f);
+            }
+        }
+        PlaceGridLabels(); // FUN_0049fbf0
+    }
+    return true;
+}
 
+void CNNNavMap::UpdateTimers()
+{
     // IClient slot 93's "no best path" answer shows m_NoBestPathText for 8 s.
     if (g_NavMapNoBestPath != 0)
     {
@@ -1840,8 +1879,5 @@ void CNNNavMap::Update()
             }
         }
     }
-
-    if (rebuild != 0)
-        PlaceItems();
 }
 

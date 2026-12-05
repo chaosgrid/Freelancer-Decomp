@@ -44,6 +44,7 @@ class CClientGameobj;
 class CNNTextControl;
 class CEScanner;   // UtilityEquip.h
 struct ScanList;   // UtilityEquip.h
+struct CShip;      // Ship.h
 struct CSimple;    // Simple.h
 
 // -------------------------------------------------------------------------------------------
@@ -216,6 +217,16 @@ private:
     // corner tiles (or the waypoint tile), the hat, the health / shield bars, the caption, the
     // range and toughness read-outs, and the lead-fire marker.
     void DrawOnScreenTarget(IObjRW* object, HUDContactRecord const* record);
+    // DrawOnScreenTarget's phases (FUN_004ef030 runs them inline): the bars, the name caption,
+    // a ship's toughness, the lead-fire marker.
+    void DrawReticleBars(Transform const& reticle, bool healthBar, bool shieldActive, float health,
+                         float shieldFraction);
+    void DrawTargetCaption(HUDContactRecord const* record, CSimple const* simple, CShip const* ship,
+                           bool playerOwned, HUDWideText& caption, Vector const& p, float scale,
+                           double reticleHeight, bool waypointObject);
+    void DrawShipToughness(IObjRW* object, Vector const& p, float scale, double reticleHeight,
+                           double reticleWidth);
+    void AddLeadMarker(IObjRW* object, IObjRW* player);
     // FUN_004eef50 -- the range read-out at Point: Distance less Radius
     // (when Radius > 0, not below 0) as "%d M" up to 2000, else "%d.%d K"; the text control
     // (+0x40c) placed (SetProperty 5) and drawn. Unused1 (always &DAT_00674b54) and Unused3
@@ -225,6 +236,8 @@ private:
     // FUN_004f0900 -- the edge arrow of an off-screen contact; bIsTarget for
     // the player's target.
     void DrawOffScreenContact(IObjRW* object, HUDContactRecord const* record, bool isTarget);
+    // DrawOffScreenContact's bars of the target (FUN_004f0900 runs them inline).
+    void DrawOffScreenTargetBars(IObjRW* object, Transform const& arrowXform);
     // FUN_004f1dd0 -- a lead marker for every fully on-screen object of ObjDB bucket 9 with a
     // collision state that the player's ship can lead-fire at.
     void CollectLeadMarkers();

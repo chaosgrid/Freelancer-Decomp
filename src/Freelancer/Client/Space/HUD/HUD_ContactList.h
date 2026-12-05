@@ -172,6 +172,21 @@ public:
     float m_NameRefreshTimer;            // +0x474 (+0x43c) ctor 0; > 30 s re-words the names
 
 private:
+    // RebuildContacts' phases (FUN_004d0490 runs them inline).
+    void AddFormationContacts(CShip const* playerShip);
+    void AddShipContacts(IObjRW* player, Vector const& playerPos, float rangeSq, unsigned excludeID);
+    void AddLootContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
+    void AddSolarContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
+    void AddWaypointContacts();
+    void AddWatchListContacts(unsigned excludeID);
+    // Draw's rows (LAB_004d24b0 runs them inline).
+    bool RefreshRow(int row, HUDContactEntry& entry, IObjRW* player, unsigned playerTargetID);
+    bool LayOutRow(int row, HUDContactEntry& entry, IObjRW* player, unsigned playerTargetID,
+                   bool refreshNames);
+    void SetRowRange(int row, HUDContactEntry const& entry);
+    bool SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW* player, bool refreshNames,
+                    wchar_t* name);
+
     CHUD_ContactList(CHUD_ContactList const&) = delete;
     CHUD_ContactList& operator=(CHUD_ContactList const&) = delete;
 };

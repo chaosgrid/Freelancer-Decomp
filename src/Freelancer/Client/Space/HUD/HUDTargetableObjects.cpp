@@ -2225,52 +2225,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
                                                    (double)0.04f);
     }
 
-    // The reticle transform times the Win3D camera's (DAT_0067dbfc), copied (FUN_00406880) and
-    // bound as the model-view (FUN_00422690); quads, opaque black.
-    if (g_HUDObjectsMath == nullptr)
-        g_HUDObjectsMath = Acquire3DMathEngine();
-    Transform combined;
-    g_HUDObjectsMath->MulTransform(
-        combined, reticle, Win3DGetCamera()->m_WorldXform);
-    Transform const modelView = combined;
-    Win3DBindModelview(nullptr, &modelView);
-    Win3DBegin(WIN3D_QUADS);          // FUN_00421670
-    Win3DColor4Ub(0, 0, 0, 0xff);     // FUN_00421b70
-
-    // The black backs.
-    if (healthBar)
-        EmitReticleBarQuad(m_ReticleHealthRect, 0.0f, false);
-    if (shieldActive)
-        EmitReticleBarQuad(m_ReticleShieldsRect, 0.0f, false);
-
-    // The fills, health red and shield blue, each only above 0 (ordered).
-    if (healthBar && health > 0.0f)
-    {
-        SetReticleBarColor(g_NNPaletteRed, false);
-        EmitReticleBarQuad(m_ReticleHealthRect, health, true);
-    }
-    if (shieldActive && shieldFraction > 0.0f)
-    {
-        SetReticleBarColor(g_NNPaletteBlue, false);
-        EmitReticleBarQuad(m_ReticleShieldsRect, shieldFraction, true);
-    }
-    Win3DEnd();   // FUN_00421690
-
-    // Each bar's frame, a line loop at 3/4 of its colour.
-    if (healthBar)
-    {
-        Win3DBegin(WIN3D_LINE_LOOP);
-        SetReticleBarColor(g_NNPaletteRed, true);
-        EmitReticleBarQuad(m_ReticleHealthRect, 0.0f, false);
-        Win3DEnd();
-    }
-    if (shieldActive)
-    {
-        Win3DBegin(WIN3D_LINE_LOOP);
-        SetReticleBarColor(g_NNPaletteBlue, true);
-        EmitReticleBarQuad(m_ReticleShieldsRect, 0.0f, false);
-        Win3DEnd();
-    }
+    DrawReticleBars(reticle, healthBar, shieldActive, health, shieldFraction);
 
     // A waypoint record (the record's own type 0x200) gets the range at 0.4 of the reticle
     // height (DAT_005d9638) and the waypoint / best-path caption at 0.8 (DAT_005d8d40), both
@@ -2318,134 +2273,10 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     caption.m_Capacity = 0;
     bool const playerOwned =
         ship != nullptr && static_cast<CSimple const*>(ship)->m_OwnerPlayer != 0;
-    FontString* const captionText = playerOwned ? &m_TargetInfoText : &m_TargetNameText;
 
     if (simple != nullptr)
     {
-        // The cache keys -- loot units (1 unless CLoot), visited (0 for an unvisited solar,
-        // FUN_004d4c70).
-        int lootUnits = 1;
-        if (IsObjectClass(simple, CObject::CLASS_LOOT))
-            lootUnits = static_cast<int>(static_cast<CLoot const*>(simple)->m_Units);
-        int visited = 1;
-        if (HUDIsUnvisitedSolar(simple))
-            visited = 0;
-        bool const type80 = (simple->m_TypeBits & OBJ_TRADELANE_RING) != 0;
-        bool const type40 = (simple->m_TypeBits & OBJ_JUMP_GATE) != 0;
-
-        // Rebuild the caption unless the cache matches.
-        if (m_NameCacheSimpleID != simple->m_ID || m_NameCacheLootUnits != lootUnits ||
-            m_NameCacheVisited != visited)
-        {
-            // Mode 1 (with the location line) for a ship, a docked CEqObj, or TypeBits 0x80 /
-            // 0x40; FUN_004e8100 without the short name.
-            bool const docked = IsObjectClass(simple, CObject::CLASS_EQ_OBJ) &&
-                                 static_cast<CEqObj const*>(simple)->m_DockingBaseID != 0;
-            int const mode =
-                (ship != nullptr || docked || type80 || type40) ? CAPTION_LOCATION : CAPTION_NAME;
-            if (HUDBuildObjectCaption(simple, &caption, mode, false))
-            {
-                // An unvisited non-ship shows its type caption (FUN_004d4d50); a visited one its
-                // caption; a ship "<faction short name> - " (as DrawTargetReticle's labels) and
-                // its caption.
-                wchar_t text[0xf8];
-                text[0] = 0;
-                if (ship == nullptr)
-                {
-                    if (visited == 0)
-                    {
-                        wchar_t typeText[0x80];
-                        if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), typeText, 0x80) == 0)
-                            typeText[0] = 0;
-                        wcscpy(text, typeText);
-                    }
-                    else
-                    {
-                        wcscat(text, caption.m_Text);
-                    }
-                }
-                else
-                {
-                    int const vibe = static_cast<int>(static_cast<CEqObj const*>(ship)->m_VibeID);
-                    unsigned affiliation = 0;
-                    if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == 0)
-                    {
-                        unsigned const shortNameIDs = Reputation::GetShortName(affiliation);
-                        if (shortNameIDs != 0 && shortNameIDs != 0xffffffff &&
-                            shortNameIDs != 0x30386 && shortNameIDs != 0x303b8)
-                        {
-                            wchar_t faction[0x80];
-                            if (GetIDsStringWWithRawFallback(shortNameIDs, faction, 0x80) == 0)
-                                faction[0] = 0;
-                            if (wcslen(faction) > 1 || faction[0] != L' ')
-                            {
-                                wcscat(text, faction);
-                                wcscat(text, L" - "); // DAT_005d01f4
-                            }
-                        }
-                    }
-                    wcscat(text, caption.m_Text);
-                }
-
-                // The PlayerName font for a player-owned ship, else HudSmall; scale 0.171
-                // (DAT_005d8f0c).
-                m_NameCacheVisited = visited;
-                m_NameCacheSimpleID = simple->m_ID;
-                m_NameCacheLootUnits = lootUnits;
-                m_NameCacheTimer = 0.0f;
-                captionText->SetFont(playerOwned ? m_PlayerNameFont : m_SmallFont);
-                captionText->SetScale(0.171f, -1.0f);
-                captionText->SetText(text);
-            }
-            else
-            {
-                // No caption -- the keys invalidated, the string emptied.
-                m_NameCacheLootUnits = -1;
-                m_NameCacheVisited = -1;
-                m_NameCacheSimpleID = 0;
-                m_NameCacheTimer = 0.0f;
-                captionText->ClearContents();
-            }
-        }
-
-        // A TypeBits 0x80 object's cache expires after 10 s (DAT_005d49b0; NaN keeps it) --
-        // retail advances the timer twice per frame.
-        if (type80)
-        {
-            for (int pass = 0; pass < 2; ++pass)
-            {
-                double const timer = GetClientFrameTimeCapped() + (double)m_NameCacheTimer;
-                m_NameCacheTimer = (float)timer;
-                if (timer > (double)10.0f)
-                    m_NameCacheSimpleID = 0;
-            }
-        }
-
-        // The caption at (0.05 + 0.5) of the height (DAT_005d5b58, DAT_005c75e0), 0.03 higher
-        // (DAT_005d011c) for the waypoint's object.
-        float captionY = (float)(
-            (reticleHeight * 0.05 + reticleHeight * (double)0.5f) *
-                (double)scale +
-            (double)p.y);
-        if (waypointObject)
-            captionY = (float)((double)captionY + (double)0.03f);
-        DrawReticleLabel(m_ReticleRangeText, captionText, WithY(p, captionY));
-
-        // The best-path object also gets the best-path caption, at (0.2 + 0.5) of the height
-        // (DAT_005cf100) or, for the waypoint's object, at the height.
-        if (record->isBestPath != 0)
-        {
-            float bestPathY;
-            if (!waypointObject)
-                bestPathY = (float)(
-                    (reticleHeight * 0.2 + reticleHeight * (double)0.5f) *
-                        (double)scale +
-                    (double)p.y);
-            else
-                bestPathY = (float)(reticleHeight * (double)scale +
-                                               (double)p.y);
-            DrawReticleLabel(m_ReticleRangeText, &m_BestPathLabel, WithY(p, bestPathY));
-        }
+        DrawTargetCaption(record, simple, ship, playerOwned, caption, p, scale, reticleHeight, waypointObject);
     }
 
     // A ship's toughness at the reticle's lower left ((0.5 - 0.13) of the width, DAT_005d4ef0;
@@ -2453,52 +2284,247 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     // "%d" (PTR_DAT_005d0ec4) for 0..9999, otherwise empty and the key left as it was.
     if (ship != nullptr)
     {
-        int const toughness = object->GetToughness();
-        if (toughness != m_TargetInfoKey)
-        {
-            wchar_t toughnessText[0x80];
-            toughnessText[0] = 0;
-            if (toughness >= 0 && toughness < 10000)
-            {
-                swprintf(toughnessText, 0x80, L"%d", toughness);
-                m_TargetInfoKey = toughness;
-            }
-            m_RangeText.SetFont(m_SmallFont);
-            m_RangeText.SetScale(0.171f, -1.0f);
-            m_RangeText.SetText(toughnessText);
-        }
-        float const toughnessY = (float)(
-            (reticleHeight * (double)0.5f - reticleHeight * 0.16) *
-                (double)scale +
-            (double)p.y);
-        float const toughnessX = (float)(
-            (reticleWidth * (double)0.5f - reticleWidth * 0.13) *
-                (double)scale +
-            (double)p.x);
-        DrawReticleLabel(m_ReticleRangeText, &m_RangeText, MakeVector(toughnessX, toughnessY, p.z));
+        DrawShipToughness(object, p, scale, reticleHeight, reticleWidth);
     }
 
     // With no type bits in 0xfdff, the lead-fire marker. No null test on the player's ship, as
     // retail. Retail projects into an uninitialised stack vector; the port starts it at zero.
     if ((recordType & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
     {
-        CShip* const playerShip = static_cast<CShip*>(PlayerObjectOfClass(player, CObject::CLASS_SHIP));
-        Vector lead;
-        if (playerShip->GetTgtLeadFirePos(object, lead))
-        {
-            Vector leadScreen = MakeVector(0.0f, 0.0f, 0.0f);
-            ICamera* const camera = GetClientSoundListenerObject();   // FUN_0040f130
-            camera->ProjectVec(&leadScreen, &lead);
-            m_LeadMarkers.emplace_back();
-            HUDLeadMarker& marker = m_LeadMarkers.back();
-            marker.target.Set(object);
-            marker.leadWorld = lead;
-            marker.leadScreen = leadScreen;
-        }
+        AddLeadMarker(object, player);
     }
 
     if (caption.m_Text != nullptr)
         free(caption.m_Text);
+}
+
+void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healthBar, bool shieldActive, float health,
+                                            float shieldFraction)
+{
+    // The reticle transform times the Win3D camera's (DAT_0067dbfc), copied (FUN_00406880) and
+    // bound as the model-view (FUN_00422690); quads, opaque black.
+    if (g_HUDObjectsMath == nullptr)
+        g_HUDObjectsMath = Acquire3DMathEngine();
+    Transform combined;
+    g_HUDObjectsMath->MulTransform(
+        combined, reticle, Win3DGetCamera()->m_WorldXform);
+    Transform const modelView = combined;
+    Win3DBindModelview(nullptr, &modelView);
+    Win3DBegin(WIN3D_QUADS);          // FUN_00421670
+    Win3DColor4Ub(0, 0, 0, 0xff);     // FUN_00421b70
+
+    // The black backs.
+    if (healthBar)
+        EmitReticleBarQuad(m_ReticleHealthRect, 0.0f, false);
+    if (shieldActive)
+        EmitReticleBarQuad(m_ReticleShieldsRect, 0.0f, false);
+
+    // The fills, health red and shield blue, each only above 0 (ordered).
+    if (healthBar && health > 0.0f)
+    {
+        SetReticleBarColor(g_NNPaletteRed, false);
+        EmitReticleBarQuad(m_ReticleHealthRect, health, true);
+    }
+    if (shieldActive && shieldFraction > 0.0f)
+    {
+        SetReticleBarColor(g_NNPaletteBlue, false);
+        EmitReticleBarQuad(m_ReticleShieldsRect, shieldFraction, true);
+    }
+    Win3DEnd();   // FUN_00421690
+
+    // Each bar's frame, a line loop at 3/4 of its colour.
+    if (healthBar)
+    {
+        Win3DBegin(WIN3D_LINE_LOOP);
+        SetReticleBarColor(g_NNPaletteRed, true);
+        EmitReticleBarQuad(m_ReticleHealthRect, 0.0f, false);
+        Win3DEnd();
+    }
+    if (shieldActive)
+    {
+        Win3DBegin(WIN3D_LINE_LOOP);
+        SetReticleBarColor(g_NNPaletteBlue, true);
+        EmitReticleBarQuad(m_ReticleShieldsRect, 0.0f, false);
+        Win3DEnd();
+    }
+}
+
+void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CSimple const* simple, CShip const* ship,
+                                              bool playerOwned, HUDWideText& caption, Vector const& p, float scale,
+                                              double reticleHeight, bool waypointObject)
+{
+    // The name caption (Caption is the caller's buffer), its cache, and the best-path caption.
+    FontString* const captionText = playerOwned ? &m_TargetInfoText : &m_TargetNameText;
+
+    // The cache keys -- loot units (1 unless CLoot), visited (0 for an unvisited solar,
+    // FUN_004d4c70).
+    int lootUnits = 1;
+    if (IsObjectClass(simple, CObject::CLASS_LOOT))
+        lootUnits = static_cast<int>(static_cast<CLoot const*>(simple)->m_Units);
+    int visited = 1;
+    if (HUDIsUnvisitedSolar(simple))
+        visited = 0;
+    bool const type80 = (simple->m_TypeBits & OBJ_TRADELANE_RING) != 0;
+    bool const type40 = (simple->m_TypeBits & OBJ_JUMP_GATE) != 0;
+
+    // Rebuild the caption unless the cache matches.
+    if (m_NameCacheSimpleID != simple->m_ID || m_NameCacheLootUnits != lootUnits ||
+        m_NameCacheVisited != visited)
+    {
+        // Mode 1 (with the location line) for a ship, a docked CEqObj, or TypeBits 0x80 /
+        // 0x40; FUN_004e8100 without the short name.
+        bool const docked = IsObjectClass(simple, CObject::CLASS_EQ_OBJ) &&
+                             static_cast<CEqObj const*>(simple)->m_DockingBaseID != 0;
+        int const mode =
+            (ship != nullptr || docked || type80 || type40) ? CAPTION_LOCATION : CAPTION_NAME;
+        if (HUDBuildObjectCaption(simple, &caption, mode, false))
+        {
+            // An unvisited non-ship shows its type caption (FUN_004d4d50); a visited one its
+            // caption; a ship "<faction short name> - " (as DrawTargetReticle's labels) and
+            // its caption.
+            wchar_t text[0xf8];
+            text[0] = 0;
+            if (ship == nullptr)
+            {
+                if (visited == 0)
+                {
+                    wchar_t typeText[0x80];
+                    if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), typeText, 0x80) == 0)
+                        typeText[0] = 0;
+                    wcscpy(text, typeText);
+                }
+                else
+                {
+                    wcscat(text, caption.m_Text);
+                }
+            }
+            else
+            {
+                int const vibe = static_cast<int>(static_cast<CEqObj const*>(ship)->m_VibeID);
+                unsigned affiliation = 0;
+                if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == 0)
+                {
+                    unsigned const shortNameIDs = Reputation::GetShortName(affiliation);
+                    if (shortNameIDs != 0 && shortNameIDs != 0xffffffff &&
+                        shortNameIDs != 0x30386 && shortNameIDs != 0x303b8)
+                    {
+                        wchar_t faction[0x80];
+                        if (GetIDsStringWWithRawFallback(shortNameIDs, faction, 0x80) == 0)
+                            faction[0] = 0;
+                        if (wcslen(faction) > 1 || faction[0] != L' ')
+                        {
+                            wcscat(text, faction);
+                            wcscat(text, L" - "); // DAT_005d01f4
+                        }
+                    }
+                }
+                wcscat(text, caption.m_Text);
+            }
+
+            // The PlayerName font for a player-owned ship, else HudSmall; scale 0.171
+            // (DAT_005d8f0c).
+            m_NameCacheVisited = visited;
+            m_NameCacheSimpleID = simple->m_ID;
+            m_NameCacheLootUnits = lootUnits;
+            m_NameCacheTimer = 0.0f;
+            captionText->SetFont(playerOwned ? m_PlayerNameFont : m_SmallFont);
+            captionText->SetScale(0.171f, -1.0f);
+            captionText->SetText(text);
+        }
+        else
+        {
+            // No caption -- the keys invalidated, the string emptied.
+            m_NameCacheLootUnits = -1;
+            m_NameCacheVisited = -1;
+            m_NameCacheSimpleID = 0;
+            m_NameCacheTimer = 0.0f;
+            captionText->ClearContents();
+        }
+    }
+
+    // A TypeBits 0x80 object's cache expires after 10 s (DAT_005d49b0; NaN keeps it) --
+    // retail advances the timer twice per frame.
+    if (type80)
+    {
+        for (int pass = 0; pass < 2; ++pass)
+        {
+            double const timer = GetClientFrameTimeCapped() + (double)m_NameCacheTimer;
+            m_NameCacheTimer = (float)timer;
+            if (timer > (double)10.0f)
+                m_NameCacheSimpleID = 0;
+        }
+    }
+
+    // The caption at (0.05 + 0.5) of the height (DAT_005d5b58, DAT_005c75e0), 0.03 higher
+    // (DAT_005d011c) for the waypoint's object.
+    float captionY = (float)(
+        (reticleHeight * 0.05 + reticleHeight * (double)0.5f) *
+            (double)scale +
+        (double)p.y);
+    if (waypointObject)
+        captionY = (float)((double)captionY + (double)0.03f);
+    DrawReticleLabel(m_ReticleRangeText, captionText, WithY(p, captionY));
+
+    // The best-path object also gets the best-path caption, at (0.2 + 0.5) of the height
+    // (DAT_005cf100) or, for the waypoint's object, at the height.
+    if (record->isBestPath != 0)
+    {
+        float bestPathY;
+        if (!waypointObject)
+            bestPathY = (float)(
+                (reticleHeight * 0.2 + reticleHeight * (double)0.5f) *
+                    (double)scale +
+                (double)p.y);
+        else
+            bestPathY = (float)(reticleHeight * (double)scale +
+                                           (double)p.y);
+        DrawReticleLabel(m_ReticleRangeText, &m_BestPathLabel, WithY(p, bestPathY));
+    }
+}
+
+void CHUDTargetableObjects::DrawShipToughness(IObjRW* object, Vector const& p, float scale, double reticleHeight,
+                                              double reticleWidth)
+{
+    int const toughness = object->GetToughness();
+    if (toughness != m_TargetInfoKey)
+    {
+        wchar_t toughnessText[0x80];
+        toughnessText[0] = 0;
+        if (toughness >= 0 && toughness < 10000)
+        {
+            swprintf(toughnessText, 0x80, L"%d", toughness);
+            m_TargetInfoKey = toughness;
+        }
+        m_RangeText.SetFont(m_SmallFont);
+        m_RangeText.SetScale(0.171f, -1.0f);
+        m_RangeText.SetText(toughnessText);
+    }
+    float const toughnessY = (float)(
+        (reticleHeight * (double)0.5f - reticleHeight * 0.16) *
+            (double)scale +
+        (double)p.y);
+    float const toughnessX = (float)(
+        (reticleWidth * (double)0.5f - reticleWidth * 0.13) *
+            (double)scale +
+        (double)p.x);
+    DrawReticleLabel(m_ReticleRangeText, &m_RangeText, MakeVector(toughnessX, toughnessY, p.z));
+}
+
+void CHUDTargetableObjects::AddLeadMarker(IObjRW* object, IObjRW* player)
+{
+    CShip* const playerShip = static_cast<CShip*>(PlayerObjectOfClass(player, CObject::CLASS_SHIP));
+    Vector lead;
+    if (playerShip->GetTgtLeadFirePos(object, lead))
+    {
+        Vector leadScreen = MakeVector(0.0f, 0.0f, 0.0f);
+        ICamera* const camera = GetClientSoundListenerObject();   // FUN_0040f130
+        camera->ProjectVec(&leadScreen, &lead);
+        m_LeadMarkers.emplace_back();
+        HUDLeadMarker& marker = m_LeadMarkers.back();
+        marker.target.Set(object);
+        marker.leadWorld = lead;
+        marker.leadScreen = leadScreen;
+    }
 }
 
 unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object)

@@ -18,7 +18,7 @@
 //   slot 13 FUN_00573c00 -- Exit, MenuNavState.cpp
 //   slot 14 FUN_00573eb0 -- Update (RET 4): MenuNavState::Update
 //   FUN_005743a0 -- EnterState (19-entry jump table over state - 1): MenuNavState::EnterState
-//   FUN_005739c0 -- start the single-player session (Init and EnterState case 1)
+//   FUN_005739c0 -- start the single-player session (Init and EnterState case 1, EnterMainMenu)
 //
 // MenuNavState is the object after its vftable pointer; each comment gives the retail offset
 // from the object start (MenuNavState.cpp static_asserts them through struct CIntroFocus).
@@ -80,6 +80,14 @@ struct MenuNavState
 
     // FUN_00573eb0 -- IntroFocus::Update(DeltaSeconds). Returns the client-state code (0 = stay).
     int Update(float deltaSeconds);
+
+private:
+    // EnterState's long cases (FUN_005743a0 runs them inline).
+    void EnterMainMenu();              // case 1
+    void EnterLogin();                 // case 2
+    void EnterGame();                  // case 12
+    void EnterSingleCharacterSelect(); // case 18
+    void ReturnFromGame();             // case 19
 };
 
 // The Update poll reads the next-state fields of the ported intro pages directly:

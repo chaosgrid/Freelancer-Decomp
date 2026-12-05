@@ -712,36 +712,8 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     farCenter.y = static_cast<float>(static_cast<double>(forward.y) * m_SphereAhead + camPos.y);
     farCenter.z = static_cast<float>(static_cast<double>(forward.z) * m_SphereAhead + camPos.z);
 
-    // Right = normalise(Forward x Up).
-    float* const up = this->m_Up;
-    double const crossX =
-        static_cast<double>(forward.y) * up[2] - static_cast<double>(forward.z) * up[1];
-    double const crossY =
-        static_cast<double>(forward.z) * up[0] - static_cast<double>(forward.x) * up[2];
-    float const crossZ = static_cast<float>(static_cast<double>(forward.x) * up[1] -
-                                            static_cast<double>(forward.y) * up[0]);
-    float const rightLenSq = static_cast<float>(
-        (crossX * crossX + static_cast<double>(crossZ) * crossZ) + crossY * crossY);
-    float const rightInv = static_cast<float>(BillboardInvSqrt(rightLenSq));
-    Vector right;
-    right.x = static_cast<float>(crossX * rightInv);
-    right.y = static_cast<float>(crossY * rightInv);
-    right.z = crossZ * rightInv;
-
-    // Up = normalise(Right x Forward), written back into the block.
-    up[0] = static_cast<float>(static_cast<double>(right.y) * forward.z -
-                               static_cast<double>(right.z) * forward.y);
-    up[1] = static_cast<float>(static_cast<double>(right.z) * forward.x -
-                               static_cast<double>(forward.z) * right.x);
-    up[2] = static_cast<float>(static_cast<double>(forward.y) * right.x -
-                               static_cast<double>(right.y) * forward.x);
-    float const upLenSq = static_cast<float>(
-        (static_cast<double>(up[0]) * up[0] + static_cast<double>(up[1]) * up[1]) +
-        static_cast<double>(up[2]) * up[2]);
-    double const upInv = BillboardInvSqrt(upLenSq);
-    up[0] = static_cast<float>(upInv * up[0]);
-    up[1] = static_cast<float>(upInv * up[1]);
-    up[2] = static_cast<float>(upInv * up[2]);
+    // Right, and the block's Up made square to Forward and Right.
+    Vector const right = UpdateBasis(forward);
 
     // The five colours: lit, or the plain tinted diffuse (+0x4c).
     float centerColor[3];
@@ -817,147 +789,16 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
             for (rockIndex = 0; rockIndex < m_RockCount; ++rockIndex)
             {
                 AsteroidBillboardRock* const rock = &m_Rocks[rockIndex];
-                Vector const& rockPos = rock->pos;
                 double distSq = 0.0;
 
-                if (scatterAll != 0)
-                {
-                    // Anywhere inside the sphere.
-                    Vector const offset = RandomInsideSphere(m_SphereRadius);
-                    rock->pos.x = static_cast<float>(static_cast<double>(farCenter.x) + offset.x);
-                    rock->pos.y = static_cast<float>(static_cast<double>(farCenter.y) + offset.y);
-                    rock->pos.z = static_cast<float>(static_cast<double>(farCenter.z) + offset.z);
-
-                    // Outside the zone (immersion exactly 0) -> hidden.
-                    if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
-                    {
-                        rock->visible = 0;
-                        continue;
-                    }
-                    rock->visible = 1;
-                    if (excl != nullptr)
-                    {
-                        float exclusionDepth = -1.0f;
-                        if (excl->IsExcluded(rockPos,
-                                              (Exclusion::ExcludeObjectType)excludeType,
-                                              &exclusionDepth))
-                        {
-                            rock->visible = 0;
-                            continue;
-                        }
-                        if (exclusionDepth > 0.0f)
-                        {
-                            if (rock->phase > exclusionDepth)
-                                rock->visible = 0;
-                        }
-                        else
-                        {
-                            if (rock->phase > m_DensityScale)
-                                rock->visible = 0;
-                        }
-                    }
-
-                    double const dx = static_cast<double>(rock->pos.x) - farCenter.x;
-                    double const dy = static_cast<double>(rock->pos.y) - farCenter.y;
-                    double const dz = static_cast<double>(rock->pos.z) - farCenter.z;
-                    distSq = (dx * dx + dz * dz) + dy * dy;
-                }
-                else
-                {
-                    // Within RadiusSq + 10 (DAT_005c9ce8) the rock stays.
-                    double const dx = static_cast<double>(rock->pos.x) - farCenter.x;
-                    double const dy = static_cast<double>(rock->pos.y) - farCenter.y;
-                    double const dz = static_cast<double>(rock->pos.z) - farCenter.z;
-                    distSq = (dx * dx + dz * dz) + dy * dy;
-                    if (distSq > radiusSq + 10.0)
-                    {
-                        // Respawned on the sphere's surface, invisible (alpha 0) for this frame.
-                        rock->visible = 1;
-                        Vector const dir = RandomOnUnitSphere();
-                        float const radius = m_SphereRadius;
-                        float const offsetZ = static_cast<float>(static_cast<double>(radius) * dir.z);
-                        rock->pos.x = static_cast<float>(static_cast<double>(radius) * dir.x + farCenter.x);
-                        rock->pos.y = static_cast<float>(static_cast<double>(radius) * dir.y + farCenter.y);
-                        rock->pos.z = static_cast<float>(static_cast<double>(offsetZ) + farCenter.z);
-                        rock->alpha = 0.0f;
-
-                        if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
-                        {
-                            rock->visible = 0;
-                            continue;
-                        }
-                        // Without an exclusion manager nothing more this frame.
-                        if (excl == nullptr)
-                            continue;
-                        float exclusionDepth = -1.0f;
-                        if (excl->IsExcluded(rockPos,
-                                              (Exclusion::ExcludeObjectType)excludeType,
-                                              &exclusionDepth))
-                        {
-                            rock->visible = 0;
-                            continue;
-                        }
-                        if (exclusionDepth > 0.0f)
-                        {
-                            if (rock->phase > exclusionDepth)
-                                rock->visible = 0;
-                        }
-                        else
-                        {
-                            if (rock->phase > m_DensityScale)
-                                rock->visible = 0;
-                        }
-                        continue;
-                    }
-                }
+                if (!PlaceRock(rock, farCenter, scatterAll, radiusSq, excl, excludeType, distSq))
+                    continue;
 
                 if (rock->visible == 0)
                     continue;
 
-                // Depth along Forward; the unrounded value is compared, the float kept.
-                double const depthD =
-                    (static_cast<double>(rock->pos.x - camPos.x) * forward.x +
-                     static_cast<double>(rock->pos.z - camPos.z) * forward.z) +
-                    static_cast<double>(rock->pos.y - camPos.y) * forward.y;
-                float const depth = static_cast<float>(depthD);
-
-                if (depthD > m_SphereAhead)
-                {
-                    // Beyond the sphere centre the fade band narrows with depth.
-                    double t = 1.0 - (static_cast<double>(m_SphereRadius) -
-                                      (static_cast<double>(depth) - m_SphereAhead)) /
-                                         m_SphereRadius;
-                    if (t > 1.0)
-                        t = 1.0;
-                    double const band =
-                        ((1.0 - m_FadeDistPercent) * t * 0.5 + m_FadeDistPercent) *
-                        m_SphereRadius;
-                    double const bandSq = band * band;
-                    if (!(distSq > radiusSq - bandSq))
-                        rock->alpha = 1.0f;
-                    else
-                        rock->alpha = static_cast<float>((radiusSq - distSq) / bandSq);
-                }
-                else
-                {
-                    if (!(distSq > innerSq))
-                        rock->alpha = 1.0f;
-                    else
-                        rock->alpha = static_cast<float>((radiusSq - distSq) * invFadeSq);
-                }
-
-                if (rock->alpha < 0.02f) // DAT_005d1fe4
+                if (!FadeRock(rock, camPos, forward, distSq, radiusSq, innerSq, invFadeSq))
                     continue;
-                // The near fade planes (FUN_0054feb0's m_NearFadeEnd/m_NearFadeStart).
-                if (depth < m_NearFadeEnd)
-                {
-                    if (depth < m_NearFadeStart)
-                        rock->alpha = 0.0f;
-                    else
-                        rock->alpha = static_cast<float>(
-                            (static_cast<double>(depth) - m_NearFadeStart) /
-                            (static_cast<double>(m_NearFadeEnd) - m_NearFadeStart) * rock->alpha);
-                }
                 // Translucent rocks wait for the blended pass.
                 if (rock->alpha < 1.0f)
                 {
@@ -1037,6 +878,193 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     BillboardApplyRenderStates(pipe, g_RenderStatesMaterialOff);
     BillboardApplyRenderStates(pipe, g_RenderStatesRestore);
+}
+
+Vector AsteroidBillboardBlock::UpdateBasis(Vector const& forward)
+{
+    // Right = normalise(Forward x Up).
+    float* const up = this->m_Up;
+    double const crossX =
+        static_cast<double>(forward.y) * up[2] - static_cast<double>(forward.z) * up[1];
+    double const crossY =
+        static_cast<double>(forward.z) * up[0] - static_cast<double>(forward.x) * up[2];
+    float const crossZ = static_cast<float>(static_cast<double>(forward.x) * up[1] -
+                                            static_cast<double>(forward.y) * up[0]);
+    float const rightLenSq = static_cast<float>(
+        (crossX * crossX + static_cast<double>(crossZ) * crossZ) + crossY * crossY);
+    float const rightInv = static_cast<float>(BillboardInvSqrt(rightLenSq));
+    Vector right;
+    right.x = static_cast<float>(crossX * rightInv);
+    right.y = static_cast<float>(crossY * rightInv);
+    right.z = crossZ * rightInv;
+
+    // Up = normalise(Right x Forward), written back into the block.
+    up[0] = static_cast<float>(static_cast<double>(right.y) * forward.z -
+                               static_cast<double>(right.z) * forward.y);
+    up[1] = static_cast<float>(static_cast<double>(right.z) * forward.x -
+                               static_cast<double>(forward.z) * right.x);
+    up[2] = static_cast<float>(static_cast<double>(forward.y) * right.x -
+                               static_cast<double>(right.y) * forward.x);
+    float const upLenSq = static_cast<float>(
+        (static_cast<double>(up[0]) * up[0] + static_cast<double>(up[1]) * up[1]) +
+        static_cast<double>(up[2]) * up[2]);
+    double const upInv = BillboardInvSqrt(upLenSq);
+    up[0] = static_cast<float>(upInv * up[0]);
+    up[1] = static_cast<float>(upInv * up[1]);
+    up[2] = static_cast<float>(upInv * up[2]);
+    return right;
+}
+
+bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, unsigned char scatterAll,
+                                       double radiusSq, Exclusion::CAsteroidExclusionZoneMgr* excl,
+                                       int excludeType, double& distSq)
+{
+    // Scatter (camera cut) or keep / respawn the rock; DistSq its squared distance from
+    // FarCenter. False when the rock is done for this frame.
+    Vector const& rockPos = rock->pos;
+    if (scatterAll != 0)
+    {
+        // Anywhere inside the sphere.
+        Vector const offset = RandomInsideSphere(m_SphereRadius);
+        rock->pos.x = static_cast<float>(static_cast<double>(farCenter.x) + offset.x);
+        rock->pos.y = static_cast<float>(static_cast<double>(farCenter.y) + offset.y);
+        rock->pos.z = static_cast<float>(static_cast<double>(farCenter.z) + offset.z);
+
+        // Outside the zone (immersion exactly 0) -> hidden.
+        if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
+        {
+            rock->visible = 0;
+            return false;
+        }
+        rock->visible = 1;
+        if (excl != nullptr)
+        {
+            float exclusionDepth = -1.0f;
+            if (excl->IsExcluded(rockPos,
+                                  (Exclusion::ExcludeObjectType)excludeType,
+                                  &exclusionDepth))
+            {
+                rock->visible = 0;
+                return false;
+            }
+            if (exclusionDepth > 0.0f)
+            {
+                if (rock->phase > exclusionDepth)
+                    rock->visible = 0;
+            }
+            else
+            {
+                if (rock->phase > m_DensityScale)
+                    rock->visible = 0;
+            }
+        }
+
+        double const dx = static_cast<double>(rock->pos.x) - farCenter.x;
+        double const dy = static_cast<double>(rock->pos.y) - farCenter.y;
+        double const dz = static_cast<double>(rock->pos.z) - farCenter.z;
+        distSq = (dx * dx + dz * dz) + dy * dy;
+    }
+    else
+    {
+        // Within RadiusSq + 10 (DAT_005c9ce8) the rock stays.
+        double const dx = static_cast<double>(rock->pos.x) - farCenter.x;
+        double const dy = static_cast<double>(rock->pos.y) - farCenter.y;
+        double const dz = static_cast<double>(rock->pos.z) - farCenter.z;
+        distSq = (dx * dx + dz * dz) + dy * dy;
+        if (distSq > radiusSq + 10.0)
+        {
+            // Respawned on the sphere's surface, invisible (alpha 0) for this frame.
+            rock->visible = 1;
+            Vector const dir = RandomOnUnitSphere();
+            float const radius = m_SphereRadius;
+            float const offsetZ = static_cast<float>(static_cast<double>(radius) * dir.z);
+            rock->pos.x = static_cast<float>(static_cast<double>(radius) * dir.x + farCenter.x);
+            rock->pos.y = static_cast<float>(static_cast<double>(radius) * dir.y + farCenter.y);
+            rock->pos.z = static_cast<float>(static_cast<double>(offsetZ) + farCenter.z);
+            rock->alpha = 0.0f;
+
+            if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
+            {
+                rock->visible = 0;
+                return false;
+            }
+            // Without an exclusion manager nothing more this frame.
+            if (excl == nullptr)
+                return false;
+            float exclusionDepth = -1.0f;
+            if (excl->IsExcluded(rockPos,
+                                  (Exclusion::ExcludeObjectType)excludeType,
+                                  &exclusionDepth))
+            {
+                rock->visible = 0;
+                return false;
+            }
+            if (exclusionDepth > 0.0f)
+            {
+                if (rock->phase > exclusionDepth)
+                    rock->visible = 0;
+            }
+            else
+            {
+                if (rock->phase > m_DensityScale)
+                    rock->visible = 0;
+            }
+            return false;
+        }
+    }
+    return true;
+}
+
+bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const& camPos, Vector const& forward,
+                                      double distSq, double radiusSq, double innerSq, double invFadeSq)
+{
+    // The rock's alpha from its place in the sphere and the near fade planes. False when it is
+    // too faint to draw.
+    // Depth along Forward; the unrounded value is compared, the float kept.
+    double const depthD =
+        (static_cast<double>(rock->pos.x - camPos.x) * forward.x +
+         static_cast<double>(rock->pos.z - camPos.z) * forward.z) +
+        static_cast<double>(rock->pos.y - camPos.y) * forward.y;
+    float const depth = static_cast<float>(depthD);
+
+    if (depthD > m_SphereAhead)
+    {
+        // Beyond the sphere centre the fade band narrows with depth.
+        double t = 1.0 - (static_cast<double>(m_SphereRadius) -
+                          (static_cast<double>(depth) - m_SphereAhead)) /
+                             m_SphereRadius;
+        if (t > 1.0)
+            t = 1.0;
+        double const band =
+            ((1.0 - m_FadeDistPercent) * t * 0.5 + m_FadeDistPercent) *
+            m_SphereRadius;
+        double const bandSq = band * band;
+        if (!(distSq > radiusSq - bandSq))
+            rock->alpha = 1.0f;
+        else
+            rock->alpha = static_cast<float>((radiusSq - distSq) / bandSq);
+    }
+    else
+    {
+        if (!(distSq > innerSq))
+            rock->alpha = 1.0f;
+        else
+            rock->alpha = static_cast<float>((radiusSq - distSq) * invFadeSq);
+    }
+
+    if (rock->alpha < 0.02f) // DAT_005d1fe4
+        return false;
+    // The near fade planes (FUN_0054feb0's m_NearFadeEnd/m_NearFadeStart).
+    if (depth < m_NearFadeEnd)
+    {
+        if (depth < m_NearFadeStart)
+            rock->alpha = 0.0f;
+        else
+            rock->alpha = static_cast<float>(
+                (static_cast<double>(depth) - m_NearFadeStart) /
+                (static_cast<double>(m_NearFadeEnd) - m_NearFadeStart) * rock->alpha);
+    }
+    return true;
 }
 
 // Helpers local to this file.

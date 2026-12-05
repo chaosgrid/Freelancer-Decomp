@@ -237,7 +237,7 @@ Read by code:
 - freelancer.exe, `JumpEffectIniLoad` (`src/Freelancer/Client/Space/Effects/JumpEffect.cpp`): the fields of the first section that the section does not set.
 - freelancer.exe, `HUD_Core::DrawBars` (`src/Freelancer/Client/Space/HUD/HUD_Core.cpp`): the saved z function when `GetRenderState` fails.
 - freelancer.exe, `HUD_Maneuvers::RequestManeuver` (`src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp`): the type word when `get_type` fails.
-- freelancer.exe, `HudTargetableObjects::DrawContactMarkers` and the lead-fire marker of `HudTargetableObjects::DrawOnScreenTarget` (`src/Freelancer/Client/Space/HUD/HUDTargetableObjects.cpp`): the projected vector when the projection fails.
+- freelancer.exe, `HudTargetableObjects::DrawContactMarkers` and the lead-fire marker of `HudTargetableObjects::DrawOnScreenTarget` (the port's `AddLeadMarker`; `src/Freelancer/Client/Space/HUD/HUDTargetableObjects.cpp`): the projected vector when the projection fails.
 - gundll.dll, `CGunQueue` (`src/GunDll/GunEventQueue.cpp`): the allocator member, which the destructor reads and releases when the creation of the queue's event fails.
 
 Not settled whether anything reads the bytes:

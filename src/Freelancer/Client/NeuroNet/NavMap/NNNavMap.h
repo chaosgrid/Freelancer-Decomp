@@ -720,6 +720,14 @@ public:
     int m_BaseListFirstRow;               // +0x1008 ctor 0; the scroll bar's row (0x3e)
 
 private:
+    // Update's phases (LAB_00494920 runs them inline; NNNavMapUpdate.cpp).
+    void UpdateHoverTip();
+    bool UpdateDrag();
+    void UpdateScreenRect();
+    bool UpdateMarkers();
+    bool UpdateTransition(float frameTime, unsigned char* rebuild);
+    void UpdateTimers();
+
     CNNNavMap(CNNNavMap const&) = delete;
     CNNNavMap& operator=(CNNNavMap const&) = delete;
 };

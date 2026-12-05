@@ -128,6 +128,10 @@ struct NebulaClouds
     void DrawClouds(CSpaceCamera* camera, void* exclusionCtx);
 
 private:
+    // DrawClouds' phases (FUN_00551500 runs them inline).
+    void AlignUp(Vector const& w);
+    unsigned PuffDiffuse(NebulaCloudPuff const* puff, float const* wisp2, float alpha2,
+                         unsigned char alphaFlag);
     // FUN_00550cf0 -- free every puff and the table.
     void FreePuffTable();
     // FUN_00550b60 -- rebuild the puff table while +0xec is set.

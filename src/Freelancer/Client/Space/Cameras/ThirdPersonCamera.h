@@ -28,6 +28,8 @@
 
 #include <stddef.h>
 
+class IBehaviorManager; // Common/IBehaviorManager.h
+
 enum ThirdPersonCameraSlot
 {
     TP_CAM_SLOT_GET_NAME = 0x54,
@@ -107,6 +109,16 @@ struct CThirdPersonCamera : CHUDCamera
     // untouched) when the watcher does not hold a client ship. bReset seeds the speed tracker, the
     // level axis and the orientation history from the ship.
     bool Solve(Transform* out12, float deltaSeconds, bool reset);
+
+private:
+    // Solve's phases (FUN_00518f20 runs them inline).
+    void ResetTracking(float speed, IBehaviorManager* manager);
+    float TrackSpeed(float speed, float deltaSeconds);
+    void AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds,
+                   Quaternion& qSlerp, Quaternion& qSlerpCopy);
+    void TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector const& offsetPlusLookAhead,
+                      Vector const& cameraOffset, float deltaSeconds, Vector& pos, Quaternion& qSlerp,
+                      Quaternion& qSlerpCopy);
 };
 
 // The turret camera sits at retail controller + 0x3c8 and this one at + 0x1b0, so the retail

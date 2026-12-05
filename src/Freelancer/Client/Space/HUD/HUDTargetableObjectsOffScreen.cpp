@@ -91,6 +91,44 @@ namespace
                       (unsigned char)(((int)bytes[1] * 3) / 4),
                       (unsigned char)(((int)bytes[2] * 3) / 4));
     }
+
+    Vector EdgeArrowPoint(Vector const& local)
+    {
+        // The arrow point at depth -1.3 (DAT_005d8f10), as FUN_004f0620 but at 0.89 of the side edge
+        // (DAT_005d9664) or 0.855 of the top / bottom (DAT_005d9660).
+        CSpaceCamera const* const ui = Win3DGetCamera();
+        double const absX = std::fabs((double)local.x);
+        double const absYAspect =
+            std::fabs((double)local.y) * (double)ui->m_Aspect;   // DAT_0067dc98
+        Vector arrowPos;
+        arrowPos.z = -1.3f;
+        if (absYAspect < absX)
+        {
+            double edge = std::tan((double)ui->m_HalfFovXDeg *
+                                   (double)0.0174533f) *   // DAT_0067dc90, DAT_005c77f4
+                          (double)(-(-1.3f)) * (double)0.89f;
+            // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
+            edge *= SpaceCameraHorPlusScale(ui);
+            if (!(local.x > 0.0f))
+                edge = -edge;
+            arrowPos.y = (float)(
+                ((double)local.y / (double)local.x) * edge);
+            arrowPos.x = (float)edge;
+        }
+        else
+        {
+            double edge = std::tan((double)ui->m_FovYDeg *
+                                   (double)0.0174533f) *   // DAT_0067dc94
+                          (double)(-(-1.3f)) * (double)0.855f;
+            if (!(local.y > 0.0f))
+                edge = -edge;
+            arrowPos.y = (float)edge;
+            arrowPos.x = (float)(
+                (double)arrowPos.y /
+                ((double)local.y / (double)local.x));
+        }
+        return arrowPos;
+    }
 } // namespace
 
 void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecord const* record,
@@ -216,39 +254,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     g_HUDObjectsMath->MulMatrix(arrowXform.rotation, look,
                                 rotation);
 
-    // The arrow point at depth -1.3 (DAT_005d8f10), as FUN_004f0620 but at 0.89 of the side edge
-    // (DAT_005d9664) or 0.855 of the top / bottom (DAT_005d9660).
-    CSpaceCamera const* const ui = Win3DGetCamera();
-    double const absX = std::fabs((double)local.x);
-    double const absYAspect =
-        std::fabs((double)local.y) * (double)ui->m_Aspect;   // DAT_0067dc98
-    Vector arrowPos;
-    arrowPos.z = -1.3f;
-    if (absYAspect < absX)
-    {
-        double edge = std::tan((double)ui->m_HalfFovXDeg *
-                               (double)0.0174533f) *   // DAT_0067dc90, DAT_005c77f4
-                      (double)(-(-1.3f)) * (double)0.89f;
-        // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
-        edge *= SpaceCameraHorPlusScale(ui);
-        if (!(local.x > 0.0f))
-            edge = -edge;
-        arrowPos.y = (float)(
-            ((double)local.y / (double)local.x) * edge);
-        arrowPos.x = (float)edge;
-    }
-    else
-    {
-        double edge = std::tan((double)ui->m_FovYDeg *
-                               (double)0.0174533f) *   // DAT_0067dc94
-                      (double)(-(-1.3f)) * (double)0.855f;
-        if (!(local.y > 0.0f))
-            edge = -edge;
-        arrowPos.y = (float)edge;
-        arrowPos.x = (float)(
-            (double)arrowPos.y /
-            ((double)local.y / (double)local.x));
-    }
+    Vector const arrowPos = EdgeArrowPoint(local);
     arrowXform.translation = arrowPos;
 
     // The arrow's roll -- 0 for a waypoint, else FUN_0053eb10 of the orientation's third column
@@ -345,99 +351,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
             NNMontageDrawTileAt(second, point, colorRGBA, 0.1f, 0, angle);
         }
 
-        // The health bars, under the same rule as DrawOnScreenTarget's.
-        CObject const* const barObject = object->Cobject();
-        bool healthBar = false;
-        if (barObject != nullptr && IsObjectClass(barObject, CObject::CLASS_SIMPLE))
-        {
-            unsigned const classValue = (unsigned)barObject->m_ObjectClass;
-            bool indestructible = false;
-            if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->m_Archetype != nullptr &&
-                !static_cast<Archetype::CSolarArchetype const*>(barObject->m_Archetype)->m_Destructible)
-            {
-                indestructible = true;
-            }
-            if (!indestructible &&
-                (static_cast<CSimple const*>(barObject)->m_TypeBits & (OBJ_MOON | OBJ_PLANET)) == 0)
-            {
-                healthBar = true;
-            }
-        }
-
-        // Relative health; for a CEqObj the shield (FUN_004d4b50), its fraction only above a
-        // positive maximum (ordered).
-        bool shieldActive = false;
-        CObject const* healthObject = object->Cobject();
-        if (healthObject != nullptr && !IsObjectClass(healthObject, CObject::CLASS_SIMPLE))
-            healthObject = nullptr;
-        float health = 0.0f;
-        float shieldFraction = 0.0f;
-        if (healthObject != nullptr)
-        {
-            health = static_cast<CSimple const*>(healthObject)->GetRelativeHealth();
-            if (IsObjectClass(healthObject, CObject::CLASS_EQ_OBJ))
-            {
-                float shieldMax = 0.0f;
-                float shieldCur = 0.0f;
-                HUDSampleShieldHitPoints(
-                    const_cast<CEqObj*>(static_cast<CEqObj const*>(healthObject)), &shieldMax,
-                    &shieldCur, &shieldActive);
-                if (shieldMax > 0.0f)
-                    shieldFraction = (float)((double)shieldCur /
-                                                        (double)shieldMax);
-            }
-        }
-
-        // The arrow transform times the Win3D camera's (DAT_0067dbfc) as the model-view
-        // (FUN_00422690), quads in black.
-        if (g_HUDObjectsMath == nullptr)
-            g_HUDObjectsMath = Acquire3DMathEngine();
-        Transform barXform;
-        g_HUDObjectsMath->MulTransform(
-            barXform, arrowXform,
-            Win3DGetCamera()->m_WorldXform);
-        Win3DBindModelview(nullptr, &barXform);
-        Win3DBegin(WIN3D_QUADS);   // FUN_00421670
-        Win3DColor3Ub(0, 0, 0);    // FUN_00421a70
-
-        // The black backs of both bars.
-        if (healthBar)
-            EmitBarQuad(m_HealthBarRect, 0.0f, false);
-        if (shieldActive)
-            EmitBarQuad(m_ShieldBarRect, 0.0f, false);
-
-        // The fills -- health in red, shield in blue -- each only above 0 (ordered).
-        if (healthBar && health > 0.0f)
-        {
-            unsigned char const* const red =
-                reinterpret_cast<unsigned char const*>(&g_NNPaletteRed);
-            Win3DColor3Ub(red[0], red[1], red[2]);
-            EmitBarQuad(m_HealthBarRect, health, true);
-        }
-        if (shieldActive && shieldFraction > 0.0f)
-        {
-            unsigned char const* const blue =
-                reinterpret_cast<unsigned char const*>(&g_NNPaletteBlue);
-            Win3DColor3Ub(blue[0], blue[1], blue[2]);
-            EmitBarQuad(m_ShieldBarRect, shieldFraction, true);
-        }
-        Win3DEnd();   // FUN_00421690
-
-        // Each bar's frame as a line loop in its colour at 3/4.
-        if (healthBar)
-        {
-            Win3DBegin(WIN3D_LINE_LOOP);
-            SetDimmedPaletteColor(g_NNPaletteRed);
-            EmitBarQuad(m_HealthBarRect, 0.0f, false);
-            Win3DEnd();
-        }
-        if (!shieldActive)
-            return;
-
-        Win3DBegin(WIN3D_LINE_LOOP);
-        SetDimmedPaletteColor(g_NNPaletteBlue);
-        EmitBarQuad(m_ShieldBarRect, 0.0f, false);
-        Win3DEnd();
+        DrawOffScreenTargetBars(object, arrowXform);
         return;
     }
     else if (hat && m_NSTargetHat != nullptr)
@@ -456,4 +370,101 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         g_HUDPickOverrideID = record->objectID;
         g_HUDHoverRecord = nullptr;
     }
+}
+
+void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform const& arrowXform)
+{
+    // The health bars, under the same rule as DrawOnScreenTarget's.
+    CObject const* const barObject = object->Cobject();
+    bool healthBar = false;
+    if (barObject != nullptr && IsObjectClass(barObject, CObject::CLASS_SIMPLE))
+    {
+        unsigned const classValue = (unsigned)barObject->m_ObjectClass;
+        bool indestructible = false;
+        if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->m_Archetype != nullptr &&
+            !static_cast<Archetype::CSolarArchetype const*>(barObject->m_Archetype)->m_Destructible)
+        {
+            indestructible = true;
+        }
+        if (!indestructible &&
+            (static_cast<CSimple const*>(barObject)->m_TypeBits & (OBJ_MOON | OBJ_PLANET)) == 0)
+        {
+            healthBar = true;
+        }
+    }
+
+    // Relative health; for a CEqObj the shield (FUN_004d4b50), its fraction only above a
+    // positive maximum (ordered).
+    bool shieldActive = false;
+    CObject const* healthObject = object->Cobject();
+    if (healthObject != nullptr && !IsObjectClass(healthObject, CObject::CLASS_SIMPLE))
+        healthObject = nullptr;
+    float health = 0.0f;
+    float shieldFraction = 0.0f;
+    if (healthObject != nullptr)
+    {
+        health = static_cast<CSimple const*>(healthObject)->GetRelativeHealth();
+        if (IsObjectClass(healthObject, CObject::CLASS_EQ_OBJ))
+        {
+            float shieldMax = 0.0f;
+            float shieldCur = 0.0f;
+            HUDSampleShieldHitPoints(
+                const_cast<CEqObj*>(static_cast<CEqObj const*>(healthObject)), &shieldMax,
+                &shieldCur, &shieldActive);
+            if (shieldMax > 0.0f)
+                shieldFraction = (float)((double)shieldCur /
+                                                    (double)shieldMax);
+        }
+    }
+
+    // The arrow transform times the Win3D camera's (DAT_0067dbfc) as the model-view
+    // (FUN_00422690), quads in black.
+    if (g_HUDObjectsMath == nullptr)
+        g_HUDObjectsMath = Acquire3DMathEngine();
+    Transform barXform;
+    g_HUDObjectsMath->MulTransform(
+        barXform, arrowXform,
+        Win3DGetCamera()->m_WorldXform);
+    Win3DBindModelview(nullptr, &barXform);
+    Win3DBegin(WIN3D_QUADS);   // FUN_00421670
+    Win3DColor3Ub(0, 0, 0);    // FUN_00421a70
+
+    // The black backs of both bars.
+    if (healthBar)
+        EmitBarQuad(m_HealthBarRect, 0.0f, false);
+    if (shieldActive)
+        EmitBarQuad(m_ShieldBarRect, 0.0f, false);
+
+    // The fills -- health in red, shield in blue -- each only above 0 (ordered).
+    if (healthBar && health > 0.0f)
+    {
+        unsigned char const* const red =
+            reinterpret_cast<unsigned char const*>(&g_NNPaletteRed);
+        Win3DColor3Ub(red[0], red[1], red[2]);
+        EmitBarQuad(m_HealthBarRect, health, true);
+    }
+    if (shieldActive && shieldFraction > 0.0f)
+    {
+        unsigned char const* const blue =
+            reinterpret_cast<unsigned char const*>(&g_NNPaletteBlue);
+        Win3DColor3Ub(blue[0], blue[1], blue[2]);
+        EmitBarQuad(m_ShieldBarRect, shieldFraction, true);
+    }
+    Win3DEnd();   // FUN_00421690
+
+    // Each bar's frame as a line loop in its colour at 3/4.
+    if (healthBar)
+    {
+        Win3DBegin(WIN3D_LINE_LOOP);
+        SetDimmedPaletteColor(g_NNPaletteRed);
+        EmitBarQuad(m_HealthBarRect, 0.0f, false);
+        Win3DEnd();
+    }
+    if (!shieldActive)
+        return;
+
+    Win3DBegin(WIN3D_LINE_LOOP);
+    SetDimmedPaletteColor(g_NNPaletteBlue);
+    EmitBarQuad(m_ShieldBarRect, 0.0f, false);
+    Win3DEnd();
 }
