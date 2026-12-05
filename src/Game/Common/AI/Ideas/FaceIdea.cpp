@@ -89,7 +89,7 @@ void CFaceIdea::Commit()
 // ---------------------------------------------------------------------------
 
 // FUN_062d7510.
-void CFaceIdea::SetWatchObject(void const* object2)
+void CFaceIdea::SetWatchObject(IObjRW const* object2)
 {
     if (object2 == nullptr)
     {
@@ -98,10 +98,8 @@ void CFaceIdea::SetWatchObject(void const* object2)
         return;
     }
 
-    // IObjRW -> Watchable adjustment, as in MoveIdea::SetWatchObject.
     m_TargetKind = FACE_TARGET_OBJECT;
-    m_Watcher.Set(reinterpret_cast<CWatchable const*>(
-        static_cast<unsigned char const*>(object2) + 8));
+    m_Watcher.Set(object2);
 }
 
 // FUN_062d7560.

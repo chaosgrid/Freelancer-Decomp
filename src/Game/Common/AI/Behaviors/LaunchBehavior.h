@@ -123,7 +123,7 @@ private:
     // .text:062cd838-062cd846 / 062cd980-062cd98c: `ECX=[this+0x18]; CALL [[ECX]+8]` (IObjDB::
     // GetZoneDB, a Universe::ISystem*), then `CALL [[EAX]+0]` (ISystem slot 0, the system id).
     unsigned FetchSystemID() const;
-    static void* FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op); // FUN_062e74a0, ApplyDirective()'s own lookup
+    static IObjRW* FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op); // FUN_062e74a0, ApplyDirective()'s own lookup
 
     // ---- Update() (slot 7) payload helpers. SysMgr is the SystemManager. ----
 

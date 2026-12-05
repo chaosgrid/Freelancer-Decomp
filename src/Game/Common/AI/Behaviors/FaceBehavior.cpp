@@ -466,9 +466,8 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     case FACE_KIND_OBJECT:
     {
         // FUN_062e74a0; then the watch must be live.
-        void* const t = m_SysMgr->m_Timers.FindVerifiedObject(&op->m_TargetID);
-        m_Watcher30.Set(t != nullptr ? reinterpret_cast<CWatchable const*>(static_cast<char*>(t) + 8)
-                                   : nullptr);
+        IObjRW* const t = m_SysMgr->m_Timers.FindVerifiedObject(&op->m_TargetID);
+        m_Watcher30.Set(t);
         if (GetWatchedRawBlock() == nullptr)
         {
             m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);

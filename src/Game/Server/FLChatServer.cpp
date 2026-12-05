@@ -268,7 +268,7 @@ void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node) {
     CRDLNode* copy = node.Clone();
     RdlListNode* sentinel = rdl.m_NodeList;
     RdlListNode* tail = sentinel->prev;
-    RdlListNode* entry = static_cast<RdlListNode*>(malloc(0xC));
+    RdlListNode* entry = static_cast<RdlListNode*>(malloc(sizeof(RdlListNode)));
     entry->next = sentinel;
     entry->prev = tail;
     entry->node = copy;

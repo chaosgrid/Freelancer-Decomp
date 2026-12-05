@@ -579,8 +579,8 @@ void FormationLeaderState::SyncFormationLeader()
                     return;
                 }
 
-                int const* const directive = reinterpret_cast<int const*>(leaderMgr->GetCurrentDirective());
-                bool const idleFormation = directive[0] == 1 && directive[1] == 0;
+                IDirectiveInfo const* const directive = leaderMgr->GetCurrentDirective();
+                bool const idleFormation = directive->m_Kind == 1 && directive->m_Priority == pub::AI::DIR_PRI_NONE;
                 m_ReleaseRequested = 0;
                 m_LeaderIdleFormation = idleFormation ? 1 : 0;
                 return;

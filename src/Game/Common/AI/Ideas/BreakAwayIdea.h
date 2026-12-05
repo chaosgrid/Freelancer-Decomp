@@ -50,7 +50,7 @@ public:
     // BuzzBehavior+0x258 (LEA at .text:062c6c8e; the same EDI dispatches to
     // LAB_062d8a50 at 062c6cbc). Picker.Watcher.set(Object ? Object + 8 : nullptr),
     // then Picker.m_AlongWatchedHeading = 0 -- cleared, unlike FaceIdea/MoveIdea's tag setters.
-    void SetWatchObject(void const* object);
+    void SetWatchObject(IObjRW const* object);
 
     short GetKind() const override { return 0x52; }
 

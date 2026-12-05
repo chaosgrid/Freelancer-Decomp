@@ -176,8 +176,7 @@ void PlayerData::Teardown() {
     m_VoiceLength = 0;
     m_Voice[0] = '\0';
     std::memset(&m_Costume, 0xcd, sizeof(m_Costume));
-    for (int axis = 0; axis < 3; ++axis)
-        (&m_InitialPos.x)[axis] = 0.0f;
+    m_InitialPos = {0.0f, 0.0f, 0.0f};
     for (int cell = 0; cell < 9; ++cell)
         (&m_InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
     // 0x29a (666), the retail fill value.
@@ -208,7 +207,7 @@ void PlayerData::Teardown() {
     m_CurrentLocation = 0;
     m_CharacterID = 0;
     m_ExitedBaseID = 0;
-    m_StartingRing = CreateID("NO WHERE");
+    m_StartingRing.m_ID = CreateID("NO WHERE");
     m_SelectedCharacter.Invalidate();
     // m_GroupMissionID (+0x408) is left alone.
     m_Group = nullptr;
@@ -233,7 +232,7 @@ PlayerData::PlayerData()
       m_DifficultyScale(1.0f), m_NumKills(0), m_NumMissionSuccesses(0),
       m_NumMissionFailures(0), m_RepVibe(-1), m_RelativeHealth(0.0f), m_Group(nullptr),
       m_GroupMissionID(0), m_GroupMissionSetBy(0), m_TotalEarned(0), m_ClientID(0),
-      m_CheatReported(0), m_SkipNextAutosave(0), m_SaveFailureCount(0), m_StartingRing(0),
+      m_CheatReported(0), m_SkipNextAutosave(0), m_SaveFailureCount(0), m_StartingRing{0},
       m_SelectedCharacter(), m_WeaponGroupName(), m_InterfaceState(0), m_MissionLog(),
       m_VisitMap(), m_VisitedStates(), m_EquipIDMaker(), m_TradeOffer(nullptr),
       m_TradeRequestPartner(0), m_InboundTradeRequests(), m_ShipObjectID(0),
@@ -256,8 +255,7 @@ PlayerData::PlayerData()
     for (size_t index = 0; index < sizeof(m_AccountName) / sizeof(m_AccountName[0]); ++index)
         m_AccountName[index] = L'\0';
     // Zero Vector, identity 3x3.
-    for (int axis = 0; axis < 3; ++axis)
-        (&m_InitialPos.x)[axis] = 0.0f;
+    m_InitialPos = {0.0f, 0.0f, 0.0f};
     for (int cell = 0; cell < 9; ++cell)
         (&m_InitialOrnt.e[0][0])[cell] = (cell % 4 == 0) ? 1.0f : 0.0f;
 }

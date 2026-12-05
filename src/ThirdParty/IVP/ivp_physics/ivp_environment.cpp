@@ -1471,7 +1471,7 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
     // ---- controller_manager (+0x90): 4 bytes holding `this` ----------------
     {
         IVP_Controller_Manager* const ControllerManager =
-            static_cast<IVP_Controller_Manager*>(::operator new(4));
+            new IVP_Controller_Manager;
         ControllerManager->environment = this;
         controller_manager = ControllerManager;
     }
@@ -1483,7 +1483,7 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
     cluster_manager = new IVP_Cluster_Manager(this);           // ctor 0634ad70
     sim_units_manager = new IVP_Sim_Units_Manager(this);       // ctor 06349380
     {
-        IVP_Sim_Unit_Manager* p = static_cast<IVP_Sim_Unit_Manager*>(::operator new(0x1C));
+        IVP_Sim_Unit_Manager* p = new IVP_Sim_Unit_Manager;
         IVP_SimUnitManager_Construct(p);                           // FUN_063608a0
         sim_unit_manager = p;
     }

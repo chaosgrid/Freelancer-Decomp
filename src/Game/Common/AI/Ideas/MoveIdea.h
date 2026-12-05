@@ -114,7 +114,7 @@ public:
     // Object is non-null, else m_TargetKind48 = 0 and Watcher.set(nullptr). Then
     // mirrors the watched object's id into the slot array's +0x64 and its
     // position into +0x200..+0x208 (or zeroes both when cleared).
-    void SetWatchObject(void const* object);
+    void SetWatchObject(IObjRW const* object);
 
     // FUN_062d5980, RET 4. The Mode 0/1/2 transition machine -- see the .cpp
     // for the exact branch table. Ends with Mode = NewMode on every path.

@@ -70,9 +70,7 @@ int CFormationBehavior::OnEvaluateReadiness(float value)
     else
     {
         IObjRW* const defaultObject = rec->GetFormationLeader();
-        m_LeadWatcher.Set(defaultObject != nullptr
-            ? reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char*>(defaultObject) + 8)
-            : nullptr);
+        m_LeadWatcher.Set(defaultObject);
     }
     if (WatchedObject(m_LeadWatcher) != nullptr)
         result = 1;
@@ -225,9 +223,7 @@ void CFormationBehavior::UpdateFollowerSteering()
     // slot 27 has no such step. m_SysMgr is dereferenced with no null test.
     {
         IObjRW* const directed = m_SysMgr->m_FormationLeaders.GetFormationLeader(); // FUN_062ecab0
-        m_LeadWatcher.Set(directed != nullptr
-            ? reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char*>(directed) + 8)
-            : nullptr);
+        m_LeadWatcher.Set(directed);
     }
 
     IObjRW* const leader = WatchedObject(m_LeadWatcher);

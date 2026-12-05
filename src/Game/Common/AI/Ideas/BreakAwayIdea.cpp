@@ -162,8 +162,8 @@ int CBreakAwayIdea::Update(float deltaTime)
                               backward, &worldUp);
         m_Frame60 = basis;
 
-        // FUN_062d76d0 on &Picker: a 1..4 tag followed by four float weights.
-        int const pick = GenericWeightedPick(&m_Picker.m_LastDirection);
+        // FUN_062d76d0 on the picker.
+        int const pick = GenericWeightedPick(m_Picker);
         switch (pick)
         {
         case DODGE_DIR_LEFT:
@@ -435,15 +435,9 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
 // `LEA EDI,[ESI+0x258]`); see the declaration in BreakAwayIdea.h.
 // BaseWatcher::set() is the `if (Target != Watched)` dedup retail open-codes at
 // 062d9465, so it stands in for the protected set_pointer().
-void CBreakAwayIdea::SetWatchObject(void const* object2)
+void CBreakAwayIdea::SetWatchObject(IObjRW const* object2)
 {
-    // IObjRW -> Watchable adjustment.
-    CWatchable const* const target =
-        (object2 != nullptr)
-            ? reinterpret_cast<CWatchable const*>(static_cast<unsigned char const*>(object2) + 8)
-            : nullptr;
-
-    m_Picker.m_Watcher.Set(target);
+    m_Picker.m_Watcher.Set(object2);
     m_Picker.m_AlongWatchedHeading = 0;           // unconditional
 }
 

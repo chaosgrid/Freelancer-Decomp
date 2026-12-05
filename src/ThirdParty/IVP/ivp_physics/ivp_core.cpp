@@ -849,8 +849,7 @@ void IVP_Core::register_object_hash_entry(IVP_Friction_Info_For_Core* Candidate)
         if (this->ObjectHashMap == nullptr)
         {
             // MSVCRT operator new returns NULL on failure.
-            void* Map = ::operator new(0x14, std::nothrow);
-            this->ObjectHashMap = (Map != nullptr) ? new (Map) IVP_VHash_Store(2) : nullptr; // FUN_063525f0
+            this->ObjectHashMap = new (std::nothrow) IVP_VHash_Store(2); // FUN_063525f0
         }
 
         unsigned CandidateKey = static_cast<unsigned>(reinterpret_cast<uintptr_t>(Candidate->FrictionSystem));

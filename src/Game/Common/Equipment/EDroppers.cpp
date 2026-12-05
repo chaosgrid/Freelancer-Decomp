@@ -113,11 +113,8 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
             CEScanner const* scanner = static_cast<CEScanner const*>(m_Owner->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
             for (int index = 0; index < scanner->m_Scans.m_Count; ++index)
             {
-                CWatchable const* watched = scanner->m_Scans.m_Entries[index].Target();
-                if (watched == nullptr)
-                    continue;
-                // Retail tests the adjusted pointer (IObjRW's Watchable base is at +8).
-                IObjRW* tracked = reinterpret_cast<IObjRW*>(((char*)watched - 8));
+                // Retail tests the watched pointer and the object it converts to.
+                IObjRW* tracked = WatchedObject(scanner->m_Scans.m_Entries[index]);
                 if (tracked == nullptr)
                     continue;
 

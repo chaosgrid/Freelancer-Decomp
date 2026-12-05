@@ -12,6 +12,7 @@
 #include "Common/SystemManager.h" // SystemManager: CachedPhysicalCenter/Radius, Flags1578, ExternalIface
 #include "X86Math/X86Math.h"              // CI3DMathEngine::TransformMatrix, Vector, Matrix
 #include "Common/PathfindManager.h"      // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
+#include "Port/BitCast.h"                // BitCopy -- the spline control points
 
 #include <cmath>
 #include <cstdint>
@@ -627,11 +628,19 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_Face.SetPosition(m_Destination);
         break;
     case GOTO_KIND_SPLINE:
-        // The spline's control points come from op+0x38/+0x20/+0x2c/+0x44, in that order.
-        m_Spline.m_P0 = *reinterpret_cast<Vector const*>(&op.m_SplineP0X);
-        m_Spline.m_P1 = *reinterpret_cast<Vector const*>(&op.m_SplineP1X);
-        m_Spline.m_P2 = *reinterpret_cast<Vector const*>(&op.m_SplineP2X);
-        m_Spline.m_P3 = *reinterpret_cast<Vector const*>(&op.m_SplineP3X);
+        // The op holds the control points as float bits, copied unchanged.
+        BitCopy(m_Spline.m_P0.x, op.m_SplineP0X);
+        BitCopy(m_Spline.m_P0.y, op.m_SplineP0Y);
+        BitCopy(m_Spline.m_P0.z, op.m_SplineP0Z);
+        BitCopy(m_Spline.m_P1.x, op.m_SplineP1X);
+        BitCopy(m_Spline.m_P1.y, op.m_SplineP1Y);
+        BitCopy(m_Spline.m_P1.z, op.m_SplineP1Z);
+        BitCopy(m_Spline.m_P2.x, op.m_SplineP2X);
+        BitCopy(m_Spline.m_P2.y, op.m_SplineP2Y);
+        BitCopy(m_Spline.m_P2.z, op.m_SplineP2Z);
+        BitCopy(m_Spline.m_P3.x, op.m_SplineP3X);
+        BitCopy(m_Spline.m_P3.y, op.m_SplineP3Y);
+        BitCopy(m_Spline.m_P3.z, op.m_SplineP3Z);
         m_Spline.CalculateArclength();
         m_SplineMove.SetSpline(&m_Spline);                              // FUN_062da380
         m_SplineMove.SetWideMode(op.m_GotoCruise);                        // FUN_062da410 (raw byte)

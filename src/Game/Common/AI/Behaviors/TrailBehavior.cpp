@@ -523,10 +523,10 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
         pub::AI::CDirectiveTrailOp const* const op = static_cast<pub::AI::CDirectiveTrailOp const*>(directiveOp);
         m_TrailDistance1e8 = op->m_TrailDistance;
-        void* const target = m_SysMgr->m_Timers.FindVerifiedObject(&op->m_TargetID);   // FUN_062e74a0
+        IObjRW* const target = m_SysMgr->m_Timers.FindVerifiedObject(&op->m_TargetID);   // FUN_062e74a0
         if (target != nullptr)
         {
-            m_DirectiveTarget.Set(reinterpret_cast<CWatchable const*>(static_cast<char*>(target) + 8));
+            m_DirectiveTarget.Set(target);
             m_HasDirectiveTarget1e0 = 1;
             m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
             return true;

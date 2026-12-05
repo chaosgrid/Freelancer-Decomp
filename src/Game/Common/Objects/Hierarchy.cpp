@@ -406,15 +406,15 @@ struct JointInfo;
 namespace
 {
     // JointEnumCallback (FUN_0630e7f0) is push_back on a VC6 std::list of {Param1, Param2,
-    // JointInfo copy} records that HardpointPositionA builds on its stack. JointInfo is never
-    // read, so it stays an opaque 0x5c-byte blob (zeroes for a null Joint).
+    // JointInfo copy} records that HardpointPositionA builds on its stack. The JointInfo is the
+    // engine's joint block; it is copied as bytes (zeroes for a null Joint) and never read.
     struct JointEnumNode
     {
         JointEnumNode* next;            // +0x00
         JointEnumNode* prev;            // +0x04
         long param1;                    // +0x08  the parent handle the engine passed
         long param2;                    // +0x0c  the child handle
-        unsigned char jointCopy[0x5c];  // +0x10
+        EngineJointBlock jointCopy;     // +0x10
     };
     static_assert(sizeof(JointEnumNode) == 0x6c, "JointEnumNode sizeof 0x6c");
 
@@ -428,11 +428,11 @@ namespace
 
 COMMON_API bool __cdecl JointEnumCallback(long param1, long param2, struct JointInfo const* joint, void* context)
 {
-    unsigned char jointCopy[0x5c];
+    EngineJointBlock jointCopy;
     if (joint != nullptr)
-        memcpy(jointCopy, joint, sizeof(jointCopy));
+        memcpy(&jointCopy, joint, sizeof(jointCopy));
     else
-        memset(jointCopy, 0, sizeof(jointCopy));
+        memset(&jointCopy, 0, sizeof(jointCopy));
 
     JointEnumContext* const ctx = static_cast<JointEnumContext*>(context);
     JointEnumNode* const headNode = ctx->head;
@@ -444,7 +444,7 @@ COMMON_API bool __cdecl JointEnumCallback(long param1, long param2, struct Joint
     newNode->prev->next = newNode;
     newNode->param1 = param1;
     newNode->param2 = param2;
-    memcpy(newNode->jointCopy, jointCopy, sizeof(jointCopy));
+    memcpy(&newNode->jointCopy, &jointCopy, sizeof(jointCopy));
 
     ++ctx->count;
     return true;
@@ -707,7 +707,7 @@ void CHardpointSummary::Destroy()
         MallocStrfree(const_cast<char**>(&m_Names[index]));
     delete[] m_Names;
     m_Names = nullptr;
-    operator delete(m_Infos);
+    delete[] m_Infos;
     m_Infos = nullptr;
     delete[] m_Instances;
     Clear();
@@ -837,8 +837,8 @@ void CHardpointSummary::FillHardpoints(long instance)
     CompoundInstanceAnalyze(instance, FillHardpointsCallback, this);
 }
 
-// 06334970 (destroy, count and fill inlined). The Infos block stays a raw allocation: retail
-// leaves it uninitialised.
+// 06334970 (destroy, count and fill inlined). The Infos array is left uninitialised, as in
+// retail.
 int CHardpointSummary::AnalyzeInstance(long instance)
 {
     Destroy();
@@ -848,7 +848,7 @@ int CHardpointSummary::AnalyzeInstance(long instance)
         CountHardpoints(instance);
 
         m_Names = new char const*[m_Count];
-        m_Infos = (HardpointInfo*)operator new((size_t)m_Count * sizeof(HardpointInfo));
+        m_Infos = new HardpointInfo[m_Count];
         m_Instances = new long[m_Count];
 
         int index = 0;

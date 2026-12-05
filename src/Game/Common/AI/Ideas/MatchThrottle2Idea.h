@@ -60,11 +60,11 @@ public:
 
     // FUN_062d65f0 (RET 8): watch Object, aim at Point, m_Distance28 = 0, and mirror
     // the watched object's position into PathfindManager::m_CachedTargetPosition.
-    void SetWatchAndPosition(void const* object, Vector const& point);
+    void SetWatchAndPosition(IObjRW const* object, Vector const& point);
 
     // FUN_062d6670 (RET 8): watch Object, Position = 0, m_Distance28 = Distance, and
     // the same mirror.
-    void SetWatchAndDistance(void const* object, float distance);
+    void SetWatchAndDistance(IObjRW const* object, float distance);
 
     // FUN_062d6700 / 062d6710 / 062d6720 / 062d6730: `MOV AL,[ESP+4]; MOV
     // [ECX+0x38+n],AL; RET 4` -- the raw argument byte is stored, not normalised

@@ -625,10 +625,11 @@ Vector* TransformInversePoint(Transform const* self, Vector* out, Vector const* 
 // SyncFormationLeader (FUN_062ebbc0 / 062ebcb0 / 062ec870 / 062ec970 / 062ec6b0) are
 // FormationLeaderState members (SystemManager.h, SystemManagerFormationLeader.cpp).
 
-// FUN_062d76d0. rand()-weighted 4-way state picker: State[0] is
-// the current 1..4 tag (the entry matching it is treated as 0 rather than
-// re-read -- "don't re-pick the current state"), State[1..4] are 4 float
-// weights. Draws `rand() * (1/32768) * (sum of the masked weights)` and walks
+// FUN_062d76d0. rand()-weighted 4-way direction picker: the picker's m_LastDirection is
+// the current 1..4 tag (the weight matching it is treated as 0 rather than
+// re-read -- "don't re-pick the current state"), its four weights are the others.
+// Draws `rand() * (1/32768) * (sum of the masked weights)` and walks
 // a cumulative-threshold ladder to land on a new 1..4 tag, writes it back to
-// State[0] and returns it. Used by DodgeIdea::Update's case-0 axis picker.
-int GenericWeightedPick(int* state);
+// m_LastDirection and returns it. Used by DodgeIdea::Update's case-0 axis picker.
+struct DirectionPicker;
+int GenericWeightedPick(DirectionPicker& picker);

@@ -16,12 +16,12 @@
 // Helpers local to this file.
 namespace
 {
-    // CLoot* -> its CSimple::m_SelfWatchable (+0x9c); null stays null, as retail tests it.
+    // CLoot* -> its CSimple::m_SelfWatchable; null stays null, as retail tests it.
     CWatchable const* LootWatchable(CLoot* target)
     {
         if (target == nullptr)
             return nullptr;
-        return reinterpret_cast<CWatchable const*>((reinterpret_cast<unsigned char const*>(target) + offsetof(CSimple, m_SelfWatchable)));
+        return &target->m_SelfWatchable;
     }
 } // namespace
 
@@ -77,9 +77,10 @@ CLoot* TractorArm::GetTarget() const
     CWatchable const* watched = m_TargetWatch.Target();
     if (watched == nullptr)
         return nullptr;
-    return reinterpret_cast<CLoot*>(
-        const_cast<unsigned char*>(reinterpret_cast<unsigned char const*>(watched)) -
-        offsetof(CSimple, m_SelfWatchable));
+    // The CSimple whose m_SelfWatchable member is watched (no base class to cast to).
+    CSimple* const owner = reinterpret_cast<CSimple*>(
+        reinterpret_cast<char*>(const_cast<CWatchable*>(watched)) - offsetof(CSimple, m_SelfWatchable));
+    return static_cast<CLoot*>(owner);
 }
 
 void TractorArm::SetTarget(CLoot* target)

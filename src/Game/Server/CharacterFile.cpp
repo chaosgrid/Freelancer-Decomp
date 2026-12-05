@@ -1394,7 +1394,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         record.locationID = m_CurrentLocation;
         record.systemID = m_SystemID;
         record.missionLog = m_MissionLog;
-        record.startingRing = m_StartingRing;
+        record.startingRing = m_StartingRing.m_ID;
 
         Server_CopyCostumeCounted(record.comCostume, m_ComCostume);
         {
@@ -1487,7 +1487,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     m_CreatedShipID = 0;                                           // +0x3e8
     m_ExitedBaseID = 0;                                            // +0x410
     m_SkipNextAutosave = 0;                                        // +0x340
-    m_StartingRing = record.startingRing;                           // +0x414
+    m_StartingRing.m_ID = record.startingRing;                           // +0x414
     m_RankLevel = record.rank;                                      // +0x284
 
     m_WeaponGroupName = record.weaponGroups;                       // +0x380

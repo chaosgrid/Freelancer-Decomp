@@ -1223,7 +1223,7 @@ int IObjInspectImpl::ScanCargo(IObjRW* target, EquipDescVector& outCargo) const
         return -3;
 
     CEquip* equip = const_cast<CEquip*>(eq->m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
-    CEScanner* sc = reinterpret_cast<CEScanner*>(equip);
+    CEScanner* sc = static_cast<CEScanner*>(equip);
 
     CObject const* targetObj = target->Cobject();
     CEqObj* targetEq = InspectEqObj(targetObj);

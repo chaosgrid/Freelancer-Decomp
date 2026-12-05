@@ -70,7 +70,7 @@ public:
 
     // FUN_062d7510. m_TargetKind = 1 and Watcher.set(Object + 8) when Object is
     // non-null, else m_TargetKind = 0 and Watcher.set(nullptr). No slot-array mirror.
-    void SetWatchObject(void const* object);
+    void SetWatchObject(IObjRW const* object);
 
     // FUN_062d7560. m_TargetKind = 2, m_Position1c = Point.
     void SetPosition(Vector const& point);

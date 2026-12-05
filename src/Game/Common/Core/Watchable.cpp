@@ -128,8 +128,8 @@ BaseWatcher::BaseWatcher(CWatchable* const* src)
     : m_Watched(nullptr)
     , m_Next(nullptr)
 {
-    // FUN_062ed070. Dereferences Src once (no +8 adjustment, unlike the IObjRW* overload
-    // above) and also treats the literal pointer value 0x8 as a sentinel alongside null.
+    // FUN_062ed070. Dereferences Src once (no adjustment, unlike the IObjRW* overload above)
+    // and watches the value only when it names an object (the null test on the downcast).
     CWatchable* v = *src;
     if (IsLiveWatchable(v))
         SetPointer(v);

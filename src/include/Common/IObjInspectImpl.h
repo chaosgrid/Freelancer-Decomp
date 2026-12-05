@@ -30,24 +30,13 @@ class PathfindManager; // PathfindManager.h -- IBehaviorManager+0x0C
 #include "Ship.h"
 
 
-// `Watchable` is IObjRW's third base and sits at +8, so the `- 8` the AI state machines
-// do on a watcher target is a downcast to the whole object. The AI TUs (AISteer.cpp,
-// IBehaviorManager.cpp, TargetManager.cpp, ...) all spell it out by hand; this names it.
-inline IObjRW* ObjRwFromWatchable(void* watchableSubObject)
-{
-    if (watchableSubObject == nullptr)
-        return nullptr;
-    return reinterpret_cast<IObjRW*>(static_cast<char*>(watchableSubObject) - 8);
-}
+// `Watchable` is IObjRW's third base, so the object a watcher target belongs to is a downcast
+// of that target to IObjRW; null stays null. Defined after IObjRW below.
+inline IObjRW* ObjRwFromWatchable(void* watchableSubObject);
 
 // The same for a typed Watchable, also a const one (a watcher's target() is const): the
 // object is returned writable, as the original uses it.
-inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable)
-{
-    if (watchable == nullptr)
-        return nullptr;
-    return reinterpret_cast<IObjRW*>(reinterpret_cast<char*>(const_cast<CWatchable*>(watchable)) - 8);
-}
+inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable);
 
 // The object a watcher watches, or null: ObjRwFromWatchable of its target(). Reads the target
 // once per call; a caller that reads it twice calls this twice. Callers that use the result
@@ -277,20 +266,39 @@ struct IObjAffect
 // IObjAffect table at .rdata:0639f154, 30 _purecall entries since IObjRW is abstract) has
 // offset 4, so IObjInspect is at 0 and Watchable at 8.
 //
-// The IObjAffect sub-object, `(char*)ObjRw + 4`. A cast because callers still hold the
-// object as void*; with a real IObjRW* a static_cast does the same.
-inline IObjAffect* ObjAffectOf(void* objRw)
-{
-    if (objRw == nullptr)
-        return nullptr;
-    return reinterpret_cast<IObjAffect*>(static_cast<char*>(objRw) + 4);
-}
-
 struct IObjRW : IObjInspect, IObjAffect, CWatchable
 {
 };
 
 static_assert(sizeof(IObjRW) == 0x0C, "IObjRW is two vtable pointers plus Watchable");
+
+// The IObjAffect sub-object of an object that callers still hold as void*; null stays null.
+inline IObjAffect* ObjAffectOf(void* objRw)
+{
+    return static_cast<IObjRW*>(objRw);
+}
+
+inline IObjRW* ObjRwFromWatchable(void* watchableSubObject)
+{
+    return static_cast<IObjRW*>(static_cast<CWatchable*>(watchableSubObject));
+}
+
+inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable)
+{
+    return static_cast<IObjRW*>(const_cast<CWatchable*>(watchable));
+}
+
+// A watcher target that names an object. Retail tests the watched pointer for null, downcasts
+// it to IObjRW and tests the result again, which is this test.
+inline bool IsLiveWatchable(CWatchable const* target)
+{
+    return ObjRwFromWatchable(target) != nullptr;
+}
+
+inline bool IsWatcherLive(BaseWatcher const& watcher)
+{
+    return IsLiveWatchable(watcher.Target());
+}
 
 // The original inlines it at both callers (Server FUN_06d029c0, freelancer.exe LAB_00547140).
 inline void CShip::SetFormationLeader(IObjRW* leader)

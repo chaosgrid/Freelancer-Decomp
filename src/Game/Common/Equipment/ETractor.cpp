@@ -40,19 +40,17 @@ using namespace CmnCequip;
 // Helpers local to this file.
 namespace
 {
-// Owner ship's world Transform (EngineObject Orientation @ +0x08 followed by m_WorldPosition @
-// +0x2c) composed with the hardpoint-local m_HPXform via CI3DMathEngine::MulTransform (slot 0x1c).
+// Owner ship's world Transform (CEngineObject::GetTransform) composed with the hardpoint-local
+// m_HPXform via CI3DMathEngine::MulTransform.
 // FUN_0629de50 and the identical inline code in FUN_0629e730/0629e660/0629df20. Shared by
 // CETractor::GetSourcePos/CanSeeTarget/VerifyTarget and, via GetSourcePos, TractorArm
 // (which cannot reach the protected m_HPXform). Retail tests neither the owner nor the engine.
 Transform ResolveTractorSourceXform(CEqObj const* owner, Transform const& localXform)
 {
-    Transform const* ownerXform =
-        reinterpret_cast<Transform const*>((reinterpret_cast<unsigned char const*>(owner) + offsetof(CEngineObject, m_Orientation)));
+    Transform const& ownerXform = owner->GetTransform();
 
     Transform result;
-    Acquire3DMathEngine()->MulTransform(result, *ownerXform,
-                                        localXform);   // +0x1C
+    Acquire3DMathEngine()->MulTransform(result, ownerXform, localXform);
     return result;
 }
 }  // namespace

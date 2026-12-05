@@ -58,7 +58,7 @@ public:
     // FUN_062d9ae0 (.text:062d9ae0-062d9aff, RET 4): m_MissileWatcher.set(Object ? Object+8 :
     // null), retail's own `CMP EAX,[ECX]; JZ` dedup then a tail JMP into set_pointer.
     // No tag byte. Only caller: EvadeBehavior::Slot7 mode 4 (.text:062c7f30/7f62/7f75/7faa).
-    void SetWatchObject(void const* object);
+    void SetWatchObject(IObjRW const* object);
 
     // ---- Fields ----
 

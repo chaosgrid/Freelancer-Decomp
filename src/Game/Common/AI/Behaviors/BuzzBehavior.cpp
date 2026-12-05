@@ -690,7 +690,7 @@ int CBuzzBehavior::Update()
                     // All four on m_BreakAway (BreakAwayIdea).
                     m_BreakAway.m_TurnThrottle = pers.m_BuzzPassParams.buzzBreakTurnThrottle;   // FUN_062d9490, +0x94
                     m_BreakAway.m_BreakStyle = BREAK_STYLE_SIDEWAYS;   // .text:063275d0 fold, +0x34
-                    m_BreakAway.SetWatchObject(record.m_Iface);   // FUN_062d9450
+                    m_BreakAway.SetWatchObject(static_cast<IObjRW const*>(record.m_Iface));   // FUN_062d9450
                     m_BreakAway.Update(m_DeltaTime);   // LAB_062d8a50
                     break;
                 case BUZZ_PASS_STRAIGHT_BY:

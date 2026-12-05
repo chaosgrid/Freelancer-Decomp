@@ -191,7 +191,7 @@ int CDockBehavior::Update()
 // is deleted.
 bool CDockBehavior::CopyDockOp(pub::AI::CDirectiveDockOp* out) const
 {
-    std::memcpy(static_cast<void*>(out), static_cast<void const*>(&m_DockOp), 0xb * 4);
+    std::memcpy(static_cast<void*>(out), static_cast<void const*>(&m_DockOp), sizeof(pub::AI::CDirectiveDockOp));
     return ((m_StateFlags >> 1) & 1) != 0;
 }
 
@@ -909,7 +909,7 @@ void CDockBehavior::RefreshApproachState()
         return;
 
     // get_dock_hardpoints (IObjInspect +0xc8); the transforms are left uninitialised by retail.
-    IObjInspect const* const obj = ObjInspectOf(reinterpret_cast<char const*>(watched) - 8);
+    IObjInspect const* const obj = ObjRwFromWatchable(watched);
     Transform xformA;
     Transform xformB;
     Transform xformC;

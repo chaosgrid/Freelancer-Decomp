@@ -244,7 +244,7 @@ IVP_Template_Polygon* IVP_SurfaceBuilder_Pointsoup::planes_to_template(IVP_U_Vec
             if (LineHash->Find(Key) == 0)
             {
                 LineHash->Add(Key, 1);
-                IVP_Template_Line* const Line = static_cast<IVP_Template_Line*>(calloc(1, 4));
+                IVP_Template_Line* const Line = static_cast<IVP_Template_Line*>(calloc(1, sizeof(IVP_Template_Line)));
                 Line->p[0] = static_cast<uint16_t>(A);
                 Line->p[1] = static_cast<uint16_t>(B);
                 Lines.Add(Line);
@@ -765,7 +765,7 @@ void FLedgeConvexHullBuilder::BuildHull()
                 PointHash.Add(Point, reinterpret_cast<unsigned>(Point));
 
                 const IVP_U_Float_Point* Source = reinterpret_cast<const IVP_U_Float_Point*>(Point);
-                IVP_U_Float_Point* Copy = static_cast<IVP_U_Float_Point*>(::operator new(0x10));
+                IVP_U_Float_Point* Copy = static_cast<IVP_U_Float_Point*>(::operator new(sizeof(IVP_U_Float_Point)));
                 Copy->X = Source->X;
                 Copy->Y = Source->Y;
                 Copy->Z = Source->Z;

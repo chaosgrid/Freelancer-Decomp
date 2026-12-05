@@ -60,9 +60,7 @@ private:
     struct BuildNode
     {
         uint32_t ScratchIndex;  // +0x00: the node's 1-based slot in m_BuildTreeScratch (leaves only); never read.
-        float CenterX;          // +0x04
-        float CenterY;          // +0x08
-        float CenterZ;          // +0x0c
+        float Center[3];        // +0x04
         uint32_t m_Unknown10;   // +0x10: never read. SplitBuildNodeList writes it with the 4th (unwritten) dword of its center IVP_U_Point (retail: stack garbage, port: 0).
         float Radius;           // +0x14
         uint8_t Octant[3];      // +0x18..+0x1a: per-axis octant/bucket-split classification bytes (0..2).
@@ -131,7 +129,7 @@ private:
         BuildNode* Payload;        // +0x04: the BuildNode this entry represents (entries [1..n] only; entry [0]'s payload is never written/read).
     };
 
-    void* m_CompactSurface;                    // +0x00: the built surface blob; handed to the caller (and cleared) at the end of Compile().
+    IVP_Compact_Surface* m_CompactSurface;     // +0x00: the built surface blob; handed to the caller (and cleared) at the end of Compile().
 
     int32_t m_LeafCount;        // +0x04: m_Ledges.Len() at BuildLeafNodes() time; Compile() shrink-copies the blob when > 1.
     int32_t m_SplitNodeCount;   // +0x08: ledgetree node count to reserve: FinalizeBuildTree seeds it with m_LeafCount, each internal split adds one. Sizes the node array in BuildCompactSurface().
@@ -167,9 +165,9 @@ private:
     // outMax (SplitBuildNodeList passes m_BBoxMin / m_BBoxMax as scratch).
     static void ComputeNodeListBounds(const IVP_U_Vector<BuildNode>& nodes, float outMin[3], float outMax[3]);
 
-    // `[node + 4 + axis*4]`, read inline by SplitBuildNodeList in retail
-    // (not a retail function). CenterX/Y/Z are contiguous at +0x4/+0x8/+0xc.
-    static float GetCenterAxis(const BuildNode* node, int axis) { return (&node->CenterX)[axis]; }
+    // One center axis, read inline by SplitBuildNodeList in retail (not a
+    // retail function).
+    static float GetCenterAxis(const BuildNode* node, int axis) { return node->Center[axis]; }
 
     // FUN_0635aa60: AABB of one ledge over every triangle edge's start point.
     static void ComputeLedgeBounds(const IVP_Compact_Ledge* ledge, float outMin[3], float outMax[3]);

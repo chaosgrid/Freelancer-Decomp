@@ -169,14 +169,9 @@ DirectionPicker::DirectionPicker()
 
 // FUN_062d88e0 (RET 4). The receiver register is the Idea; +0x28 / +0x30 are this
 // picker's Watcher / m_AlongWatchedHeading.
-void DirectionPicker::SetWatchObject(void const* object)
+void DirectionPicker::SetWatchObject(IObjRW const* object)
 {
-    // IObjRW -> Watchable.
-    CWatchable const* const target =
-        (object != nullptr)
-            ? reinterpret_cast<CWatchable const*>(static_cast<unsigned char const*>(object) + 8)
-            : nullptr;
-    m_Watcher.Set(target);
+    m_Watcher.Set(object);
     m_AlongWatchedHeading = 1;            // unconditional
 }
 
@@ -190,15 +185,14 @@ void DirectionPicker::SetWeights(float left, float right, float up, float down)
 }
 
 // FUN_062d76d0. See AISteerInternal.h for the declaration comment.
-int GenericWeightedPick(int* state)
+int GenericWeightedPick(DirectionPicker& picker)
 {
     // Local copies of the four weights, the current tag's zeroed.
-    int const tag = state[0];
-    float const* const w = reinterpret_cast<float const*>(state + 1);
-    float const w1 = (tag == DODGE_DIR_LEFT) ? 0.0f : w[0];
-    float const w2 = (tag == DODGE_DIR_RIGHT) ? 0.0f : w[1];
-    float const w3 = (tag == DODGE_DIR_UP) ? 0.0f : w[2];
-    float const w4 = (tag == DODGE_DIR_DOWN) ? 0.0f : w[3];
+    int const tag = picker.m_LastDirection;
+    float const w1 = (tag == DODGE_DIR_LEFT) ? 0.0f : picker.m_WeightLeft;
+    float const w2 = (tag == DODGE_DIR_RIGHT) ? 0.0f : picker.m_WeightRight;
+    float const w3 = (tag == DODGE_DIR_UP) ? 0.0f : picker.m_WeightUp;
+    float const w4 = (tag == DODGE_DIR_DOWN) ? 0.0f : picker.m_WeightDown;
 
     // Sum order W4+W3+W2+W1; DAT_063997d0 == 2^-15. The draw is never rounded.
     double const draw = ((double)rand() * ((((double)w4 + w3) + w2) + w1)) * (1.0 / 32768.0);
@@ -215,6 +209,6 @@ int GenericWeightedPick(int* state)
     else
         newTag = DODGE_DIR_DOWN;
 
-    state[0] = newTag;
+    picker.m_LastDirection = newTag;
     return newTag;
 }

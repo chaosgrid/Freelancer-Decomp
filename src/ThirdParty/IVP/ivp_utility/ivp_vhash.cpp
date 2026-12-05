@@ -75,7 +75,7 @@ void IVP_VHash::Rehash(int NewSize)
     int oldMask = SizeMm;
     IVP_VHash_Slot* oldBuckets = Elems;
     SizeMm = NewSize - 1;
-    Elems = static_cast<IVP_VHash_Slot*>(calloc(static_cast<size_t>(NewSize), 0x8)); // FUN_06343f80
+    Elems = static_cast<IVP_VHash_Slot*>(calloc(static_cast<size_t>(NewSize), sizeof(IVP_VHash_Slot))); // FUN_06343f80
     unsigned preRehashCount = NElemsAndFlags;
 
     if (oldMask >= 0)
@@ -286,7 +286,7 @@ IVP_VHash_Store::IVP_VHash_Store(int InSize)
     Size = InSize;
     NElems = 0;
     PreallocatedElemsStore = nullptr;
-    ElemsStore = static_cast<IVP_VHash_Store_Slot*>(calloc(static_cast<size_t>(InSize), 0xc));
+    ElemsStore = static_cast<IVP_VHash_Store_Slot*>(calloc(static_cast<size_t>(InSize), sizeof(IVP_VHash_Store_Slot)));
 }
 
 // FUN_06352620 (also reached through thunk_FUN_06352620).
@@ -307,7 +307,7 @@ void IVP_VHash_Store::Rehash(int NewSize)
     int oldCapacity = Size;
     Size = NewSize;
     SizeMm = NewSize - 1;
-    ElemsStore = static_cast<IVP_VHash_Store_Slot*>(calloc(static_cast<size_t>(NewSize), 0xc)); // FUN_06343f80
+    ElemsStore = static_cast<IVP_VHash_Store_Slot*>(calloc(static_cast<size_t>(NewSize), sizeof(IVP_VHash_Store_Slot))); // FUN_06343f80
     int savedCount = NElems;
     if (oldCapacity > 0)
     {

@@ -65,8 +65,8 @@ ScanList::ScanList()
 {
 }
 
-// FUN_062948b0: the BaseWatcher copy ctor inlined per entry. A target of 8 (a null IObjRW
-// + 8) counts as none.
+// FUN_062948b0: the BaseWatcher copy ctor inlined per entry. A target that names no object
+// counts as none.
 ScanList::ScanList(ScanList const& other)
     : m_Count(other.m_Count)
     , m_Capacity(other.m_Capacity)
@@ -85,10 +85,9 @@ ScanList& ScanList::operator=(ScanList const& other)
 {
     for (int index = 0; index < 256; ++index)
     {
-        CWatchable const* srcWatched = other.m_Entries[index].Target();
-        if (srcWatched == reinterpret_cast<CWatchable const*>(8))
-            srcWatched = nullptr;
-        m_Entries[index].Set(srcWatched);
+        // The source's object, converted back to its Watchable; a target that names no object
+        // gives null.
+        m_Entries[index].Set(ObjRwFromWatchable(other.m_Entries[index].Target()));
     }
     m_Count = other.m_Count;
     m_Capacity = other.m_Capacity;

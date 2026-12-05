@@ -160,16 +160,16 @@ int CMoveIdea::Update(float deltaTime)
         return 1;
     }
 
-    // The steering body. Context->Pathfind is never tested. Retail addresses the avoidance
-    // record (PathfindManager +0x214..+0x243) through a pointer to its start.
-    unsigned char* const slotBlock = reinterpret_cast<unsigned char*>(&m_Context->m_Pathfind->m_AvoidRecordKind);
+    // The steering body. Context->Pathfind is read once and never tested; the avoidance
+    // record is read through it.
+    PathfindManager const* const pathfind = m_Context->m_Pathfind;
 
-    bool const slotOverride = ((*reinterpret_cast<unsigned int const*>(slotBlock) >> 1) & 1) != 0;
+    bool const slotOverride = (((unsigned)pathfind->m_AvoidRecordKind >> 1) & 1) != 0;
 
     Vector goal{ 0.0f, 0.0f, 0.0f };
     if (slotOverride)
     {
-        goal = *reinterpret_cast<Vector const*>(slotBlock + 0x18);
+        goal = pathfind->m_AvoidTargetPoint;
     }
     else if (m_TargetKind48 == MOVE_TARGET_OBJECT)
     {
@@ -229,11 +229,11 @@ int CMoveIdea::Update(float deltaTime)
     int modeEff = m_Mode;
     if (slotOverride)
     {
-        if (*reinterpret_cast<int const*>(slotBlock + 0x2c) == 1)
+        if (pathfind->m_AvoidRecordSource == 1)
         {
             modeEff = 0;
         }
-        else if (*reinterpret_cast<float const*>(slotBlock + 0x28) < 1.0f)
+        else if (pathfind->m_AvoidPointScale < 1.0f)
         {
             modeEff = 0;
         }
@@ -338,12 +338,12 @@ int CMoveIdea::Update(float deltaTime)
         return result;
     }
 
-    // The smaller of Throttle and one candidate, chosen by the slot block's whole
-    // first dword (not the bit-1 test above).
+    // The smaller of Throttle and one candidate, chosen by the whole record kind (not the
+    // bit-1 test above).
     float speed2 = m_Throttle;
-    if (*reinterpret_cast<int const*>(slotBlock) != 0)
+    if (pathfind->m_AvoidRecordKind != 0)
     {
-        float const slotValue = *reinterpret_cast<float const*>(slotBlock + 0x28);
+        float const slotValue = pathfind->m_AvoidPointScale;
         if (slotValue < speed2)
         {
             speed2 = slotValue;
@@ -439,7 +439,7 @@ void CMoveIdea::SetDirectionFrom(Matrix const* src)
 }
 
 // FUN_062d5760, RET 4.
-void CMoveIdea::SetWatchObject(void const* object2)
+void CMoveIdea::SetWatchObject(IObjRW const* object2)
 {
     // Retail captures the PathfindManager pointer before the null test.
     PathfindManager* const pathfind = m_Context->m_Pathfind;
@@ -456,10 +456,8 @@ void CMoveIdea::SetWatchObject(void const* object2)
         return;
     }
 
-    // IObjRW -> Watchable adjustment.
     m_TargetKind48 = MOVE_TARGET_OBJECT;
-    m_Watcher.Set(reinterpret_cast<CWatchable const*>(
-        static_cast<unsigned char const*>(object2) + 8));
+    m_Watcher.Set(object2);
 
     // Both mirrors re-read the watcher (not Object2), untested. The id goes through
     // a fresh Context->+0xc, the position through the captured one.

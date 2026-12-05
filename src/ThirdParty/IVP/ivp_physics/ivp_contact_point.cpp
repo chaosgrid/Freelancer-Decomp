@@ -620,8 +620,8 @@ namespace
         IVP_Core* CoreA = Frame->ContactCores[0];
         IVP_Core* CoreB = Frame->ContactCores[1];
         const IVP_U_Point* const NormalPt = reinterpret_cast<const IVP_U_Point*>(&Frame->ContactNormalWS);
-        const float* const Axis0 = reinterpret_cast<const float*>(&Frame->TangentAxis0);
-        const float* const Axis1 = reinterpret_cast<const float*>(&Frame->TangentAxis1);
+        const float* const Axis0 = &Frame->TangentAxis0.x;
+        const float* const Axis1 = &Frame->TangentAxis1.x;
 
         IVP_Friction_Basis_Context Ctx;
         std::memset(&Ctx, 0, sizeof(Ctx));
@@ -2032,7 +2032,7 @@ IVP_Contact_Point::IVP_Contact_Point(IVP_Ledge_Mindist* Mindist)
     IVP_Real_Object* const Side1Obj = Side1Syn->l_obj;
     IVP_Synapse_Friction* const OldHead1 = Side1Obj->mindist_list;
     Synapse1.l_obj = Side1Obj;
-    Synapse1.contact_point_offset = -0x08;
+    Synapse1.contact_point_offset = (int16_t)-(int)offsetof(IVP_Contact_Point, Synapse1);
     Synapse1.next = OldHead1;
     Synapse1.prev = nullptr;
     if (OldHead1 != nullptr)
@@ -2045,7 +2045,7 @@ IVP_Contact_Point::IVP_Contact_Point(IVP_Ledge_Mindist* Mindist)
     IVP_Real_Object* const Side2Obj = Side2Syn->l_obj;
     IVP_Synapse_Friction* const OldHead2 = Side2Obj->mindist_list;
     Synapse2.l_obj = Side2Obj;
-    Synapse2.contact_point_offset = -0x1C;
+    Synapse2.contact_point_offset = (int16_t)-(int)offsetof(IVP_Contact_Point, Synapse2);
     Synapse2.next = OldHead2;
     Synapse2.prev = nullptr;
     if (OldHead2 != nullptr)

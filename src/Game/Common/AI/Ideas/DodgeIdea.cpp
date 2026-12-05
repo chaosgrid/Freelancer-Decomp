@@ -189,7 +189,7 @@ int CDodgeIdea::Update(float deltaTime)
                     BuildOrientationBasis(m_WorkingFrame, *IfaceOrientation(sys), forward, &upHint);
                 }
 
-                switch (GenericWeightedPick(&m_Picker.m_LastDirection))
+                switch (GenericWeightedPick(m_Picker))
                 {
                 case DODGE_DIR_LEFT:   // XZ by Angle1, then YZ by Angle2
                     RotateFrameXZ(m_WorkingFrame, X87Cos((double)angle1),

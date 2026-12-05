@@ -154,6 +154,19 @@ FmtStr::Val const& FmtStr::Val::operator=(const Val& other)
     return *this;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // One nav-marker coordinate pair within the epsilon: the square of the difference stays
+    // unrounded (x87) against 0.01f; NaN is unequal.
+    bool NavCoordinateNear(float a, float b)
+    {
+        double const delta = (double)a - (double)b;
+        double const diff = delta * delta;
+        return diff <= 0.01f;
+    }
+} // namespace
+
 bool FmtStr::Val::operator==(const Val& other) const
 {
     // FUN_0630d770
@@ -163,28 +176,17 @@ bool FmtStr::Val::operator==(const Val& other) const
     }
     if (m_TypeTag == FmtStr::TAG_NAV_MARKER)
     {
-        // Dwords 0..1 compare as integers, dwords 2..4 (presumably the position) with a float
+        // The system and field04 compare as integers, the position x, y, z with a float
         // epsilon. Neither payload is null-tested.
-        unsigned int const* thisData = marker->data;
-        unsigned int const* otherData = other.marker->data;
-        if (thisData[0] != otherData[0] || thisData[1] != otherData[1])
+        FmtStr::NavMarker const* const thisMarker = marker;
+        FmtStr::NavMarker const* const otherMarker = other.marker;
+        if (thisMarker->systemID != otherMarker->systemID || thisMarker->field04 != otherMarker->field04)
         {
             return false;
         }
-        for (int i = 2; i < 5; i++)
-        {
-            // x87: the square stays unrounded against 0.01f; NaN is unequal. The dwords hold
-            // float bit patterns.
-            float fa = *reinterpret_cast<float const*>(&thisData[i]);
-            float fb = *reinterpret_cast<float const*>(&otherData[i]);
-            double const delta = (double)fa - (double)fb;
-            double const diff = delta * delta;
-            if (!(diff <= 0.01f))
-            {
-                return false;
-            }
-        }
-        return true;
+        return NavCoordinateNear(thisMarker->position.x, otherMarker->position.x) &&
+               NavCoordinateNear(thisMarker->position.y, otherMarker->position.y) &&
+               NavCoordinateNear(thisMarker->position.z, otherMarker->position.z);
     }
     if (m_TypeTag != FmtStr::TAG_FMT_STR)
         return value == other.value;
@@ -391,7 +393,7 @@ void FmtStr::CopyChain(Val const* src)
             }
         }
         *link = node;
-        link = reinterpret_cast<FmtStr::Val**>(node); // &Node->Next (Next is at +0); null after a failed malloc
+        link = (node != nullptr) ? &node->m_Next : nullptr; // null after a failed malloc
     }
 }
 
@@ -693,7 +695,7 @@ int FmtStr::Unflatten(void* src, unsigned int size)
         }
         cursor += step;
         *link = node;
-        link = reinterpret_cast<Val**>(node); // &Node->Next (Next is at +0)
+        link = (node != nullptr) ? &node->m_Next : nullptr; // null after a failed malloc
     }
     return (int)(cursor - base);
 }

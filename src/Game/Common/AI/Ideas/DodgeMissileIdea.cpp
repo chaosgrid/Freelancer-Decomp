@@ -228,15 +228,11 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
     return 0;
 }
 
-// FUN_062d9ae0 (RET 4): IObjRW -> Watchable +8 with a null arm, then
-// BaseWatcher::set on m_MissileWatcher (+0x14).
-void CDodgeMissileIdea::SetWatchObject(void const* object)
+// FUN_062d9ae0 (RET 4): BaseWatcher::set on m_MissileWatcher with the object's Watchable, or
+// null.
+void CDodgeMissileIdea::SetWatchObject(IObjRW const* object)
 {
-    CWatchable const* const target =
-        (object != nullptr)
-            ? reinterpret_cast<CWatchable const*>(static_cast<unsigned char const*>(object) + 8)
-            : nullptr;
-    m_MissileWatcher.Set(target);
+    m_MissileWatcher.Set(object);
 }
 
 // Own vtable slot 4 -- LAB_062d9a70. Stand down: zero nudge and axis throttle,

@@ -64,9 +64,8 @@ IVP_Template_Surface::~IVP_Template_Surface()
     revert_line = nullptr;
 }
 
-// FUN_0636da10: (this - templ->surfaces) >> 5,
-// arithmetic shift.
+// FUN_0636da10: this surface's index in templ->surfaces.
 int32_t IVP_Template_Surface::get_surface_index() const
 {
-    return static_cast<int32_t>(reinterpret_cast<intptr_t>(this) - reinterpret_cast<intptr_t>(templ->surfaces)) >> 5;
+    return static_cast<int32_t>(this - templ->surfaces);
 }

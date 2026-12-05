@@ -22,12 +22,8 @@ GSplinePath::GSplinePath()
     // .text:06261260: nothing is initialised.
 }
 
-GSplinePath& GSplinePath::operator=(GSplinePath const& other)
-{
-    // .text:06274100: 12 dwords, no self-check.
-    std::memcpy(this, &other, sizeof(GSplinePath));
-    return *this;
-}
+// .text:06274100: 12 dwords, no self-check.
+GSplinePath& GSplinePath::operator=(GSplinePath const& other) = default;
 
 // ============================================================================
 // Personality nested structs

@@ -128,7 +128,7 @@ uint16_t IVP_Priority_Pool::Insert(void* Payload, float Key)
         // Grow. Retail allocates (Capacity+1)*2 entries but publishes a
         // capacity of Capacity*2+1, leaving one spare entry past the end.
         const uint16_t OldCapacity = PoolCapacity;
-        Entry* NewEntries = static_cast<Entry*>(std::malloc((static_cast<size_t>(OldCapacity) + 1u) * 32u));
+        Entry* NewEntries = static_cast<Entry*>(std::malloc(sizeof(Entry) * 2u * (static_cast<size_t>(OldCapacity) + 1u)));
 
         for (uint16_t I = 0; I < OldCapacity; ++I)
             NewEntries[I] = PoolEntries[I];

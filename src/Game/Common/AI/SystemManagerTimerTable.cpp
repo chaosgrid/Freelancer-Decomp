@@ -255,15 +255,10 @@ void SystemManagerTimerTable::AppendTimerListEntry(void* source)
     BehaviorMissileLaunchedEvent const* const launch = static_cast<BehaviorMissileLaunchedEvent const*>(source);
     IObjRW* const candidate = m_ObjectDB->FindByID(&launch->missileID);
 
-    // Retail tests both Candidate and Candidate+8.
+    // Retail also tests the Watchable it converts Candidate to, which cannot be null then.
     BaseWatcher scratch;
     if (candidate != nullptr)
-    {
-        CWatchable* const target =
-            reinterpret_cast<CWatchable*>(reinterpret_cast<unsigned char*>(candidate) + 8);
-        if (target != nullptr)
-            scratch.Set(target);
-    }
+        scratch.Set(candidate);
 
     // std::list _Buynode(Head, Head->Prev): a null Prev means the new node itself.
     SystemManagerTimerListNode* const head = m_ListHeadNode;

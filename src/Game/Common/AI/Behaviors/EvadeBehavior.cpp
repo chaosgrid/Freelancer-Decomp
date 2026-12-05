@@ -518,7 +518,7 @@ int CEvadeBehavior::OnUpdate()
 bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     SystemManager* const sys = m_SysMgr;
-    void* target;
+    IObjRW* target;
     if (directiveOp != nullptr)
     {
         target = sys->m_Timers.FindVerifiedObject(
@@ -526,11 +526,10 @@ bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     }
     else
     {
-        target = sys->m_Timers.FindClosestHostileTarget(sys->m_PersonalityData.m_EvadeDodgeParams.evadeActivateRange);
+        target = static_cast<IObjRW*>(
+            sys->m_Timers.FindClosestHostileTarget(sys->m_PersonalityData.m_EvadeDodgeParams.evadeActivateRange));
     }
-    m_Watcher2a0.Set(target != nullptr
-                       ? reinterpret_cast<CWatchable const*>(static_cast<char*>(target) + 8)
-                       : nullptr);
+    m_Watcher2a0.Set(target);
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     return true;
 }

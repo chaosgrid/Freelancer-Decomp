@@ -148,11 +148,9 @@ void CMatchThrottle2Idea::Commit()
 }
 
 // FUN_062d65f0 (RET 8).
-void CMatchThrottle2Idea::SetWatchAndPosition(void const* object2, Vector const& point)
+void CMatchThrottle2Idea::SetWatchAndPosition(IObjRW const* object2, Vector const& point)
 {
-    m_Watcher.Set(object2 != nullptr
-        ? reinterpret_cast<CWatchable const*>(static_cast<unsigned char const*>(object2) + 8)
-        : nullptr);
+    m_Watcher.Set(object2);
     m_Position = point;
     m_Distance28 = 0.0f;
     MirrorWatchedPosition(m_Context, m_Watcher);
@@ -160,11 +158,9 @@ void CMatchThrottle2Idea::SetWatchAndPosition(void const* object2, Vector const&
 
 // FUN_062d6670 (RET 8). As FUN_062d65f0, but the point is zeroed and the float
 // lands in +0x28.
-void CMatchThrottle2Idea::SetWatchAndDistance(void const* object2, float distance)
+void CMatchThrottle2Idea::SetWatchAndDistance(IObjRW const* object2, float distance)
 {
-    m_Watcher.Set(object2 != nullptr
-        ? reinterpret_cast<CWatchable const*>(static_cast<unsigned char const*>(object2) + 8)
-        : nullptr);
+    m_Watcher.Set(object2);
     m_Position = Vector{ 0.0f, 0.0f, 0.0f };
     m_Distance28 = distance;
     MirrorWatchedPosition(m_Context, m_Watcher);

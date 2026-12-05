@@ -73,7 +73,7 @@ namespace
         IObjRW* const current = WatchedObject(sys->m_TractorTargetWatcher);
         if (current != nullptr && current->GetID() == target->GetID())
             return false;
-        sys->m_TractorTargetWatcher.Set(reinterpret_cast<CWatchable const*>(reinterpret_cast<char*>(target) + 8));
+        sys->m_TractorTargetWatcher.Set(target);
         IObjRW* const owner = sys->m_TractorOwner->OwnerObject();
         int const result = static_cast<IObjAffect*>(owner)->TractorSingle(id, WatchedObject(sys->m_TractorTargetWatcher), -1);
         return result == 0;
@@ -348,8 +348,7 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
 Done:
 #endif
     // The slot watches the winner (or nothing), undirected.
-    slot->watcher.Set(best != nullptr ? reinterpret_cast<CWatchable const*>(reinterpret_cast<char*>(best) + 8)
-                                      : nullptr);
+    slot->watcher.Set(best);
     slot->directed = 0;
     return best != nullptr;
 }
@@ -428,9 +427,8 @@ int CLootBehavior::OnUpdate()
 bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveTractorBeamOp const* const op = static_cast<pub::AI::CDirectiveTractorBeamOp const*>(directiveOp);
-    void* const found = m_SysMgr->m_Timers.FindVerifiedObject(&op->m_TargetID);   // FUN_062e74a0
-    m_Target.watcher.Set(found != nullptr ? reinterpret_cast<CWatchable const*>(static_cast<char*>(found) + 8)
-                                        : nullptr);
+    IObjRW* const found = m_SysMgr->m_Timers.FindVerifiedObject(&op->m_TargetID);   // FUN_062e74a0
+    m_Target.watcher.Set(found);
     if (WatchedObject(m_Target.watcher) != nullptr)
     {
         m_Target.directed = 1;

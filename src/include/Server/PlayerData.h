@@ -399,8 +399,8 @@ public:
     void SetShipObjectID(unsigned int value) { m_ShipObjectID = value; }
     unsigned int GetCreatedShipID() const { return m_CreatedShipID; }
     void SetCreatedShipID(unsigned int value) { m_CreatedShipID = value; }
-    // Retail keeps an ID_String at +0x414; the member is its one dword (see m_StartingRing).
-    IDString const& GetStartingRing() const { return reinterpret_cast<IDString const&>(m_StartingRing); }
+    // Retail keeps an ID_String at +0x414 (see m_StartingRing).
+    IDString const& GetStartingRing() const { return m_StartingRing; }
     Vector const& GetInitialPos() const { return m_InitialPos; }        // FUN_06d4ebe0
     void SetInitialPos(Vector const& value) { m_InitialPos = value; }
     Matrix const& GetInitialOrnt() const { return m_InitialOrnt; }      // FUN_06d4ebf0
@@ -592,8 +592,8 @@ private:
 
     // +0x414: the save record's `m_StartingRing` (record+0x2b8), copied by CharacterSelect: the
     // ring solar's nickname id. Retail treats it as an ID_String (Server_GetLaunchPosition calls
-    // ID_String::IsEmpty on it; the slot reset stores CreateID("NO WHERE")); held as its one dword.
-    unsigned int m_StartingRing;        // +0x414  ID_String
+    // ID_String::IsEmpty on it; the slot reset stores CreateID("NO WHERE")).
+    IDString m_StartingRing;            // +0x414
 
     // +0x64: the CHARACTER_ID this session has selected (CharacterSelect worker FUN_06d4a5d0
     // assigns it with CHARACTER_ID::operator=; slot init/reset and deselect store "").

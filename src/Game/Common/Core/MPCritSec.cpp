@@ -36,9 +36,10 @@ MPCritSec::~MPCritSec()
 
 MPCritSec& MPCritSec::operator=(MPCritSec const& other)
 {
-    // FUN_06261d70: a raw copy of all 7 dwords, no self-assignment test (hence memmove). See
-    // the header comment for the aliasing caveat this reproduces.
-    memmove(static_cast<void*>(this), &other, sizeof(MPCritSec));
+    // FUN_06261d70: a copy of both members, no self-assignment test. See the header comment
+    // for the aliasing caveat this reproduces.
+    m_CriticalSection = other.m_CriticalSection;
+    m_Initialized = other.m_Initialized;
     return *this;
 }
 

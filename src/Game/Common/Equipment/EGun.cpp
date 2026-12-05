@@ -52,16 +52,15 @@ namespace
     const float TARGET_POINT_HOLD = 2.0f;
     const float SEEKER_LEAD_SPEED = 1.0e9f;
 
-    const unsigned WATCHABLE_OFFSET = 0x9c;   // offsetof(CSimple, m_SelfWatchable)
-
-    // CEGun's lock watcher (+0x250) watches CSimple::m_SelfWatchable; retail recovers the CSimple
-    // with `W ? W - 0x9c : 0` and then tests the result for null as well (W == 0x9c).
+    // CEGun's lock watcher watches CSimple::m_SelfWatchable; retail recovers the CSimple from it
+    // (null stays null) and then tests the result for null as well.
     CSimple* DecodeLockWatchable(CWatchable const* watch)
     {
         if (watch == nullptr)
             return nullptr;
         // The owning CSimple of its m_SelfWatchable member (container-of; no base class to cast to).
-        return reinterpret_cast<CSimple*>(((char*)watch - WATCHABLE_OFFSET));
+        return reinterpret_cast<CSimple*>(
+            reinterpret_cast<char*>(const_cast<CWatchable*>(watch)) - offsetof(CSimple, m_SelfWatchable));
     }
 
     CWatchable const* EncodeLockWatchable(CSimple* target)

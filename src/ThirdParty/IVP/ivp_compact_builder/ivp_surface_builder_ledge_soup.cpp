@@ -183,14 +183,14 @@ void IVP_SurfaceBuilder_Ledge_Soup::ComputeNodeListBounds(const IVP_U_Vector<Bui
         const double Scaled = kExtentScale * node->Radius;                           // stays on the stack
 
         const float TermX = (float)((double)(node->Octant[0]) * Scaled); // param_2
-        const float MinX = (float)((double)(node->CenterX) - TermX);    // local_18
+        const float MinX = (float)((double)(node->Center[0]) - TermX);    // local_18
         const float TermY = (float)((double)(node->Octant[1]) * Scaled); // param_3
-        const float MinY = (float)((double)(node->CenterY) - TermY);    // local_14
+        const float MinY = (float)((double)(node->Center[1]) - TermY);    // local_14
         const double TermZ = Scaled * (double)(node->Octant[2]);                    // FIMUL, kept
-        const float MinZ = (float)((double)(node->CenterZ) - TermZ);    // local_10
-        const float MaxX = (float)((double)(TermX) + node->CenterX);    // local_c
-        const float MaxY = (float)((double)(TermY) + node->CenterY);    // local_8
-        const double MaxZ = TermZ + node->CenterZ;                                             // kept
+        const float MinZ = (float)((double)(node->Center[2]) - TermZ);    // local_10
+        const float MaxX = (float)((double)(TermX) + node->Center[0]);    // local_c
+        const float MaxY = (float)((double)(TermY) + node->Center[1]);    // local_8
+        const double MaxZ = TermZ + node->Center[2];                                             // kept
 
         // Min takes a candidate on less or unordered, max only on greater.
         if (!(MinX >= outMin[0])) outMin[0] = MinX;
@@ -288,37 +288,37 @@ void IVP_SurfaceBuilder_Ledge_Soup::BuildLeafNodes()
         IVP_U_Point LedgeMax; // local_30
         ComputeLedgeBounds(ledge, LedgeMin.k, LedgeMax.k);
 
-        IVP_U_Point* Center = reinterpret_cast<IVP_U_Point*>(&node->CenterX); // ESI+4 (k[0..2] only)
+        IVP_U_Point* Center = reinterpret_cast<IVP_U_Point*>(node->Center); // ESI+4 (k[0..2] only)
         Center->set_interpolate(&LedgeMax, &LedgeMin, 0.5f);                  // :0636a418
 
         IVP_U_Point HalfDiagonal; // local_20: max - Center, each spilled as float
-        HalfDiagonal.k[0] = LedgeMax.k[0] - node->CenterX;
-        HalfDiagonal.k[1] = LedgeMax.k[1] - node->CenterY;
-        HalfDiagonal.k[2] = LedgeMax.k[2] - node->CenterZ;
+        HalfDiagonal.k[0] = LedgeMax.k[0] - node->Center[0];
+        HalfDiagonal.k[1] = LedgeMax.k[1] - node->Center[1];
+        HalfDiagonal.k[2] = LedgeMax.k[2] - node->Center[2];
         const double Length = HalfDiagonal.real_length(); // :0636a449, unrounded
         node->Radius = (float)(Length);         // FST [ESI+0x14]
 
         // :0636a451-0636a4d4: the class-wide bbox grows by the leaf sphere.
-        const double CandMinX = (double)(node->CenterX) - Length; // FSUBR [EDI] on the unrounded length
+        const double CandMinX = (double)(node->Center[0]) - Length; // FSUBR [EDI] on the unrounded length
         if (!(CandMinX >= m_BBoxMin.X)) m_BBoxMin.X = (float)(CandMinX);
-        const double CandMaxX = (double)(node->Radius) + node->CenterX;
+        const double CandMaxX = (double)(node->Radius) + node->Center[0];
         if (CandMaxX > m_BBoxMax.X) m_BBoxMax.X = (float)(CandMaxX);
 
-        const double CandMinY = (double)(node->CenterY) - node->Radius;
+        const double CandMinY = (double)(node->Center[1]) - node->Radius;
         if (!(CandMinY >= m_BBoxMin.Y)) m_BBoxMin.Y = (float)(CandMinY);
-        const double CandMaxY = (double)(node->Radius) + node->CenterY;
+        const double CandMaxY = (double)(node->Radius) + node->Center[1];
         if (CandMaxY > m_BBoxMax.Y) m_BBoxMax.Y = (float)(CandMaxY);
 
-        const double CandMinZ = (double)(node->CenterZ) - node->Radius;
+        const double CandMinZ = (double)(node->Center[2]) - node->Radius;
         if (!(CandMinZ >= m_BBoxMin.Z)) m_BBoxMin.Z = (float)(CandMinZ);
-        const double CandMaxZ = (double)(node->Radius) + node->CenterZ;
+        const double CandMaxZ = (double)(node->Radius) + node->Center[2];
         if (CandMaxZ > m_BBoxMax.Z) m_BBoxMax.Z = (float)(CandMaxZ);
 
         // :0636a4d6-0636a51a: octant bytes, ratio and division on the x87 stack.
         const double Scaled = (double)(node->Radius) * kExtentScale;
-        node->Octant[0] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[0]) - node->CenterX) / Scaled)) + 1);
-        node->Octant[1] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[1]) - node->CenterY) / Scaled)) + 1);
-        node->Octant[2] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[2]) - node->CenterZ) / Scaled)) + 1);
+        node->Octant[0] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[0]) - node->Center[0]) / Scaled)) + 1);
+        node->Octant[1] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[1]) - node->Center[1]) / Scaled)) + 1);
+        node->Octant[2] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[2]) - node->Center[2]) / Scaled)) + 1);
 
         m_LeafByteTotal += 0x28;              // :0636a51d
         node->Ledge = ledge;                  // :0636a521
@@ -385,9 +385,9 @@ IVP_Compact_Ledgetree_Node* IVP_SurfaceBuilder_Ledge_Soup::CompileNode(BuildNode
     IVP_Compact_Ledgetree_Node* dest = m_CompactNodeCursor;
     m_CompactNodeCursor = dest + 1;
 
-    dest->center[0] = source->CenterX;
-    dest->center[1] = source->CenterY;
-    dest->center[2] = source->CenterZ;
+    dest->center[0] = source->Center[0];
+    dest->center[1] = source->Center[1];
+    dest->center[2] = source->Center[2];
     dest->radius = source->Radius;
     dest->box_sizes[0] = source->Octant[0];
     dest->box_sizes[1] = source->Octant[1];
@@ -529,9 +529,9 @@ IVP_SurfaceBuilder_Ledge_Soup::BuildNode* IVP_SurfaceBuilder_Ledge_Soup::SplitBu
 
     node->Radius = Radius;                                            // :0636a969
     node->ScratchIndex = 0;                                           // :0636a96c
-    node->CenterX = Center.k[0];                                      // :0636a972-0636a98d: 4 dwords
-    node->CenterY = Center.k[1];
-    node->CenterZ = Center.k[2];
+    node->Center[0] = Center.k[0];                                      // :0636a972-0636a98d: 4 dwords
+    node->Center[1] = Center.k[1];
+    node->Center[2] = Center.k[2];
     std::memcpy(&node->m_Unknown10, &Center.k[3], sizeof(node->m_Unknown10));
     node->Ledge = nullptr;                                            // :0636a990
 
@@ -801,12 +801,12 @@ void IVP_SurfaceBuilder_Ledge_Soup::MergeLedgesIntoSurface()
     m_Ledges.Clear();
 }
 
-// FUN_0636b190, Compile()'s fourth callee. Header packing: blob[+0x1c] =
-// ((dataBytes + splitNodeBytes + 0x30) << 8) | the low byte already at
-// blob[+0x1c] (uninitialised: FUN_06343fc0 does not zero, reproduced as
-// retail). blob[+0x20] = dataBytes + 0x30 (the ledgetree node array, without
-// splitNodeBytes); blob[+0x24..+0x2c] = 0; m_CompactNodeCursor = blob +
-// blob[+0x20].
+// FUN_0636b190, Compile()'s fourth callee. Header packing:
+// max_deviation_and_size = ((dataBytes + splitNodeBytes + header size) << 8) |
+// the low byte already there (uninitialised: FUN_06343fc0 does not zero,
+// reproduced as retail). offset_ledgetree_root = dataBytes + header size (the
+// ledgetree node array, without splitNodeBytes); dummy[] = 0;
+// m_CompactNodeCursor = blob + offset_ledgetree_root.
 bool IVP_SurfaceBuilder_Ledge_Soup::BuildCompactSurface()
 {
     const int32_t* options = m_CompileOptions;
@@ -848,7 +848,8 @@ bool IVP_SurfaceBuilder_Ledge_Soup::BuildCompactSurface()
     const uint32_t allocSize = (splitNodeBytes + byteTotal + 0x3f) & ~static_cast<uint32_t>(0xF);
 
     void* blob = ivp_malloc_aligned(allocSize, 0x10); // FUN_06343fc0
-    m_CompactSurface = blob;
+    IVP_Compact_Surface* const surface = static_cast<IVP_Compact_Surface*>(blob);
+    m_CompactSurface = surface;
     if (blob == nullptr)
         return false;
 
@@ -880,7 +881,7 @@ bool IVP_SurfaceBuilder_Ledge_Soup::BuildCompactSurface()
         m_VertexDedupIndex = nullptr;
     }
 
-    m_VertexWriteCursor = static_cast<uint8_t*>(blob) + 0x30;
+    m_VertexWriteCursor = static_cast<uint8_t*>(blob) + sizeof(IVP_Compact_Surface);
     m_VertexDedupCount = 0;
 
     MergeLedgesIntoSurface(); // FUN_0636b520
@@ -902,15 +903,15 @@ bool IVP_SurfaceBuilder_Ledge_Soup::BuildCompactSurface()
     uint8_t* blobHeader = static_cast<uint8_t*>(blob);
 
     // Uninitialised low byte, read as retail does (see above).
-    const uint32_t existingLowByte = *reinterpret_cast<uint32_t*>(blobHeader + 0x1c) & 0xFFu;
-    const uint32_t packedTotalSize = leadingOffset + splitNodeBytes + 0x30;
-    *reinterpret_cast<uint32_t*>(blobHeader + 0x1c) = (packedTotalSize << 8) | existingLowByte;
+    const uint32_t existingLowByte = surface->max_deviation_and_size & 0xFFu;
+    const uint32_t packedTotalSize = leadingOffset + splitNodeBytes + sizeof(IVP_Compact_Surface);
+    surface->max_deviation_and_size = (packedTotalSize << 8) | existingLowByte;
 
-    const uint32_t treeArrayOffset = leadingOffset + 0x30; // without splitNodeBytes
-    *reinterpret_cast<int32_t*>(blobHeader + 0x20) = static_cast<int32_t>(treeArrayOffset);
-    *reinterpret_cast<int32_t*>(blobHeader + 0x24) = 0;
-    *reinterpret_cast<int32_t*>(blobHeader + 0x28) = 0;
-    *reinterpret_cast<int32_t*>(blobHeader + 0x2c) = 0;
+    const uint32_t treeArrayOffset = leadingOffset + sizeof(IVP_Compact_Surface); // without splitNodeBytes
+    surface->offset_ledgetree_root = static_cast<int32_t>(treeArrayOffset);
+    surface->dummy[0] = 0;
+    surface->dummy[1] = 0;
+    surface->dummy[2] = 0;
 
     m_CompactNodeCursor = reinterpret_cast<IVP_Compact_Ledgetree_Node*>(blobHeader + treeArrayOffset);
 

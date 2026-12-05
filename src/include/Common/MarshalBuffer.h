@@ -37,7 +37,7 @@ public:
     // the whole object (CRITICAL_SECTION bytes and the m_Initialized flag included). That
     // aliases the OS critical section between the two objects; retail carries the same
     // footgun (whichever copy is destroyed first invalidates the other). No caller in the
-    // port copies a live MPCritSec today, so the raw copy is kept for fidelity.
+    // port copies a live MPCritSec today; the member-wise copy keeps that aliasing.
     MPCritSec& operator=(MPCritSec const& other);
 
     // 0x06304780 ?lock@MPCritSec@@QAEXXZ / 0x063047b0 ?unlock@MPCritSec@@QAEXXZ.

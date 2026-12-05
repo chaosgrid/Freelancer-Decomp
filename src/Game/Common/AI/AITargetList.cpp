@@ -109,22 +109,12 @@ float GetAITargetEffectiveRadius(AITarget* target)
 // Helpers local to this file.
 namespace
 {
-    // The "-8 Watchable adjustment": a BaseWatcher stores its target's Watchable sub-object,
-    // which IObjRW places at +0x08, so subtracting 8 recovers the object (and its primary
-    // IObjInspect vtable). Retail spells it `if (p) p - 8 else 0` and re-tests the result
-    // against 0, which only a literal 0x8 sentinel can fail.
+    // A BaseWatcher stores its target's Watchable sub-object; this is the object that holds it,
+    // or null. Retail re-tests the downcast result against null as well, which only a target
+    // address of 8 could fail, and no object lies there.
     IObjInspect* RecoverObjInspect(CWatchable const* watched)
     {
-        if (watched == nullptr)
-        {
-            return nullptr;
-        }
-        unsigned char* const raw = reinterpret_cast<unsigned char*>(const_cast<CWatchable*>(watched)) - 8;
-        if (raw == nullptr)
-        {
-            return nullptr;
-        }
-        return reinterpret_cast<IObjRW*>(raw);
+        return ObjRwFromWatchable(watched);
     }
 
     // SystemManager+0x14FC: the owner's own AITarget record (SystemManager::m_SelfTarget).

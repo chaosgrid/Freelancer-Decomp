@@ -112,9 +112,7 @@ void CLaunchBehavior::Engage()
     m_CachedSystemID170 = FetchSystemID();
 
     // FUN_062e6200 null-checks its argument itself.
-    CWatchable const* watched168 = m_Watcher168.Target();
-    void const* rawBlock = watched168 ? (reinterpret_cast<unsigned char const*>(watched168) - 8) : nullptr;
-    m_TargetType174 = GetObjectTypeOrZero(ObjInspectOf(rawBlock));
+    m_TargetType174 = GetObjectTypeOrZero(WatchedObject(m_Watcher168));
 
     m_SysMgr->m_GunGroups.SetShieldActive(0); // FUN_062e9a60
 
@@ -162,19 +160,15 @@ int CLaunchBehavior::SetModeFromFlags()
 bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
 {
     // FUN_062e74a0 on the op's m_LaunchObjectID; set_pointer only when the Watchable differs.
-    void* found = FindLaunchObject(m_SysMgr, op);
-    void* adjusted = found ? (static_cast<unsigned char*>(found) + 8) : nullptr;
-    CWatchable const* adjustedWatchable = static_cast<CWatchable const*>(adjusted);
+    IObjRW* const found = FindLaunchObject(m_SysMgr, op);
+    CWatchable const* const foundWatchable = found;
 
-    if (adjustedWatchable != m_Watcher168.Target())
-        m_Watcher168.Set(adjustedWatchable);
+    if (foundWatchable != m_Watcher168.Target())
+        m_Watcher168.Set(foundWatchable);
 
     m_DockPortIndex = op->m_DockPortIndex;
 
-    CWatchable const* watched168 = m_Watcher168.Target();
-    void const* rawBlock = watched168 ? (reinterpret_cast<unsigned char const*>(watched168) - 8) : nullptr;
-
-    if (rawBlock != nullptr)
+    if (WatchedObject(m_Watcher168) != nullptr)
     {
         m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -379,7 +373,7 @@ unsigned CLaunchBehavior::FetchSystemID() const
 }
 
 // FUN_062e74a0 on the op's m_LaunchObjectID.
-void* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op)
+IObjRW* CLaunchBehavior::FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op)
 {
     return sysMgr->m_Timers.FindVerifiedObject(&op->m_LaunchObjectID);
 }
@@ -401,14 +395,13 @@ bool CLaunchBehavior::NestedNavQuery0xbc()
 void CLaunchBehavior::ComputeLaunchApproachTransform()
 {
     // Unguarded: Update()'s entry gate already proved both halves non-null.
-    CWatchable const* const watched = m_Watcher168.Target();
-    void const* const owner = reinterpret_cast<unsigned char const*>(watched) - 8;
+    IObjRW* const owner = WatchedObject(m_Watcher168);
 
     // Retail leaves these three uninitialised too -- get_dock_hardpoints fills them.
     Transform xformA;
     Transform xformB;
     Transform xformC;
-    ObjInspectOf(owner)->GetDockHardpoints(m_DockPortIndex, nullptr,
+    owner->GetDockHardpoints(m_DockPortIndex, nullptr,
                                              &xformA, &xformB, &xformC, nullptr);
 
     m_DockPointA = xformA.translation;
@@ -459,14 +452,14 @@ bool CLaunchBehavior::StartLaunchSequence()
     CWatchable const* const watched = m_Watcher168.Target();
     if (watched == nullptr)
         return false;
-    void const* const owner = reinterpret_cast<unsigned char const*>(watched) - 8;
+    IObjRW const* const owner = ObjRwFromWatchable(watched);
 
     // Retail leaves all four out-buffers uninitialised; get_dock_hardpoints fills them.
     TerminalType type;
     Transform xformA;
     Transform xformB;
     Transform xformC;
-    ObjInspectOf(owner)->GetDockHardpoints(m_DockPortIndex, &type,
+    owner->GetDockHardpoints(m_DockPortIndex, &type,
                                              &xformA, &xformB, &xformC, nullptr);
     m_DockPointA = xformA.translation;
     std::memcpy(m_ApproachBasis3, &xformA.rotation, sizeof(m_ApproachBasis3));

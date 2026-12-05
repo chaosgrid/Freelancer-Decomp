@@ -47,7 +47,7 @@ public:
     explicit IVP_VHash(int Size)
         : SizeMm(Size - 1)
         , NElemsAndFlags(0)
-        , Elems(static_cast<IVP_VHash_Slot*>(calloc(static_cast<size_t>(Size), 8)))
+        , Elems(static_cast<IVP_VHash_Slot*>(calloc(static_cast<size_t>(Size), sizeof(IVP_VHash_Slot))))
     {
     }
 

@@ -179,6 +179,13 @@ private:
     static double sum_quad_dists(const IVP_U_Point* P0, const IVP_U_Point* P1, const IVP_U_Point* P2);
 };
 
+// One node of IVP_Object_Polygon_Tetra::extra_points: an extra point followed by the next node.
+struct IVP_Poly_Extra_Point_Node
+{
+    IVP_Poly_Point point;
+    IVP_Poly_Extra_Point_Node* next;
+};
+
 // 0x50 bytes (operator new at 0636da86).
 class IVP_Object_Polygon_Tetra
 {
@@ -209,7 +216,7 @@ public:
     int32_t n_points;                       // +0x3c
     IVP_Poly_Surface* surfaces;             // +0x40 calloc(n_surfaces, 0xc)
     int32_t n_surfaces;                     // +0x44
-    void* extra_points;                     // +0x48 list of extra points (next at +0x18, after an IVP_Poly_Point),
+    IVP_Poly_Extra_Point_Node* extra_points; // +0x48 list of extra points,
                                             // freed by free_triangles
     uint32_t Field_0x4c;                    // +0x4c zeroed by the ctor (TODO name)
 

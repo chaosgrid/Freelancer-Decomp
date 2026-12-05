@@ -863,7 +863,7 @@ IVP_Object_Polygon_Tetra::IVP_Object_Polygon_Tetra(IVP_Template_Polygon* Templ)
     std::memset(Field_0x1c, 0, sizeof(Field_0x1c));
 
     n_points = Templ->n_points;
-    points = static_cast<IVP_Poly_Point*>(calloc(static_cast<size_t>(n_points), 0x18));
+    points = static_cast<IVP_Poly_Point*>(calloc(static_cast<size_t>(n_points), sizeof(IVP_Poly_Point)));
     for (int32_t I = 0; I < n_points; ++I)
     {
         const IVP_U_Float_Point& Source = Templ->points[I];
@@ -875,7 +875,7 @@ IVP_Object_Polygon_Tetra::IVP_Object_Polygon_Tetra(IVP_Template_Polygon* Templ)
     }
 
     n_surfaces = Templ->n_surfaces;
-    surfaces = static_cast<IVP_Poly_Surface*>(calloc(static_cast<size_t>(n_surfaces), 0xc));
+    surfaces = static_cast<IVP_Poly_Surface*>(calloc(static_cast<size_t>(n_surfaces), sizeof(IVP_Poly_Surface)));
     for (int32_t I = 0; I < n_surfaces; ++I)
     {
         surfaces[I].set(&Templ->surfaces[I], this);
@@ -902,8 +902,8 @@ IVP_Object_Polygon_Tetra::~IVP_Object_Polygon_Tetra()
 
 // FUN_06379ff0: unlinks the head triangle
 // (next = 0xffffffff, n_triangles--) and deletes it through vtable slot 0
-// until the list is empty; then operator-deletes the extra_points chain (next
-// pointer at +0x18) and clears it.
+// until the list is empty; then operator-deletes the extra_points chain and
+// clears it.
 void IVP_Object_Polygon_Tetra::free_triangles()
 {
     while (triangles != nullptr)
@@ -926,10 +926,10 @@ void IVP_Object_Polygon_Tetra::free_triangles()
         delete Triangle;
     }
 
-    void* Node = extra_points;
+    IVP_Poly_Extra_Point_Node* Node = extra_points;
     while (Node != nullptr)
     {
-        void* const Next = *reinterpret_cast<void**>(static_cast<uint8_t*>(Node) + 0x18);
+        IVP_Poly_Extra_Point_Node* const Next = Node->next;
         ::operator delete(Node);
         Node = Next;
     }

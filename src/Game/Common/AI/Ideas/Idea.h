@@ -228,7 +228,7 @@ struct DirectionPicker
     // picker's Watcher (rel +0x14) and m_AlongWatchedHeading (rel +0x1c): Watcher.set(Object ? Object+8 :
     // null) with set()'s own dedup, then m_AlongWatchedHeading = 1. Declared on the picker because both
     // receiving Idea classes hold it at +0x14 and the body reads nothing else.
-    void SetWatchObject(void const* object);
+    void SetWatchObject(IObjRW const* object);
 
     // FUN_062d76b0 (.text:062d76b0-062d76cc, RET 0x10): the four weights, in argument
     // order. Called on <Idea>+0x14 (.text:062c840d `LEA ECX,[ESI+0x44]`, 062c8523
