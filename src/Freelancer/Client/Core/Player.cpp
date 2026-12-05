@@ -13,6 +13,7 @@
 #include "Common/Reputation.h" // Reputation::Vibe::SetClientID
 #include "Server/Pub.h"
 #include "Server/IServer.h" // IServer::SetVisitedState
+#include "RPC/IClientArgs.h" // ServerCharSelectVerifiedInfo
 #include "Common/CmnMisc.h"       // SinglePlayer
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"       // FDUMP
@@ -796,21 +797,21 @@ wchar_t* GetPlayerCharacterNameRetail()
     return g_PlayerCharacterName;
 }
 
-void NotifyCharacterSelectComplete(unsigned const response4[4])
+void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)
 {
     // FUN_005ab380 after its first store (CLoginMgr+0x21c = 1, done by
     // CLoginMgr::OnCharacterSelectResponse). The response is read without a null test.
-    SetPlayerRepVibeRetail((int)response4[0]); // FUN_004c4680
+    SetPlayerRepVibeRetail(response.vibeHandle); // FUN_004c4680
 
     if (!SinglePlayer())
     {
-        Reputation::Vibe::SetClientID((int)response4[0], GetPlayerConnectionID());
+        Reputation::Vibe::SetClientID(response.vibeHandle, GetPlayerConnectionID());
     }
 
-    // Both paths store +8 / +0xc into DAT_0067ecd8 / DAT_0067ecdc, the low and high dwords of
+    // Both paths store the server time into DAT_0067ecd8 / DAT_0067ecdc, the low and high dwords of
     // the client clock double FUN_005b2360 advances every frame (FrameTimer.cpp), copied bit
     // for bit.
     double clientTime = 0.0;
-    memcpy(&clientTime, &response4[2], sizeof(clientTime));
+    memcpy(&clientTime, &response.serverTime, sizeof(clientTime));
     SeedClientAccumulatedTime(clientTime);
 }

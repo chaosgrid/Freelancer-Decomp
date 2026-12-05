@@ -138,18 +138,18 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     }
 
     // A fixed joint (type 0) at the hardpoint's position and orientation. The payload is
-    // retail's full 0x5C-byte joint block (EngBase FUN_0661ec90 copies all 0x17 dwords); retail
-    // writes only [0], [4..6] and [7..15]. Deviation: the port zeroes dwords 1..3 and 16..22,
-    // which retail leaves as stack garbage.
-    unsigned long payload[ENGINE_JOINT_PAYLOAD_DWORDS];
-    memset(payload, 0, sizeof(payload));
+    // retail's full joint block (EngBase FUN_0661ec90 copies all of it); retail writes only the
+    // type, the child position and the orientation. Deviation: the port zeroes the parent
+    // position and the tail, which retail leaves as stack garbage.
+    EngineJointBlock joint;
+    memset(&joint, 0, sizeof(joint));
     HardpointInfo const& posInfo = m_Summary->GetInfo(hpIndex);
-    memcpy(&payload[4], &posInfo.position, 3 * sizeof(float));
+    joint.childPos = posInfo.position;
     HardpointInfo const& orientInfo = m_Summary->GetInfo(hpIndex);
-    memcpy(&payload[7], &orientInfo.orient, 9 * sizeof(float));
+    joint.orient = orientInfo.orient;
     const InstanceIndex child = m_Instances[hpIndex];
     const InstanceIndex parent = m_Summary->GetInstance(hpIndex);
-    DALib::g_Engine->CreateJoint(parent, child, payload);
+    DALib::g_Engine->CreateJoint(parent, child, reinterpret_cast<const unsigned long*>(&joint));
     return true;
 }
 

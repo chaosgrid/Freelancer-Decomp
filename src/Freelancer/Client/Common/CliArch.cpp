@@ -698,7 +698,7 @@ namespace Archetype
 
         AClassType classType = m_BoundRoot->GetClassType();
         bool solarOrShip = (classType == A_CLASS_SHIP || classType == A_CLASS_SOLAR);
-        m_LODPick = ComputeLODPick(m_BoundRoot->m_EngineIndex, m_LODHead, 0, solarOrShip);
+        m_LODPick = ComputeLODPick(m_BoundRoot->m_EngineIndex, m_LODHead, nullptr, solarOrShip);
     }
 
     void CCliObjArchetype::Bind(CRootArchetype* record)
@@ -772,10 +772,7 @@ namespace Archetype
             return;
         }
 
-        int blendArg = 0;
-        if (blendSource != nullptr)
-            blendArg = (int)reinterpret_cast<ptrdiff_t>(blendSource);
-        m_LODPick = ComputeLODPick(m_BoundRoot->m_EngineIndex, m_LODHead, blendArg, solarOrShip);
+        m_LODPick = ComputeLODPick(m_BoundRoot->m_EngineIndex, m_LODHead, blendSource, solarOrShip);
     }
 
     // FUN_00406cd0 — explicit-parameter overload (no Root::is_loaded gate).
@@ -788,10 +785,7 @@ namespace Archetype
             return;
         }
 
-        int blendArg = 0;
-        if (blendSource != nullptr)
-            blendArg = (int)reinterpret_cast<ptrdiff_t>(blendSource);
-        m_LODPick = ComputeLODPick(engineIndex, m_LODHead, blendArg, solarOrShip);
+        m_LODPick = ComputeLODPick(engineIndex, m_LODHead, blendSource, solarOrShip);
     }
 
     void CCliObjArchetype::PushResolvedEntry(CliMaterialEntry* entry)
@@ -1054,7 +1048,7 @@ namespace Archetype
             return 1;
         }
 
-        m_LODPick = ComputeLODPick(m_BoundRoot->m_EngineIndex, m_LODHead, 0, solarOrShip);
+        m_LODPick = ComputeLODPick(m_BoundRoot->m_EngineIndex, m_LODHead, nullptr, solarOrShip);
         m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
         return 1;
     }
@@ -2845,7 +2839,32 @@ namespace Archetype
         CCliTradeLaneArchetype* src = static_cast<CCliTradeLaneArchetype*>(donor);
         int savedRef = m_RefCount;
         AssignRootMembers(src);
-        memcpy(&m_PlayerEnter, &src->m_PlayerEnter, sizeof(CCliTradeLaneArchetype) - offsetof(CCliTradeLaneArchetype, m_PlayerEnter));
+        m_PlayerEnter = src->m_PlayerEnter;
+        m_PlayerTravel = src->m_PlayerTravel;
+        m_PlayerSplash = src->m_PlayerSplash;
+        m_PlayerExit = src->m_PlayerExit;
+        m_PlayerDisrupt = src->m_PlayerDisrupt;
+        m_ShipEnter = src->m_ShipEnter;
+        m_ShipTravel = src->m_ShipTravel;
+        m_ShipSplash = src->m_ShipSplash;
+        m_ShipExit = src->m_ShipExit;
+        m_ShipDisrupt = src->m_ShipDisrupt;
+        m_RingActive = src->m_RingActive;
+        m_RingShield = src->m_RingShield;
+        m_RingTube = src->m_RingTube;
+        m_RingActiveStart = src->m_RingActiveStart;
+        m_RingActiveLoop = src->m_RingActiveLoop;
+        m_RingActiveEnd = src->m_RingActiveEnd;
+        m_SecsBeforeEnter = src->m_SecsBeforeEnter;
+        m_SecsBeforeExit = src->m_SecsBeforeExit;
+        m_SecsBeforeSplash = src->m_SecsBeforeSplash;
+        m_ActivationStart = src->m_ActivationStart;
+        m_ActivationEnd = src->m_ActivationEnd;
+        m_SpinAccel = src->m_SpinAccel;
+        m_SpinMax = src->m_SpinMax;
+        m_EffectRefCount = src->m_EffectRefCount;
+        for (int i = 0; i < 5; ++i)
+            m_Effects[i] = src->m_Effects[i];
         m_RefCount = savedRef;
     }
 

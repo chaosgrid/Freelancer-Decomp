@@ -425,7 +425,7 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
     object->m_LightGroup = snap->ltGrp;
     object->m_Layer = snap->srtGrp;
     object->m_RenderMode = (int)(
-        ThornGetRenderType(reinterpret_cast<ThornEntity const*>(snap), m_ScriptFile));
+        ThornGetRenderType(static_cast<ThornEntity const*>(snap), m_ScriptFile));
     return compound;
 }
 

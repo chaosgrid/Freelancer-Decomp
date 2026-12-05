@@ -418,8 +418,8 @@ void CObjectShip::Update(double deltaSeconds)
         ObjectShipEngineSound& loop = m_LoopSounds[index];
         if (loop.instance != ROOM_OBJECT_NO_INSTANCE && loop.source != nullptr)
         {
-            const float* const at = reinterpret_cast<const float*>(DALib::g_Engine->GetInstancePosition(loop.instance));
-            Vector where = {at[0], at[1], at[2]};
+            Vector const* const at = DALib::g_Engine->GetInstancePosition(loop.instance);
+            Vector where = {at->x, at->y, at->z};
             loop.source->SetPosition(&where);
         }
         ObjectShipEngineSound& rumble = m_RumbleSounds[index];

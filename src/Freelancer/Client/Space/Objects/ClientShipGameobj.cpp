@@ -112,11 +112,14 @@ CClientShipGameobj::CClientShipGameobj()
     m_HullBreachWarned = 0;
     m_JumpInReady = 0;
     m_TradeLaneRing = 0;
-    int companionSlot = 0;
-    for (companionSlot = 0; companionSlot < 4; ++companionSlot)
-        m_TradeLaneShipCompanion.m_Slot[companionSlot] = nullptr;
-    for (companionSlot = 0; companionSlot < 4; ++companionSlot)
-        m_TradeLaneTunnelCompanion.m_Slot[companionSlot] = nullptr;
+    m_TradeLaneShipCompanion.m_EffectArch = nullptr;
+    m_TradeLaneShipCompanion.m_Sound = nullptr;
+    m_TradeLaneShipCompanion.m_Effect = nullptr;
+    m_TradeLaneShipCompanion.m_Light = nullptr;
+    m_TradeLaneTunnelCompanion.m_EffectArch = nullptr;
+    m_TradeLaneTunnelCompanion.m_Sound = nullptr;
+    m_TradeLaneTunnelCompanion.m_Effect = nullptr;
+    m_TradeLaneTunnelCompanion.m_Light = nullptr;
     m_TradeLaneFlags = 0;
     // Retail clears bits 0..1 and then stores 0; its store is a dword that also covers the
     // three padding bytes behind the flags.

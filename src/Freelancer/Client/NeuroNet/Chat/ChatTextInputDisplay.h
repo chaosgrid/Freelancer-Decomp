@@ -41,10 +41,10 @@ struct ChatBackground
     // FUN_0041c830(m_LibraryHandle); m_Loaded = 0; the name string destroyed.
     ~ChatBackground();
 
-    // FUN_0045e470 (RET 0xc) -- draw the tiled quad at Orientation (Win3D +0x3c) with the
+    // FUN_0045e470 (RET 0xc) -- draw the tiled quad at the placement (Win3D +0x3c) with the
     // control's normalised width and height; false (no draw) with a zero tile size or no
     // texture. The one caller (0x0045f5c7) ignores the result.
-    bool Draw(float const* orientation, float width, float height);
+    bool Draw(Transform const* placement, float width, float height);
 
     std::string m_Name;               // +0x04 (+0x540) -- "ChatBackground"
     unsigned char m_Loaded;          // +0x15 (+0x551)

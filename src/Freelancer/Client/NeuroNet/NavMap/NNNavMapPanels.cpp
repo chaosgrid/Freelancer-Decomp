@@ -96,7 +96,7 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
         }
     }
 
-    NavMapJumpLink* const link = static_cast<NavMapJumpLink*>(operator new(0x10));
+    NavMapJumpLink* const link = static_cast<NavMapJumpLink*>(operator new(sizeof(NavMapJumpLink)));
     link->from = from;
     link->to = to;
     link->Field_0x08 = 1;

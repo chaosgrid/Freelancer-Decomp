@@ -181,8 +181,7 @@ namespace Archetype
             // A blend source that is neither null nor the list itself, with a list: every node
             // takes the source's ranges up to the first negative or unordered one, at most
             // eight, copied as dwords, then -1.0f in the slot after the last copied one.
-            if (blendSource != nullptr && blendSource != reinterpret_cast<float const*>(lodHead) &&
-                lodHead != nullptr)
+            if (blendSource != nullptr && lodHead != nullptr && blendSource != lodHead->ranges)
             {
                 FLODNode* node = lodHead;
                 while (node != nullptr)
@@ -195,9 +194,7 @@ namespace Archetype
                         node->ranges[i] = blendSource[i];
                         i += 1;
                     }
-                    float* const slot =
-                        reinterpret_cast<float*>(reinterpret_cast<char*>(node) + i * 4);
-                    *slot = -1.0f;
+                    node->ranges[i] = -1.0f;
                     node = node->next;
                 }
             }
@@ -254,9 +251,7 @@ namespace Archetype
                 node->ranges[index] = reader->GetValueFloat(index);
                 index += 1;
             }
-            float* termSlot = reinterpret_cast<float*>(
-                reinterpret_cast<char*>(node) + index * 4);
-            *termSlot = -1.0f;
+            node->ranges[index] = -1.0f;
             if (index < 3)
                 node->minSpecLOD = 0;
             return true;
@@ -320,12 +315,10 @@ namespace Archetype
     }
 
     // FUN_004022f0 — cdecl thunk: (EngineIndex, LodHead, BlendSource, bSolarOrShip).
-    float ComputeLODPick(long engineIndex, FLODNode* lodHead, int blendSource,
+    float ComputeLODPick(long engineIndex, FLODNode* lodHead, float const* blendSource,
                          bool solarOrShip)
     {
-        float const* blend = reinterpret_cast<float const*>(
-            (ptrdiff_t)blendSource);
-        return ComputeLODPickThis(lodHead, engineIndex, blend, solarOrShip);
+        return ComputeLODPickThis(lodHead, engineIndex, blendSource, solarOrShip);
     }
 
     // FUN_00402580 is BindRendererLods (PartCache.h); this file has no caller of it.

@@ -55,11 +55,11 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     parms.voiceID = 0;
     parms.nicknameSrc.Clear();
     parms.visitValue = 0;
-    reinterpret_cast<IDString&>(parms.parentNicknameID).Clear();
+    parms.parentNicknameID = 0;                    // ID_String::clear
     parms.destructible = 0;
     parms.dynamic = 0;
     parms.destSystem = 0;
-    reinterpret_cast<IDString&>(parms.destGateID).Clear();
+    parms.destGateID = 0;                          // ID_String::clear
     parms.prevRing = 0;
     parms.nextRing = 0;
     parms.tradelaneSpaceNameID = 0;

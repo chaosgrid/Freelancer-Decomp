@@ -592,12 +592,7 @@ namespace
 
         for (int i = 0; i < scanner->m_Scans.m_Count; ++i)
         {
-            CWatchable const* const watched = scanner->m_Scans.m_Entries[i].Target();
-            if (watched == nullptr)
-                continue;
-            // The watcher points at the Watchable sub-object at IObjRW+8.
-            IObjRW const* const target = reinterpret_cast<IObjRW const*>(
-                reinterpret_cast<unsigned char const*>(watched) - 8);
+            IObjRW const* const target = WatchedObject(scanner->m_Scans.m_Entries[i]);
             if (target == nullptr)
                 continue;
             // FUN_0045a490(player, target): the target's attitude towards the player.
@@ -758,12 +753,11 @@ std::list<CNebulaEffect*>& StarSysNebulaList()
 CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEffect* hint)
 {
     // FUN_005553b0.
-    float* const posFloats = const_cast<float*>(reinterpret_cast<float const*>(pos));
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0 && GetGameOption(GAME_OPT_NEBULA) != 0)
     {
         if (hint != nullptr)
         {
-            float const factor = hint->ZoneExteriorFactor(posFloats);
+            float const factor = hint->ZoneExteriorFactor(pos);
             if (factor > 0.0f)
             {
                 if (outFactor != nullptr)
@@ -775,7 +769,7 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
              ++it)
         {
             CNebulaEffect* const nebula = *it;
-            float const factor = nebula->ZoneExteriorFactor(posFloats);
+            float const factor = nebula->ZoneExteriorFactor(pos);
             if (factor > 0.0f)
             {
                 if (outFactor != nullptr)

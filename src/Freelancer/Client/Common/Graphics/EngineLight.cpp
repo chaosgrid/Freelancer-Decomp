@@ -95,10 +95,10 @@ namespace
     // DAT_006164ec — soft-light 3DMathEngine cache (FUN_005b73e0).
     CI3DMathEngine* g_SoftLightMath = nullptr;
 
-    CEngineLight* ListNext(CEngineLight const* l) { return reinterpret_cast<CEngineLight*>((uintptr_t)l->m_RegListNext); }
-    CEngineLight* ListPrev(CEngineLight const* l) { return reinterpret_cast<CEngineLight*>((uintptr_t)l->m_RegListPrev); }
-    void SetListNext(CEngineLight* l, CEngineLight* v) { l->m_RegListNext = (unsigned)reinterpret_cast<uintptr_t>(v); }
-    void SetListPrev(CEngineLight* l, CEngineLight* v) { l->m_RegListPrev = (unsigned)reinterpret_cast<uintptr_t>(v); }
+    CEngineLight* ListNext(CEngineLight const* l) { return l->m_RegListNext; }
+    CEngineLight* ListPrev(CEngineLight const* l) { return l->m_RegListPrev; }
+    void SetListNext(CEngineLight* l, CEngineLight* v) { l->m_RegListNext = v; }
+    void SetListPrev(CEngineLight* l, CEngineLight* v) { l->m_RegListPrev = v; }
 
     CI3DMathEngine* AcquireSoftLightMath()
     {
@@ -133,7 +133,7 @@ namespace
                 camera->GetViewTransform();
             CI3DMathEngine* const math = AcquireSoftLightMath();
             Vector camDir;
-            math->Rotate(camDir, *view, *reinterpret_cast<Vector const*>(dirWorld));
+            math->Rotate(camDir, *view, *dirWorld);
             light->m_D3d.direction.x = camDir.x;
             light->m_D3d.direction.y = camDir.y;
             light->m_D3d.direction.z = -camDir.z;
@@ -294,11 +294,11 @@ void CEngineLight::SetPosition(Vector const* pos3)
     PushLightUpdate(this);
 }
 
-void CEngineLight::SetOrientation(float const* orient9)
+void CEngineLight::SetOrientation(Matrix const* orient)
 {
     // FUN_00410f60 (thiscall, RET 4): anything but a point light also gets the D3D direction
     // from FUN_00411370, z negated. No null tests.
-    memcpy(&m_Orient, orient9, sizeof(float) * 9);
+    m_Orient = *orient;
 
     if (m_Type != LIGHT_POINT)
     {
@@ -354,7 +354,7 @@ CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
     Vector dir;
     dir = rotated;
     const Matrix look = LookMatrixYup(dir);
-    light->SetOrientation(&look.e[0][0]);
+    light->SetOrientation(&look);
 
     // Vtable slot 1 of the plain EngineLight table, i.e. FUN_00410dd0. This is not a
     // GameLight: it is never on the DAT_00675570 list and has no +0xc8..+0xd0 fields.
@@ -405,12 +405,12 @@ void CEngineLight::PushUpdate()
     PushLightUpdate(this);
 }
 
-void CEngineLight::SetTransform(float const* orient9, Vector const* pos3)
+void CEngineLight::SetTransform(Matrix const* orient, Vector const* pos3)
 {
     // FUN_00410fe0 (thiscall, RET 4) on one {Orient[9], Pos[3]} block: FUN_00410ef0's body,
     // then FUN_00410f60's, inlined. Same order, same two pushes. No null tests.
     SetPosition(pos3);
-    SetOrientation(orient9);
+    SetOrientation(orient);
 }
 
 void CEngineLight::SetType(int lightType, bool dynamic)

@@ -258,19 +258,19 @@ CNNNavMap::CNNNavMap()
                                         reinterpret_cast<unsigned char*>(&zero), 4);
     }
 
-    m_TradeLaneVertices = static_cast<NavMapTexVertex*>(operator new(0x6000));
-    m_TradeLaneIndices = static_cast<unsigned short*>(operator new(0x1800));
+    m_TradeLaneVertices = static_cast<NavMapTexVertex*>(operator new(0x400 * sizeof(NavMapTexVertex)));
+    m_TradeLaneIndices = static_cast<unsigned short*>(operator new(0xc00 * sizeof(unsigned short)));
     m_TradeLaneVertexCount = 0;
     m_TradeLaneIndexCount = 0;
-    m_TerrainVertices = static_cast<NavMapTexVertex*>(operator new(0x9000));
-    m_TerrainIndices = static_cast<unsigned short*>(operator new(0x2400));
+    m_TerrainVertices = static_cast<NavMapTexVertex*>(operator new(0x600 * sizeof(NavMapTexVertex)));
+    m_TerrainIndices = static_cast<unsigned short*>(operator new(0x1200 * sizeof(unsigned short)));
     m_TerrainVertexCount = 0;
     m_TerrainIndexCount = 0;
     m_TerrainZoneCount = 0;
     m_ShadeZoneCount = 0;
     m_TerrainRecheckTimer = 1.0f; // DAT_005d2ecc
-    m_ShadeVertices = static_cast<NavMapColorVertex*>(operator new(0x17700));
-    m_ShadeIndices = static_cast<unsigned short*>(operator new(0x8ca0));
+    m_ShadeVertices = static_cast<NavMapColorVertex*>(operator new(0x1770 * sizeof(NavMapColorVertex)));
+    m_ShadeIndices = static_cast<unsigned short*>(operator new(0x4650 * sizeof(unsigned short)));
     m_ShadeVertexCount = 0;
     m_ShadeIndexCount = 0;
     m_ShadeRecheckTimer = 1.0f; // DAT_005d2ed0

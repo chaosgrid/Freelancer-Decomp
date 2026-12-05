@@ -89,11 +89,8 @@ CObject* WeaponGroups::GetShipObject() const
 
 void WeaponGroups::SetShip(IObjRW* newShip)
 {
-    // FUN_004f5520.
-    CWatchable const* const watched = (newShip == nullptr)
-        ? nullptr
-        : reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char const*>(newShip) + 8);
-    m_Ship.Set(watched);
+    // FUN_004f5520. Watches the ship's Watchable (null stays null).
+    m_Ship.Set(newShip);
 }
 
 int WeaponGroups::FindGroupIndex(int id) const
@@ -272,11 +269,11 @@ void WeaponGroups::Activate(int id)
                 IObjRW* const rw = WatchedObject(m_Ship);
                 if (rw != nullptr)
                 {
-                    unsigned equipID = equip->m_ID; // retail widens it into a dword local
+                    unsigned short const equipID = equip->m_ID;
                     IObjAffect* const affect = static_cast<IObjAffect*>(rw);
                     unsigned short const subTarget = shipObject->GetSubTarget();
                     IObjRW* const target = shipObject->GetTarget();
-                    affect->SetGunTarget(reinterpret_cast<unsigned short const*>(&equipID), target,
+                    affect->SetGunTarget(&equipID, target,
                                     subTarget, (int)GetPlayerConnectionID());
                 }
             }

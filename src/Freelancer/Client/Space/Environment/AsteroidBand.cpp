@@ -611,8 +611,7 @@ void AsteroidBand::BuildExclusionRings()
     m_ParticleCount = pointCount;
 
     AsteroidBandParticle* const particles = static_cast<AsteroidBandParticle*>(
-        operator new((size_t)((unsigned)pointCount * 0x3c),
-                     std::nothrow));
+        operator new((unsigned)pointCount * sizeof(AsteroidBandParticle), std::nothrow));
     if (particles != nullptr)
     {
         for (int i = 0; i < pointCount; ++i)
@@ -765,7 +764,7 @@ void AsteroidBand::BuildExclusionRings()
         m_RenderParts = AsteroidFtol(half);
 
     m_Pieces = static_cast<AsteroidBandPiece*>(operator new(
-        (size_t)((unsigned)m_RenderParts * 0x18), std::nothrow));
+        (unsigned)m_RenderParts * sizeof(AsteroidBandPiece), std::nothrow));
 
     // Even pieces: count / render_parts rounded to float once (no zero test), the running sum
     // unrounded; each end is the sum + 0.0001f (DAT_005db098), truncated.

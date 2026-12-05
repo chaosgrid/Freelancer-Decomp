@@ -374,12 +374,12 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
             float const spawnRadius = m_CloudRadius;
             Vector const onSphere = RandomOnUnitSphere();
             float const sz = (float)((double)spawnRadius * onSphere.z);
-            float* const pos = &table[i]->m_Position.x;
-            pos[0] = (float)((double)spawnRadius * onSphere.x +
+            Vector* const pos = &table[i]->m_Position;
+            pos->x = (float)((double)spawnRadius * onSphere.x +
                                         m_Centre[0]);
-            pos[1] = (float)((double)spawnRadius * onSphere.y +
+            pos->y = (float)((double)spawnRadius * onSphere.y +
                                         m_Centre[1]);
-            pos[2] = (float)((double)sz + m_Centre[2]);
+            pos->z = (float)((double)sz + m_Centre[2]);
 
             Vector const vel = RandomInsideSphere(m_PuffDrift);
             table[i]->m_Velocity[0] = vel.x;
@@ -397,7 +397,7 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
                 else
                 {
                     float const density =
-                        (float)owner->GetImmersion(*reinterpret_cast<Vector const*>(pos));
+                        (float)owner->GetImmersion(*pos);
                     if (!((double)density > 0.0))
                         accept = false;
                 }
@@ -951,7 +951,6 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 
     // Up made square to W.
     AlignUp(w);
-    float* const n = &m_Up.x;
 
     // DAT_005d8d40 = 0.8f, DAT_005d8e80 = 0.7f.
     float const radius = m_CloudRadius;
@@ -1026,7 +1025,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     pipe->SetRenderState(D3DRS_ALPHAREF, 5);
 
     Vector v;
-    CloudsMath()->InverseRotate(v, camXform, *reinterpret_cast<Vector*>(n));
+    CloudsMath()->InverseRotate(v, camXform, m_Up);
 
     // P = V projected onto the view XY plane and normalised. P.z is float(Inv * 0); the FPU
     // keeps that product and multiplies it by 0 again for the cross product below.

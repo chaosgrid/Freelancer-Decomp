@@ -1358,14 +1358,12 @@ namespace
     // in Bar's frame (Win3D +0x3c orientation, +0x60 + +0xa8 position) from x = X to x = -HalfX.
     void NNInventoryDrawBarQuad(CWinControl const* bar, float x, float halfX, float halfY)
     {
-        float frame[12];
-        float const* const barOrientation = &bar->GetOrientation().e[0][0];
-        for (int index = 0; index < 9; ++index)
-            frame[index] = barOrientation[index];
-        frame[9] = bar->m_Offset.x + bar->GetPosition().x;
-        frame[10] = bar->m_Offset.y + bar->GetPosition().y;
-        frame[11] = bar->m_Offset.z + bar->GetPosition().z;
-        Win3DBindModelview(nullptr, reinterpret_cast<Transform const*>(frame)); // FUN_00422690(0, &Transform)
+        Transform frame;
+        frame.rotation = bar->GetOrientation();
+        frame.translation.x = bar->m_Offset.x + bar->GetPosition().x;
+        frame.translation.y = bar->m_Offset.y + bar->GetPosition().y;
+        frame.translation.z = bar->m_Offset.z + bar->GetPosition().z;
+        Win3DBindModelview(nullptr, &frame); // FUN_00422690(0, &Transform)
         Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
         Win3DSetBlendFunc(2, 4);                // FUN_004220c0

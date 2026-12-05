@@ -2146,8 +2146,8 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
     g_HUDTargetHardpointMath->TransformXform(world, *xform, local);
 
     ICamera* const camera = AsCamera(&m_ViewCamera);
-    float const worldPoint[3] = {world.x, world.y, world.z};
-    if (camera->ProjectVec(reinterpret_cast<Vector*>(outScreen), reinterpret_cast<const Vector*>(worldPoint)) == 0)
+    Vector const worldPoint = {world.x, world.y, world.z};
+    if (camera->ProjectVec(outScreen, &worldPoint) == 0)
     {
         // Off screen: the camera's screen centre (+0x68 / +0x6c).
         outScreen->x = m_ViewCamera.m_ScreenCenterX;
@@ -2224,10 +2224,10 @@ void CHUDTarget::DrawScanSweep()
         if (index >= 10)
             continue;
 
-        Win3DVertex3f(m_SweepTrail[index][0], 0.0f, 0.0f);
-        Win3DVertex3f(m_SweepTrail[index][0], height, 0.0f);
-        Win3DVertex3f(0.0f, m_SweepTrail[index][1], 0.0f);
-        Win3DVertex3f(width, m_SweepTrail[index][1], 0.0f);
+        Win3DVertex3f(m_SweepTrail[index].x, 0.0f, 0.0f);
+        Win3DVertex3f(m_SweepTrail[index].x, height, 0.0f);
+        Win3DVertex3f(0.0f, m_SweepTrail[index].y, 0.0f);
+        Win3DVertex3f(width, m_SweepTrail[index].y, 0.0f);
     }
     Win3DEnd();
 
@@ -2235,14 +2235,14 @@ void CHUDTarget::DrawScanSweep()
     // stores an uninitialised stack value as the third float; nothing reads it back.
     if (m_SweepTrailCount < 10)
     {
-        m_SweepTrail[m_SweepTrailCount][0] = x;
-        m_SweepTrail[m_SweepTrailCount][1] = y;
-        m_SweepTrail[m_SweepTrailCount][2] = 0.0f;
+        m_SweepTrail[m_SweepTrailCount].x = x;
+        m_SweepTrail[m_SweepTrailCount].y = y;
+        m_SweepTrail[m_SweepTrailCount].z = 0.0f;
         ++m_SweepTrailCount;
         return;
     }
-    memmove(&m_SweepTrail[0][0], &m_SweepTrail[1][0], sizeof(float) * 3 * 9);
-    m_SweepTrail[9][0] = x;
-    m_SweepTrail[9][1] = y;
-    m_SweepTrail[9][2] = 0.0f;
+    memmove(&m_SweepTrail[0], &m_SweepTrail[1], 9 * sizeof(Vector));
+    m_SweepTrail[9].x = x;
+    m_SweepTrail[9].y = y;
+    m_SweepTrail[9].z = 0.0f;
 }

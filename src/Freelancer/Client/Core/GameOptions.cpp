@@ -130,8 +130,7 @@ int GetGameOption(int index)
     if (index >= GAME_OPT_COUNT)
         return 0;
 
-    const int* const values = reinterpret_cast<const int*>(&g_Display) + 10;
-    return values[index];
+    return g_Display.m_Options[index];
 }
 
 // Variables local to this file.

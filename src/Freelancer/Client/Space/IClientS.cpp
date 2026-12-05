@@ -352,11 +352,11 @@ namespace
         parms.SetDefaults();
         parms.nicknameSrc.Clear();
         parms.visitValue = 0;
-        reinterpret_cast<IDString&>(parms.parentNicknameID).Clear();
+        parms.parentNicknameID = 0;                    // ID_String::clear
         parms.destructible = 0;
         parms.dynamic = 0;
         parms.destSystem = 0;
-        reinterpret_cast<IDString&>(parms.destGateID).Clear();
+        parms.destGateID = 0;                          // ID_String::clear
         parms.prevRing = 0;
         parms.nextRing = 0;
         parms.tradelaneSpaceNameID = 0;
@@ -1270,20 +1270,12 @@ void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const 
     {
         return;
     }
-    float transform[12];
-    transform[0] = 1.0f;
-    transform[1] = 0.0f;
-    transform[2] = 0.0f;
-    transform[3] = 0.0f;
-    transform[4] = 1.0f;
-    transform[5] = 0.0f;
-    transform[6] = 0.0f;
-    transform[7] = 0.0f;
-    transform[8] = 1.0f;
-    BitCopy(transform[9], info.posXBits);
-    BitCopy(transform[10], info.posYBits);
-    BitCopy(transform[11], info.posZBits);
-    SetupSpaceScriptCamera(object, transform, info.name);
+    Transform transform;
+    MatrixSetIdentity(transform.rotation);
+    BitCopy(transform.translation.x, info.posXBits);
+    BitCopy(transform.translation.y, info.posYBits);
+    BitCopy(transform.translation.z, info.posZBits);
+    SetupSpaceScriptCamera(object, &transform, info.name);
 }
 
 // LAB_0053bdd0 -- ch2 DAMAGEOBJECT. The gameobj takes the damage (slot 102); for the player's
@@ -1582,14 +1574,12 @@ void IClientImpl::SendServerBurnFuse(const unsigned int& /*ClientId*/, const Ser
 // read.
 void IClientImpl::SendServerSetCamera(const unsigned int& /*ClientId*/, const PayloadServerSetCamera& info)
 {
-    Matrix orientation;
-    IClientSMath()->QuaternionToMatrix(orientation, info.orient);
-    float csys[12];
-    memcpy(csys, &orientation, sizeof(orientation));
-    csys[9] = info.position.x;
-    csys[10] = info.position.y;
-    csys[11] = info.position.z;
-    SetStaticCameraTransform(csys);
+    Transform csys;
+    IClientSMath()->QuaternionToMatrix(csys.rotation, info.orient);
+    csys.translation.x = info.position.x;
+    csys.translation.y = info.position.y;
+    csys.translation.z = info.position.z;
+    SetStaticCameraTransform(&csys);
 }
 
 // LAB_0053e170 -- ch2 REVERT_CAMERA.

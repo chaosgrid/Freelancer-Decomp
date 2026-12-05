@@ -324,7 +324,7 @@ CScriptCamera::~CScriptCamera()
     // IsFinished and the release order.
 }
 
-void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const float* transform12)
+void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transform* transform)
 {
     // FUN_0051e3b0. No null test on `this` or on the retail +0x100 sink.
 
@@ -355,11 +355,11 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const float* t
         m_NameLength = (unsigned)length;
     }
 
-    // Nine floats of orientation then three of position; null leaves the transform untouched.
-    if (transform12 != nullptr)
+    // A null transform leaves the stored one untouched.
+    if (transform != nullptr)
     {
-        m_Orientation = *reinterpret_cast<const Matrix*>(transform12);
-        memcpy(&m_Position, transform12 + 9, 3 * sizeof(float));
+        m_Orientation = transform->rotation;
+        m_Position = transform->translation;
     }
 }
 

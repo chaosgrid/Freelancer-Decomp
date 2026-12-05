@@ -132,24 +132,24 @@ static_assert(sizeof(StarSpine) == 0x2c, "spine element 0x2c");
 // Lens-flare / spines child shell (0x40). Load parsers FUN_0050f3a0 / 0050fba0 fill
 // the element ranges; draw (FUN_0050f850 / 00510160) walks [Begin, End). The lens flare keeps
 // a vector of float[6] bead pointers {along, size, r, g, b, alpha}, the spines a vector of
-// 0x2c records (StarSpine), kept as bytes: the port's push (SpinesPushElem) counts bytes.
+// StarSpine records.
 struct StarFXChild40
 {
     unsigned char m_AllocatorByte; // +0x00
     union                        // +0x04 vector begin
     {
         float** m_BeadBegin;       // lens flare: float[6] bead pointers
-        unsigned char* m_SpineBegin; // spines: 0x2c records
+        StarSpine* m_SpineBegin;   // spines
     };
     union                        // +0x08 vector end
     {
         float** m_BeadEnd;
-        unsigned char* m_SpineEnd;
+        StarSpine* m_SpineEnd;
     };
     union                        // +0x0c vector capacity end
     {
         float** m_BeadCapacity;
-        unsigned char* m_SpineCapacity;
+        StarSpine* m_SpineCapacity;
     };
     unsigned m_ShapeLen;           // +0x10
     char m_ShapeName[0x20];        // +0x14 shape

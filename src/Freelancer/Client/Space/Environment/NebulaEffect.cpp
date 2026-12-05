@@ -926,14 +926,14 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
 }
 
 // LAB_00509340 — exterior distance factor against the zone (+0x20, not the exclusion +0x24).
-float CNebulaEffect::ZoneExteriorFactor(float const* camPos3)
+float CNebulaEffect::ZoneExteriorFactor(Vector const* camPos)
 {
     Universe::IZone const& zone = *this->m_Zone;
     Vector const& zonePos = zone.GetPos();
     Vector dir;
-    dir.x = camPos3[0] - zonePos.x;
-    dir.y = camPos3[1] - zonePos.y;
-    dir.z = camPos3[2] - zonePos.z;
+    dir.x = camPos->x - zonePos.x;
+    dir.y = camPos->y - zonePos.y;
+    dir.z = camPos->z - zonePos.z;
 
     // The squared distance is rounded to float, the squared radius is not; <= or unordered
     // goes on.
@@ -1075,20 +1075,20 @@ float CNebulaEffect::GetFogStart()
 }
 
 // FUN_00509680 — fog factor; +0x24 is the active NebulaExclusionZone*.
-float CNebulaEffect::FogFactor(float const* camPos3)
+float CNebulaEffect::FogFactor(Vector const* camPos)
 {
     float const farZ = m_FogEnd;
     Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
     if (excl != nullptr)
     {
         // Blended between FarZ and m_FogNear + m_FogDistance by the immersion.
-        double const inside = excl->m_ZonePtr->GetImmersion(*reinterpret_cast<Vector const*>(camPos3));
+        double const inside = excl->m_ZonePtr->GetImmersion(*camPos);
         float const span = m_FogNear + m_FogDistance;
         return (float)((1.0f - inside) * span + inside * farZ);
     }
 
     // FarZ when F >= 1 or unordered.
-    double f = ZoneExteriorFactor(camPos3);
+    double f = ZoneExteriorFactor(camPos);
     if (!(f < 1.0f))
         return farZ;
     f = f * f;
@@ -1168,7 +1168,7 @@ NebulaEffectCompanion::~NebulaEffectCompanion()
 
 NebulaCloudsListStorage::NebulaCloudsListStorage()
 {
-    NebulaCloudsListNode* listSent = static_cast<NebulaCloudsListNode*>(operator new(0xc));
+    NebulaCloudsListNode* listSent = static_cast<NebulaCloudsListNode*>(operator new(sizeof(NebulaCloudsListNode)));
     listSent->next = listSent;
     listSent->prev = listSent;
     sentinel = listSent;
@@ -1973,9 +1973,9 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
         zoneWorld = zonePos;
         Vector zoneView = {};
         AcquireNebulaMath()->InverseTransform(zoneView, view, zoneWorld);
-        float const center[3] = { zoneView.x, zoneView.y, zoneView.z };
+        Vector const center = { zoneView.x, zoneView.y, zoneView.z };
         float const zoneRadius = m_Zone->GetRadius();
-        if ((unsigned short)cam->ClassifySphere(reinterpret_cast<const Vector*>(center), zoneRadius) < SPHERE_STRADDLING)
+        if ((unsigned short)cam->ClassifySphere(&center, zoneRadius) < SPHERE_STRADDLING)
             return;
     }
 

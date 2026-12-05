@@ -108,12 +108,11 @@ void IClientImpl::SendServerCharacterInfo(unsigned int /*ClientId*/, const Chara
     CharacterSelectReceiveCharacterInfo(characters);
 }
 
-// LAB_005a8240: CLoginMgr::OnCharacterSelectResponse (FUN_005ab380). The CLoginMgr chain
-// (NotifyCharacterSelectComplete) still reads the record as dwords, hence the cast.
+// LAB_005a8240: CLoginMgr::OnCharacterSelectResponse (FUN_005ab380).
 void IClientImpl::SendServerCharSelectVerified(unsigned int /*ClientId*/,
                                                const ServerCharSelectVerifiedInfo& info)
 {
-    g_LoginMgr.OnCharacterSelectResponse(reinterpret_cast<unsigned int const*>(&info));
+    g_LoginMgr.OnCharacterSelectResponse(info);
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -93,17 +93,17 @@ namespace
     unsigned g_PendingJumpSystem = 0;
     unsigned g_PendingJumpFlag = 0;
 
-    // The player's object as a CEqObj through the watcher DAT_00679744: minus eight, the +0xc'd
-    // pointer's +0x4, then the class mask (0x503 ship, 0x103 any CEqObj) -- the chain retail
-    // inlines (FUN_0054b230 twice, the death camera, SpaceApp::Destroy). Null when any link is
-    // missing.
+    // The player's object as a CEqObj through the watcher DAT_00679744: the watched IObjRW, its
+    // CBase sub-object's object, then the class mask (0x503 ship, 0x103 any CEqObj) -- the chain
+    // retail inlines (FUN_0054b230 twice, the death camera, SpaceApp::Destroy). Null when any
+    // link is missing.
     CEqObj* PlayerEqObj(unsigned classMask)
     {
         IObjRW* const objRW = GetPlayerObjRW();
-        if (objRW == nullptr || objRW == reinterpret_cast<IObjRW*>(-0xc))
+        CBase* const base = static_cast<IObjInspectImpl*>(objRW);
+        if (base == nullptr)
             return nullptr;
-        CEqObj* const eqObj =
-            static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(objRW)->m_Object);
+        CEqObj* const eqObj = static_cast<CEqObj*>(base->m_Object);
         if (eqObj == nullptr ||
             ((unsigned)eqObj->m_ObjectClass & classMask) != classMask)
             return nullptr;
@@ -140,12 +140,9 @@ void CSpaceApp::UpdateSpaceDocking()
     else if (m_DockingPending == 0)
     {
         // The object the active camera (not tested again after the frame's own test)
-        // watches through its +0xc0 BaseWatcher, minus eight; null when nothing is watched.
+        // watches through its +0xc0 BaseWatcher; null when nothing is watched.
         CGameCamera* const cam = GetActiveSpaceCamera();
-        CWatchable const* const watched = cam->m_Watched.Target();
-        void const* const watchedObjRW =
-            watched != nullptr ? reinterpret_cast<unsigned char const*>(watched) - 8
-                               : nullptr;
+        IObjRW* const watchedObjRW = WatchedObject(cam->m_Watched);
         // The camera must be watching exactly the player's ship.
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
         if (eqObj != nullptr && watchedObjRW == GetPlayerObjRW())
@@ -167,13 +164,12 @@ void CSpaceApp::UpdateSpaceDocking()
                     port->GetType(portType);
                 if ((portType & (OBJ_DOCKING_RING | OBJ_STATION)) != 0)
                 {
-                    float csys[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
-                                      0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f};
-                    Transform* const dockCsys = reinterpret_cast<Transform*>(csys);
-                    if (GetDockCameraCsys(port, portIndex, dockCsys))
+                    Transform dockCsys;
+                    TransformSetIdentity(dockCsys);
+                    if (GetDockCameraCsys(port, portIndex, &dockCsys))
                     {
                         // The body of FUN_0054bb90, inlined in retail.
-                        SetDockingCameraTransform(dockCsys);
+                        SetDockingCameraTransform(&dockCsys);
                     }
                 }
                 // HUD_Status is not null-tested.
@@ -622,13 +618,13 @@ void SpaceAppArmDeathCamera()
     SwitchSpaceCameraMode("death", GetPlayerObjRW());
 }
 
-void SetStaticCameraTransform(const float* csys12)
+void SetStaticCameraTransform(const Transform* csys)
 {
     // FUN_0054bb50. The Csys and the view-dirty byte are written before the guard.
     CSpaceCamera* const staticObject = &g_SpaceApp.m_Static;
     staticObject->m_ViewDirty = 1;
-    memcpy(&staticObject->m_World, csys12, 9 * sizeof(float));
-    memcpy(&staticObject->m_WorldPos, csys12 + 9, 3 * sizeof(float));
+    staticObject->m_World = csys->rotation;
+    staticObject->m_WorldPos = csys->translation;
 
     if (g_SpaceApp.m_CameraReady != 0)
         SwitchSpaceCameraMode("static", nullptr);

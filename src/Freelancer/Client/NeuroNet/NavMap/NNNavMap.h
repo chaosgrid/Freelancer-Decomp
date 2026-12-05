@@ -762,7 +762,7 @@ Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID);
 // an ids_name, with bInfo only ones with an ids_info; unless bShowAll, only visited ones (the
 // visit map | the zone's own visit byte, bit 0; with bInfo also bit 3). Null when none.
 // Callers: CNNNavMap::Update, MouseEvent.
-Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, float const* pos,
+Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector const* pos,
                                     unsigned char named, unsigned char info,
                                     unsigned char showAll);
 

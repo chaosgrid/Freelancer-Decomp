@@ -69,7 +69,7 @@ public:
     // Retail slot 20 (FUN_00556b90): copy nine floats to +0x5c.
     void SetOrientation(Matrix const* orient9);
     // Retail slot 21 (LAB_00556bb0): copy twelve floats -- orientation then position -- to +0x5c.
-    void SetTransform(float const* transform12);
+    void SetTransform(Transform const* transform);
 
     // FUN_005564b0 -- non-virtual init from a ViewRect (null selects 0,0,639,479).
     void InitFromViewRect(int const* viewRect4);
@@ -95,7 +95,7 @@ public:
     unsigned long m_RefCount;      // +0x58
     Matrix m_Orient;               // +0x5c  followed by Pos -- together a Transform
     Vector m_Pos;                // +0x80
-    float m_View[12];              // +0x8c  GetViewTransform's output
+    Transform m_View;              // +0x8c  GetViewTransform's output
 };
 
 // FUN_00556280 -- cdecl (Transform12, Rect by value, HalfFovX, ZNear, ZFar). Transform12 is
@@ -113,7 +113,7 @@ void RoomCameraDestroy(CRoomCamera* camera);
 // FUN_00556cb0 / 556cc0 / 556cd0 -- slots 19 / 20 / 21.
 void RoomCameraSetPosition(CRoomCamera* camera, Vector const* pos3);
 void RoomCameraSetOrientation(CRoomCamera* camera, Matrix const* orient9);
-void RoomCameraSetTransform(CRoomCamera* camera, float const* transform12);
+void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform);
 
 // FUN_00556ce0 -- set the horizontal half-angle; the aspect comes from the live viewport.
 void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg);

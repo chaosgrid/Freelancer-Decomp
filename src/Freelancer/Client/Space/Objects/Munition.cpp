@@ -774,12 +774,8 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     if (munArch->m_Seeker == 0)
         return -3;
 
-    // The watcher (+0xf0) holds the target's Watchable, IObjRW + 8.
-    CWatchable const* const watched = guided->m_TargetWatch.Target();
-    IObjRW const* const current =
-        (watched != nullptr)
-            ? reinterpret_cast<IObjRW const*>(reinterpret_cast<unsigned char const*>(watched) - 8)
-            : nullptr;
+    // The watcher (+0xf0) holds the target's Watchable.
+    IObjRW const* const current = WatchedObject(guided->m_TargetWatch);
     if (current == target && guided->m_SubTarget == subTarget)
         return 0;
 
@@ -792,11 +788,7 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     // The seeker is re-read before each of the two stores.
     if (static_cast<Archetype::CMunitionArchetype const*>(guided->m_Archetype)->m_Seeker != 0)
     {
-        CWatchable const* const newWatched =
-            (target != nullptr) ? reinterpret_cast<CWatchable const*>(
-                                      reinterpret_cast<unsigned char const*>(target) + 8)
-                                : nullptr;
-        guided->m_TargetWatch.Set(newWatched);
+        guided->m_TargetWatch.Set(target);
     }
     if (static_cast<Archetype::CMunitionArchetype const*>(guided->m_Archetype)->m_Seeker != 0)
         guided->m_SubTarget = subTarget;
@@ -960,15 +952,11 @@ void GameobjWatchListAdd(IObjRW* obj)
     if (FindWatchedGameobj(obj) != g_GameobjWatchList.end())
         return;
     // BaseWatcher(IObjRW*) is not a Common export, so the node is default-constructed and then
-    // pointed at Obj+8 the way that constructor does it (set on an empty watcher is
+    // pointed at Obj's Watchable the way that constructor does it (set on an empty watcher is
     // set_pointer).
     g_GameobjWatchList.emplace_back();
     if (obj != nullptr)
-    {
-        CWatchable const* const target =
-            reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char const*>(obj) + 8);
-        g_GameobjWatchList.back().Set(target);
-    }
+        g_GameobjWatchList.back().Set(static_cast<CWatchable const*>(obj));
 }
 
 void GameobjWatchListRemove(IObjRW* obj)

@@ -602,7 +602,7 @@ int CNNNavMap::GroupMemberAt(Vector const* mapPos)
 // Picking
 // ----------------------------------------------------------------------------------------
 
-Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, float const* pos,
+Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector const* pos,
                                     unsigned char named, unsigned char info,
                                     unsigned char showAll)
 {
@@ -613,7 +613,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, float const
 
     // A 0.1 sphere at Pos into a 0x800-slot result.
     Geometry::Sphere query;
-    query.center = {pos[0], pos[1], pos[2]};
+    query.center = {pos->x, pos->y, pos->z};
     query.radius = 0.1f;
     SpatialQueryResult result; // 0x2008 bytes on the stack, as retail's __chkstk frame
     result.capacity = 0x800;
@@ -623,9 +623,9 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, float const
 
     Universe::IZone const* best = nullptr;
     float bestRadius = 1.0e20f; // 0x60ad78ec
-    // Retail hands the caller's float[3] straight in as the Vector.
+    // The caller's position is copied into a local Vector.
     Vector point;
-    point = {pos[0], pos[1], pos[2]};
+    point = {pos->x, pos->y, pos->z};
     for (unsigned index = 0; index < result.count; ++index)
     {
         Universe::IZone const* const zone =
@@ -1574,7 +1574,7 @@ void CNNNavMap::UpdateHoverTip()
                 pos.z = (float)((double)invScale *
                                             (double)mapPos.z);
                 Universe::IZone const* const zone =
-                    NavMapZoneAt(m_CurrentSystem, &pos.x, 1, 0, m_DebugShowAll); // FUN_004a1b50
+                    NavMapZoneAt(m_CurrentSystem, &pos, 1, 0, m_DebugShowAll); // FUN_004a1b50
                 if (zone != nullptr)
                 {
                     ToolTipHoverInfo record;

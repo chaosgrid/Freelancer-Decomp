@@ -633,11 +633,8 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_MainMenu->SetSkipUpload(true);
     m_SetFilter->SetSkipUpload(true);
     m_Refresh->SetSkipUpload(true);
-    for (int axis = 0; axis < 3; ++axis)
-    {
-        (&m_InfoBoxHome.x)[axis] = (&m_ServerInfoBox->GetPosition().x)[axis];
-        (&m_SelectBoxHome.x)[axis] = (&m_ServerSelectBox->GetPosition().x)[axis];
-    }
+    m_InfoBoxHome = m_ServerInfoBox->GetPosition();
+    m_SelectBoxHome = m_ServerSelectBox->GetPosition();
 
     // Retail inlines RefreshDetailsText a second time here.
     RefreshDetailsText();

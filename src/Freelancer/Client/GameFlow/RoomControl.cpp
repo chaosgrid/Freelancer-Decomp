@@ -78,10 +78,10 @@ namespace
     // take +0x1fc / +0x200 / +0x204 as they are.
     void InstallRoomDataCamera(CRoomCamera* camera, RoomCameraInfo const& info)
     {
-        float transform[12];
-        memcpy(transform, &info.m_Frame.m_Orient, sizeof(float) * 9);
-        memcpy(transform + 9, &info.m_Frame.m_Pos, sizeof(float) * 3);
-        RoomCameraSetTransform(camera, transform);
+        Transform transform;
+        transform.rotation = info.m_Frame.m_Orient;
+        transform.translation = info.m_Frame.m_Pos;
+        RoomCameraSetTransform(camera, &transform);
         RoomCameraSetHalfFovX(camera, info.m_Fov);
         RoomCameraSetZNear(camera, info.m_NearPlane);
         RoomCameraSetZFar(camera, info.m_FarPlane);
@@ -639,9 +639,8 @@ namespace
         runtime->m_CameraToZFar = info->m_FarPlane;
 
         CRoomCamera* const camera = runtime->m_Camera;
-        const float* const orient = reinterpret_cast<const float*>(camera->GetOrientation());
         RoomCameraMath()->MatrixToQuaternion(runtime->m_CameraFromQuat,
-                                             *reinterpret_cast<Matrix const*>(orient));
+                                             *camera->GetOrientation());
         runtime->m_CameraFromPos = *camera->GetPosition();
         runtime->m_CameraFromHalfFovX = camera->GetHalfFovXDeg();
         runtime->m_CameraFromZNear = camera->GetZNear();
@@ -653,10 +652,10 @@ namespace
     void ApplyRoomCameraFrame(CRoomRuntime* runtime, Matrix const& orient, Vector const* pos,
                               float halfFovX, float zNear, float zFar)
     {
-        float transform[12];
-        memcpy(transform, &orient, sizeof(float) * 9);
-        memcpy(transform + 9, pos, sizeof(float) * 3);
-        RoomCameraSetTransform(runtime->m_Camera, transform);
+        Transform transform;
+        transform.rotation = orient;
+        transform.translation = *pos;
+        RoomCameraSetTransform(runtime->m_Camera, &transform);
         RoomCameraSetHalfFovX(runtime->m_Camera, halfFovX);
         RoomCameraSetZNear(runtime->m_Camera, zNear);
         RoomCameraSetZFar(runtime->m_Camera, zFar);
@@ -823,10 +822,10 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     RoomCameraMath()->QuatSlerp(quat, m_CameraFromQuat, m_CameraToQuat, t);
     Matrix orient;
     RoomCameraMath()->QuaternionToMatrix(orient, quat);
-    float transform[12];
-    memcpy(transform, &orient, sizeof(float) * 9);
-    memcpy(transform + 9, &pos, sizeof(float) * 3);
-    RoomCameraSetTransform(m_Camera, transform);
+    Transform transform;
+    transform.rotation = orient;
+    transform.translation = pos;
+    RoomCameraSetTransform(m_Camera, &transform);
 
     // Each (To - From) * T + From rounded once.
     RoomCameraSetHalfFovX(m_Camera,

@@ -479,12 +479,9 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_CharacterTable->HideAndDeactivate();
     m_CharacterScroll->HideAndDeactivate();
 
-    for (int axis = 0; axis < 3; ++axis)
-    {
-        (&m_CharacterBoxHome.x)[axis] = (&m_CharacterBox->GetPosition().x)[axis];
-        (&m_MotdBoxHome.x)[axis] = (&m_MotdBox->GetPosition().x)[axis];
-        (&m_DetailsBoxHome.x)[axis] = (&m_ServerDetailsBox->GetPosition().x)[axis];
-    }
+    m_CharacterBoxHome = m_CharacterBox->GetPosition();
+    m_MotdBoxHome = m_MotdBox->GetPosition();
+    m_DetailsBoxHome = m_ServerDetailsBox->GetPosition();
     return true;
 }
 

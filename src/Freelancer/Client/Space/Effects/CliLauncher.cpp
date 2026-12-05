@@ -290,9 +290,10 @@ namespace
     CObject* ResolvePlayerShipObject()
     {
         IObjRW* const playerRw = GetPlayerObjRW();
-        if (playerRw == nullptr || playerRw == reinterpret_cast<IObjRW*>((intptr_t)(-0xc)))
+        CBase* const base = static_cast<IObjInspectImpl*>(playerRw);
+        if (base == nullptr)
             return nullptr;
-        CObject* nested = static_cast<IObjInspectImpl*>(playerRw)->m_Object;
+        CObject* nested = base->m_Object;
         if (nested == nullptr ||
             (!IsObjectClass(nested, CObject::CLASS_SHIP)))
             return nullptr;

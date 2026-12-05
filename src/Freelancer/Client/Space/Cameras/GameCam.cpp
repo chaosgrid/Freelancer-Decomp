@@ -854,17 +854,14 @@ void CHUDCamera::UpdateShake()
             g_CameraShakeAmount = 0.0f;
     }
 
-    const unsigned char* const held =
-        reinterpret_cast<const unsigned char*>(m_Watched.Target());
+    IObjRW* const held = WatchedObject(m_Watched);
     if (held == nullptr)
-        return;
-    if (held - 8 == nullptr)
         return;
     // Retail reads the Ship Gameobj fields straight off that object at fixed offsets. Port: the
     // watched object is its IObjInspect face, so dynamic_cast gets the object (as
     // GameobjJumpArmState does); the downcast to the Ship class is unchecked, like retail.
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(dynamic_cast<CClientGameobj*>(
-        reinterpret_cast<IObjInspect*>(const_cast<unsigned char*>(held - 8))));
+        static_cast<IObjInspect*>(held)));
 
     // +0x18c bit 0, a hull hit (set by slot 105 FUN_00545ed0).
     if ((ship->m_ShipFlags & SHIP_FLAG_HULL_HIT) != 0)

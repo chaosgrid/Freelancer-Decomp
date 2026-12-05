@@ -920,15 +920,15 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
 }
 
 unsigned char CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
-                                          float const* pos3, EffectCompanion* companionOut)
+                                          Vector const* velocity, EffectCompanion* companionOut)
 {
-    return CLI_EFFECT_FACTORY_C60.CreateEffectWorldOneShotOn(effectArch, localXform, pos3,
+    return CLI_EFFECT_FACTORY_C60.CreateEffectWorldOneShotOn(effectArch, localXform, velocity,
                                                             companionOut);
 }
 
 unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
                                                             Transform const* localXform,
-                                                            float const* pos3,
+                                                            Vector const* velocity,
                                                             EffectCompanion* companionOut) const
 {
     // FUN_00503f40. The effects option off and a null EffectArch return 0; neither pointer
@@ -957,27 +957,27 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     if (sound != nullptr)
     {
         sound->SetPosition(const_cast<float*>(&localXform->translation.x));
-        sound->SetVelocity(reinterpret_cast<const Vector*>(pos3));
+        sound->SetVelocity(velocity);
     }
 
     if (light != nullptr)
     {
         if ((int)light->m_EngineIndex == -1)
         {
-            light->SetTransform(&localXform->rotation.e[0][0], &localXform->translation);
+            light->SetTransform(&localXform->rotation, &localXform->translation);
         }
         else
         {
             light->m_LocalXform = *localXform;
         }
-        light->SetFreeMotionOffset(pos3);
+        light->SetFreeMotionOffset(&velocity->x);
     }
 
-    // Pos3 is the particle's frozen velocity.
+    // Velocity is the particle's frozen velocity.
     if (particle != nullptr)
     {
-        Vector* const velocity = &particle->m_FrozenVelocity;
-        *velocity = {pos3[0], pos3[1], pos3[2]};
+        Vector* const frozen = &particle->m_FrozenVelocity;
+        *frozen = {velocity->x, velocity->y, velocity->z};
     }
 
     // The factory's class decides (CameraParticles for DAT_00674c5c).
@@ -1077,10 +1077,10 @@ unsigned char CCliEffectFactory::CreateEffectFromID(IDString const* id, CClientG
 // FUN_00515dd0 (on the factory) -- the world-space twin of FUN_00514070:
 // an empty id gives false, else FUN_00503f40 with FindEffectArch(Id).
 unsigned char CCliEffectFactory::CreateWorldEffectFromID(IDString const* id, Transform const* xform,
-                                                          float const* pos3,
+                                                          Vector const* velocity,
                                                           EffectCompanion* companionOut) const
 {
     if (id->IsEmpty())
         return 0;
-    return CreateEffectWorldOneShotOn(FindEffectArch(&id->m_ID), xform, pos3, companionOut);
+    return CreateEffectWorldOneShotOn(FindEffectArch(&id->m_ID), xform, velocity, companionOut);
 }

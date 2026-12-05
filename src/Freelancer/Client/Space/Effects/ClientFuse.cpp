@@ -333,7 +333,7 @@ void CStartCameraParticlesAction::Trigger(unsigned sourceID, unsigned short subO
     {
         // get_orientation is folded with get_transform (the object's whole Transform); it is
         // called before the id is tested.
-        float const pos3[3] = {0.0f, 0.0f, 0.0f};
+        Vector const velocity = {0.0f, 0.0f, 0.0f};
         Matrix const& hostOrient = m_Host->GetOrientation();
 
         // A non-empty +0x28 is looked up again (not +0x2c) and started on DAT_00674c5c with no
@@ -341,7 +341,7 @@ void CStartCameraParticlesAction::Trigger(unsigned sourceID, unsigned short subO
         if (!m_Effect.IsEmpty())
         {
             CLI_EFFECT_FACTORY_CAMERA_PARTICLES.CreateEffectWorldOneShotOn(FindEffectArch(&m_Effect.m_ID),
-                                                                         reinterpret_cast<Transform const*>(&hostOrient), pos3,
+                                                                         reinterpret_cast<Transform const*>(&hostOrient), &velocity,
                                                                          nullptr);
         }
     }
@@ -579,17 +579,16 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
         }
         else if (found)
         {
-            const float* const instanceRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
+            Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
                 engineIndex);
             Transform world;
-            FuseMath()->MulTransform(world, *reinterpret_cast<Transform const*>(instanceRaw),
-                                     local);
+            FuseMath()->MulTransform(world, *instanceXform, local);
             // Taken before the id test.
             Vector const velocity = m_Host->GetVelocity();
             // A world one-shot moving with the host, no companion out.
             if (!m_Effect.IsEmpty())
             {
-                CliCreateEffectWorldOneShot(FindEffectArch(&m_Effect.m_ID), &world, &velocity.x,
+                CliCreateEffectWorldOneShot(FindEffectArch(&m_Effect.m_ID), &world, &velocity,
                                             nullptr);
             }
         }

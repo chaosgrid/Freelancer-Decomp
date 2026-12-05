@@ -99,9 +99,9 @@ CEffectBase::CEffectBase(unsigned typeID)
     m_EngineIndex = -1;
     m_RefCount = 1;
     m_EffectTypeID = typeID;
-    m_LinkPrev = nullptr;
-    m_LinkNext = nullptr;
-    m_LinkSelf = nullptr;
+    m_TypeLink.prev = nullptr;
+    m_TypeLink.next = nullptr;
+    m_TypeLink.owner = nullptr;
 }
 
 void CEffectBase::AddRef()
@@ -151,13 +151,10 @@ void CEffectBase::SetIntensity(float /*Intensity*/)
     // Slot +0x0c: empty.
 }
 
-void CEffectBase::Attach(void* watchableOwner, int engineIndex, Transform const* localXform)
+void CEffectBase::Attach(IObjRW* owner, int engineIndex, Transform const* localXform)
 {
-    // FUN_004f7d20. No null test on the transform.
-    CWatchable const* watchablePtr = nullptr;
-    if (watchableOwner != nullptr)
-        watchablePtr =
-            reinterpret_cast<CWatchable const*>(static_cast<unsigned char*>(watchableOwner) + 8);
+    // FUN_004f7d20. No null test on the transform. The owner's Watchable; null stays null.
+    CWatchable const* const watchablePtr = owner;
     if (watchablePtr != m_Watcher.Target())
         m_Watcher.Set(watchablePtr);
     this->m_EngineIndex = engineIndex;
@@ -167,12 +164,7 @@ void CEffectBase::Attach(void* watchableOwner, int engineIndex, Transform const*
 
 IObjRW* CEffectBase::WatchedObject() const
 {
-    // Both an empty watcher and one holding exactly 8 read as "no object".
-    unsigned char const* const held =
-        reinterpret_cast<unsigned char const*>(m_Watcher.Target());
-    if (held == nullptr)
-        return nullptr;
-    return reinterpret_cast<IObjRW*>(const_cast<unsigned char*>(held - 8));
+    return ::WatchedObject(m_Watcher);
 }
 
 // Helpers local to this file.

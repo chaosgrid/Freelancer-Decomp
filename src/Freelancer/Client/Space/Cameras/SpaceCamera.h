@@ -308,10 +308,10 @@ void SetDockingCameraTransform(const Transform* csys);
 void BeginDockingCameraSequence(float seconds);
 
 // FUN_0054bb10 -- point the script camera (FUN_0051e3b0) at Object under ScriptName from
-// Transform12 (nine orientation floats then three of position; null keeps the stored one), switch
-// to "script" when the controller exists, and raise the latch below. Caller: the IClient
-// REQUESTSPACESCRIPT handler LAB_0053d9d0 (0x0053d9ff / 0x0053da7f).
-void SetupSpaceScriptCamera(IObjRW* object, const float* transform12, const char* scriptName);
+// Transform (null keeps the stored one), switch to "script" when the controller exists, and
+// raise the latch below. Caller: the IClient REQUESTSPACESCRIPT handler LAB_0053d9d0
+// (0x0053d9ff / 0x0053da7f).
+void SetupSpaceScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName);
 
 // FUN_0054bc90 -- DAT_00679740 = SpaceApp + 0xba8: set to 1 by FUN_0054bb10, cleared by the
 // space frame (0x0054b1fa), the teardown (0x0054af2e) and the ctor. Reader: CommChannel::

@@ -261,7 +261,7 @@ namespace
         Matrix const lookOrient = LookMatrixYup(look);
         CEngineLight* const light = EngineLightOf(self.m_Wrapper);
         if (light != nullptr)
-            light->SetOrientation(&lookOrient.e[0][0]);
+            light->SetOrientation(&lookOrient);
     }
 } // namespace
 

@@ -106,7 +106,7 @@ namespace
         pos.y = (float)(invScale * (double)map.m_ClickMapPos.y);
         pos.z = (float)(invScale * (double)map.m_ClickMapPos.z);
         Universe::IZone const* const zone =
-            NavMapZoneAt(map.m_CurrentSystem, &pos.x, 0, 1, map.m_DebugShowAll); // FUN_004a1b50
+            NavMapZoneAt(map.m_CurrentSystem, &pos, 0, 1, map.m_DebugShowAll); // FUN_004a1b50
         if (zone == nullptr)
             return false;
         unsigned char visit = 0;
@@ -849,7 +849,7 @@ void CNNNavMap::ShowObjectTools()
         scaled.x = (float)((double)mapPos.x * invScale);
         scaled.y = (float)((double)mapPos.y * invScale);
         scaled.z = (float)(invScale * (double)mapPos.z);
-        if (NavMapZoneAt(m_CurrentSystem, &scaled.x, 0, 1, m_DebugShowAll) != nullptr) // FUN_004a1b50
+        if (NavMapZoneAt(m_CurrentSystem, &scaled, 0, 1, m_DebugShowAll) != nullptr) // FUN_004a1b50
         {
             info = 1;
             zoneHit = 1;

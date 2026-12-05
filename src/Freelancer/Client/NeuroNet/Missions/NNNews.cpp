@@ -312,7 +312,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     SetPosition(&m_Position);
 
     m_IconPathCount = 7;
-    m_IconPaths = static_cast<char const**>(::operator new(0x1c));
+    m_IconPaths = static_cast<char const**>(::operator new(7 * sizeof(char const*)));
     for (int index = 0; index < 7; ++index)
         m_IconPaths[index] = g_NewsIconMeshes[index];
     for (int index = 0; index < 7; ++index)

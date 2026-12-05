@@ -290,16 +290,13 @@ unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
     Transform stackXform;
     Transform* useXform = &m_LocalXform;
 
-    // With a watched object (+0x44, and that minus eight, non-null) and an engine instance
-    // (+0x40 != -1): instance transform x local; otherwise the local transform at +0x10.
-    CWatchable const* const watched = m_Watcher.Target();
-    if (watched != nullptr && reinterpret_cast<uintptr_t>(watched) - 8 != 0 &&
-        m_EngineIndex != -1)
+    // With a watched object and an engine instance (+0x40 != -1): instance transform x local;
+    // otherwise the local transform at +0x10.
+    if (WatchedObject() != nullptr && m_EngineIndex != -1)
     {
-        const float* const instanceRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
+        Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
             m_EngineIndex);
-        EffectMath()->MulTransform(stackXform, *reinterpret_cast<Transform const*>(instanceRaw),
-                                   m_LocalXform);
+        EffectMath()->MulTransform(stackXform, *instanceXform, m_LocalXform);
         useXform = &stackXform;
     }
 

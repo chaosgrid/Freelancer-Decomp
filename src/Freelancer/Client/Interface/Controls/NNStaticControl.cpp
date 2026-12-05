@@ -66,33 +66,16 @@ namespace
                INVALID_INSTANCE_INDEX;
     }
 
-    // FUN_004215b0 on a 3x4 local with its position cleared: identity orientation, origin.
-    void SetIdentityTransform(float* transform12)
-    {
-        transform12[0] = 1.0f;
-        transform12[1] = 0.0f;
-        transform12[2] = 0.0f;
-        transform12[3] = 0.0f;
-        transform12[4] = 1.0f;
-        transform12[5] = 0.0f;
-        transform12[6] = 0.0f;
-        transform12[7] = 0.0f;
-        transform12[8] = 1.0f;
-        transform12[9] = 0.0f;
-        transform12[10] = 0.0f;
-        transform12[11] = 0.0f;
-    }
-
     // Port-only helper for the placement Init (0x005885a2), Create's "offset" (0x005880fb) and
     // property 0x17 (0x005891b2) inline: identity orientation at offset + position.
     void PlaceInstanceAtOffset(CNNStaticControl* self)
     {
-        float transform[12];
-        SetIdentityTransform(transform);
-        transform[9] = self->m_Offset.x + self->GetPosition().x;
-        transform[10] = self->m_Offset.y + self->GetPosition().y;
-        transform[11] = self->m_Offset.z + self->GetPosition().z;
-        DALib::g_Engine->SetInstanceMatrix(self->m_MeshHolder.m_EngineInstance, (const ::Transform*)transform);
+        Transform transform;
+        TransformSetIdentity(transform); // FUN_004215b0 with the position cleared
+        transform.translation.x = self->m_Offset.x + self->GetPosition().x;
+        transform.translation.y = self->m_Offset.y + self->GetPosition().y;
+        transform.translation.z = self->m_Offset.z + self->GetPosition().z;
+        DALib::g_Engine->SetInstanceMatrix(self->m_MeshHolder.m_EngineInstance, &transform);
         DALib::g_Engine->UpdateInstance(self->m_MeshHolder.m_EngineInstance, 0, nullptr);
     }
 
@@ -523,12 +506,11 @@ void CNNStaticControl::Draw()
                 IRenderPipeline* const pipe = DALib::g_Pipeline;
                 pipe->SetRenderState(D3DRS_ZFUNC, 8);
                 pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-                float scaled[12];
-                SetIdentityTransform(scaled);
-                StaticMathEngine()->Scale(*reinterpret_cast<Matrix*>(scaled),
-                                          *reinterpret_cast<Matrix const*>(scaled), scale);
+                Transform scaled;
+                TransformSetIdentity(scaled);
+                StaticMathEngine()->Scale(scaled.rotation, scaled.rotation, scale);
                 DALib::g_Renderer->RenderInstance(viewCamera, m_MeshHolder.m_EngineInstance, 1.0f, DRAW_ROTATE_OFFSET | DRAW_CONJUGATE,
-                                       reinterpret_cast<Transform const*>(scaled), nullptr);
+                                       &scaled, nullptr);
             }
             else
             {

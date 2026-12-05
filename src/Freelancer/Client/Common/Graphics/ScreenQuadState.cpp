@@ -150,7 +150,7 @@ namespace
         ScreenQuadBatchNode* node = pool->m_FreeHead;
         if (node == nullptr)
         {
-            node = static_cast<ScreenQuadBatchNode*>(operator new(0x28u, std::nothrow));
+            node = static_cast<ScreenQuadBatchNode*>(operator new(sizeof(ScreenQuadBatchNode), std::nothrow));
             if (node == nullptr)
                 return nullptr;
             node->Init();
@@ -418,9 +418,9 @@ namespace
         {
             node->m_RecordCapacity = count + 1 + 0x20;
             ScreenQuadRecord* const grown = static_cast<ScreenQuadRecord*>(
-                operator new((size_t)node->m_RecordCapacity * 0x2c));
+                operator new((size_t)node->m_RecordCapacity * sizeof(ScreenQuadRecord)));
             if (node->m_Records != nullptr)
-                memcpy(grown, node->m_Records, (size_t)count * 0x2c);
+                memcpy(grown, node->m_Records, (size_t)count * sizeof(ScreenQuadRecord));
             operator delete(node->m_Records);
             node->m_Records = grown;
         }
@@ -666,15 +666,14 @@ namespace
     }
 } // namespace
 
-unsigned char ScreenQuadEnqueueFlare(ICamera* cam, float const* position, ColorRGB const* bulbColor,
+unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
                                      ColorRGB const* glowColor, float bulbSize, float glowSize)
 {
     // FUN_004038f0 (cdecl). Sole caller FUN_004fdda0. No argument is null-checked in retail.
-    const float* const view = reinterpret_cast<const float*>(cam->GetViewTransform());
+    Transform const* const view = cam->GetViewTransform();
     CI3DMathEngine* const math = AcquireScreenQuadMath();
     Vector camSpace;
-    math->TransformXform(camSpace, *reinterpret_cast<Transform const*>(view),
-                         *reinterpret_cast<Vector const*>(position));
+    math->TransformXform(camSpace, *view, *position);
 
     // Depth z - z * 0.001 (double DAT_005c75f8), stored as a float; only in front of the near
     // plane (unordered continues).
@@ -796,9 +795,9 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
         {
             node->m_RecordCapacity = count + 1 + 0x20;
             ScreenQuadRecord* const grown = static_cast<ScreenQuadRecord*>(
-                operator new((size_t)node->m_RecordCapacity * 0x2c));
+                operator new((size_t)node->m_RecordCapacity * sizeof(ScreenQuadRecord)));
             if (node->m_Records != nullptr)
-                memcpy(grown, node->m_Records, (size_t)count * 0x2c);
+                memcpy(grown, node->m_Records, (size_t)count * sizeof(ScreenQuadRecord));
             operator delete(node->m_Records);
             node->m_Records = grown;
         }
@@ -864,9 +863,9 @@ void ScreenQuadEnqueueIcon(ICamera* cam, float const* position, unsigned long ar
     {
         node->m_RotVertCapacity = count + 4 + 0x20;
         ScreenQuadGPUVert* const grown = static_cast<ScreenQuadGPUVert*>(
-            operator new((size_t)node->m_RotVertCapacity * 0x20));
+            operator new((size_t)node->m_RotVertCapacity * sizeof(ScreenQuadGPUVert)));
         if (node->m_RotatedVerts != nullptr)
-            memcpy(grown, node->m_RotatedVerts, (size_t)count * 0x20);
+            memcpy(grown, node->m_RotatedVerts, (size_t)count * sizeof(ScreenQuadGPUVert));
         operator delete(node->m_RotatedVerts);
         node->m_RotatedVerts = grown;
     }
@@ -1090,11 +1089,10 @@ unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position,
                                             float* outInvDepth)
 {
     // FUN_00403350.
-    const float* const view = reinterpret_cast<const float*>(cam->GetViewTransform());
+    Transform const* const view = cam->GetViewTransform();
     CI3DMathEngine* const math = AcquireScreenQuadMath();
     Vector camSpace;
-    math->TransformXform(camSpace, *reinterpret_cast<Transform const*>(view),
-                         *reinterpret_cast<Vector const*>(position));
+    math->TransformXform(camSpace, *view, *reinterpret_cast<Vector const*>(position));
 
     // Only in front of the near plane (unordered continues).
     if ((double)camSpace.z - (double)cam->GetZNear() >= 0.0)

@@ -9,6 +9,7 @@
 
 #include "Common/Watchable.h"
 #include "X86Math/X86Math.h"
+#include "EffectTypeBucket.h" // EffectTypeLink
 
 #include <cstddef>
 
@@ -33,7 +34,7 @@ struct CEffectBase
     explicit CEffectBase(unsigned typeID);
     void AddRef();
     int Release();
-    void Attach(void* watchableOwner, int engineIndex, Transform const* localXform);
+    void Attach(IObjRW* owner, int engineIndex, Transform const* localXform);
     virtual unsigned char Start(EffectArch* arch);
     virtual void Kill();
     virtual float GetWorldPos(Vector* out) = 0;
@@ -56,9 +57,7 @@ struct CEffectBase
                                    //               is -1 (FUN_004f7810)
     unsigned m_RefCount;             // +0x58  FUN_004f7a80 / FUN_004f7a90
     unsigned m_EffectTypeID;         // +0x5C
-    void* m_LinkPrev;                // +0x60
-    void* m_LinkNext;                // +0x64
-    void* m_LinkSelf;                // +0x68
+    EffectTypeLink m_TypeLink;       // +0x60 … +0x6B  node of its type bucket's list
 
     // FUN_004f7db0 — detach the effect from its engine instance and keep it where it is. Nothing
     // when EngineIndex is -1. When the watcher is empty: link into the type bucket if needed, call
@@ -73,12 +72,11 @@ struct CEffectBase
     // DAT_00674f50 when watched and attached, else the local transform) copied into *Out.
     void GetWorldTransform(Transform* out) const;
 
-    // The object the watcher holds (+0x44 minus 8), or null. Retail spells this inline
-    // everywhere: `[+0x44] == 0 → null; [+0x44] - 8 == 0 → null`.
+    // The object the watcher holds, or null. Retail spells this inline everywhere.
     IObjRW* WatchedObject() const;
 
     // FUN_004f7af0 — link the effect into g_EffectTypeBuckets[m_EffectTypeID] unless it is linked
-    // (m_LinkSelf) or dead (m_EffectFlags bit 1); the link holds a reference (RefCount + 1).
+    // (m_TypeLink.owner) or dead (m_EffectFlags bit 1); the link holds a reference (RefCount + 1).
     // Defined in EffectTypeBucket.cpp.
     void LinkToTypeList();
 
@@ -102,17 +100,10 @@ static_assert(offsetof(CEffectBase, m_EffectTypeID) == 0x5c, "EffectTypeId");
 // particle, a beam or a CliEquipLight) and its light.
 struct EffectCompanion
 {
-    union
-    {
-        struct
-        {
-            EffectArch* m_EffectArch; // +0x00
-            ISoundSource* m_Sound;     // +0x04
-            CEffectBase* m_Effect;     // +0x08
-            CGameLight* m_Light;       // +0x0c
-        };
-        void* m_Slot[4]; // the same four words by index (the tractor wrapper's init loop)
-    };
+    EffectArch* m_EffectArch; // +0x00
+    ISoundSource* m_Sound;     // +0x04
+    CEffectBase* m_Effect;     // +0x08
+    CGameLight* m_Light;       // +0x0c
 
     // FUN_005154a0 -- +0x00 Arch, +0x04 Sound, +0x08 Particle, +0x0c Light (retail argument
     // order: Arch, Particle, Sound, Light), AddRef each non-null one. Callers: Beam activate

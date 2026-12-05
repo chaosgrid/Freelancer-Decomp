@@ -72,7 +72,7 @@ CWinControl::CWinControl()
     m_NoZEnable = 0;
     m_ToolTipIDs = 0;
     m_UserData = 0;
-    m_OwnerData = 0;
+    m_OwnerData = nullptr;
     m_PositionFlags = (unsigned char)(m_PositionFlags | WIN_POSITION_ADD_OFFSET);
     m_IdentityHitOrientation = 1;
     m_HitOffset = {0.0f, 0.0f, 0.0f};

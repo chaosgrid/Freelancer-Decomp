@@ -381,11 +381,12 @@ namespace
 CTexturePanels::CTexturePanels()
 {
     // FUN_0050a040 (thiscall). No test of `this` (FUN_0050bfa0 constructs only a non-null
-    // block). The memset only covers what retail leaves as it was (the padding and the
-    // allocator byte at +0x64, which retail copies from an uninitialised stack byte); every
-    // field is stored below as retail stores it.
+    // block). The shape padding and the allocator byte are zeroed here where retail leaves them
+    // as they were (retail copies the allocator byte from an uninitialised stack byte); every
+    // other field is stored below as retail stores it. The padding after the allocator byte and
+    // after m_Loaded is left as operator new returns it, as in retail.
     memset(m_ShapePadding, 0, sizeof(m_ShapePadding));
-    memset(&m_Zone, 0, sizeof(CTexturePanels) - offsetof(CTexturePanels, m_Zone));
+    m_TreeFlag = 0;
     // List sentinel 0xc (Next/Prev self).
     TexturePanelsListNode* const sentinel =
         static_cast<TexturePanelsListNode*>(operator new(sizeof(TexturePanelsListNode)));
@@ -571,11 +572,11 @@ namespace
 
 // -------------------------------------------------------------------- slot7 LAB_0050bce0
 
-float const* CTexturePanels::GetPiece(int index)
+Vector const* CTexturePanels::GetPiece(int index)
 {
     // Signed compare: a negative index is not caught.
     if (index < m_PieceCount)
-        return &m_Pieces[index].center.x;
+        return &m_Pieces[index].center;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_PlanetRingCppPath, 0x279, g_PieceOutOfRange);
     return nullptr;
 }
@@ -803,15 +804,14 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         int indexB = twice + 1;
         if (indexB >= meshCount)
             indexB -= meshCount;
-        float const* const mesh = static_cast<float const*>(m_MeshBuffer);
-        float const* const a = mesh + indexA * 3;
-        float const* const b = mesh + indexB * 3;
-        float const ax = a[0];
-        float const ay = a[1];
-        float const az = a[2];
-        float const bx = b[0];
-        float const by = b[1];
-        float const bz = b[2];
+        Vector const* const a = &m_MeshBuffer[indexA];
+        Vector const* const b = &m_MeshBuffer[indexB];
+        float const ax = a->x;
+        float const ay = a->y;
+        float const az = a->z;
+        float const bx = b->x;
+        float const by = b->y;
+        float const bz = b->z;
 
         // Odd segments take the shape's right edge and the integer detail_tile V, even
         // ones the left edge and 0.
@@ -1007,9 +1007,9 @@ void CTexturePanels::Load(char const* iniPath,
     double const TWO_PI = 6.2831854820251465; // DAT_005c97f8
     float const angleStep = (float)(TWO_PI / (double)m_NumSegments);
     m_MeshVertexCount = m_NumSegments * 2;
-    m_MeshBuffer = operator new((size_t)(m_NumSegments * 2 * 3) * 4);
+    m_MeshBuffer = static_cast<Vector*>(operator new((size_t)(m_NumSegments * 2) * sizeof(Vector)));
     m_PieceCount = 8;
-    m_Pieces = static_cast<TexturePanelPiece*>(operator new(0xc0));
+    m_Pieces = static_cast<TexturePanelPiece*>(operator new(8 * sizeof(TexturePanelPiece)));
 
     Transform zoneXf;
     ZoneToTransform(*m_Zone, zoneXf);
@@ -1017,7 +1017,7 @@ void CTexturePanels::Load(char const* iniPath,
     // Segment I puts the ring's two edges at mesh vertices 2I and 2I+1 (the wrap is never taken
     // for I < m_NumSegments). The products are taken in extended precision off FSIN / FCOS and
     // stored as floats; the angle accumulates in a float.
-    float* const mesh = static_cast<float*>(m_MeshBuffer);
+    Vector* const mesh = m_MeshBuffer;
     float angle = 0.0f;
     int twice = 0;
     for (int segment = 0; segment < m_NumSegments; ++segment)
@@ -1043,13 +1043,13 @@ void CTexturePanels::Load(char const* iniPath,
 
         Vector world;
         AcquirePanelsMath()->TransformXform(world, zoneXf, localX);
-        mesh[outerIndex * 3 + 0] = world.x;
-        mesh[outerIndex * 3 + 1] = world.y;
-        mesh[outerIndex * 3 + 2] = world.z;
+        mesh[outerIndex].x = world.x;
+        mesh[outerIndex].y = world.y;
+        mesh[outerIndex].z = world.z;
         AcquirePanelsMath()->TransformXform(world, zoneXf, localY);
-        mesh[innerIndex * 3 + 0] = world.x;
-        mesh[innerIndex * 3 + 1] = world.y;
-        mesh[innerIndex * 3 + 2] = world.z;
+        mesh[innerIndex].x = world.x;
+        mesh[innerIndex].y = world.y;
+        mesh[innerIndex].z = world.z;
 
         angle = (float)((double)angle + angleStep);
         twice += 2;
@@ -1084,9 +1084,9 @@ void CTexturePanels::Load(char const* iniPath,
             int meshIndex = vertex;
             if (vertex >= m_MeshVertexCount)
                 meshIndex = vertex - m_MeshVertexCount;
-            float const x = mesh[meshIndex * 3 + 0];
-            float const y = mesh[meshIndex * 3 + 1];
-            float const z = mesh[meshIndex * 3 + 2];
+            float const x = mesh[meshIndex].x;
+            float const y = mesh[meshIndex].y;
+            float const z = mesh[meshIndex].z;
             if (vertex == firstVertex)
             {
                 maxX = x;

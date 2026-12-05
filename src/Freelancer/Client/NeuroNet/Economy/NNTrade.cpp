@@ -1245,7 +1245,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // bit 0 (pressed-look) set or cleared and the row is lifted: layer 2 when selected
         // (bit 6), else 1 while hovered. Only ButtonControls send these (0x0055b8cb,
         // 0x0055bbf9); the rows' buttons carry the row in +0x2f0.
-        CTradeEquipListLine* const line = reinterpret_cast<CTradeEquipListLine*>(control->m_OwnerData);
+        CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->m_OwnerData);
         if (line == nullptr)
             return 0;
         if (control == line->m_InfoCard)
@@ -1290,7 +1290,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 SetQuantity((int)b);
             return 0;
         }
-        CTradeEquipList* const list = reinterpret_cast<CTradeEquipList*>(control->m_OwnerData);
+        CTradeEquipList* const list = static_cast<CTradeEquipList*>(control->m_OwnerData);
         if (list != nullptr && list->m_TopIndex != (int)b)
         {
             list->m_TopIndex = (int)b;
@@ -1502,7 +1502,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 
     // A row's button.
-    CTradeEquipListLine* const line = reinterpret_cast<CTradeEquipListLine*>(control->m_OwnerData);
+    CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->m_OwnerData);
     if (line == nullptr || line->m_InUse == 0)
         return 0;
     CTradeEquipList* const list = line->m_Owner;

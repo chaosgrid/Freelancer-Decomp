@@ -141,7 +141,7 @@ namespace
     // FUN_00556cb0 when this slot is DAT_0066d100.
     void StorePoolPosition(Csys const& frame, int slot, Vector const* local3)
     {
-        Vector const world = frame.TransFromFrame(*reinterpret_cast<Vector const*>(local3));
+        Vector const world = frame.TransFromFrame(*local3);
         GFCameraSlot& target = PoolSlotAt(slot);
         target.pos = world;
         if (slot == g_GFCameraPool.m_ActiveIndex)
@@ -149,9 +149,9 @@ namespace
     }
 
     // LAB_004508e0 / the tail of LAB_00450940: the same for the orientation, FUN_00556cc0.
-    void StorePoolOrientation(Csys const& frame, int slot, float const* local9)
+    void StorePoolOrientation(Csys const& frame, int slot, Matrix const* local)
     {
-        Matrix const world = frame.TransFromFrame(*reinterpret_cast<Matrix const*>(local9));
+        Matrix const world = frame.TransFromFrame(*local);
         GFCameraSlot& target = PoolSlotAt(slot);
         target.orient = world;
         if (slot == g_GFCameraPool.m_ActiveIndex)
@@ -165,11 +165,11 @@ namespace
         *out3 = local;
     }
 
-    void LoadPoolOrientation(Csys const& frame, int slot, float* out9)
+    void LoadPoolOrientation(Csys const& frame, int slot, Matrix* out)
     {
         GFCameraSlot const& source = PoolSlotAt(slot);
         Matrix const local = frame.TransToFrame(source.orient);
-        memcpy(out9, &local, sizeof(float) * 9);
+        *out = local;
     }
 
     Genresult ReportInvalidReference(char const* name, int line)
@@ -201,7 +201,7 @@ void CThornCamera::Register(CRoomCamera* camera, int priority, unsigned char can
 Genresult DACOM_API CThornCamera::SetTransform(const Transform* transform12)
 {
     StorePoolPosition(m_Frame, m_PoolSlot, &transform12->translation);
-    StorePoolOrientation(m_Frame, m_PoolSlot, &transform12->rotation.e[0][0]);
+    StorePoolOrientation(m_Frame, m_PoolSlot, &transform12->rotation);
     return GR_OK;
 }
 
@@ -209,7 +209,7 @@ Genresult DACOM_API CThornCamera::SetTransform(const Transform* transform12)
 Genresult DACOM_API CThornCamera::GetTransform(Transform* outTransform12)
 {
     LoadPoolPosition(m_Frame, m_PoolSlot, &outTransform12->translation);
-    LoadPoolOrientation(m_Frame, m_PoolSlot, &outTransform12->rotation.e[0][0]);
+    LoadPoolOrientation(m_Frame, m_PoolSlot, &outTransform12->rotation);
     return GR_OK;
 }
 
@@ -223,7 +223,7 @@ Genresult DACOM_API CThornCamera::SetPosition(const Vector* position)
 // LAB_004508e0.
 Genresult DACOM_API CThornCamera::SetOrientation(const Matrix* orient9)
 {
-    StorePoolOrientation(m_Frame, m_PoolSlot, &orient9->e[0][0]);
+    StorePoolOrientation(m_Frame, m_PoolSlot, orient9);
     return GR_OK;
 }
 
@@ -237,7 +237,7 @@ Genresult DACOM_API CThornCamera::GetPosition(Vector* outPosition)
 // LAB_00450a50.
 Genresult DACOM_API CThornCamera::GetOrientation(Matrix* outOrient9)
 {
-    LoadPoolOrientation(m_Frame, m_PoolSlot, &outOrient9->e[0][0]);
+    LoadPoolOrientation(m_Frame, m_PoolSlot, outOrient9);
     return GR_OK;
 }
 

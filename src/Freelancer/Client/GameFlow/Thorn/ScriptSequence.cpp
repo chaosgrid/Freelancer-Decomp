@@ -530,13 +530,14 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
     if (m_RestoreCamera != 0 && !moved)
     {
         CRoomCamera* const camera = GetRoomRuntimeRoomCamera(m_Room);
-        float transform[12];
+        Transform transform;
         int index = 0;
         for (index = 0; index < 9; ++index)
-            transform[index] = m_CameraOrient[index];
-        for (index = 0; index < 3; ++index)
-            transform[9 + index] = m_CameraPos[index];
-        RoomCameraSetTransform(camera, transform);
+            transform.rotation.e[index / 3][index % 3] = m_CameraOrient[index];
+        transform.translation.x = m_CameraPos[0];
+        transform.translation.y = m_CameraPos[1];
+        transform.translation.z = m_CameraPos[2];
+        RoomCameraSetTransform(camera, &transform);
         RoomCameraSetHalfFovX(camera, m_CameraHalfFovX);
         RoomCameraSetZNear(camera, m_CameraZNear);
         RoomCameraSetZFar(camera, m_CameraZFar);

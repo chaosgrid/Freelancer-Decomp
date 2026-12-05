@@ -524,7 +524,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
 
                 // The zone (FUN_004a1b50(system, pos, 1, 0, 0)).
                 Universe::IZone const* const zone = NavMapZoneAt(
-                    system, reinterpret_cast<float const*>(&player->GetPosition()), 1, 0, 0);
+                    system, &player->GetPosition(), 1, 0, 0);
                 if (zone != nullptr)
                 {
                     // Its name (vt+0x84) after two line breaks, then its

@@ -51,7 +51,7 @@ namespace
         ProjectedPoint point;
         float depth;
         int const result = AsCamera(Win3DGetCamera())->Project(
-            &point.x, &point.y, &depth, (const Vector*)position);
+            &point.x, &point.y, &depth, position);
         if ((unsigned char)result == 0)
         {
             point.x = 0.0f;

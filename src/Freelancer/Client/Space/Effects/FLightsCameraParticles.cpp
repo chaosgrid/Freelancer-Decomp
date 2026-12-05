@@ -20,6 +20,17 @@ namespace
     char const* const g_LightsCameraFile = "E:\\FL\\Scratch\\Source\\Client\\supt\\LightsCamera.cpp";
 } // namespace
 
+// Types and helpers local to this file.
+namespace
+{
+    // What the effect's GetBoundingSphere writes: the centre, then the radius.
+    struct BoundingSphere
+    {
+        Vector center;
+        float radius;
+    };
+} // namespace
+
 // FUN_00557360.
 bool FLightsCameraParticles::Create(VisEffectArch* inVis)
 {
@@ -70,8 +81,8 @@ void FLightsCameraParticles::Destroy()
     m_Vis = nullptr;
 }
 
-// FUN_005574d0. The 0x14-byte stack block is shared by slots 4 and 15 as in retail: the centre
-// at Scratch[1..3], the radius at Scratch[4].
+// FUN_005574d0. Retail keeps the transform pointer and the sphere in one stack block; the
+// transform pointer is not read.
 void FLightsCameraParticles::Draw(ICamera* camera)
 {
     if (m_Effect == nullptr)
@@ -81,11 +92,12 @@ void FLightsCameraParticles::Draw(ICamera* camera)
     if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return;
 
-    float scratch[5];
-    m_Effect->GetTransform(0, reinterpret_cast<Transform**>(&scratch[0]));
-    if (m_Effect->GetBoundingSphere(&scratch[1]) < 0)
+    Transform* xform;
+    m_Effect->GetTransform(0, &xform);
+    BoundingSphere sphere;
+    if (m_Effect->GetBoundingSphere(&sphere) < 0)
         return;
-    if (!MiscUtilSphereInView(camera, reinterpret_cast<Vector const*>(&scratch[1]), scratch[4]))
+    if (!MiscUtilSphereInView(camera, &sphere.center, sphere.radius))
         return;
     m_Effect->Draw(camera);
 }

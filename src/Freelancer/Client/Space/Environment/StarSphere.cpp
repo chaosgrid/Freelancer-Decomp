@@ -134,7 +134,7 @@ namespace
     // the inline name (+0x15..+0x33) is not written.
     StarFXChild40* AllocChild40(float minRadius, float maxRadius)
         {
-            StarFXChild40* child = static_cast<StarFXChild40*>(operator new(0x40));
+            StarFXChild40* child = static_cast<StarFXChild40*>(operator new(sizeof(StarFXChild40)));
             if (child == nullptr)
                 return nullptr;
             child->m_AllocatorByte = 0;
@@ -319,12 +319,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     }
 
     // Camera position copied.
-    const float* const camPosPtr = (const float*)((ICamera*)cam)->GetPosition();
-    Vector camPos = {camPosPtr[0], camPosPtr[1], camPosPtr[2]};
+    Vector const* const camPosPtr = ((ICamera*)cam)->GetPosition();
+    Vector camPos = {camPosPtr->x, camPosPtr->y, camPosPtr->z};
 
     // Owner position copied.
-    float const* const sunPosPtr = (float const*)&m_Owner->GetPosition();
-    Vector sunPos = {sunPosPtr[0], sunPosPtr[1], sunPosPtr[2]};
+    Vector const& sunPosRef = m_Owner->GetPosition();
+    Vector sunPos = {sunPosRef.x, sunPosRef.y, sunPosRef.z};
 
     // The nebula arm; a hit skips the asteroid arm.
     if (StarSysNebulaSegmentHits(&camPos, &sunPos))
@@ -1185,23 +1185,22 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             static_cast<float>(static_cast<double>(scale) * bodyScale * (tween + 1.0) * 0.5);
         float const alpha0 = body->m_Slots[0].m_Alpha;
 
-        // Element count (+8 - +4) / 0x2c, 0 when +4 is null.
+        // Element count, 0 when the begin pointer is null.
         int count = 0;
         if (m_SpineBegin != nullptr)
-            count = (int)(m_SpineEnd - m_SpineBegin) / 0x2c;
+            count = (int)(m_SpineEnd - m_SpineBegin);
 
         // The shape's texture (FUN_00425640, frame 0) bound, Begin(8) --
         // before the count test, so End always follows.
         Win3DBindTexture(shape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
 
-        // Per 0x2c element (cos, sin, length, width, inner rgb, outer rgb,
-        // alpha), the base pointer +4 re-read each pass: three quads along the spine -- base ->
+        // Per element (cos, sin, length, width, inner rgb, outer rgb,
+        // alpha), the begin pointer re-read each pass: three quads along the spine -- base ->
         // inner radius -> outer radius -> tip.
         for (int index = 0; index < count; ++index)
         {
-            StarSpine const* const elem =
-                reinterpret_cast<StarSpine const*>(m_SpineBegin + index * 0x2c);
+            StarSpine const* const elem = &m_SpineBegin[index];
             double const cos = static_cast<double>(elem->cos);
             double const sin = static_cast<double>(elem->sin);
 
@@ -1500,7 +1499,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                         // whatever +0x0c holds; a non-zero result frees it and zeroes +0x0c.
                         if (m_StarCenter != nullptr)
                             operator delete(m_StarCenter);
-                        StarGlowDesc* center = static_cast<StarGlowDesc*>(operator new(0x50));
+                        StarGlowDesc* center = static_cast<StarGlowDesc*>(operator new(sizeof(StarGlowDesc)));
                         if (center != nullptr)
                             center->InitDefaults(0);
                         m_StarCenter = center;
@@ -1816,21 +1815,21 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                                    (double)height + bodyR > screenY;
 
         // The largest Length over the Spines (+0x1c) element array
-        // (begin +0x04, end +0x08, stride 0x2c), walked while begin is non-null and the index
+        // (begin to end), walked while begin is non-null and the index
         // is below the element count. A new value replaces the running maximum unless the
         // maximum is strictly greater, so NaN replaces it.
         double spinesMax
  = 0.0;
         for (unsigned index = 0;; ++index)
         {
-            unsigned char* const begin = m_Spines->m_SpineBegin;
+            StarSpine* const begin = m_Spines->m_SpineBegin;
             if (begin == nullptr)
                 break;
-            unsigned char* const end = m_Spines->m_SpineEnd;
-            int const count = (int)((end - begin) / 0x2c);
+            StarSpine* const end = m_Spines->m_SpineEnd;
+            int const count = (int)(end - begin);
             if (index >= (unsigned)count)
                 break;
-            double const value = reinterpret_cast<StarSpine*>(begin + index * 0x2c)->length;
+            double const value = begin[index].length;
             if (!(spinesMax > value))
                 spinesMax = value;
         }
@@ -2208,7 +2207,7 @@ void StarFXChild40::LensFlareFree()
 
 void StarFXChild40::SpinesFree()
 {
-    // FUN_0050fb50 — contiguous 0x2c array; reset end=begin, clear shape.
+    // FUN_0050fb50 — contiguous StarSpine array; reset end=begin, clear shape.
     m_SpineEnd = m_SpineBegin;
     m_Shape = nullptr;
     m_ShapeLen = 0;
@@ -2259,32 +2258,30 @@ namespace
 
     void SpinesPushElem(StarFXChild40* spines, float const elem[11])
     {
-        // FUN_005126f0 — append one 0x2c record.
-        unsigned char* begin = spines->m_SpineBegin;
-        unsigned char* end = spines->m_SpineEnd;
-        unsigned char* cap = spines->m_SpineCapacity;
-        int const stride = 0x2c;
+        // FUN_005126f0 — append one StarSpine record.
+        StarSpine* begin = spines->m_SpineBegin;
+        StarSpine* end = spines->m_SpineEnd;
+        StarSpine* cap = spines->m_SpineCapacity;
         if (end == cap)
         {
-            int const oldBytes = (begin != nullptr) ? (int)(end - begin) : 0;
-            int const oldCount = oldBytes / stride;
+            int const oldCount = (begin != nullptr) ? (int)(end - begin) : 0;
             int const newCap = oldCount > 0 ? oldCount * 2 : 4;
-            unsigned char* newBegin =
-                static_cast<unsigned char*>(operator new((size_t)(newCap * stride)));
+            StarSpine* newBegin =
+                static_cast<StarSpine*>(operator new((size_t)newCap * sizeof(StarSpine)));
             if (newBegin == nullptr)
                 return;
-            if (begin != nullptr && oldBytes > 0)
-                memcpy(newBegin, begin, (size_t)oldBytes);
+            if (begin != nullptr && oldCount > 0)
+                memcpy(newBegin, begin, (size_t)oldCount * sizeof(StarSpine));
             if (begin != nullptr)
                 operator delete(begin);
             begin = newBegin;
-            end = begin + oldCount * stride;
-            cap = begin + newCap * stride;
+            end = begin + oldCount;
+            cap = begin + newCap;
             spines->m_SpineBegin = begin;
             spines->m_SpineCapacity = cap;
         }
-        memcpy(end, elem, stride);
-        end += stride;
+        memcpy(end, elem, sizeof(StarSpine));
+        ++end;
         spines->m_SpineEnd = end;
     }
 } // namespace
@@ -2452,25 +2449,25 @@ int StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
     }
     reader.Close();
 
-    unsigned char* begin = m_SpineBegin;
-    unsigned char* end = m_SpineEnd;
+    StarSpine* begin = m_SpineBegin;
+    StarSpine* end = m_SpineEnd;
     int count = 0;
     if (begin != nullptr)
-        count = (int)(end - begin) / 0x2c;
+        count = (int)(end - begin);
     if (count > 0)
     {
         float const step = (PI * 2.0f) / (float)count;
         float angle = 0.0f;
         for (int i = 0; i < count; ++i)
         {
-            StarSpine* const e = reinterpret_cast<StarSpine*>(begin + i * 0x2c);
+            StarSpine* const e = &begin[i];
             e->cos = cosf(angle);
             e->sin = sinf(angle);
             angle += step;
         }
         for (int i = 0; i < count; ++i)
         {
-            StarSpine* const e = reinterpret_cast<StarSpine*>(begin + i * 0x2c);
+            StarSpine* const e = &begin[i];
             e->length *= radiusScale;
             e->width *= radiusScale;
         }
@@ -2560,7 +2557,7 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
     m_Owner = inOwner;
     m_Radius = 1000.0f; // 0x447a0000
 
-    SunEffectBody* body = static_cast<SunEffectBody*>(operator new(0x30c));
+    SunEffectBody* body = static_cast<SunEffectBody*>(operator new(sizeof(SunEffectBody)));
     if (body != nullptr)
         body->Init();
     m_SunBody = body;
@@ -2575,7 +2572,7 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
     m_ZoneOcclusionFadeOut = 2.0f;
     m_Field30 = PI;
 
-    StarGlowDesc* glow = static_cast<StarGlowDesc*>(operator new(0x50));
+    StarGlowDesc* glow = static_cast<StarGlowDesc*>(operator new(sizeof(StarGlowDesc)));
     if (glow != nullptr)
         glow->InitDefaults(0);
     // In retail's order.

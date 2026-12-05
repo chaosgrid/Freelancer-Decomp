@@ -441,7 +441,7 @@ public:
     // WireStaticControl SetPosition overrides store their NewPosition here. No reader found.
     Vector m_RequestedPosition;
     int m_UserData;                   // +0x2ec -- ctor 0
-    int m_OwnerData;                   // +0x2f0 -- ctor 0
+    void* m_OwnerData;                 // +0x2f0 -- ctor 0
     unsigned char m_PositionFlags;    // +0x2f4 -- bit0: instance position includes +0xa8
     // +0x2f8: the orientation, then the position of the hardpoint this control is attached to
     // -- together the Transform GetHardpointTransform fills.

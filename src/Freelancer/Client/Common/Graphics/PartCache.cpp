@@ -109,15 +109,7 @@ int FvfTexcoordBlockBytes(unsigned fvf)
 // FUN_00406880
 void CopyTransform12(Transform* dest, Transform const* source)
 {
-    unsigned* dst = reinterpret_cast<unsigned*>(dest);
-    unsigned const* src = reinterpret_cast<unsigned const*>(source);
-    int index = 0xC;
-    for (; index != 0; index -= 1)
-    {
-        *dst = *src;
-        src += 1;
-        dst += 1;
-    }
+    *dest = *source;
 }
 
 // FUN_004058b0 (thiscall, no test of the entry): free +4, clear it, free +0xc, clear it.
@@ -267,7 +259,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
     unsigned returnCursor = 0;
     unsigned compacted = 0;
     unsigned writeCursor = 0;
-    float* positions = nullptr;          // written only by the prologue
+    Vector* positions = nullptr;         // written only by the prologue
 
     // Only while IndexCount is set and the index buffer is not.
     if (this->m_IndexCount != 0 && m_Indices == nullptr)
@@ -356,8 +348,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
                             compacted += 1;
                             remap[rawIndex] = mapped;
 
-                            Vector const* source =
-                                reinterpret_cast<Vector const*>(positions + rawIndex * 3);
+                            Vector const* source = &positions[rawIndex];
                             Vector transformed;
                             PartCacheMath()->TransformXform(transformed, *xform, *source);
 
@@ -752,7 +743,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
 
         source.position.base = reinterpret_cast<unsigned char const*>(entry->m_Vertices);
         source.position.count = entry->m_VertexCount;
-        source.diffuse.base = reinterpret_cast<unsigned char const*>(entry->m_Vertices) + 0xc;
+        source.diffuse.base = reinterpret_cast<unsigned char const*>(&entry->m_Vertices->tag);
         source.diffuse.count = entry->m_VertexCount;
         source.srcCount = entry->m_VertexCount;
         unsigned char* const dest =

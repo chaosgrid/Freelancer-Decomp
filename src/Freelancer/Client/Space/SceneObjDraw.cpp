@@ -138,6 +138,7 @@ namespace
         void Draw(CSpaceCamera* cam) override;
         // LAB_00517320: return 2.
         int GetCategory() override { return 2; }
+        CNebulaEffect* Nebula() const { return static_cast<CNebulaEffect*>(m_Object); }
     };
 
     // ZItemGameObject, vftable 0x005dc364.
@@ -148,6 +149,10 @@ namespace
         void Draw(CSpaceCamera* cam) override;
         // LAB_0051f780: Object +0x1c (ManagerKind) 1 -> 0, 2 -> 1, anything else -> 2.
         int GetCategory() override;
+        CClientGameobj* Gameobj() const
+        {
+            return static_cast<CClientGameobj*>(static_cast<IObjInspect*>(m_Object));
+        }
         unsigned m_LODWord;       // +0x0c  packed LOD
     };
 
@@ -159,6 +164,7 @@ namespace
         void Draw(CSpaceCamera* cam) override;
         // LAB_00517320: return 2.
         int GetCategory() override { return 2; }
+        CliAsteroid* Field() const { return static_cast<CliAsteroid*>(m_Object); }
         unsigned m_LODWord;       // +0x0c  piece index
     };
 
@@ -171,6 +177,7 @@ namespace
         void Draw(CSpaceCamera* cam) override;
         // LAB_00517320: return 2.
         int GetCategory() override { return 2; }
+        CTexturePanels* Panels() const { return static_cast<CTexturePanels*>(m_Object); }
         unsigned m_LODWord;       // +0x0c  piece index
     };
 
@@ -231,7 +238,7 @@ namespace
     {
         // FUN_0051b250's head: the watcher at +0xc0 set, and the object it yields (watcher - 8)
         // non-null. There is no test of `this`; the caller test lives in SpaceApp::Update.
-        CGameCamera* gc = reinterpret_cast<CGameCamera*>(cam);
+        CGameCamera* gc = static_cast<CGameCamera*>(cam);
         return IsWatcherLive(gc->m_Watched);
     }
 
@@ -303,10 +310,10 @@ void CGameCamera::SelectFieldControllers()
         // d = zone - camera, kept unrounded.
         Universe::IZone* const zone = field->GetZone();
         const Vector* const camPos = camera->GetPosition();
-        float const* const zonePos = &zone->GetPos().x;
-        const double dz = (double)zonePos[2] - camPos->z;
-        const double dy = (double)zonePos[1] - camPos->y;
-        const double dx = (double)zonePos[0] - camPos->x;
+        Vector const& zonePos = zone->GetPos();
+        const double dz = (double)zonePos.z - camPos->z;
+        const double dy = (double)zonePos.y - camPos->y;
+        const double dx = (double)zonePos.x - camPos->x;
 
         // |d| by one Newton step of the 0x5f3759df estimate; the sum and Dist are stored as
         // floats.
@@ -343,7 +350,7 @@ void CGameCamera::SelectFieldControllers()
             continue;
         }
 
-        const float enclose = field->ZoneExteriorFactor((const float*)camera->GetPosition());
+        const float enclose = field->ZoneExteriorFactor(camera->GetPosition());
 
         // Fully inside: quality 2, the queue emptied (FUN_0051ed20), done.
         if (enclose >= 1.0f)
@@ -607,7 +614,7 @@ namespace
 
     // FUN_005554d0: NebulaBits is the containing nebula (Gameobj +0x38), fogFactor the float
     // lerp factor (Gameobj +0x3c); Camera is handed on to FUN_004104e0.
-    void StarSysApplyObjectLighting(float const* pos3, float radius, ICamera* camera,
+    void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera,
                                     unsigned nebulaBits, float fogFactor,
                                     unsigned char flag)
     {
@@ -658,7 +665,7 @@ namespace
             // FUN_00422440 with the arguments evaluated right to left: the fog end for a
             // position (FUN_00509680), the fog start (LAB_00509660), the fog colour
             // (LAB_00509480).
-            float const fogEnd = nebula->FogFactor(pos3);
+            float const fogEnd = nebula->FogFactor(pos);
             float const fogStart = nebula->GetFogStart();
             ColorRGB fogColor;
             float const* const fogRGB = nebula->CopyFogRGB(&fogColor.r);
@@ -669,9 +676,9 @@ namespace
         EngineLightSetAmbientRGBBytes(ambientPtr);
 
         CEngineLight* lightSlots[4] = {};
-        int const count = CollectNearbyLights(lightSlots, 4, pos3, radius, flag);
+        int const count = CollectNearbyLights(lightSlots, 4, &pos->x, radius, flag);
         EngineLightApplyList(lightSlots,
-                             (unsigned)count, camera, pos3);
+                             (unsigned)count, camera, &pos->x);
     }
 
     // FUN_0051f2c0's node push (inlined twice): the pointer -- null too, when the heap failed --
@@ -1089,12 +1096,11 @@ namespace
     void EffectTypeBucketWalk(CSpaceCamera* cam, float dt, int typeIndex)
     {
         // No range test.
-        void* node = g_EffectTypeBuckets[typeIndex].m_Head;
+        EffectTypeLink* node = g_EffectTypeBuckets[typeIndex].m_Head;
         while (node != nullptr)
         {
-            EffectTypeLink* const n = static_cast<EffectTypeLink*>(node);
-            void* const next = n->next;
-            void* const effect = n->owner;
+            EffectTypeLink* const next = node->next;
+            void* const effect = node->owner;
             node = next;
 
             // No null test on the node's effect or on anything read through it.
@@ -1266,14 +1272,13 @@ namespace
     {
         // The OutLod written by the slot is never read.
         unsigned outLOD = 0;
-        static_cast<CClientGameobj*>(static_cast<IObjInspect*>(m_Object))
-            ->SubmitDraw(&outLOD, cam, m_LODWord, nullptr, nullptr);
+        Gameobj()->SubmitDraw(&outLOD, cam, m_LODWord, nullptr, nullptr);
     }
 
     int CFZItemGameObject::GetCategory()
     {
         ClientGameobjKind const managerKind =
-            static_cast<CClientGameobj*>(static_cast<IObjInspect*>(m_Object))->m_ManagerKind;
+            Gameobj()->m_ManagerKind;
         if (managerKind == ClientGameobjKind::SHIP)
             return 0;
         return (managerKind != ClientGameobjKind::SOLAR) ? 2 : 1;
@@ -1282,18 +1287,18 @@ namespace
     void CFZItemNebula::Draw(CSpaceCamera* cam)
     {
         // LAB_0051ba00
-        static_cast<CNebulaEffect*>(m_Object)->DrawFogShell(cam);
-        static_cast<CNebulaEffect*>(m_Object)->DrawExteriorBitsPass(cam);
+        Nebula()->DrawFogShell(cam);
+        Nebula()->DrawExteriorBitsPass(cam);
     }
 
     void CFZItemAsteroidField::Draw(CSpaceCamera* cam)
     {
-        (static_cast<CliAsteroid*>(m_Object))->DrawFarPiece(cam, (int)m_LODWord);
+        Field()->DrawFarPiece(cam, (int)m_LODWord);
     }
 
     void CFZItemPlanetRing::Draw(CSpaceCamera* cam)
     {
-        static_cast<CTexturePanels*>(m_Object)->DrawPiece(cam, (int)m_LODWord);
+        Panels()->DrawPiece(cam, (int)m_LODWord);
     }
 
     // FUN_0051f810 -- the bucket's begin / end are read once. No test of the bucket index, a
@@ -1455,11 +1460,10 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 float const zoneX = zonePos.x;
                 float const zoneY = zonePos.y;
                 float const zoneZ = zonePos.z;
-                const float* const camPos = (const float*)
-                    localCam->GetPosition();
-                float const dz = zoneZ - camPos[2];
-                float const dy = zoneY - camPos[1];
-                float const dx = zoneX - camPos[0];
+                Vector const* const camPos = localCam->GetPosition();
+                float const dz = zoneZ - camPos->z;
+                float const dy = zoneY - camPos->y;
+                float const dx = zoneX - camPos->x;
 
                 // The sum stays unrounded (stored as a float only for the bits); one Newton
                 // step of the 0x5f3759df estimate times the sum gives the length.
@@ -1502,8 +1506,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
             }
 
             // A count <= 0 enqueues nothing.
-            const float* const camPos = (const float*)
-                localCam->GetPosition();
+            Vector const* const camPos = localCam->GetPosition();
             Transform const* const viewXform =
                 localCam->GetViewTransform();
             for (int piece = 0; piece < pieces; ++piece)
@@ -1522,14 +1525,14 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 // FUN_005247f0 radius; a sphere class below 3 skips the piece.
                 float const radius = field->GetPieceRadius(piece);
                 unsigned short const classValue =
-                    (unsigned short)localCam->ClassifySphere((const Vector*)&viewPoint3, radius);
+                    (unsigned short)localCam->ClassifySphere(&viewPoint3, radius);
                 if (classValue < 3)
                     continue;
 
                 // Kept as a double.
-                double const px = (double)piecePos.x - camPos[0];
-                double const py = (double)piecePos.y - camPos[1];
-                double const pz = (double)piecePos.z - camPos[2];
+                double const px = (double)piecePos.x - camPos->x;
+                double const py = (double)piecePos.y - camPos->y;
+                double const pz = (double)piecePos.z - camPos->z;
                 double distSq = (pz * pz + px * px) + py * py;
 
                 // RangeSq strictly below DistSq -> bucket 2.
@@ -1585,11 +1588,11 @@ void CGameCamera::EnqueueTexturePanelPieces()
         if (pieces == 1)
         {
             // The difference built as a float Vector (FUN_00422b80).
-            const float* const camPos = (const float*)GetPosition();
+            Vector const* const camPos = GetPosition();
             Vector const& zonePos = zone->GetPos();
-            float const dx = zonePos.x - camPos[0];
-            float const dy = zonePos.y - camPos[1];
-            float const dz = zonePos.z - camPos[2];
+            float const dx = zonePos.x - camPos->x;
+            float const dy = zonePos.y - camPos->y;
+            float const dz = zonePos.z - camPos->z;
 
             // The sum stays unrounded (stored as a float only for the bits); one Newton
             // step of the 0x5f3759df estimate times the sum gives the length.
@@ -1634,7 +1637,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
         {
             // A null centre is only reported -- retail goes on and reads through it.
             float const radius = panels->GetPieceFloat(piece);
-            float const* const center = panels->GetPiece(piece);
+            Vector const* const center = panels->GetPiece(piece);
             if (center == nullptr)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_GamecamCppPath, 0x1ca,
@@ -1646,7 +1649,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
                 g_PanelPieceMath = Acquire3DMathEngine();
             Vector viewCenter;
             g_PanelPieceMath->TransformXform(viewCenter, *viewXform,
-                                             *reinterpret_cast<Vector const*>(center));
+                                             *center);
             Vector viewCenter3 = {viewCenter.x, viewCenter.y, viewCenter.z};
             unsigned short const classValue =
                 (unsigned short)ClassifySphere(&viewCenter3, radius);
@@ -1654,9 +1657,9 @@ void CGameCamera::EnqueueTexturePanelPieces()
                 continue;
 
             // Kept as a double.
-            double const px = (double)center[0] - camPos->x;
-            double const py = (double)center[1] - camPos->y;
-            double const pz = (double)center[2] - camPos->z;
+            double const px = (double)center->x - camPos->x;
+            double const py = (double)center->y - camPos->y;
+            double const pz = (double)center->z - camPos->z;
             double const distSq = px * px + pz * pz + py * py;
 
             // Strictly past the threshold -> bucket 2.
@@ -1700,7 +1703,7 @@ void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
         flag = 0;
 
     Vector const& pos = GetPosition();
-    StarSysApplyObjectLighting(&pos.x, radius, camera,
+    StarSysApplyObjectLighting(&pos, radius, camera,
                                (unsigned)reinterpret_cast<uintptr_t>(m_CurrentNebula),
                                m_NebulaFogFactor, flag);
 }
@@ -1715,7 +1718,7 @@ void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera,
                               float fogFactor, unsigned char flag)
 {
     // FUN_005554d0 -- the body is StarSysApplyObjectLighting above.
-    StarSysApplyObjectLighting(&pos3->x, radius, camera, nebulaBits, fogFactor, flag);
+    StarSysApplyObjectLighting(pos3, radius, camera, nebulaBits, fogFactor, flag);
 }
 
 // Helpers local to this file.
@@ -1744,7 +1747,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     CSpaceCamera* cam = this;
     // FUN_0051c200. No test of `this`: the callers -- GameCamera slot 0x78, FUN_0051b250 and
     // the first-person scene slot FUN_00518420 -- run on a live camera.
-    CGameCamera* const gc = reinterpret_cast<CGameCamera*>(cam);
+    CGameCamera* const gc = static_cast<CGameCamera*>(cam);
     ICamera* const camera = AsCamera(cam);
     IRenderPipeline* const pipe = DALib::g_Pipeline;
 
@@ -1844,8 +1847,8 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
         {
             Geometry::Sphere query;
             query.radius = OBJ_DB_FILL_RANGE;
-            const float* const camPos = (const float*)camera->GetPosition();
-            query.center = {camPos[0], camPos[1], camPos[2]};
+            Vector const* const camPos = camera->GetPosition();
+            query.center = {camPos->x, camPos->y, camPos->z};
             SpatialQueryResult result; // on the stack in retail too
             result.capacity = 0x800;
             result.count = 0;
@@ -1942,9 +1945,8 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
             {
                 // FUN_00422440 with a black fog colour; the fog end is evaluated first.
                 ColorRGB rgb = {0.0f, 0.0f, 0.0f};
-                float* const camPos = (float*)camera->GetPosition();
                 const float fogEnd =
-                    g_FieldController->FogFactor(camPos);
+                    g_FieldController->FogFactor(camera->GetPosition());
                 const float fogStart =
                     g_FieldController->GetFogStart();
                 FogApplyColorAndRange(&rgb.r, fogStart, fogEnd);

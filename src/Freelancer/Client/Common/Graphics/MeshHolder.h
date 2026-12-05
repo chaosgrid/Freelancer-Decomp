@@ -65,7 +65,7 @@ struct CMeshHolder
     // FUN_00421090 (thiscall on the holder, RET 4) - the instance's bounding sphere in world space
     // (the centre through the instance transform). The math engine is cached in DAT_00616870.
     // Returns the radius. Caller: the first-person cockpit pass.
-    float GetBoundingSphere(float* outCenter) const;
+    float GetBoundingSphere(Vector* outCenter) const;
 
     // FUN_00421050 (thiscall on the holder, RET 4) - IEngine SetInstanceMatrix.
     void SetMatrix(const Transform* xform);
@@ -84,7 +84,7 @@ struct CMeshHolder
     const Matrix* GetOrientation() const;
 
     // FUN_00421010 (thiscall on the holder, RET 4) - IEngine SetInstanceOrientation.
-    void SetOrientation(float const orientation[9]);
+    void SetOrientation(Matrix const* orientation);
 
     // FUN_00421070 (thiscall on the holder) - IEngine UpdateInstance(instance, 0, 0).
     void Update();
@@ -106,7 +106,7 @@ struct CClientMeshHolder : CMeshHolder
     CClientMeshHolder(CClientMeshHolder const&) = delete;
     CClientMeshHolder& operator=(CClientMeshHolder const&) = delete;
 
-    long m_AnimOrArchIndex = -1;                            // +0x10
+    int m_AnimOrArchIndex = -1;                             // +0x10
     float m_UserFloats[5] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f}; // +0x14..+0x24 (FUN_00492250)
 
     // FUN_0059eee0 — close the animation script, then release a bound mesh holder.

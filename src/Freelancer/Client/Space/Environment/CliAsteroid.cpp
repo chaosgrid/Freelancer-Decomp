@@ -1569,12 +1569,12 @@ namespace
 // Inlined twice in the near-field draw: a material alpha below 1.0 (NaN not) applies the
 // blend states once (the state byte); anything else applies the opaque states every time
 // and clears the byte.
-void CliAsteroid::DrawCube(float const* material, unsigned char* blendState, const VertexMemoryLock* desc)
+void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, unsigned char* blendState, const VertexMemoryLock* desc)
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     if (g_AsteroidAlphaSwitch != 0)
     {
-        if (material[3] < 1.0)
+        if (material->Diffuse.a < 1.0)
         {
             if (*blendState == 0)
             {
@@ -1590,7 +1590,7 @@ void CliAsteroid::DrawCube(float const* material, unsigned char* blendState, con
             *blendState = 0;
         }
     }
-    pipe->SetMaterial((const D3DMATERIAL8*)material);
+    pipe->SetMaterial(material);
     if (g_AsteroidSkipDraw != 0)
         return;
 
@@ -1746,25 +1746,25 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
         EngineLightSetAmbientRGBBytes(white);
     }
 
-    // The 0x44-byte material. Without LIGHTING, or when fading, the ambient is the diffuse,
-    // alpha included (still 0 here).
-    float material[17];
-    memset(material, 0, sizeof(material));
-    material[0] = m_DiffuseColor0;
-    material[1] = m_DiffuseColor1;
-    material[2] = m_DiffuseColor2;
+    // The material. Without LIGHTING, or when fading, the ambient is the diffuse, alpha
+    // included (still 0 here).
+    D3DMATERIAL8 material;
+    memset(&material, 0, sizeof(material));
+    material.Diffuse.r = m_DiffuseColor0;
+    material.Diffuse.g = m_DiffuseColor1;
+    material.Diffuse.b = m_DiffuseColor2;
     if (GetGameOption(GAME_OPT_LIGHTING) != 0 && fading == 0)
     {
-        material[4] = m_AmbientColor0;
-        material[5] = m_AmbientColor1;
-        material[6] = m_AmbientColor2;
+        material.Ambient.r = m_AmbientColor0;
+        material.Ambient.g = m_AmbientColor1;
+        material.Ambient.b = m_AmbientColor2;
     }
     else
     {
-        material[4] = material[0];
-        material[5] = material[1];
-        material[6] = material[2];
-        material[7] = material[3];
+        material.Ambient.r = material.Diffuse.r;
+        material.Ambient.g = material.Diffuse.g;
+        material.Ambient.b = material.Diffuse.b;
+        material.Ambient.a = material.Diffuse.a;
     }
 
     // 0.5f at DAT_005c75e0. The reach sum is unrounded until stored; the fade start is taken
@@ -1887,16 +1887,16 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                         alpha = m_MaxAlpha;
                     else if (alpha < 0.0)
                         alpha = 0.0f;
-                    material[3] = (float)alpha;
+                    material.Diffuse.a = (float)alpha;
                     if (alpha <= 0.001f)
                         continue;
                 }
                 else
                 {
-                    material[3] = m_MaxAlpha;
+                    material.Diffuse.a = m_MaxAlpha;
                 }
 
-                DrawCube(material, &blendState, &desc);
+                DrawCube(&material, &blendState, &desc);
                 ++drawn;
             }
         }
@@ -1932,8 +1932,8 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 cubeXform.rotation = orient;
                 cubeXform.translation = playerPos;
                 AsteroidBindCubeTransform(cubeXform, viewXform);
-                material[3] = m_MaxAlpha;
-                DrawCube(material, &blendState, &desc);
+                material.Diffuse.a = m_MaxAlpha;
+                DrawCube(&material, &blendState, &desc);
                 ++drawn;
             }
         }

@@ -65,10 +65,7 @@ void CUIShipViewControl::SetTransform(Transform const* newXform)
 {
     // LAB_0059c100 (RET 4). The half extent turned by the rotation is the view size; that plus
     // the translation (each sum rounded to float) is the box's corner, the position.
-    float block[12];
-    float const* const xformFloats = &newXform->rotation.e[0][0];
-    for (int index = 0; index < 12; ++index)
-        block[index] = xformFloats[index];
+    Transform const block = *newXform;
     float const translation[3] = {newXform->translation.x, newXform->translation.y,
                                   newXform->translation.z};
 
@@ -83,7 +80,7 @@ void CUIShipViewControl::SetTransform(Transform const* newXform)
     corner.z = turned.z + translation[2];
     float const viewExtent[3] = {turned.x, turned.y, turned.z};
 
-    SetOrientation(reinterpret_cast<Matrix const*>(block));
+    SetOrientation(&block.rotation);
     SetPosition(&corner);
     SetViewSize(viewExtent);
 }

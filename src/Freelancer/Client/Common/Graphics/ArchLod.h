@@ -14,8 +14,7 @@ namespace Archetype
     // freelancer.exe FUN_004023f0 node: 0x34, next at +0x30, CRC at +0x24.
     struct FLODNode
     {
-        float ranges[8];
-        float terminator;
+        float ranges[9];        // up to eight ranges, then -1.0f in the slot after the last one
         unsigned objCRC;
         unsigned char unk28;    // 0 at creation (FUN_00402310 / FUN_004023f0); 1 on the head and
                                 // the matched node once applied (.text:00401fbe); no reader found
@@ -48,7 +47,7 @@ namespace Archetype
 
     // FUN_004022f0 (cdecl) -- the LOD ranges of the list applied to the engine archetype (blended
     // from blendSource first when it is not null); returns the farthest range, -1 for no archetype.
-    float ComputeLODPick(long engineIndex, FLODNode* lodHead, int blendSource, bool solarOrShip);
+    float ComputeLODPick(long engineIndex, FLODNode* lodHead, float const* blendSource, bool solarOrShip);
 
     // FUN_00402500 -- frees *destSlot's list and leaves the slot empty (see the definition).
     void CopyLODChain(FLODNode** destSlot, FLODNode* source);

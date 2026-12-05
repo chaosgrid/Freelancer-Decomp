@@ -124,14 +124,10 @@ namespace
     float const NAME_ROW_OFFSET = 0.015f;            // DAT_005d1f04
     float const ICON_ROW_TOP = 0.00100000016f;       // DAT_005d7b90 (0x3a831270)
 
-    // Watchable is IObjRW's third base, at +8 (retail spells `obj ? obj + 8 : 0` out).
+    // Watchable is IObjRW's third base; null stays null.
     CWatchable const* WatchableOf(IObjRW* obj)
     {
-        if (obj == nullptr)
-        {
-            return nullptr;
-        }
-        return reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char const*>(obj) + 8);
+        return obj;
     }
 
     // The chain retail inlines on the player object: IObjRW + 0xc (the IObjInspectImpl CBase),

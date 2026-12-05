@@ -208,20 +208,20 @@ namespace
     CI3DMathEngine* g_MeshHolderMathEngine = nullptr;
 } // namespace
 
-float CMeshHolder::GetBoundingSphere(float* outCenter) const
+float CMeshHolder::GetBoundingSphere(Vector* outCenter) const
 {
     // FUN_00421090.
     float radius = 0.0f;
-    DALib::g_Engine->GetInstanceExtent(m_EngineInstance, 0, &radius, reinterpret_cast<Vector*>(outCenter));
+    DALib::g_Engine->GetInstanceExtent(m_EngineInstance, 0, &radius, outCenter);
     const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(m_EngineInstance);
     if (g_MeshHolderMathEngine == nullptr)
         g_MeshHolderMathEngine = Acquire3DMathEngine();
     Vector world;
     g_MeshHolderMathEngine->TransformXform(world, *instanceXform,
-                                           *reinterpret_cast<Vector const*>(outCenter));
-    outCenter[0] = world.x;
-    outCenter[1] = world.y;
-    outCenter[2] = world.z;
+                                           *outCenter);
+    outCenter->x = world.x;
+    outCenter->y = world.y;
+    outCenter->z = world.z;
     return radius;
 }
 
@@ -255,11 +255,10 @@ const Matrix* CMeshHolder::GetOrientation() const
     return DALib::g_Engine->GetInstanceOrientation(m_EngineInstance);
 }
 
-void CMeshHolder::SetOrientation(float const orientation[9])
+void CMeshHolder::SetOrientation(Matrix const* orientation)
 {
     // FUN_00421010.
-    DALib::g_Engine->SetInstanceOrientation(m_EngineInstance,
-                                          reinterpret_cast<const Matrix*>(const_cast<float*>(orientation)));
+    DALib::g_Engine->SetInstanceOrientation(m_EngineInstance, orientation);
 }
 
 void CMeshHolder::Update()
@@ -308,7 +307,7 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
         // Archetype::Load(Fs, &handle, holder +0x10) on both branches; the handle lands in
         // retail's own RelPath argument slot.
         long loadedHandle = -1;
-        int* const animIndex = reinterpret_cast<int*>(&m_AnimOrArchIndex);
+        int* const animIndex = &m_AnimOrArchIndex;
         if (registerCache)
         {
             // A loaded handle is kept in the model cache and NOT released here (FUN_0059e8d0

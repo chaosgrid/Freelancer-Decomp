@@ -256,8 +256,8 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
             entry.info = info;
             wchar_t const* const entryText = NNLoadSaveEntryText(info);
             entry.name.assign(entryText, wcslen(entryText));
-            wchar_t const* const timeText =
-                FiletimeToWstring(*reinterpret_cast<_FILETIME const*>(&info->timestampLow));
+            _FILETIME const stamp = {info->timestampLow, info->timestampHigh};
+            wchar_t const* const timeText = FiletimeToWstring(stamp);
             entry.time.assign(timeText, wcslen(timeText));
             m_Entries.push_back(entry);
             CharSelectSingleEntry const& last = m_Entries.back();
@@ -672,8 +672,8 @@ void CPageCharacterSelectSingle::RefillLists()
         entry.info = info;
         wchar_t const* const entryText = NNLoadSaveEntryText(info);
         entry.name.assign(entryText, wcslen(entryText));
-        wchar_t const* const timeText =
-            FiletimeToWstring(*reinterpret_cast<_FILETIME const*>(&info->timestampLow));
+        _FILETIME const stamp = {info->timestampLow, info->timestampHigh};
+        wchar_t const* const timeText = FiletimeToWstring(stamp);
         entry.time.assign(timeText, wcslen(timeText));
         m_Entries.push_back(entry);
         CharSelectSingleEntry const& last = m_Entries.back();

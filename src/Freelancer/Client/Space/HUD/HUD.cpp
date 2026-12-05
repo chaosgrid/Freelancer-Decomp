@@ -61,16 +61,15 @@ namespace
 
     char const g_HUDCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\HUD.cpp"; // .rdata 0x005d6dcc
 
-    // Inlined in HUD_Steer::Render and FUN_004c7cb0: the player's IObjRW, `+ 0xc` tested
-    // against null, the CEqObj* at [+0x10], and the ship class test.
+    // Inlined in HUD_Steer::Render and FUN_004c7cb0: the player's IObjRW, its CBase sub-object
+    // tested against null, the CEqObj that CBase holds, and the ship class test.
     CEqObj* HUDPlayerShip()
     {
         IObjRW* const objRW = GetPlayerObjRW();
-        // Retail tests `ObjRW + 0xc`, so an IObjRW* of -0xc is the other "no object" value.
-        if (objRW == nullptr || objRW == reinterpret_cast<IObjRW*>((intptr_t)(-0xc)))
+        CBase* const base = static_cast<IObjInspectImpl*>(objRW);
+        if (base == nullptr)
             return nullptr;
-        CEqObj* const eqObj =
-            static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(objRW)->m_Object);
+        CEqObj* const eqObj = static_cast<CEqObj*>(base->m_Object);
         if (eqObj == nullptr)
             return nullptr;
         if (!IsObjectClass(eqObj, CObject::CLASS_SHIP))
@@ -192,11 +191,8 @@ void CHUDItem::Shutdown()
 
 void CHUDItem::SetTarget(IObjRW* newTarget)
 {
-    // FUN_004c81a0: the Watchable is IObjRW + 8 (null stays null).
-    CWatchable const* const watched = (newTarget == nullptr)
-        ? nullptr
-        : reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char const*>(newTarget) + 8);
-    m_Target.Set(watched);
+    // FUN_004c81a0: watches the object's Watchable (null stays null).
+    m_Target.Set(newTarget);
 }
 
 void CHUDItem::Render(CSpaceCamera* camera, float deltaSeconds)

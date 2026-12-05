@@ -766,8 +766,8 @@ void CNNLoadSave::RefreshSaveList()
             entry.info = info;
             wchar_t const* const entryText = NNLoadSaveEntryText(info);
             entry.name.assign(entryText, wcslen(entryText));
-            wchar_t const* const timeText =
-                FiletimeToWstring(*reinterpret_cast<_FILETIME const*>(&info->timestampLow));
+            _FILETIME const stamp = {info->timestampLow, info->timestampHigh};
+            wchar_t const* const timeText = FiletimeToWstring(stamp);
             entry.time.assign(timeText, wcslen(timeText));
             m_Entries.push_back(entry);
         }

@@ -246,11 +246,8 @@ void CSpaceCamera::Construct()
     m_View.e[0][0] = 1.0f;
     m_View.e[1][1] = 1.0f;
     m_View.e[2][2] = 1.0f;
-    for (int index = 0; index < 3; ++index)
-    {
-        (&m_WorldPos.x)[index] = 0.0f;
-        (&m_ViewPos.x)[index] = 0.0f;
-    }
+    m_WorldPos = {0.0f, 0.0f, 0.0f};
+    m_ViewPos = {0.0f, 0.0f, 0.0f};
 
     m_ViewDirty = 1;
     m_Cut = 0;
@@ -692,11 +689,11 @@ void BeginDockingCameraSequence(float seconds)
     g_SpaceApp.m_Docking.BeginSequence(seconds);
 }
 
-void SetupSpaceScriptCamera(IObjRW* object, const float* transform12, const char* scriptName)
+void SetupSpaceScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName)
 {
     // FUN_0054bb10 (cdecl). FUN_0051e3b0 with the arguments reordered, before the guard like
     // FUN_0054bb90.
-    g_SpaceApp.m_Script.Setup(scriptName, object, transform12);
+    g_SpaceApp.m_Script.Setup(scriptName, object, transform);
 
     if (g_SpaceApp.m_CameraReady)
         SwitchSpaceCameraMode("script", nullptr);

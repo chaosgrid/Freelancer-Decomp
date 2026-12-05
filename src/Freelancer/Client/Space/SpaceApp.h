@@ -138,9 +138,9 @@ extern CSpaceApp g_SpaceApp;
 // listener camera's transform and switch to it. Caller: the IClient DESTROYOBJECT handler.
 void SpaceAppArmDeathCamera();
 
-// FUN_0054bb50: the static camera's Csys (retail +0x9a4 +0x04, twelve floats) and view-dirty byte,
-// then "static" when the controller is up. Caller: IClient SET_CAMERA.
-void SetStaticCameraTransform(const float* csys12);
+// FUN_0054bb50: the static camera's Csys and view-dirty byte, then "static" when the controller
+// is up. Caller: IClient SET_CAMERA.
+void SetStaticCameraTransform(const Transform* csys);
 
 // Retail in-space client state singleton FUN_0054bd30 / DAT_00678b98 -- SpaceApp (SpaceApp.h),
 // an IEnvironment. Its callers (the state machine FUN_005b2a30, InitializeEngine, the

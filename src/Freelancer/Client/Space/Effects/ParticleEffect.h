@@ -177,10 +177,10 @@ struct CCliEffectFactory
 
     // FUN_00503f40 (on Factory) — world-space one-shot (no ListOwner attach).
     // Copies 0x30 LocalXform into particle+0x10 / light+0xf0 (or CEngineLight::SetTransform when
-    // light EngIndex==-1); Pos3 → particle+0x4c / sound SetVelocity / GameLight+0x120.
+    // light EngIndex==-1); Velocity → particle+0x4c / sound SetVelocity / GameLight+0x120.
     // CompanionOut may be null (tradelane player leave/approach). No FUN_004fcea0.
     unsigned char CreateEffectWorldOneShotOn(EffectArch* effectArch, Transform const* localXform,
-                                             float const* pos3, EffectCompanion* companionOut) const;
+                                             Vector const* velocity, EffectCompanion* companionOut) const;
 
     // FUN_00514070 -- an empty Id gives false, else FUN_00503070 on this factory with
     // FindEffectArch(Id).
@@ -189,7 +189,7 @@ struct CCliEffectFactory
     // FUN_00515dd0 -- the world-space twin of CreateEffectFromID: FUN_00503f40 with
     // FindEffectArch(Id).
     unsigned char CreateWorldEffectFromID(IDString const* id, Transform const* xform,
-                                          float const* pos3, EffectCompanion* companionOut) const;
+                                          Vector const* velocity, EffectCompanion* companionOut) const;
 };
 
 struct CStandardCliEffectFactory : CCliEffectFactory
@@ -228,4 +228,4 @@ extern CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
 // FUN_00503f40 on DAT_00674c60 (the explosion's factory, among others). The DAT_00674c5c
 // callers go through CCliEffectFactory::CreateEffectWorldOneShotOn with CLI_EFFECT_FACTORY_CAMERA_PARTICLES.
 unsigned char CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
-                                          float const* pos3, EffectCompanion* companionOut);
+                                          Vector const* velocity, EffectCompanion* companionOut);

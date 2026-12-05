@@ -65,16 +65,16 @@ namespace
     }
 
     // Shared preamble of FUN_004c7b90 / FUN_004c7be0: the player's CEqObj read directly (not
-    // through GetBehaviorManager), class-tested as a ship. Retail's null test after `+0xc` (the
-    // CBase this-adjustment) only fails for the pointer -0xc, kept as a sentinel.
+    // through GetBehaviorManager), class-tested as a ship. The object is reached through its
+    // CBase sub-object, null tested.
     CEqObj* GetPlayerShipEqObj()
     {
         IObjRW* const objRW = GetPlayerObjRW();
-        if (objRW == nullptr || objRW == reinterpret_cast<IObjRW*>(-0xc))
+        CBase* const base = static_cast<IObjInspectImpl*>(objRW);
+        if (base == nullptr)
             return nullptr;
 
-        CEqObj* const eqObj =
-            static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(objRW)->m_Object);
+        CEqObj* const eqObj = static_cast<CEqObj*>(base->m_Object);
         if (eqObj == nullptr)
             return nullptr;
 

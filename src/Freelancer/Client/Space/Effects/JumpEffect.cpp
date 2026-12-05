@@ -605,12 +605,12 @@ void JumpShipEffect::StartJumpOut()
 
     // The tunnel effect starts at the gate hardpoint through the jump-effect factory
     // DAT_00674fcc. An empty name, or a start that fails, warns.
-    float const velocity[3] = {0.0f, 0.0f, 0.0f};
+    Vector const velocity = {0.0f, 0.0f, 0.0f};
     bool started = false;
     if (!m_TunnelEffect.IsEmpty())
     {
         started = CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&m_TunnelEffect.m_ID),
-                       &m_GateHardpointFrame, velocity, &m_FXB) != 0;
+                       &m_GateHardpointFrame, &velocity, &m_FXB) != 0;
     }
     if (!started)
     {
@@ -635,12 +635,12 @@ void JumpShipEffect::EnterTunnel()
 
     Vector const& shipPos = m_Ship->GetPosition();
     Transform const world = MakeLocalXform(shipPos.x, shipPos.y, shipPos.z);
-    float const velocity[3] = {0.0f, 0.0f, 0.0f};
+    Vector const velocity = {0.0f, 0.0f, 0.0f};
 
     IDString const& jumpOutEffect = m_Desc->ids[1];
     if (!jumpOutEffect.IsEmpty() &&
         CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&jumpOutEffect.m_ID),
-                                                          &world, velocity, &m_FXA) != 0)
+                                                          &world, &velocity, &m_FXA) != 0)
     {
         Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
         int const index = (int)m_Ship->GetIndex();
@@ -661,12 +661,12 @@ void JumpShipEffect::StartJumpIn()
 
     Vector const& shipPos = m_Ship->GetPosition();
     Transform const world = MakeLocalXform(shipPos.x, shipPos.y, shipPos.z);
-    float const velocity[3] = {0.0f, 0.0f, 0.0f};
+    Vector const velocity = {0.0f, 0.0f, 0.0f};
 
     IDString const& jumpInEffect = m_Desc->ids[2];
     if (!jumpInEffect.IsEmpty() &&
         CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&jumpInEffect.m_ID),
-                                                          &world, velocity, &m_FXC) != 0)
+                                                          &world, &velocity, &m_FXC) != 0)
     {
         Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
         int const index = (int)m_Ship->GetIndex();

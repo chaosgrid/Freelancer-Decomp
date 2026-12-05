@@ -183,14 +183,14 @@ struct INebula
     virtual void DrawExteriorBitsPass(CSpaceCamera* camera) = 0;
     virtual void DrawExclusionShell(CSpaceCamera* camera) = 0;
     virtual void DrawCloudsPanels(CSpaceCamera* camera) = 0;
-    virtual float ZoneExteriorFactor(float const* camPos3) = 0;
+    virtual float ZoneExteriorFactor(Vector const* camPos) = 0;
     virtual float GetInsideFade() = 0;
     virtual float GetSunBurnthroughIntensity() = 0;
     virtual float GetSunBurnthroughScaler() = 0;
     virtual float* CopyFogRGB(float* outRGB3) = 0;
     virtual ColorRGB* FillFogRGB(ColorRGB* outRGB3) = 0;
     virtual float GetFogStart() = 0;
-    virtual float FogFactor(float const* camPos3) = 0;
+    virtual float FogFactor(Vector const* camPos) = 0;
     virtual float GetFogEnd() = 0;
     virtual float FogFarClamp(float unused) = 0;
     virtual unsigned char const* GetAmbientBytes() = 0;
@@ -259,14 +259,14 @@ struct CNebulaEffect : INebula
     void DrawExteriorBitsPass(CSpaceCamera* camera) override;
     void DrawExclusionShell(CSpaceCamera* camera) override;
     void DrawCloudsPanels(CSpaceCamera* camera) override; // LAB_005091a0
-    float ZoneExteriorFactor(float const* camPos3) override;
+    float ZoneExteriorFactor(Vector const* camPos) override;
     float GetInsideFade() override;
     float GetSunBurnthroughIntensity() override;
     float GetSunBurnthroughScaler() override;
     float* CopyFogRGB(float* outRGB3) override;
     ColorRGB* FillFogRGB(ColorRGB* outRGB3) override;
     float GetFogStart() override;
-    float FogFactor(float const* camPos3) override;
+    float FogFactor(Vector const* camPos) override;
     float GetFogEnd() override;
     float FogFarClamp(float unused) override;
     unsigned char const* GetAmbientBytes() override;

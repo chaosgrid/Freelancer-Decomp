@@ -331,7 +331,7 @@ private:
     void DrawNearField(CSpaceCamera* cam);
     // Fragments of FUN_00522a60, each inlined there twice: the mesh upload and one cube's draw.
     bool UploadMesh(VertexMemoryLock* desc, int line);
-    void DrawCube(float const* material, unsigned char* blendState, const VertexMemoryLock* desc);
+    void DrawCube(D3DMATERIAL8 const* material, unsigned char* blendState, const VertexMemoryLock* desc);
 };
 
 static_assert(sizeof(CliAsteroid) == 0x238, "FCliAsteroid must match retail operator_new(0x238)");

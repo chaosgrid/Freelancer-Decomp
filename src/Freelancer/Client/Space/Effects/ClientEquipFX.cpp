@@ -441,8 +441,8 @@ namespace
         glow.g = glow.g * fade;
         glow.b = glow.b * fade;
 
-        float const position[3] = {world.translation.x, world.translation.y, world.translation.z};
-        ScreenQuadEnqueueFlare(AsCamera(cam), position, &bulb, &glow, view->m_BulbSize,
+        Vector const position = {world.translation.x, world.translation.y, world.translation.z};
+        ScreenQuadEnqueueFlare(AsCamera(cam), &position, &bulb, &glow, view->m_BulbSize,
                                view->m_GlowSize);
         return 1;
     }
@@ -537,7 +537,7 @@ namespace
         CGameLight::Tick(dt);
         Transform world;
         m_Owner->GetWorldTransform(&world);
-        SetTransform(&world.rotation.e[0][0], &world.translation);
+        SetTransform(&world.rotation, &world.translation);
     }
 
     CCliLightEquipFX::CCliLightEquipFX(CEquip* equipParam, CClientGameobj* hostParam)
@@ -795,11 +795,11 @@ namespace
             TransformSetIdentity(identity);
             long const root = static_cast<CAttachedEquip*>(device)->GetRootIndex();
             CClientGameobj* const owner = m_Host;
-            IDString const* const fxID = reinterpret_cast<IDString const*>(
-                &static_cast<CECloakingDevice*>(device)->CloakArch()->m_CloakOutFX);
-            if (!fxID->IsEmpty())
+            IDString fxID;
+            fxID.m_ID = static_cast<CECloakingDevice*>(device)->CloakArch()->m_CloakOutFX;
+            if (!fxID.IsEmpty())
             {
-                CliCreateEffectOneShot(FindEffectArch(&fxID->m_ID), owner, (int)root,
+                CliCreateEffectOneShot(FindEffectArch(&fxID.m_ID), owner, (int)root,
                                        &identity, nullptr);
             }
             return;
@@ -811,13 +811,13 @@ namespace
             RemoveAppearanceInstanceValue((int)m_Host->GetIndex());
             Vector const velocity = m_Host->GetVelocity();
             Matrix const& orientation = m_Host->GetOrientation();
-            IDString const* const fxID = reinterpret_cast<IDString const*>(
-                &static_cast<CECloakingDevice*>(device)->CloakArch()->m_CloakInFX);
-            if (!fxID->IsEmpty())
+            IDString fxID;
+            fxID.m_ID = static_cast<CECloakingDevice*>(device)->CloakArch()->m_CloakInFX;
+            if (!fxID.IsEmpty())
             {
-                CliCreateEffectWorldOneShot(FindEffectArch(&fxID->m_ID),
+                CliCreateEffectWorldOneShot(FindEffectArch(&fxID.m_ID),
                                             reinterpret_cast<Transform const*>(&orientation),
-                                            reinterpret_cast<float const*>(&velocity), nullptr);
+                                            &velocity, nullptr);
             }
             return;
         }
@@ -1010,8 +1010,7 @@ namespace
                 Vector const velocity = m_Equip->m_Owner->GetVelocity();
                 if (!particle->IsEmpty())
                 {
-                    CliCreateEffectWorldOneShot(FindEffectArch(&particle->m_ID), frame,
-                                                reinterpret_cast<float const*>(&velocity),
+                    CliCreateEffectWorldOneShot(FindEffectArch(&particle->m_ID), frame, &velocity,
                                                 nullptr);
                 }
             }
@@ -1325,13 +1324,12 @@ namespace
             if (!cur->GetHardpointOffsetNS(hpXform))
                 continue;
             // World = instance frame of the nozzle's part (no test) * hardpoint.
-            const float* const instance = (const float*)DALib::g_Engine->GetInstanceTransform(
+            Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
                 cur->m_ParentInstance);
             if (g_EngineNozzleMath == nullptr)
                 g_EngineNozzleMath = Acquire3DMathEngine();
             Transform combined;
-            g_EngineNozzleMath->MulTransform(combined, *reinterpret_cast<Transform const*>(instance),
-                                             hpXform);
+            g_EngineNozzleMath->MulTransform(combined, *instance, hpXform);
             Transform const world = combined;
 
             // The inverse of the host's frame (the Transform get_orientation points into carries
@@ -1868,11 +1866,14 @@ namespace
         if (wrapper == nullptr)
             return nullptr;
         CliEquipFXBaseFill(wrapper, equip, host);
-        for (int i = 0; i < 4; ++i)
-        {
-            wrapper->m_BeamCompanion.m_Slot[i] = nullptr;
-            wrapper->m_OperatingCompanion.m_Slot[i] = nullptr;
-        }
+        wrapper->m_BeamCompanion.m_EffectArch = nullptr;
+        wrapper->m_OperatingCompanion.m_EffectArch = nullptr;
+        wrapper->m_BeamCompanion.m_Sound = nullptr;
+        wrapper->m_OperatingCompanion.m_Sound = nullptr;
+        wrapper->m_BeamCompanion.m_Effect = nullptr;
+        wrapper->m_OperatingCompanion.m_Effect = nullptr;
+        wrapper->m_BeamCompanion.m_Light = nullptr;
+        wrapper->m_OperatingCompanion.m_Light = nullptr;
         wrapper->m_OperatingEffect = nullptr;
         wrapper->m_CompleteSound = nullptr;
 

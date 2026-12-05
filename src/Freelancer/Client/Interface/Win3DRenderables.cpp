@@ -147,10 +147,10 @@ void ImmedBatcher::Flush()
     desc.flags = 2;
     desc.position.base = reinterpret_cast<unsigned char const*>(m_VertBase);
     desc.position.byteSize = 0xc;
-    desc.position.stride = 0x10;
-    desc.diffuse.base = reinterpret_cast<unsigned char const*>(m_VertBase) + 0xc;
+    desc.position.stride = sizeof(ImmedVertex);
+    desc.diffuse.base = reinterpret_cast<unsigned char const*>(&m_VertBase->color);
     desc.diffuse.byteSize = 4;
-    desc.diffuse.stride = 0x10;
+    desc.diffuse.stride = sizeof(ImmedVertex);
     desc.srcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
     desc.srcCount = (unsigned int)m_VertCount;
 
@@ -191,8 +191,8 @@ void ImmedBatcher::Flush()
 // read.
 void ImmedBatcher::Create()
 {
-    m_VertBase = static_cast<ImmedVertex*>(operator new(0xc000));
-    m_IndexBase = static_cast<unsigned short*>(operator new(0x3000));
+    m_VertBase = static_cast<ImmedVertex*>(operator new(0xc00 * sizeof(ImmedVertex)));
+    m_IndexBase = static_cast<unsigned short*>(operator new(0x1800 * sizeof(unsigned short)));
     m_VertCount = 0;
     m_IndexCount = 0;
     if (m_VB == nullptr)

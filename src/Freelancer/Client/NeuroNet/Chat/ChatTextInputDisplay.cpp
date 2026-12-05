@@ -141,7 +141,7 @@ namespace
     };
 } // namespace
 
-bool ChatBackground::Draw(float const* orientation, float width, float height)
+bool ChatBackground::Draw(Transform const* placement, float width, float height)
 {
     // FUN_0045e470. x87: only an equal compare with 0.0f (DAT_005c7474) leaves; unordered goes
     // on.
@@ -197,7 +197,7 @@ bool ChatBackground::Draw(float const* orientation, float width, float height)
     if (DALib::g_TextureLib->GetTextureFrame(m_TextureID, 0, frame) == 0)
         DALib::g_Pipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(frame[0]));
 
-    DALib::g_Pipeline->SetModelview((const Transform*)orientation);
+    DALib::g_Pipeline->SetModelview(placement);
 
     ChatBgBatch local;
     EffectVertexBatch* const batch = &local.batch;
@@ -540,7 +540,7 @@ void CChatTextInputDisplay::Draw()
                 m_Background.m_Loaded = 1;
         }
         // Drawn whether or not the load succeeded.
-        m_Background.Draw(&m_Orientation.e[0][0], m_NormWidth, m_NormHeight);   // FUN_0045e470
+        m_Background.Draw(&m_Placement, m_NormWidth, m_NormHeight);   // FUN_0045e470
     }
     CRichTextEditWin::Draw();   // FUN_0057c440
 }

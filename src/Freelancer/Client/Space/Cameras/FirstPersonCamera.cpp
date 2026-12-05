@@ -261,7 +261,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
 
         // The cockpit mesh follows.
         m_Mesh.SetPosition(&eye);
-        m_Mesh.SetOrientation(&meshRot.e[0][0]);
+        m_Mesh.SetOrientation(&meshRot);
         m_Mesh.Update();
 
         // Velocity into ship space.
@@ -454,7 +454,7 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
             // draw state (0.999: DAT_005c8b68). A missing player reaches the slot call through
             // null, as in retail.
             Vector center;
-            const float radius = m_Mesh.GetBoundingSphere(&center.x);
+            const float radius = m_Mesh.GetBoundingSphere(&center);
             unsigned char flag = 1;
             if (SpaceEffectPerfOneMinus() < 0.999)
                 flag = 0;

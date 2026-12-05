@@ -131,7 +131,7 @@ void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
     m_EngineIndex = engineIndex;
     m_LocalXform = *localXform;
 
-    const float* const instRaw = (const float*)
+    Transform const* const instance =
         DALib::g_Engine->GetInstanceTransform(engineIndex);
 
     // DAT_006789c0.
@@ -139,12 +139,12 @@ void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
         g_GameLightMath = Acquire3DMathEngine();
 
     Transform world;
-    g_GameLightMath->MulTransform(world, *reinterpret_cast<Transform const*>(instRaw),
+    g_GameLightMath->MulTransform(world, *instance,
                                   m_LocalXform);
 
     // Copied to a second local first, as retail does (FUN_00410fe0).
     Transform const copy = world;
-    SetTransform(&copy.rotation.e[0][0], &copy.translation);
+    SetTransform(&copy.rotation, &copy.translation);
 
     // The free-motion velocity = 0.
     m_VelocityX = 0.0f;
@@ -464,15 +464,15 @@ void CGameLight::Tick(float dt)
     else
     {
         // No null test on the engine or the result.
-        const float* const instRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
+        Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
             m_EngineIndex);
         if (g_GameLightMath == nullptr)
             g_GameLightMath = Acquire3DMathEngine();
         Transform world;
-        g_GameLightMath->MulTransform(world, *reinterpret_cast<Transform const*>(instRaw),
+        g_GameLightMath->MulTransform(world, *instance,
                                       m_LocalXform);
         Transform const copy = world;
-        SetTransform(&copy.rotation.e[0][0], &copy.translation);
+        SetTransform(&copy.rotation, &copy.translation);
     }
     if (m_Anim.m_Keys != nullptr)
         m_Anim.TickAnim(dt, this);
@@ -723,7 +723,7 @@ namespace
         FLightGridNode* node = g_LightTreeFree;
         if (node == nullptr)
             return nullptr;
-        g_LightTreeFree = reinterpret_cast<FLightGridNode*>(node->child[0]);
+        g_LightTreeFree = node->child[0];
         node->child[0] = nullptr;
         node->child[1] = nullptr;
         node->child[2] = nullptr;

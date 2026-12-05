@@ -30,9 +30,9 @@ namespace
 {
     // FUN_00421050 + FUN_00421070 on the holder: IEngine::SetInstanceMatrix(+0x04, Transform)
     // then UpdateInstance(+0x04, 0, 0).
-    void HolderSetMatrixAndUpdate(CClientMeshHolder* holder, float* transform12)
+    void HolderSetMatrixAndUpdate(CClientMeshHolder* holder, Transform const* transform)
     {
-        DALib::g_Engine->SetInstanceMatrix(holder->m_EngineInstance, reinterpret_cast<const Transform*>(transform12));
+        DALib::g_Engine->SetInstanceMatrix(holder->m_EngineInstance, transform);
         holder->Update();
     }
 } // namespace
@@ -113,7 +113,7 @@ void CWinButton::SetPosition(Vector const* newPosition)
     m_RestPose.translation = *newPosition;
     m_Orientation = m_RestPose.rotation;
     m_Position = m_RestPose.translation;
-    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Orientation.e[0][0]);
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
 }
 
 void CWinButton::SetOrientation(Matrix const* newOrientation)
@@ -122,7 +122,7 @@ void CWinButton::SetOrientation(Matrix const* newOrientation)
     m_Orientation = *newOrientation;
     m_RestPose.rotation = m_Orientation;
     m_RestPose.translation = m_Position;
-    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Orientation.e[0][0]);
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
 }
 
 void CWinButton::SetTransform(Transform const& newTransform)
@@ -130,7 +130,7 @@ void CWinButton::SetTransform(Transform const& newTransform)
     // FUN_004c92b0.
     m_Orientation = newTransform.rotation;
     m_Position = newTransform.translation;
-    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Orientation.e[0][0]);
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
 }
 
 void CWinButton::Update()
@@ -188,7 +188,7 @@ void CWinButton::Update()
     live.translation = m_RestPose.translation;
     m_Orientation = live.rotation;
     m_Position = live.translation;
-    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Orientation.e[0][0]);
+    HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Placement);
 
     // The Win3D child walk (FUN_005a17b0 inlined).
     CWin3D* child = m_ChildHead;

@@ -875,7 +875,7 @@ namespace
                 continue;
 
             char const* const nickname = reader.GetValueString(0);
-            MouseCursor* const cursor = static_cast<MouseCursor*>(operator new(0x90));
+            MouseCursor* const cursor = static_cast<MouseCursor*>(operator new(sizeof(MouseCursor)));
             cursor->Construct();
             cursor->m_Name = nickname; // FUN_00420750
 

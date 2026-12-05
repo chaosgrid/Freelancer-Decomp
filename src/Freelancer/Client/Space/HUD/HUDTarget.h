@@ -173,7 +173,7 @@ public:
     Vector m_SweepTo;                      // +0x598 (retail +0x5a4)
     float m_SweepTime;                       // +0x5a4 (retail +0x5b0)
     unsigned char m_SweepRestart;           // +0x5a8 (retail +0x5b4)
-    float m_SweepTrail[10][3];               // +0x5ac (retail +0x5b8)
+    Vector m_SweepTrail[10];                 // +0x5ac (retail +0x5b8)
     int m_SweepTrailCount;                   // +0x624 (retail +0x630)
     CWinControl* m_MinimizedFrame;            // +0x628 (retail +0x634) "TargetMinimizedFrame"
     CWinControl* m_ContactListButton;         // +0x62c (retail +0x638) "SwitchToContactList"

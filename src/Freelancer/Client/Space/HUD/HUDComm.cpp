@@ -158,15 +158,13 @@ namespace
         return &static_cast<CSimple*>(object)->m_SelfWatchable;
     }
 
-    // The dword at +0x40 + TextCount * 4: the last text id (the caption ids when there are
-    // none). Read as retail does, byte offset from the record.
+    // The last text id, or the caption ids when there are none. A count above 16 reads past
+    // the text id array.
     unsigned LastTextID(CommMessage const* msg)
     {
-        unsigned value = 0;
-        memcpy(&value, reinterpret_cast<char const*>(msg) + offsetof(CommMessage, m_CaptionIDs) +
-                           (ptrdiff_t)msg->m_TextCount * 4,
-               sizeof(value));
-        return value;
+        if (msg->m_TextCount == 0)
+            return msg->m_CaptionIDs;
+        return msg->m_TextIDs[msg->m_TextCount - 1];
     }
 
     // FUN_00428680 on a VoiceMsg archetype: retail passes the VoiceMsg itself (an

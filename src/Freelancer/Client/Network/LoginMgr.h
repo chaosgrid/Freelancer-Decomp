@@ -36,6 +36,7 @@ struct IServer;
 class IChatServer;
 class CServerFilter;
 struct ServerInfo;
+struct ServerCharSelectVerifiedInfo;
 
 // The comparator GetFilteredServers sorts with (cdecl, "A before B"): one of the
 // PageServerSelect column tables at .data:00614aa0 (ascending) / 00614ac0 (descending).
@@ -231,7 +232,7 @@ public:
     bool SelectCharacter(CharacterSet::CharacterInfo* info);               // .text:005ab250
     // IClient slot 14 (LAB_005a8240): the CharacterSelect answer -- +0x21c = 1 and the
     // response fields (Player.cpp NotifyCharacterSelectComplete).
-    void OnCharacterSelectResponse(unsigned int const* response);           // .text:005ab380
+    void OnCharacterSelectResponse(ServerCharSelectVerifiedInfo const& response); // .text:005ab380
     void SetListServerHost(char const* host);       // .text:005ab400
     void SetListServerPort(unsigned int port);      // .text:005ab4b0
     void SetAppGUID(GUID& guid);                    // .text:005ac2a0

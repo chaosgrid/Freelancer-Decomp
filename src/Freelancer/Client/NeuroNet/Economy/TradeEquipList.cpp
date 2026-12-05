@@ -188,7 +188,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
         m_InfoCard = parent->CreateButtonControl(
             g_TradeWidgetName, g_QuestionMesh, g_QuestionMesh, nullptr, nullptr, &at, nullptr, &zero,
             0, 0, 0, 1, 0, 0, 0);
-        m_InfoCard->m_OwnerData = PointerField(this);
+        m_InfoCard->m_OwnerData = this;
         WinControlHalfExtentsFromMesh(&m_InfoCard->m_HalfExtents, &m_InfoCard->m_MeshHolder);
         m_InfoCard->SetHitPriority(1000);
         m_InfoCard->Hide();
@@ -203,7 +203,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     m_InfoFrame = parent->CreateButtonControl(
         g_TradeWidgetName, g_ItemInfoMesh, g_ItemInfoMesh, nullptr, nullptr, &base, nullptr, &zero, 1,
         0, 0, 1, 0, 0, 0);
-    m_InfoFrame->m_OwnerData = PointerField(this);
+    m_InfoFrame->m_OwnerData = this;
     WinControlHalfExtentsFromMesh(&m_InfoFrame->m_HalfExtents, &m_InfoFrame->m_MeshHolder);
 
     // The item frame (0.175 is the string "333>" read as a float, 0x005d60a4), always drawn
@@ -216,7 +216,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     m_IconFrame = parent->CreateButtonControl(
         g_TradeWidgetName, g_ItemViewMesh, g_ItemViewMesh, nullptr, nullptr, &at, nullptr, &zero, 1,
         0, 0, 1, 0, 0, 0);
-    m_IconFrame->m_OwnerData = PointerField(this);
+    m_IconFrame->m_OwnerData = this;
     m_IconFrame->SetGlow(1);
     WinControlHalfExtentsFromMesh(&m_IconFrame->m_HalfExtents, &m_IconFrame->m_MeshHolder);
 
@@ -231,7 +231,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     m_IconMesh = parent->CreateStaticControl(g_TradeWidgetName, g_ItemViewMesh, &iconAt, nullptr, &at, 0,
                                            0, 0, 1, 0, 1, 1, 100, 0, 0, &zero);
     m_IconMesh->m_UserData = PointerField(m_IconMesh);
-    m_IconMesh->m_OwnerData = PointerField(this);
+    m_IconMesh->m_OwnerData = this;
     WinControlHalfExtentsFromMesh(&m_IconMesh->m_HalfExtents, &m_IconMesh->m_MeshHolder);
     m_InfoFrame->m_UserData = PointerField(m_IconMesh);
 
@@ -439,7 +439,7 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
         &nextOffset, scrollDownHP, &nextMouse, false, g_UpArrowMesh, &prevOffset, scrollUpHP,
         &prevMouse, false, g_ScrollHandleMesh, &thumbOffset0, &thumbOffset1, thumbTopHP,
         thumbBottomHP, &thumbMouse, false, 0, 0, m_VisibleRows, false, false);
-    m_ScrollBar->m_OwnerData = PointerField(this);
+    m_ScrollBar->m_OwnerData = this;
 
     Refresh(-1);
 }

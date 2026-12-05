@@ -78,8 +78,8 @@ struct CEngineLight
     virtual bool Enable();
     virtual void Disable();
 
-    unsigned m_RegListNext;     // +0x04 intrusive light-list Next (retail DAT_006164e0 = list head)
-    unsigned m_RegListPrev;     // +0x08 intrusive light-list Prev (DAT_006164e4 = tail,
+    CEngineLight* m_RegListNext; // +0x04 intrusive light-list Next (retail DAT_006164e0 = list head)
+    CEngineLight* m_RegListPrev; // +0x08 intrusive light-list Prev (DAT_006164e4 = tail,
                            // DAT_006164e8 = count). Linked (Flags bit 4) by CEngineLight::ApplyNearby
                            // (FUN_004104e0), unlinked by the dtor / Unregister / ClearList.
     D3DLight8 m_D3d;       // +0x0C
@@ -107,12 +107,12 @@ struct CEngineLight
     void SetPosition(Vector const* pos3);
 
     // FUN_00410f60 — 3x3 orientation.
-    void SetOrientation(float const* orient9);
+    void SetOrientation(Matrix const* orient);
 
     // FUN_00410fe0 — combined "set orientation + position" from one {Orient[9], Pos[3]}
     // block, in that order (position first, then orientation) with the pipeline pushed after
     // each half, exactly like calling SetPosition then SetOrientation back to back.
-    void SetTransform(float const* orient9, Vector const* pos3);
+    void SetTransform(Matrix const* orient, Vector const* pos3);
 
     // FUN_00410ec0 — the PushLightUpdate tail every setter below already runs inline; retail also
     // calls it out of line (e.g. from the [LightSource] reader FUN_00411690).

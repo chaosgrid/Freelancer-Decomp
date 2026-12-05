@@ -208,7 +208,7 @@ bool CAction_Explode::Update(float dt)
         Vector const velocity = m_Gameobj->GetVelocity();
         if (effect.fx.IsEmpty())                                          // node +0x08
             continue;
-        CliCreateEffectWorldOneShot(FindEffectArch(&effect.fx.m_ID), &world, &velocity.x,
+        CliCreateEffectWorldOneShot(FindEffectArch(&effect.fx.m_ID), &world, &velocity,
                                     nullptr);
     }
 

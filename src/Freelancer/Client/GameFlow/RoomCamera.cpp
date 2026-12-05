@@ -96,16 +96,11 @@ CRoomCamera::CRoomCamera(ViewRect const& viewport)
     : m_RefCount(1)
 {
     // FUN_00556280's head: FUN_004215b0 on +0x5c, FUN_004b5150 on +0x8c.
-    int index = 0;
     MatrixSetIdentity(m_Orient);
     m_Pos.x = 0.0f;
     m_Pos.y = 0.0f;
     m_Pos.z = 0.0f;
-    for (index = 0; index < 12; ++index)
-        m_View[index] = 0.0f;
-    m_View[0] = 1.0f;
-    m_View[4] = 1.0f;
-    m_View[8] = 1.0f;
+    TransformSetIdentity(m_View);
 
     InitFromViewRect(&viewport.left);
 }
@@ -304,22 +299,22 @@ void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float sc
         (float)((screenX - ((double)m_Viewport[0] + m_HalfWidth)) / m_XScale);
     const float b =
         (float)((screenY - ((double)m_Viewport[1] + m_HalfHeight)) / m_YScale);
-    const float* m = reinterpret_cast<const float*>(GetOrientation());
+    const Matrix* m = GetOrientation();
 
-    // out = M * (A, B, -1), row by row, with retail's temporaries: M1*B, M0*A and M6*A are
-    // rounded to floats; M4*B, M3*A and M7*B stay on the x87 stack.
-    const float m1B = (float)((double)m[1] * (double)b);
-    const double m4B = (double)m[4] * (double)b;
-    const double m7B = (double)m[7] * (double)b;
-    const float m0A = (float)((double)m[0] * (double)a);
-    const double m3A = (double)m[3] * (double)a;
-    const float m6A = (float)((double)m[6] * (double)a);
+    // out = M * (A, B, -1), row by row, with retail's temporaries: M01*B, M00*A and M20*A are
+    // rounded to floats; M11*B, M10*A and M21*B stay on the x87 stack.
+    const float m1B = (float)((double)m->e[0][1] * (double)b);
+    const double m4B = (double)m->e[1][1] * (double)b;
+    const double m7B = (double)m->e[2][1] * (double)b;
+    const float m0A = (float)((double)m->e[0][0] * (double)a);
+    const double m3A = (double)m->e[1][0] * (double)a;
+    const float m6A = (float)((double)m->e[2][0] * (double)a);
     const float r0 = (float)((double)m0A + (double)m1B);
     const float r1 = (float)(m3A + m4B);
     const float r2 = (float)((double)m6A + m7B);
-    outWorld3->x = (float)((double)r0 - (double)m[2]);
-    outWorld3->y = (float)((double)r1 - (double)m[5]);
-    outWorld3->z = (float)((double)r2 - (double)m[8]);
+    outWorld3->x = (float)((double)r0 - (double)m->e[0][2]);
+    outWorld3->y = (float)((double)r1 - (double)m->e[1][2]);
+    outWorld3->z = (float)((double)r2 - (double)m->e[2][2]);
 
     outWorld3->x = m_ZNear * outWorld3->x;
     outWorld3->y = m_ZNear * outWorld3->y;
@@ -384,19 +379,19 @@ const Transform* DACOM_API CRoomCamera::GetViewTransform()
     Vector rotated;
     math->TransposeTransform(rotated, m_Orient, m_Pos);
 
-    m_View[0] = m_Orient.e[0][0];
-    m_View[1] = m_Orient.e[1][0];
-    m_View[2] = m_Orient.e[2][0];
-    m_View[3] = m_Orient.e[0][1];
-    m_View[4] = m_Orient.e[1][1];
-    m_View[5] = m_Orient.e[2][1];
-    m_View[6] = m_Orient.e[0][2];
-    m_View[7] = m_Orient.e[1][2];
-    m_View[8] = m_Orient.e[2][2];
-    m_View[9] = -rotated.x;
-    m_View[10] = -rotated.y;
-    m_View[11] = -rotated.z;
-    return reinterpret_cast<const Transform*>(m_View);
+    m_View.rotation.e[0][0] = m_Orient.e[0][0];
+    m_View.rotation.e[0][1] = m_Orient.e[1][0];
+    m_View.rotation.e[0][2] = m_Orient.e[2][0];
+    m_View.rotation.e[1][0] = m_Orient.e[0][1];
+    m_View.rotation.e[1][1] = m_Orient.e[1][1];
+    m_View.rotation.e[1][2] = m_Orient.e[2][1];
+    m_View.rotation.e[2][0] = m_Orient.e[0][2];
+    m_View.rotation.e[2][1] = m_Orient.e[1][2];
+    m_View.rotation.e[2][2] = m_Orient.e[2][2];
+    m_View.translation.x = -rotated.x;
+    m_View.translation.y = -rotated.y;
+    m_View.translation.z = -rotated.z;
+    return &m_View;
 }
 
 int DACOM_API CRoomCamera::ProjectVec(Vector* /*Out3*/, const Vector* /*World*/)
@@ -443,11 +438,11 @@ void CRoomCamera::SetOrientation(Matrix const* orient9)
     m_Orient = *orient9;
 }
 
-void CRoomCamera::SetTransform(float const* transform12)
+void CRoomCamera::SetTransform(Transform const* transform)
 {
     // LAB_00556bb0: 0xc dwords into +0x5c -- the orientation and then the position.
-    memcpy(&m_Orient, transform12, sizeof(m_Orient));
-    memcpy(&m_Pos, transform12 + 9, sizeof(m_Pos));
+    m_Orient = transform->rotation;
+    m_Pos = transform->translation;
 }
 
 CRoomCamera* RoomCameraConstruct(float const* posOrient12, Rect const& viewport,
@@ -541,10 +536,10 @@ void RoomCameraSetOrientation(CRoomCamera* camera, Matrix const* orient9)
     camera->SetOrientation(orient9);
 }
 
-void RoomCameraSetTransform(CRoomCamera* camera, float const* transform12)
+void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform)
 {
     // FUN_00556cd0.
-    camera->SetTransform(transform12);
+    camera->SetTransform(transform);
 }
 
 void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg)

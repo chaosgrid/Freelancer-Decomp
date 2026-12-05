@@ -66,8 +66,7 @@ void CWinObject::Update()
             child->UpdateInactive();
         child = next;
     }
-    DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance,
-                                     reinterpret_cast<const Transform*>(&m_Orientation));
+    DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.m_EngineInstance, &m_Placement);
 }
 
 bool CWinObject::LoadMeshAndCreate(CWin3D* parent, char const* meshPath,

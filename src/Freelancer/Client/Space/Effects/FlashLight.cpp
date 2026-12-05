@@ -9,6 +9,7 @@
 #include "Port/BitCast.h"
 
 #include "Common/ClientMath.h"              // ScaleVec3 (FUN_00411d60)
+#include "Common/CliArch.h"                 // Archetype::CCliEQLightArchetype
 #include "Core/GameOptions.h"
 #include "Common/MiscUtil.h"      // MiscUtilLoadTextureLibrary (FUN_0041c7e0)
 #include "Common/Graphics/OpenGL.h"
@@ -44,18 +45,6 @@ namespace
     float const RAND_SCALE = 3.0517578125e-05f;
     double const JITTER_SPAN = 0.20000004768371582;
     double const JITTER_BASE = 0.8999999761581421;
-
-    float CompanionFloat(Archetype::ICliObj* companion, unsigned offset)
-    {
-        return *reinterpret_cast<float const*>(reinterpret_cast<unsigned char const*>(companion) +
-                                               offset);
-    }
-
-    Vector CompanionVector(Archetype::ICliObj* companion, unsigned offset)
-    {
-        return *reinterpret_cast<Vector const*>(reinterpret_cast<unsigned char const*>(companion) +
-                                                offset);
-    }
 
     char const* const g_LightsCameraCpp = "E:\\FL\\Scratch\\Source\\Client\\supt\\LightsCamera.cpp";
 
@@ -125,26 +114,28 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
     m_Pos = {0.0f, 0.0f, 0.0f};
 
     // The CliEQLight companion's colours, sizes and cone.
-    m_Color = CompanionVector(companion, 0x54);
-    m_MinColor = CompanionVector(companion, 0x6c);
-    m_BulbSize = CompanionFloat(companion, 0x78);
-    m_GlowSize = CompanionFloat(companion, 0x7c);
-    m_FlareConeOuterCos = CompanionFloat(companion, 0x8c);
-    m_FlareConeInnerCos = CompanionFloat(companion, 0x90);
+    Archetype::CCliEQLightArchetype const* const light =
+        static_cast<Archetype::CCliEQLightArchetype const*>(companion);
+    m_Color = {light->m_Color.r, light->m_Color.g, light->m_Color.b};
+    m_MinColor = {light->m_MinColor.r, light->m_MinColor.g, light->m_MinColor.b};
+    m_BulbSize = light->m_BulbSize;
+    m_GlowSize = light->m_GlowSize;
+    m_FlareConeOuterCos = light->m_FlareConeCos[0];
+    m_FlareConeInnerCos = light->m_FlareConeCos[1];
     m_Rate = 0.0f;
     m_BlinkFraction = 1.0f;
 
-    // The period: avg_delay (+0x80) jittered to 0.9 .. 1.1 of itself.
+    // The period: avg_delay jittered to 0.9 .. 1.1 of itself.
     double const period =
         ((double)((float)rand() * RAND_SCALE) * JITTER_SPAN + JITTER_BASE) *
-        CompanionFloat(companion, 0x80);
+        light->m_AvgDelay;
     float const periodF = (float)period;
-    // Only a positive period sets the rate and the lit fraction (blink_duration at +0x84).
+    // Only a positive period sets the rate and the lit fraction (blink_duration).
     if (period > 0.0)
     {
         double const inverse = 1.0 / (double)periodF;
         m_Rate = (float)inverse;
-        float const blinkDuration = CompanionFloat(companion, 0x84);
+        float const blinkDuration = light->m_BlinkDuration;
         float const lit = blinkDuration <= periodF ? blinkDuration : periodF;
         m_BlinkFraction = (float)(inverse * lit);
     }

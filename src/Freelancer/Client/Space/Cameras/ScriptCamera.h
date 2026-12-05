@@ -128,10 +128,8 @@ struct CScriptCamera : CGameCamera
     //     name cleared, object watcher unhooked) -- so this doubles as the reset;
     //   * a null Object unbinds the watcher;
     //   * a null ScriptName clears the name;
-    //   * a null Transform12 leaves the stored transform alone.
-    //
-    // Transform12 is twelve floats: nine of orientation then three of position.
-    void Setup(const char* scriptName, IObjRW* object, const float* transform12);
+    //   * a null Transform leaves the stored transform alone.
+    void Setup(const char* scriptName, IObjRW* object, const Transform* transform);
 };
 
 static_assert(offsetof(CScriptCamera, m_Script) == 0x0f4, "SC +0x0f4");

@@ -16,25 +16,25 @@ constexpr int EFFECT_TYPE_BUCKET_COUNT = 0x2f;
 
 struct CEffectBase;
 
-// A bucket node: an effect's {m_LinkPrev, m_LinkNext, m_LinkSelf} triple (CEffectBase +0x60..+0x68).
-// The bucket's head and tail and the node links point at this triple, not at the effect.
+// A bucket node: an effect's m_TypeLink (CEffectBase +0x60..+0x68). The bucket's head and tail
+// and the node links point at this node, not at the effect.
 struct EffectTypeLink
 {
-    void* prev;          // +0x00 (Effect+0x60) the previous node, null at the head
-    void* next;          // +0x04 (Effect+0x64) the next node, null at the tail
-    CEffectBase* owner;  // +0x08 (Effect+0x68) the effect itself while linked
+    EffectTypeLink* prev;  // +0x00 (Effect+0x60) the previous node, null at the head
+    EffectTypeLink* next;  // +0x04 (Effect+0x64) the next node, null at the tail
+    CEffectBase* owner;    // +0x08 (Effect+0x68) the effect itself while linked
 };
 static_assert(sizeof(EffectTypeLink) == 0xc, "effect type link 0xc");
 
 // One retail bucket: count / head / tail (stride 3 dwords from DAT_00674ce0).
 struct EffectTypeBucket
 {
-    int m_Count;   // DAT_00674ce0[i]
-    void* m_Head;  // DAT_00674ce4[i] — points at Effect+0x60 link node
-    void* m_Tail;  // DAT_00674ce8[i]
+    int m_Count;              // DAT_00674ce0[i]
+    EffectTypeLink* m_Head;   // DAT_00674ce4[i] — an effect's m_TypeLink
+    EffectTypeLink* m_Tail;   // DAT_00674ce8[i]
 
-    // FUN_004fc920 — prepend Node into Bucket (Node = Effect+0x60).
-    void PushFront(void* node);
+    // FUN_004fc920 — prepend Node (an effect's m_TypeLink) into Bucket.
+    void PushFront(EffectTypeLink* node);
 };
 
 extern EffectTypeBucket g_EffectTypeBuckets[EFFECT_TYPE_BUCKET_COUNT];

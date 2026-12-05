@@ -47,7 +47,7 @@ public:
     virtual void DrawPiece(ICamera* camera, int pieceIndex) = 0;       // +0x10
     virtual void DrawPanels(CSpaceCamera* camera) = 0;                  // +0x14
     virtual int GetPieceCount() = 0;                               // +0x18
-    virtual float const* GetPiece(int index) = 0;                   // +0x1c
+    virtual Vector const* GetPiece(int index) = 0;                   // +0x1c
     virtual float GetPieceFloat(int index) = 0;                     // +0x20
     virtual float GetVisibility() = 0;                             // +0x24
     virtual Universe::IZone const* GetZone() = 0;                   // +0x28
@@ -67,7 +67,7 @@ struct CTexturePanels : IPlanetRing
     void DrawPiece(ICamera* camera, int pieceIndex) override;
     void DrawPanels(CSpaceCamera* camera) override;
     int GetPieceCount() override;
-    float const* GetPiece(int index) override;
+    Vector const* GetPiece(int index) override;
     float GetPieceFloat(int index) override;
     float GetVisibility() override;
     Universe::IZone const* GetZone() override;
@@ -84,7 +84,7 @@ struct CTexturePanels : IPlanetRing
     float m_OuterEdge;                      // +0x2c
     float m_TransitionDist;                 // +0x30  150.0
     int m_MeshVertexCount;                          // +0x34  ring mesh vertex count, 2 * m_NumSegments (Load)
-    void* m_MeshBuffer;                     // +0x38  ring mesh, m_MeshVertexCount world-space XYZ; freed on Clear
+    Vector* m_MeshBuffer;                   // +0x38  ring mesh, m_MeshVertexCount world-space points; freed on Clear
     int m_PieceCount;                       // +0x3c  Load sets 8; GetPiece bounds
     TexturePanelPiece* m_Pieces;           // +0x40  stride 0x18
     float m_ColorR;                         // +0x44

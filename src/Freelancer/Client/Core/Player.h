@@ -100,7 +100,8 @@ void CharacterSelectReceiveCharacterInfo(CharacterSet const& set);
 // FUN_005ab380 after the completion flag (CLoginMgr::OnCharacterSelectResponse sets it):
 // the player's reputation vibe, Reputation::Vibe::SetClientID (multiplayer only), the client
 // clock.
-void NotifyCharacterSelectComplete(unsigned const response4[4]);
+struct ServerCharSelectVerifiedInfo;
+void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response);
 
 // DAT_006732f0 -- the name of the selected character (wcscpy'd by FUN_005ab250; read by
 // EnterState case 19 through FUN_005aad30, and directly by three other readers).

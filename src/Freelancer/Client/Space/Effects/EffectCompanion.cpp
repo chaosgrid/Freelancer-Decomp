@@ -253,24 +253,22 @@ void CliEffectListCopyPayload(EffectCompanion* dstSlots, EffectCompanion const* 
     if (dstSlots == nullptr)
         return;
 
-    void** dst = reinterpret_cast<void**>(dstSlots);
-    void* const* src = reinterpret_cast<void* const*>(srcSlots);
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
+    dstSlots->m_EffectArch = srcSlots->m_EffectArch;
+    dstSlots->m_Sound = srcSlots->m_Sound;
+    dstSlots->m_Effect = srcSlots->m_Effect;
+    dstSlots->m_Light = srcSlots->m_Light;
 
-    if (dst[2] != nullptr)
+    if (dstSlots->m_Effect != nullptr)
     {
-        static_cast<CEffectBase*>(dst[2])->AddRef();
+        dstSlots->m_Effect->AddRef();
     }
-    if (dst[1] != nullptr)
+    if (dstSlots->m_Sound != nullptr)
     {
         // The sound's IDAComponent::AddRef; no test of the vtable.
-        static_cast<ISoundSource*>(dst[1])->AddRef();
+        dstSlots->m_Sound->AddRef();
     }
-    if (dst[3] != nullptr)
-        static_cast<CGameLight*>(dst[3])->AddRef();
+    if (dstSlots->m_Light != nullptr)
+        dstSlots->m_Light->AddRef();
 }
 
 void EffectCompanion::Clear()
@@ -367,20 +365,9 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
     if (companion->m_Sound != nullptr)
     {
         ISoundSource* const sound = companion->m_Sound;
-        float ident[12];
-        ident[0] = 1.0f;
-        ident[1] = 0.0f;
-        ident[2] = 0.0f;
-        ident[3] = 0.0f;
-        ident[4] = 1.0f;
-        ident[5] = 0.0f;
-        ident[6] = 0.0f;
-        ident[7] = 0.0f;
-        ident[8] = 1.0f;
-        ident[9] = 0.0f;
-        ident[10] = 0.0f;
-        ident[11] = 0.0f;
-        sound->SetPose(-1, reinterpret_cast<const Transform*>(ident));
+        Transform ident;
+        TransformSetIdentity(ident);
+        sound->SetPose(-1, &ident);
         companion->m_Sound->Stop();
     }
     // FUN_005379b0, then the light's own vtable slot 2 -- FUN_005376f0 on a GameLight and on the

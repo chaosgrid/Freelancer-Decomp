@@ -77,27 +77,6 @@ namespace
         return g_TlMath;
     }
 
-    // CliEQTradeLane (CliArch.cpp CCliTradeLaneArchetype) -- the fields this file reads.
-    enum : unsigned
-    {
-        TL_PLAYER_TRAVEL = 0x58,
-        TL_SHIP_TRAVEL = 0x6c,
-        TL_ACTIVATION_START = 0xa0,
-        TL_ACTIVATION_END = 0xa4,
-    };
-
-    IDString const* TlCompanionID(Archetype::ICliObj* companion, unsigned offset)
-    {
-        return reinterpret_cast<IDString const*>(reinterpret_cast<unsigned char*>(companion) +
-                                                  offset);
-    }
-
-    float TlCompanionFloat(Archetype::ICliObj* companion, unsigned offset)
-    {
-        return *reinterpret_cast<float const*>(reinterpret_cast<unsigned char*>(companion) +
-                                               offset);
-    }
-
     TlShipListNode* TlShipListHead(TradeLaneRingRuntime* ring)
     {
         return ring->m_ShipListSentinel;
@@ -237,8 +216,8 @@ namespace
         Transform xform;
         TransformSetIdentity(xform);
         xform.translation.z = -radius;
-        float const velocity[3] = {0.0f, 0.0f, 0.0f};
-        CLI_EFFECT_FACTORY_CAMERA_PARTICLES.CreateWorldEffectFromID(id, &xform, velocity,
+        Vector const velocity = {0.0f, 0.0f, 0.0f};
+        CLI_EFFECT_FACTORY_CAMERA_PARTICLES.CreateWorldEffectFromID(id, &xform, &velocity,
                                                                     nullptr);
     }
 
@@ -456,7 +435,7 @@ void TradeLaneRingRuntime::Oneshot14750(CClientGameobj* ship)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     bool const player = ship == TlPlayerGameobj();
-    Archetype::ICliObj* const companion = TlTradeLaneCompanion(TlWatchedGameobj(this));
+    Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(TlWatchedGameobj(this));
     if ((shipGameobj->m_TradeLaneShipFlags & TRADE_LANE_FLAG_TRAVEL_FX) != 0)
         return;
     shipGameobj->m_TradeLaneShipFlags |= TRADE_LANE_FLAG_TRAVEL_FX;
@@ -473,14 +452,14 @@ void TradeLaneRingRuntime::Oneshot14750(CClientGameobj* ship)
         }
         Vector const& pos = ship->GetPosition();
         xform.translation = pos;
-        CLI_EFFECT_FACTORY_TUNNEL.CreateEffectFromID(TlCompanionID(companion, TL_PLAYER_TRAVEL),
+        CLI_EFFECT_FACTORY_TUNNEL.CreateEffectFromID(&companion->m_PlayerTravel,
                                                      ship, -1, &xform, &shipGameobj->m_TradeLaneTunnelCompanion);
         return;
     }
     Transform xform;
     TransformSetIdentity(xform);
     long const index = ship->GetIndex();
-    CLI_EFFECT_FACTORY_C60.CreateEffectFromID(TlCompanionID(companion, TL_SHIP_TRAVEL), ship,
+    CLI_EFFECT_FACTORY_C60.CreateEffectFromID(&companion->m_ShipTravel, ship,
                                               (int)index, &xform,
                                               &shipGameobj->m_TradeLaneShipCompanion);
 }
@@ -513,12 +492,12 @@ void TradeLaneRingRuntime::Oneshot14960(CClientGameobj* ship)
     Transform xform;
     TransformSetIdentity(xform);
     xform.translation = hpWorld;
-    float const velocity[3] = {0.0f, 0.0f, 0.0f};
+    Vector const velocity = {0.0f, 0.0f, 0.0f};
     IDString const* const id = &companion->m_ShipSplash;
     if (id->IsEmpty())
         return;
     CLI_EFFECT_FACTORY_C60.CreateEffectWorldOneShotOn(FindEffectArch(&id->m_ID), &xform,
-                                                     velocity, nullptr);
+                                                     &velocity, nullptr);
 }
 
 // FUN_00514bf0 -- the exit, once (+0x185 bit 2; bits 0 and 2
@@ -1028,13 +1007,12 @@ TradeLaneRingRuntime* TradeLaneRingFindOrCreate(CClientGameobj* ringGameobj,
     }
 
     ring->m_Active = 1;
-    CWatchable const* watchTarget = nullptr;
-    if (ringGameobj != nullptr)
-        watchTarget = reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char*>(ringGameobj) + 8);
+    // The ring gameobj's Watchable; null stays null.
+    CWatchable const* const watchTarget = ringGameobj;
     ring->m_RingWatcher.Set(watchTarget);
     ring->m_SideKey = side;
 
-    Archetype::ICliObj* const companion = TlTradeLaneCompanion(TlWatchedGameobj(ring));
+    Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(TlWatchedGameobj(ring));
 
     // The lane hardpoint in world space made into a transform nothing reads (FUN_00514110
     // fills its cache as a side effect).
@@ -1047,8 +1025,7 @@ TradeLaneRingRuntime* TradeLaneRingFindOrCreate(CClientGameobj* ringGameobj,
     TradeLaneRingMakeTranslationXform(&unused, &hpWorld);
 
     ring->m_GlowScale = 0.0f;
-    TlGlowSetRange(ring, 0.0f, TlCompanionFloat(companion, TL_ACTIVATION_END),
-                   TlCompanionFloat(companion, TL_ACTIVATION_START));
+    TlGlowSetRange(ring, 0.0f, companion->m_ActivationEnd, companion->m_ActivationStart);
 
     // Pushed in front of the live head (FUN_00404d50's body inlined).
     g_TlLiveRings.Insert(ring, g_TlLiveRings.m_Head);

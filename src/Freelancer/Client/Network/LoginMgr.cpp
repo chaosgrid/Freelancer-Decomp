@@ -1469,7 +1469,7 @@ bool CLoginMgr::SelectCharacter(CharacterSet::CharacterInfo* info)
 }
 
 // .text:005ab380 (RET 4), reached from IClient slot 14 (LAB_005a8240).
-void CLoginMgr::OnCharacterSelectResponse(unsigned int const* response)
+void CLoginMgr::OnCharacterSelectResponse(ServerCharSelectVerifiedInfo const& response)
 {
     m_CharacterSelectResponse = 1;
     NotifyCharacterSelectComplete(response);

@@ -761,26 +761,25 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
     pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaBlend);
     pipe->SetRenderState(D3DRS_ALPHAREF, 5);
 
-    // The 0x44-byte material block; without LIGHTING the ambient is the diffuse (and its
-    // alpha).
+    // The material; without LIGHTING the ambient is the diffuse (and its alpha).
     unsigned char blending = 0;
-    float materialBlock[0x11] = {};
+    D3DMATERIAL8 material = {};
     int const lighting = GetGameOption(GAME_OPT_LIGHTING);
-    materialBlock[0] = m_TintedDiffuse0;
-    materialBlock[1] = m_TintedDiffuse1;
-    materialBlock[2] = m_TintedDiffuse2;
+    material.Diffuse.r = m_TintedDiffuse0;
+    material.Diffuse.g = m_TintedDiffuse1;
+    material.Diffuse.b = m_TintedDiffuse2;
     if (lighting != 0)
     {
-        materialBlock[4] = m_TintedAmbient0;
-        materialBlock[5] = m_TintedAmbient1;
-        materialBlock[6] = m_TintedAmbient2;
+        material.Ambient.r = m_TintedAmbient0;
+        material.Ambient.g = m_TintedAmbient1;
+        material.Ambient.b = m_TintedAmbient2;
     }
     else
     {
-        materialBlock[4] = materialBlock[0];
-        materialBlock[7] = materialBlock[3];
-        materialBlock[5] = materialBlock[1];
-        materialBlock[6] = materialBlock[2];
+        material.Ambient.r = material.Diffuse.r;
+        material.Ambient.a = material.Diffuse.a;
+        material.Ambient.g = material.Diffuse.g;
+        material.Ambient.b = material.Diffuse.b;
     }
 
     Transform view;
@@ -821,8 +820,8 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
 
         // Not below 1.0 (NaN included) -> the opaque states every time; below 1.0 -> the blend
         // states, once until an opaque slot resets the flag.
-        materialBlock[3] = m_SlotPtrs[index]->m_Alpha;
-        if (!(materialBlock[3] < 1.0f))
+        material.Diffuse.a = m_SlotPtrs[index]->m_Alpha;
+        if (!(material.Diffuse.a < 1.0f))
         {
             ApplyRsTable(pipe, g_RsAsteroidOpaque);
             pipe->SetRenderState(D3DRS_ALPHAREF, 0x7f);
@@ -835,7 +834,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
             blending = 1;
         }
 
-        pipe->SetMaterial((const D3DMATERIAL8*)materialBlock);
+        pipe->SetMaterial(&material);
         pipe->DrawIndexedPrimitiveVB(m_PrimitiveType, lock.listing.vertexBuffer,
                                      (unsigned int)lock.listing.baseVertex,
                                      (unsigned int)m_MeshDesc.srcCount,
@@ -846,7 +845,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
         if (m_SlotPtrs[index]->m_Companion.m_Effect != nullptr)
         {
             static_cast<CParticleEffect*>(m_SlotPtrs[index]->m_Companion.m_Effect)
-                ->SetIntensity(materialBlock[3]);
+                ->SetIntensity(material.Diffuse.a);
         }
         m_SlotPtrs[index]->m_EffectList.Sweep();
     }
