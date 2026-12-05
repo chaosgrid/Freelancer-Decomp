@@ -284,7 +284,7 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
 
     // DAT_006101d8 is the constant {no texture, UV 0,0,1,1} descriptor (never written).
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("core_bars"));
-    ScreenQuadBeginBatchFrame(g_ScreenQuadDefaultFrame, 0, false);
+    ScreenQuadBeginBatchFrame(g_ScreenQuadDefaultFrame, SCREEN_QUAD_BLEND_OPAQUE, false);
 
     float left = (float)(
         ((double)(surfaceWidth / 2) - (double)halfSpan) +

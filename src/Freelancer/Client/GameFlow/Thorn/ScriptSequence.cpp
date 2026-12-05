@@ -321,10 +321,10 @@ void GFScriptSequence::StartEntry(int index)
         m_PlayerCharacter = script->m_PlayerCharacter;
     }
 
-    // A kind-1 entry (an offer). The entries after it are scanned while their kinds are 2, 3, 4
-    // or 6 -- 2 and 4 mark an Accept branch, 3 a Decline branch, 6 neither. No branch found (or
-    // no entry after it) counts as both.
-    if (m_Entries[m_Current].m_Kind == 1)
+    // An offer entry. The entries after it are scanned while they are Accept, Decline, info or
+    // taken-offer entries -- Accept and info mark an Accept branch, Decline a Decline branch, a
+    // taken offer neither. No branch found (or no entry after it) counts as both.
+    if (m_Entries[m_Current].m_Kind == SCRIPT_ENTRY_OFFER)
     {
         unsigned char acceptBranch = 0;
         unsigned char declineBranch = 0;
@@ -334,11 +334,11 @@ void GFScriptSequence::StartEntry(int index)
             for (; next < m_Count; ++next)
             {
                 int const nextKind = m_Entries[next].m_Kind;
-                if (nextKind == 2 || nextKind == 4)
+                if (nextKind == SCRIPT_ENTRY_ACCEPT || nextKind == SCRIPT_ENTRY_INFO)
                     acceptBranch = 1;
-                else if (nextKind == 3)
+                else if (nextKind == SCRIPT_ENTRY_DECLINE)
                     declineBranch = 1;
-                else if (nextKind != 6)
+                else if (nextKind != SCRIPT_ENTRY_OFFER_TAKEN)
                     break;
             }
             if (acceptBranch == 0 && declineBranch == 0)
@@ -366,9 +366,9 @@ void GFScriptSequence::StartEntry(int index)
         }
     }
 
-    // A kind-4 entry (an info box): the nav map is focused on the place the info text names
+    // An info entry: the nav map is focused on the place the info text names
     // (FUN_00459ad0; FUN_004a2aa0 with bZone = flag bit 0x20).
-    if (m_Entries[m_Current].m_Kind != 4 || m_InfoShown != 0)
+    if (m_Entries[m_Current].m_Kind != SCRIPT_ENTRY_INFO || m_InfoShown != 0)
         return;
 
     unsigned id = 0;
@@ -377,7 +377,7 @@ void GFScriptSequence::StartEntry(int index)
         NavMapRequestFocus(id, (flags & 0x20) != 0 ? 1 : 0);
     m_InfoDialog = static_cast<CNNOfferDialog*>(
         WinFactoryCreate("ScriptSequence_InfoDialog", "NN_OfferDialog", nullptr, nullptr));
-    m_InfoDialog->Open(4, &m_DialogTextB, true, &GFScriptSequence::OnInfoDialogClosed, this);
+    m_InfoDialog->Open(OFFER_DIALOG_INFO, &m_DialogTextB, true, &GFScriptSequence::OnInfoDialogClosed, this);
     if (m_Letterbox != 0)
     {
         SetLetterboxTarget(0.0f, 3.0f);
@@ -587,25 +587,25 @@ void GFScriptSequence::ShowOfferDialog(unsigned char hasAcceptBranch,
         WinFactoryCreate("ScriptSequence_OfferDialog", "NN_OfferDialog", nullptr, nullptr));
 
     FmtStr text;
-    int type = 0;
-    if (m_OfferType == 1)
+    OfferDialogType type = OFFER_DIALOG_MISSION;
+    if (m_OfferType == DIALOG_BRIBE)
     {
-        type = 1;
+        type = OFFER_DIALOG_BRIBE;
         text = m_DialogTextA;
     }
-    else if (m_OfferType == 2)
+    else if (m_OfferType == DIALOG_RUMOR)
     {
-        type = 2;
+        type = OFFER_DIALOG_RUMOR;
         text = m_DialogTextB;
     }
-    else if (m_OfferType == 3)
+    else if (m_OfferType == DIALOG_MISSION)
     {
-        type = 0;
+        type = OFFER_DIALOG_MISSION;
         text = m_DialogTextA;
     }
-    else if (m_OfferType == 4)
+    else if (m_OfferType == DIALOG_INFO)
     {
-        type = 3;
+        type = OFFER_DIALOG_INFO_OFFER;
         text = m_DialogTextA;
     }
     else
@@ -626,16 +626,16 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
     GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
     if (answer == 0)
     {
-        // Accept, first answer. A multiplayer group offer (type 3) the server already answered
+        // Accept, first answer. A multiplayer group offer (a mission) the server already answered
         // sends nothing; otherwise IServer slot 43 MissionResponse (g_Server not null-tested),
-        // and a multiplayer type 3 registers itself in DAT_00673350 first.
+        // and a multiplayer mission offer registers itself in DAT_00673350 first.
         if (seq->m_OfferAnswered == 0)
         {
             seq->m_OfferAnswered = 1;
             seq->m_OfferAccepted = 1;
-            if (SinglePlayer() || seq->m_OfferType != 3 || GetMissionOfferAnsweredRetail() == 0)
+            if (SinglePlayer() || seq->m_OfferType != DIALOG_MISSION || GetMissionOfferAnsweredRetail() == 0)
             {
-                if (!SinglePlayer() && seq->m_OfferType == 3)
+                if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION)
                     SetMissionOfferSequenceRetail(seq);
                 g_Server->MissionResponse((unsigned)seq->m_OfferID,
                                           (unsigned long)seq->m_OfferKind,
@@ -644,7 +644,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
         }
         // A multiplayer group offer the server has not answered yet stays open (FUN_004557d0
         // closes it later).
-        if (!SinglePlayer() && seq->m_OfferType == 3 && GetMissionOfferAnsweredRetail() == 0)
+        if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION && GetMissionOfferAnsweredRetail() == 0)
             return;
     }
     else if (answer == 1)
@@ -777,79 +777,79 @@ int GFScriptSequence::FindNextOfKinds(int const* kinds, int kindCount) const
     return span + 1;
 }
 
-// FUN_00455fc0. Kind 5 (the traffic script) and every unlisted kind repeat the current entry.
+// FUN_00455fc0. A traffic entry and every unlisted kind repeat the current entry.
 int GFScriptSequence::NextEntryIndex() const
 {
     int const kind = m_Entries[m_Current].m_Kind;
     int step = 0;
-    if (kind == 0)
+    if (kind == SCRIPT_ENTRY_PLAIN)
         return m_Current + 1;
-    if (kind == 1)
+    if (kind == SCRIPT_ENTRY_OFFER)
     {
         if (m_OfferAnswered != 0)
         {
             if (m_OfferAccepted != 0)
             {
-                // A multiplayer group offer (type 3) waits for the server's answer
+                // A multiplayer group offer (a mission) waits for the server's answer
                 // (DAT_00673348), then follows the Accept branch when this player is the acceptor
-                // (DAT_0067334c) and the kind-6 branch otherwise.
-                if (!SinglePlayer() && m_OfferType == 3)
+                // (DAT_0067334c) and the taken-offer branch otherwise.
+                if (!SinglePlayer() && m_OfferType == DIALOG_MISSION)
                 {
                     if (GetMissionOfferAnsweredRetail() != 0)
                     {
                         if (GetMissionOfferAcceptorIDRetail() == GetPlayerConnectionID())
                         {
-                            int const kinds[3] = {0, 2, 4};
+                            int const kinds[3] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_ACCEPT, SCRIPT_ENTRY_INFO};
                             step = FindNextOfKinds(kinds, 3);
                         }
                         else
                         {
-                            int const kinds[2] = {0, 6};
+                            int const kinds[2] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_OFFER_TAKEN};
                             step = FindNextOfKinds(kinds, 2);
                         }
                     }
                 }
                 else
                 {
-                    int const kinds[3] = {0, 2, 4};
+                    int const kinds[3] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_ACCEPT, SCRIPT_ENTRY_INFO};
                     step = FindNextOfKinds(kinds, 3);
                 }
             }
             else
             {
-                int const kinds[2] = {0, 3};
+                int const kinds[2] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_DECLINE};
                 step = FindNextOfKinds(kinds, 2);
             }
         }
     }
-    else if (kind == 2)
+    else if (kind == SCRIPT_ENTRY_ACCEPT)
     {
-        int const kinds[3] = {0, 2, 4};
+        int const kinds[3] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_ACCEPT, SCRIPT_ENTRY_INFO};
         step = FindNextOfKinds(kinds, 3);
     }
-    else if (kind == 3)
+    else if (kind == SCRIPT_ENTRY_DECLINE)
     {
-        int const kinds[2] = {0, 3};
+        int const kinds[2] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_DECLINE};
         step = FindNextOfKinds(kinds, 2);
     }
-    else if (kind == 4)
+    else if (kind == SCRIPT_ENTRY_INFO)
     {
         if (m_InfoClosed != 0)
         {
-            int const kinds[3] = {0, 2, 4};
+            int const kinds[3] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_ACCEPT, SCRIPT_ENTRY_INFO};
             step = FindNextOfKinds(kinds, 3);
         }
     }
-    else if (kind == 6)
+    else if (kind == SCRIPT_ENTRY_OFFER_TAKEN)
     {
-        int const kinds[2] = {0, 6};
+        int const kinds[2] = {SCRIPT_ENTRY_PLAIN, SCRIPT_ENTRY_OFFER_TAKEN};
         step = FindNextOfKinds(kinds, 2);
     }
     return m_Current + step;
 }
 
 // FUN_00456150. While skipping, each script is run out and the next started; an offer or info
-// entry (kinds 1 / 4) ends the skip.
+// entry ends the skip.
 bool GFScriptSequence::Update(int ms)
 {
     if (m_Playing == 0)
@@ -879,7 +879,7 @@ bool GFScriptSequence::Update(int ms)
                 continue;
 
             int const kind = m_Entries[m_Current].m_Kind;
-            if (kind == 1 || kind == 4)
+            if (kind == SCRIPT_ENTRY_OFFER || kind == SCRIPT_ENTRY_INFO)
                 m_Skip = 0;
             StartEntry(m_Current);
         }

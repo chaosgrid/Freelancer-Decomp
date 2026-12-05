@@ -10,6 +10,7 @@
 
 #include "Script.h"
 #include "Common/FmtStr.h"
+#include "Common/ScriptBehavior.h" // ScriptEntryKind
 
 // One script slot of a sequence (0x40 bytes; ctor LAB_00454e20, dtor LAB_00454d70).
 struct GFScriptEntry
@@ -25,7 +26,7 @@ struct GFScriptEntry
     IScriptEngine* m_Engine;   // +0x04
     char* m_ScriptFile;        // +0x08 malloc'd
     Csys m_Frame;              // +0x0c
-    int m_Kind;                // +0x3c 0 plain, 1 / 4 / 6 dialog kinds, 5 traffic (FUN_00455fc0)
+    int m_Kind;                // +0x3c a ScriptEntryKind (FUN_00455fc0)
 };
 
 struct GFScriptSequence
@@ -150,14 +151,15 @@ struct GFScriptSequence
     int m_Count;                     // +0xbc
     int m_Current;                   // +0xc0 -1 = none
     unsigned char m_Active;         // +0xc4
-    int m_OfferType;                 // +0xc8 FUN_00454f30's first argument: 1..4 pick the
-                                   //       NN_OfferDialog type and text (FUN_00455850); 3 is
-                                   //       the multiplayer group offer (FUN_004559b0 /
+    int m_OfferType;                 // +0xc8 FUN_00454f30's first argument, the behavior's
+                                   //       CharacterDialogType: picks the NN_OfferDialog type
+                                   //       and text (FUN_00455850); a mission is the
+                                   //       multiplayer group offer (FUN_004559b0 /
                                    //       FUN_00455fc0)
     int m_OfferID;                   // +0xcc IServer::MissionResponse offer id (FUN_004559b0)
     int m_OfferKind;                 // +0xd0 its pub::Controller::MissionOfferKind
-    FmtStr m_DialogTextA;            // +0xd4 the offer text of types 1, 3, 4
-    FmtStr m_DialogTextB;            // +0xec the offer text of type 2; the info text (kind 4)
+    FmtStr m_DialogTextA;            // +0xd4 the offer text of a bribe, a mission, an info offer
+    FmtStr m_DialogTextB;            // +0xec the offer text of a rumor; the info text (info entry)
     unsigned char m_OfferShown;     // +0x104 the kind-1 NN_OfferDialog is up
     unsigned char m_OfferAnswered;  // +0x105 FUN_004559b0 sent the answer
     unsigned char m_OfferAccepted;  // +0x106 the answer was Accept

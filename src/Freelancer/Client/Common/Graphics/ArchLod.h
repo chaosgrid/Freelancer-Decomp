@@ -16,7 +16,7 @@ namespace Archetype
     {
         float ranges[9];        // up to eight ranges, then -1.0f in the slot after the last one
         unsigned objCRC;
-        unsigned char unk28;    // 0 at creation (FUN_00402310 / FUN_004023f0); 1 on the head and
+        unsigned char applied;  // 0 at creation (FUN_00402310 / FUN_004023f0); 1 on the head and
                                 // the matched node once applied (.text:00401fbe); no reader found
         int minSpecLOD;
         FLODNode* next;

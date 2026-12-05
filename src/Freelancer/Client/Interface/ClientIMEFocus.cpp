@@ -171,7 +171,7 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
                          spanY) == 0)
         return;
 
-    ScreenQuadBeginBatchFrame(g_ScreenQuadDefaultFrame, 0, true);
+    ScreenQuadBeginBatchFrame(g_ScreenQuadDefaultFrame, SCREEN_QUAD_BLEND_OPAQUE, true);
     ScreenQuadRecord record;
     record.x0 = fx0;
     record.y0 = fy0;

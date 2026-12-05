@@ -205,12 +205,12 @@ bool CUIScroll::Create(CWin3D* newParent, void* payload)
         UIPayloadScrollCycle const* desc = static_cast<UIPayloadScrollCycle const*>(payload);
         m_Width = desc->right;
         m_Height = desc->bottom;
-        m_RangeMin = desc->extra0;
-        m_RangeMax = desc->extra1;
-        m_Page = desc->extra2;
-        m_Step = desc->extra3;
+        m_RangeMin = desc->rangeMin;
+        m_RangeMax = desc->rangeMax;
+        m_Page = desc->page;
+        m_Step = desc->step;
         m_Horizontal = desc->flag != 0;
-        m_DefaultPage = desc->extra2;
+        m_DefaultPage = desc->page;
     }
 
     // Height when Height <= Width (or unordered), else Width; times 0.2 in double.

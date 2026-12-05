@@ -2116,7 +2116,7 @@ void CRmVignetteMachine::OnSucceeded()
         }
     }
     unsigned int const firstPlayer = (*players->begin())->m_PlayerID;
-    pub::Player::DisplayMissionMessage(firstPlayer, *text, MISSION_MSG_TYPE_3,
+    pub::Player::DisplayMissionMessage(firstPlayer, *text, MISSION_MSG_RANDOM_SUCCESS,
                                        true);
 }
 

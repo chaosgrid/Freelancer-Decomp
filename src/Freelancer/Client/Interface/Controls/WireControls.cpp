@@ -130,7 +130,7 @@ CWireStaticControl::CWireStaticControl()
     m_UseColour = 0;
     // Only bit 0 of +0x35d is cleared; the other bits keep whatever the allocation held. Only
     // bit 0 is ever read.
-    m_WireState2 = (unsigned char)(m_WireState2 & ~WIRE2_FLUSH_BATCHERS);
+    m_FlushFlags = (unsigned char)(m_FlushFlags & ~WIRE2_FLUSH_BATCHERS);
     m_Blink = 0;
     m_BlinkPhase = 0;
     m_BlinkTimer = 0.0f;
@@ -352,7 +352,7 @@ void CWireStaticControl::Draw()
     PostDraw(); // vt+0x9c
 
     // FUN_005a29b0 inlined: flush both batchers (DAT_0067dd90, DAT_0067dd68).
-    if ((m_WireState2 & WIRE2_FLUSH_BATCHERS) != 0)
+    if ((m_FlushFlags & WIRE2_FLUSH_BATCHERS) != 0)
     {
         Win3DImmedBatchFlushAll();
         Win3DImmedBatchReset();

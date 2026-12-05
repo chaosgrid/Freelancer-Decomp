@@ -153,7 +153,7 @@ public:
     unsigned char m_InGame;          // +0x32d
     unsigned char m_SeedMode;        // +0x32e
     int m_SelWidth;                   // +0x330
-    unsigned char m_Sel32;           // +0x334
+    unsigned char m_SelColor32;      // +0x334 the chosen mode is 32-bit colour
     CWinControl* m_BigBox;             // +0x338 "big box" (main menu only)
     // Retail has two pointers at +0x33c that nothing reads or writes; the port leaves them out, so
     // every member below sits 8 lower than in retail.
@@ -233,7 +233,7 @@ public:
     double m_CreditsScroll;           // +0x8a0 (retail +0x8a8)
     double m_CreditsSpeed;            // +0x8a8 (retail +0x8b0) (20.0)
     int m_CurWidth;                   // +0x8b0 (retail +0x8b8)
-    unsigned char m_Cur32;           // +0x8b4 (retail +0x8bc)
+    unsigned char m_CurColor32;      // +0x8b4 (retail +0x8bc) the current mode is 32-bit colour
     double m_ConfirmCountdown;        // +0x8b8 (retail +0x8c0)
     unsigned char m_ApplyingPreset;  // +0x8c0 (retail +0x8c8)
     PrefVideoMode m_Modes[PREF_VIDEO_MODE_COUNT];      // +0x8c4 (retail +0x8cc)

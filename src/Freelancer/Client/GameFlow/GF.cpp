@@ -347,7 +347,7 @@ namespace
         SetClientAudioMode(CLIENT_AUDIO_MODE_RTC); // FUN_00428030
         TickClientSoundMixer(GetClientRoomCamera(), (float)dt); // FUN_00428040
 
-        int result = 0;
+        int result = CLIENT_STATE_STAY;
         if (g_GameflowMissionBriefing)
             result = CLIENT_STATE_MISSION_BRIEFING;
         else
@@ -355,7 +355,7 @@ namespace
         if (g_GameflowStateFive)
         {
             g_GameflowStateFive = false;
-            result = 5;
+            result = CLIENT_STATE_LAUNCHING;
         }
         return result;
     }
@@ -561,7 +561,7 @@ namespace
             PresentClientRenderFrame();
         }
         LoadingScreenReset(); // FUN_00579190
-        return 0;
+        return CLIENT_STATE_STAY;
     }
 
     // DAT_006686a0. Its static initializer LAB_00437140 only stamps the vptr 0x005cae24.

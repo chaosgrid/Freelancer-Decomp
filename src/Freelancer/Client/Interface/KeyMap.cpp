@@ -606,8 +606,8 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
     }
 
     record->windowMessage = message;
-    record->arg10 = wparam;
-    record->arg14 = lparam;
+    record->wParam = wparam;
+    record->lParam = lparam;
 
     unsigned modifiers = 0;
     if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
@@ -716,31 +716,31 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
     unsigned kind = USER_NONE;
     switch ((int)event->key)
     {
-    case -9:
+    case MOUSE_KEY_WHEEL:
         kind = USER_WHEEL;
         break;
-    case -8:
+    case MOUSE_KEY_BUTTON7:
         kind = USER_BUTTON7;
         break;
-    case -7:
+    case MOUSE_KEY_BUTTON6:
         kind = USER_BUTTON6;
         break;
-    case -6:
+    case MOUSE_KEY_BUTTON5:
         kind = USER_BUTTON5;
         break;
-    case -5:
+    case MOUSE_KEY_BUTTON4:
         kind = USER_BUTTON4;
         break;
-    case -4:
+    case MOUSE_KEY_BUTTON3:
         kind = USER_BUTTON3;
         break;
-    case -3:
+    case MOUSE_KEY_BUTTON2:
         kind = USER_BUTTON2;
         break;
-    case -2:
+    case MOUSE_KEY_BUTTON1:
         kind = USER_BUTTON1;
         break;
-    case -1:
+    case MOUSE_KEY_BUTTON0:
         kind = USER_BUTTON0;
         break;
     default:
@@ -749,8 +749,8 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
 
     *record = *event;
     record->windowMessage = 0;
-    record->arg10 = 0;
-    record->arg14 = 0;
+    record->wParam = 0;
+    record->lParam = 0;
 
     unsigned modifiers = 0;
     if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
@@ -850,14 +850,14 @@ bool KeyMapIsCommandHeld(unsigned nicknameID)
             continue;
         }
 
-        // Mouse buttons -1/-2/-3 -> bits 1/2/4 of DAT_00616850; any other negative key tests
+        // Mouse buttons 0/1/2 -> bits 1/2/4 of DAT_00616850; any other negative key tests
         // mask 0 and never matches.
         unsigned mask = 0;
-        if (binding.virtualKey == -3)
+        if (binding.virtualKey == MOUSE_KEY_BUTTON2)
             mask = 4;
-        else if (binding.virtualKey == -2)
+        else if (binding.virtualKey == MOUSE_KEY_BUTTON1)
             mask = 2;
-        else if (binding.virtualKey == -1)
+        else if (binding.virtualKey == MOUSE_KEY_BUTTON0)
             mask = 1;
         if ((GetClientMouseButtons() & mask) != 0)
             return true;
@@ -902,31 +902,31 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
         unsigned ids = 0x3ae;
         switch ((int)binding->virtualKey)
         {
-        case -9:
+        case MOUSE_KEY_WHEEL:
             ids = 0x4ea;
             break;
-        case -8:
+        case MOUSE_KEY_BUTTON7:
             ids = 0x3ad;
             break;
-        case -7:
+        case MOUSE_KEY_BUTTON6:
             ids = 0x3ac;
             break;
-        case -6:
+        case MOUSE_KEY_BUTTON5:
             ids = 0x3ab;
             break;
-        case -5:
+        case MOUSE_KEY_BUTTON4:
             ids = 0x3aa;
             break;
-        case -4:
+        case MOUSE_KEY_BUTTON3:
             ids = 0x3a9;
             break;
-        case -3:
+        case MOUSE_KEY_BUTTON2:
             ids = 0x3a8;
             break;
-        case -2:
+        case MOUSE_KEY_BUTTON1:
             ids = 0x3a7;
             break;
-        case -1:
+        case MOUSE_KEY_BUTTON0:
             ids = 0x3a6;
             break;
         default:

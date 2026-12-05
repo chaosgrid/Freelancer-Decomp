@@ -1097,7 +1097,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return 0;
     }
 
-    case 0x1a:
+    case WIN_NOTIFY_STATIC_CLICK:
     case WIN_NOTIFY_CLICK:
     {
         CWinControl* const control = reinterpret_cast<CWinControl*>(a);

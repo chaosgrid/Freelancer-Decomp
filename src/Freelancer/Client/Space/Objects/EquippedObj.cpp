@@ -398,7 +398,7 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
                 CEquip* const equip = eqObj->m_EquipManager.FindByID(entry.m_SubObjID);
                 if (equip == nullptr)
                     continue;
-                if ((int)damage.m_Cause == 0x13)
+                if (damage.m_Cause == DamageCause::SHIELD_BATTERY)
                 {
                     // Cause 0x13 (shield battery). Retail casts to CEShield with no type test
                     // (00533af1); the port skips an entry that names no shield.

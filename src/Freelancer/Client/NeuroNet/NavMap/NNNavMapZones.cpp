@@ -558,7 +558,7 @@ bool CNNNavMap::BuildZoneShading()
 
         Vector points[38];
         int pointCount = 0;
-        if (shape == 1)
+        if (shape == Universe::ZONE_SHAPE_SPHERE)
         {
             // Sphere: 16 points round the sphere's equator, the centre.
             float angle = 0.0f;
@@ -572,7 +572,7 @@ bool CNNNavMap::BuildZoneShading()
             points[16] = xform.translation;
             pointCount = 17;
         }
-        else if (shape == 2)
+        else if (shape == Universe::ZONE_SHAPE_ELLIPSOID)
         {
             // Ellipsoid: 16 points of the ellipsoid's outline, the centre.
             float angle = 0.0f;
@@ -584,7 +584,7 @@ bool CNNNavMap::BuildZoneShading()
             points[16] = xform.translation;
             pointCount = 17;
         }
-        else if (shape == 3)
+        else if (shape == Universe::ZONE_SHAPE_BOX)
         {
             // Box: the box's four top corners.
             float const halfX = static_cast<float>(static_cast<double>(size.x) * 0.5);
@@ -596,7 +596,7 @@ bool CNNNavMap::BuildZoneShading()
             TransformPoint(xform, halfX, halfY, -halfZ, points[3]);
             pointCount = 4;
         }
-        else if (shape == 4)
+        else if (shape == Universe::ZONE_SHAPE_CYLINDER)
         {
             // The cylinder -- its side as a rectangle and both
             // caps as 16-point rings with their centres (38 points). In the zoomed view (or a
@@ -691,7 +691,7 @@ bool CNNNavMap::BuildZoneShading()
             index16[at++] = static_cast<unsigned short>(base + 2);
             index16[at++] = static_cast<unsigned short>(base + 3);
         }
-        else if (shape == 4)
+        else if (shape == Universe::ZONE_SHAPE_CYLINDER)
         {
             int at = m_ShadeIndexCount;
             m_ShadeIndexCount += 6;

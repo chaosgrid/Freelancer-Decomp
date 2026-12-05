@@ -8,6 +8,7 @@
 
 #include "NeuroNet/Missions/BestPath.h"              // BestPathGetWaypointCount, g_BestPaths
 #include "Core/Player.h" // SetPlayerBaseIDRetail, GetPlayerStarSystemIDRetail
+#include "Core/ClientState.h"    // CLIENT_STATE_*
 #include "NeuroNet/Chat/ChatInit.h"              // ChatIsInputOpen
 #include "Core/RenderMgr.h"   // the frame bracket
 #include "GameFlow/GF.h"               // DAT_00668780 / DAT_00668781 / DAT_00668784
@@ -233,11 +234,11 @@ namespace
             DrawBriefingFrame(deltaSeconds);
             // With the continue request up, wait while a UI sound plays.
             if (g_MissionBriefingContinue != 0 && IsAnyUISoundPlaying())
-                return 0;
+                return CLIENT_STATE_STAY;
         }
 
         if (state->m_Idle != 0)
-            return 0;
+            return CLIENT_STATE_STAY;
 
         if (state->m_FirstFramePending != 0)
         {
@@ -246,18 +247,18 @@ namespace
             if (BestPathGetWaypointCount() == 0)
             {
                 StoryStarReset();
-                return 2;
+                return CLIENT_STATE_SPACE;
             }
             if (g_BestPaths.empty())
             {
                 StoryStarReset();
-                return 2;
+                return CLIENT_STATE_SPACE;
             }
             unsigned const madLibID = g_BestPaths.begin()->second.text.m_MadLibID;
             if (madLibID == 2 || madLibID == 1)
             {
                 StoryStarReset();
-                return 2;
+                return CLIENT_STATE_SPACE;
             }
 
             // No NN_MainButton.
@@ -287,13 +288,13 @@ namespace
         {
             LoadingScreenReset();
             SetClientMouseCursorDrawFlag(1);
-            return 0;
+            return CLIENT_STATE_STAY;
         }
 
         // The nav map asked to continue.
         LeaveBriefing(state);
         StoryStarReset();
-        return 2;
+        return CLIENT_STATE_SPACE;
     }
 
     // DAT_00668774. Its static initializer LAB_0043d120 only stamps the vptr; the rest is .bss

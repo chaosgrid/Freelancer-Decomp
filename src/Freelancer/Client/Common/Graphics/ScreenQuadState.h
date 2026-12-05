@@ -87,14 +87,21 @@ class Vector;
 unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
                                      ColorRGB const* glowColor, float bulbSize, float glowSize);
 
+// The blend of a screen-quad batch (FUN_004042c0).
+enum ScreenQuadBlend : int
+{
+    SCREEN_QUAD_BLEND_OPAQUE = 0,
+    SCREEN_QUAD_BLEND_ONE_ONE = 1,
+    SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA = 2,
+};
+
 // FUN_00402e30 (cdecl, returns the current node) -- the 5-dword texture frame (handle, then the
 // u0 / v0 / u1 / v1 rect, as ITextureLibrary2 slot 22 fills it) copied into the container's key
 // (+0x1c..+0x2c); the current node kept when its texture (+0x20) matches, otherwise with bFind
 // the first live node that matches, otherwise a new node (FUN_00402ed0) appended to the live
-// list with the texture, BlendMode and empty buffers. BlendMode as FUN_004042c0 reads it:
-// 0 opaque, 1 SRC/DEST 2/2 (ONE/ONE), 2 SRC/DEST 5/6 (SRCALPHA/INVSRCALPHA). The records go in
-// through ScreenQuadAppendRecord (retail's inline append into the returned node).
-void ScreenQuadBeginBatchFrame(unsigned long const* frame, int blendMode, bool find);
+// list with the texture, BlendMode and empty buffers. The records go in through
+// ScreenQuadAppendRecord (retail's inline append into the returned node).
+void ScreenQuadBeginBatchFrame(unsigned long const* frame, ScreenQuadBlend blendMode, bool find);
 
 // The record append retail inlines into the callers of FUN_00402e30 (NumberString paint
 // LAB_004137a0, FUN_004034a0): past the capacity a new block of count + 1 + 0x20 records --

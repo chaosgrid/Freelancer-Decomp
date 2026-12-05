@@ -11,7 +11,7 @@
 #include "Space/HUD/HUDTarget.h"
 #include "Common/Fonts/IDsStrings.h"           // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/Mouse.h"         // MouseSetCursor, Get/SetClientMouseCursorDrawFlag
-#include "Interface/Controls/WireControls.h"          // WireButtonControl::m_WireState2 (+0x35d)
+#include "Interface/Controls/WireControls.h"          // WireButtonControl::m_FlushFlags (+0x35d)
 #include "Interface/Pages/MenuNavState.h"      // MenuNavSetIntroModeRequest (FUN_00564b10, DAT_0067c200)
 #include "NNLoadSave.h"           // OpenNNLoadSave (FUN_00488970)
 #include "GameFlow/LocationController.h"    // GetClientLocationCurrentBase (DAT_0066873c)
@@ -55,7 +55,7 @@ CNNPause::CNNPause()
     {
         m_ButtonBox[index] = nullptr;
         m_ButtonText[index] = nullptr;
-        m_ButtonAction[index] = 0;
+        m_ButtonAction[index] = PAUSE_ACTION_NONE;
     }
 }
 
@@ -119,7 +119,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     else
     {
         m_ButtonAction[1] = PAUSE_ACTION_EXIT_GAME;
-        m_ButtonAction[2] = 7;
+        m_ButtonAction[2] = PAUSE_ACTION_LEAVE_SERVER;
         m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
         m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
         count = 5;
@@ -153,7 +153,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         if (index == count - 1)
         {
             CWireButtonControl* const wire = m_ButtonBox[index];
-            wire->m_WireState2 = (unsigned char)(wire->m_WireState2 | WIRE2_FLUSH_BATCHERS);
+            wire->m_FlushFlags = (unsigned char)(wire->m_FlushFlags | WIRE2_FLUSH_BATCHERS);
         }
 
         // The 0.005 is DAT_005d3e44.
@@ -170,7 +170,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     {
         m_ButtonBox[index] = nullptr;
         m_ButtonText[index] = nullptr;
-        m_ButtonAction[index] = 0;
+        m_ButtonAction[index] = PAUSE_ACTION_NONE;
     }
 
     // No null test on the title.
@@ -192,7 +192,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         case PAUSE_ACTION_OPTIONS: captionIDs = 0x720; toolTipIDs = 0x33d; break;
         case PAUSE_ACTION_MAIN_MENU: captionIDs = 0x721; toolTipIDs = 0x33e; break;
         case PAUSE_ACTION_EXIT_GAME: captionIDs = 0x752; toolTipIDs = 0x33f; break;
-        case 7: captionIDs = 0x725; toolTipIDs = 0x340; break;
+        case PAUSE_ACTION_LEAVE_SERVER: captionIDs = 0x725; toolTipIDs = 0x340; break;
         default: continue;
         }
         m_ButtonText[index]->SetProperty(TEXT_PROP_SET_IDS, captionIDs, 0);
@@ -298,7 +298,7 @@ void CNNPause::DoAction(int action)
     wchar_t text[0x400];
     switch (action)
     {
-    case 0:
+    case PAUSE_ACTION_NONE:
     case PAUSE_ACTION_RESUME:
         ResumeAndDelete();
         return;
@@ -329,12 +329,12 @@ void CNNPause::DoAction(int action)
         NNConfirmOpen(this, text, nullptr);
         return;
     case PAUSE_ACTION_EXIT_GAME:
-        MenuNavSetIntroModeRequest(2); // DAT_0067c200
+        MenuNavSetIntroModeRequest(INTRO_MODE_CHARACTER_SELECT); // DAT_0067c200
         HUDPostCommand(USER_EXIT_GAME, 0);
         ResumeAndDelete();
         return;
-    case 7:
-        MenuNavSetIntroModeRequest(3);
+    case PAUSE_ACTION_LEAVE_SERVER:
+        MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
         GetIDsStringWWithRawFallback(IDS_CONFIRM_LEAVE_SERVER, text, 0x400);
         NNConfirmOpen(this, text, nullptr);
         return;

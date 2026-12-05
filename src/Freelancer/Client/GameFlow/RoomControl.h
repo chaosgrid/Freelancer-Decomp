@@ -280,7 +280,7 @@ struct CRoomRuntime : public CRoomObject, public CEventHandler
     unsigned long m_MainScript;           // +0x48 FUN_00555bf0 on +0x4c when not -1
     AnimScriptSet m_Scripts;             // +0x4C FUN_00555a40 (0x18) → +0x64
     // +0x64: the playback of each room animation (FUN_004498b0), -1 when it has none.
-    unsigned long m_Handles64[0x20];      // +0x64 all -1 at first
+    unsigned long m_AnimationPlaybacks[0x20]; // +0x64 all -1 at first
     // +0xE4: one FUN_00556fd0 wrapper per RoomData+0x144 light (FUN_004496b0).
     GFLightWrapper* m_RoomLights[0x80];
     int m_RoomLightCount;                 // +0x2E4

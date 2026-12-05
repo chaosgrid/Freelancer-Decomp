@@ -163,7 +163,7 @@ void ClearButtonMontage()
 }
 
 bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
-                         unsigned char const* rgba, float size, int mode, float angle)
+                         unsigned char const* rgba, float size, MontageMirror mode, float angle)
 {
     // FUN_00559900.
     if (tile == nullptr)
@@ -186,25 +186,25 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
     bool rectFlag = true;
     switch (mode)
     {
-    case 0:
+    case MONTAGE_MIRROR_NONE:
         rect[0] = low0;
         rect[1] = low1;
         rect[2] = high0;
         rect[3] = high1;
         break;
-    case 1:
+    case MONTAGE_MIRROR_HORIZONTAL:
         rect[0] = high0;
         rect[1] = low1;
         rect[2] = low0;
         rect[3] = high1;
         break;
-    case 2:
+    case MONTAGE_MIRROR_VERTICAL:
         rect[0] = low0;
         rect[1] = high1;
         rect[2] = high0;
         rect[3] = low1;
         break;
-    case 3:
+    case MONTAGE_MIRROR_BOTH:
         rect[0] = high0;
         rect[1] = high1;
         rect[2] = low0;
@@ -219,7 +219,7 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
 
     // The RGBA bytes go in as a D3DCOLOR A:R:G:B.
     ScreenQuadSetMaterialKey(g_ButtonsMaterialKey);   // FUN_00402d30(DAT_00679a28)
-    ScreenQuadBeginBatchFrame(frame, 2, true);        // FUN_00402e30(&frame, 2, 1)
+    ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true); // FUN_00402e30(&frame, 2, 1)
     unsigned long const argb = (static_cast<unsigned long>(rgba[3]) << 24) |
                                (static_cast<unsigned long>(rgba[0]) << 16) |
                                (static_cast<unsigned long>(rgba[1]) << 8) |

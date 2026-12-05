@@ -12,6 +12,7 @@
 #include "NeuroNet/NNMainButton.h"     // g_NNKeepPanelOpen (DAT_0066d359)
 #include "NeuroNet/NNModal.h"
 #include "NeuroNet/Missions/NNStoryStar.h"      // StoryStarOnMissionMessage (FUN_004b9c60)
+#include "Server/Pub.h"                         // MISSION_MSG_SHIP_LOST
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Win3D.h"
 #include "Interface/Win3DRenderables.h"  // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
@@ -205,7 +206,7 @@ void NNExitPostShipLostMessage()
     FmtStr text;
     text.BeginMadLib(0x723);
     text.EndMadLib();
-    StoryStarOnMissionMessage(&text, 5);
+    StoryStarOnMissionMessage(&text, MISSION_MSG_SHIP_LOST);
 }
 
 void NNExitOpen(bool immediate)

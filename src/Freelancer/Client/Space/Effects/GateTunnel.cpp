@@ -295,7 +295,7 @@ CGateTunnel::CGateTunnel()
     m_MinRotation = -3.14159265f; // 0xc0490fdb
     m_MaxRotation = 3.14159265f;  // 0x40490fdb
     m_LayerCount = 0;
-    m_State = 0;
+    m_State = GATE_TUNNEL_STATE_IDLE;
 
     // Slot 1, through the vtable just stored.
     EnterState0();
@@ -331,7 +331,7 @@ CGateTunnel::~CGateTunnel()
 void CGateTunnel::EnterState0()
 {
     // FUN_00501080.
-    m_State = 0;
+    m_State = GATE_TUNNEL_STATE_IDLE;
     m_SegmentIndex = 0;
     m_Phase = 0.0f;
     m_SpeedClock = 0.0f;
@@ -400,22 +400,22 @@ void CGateTunnel::EnterState3()
     m_Light = nullptr;
 }
 
-void CGateTunnel::SetState(int newState)
+void CGateTunnel::SetState(GateTunnelState newState)
 {
     // FUN_004ff360: the state is stored first; 0..3 (unsigned) dispatch slot 1 + state.
     m_State = newState;
     switch (newState)
     {
-    case 0:
+    case GATE_TUNNEL_STATE_IDLE:
         EnterState0();
         break;
-    case 1:
+    case GATE_TUNNEL_STATE_JUMP_OUT:
         EnterState1();
         break;
-    case 2:
+    case GATE_TUNNEL_STATE_IN_TUNNEL:
         EnterState2();
         break;
-    case 3:
+    case GATE_TUNNEL_STATE_JUMP_IN:
         EnterState3();
         break;
     default:
@@ -485,10 +485,10 @@ void CGateTunnel::RebuildColorOffsets(int shift)
 void CGateTunnel::Update(float dt)
 {
     // FUN_004ff3c0.
-    if (m_State == 0)
+    if (m_State == GATE_TUNNEL_STATE_IDLE)
         return;
 
-    if (m_State == 2 || m_State == 3)
+    if (m_State == GATE_TUNNEL_STATE_IN_TUNNEL || m_State == GATE_TUNNEL_STATE_JUMP_IN)
     {
         // The speed ramp, capped at 1 (NaN kept); the divide uses the unrounded clock.
         double const clock = (double)dt + m_SpeedClock;
@@ -684,7 +684,7 @@ void CGateTunnel::Draw(CSpaceCamera* camera)
 {
     // FUN_004ffab0.
     ++g_GateTunnelDrawCount;
-    if (m_State == 0)
+    if (m_State == GATE_TUNNEL_STATE_IDLE)
         return;
 
     // A light that is off is switched on for the draw.

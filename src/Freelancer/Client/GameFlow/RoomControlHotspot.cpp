@@ -122,8 +122,8 @@ void CRoomRuntime::BuildButtons()
 }
 
 CExitDoorButton::CExitDoorButton()
-    : m_State(0)
-    , m_Mode(0)
+    : m_State(EXIT_DOOR_STATE_IDLE)
+    , m_Mode(EXIT_DOOR_MODE_LOCATION)
 {
     // Inlined in FUN_0044ced0. +0x14 is left alone (Activate zeroes it before Update reads it).
 }
@@ -136,9 +136,9 @@ CExitDoorButton::~CExitDoorButton()
 void CExitDoorButton::Activate()
 {
     // FUN_0044d330.
-    if (m_State != 0)
+    if (m_State != EXIT_DOOR_STATE_IDLE)
         return;
-    m_State = 1;
+    m_State = EXIT_DOOR_STATE_FADING;
     m_Elapsed = 0.0f;
     // The fade duration is DAT_0061650c; the 1.0 is the double at 0x005c89b8.
     SetFadeTarget(1.0f, (float)(1.0 / (double)GetFadeDuration()));
@@ -149,9 +149,9 @@ void CExitDoorButton::Activate()
 void CExitDoorButton::Update(float delta)
 {
     // FUN_0044d380.
-    if (m_State == 0)
+    if (m_State == EXIT_DOOR_STATE_IDLE)
         return;
-    if (m_State == 1)
+    if (m_State == EXIT_DOOR_STATE_FADING)
     {
         // The compare is on the unrounded sum, not on the float just stored; below the
         // duration or NaN keeps fading.
@@ -159,31 +159,31 @@ void CExitDoorButton::Update(float delta)
         m_Elapsed = (float)sum;
         if (!(sum >= (double)GetFadeDuration()))
             return;
-        m_State = 2;
+        m_State = EXIT_DOOR_STATE_FADED;
         SetClientMouseCursorDrawFlag(1);
         SetFadeImmediate(1.0f);
         return;
     }
-    if (m_State != 2)
+    if (m_State != EXIT_DOOR_STATE_FADED)
         return;
-    if (m_Mode == 0)
+    if (m_Mode == EXIT_DOOR_MODE_LOCATION)
     {
         QueueClientLocationChange(m_Location, 0.0f, false);
-        m_State = 0;
+        m_State = EXIT_DOOR_STATE_IDLE;
         return;
     }
-    if (m_Mode == 1)
+    if (m_Mode == EXIT_DOOR_MODE_LAUNCH)
     {
         // Not null-tested, as retail.
         GFObjectShip()->PlayLaunchScript();
     }
-    m_State = 0;
+    m_State = EXIT_DOOR_STATE_IDLE;
 }
 
 CLaunchButton::CLaunchButton()
 {
     // Inlined in FUN_0044ced0.
-    m_Mode = 1;
+    m_Mode = EXIT_DOOR_MODE_LAUNCH;
 }
 
 CNewsVendorButton::CNewsVendorButton()

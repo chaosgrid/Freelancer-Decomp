@@ -276,11 +276,14 @@ struct CollisionGroupDesc;
 
 // The status byte PlayerDB::login returns and IServerImpl::Login sends in
 // FLPACKET_SERVER_LOGINRESPONSE (SendServerLoginResponse's Status); the client's LoginMgr
-// keeps it. The others the login path produces (2, 6) are not named.
+// keeps it. The other the login path produces (6) is not named.
 enum LoginStatus : unsigned char
 {
     LOGIN_BANNED = 0,           // PlayerData::LoginAccount: the account is banned (FUN_06d48e80)
     LOGIN_ALREADY_LOGGED_IN = 1,  // PlayerDB::login: the account name is already in a slot
+    LOGIN_NO_ACCOUNT = 2,       // PlayerDB::load_user_data: the account could not be opened or
+                                //   created (the single-player client then logs in again
+                                //   asking for it to be created)
     LOGIN_ACCEPTED = 3,
     LOGIN_ACCOUNT_LOCKED = 7,    // PlayerData::LoginAccount: CAccount::m_Locked
 };

@@ -57,7 +57,7 @@ public:
     unsigned char m_Horizontal;        // +0x348
     unsigned char m_Hovered;           // +0x349
     unsigned char m_ToolTip;           // +0x34a
-    unsigned char m_Field34b;           // +0x34b ctor 0; property 0x2c 1, 0x2d 0; not read by the class
+    unsigned char m_Highlighted;        // +0x34b ctor 0; WIN_NOTIFY_HIGHLIGHT 1, UNHIGHLIGHT 0; not read by the class
     unsigned char m_Border;            // +0x34c
     unsigned char m_Show;              // +0x34d
 

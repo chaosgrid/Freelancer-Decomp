@@ -52,6 +52,15 @@ enum CharSelectSingleCommand
     CHAR_SELECT_SINGLE_CMD_MAIN_MENU = 0x300c
 };
 
+// CPageCharacterSelectSingle::m_LeaveDirection: where the page goes once its leave slide has
+// run.
+enum CharacterSelectSingleLeave : int
+{
+    CHAR_SELECT_SINGLE_LEAVE_NONE = -1,
+    CHAR_SELECT_SINGLE_LEAVE_MAIN_MENU = 0,
+    CHAR_SELECT_SINGLE_LEAVE_LOAD = 1,      // m_LoadRequested
+};
+
 class CPageCharacterSelectSingle : public UIPage::CMasterWin  // retail: PageCharacterSelectSingle
 {
 public:
@@ -96,7 +105,7 @@ public:
     CWin3D* m_SmallBox;                      // +0x104
     double m_SlideT;                        // +0x108 -- ctor 1.0, Create -2.0; 0..2 in, 0..-0.5 out
     unsigned char m_Leaving;               // +0x110
-    int m_LeaveDirection;                   // +0x114 -- ctor -1; 1 load, 0 main menu
+    CharacterSelectSingleLeave m_LeaveDirection; // +0x114
     CharacterID m_SelectedCharacter;       // +0x118 -- DAT_0067af28: poll 8 hands it on
     unsigned char m_DeletePending;         // +0x318 -- the delete confirm box is open
     unsigned char m_CharacterChosen;       // +0x319 -- the load sequence picked one
@@ -117,7 +126,7 @@ private:
     // FUN_0056cb40 -- the roster (all but the restart save) into Entries and both lists.
     void RefillLists();
     // The leave sequence retail inlines three times in ProcessMessage.
-    void BeginLeave(int direction);
+    void BeginLeave(CharacterSelectSingleLeave direction);
 
     CPageCharacterSelectSingle(CPageCharacterSelectSingle const&) = delete;
     CPageCharacterSelectSingle& operator=(CPageCharacterSelectSingle const&) = delete;

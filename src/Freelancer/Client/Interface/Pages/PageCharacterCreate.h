@@ -41,6 +41,16 @@ enum CharacterCreateCommand
     CHAR_CREATE_CMD_SELECT_SHIP = 0x300d
 };
 
+// CPageCharacterCreate::m_LeaveDirection: where the page goes once its leave slide has run.
+enum CharacterCreateLeave : int
+{
+    CHAR_CREATE_LEAVE_BACK = -1,       // the character list
+    CHAR_CREATE_LEAVE_NONE = 0,
+    CHAR_CREATE_LEAVE_CREATED = 1,     // the character list
+    CHAR_CREATE_LEAVE_FAILED = 2,      // server select
+    CHAR_CREATE_LEAVE_NAME_IN_USE = 3, // NN_Error, then the character list; never set
+};
+
 class CPageCharacterCreate : public UIPage::CMasterWin
 {
 public:
@@ -82,7 +92,7 @@ public:
     RenderDisplayList m_SelectAnotherAccountText;
     double m_SlideT;                       // +0xd8 -- Create -1.0, 0..2 in; Leave 0, down to -0.9
     unsigned char m_Leaving;              // +0xe0
-    int m_LeaveDirection;                  // +0xe4 -- -1 back, 1 created, 2 failed (0 = none)
+    CharacterCreateLeave m_LeaveDirection; // +0xe4
     Vector m_DataFrameHome;                // +0xf4 -- m_DataFrame's position at Create
     CUIWinObject* m_DataFrame;              // +0x100 -- "m_DataFrame"
     CUIWinDeform* m_BaseCostume;            // +0x104 -- "BaseCostume"

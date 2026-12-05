@@ -1816,7 +1816,7 @@ void CNavBar::StartScript(char const* name, unsigned char fade, unsigned char le
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(CurrentRoomRuntime(), 0);
     Csys frame;
     frame.SetIdentity();
-    sequence->AddScript(name, 0, &frame, nullptr);
+    sequence->AddScript(name, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
     sequence->m_BindMode = 0;
     sequence->m_Letterbox = letterbox != 0 ? 1 : 0;
     sequence->m_Fade = fade;

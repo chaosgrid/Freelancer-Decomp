@@ -62,7 +62,7 @@ namespace
         int m_RotVertCount;                  // +0x18
         int m_RotVertCapacity;               // +0x1c
         void* m_TextureHandle;               // +0x20
-        int m_BlendMode;                     // +0x24
+        ScreenQuadBlend m_BlendMode;         // +0x24
 
         // FUN_00403160 -- every dword zeroed, then +0xc and +0x18 zeroed again.
         void Init();
@@ -91,7 +91,7 @@ namespace
         void Destroy();
         // FUN_004045d0 (RET 0xc) -- take Frame as the key and make a node of its texture
         // current (found among the live nodes when Find, else a new one).
-        ScreenQuadBatchNode* BeginBatch(unsigned long const* frame, int blendMode, bool find);
+        ScreenQuadBatchNode* BeginBatch(unsigned long const* frame, ScreenQuadBlend blendMode, bool find);
     };
 
     // DAT_00616498 -- the container of the current material key inside the map DAT_00616478
@@ -128,7 +128,7 @@ namespace
         m_RotVertCount = 0;
         m_RotVertCapacity = 0;
         m_TextureHandle = nullptr;
-        m_BlendMode = 0;
+        m_BlendMode = SCREEN_QUAD_BLEND_OPAQUE;
         m_RecordCount = 0;
         m_RotVertCount = 0;
     }
@@ -309,7 +309,7 @@ namespace
     // FUN_004045d0 (thiscall on a container, RET 0xc: frame, blend, bFind) -- the body
     // FUN_00402e30 inlines after FUN_00402f40.
     ScreenQuadBatchNode* ScreenQuadBatchContainer::BeginBatch(unsigned long const* frame,
-                                                              int blendMode, bool find)
+                                                              ScreenQuadBlend blendMode, bool find)
     {
         for (int index = 0; index < 5; ++index)
             m_MatKey[index] = (unsigned)frame[index];
@@ -374,7 +374,7 @@ namespace
         c->m_Current = node;
         AppendToLiveList(c, node);
         node->m_TextureHandle = texture;
-        node->m_BlendMode = 0;
+        node->m_BlendMode = SCREEN_QUAD_BLEND_OPAQUE;
         node->m_RecordCount = 0;
         node->m_RotVertCount = 0;
         return c;
@@ -441,18 +441,18 @@ namespace
         pipe->SetTextureStageTexture(0, m_TextureHandle);
 
         // Any other blend mode leaves the blend factors alone.
-        int const mode = m_BlendMode;
-        if (mode == 1)
+        ScreenQuadBlend const mode = m_BlendMode;
+        if (mode == SCREEN_QUAD_BLEND_ONE_ONE)
         {
             pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
             pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
         }
-        else if (mode == 2)
+        else if (mode == SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA)
         {
             pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
             pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
         }
-        pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, (mode != 0) ? 1 : 0);
+        pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, (mode != SCREEN_QUAD_BLEND_OPAQUE) ? 1 : 0);
 
         unsigned int const vertexCount =
             (unsigned int)(m_RotVertCount + m_RecordCount * 4);
@@ -725,7 +725,7 @@ unsigned char ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, Color
     return 1;
 }
 
-void ScreenQuadBeginBatchFrame(unsigned long const* frame, int blendMode, bool find)
+void ScreenQuadBeginBatchFrame(unsigned long const* frame, ScreenQuadBlend blendMode, bool find)
 {
     // FUN_00402e30 = FUN_00402f40, then the body FUN_004045d0 has as a container method.
     EnsureBatchContainer()->BeginBatch(frame, blendMode, find);
@@ -924,7 +924,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
                 inserted = g_BatchMap.try_emplace(g_MaterialListKey);
             g_ActiveContainer = &inserted.first->second.container;
             if (inserted.second)
-                g_ActiveContainer->BeginBatch(g_ScreenQuadDefaultFrame, 0, true);
+                g_ActiveContainer->BeginBatch(g_ScreenQuadDefaultFrame, SCREEN_QUAD_BLEND_OPAQUE, true);
         }
         FlushContainer(g_ActiveContainer);
     }
@@ -1020,7 +1020,7 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     frame[4] = BitCast<unsigned long>(uvQuad[1]);
 
     ScreenQuadBatchNode* const node =
-        EnsureBatchContainer()->BeginBatch(frame, 2, false);
+        EnsureBatchContainer()->BeginBatch(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, false);
 
     float x0 = destXy[0];
     float y0 = destXy[1];

@@ -64,7 +64,7 @@ enum WireState
     WIRE_DRAW_INACTIVE = 0x80,      // property 0x34
 };
 
-// WireStaticControl::m_WireState2 (+0x35d) bits.
+// WireStaticControl::m_FlushFlags (+0x35d) bits.
 enum WireState2
 {
     WIRE2_FLUSH_BATCHERS = 0x01,    // flush both line batchers at the end of Draw
@@ -120,7 +120,7 @@ public:
     Matrix m_WireOrientation;        // +0x32c
     Vector m_WireCenter;           // +0x350
     unsigned char m_WireState;       // +0x35c
-    unsigned char m_WireState2;      // +0x35d
+    unsigned char m_FlushFlags;      // +0x35d WireState2 bits
     unsigned char m_Blink;          // +0x35e
     unsigned char m_BlinkPhase;     // +0x35f
     float m_BlinkTimer;              // +0x360

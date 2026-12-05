@@ -44,7 +44,7 @@ CPageAccountSelect::CPageAccountSelect()
     , m_Result(0)
     , m_SlideT(0.0)
     , m_Leaving(0)
-    , m_LeaveDirection(0)
+    , m_LeaveDirection(ACCOUNT_SELECT_LEAVE_NONE)
     , m_BoxHome{0.0f, 0.0f, 0.0f}
     , m_AccountID(nullptr)
     , m_SelectServer(nullptr)
@@ -67,7 +67,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     // FUN_005727f0. MasterWin::Create (FUN_00591cd0) with no payload.
     if (!UIPage::CMasterWin::Create(newParent, nullptr))
         return false;
-    m_Result = 0;
+    m_Result = MENU_STATE_NONE;
 
     // Through the IUIPage face (slot 4).
     m_AccountID = static_cast<CUITextEdit*>(FindWidget("AccountID"));
@@ -134,7 +134,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_SlideT = -1.5;
     m_Leaving = 0;
-    m_LeaveDirection = 0;
+    m_LeaveDirection = ACCOUNT_SELECT_LEAVE_NONE;
     m_Back->SetSkipUpload(true);          // FUN_00579a90(1)
     m_SelectServer->SetSkipUpload(true);
     m_AccountID->HideAndDeactivate();
@@ -199,7 +199,7 @@ void CPageAccountSelect::Update()
     }
 
     // Leaving: the frame time is not capped here.
-    if (m_Leaving != 0 && m_LeaveDirection != 0)
+    if (m_Leaving != 0 && m_LeaveDirection != ACCOUNT_SELECT_LEAVE_NONE)
     {
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * 1.5;
         float const t = (float)m_SlideT;
@@ -217,9 +217,9 @@ void CPageAccountSelect::Update()
             m_SelectServer->HideAndDeactivate();
             m_AccountID->HideAndDeactivate();
             m_AccountBox->HideAndDeactivate();
-            if (m_LeaveDirection == 1)
+            if (m_LeaveDirection == ACCOUNT_SELECT_LEAVE_SERVER_SELECT)
                 m_Result = MENU_STATE_SERVER_SELECT;
-            else if (m_LeaveDirection == -1)
+            else if (m_LeaveDirection == ACCOUNT_SELECT_LEAVE_BACK)
                 m_Result = MENU_STATE_MAIN_MENU;
             m_Leaving = 0;
         }
@@ -237,7 +237,7 @@ bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM); // FUN_005645c0(0)
         if (a == ACCOUNT_CMD_BACK)
         {
-            BeginLeave(-1);
+            BeginLeave(ACCOUNT_SELECT_LEAVE_BACK);
             return true;
         }
         if (a != ACCOUNT_CMD_SELECT_SERVER)
@@ -246,7 +246,7 @@ bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/
     }
     if (msg == WIN_MSG_ESCAPE)
     {
-        BeginLeave(-1);
+        BeginLeave(ACCOUNT_SELECT_LEAVE_BACK);
         return true;
     }
     if (msg == WIN_MSG_ENTER)
@@ -268,10 +268,10 @@ bool CPageAccountSelect::SubmitTypedKey()
     {
         // The "invalid key" error, run modally; the page stays.
         NNErrorRunModal(IDS_ERR_ACCOUNT_ID_NOT_VALID, false, nullptr); // FUN_00473cb0
-        m_LeaveDirection = 0;
+        m_LeaveDirection = ACCOUNT_SELECT_LEAVE_NONE;
         return true;
     }
-    BeginLeave(1);
+    BeginLeave(ACCOUNT_SELECT_LEAVE_SERVER_SELECT);
     return true;
 }
 
@@ -281,7 +281,7 @@ bool CPageAccountSelect::OnEvent(unsigned msgID)
     // else is FUN_0053f330 (false).
     if (msgID != USER_CANCEL)
         return UIPage::CMasterWin::OnEvent(msgID);
-    BeginLeave(-1);
+    BeginLeave(ACCOUNT_SELECT_LEAVE_BACK);
     return true;
 }
 
@@ -293,7 +293,7 @@ void CPageAccountSelect::SetToolTipsEnabled(bool enabled)
     m_Back->SetToolTipEnabled(enabled);
 }
 
-void CPageAccountSelect::BeginLeave(int direction)
+void CPageAccountSelect::BeginLeave(AccountSelectLeave direction)
 {
     m_Leaving = 1;
     m_SlideT = 0.0;

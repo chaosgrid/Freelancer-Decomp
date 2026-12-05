@@ -1347,8 +1347,8 @@ namespace
         {
             // CharEvent to the focus object and its answer returned; without a focus, to every
             // registered object until one returns true.
-            unsigned const b = HUDCommandRecord()->arg14;
-            unsigned const a = HUDCommandRecord()->arg10;
+            unsigned const b = HUDCommandRecord()->lParam;
+            unsigned const a = HUDCommandRecord()->wParam;
             if (g_KeyFocus != nullptr)
                 return g_KeyFocus->CharEvent(a, b);
             bool handled = false;

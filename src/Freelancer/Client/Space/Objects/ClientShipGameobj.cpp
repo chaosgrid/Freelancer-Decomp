@@ -1509,7 +1509,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
     if (local != 0)
     {
         if (target != nullptr)
-            HUDPostCommand(0xcc, 0);
+            HUDPostCommand(USER_TARGET_CHANGED, 0);
         IObjRW* current = ship->GetTarget();
         if (current != target)
             effectiveSub = SUBOBJ_ID_NONE;

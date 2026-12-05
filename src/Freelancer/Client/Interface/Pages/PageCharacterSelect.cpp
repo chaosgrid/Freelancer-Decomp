@@ -292,7 +292,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
 {
     // LAB_005674a0. MasterWin::Create with no payload; its result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
-    m_Result = 0;
+    m_Result = MENU_STATE_NONE;
 
     m_CharacterTable = static_cast<CUIFastTable*>(FindWidget(g_CharacterTableKey));
     m_CharacterScroll = static_cast<CUIScroll*>(FindWidget("CharacterScroll"));
@@ -455,7 +455,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     }
 
     g_LoginMgr.ReloadFactions();
-    if (g_LoginMgr.RequestCharacterInfo() == 1)
+    if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
         RebuildTable();
 
     // Retail inlines UpdateButtons' body here.
@@ -781,12 +781,12 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             static_cast<CCharacterRowData const*>(m_CharacterTable->GetRow(selectedRow)->payload.m_Object)
                 ->m_ID;
         int const destroyed = g_LoginMgr.DestroyCharacter(victim);
-        if (destroyed == 1)
+        if (destroyed == SERVER_WAIT_ANSWERED)
         {
             m_CharacterTable->ClearSelection();
             m_SelectedCharacter = g_NoCharacterID;
         }
-        else if (destroyed == 2)
+        else if (destroyed == SERVER_WAIT_CANCELLED)
         {
             m_Result = MENU_STATE_SERVER_SELECT;
         }
@@ -795,9 +795,9 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             NNErrorRunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
             g_LoginMgr.ReloadFactions();
             int const relisted = g_LoginMgr.RequestCharacterInfo();
-            if (relisted != 1)
+            if (relisted != SERVER_WAIT_ANSWERED)
             {
-                if (relisted != 2)
+                if (relisted != SERVER_WAIT_CANCELLED)
                     NNErrorRunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
                 m_Result = MENU_STATE_SERVER_SELECT;
             }

@@ -1831,7 +1831,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         break;
     }
 
-    case 0x1a:
+    case WIN_NOTIFY_STATIC_CLICK:
     case WIN_NOTIFY_CLICK:
     {
         // A click.

@@ -28,6 +28,19 @@ enum CharacterDialogType
     DIALOG_STORY = 5,
 };
 
+// The value paired with each script of a behavior (stringArray2Dword): Content's bar and generic
+// scripts give it, and the client's GFScriptSequence plays the entry by it (Entry::m_Kind).
+enum ScriptEntryKind
+{
+    SCRIPT_ENTRY_PLAIN = 0,       // played, then the next entry
+    SCRIPT_ENTRY_OFFER = 1,       // the decision: opens the offer dialog
+    SCRIPT_ENTRY_ACCEPT = 2,      // the Accept branch
+    SCRIPT_ENTRY_DECLINE = 3,     // the Decline branch
+    SCRIPT_ENTRY_INFO = 4,        // opens the info box; continues as the Accept branch
+    SCRIPT_ENTRY_TRAFFIC = 5,     // client only: a room's traffic scene, repeated
+    SCRIPT_ENTRY_OFFER_TAKEN = 6, // a multiplayer group offer another player accepted
+};
+
 // CharacterBehaviorDescription — input to ScriptBehavior::init.
 // Layout from init @ 0xCE530. Not exported by retail (no member of it is in the export
 // table; ScriptBehavior::init names it `ABUCharacterBehaviorDescription@@`, a struct).

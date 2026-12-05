@@ -43,14 +43,15 @@ struct IFileSystem;  // ReadFile.h (pub::GetDataPath)
 // MissionMessageType — used in Player::DisplayMissionMessage
 // The client (StoryStarOnMissionMessage, FUN_004b9c60) acts on the value: 0 and 1 queue the
 // message under the "Mission Result: Failure" / "Mission Result: Success" heading (ids 0x412 /
-// 0x4cf) and open the mission log, 2 and 3 clear the pending objectives first (3 with the
+// 0x4cf), 2 and 3 clear the pending objectives first (3 with the
 // success heading), 7 / 8 / 9 are the OBJECTIVE / HISTORY / OBJECTIVE_HISTORY keywords of the
 // mission scripts, 0xa prunes the history.
 enum MissionMessageType {
-    MISSION_MSG_FAILURE = 0,
+    MISSION_MSG_FAILURE = 0,         // the only server type that opens the mission log
     MISSION_MSG_SUCCESS = 1,
-    MISSION_MSG_TYPE_2 = 2,
-    MISSION_MSG_TYPE_3 = 3,
+    MISSION_MSG_RANDOM_FAILURE = 2,  // a random mission's failure reason (CDestroyMission)
+    MISSION_MSG_RANDOM_SUCCESS = 3,  // a random mission's reward text (CRmVignetteMachine)
+    MISSION_MSG_SHIP_LOST = 5,       // client only: "You are dead." recorded, the mission log opens
     MISSION_MSG_OBJECTIVE = 7,
     MISSION_MSG_HISTORY = 8,
     MISSION_MSG_OBJECTIVE_HISTORY = 9,
@@ -110,11 +111,14 @@ enum ZoneShape {
     ZONE_SHAPE_MESH = 6,
 };
 
-// MVEmptyReason — used in GF::ReportWhyMissionVendorEmpty
+// Why a base's mission vendor has no offers: Content's BuildMissionVendorOffers reports it with
+// GF::ReportWhyMissionVendorEmpty, and the client's NN_MissionVendor picks its text by it.
 enum MVEmptyReason {
-    MV_EMPTY_REASON_0 = 0,
-    MV_EMPTY_REASON_1 = 1,
-    MV_EMPTY_REASON_2 = 2,
+    MV_EMPTY_REASON_NONE = 0,             // "No missions available at this time."
+    MV_EMPTY_REASON_REPUTATION = 1,       // no faction of the base offers work: "... friendlier with the factions"
+    MV_EMPTY_REASON_LEVEL = 2,            // no difficulty for the player: "... a more advanced pilot"
+    MV_EMPTY_REASON_TOO_MANY_PLAYERS = 3, // no free objective zone (RM_CREATE_NO_OBJECTIVE): "Too many players ..."
+    MV_EMPTY_REASON_CREATE_FAILED = 4,    // another mission creation failure; the text of 0
 };
 
 // Defined in WeightedVector.h.

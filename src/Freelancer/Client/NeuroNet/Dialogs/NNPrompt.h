@@ -42,12 +42,29 @@ class CRichTextEditWin;
 class CRichTextWin;
 class CRichTextWireButtonControl;
 
+// The kind of NN_Prompt and its buttons.
+enum PromptMode : int
+{
+    PROMPT_MODE_TEXT_ENTRY = 0, // a password edit and OK
+    PROMPT_MODE_YES_NO = 1,     // "YES" / "NO"
+    PROMPT_MODE_CHOICE = 2,     // two buttons with the caller's captions
+};
+
+// The answer NN_Prompt writes to its result slot.
+enum PromptAnswer : int
+{
+    PROMPT_ANSWER_CANCEL = 0,        // No, Escape or the X box
+    PROMPT_ANSWER_YES = 1,           // OK / Yes, or Enter
+    PROMPT_ANSWER_FIRST_CHOICE = 2,  // a choice prompt's first button
+    PROMPT_ANSWER_SECOND_CHOICE = 3, // a choice prompt's second button
+};
+
 // The Create payload (three dwords on the caller's stack).
 struct NNPromptPayload
 {
     int yesToolTipIDs; // [0] -- the OK / Yes box's tool tip; 0 keeps the default (see Create)
     int noToolTipIDs;  // [1] -- the No box's tool tip
-    int mode;          // [2] -- +0x33c
+    PromptMode mode;   // [2] -- +0x33c
 };
 
 class CNNPrompt : public CWinControl, public CEventHandler
@@ -81,9 +98,9 @@ public:
 
     unsigned char m_Byte330;                // +0x330 -- never written or read by NN_Prompt's code
     unsigned char m_Byte331;                // +0x331 -- ctor 0 (FUN_00474a30, 00474aba); never read
-    int* m_Result;                          // +0x334
+    PromptAnswer* m_Result;                 // +0x334
     std::wstring* m_EditText;               // +0x338
-    int m_Mode;                             // +0x33c
+    PromptMode m_Mode;                      // +0x33c
     CRichTextWin* m_PromptText;              // +0x340
     CRichTextEditWin* m_PromptEdit;          // +0x344
     CWinControl* m_PromptExit;               // +0x348

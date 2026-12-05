@@ -27,6 +27,21 @@ enum KeyModifier : unsigned
     KEY_MOD_ALT = 0x10,
 };
 
+// The key codes a binding and a mouse event use for the mouse, below the Windows virtual-key
+// codes: Mouse.cpp makes them as -1 minus the button index, the wheel being index 8.
+enum MouseKey : int
+{
+    MOUSE_KEY_BUTTON0 = -1,
+    MOUSE_KEY_BUTTON1 = -2,
+    MOUSE_KEY_BUTTON2 = -3,
+    MOUSE_KEY_BUTTON3 = -4,
+    MOUSE_KEY_BUTTON4 = -5,
+    MOUSE_KEY_BUTTON5 = -6,
+    MOUSE_KEY_BUTTON6 = -7,
+    MOUSE_KEY_BUTTON7 = -8,
+    MOUSE_KEY_WHEEL = -9,
+};
+
 struct KeyBinding
 {
     int virtualKey;

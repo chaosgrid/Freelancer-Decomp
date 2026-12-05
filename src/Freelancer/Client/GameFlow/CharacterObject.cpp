@@ -860,7 +860,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
     }
 
     // This character in the mirror; the sequence binds the mirror's first.
-    sequence->AddScript(scriptName, 0, &frame, engine);
+    sequence->AddScript(scriptName, SCRIPT_ENTRY_PLAIN, &frame, engine);
     sequence->m_Mirror.Add(this, nullptr);
     sequence->m_BindMode = 1;
     sequence->m_OwnScript = 1;

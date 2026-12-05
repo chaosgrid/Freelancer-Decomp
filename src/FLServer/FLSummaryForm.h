@@ -70,7 +70,7 @@ public:
 	CBrush m_BackgroundBrush;          // +0x1f0 DIB pattern brush of bitmap 0x9f
 	CFont m_TitleFont;                 // +0x1f8
 	HGLOBAL m_BackgroundResource;      // +0x200 LoadResource of bitmap 0x9f
-	void* m_BackgroundBits;            // +0x204 LockResource of it
+	BITMAPINFO* m_BackgroundBits;      // +0x204 LockResource of it: a packed DIB
 	std::wstring m_ShownServerName;    // +0x208 the server name the banner shows
 	std::wstring m_Marquee;            // +0x218 string 0xf01e, rotated by ScrollMarquee
 };

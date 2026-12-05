@@ -25,6 +25,8 @@ enum ClientState : int
     CLIENT_STATE_QUIT = 1,
     CLIENT_STATE_SPACE = 2,
     CLIENT_STATE_BASE = 3,
+    CLIENT_STATE_DOCKED = 4,           // space's answer when the player's ship docks; GF slot 10, state kept
+    CLIENT_STATE_LAUNCHING = 5,        // the base frame's answer once a launch script starts; space slot 10, state kept
     CLIENT_STATE_MENU = 6,             // IntroFocus
     CLIENT_STATE_LOAD_GAME = 7,
     CLIENT_STATE_MISSION_BRIEFING = 8,
@@ -35,7 +37,7 @@ IEnvironment* EnterClientState(int stateID, IEnvironment* previousState = nullpt
 struct CharacterID;
 extern CharacterID g_LoadGameCharacterID;
 // DAT_0067ecc4 -- a state id the frame enters instead of the current state's answer.
-extern int g_PendingClientStateID;
+extern ClientState g_PendingClientStateID;
 // FUN_005b2c70 (cdecl) -- a non-empty CharId: DAT_0067ecc4 = 7, DAT_0067ea78 = *CharId, and with
 // bSkipAutosave IServer::CharacterSkipAutosave. Called from the load-game paths (NN_LoadSave).
 void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave);

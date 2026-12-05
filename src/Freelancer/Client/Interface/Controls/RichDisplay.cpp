@@ -608,11 +608,11 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     UIPayloadScrollCycle payload;
     payload.right = m_ScrollBarWidth;
     payload.bottom = m_NormHeight;
-    payload.extra0 = 0.0f;
+    payload.rangeMin = 0.0f;
     int const range = m_LayoutHeight > m_PixelHeight ? m_LayoutHeight : m_PixelHeight;
-    payload.extra1 = (float)range;
-    payload.extra2 = (float)m_PixelHeight;
-    payload.extra3 = (float)(m_PixelHeight / 10);
+    payload.rangeMax = (float)range;
+    payload.page = (float)m_PixelHeight;
+    payload.step = (float)(m_PixelHeight / 10);
     payload.flag = 0;
 
     char name[0x2000];
@@ -1425,7 +1425,7 @@ bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
 
     // The character is the record's wParam word; a control character is consumed and nothing
     // else happens.
-    unsigned ch = (unsigned short)record->arg10;
+    unsigned ch = (unsigned short)record->wParam;
     if (iswcntrl((wint_t)ch))
         return true;
 

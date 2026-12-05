@@ -513,7 +513,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 memcpy(&id, &m_Entries[m_NameList.m_SelectedIndex].info->id, sizeof(CharacterID));
                 m_Entries.clear();
                 ClearListsAndSelection();
-                if (g_LoginMgr.DestroyCharacter(id) != 1)
+                if (g_LoginMgr.DestroyCharacter(id) != SERVER_WAIT_ANSWERED)
                 {
                     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_NNLoadSaveCpp, 0x3ab,
                           "Failed to delete character\n");
@@ -747,7 +747,7 @@ void CNNLoadSave::RefreshSaveList()
     // FUN_004877f0.
     m_Entries.clear();
 
-    if (g_LoginMgr.RequestCharacterInfo() == 1)
+    if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
     {
         int count = 0;
         MetaNode<CharacterSet::CharacterInfo>* node = nullptr;

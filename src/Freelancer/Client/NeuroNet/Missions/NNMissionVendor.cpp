@@ -45,7 +45,7 @@
 // Create FUN_0048d620; atexit LAB_0048b2d0 -> FUN_00579380).
 CWinfactory<CNNMissionVendor> g_NNMissionVendorFactory("NN_MissionVendor");
 
-int g_MissionVendorNoMissionsReason = 0; // DAT_00672038 (.data, zero)
+MVEmptyReason g_MissionVendorNoMissionsReason = MV_EMPTY_REASON_NONE; // DAT_00672038 (.data, zero)
 
 // Helpers local to this file.
 namespace
@@ -231,11 +231,11 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
             // Jump table 0x0048c444; above 4 keeps 0.
             switch (g_MissionVendorNoMissionsReason)
             {
-            case 0: ids = 0x3d0; break;
-            case 1: ids = 0x384; break;
-            case 2: ids = 0x385; break;
-            case 3: ids = 0x386; break;
-            case 4: ids = 0x3d0; break;
+            case MV_EMPTY_REASON_NONE: ids = 0x3d0; break;
+            case MV_EMPTY_REASON_REPUTATION: ids = 0x384; break;
+            case MV_EMPTY_REASON_LEVEL: ids = 0x385; break;
+            case MV_EMPTY_REASON_TOO_MANY_PLAYERS: ids = 0x386; break;
+            case MV_EMPTY_REASON_CREATE_FAILED: ids = 0x3d0; break;
             default: break;
             }
         }

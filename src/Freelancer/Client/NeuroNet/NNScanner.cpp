@@ -197,7 +197,7 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
             m_ScannedCargo.m_Items = source->m_Items;
         Update();
     }
-    else if (msg == 0x4a)
+    else if (msg == INV_SCANNER_PROP_SHOW)
     {
         ShowAndActivate();
     }
@@ -243,7 +243,7 @@ void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID)
     window->SetPosition(&position);
 
     window->SetProperty(INV_SCANNER_PROP_SET_CARGO, reinterpret_cast<uintptr_t>(cargo), shipArchID);
-    window->SetProperty(0x4a, 0, 0);
+    window->SetProperty(INV_SCANNER_PROP_SHOW, 0, 0);
 
     PlayOrRewindUISoundSlot(UI_SOUND_BEGIN_SCAN);
 }

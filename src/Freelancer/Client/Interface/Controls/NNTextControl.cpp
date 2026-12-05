@@ -57,7 +57,7 @@ namespace
         return self->m_Offset.z + self->GetPosition().z;
     }
 
-    // Property 0x23 carries the two trim values as float bits in its dword arguments.
+    // TEXT_PROP_TRIM carries the two trim values as float bits in its dword arguments.
     void TrimFromBits(float* trim, uintptr_t bits)
     {
         *reinterpret_cast<unsigned*>(trim) = (unsigned)bits;
@@ -839,11 +839,11 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return (intptr_t)wcslen(m_FontString->m_Text);
     case TEXT_PROP_GET_LINE_COUNT:
         return m_LineCount;
-    case 0x22:
+    case TEXT_PROP_UNKNOWN_22:
         m_Field33c = (int)b;
         m_Field338 = (int)a;
         return 0;
-    case 0x23:
+    case TEXT_PROP_TRIM:
         TrimFromBits(&m_TrimLeft, a);
         TrimFromBits(&m_TrimRight, b);
         return 0;

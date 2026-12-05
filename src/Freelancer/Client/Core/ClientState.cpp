@@ -186,7 +186,7 @@ CharacterID g_LoadGameCharacterID;
 
 // DAT_0067ecc4 -- written 7 by FUN_005b2c70 only; the frame takes it over the state's own
 // answer and clears it.
-int g_PendingClientStateID = 0;
+ClientState g_PendingClientStateID = CLIENT_STATE_STAY;
 
 void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave)
 {
@@ -203,10 +203,10 @@ void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave)
 
 int ConsumePendingClientState(int stateID)
 {
-    if (g_PendingClientStateID != 0)
+    if (g_PendingClientStateID != CLIENT_STATE_STAY)
     {
         stateID = g_PendingClientStateID;
-        g_PendingClientStateID = 0;
+        g_PendingClientStateID = CLIENT_STATE_STAY;
     }
     return stateID;
 }
@@ -230,11 +230,11 @@ IEnvironment* EnterClientState(int stateID, IEnvironment* previousState)
     case CLIENT_STATE_BASE:
         result = EnterBaseState(previousState);
         break;
-    case 4:
+    case CLIENT_STATE_DOCKED:
         // The previous state is returned as is; GF's slot 10 is 0x00401e90, an empty body.
         GetGameflowState()->Slot10();
         break;
-    case 5:
+    case CLIENT_STATE_LAUNCHING:
         // The previous state is returned as is; SpaceApp's slot 10 is 0x00401e90 too.
         GetSpaceState()->Slot10();
         break;

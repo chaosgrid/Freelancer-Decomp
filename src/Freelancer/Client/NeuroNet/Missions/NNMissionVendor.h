@@ -33,6 +33,7 @@
 #include "Interface/WinControl.h"
 
 #include "Common/FmtStr.h" // FmtStr
+#include "Server/Pub.h"    // MVEmptyReason
 
 #include <stddef.h>
 #include <stdint.h>
@@ -43,11 +44,11 @@ class MissionVendorProperties;
 class CRichTextWin;
 class CUIScroll;
 
-// DAT_00672038 -- why the base has no offers (0..4, ids 0x3d0 / 0x384 / 0x385 / 0x386 / 0x3d0
-// in Create's no-missions text). Its only writer is LAB_00437a40 (RET 8, the second argument):
-// IClient slot 42 (ch2 0x5a GFMISSIONVENDORWHYEMPTY), ported as
-// IClientImpl::SendServerGFMissionVendorWhyEmpty (IClientImpl.cpp).
-extern int g_MissionVendorNoMissionsReason;
+// DAT_00672038 -- why the base has no offers (Create's no-missions text). Its only writer is
+// LAB_00437a40 (RET 8, the second argument): IClient slot 42 (ch2 0x5a
+// GFMISSIONVENDORWHYEMPTY), ported as IClientImpl::SendServerGFMissionVendorWhyEmpty
+// (IClientImpl.cpp).
+extern MVEmptyReason g_MissionVendorNoMissionsReason;
 
 class CNNMissionVendor : public CWinControl, public CEventHandler
 {

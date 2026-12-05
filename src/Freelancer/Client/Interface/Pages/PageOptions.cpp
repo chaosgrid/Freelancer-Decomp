@@ -36,7 +36,7 @@ bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
     // FUN_00573650. With no page data MasterWin::Create only reparents, registers and sets the
     // flags; its result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
-    m_Result = 0;
+    m_Result = MENU_STATE_NONE;
     // No null test on the factory result, as retail.
     CWin3D* const created =
         WinFactoryCreate("NN_Preferences", "NN_Preferences", nullptr, reinterpret_cast<void*>(1));

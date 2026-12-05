@@ -61,6 +61,21 @@ private:
 // operator_new(0x18). An exit door: Activate fades to black and starts the location's audio;
 // once the fade has run its duration Update snaps to black and changes location (Mode 0) or
 // plays the player ship's launch script (Mode 1, LaunchButton).
+// CExitDoorButton::m_State: the fade to black.
+enum ExitDoorState : int
+{
+    EXIT_DOOR_STATE_IDLE = 0,
+    EXIT_DOOR_STATE_FADING = 1,
+    EXIT_DOOR_STATE_FADED = 2,
+};
+
+// CExitDoorButton::m_Mode: what the door does once faded.
+enum ExitDoorMode : int
+{
+    EXIT_DOOR_MODE_LOCATION = 0, // an exit door: the location changes
+    EXIT_DOOR_MODE_LAUNCH = 1,   // CLaunchButton: the player ship's launch script
+};
+
 class CExitDoorButton : public CRoomButton  // retail: ExitDoorButton
 {
 public:
@@ -73,8 +88,8 @@ public:
     // FUN_0044d380.
     void Update(float delta) override;
 
-    int m_State;     // +0x0c 0 idle, 1 fading, 2 faded
-    int m_Mode;      // +0x10 0 exit door (location change), 1 launch
+    ExitDoorState m_State; // +0x0c
+    ExitDoorMode m_Mode;   // +0x10
     float m_Elapsed; // +0x14 the fade time run so far (not written by the ctor)
 };
 

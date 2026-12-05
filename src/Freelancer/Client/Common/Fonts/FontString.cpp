@@ -555,7 +555,7 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
             unsigned long frame[5] = {
                 (unsigned long)reinterpret_cast<uintptr_t>(col->texture), 0ul, 0ul,
                 0ul, 0ul};
-            ScreenQuadBeginBatchFrame(frame, 2, false);
+            ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, false);
             // The shadow quad is offset from the unclipped corners.
             float clipX0 = x0;
             float clipY0 = y0;
@@ -1660,7 +1660,7 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
     // contents); the records below carry their own UVs, so the port passes zeros there.
     unsigned long frame[5] = {(unsigned long)reinterpret_cast<uintptr_t>(page->texture),
                               0ul, 0ul, 0ul, 0ul};
-    ScreenQuadBeginBatchFrame(frame, 2, true);
+    ScreenQuadBeginBatchFrame(frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
     if (face->m_LayoutGen != g_FontLayoutGeneration)
     {
         face->Rebuild();

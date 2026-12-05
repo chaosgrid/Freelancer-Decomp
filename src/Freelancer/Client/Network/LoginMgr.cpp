@@ -92,7 +92,7 @@ ServerInfo::ServerInfo()
     : ipAddress(-1)
     , port(0)
     , addressValid(0)
-    , ping(-2)
+    , ping(SERVER_PING_PENDING)
     , lastResponseTime(0)
     , enumAttempts(0)
     , responseCount(0)
@@ -833,7 +833,7 @@ int CLoginMgr::Login()
     g_Server->Login(info, GetPlayerConnectionID());        // +0x48
 
     int const result = WaitForServerResponse(&m_LoginResponse, 5.0f, 60.0f);
-    if (result != 1 || m_LoginStatus != LOGIN_ACCEPTED)
+    if (result != SERVER_WAIT_ANSWERED || m_LoginStatus != LOGIN_ACCEPTED)
     {
         return 0;
     }
@@ -915,14 +915,14 @@ int CLoginMgr::CreateNewCharacter(CreateCharacterInfo const& info)
         return 0;
     }
 
-    // RequestCharacterInfo's body inlined; its success becomes 4 (refused).
+    // RequestCharacterInfo's body inlined; its success becomes a refusal.
     m_CharacterInfoArrived = 0;
     m_Characters.Free();
     g_Server->CharacterInfoReq(GetPlayerConnectionID(), false);
     result = WaitForServerResponse(&m_CharacterInfoArrived, 5.0f, 60.0f);
-    if (result == 1)
+    if (result == SERVER_WAIT_ANSWERED)
     {
-        result = 4;
+        result = SERVER_WAIT_NAME_REFUSED;
     }
     return result;
 }
@@ -1000,13 +1000,13 @@ bool CLoginMgr::AddDirectServer(char const* hostPort)
 }
 
 // .text:005abc40
-int CLoginMgr::GetGunStatus()
+IGunConnection::ConnectStatus CLoginMgr::GetGunStatus()
 {
     if (m_Gun == nullptr)
     {
-        return 3;
+        return IGunConnection::STATUS_DISCONNECTED;
     }
-    return (int)m_Gun->GetStatus();
+    return m_Gun->GetStatus();
 }
 
 // .text:005abc60 -- vtable +4 with 1 is CGunWrapper's deleting destructor.
@@ -1060,7 +1060,7 @@ bool CLoginMgr::CreateGun()
 bool CLoginMgr::RequestServerList()
 {
     if (m_Gun != nullptr && m_Gun->GetBrowser() != nullptr &&
-        (int)m_Gun->GetStatus() == 2)
+        m_Gun->GetStatus() == IGunConnection::STATUS_CONNECTED)
     {
         m_ServerListRequestPending = 0;
         if (m_ServerListPage != 0)
@@ -1117,7 +1117,7 @@ void CLoginMgr::PingServers()
         if (entry.lan != 0 && age > 5000)
         {
             bool const drop = age > 30000;
-            entry.ping = -1;
+            entry.ping = SERVER_PING_NO_ANSWER;
             m_ServerListChanged = 1;
             if (drop)
             {
@@ -1156,7 +1156,7 @@ void CLoginMgr::PingServers()
                 entry.serverSig.empty() ? nullptr : FindServerByKey(m_Servers, entry);
             if (twin != nullptr)
             {
-                twin->ping = -1;
+                twin->ping = SERVER_PING_NO_ANSWER;
                 m_ServerListChanged = 1;
             }
         }
@@ -1167,8 +1167,7 @@ void CLoginMgr::PingServers()
     if (m_InFlightDirectEnums >= 5)
         return;
 
-    // +0x160 drained -> every retry goes back into it, its list-server twin showing "????"
-    // (-2).
+    // +0x160 drained -> every retry goes back into it, its list-server twin showing "????".
     if (m_PendingDirectServers.empty() && !m_RetryDirectServers.empty())
     {
         for (size_t retry = 0; retry < m_RetryDirectServers.size(); ++retry)
@@ -1180,7 +1179,7 @@ void CLoginMgr::PingServers()
                 entry.serverSig.empty() ? nullptr : FindServerByKey(m_Servers, entry);
             if (twin != nullptr)
             {
-                twin->ping = -2;
+                twin->ping = SERVER_PING_PENDING;
                 m_ServerListChanged = 1;
             }
         }

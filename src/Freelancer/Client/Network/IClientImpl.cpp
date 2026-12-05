@@ -305,7 +305,7 @@ void IClientImpl::SendServerGFMissionVendorAcceptance(unsigned int /*ClientId*/,
 // LAB_00437a40 (RET 8): DAT_00672038 = Reason -- ch2 0x5a GFMISSIONVENDORWHYEMPTY.
 void IClientImpl::SendServerGFMissionVendorWhyEmpty(unsigned int /*ClientId*/, unsigned int reason)
 {
-    g_MissionVendorNoMissionsReason = (int)reason;
+    g_MissionVendorNoMissionsReason = (MVEmptyReason)reason;
 }
 
 // LAB_00437a50 (RET 0xc): LocationController FUN_0043a750(BaseId, Key) -- ch2 0x14

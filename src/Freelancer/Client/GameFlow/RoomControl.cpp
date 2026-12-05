@@ -364,7 +364,7 @@ CRoomRuntime::CRoomRuntime()
 
     unsigned index = 0;
     for (index = 0; index < 0x20; ++index)
-        m_Handles64[index] = 0xffffffff;
+        m_AnimationPlaybacks[index] = 0xffffffff;
 
     m_RoomLightCount = 0;
     for (index = 0; index < 0x80; ++index)
@@ -472,7 +472,7 @@ CRoomRuntime::~CRoomRuntime()
 
     int animIndex = 0;
     for (animIndex = 0; animIndex < m_Room->m_AnimationCount; ++animIndex)
-        AnimScriptSetStopPlayback(&m_Handles64[animIndex]); // FUN_00555ca0
+        AnimScriptSetStopPlayback(&m_AnimationPlaybacks[animIndex]); // FUN_00555ca0
 
     m_Scripts.Destroy();
     m_MainInstance = ROOM_OBJECT_NO_INSTANCE;
@@ -1285,11 +1285,11 @@ void CRoomRuntime::StartScenes()
     }
 
     PlayRoomSceneList(this, m_SceneAmbient, m_SceneAmbientFlag,
-                      m_SceneAmbientCount, 1, 0, 1);
+                      m_SceneAmbientCount, 1, SCRIPT_ENTRY_PLAIN, 1);
     PlayRoomSceneList(this, m_SceneTraffic, m_SceneTrafficFlag,
-                      m_SceneTrafficCount, 0, 5, 0);
+                      m_SceneTrafficCount, 0, SCRIPT_ENTRY_TRAFFIC, 0);
     PlayRoomSceneList(this, m_SceneOnce, m_SceneOnceFlag,
-                      m_SceneOnceCount, 0, 0, 0);
+                      m_SceneOnceCount, 0, SCRIPT_ENTRY_PLAIN, 0);
 
     int startCharacterKey = 0;
     int startBehaviorKey = -1;
@@ -1308,7 +1308,7 @@ void CRoomRuntime::StartScenes()
         GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(this, 0);
         Csys frame;
         frame.SetIdentity();
-        sequence->AddScript(room->m_GoodscartScript, 0, &frame, nullptr);
+        sequence->AddScript(room->m_GoodscartScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
         sequence->m_PropsToRoom = 1;
         sequence->m_BindMode = 0;
         sequence->m_Letterbox = 1;
@@ -1339,7 +1339,7 @@ void CRoomRuntime::StartScenes()
             Csys frame;
             frame.m_Pos = {0.0f, 0.0f, 0.0f};
             MatrixSetIdentity(frame.m_Orient);
-            sequence->AddScript(startScript, 0, &frame, nullptr);
+            sequence->AddScript(startScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
             sequence->m_Mirror.Add(m_Characters[slot], nullptr);
             sequence->m_BindMode = 1;
             sequence->m_Letterbox = 1;
@@ -1622,7 +1622,7 @@ void CRoomRuntime::StartAnimations()
             continue;
         }
         unsigned long const playback = m_Scripts.Play(m_MainInstance, script);
-        m_Handles64[index] = playback;
+        m_AnimationPlaybacks[index] = playback;
         unsigned long const flags = room->m_AnimationLoop[index] ? 2u : 0u;
         DALib::g_Anim->EvalPlayback(playback, flags, -2.0f, 1.0f, AsOpaqueDword(0),
                                   AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);

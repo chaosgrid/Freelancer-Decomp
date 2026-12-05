@@ -65,6 +65,8 @@ enum NNInventoryProperty
     INV_PROP_SET_TRADE_MODE = 0x47,      // A = an NNTradeMode
     INV_PROP_OPEN = 0x48,              // A, B = the result callback's argument and function
     INV_SCANNER_PROP_SET_CARGO = 0x49,      // CNNScanner: A -> the scanned EquipDescList, B = ship arch id
+    INV_SCANNER_PROP_SHOW = 0x4a,          // CNNScanner: show and activate
+    INV_PROP_LOCATION_LEFT = 0x4b,         // the player left the location (LocationController)
 };
 
 class CNNInventory : public CWinControl

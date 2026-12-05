@@ -98,7 +98,7 @@ CNNPreferences::CNNPreferences()
 {
     // Inlined into FUN_004b2950. Retail leaves every member but the nine vectors to Create, which
     // writes them before they are read; the port zeroes the block here.
-    m_Closed = 0; m_InGame = 0; m_SeedMode = 0; m_SelWidth = 0; m_SelHeight = 0; m_Sel32 = 0;
+    m_Closed = 0; m_InGame = 0; m_SeedMode = 0; m_SelWidth = 0; m_SelHeight = 0; m_SelColor32 = 0;
     m_BigBox = nullptr; m_Title = nullptr; m_CloseButton = nullptr;
     for (int index = 0; index < 6; ++index) { m_PageButtons[index] = nullptr; m_PageTexts[index] = nullptr; }
     for (int index = 0; index < 13; ++index)
@@ -126,7 +126,7 @@ CNNPreferences::CNNPreferences()
     m_CaptureRow = KeyRow();
     m_CaptureAlt = 0; m_ConflictAlt = 0; m_Conflict = 0; m_ConflictRow = 0; m_ConflictCategory = 0; m_ConflictCommand = 0;
     m_FlipAngle = 0.0; m_FlipSpeed = 0.0; m_Flipping = 0; m_FlipHalf = 0; m_ClosingAnim = 0;
-    m_CreditsScroll = 0.0; m_CreditsSpeed = 0.0; m_CurWidth = 0; m_CurHeight = 0; m_Cur32 = 0; m_ConfirmCountdown = 0.0; m_ApplyingPreset = 0;
+    m_CreditsScroll = 0.0; m_CreditsSpeed = 0.0; m_CurWidth = 0; m_CurHeight = 0; m_CurColor32 = 0; m_ConfirmCountdown = 0.0; m_ApplyingPreset = 0;
     for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
     {
         m_Modes[index].width = 0; m_Modes[index].height = 0; m_Modes[index].bpp = 0;
@@ -522,7 +522,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             {
                 if (m_VideoConfirm != 0)
                 {
-                    m_Cur32 = m_Sel32;
+                    m_CurColor32 = m_SelColor32;
                     m_VideoConfirm = 0;
                     m_CurWidth = m_SelWidth;
                     m_CurHeight = m_SelHeight;
@@ -560,16 +560,16 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             HideVideoConfirmDialog(this);
             m_CurWidth = m_SelWidth;
             m_CurHeight = m_SelHeight;
-            m_Cur32 = m_Sel32;
+            m_CurColor32 = m_SelColor32;
         }
         else if (source == m_DialogCancelButton)
         {
-            TryApplyVideoMode(m_CurWidth, m_CurHeight, m_Cur32);
+            TryApplyVideoMode(m_CurWidth, m_CurHeight, m_CurColor32);
             m_VideoConfirm = 0;
             HideVideoConfirmDialog(this);
             m_SelWidth = m_CurWidth;
             m_SelHeight = m_CurHeight;
-            m_Sel32 = m_Cur32;
+            m_SelColor32 = m_CurColor32;
         }
         else
         {
@@ -1867,9 +1867,9 @@ void CNNPreferences::ShowConfirmDialog(bool show)
         return;
     }
     // The original compares the width and the 32-bit flag; the port compares the height too.
-    if (m_CurWidth != m_SelWidth || m_CurHeight != m_SelHeight || m_Cur32 != m_Sel32)
+    if (m_CurWidth != m_SelWidth || m_CurHeight != m_SelHeight || m_CurColor32 != m_SelColor32)
     {
-        if (TryApplyVideoMode(m_SelWidth, m_SelHeight, m_Sel32))
+        if (TryApplyVideoMode(m_SelWidth, m_SelHeight, m_SelColor32))
         {
             m_VideoConfirm = 1;
             wchar_t text[0x40];
@@ -1906,8 +1906,8 @@ void CNNPreferences::CancelChanges()
     {
         if (m_VideoConfirm != 0)
         {
-            TryApplyVideoMode(m_CurWidth, m_CurHeight, m_Cur32);
-            m_Sel32 = m_Cur32;
+            TryApplyVideoMode(m_CurWidth, m_CurHeight, m_CurColor32);
+            m_SelColor32 = m_CurColor32;
             m_VideoConfirm = 0;
             m_SelWidth = m_CurWidth;
             m_SelHeight = m_CurHeight;
@@ -2162,11 +2162,11 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             swprintf(text, 0x40, L"%d x %d", found.width, found.height); // 0x005d5190
             if (m_BigVram != 0)
             {
-                m_Sel32 = (unsigned char)(found.bpp == 32);
+                m_SelColor32 = (unsigned char)(found.bpp == 32);
                 // Retail formats the buffer into itself (0x004b1851); the port copies it first.
                 wchar_t size[0x40];
                 wcscpy(size, text);
-                swprintf(text, 0x40, m_Sel32 != 0 ? L"%ls x 32" : L"%ls x 16", size); // 0x005d5180 / 5170
+                swprintf(text, 0x40, m_SelColor32 != 0 ? L"%ls x 32" : L"%ls x 16", size); // 0x005d5180 / 5170
             }
             if (row >= 0)
             {
@@ -2232,7 +2232,7 @@ bool CNNPreferences::TryApplyVideoMode(int width, int height, unsigned char b32)
     memcpy(&mode, &g_Display, offsetof(DisplaySettings, m_Options));
     m_CurWidth = mode.m_Width;
     m_CurHeight = mode.m_Height;
-    m_Cur32 = (unsigned char)(mode.m_ColorBpp == 32);
+    m_CurColor32 = (unsigned char)(mode.m_ColorBpp == 32);
     int const bpp = b32 != 0 ? 32 : 16;
     mode.m_Width = 0;
     mode.m_Height = 0;
@@ -2282,7 +2282,7 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
     if (id == 0x57e)
     {
         // 0x004b1e53: "apply video mode" -- ask to keep it, or redraw the rows.
-        if (TryApplyVideoMode(m_SelWidth, m_SelHeight, m_Sel32))
+        if (TryApplyVideoMode(m_SelWidth, m_SelHeight, m_SelColor32))
         {
             m_VideoConfirm = 1;
             wchar_t text[0x40];
@@ -2310,7 +2310,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
     if (m_SeedMode != 0)
         return;
     // The original compares the width and the 32-bit flag; the port compares the height too.
-    bool found = m_CurWidth != m_SelWidth || m_CurHeight != m_SelHeight || m_Cur32 != m_Sel32;
+    bool found = m_CurWidth != m_SelWidth || m_CurHeight != m_SelHeight || m_CurColor32 != m_SelColor32;
     // The row copy: Id -1 and the three bytes 0 before the loop, overwritten only on pages 1..3.
     PrefOption row = BlankOption();
     for (int index = 0; index < 14 && !found; ++index)
@@ -2459,14 +2459,14 @@ void CNNPreferences::Revert(bool apply)
             {
                 // Back to the current video mode, every matching entry. The original matches the
                 // width and the 32-bit flag; the port matches the height too.
-                if (m_CurWidth == m_SelWidth && m_CurHeight == m_SelHeight && m_Cur32 == m_Sel32)
+                if (m_CurWidth == m_SelWidth && m_CurHeight == m_SelHeight && m_CurColor32 == m_SelColor32)
                     continue;
                 for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
                 {
                     if (m_ModeAvail[mode] == 0 || m_Modes[mode].width != m_CurWidth ||
                         m_Modes[mode].height != m_CurHeight)
                         continue;
-                    if ((int)m_Cur32 != (m_Modes[mode].bpp == 32 ? 1 : 0))
+                    if ((int)m_CurColor32 != (m_Modes[mode].bpp == 32 ? 1 : 0))
                         continue;
                     if (apply)
                     {
@@ -2697,7 +2697,7 @@ void CNNPreferences::RefreshRows(int id)
                 m_CurHeight = m_Modes[mode].height;
                 m_SelWidth = m_Modes[mode].width;
                 m_SelHeight = m_Modes[mode].height;
-                m_Sel32 = (unsigned char)(m_Modes[mode].bpp == 32);
+                m_SelColor32 = (unsigned char)(m_Modes[mode].bpp == 32);
                 swprintf(modeText, 0x40, L"%d x %d", m_Modes[mode].width, m_Modes[mode].height); // 0x005d5190
                 m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_CycleIndex[mode], 0);
                 found = true;
@@ -2709,7 +2709,7 @@ void CNNPreferences::RefreshRows(int id)
                 m_CurHeight = g_Display.m_Height;
                 m_SelWidth = g_Display.m_Width;
                 m_SelHeight = g_Display.m_Height;
-                m_Sel32 = (unsigned char)(g_Display.m_ColorBpp == 32);
+                m_SelColor32 = (unsigned char)(g_Display.m_ColorBpp == 32);
                 swprintf(modeText, 0x40, L"%d x %d", g_Display.m_Width, g_Display.m_Height);
                 m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, 0, 0);
             }
@@ -2718,7 +2718,7 @@ void CNNPreferences::RefreshRows(int id)
                 // Retail formats the buffer into itself (0x004b1113); the port copies it first.
                 wchar_t size[0x40];
                 wcscpy(size, modeText);
-                swprintf(modeText, 0x40, m_Sel32 != 0 ? L"%ls x 32" : L"%ls x 16", size);
+                swprintf(modeText, 0x40, m_SelColor32 != 0 ? L"%ls x 32" : L"%ls x 16", size);
             }
             m_VideoModeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(modeText), 0);
             m_VideoModeCycle->ShowAndActivate();
@@ -2734,7 +2734,7 @@ void CNNPreferences::RefreshRows(int id)
             m_SmallButtonText[index]->ShowAndActivate();
             GetIDsStringWWithRawFallback(IDS_APPLY, text, 0x40);
             m_SmallButtonText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
-            if (m_SelWidth == m_CurWidth && m_SelHeight == m_CurHeight && m_Sel32 == m_Cur32)
+            if (m_SelWidth == m_CurWidth && m_SelHeight == m_CurHeight && m_SelColor32 == m_CurColor32)
             {
                 m_SmallButtonText[index]->m_TextColour = g_NNPaletteGrey;
                 m_SmallButton[index]->m_UseColour = 1;
@@ -2874,12 +2874,12 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     m_SelHeight = 0;
     m_CurWidth = 0;
     m_CurHeight = 0;
-    m_Cur32 = (unsigned char)(g_Display.m_ColorBpp == 32 ? 1 : 0);
-    m_Sel32 = m_Cur32;
-    if (m_BigVram == 0 && m_Cur32 == 1)
+    m_CurColor32 = (unsigned char)(g_Display.m_ColorBpp == 32 ? 1 : 0);
+    m_SelColor32 = m_CurColor32;
+    if (m_BigVram == 0 && m_CurColor32 == 1)
     {
-        m_Cur32 = 0;
-        m_Sel32 = 0;
+        m_CurColor32 = 0;
+        m_SelColor32 = 0;
     }
 
     // The in-game close box and the title height.
@@ -3094,7 +3094,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_SmallButton[index] = CreateWireButtonControl(
             name, "ui_select_item", &smallButtonRow, &smallButtonExtents, 0, 0, 0, 0, 0);
         memcpy(m_SmallButton[index]->m_Colour, &g_NNPaletteGrey, sizeof(g_NNPaletteGrey));
-        m_SmallButton[index]->m_WireState2 = (unsigned char)(m_SmallButton[index]->m_WireState2 | WIRE2_FLUSH_BATCHERS);
+        m_SmallButton[index]->m_FlushFlags = (unsigned char)(m_SmallButton[index]->m_FlushFlags | WIRE2_FLUSH_BATCHERS);
 
         // {0.32, TY - 0.003f, 0}, 0.18 x 0.03, scale 0.9.
         sprintf(name, "opt_smallBtnText %d", index);
@@ -3274,7 +3274,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_StaticRows[row] = CreateWireStaticControl(name, &staticPosition, &staticExtents, 0, 0, 0, 1);
     }
 
-    m_StaticRows[13]->m_WireState2 = (unsigned char)(m_StaticRows[13]->m_WireState2 | WIRE2_FLUSH_BATCHERS);
+    m_StaticRows[13]->m_FlushFlags = (unsigned char)(m_StaticRows[13]->m_FlushFlags | WIRE2_FLUSH_BATCHERS);
     FillKeyRows(0);
     LeaveKeyMapPage();
 
@@ -3341,8 +3341,8 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
             "SetKeyOverwriteBtn", "ui_select_item", &leftPosition, &dialogExtents, 0, 0, 0, 0, 0);
         m_DialogCancelButton = CreateWireButtonControl(
             "SetKeyCancelBtn", "ui_select_item", &rightPosition, &dialogExtents, 0, 0, 0, 0, 0);
-        m_DialogCancelButton->m_WireState2 =
-            (unsigned char)(m_DialogCancelButton->m_WireState2 | WIRE2_FLUSH_BATCHERS);
+        m_DialogCancelButton->m_FlushFlags =
+            (unsigned char)(m_DialogCancelButton->m_FlushFlags | WIRE2_FLUSH_BATCHERS);
         m_DialogButtonText[0] = CreateTextControl("keymap_keyBtnText1", "ButtonText", &leftPosition, nullptr,
                                                 0.27f, 0.03f,
                                                 1.5f, IDS_CONTINUE, 1, 0, 0);

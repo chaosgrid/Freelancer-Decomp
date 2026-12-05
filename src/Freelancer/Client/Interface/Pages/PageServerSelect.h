@@ -41,6 +41,14 @@ enum ServerSelectCommand
     SERVER_CMD_CONNECT = 0x3003
 };
 
+// CPageServerSelect::m_LeaveDirection: where the page goes once its leave slide has run.
+enum ServerSelectLeave : int
+{
+    SERVER_SELECT_LEAVE_BACK = -1,     // the main menu
+    SERVER_SELECT_LEAVE_NONE = 0,
+    SERVER_SELECT_LEAVE_CONNECT = 1,   // the login
+};
+
 class CPageServerSelect : public UIPage::CMasterWin  // retail: PageServerSelect
 {
 public:
@@ -94,7 +102,7 @@ public:
     Vector m_SelectBoxHome;                  // +0xfc -- m_ServerSelectBox's position after Create
     double m_SlideT;                           // +0x108 -- Create -1.5; 0..2 in, 0..-1.5 leaving
     unsigned char m_Leaving;                  // +0x110
-    int m_LeaveDirection;                      // +0x114 -- 1 connect (Result 2), -1 back (1)
+    ServerSelectLeave m_LeaveDirection;        // +0x114
     int m_FirstVisible;                        // +0x118 -- ftol(scroll value) at the last rebuild
     RenderDisplayList m_ColumnHeaders[8];      // +0x11c -- IDS table 0x005e2604 (0x747..0x74c)
     RenderDisplayList m_ServerNameText;        // +0x17c -- IDS 0x729 "SERVER NAME"; no reader
@@ -133,7 +141,7 @@ public:
     unsigned char m_Ascending[8];             // +0x29c -- all 1
     CServerFilter m_Filter;                     // +0x2a4
     unsigned m_SelectedServerID;               // +0x2c8 -- -1: none
-    int m_ListStatus;                          // +0x2cc -- CLoginMgr::GetGunStatus, 3 at Create
+    IGunConnection::ConnectStatus m_ListStatus; // +0x2cc -- CLoginMgr::GetGunStatus, disconnected at Create
     UIFastTableEdges m_Edges;                 // +0x2d0 -- HKCU\...\m_ServerTable "Columns" / "Rows"
 
 private:

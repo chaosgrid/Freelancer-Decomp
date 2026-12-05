@@ -67,7 +67,7 @@ HANDLE g_GunThread = NULL;       // .data:004278bc
 namespace
 {
     // .data:004278c4 — the CGunWrapper status the gun thread last logged.
-    int g_LastGunStatus = 0;
+    IGunConnection::ConnectStatus g_LastGunStatus = IGunConnection::STATUS_NONE;
     // .data:004278c8 — server frames run since startup (incremented by the server thread, no reader).
     unsigned int g_ServerFrameCount = 0;
     // .data:00425548 — the server thread's frame period in seconds (1/30). Retail keeps it in
@@ -293,22 +293,22 @@ namespace
     		{
     			g_App->m_GunWrapper->Update();
     			g_App->m_GunWrapper->DispatchQueue();
-    			int status = (int)g_App->m_GunWrapper->GetStatus();
+    			IGunConnection::ConnectStatus status = g_App->m_GunWrapper->GetStatus();
     			if (status != g_LastGunStatus)
     			{
     				g_LastGunStatus = status;
     				CString text;
     				switch (status)
     				{
-    				case 1:
+    				case IGunConnection::STATUS_CONNECTING:
     					LoadStringChecked(text, 0xf008);
     					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
     					break;
-    				case 4:
+    				case IGunConnection::STATUS_FAILED:
     					LoadStringChecked(text, 0xf009);
     					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
     					break;
-    				case 3:
+    				case IGunConnection::STATUS_DISCONNECTED:
     					LoadStringChecked(text, 0xf00a);
     					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
     					if (wrapper != NULL)
@@ -317,7 +317,7 @@ namespace
     					}
     					g_App->m_GunWrapper = NULL;
     					break;
-    				case 2:
+    				case IGunConnection::STATUS_CONNECTED:
     					connectTime = timeGetTime() / 1000;
     					LoadStringChecked(text, 0xf00b);
     					ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
@@ -331,7 +331,7 @@ namespace
     				}
     			}
     			// A connection is dropped and re-made after 13 hours (46800 s).
-    			if (status == 2 && timeGetTime() / 1000 - connectTime > 46800)
+    			if (status == IGunConnection::STATUS_CONNECTED && timeGetTime() / 1000 - connectTime > 46800)
     			{
     				if (wrapper != NULL)
     				{

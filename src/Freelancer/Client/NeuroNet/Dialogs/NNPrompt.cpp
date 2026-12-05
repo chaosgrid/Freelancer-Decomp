@@ -42,7 +42,7 @@ CNNPrompt::CNNPrompt()
     , m_Byte331(0)
     , m_Result(nullptr)
     , m_EditText(nullptr)
-    , m_Mode(0)
+    , m_Mode(PROMPT_MODE_TEXT_ENTRY)
     , m_PromptText(nullptr)
     , m_PromptEdit(nullptr)
     , m_PromptExit(nullptr)
@@ -83,7 +83,7 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     m_PromptText = CreateRichTextWin("PromptText", 0.7f,
                                    0.15f, &textOffset, true);
 
-    if (m_Mode == 0)
+    if (m_Mode == PROMPT_MODE_TEXT_ENTRY)
         m_PromptEdit = static_cast<CRichTextEditWin*>(
             WinFactoryCreate("PromptEdit", "RichTextEditWin", this, nullptr));
     else
@@ -125,30 +125,30 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     }
 
     // A non-zero payload[0] replaces the default OK / Yes tool tip.
-    int yesToolTip = (m_Mode == 0) ? 0xd48 : 0;
+    int yesToolTip = (m_Mode == PROMPT_MODE_TEXT_ENTRY) ? 0xd48 : 0;
     if (payload->yesToolTipIDs != 0)
         yesToolTip = payload->yesToolTipIDs;
     int const noToolTip = payload->noToolTipIDs;
 
     // The boxes (FUN_005a1950), half extents {0.05, 0.017, 0}.
     Vector const buttonExtents = {0.05f, 0.017f, 0.0f};
-    if (m_Mode == 0)
+    if (m_Mode == PROMPT_MODE_TEXT_ENTRY)
     {
         Vector okPosition = {0.0f, -0.065f, -1.0f};
         m_PromptYes = CreateRichTextWireButtonControl(
             "PromptOk", "ui_select_item", &okPosition, &buttonExtents, 0, 0, yesToolTip, IDS_OK, 0,
             0);
     }
-    else if (m_Mode == 1 || m_Mode == 2)
+    else if (m_Mode == PROMPT_MODE_YES_NO || m_Mode == PROMPT_MODE_CHOICE)
     {
         Vector yesPosition = {-0.07f, -0.065f, -1.0f};
-        unsigned const yesCaption = (m_Mode == 1) ? 0x4dcu : 0u;
+        unsigned const yesCaption = (m_Mode == PROMPT_MODE_YES_NO) ? 0x4dcu : 0u;
         m_PromptYes = CreateRichTextWireButtonControl(
             "PromptYes", "ui_select_item", &yesPosition, &buttonExtents, 0, 0, yesToolTip,
             yesCaption, 0, 0);
 
         Vector noPosition = {0.07f, -0.065f, -1.0f};
-        unsigned const noCaption = (m_Mode == 1) ? 0x4ddu : 0u;
+        unsigned const noCaption = (m_Mode == PROMPT_MODE_YES_NO) ? 0x4ddu : 0u;
         m_PromptNo = CreateRichTextWireButtonControl(
             "PromptNo", "ui_select_item", &noPosition, &buttonExtents, 0, 0, noToolTip, noCaption,
             0, 0);
@@ -164,13 +164,13 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     m_DrawLayer = 0x6e;
     m_DrawSubLayer = 6;
 
-    if (m_Mode == 1)
+    if (m_Mode == PROMPT_MODE_YES_NO)
     {
         RegisterEvent(USER_YES);
         RegisterEvent(USER_NO);
         RegisterEvent(USER_CANCEL);
     }
-    else if (m_Mode == 2)
+    else if (m_Mode == PROMPT_MODE_CHOICE)
     {
         RegisterEvent(USER_CANCEL);
     }
@@ -206,9 +206,9 @@ void CNNPrompt::Close()
 bool CNNPrompt::OnEvent(unsigned msgID)
 {
     // LAB_00473070 (RET 4).
-    int answer = 0;
+    PromptAnswer answer = PROMPT_ANSWER_CANCEL;
     if (msgID == USER_YES)
-        answer = 1;
+        answer = PROMPT_ANSWER_YES;
     else if (msgID != USER_CANCEL && msgID != USER_NO)
         return false;
 
@@ -222,9 +222,9 @@ bool CNNPrompt::OnEvent(unsigned msgID)
 bool CNNPrompt::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
     // LAB_00473240 (RET 0xc).
-    int answer = 0;
+    PromptAnswer answer = PROMPT_ANSWER_CANCEL;
     if (msg == WIN_MSG_ENTER)
-        answer = 1;
+        answer = PROMPT_ANSWER_YES;
     else if (msg != WIN_MSG_ESCAPE)
         return CWinControl::ProcessMessage(msg, a, b);
 
@@ -253,7 +253,7 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         CopyEditText();
         if (m_Result != nullptr)
-            *m_Result = 0;
+            *m_Result = PROMPT_ANSWER_CANCEL;
         Close();
         return 0;
     }
@@ -262,21 +262,21 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         CopyEditText();
         if (m_Result != nullptr)
-            *m_Result = (m_Mode == 2) ? 3 : 0;
+            *m_Result = (m_Mode == PROMPT_MODE_CHOICE) ? PROMPT_ANSWER_SECOND_CHOICE : PROMPT_ANSWER_CANCEL;
     }
     else if (a == reinterpret_cast<uintptr_t>(m_PromptYes))
     {
-        // In mode 2 Yes closes like the X box.
+        // In a choice prompt Yes closes like the X box.
         CopyEditText();
-        if (m_Mode == 2)
+        if (m_Mode == PROMPT_MODE_CHOICE)
         {
             if (m_Result != nullptr)
-                *m_Result = 2;
+                *m_Result = PROMPT_ANSWER_FIRST_CHOICE;
             Close();
             return 0;
         }
         if (m_Result != nullptr)
-            *m_Result = 1;
+            *m_Result = PROMPT_ANSWER_YES;
     }
     else
     {
@@ -388,9 +388,9 @@ bool NNPromptRunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
                           int okToolTipIDs)
 {
     // FUN_00473f70.
-    NNPromptPayload payload = {okToolTipIDs, 0, 0};
+    NNPromptPayload payload = {okToolTipIDs, 0, PROMPT_MODE_TEXT_ENTRY};
     CNNPrompt* const dialog = RaisePrompt(&payload);
-    int result = 0;
+    PromptAnswer result = PROMPT_ANSWER_CANCEL;
     if (dialog != nullptr)
     {
         CentrePrompt(dialog);
@@ -406,16 +406,16 @@ bool NNPromptRunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
 
     if (!PumpWhilePromptUp(updateServer))
         return false;
-    return result == 1;
+    return result == PROMPT_ANSWER_YES;
 }
 
 bool NNPromptRunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
                       int yesToolTipIDs, int noToolTipIDs)
 {
     // FUN_004740f0.
-    NNPromptPayload payload = {yesToolTipIDs, noToolTipIDs, 1};
+    NNPromptPayload payload = {yesToolTipIDs, noToolTipIDs, PROMPT_MODE_YES_NO};
     CNNPrompt* const dialog = RaisePrompt(&payload);
-    int result = 0;
+    PromptAnswer result = PROMPT_ANSWER_CANCEL;
     if (dialog != nullptr)
     {
         CentrePrompt(dialog);
@@ -426,7 +426,7 @@ bool NNPromptRunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
 
     if (!PumpWhilePromptUp(updateServer))
         return false;
-    return result == 1;
+    return result == PROMPT_ANSWER_YES;
 }
 
 bool NNPromptRunChoice(RenderDisplayList const* text, unsigned short styleID,
@@ -434,9 +434,9 @@ bool NNPromptRunChoice(RenderDisplayList const* text, unsigned short styleID,
                        int* outChoice, bool updateServer)
 {
     // FUN_00474260.
-    NNPromptPayload payload = {0, 0, 2};
+    NNPromptPayload payload = {0, 0, PROMPT_MODE_CHOICE};
     CNNPrompt* const dialog = RaisePrompt(&payload);
-    int result = 0;
+    PromptAnswer result = PROMPT_ANSWER_CANCEL;
     if (dialog != nullptr)
     {
         CentrePrompt(dialog);
@@ -450,14 +450,14 @@ bool NNPromptRunChoice(RenderDisplayList const* text, unsigned short styleID,
     if (!PumpWhilePromptUp(updateServer))
         return false;
 
-    if (result == 0)
+    if (result == PROMPT_ANSWER_CANCEL)
         return false;
-    if (result == 2)
+    if (result == PROMPT_ANSWER_FIRST_CHOICE)
     {
         *outChoice = 0;
         return true;
     }
-    if (result == 3)
+    if (result == PROMPT_ANSWER_SECOND_CHOICE)
         *outChoice = 1;
     return true;
 }

@@ -54,7 +54,7 @@ namespace
     TextureRef g_HUDStaticTexture;
 
     // DAT_00612374 -- [HUD] static_blend, initialised data 2.
-    int g_HUDStaticBlend = 2;
+    HUDStaticBlend g_HUDStaticBlend = HUD_STATIC_BLEND_SRCALPHA_ONE;
 
     // DAT_00673548 -- HUD_Steer::Render's 3DMathEngine (FUN_005b73e0 on first use).
     CI3DMathEngine* g_HUDSteerMath = nullptr;
@@ -423,7 +423,7 @@ TextureRef* GetHUDStaticTexture()
     return &g_HUDStaticTexture;
 }
 
-int GetHUDStaticBlend()
+HUDStaticBlend GetHUDStaticBlend()
 {
     return g_HUDStaticBlend;
 }
@@ -456,7 +456,7 @@ void LoadHUDElementsFromINI()
                     else if (reader.IsValue("static_blend"))
                     {
                         // Read as a float, then truncated.
-                        g_HUDStaticBlend = (int)reader.GetValueFloat(0);
+                        g_HUDStaticBlend = (HUDStaticBlend)(int)reader.GetValueFloat(0);
                     }
                 }
                 continue;

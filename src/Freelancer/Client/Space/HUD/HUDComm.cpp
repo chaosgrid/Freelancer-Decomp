@@ -1465,26 +1465,26 @@ void CommDrawStatic(int const* rect)
     Win3DColor3Ub(STATIC_BRIGHTNESS, STATIC_BRIGHTNESS, STATIC_BRIGHTNESS);
     switch (GetHUDStaticBlend()) // DAT_00612374
     {
-    case 1:
+    case HUD_STATIC_BLEND_SRCALPHA_INVSRCALPHA:
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
         break;
-    case 2:
+    case HUD_STATIC_BLEND_SRCALPHA_ONE:
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_ONE);
         break;
-    case 3:
+    case HUD_STATIC_BLEND_SRCCOLOR_INVSRCALPHA:
         Win3DSetBlendFunc(D3DBLEND_SRCCOLOR, WIN3D_BLEND_INV_SRC_ALPHA);
         break;
-    case 4:
+    case HUD_STATIC_BLEND_SRCCOLOR_ONE:
         Win3DSetBlendFunc(D3DBLEND_SRCCOLOR, WIN3D_BLEND_ONE);
         break;
-    case 5:
+    case HUD_STATIC_BLEND_ONE_INVSRCALPHA:
         Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_INV_SRC_ALPHA);
         break;
-    case 6:
+    case HUD_STATIC_BLEND_ONE_ONE:
         Win3DColor3Ub(0x80, 0x80, 0x80);
         Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
         break;
-    case 7:
+    case HUD_STATIC_BLEND_OPAQUE:
         Win3DDisable(WIN3D_BLEND);
         Win3DSetBlendFunc(D3DBLEND_SRCCOLOR, D3DBLEND_INVSRCCOLOR);
         break;

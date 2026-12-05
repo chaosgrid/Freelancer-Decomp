@@ -219,7 +219,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
     CHUD_Maneuvers::Create(nullptr, nullptr);   // direct (non-virtual) call
     CWin3D::SetName("HUD_Maneuvers");
     m_ClassName = "HUD_Maneuvers";
-    m_FormationState = 0;
+    m_FormationState = FORMATION_STATE_IDLE;
     m_FormationTarget.Set(nullptr);
     m_Field398[0] = 0.039f;                      // 0x3d1fbe77
     m_Field398[1] = 0.039f;
@@ -524,16 +524,16 @@ bool CHUD_Maneuvers::OnResult(int param1, int param2, int param3)
         return false;
     if (param2 == 0)
     {
-        m_FormationState = 2;
+        m_FormationState = FORMATION_STATE_ANSWERED;
         RequestManeuver(BEHAVIOR_FORMATION, true);
         return false;
     }
     if (param2 == -1)
     {
-        m_FormationState = 2;
+        m_FormationState = FORMATION_STATE_ANSWERED;
         return false;
     }
-    m_FormationState = 3;
+    m_FormationState = FORMATION_STATE_REFUSED;
     RequestManeuver(-1, false);
     return false;
 }
@@ -922,7 +922,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
             behavior->SetCurrentDirective(info, &op);
             break;
         }
-        if (m_FormationState == 1)
+        if (m_FormationState == FORMATION_STATE_REQUESTED)
             break;
 
         // Watch the target (or its formation leader), then ask the player's ship for a
@@ -935,7 +935,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
         WatchedObject(m_FormationTarget)->GetFormationLeader(leader);
         if (leader != nullptr)
             m_FormationTarget.Set(static_cast<CWatchable const*>(leader));
-        m_FormationState = 1;
+        m_FormationState = FORMATION_STATE_REQUESTED;
         if (behavior->m_CurrentBehaviorIndex == BEHAVIOR_DOCK)
         {
             IDirectiveInfo const undock = MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, behaviorID);

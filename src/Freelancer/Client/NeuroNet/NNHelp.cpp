@@ -311,7 +311,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned ch
             continue;
         Archetype::CEquipmentArchetype const* const equip =
             Archetype::GetEquipment(Good2Arch(entry->info.goodID));
-        if ((int)equip->GetHPType() == 3)
+        if (equip->GetHPType() == HP_TYPE_MUNITION)
             continue;
         LoadIDsIntoRdl((unsigned)equip->m_IDsName, *card);
         AppendText(*card, g_ItemTail);

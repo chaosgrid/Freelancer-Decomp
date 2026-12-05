@@ -101,7 +101,7 @@ namespace
                                        int count)
     {
         std::vector<VendorFaction> const* factions = &factionList->m_Items;
-        int result = 0;
+        int result = MV_EMPTY_REASON_NONE;
 
         // A negative Count reserves 0.
         out->reserve((size_t)(count >= 0 ? count : 0));
@@ -194,8 +194,8 @@ namespace
                         bool kept = false;
                         if (0.0f == request.difficulty)
                         {
-                            if (result == 0)
-                                result = 2;
+                            if (result == MV_EMPTY_REASON_NONE)
+                                result = MV_EMPTY_REASON_LEVEL;
                         }
                         else
                         {
@@ -205,7 +205,7 @@ namespace
                             if (code == RM_CREATE_NO_OBJECTIVE)
                                 result = code;
                             else if (code != RM_CREATE_OK)
-                                result = 4;
+                                result = MV_EMPTY_REASON_CREATE_FAILED;
                             if (created)
                             {
                                 // The loader reference moves into Out.
@@ -253,12 +253,12 @@ void MissionVendorOfferDescription::Init()
 void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
                                       CContentPlayerState* state)
 {
-    // No candidate faction -> reason 1 and nothing else.
+    // No candidate faction -> that reason and nothing else.
     WeightedVector<unsigned int> factions;
     CollectVendorFactions(base, state, &factions);
     if (factions.m_Items.empty())
     {
-        pub::GF::ReportWhyMissionVendorEmpty(state->m_PlayerID, (MVEmptyReason)1);
+        pub::GF::ReportWhyMissionVendorEmpty(state->m_PlayerID, MV_EMPTY_REASON_REPUTATION);
         return;
     }
 

@@ -217,9 +217,22 @@ void SetHUDINIPath(char const* path);
 // mouse-flight state is reset. Called by the space init.
 void LoadHUDElementsFromINI();
 
+// [HUD] static_blend: how the comm window's static noise is blended, named by the source and
+// destination factors the draw selects. Other values draw no static.
+enum HUDStaticBlend : int
+{
+    HUD_STATIC_BLEND_SRCALPHA_INVSRCALPHA = 1,
+    HUD_STATIC_BLEND_SRCALPHA_ONE = 2,
+    HUD_STATIC_BLEND_SRCCOLOR_INVSRCALPHA = 3,
+    HUD_STATIC_BLEND_SRCCOLOR_ONE = 4,
+    HUD_STATIC_BLEND_ONE_INVSRCALPHA = 5,
+    HUD_STATIC_BLEND_ONE_ONE = 6,       // at half brightness
+    HUD_STATIC_BLEND_OPAQUE = 7,        // blending off
+};
+
 // DAT_00673570 / DAT_00612374 -- read by the comm window's static-noise draw (FUN_004cc9a0).
 TextureRef* GetHUDStaticTexture();
-int GetHUDStaticBlend();
+HUDStaticBlend GetHUDStaticBlend();
 
 // FUN_004c8b10 (cdecl Out, In, Length) -- Out = In * (1 / Length).
 void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length);

@@ -601,7 +601,7 @@ void JumpShipEffect::StartJumpOut()
     if (m_Tunnel == nullptr)
         return;
 
-    m_Tunnel->SetState(1);
+    m_Tunnel->SetState(GATE_TUNNEL_STATE_JUMP_OUT);
 
     // The tunnel effect starts at the gate hardpoint through the jump-effect factory
     // DAT_00674fcc. An empty name, or a start that fails, warns.
@@ -625,7 +625,7 @@ void JumpShipEffect::EnterTunnel()
 {
     // FUN_00504210.
     if (m_Tunnel != nullptr)
-        m_Tunnel->SetState(2);
+        m_Tunnel->SetState(GATE_TUNNEL_STATE_IN_TUNNEL);
 
     {
         Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
@@ -657,7 +657,7 @@ void JumpShipEffect::StartJumpIn()
 {
     // FUN_00504470.
     if (m_Tunnel != nullptr)
-        m_Tunnel->SetState(3);
+        m_Tunnel->SetState(GATE_TUNNEL_STATE_JUMP_IN);
 
     Vector const& shipPos = m_Ship->GetPosition();
     Transform const world = MakeLocalXform(shipPos.x, shipPos.y, shipPos.z);
@@ -686,7 +686,7 @@ void JumpShipEffect::FinishJump()
 {
     // FUN_00504640.
     if (m_Tunnel != nullptr)
-        m_Tunnel->SetState(0);
+        m_Tunnel->SetState(GATE_TUNNEL_STATE_IDLE);
 
     // The player's ship takes jump_done_effect_player, any other jump_done_effect_nonplayer.
     bool const player = static_cast<IObjRW*>(m_Ship) == GetPlayerObjRW();

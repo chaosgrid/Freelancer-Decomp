@@ -161,7 +161,7 @@ struct NavMapJumpLink
 {
     NavMapItem* from;          // +0x00
     NavMapItem* to;            // +0x04
-    unsigned char Field_0x08;   // +0x08 1 at creation (FUN_004976e0, the From->To pair; +0x09 is the To->From one);
+    unsigned char forward;     // +0x08 1 at creation (FUN_004976e0, the From->To pair; +0x09 is the To->From one);
                                 // never read
     unsigned char bothWays;    // +0x09 set when the reverse pair is added
     int kind;                   // +0x0c 0; 1 = both ends on the waypoint route, 2 = both on
@@ -176,6 +176,19 @@ enum NavMapItemKind : int
     NAV_MAP_ITEM_PLAYER = 2,    // the player marker (AddPlayerMarker, "NNM_SM_INFO_POSITION")
     NAV_MAP_ITEM_WAYPOINT = 3,  // a waypoint marker (FUN_00496e50)
     NAV_MAP_ITEM_BEST_PATH = 4   // a best-path stop marker
+};
+
+// NavMapItem::variant of a universe-view star: the pulse tint picked at random, named by the
+// channels the pulse keeps full (the others take the pulse level).
+enum NavMapStarTint : int
+{
+    NAV_MAP_STAR_TINT_RED = 0,
+    NAV_MAP_STAR_TINT_GREEN = 1,
+    NAV_MAP_STAR_TINT_BLUE = 2,
+    NAV_MAP_STAR_TINT_CYAN = 3,      // green and blue
+    NAV_MAP_STAR_TINT_MAGENTA = 4,   // red and blue
+    NAV_MAP_STAR_TINT_YELLOW = 5,    // red and green
+    NAV_MAP_STAR_TINT_GREY = 6,      // all three at the pulse level
 };
 
 // NavMapJumpLink::Kind.

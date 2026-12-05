@@ -447,35 +447,35 @@ void CNNNavMap::AnimateItems()
         float* const colour = item->mesh.m_UserFloats;
         switch (item->variant)
         {
-        case 0:
+        case NAV_MAP_STAR_TINT_RED:
             // Red full, green / blue the tint.
             colour[0] = 1.0f;
             colour[1] = NavMapByteToUnit(tintByte);
             colour[2] = colour[1];
             colour[4] = NavMapByteToUnit(alphaByte);
             break;
-        case 1:
+        case NAV_MAP_STAR_TINT_GREEN:
             // Green full.
             colour[1] = 1.0f;
             colour[0] = NavMapByteToUnit(tintByte);
             colour[2] = colour[0];
             colour[4] = NavMapByteToUnit(alphaByte);
             break;
-        case 2:
+        case NAV_MAP_STAR_TINT_BLUE:
             // Blue full.
             colour[2] = 1.0f;
             colour[0] = NavMapByteToUnit(tintByte);
             colour[1] = colour[0];
             colour[4] = NavMapByteToUnit(alphaByte);
             break;
-        case 3:
+        case NAV_MAP_STAR_TINT_CYAN:
             // Green and blue full.
             colour[1] = 1.0f;
             colour[2] = 1.0f;
             colour[0] = NavMapByteToUnit(tintByte);
             colour[4] = NavMapByteToUnit(alphaByte);
             break;
-        case 4:
+        case NAV_MAP_STAR_TINT_MAGENTA:
         {
             // {0xff, tint, 0xff, alpha} packed (FUN_004a1ad0), then every byte
             // scaled back (so red / blue are 255 * (1/255), not a literal 1.0).
@@ -486,7 +486,7 @@ void CNNNavMap::AnimateItems()
             colour[4] = NavMapByteToUnit(rgba[3]);
             break;
         }
-        case 5:
+        case NAV_MAP_STAR_TINT_YELLOW:
         {
             // {0xff, 0xff, tint, alpha} (FUN_004a1ad0).
             unsigned char const rgba[4] = {0xff, 0xff, tintByte, alphaByte};
@@ -496,7 +496,7 @@ void CNNNavMap::AnimateItems()
             colour[4] = NavMapByteToUnit(rgba[3]);
             break;
         }
-        case 6:
+        case NAV_MAP_STAR_TINT_GREY:
         {
             // {tint, tint, tint, alpha} (FUN_004a1ab0) through FUN_004a1af0.
             unsigned char const rgba[4] = {tintByte, tintByte, tintByte, alphaByte};

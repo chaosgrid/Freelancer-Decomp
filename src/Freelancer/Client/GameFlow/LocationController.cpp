@@ -8,6 +8,7 @@
 #include "LocationController.h"
 
 #include "NeuroNet/Economy/BaseMarket.h"
+#include "NeuroNet/Economy/NNInventory.h"    // INV_PROP_LOCATION_LEFT
 #include "MirrorPropertyBucket.h" // FLocationBaseRuntime::missionOffers (+0x00)
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/Audio/SoundConfig.h"
@@ -378,7 +379,7 @@ namespace
             for (syncIndex = 0; syncIndex < 3; ++syncIndex)
             {
                 unsigned char* const flag = syncFlags[syncIndex];
-                if (WaitForServerResponse(flag, 5.0f, 60.0f) != 1)
+                if (WaitForServerResponse(flag, 5.0f, 60.0f) != SERVER_WAIT_ANSWERED)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_LocationControllerCpp, 0x108,
                           "Synchronization failed\n");
@@ -433,7 +434,7 @@ namespace
         for (syncIndex = 0; syncIndex < 2; ++syncIndex)
         {
             unsigned char* const flag = syncFlags[syncIndex];
-            if (WaitForServerResponse(flag, 5.0f, 60.0f) != 1)
+            if (WaitForServerResponse(flag, 5.0f, 60.0f) != SERVER_WAIT_ANSWERED)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_LocationControllerCpp, 0x108,
                       "Synchronization failed\n");
@@ -818,7 +819,7 @@ ICamera* GetClientRoomCamera()
 namespace
 {
     // FUN_00439220 (also inlined in FUN_0043b3e0 and FUN_0043b970). NN_Inventory handles
-    // property 0x4b in FUN_00479d10 as the ship-dealer reselect block.
+    // the property in FUN_00479d10 as the ship-dealer reselect block.
     void NotifyInventoryLocationLeft()
     {
         CWin3D* const inventory = Win3DFindByName("NN_Inventory");
@@ -826,7 +827,7 @@ namespace
             return;
         if (inventory->AsWinControl() == nullptr)
             return;
-        inventory->AsWinControl()->SetProperty(0x4b, 0, 0);
+        inventory->AsWinControl()->SetProperty(INV_PROP_LOCATION_LEFT, 0, 0);
     }
 
     // FUN_0043b970 -- leave the current location while the base changes. Location is the

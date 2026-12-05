@@ -366,7 +366,7 @@ namespace
     {
         Transform world;
         GetWorldTransform(&world);
-        ScreenQuadBeginBatchFrame(m_TexFrame, 1, true);
+        ScreenQuadBeginBatchFrame(m_TexFrame, SCREEN_QUAD_BLEND_ONE_ONE, true);
 
         Archetype::CCliEQLightArchetype const* const view =
             static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
@@ -2002,17 +2002,17 @@ namespace
         }
         case TRACTOR_TARGET_REJECTED:
         {
-            // The player's host with no arm active: failure code 2 -> "target_out_of_range",
-            // 3..6 -> "nnv_tractor_failure".
+            // The player's host with no arm active: out of range -> "target_out_of_range",
+            // cargo full .. ammo full -> "nnv_tractor_failure".
             CETractor* const tractor = static_cast<CETractor*>(m_Equip);
             if (static_cast<IObjRW*>(m_Host) != GetPlayerObjRW())
                 break;
             if (tractor->CountActiveArms() != 0)
                 break;
             int const failure = *static_cast<int const*>(param);
-            if (failure == 2)
+            if (failure == TRACTOR_OUT_OF_RANGE)
                 NNVoiceEnqueue(TARGET_OUT_OF_RANGE_VOICE_ID, 0);
-            else if (failure > 2 && failure <= 6)
+            else if (failure > TRACTOR_OUT_OF_RANGE && failure <= TRACTOR_AMMO_FULL)
                 NNVoiceEnqueue(TRACTOR_FAILURE_VOICE_ID, 0);
             break;
         }
@@ -2026,9 +2026,9 @@ namespace
             if (tractor->CountActiveArms() != 1)
                 break;
             int const failure = (int)static_cast<TractorArm const*>(param)->m_ErrorCode;
-            if (failure == 2)
+            if (failure == TRACTOR_OUT_OF_RANGE)
                 NNVoiceEnqueue(TARGET_OUT_OF_RANGE_VOICE_ID, 0);
-            else if (failure > 2 && failure <= 6)
+            else if (failure > TRACTOR_OUT_OF_RANGE && failure <= TRACTOR_AMMO_FULL)
                 NNVoiceEnqueue(TRACTOR_FAILURE_VOICE_ID, 0);
             break;
         }

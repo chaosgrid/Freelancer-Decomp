@@ -452,7 +452,7 @@ CHUDTarget::CHUDTarget(INIReader& /*Reader*/)
     m_PlayerNameFont = FindMenuFontImp("PlayerName");
 
     // FUN_005760d0 for each id, on the handler at +0x384.
-    unsigned const EVENTS[0x10] = {USER_TARGET, USER_NEXT_SUBTARGET, USER_PREV_SUBTARGET, 0xcc,
+    unsigned const EVENTS[0x10] = {USER_TARGET, USER_NEXT_SUBTARGET, USER_PREV_SUBTARGET, USER_TARGET_CHANGED,
                                     USER_CONTACT_LIST, USER_SWITCH_TO_TARGET, USER_FORMATION_LIST,
                                     USER_TRACTOR_BEAM, USER_NEXT_ENEMY, USER_PREV_ENEMY,
                                     USER_CLOSEST_ENEMY, USER_FIRE_FORWARD, USER_GROUP_INVITE,
@@ -1553,7 +1553,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return true;
     }
 
-    case 0xcc:
+    case USER_TARGET_CHANGED:
         m_LabelRefreshTimer = ONE;
         if (m_Expanded == 0)
         {

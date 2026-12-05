@@ -61,12 +61,12 @@ namespace
     {
         switch (reason)
         {
-        case 1:
-            return "the client left";               // DPNDESTROYPLAYERREASON_NORMAL
-        case 2:
-            return "the link was lost";             // DPNDESTROYPLAYERREASON_CONNECTIONLOST
-        case 3:
-            return "the session ended";             // DPNDESTROYPLAYERREASON_SESSIONTERMINATED
+        case DPNDESTROYPLAYERREASON_NORMAL:
+            return "the client left";
+        case DPNDESTROYPLAYERREASON_CONNECTIONLOST:
+            return "the link was lost";
+        case DPNDESTROYPLAYERREASON_SESSIONTERMINATED:
+            return "the session ended";
         default:
             return "removed by the server";         // DPNDESTROYPLAYERREASON_HOSTDESTROYEDPLAYER
         }
@@ -147,8 +147,8 @@ void ListServer::HandleGone(const TransportEvent& event)
     if (connection.entry != 0)
         RemoveEntry(connection, Format("connection %lu closed", connection.number).c_str());
     std::string counts;
-    if (connection.unknown != 0)
-        counts += Format(", %lu of unknown type", connection.unknown);
+    if (connection.unknownType != 0)
+        counts += Format(", %lu of unknown type", connection.unknownType);
     if (connection.malformed != 0)
         counts += Format(", %lu malformed", connection.malformed);
     if (connection.outOfOrder != 0)
@@ -210,7 +210,7 @@ void ListServer::HandleReceived(ClientConnection& connection, const std::string&
     }
     if (handler == nullptr)
     {
-        ++connection.unknown;
+        ++connection.unknownType;
         ++m_Unknown;
         return;
     }

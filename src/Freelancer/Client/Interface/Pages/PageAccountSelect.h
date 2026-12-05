@@ -31,6 +31,14 @@ enum AccountSelectCommand
     ACCOUNT_CMD_SELECT_SERVER = 0x3ea
 };
 
+// CPageAccountSelect::m_LeaveDirection: where the page goes once its leave slide has run.
+enum AccountSelectLeave : int
+{
+    ACCOUNT_SELECT_LEAVE_BACK = -1,          // the main menu
+    ACCOUNT_SELECT_LEAVE_NONE = 0,
+    ACCOUNT_SELECT_LEAVE_SERVER_SELECT = 1,
+};
+
 class CPageAccountSelect : public UIPage::CMasterWin  // retail: PageAccountSelect
 {
 public:
@@ -57,7 +65,7 @@ public:
     int m_Result;                    // +0xb4 -- DAT_0067aac4: the next IntroFocus state
     double m_SlideT;                 // +0xb8 -- Create -1.5; 0..2 while in, 0..-0.9 while leaving
     unsigned char m_Leaving;        // +0xc0
-    int m_LeaveDirection;            // +0xc4 -- 1 on to ServerSelect (Result 5), -1 back (1)
+    AccountSelectLeave m_LeaveDirection; // +0xc4
     Vector m_BoxHome;                // +0xd4 -- AccountBoxShort's position after Create
     CUITextEdit* m_AccountID;         // +0xe0 -- "AccountID"
     CUITextMsgButton* m_SelectServer; // +0xe4 -- "m_SelectServer"
@@ -72,7 +80,7 @@ private:
     // The leave sequence retail inlines at four sites in ProcessMessage and OnEvent: leaving from
     // m_SlideT 0, both buttons inert and their surfaces frozen, the edit field and the explanation
     // hidden, the slide sound, the three ToolTips off, then the direction.
-    void BeginLeave(int direction);
+    void BeginLeave(AccountSelectLeave direction);
     // The key check both "m_SelectServer" (0x3004 / 0x3ea) and 0xf004 spell out: the typed key
     // lower-cased and narrowed into CPlayerAccount::SetTextKey; refused -> the 0x76a error and
     // no direction, accepted -> leave towards ServerSelect. Always true.

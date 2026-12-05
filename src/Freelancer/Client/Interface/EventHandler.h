@@ -219,6 +219,8 @@ enum UserCmd : unsigned
     USER_GROUP_INVITE               = 0xc9,
     USER_TRADE_REQUEST              = 0xca,
     USER_SCREEN_SHOT                = 0xcb,
+    // Past the table: posted by the player's ship when it takes a target (HUD_Target listens).
+    USER_TARGET_CHANGED             = 0xcc,
 };
 
 // DAT_0067c278 -- the record of the event being dispatched (seven dwords). FUN_00576410 writes
@@ -232,8 +234,8 @@ struct HUDCmdRecord
     unsigned key;            // +0x04 -- key code (event 1)
     unsigned modifiers;      // +0x08 -- DAT_0067c280: Shift 1 / Ctrl 4 / Alt 0x10 (FUN_005763b0)
     unsigned windowMessage;  // +0x0c -- DAT_0067c284: raw window message (FUN_00577850)
-    unsigned arg10;          // +0x10 -- DAT_0067c288: wParam (event 2 first argument)
-    unsigned arg14;          // +0x14 -- DAT_0067c28c: lParam (event 2 second argument)
+    unsigned wParam;         // +0x10 -- DAT_0067c288: wParam (event 2 first argument)
+    unsigned lParam;         // +0x14 -- DAT_0067c28c: lParam (event 2 second argument)
     unsigned char keyDown;  // +0x18 -- DAT_0067c290: key down (FUN_00577850) / set by FUN_005763b0
     unsigned char repeat;   // +0x19 -- DAT_0067c291: auto-repeat key event (FUN_00577850)
     unsigned char doubleClick; // +0x1a -- mouse events: double click (FUN_0059d140 0059d184)

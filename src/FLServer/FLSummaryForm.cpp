@@ -211,7 +211,7 @@ void CFLSummaryForm::OnInitialUpdate()
 		m_BackgroundResource = LoadResource(AfxGetResourceHandle(), resource);
 		if (m_BackgroundResource != NULL)
 		{
-			m_BackgroundBits = LockResource(m_BackgroundResource);
+			m_BackgroundBits = static_cast<BITMAPINFO*>(LockResource(m_BackgroundResource));
 			if (m_BackgroundBits != NULL)
 			{
 				HBRUSH brush = CreateDIBPatternBrushPt(m_BackgroundBits, DIB_RGB_COLORS);

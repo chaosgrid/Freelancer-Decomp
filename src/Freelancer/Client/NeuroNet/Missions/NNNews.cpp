@@ -618,8 +618,8 @@ void CNNNews::TickerShow(int start, float offset)
     m_TickerView[count] = L'\0';
     float const overhang = (float)(x - limit);
     m_Ticker->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(m_TickerView), 0);
-    m_Ticker->SetProperty(0x22, 0, 1);
-    m_Ticker->SetProperty(0x23, BitCast<uintptr_t>(offset), BitCast<uintptr_t>(overhang));
+    m_Ticker->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 1);
+    m_Ticker->SetProperty(TEXT_PROP_TRIM, BitCast<uintptr_t>(offset), BitCast<uintptr_t>(overhang));
 }
 
 void CNNNews::Draw()

@@ -67,6 +67,15 @@ struct HUDManeuver
     ButtonMontageTile* grayMontageTile; // +0x144 FUN_0055a360(grayMesh)
 };
 
+// CHUD_Maneuvers::m_FormationState: the player ship's formation request.
+enum FormationRequestState : int
+{
+    FORMATION_STATE_IDLE = 0,
+    FORMATION_STATE_REQUESTED = 1,  // sent, no result yet
+    FORMATION_STATE_ANSWERED = 2,   // the result 0 (formation asked again) or -1
+    FORMATION_STATE_REFUSED = 3,    // any other result: the maneuver is dropped
+};
+
 // retail: HUD_Maneuvers
 class CHUD_Maneuvers : public CHUDItem,
                       public CWinControl,
@@ -118,7 +127,7 @@ public:
 
     CWinControl* m_Buttons[4];              // +0x36c "ManeuverButton0..3"
     std::vector<HUDManeuver> m_Maneuvers; // +0x37c (VC6: +0x380 first, +0x384 last, +0x388 end)
-    int m_FormationState;                  // +0x38c 0; 1 request sent, 2 / 3 OnResult
+    FormationRequestState m_FormationState; // +0x38c
     BaseWatcher m_FormationTarget;         // +0x390
     float m_Field398[3];                   // +0x398 ctor {0.039, 0.039, 0}; not read here
     int m_Field3a4;                        // +0x3a4 ctor / ActivateManeuver -1; not read here

@@ -30,16 +30,16 @@ bool ConnectToServer(char const* iniPath)
     if (StartServer(iniPath))
     {
         int const result = g_LoginMgr.Connect(true);
-        if (result == 1)
+        if (result == SERVER_WAIT_ANSWERED)
         {
             return true;
         }
         // A generic failure is not reported when the server already dropped us (DAT_0067ecbe).
-        if (result == 4)
+        if (result == SERVER_WAIT_SESSION_FULL)
         {
             NNErrorRunModal(IDS_ERR_SERVER_FULL, true, nullptr);
         }
-        else if (result == 6)
+        else if (result == SERVER_WAIT_WRONG_PASSWORD)
         {
             NNErrorRunModal(IDS_ERR_WRONG_PASSWORD, true, nullptr);
         }
@@ -66,7 +66,7 @@ bool LoginToServer()
     {
         g_LoginMgr.m_CreateAccount = 0;      // DAT_0067e960
         result = g_LoginMgr.Login();
-        if (result != 1 && g_LoginMgr.m_LoginStatus == 2)
+        if (result != SERVER_WAIT_ANSWERED && g_LoginMgr.m_LoginStatus == LOGIN_NO_ACCOUNT)
         {
             g_LoginMgr.m_CreateAccount = 1;
             result = g_LoginMgr.Login();
@@ -77,13 +77,13 @@ bool LoginToServer()
         result = g_LoginMgr.Login();
     }
 
-    if (result == 1)
+    if (result == SERVER_WAIT_ANSWERED)
     {
         ChatResetForConnect(); // FUN_0046b2b0 (returns at once in single player)
         return true;
     }
 
-    if (result != 2)
+    if (result != SERVER_WAIT_CANCELLED)
     {
         // Keyed on the login status byte (DAT_0067e969); a generic failure is not reported when
         // the server already dropped us (DAT_0067ecbe).

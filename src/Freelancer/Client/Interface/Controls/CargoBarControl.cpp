@@ -114,7 +114,7 @@ CCargoBarControl::CCargoBarControl()
     m_HeadSegment = 0.0f;
     m_Horizontal = 0;
     m_Hovered = 0;
-    m_Field34b = 0;
+    m_Highlighted = 0;
     m_ToolTip = 0;
     m_ToolTip2IDs = 0;
     m_Border = 1;
@@ -515,10 +515,10 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_Border = ((a & 0xffff0000) != 0) ? 0 : 1;
         break;
     case WIN_NOTIFY_HIGHLIGHT:
-        m_Field34b = 1;
+        m_Highlighted = 1;
         break;
     case WIN_NOTIFY_UNHIGHLIGHT:
-        m_Field34b = 0;
+        m_Highlighted = 0;
         break;
     case BAR_PROP_COLOUR:
         memcpy(m_Color, &a, sizeof(m_Color));

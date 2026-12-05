@@ -36,10 +36,10 @@ extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
 }
 
 // Retail .text:005a89b0 (cdecl).
-int WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout)
+ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout)
 {
     g_WaitingForServer = true;
-    int result = 1;
+    ServerWaitResult result = SERVER_WAIT_ANSWERED;
     g_ConnectResult = 0;
     float const startTime = (float)Timing::Read(); // FSTP float
 
@@ -69,7 +69,7 @@ int WaitForServerResponse(unsigned char* response, float mpTimeout, float spTime
     {
         if (g_ServerDisconnected)
         {
-            result = 0;
+            result = SERVER_WAIT_FAILED;
         }
         else if (g_ConnectResult == 0)
         {
@@ -86,12 +86,12 @@ int WaitForServerResponse(unsigned char* response, float mpTimeout, float spTime
                 // The dialog was dismissed, or WM_QUIT.
                 if (!NNNetworkOperationIsOpen() || !PumpMessages(&exitCode))
                 {
-                    result = 2;
+                    result = SERVER_WAIT_CANCELLED;
                     break;
                 }
                 if (g_Server == nullptr)
                 {
-                    result = 0;
+                    result = SERVER_WAIT_FAILED;
                     break;
                 }
                 g_Server->Update(); // +0x2c
@@ -99,7 +99,7 @@ int WaitForServerResponse(unsigned char* response, float mpTimeout, float spTime
                 double const elapsed = Timing::Read() - (double)startTime;
                 if ((double)spTimeout < elapsed)
                 {
-                    result = 0;
+                    result = SERVER_WAIT_FAILED;
                     break;
                 }
                 Win3DUpdateAll(GetClientFrameTimeCapped()); // FUN_0059e080(FUN_0042d680())
@@ -112,13 +112,13 @@ int WaitForServerResponse(unsigned char* response, float mpTimeout, float spTime
             NNNetworkOperationClose(); // FUN_00473b60
             if (g_ServerDisconnected)
             {
-                result = 0;
+                result = SERVER_WAIT_FAILED;
             }
         }
     }
     else if (g_ServerDisconnected)
     {
-        result = 0;
+        result = SERVER_WAIT_FAILED;
     }
 
     if (g_ConnectResult != 0)
@@ -126,24 +126,24 @@ int WaitForServerResponse(unsigned char* response, float mpTimeout, float spTime
         // DPNERR HRESULTs.
         if (g_ConnectResult == DPNERR_INVALIDPASSWORD)
         {
-            result = 6;
+            result = SERVER_WAIT_WRONG_PASSWORD;
         }
         else
         {
-            result = (g_ConnectResult != DPNERR_SESSIONFULL) ? 5 : 4;
+            result = (g_ConnectResult != DPNERR_SESSIONFULL) ? SERVER_WAIT_CONNECT_ERROR : SERVER_WAIT_SESSION_FULL;
         }
         g_WaitingForServer = false;
         return result;
     }
 
-    if (result == 2 && !SinglePlayer())
+    if (result == SERVER_WAIT_CANCELLED && !SinglePlayer())
     {
         // The player dismissed the NN_NetworkOperation wait. Unless the server-select page is
-        // up (DAT_0067c204), drop the connection and send the menu back to mode 3.
+        // up (DAT_0067c204), drop the connection and send the menu back to server select.
         if (!MenuNavIsServerSelectActive())
         {
             ShutdownServerConnection();    // FUN_005a8260
-            MenuNavSetIntroModeRequest(3); // FUN_00564b10(3)
+            MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT); // FUN_00564b10(3)
             HUDPostCommand(USER_EXIT_GAME, 0);       // FUN_005763b0(0xc5, 0)
         }
     }

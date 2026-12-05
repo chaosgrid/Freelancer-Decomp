@@ -404,16 +404,16 @@ void StoryStarReset()
 void StoryStarOnMissionMessage(FmtStr const* text, int type)
 {
     // FUN_004b9c60 (cdecl).
-    // Type 0xa prunes the history.
-    if (type == 0xa)
+    if (type == MISSION_MSG_PRUNE_HISTORY)
     {
         StoryStarPruneHistory();
         return;
     }
 
-    if (type != 0 && type != 1 && type != 2 && type != 3)
+    if (type != MISSION_MSG_FAILURE && type != MISSION_MSG_SUCCESS &&
+        type != MISSION_MSG_RANDOM_FAILURE && type != MISSION_MSG_RANDOM_SUCCESS)
     {
-        if (type == 5)
+        if (type == MISSION_MSG_SHIP_LOST)
         {
             // A history entry, then the mission log opens (below).
             StoryStarAddHistory(text);
@@ -434,18 +434,18 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
         FmtStr heading;
         switch (type)
         {
-        case 0:
+        case MISSION_MSG_FAILURE:
             // The message's own template, ids 0x412 when it is 1.
             heading.BeginMadLib(text->m_MadLibID == 1 ? 0x412 : text->m_MadLibID);
             break;
-        case 1:
+        case MISSION_MSG_SUCCESS:
             // Ids 0x4cf when it is 1.
             heading.BeginMadLib(text->m_MadLibID == 1 ? 0x4cf : text->m_MadLibID);
             break;
-        case 2:
-        case 3:
-            // FUN_004b9bb0 inlined (the banner through FUN_0043d2a0 itself); 3 then begins ids
-            // 0x4cf, 2 nothing.
+        case MISSION_MSG_RANDOM_FAILURE:
+        case MISSION_MSG_RANDOM_SUCCESS:
+            // FUN_004b9bb0 inlined (the banner through FUN_0043d2a0 itself); a success then
+            // begins ids 0x4cf, a failure nothing.
             if (g_NNStoryStarKeepPending == 0)
             {
                 g_StoryStarPending.clear();
@@ -456,18 +456,18 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
                 CWin3D::Reparent(g_MissionObjectiveWindow, nullptr);
                 CWin3D::DeleteTree(g_MissionObjectiveWindow);
             }
-            if (type == 3)
+            if (type == MISSION_MSG_RANDOM_SUCCESS)
                 heading.BeginMadLib(0x4cf);
             break;
         }
 
-        // With a heading, it is queued and recorded (the message itself is recorded first for 2
-        // and 3); without one the message is queued and recorded.
+        // With a heading, it is queued and recorded (the message itself is recorded first for
+        // a random mission's result); without one the message is queued and recorded.
         heading.EndMadLib();
         if (heading.m_MadLibID != 0)
         {
             StoryStarPushPending(&heading);
-            if (type == 2 || type == 3)
+            if (type == MISSION_MSG_RANDOM_FAILURE || type == MISSION_MSG_RANDOM_SUCCESS)
                 StoryStarAddHistory(text);
             StoryStarAddHistory(&heading);
         }
@@ -478,8 +478,8 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
         }
     }
 
-    // Types 0 and 5 bring the mission log up.
-    if (type != 0 && type != 5)
+    // A failure and a lost ship bring the mission log up.
+    if (type != MISSION_MSG_FAILURE && type != MISSION_MSG_SHIP_LOST)
         return;
     if (!SinglePlayer() && Win3DAnyCaptured())
     {
@@ -1312,11 +1312,11 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (clicked == m_RespawnButton)
     {
-        // DAT_0066d35a = 1, intro mode 4, USER_EXIT_GAME (0xc5).
+        // DAT_0066d35a = 1, reload the character, USER_EXIT_GAME (0xc5).
         NNMainButtonOnModalOpen();
         NavBarCloseService(true);
         g_NNStoryStarKeepPending = 1;
-        MenuNavSetIntroModeRequest(4); // FUN_00564b10(4)
+        MenuNavSetIntroModeRequest(INTRO_MODE_RELOAD_CHARACTER); // FUN_00564b10(4)
         HUDPostCommand(USER_EXIT_GAME, 0);
         return 1;
     }
@@ -1324,7 +1324,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         NNMainButtonOnModalOpen();
         NavBarCloseService(true);
-        MenuNavSetIntroModeRequest(2);
+        MenuNavSetIntroModeRequest(INTRO_MODE_CHARACTER_SELECT);
         HUDPostCommand(USER_EXIT_GAME, 0);
         return 1;
     }
@@ -1335,7 +1335,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
     NNMainButtonOnModalOpen();
     NavBarCloseService(true);
     ShutdownServerConnection();
-    MenuNavSetIntroModeRequest(3);
+    MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
     HUDPostCommand(USER_EXIT_GAME, 0);
     return 1;
 }
@@ -1468,8 +1468,8 @@ void CNNStoryStar::LoadAutosave()
     // FUN_004bc830 (thiscall; `this` unused).
     if (!SinglePlayer())
     {
-        // Multiplayer: intro mode 4 and USER_EXIT_GAME.
-        MenuNavSetIntroModeRequest(4);
+        // Multiplayer: reload the character and USER_EXIT_GAME.
+        MenuNavSetIntroModeRequest(INTRO_MODE_RELOAD_CHARACTER);
         HUDPostCommand(USER_EXIT_GAME, 0);
         return;
     }
@@ -1477,7 +1477,7 @@ void CNNStoryStar::LoadAutosave()
     // The character list (FUN_005aa680 == 1), then the first record flagged as the auto-save
     // (+0x201).
     CharacterID charID;
-    if (g_LoginMgr.RequestCharacterInfo() == 1)
+    if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
     {
         int count = 0;
         MetaNode<CharacterSet::CharacterInfo>* node = nullptr;

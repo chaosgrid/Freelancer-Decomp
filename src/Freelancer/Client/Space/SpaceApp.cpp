@@ -81,7 +81,7 @@ namespace
     // DAT_00679778: the value the space frame returns -- the next client state, 0 to stay.
     // The frame zeroes it and raises 6 from +0x0a; the space init zeroes it and FUN_0054bc60
     // stores 4.
-    int g_SpaceNextState = 0;
+    ClientState g_SpaceNextState = CLIENT_STATE_STAY;
 
     // DAT_00679784: the base a landing ship asked for (FUN_00548ef0). ProcessPendingSystemSwitch
     // reads it (FUN_004c4910 with it, FUN_004c4a10(0), next state 3, then zeroes it).
@@ -641,7 +641,7 @@ void EnterBaseFromDock(unsigned const* baseID)
     // FUN_0054bc60
     SetPlayerBaseIDRetail(*baseID);
     SetPlayerLocationIDRetail(0);
-    g_SpaceNextState = 4;
+    g_SpaceNextState = CLIENT_STATE_DOCKED;
 }
 
 void SetPendingJumpSystem(unsigned const* systemID, bool flag)
@@ -818,7 +818,7 @@ bool CSpaceApp::Init(int param)
             SetClientQuitRequested(true);
         else
             g_ServerDisconnected = true;
-        g_SpaceNextState = 0;
+        g_SpaceNextState = CLIENT_STATE_STAY;
         return true;
     }
 
@@ -831,7 +831,7 @@ bool CSpaceApp::Init(int param)
             SetClientQuitRequested(true);
         else
             g_ServerDisconnected = true;
-        g_SpaceNextState = 0;
+        g_SpaceNextState = CLIENT_STATE_STAY;
         return true;
     }
 
@@ -922,12 +922,12 @@ bool CSpaceApp::Init(int param)
 
     // Outside single player (the next state being 0, which it now always is) FUN_0046a4a0(1)
     // shows the chat window.
-    g_SpaceNextState = 0;
-    if (!SinglePlayer() && g_SpaceNextState == 0)
+    g_SpaceNextState = CLIENT_STATE_STAY;
+    if (!SinglePlayer() && g_SpaceNextState == CLIENT_STATE_STAY)
         ChatShowMsgWin(true);
 
     RefreshLoadingProgress();
-    return g_SpaceNextState == 0;
+    return g_SpaceNextState == CLIENT_STATE_STAY;
 }
 
 // Slot 14: LAB_0054b000.
@@ -944,7 +944,7 @@ int CSpaceApp::Update(float deltaSeconds)
     // The simulation half, skipped while FUN_0042d740 holds the local server.
     if (!ShouldSkipLocalServerTick())
     {
-        g_SpaceNextState = 0;
+        g_SpaceNextState = CLIENT_STATE_STAY;
 
         // Retail calls the shared empty function 0x00401e90 (Dt) here. Nothing to do.
 

@@ -35,7 +35,7 @@ namespace Archetype
         {
             FLODNode* head;       // +0x00
             float maxDistance;    // +0x04  written by apply; returned as m_LODPick
-            int unused08;         // +0x08  setnz(bSolarOrShip) — unread by 00401ed0 body
+            int solarOrShip;      // +0x08  setnz(bSolarOrShip); the root LOD selection of each level
             int minSpecCap;       // +0x0C  MinSpecLOD when global mute set
             float distanceScale;  // +0x10  DAT_006101d4
         };
@@ -103,8 +103,8 @@ namespace Archetype
 
             // The first "previous" range is stored as a float; the cap is clamped (signed) to
             // the level count.
-            head->unk28 = 1;
-            match->unk28 = 1;
+            head->applied = 1;
+            match->applied = 1;
             float priorScaled = (float)((double)raw[0] *
                                                    (double)ctx->distanceScale *
                                                    ARCH_LOD_RANGE_SCALE);
@@ -164,7 +164,7 @@ namespace Archetype
                     ctx->maxDistance = (float)range;
                 DALib::g_Renderer->SetArchetypeLODRange(meshHandle, index, priorScaled, currentScaled);
                 DALib::g_Renderer->SetArchetypeRootLODSelection(meshHandle, reinterpret_cast<void*>(-1),
-                                        (unsigned long)ctx->unused08);
+                                        (unsigned long)ctx->solarOrShip);
                 priorScaled = currentScaled;
                 ++index;
             } while (index < lodCount);
@@ -206,7 +206,7 @@ namespace Archetype
             ArchLODContext ctx;
             ctx.head = lodHead;
             ctx.maxDistance = -1.0f;
-            ctx.unused08 = solarOrShip ? 1 : 0;
+            ctx.solarOrShip = solarOrShip ? 1 : 0;
             ctx.minSpecCap = 0;
             ctx.distanceScale = g_ArchLODScale;
             if (g_ArchLODMute != 0)

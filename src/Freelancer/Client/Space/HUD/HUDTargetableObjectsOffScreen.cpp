@@ -278,8 +278,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         {
             if (m_LootArrowTile != nullptr && m_LootArrowBackground != nullptr)
             {
-                NNMontageDrawTileAt(m_LootArrowBackground, point, backgroundRGBA, 0.05f, 0, angle);
-                NNMontageDrawTileAt(m_LootArrowTile, point, colorRGBA, 0.05f, 0, angle);
+                NNMontageDrawTileAt(m_LootArrowBackground, point, backgroundRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
+                NNMontageDrawTileAt(m_LootArrowTile, point, colorRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
             }
             playerTiles = playerShip;
         }
@@ -293,13 +293,13 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         }
         else if (m_NSTargetArrow != nullptr && m_NSArrowBackground != nullptr)
         {
-            NNMontageDrawTileAt(m_NSArrowBackground, point, backgroundRGBA, 0.05f, 0, angle);
-            NNMontageDrawTileAt(m_NSTargetArrow, point, colorRGBA, 0.05f, 0, angle);
+            NNMontageDrawTileAt(m_NSArrowBackground, point, backgroundRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(m_NSTargetArrow, point, colorRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
         }
         if (playerTiles && m_PlayerArrow != nullptr && m_PlayerArrowBackground != nullptr)
         {
-            NNMontageDrawTileAt(m_PlayerArrowBackground, point, backgroundRGBA, 0.05f, 0, angle);
-            NNMontageDrawTileAt(m_PlayerArrow, point, colorRGBA, 0.05f, 0, angle);
+            NNMontageDrawTileAt(m_PlayerArrowBackground, point, backgroundRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
+            NNMontageDrawTileAt(m_PlayerArrow, point, colorRGBA, 0.05f, MONTAGE_MIRROR_NONE, angle);
         }
     }
 
@@ -310,8 +310,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         if (m_WaypointArrow != nullptr && m_WaypointArrowBackground != nullptr)
         {
             float const size = isTarget ? 0.1f : 0.05f;
-            NNMontageDrawTileAt(m_WaypointArrowBackground, point, backgroundRGBA, size, 0, 0.0f);
-            NNMontageDrawTileAt(m_WaypointArrow, point, colorRGBA, size, 0, 0.0f);
+            NNMontageDrawTileAt(m_WaypointArrowBackground, point, backgroundRGBA, size, MONTAGE_MIRROR_NONE, 0.0f);
+            NNMontageDrawTileAt(m_WaypointArrow, point, colorRGBA, size, MONTAGE_MIRROR_NONE, 0.0f);
             if (IsCursorOverEdgeArrow(arrowPos, 0.02733f))
             {
                 g_HUDHoverRecord = record;
@@ -334,21 +334,21 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
                 unsigned long hatColor = color;
                 reinterpret_cast<unsigned char*>(&hatColor)[3] = (unsigned char)alpha;
                 NNMontageDrawTileAt(m_CurrentTargetArrowHat, point,
-                                    reinterpret_cast<unsigned char const*>(&hatColor), 0.1f, 0,
+                                    reinterpret_cast<unsigned char const*>(&hatColor), 0.1f, MONTAGE_MIRROR_NONE,
                                     angle);
             }
             ButtonMontageTile const* second;
             if (playerShip)
             {
-                NNMontageDrawTileAt(m_PlayerArrow, point, backgroundRGBA, 0.1f, 0, angle);
+                NNMontageDrawTileAt(m_PlayerArrow, point, backgroundRGBA, 0.1f, MONTAGE_MIRROR_NONE, angle);
                 second = m_PlayerArrow;
             }
             else
             {
-                NNMontageDrawTileAt(m_CurrentTargetArrow, point, backgroundRGBA, 0.1f, 0, angle);
+                NNMontageDrawTileAt(m_CurrentTargetArrow, point, backgroundRGBA, 0.1f, MONTAGE_MIRROR_NONE, angle);
                 second = m_CurrentTargetArrowOutline;
             }
-            NNMontageDrawTileAt(second, point, colorRGBA, 0.1f, 0, angle);
+            NNMontageDrawTileAt(second, point, colorRGBA, 0.1f, MONTAGE_MIRROR_NONE, angle);
         }
 
         DrawOffScreenTargetBars(object, arrowXform);
@@ -360,7 +360,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         unsigned long hatColor = color;
         reinterpret_cast<unsigned char*>(&hatColor)[3] = (unsigned char)alpha;
         NNMontageDrawTileAt(m_NSTargetHat, point, reinterpret_cast<unsigned char const*>(&hatColor),
-                            0.05f, 0, angle);
+                            0.05f, MONTAGE_MIRROR_NONE, angle);
     }
 
     // The cursor over the arrow (DAT_005d011c) makes the object the forced pick and clears the

@@ -52,17 +52,26 @@ ButtonMontageTile* FindButtonMontageTile(std::string name);
 // flag stays set. Caller: the client teardown 0x005b2237.
 void ClearButtonMontage();
 
+// NNMontageDrawTileAt's Mode: how the tile's UV rect is mirrored.
+enum MontageMirror
+{
+    MONTAGE_MIRROR_NONE = 0,
+    MONTAGE_MIRROR_HORIZONTAL = 1,     // U swapped
+    MONTAGE_MIRROR_VERTICAL = 2,       // V swapped
+    MONTAGE_MIRROR_BOTH = 3,
+};
+
 // FUN_00559900 (cdecl) in its retail form -- false without a tile or without its shape; else
 // the shape's texture frame (DALib::g_TextureLib slot 22, frame 0), its UV rect replaced by the
-// tile's square inset by 1/256 (DAT_005d748c) and mirrored per Mode (0 plain, 1 horizontal,
-// 2 vertical, 3 both; other values keep the frame's rect), the "buttons" material key
+// tile's square inset by 1/256 (DAT_005d748c) and mirrored per Mode (other values keep the
+// frame's rect), the "buttons" material key
 // (FUN_00402d30), the batch node for the frame (FUN_00402e30, blend 2, find), and one icon of
 // Size at Position through the Win3D camera (FUN_004034a0(&DAT_0067dbf8, ..., Angle, 0)) in
 // the colour of the RGBA bytes. True then. Callers: 21 HUD_Targetable_Objects sites
 // (FUN_004ef030, FUN_004f0620, FUN_004f0900) and ButtonControl's body draw FUN_00559aa0
 // (0x00559b86; Mode 0, Angle 0).
 bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
-                         unsigned char const* rgba, float size, int mode, float angle);
+                         unsigned char const* rgba, float size, MontageMirror mode, float angle);
 
 // FUN_00559c10 -- LoadButtonMontage unless the montage is loaded.
 void ButtonMontageEnsure();

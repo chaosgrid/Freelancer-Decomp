@@ -115,8 +115,8 @@ namespace
     };
 
     // DAT_0067c200 request / DAT_0067c1fc latch.
-    int g_IntroModeRequest = 0; // DAT_0067c200
-    int g_IntroModeLatch = 0;   // DAT_0067c1fc
+    IntroMode g_IntroModeRequest = INTRO_MODE_NONE; // DAT_0067c200
+    IntroMode g_IntroModeLatch = INTRO_MODE_NONE;   // DAT_0067c1fc
 
     // DAT_0067c204 -- set by case 5, cleared when state 5 is left.
     unsigned char g_ServerSelectActive = 0;
@@ -307,13 +307,13 @@ void MenuNavState::EnterState(int state)
         break;
     }
 
-    case 7:
+    case MENU_STATE_UNKNOWN_7:
     case MENU_STATE_EXIT:
     case MENU_STATE_QUIT:
         break;
 
-    case 8:
-    case 15:
+    case MENU_STATE_BACK_TO_CHARACTER_SELECT:
+    case MENU_STATE_UNKNOWN_15:
         m_CurrentState = MENU_STATE_CHARACTER_SELECT;
         break;
 
@@ -423,9 +423,9 @@ void MenuNavState::EnterMainMenu()
     }
 
     CTypeSelect& column = GetTypeSelect();
-    column.m_NextState = 0;
+    column.m_NextState = MENU_STATE_NONE;
     column.m_Animating = 0;
-    column.m_PendingCommand = 0;
+    column.m_PendingCommand = MENU_STATE_NONE;
     column.Create(nullptr, nullptr);
 
     // The caption box height is the "Normal" font's line height (unsigned) times 0.002.
@@ -530,9 +530,9 @@ void MenuNavState::EnterGame()
     // EnterState case 12: load the chosen character into the game.
     LoadingScreenSetClear(1);
     LoadingScreenStart();
-    // With drawScripts (DAT_00614a9c) and latch != 4, the intro base IntroFocus::Init
-    // entered is left.
-    if (GetIntroConfigState()->drawScripts && g_IntroModeLatch != 4)
+    // With drawScripts (DAT_00614a9c) and no reload of the character, the intro base
+    // IntroFocus::Init entered is left.
+    if (GetIntroConfigState()->drawScripts && g_IntroModeLatch != INTRO_MODE_RELOAD_CHARACTER)
         LeaveIntroBase();
     bool selected = false;
     if (m_HasCharacterPick != 0)
@@ -584,20 +584,20 @@ void MenuNavState::EnterSingleCharacterSelect()
 
 void MenuNavState::ReturnFromGame()
 {
-    // EnterState case 19: back from the game (latch 2 / 4). Latch 2 -> the character list
-    // (state 9); otherwise the character by the name DAT_006732f0 kept, and on success
-    // straight back into the game (0x14).
+    // EnterState case 19: back from the game. To the character list -> state 9; otherwise
+    // the character by the name DAT_006732f0 kept, and on success straight back into the
+    // game (0x14).
     if (g_LoginMgr.RequestCharacterInfo() == 0)
     {
         return;
     }
-    if (g_IntroModeLatch == 2)
+    if (g_IntroModeLatch == INTRO_MODE_CHARACTER_SELECT)
     {
         m_CurrentState = MENU_STATE_CHARACTER_SELECT;
         return;
     }
     // Retail faults inside FindCharacterByName when the character is no longer in the
-    // list; the port shows the character list then, as latch 2 does above.
+    // list; the port shows the character list then, as the branch above does.
     CharacterSet::CharacterInfo* const character =
         g_LoginMgr.FindCharacterByName(GetPlayerCharacterNameRetail());
     if (character == nullptr)
@@ -614,7 +614,7 @@ void MenuNavState::ReturnFromGame()
 int MenuNavState::Update(float deltaSeconds)
 {
     // FUN_00573eb0 (thiscall, RET 4).
-    int transitionCode = 0;
+    int transitionCode = CLIENT_STATE_STAY;
     bool didEnter = false;
 
     // Leave the old state, enter the new one, until it settles.
@@ -658,7 +658,7 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // State 1: not cleared here -- EnterState case 1 clears it.
         int const next = GetTypeSelect().m_NextState;
-        if (next != 0)
+        if (next != MENU_STATE_NONE)
         {
             m_CurrentState = next;
             if (next == MENU_STATE_ENTER_GAME)
@@ -670,10 +670,10 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // State 5: cleared once taken.
         CPageServerSelect& serverPage = GetPageServerSelect();
-        if (serverPage.m_Result != 0)
+        if (serverPage.m_Result != MENU_STATE_NONE)
         {
             m_CurrentState = serverPage.m_Result;
-            serverPage.m_Result = 0;
+            serverPage.m_Result = MENU_STATE_NONE;
         }
         break;
     }
@@ -681,27 +681,27 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // State 6: cleared once taken.
         CPageAccountSelect& accountPage = GetPageAccountSelect();
-        if (accountPage.m_Result != 0)
+        if (accountPage.m_Result != MENU_STATE_NONE)
         {
             m_CurrentState = accountPage.m_Result;
-            accountPage.m_Result = 0;
+            accountPage.m_Result = MENU_STATE_NONE;
         }
         break;
     }
     case 3:
     {
-        // State 9. With the latch at 4, DAT_00668762 is cleared a second time.
+        // State 9. When reloading the character, DAT_00668762 is cleared a second time.
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
         if (characterPage.m_LoadRequested != 0)
         {
             if (GetIntroConfigState()->drawScripts)
                 LeaveIntroBase();
-            if (g_IntroModeLatch == 4)
+            if (g_IntroModeLatch == INTRO_MODE_RELOAD_CHARACTER)
                 SetClientLocationNoServerNotify(false);
             characterPage.m_IntroBaseLeft = 1;
         }
         // The Result field is not cleared.
-        if (characterPage.m_Result != 0)
+        if (characterPage.m_Result != MENU_STATE_NONE)
         {
             m_CurrentState = characterPage.m_Result;
             m_CharacterID = characterPage.m_SelectedCharacter;
@@ -717,7 +717,7 @@ int MenuNavState::Update(float deltaSeconds)
         if (preferences == nullptr)
         {
             m_CurrentState = MENU_STATE_MAIN_MENU;
-            options.m_Result = 0;
+            options.m_Result = MENU_STATE_NONE;
             break;
         }
         // CNNPreferences::bClosed (+0x32c), set by its close paths and by a failed Create.
@@ -727,13 +727,13 @@ int MenuNavState::Update(float deltaSeconds)
             CWin3D::DeleteTree(preferences);
             options.m_Preferences = nullptr;
             m_CurrentState = MENU_STATE_MAIN_MENU;
-            options.m_Result = 0;
+            options.m_Result = MENU_STATE_NONE;
             break;
         }
-        if (options.m_Result != 0)
+        if (options.m_Result != MENU_STATE_NONE)
         {
             m_CurrentState = options.m_Result;
-            options.m_Result = 0;
+            options.m_Result = MENU_STATE_NONE;
         }
         break;
     }
@@ -754,7 +754,7 @@ int MenuNavState::Update(float deltaSeconds)
         break;
     case 8:
     {
-        // State 18. Unlike state 9 there is no latch-4 write.
+        // State 18. Unlike state 9 there is no write for the character reload.
         CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
         if (singlePage.m_LoadRequested != 0)
         {
@@ -763,7 +763,7 @@ int MenuNavState::Update(float deltaSeconds)
             singlePage.m_IntroBaseLeft = 1;
         }
         // The Result field is not cleared.
-        if (singlePage.m_Result != 0)
+        if (singlePage.m_Result != MENU_STATE_NONE)
         {
             m_CurrentState = singlePage.m_Result;
             m_CharacterID = singlePage.m_SelectedCharacter;
@@ -965,16 +965,16 @@ namespace
             ResetMissionOfferAnswerRetail(); // FUN_004c55b0
             g_LoginMgr.Reset();              // FUN_005a9300
             m_Nav.m_HasCharacterPick = 0;
-            m_Nav.m_PrevState = 0;
+            m_Nav.m_PrevState = MENU_STATE_NONE;
 
             // Latch DAT_0067c1fc = request DAT_0067c200, request = 0.
             MenuNavConsumeIntroModeRequest();
-            int const latch = MenuNavGetIntroModeLatch();
-            if (latch == 2 || latch == 4)
+            IntroMode const latch = MenuNavGetIntroModeLatch();
+            if (latch == INTRO_MODE_CHARACTER_SELECT || latch == INTRO_MODE_RELOAD_CHARACTER)
             {
                 m_Nav.m_CurrentState = MENU_STATE_RETURN_FROM_GAME; // back from the game: EnterState case 19
             }
-            else if (latch == 3)
+            else if (latch == INTRO_MODE_SERVER_SELECT)
             {
                 m_Nav.m_CurrentState = MENU_STATE_SERVER_SELECT; // PageServerSelect
             }
@@ -982,7 +982,7 @@ namespace
             {
                 // 0 / 1 start at the column; any other latch keeps m_CurrentState. Both start
                 // the single-player session (FUN_005739c0); failure -> state 13 (quit).
-                if (latch == 0 || latch == 1)
+                if (latch == INTRO_MODE_NONE || latch == INTRO_MODE_UNKNOWN_1)
                     m_Nav.m_CurrentState = MENU_STATE_MAIN_MENU;
                 if (!m_Nav.StartSinglePlayer())
                     m_Nav.m_CurrentState = MENU_STATE_QUIT;
@@ -992,10 +992,11 @@ namespace
             m_Nav.m_ActivePage = nullptr;
             m_Nav.m_LogoImage.Load(GetIntroConfigState()->logo.text);
 
-            // With drawScripts (DAT_00614a9c) and latch != 4, the intro base is entered.
+            // With drawScripts (DAT_00614a9c) and no reload of the character, the intro base
+            // is entered.
             // LocationController+0x5a is set before any base work, so LoadLocationBase returns
             // before server synchronization or looking up the player's as-yet-unset system id.
-            if (!GetIntroConfigState()->drawScripts || latch == 4)
+            if (!GetIntroConfigState()->drawScripts || latch == INTRO_MODE_RELOAD_CHARACTER)
                 return true;
 
             // DAT_0067bf40 is intro.ini's pick.
@@ -1066,18 +1067,18 @@ IEnvironment* GetIntroFocusState()
     return &g_IntroFocus;
 }
 
-int MenuNavGetIntroModeLatch()
+IntroMode MenuNavGetIntroModeLatch()
 {
     return g_IntroModeLatch;
 }
 
-void MenuNavSetIntroModeRequest(int mode)
+void MenuNavSetIntroModeRequest(IntroMode mode)
 {
     // Consumed into the latch at menu Init.
     g_IntroModeRequest = mode;
 }
 
-int MenuNavGetIntroModeRequest()
+IntroMode MenuNavGetIntroModeRequest()
 {
     return g_IntroModeRequest;
 }
@@ -1091,7 +1092,7 @@ bool MenuNavIsServerSelectActive()
 void MenuNavConsumeIntroModeRequest()
 {
     g_IntroModeLatch = g_IntroModeRequest;
-    g_IntroModeRequest = 0;
+    g_IntroModeRequest = INTRO_MODE_NONE;
 }
 
 // The column's TextMsgButtons get the mouse the retail way: MouseDispatchEvents ->

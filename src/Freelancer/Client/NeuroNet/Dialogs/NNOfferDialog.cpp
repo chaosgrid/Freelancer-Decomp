@@ -166,7 +166,7 @@ bool CNNOfferDialog::OnEvent(unsigned msgID)
     return true;
 }
 
-void CNNOfferDialog::Open(int type, FmtStr const* text, bool inSingleButton,
+void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingleButton,
                          NNOfferDialogCallback inCallback, void* inContext)
 {
     // FUN_004a6630 (thiscall, RET 0x14).
@@ -194,7 +194,7 @@ void CNNOfferDialog::Open(int type, FmtStr const* text, bool inSingleButton,
     m_Title->SetProperty(TEXT_PROP_SET_IDS, titleIDs[type], 0);
 
     // Any other type leaves the buttons alone.
-    if (type == 0 || type == 3 || type == 1)
+    if (type == OFFER_DIALOG_MISSION || type == OFFER_DIALOG_INFO_OFFER || type == OFFER_DIALOG_BRIBE)
     {
         m_Close2Button->HideAndDeactivate();
         m_CloseText->HideAndDeactivate();
@@ -203,7 +203,7 @@ void CNNOfferDialog::Open(int type, FmtStr const* text, bool inSingleButton,
         m_DeclineButton->ShowAndActivate();
         m_DeclineText->ShowAndActivate();
     }
-    else if (type == 2 || type == 4)
+    else if (type == OFFER_DIALOG_RUMOR || type == OFFER_DIALOG_INFO)
     {
         m_AcceptButton->HideAndDeactivate();
         m_AcceptText->HideAndDeactivate();

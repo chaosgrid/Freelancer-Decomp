@@ -134,7 +134,7 @@ CPageCharacterSelectSingle::CPageCharacterSelectSingle()
     , m_SmallBox(nullptr)
     , m_SlideT(1.0)
     , m_Leaving(0)
-    , m_LeaveDirection(-1)
+    , m_LeaveDirection(CHAR_SELECT_SINGLE_LEAVE_NONE)
     , m_DeletePending(0)
     , m_CharacterChosen(0)
     , m_LoadRequested(0)
@@ -194,7 +194,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 {
     // LAB_0056b330. MasterWin::Create with no payload; its result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
-    m_Result = 0;
+    m_Result = MENU_STATE_NONE;
 
     // In retail's lookup order.
     m_CharacterShip = static_cast<CUIRichTextWin*>(FindWidget("CharacterShip"));
@@ -233,7 +233,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     g_LoginMgr.ReloadFactions();
 
     // Only a 1 fills the lists.
-    if (g_LoginMgr.RequestCharacterInfo() == 1)
+    if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
     {
         m_CharSelDesc->m_ItemCount = 0;
         m_CharSelTime->m_ItemCount = 0;
@@ -445,7 +445,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     m_DeleteCharacter->m_Interactive = 1;
 }
 
-void CPageCharacterSelectSingle::BeginLeave(int direction)
+void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction)
 {
     m_CharacterMoney->HideAndDeactivate();
     m_CharacterRank->HideAndDeactivate();
@@ -486,14 +486,14 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
         {
             if (m_Leaving != 0)
                 return true;
-            BeginLeave(1);
+            BeginLeave(CHAR_SELECT_SINGLE_LEAVE_LOAD);
             return true;
         }
         if (a == CHAR_SELECT_SINGLE_CMD_MAIN_MENU)
         {
             if (m_Leaving != 0)
                 return true;
-            BeginLeave(0);
+            BeginLeave(CHAR_SELECT_SINGLE_LEAVE_MAIN_MENU);
             return true;
         }
         if (a == CHAR_SELECT_SINGLE_CMD_DELETE)
@@ -525,7 +525,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
                 m_CharScroll->SetRange(0.0f, 0.0f);
 
                 int const destroyed = g_LoginMgr.DestroyCharacter(victimID);
-                if (destroyed == 1)
+                if (destroyed == SERVER_WAIT_ANSWERED)
                 {
                     if (m_CharSelDesc->m_ItemCount > -1)
                         m_CharSelDesc->m_SelectedIndex = -1;
@@ -539,19 +539,19 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
                     RefillLists();
                     return true;
                 }
-                if (destroyed != 2)
+                if (destroyed != SERVER_WAIT_CANCELLED)
                 {
                     // The delete failed.
                     NNErrorRunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
                     m_SlideT = -2.0;
                     g_LoginMgr.ReloadFactions();
                     int const relisted = g_LoginMgr.RequestCharacterInfo();
-                    if (relisted == 1)
+                    if (relisted == SERVER_WAIT_ANSWERED)
                     {
                         RefillLists();
                         return true;
                     }
-                    if (relisted != 2)
+                    if (relisted != SERVER_WAIT_CANCELLED)
                         NNErrorRunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
                 }
                 m_Result = MENU_STATE_SERVER_SELECT;
@@ -634,7 +634,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
             return true;
         if (m_Leaving != 0)
             return true;
-        BeginLeave(1);
+        BeginLeave(CHAR_SELECT_SINGLE_LEAVE_LOAD);
         return true;
     }
 
@@ -777,7 +777,7 @@ void CPageCharacterSelectSingle::Update()
             m_ButtonImages[1]->HideAndDeactivate();
             m_ButtonImages[2]->HideAndDeactivate();
             m_Leaving = 0;
-            if (m_LeaveDirection == 1)
+            if (m_LeaveDirection == CHAR_SELECT_SINGLE_LEAVE_LOAD)
                 m_LoadRequested = 1;
             else
                 m_Result = MENU_STATE_MAIN_MENU;

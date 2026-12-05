@@ -77,10 +77,10 @@ struct UIPayloadScrollCycle
 {
     float right;             // +0x00
     float bottom;            // +0x04
-    float extra0;            // +0x08 5th float
-    float extra1;            // +0x0C 6th float
-    float extra2;            // +0x10 7th float
-    float extra3;            // +0x14 8th float
+    float rangeMin;          // +0x08 5th float
+    float rangeMax;          // +0x0C 6th float
+    float page;              // +0x10 7th float
+    float step;              // +0x14 8th float
     unsigned char flag;      // +0x18 trailing %d != 0 (0 when absent)
 };
 

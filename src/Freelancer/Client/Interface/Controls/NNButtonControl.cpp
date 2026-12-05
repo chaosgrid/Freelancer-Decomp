@@ -206,7 +206,7 @@ namespace
             where.z = button->GetPosition().z + button->m_Offset.z;
         }
 
-        if (NNMontageDrawTileAt(tile, &where.x, rgba, size, 0, 0.0f)) // FUN_00559900
+        if (NNMontageDrawTileAt(tile, &where.x, rgba, size, MONTAGE_MIRROR_NONE, 0.0f)) // FUN_00559900
             return;
         if (!HasInstance(button))
             return;

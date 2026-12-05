@@ -291,7 +291,7 @@ CPageServerSelect::CPageServerSelect()
     , m_SelectBoxHome{0.0f, 0.0f, 0.0f}
     , m_SlideT(0.0)
     , m_Leaving(0)
-    , m_LeaveDirection(0)
+    , m_LeaveDirection(SERVER_SELECT_LEAVE_NONE)
     , m_FirstVisible(0)
     , m_UpPip(nullptr)
     , m_DownPip(nullptr)
@@ -307,7 +307,7 @@ CPageServerSelect::CPageServerSelect()
     , m_SortColumn(2)
     , m_Ascending{1, 1, 1, 1, 1, 1, 1, 1}
     , m_SelectedServerID(0xffffffff)
-    , m_ListStatus(3)
+    , m_ListStatus(IGunConnection::STATUS_DISCONNECTED)
 {
     // FUN_0056d510. Retail leaves +0xf0..+0x114 and the images unwritten; the static object
     // starts zeroed, which is what the initialisers above reproduce.
@@ -384,11 +384,11 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         return false;
 
     m_ListRequested = 0;
-    m_ListStatus = 3;
+    m_ListStatus = IGunConnection::STATUS_DISCONNECTED;
     m_Filter.m_VersionMin = (unsigned)g_Client.packedVersion;
     m_Filter.m_VersionMax = (unsigned)g_Client.packedVersion;
     m_SelectedServerID = 0xffffffff;
-    m_Result = 0;
+    m_Result = MENU_STATE_NONE;
 
     m_Connect = static_cast<CUITextMsgButton*>(FindWidget("Connect"));
     m_MainMenu = static_cast<CUITextMsgButton*>(FindWidget("MainMenu"));
@@ -621,7 +621,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_SlideT = -1.5;
     m_Leaving = 0;
-    m_LeaveDirection = 0;
+    m_LeaveDirection = SERVER_SELECT_LEAVE_NONE;
     m_ServerTable->HideAndDeactivate();
     m_ServerScroll->HideAndDeactivate();
     m_Legend->HideAndDeactivate();
@@ -717,12 +717,12 @@ void CPageServerSelect::RefreshListStatus()
         CJustifyNode const justify(TEXT_JUSTIFY_RIGHT);
         m_ListServerStatus->AppendNode(justify);
     }
-    if (m_ListStatus == 1 || m_ListStatus == 4)
+    if (m_ListStatus == IGunConnection::STATUS_CONNECTING || m_ListStatus == IGunConnection::STATUS_FAILED)
     {
         CRDLRefNode const ref(m_StatusConnecting);
         m_ListServerStatus->AppendNode(ref);
     }
-    else if (m_ListStatus == 2)
+    else if (m_ListStatus == IGunConnection::STATUS_CONNECTED)
     {
         CRDLRefNode const ref(m_StatusConnected);
         m_ListServerStatus->AppendNode(ref);
@@ -797,13 +797,13 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         SetCell(row, 1, &text, versionMatch, selected);
     }
 
-    // The ping: "????" for -2, "-" for -1 (retail inlines SetCell for both).
+    // The ping: "????" while pending, "-" without an answer (retail inlines SetCell for both).
     {
         int const ping = server->ping;
-        if (ping == -2 || ping == -1)
+        if (ping == SERVER_PING_PENDING || ping == SERVER_PING_NO_ANSWER)
         {
             RenderDisplayList text;
-            CRDLRefNode const ref(ping == -2 ? m_PingUnknown : m_PingNone);
+            CRDLRefNode const ref(ping == SERVER_PING_PENDING ? m_PingUnknown : m_PingNone);
             RdlAppendClone(text, ref);
             SetCell(row, 3, &text, versionMatch, selected);
         }
@@ -897,7 +897,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         {
             // "m_MainMenu".
             BeginLeave();
-            m_LeaveDirection = -1;
+            m_LeaveDirection = SERVER_SELECT_LEAVE_BACK;
             return false;
         }
         if (a == SERVER_CMD_SET_FILTER)
@@ -938,7 +938,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         if (!ConnectToServer(server))
             return true;
         BeginLeave();
-        m_LeaveDirection = 1;
+        m_LeaveDirection = SERVER_SELECT_LEAVE_CONNECT;
         return true;
     }
 
@@ -1004,7 +1004,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         if (!ConnectToServer(server))
             return true;
         BeginLeave();
-        m_LeaveDirection = 1;
+        m_LeaveDirection = SERVER_SELECT_LEAVE_CONNECT;
         return true;
     }
 
@@ -1204,11 +1204,11 @@ void CPageServerSelect::Update()
 
     // Once in (past 1.0 or unordered) or leaving, and not while a leave with a direction runs:
     // the list pumped, the status line kept current, Connect live only with a server.
-    if ((!(m_SlideT <= 1.0) || m_Leaving != 0) && (m_Leaving == 0 || m_LeaveDirection == 0))
+    if ((!(m_SlideT <= 1.0) || m_Leaving != 0) && (m_Leaving == 0 || m_LeaveDirection == SERVER_SELECT_LEAVE_NONE))
     {
         if (g_LoginMgr.PumpServerList())
             RebuildTable();
-        int const status = g_LoginMgr.GetGunStatus();
+        IGunConnection::ConnectStatus const status = g_LoginMgr.GetGunStatus();
         if (status != m_ListStatus)
         {
             m_ListStatus = status;
@@ -1288,7 +1288,7 @@ void CPageServerSelect::Update()
     }
 
     // Leaving with a direction: 1.5 per second, no frame-time cap.
-    if (m_Leaving != 0 && m_LeaveDirection != 0)
+    if (m_Leaving != 0 && m_LeaveDirection != SERVER_SELECT_LEAVE_NONE)
     {
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * 1.5;
         Vector right = {(float)m_SlideT, 0.0f, 0.0f};
@@ -1313,12 +1313,12 @@ void CPageServerSelect::Update()
             m_ServerInfoBox->HideAndDeactivate();
             m_ServerSelectBox->HideAndDeactivate();
             m_Version->HideAndDeactivate();
-            if (m_LeaveDirection == 1)
+            if (m_LeaveDirection == SERVER_SELECT_LEAVE_CONNECT)
             {
                 m_Result = MENU_STATE_LOGIN;
                 LoadingScreenStart();
             }
-            else if (m_LeaveDirection == -1)
+            else if (m_LeaveDirection == SERVER_SELECT_LEAVE_BACK)
             {
                 m_Result = MENU_STATE_MAIN_MENU;
             }

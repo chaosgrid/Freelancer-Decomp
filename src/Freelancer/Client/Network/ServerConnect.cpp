@@ -44,7 +44,7 @@ namespace
     // FUN_00564b00: DAT_0067c200 != 0.
     bool IsIntroModeRequested()
     {
-        return MenuNavGetIntroModeRequest() != 0;
+        return MenuNavGetIntroModeRequest() != INTRO_MODE_NONE;
     }
 } // namespace
 

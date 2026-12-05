@@ -47,7 +47,7 @@ struct ClientConnection
     unsigned long long cursor;  // serial of the last row sent
     unsigned long rowsSent;
 
-    unsigned long unknown;      // messages of a type the server does not serve
+    unsigned long unknownType;  // messages of a type the server does not serve
     unsigned long malformed;    // messages that are not a well-formed text of a served type
     unsigned long outOfOrder;   // served types in the wrong state
     std::string closeReason;

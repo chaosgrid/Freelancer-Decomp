@@ -42,6 +42,13 @@ struct ServerCharSelectVerifiedInfo;
 // PageServerSelect column tables at .data:00614aa0 (ascending) / 00614ac0 (descending).
 typedef bool (*ServerCompareFn)(ServerInfo const* a, ServerInfo const* b);
 
+// The values ServerInfo::ping holds before a round trip is known.
+enum ServerPing : int
+{
+    SERVER_PING_NO_ANSWER = -1,   // the enum request timed out: "-"
+    SERVER_PING_PENDING = -2,     // not measured yet: "????"
+};
+
 // ServerInfo -- one server entry, 0x9c bytes in retail. Built inline by the CLoginMgr
 // constructor for +0x94 (.text:005a8c14-005a8ce2); copy constructor .text:005af3b0,
 // operator= .text:005a9ea0 and destructor .text:005686b0 are memberwise, which is what the
@@ -57,7 +64,7 @@ struct ServerInfo
     unsigned int port;              // +0x14 0 = use Ports (005a9b3c)
     std::vector<unsigned int> ports; // +0x18 ports joined with ',' by Connect (005a9b49..)
     int addressValid;              // +0x28 0; 1 when host/port populated (checked by FUN_005accb0)
-    int ping;                       // +0x2c -2; 0 in single player; DirectPlay round-trip ms,
+    int ping;                       // +0x2c a ServerPing at first; 0 in single player; DirectPlay round-trip ms,
                                     //       kept as the unsigned minimum (OnAddHost 005ad301);
                                     //       ServerFilter range key
     int lastResponseTime;           // +0x30 timeGetTime of the last enum reply (005ace46)
@@ -172,7 +179,7 @@ public:
     // is the widened host, ipAddress ntohl(inet_addr(host)) and one port atoi(port) is appended
     // to m_DirectServers (+0x150); true otherwise.
     bool AddDirectServer(char const* hostPort);
-    int GetGunStatus();                             // .text:005abc40
+    IGunConnection::ConnectStatus GetGunStatus();   // .text:005abc40
     void DestroyGun();                              // .text:005abc60
     ServerInfo* FindServer(unsigned int id);       // .text:005abdb0
     // .text:005a9c30 -- false unless Server +0x28 and +0x98 are both non-zero; otherwise
@@ -294,8 +301,20 @@ extern char g_LocalServerDll[32];    // .data:00615aec "Server.dll", [Freelancer
 extern unsigned char g_EnumerateLanHosts;  // DAT_00615b18, initially 1
 extern unsigned char g_InternetServerList; // DAT_00615b10, initially 1
 
+// The result of WaitForServerResponse, passed on by CLoginMgr's Connect, Login and character
+// requests.
+enum ServerWaitResult : int
+{
+    SERVER_WAIT_FAILED = 0,          // timeout, no server, or disconnected
+    SERVER_WAIT_ANSWERED = 1,
+    SERVER_WAIT_CANCELLED = 2,       // the player closed the multiplayer wait
+    SERVER_WAIT_SESSION_FULL = 4,    // the connect error DPNERR_SESSIONFULL
+    SERVER_WAIT_CONNECT_ERROR = 5,   // any other connect error
+    SERVER_WAIT_WRONG_PASSWORD = 6,  // the connect error DPNERR_INVALIDPASSWORD
+    SERVER_WAIT_NAME_REFUSED = 4,    // CreateNewCharacter only: no character came back
+};
+
 // FUN_005a89b0 -- pump the server until *bResponse is set, the connection drops or the
-// timeout (SpTimeout in single player, MpTimeout otherwise) runs out. 1 = response,
-// 0 = timeout / no server / disconnected, 2 = the operation was cancelled (MP), 4 / 5 / 6 =
-// the DirectPlay connect error recorded by HandleConnectError.
-int WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout);
+// timeout (SpTimeout in single player, MpTimeout otherwise) runs out; a connect error recorded
+// by HandleConnectError ends it too.
+ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout);

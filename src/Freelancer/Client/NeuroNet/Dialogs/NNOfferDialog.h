@@ -42,6 +42,17 @@ class CRichTextWin;
 // The answer callback (cdecl): Answer 0 = Accept, 1 = Decline / Close / Escape.
 typedef void(__cdecl* NNOfferDialogCallback)(void* context, int answer);
 
+// The offer type of CNNOfferDialog::Open: the title ("MISSION", "BRIBE", "RUMOR", "INFO") and
+// the buttons.
+enum OfferDialogType : int
+{
+    OFFER_DIALOG_MISSION = 0,      // Accept / Decline
+    OFFER_DIALOG_BRIBE = 1,        // Accept / Decline
+    OFFER_DIALOG_RUMOR = 2,        // Close
+    OFFER_DIALOG_INFO_OFFER = 3,   // "INFO" with Accept / Decline
+    OFFER_DIALOG_INFO = 4,         // "INFO" with Close: the info box of an info entry
+};
+
 class CNNOfferDialog : public CWinControl, public CEventHandler
 {
 public:
@@ -58,12 +69,11 @@ public:
     // Event::Handler face, LAB_004a6600 (RET 4)
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_004a6630 (thiscall, RET 0x14) -- show Text under the title of offer Type (0..4) with
-    // the buttons of that type (Accept / Decline / Close for 0, 1, 3; Close2 for 2, 4);
-    // bSingleButton leaves only Accept, centred. Callers: the Gf ScriptSequence 0x00455256 /
-    // 0x00455980.
-    void Open(int type, FmtStr const* text, bool singleButton, NNOfferDialogCallback callback,
-              void* context);
+    // FUN_004a6630 (thiscall, RET 0x14) -- show Text under the title of offer Type with the
+    // buttons of that type (Accept / Decline / Close, or Close2 alone); bSingleButton leaves
+    // only Accept, centred. Callers: the Gf ScriptSequence 0x00455256 / 0x00455980.
+    void Open(OfferDialogType type, FmtStr const* text, bool singleButton,
+              NNOfferDialogCallback callback, void* context);
 
     NNOfferDialogCallback m_Callback; // +0x330
     void* m_Context;                   // +0x334

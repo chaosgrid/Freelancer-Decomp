@@ -170,10 +170,10 @@ UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char* type, ch
     entry->payload = payload;
     payload->right = f3;
     payload->bottom = f4;
-    payload->extra0 = f5;
-    payload->extra1 = f6;
-    payload->extra2 = f7;
-    payload->extra3 = f8;
+    payload->rangeMin = f5;
+    payload->rangeMax = f6;
+    payload->page = f7;
+    payload->step = f8;
     payload->flag = flagInt != 0 ? 1 : 0;
     return entry;
 }

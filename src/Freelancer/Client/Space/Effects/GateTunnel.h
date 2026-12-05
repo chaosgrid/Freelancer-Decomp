@@ -99,6 +99,15 @@ struct GateTunnelLayer
     GateTunnelLayer();
 };
 
+// CGateTunnel::m_State: the phase of a jump the JumpShipEffect methods set (SetState).
+enum GateTunnelState : int
+{
+    GATE_TUNNEL_STATE_IDLE = 0,       // not drawn or updated
+    GATE_TUNNEL_STATE_JUMP_OUT = 1,   // StartJumpOut: the curves rebuilt, the tunnel light made
+    GATE_TUNNEL_STATE_IN_TUNNEL = 2,  // EnterTunnel: the speed clock restarted
+    GATE_TUNNEL_STATE_JUMP_IN = 3,    // StartJumpIn: the tunnel light released
+};
+
 // A struct (not a class) because JumpEffect.h forward-declares it as one.
 struct CGateTunnel
 {
@@ -117,7 +126,7 @@ struct CGateTunnel
 
     // FUN_004ff360: State = NewState, then slot 1 + NewState for 0..3. Called by the
     // JumpShipEffect methods.
-    void SetState(int newState);
+    void SetState(GateTunnelState newState);
     // FUN_004ff3c0. Caller: FUN_00503cd0.
     void Update(float dt);
     // FUN_004ffab0. Caller: FUN_00504890, the JumpShipEffect's tunnel draw.
@@ -169,7 +178,7 @@ struct CGateTunnel
     float m_Phase;                   // +0x270 the path position (0..1) the ship is at
     Vector m_ShipPosition;           // +0x274
     Matrix m_ShipOrientation;        // +0x280
-    int m_State;                     // +0x2a4
+    GateTunnelState m_State;         // +0x2a4
     CGameLight* m_Light;             // +0x2a8
     Vector m_LightDirection;         // +0x2ac
 

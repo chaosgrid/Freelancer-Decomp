@@ -735,17 +735,17 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
         Vector const position1 = {x, 0.25100002f, 0.0f}; // one ulp above 0.251f
         m_ObjectiveText[0] = CreateTextControl("NavMapMissionObjectiveText1", "NewsMission",
                                              &position1, nullptr, 0.285f, 0.03f, 1.4f, 0, 0, 0, 1);
-        m_ObjectiveText[0]->SetProperty(0x22, 0, 5);
+        m_ObjectiveText[0]->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 5);
         SetObjectiveTextMultiLine(m_ObjectiveText[0]);
         Vector const position2 = {x, 0.116f, 0.0f};
         m_ObjectiveText[1] = CreateTextControl("NavMapMissionObjectiveText2", "NewsMission",
                                              &position2, nullptr, 0.285f, 0.03f, 1.4f, 0, 0, 0, 1);
-        m_ObjectiveText[1]->SetProperty(0x22, 0, 5);
+        m_ObjectiveText[1]->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 5);
         SetObjectiveTextMultiLine(m_ObjectiveText[1]);
         Vector const position3 = {x, -0.019000001f, 0.0f}; // one ulp below -0.019f
         m_ObjectiveText[2] = CreateTextControl("NavMapMissionObjectiveText3", "NewsMission",
                                              &position3, nullptr, 0.285f, 0.03f, 1.4f, 0, 0, 0, 1);
-        m_ObjectiveText[2]->SetProperty(0x22, 0, 5);
+        m_ObjectiveText[2]->SetProperty(TEXT_PROP_UNKNOWN_22, 0, 5);
         SetObjectiveTextMultiLine(m_ObjectiveText[2]);
     }
 

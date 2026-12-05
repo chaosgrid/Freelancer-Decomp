@@ -1214,7 +1214,7 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
 // in (wcsicmp on AccountName at slot+0x00), else load_user_data.
 unsigned char PlayerDB::Login(const LoginInfo& info, unsigned int sessionID) {
     const wchar_t* loginName = info.accountName;
-    if (!m_PlayerArray) return 2;
+    if (!m_PlayerArray) return LOGIN_NO_ACCOUNT;
 
     PlayerData* current = TraverseActive(nullptr);
     while (current != nullptr) {
@@ -1258,9 +1258,9 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
     if (_access(accountDir, 6) != 0) {
         // Retail tests the low BYTE only.
         if ((unsigned char)info.createFlag == 0)
-            return 2;
+            return LOGIN_NO_ACCOUNT;
         if (CreateAccount(info) != 0)
-            return 2;
+            return LOGIN_NO_ACCOUNT;
     }
 
     if (!SinglePlayer()) {
@@ -1268,7 +1268,7 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
         _makepath(namePath, nullptr, accountDir, "name", nullptr);
         FILE* nameFile = fopen(namePath, "rb");
         if (nameFile == nullptr)
-            return 2;
+            return LOGIN_NO_ACCOUNT;
         unsigned short encoded[0x400];
         size_t const charsRead = fread(encoded, 2, 0x400, nameFile);
         fclose(nameFile);
@@ -1277,9 +1277,9 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
         for (size_t i = 0; i < charsRead; ++i)
             decoded[i] = (unsigned short)(encoded[i] ^ xorKey);
         if (charsRead != wcslen(info.accountName))
-            return 2;
+            return LOGIN_NO_ACCOUNT;
         if (memcmp(info.accountName, decoded, charsRead * sizeof(decoded[0])) != 0)
-            return 2;
+            return LOGIN_NO_ACCOUNT;
     }
 
     return m_PlayerArray[sessionID - 1].LoginAccount(accountDir, info,

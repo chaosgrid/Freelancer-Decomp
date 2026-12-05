@@ -679,7 +679,7 @@ void CObjectShip::PlayLaunchScript()
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(m_Owner, 0);
     Csys frame;
     frame.SetIdentity();
-    sequence->AddScript(m_LaunchScript, 0, &frame, nullptr);
+    sequence->AddScript(m_LaunchScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
     sequence->m_BindMode = 0;
     sequence->m_Letterbox = 1;
     sequence->m_Fade = 1;
@@ -704,7 +704,7 @@ void CObjectShip::PlayLandingScript(char const* script)
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(m_Owner, 0);
     Csys frame;
     frame.SetIdentity();
-    sequence->AddScript(script, 0, &frame, nullptr);
+    sequence->AddScript(script, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
     sequence->m_BindMode = 0;
     sequence->m_Letterbox = 1;
     sequence->m_ApplySpatial = 1;

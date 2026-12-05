@@ -29,26 +29,40 @@ struct IEnvironment;
 
 // The IntroFocus states (MenuNavState::m_CurrentState, MenuNavState::EnterState's cases). The pages'
 // Result fields and the main-menu column's button commands are values of the same set.
-// 7, 8, 11 (the column's Exit command), 13 and 15 are listed only where their effect is plain.
 enum MenuState : int
 {
+    MENU_STATE_NONE = 0,                  // a page's Result: no next state yet
     MENU_STATE_MAIN_MENU = 1,              // the TypeSelect column
     MENU_STATE_LOGIN = 2,                 // SP -> 18; MP: account check and LoginToServer
     MENU_STATE_LOAD_GAME = 3,              // the column's "Load Game": -> 2
     MENU_STATE_MULTIPLAYER = 4,           // MP session set up -> 5 (or 6 without an account)
     MENU_STATE_SERVER_SELECT = 5,          // PageServerSelect
     MENU_STATE_ACCOUNT_SELECT = 6,         // PageAccountSelect
+    MENU_STATE_UNKNOWN_7 = 7,             // EnterState does nothing
+    MENU_STATE_BACK_TO_CHARACTER_SELECT = 8, // CPageCharacterCreate's way out -> 9
     MENU_STATE_CHARACTER_SELECT = 9,       // PageCharacterSelect
     MENU_STATE_OPTIONS = 10,              // PageOptions
     MENU_STATE_EXIT = 11,                 // the column's Exit command (TypeSelect opens NN_Exit)
     MENU_STATE_ENTER_GAME = 12,            // select the picked character -> 20
     MENU_STATE_QUIT = 13,                 // the single-player start failed: client state 1
     MENU_STATE_CHARACTER_CREATE = 14,      // CPageCharacterCreate
+    MENU_STATE_UNKNOWN_15 = 15,           // -> 9, as 8
     MENU_STATE_NEW_GAME = 16,              // the Restart.fl character -> 12
     MENU_STATE_FLASHER = 17,              // runs Flasher.exe
     MENU_STATE_SINGLE_CHARACTER_SELECT = 18, // PageCharacterSelectSingle
     MENU_STATE_RETURN_FROM_GAME = 19,       // back from the game (intro latch 2 / 4)
     MENU_STATE_IN_GAME = 20,               // the driver returns client state 3 (base) or 2
+};
+
+// How the next IntroFocus Init starts the menu: the request the game sets on its way out,
+// copied into the latch by Init (MenuNavConsumeIntroModeRequest).
+enum IntroMode : int
+{
+    INTRO_MODE_NONE = 0,                  // the main menu, with the intro base
+    INTRO_MODE_UNKNOWN_1 = 1,             // started as 0; no writer
+    INTRO_MODE_CHARACTER_SELECT = 2,      // back from the game to the character list
+    INTRO_MODE_SERVER_SELECT = 3,         // the server link is gone: PageServerSelect
+    INTRO_MODE_RELOAD_CHARACTER = 4,      // the same character back into the game, no intro base
 };
 
 struct MenuNavState
@@ -93,9 +107,9 @@ private:
 // The Update poll reads the next-state fields of the ported intro pages directly:
 // PageServerSelect / PageAccountSelect +0xb4, PageCharacterSelect +0x2b4 (DAT_0067b434),
 // PageCharacterSelectSingle +0xb4 (DAT_0067aec4).
-int MenuNavGetIntroModeLatch(); // DAT_0067c1fc
-void MenuNavSetIntroModeRequest(int mode); // DAT_0067c200
-int MenuNavGetIntroModeRequest();          // DAT_0067c200 (FUN_00564b00 tests it for != 0)
+IntroMode MenuNavGetIntroModeLatch(); // DAT_0067c1fc
+void MenuNavSetIntroModeRequest(IntroMode mode); // DAT_0067c200
+IntroMode MenuNavGetIntroModeRequest();          // DAT_0067c200 (FUN_00564b00 tests it for != 0)
 bool MenuNavIsServerSelectActive();        // FUN_00564b20 -- DAT_0067c204
 void MenuNavConsumeIntroModeRequest(); // latch = request; request = 0
 

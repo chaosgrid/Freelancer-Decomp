@@ -146,6 +146,18 @@ namespace
     // DAT_006107dc -- .data 01; FUN_0041dd90 / FUN_0041dda0.
     unsigned char g_MouseCursorDrawFlag = 1;
 
+    // Blend mode of a cursor ("blend" in mouse.ini), named by the source and destination blend
+    // factors the cursor draw selects.
+    enum CursorBlend
+    {
+        CURSOR_BLEND_NONE = 0,                    // alpha blending off
+        CURSOR_BLEND_ONE_ONE = 1,
+        CURSOR_BLEND_ONE_INVSRCCOLOR = 2,
+        CURSOR_BLEND_SRCALPHA_ONE = 3,
+        CURSOR_BLEND_SRCALPHA_INVSRCALPHA = 4,
+        CURSOR_BLEND_SRCALPHA_INVSRCCOLOR = 5,
+    };
+
     // The cursor record FUN_0041df30 allocates (operator new 0x90) and FUN_0041e550 constructs.
     struct MouseCursor
     {
@@ -155,7 +167,7 @@ namespace
         float m_HotspotX;         // +0x44 "hotspot" [0]
         float m_HotspotY;         // +0x48 "hotspot" [1]
         unsigned char m_Color[4]; // +0x4c "color" R, G, B, A (each 0..0xff; A 0 reads as 0xff)
-        int m_Blend;              // +0x50 "blend" -- the FUN_0041f150 blend-mode switch
+        CursorBlend m_Blend;      // +0x50 "blend" -- the FUN_0041f150 blend-mode switch
         float m_Scale;            // +0x54 "scale"
         float m_Angle;            // +0x58 "angle", or Spin * time
         float m_Spin;             // +0x5c "spin"
@@ -190,7 +202,7 @@ namespace
         m_Color[2] = 0xff;
         m_Color[1] = 0xff;
         m_Color[0] = 0xff;
-        m_Blend = 1;
+        m_Blend = CURSOR_BLEND_ONE_ONE;
         m_Scale = 1.0f;
         m_Spin = 0.0f;
         m_Angle = 0.0f;
@@ -780,23 +792,23 @@ namespace
         int destBlend = D3DBLEND_ZERO;
         switch (g_CurrentCursor->m_Blend)
         {
-        case 1:
+        case CURSOR_BLEND_ONE_ONE:
             sourceBlend = D3DBLEND_ONE;
             destBlend = D3DBLEND_ONE;
             break;
-        case 2:
+        case CURSOR_BLEND_ONE_INVSRCCOLOR:
             sourceBlend = D3DBLEND_ONE;
             destBlend = D3DBLEND_INVSRCCOLOR;
             break;
-        case 3:
+        case CURSOR_BLEND_SRCALPHA_ONE:
             sourceBlend = D3DBLEND_SRCALPHA;
             destBlend = D3DBLEND_ONE;
             break;
-        case 4:
+        case CURSOR_BLEND_SRCALPHA_INVSRCALPHA:
             sourceBlend = D3DBLEND_SRCALPHA;
             destBlend = D3DBLEND_INVSRCALPHA;
             break;
-        case 5:
+        case CURSOR_BLEND_SRCALPHA_INVSRCCOLOR:
             sourceBlend = D3DBLEND_SRCALPHA;
             destBlend = D3DBLEND_INVSRCCOLOR;
             break;
@@ -810,7 +822,7 @@ namespace
         RenderStateSaveAndSet(&dstBlend, RS_DEST_BLEND, destBlend);
         RenderStateSave alphaBlend;
         RenderStateSaveAndSet(&alphaBlend, RS_ALPHA_BLEND_ENABLE,
-                              g_CurrentCursor->m_Blend != 0 ? 1 : 0);
+                              g_CurrentCursor->m_Blend != CURSOR_BLEND_NONE ? 1 : 0);
 
         float quad[8];
         if (g_CurrentCursor->ComputeQuad(quad, g_CursorX, g_CursorY))
@@ -911,7 +923,7 @@ namespace
                 }
                 else if (reader.IsValue("blend"))
                 {
-                    cursor->m_Blend = (int)reader.GetValueFloat(0);
+                    cursor->m_Blend = (CursorBlend)(int)reader.GetValueFloat(0);
                 }
                 else if (reader.IsValue("color"))
                 {

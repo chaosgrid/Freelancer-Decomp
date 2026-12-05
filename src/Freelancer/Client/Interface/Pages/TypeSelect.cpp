@@ -144,14 +144,14 @@ void CTextMsgButton::SetFlagsE4E5(unsigned char a, unsigned char b)
 // ---------------------------------------------------------------------------------------
 
 CTypeSelect::CTypeSelect()
-    : m_NextState(0)
+    : m_NextState(MENU_STATE_NONE)
     , m_Version(nullptr)
     , m_SensApi(nullptr)
     , m_IsNetworkAlive(nullptr)
     , m_PollIntervalMs(0)
     , m_LastPollMs(0)
     , m_AnimTime(0.0)
-    , m_PendingCommand(0)
+    , m_PendingCommand(MENU_STATE_NONE)
     , m_Animating(0)
     , m_Phase(0)
 {

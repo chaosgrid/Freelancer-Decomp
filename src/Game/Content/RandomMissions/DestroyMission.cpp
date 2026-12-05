@@ -143,7 +143,7 @@ void CDestroyMission::FailMission(int reason)
     if (!m_PlayerStates.empty())
     {
         unsigned int const target = m_PlayerStates[0]->m_PlayerID;
-        pub::Player::DisplayMissionMessage(target, text, MISSION_MSG_TYPE_2, true);
+        pub::Player::DisplayMissionMessage(target, text, MISSION_MSG_RANDOM_FAILURE, true);
     }
     CRandomMissionObject::FailMission(reason);
 }
@@ -153,7 +153,7 @@ void CDestroyMission::RemoveMissionPlayer(unsigned int inPlayerID, int reason)
 {
     FmtStr text;
     text.BeginMadLib(GetReasonIDs(reason));
-    pub::Player::DisplayMissionMessage(inPlayerID, text, MISSION_MSG_TYPE_2, false);
+    pub::Player::DisplayMissionMessage(inPlayerID, text, MISSION_MSG_RANDOM_FAILURE, false);
     CRandomMissionObject::RemoveMissionPlayer(inPlayerID, reason);
 }
 

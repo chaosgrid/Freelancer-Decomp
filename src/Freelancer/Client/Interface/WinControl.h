@@ -77,6 +77,8 @@ enum WinTextProperty
     TEXT_PROP_GET_TEXT = 0x1f,      // returns the text pointer
     TEXT_PROP_GET_LENGTH = 0x20,    // returns wcslen of the text (0 without one)
     TEXT_PROP_GET_LINE_COUNT = 0x21,
+    TEXT_PROP_UNKNOWN_22 = 0x22,   // A, B kept in two members nothing reads
+    TEXT_PROP_TRIM = 0x23,         // A, B = the left and right trim, as float bits
     TEXT_PROP_CLICKABLE = 0x24,    // A != 0
     TEXT_PROP_TYPEWRITER = 0x50,   // A == 1: on, B milliseconds per character; else off
 };
@@ -181,6 +183,8 @@ enum WinControlNotify
 {
     WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,   // ShipViewControl: A = the engine instance picked
     WIN_NOTIFY_SHIP_VIEW_DROP = 0x16,   // ShipViewControl: an item dropped on hardpoint A (its name)
+    WIN_NOTIFY_STATIC_CLICK = 0x1a,     // CNNStaticControl: a left-button event other than a double click
+    WIN_NOTIFY_STATIC_DOUBLE_CLICK = 0x1b, // CNNStaticControl: a left double click
     WIN_NOTIFY_HOVER = 0x25,          // WinControl::HitTest (FUN_005a0340) / CUIScroll: a hit
     WIN_NOTIFY_CLICK = 0x26,          // a button's Activate, CNNTextControl's release on it
     WIN_NOTIFY_DOUBLE_CLICK = 0x27,    // a double click (WireButtonControl: non-zero answer

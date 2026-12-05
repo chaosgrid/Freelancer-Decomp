@@ -114,7 +114,7 @@ CPageCharacterCreate::CPageCharacterCreate(CreateCharacterInfo* newSelection)
     , m_SelectionFactionIndex(&g_CharacterCreateSelection.factionIndex)
     , m_SlideT(0.0)
     , m_Leaving(0)
-    , m_LeaveDirection(0)
+    , m_LeaveDirection(CHAR_CREATE_LEAVE_NONE)
     , m_DataFrameHome{0.0f, 0.0f, 0.0f}
     , m_DataFrame(nullptr)
     , m_BaseCostume(nullptr)
@@ -149,7 +149,7 @@ bool CPageCharacterCreate::Load(char const* fullPath)
 
 bool CPageCharacterCreate::HasResult() const
 {
-    return m_Result != 0;
+    return m_Result != MENU_STATE_NONE;
 }
 
 void CPageCharacterCreate::Destroy()
@@ -163,7 +163,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 {
     // FUN_00560310. MasterWin::Create with no payload; its result is not tested.
     UIPage::CMasterWin::Create(newParent, nullptr);
-    m_Result = 0;
+    m_Result = MENU_STATE_NONE;
 
     // In retail's lookup order.
     m_DataFrame = static_cast<CUIWinObject*>(FindWidget("DataFrame"));
@@ -251,7 +251,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_CharacterName->SetLayoutFlag(false);
 
     m_SlideT = -1.0;
-    m_LeaveDirection = 0;
+    m_LeaveDirection = CHAR_CREATE_LEAVE_NONE;
     m_Leaving = 0;
     m_DataFrameHome = m_DataFrame->GetPosition();
 
@@ -389,20 +389,20 @@ void CPageCharacterCreate::Confirm()
         return;
 
     int const code = g_LoginMgr.CreateNewCharacter(*m_Selection);
-    if (code == 1)
+    if (code == SERVER_WAIT_ANSWERED)
     {
-        m_LeaveDirection = 1;
+        m_LeaveDirection = CHAR_CREATE_LEAVE_CREATED;
         m_Leaving = 1;
         BeginLeave();
         return;
     }
-    if (code == 4)
+    if (code == SERVER_WAIT_NAME_REFUSED)
     {
         // Refused: the page stays.
         NNErrorRunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
         return;
     }
-    m_LeaveDirection = 2;
+    m_LeaveDirection = CHAR_CREATE_LEAVE_FAILED;
     m_Leaving = 1;
     BeginLeave();
 }
@@ -428,7 +428,7 @@ bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned a, unsigned /*B
 
     if (back)
     {
-        m_LeaveDirection = -1;
+        m_LeaveDirection = CHAR_CREATE_LEAVE_BACK;
         BeginLeave();
         return true;
     }
@@ -445,7 +445,7 @@ bool CPageCharacterCreate::OnEvent(unsigned msgID)
     // LAB_00561700 (RET 4, this = the +0x80 face).
     if (msgID == USER_CANCEL)
     {
-        m_LeaveDirection = -1;
+        m_LeaveDirection = CHAR_CREATE_LEAVE_BACK;
         BeginLeave();
         return true;
     }
@@ -542,7 +542,7 @@ void CPageCharacterCreate::Update()
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
 
-    if (m_Leaving != 0 && m_LeaveDirection != 0)
+    if (m_Leaving != 0 && m_LeaveDirection != CHAR_CREATE_LEAVE_NONE)
     {
         double const dt = GetClientFrameTimeCapped();
         m_SlideT = m_SlideT - dt * 1.5;
@@ -560,24 +560,25 @@ void CPageCharacterCreate::Update()
         // -0.9 is DAT_005e1b90; unordered keeps sliding.
         if (m_SlideT <= -0.9)
         {
-            // Retail's unsigned switch: -1 -> state 8, other values above 3 -> none;
-            // 3 -> NN_Error 0x738 then state 8; 1 -> state 8; 2 -> state 5.
+            // Retail's unsigned switch: back -> the character list, other values above
+            // NAME_IN_USE -> none; NAME_IN_USE -> NN_Error 0x738 then the character list;
+            // created -> the character list; failed -> server select.
             unsigned const direction = (unsigned)m_LeaveDirection;
-            if (direction > 3)
+            if (direction > CHAR_CREATE_LEAVE_NAME_IN_USE)
             {
-                if (m_LeaveDirection == -1)
-                    m_Result = 8;
+                if (m_LeaveDirection == CHAR_CREATE_LEAVE_BACK)
+                    m_Result = MENU_STATE_BACK_TO_CHARACTER_SELECT;
             }
-            else if (direction == 3)
+            else if (direction == CHAR_CREATE_LEAVE_NAME_IN_USE)
             {
                 NNErrorRunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
-                m_Result = 8;
+                m_Result = MENU_STATE_BACK_TO_CHARACTER_SELECT;
             }
-            else if (direction == 1)
+            else if (direction == CHAR_CREATE_LEAVE_CREATED)
             {
-                m_Result = 8;
+                m_Result = MENU_STATE_BACK_TO_CHARACTER_SELECT;
             }
-            else if (direction == 2)
+            else if (direction == CHAR_CREATE_LEAVE_FAILED)
             {
                 m_Result = MENU_STATE_SERVER_SELECT;
             }

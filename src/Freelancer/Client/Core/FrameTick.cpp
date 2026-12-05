@@ -90,7 +90,7 @@ void TickClientFrame(double deltaSeconds)
         ShutdownServerConnection();
         if (!MenuNavIsServerSelectActive())
         {
-            MenuNavSetIntroModeRequest(3);
+            MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
             SetClientQuitRequested(true);
         }
     }
@@ -103,16 +103,17 @@ void TickClientFrame(double deltaSeconds)
     TickLocalServer((float)deltaSeconds);
 
     // NextState 0 = stay; CurrentState is DAT_0067ecac as last read.
-    int nextState = 0;
+    int nextState = CLIENT_STATE_STAY;
     IEnvironment* currentState = g_Client.currentState;
     bool forceIntro = false;
 
     // The server went away this frame while the current state is not the IntroFocus
-    // (FUN_00575430): in multiplayer the intro mode request 3, then back to the intro.
+    // (FUN_00575430): in multiplayer the menu is asked for server select, then back to the
+    // intro.
     if (serverChanged && g_Server == nullptr && currentState != GetIntroFocusState())
     {
         if (!SinglePlayer())
-            MenuNavSetIntroModeRequest(3);
+            MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
         forceIntro = true;
     }
     else
@@ -147,7 +148,7 @@ void TickClientFrame(double deltaSeconds)
     nextState = ConsumePendingClientState(nextState);
 
     // FUN_005b2a30.
-    if (nextState != 0)
+    if (nextState != CLIENT_STATE_STAY)
     {
         currentState = EnterClientState(nextState, currentState);
         g_Client.currentState = currentState;
