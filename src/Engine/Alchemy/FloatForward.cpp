@@ -111,7 +111,7 @@ namespace AlchemyImpl
         PooledParticle* record = m_InstanceListHead;
         while (record != nullptr)
         {
-            ParticleAppRecord* const r = reinterpret_cast<ParticleAppRecord*>(record);
+            ParticleAppRecord* const r = static_cast<ParticleAppRecord*>(record);
             if (r->lifeEffect != nullptr)
                 (r->lifeEffect->*method)(value);
             if (r->deathEffect != nullptr)

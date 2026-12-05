@@ -40,5 +40,5 @@ struct CAuthorizer : IWMAuthorizer
 	CAuthorizer();
 
 	long m_RefCount;
-	void* m_Inner;
+	IWMAuthorizer* m_Inner;
 };

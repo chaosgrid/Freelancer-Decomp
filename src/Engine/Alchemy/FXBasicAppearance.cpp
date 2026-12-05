@@ -188,7 +188,8 @@ namespace AlchemyImpl
         const float firstInnerTime = (float)((double)head->invDuration * head->age);
         const double firstRadius = ForwardAppearanceSingleEval(
             m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime) * scale;
-        std::memcpy(outSphere, &head->pos.x, sizeof(float) * 2);
+        outSphere[0] = head->pos.x;
+        outSphere[1] = head->pos.y;
         outSphere[3] = (float)firstRadius;
         outSphere[2] = head->pos.z;
         const PooledParticle* const tail = m_InstanceListTail;
@@ -198,7 +199,8 @@ namespace AlchemyImpl
             const double tailRadius = ForwardAppearanceSingleEval(
                 m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale;
             float tailSphere[4];
-            std::memcpy(tailSphere, &tail->pos.x, sizeof(float) * 2);
+            tailSphere[0] = tail->pos.x;
+            tailSphere[1] = tail->pos.y;
             tailSphere[3] = (float)tailRadius;
             tailSphere[2] = tail->pos.z;
             MergePerpRectBoundsSphere(outSphere, tailSphere, tailSphere[3],
@@ -210,16 +212,17 @@ namespace AlchemyImpl
                 const double radius = ForwardAppearanceSingleEval(
                     m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale;
                 float sphere[4];
-                std::memcpy(sphere, &particle->pos.x, sizeof(float) * 2);
+                sphere[0] = particle->pos.x;
+                sphere[1] = particle->pos.y;
                 sphere[3] = (float)radius;
                 sphere[2] = particle->pos.z;
                 MergePerpRectBoundsSphere(outSphere, sphere, sphere[3],
                     PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
             }
         }
+        const Vector localCenter = {outSphere[0], outSphere[1], outSphere[2]};
         Vector worldCenter;
-        TransformPerpBoundsCenter(m_NodeWorldXform,
-            worldCenter, *reinterpret_cast<const Vector*>(outSphere));
+        TransformPerpBoundsCenter(m_NodeWorldXform, worldCenter, localCenter);
         float worldSphere[4];
         std::memcpy(worldSphere, &worldCenter, sizeof(worldCenter));
         worldSphere[3] = outSphere[3];
@@ -332,7 +335,7 @@ namespace AlchemyImpl
             return;
         const bool frameLookup = m_Texture.m_FrameCount != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
         const bool streak = (m_Descriptor->m_Flags & APP_FLAG_MOTION_BLUR) != 0;
-        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        ICamera* const camera = g_DrawCookie;
         Transform viewWorld;
         ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
         float frameBlock[5];
@@ -496,7 +499,7 @@ namespace AlchemyImpl
     {
         const PooledParticle* particle = m_InstanceListHead;
         const bool frameLookup = m_Texture.m_FrameCount != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
-        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        ICamera* const camera = g_DrawCookie;
         const Transform* const view = camera->GetViewTransform();
         Transform viewTemporary;
         Shared3DMath()->MulTransform(viewTemporary,

@@ -27,23 +27,23 @@ namespace
         return 0;
     }
 
-    // FUN_06ad2b38. Byte at NT headers + 0x1A (MajorLinkerVersion).
+    // FUN_06ad2b38. The major and minor linker version from the optional header.
     void MovieReadLinkerVersion(uint8_t* out)
     {
         *(uint32_t*)out = 0;
-        uint8_t* image = (uint8_t*)GetModuleHandleA(nullptr);
-        if (*(uint16_t*)image != 0x5A4D)
+        const IMAGE_DOS_HEADER* image = reinterpret_cast<const IMAGE_DOS_HEADER*>(GetModuleHandleA(nullptr));
+        if (image->e_magic != IMAGE_DOS_SIGNATURE)
         {
             return;
         }
-        int32_t lfaNew = *(int32_t*)(image + 0x3C);
+        int32_t lfaNew = image->e_lfanew;
         if (lfaNew == 0)
         {
             return;
         }
-        uint8_t* nt = image + lfaNew;
-        out[0] = nt[0x1A];
-        out[1] = nt[0x1B];
+        const IMAGE_NT_HEADERS* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(reinterpret_cast<const uint8_t*>(image) + lfaNew);
+        out[0] = nt->OptionalHeader.MajorLinkerVersion;
+        out[1] = nt->OptionalHeader.MinorLinkerVersion;
     }
 
     void MovieUpperAscii(char* text)

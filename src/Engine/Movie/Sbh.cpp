@@ -79,10 +79,10 @@ namespace
     }
 } // namespace
 
-// FUN_06ad4091. Allocate the group table (0x140 bytes) and set the threshold.
+// FUN_06ad4091. Allocate the group table (16 groups) and set the threshold.
 int MovieSbhInit(unsigned int threshold)
 {
-    g_MovieSbhGroups = (MovieSbhGroup*)HeapAlloc(g_MovieCrtHeap, 0, 0x140);
+    g_MovieSbhGroups = static_cast<MovieSbhGroup*>(HeapAlloc(g_MovieCrtHeap, 0, 0x10 * sizeof(MovieSbhGroup)));
     if (g_MovieSbhGroups == nullptr)
     {
         return 0;

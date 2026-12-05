@@ -168,56 +168,32 @@ void CThornEntity::ApplyMotionPathDesc(const ThornMotionPathDesc* desc)
 
 void ThornInitLightEntityDefaults(ThornLightProps* props)
 {
-    // FUN_06f41840: runs the retail initialization on a raw-offset buffer,
-    // then copies the values into the port-side record.
+    // FUN_06f41840: the light entity defaults; every other word is zero.
     static const unsigned int ONE_BITS = 0x3f800000;
     if (props == nullptr)
         return;
 
-    unsigned char retail[0xd4];
-    std::memset(retail, 0, sizeof(retail));
-    WriteRetailFloat(retail, 0x5c, 1000.0f);
-    WriteRetailFloat(retail, 0x60, 180.0f);
-    WriteRetailInt(retail, 0x64, 1);
-    WriteRetailFloat(retail, 0x58, 1.0f);
-    WriteRetailFloat(retail, 0x68, 0.0f);
-    WriteRetailInt(retail, 0x44, 0xff);
-    WriteRetailInt(retail, 0x48, 0xff);
-    WriteRetailInt(retail, 0x4c, 0xff);
-    WriteRetailInt(retail, 0x6c, 2);
-    WriteRetailFloat(retail, 0x70, 1.0f);
-    WriteRetailFloat(retail, 0x74, 1.0f);
-    WriteRetailFloat(retail, 0x78, 1.0f);
-    WriteRetailFloat(retail, 0x7c, 1.0f);
-    WriteRetailFloat(retail, 0xb8, 1000.0f);
-    WriteRetailFloat(retail, 0xbc, 1.0f);
-    WriteRetailFloat(retail, 0xc0, 0.0f);
-    WriteRetailFloat(retail, 0xc4, 0.0f);
-    WriteRetailFloat(retail, 0xc8, 0.0001f);
-    WriteRetailInt(retail, 0xcc, 0x4020d97c);
-    WriteRetailInt(retail, 0xd0, 0x40490fdb);
-
     std::memset(props, 0, sizeof(*props));
-    props->color[0] = ReadRetailInt(retail, 0x44);
-    props->color[1] = ReadRetailInt(retail, 0x48);
-    props->color[2] = ReadRetailInt(retail, 0x4c);
-    props->direction = {ReadRetailFloat(retail, 0x50), ReadRetailFloat(retail, 0x54), ReadRetailFloat(retail, 0x58)};
-    props->rangeTemp = ReadRetailFloat(retail, 0x5c);
-    props->cutoffTemp = ReadRetailFloat(retail, 0x60);
-    props->on = ReadRetailInt(retail, 0x64);
-    props->infinite = ReadRetailInt(retail, 0x68);
-    props->type = ReadRetailInt(retail, 0x6c);
-    props->diffuse[0] = ReadRetailFloat(retail, 0x70);
-    props->diffuse[1] = ReadRetailFloat(retail, 0x74);
-    props->diffuse[2] = ReadRetailFloat(retail, 0x78);
-    props->diffuse[3] = ReadRetailFloat(retail, 0x7c);
-    props->range = ReadRetailFloat(retail, 0xb8);
+    props->color[0] = 0xff;
+    props->color[1] = 0xff;
+    props->color[2] = 0xff;
+    props->direction = {0.0f, 0.0f, 1.0f};
+    props->rangeTemp = 1000.0f;
+    props->cutoffTemp = 180.0f;
+    props->on = 1;
+    props->infinite = 0;
+    props->type = 2;
+    props->diffuse[0] = 1.0f;
+    props->diffuse[1] = 1.0f;
+    props->diffuse[2] = 1.0f;
+    props->diffuse[3] = 1.0f;
+    props->range = 1000.0f;
     props->unused1e = (int)ONE_BITS;
-    props->atten[0] = ReadRetailFloat(retail, 0xc0);
-    props->atten[1] = ReadRetailFloat(retail, 0xc4);
-    props->atten[2] = ReadRetailFloat(retail, 0xc8);
-    props->theta = ReadRetailFloat(retail, 0xcc);
-    props->cutoff = ReadRetailFloat(retail, 0xcc + 4);
+    props->atten[0] = 0.0f;
+    props->atten[1] = 0.0f;
+    props->atten[2] = 0.0001f;
+    props->theta = BitCast<float>(0x4020d97cu);  // 0.8 pi
+    props->cutoff = BitCast<float>(0x40490fdbu); // pi
 }
 
 void ThornConvertCompactLight(ThornLightProps* blob)
@@ -541,7 +517,15 @@ void CThornEntity::ApplyDesc(const ThornEntitySnap* snap)
     // Retail passes a 17-dword snapshot of the common part; Name/Template are
     // reread from the input afterwards.
     ThornEntitySnap commonSnapshot;
-    std::memcpy(&commonSnapshot, snap, offsetof(ThornEntitySnap, camera));
+    commonSnapshot.type = snap->type;
+    commonSnapshot.flags = snap->flags;
+    commonSnapshot.pos = snap->pos;
+    commonSnapshot.orient = snap->orient;
+    commonSnapshot.name = snap->name;
+    commonSnapshot.templateName = snap->templateName;
+    commonSnapshot.ltGrp = snap->ltGrp;
+    commonSnapshot.srtGrp = snap->srtGrp;
+    commonSnapshot.usrFlg = snap->usrFlg;
     PackEntitySnapCommon(&m_Snap, commonSnapshot);
     if (m_DescriptorOwnerType != THORN_ENTITY_SOUND)
     {
@@ -668,8 +652,7 @@ void CThornEntity::InnerSetPos(const Vector* pos)
 {
     // FUN_06f40900 / LAB_06f49f00 (vtable +0x0c). CAMERA (FUN_06f41490): after
     // the store, a non-MONITOR fans out to the +0x88 list via child +0x0c.
-    for (int index = 0; index < 3; ++index)
-        (&m_Snap.pos.x)[index] = (&pos->x)[index];
+    m_Snap.pos = *pos;
     if (m_GeoControl != nullptr)
     {
         Vector world;

@@ -31,12 +31,13 @@ namespace AlchemyImpl
 
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
-        // FUN_06234ab0: divide before the raw copies, store its float result last.
+        // FUN_06234ab0: divide before the copies, store its float result last.
         __declspec(noinline) void InitializeListParticle(PooledParticle& particle,
             CGenericFXObjectBase* owner, const float* six, const float& age, const float& duration)
         {
             const double reciprocal = 1.0 / (double)duration;
-            std::memcpy(&particle.pos.x, six, sizeof(float) * 6);
+            particle.pos = {six[0], six[1], six[2]};
+            particle.vel = {six[3], six[4], six[5]};
             particle.age = age;
             particle.appearance = owner;
             particle.duration = duration;
@@ -83,16 +84,9 @@ namespace AlchemyImpl
           m_Age(0.0f), m_Duration(100.0f), m_AppearanceOuterTime(0.0f),
           m_Descriptor(nullptr)
     {
-        // +0x1c (raw) and +0x4c (composed) both start as identity.
-        float* const localWords = reinterpret_cast<float*>(&m_NodeLocalXform);
-        float* const worldWords = reinterpret_cast<float*>(&m_NodeWorldXform);
-        unsigned long index = 0;
-        for (index = 0; index < 12; ++index)
-        {
-            const float value = (index == 0 || index == 4 || index == 8) ? 1.0f : 0.0f;
-            localWords[index] = value;
-            worldWords[index] = value;
-        }
+        // The raw and the composed transform both start as identity.
+        TransformSetIdentity(m_NodeLocalXform);
+        TransformSetIdentity(m_NodeWorldXform);
         // Retail sets the appearance tag (+0x94) in the shared appearance init FUN_06244360
         // and the field tag (+0x96) in each of the seven field constructors. The port has
         // no appearance or field base class, so the tag follows the primary interface
@@ -302,10 +296,7 @@ namespace AlchemyImpl
         {
             if (skipAnim)
             {
-                unsigned long index = 0;
-                for (index = 0; index < 12; ++index)
-                    reinterpret_cast<float*>(&m_NodeLocalXform)[index] =
-                        (index == 0 || index == 4 || index == 8) ? 1.0f : 0.0f;
+                TransformSetIdentity(m_NodeLocalXform);
                 m_NodeWorldXform = *parent;
                 return GR_OK;
             }

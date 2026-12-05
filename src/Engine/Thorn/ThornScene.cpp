@@ -357,16 +357,16 @@ ThornScene::~ThornScene()
     // ~CScriptEngine calls Clear first; this frees only storage.
     m_FrameEntities.reset();
     m_StopTimes.reset();
-    delete[] reinterpret_cast<unsigned char*>(m_Active);
+    delete[] m_Active;
     m_Active = nullptr;
     m_ActiveCount = 0;
     m_ActiveCap = 0;
-    delete[] reinterpret_cast<unsigned char*>(m_Pending);
+    delete[] m_Pending;
     m_Pending = nullptr;
     m_PendingCount = 0;
     m_PendingCap = 0;
     m_PendingBegin = 0;
-    delete[] reinterpret_cast<unsigned char*>(m_Master);
+    delete[] m_Master;
     m_Master = nullptr;
     m_MasterCount = 0;
     m_MasterCap = 0;
@@ -825,15 +825,14 @@ Genresult ThornScene::AddEventFromDesc(const void* desc, int* outID)
         const unsigned int capacityBits = count + growth;
         const int newCapacity = (int)capacityBits;
         const unsigned int allocationCount = newCapacity < 0 ? 0 : capacityBits;
-        CThornEvent** newMaster = reinterpret_cast<CThornEvent**>(
-            new unsigned char[allocationCount * (unsigned int)sizeof(CThornEvent*)]);
+        CThornEvent** newMaster = new CThornEvent*[allocationCount];
         for (int index = 0; index < pos; ++index)
             newMaster[index] = m_Master[index];
         newMaster[pos] = event;
         for (int index = pos; index < m_MasterCount; ++index)
             newMaster[index + 1] = m_Master[index];
         // Free, then capacity, end and begin, in retail's order.
-        delete[] reinterpret_cast<unsigned char*>(m_Master);
+        delete[] m_Master;
         m_MasterCap = newCapacity;
         m_MasterCount = (int)((m_Master != nullptr ? (unsigned int)m_MasterCount : 0) + 1u);
         m_Master = newMaster;

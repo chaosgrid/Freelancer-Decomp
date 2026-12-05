@@ -1016,17 +1016,18 @@ struct MovieModulusBuildBlock
 
 long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, unsigned int flag, unsigned int* record)
 {
-    unsigned int* block = (unsigned int*)Movie_AllocateBlock(sizeof(MovieModulusBuildBlock));
+    MovieModulusBuildBlock* buildBlock = static_cast<MovieModulusBuildBlock*>(Movie_AllocateBlock(sizeof(MovieModulusBuildBlock)));
     long result = 0;
     unsigned int* wide;
     unsigned int* half;
     unsigned int halfWord;
     unsigned int inv;
     unsigned int byteCount;
-    if (block == 0)
+    if (buildBlock == 0)
     {
         return 0;
     }
+    unsigned int* block = buildBlock->dividend;
     if (count == 0 || limbs[count - 1] == 0)
     {
         g_MovieGraphCode = 1;
@@ -1121,8 +1122,8 @@ long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, 
                     }
                 }
                 block[span - 1] = Movie_Shr(0xffffffff, shift);
-                quotient = ((MovieModulusBuildBlock*)block)->quotient;
-                remainder = ((MovieModulusBuildBlock*)block)->remainder;
+                quotient = buildBlock->quotient;
+                remainder = buildBlock->remainder;
                 Movie_DivideLimbs(block, span, limbs, (int)count, record + 0x45, (unsigned int)quotient, remainder);
                 Movie_EvaluateWindow(quotient, halfWord, record + 0x20c, (unsigned char*)(record + 0x279), half);
                 ShiftLimbs(quotient, 0xffffffff, record + 0x27d, (int)halfWord);
@@ -1144,6 +1145,6 @@ long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, 
         }
     }
 Done:
-    Movie_FreeBlock(block);
+    Movie_FreeBlock(buildBlock);
     return result;
 }

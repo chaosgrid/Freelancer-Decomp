@@ -200,7 +200,11 @@ namespace
         BitCopy(scratch[21], scratch[4]);
         BitCopy(scratch[24], scratch[5]);
         BitCopy(scratch[22], scratch[8]);
-        std::memcpy(mat9, scratch + 16, 9 * sizeof(float));
+        for (int row = 0; row < 3; ++row)
+        {
+            for (int column = 0; column < 3; ++column)
+                BitCopy(mat9->e[row][column], scratch[16 + row * 3 + column]);
+        }
     }
 
     void CatmullRomVec3(const Vector& p0, const Vector& p1, const Vector& p2, const Vector& p3, float u,
@@ -354,22 +358,22 @@ namespace
         {
             mov edx, cur
             mov ecx, prev
-            fld dword ptr [edx]
-            fsub dword ptr [ecx]
-            mov eax, dword ptr [edx]
-            fld dword ptr [edx + 4]
-            mov ebx, dword ptr [edx + 8]
-            fsub dword ptr [ecx + 4]
-            mov edi, dword ptr [edx + 4]
-            fld dword ptr [edx + 8]
-            mov dword ptr [ecx], eax
-            fsub dword ptr [ecx + 8]
+            fld dword ptr [edx]Vector.x
+            fsub dword ptr [ecx]Vector.x
+            mov eax, dword ptr [edx]Vector.x
+            fld dword ptr [edx]Vector.y
+            mov ebx, dword ptr [edx]Vector.z
+            fsub dword ptr [ecx]Vector.y
+            mov edi, dword ptr [edx]Vector.y
+            fld dword ptr [edx]Vector.z
+            mov dword ptr [ecx]Vector.x, eax
+            fsub dword ptr [ecx]Vector.z
             fld st(0)
-            mov dword ptr [ecx + 8], ebx
+            mov dword ptr [ecx]Vector.z, ebx
             fmul st(0), st(1)
             fld st(2)
             fmul st(0), st(3)
-            mov dword ptr [ecx + 4], edi
+            mov dword ptr [ecx]Vector.y, edi
             faddp st(1), st(0)
             fld st(3)
             fmul st(0), st(4)
@@ -633,7 +637,7 @@ namespace
         }
         // 06f352f0: the raw position copy precedes math acquisition; both bulk setters' results
         // are ignored. Position-only 06f34800 returns -7.
-        Genresult DACOM_API SetTransforms(unsigned int count, const float* transformRecords) override
+        Genresult DACOM_API SetTransforms(unsigned int count, const Transform* transformRecords) override
         {
             if (!m_Orientation)
                 return (Genresult)(-7);
@@ -644,13 +648,13 @@ namespace
             float* quatBuffer = new float[count * 4];
             for (unsigned int index = 0; index < count; ++index)
             {
-                const float* record = transformRecords + index * 12;
-                std::memcpy(positionBuffer + index * 3, record + 9, 3 * sizeof(float));
+                const Transform& record = transformRecords[index];
+                std::memcpy(positionBuffer + index * 3, &record.translation, sizeof(record.translation));
 
                 CI3DMathEngine* math = AcquireSplineMathEngine();
                 Matrix matrixInput;
                 Quaternion quaternionResult;
-                std::memcpy(&matrixInput, record, sizeof(matrixInput));
+                matrixInput = record.rotation;
                 math->MatrixToQuaternion(quaternionResult, matrixInput);
                 std::memcpy(quatBuffer + index * 4, &quaternionResult, sizeof(quaternionResult));
             }

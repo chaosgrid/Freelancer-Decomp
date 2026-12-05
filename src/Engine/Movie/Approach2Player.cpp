@@ -88,7 +88,7 @@ LRESULT __stdcall Approach2ParentWindowProc(HWND hwnd, UINT message, WPARAM wPar
     CApproach2Player* player;
     if (message == WM_CREATE)
     {
-        player = *(CApproach2Player**)lParam;
+        player = static_cast<CApproach2Player*>(reinterpret_cast<CREATESTRUCTA*>(lParam)->lpCreateParams);
         SetWindowLongA(hwnd, GWL_USERDATA, (LONG)(uintptr_t)player);
         player->m_ParentWindow = hwnd;
     }
@@ -243,7 +243,7 @@ LRESULT CApproach2Player::HandleParentMessage(UINT message, WPARAM wParam, LPARA
 }
 
 // 0x06ac12f0. Assign the VC6 path and create the MPMCIParent window.
-bool CApproach2Player::Open(HWND hwnd, LONG* clientRect, const char* path)
+bool CApproach2Player::Open(HWND hwnd, const RECT* clientRect, const char* path)
 {
     DestroyWindows();
     m_Stopped = 1;
@@ -309,10 +309,10 @@ bool CApproach2Player::Open(HWND hwnd, LONG* clientRect, const char* path)
         dest[length] = 0;
     }
 
-    LONG left = clientRect[0];
-    LONG top = clientRect[1];
-    LONG width = clientRect[2] - left;
-    LONG height = clientRect[3] - top;
+    LONG left = clientRect->left;
+    LONG top = clientRect->top;
+    LONG width = clientRect->right - left;
+    LONG height = clientRect->bottom - top;
     HWND created = CreateWindowExA(
         0,
         "MPMCIParent",

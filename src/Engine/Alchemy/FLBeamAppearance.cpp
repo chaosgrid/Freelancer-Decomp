@@ -248,9 +248,9 @@ namespace AlchemyImpl
                     PerpRectBoundsDistance::RECT_ROUNDED_YZX);
             }
         }
+        const Vector localCenter = {outSphere[0], outSphere[1], outSphere[2]};
         Vector worldCenter;
-        TransformPerpBoundsCenter(m_NodeWorldXform,
-            worldCenter, *reinterpret_cast<const Vector*>(outSphere));
+        TransformPerpBoundsCenter(m_NodeWorldXform, worldCenter, localCenter);
         float worldSphere[4];
         std::memcpy(worldSphere, &worldCenter, sizeof(worldCenter));
         worldSphere[3] = outSphere[3];
@@ -379,7 +379,7 @@ namespace AlchemyImpl
         } savedFillMode(g_RenderPipeline, fillMode);
 
         Transform viewWorld;
-        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        ICamera* const camera = g_DrawCookie;
         ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
         g_RenderPipeline->SetModelview(&viewWorld);
     }
@@ -449,14 +449,14 @@ namespace AlchemyImpl
             const double z = (double)value[2] * value[2];
             return xy + z > 0.01f;
         }
-        __declspec(noinline) void BeamNegate(float* out, const float* value)
+        __declspec(noinline) void BeamNegate(Vector& out, const Vector& value)
         {
-            const double z = -(double)value[2];
-            const double y = -(double)value[1];
-            const double x = -(double)value[0];
-            StoreAlchemyFpuFloat(out[0], x);
-            StoreAlchemyFpuFloat(out[1], y);
-            StoreAlchemyFpuFloat(out[2], z);
+            const double z = -(double)value.z;
+            const double y = -(double)value.y;
+            const double x = -(double)value.x;
+            StoreAlchemyFpuFloat(out.x, x);
+            StoreAlchemyFpuFloat(out.y, y);
+            StoreAlchemyFpuFloat(out.z, z);
         }
         __declspec(noinline) double BeamExtrapolation(const float& nextAge, const float& headAge)
         {
@@ -480,7 +480,9 @@ namespace AlchemyImpl
             if (count > (long)g_BeamDrawContext.m_RequestedVerts)
                 return (unsigned short)g_BeamDrawContext.m_RequestedVerts;
             AlchemyVertex* const vertex = g_BeamDrawContext.m_LockedVerts;
-            std::memcpy(&vertex->x, pos, 3 * sizeof(float));
+            BitCopy(vertex->x, pos[0]);
+            BitCopy(vertex->y, pos[1]);
+            BitCopy(vertex->z, pos[2]);
             vertex->diffuse = diffuse;
             BitCopy(vertex->u, u);
             BitCopy(vertex->v, v);
@@ -543,11 +545,11 @@ namespace AlchemyImpl
 
             Transform* fieldWorld = nullptr;
             field->GetNodeTransform(0, &fieldWorld);
-            float negNodePos[3];
-            BeamNegate(negNodePos, &m_NodeWorldXform.translation.x);
+            Vector negNodePos;
+            BeamNegate(negNodePos, m_NodeWorldXform.translation);
             TransformPerpBoundsCenter(*fieldWorld,
                 *reinterpret_cast<Vector*>(tip),
-                *reinterpret_cast<const Vector*>(negNodePos));
+                negNodePos);
             float difference[3];
             BeamSubtract(difference, &head->pos.x, tip);
             if (BeamLongSegmentXyz(difference))
@@ -590,7 +592,7 @@ namespace AlchemyImpl
         state.prevPos[1] = 0.0f;
         state.prevPos[2] = 0.0f;
         Transform basis;
-        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        ICamera* const camera = g_DrawCookie;
         ComposeTransform(&basis, reinterpret_cast<const Transform*>(camera->GetOrientation()), m_NodeWorldXform);
         state.xform = basis;
 

@@ -24,9 +24,9 @@ namespace AlchemyImpl
     {
         // Math engine vt+0x28 TransformXform, the call both fills make for a point through the
         // lazily cached engine DAT_06257a28.
-        void CameraSpacePoint(const Transform* viewWorld, const float* point, float* out)
+        void CameraSpacePoint(const Transform* viewWorld, const float* point, Vector* out)
         {
-            Acquire3DMath()->TransformXform(*reinterpret_cast<Vector*>(out),
+            Acquire3DMath()->TransformXform(*out,
                                             *viewWorld,
                                             *reinterpret_cast<const Vector*>(point));
         }
@@ -144,7 +144,8 @@ namespace AlchemyImpl
         const float firstInnerTime = (float)((double)head->invDuration * head->age);
         const double firstRadius = ForwardAppearanceSingleEval(
             m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime);
-        std::memcpy(outSphere, &head->pos.x, sizeof(float) * 2);
+        outSphere[0] = head->pos.x;
+        outSphere[1] = head->pos.y;
         outSphere[3] = (float)firstRadius;
         outSphere[2] = head->pos.z;
         const PooledParticle* const tail = m_InstanceListTail;
@@ -154,7 +155,8 @@ namespace AlchemyImpl
             const double tailRadius = ForwardAppearanceSingleEval(
                 m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime);
             float tailSphere[4];
-            std::memcpy(tailSphere, &tail->pos.x, sizeof(float) * 2);
+            tailSphere[0] = tail->pos.x;
+            tailSphere[1] = tail->pos.y;
             tailSphere[3] = (float)tailRadius;
             tailSphere[2] = tail->pos.z;
             MergePerpRectBoundsSphere(outSphere, tailSphere, tailSphere[3],
@@ -166,16 +168,17 @@ namespace AlchemyImpl
                 const double radius = ForwardAppearanceSingleEval(
                     m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime);
                 float sphere[4];
-                std::memcpy(sphere, &particle->pos.x, sizeof(float) * 2);
+                sphere[0] = particle->pos.x;
+                sphere[1] = particle->pos.y;
                 sphere[3] = (float)radius;
                 sphere[2] = particle->pos.z;
                 MergePerpRectBoundsSphere(outSphere, sphere, sphere[3],
                     PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
             }
         }
+        const Vector localCenter = {outSphere[0], outSphere[1], outSphere[2]};
         Vector worldCenter;
-        TransformPerpBoundsCenter(m_NodeWorldXform,
-            worldCenter, *reinterpret_cast<const Vector*>(outSphere));
+        TransformPerpBoundsCenter(m_NodeWorldXform, worldCenter, localCenter);
         float worldSphere[4];
         std::memcpy(worldSphere, &worldCenter, sizeof(worldCenter));
         worldSphere[3] = outSphere[3];
@@ -205,7 +208,7 @@ namespace AlchemyImpl
         }
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
 
-        float* lastViewPos = &static_cast<PooledDustParticle*>(m_InstanceListTail)->lastViewPos.x;
+        Vector* lastViewPos = &static_cast<PooledDustParticle*>(m_InstanceListTail)->lastViewPos;
         CameraSpacePoint(&m_ViewXform, six, lastViewPos);
         return GR_OK;
     }
@@ -239,7 +242,7 @@ namespace AlchemyImpl
         if (particle == nullptr)
             return GR_OK;
 
-        ICamera* const camera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        ICamera* const camera = g_DrawCookie;
         const Transform* cameraView = camera->GetViewTransform();
         ComposeTransform(&m_ViewXform, cameraView, m_NodeWorldXform);
 
@@ -249,7 +252,7 @@ namespace AlchemyImpl
         GetQueuedIndexCount(&indexCount);
 
         Vector cameraPos;
-        ICamera* const positionCamera = reinterpret_cast<ICamera*>((std::uintptr_t)g_DrawCookie);
+        ICamera* const positionCamera = g_DrawCookie;
         cameraPos = *positionCamera->GetPosition();
         Vector cameraDelta;
         StoreAlchemyFpuFloat(cameraDelta.x, (double)cameraPos.x - m_LastCameraPos.x);
@@ -320,13 +323,13 @@ namespace AlchemyImpl
             const float& v1 = frameBlock[4];
             for (; particle != nullptr; particle = particle->next)
             {
-                float* lastView = &static_cast<PooledDustParticle*>(particle)->lastViewPos.x;
-                float c[3];
-                Shared3DMath()->TransformXform(*reinterpret_cast<Vector*>(c),
+                Vector* lastView = &static_cast<PooledDustParticle*>(particle)->lastViewPos;
+                Vector c;
+                Shared3DMath()->TransformXform(c,
                     m_ViewXform,
                     particle->pos);
 
-                if (!(c[2] > -1.0f) && !(lastView[2] > -1.0f))
+                if (!(c.z > -1.0f) && !(lastView->z > -1.0f))
                 {
                     float innerTime;
                     StoreAlchemyFpuFloat(innerTime, (
@@ -340,19 +343,19 @@ namespace AlchemyImpl
                             m_Descriptor->m_PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * 0.5));
 
                     float mz;
-                    StoreAlchemyFpuFloat(mz, ((double)c[2] - lastView[2]));
+                    StoreAlchemyFpuFloat(mz, ((double)c.z - lastView->z));
                     float my;
-                    StoreAlchemyFpuFloat(my, ((double)c[1] - lastView[1]));
+                    StoreAlchemyFpuFloat(my, ((double)c.y - lastView->y));
                     float mx;
-                    StoreAlchemyFpuFloat(mx, ((double)c[0] - lastView[0]));
-                    const double nx = (double)c[1] * mz - (double)c[2] * my;
-                    const double ny = (double)c[2] * mx - (double)c[0] * mz;
-                    const double nz = (double)c[0] * my - (double)c[1] * mx;
+                    StoreAlchemyFpuFloat(mx, ((double)c.x - lastView->x));
+                    const double nx = (double)c.y * mz - (double)c.z * my;
+                    const double ny = (double)c.z * mx - (double)c.x * mz;
+                    const double nz = (double)c.x * my - (double)c.y * mx;
                     float ux;
-                    StoreAlchemyFpuFloat(ux, ((double)c[2] * ny - (double)c[1] * nz));
+                    StoreAlchemyFpuFloat(ux, ((double)c.z * ny - (double)c.y * nz));
                     float uy;
-                    StoreAlchemyFpuFloat(uy, ((double)c[0] * nz - (double)c[2] * nx));
-                    const double unroundedUz = nx * c[1] - (double)c[0] * ny;
+                    StoreAlchemyFpuFloat(uy, ((double)c.x * nz - (double)c.z * nx));
+                    const double unroundedUz = nx * c.y - (double)c.x * ny;
                     float lenSq;
                     StoreAlchemyFpuFloat(lenSq, (((double)uy * uy +
                         (double)ux * ux) + unroundedUz * unroundedUz));
@@ -419,13 +422,13 @@ namespace AlchemyImpl
                             m_Descriptor->m_ColorRamp, m_AppearanceOuterTime, innerTime);
                         const std::int64_t alphaInteger = ConvertAlchemyFpuInteger((double)alpha * 255.0f);
                         const unsigned long diffuse = color | ((unsigned long)alphaInteger << 24);
-                        const double firstZ = (double)c[2] - dz;
-                        const double firstY = (double)c[1] - dy;
+                        const double firstZ = (double)c.z - dz;
+                        const double firstY = (double)c.y - dy;
                         unsigned short i0 = (unsigned short)g_DustDrawContext.m_RequestedVerts;
                         if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
                         {
                             AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
-                            StoreAlchemyFpuFloat(vert->x, (double)c[0] - dx);
+                            StoreAlchemyFpuFloat(vert->x, (double)c.x - dx);
                             vert->diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, firstY);
                             StoreAlchemyFpuFloat(vert->z, firstZ);
@@ -439,11 +442,11 @@ namespace AlchemyImpl
                         if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
                         {
                             AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
-                            StoreAlchemyFpuFloat(vert->x, (double)c[0] + sideX);
-                            const double secondY = (double)c[1] + sideY;
+                            StoreAlchemyFpuFloat(vert->x, (double)c.x + sideX);
+                            const double secondY = (double)c.y + sideY;
                             vert->diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, secondY);
-                            StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c[2]));
+                            StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c.z));
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
                             i1 = g_DustDrawContext.m_VertCount;
@@ -454,25 +457,25 @@ namespace AlchemyImpl
                         if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
                         {
                             AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
-                            StoreAlchemyFpuFloat(vert->x, (double)c[0] - sideX);
-                            const double thirdY = (double)c[1] - sideY;
+                            StoreAlchemyFpuFloat(vert->x, (double)c.x - sideX);
+                            const double thirdY = (double)c.y - sideY;
                             vert->diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, thirdY);
-                            StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c[2]));
+                            StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c.z));
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
                             i2 = g_DustDrawContext.m_VertCount;
                             g_DustDrawContext.m_LockedVerts = vert + 1;
                             ++g_DustDrawContext.m_VertCount;
                         }
-                        const double lastY = (double)c[1] + by;
+                        const double lastY = (double)c.y + by;
                         float lastZ;
-                        StoreAlchemyFpuFloat(lastZ, (double)c[2] + bz);
+                        StoreAlchemyFpuFloat(lastZ, (double)c.z + bz);
                         unsigned short i3 = (unsigned short)g_DustDrawContext.m_RequestedVerts;
                         if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
                         {
                             AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
-                            StoreAlchemyFpuFloat(vert->x, (double)c[0] + bx);
+                            StoreAlchemyFpuFloat(vert->x, (double)c.x + bx);
                             vert->z = lastZ;
                             vert->diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, lastY);
@@ -486,7 +489,7 @@ namespace AlchemyImpl
                     }
                 }
 
-                std::memcpy(lastView, c, sizeof(c));
+                *lastView = c;
             }
 
             if (g_DustDrawContext.End() != 0)

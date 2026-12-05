@@ -348,7 +348,7 @@ long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path)
         }
     }
 
-    object->Open(hwnd, reinterpret_cast<LONG*>(&clientRect), pathForPlay);
+    object->Open(hwnd, &clientRect, pathForPlay);
     g_PlayerObject = object;
     object->Play((int)fullscreen);
     return 0;

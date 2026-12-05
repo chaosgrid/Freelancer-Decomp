@@ -62,12 +62,10 @@ namespace AlchemyImpl
     IRPDraw* g_RpDraw = nullptr;          // DAT_06257bcc
     void* g_VBHandle = nullptr;                // DAT_0625791c
     void* g_IBHandle = nullptr;
-    // DAT_06257908: the camera, stored from IAlchemy::DrawNodes's first argument
-    // (LAB_06201910) before the node walk. Retail dereferences it as a COM object
-    // (vt+0xc position, +0x10, +0x40; see DrawCameraFromCookie), e.g. in the dust fade
-    // (FUN_0620fcb0) and rect's camera-facing axis (FUN_06238a70). Kept as an integer;
-    // the pointer round-trips on the Win32 target.
-    unsigned long g_DrawCookie = 0;            // DAT_06257908
+    // The camera given as IAlchemy::DrawNodes's first argument, stored before the node walk.
+    // The draw code reads its position and view transform, e.g. in the dust fade and the
+    // rect appearance's camera-facing axis.
+    ICamera* g_DrawCookie = nullptr;           // DAT_06257908
     unsigned long g_DrawCounters[9] = {};      // DAT_062578e4
     unsigned char g_DrawFlagA = 1;             // DAT_06255060
     unsigned char g_DrawFlagB = 1;             // DAT_06255061
@@ -91,7 +89,7 @@ namespace AlchemyImpl
     // DrawNodes forwards the caller's canonical camera through the draw cookie.
     ICamera* DrawCameraFromCookie()
     {
-        return reinterpret_cast<ICamera*>(g_DrawCookie);
+        return g_DrawCookie;
     }
 
     const Transform* GetDrawCameraTransform()

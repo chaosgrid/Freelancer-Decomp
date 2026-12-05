@@ -49,9 +49,9 @@ namespace
         __asm
         {
             mov ecx, v
-            fld dword ptr [ecx+8]
-            fld dword ptr [ecx+4]
-            fld dword ptr [ecx]
+            fld dword ptr [ecx]Vector.z
+            fld dword ptr [ecx]Vector.y
+            fld dword ptr [ecx]Vector.x
             fld st(0)
             fmul st(0), st(1)
             fld st(2)
@@ -67,13 +67,13 @@ namespace
             fdivr dword ptr one
             mov eax, v
             fld st(0)
-            fmul dword ptr [eax]
-            fstp dword ptr [eax]
+            fmul dword ptr [eax]Vector.x
+            fstp dword ptr [eax]Vector.x
             fld st(0)
-            fmul dword ptr [eax+4]
-            fstp dword ptr [eax+4]
-            fmul dword ptr [eax+8]
-            fstp dword ptr [eax+8]
+            fmul dword ptr [eax]Vector.y
+            fstp dword ptr [eax]Vector.y
+            fmul dword ptr [eax]Vector.z
+            fstp dword ptr [eax]Vector.z
         }
     }
 
@@ -176,9 +176,9 @@ namespace
         __asm
         {
             mov ecx, v
-            fld dword ptr [ecx+8]
-            fld dword ptr [ecx+4]
-            fld dword ptr [ecx]
+            fld dword ptr [ecx]Vector.z
+            fld dword ptr [ecx]Vector.y
+            fld dword ptr [ecx]Vector.x
             fld st(0)
             fmul st(0), st(1)
             fld st(2)
@@ -193,15 +193,15 @@ namespace
             fstp st(0)
             fdivr dword ptr one
             mov eax, v
-            fld dword ptr [eax]
+            fld dword ptr [eax]Vector.x
             fmul st(0), st(1)
-            fstp dword ptr [eax]
-            fld dword ptr [eax+4]
+            fstp dword ptr [eax]Vector.x
+            fld dword ptr [eax]Vector.y
             fmul st(0), st(1)
-            fstp dword ptr [eax+4]
-            fld dword ptr [eax+8]
+            fstp dword ptr [eax]Vector.y
+            fld dword ptr [eax]Vector.z
             fmul st(0), st(1)
-            fstp dword ptr [eax+8]
+            fstp dword ptr [eax]Vector.z
             fstp st(0)
         }
     }

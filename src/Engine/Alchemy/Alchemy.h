@@ -26,7 +26,7 @@ namespace AlchemyImpl
     public:
         // DLL-global callbacks set by LAB_062024c0 / LAB_062024d0.
         using FnUpdateCallback = void(__cdecl*)(unsigned long, void*, unsigned long);
-        using FnFilterCallback = unsigned long(__cdecl*)(void*, void*);
+        using FnFilterCallback = IDAComponent*(__cdecl*)(void*, void*);
 
         CAlchemy()
             : m_Inner(this), m_Controller(&m_Inner), m_InitNode(nullptr)
@@ -79,7 +79,7 @@ namespace AlchemyImpl
         Genresult DACOM_API DrawNodes(void* cookie, IDAComponent* startNode) override;
         Genresult DACOM_API GetDrawCookie() override
         {
-            return (Genresult)g_DrawCookie;
+            return (Genresult)reinterpret_cast<unsigned long>(g_DrawCookie);
         }
         Genresult DACOM_API CreateNamedNode(const char* name, void* unused) override;
         Genresult DACOM_API AttachNode(IDAComponent* parentRaw, IDAComponent* childRaw) override;

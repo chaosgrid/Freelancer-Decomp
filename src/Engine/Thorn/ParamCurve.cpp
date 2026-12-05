@@ -250,13 +250,13 @@ namespace
             mov dword ptr [esp + 0ch], eax
             mov eax, dword ptr [esp + 4]
             mov ecx, dword ptr [esp + 8]
-            fld dword ptr [eax + 4]
+            fld dword ptr [eax]ParamKey.value
             fld dword ptr [esp + 0ch]
-            fsub dword ptr [eax]
-            fld dword ptr [ecx]
-            fsub dword ptr [eax]
+            fsub dword ptr [eax]ParamKey.t
+            fld dword ptr [ecx]ParamKey.t
+            fsub dword ptr [eax]ParamKey.t
             fdivp st(1), st(0)
-            fld dword ptr [ecx + 4]
+            fld dword ptr [ecx]ParamKey.value
             fsub st(0), st(2)
             fmulp st(1), st(0)
             faddp st(1), st(0)
@@ -311,34 +311,34 @@ namespace
             mov eax, dword ptr [eax]
             mov dword ptr [esp + 0ch], eax
             mov ecx, dword ptr [esp + 4]
-            fld dword ptr [ecx + 4]
+            fld dword ptr [ecx]HermiteKnot.t
             fcomp dword ptr [esp + 0ch]
             fnstsw ax
             test ah, 44h
             jp CompareRight
-            fld dword ptr [ecx]
+            fld dword ptr [ecx]HermiteKnot.value
             jmp HermiteStoreOutput
         CompareRight:
             mov edx, dword ptr [esp + 8]
-            fld dword ptr [edx + 4]
+            fld dword ptr [edx]HermiteKnot.t
             fcomp dword ptr [esp + 0ch]
             fnstsw ax
             test ah, 44h
             jp NormalizeTime
-            fld dword ptr [edx]
+            fld dword ptr [edx]HermiteKnot.value
             jmp HermiteStoreOutput
         NormalizeTime:
-            fld dword ptr [edx + 4]
-            mov eax, dword ptr [ecx + 0ch]
+            fld dword ptr [edx]HermiteKnot.t
+            mov eax, dword ptr [ecx]HermiteKnot.mOut
             cmp eax, -1
-            fsub dword ptr [ecx + 4]
+            fsub dword ptr [ecx]HermiteKnot.t
             fld dword ptr [esp + 0ch]
-            fsub dword ptr [ecx + 4]
+            fsub dword ptr [ecx]HermiteKnot.t
             fdiv st(0), st(1)
             fstp dword ptr [esp + 0ch]
             jnz EvaluatePolynomial
             fstp st(0)
-            fld dword ptr [ecx]
+            fld dword ptr [ecx]HermiteKnot.value
             jmp HermiteStoreOutput
         EvaluatePolynomial:
             fld dword ptr [esp + 0ch]
@@ -353,20 +353,20 @@ namespace
             fadd st(0), st(0)
             fsubr st(0), st(3)
             fadd dword ptr [esp + 0ch]
-            fmul dword ptr [ecx + 0ch]
+            fmul dword ptr [ecx]HermiteKnot.mOut
             fmul st(0), st(5)
             fxch st(3)
             fsub st(0), st(4)
-            fmul dword ptr [edx + 8]
+            fmul dword ptr [edx]HermiteKnot.mIn
             fmul st(0), st(5)
             faddp st(3), st(0)
             fld st(1)
             fsub st(0), st(1)
             fadd SCALAR_ONE
-            fmul dword ptr [ecx]
+            fmul dword ptr [ecx]HermiteKnot.value
             faddp st(3), st(0)
             fsub st(0), st(1)
-            fmul dword ptr [edx]
+            fmul dword ptr [edx]HermiteKnot.value
             faddp st(2), st(0)
             fxch st(1)
             fstp st(3)

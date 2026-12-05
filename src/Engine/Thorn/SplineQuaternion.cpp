@@ -61,25 +61,25 @@ namespace
         __asm
         {
             mov edx, lookAt
-            fld dword ptr [edx + 8]
-            fmul dword ptr [edx + 8]
-            fld dword ptr [edx + 4]
-            fmul dword ptr [edx + 4]
+            fld dword ptr [edx]Vector.z
+            fmul dword ptr [edx]Vector.z
+            fld dword ptr [edx]Vector.y
+            fmul dword ptr [edx]Vector.y
             faddp st(1), st(0)
-            fld dword ptr [edx]
-            fmul dword ptr [edx]
+            fld dword ptr [edx]Vector.x
+            fmul dword ptr [edx]Vector.x
             faddp st(1), st(0)
             fsqrt
             fdivr one
-            fld dword ptr [edx]
+            fld dword ptr [edx]Vector.x
             fmul st(0), st(1)
-            fstp dword ptr [edx]
-            fld dword ptr [edx + 4]
+            fstp dword ptr [edx]Vector.x
+            fld dword ptr [edx]Vector.y
             fmul st(0), st(1)
-            fstp dword ptr [edx + 4]
-            fld dword ptr [edx + 8]
+            fstp dword ptr [edx]Vector.y
+            fld dword ptr [edx]Vector.z
             fmul st(0), st(1)
-            fstp dword ptr [edx + 8]
+            fstp dword ptr [edx]Vector.z
             fstp st(0)
         }
     }
@@ -134,28 +134,28 @@ void BuildLookAtFromTangent(const Vector& tangent, float* outXform)
     __asm
     {
         lea edx, axisZ
-        fld dword ptr [edx]
-        fmul dword ptr [edx]
-        fld dword ptr [edx + 4]
-        fmul dword ptr [edx + 4]
+        fld dword ptr [edx]Vector.x
+        fmul dword ptr [edx]Vector.x
+        fld dword ptr [edx]Vector.y
+        fmul dword ptr [edx]Vector.y
         faddp st(1), st(0)
-        fld dword ptr [edx + 8]
-        fmul dword ptr [edx + 8]
+        fld dword ptr [edx]Vector.z
+        fmul dword ptr [edx]Vector.z
         faddp st(1), st(0)
         fsqrt
         fdivr one
-        fld dword ptr [edx]
+        fld dword ptr [edx]Vector.x
         fmul st(0), st(1)
-        fstp dword ptr [edx]
-        fld dword ptr [edx + 4]
+        fstp dword ptr [edx]Vector.x
+        fld dword ptr [edx]Vector.y
         fmul st(0), st(1)
-        fstp dword ptr [edx + 4]
-        fld dword ptr [edx + 8]
+        fstp dword ptr [edx]Vector.y
+        fld dword ptr [edx]Vector.z
         fmul st(0), st(1)
         mov ecx, outXform
         mov eax, forward.x
         mov dword ptr [ecx], eax
-        fstp dword ptr [edx + 8]
+        fstp dword ptr [edx]Vector.z
         mov eax, axisY.x
         mov dword ptr [ecx + 4], eax
         fstp st(0)
@@ -167,20 +167,20 @@ void BuildLookAtFromTangent(const Vector& tangent, float* outXform)
         mov dword ptr [ecx + 16], eax
         mov eax, axisY.z
         mov dword ptr [ecx + 28], eax
-        fld dword ptr [edx + 8]
+        fld dword ptr [edx]Vector.z
         fchs
-        fld dword ptr [edx + 4]
+        fld dword ptr [edx]Vector.y
         fchs
-        fld dword ptr [edx]
+        fld dword ptr [edx]Vector.x
         fchs
-        fstp dword ptr [edx]
-        fstp dword ptr [edx + 4]
-        fstp dword ptr [edx + 8]
-        mov eax, dword ptr [edx + 4]
+        fstp dword ptr [edx]Vector.x
+        fstp dword ptr [edx]Vector.y
+        fstp dword ptr [edx]Vector.z
+        mov eax, dword ptr [edx]Vector.y
         mov dword ptr [ecx + 20], eax
-        mov eax, dword ptr [edx]
+        mov eax, dword ptr [edx]Vector.x
         mov dword ptr [ecx + 8], eax
-        mov eax, dword ptr [edx + 8]
+        mov eax, dword ptr [edx]Vector.z
         mov dword ptr [ecx + 32], eax
     }
 }
@@ -274,21 +274,21 @@ namespace
             fstp st(0)
             mov edx, q
             fld st(0)
-            fmul dword ptr [edx + 4]
+            fmul dword ptr [edx]Quaternion.x
             fstp x
             fld st(0)
-            fmul dword ptr [edx + 8]
+            fmul dword ptr [edx]Quaternion.y
             fstp y
-            fmul dword ptr [edx + 12]
+            fmul dword ptr [edx]Quaternion.z
             mov ecx, dst
             mov eax, x
-            mov dword ptr [ecx + 4], eax
+            mov dword ptr [ecx]Quaternion.x, eax
             mov eax, y
-            mov dword ptr [ecx + 8], eax
+            mov dword ptr [ecx]Quaternion.y, eax
             fstp z
-            mov dword ptr [ecx], 0
+            mov dword ptr [ecx]Quaternion.w, 0
             mov eax, z
-            mov dword ptr [ecx + 12], eax
+            mov dword ptr [ecx]Quaternion.z, eax
             jmp LogArithmeticDone
         LogCopyInput:
             fstp st(0)
@@ -332,13 +332,13 @@ namespace
         __asm
         {
             mov edx, q
-            fld dword ptr [edx + 4]
-            fmul dword ptr [edx + 4]
-            fld dword ptr [edx + 8]
-            fmul dword ptr [edx + 8]
+            fld dword ptr [edx]Quaternion.x
+            fmul dword ptr [edx]Quaternion.x
+            fld dword ptr [edx]Quaternion.y
+            fmul dword ptr [edx]Quaternion.y
             faddp st(1), st(0)
-            fld dword ptr [edx + 12]
-            fmul dword ptr [edx + 12]
+            fld dword ptr [edx]Quaternion.z
+            fmul dword ptr [edx]Quaternion.z
             faddp st(1), st(0)
             fsqrt
             fst norm
@@ -388,12 +388,12 @@ namespace
         __asm
         {
             mov edx, q
-            fld dword ptr [edx + 4]
+            fld dword ptr [edx]Quaternion.x
             fmul st(0), st(0)
-            fld dword ptr [edx + 8]
+            fld dword ptr [edx]Quaternion.y
             fmul st(0), st(0)
             faddp st(1), st(0)
-            fld dword ptr [edx + 12]
+            fld dword ptr [edx]Quaternion.z
             fmul st(0), st(0)
             faddp st(1), st(0)
             fsqrt
@@ -411,13 +411,13 @@ namespace
             fdiv norm
             lea ecx, result
             fld st(0)
-            fmul dword ptr [edx + 4]
-            fstp dword ptr [ecx + 4]
+            fmul dword ptr [edx]Quaternion.x
+            fstp dword ptr [ecx]Quaternion.x
             fld st(0)
-            fmul dword ptr [edx + 8]
-            fstp dword ptr [ecx + 8]
-            fmul dword ptr [edx + 12]
-            fstp dword ptr [ecx + 12]
+            fmul dword ptr [edx]Quaternion.y
+            fstp dword ptr [ecx]Quaternion.y
+            fmul dword ptr [edx]Quaternion.z
+            fstp dword ptr [ecx]Quaternion.z
             jmp ExpCos
         ExpPopSin:
             fstp st(0)
@@ -426,21 +426,21 @@ namespace
             cmp keepNormForSin, 0
             jne ExpCos
             lea ecx, result
-            fld dword ptr [edx + 12]
-            fld dword ptr [edx + 8]
-            fld dword ptr [edx + 4]
+            fld dword ptr [edx]Quaternion.z
+            fld dword ptr [edx]Quaternion.y
+            fld dword ptr [edx]Quaternion.x
             fld norm
             fcos
-            fstp dword ptr [ecx]
-            fstp dword ptr [ecx + 4]
-            fstp dword ptr [ecx + 8]
-            fstp dword ptr [ecx + 12]
+            fstp dword ptr [ecx]Quaternion.w
+            fstp dword ptr [ecx]Quaternion.x
+            fstp dword ptr [ecx]Quaternion.y
+            fstp dword ptr [ecx]Quaternion.z
             jmp ExpDone
         ExpCos:
             lea ecx, result
             fld norm
             fcos
-            fstp dword ptr [ecx]
+            fstp dword ptr [ecx]Quaternion.w
         ExpDone:
         }
         dst = result;

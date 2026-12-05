@@ -370,7 +370,7 @@ namespace AlchemyImpl
             FdumpAlchemyWarning(0x12C, g_MsgDrawWithoutBegin);
             return GR_GENERIC;
         }
-        g_DrawCookie = (unsigned long)reinterpret_cast<unsigned int>(cookie);
+        g_DrawCookie = static_cast<ICamera*>(cookie);
         IDAComponent* start = startNode;
         if (start == nullptr)
             start = g_RootNode;
@@ -427,15 +427,15 @@ namespace AlchemyImpl
     Genresult DACOM_API CAlchemy::AttachNodeFiltered(void* a, IDAComponent* b)
     {
         // LAB_06201ed0: filter the parent before attaching the child.
-        unsigned long filterResult = 0;
+        IDAComponent* filterResult = nullptr;
         if (g_FilterCallback != nullptr)
             filterResult = g_FilterCallback(a, b);
         // Retail attaches to whatever the filter gave; with no callback (or one answering 0) the
         // parent is null and FUN_06201e00 dereferences it. The port fails the attach then, as
         // AttachNode fails for a child that already has a parent.
-        if (filterResult == 0)
+        if (filterResult == nullptr)
             return GR_GENERIC;
-        return AttachNode(reinterpret_cast<IDAComponent*>(filterResult), b);
+        return AttachNode(filterResult, b);
     }
 
     Genresult DACOM_API CAlchemy::DetachNode(IDAComponent* node)

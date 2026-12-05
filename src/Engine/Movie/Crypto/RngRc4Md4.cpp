@@ -10,6 +10,7 @@
 #include "Limbs.h"
 
 
+#include <cstring>
 #include <stddef.h>
 #include <windows.h>
 
@@ -401,7 +402,6 @@ int __stdcall MixShaBlocks(const unsigned char* data, unsigned int length, unsig
     unsigned int* fold2;
     unsigned int* fold3;
     unsigned int word;
-    unsigned int* contextWords;
 
     if (blocks == 0 || data == 0)
     {
@@ -474,11 +474,7 @@ int __stdcall MixShaBlocks(const unsigned char* data, unsigned int length, unsig
     Sha1UpdateUnswapped(&sha, reinterpret_cast<const unsigned char*>(fold1), 0x14);
     Sha1Final(&sha, reinterpret_cast<unsigned int*>(block3));
 
-    contextWords = reinterpret_cast<unsigned int*>(&sha);
-    for (word = 0; word < 0x1d; word = word + 1)
-    {
-        contextWords[word] = 0;
-    }
+    std::memset(&sha, 0, sizeof(sha));
     for (word = 0; word < 20; word = word + 1)
     {
         folded[word] = 0;

@@ -97,7 +97,7 @@ struct ICRSpline : IDAComponent
     // Slots 13/14: the orientation variant's LAB_06f35270 / LAB_06f352f0; the position-only
     // variant stubs them.
     virtual Genresult DACOM_API SetTransform(unsigned int index, const float* matrixRecords) = 0;
-    virtual Genresult DACOM_API SetTransforms(unsigned int count, const float* transformRecords) = 0;
+    virtual Genresult DACOM_API SetTransforms(unsigned int count, const Transform* transformRecords) = 0;
     // Slot 15: position-only LAB_06f34820 is a constant -7 stub; the orientation variant
     // LAB_06f35410 (vtable head + 0x3c) is the inverse of slot 13 -- it writes the indexed
     // point's [3x3 rotation | position] 12-float record into OutTransform and always

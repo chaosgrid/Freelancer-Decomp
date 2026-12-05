@@ -48,7 +48,7 @@ void MovieLock(int index)
     CRITICAL_SECTION** slot = &g_MovieLockTable[index];
     if (*slot == nullptr)
     {
-        CRITICAL_SECTION* created = (CRITICAL_SECTION*)MovieNhMalloc(0x18, 0);
+        CRITICAL_SECTION* created = (CRITICAL_SECTION*)MovieNhMalloc(sizeof(CRITICAL_SECTION), 0);
         if (created == nullptr)
         {
             MovieAmsgExit(0x11);

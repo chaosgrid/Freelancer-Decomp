@@ -682,11 +682,8 @@ namespace AlchemyImpl
             m_Corner[index] = 0.0f;
             m_ScaledNormal[index] = 0.0f;
         }
-        float* const beginWords = reinterpret_cast<float*>(&m_BeginXform);
-        for (index = 0; index < 12; ++index)
-            beginWords[index] = 0.0f;
         // Retail calls the 3x3 identity constructor, then clears translation.
-        m_BeginXform.rotation.e[0][0] = m_BeginXform.rotation.e[1][1] = m_BeginXform.rotation.e[2][2] = 1.0f;
+        TransformSetIdentity(m_BeginXform);
     }
 
     CFXCollideField::~CFXCollideField()
@@ -872,11 +869,7 @@ namespace AlchemyImpl
         : CGenericFXObjectBase(primaryIID, factoryName), m_DustPropertySet(nullptr),
           m_Radius(0.0f), m_RadiusSq(0.0f), m_UpdateDt(0.0f)
     {
-        unsigned long index = 0;
-        float* const beginWords = reinterpret_cast<float*>(&m_BeginXform);
-        for (index = 0; index < 12; ++index)
-            beginWords[index] = 0.0f;
-        m_BeginXform.rotation.e[0][0] = m_BeginXform.rotation.e[1][1] = m_BeginXform.rotation.e[2][2] = 1.0f;
+        TransformSetIdentity(m_BeginXform);
     }
 
     CFLDustField::~CFLDustField()

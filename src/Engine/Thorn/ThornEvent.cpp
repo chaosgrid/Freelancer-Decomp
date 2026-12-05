@@ -848,16 +848,11 @@ void CThornEvent::ApplySpatialPropAnimDesc(const void* descIn)
     }
     m_SpatialMask = in->mask;
     const bool quaternionOrientation = (m_Desc.flags & THORN_FLAG_QUAT_ORIENT) != 0;
-    // Forward copy, one value at a time; stays defined if the input aliases this storage.
-    for (int index = 0; index < 9; ++index)
-        (&m_TargetOrient.e[0][0])[index] = (&in->orient.e[0][0])[index];
-    for (int index = 0; index < 3; ++index)
-        (&m_TargetPos.x)[index] = (&in->position.x)[index];
+    m_TargetOrient = in->orient;
+    m_TargetPos = in->position;
     if (quaternionOrientation)
     {
-        for (int index = 0; index < 4; ++index)
-            std::memcpy(reinterpret_cast<unsigned char*>(&m_TargetQuat) + index * 4,
-                        reinterpret_cast<const unsigned char*>(&in->quaternion) + index * 4, 4);
+        m_TargetQuat = in->quaternion;
     }
     else
     {
@@ -969,14 +964,12 @@ void CThornEvent::ApplyReverbPropAnimDesc(const void* descIn)
 {
     ApplyCommonDesc(descIn);
     m_Desc.type = THORN_TYPE_REVERB_PROP_ANIM;
-    // Type reread after the callbacks; four raw words copied in order.
+    // Type reread after the callbacks; the four target words are copied raw.
     const ThornReverbEventDesc* const in = static_cast<const ThornReverbEventDesc*>(descIn);
     if (in->common.type == THORN_TYPE_REVERB_PROP_ANIM)
     {
         m_ReverbMask = in->mask;
-        for (int index = 0; index < 4; ++index)
-            std::memcpy(reinterpret_cast<unsigned char*>(&m_ReverbTarget) + index * 4,
-                        reinterpret_cast<const unsigned char*>(&in->target) + index * 4, 4);
+        m_ReverbTarget = in->target;
     }
     else
         m_ReverbMask = 0;

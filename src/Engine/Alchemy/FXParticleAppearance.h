@@ -24,9 +24,8 @@ namespace AlchemyImpl
     // 0x0624e650, node (this+0xc) vtable 0x0624e530.
     // A g_PoolParticle record (stride 0x74). FUN_06231d30 fills +0x08..+0x2c and
     // +0x6c/+0x70, the spawn FUN_0622f6a0 +0x30..+0x68.
-    struct ParticleAppRecord
+    struct ParticleAppRecord : PooledParticle
     {
-        PooledParticle base;   // Next, Prev, owner node, Six, Age, Duration, 1/Duration
         // Raw spawn words; the complete field Apply contract exposes only +0x0c..+0x27.
         // Particle's own operations never consume these six seeded words.
         std::uint32_t UnusedSpawnWords_0x30[3];

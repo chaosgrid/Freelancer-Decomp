@@ -77,7 +77,7 @@ struct CApproach2Player : CApproach2Base
     void Nop28() override;
 
     void Destroy();
-    bool Open(HWND hwnd, LONG* clientRect, const char* path);
+    bool Open(HWND hwnd, const RECT* clientRect, const char* path);
     LRESULT HandleParentMessage(UINT message, WPARAM wParam, LPARAM lParam);
 
     HWND m_ParentWindow; // +0x04 MPMCIParent

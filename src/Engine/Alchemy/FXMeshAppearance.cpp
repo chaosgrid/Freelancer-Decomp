@@ -180,9 +180,9 @@ namespace AlchemyImpl
         }
         if (g_G3DMath == nullptr)
             g_G3DMath = Create3DMathEngine(); // FUN_0623e830
+        const Vector localCenter = {outSphere[0], outSphere[1], outSphere[2]};
         Vector worldCenter;
-        g_G3DMath->TransformXform(worldCenter, m_NodeWorldXform,
-                                *reinterpret_cast<const Vector*>(outSphere));
+        g_G3DMath->TransformXform(worldCenter, m_NodeWorldXform, localCenter);
         std::memcpy(outSphere, &worldCenter, sizeof(worldCenter));
         return count == 0 ? GR_GENERIC : GR_OK;
     }
@@ -514,7 +514,7 @@ namespace AlchemyImpl
         while (item != nullptr)
         {
             IFxMesh* const mesh = static_cast<PooledMeshParticle*>(item)->mesh;
-            mesh->Render(reinterpret_cast<void*>((std::uintptr_t)g_DrawCookie));
+            mesh->Render(g_DrawCookie);
             item = item->next;
         }
         return GR_OK;

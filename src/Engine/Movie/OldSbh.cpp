@@ -66,7 +66,7 @@ namespace
             if (desc->region != MovieOldSbhSentinelValue())
             {
                 int freed = 0;
-                uint32_t* pair = (uint32_t*)((uint8_t*)desc + 0x2010);
+                uint32_t* pair = &desc->pageInfo[0x3FF * 2];
                 int pageOff = 0x3FF000;
                 for (;;)
                 {
@@ -96,7 +96,7 @@ namespace
                 desc = desc->prev;
                 if (freed != 0 && current->pageInfo[0] == 0xFFFFFFFF)
                 {
-                    uint32_t* scan = (uint32_t*)((uint8_t*)current + 0x20);
+                    uint32_t* scan = &current->pageInfo[2];
                     int count = 1;
                     while (count < 0x400 && *scan == 0xFFFFFFFF)
                     {
@@ -132,7 +132,7 @@ MovieOldSbhDesc* MovieOldSbhInit()
     }
     else
     {
-        desc = (MovieOldSbhDesc*)HeapAlloc(g_MovieCrtHeap, 0, 0x2020);
+        desc = static_cast<MovieOldSbhDesc*>(HeapAlloc(g_MovieCrtHeap, 0, sizeof(MovieOldSbhDesc)));
         if (desc == nullptr)
         {
             return nullptr;
@@ -175,8 +175,8 @@ MovieOldSbhDesc* MovieOldSbhInit()
         desc->prev->next = desc;
     }
     desc->regionLimit = region + 0x400000;
-    uint32_t* pair = (uint32_t*)((uint8_t*)desc + 0x18);
-    desc->commitCursor = (uint32_t*)((uint8_t*)desc + 0x98);
+    uint32_t* pair = desc->pageInfo;
+    desc->commitCursor = &desc->pageInfo[0x10 * 2];
     desc->region = region;
     desc->rover = pair;
     int index = 0;
@@ -242,7 +242,7 @@ uint8_t* MovieOldSbhFind(void* block, MovieOldSbhDesc** outDesc, uint8_t** outPa
 void MovieOldSbhFree(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header)
 {
     int index = (int)((page - desc->region) >> 12);
-    uint32_t* pair = (uint32_t*)((uint8_t*)desc + 0x18) + (index * 2);
+    uint32_t* pair = desc->pageInfo + (index * 2);
     pair[0] = pair[0] + *header;
     *header = 0;
     pair[1] = 0xF1;
@@ -394,11 +394,11 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
     {
         if (desc->region != MovieOldSbhSentinelValue())
         {
-            uint32_t* end = (uint32_t*)((uint8_t*)desc + 0x2018);
+            uint32_t* end = desc->pastEnd;
             uint32_t* pair = desc->rover;
             if ((uint8_t*)pair < (uint8_t*)end)
             {
-                int byteOff = (int)((uint8_t*)pair - (uint8_t*)desc) - 0x18;
+                int byteOff = (int)((uint8_t*)pair - (uint8_t*)desc->pageInfo);
                 uint8_t* page = desc->region + ((byteOff >> 3) << 12);
                 while ((uint8_t*)pair < (uint8_t*)end)
                 {
@@ -419,7 +419,7 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
                 }
             }
             uint32_t* stop = desc->rover;
-            pair = (uint32_t*)((uint8_t*)desc + 0x18);
+            pair = desc->pageInfo;
             uint8_t* page = desc->region;
             while ((uint8_t*)pair < (uint8_t*)stop)
             {
@@ -468,14 +468,14 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
         *(uint8_t**)page = page + classValue + 8;
         *(uint32_t*)(page + 4) = 0xF0 - classValue;
         g_MovieOldSbhRover = created;
-        uint32_t* firstPair = (uint32_t*)((uint8_t*)created + 0x18);
+        uint32_t* firstPair = created->pageInfo;
         firstPair[0] = firstPair[0] - (unsigned int)(uint8_t)classValue;
         return page + 0x100;
     }
 
     uint32_t* cursor = desc->commitCursor;
     int count = 0;
-    int byteOff = (int)((uint8_t*)cursor - (uint8_t*)desc) - 0x18;
+    int byteOff = (int)((uint8_t*)cursor - (uint8_t*)desc->pageInfo);
     uint8_t* page = desc->region + ((byteOff >> 3) << 12);
     uint32_t* scan = cursor;
     if (*scan == 0xFFFFFFFF)
@@ -514,7 +514,7 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
         } while (left != 0);
     }
     g_MovieOldSbhRover = desc;
-    uint32_t* limit = (uint32_t*)((uint8_t*)desc + 0x2018);
+    uint32_t* limit = desc->pastEnd;
     uint32_t* nextFree = info;
     while ((uint8_t*)nextFree < (uint8_t*)limit)
     {
@@ -544,7 +544,7 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
 int MovieOldSbhResize(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header, unsigned int classValue)
 {
     unsigned int have = *header;
-    uint32_t* pair = (uint32_t*)((uint8_t*)desc + 0x18) + (((page - desc->region) >> 12) * 2);
+    uint32_t* pair = desc->pageInfo + (((page - desc->region) >> 12) * 2);
     if (classValue < have)
     {
         *header = (uint8_t)classValue;

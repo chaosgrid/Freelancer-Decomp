@@ -35,7 +35,7 @@ namespace AlchemyImpl
         __declspec(noinline) void InitializeParticleReciprocal(ParticleAppRecord& record)
         {
             record.deathEffect = nullptr;
-            record.base.invDuration = 1.0f / record.base.duration;
+            record.invDuration = 1.0f / record.duration;
         }
 #pragma float_control(pop)
 #pragma optimize("", on)
@@ -196,7 +196,7 @@ namespace AlchemyImpl
     {
         ParticleAppRecord* AsParticleRecord(PooledParticle* record)
         {
-            return reinterpret_cast<ParticleAppRecord*>(record);
+            return static_cast<ParticleAppRecord*>(record);
         }
 
         // FUN_062306c0, used by SpawnParticle's Child and Held unwind scopes.
@@ -553,17 +553,16 @@ namespace AlchemyImpl
             if (record != nullptr)
             {
                 // FUN_06231d30.
-                record->base.appearance = this;
-                std::memcpy(&record->base.pos.x, capturedSix, sizeof(capturedSix));
-                record->base.duration = duration;
-                record->base.age = age;
+                record->appearance = this;
+                std::memcpy(&record->pos.x, capturedSix, sizeof(capturedSix));
+                record->duration = duration;
+                record->age = age;
                 record->lifeEffect = held.m_Value;
                 if (held.m_Value != nullptr)
                     held.m_Value->AddRef();
                 InitializeParticleReciprocal(*record);
             }
-            AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail,
-                               record != nullptr ? &record->base : nullptr);
+            AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, record);
             held.Reset();
 
             ParticleAppRecord* const tail = AsParticleRecord(m_InstanceListTail);

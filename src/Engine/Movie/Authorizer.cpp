@@ -96,10 +96,10 @@ CAuthorizer::CAuthorizer()
 // Retail rewrites the vfptr with PTR_FUN_06ada770 first. The compiler vfptr is already that table.
 void CAuthorizer::ClearInner()
 {
-	void* held = m_Inner;
+	IWMAuthorizer* held = m_Inner;
 	if (held != nullptr)
 	{
-		((IUnknown*)held)->Release();
+		held->Release();
 		m_Inner = nullptr;
 	}
 }
@@ -165,9 +165,8 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::QueryInterface(REFIID iid, void** out)
 // Helpers local to this file.
 namespace
 {
-    long ForwardInnerAuthorizer(void* inner, int slot, void* arg0, void* arg1)
+    long ForwardInnerAuthorizer(IWMAuthorizer* authorizer, int slot, void* arg0, void* arg1)
     {
-    	CAuthorizer* authorizer = (CAuthorizer*)inner;
     	if (slot == 3)
     	{
     		return authorizer->GetCertCount((unsigned long*)arg0);
@@ -251,8 +250,7 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetSharedData(DWORD certIndex, const BYTE
 	if (m_Inner != nullptr)
 	{
 		unsigned char* innerOut = nullptr;
-		CAuthorizer* innerAuthorizer = (CAuthorizer*)m_Inner;
-		long innerHr = innerAuthorizer->GetSharedData(certIndex, sharedData, (unsigned char*)g_AuthorizerCerts, &innerOut);
+		long innerHr = m_Inner->GetSharedData(certIndex, sharedData, (unsigned char*)g_AuthorizerCerts, &innerOut);
 		if (innerHr < 0)
 		{
 			CoTaskMemFree(sharedScratch);

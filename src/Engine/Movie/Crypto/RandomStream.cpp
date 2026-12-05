@@ -11,6 +11,7 @@
 #include "Limbs.h"
 
 
+#include <cstring>
 #include <stddef.h>
 #include <windows.h>
 #include <winternl.h>
@@ -146,19 +147,13 @@ namespace
     unsigned int __stdcall QueryRngPlatform()
     {
         OSVERSIONINFOA version;
-        unsigned int* words;
-        unsigned int index;
         HMODULE module;
         if (g_PlatformReady != 0)
         {
             return g_PlatformNt;
         }
-        words = reinterpret_cast<unsigned int*>(&version);
-        for (index = 0; index < 0x25; index = index + 1)
-        {
-            words[index] = 0;
-        }
-        version.dwOSVersionInfoSize = 0x94;
+        std::memset(&version, 0, sizeof(version));
+        version.dwOSVersionInfoSize = sizeof(version);
 #pragma warning(suppress: 4996)
         if (GetVersionExA(&version) != 0)
         {
