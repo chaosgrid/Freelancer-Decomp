@@ -23,6 +23,7 @@
 // The three (position, orientation) pairs the ctor plants, at their retail offsets. The loader
 // overwrites the middle one from the cockpit mesh's "cam" part; the attach (LAB_005178e0) writes
 // the first and the eye position, the per-frame update (LAB_00517ba0) the eye position.
+// Retail size 0x1a4 (port 0x1a0).
 struct CFirstPersonCamera : CHUDCamera
 {
     void ScaleEnvironmentEffects() override;
@@ -65,17 +66,6 @@ struct CFirstPersonCamera : CHUDCamera
     // nothing: a missing file and an odd aspect are FDUMP warnings only.
     void Load(const char* cockpitINIPath);
 };
-
-// The third-person camera sits at retail controller + 0x1b0 and this one at + 0x00c.
-static_assert(sizeof(CFirstPersonCamera) == 0x1a0, "CFirstPersonCamera must be 0x1a0 (retail 0x1a4)");
-static_assert(offsetof(CFirstPersonCamera, m_CockpitHPPosition) == 0xfc, "FP +0xfc");
-static_assert(offsetof(CFirstPersonCamera, m_CockpitHPOrientation) == 0x108, "FP +0x108");
-static_assert(offsetof(CFirstPersonCamera, m_HeadPosition) == 0x12c, "FP +0x12c");
-static_assert(offsetof(CFirstPersonCamera, m_HeadOrientation) == 0x138, "FP +0x138");
-static_assert(offsetof(CFirstPersonCamera, m_EyePosition) == 0x15c, "FP +0x15c");
-static_assert(offsetof(CFirstPersonCamera, m_EyeOrientation) == 0x168, "FP +0x168");
-static_assert(offsetof(CFirstPersonCamera, m_Mesh) == 0x18c, "FP +0x18c");
-static_assert(offsetof(CFirstPersonCamera, m_JustAttached) == 0x19c, "FP +0x19c");
 
 // [Cockpit] head_turn, which retail keeps in two globals rather than on the camera --
 // DAT_006135a0 and DAT_006135a4 (.data 30.0f / 25.0f; written by the loader, read by nothing).

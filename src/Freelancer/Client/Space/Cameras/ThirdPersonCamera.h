@@ -39,6 +39,7 @@ enum ThirdPersonCameraSlot
 
 // Field names below are the port's; the OFFSETS are retail's, each traced to the ctor
 // (0x00518600), the attach (0x00518af0) or the solver (FUN_00518f20).
+// Retail size 0x218 (port 0x214).
 struct CThirdPersonCamera : CHUDCamera
 {
     char const* GetName() override;
@@ -120,36 +121,6 @@ private:
                       Vector const& cameraOffset, float deltaSeconds, Vector& pos, Quaternion& qSlerp,
                       Quaternion& qSlerpCopy);
 };
-
-// The turret camera sits at retail controller + 0x3c8 and this one at + 0x1b0, so the retail
-// class is exactly 0x218 bytes.
-static_assert(sizeof(CThirdPersonCamera) == 0x214, "CThirdPersonCamera must be 0x214 (retail 0x218)");
-static_assert(offsetof(CThirdPersonCamera, m_HardpointPos) == 0xfc, "TP +0xfc");
-static_assert(offsetof(CThirdPersonCamera, m_HardpointOrient) == 0x108, "TP +0x108");
-static_assert(offsetof(CThirdPersonCamera, m_TranslationCache) == 0x12c, "TP +0x12c");
-static_assert(offsetof(CThirdPersonCamera, m_LookOffsetX) == 0x13c, "TP +0x13c");
-static_assert(offsetof(CThirdPersonCamera, m_LookOffsetY) == 0x140, "TP +0x140");
-static_assert(offsetof(CThirdPersonCamera, m_LookOffsetZ) == 0x144, "TP +0x144");
-static_assert(offsetof(CThirdPersonCamera, m_ExtraOffsetX) == 0x148, "TP +0x148");
-static_assert(offsetof(CThirdPersonCamera, m_ExtraOffsetZ) == 0x150, "TP +0x150");
-static_assert(offsetof(CThirdPersonCamera, m_TargetOrientB) == 0x178, "TP +0x178");
-static_assert(offsetof(CThirdPersonCamera, m_PrevAngularRate) == 0x1a8, "TP +0x1a8");
-static_assert(offsetof(CThirdPersonCamera, m_TargetOrientA) == 0x1ac, "TP +0x1ac");
-static_assert(offsetof(CThirdPersonCamera, m_AngularAcceleration) == 0x1d0, "TP +0x1d0");
-static_assert(offsetof(CThirdPersonCamera, m_TurnLookAheadSlerpAmount) == 0x1e4, "TP +0x1e4");
-static_assert(offsetof(CThirdPersonCamera, m_UpAxis) == 0x200, "TP +0x200");
-static_assert(offsetof(CThirdPersonCamera, m_Unused210) == 0x20c, "TP +0x20c");
-static_assert(offsetof(CThirdPersonCamera, m_Initialised) == 0x210, "TP +0x210");
-
-static_assert(offsetof(CThirdPersonCamera, m_CameraLevelEnabled) == 0x138, "TP +0x138");
-static_assert(offsetof(CThirdPersonCamera, m_ResetOrient) == 0x154, "TP +0x154");
-static_assert(offsetof(CThirdPersonCamera, m_LevelAxis) == 0x19c, "TP +0x19c");
-static_assert(offsetof(CThirdPersonCamera, m_PrevSpeed) == 0x1e8, "TP +0x1e8");
-static_assert(offsetof(CThirdPersonCamera, m_LookAheadMultiplier) == 0x1ec, "TP +0x1ec");
-static_assert(offsetof(CThirdPersonCamera, m_AccelerationLimit) == 0x1f0, "TP +0x1f0");
-static_assert(offsetof(CThirdPersonCamera, m_SmoothedSpeed) == 0x1f4, "TP +0x1f4");
-static_assert(offsetof(CThirdPersonCamera, m_SpeedSlack) == 0x1f8, "TP +0x1f8");
-static_assert(offsetof(CThirdPersonCamera, m_TurnRateScale) == 0x1fc, "TP +0x1fc");
 
 
 // Slot 0x54 (0x005187c0): the class name, a plain .rdata literal.

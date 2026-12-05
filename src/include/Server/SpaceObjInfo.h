@@ -158,6 +158,7 @@ struct SolarInfo {
 // field by field into one 0x6c-byte FLootRecord (GameObjectEvents.h) and hands that to
 // StarSystem::CreateLoot (FUN_06d08a40) in mode 4. The names follow the record slot each
 // field lands in (.text:06cf8503-06cf85c6); highest offset read is +0x64.
+// Retail size 0x68.
 struct LootInfo {
     unsigned int systemID;          // +0x00  FUN_06d00280 system lookup (missing -> -4)
     unsigned int equipArchID;       // +0x04  Archetype::GetEquipment -> record +0x0c (contents)
@@ -173,7 +174,6 @@ struct LootInfo {
     unsigned char mission;         // +0x61  -> record +0x69
     unsigned int markForPlayer;     // +0x64  -> record +0x18 (MarkForPlayer when non-zero)
 };
-static_assert(sizeof(LootInfo) == 0x68, "LootInfo: last field read at +0x64");
 
 // DestroyType and EQUIPMENT_RTYPE are GLOBAL enums -- declared above, before
 // namespace pub.

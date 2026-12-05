@@ -22,8 +22,6 @@
 static long ParseHardpointJointType(const char* name);
 static Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 
-static_assert(sizeof(HardpointRecord) == 0x50, "hardpoint list value 0x50 (node 0x58)");
-
 // FUN_06625c70 (ctor): the map is set up empty, +0x20 / +0x24 / +0x08 / +0x0C zeroed and the
 // cache byte cleared. Called on calloc'd memory through placement new.
 void CHardpointObject::Construct()

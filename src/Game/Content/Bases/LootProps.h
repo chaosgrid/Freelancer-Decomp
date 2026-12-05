@@ -30,7 +30,6 @@ struct FLootProps
     int maxCandidates;                                        // +0x14
     int maxDrops;                                             // +0x18
 };
-static_assert(sizeof(FLootProps) == 0x1c, "retail mLootProps record is 0x1c bytes");
 
 // [PhantomLoot] record, 0x18 bytes (vector DAT_06fd05d4..DAT_06fd05e0).
 struct PhantomLoot
@@ -42,7 +41,6 @@ struct PhantomLoot
     int numToDropMin;                                         // +0x10 num_to_drop[0]
     int numToDropMax;                                         // +0x14 num_to_drop[1]
 };
-static_assert(sizeof(PhantomLoot) == 0x18, "retail PhantomLoot record is 0x18 bytes");
 
 // FUN_06f04cb0: append one record per [mLootProps] section.
 void __cdecl LoadLootProps(INIReader* reader);

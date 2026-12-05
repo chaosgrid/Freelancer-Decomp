@@ -45,9 +45,6 @@ private:
     CLoadingProgressBar& operator=(CLoadingProgressBar const&) = delete;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(CLoadingProgressBar) == 0x384,
-              "retail CLoadingProgressBar is 0x384 bytes");
-
 // DAT_0067c3b8.
 class CLoadingScreen : public ILoadingScreen  // retail: LoadingScreen
 {

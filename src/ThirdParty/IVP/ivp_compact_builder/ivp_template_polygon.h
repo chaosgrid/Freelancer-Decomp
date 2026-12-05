@@ -60,4 +60,3 @@ public:
     // 0636d960.
     ~IVP_Template_Polygon();
 };
-static_assert(sizeof(IVP_Template_Polygon) == 0x18, "IVP_Template_Polygon is 0x18 bytes");

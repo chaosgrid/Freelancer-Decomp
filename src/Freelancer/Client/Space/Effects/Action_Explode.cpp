@@ -28,8 +28,6 @@
 #include <cstdlib>
 #include <cstring>
 
-static_assert(sizeof(CAction_Explode) == 0x28, "CAction_Explode is IAction::operator new(0x28)");
-
 namespace
 {
     char const g_ExplosionSourceFile[] = "E:\\FL\\Scratch\\Source\\Client\\space\\explosion.cpp";

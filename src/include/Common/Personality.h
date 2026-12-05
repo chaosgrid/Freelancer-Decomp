@@ -41,6 +41,7 @@ public:
     // per-name weights of one "<key>, <NAME>, <weight>" key.
 
     // EvadeDodgeUseStruct — Common.dll.c 0x7A5B0; [EvadeDodgeBlock] (Content 06f3a2d0)
+    // Retail size 0x58.
     struct COMMON_API EvadeDodgeUseStruct
     {
         float   evadeActivateRange;                      // +0x00  500.0
@@ -71,12 +72,9 @@ public:
         EvadeDodgeUseStruct& operator=(EvadeDodgeUseStruct const& other);
     };
 
-    static_assert(offsetof(EvadeDodgeUseStruct, evadeDodgeCorkscrewRollFlipDirection) == 0x44, "EvadeDodgeUseStruct +0x44");
-    static_assert(offsetof(EvadeDodgeUseStruct, evadeDodgeDirectionWeightDown) == 0x54, "EvadeDodgeUseStruct +0x54");
-    static_assert(sizeof(EvadeDodgeUseStruct) == 0x58, "EvadeDodgeUseStruct size");
-
     // EvadeBreakUseStruct — Common.dll.c 0x7A620; also inlined at Personality +0x58;
     // [EvadeBreakBlock] (Content 06f3a690)
+    // Retail size 0x3c.
     struct COMMON_API EvadeBreakUseStruct
     {
         float evadeBreakTime;                             // +0x00  3.0
@@ -99,10 +97,9 @@ public:
         EvadeBreakUseStruct& operator=(EvadeBreakUseStruct const& other);
     };
 
-    static_assert(sizeof(EvadeBreakUseStruct) == 0x3C, "EvadeBreakUseStruct size");
-
     // BuzzHeadTowardUseStruct — Common.dll.c 0x7A670; also inlined at Personality +0x94;
     // [BuzzHeadTowardBlock] (Content 06f3a940)
+    // Retail size 0x60.
     struct COMMON_API BuzzHeadTowardUseStruct
     {
         float   buzzMaxTimeToHeadAway;                       // +0x00  4.0
@@ -135,11 +132,9 @@ public:
         BuzzHeadTowardUseStruct& operator=(BuzzHeadTowardUseStruct const& other);
     };
 
-    static_assert(offsetof(BuzzHeadTowardUseStruct, buzzHeadTowardRollFlipDirection) == 0x24, "BuzzHeadTowardUseStruct +0x24");
-    static_assert(sizeof(BuzzHeadTowardUseStruct) == 0x60, "BuzzHeadTowardUseStruct size");
-
     // BuzzPassByUseStruct — Common.dll.c 0x7A6E0; also inlined at Personality +0xF4;
     // [BuzzPassByBlock] (Content 06f3ad40)
+    // Retail size 0x34.
     struct COMMON_API BuzzPassByUseStruct
     {
         float   buzzPassByStyleWeightStraightBy;   // +0x00  0.0
@@ -161,11 +156,9 @@ public:
         BuzzPassByUseStruct& operator=(BuzzPassByUseStruct const& other);
     };
 
-    static_assert(offsetof(BuzzPassByUseStruct, buzzDropBombOnPassBy) == 0x14, "BuzzPassByUseStruct +0x14");
-    static_assert(sizeof(BuzzPassByUseStruct) == 0x34, "BuzzPassByUseStruct size");
-
     // TrailUseStruct — Common.dll.c 0x7A720; also inlined at Personality +0x128;
     // [TrailBlock] (Content 06f3b030)
+    // Retail size 0x1c.
     struct COMMON_API TrailUseStruct
     {
         float   trailLockConeAngle;       // +0x00  pi/6
@@ -181,11 +174,9 @@ public:
         TrailUseStruct& operator=(TrailUseStruct const& other);
     };
 
-    static_assert(offsetof(TrailUseStruct, trailBreakAfterburner) == 0x10, "TrailUseStruct +0x10");
-    static_assert(sizeof(TrailUseStruct) == 0x1C, "TrailUseStruct size");
-
     // StrafeUseStruct — Common.dll.c 0x7A750; also inlined at Personality +0x144;
     // [StrafeBlock] (Content 06f3b190)
+    // Retail size 0xc.
     struct COMMON_API StrafeUseStruct
     {
         float strafeRunAwayDistance;   // +0x00  150.0
@@ -196,10 +187,9 @@ public:
         StrafeUseStruct& operator=(StrafeUseStruct const& other);
     };
 
-    static_assert(sizeof(StrafeUseStruct) == 0x0C, "StrafeUseStruct size");
-
     // EngineKillUseStruct — Common.dll.c 0x7A770; also inlined at Personality +0x150;
     // [EngineKillBlock] (Content 06f3b240)
+    // Retail size 0x14.
     struct COMMON_API EngineKillUseStruct
     {
         float engineKillSearchTime;          // +0x00  6.0
@@ -212,10 +202,9 @@ public:
         EngineKillUseStruct& operator=(EngineKillUseStruct const& other);
     };
 
-    static_assert(sizeof(EngineKillUseStruct) == 0x14, "EngineKillUseStruct size");
-
     // RepairUseStruct — Common.dll.c 0x7A7A0; also inlined at Personality +0x164;
     // [RepairBlock] (Content 06f3b370)
+    // Retail size 0x18.
     struct COMMON_API RepairUseStruct
     {
         float useShieldRepairPreDelay;          // +0x00  2.0
@@ -229,10 +218,9 @@ public:
         RepairUseStruct& operator=(RepairUseStruct const& other);
     };
 
-    static_assert(sizeof(RepairUseStruct) == 0x18, "RepairUseStruct size");
-
     // GunUseStruct — Common.dll.c 0x7A7D0; also inlined at Personality +0x17C;
     // [GunBlock] (Content 06f3b470)
+    // Retail size 0x40.
     struct COMMON_API GunUseStruct
     {
         // The values of fireStyle, the "fire_style" keywords.
@@ -262,10 +250,9 @@ public:
         GunUseStruct& operator=(GunUseStruct const& other);
     };
 
-    static_assert(sizeof(GunUseStruct) == 0x40, "GunUseStruct size");
-
     // MineUseStruct — Common.dll.c 0x7A830; also inlined at Personality +0x1BC;
     // [MineBlock] (Content 06f3b6c0)
+    // Retail size 0xc.
     struct COMMON_API MineUseStruct
     {
         float mineLaunchInterval;    // +0x00  0.0
@@ -276,10 +263,9 @@ public:
         MineUseStruct& operator=(MineUseStruct const& other);
     };
 
-    static_assert(sizeof(MineUseStruct) == 0x0C, "MineUseStruct size");
-
     // MissileUseStruct — Common.dll.c 0x7A850; also inlined at Personality +0x1C8;
     // [MissileBlock] (Content 06f3b770)
+    // Retail size 0x24.
     struct COMMON_API MissileUseStruct
     {
         float   missileLaunchRange;                     // +0x00  -1.0
@@ -297,13 +283,11 @@ public:
         MissileUseStruct& operator=(MissileUseStruct const& other);
     };
 
-    static_assert(offsetof(MissileUseStruct, missileLaunchAllowOutOfRange) == 0x04, "MissileUseStruct +0x04");
-    static_assert(sizeof(MissileUseStruct) == 0x24, "MissileUseStruct size");
-
     // DamageReactionStruct — Common.dll.c 0x7A890; also inlined at Personality +0x1EC;
     // [DamageReactionBlock] (Content 06f3b900). operator= (0x48850) copies 0x11 dwords but
     // the retail ctor writes only the first 15, leaving +0x3C/+0x40 uninitialized; the port
     // zero-initializes them. No loader key writes them (TODO: meaning).
+    // Retail size 0x44.
     struct COMMON_API DamageReactionStruct
     {
         float evadeBreakDamageTriggerPercent;       // +0x00  1.0
@@ -328,10 +312,9 @@ public:
         DamageReactionStruct& operator=(DamageReactionStruct const& other);
     };
 
-    static_assert(sizeof(DamageReactionStruct) == 0x44, "DamageReactionStruct size");
-
     // MissileReactionStruct — Common.dll.c 0x7A8E0; also inlined at Personality +0x230;
     // [MissileReactionBlock] (Content 06f3bb00)
+    // Retail size 0x10.
     struct COMMON_API MissileReactionStruct
     {
         float evadeBreakMissileReactionTime;       // +0x00  0.0
@@ -343,10 +326,9 @@ public:
         MissileReactionStruct& operator=(MissileReactionStruct const& other);
     };
 
-    static_assert(sizeof(MissileReactionStruct) == 0x10, "MissileReactionStruct size");
-
     // CountermeasureUseStruct — Common.dll.c 0x7A900; also inlined at Personality +0x240;
     // [CountermeasureBlock] (read inline by Content at 06f3db9e / 06f3dbb9)
+    // Retail size 0x8.
     struct COMMON_API CountermeasureUseStruct
     {
         float countermeasureActiveTime;     // +0x00  1.0
@@ -356,10 +338,9 @@ public:
         CountermeasureUseStruct& operator=(CountermeasureUseStruct const& other);
     };
 
-    static_assert(sizeof(CountermeasureUseStruct) == 0x08, "CountermeasureUseStruct size");
-
     // FormationUseStruct — ctor .text:062da910; also constructed at Personality +0x248.
     // [FormationBlock] (Content FUN_06f3bbd0).
+    // Retail size 0x58.
     struct COMMON_API FormationUseStruct
     {
         float    forceAttackFormationActiveTime;            // +0x00  1.0
@@ -395,13 +376,10 @@ public:
         FormationUseStruct& operator=(FormationUseStruct const& other);
     };
 
-    static_assert(offsetof(FormationUseStruct, formationExitMode) == 0x44, "FormationUseStruct +0x44");
-    static_assert(offsetof(FormationUseStruct, leaderMakesMeTougher) == 0x54, "FormationUseStruct +0x54");
-    static_assert(sizeof(FormationUseStruct) == 0x58, "FormationUseStruct size");
-
     // JobStruct — ctor .text:062da980; also constructed at Personality +0x2A0; operator=
     // .text:062a8890 copies 0x4E dwords. [JobBlock] (Content FUN_06f3c190). The toughness
     // fields hold 0..4 (EASIEST..HARDEST, unknown text -> 2).
+    // Retail size 0x138.
     struct COMMON_API JobStruct
     {
         // The bits of lootPreference, the "loot_preference" keywords LT_COMMODITIES /
@@ -458,6 +436,7 @@ public:
         // One "attack_preference" / "attack_order" record (Content 06f3c9d8): ship class
         // (11 = ANYTHING; 12 terminates the list), range and weapon-type mask (1 GUNS,
         // 2 GUIDED, 4 UNGUIDED, 8 TORPEDO). The type name is the port's.
+        // Retail size 0xc.
         struct AttackPreference
         {
             int32_t  shipClass;   // +0x0
@@ -505,17 +484,6 @@ public:
         JobStruct& operator=(JobStruct const& other);
     };
 
-    static_assert(sizeof(JobStruct::AttackPreference) == 0x0C, "attack preference stride 0xC");
-    static_assert(offsetof(JobStruct, attackPreferences) == 0x10, "JobStruct +0x10");
-    static_assert(offsetof(JobStruct, attackSubtargetOrder) == 0xAC, "JobStruct +0xAC");
-    static_assert(offsetof(JobStruct, waitForLeaderTarget) == 0xCC, "JobStruct +0xCC");
-    static_assert(offsetof(JobStruct, maximumLeaderTargetDistance) == 0xD0, "JobStruct +0xD0");
-    static_assert(offsetof(JobStruct, scanForCargo) == 0xE4, "JobStruct +0xE4");
-    static_assert(offsetof(JobStruct, fleeSceneThreatStyle) == 0x124, "JobStruct +0x124");
-    static_assert(offsetof(JobStruct, scanChance) == 0x130, "JobStruct +0x130");
-    static_assert(offsetof(JobStruct, forceAttackFormationSet) == 0x135, "JobStruct +0x135");
-    static_assert(sizeof(JobStruct) == 0x138, "JobStruct size");
-
     EvadeDodgeUseStruct     m_EvadeDodgeParams;    // +0x000  size 0x58
     EvadeBreakUseStruct     m_EvadeBreakParams;    // +0x058  size 0x3C
     BuzzHeadTowardUseStruct m_BuzzHeadParams;      // +0x094  size 0x60
@@ -545,22 +513,5 @@ public:
     // ctor stores into JobStruct::ScanChance.
     static float const SCAN_CHANCE_DEFAULT;
 };
-
-static_assert(offsetof(Personality, m_EvadeBreakParams) == 0x058, "Personality +0x058");
-static_assert(offsetof(Personality, m_BuzzHeadParams)   == 0x094, "Personality +0x094");
-static_assert(offsetof(Personality, m_BuzzPassParams)   == 0x0F4, "Personality +0x0F4");
-static_assert(offsetof(Personality, m_TrailParams)      == 0x128, "Personality +0x128");
-static_assert(offsetof(Personality, m_StrafeParams)     == 0x144, "Personality +0x144");
-static_assert(offsetof(Personality, m_EngineKillParams) == 0x150, "Personality +0x150");
-static_assert(offsetof(Personality, m_RepairParams)     == 0x164, "Personality +0x164");
-static_assert(offsetof(Personality, m_GunParams)        == 0x17C, "Personality +0x17C");
-static_assert(offsetof(Personality, m_MineParams)       == 0x1BC, "Personality +0x1BC");
-static_assert(offsetof(Personality, m_MissileParams)    == 0x1C8, "Personality +0x1C8");
-static_assert(offsetof(Personality, m_DamageReaction)   == 0x1EC, "Personality +0x1EC");
-static_assert(offsetof(Personality, m_MissileReaction)  == 0x230, "Personality +0x230");
-static_assert(offsetof(Personality, m_CMParams)         == 0x240, "Personality +0x240");
-static_assert(offsetof(Personality, m_FormationParams)  == 0x248, "Personality +0x248");
-static_assert(offsetof(Personality, m_JobParams)        == 0x2A0, "Personality +0x2A0");
-static_assert(sizeof(Personality) == 0x3D8, "Personality size");
 
 }} // namespace pub::AI

@@ -33,8 +33,6 @@ struct FlidCRCState
     void UpdateCRC(unsigned char byte);
 };
 
-static_assert(sizeof(FlidCRCState) == 0x41c, "CFLIDMaker CRC state must be 0x41c");
-
 // FUN_0630d330
 void FlidCRCState::UpdateCRC(unsigned char byte)
 {

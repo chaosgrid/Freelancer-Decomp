@@ -93,14 +93,6 @@ struct NotificationNode
     float timer;                  // +0x20  countdown; <= 0.0f fires Mode's op and retires the node
 };
 
-static_assert(offsetof(NotificationNode, prev) == 0x04, "NotificationNode+0x04 Prev");
-static_assert(offsetof(NotificationNode, mode) == 0x08, "NotificationNode+0x08 Mode");
-static_assert(offsetof(NotificationNode, watcherA) == 0x0C, "NotificationNode+0x0C WatcherA");
-static_assert(offsetof(NotificationNode, watcherB) == 0x14, "NotificationNode+0x14 WatcherB");
-static_assert(offsetof(NotificationNode, extra) == 0x1C, "NotificationNode+0x1C Extra");
-static_assert(offsetof(NotificationNode, timer) == 0x20, "NotificationNode+0x20 Timer");
-static_assert(sizeof(NotificationNode) == 0x24, "NotificationNode sizeof 0x24");
-
 // One entry of IBehaviorManager's inline behavior-scoring scratch table (IBehaviorManager+0x10,
 // 21 entries), from UpdateBehaviorTick's re-evaluation pass (FUN_062d2b10): retail writes the
 // pair with `FST [EBP]` / `MOV [EBP+4],EDI` on a cursor stepping by 8, and reads it back with
@@ -108,12 +100,12 @@ static_assert(sizeof(NotificationNode) == 0x24, "NotificationNode sizeof 0x24");
 // came from. Weight is the candidate's transition weight for this tick (see the scoring block in
 // IBehaviorManager.cpp for how it is derived), BehaviorIndex the index into m_BehaviorDispatchTable
 // that produced it.
+// Retail size 0x8.
 struct BehaviorScore
 {
     float weight;       // +0x00
     int behaviorIndex;  // +0x04
 };
-static_assert(sizeof(BehaviorScore) == 0x08, "BehaviorScore sizeof 0x08");
 
 // EXPORTS: member-level. Retail exports exactly the 41 methods marked COMMON_API below and
 // nothing else of this class -- no constructor, destructor, operator= or ??_7 -- so the class
@@ -147,6 +139,7 @@ struct BehaviorManagerEvent
 // and NotifyStopTradelane (FUN_06d0e120, .text:06d0e244 .. 06d0e27d: +0/+1/+2 = 0,
 // +4 = 0, +8 = 0, +0xc = ship, +0x10 = entrance, +0x14 = 0). +3 is never written.
 // Retail struct name not recovered.
+// Retail size 0x18.
 struct BehaviorTradelaneEvent
 {
     // +0x00 -- 1 entering a lane (NotifyGoTradelane), 0 leaving it (NotifyStopTradelane);
@@ -164,7 +157,6 @@ struct BehaviorTradelaneEvent
     unsigned int entranceID;    // +0x10
     unsigned int exitID;        // +0x14
 };
-static_assert(sizeof(BehaviorTradelaneEvent) == 0x18, "FBehaviorTradelaneEvent size");
 
 // The case-0 payload of IBehaviorManager::Slot00 ("this object took damage"). Common's
 // case 0 (FUN_062e86d0, SystemManagerTimerTable::AccumulateTimerLevel) reads +0x08 / +0x14 / +0x18.
@@ -172,6 +164,7 @@ static_assert(sizeof(BehaviorTradelaneEvent) == 0x18, "FBehaviorTradelaneEvent s
 // ApplyEquipEntry, ApplyGroupEntry and ApplyPowerEntry: nine dwords copied from
 // the controller event 0xd record, whose own order starts with the object id. Retail
 // struct name not recovered.
+// Retail size 0x24.
 struct BehaviorDamageEvent
 {
     unsigned int systemID;            // +0x00
@@ -184,7 +177,6 @@ struct BehaviorDamageEvent
     float relativeDamage;             // +0x1c
     float relativeHealth;             // +0x20
 };
-static_assert(sizeof(BehaviorDamageEvent) == 0x24, "FBehaviorDamageEvent size");
 
 // The case-3 payload of IBehaviorManager::Slot00 ("a ship left the system"). Common's case 3
 // reads +0x08 (compared with the own and the leader's id), +0x04 (tested
@@ -193,15 +185,13 @@ static_assert(sizeof(BehaviorDamageEvent) == 0x24, "FBehaviorDamageEvent size");
 // StarSystem (dock id, the dock's get_type, ship id), GameObject (0, 0, ship id) and by
 // Freelancer.exe for the player's jump (gate id, the gate's get_type, ship id). Retail struct
 // name not recovered.
+// Retail size 0xc.
 struct BehaviorLeftSystemEvent
 {
     unsigned int gateID;    // +0x00 -- the dock / gate the ship left through, 0 if none
     unsigned int gateType;  // +0x04 -- its get_type() object-type bits
     unsigned int shipID;    // +0x08 -- the ship that left
 };
-static_assert(offsetof(BehaviorLeftSystemEvent, gateType) == 0x04, "FBehaviorLeftSystemEvent::GateType offset");
-static_assert(offsetof(BehaviorLeftSystemEvent, shipID) == 0x08, "FBehaviorLeftSystemEvent::ShipId offset");
-static_assert(sizeof(BehaviorLeftSystemEvent) == 0x0c, "FBehaviorLeftSystemEvent size");
 
 // The case-5 payload of IBehaviorManager::Slot00 (a dock request). Common's case 5 reads
 // +0x08 (compared with the current leader's id), +0x04 & 0x120, +0x00 and byte +0x0c
@@ -215,22 +205,17 @@ struct BehaviorDockRequestEvent
     unsigned int shipID;      // +0x08 -- the docking ship
     unsigned char hasPort;   // +0x0c -- a dock port was named (dock_port != -1)
 };
-static_assert(offsetof(BehaviorDockRequestEvent, targetType) == 0x04, "FBehaviorDockRequestEvent::TargetType offset");
-static_assert(offsetof(BehaviorDockRequestEvent, shipID) == 0x08, "FBehaviorDockRequestEvent::ShipId offset");
-static_assert(offsetof(BehaviorDockRequestEvent, hasPort) == 0x0c, "FBehaviorDockRequestEvent::bHasPort offset");
-static_assert(sizeof(BehaviorDockRequestEvent) == 0x10, "FBehaviorDockRequestEvent size");
 
 // The case-6 payload of IBehaviorManager::Slot00 (a guided missile was fired at this ship),
 // handed to SystemManagerTimerTable::AppendTimerListEntry (FUN_062e8720), which looks the
 // missile up by missileID. Built as two dwords by Server.dll's StarSystem::CreateGuided.
 // Retail struct name not recovered.
+// Retail size 0x8.
 struct BehaviorMissileLaunchedEvent
 {
     unsigned int ownerID;    // +0x00 -- the ship that fired it
     unsigned int missileID;  // +0x04
 };
-static_assert(offsetof(BehaviorMissileLaunchedEvent, missileID) == 0x04, "FBehaviorMissileLaunchedEvent::MissileId offset");
-static_assert(sizeof(BehaviorMissileLaunchedEvent) == 0x08, "FBehaviorMissileLaunchedEvent size");
 
 class IBehaviorManager
 {

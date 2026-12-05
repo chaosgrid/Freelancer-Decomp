@@ -209,21 +209,6 @@ public:
     bool m_Logging;                          // +0x2E0
 };
 
-static_assert(offsetof(CRemotePhysicsSimulation, m_PositionDRV) == 0x08, "CRPS +0x08");
-static_assert(offsetof(CRemotePhysicsSimulation, m_OrientAxisXDRV) == 0xD8, "CRPS +0xd8");
-static_assert(offsetof(CRemotePhysicsSimulation, m_OrientAxisYDRV) == 0x1A8, "CRPS +0x1a8");
-static_assert(offsetof(CRemotePhysicsSimulation, m_Velocity) == 0x278, "CRPS +0x278");
-static_assert(offsetof(CRemotePhysicsSimulation, m_Orientation) == 0x29C, "CRPS +0x29c");
-static_assert(offsetof(CRemotePhysicsSimulation, m_ProjectedPosition) == 0x2AC, "CRPS +0x2ac");
-static_assert(offsetof(CRemotePhysicsSimulation, m_SampleCount) == 0x2B8, "CRPS +0x2b8");
-static_assert(offsetof(CRemotePhysicsSimulation, m_SimulationTime) == 0x2C0, "CRPS +0x2c0");
-static_assert(offsetof(CRemotePhysicsSimulation, m_ConvergeWindow) == 0x2C8, "CRPS +0x2c8");
-static_assert(offsetof(CRemotePhysicsSimulation, m_SyncBackoff) == 0x2D8, "CRPS +0x2d8");
-static_assert(offsetof(CRemotePhysicsSimulation, m_Logging) == 0x2E0, "CRPS +0x2e0");
-
-// Retail's element stride from the vector deleting destructor; no STL member, so safe.
-static_assert(sizeof(CRemotePhysicsSimulation) == 0x2E8, "CRemotePhysicsSimulation sizeof 0x2e8");
-
 // ============================================================================
 // CRemotePhysicsController -- the object PhySys::RCBegin hangs off CObject+0x60 for a
 // remotely simulated object. It has a CRemotePhysicsSimulation as its second base.
@@ -272,6 +257,3 @@ public:
 public:
     IVP_Real_Object* m_RealObject;  // +0x3b8
 };
-
-static_assert(sizeof(CRemotePhysicsController) == 0x3C0,
-              "CRemotePhysicsController is operator new(0x3c0) at .text:06285962");

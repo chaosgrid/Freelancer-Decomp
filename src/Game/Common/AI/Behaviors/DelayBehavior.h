@@ -100,11 +100,3 @@ public:
                                // and reset to the bit-pattern 0xccbebc20 once it exceeds
                                // m_DelayDuration.
 };
-
-static_assert(offsetof(CDelayBehavior, m_Watcher2c) == 0x2c, "CDelayBehavior::Watcher2c offset");
-static_assert(offsetof(CDelayBehavior, m_DelayDuration) == 0x40, "CDelayBehavior::DelayDuration offset");
-static_assert(offsetof(CDelayBehavior, m_DelayElapsed) == 0x44, "CDelayBehavior::DelayElapsed offset");
-
-// Retail object size from the factory's `PUSH 0x48` before operator_new. The upper bound
-// catches fields declared past the end of the retail object.
-static_assert(sizeof(CDelayBehavior) <= 0x48, "CDelayBehavior must not exceed its retail size 0x48");

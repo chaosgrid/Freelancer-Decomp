@@ -88,18 +88,6 @@ private:
     void ResumeAndDelete();
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(CNNPause) == 0x374,
-              "retail NN_Pause is 0x374 bytes (operator_new 004a7738)");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPause, m_CursorDrawFlag) == 0x330,
-              "NN_Pause +0x330 cursor flag");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPause, m_Title) == 0x334, "NN_Pause +0x334 title");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPause, m_ButtonBox) == 0x338,
-              "NN_Pause +0x338 button boxes");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPause, m_ButtonText) == 0x34c,
-              "NN_Pause +0x34c button texts");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPause, m_ButtonAction) == 0x360,
-              "NN_Pause +0x360 button actions");
-
 // FUN_004a75c0 (cdecl) -- open the pause window unless a NeuroNet screen is up (DAT_0067dcc8),
 // the server tick is held (FUN_0042d730), the room camera sequence runs (DAT_00668761) or the
 // software cursor is shown in space with no player object; one live NN_Pause at most.

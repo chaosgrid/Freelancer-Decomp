@@ -64,6 +64,7 @@ struct CThornDeformable : CThornComponent
     void* GetDeformInstance() const;
 
     // One motion (retail slot ctor LAB_00451f50).
+    // Retail size 0x10.
     struct MotionSlot
     {
         MotionSlot(); // LAB_00451f50: {-1, 0, -1, 0}
@@ -75,6 +76,7 @@ struct CThornDeformable : CThornComponent
     };
 
     // One IK aim (retail slot ctor LAB_00451f70).
+    // Retail size 0x3c.
     struct AimSlot
     {
         AimSlot(); // LAB_00451f70: zeros, Target identity

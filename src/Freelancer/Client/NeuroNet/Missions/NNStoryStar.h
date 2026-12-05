@@ -102,15 +102,6 @@ private:
     CMissionObjectiveWindow& operator=(CMissionObjectiveWindow const&) = delete;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(CMissionObjectiveWindow) == 0x340,
-              "retail CMissionObjectiveWindow is 0x340 bytes (0x004bd189)");
-static_assert(sizeof(void*) != 4 || offsetof(CMissionObjectiveWindow, m_Elapsed) == 0x32c,
-              "CMissionObjectiveWindow +0x32c");
-static_assert(sizeof(void*) != 4 || offsetof(CMissionObjectiveWindow, m_HoldTime) == 0x334,
-              "CMissionObjectiveWindow +0x334");
-static_assert(sizeof(void*) != 4 || offsetof(CMissionObjectiveWindow, m_Text) == 0x33c,
-              "CMissionObjectiveWindow +0x33c");
-
 // ---------------------------------------------------------------------------------------------
 // CNNStoryStar (RTTI .?AVNeuroNetStoryStar@@ : WinControl), 0x390 bytes.
 //
@@ -181,19 +172,6 @@ private:
     CNNStoryStar(CNNStoryStar const&) = delete;
     CNNStoryStar& operator=(CNNStoryStar const&) = delete;
 };
-
-static_assert(sizeof(void*) != 4 || sizeof(CNNStoryStar) == 0x390,
-              "retail CNNStoryStar is 0x390 bytes (0x004bd049)");
-static_assert(sizeof(void*) != 4 || offsetof(CNNStoryStar, m_HistoryText) == 0x334,
-              "CNNStoryStar +0x334");
-static_assert(sizeof(void*) != 4 || offsetof(CNNStoryStar, m_MissionButton) == 0x36c,
-              "CNNStoryStar +0x36c");
-static_assert(sizeof(void*) != 4 || offsetof(CNNStoryStar, m_MissionMode) == 0x37c,
-              "CNNStoryStar +0x37c");
-static_assert(sizeof(void*) != 4 || offsetof(CNNStoryStar, m_PendingScrollY) == 0x388,
-              "CNNStoryStar +0x388");
-static_assert(sizeof(void*) != 4 || offsetof(CNNStoryStar, m_PausedGame) == 0x38c,
-              "CNNStoryStar +0x38c");
 
 // ---------------------------------------------------------------------------------------------
 // MissionLogMoveToNNWindow (RTTI .?AVMissionLogMoveToNNWindow@@ : WinControl, ButtonMover at

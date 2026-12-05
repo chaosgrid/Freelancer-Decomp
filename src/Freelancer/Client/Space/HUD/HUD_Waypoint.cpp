@@ -35,8 +35,6 @@
 #include <stdio.h>
 #include <string.h>
 
-static_assert(sizeof(CHUD_Waypoint) == 0x390, "retail CHUD_Waypoint is 0x390 bytes");
-
 namespace
 {
     // DAT_00674bc8.

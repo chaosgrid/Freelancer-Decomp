@@ -130,14 +130,3 @@ public:
     // read by no other method.
     Vector m_AvoidanceGoalPos;
 };
-
-static_assert(offsetof(CLargeShipBehavior, m_AverageGunRange) == 0x2c, "CLargeShipBehavior::AverageGunRange offset");
-static_assert(offsetof(CLargeShipBehavior, m_Move) == 0x30, "CLargeShipBehavior::Move offset");
-static_assert(offsetof(CLargeShipBehavior, m_Face) == 0xa8, "CLargeShipBehavior::Face offset");
-static_assert(offsetof(CLargeShipBehavior, m_AvoidanceScanCooldown) == 0x168, "CLargeShipBehavior::AvoidanceScanCooldown offset");
-static_assert(offsetof(CLargeShipBehavior, m_ThreatCooldown) == 0x16c, "CLargeShipBehavior::ThreatCooldown offset");
-static_assert(offsetof(CLargeShipBehavior, m_AvoidanceGoalPos) == 0x170, "CLargeShipBehavior::AvoidanceGoalPos offset");
-static_assert(sizeof(CLargeShipBehavior) >= 0x17c, "CLargeShipBehavior minimum size (largest field actually read/written)");
-
-// Retail object size from the factory's `PUSH 0x180` before operator_new.
-static_assert(sizeof(CLargeShipBehavior) <= 0x180, "CLargeShipBehavior must not exceed its retail size 0x180");

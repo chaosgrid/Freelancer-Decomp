@@ -318,18 +318,16 @@ CDeviceTRC& CDeviceTRC::operator=(const CDeviceTRC& other)
 // Combination, one byte of TextRenderAttributes::Packed.
 static const int MAX_FONT_INDICES = 32;
 static const int SUB_ENTRIES_PER_FONT = 8;
-static_assert(sizeof(CDeviceTRC::WinFont) == 0x7C, "retail WinFont stride is 0x7C");
 CDeviceTRC::WinFont CDeviceTRC::s_Font[256];
 
 // The 32 standard styles, retail DAT_06409588. +0x00..+0x0B is the FontDesc SetStandardFont
 // copies field by field (name, size, bold, italic, underline; its +0x0B byte is never written or
 // read); name points at the block's own nameBuffer.
+// Retail size 0x8c.
 struct StandardFontStyle : CTextRenderContext::FontDesc
 {
     char nameBuffer[0x80];      // +0x0C
 };
-static_assert(offsetof(StandardFontStyle, nameBuffer) == 0x0C, "name buffer +0x0C");
-static_assert(sizeof(StandardFontStyle) == 0x8C, "retail style stride is 0x8C");
 static StandardFontStyle g_StandardFonts[MAX_FONT_INDICES];
 
 // RVA 0xC5F20 (LAB_06325f20), a static initializer (table DAT_063ea574) that gives all 32

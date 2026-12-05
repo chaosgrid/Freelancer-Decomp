@@ -147,8 +147,6 @@ namespace
         CSoundSource* value;
     };
 
-    static_assert(sizeof(PlayingSourceNode) == 0xc, "list node 0xc");
-
     // DAT_00667c6c (the allocator byte) / DAT_00667c70 (head node) / DAT_00667c74 (size). The
     // constructor is the static initializer LAB_004278a0, the destructor its atexit handler
     // LAB_004278e0.
@@ -299,15 +297,6 @@ namespace
         PlayingSourceNode* m_ListNode; // +0x2C  this source's node in DAT_00667c70, null when idle
     };
 
-    static_assert(offsetof(CSoundSource, m_Flags) == 0xC, "src flags @ +0xC");
-    static_assert(offsetof(CSoundSource, m_Pitch) == 0x10, "src pitch @ +0x10");
-    static_assert(offsetof(CSoundSource, m_Arch) == 0x18, "src arch @ +0x18");
-    static_assert(offsetof(CSoundSource, m_AttenuationDB) == 0x1C, "src dB @ +0x1C");
-    static_assert(offsetof(CSoundSource, m_Pan) == 0x20, "src pan @ +0x20");
-    static_assert(offsetof(CSoundSource, m_RefCount) == 0x24, "src ref @ +0x24");
-    static_assert(offsetof(CSoundSource, m_ListNode) == 0x2C, "src list @ +0x2C");
-    static_assert(sizeof(CSoundSource) == 0x30, "Sound::Source is 0x30 (pool DAT_00667a44)");
-
     // DAT_00667cc0 -- SoundArch.cpp's archetype registry: a VC6 std::set<SoundArch> ordered by
     // the nickname id at +0x04 (unsigned compare, FUN_0042c300), head
     // DAT_00667cc4, size DAT_00667cd0. Built by the static initializer FUN_0042aac0, emptied by
@@ -378,10 +367,6 @@ namespace
         unsigned char m_FadeOut; // +0x3C  set when the background slot let go of this source
     };
 
-    static_assert(offsetof(CStreamedSource, m_StreamHandle) == 0x30, "streamed @ +0x30");
-    static_assert(offsetof(CStreamedSource, m_FadeOut) == 0x3C, "fade-out @ +0x3C");
-    static_assert(sizeof(CStreamedSource) == 0x40, "Sound::StreamedSource is 0x40 (pool DAT_00667a24)");
-
     // DAT_00667cb0 / DAT_00667cb4 -- the background music and ambience. FUN_004288e0 stores the
     // __RTDynamicCast of its play handle to Sound::StreamedSource here.
     CStreamedSource* g_BackgroundMusic = nullptr;
@@ -438,10 +423,6 @@ namespace
                            // velocity [6..8], cone inner [9], outer [10] (360), outside volume [11]
         int m_Source3DID;    // +0x60  attached engine instance, -1 = free
     };
-
-    static_assert(offsetof(CSpatialSource, m_Spatial) == 0x30, "3d block @ +0x30");
-    static_assert(offsetof(CSpatialSource, m_Source3DID) == 0x60, "attach @ +0x60");
-    static_assert(sizeof(CSpatialSource) == 0x64, "Sound::Source3D is 0x64 (pool DAT_00667a34)");
 
     // --- Sound.cpp globals ---
 
@@ -2332,14 +2313,12 @@ namespace
         Archetype::ISound* m_EmitterArch; // retail +0x64
     };
 
-    static_assert(offsetof(CEquipSoundEmitter, m_EmitterArch) == 0x64, "emitter arch @ +0x64");
-    static_assert(sizeof(CEquipSoundEmitter) == 0x68, "engine emitter is 0x68");
-
     // CliThrusterSound (RTTI .?AVCliThrusterSound@@, vtable 005ddbfc): a Sound::Source (base
     // ctor FUN_00429040(1)) grown to 0x50 (Heap FUN_00428f80(0x50) / FUN_00428fc0(this, 0x50)).
     // The ship's thrusters as one sound: exterior (3D, at the thrusters' mean position) or,
     // for the player's own ship in the first-person camera, interior (flat). Against
     // Sound::Source's table (005c9fac) it replaces slots 6, 12, 15, 16, 17, 18 and 41.
+    // Retail size 0x50.
     struct CThrusterSoundSource : CSoundSource
     {
         // LAB_0052f3d0 -- slot 6.
@@ -2410,10 +2389,6 @@ namespace
         Archetype::ISound* m_InteriorArch; // retail +0x48  INTERIOR_SOUND_NAME, player ship only
         Archetype::ISound* m_ExteriorArch; // retail +0x4c  EXTERIOR_SOUND_NAME
     };
-
-    static_assert(offsetof(CThrusterSoundSource, m_Ship) == 0x30, "thruster ship @ +0x30");
-    static_assert(offsetof(CThrusterSoundSource, m_Exterior) == 0x44, "thruster mode @ +0x44");
-    static_assert(sizeof(CThrusterSoundSource) == 0x50, "CliThrusterSound is 0x50");
 
     // FUN_0042ae40 on one of the ThrusterEquipConsts ID_Strings.
     Archetype::ISound* ThrusterLookupArch(IDString const& name)

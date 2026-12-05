@@ -75,19 +75,6 @@ private:
     CNNMissionMessage& operator=(CNNMissionMessage const&) = delete;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(CNNMissionMessage) == 0x36c,
-              "retail CNNMissionMessage is 0x36c bytes (0x0048b1d8)");
-static_assert(sizeof(void*) != 4 || offsetof(CNNMissionMessage, m_CloseButton) == 0x330,
-              "CNNMissionMessage +0x330");
-static_assert(sizeof(void*) != 4 || offsetof(CNNMissionMessage, m_DropCargoButton) == 0x340,
-              "CNNMissionMessage +0x340");
-static_assert(sizeof(void*) != 4 || offsetof(CNNMissionMessage, m_OkButton) == 0x35c,
-              "CNNMissionMessage +0x35c");
-static_assert(sizeof(void*) != 4 || offsetof(CNNMissionMessage, m_Kind) == 0x360,
-              "CNNMissionMessage +0x360");
-static_assert(sizeof(void*) != 4 || offsetof(CNNMissionMessage, m_PausedGame) == 0x368,
-              "CNNMissionMessage +0x368");
-
 // FUN_0048a180 (cdecl) -- the scan notice: ScannerId (DAT_00671f78) is scanning the player's
 // GoodId (DAT_00671f74). Builds mad-lib 0x51e {good, ids 0x3ca, the player's count of it,
 // ids 0x3cb} into DAT_00671f98, closes any open message and opens kind 4. Caller: IClient

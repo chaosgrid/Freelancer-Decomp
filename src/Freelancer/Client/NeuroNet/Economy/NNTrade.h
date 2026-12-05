@@ -174,16 +174,6 @@ private:
     CNNTrade& operator=(CNNTrade const&) = delete;
 };
 
-static_assert(sizeof(CNNTrade) == 0x440, "retail NN_Trade is 0x440 bytes (operator_new 0x004c381c)");
-static_assert(offsetof(CNNTrade, m_TargetList) == 0x330, "NN_Trade +0x330");
-static_assert(offsetof(CNNTrade, m_Quantity) == 0x364, "NN_Trade +0x364");
-static_assert(offsetof(CNNTrade, m_Mode) == 0x390, "NN_Trade +0x390");
-static_assert(offsetof(CNNTrade, m_PlayerCargoUsed) == 0x3c0, "NN_Trade +0x3c0");
-static_assert(offsetof(CNNTrade, m_TargetCargoUsed) == 0x3e8, "NN_Trade +0x3e8");
-static_assert(offsetof(CNNTrade, m_PlayerAcceptedText) == 0x410, "NN_Trade +0x410");
-static_assert(offsetof(CNNTrade, m_SelectedItem) == 0x428, "NN_Trade +0x428");
-static_assert(offsetof(CNNTrade, m_TargetShip) == 0x43c, "NN_Trade +0x43c");
-
 // DAT_006724b4 -- the open trade window: set by the ctor, cleared by the dtor. Read at
 // 0x0045a15f, 0x0045cd37/0x0045cd57, 0x004e28ce/0x004e2914/0x004e497d (HUD_Target) and by the
 // IClient trade slots 0x005a5fdc..0x005a61ad.

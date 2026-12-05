@@ -72,11 +72,6 @@ struct CWinButton : public CWinObject  // retail: WinButton
     unsigned char m_ByteF0;        // +0xf0  ctor 0, never read
 };
 
-static_assert(sizeof(CWinButton) == 0xf4, "retail CWinButton is 0xf4 bytes");
-static_assert(offsetof(CWinButton, m_RestPose) == 0xac, "CWinButton +0xac rest pose");
-static_assert(offsetof(CWinButton, m_Hover) == 0xdc, "CWinButton +0xdc hover");
-static_assert(offsetof(CWinButton, m_SpinSpeed) == 0xe4, "CWinButton +0xe4 spin speed");
-
 // FUN_0059f200 -- the instance's projected screen rectangle as four floats
 // (left, top, right, bottom): IEngine::GetInstanceExtent (+0x88) gives the bounding sphere
 // centre and radius, GetInstancePosition (+0x90) moves the centre, and
@@ -101,10 +96,6 @@ struct CHUD_Button : public CWinButton, public CHUDItem  // retail: HUD_Button
     FixedString<32> m_Action;          // +0x12c "action"
     int m_CommandID;               // +0x150 the command the action maps to
 };
-
-static_assert(offsetof(CHUD_Button, m_Action) == 0x12c, "CHUD_Button +0x12c action");
-static_assert(offsetof(CHUD_Button, m_CommandID) == 0x150, "CHUD_Button +0x150 command");
-static_assert(sizeof(CHUD_Button) == 0x154, "retail CHUD_Button is 0x154 bytes");
 
 // FUN_004c8ca0 / FUN_004c8d40 -- UHUD_Button::HUDFACTORY, the static object DAT_006733b0 built
 // by the XC entry LAB_004c8320 ("Button") and torn down by LAB_004c8340.

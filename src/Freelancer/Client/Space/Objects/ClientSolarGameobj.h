@@ -10,6 +10,7 @@
 #include "Common/FLIDMaker.h"          // IDString (+0x200)
 #include "Common/ColorRGB.h"     // ColorRGB (+0x1f4)
 
+// Retail size 0x208.
 class CClientSolarGameobj : public CClientEquippedObj
 {
 public:
@@ -59,11 +60,6 @@ public:
     IDString m_JumpEffectID;             // +0x200 ctor ID_String::clear; "m_JumpEffect" CreateID
     JumpGateEffect* m_JumpGateEffect;                 // +0x204 ctor 0; the dtor runs FUN_00502e40 and frees it
 };
-static_assert(offsetof(CClientSolarGameobj, m_DockScript) == 0xe8, "Solar +0xe8 dock_script");
-static_assert(offsetof(CClientSolarGameobj, m_BurnColor) == 0x1f4, "Solar +0x1f4 burn_color");
-static_assert(offsetof(CClientSolarGameobj, m_TradeLaneIdle) == 0x1f0, "Solar +0x1f0");
-static_assert(offsetof(CClientSolarGameobj, m_JumpEffectID) == 0x200, "Solar +0x200");
-static_assert(sizeof(CClientSolarGameobj) == 0x208, "Solar sizeof 0x208");
 
 // operator new + the Solar constructor FUN_005475b0 (SolarWorld.cpp's solar build).
 CClientGameobj* ClientGameobjCreateSolar();

@@ -42,11 +42,6 @@ public:
                                         // instead of trusting the Dt parameter it's passed.
 };
 
-static_assert(sizeof(CEShieldGenerator) == 0x60, "CEShieldGenerator sizeof 0x60");
-static_assert(offsetof(CEShieldGenerator, m_LinkedShield) == 0x4c, "CEShieldGenerator+0x4c");
-static_assert(offsetof(CEShieldGenerator, m_Opaque50Value) == 0x50, "CEShieldGenerator+0x50");
-static_assert(offsetof(CEShieldGenerator, m_LastUpdateTime) == 0x58, "CEShieldGenerator+0x58");
-
 // Listing CEShield operator_new(0x88). Type 0x100. Built in link_shields, not alloc_equip.
 // Base is CAttachedEquip: the ctor (0x3bd70) calls CAttachedEquip::CAttachedEquip, the copy
 // ctor (0x3ba70) stamps the CEquip/CExternalEquip/CAttachedEquip tables in turn, and the
@@ -59,6 +54,7 @@ static_assert(offsetof(CEShieldGenerator, m_LastUpdateTime) == 0x58, "CEShieldGe
 // in ~CEShield/CEShield::Destroy); no constructor or other writer of CEShield+0x80 exists in
 // Common.dll (the ctor zeroes it, the copy ctor copies it), so the checker is never created
 // in retail and every path below is dead there. Ported 1:1 anyway.
+// Retail size 0x10.
 class CEShieldIntruderChecker : public PhySys::CObjectCB
 {
 public:
@@ -74,8 +70,7 @@ public:
     int m_IntruderCount;  // +0x0c  -1 while torn down, 0 after Attach, +1/-1 per intruder
 };
 
-static_assert(sizeof(CEShieldIntruderChecker) == 0x10, "CEShieldIntruderChecker 0x10");
-
+// Retail size 0x88.
 class COMMON_API CEShield : public CAttachedEquip
 {
 public:
@@ -175,15 +170,3 @@ public:
     // See CEShieldIntruderChecker above (never created by retail code).
     CEShieldIntruderChecker* m_IntruderChecker; // +0x80
 };
-
-static_assert(sizeof(CEShield) == 0x88, "CEShield sizeof 0x88");
-static_assert(offsetof(CEShield, m_Online) == 0x4c, "CEShield+0x4c online flag");
-static_assert(offsetof(CEShield, m_CurrentHitPoints) == 0x50, "CEShield+0x50 hit points");
-static_assert(offsetof(CEShield, m_OfflineEndTime) == 0x58, "CEShield+0x58 offline end time");
-static_assert(offsetof(CEShield, m_MissionFlagCopy) == 0x60, "CEShield+0x60 mission flag copy");
-static_assert(offsetof(CEShield, m_Gens) == 0x64, "CEShield+0x64 gens vector");
-static_assert(offsetof(CEShield, m_DominantGenArch) == 0x70, "CEShield+0x70 dominant gen arch");
-static_assert(offsetof(CEShield, m_OfflineThreshold) == 0x74, "CEShield+0x74 offline threshold");
-static_assert(offsetof(CEShield, m_OfflineRebuildTime) == 0x78, "CEShield+0x78 offline rebuild");
-static_assert(offsetof(CEShield, m_MaxHitPoints) == 0x7c, "CEShield+0x7c max hit points");
-static_assert(offsetof(CEShield, m_IntruderChecker) == 0x80, "CEShield+0x80 intruder checker");

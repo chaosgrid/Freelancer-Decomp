@@ -25,6 +25,7 @@ class CRoomCamera;
 // camera (FUN_00556cb0 .. FUN_00556f10).
 
 // One 0x40-byte pool slot.
+// Retail size 0x40.
 struct GFCameraSlot
 {
     CRoomCamera* camera;     // +0x00  the room camera (RoomObject+0x500) this slot drives

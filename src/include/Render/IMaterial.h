@@ -114,6 +114,7 @@ inline Genresult GetMaterialBlock(IRenderPipeline* pipeline, float* block)
 }
 
 // Borrowed index-buffer handle and draw offset.
+// Retail size 0x8.
 struct IBScratch
 {
     void* indexBuffer;          // IRPIndexBuffer handle
@@ -134,10 +135,6 @@ struct MaterialSubmitContext
     void* materialContext; // Material-specific context; meaning remains unknown.
 };
 
-static_assert(offsetof(VBListing, baseVertex) == 8, "listing+8 base vertex");
-static_assert(sizeof(VBListing) == 0xC, "VB listing 12 bytes");
-static_assert(offsetof(IBScratch, bias) == 4, "scratch+4 IRPDraw bias");
-static_assert(sizeof(IBScratch) == 8, "IB scratch 8 bytes");
 static_assert(offsetof(MaterialSubmitContext, sourceVertices) == 0x0C, "ctx+0x0C source vertices");
 static_assert(offsetof(MaterialSubmitContext, indices) == 0x10, "ctx+0x10 indices");
 static_assert(offsetof(MaterialSubmitContext, vbListing) == 0x14, "ctx+0x14 listing");

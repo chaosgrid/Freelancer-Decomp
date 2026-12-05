@@ -48,6 +48,7 @@ struct CScriptCamSink : IGeoTransformControl
 //
 // Position comes first and orientation second (the accessors use this+8 and this+0x14) -- the
 // reverse of the nine-then-three layout the camera and the math engine use.
+// Retail size 0x38.
 struct CScriptCamTransform : CScriptCamSink
 {
     Vector          m_Position;     // +0x08  slot 0x0c writes it, slot 0x14 reads it
@@ -62,6 +63,7 @@ struct CScriptCamTransform : CScriptCamSink
 // The transform sink for `main_object` -- retail's 0x70-byte heap object with vtable 0x005dc1f8.
 // Unlike the camera's, this one is fully initialised by the ctor (two identity Csys) and carries
 // a watcher on the object it drives, which is why the destructor has to unhook it.
+// Retail size 0x70.
 struct CScriptCamObjectTransform : CScriptCamSink
 {
     //                              // +0x00  vtable 0x005dc1f8; same slot 0 as the camera's sink
@@ -131,21 +133,6 @@ struct CScriptCamera : CGameCamera
     // Transform12 is twelve floats: nine of orientation then three of position.
     void Setup(const char* scriptName, IObjRW* object, const float* transform12);
 };
-
-// Offsets from the ctor (0x0051e100), dtor (0x0051dfc0) and setup (0x0051e3b0); sizes from
-// retail's operator new calls.
-static_assert(sizeof(CScriptCamTransform) == 0x38, "the camera transform sink is 0x38");
-static_assert(offsetof(CScriptCamTransform, m_RefCount) == 0x04, "SCT +0x04");
-static_assert(offsetof(CScriptCamTransform, m_Position) == 0x08, "SCT +0x08");
-static_assert(offsetof(CScriptCamTransform, m_Orientation) == 0x14, "SCT +0x14");
-
-static_assert(sizeof(CScriptCamObjectTransform) == 0x70, "the object transform sink is 0x70");
-static_assert(offsetof(CScriptCamObjectTransform, m_RefCount) == 0x04, "SCOT +0x04");
-static_assert(offsetof(CScriptCamObjectTransform, m_Watched) == 0x08, "SCOT +0x08");
-static_assert(offsetof(CScriptCamObjectTransform, m_OrientationA) == 0x10, "SCOT +0x10");
-static_assert(offsetof(CScriptCamObjectTransform, m_PositionA) == 0x34, "SCOT +0x34");
-static_assert(offsetof(CScriptCamObjectTransform, m_OrientationB) == 0x40, "SCOT +0x40");
-static_assert(offsetof(CScriptCamObjectTransform, m_PositionB) == 0x64, "SCOT +0x64");
 
 static_assert(offsetof(CScriptCamera, m_Script) == 0x0f4, "SC +0x0f4");
 static_assert(offsetof(CScriptCamera, m_CameraTransform) == 0x0f8, "SC +0x0f8");

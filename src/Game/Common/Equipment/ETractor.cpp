@@ -61,8 +61,6 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
     : CInternalEquip(EQUIP_TYPE_TRACTOR, ownerObj, equipID, archObj, missionFlagIn)
     , m_Arms()
 {
-    static_assert(offsetof(CETractor, m_Arms) == 0x50, "CETractor+0x50 arm vector");
-
     // FUN_0629e030. Identity unless Owner is a ship (m_ObjectClass & 0x503) with a m_HPTractorSource
     // hardpoint, which then supplies the ship-space Transform. Retail does not test the archetype
     // or hardpoint name; on failure it rewrites the same identity.

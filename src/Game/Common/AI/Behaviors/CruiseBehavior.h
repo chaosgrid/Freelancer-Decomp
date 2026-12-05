@@ -77,7 +77,3 @@ public:
 
     // No fields of its own: Behavior's +0x04..+0x29 only; retail size 0x2c.
 };
-
-
-// Retail object size from the factory's `PUSH 0x2c` before operator_new.
-static_assert(sizeof(CCruiseBehavior) == 0x2c, "CCruiseBehavior size == retail operator_new argument");

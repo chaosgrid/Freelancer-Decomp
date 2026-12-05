@@ -95,6 +95,7 @@ public:
     // 06344aa0 / 06344ae0 / 06344ad0 -- nothing beyond ~IVP_VHash.
 };
 
+// Retail size 0x18.
 template <class T>
 class IVP_U_Set_Active : public IVP_U_Set_Active_Base<T>
 {

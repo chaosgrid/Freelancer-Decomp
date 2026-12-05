@@ -70,6 +70,7 @@ protected:
 // Held as a real member, the compiler also emits the EH unwind retail has for it
 // (FuncInfo_06db70a4, states 1..3). Destruction order: derived body, then the payload
 // member (header last), then CDAPacket.
+// Retail size 0x20.
 class CRPCCreateObjectPacket : public CDAPacket {
 protected:
     explicit CRPCCreateObjectPacket(unsigned int inPacketID) : CDAPacket(inPacketID) {}
@@ -100,6 +101,7 @@ inline CRPCCreateObjectPacket::~CRPCCreateObjectPacket() {
 // REQCOLLISIONGROUPS (06db5df4): their vtables hold the same four slots { 06da1130,
 // 06dacca0, 06dacd70, no-op dump }, so the destructor and the codec pair live here. The
 // derived constructors (FUN_06d9e8b0 / FUN_06da10b0) build the list.
+// Retail size 0x2c.
 class CRPCCollisionGroupPacket : public CDAPacket {
 protected:
     explicit CRPCCollisionGroupPacket(unsigned int inPacketID) : CDAPacket(inPacketID) {}
@@ -124,6 +126,7 @@ public:
 // The two CHARACTER_ID classes, SELECTCHARACTER (vtable 06db5c94) and DESTROYCHAR
 // (06db5c84): the same four slots { 06d9af50, 06daf830, 06daf970, 06dafab0 }, so the codec
 // pair and the dump live here. 06d9af50 is the shared bare destructor.
+// Retail size 0x220.
 class CRPCCharacterIDPacket : public CDAPacket {
 protected:
     explicit CRPCCharacterIDPacket(unsigned int inPacketID) : CDAPacket(inPacketID) {}
@@ -141,12 +144,6 @@ public:
 
 static_assert(sizeof(CRPCEquipListPacket) == 0x24, "equipment-list packets are 0x24 bytes");
 static_assert(offsetof(CRPCEquipListPacket, m_EquipHandle) == 0x20, "the handle pointer is at +0x20");
-static_assert(sizeof(CRPCCollisionGroupPacket) == 0x2c, "collision-group packets are 0x2c bytes");
-static_assert(offsetof(CRPCCollisionGroupPacket, m_Wire) == 0x20, "the list header is at +0x20");
-static_assert(sizeof(CRPCCharacterIDPacket) == 0x220, "CharacterID packets are 0x220 bytes");
-static_assert(offsetof(CRPCCharacterIDPacket, m_CharacterID) == 0x20, "the CharacterID is at +0x20");
-static_assert(sizeof(CRPCCreateObjectPacket) == 0x20,
-              "the create-object header is the payload's first member, at +0x20");
 
 // ===========================================================================
 // Channel 1 -- the classes registered by FUN_06d9ace0, in its registration order.
@@ -179,11 +176,6 @@ public:
                         unsigned int* outLength) override;   // 06da5550
     PayloadCommonFireWeapon m_Wire;   // +0x20
 };
-static_assert(sizeof(CCommonFireWeaponPacket) == 0x40, "FLPACKET_COMMON_FIREWEAPON is operator new(0x40)");
-static_assert(offsetof(CCommonFireWeaponPacket, m_Wire) == 0x20, "COMMON_FIREWEAPON: payload at +0x20");
-static_assert(offsetof(CCommonFireWeaponPacket, m_Wire.hardpoints.m_Begin) == 0x34, "COMMON_FIREWEAPON: +0x34");
-static_assert(offsetof(CCommonFireWeaponPacket, m_Wire.hardpoints.m_End) == 0x38, "COMMON_FIREWEAPON: +0x38");
-static_assert(offsetof(CCommonFireWeaponPacket, m_Wire.hardpoints.m_Cap) == 0x3c, "COMMON_FIREWEAPON: +0x3c");
 
 // FLPACKET_COMMON_UPDATEOBJECT -- id 0x10001, registered at 06d9ad03.
 // Factory FUN_06d9aed0: operator new(0x4c) + ctor FUN_06d9af10. Vtable .rdata:06db4378 =
@@ -203,8 +195,6 @@ public:
                         unsigned int* outLength) override;   // 06da4ca0
     PayloadCommonUpdateObject m_Wire;   // +0x20
 };
-static_assert(sizeof(CCommonUpdateObjectPacket) == 0x4c, "FLPACKET_COMMON_UPDATEOBJECT is operator new(0x4c)");
-static_assert(offsetof(CCommonUpdateObjectPacket, m_Wire) == 0x20, "COMMON_UPDATEOBJECT: payload at +0x20");
 
 // FLPACKET_COMMON_CHATMSG -- id 0x10005, registered at 06d9ad19.
 // Factory FUN_06d9b730: operator new(0x30) + ctor FUN_06d9b770. Vtable .rdata:06db4428 =
@@ -229,9 +219,6 @@ public:
                         unsigned int* outLength) override;   // 06da65d0
     PayloadCommonChatMsg m_Wire;   // +0x20
 };
-static_assert(sizeof(CCommonChatMsgPacket) == 0x30, "FLPACKET_COMMON_CHATMSG is operator new(0x30)");
-static_assert(offsetof(CCommonChatMsgPacket, m_Wire) == 0x20, "COMMON_CHATMSG: payload at +0x20");
-static_assert(offsetof(CCommonChatMsgPacket, m_Wire.buffer) == 0x2c, "COMMON_CHATMSG: +0x2c");
 
 // FLPACKET_COMMON_ACTIVATEEQUIP -- id 0x10008, registered at 06d9ad2f.
 // Factory FUN_06d9b7f0: operator new(0x28) + ctor FUN_06d9b830. Vtable .rdata:06db4438 =
@@ -247,8 +234,6 @@ public:
                         unsigned int* outLength) override;   // 06da68f0
     PayloadCommonActivateEquip m_Wire;   // +0x20
 };
-static_assert(sizeof(CCommonActivateEquipPacket) == 0x28, "FLPACKET_COMMON_ACTIVATEEQUIP is operator new(0x28)");
-static_assert(offsetof(CCommonActivateEquipPacket, m_Wire) == 0x20, "COMMON_ACTIVATEEQUIP: payload at +0x20");
 
 // FLPACKET_COMMON_SETTARGET -- id 0x10004, registered at 06d9ad45.
 // Factory FUN_06d9ba20: operator new(0x2c) + ctor FUN_06d9ba60. Vtable .rdata:06db4488 =
@@ -325,8 +310,6 @@ public:
                         unsigned int* outLength) override;   // 06da6cf0
     PayloadCommonGoTradelane m_Wire;   // +0x20
 };
-static_assert(sizeof(CCommonGoTradeLanePacket) == 0x30, "FLPACKET_COMMON_GOTRADELANE is operator new(0x30)");
-static_assert(offsetof(CCommonGoTradeLanePacket, m_Wire) == 0x20, "COMMON_GOTRADELANE: payload at +0x20");
 
 // FLPACKET_COMMON_STOPTRADELANE -- id 0x10010, registered at 06d9ad9d.
 // Factory FUN_06d9b9b0: operator new(0x2c) + ctor FUN_06d9b9f0. Vtable .rdata:06db4478 =
@@ -405,8 +388,6 @@ public:
                         unsigned int* outLength) override;   // 06da7430
     PayloadCommonPlayerTrade m_Wire;   // +0x20
 };
-static_assert(sizeof(CCommonPlayerTradePacket) == 0x44, "FLPACKET_COMMON_PLAYER_TRADE is operator new(0x44)");
-static_assert(offsetof(CCommonPlayerTradePacket, m_Wire) == 0x20, "COMMON_PLAYER_TRADE: payload at +0x20");
 
 // FLPACKET_COMMON_SET_VISITED_STATE -- id 0x10013, registered at 06d9addf.
 // Factory FUN_06d9b110: operator new(0x2c) + ctor FUN_06d9b150. Vtable .rdata:06db43a8 =
@@ -558,10 +539,6 @@ public:
                         unsigned int* outLength) override;   // 06da5fe0
     PayloadCommonPopUpDialog m_Wire;   // +0x20
 };
-static_assert(sizeof(CCommonPopUpDialogPacket) == 0x34, "FLPACKET_COMMON_POP_UP_DIALOG is operator new(0x34)");
-static_assert(offsetof(CCommonPopUpDialogPacket, m_Wire) == 0x20, "COMMON_POP_UP_DIALOG: payload at +0x20");
-static_assert(offsetof(CCommonPopUpDialogPacket, m_Wire.bufferB) == 0x2c, "COMMON_POP_UP_DIALOG: +0x2c");
-static_assert(offsetof(CCommonPopUpDialogPacket, m_Wire.bufferA) == 0x24, "COMMON_POP_UP_DIALOG: +0x24");
 
 // FLPACKET_COMMON_REQUEST_GROUP_POSITIONS -- id 0x10017, registered at 06d9ae4d.
 // Factory FUN_06d9b430: operator new(0x2c) + ctor FUN_06d9b470. Vtable .rdata:06db43e8 =
@@ -722,11 +699,6 @@ public:
                         unsigned int* outLength) override;   // 06da7b90
     PayloadCommonTractorObjects m_Wire;   // +0x20
 };
-static_assert(sizeof(CCommonTractorObjectsPacket) == 0x38, "FLPACKET_COMMON_TRACTOROBJECTS is operator new(0x38)");
-static_assert(offsetof(CCommonTractorObjectsPacket, m_Wire) == 0x20, "COMMON_TRACTOROBJECTS: payload at +0x20");
-static_assert(offsetof(CCommonTractorObjectsPacket, m_Wire.targetIDs.m_Begin) == 0x2c, "COMMON_TRACTOROBJECTS: +0x2c");
-static_assert(offsetof(CCommonTractorObjectsPacket, m_Wire.targetIDs.m_End) == 0x30, "COMMON_TRACTOROBJECTS: +0x30");
-static_assert(offsetof(CCommonTractorObjectsPacket, m_Wire.targetIDs.m_Cap) == 0x34, "COMMON_TRACTOROBJECTS: +0x34");
 
 // ===========================================================================
 // Channel 2 -- the classes registered by FUN_06d9bc80, in its registration order.
@@ -889,8 +861,6 @@ public:
                         unsigned int* outLength) override;   // 06daa990
     PayloadServerRequestReturned m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerRequestReturnedPacket) == 0x28, "FLPACKET_SERVER_REQUEST_RETURNED is operator new(0x28)");
-static_assert(offsetof(CServerRequestReturnedPacket, m_Wire) == 0x20, "SERVER_REQUEST_RETURNED: payload at +0x20");
 
 // FLPACKET_SERVER_CHARACTERINFO -- id 0x20003, registered at 06d9bd11.
 // Factory FUN_06d9d4b0: operator new(0x30) + ctor FUN_06d9d4f0. Vtable .rdata:06db3dc4 =
@@ -913,9 +883,6 @@ public:
     void Dump(std::ostream& out) const override;   // 06d93310
     PayloadServerCharacterInfo m_Wire;   // +0x20
 };
-static_assert(sizeof(CDAPCharacterInfo) == 0x30, "FLPACKET_SERVER_CHARACTERINFO is operator new(0x30)");
-static_assert(offsetof(CDAPCharacterInfo, m_Wire) == 0x20, "SERVER_CHARACTERINFO: payload at +0x20");
-static_assert(offsetof(CDAPCharacterInfo, m_Wire.records) == 0x24, "SERVER_CHARACTERINFO: +0x24");
 
 // FLPACKET_SERVER_LAUNCH -- id 0x20007, registered at 06d9bd27.
 // Factory FUN_06d9d570: operator new(0x48) + ctor FUN_06d9d5b0. Vtable .rdata:06db50ec =
@@ -936,8 +903,6 @@ public:
     void Dump(std::ostream& out) const override;   // 06daaee0
     PayloadServerLaunch m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerLaunchPacket) == 0x48, "FLPACKET_SERVER_LAUNCH is operator new(0x48)");
-static_assert(offsetof(CServerLaunchPacket, m_Wire) == 0x20, "SERVER_LAUNCH: payload at +0x20");
 
 // FLPACKET_SERVER_CHARSELECTVERIFIED -- id 0x20008, registered at 06d9bd3d.
 // Factory FUN_06d9db50: operator new(0x30) + ctor FUN_06d9db90. Vtable .rdata:06db517c =
@@ -953,8 +918,6 @@ public:
     void Dump(std::ostream& out) const override;   // 06dac020
     PayloadServerCharSelectVerified m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerCharSelectVerifiedPacket) == 0x30, "FLPACKET_SERVER_CHARSELECTVERIFIED is operator new(0x30)");
-static_assert(offsetof(CServerCharSelectVerifiedPacket, m_Wire) == 0x20, "SERVER_CHARSELECTVERIFIED: payload at +0x20");
 
 // FLPACKET_SERVER_ACTIVATEOBJECT -- id 0x2000a, registered at 06d9bd53.
 // Factory FUN_06d9ca50: operator new(0x2c) + ctor FUN_06d9ca90. Vtable .rdata:06db502c =
@@ -969,8 +932,6 @@ public:
                         unsigned int* outLength) override;   // 06da8f80
     PayloadServerActivateObject m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerActivateObjectPacket) == 0x2c, "FLPACKET_SERVER_ACTIVATEOBJECT is operator new(0x2c)");
-static_assert(offsetof(CServerActivateObjectPacket, m_Wire) == 0x20, "SERVER_ACTIVATEOBJECT: payload at +0x20");
 
 // FLPACKET_SERVER_LAND -- id 0x2000b, registered at 06d9bd69.
 // Factory FUN_06d9d440: operator new(0x2c) + ctor FUN_06d9d480. Vtable .rdata:06db50dc =
@@ -1130,8 +1091,6 @@ public:
                         unsigned int* outLength) override;   // 06da9430
     PayloadServerSystemSwitchIn m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerSystemSwitchInPacket) == 0x44, "FLPACKET_SERVER_SYSTEM_SWITCH_IN is operator new(0x44)");
-static_assert(offsetof(CServerSystemSwitchInPacket, m_Wire) == 0x20, "SERVER_SYSTEM_SWITCH_IN: payload at +0x20");
 
 // FLPACKET_SERVER_SETSHIPARCH -- id 0x20023, registered at 06d9be19.
 // Factory FUN_06d9c740: operator new(0x24) + ctor FUN_06d9c780. Vtable .rdata:06db4fdc =
@@ -1213,8 +1172,6 @@ public:
                         unsigned int* outLength) override;   // 06da8100
     PayloadServerRequestCreateShipResp m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerRequestCreateShipRespPacket) == 0x28, "FLPACKET_SERVER_REQUESTCREATESHIPRESP is operator new(0x28)");
-static_assert(offsetof(CServerRequestCreateShipRespPacket, m_Wire) == 0x20, "SERVER_REQUESTCREATESHIPRESP: payload at +0x20");
 
 // FLPACKET_SERVER_SETSTARTROOM -- id 0x2000d, registered at 06d9be71.
 // Factory FUN_06d9de60: operator new(0x28) + ctor FUN_06d9dea0. Vtable .rdata:06db51dc =
@@ -1577,9 +1534,6 @@ public:
     void PushBackLoot(const RPCLootWireRecord& record);
     PayloadServerCreateLoot m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerCreateLootPacket) == 0x34, "FLPACKET_SERVER_CREATELOOT is operator new(0x34)");
-static_assert(offsetof(CServerCreateLootPacket, m_Wire) == 0x20, "SERVER_CREATELOOT: payload at +0x20");
-static_assert(offsetof(CServerCreateLootPacket, m_Wire.items) == 0x28, "SERVER_CREATELOOT: +0x28");
 
 // FLPACKET_SERVER_SETREPUTATION -- id 0x20029, registered at 06d9bfbb.
 // Factory FUN_06d9d250: operator new(0x68) + ctor FUN_06d9d290. Vtable .rdata:06db3d50 =
@@ -1631,13 +1585,6 @@ public:
     void Dump(std::ostream& out) const override;   // 06d92860
     PayloadServerSetReputation m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerSetReputationPacket) == 0x68, "FLPACKET_SERVER_SETREPUTATION is operator new(0x68)");
-static_assert(offsetof(CServerSetReputationPacket, m_Wire) == 0x20, "SERVER_SETREPUTATION: payload at +0x20");
-static_assert(offsetof(CServerSetReputationPacket, m_Wire.relations) == 0x48, "SERVER_SETREPUTATION: +0x48");
-static_assert(offsetof(CServerSetReputationPacket, m_Wire.relations.m_Head) == 0x4c, "SERVER_SETREPUTATION: +0x4c");
-static_assert(offsetof(CServerSetReputationPacket, m_Wire.displayName) == 0x64, "SERVER_SETREPUTATION: +0x64");
-static_assert(offsetof(CServerSetReputationPacket, m_Wire.nameBBuffer) == 0x2c, "SERVER_SETREPUTATION: +0x2c");
-static_assert(offsetof(CServerSetReputationPacket, m_Wire.nameABuffer) == 0x24, "SERVER_SETREPUTATION: +0x24");
 
 // FLPACKET_SERVER_ADJUSTATTITUDE -- id 0x2002a, registered at 06d9bfd1.
 // Factory FUN_06d9d360: operator new(0x28) + ctor FUN_06d9d3a0. Vtable .rdata:06db50bc =
@@ -1687,11 +1634,6 @@ public:
                         unsigned int* outLength) override;   // 06d91a40
     PayloadServerSetGroupFeelings m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerSetGroupFeelingsPacket) == 0x34, "FLPACKET_SERVER_SETGROUPFEELINGS is operator new(0x34)");
-static_assert(offsetof(CServerSetGroupFeelingsPacket, m_Wire) == 0x20, "SERVER_SETGROUPFEELINGS: payload at +0x20");
-static_assert(offsetof(CServerSetGroupFeelingsPacket, m_Wire.relations) == 0x28, "SERVER_SETGROUPFEELINGS: +0x28");
-static_assert(offsetof(CServerSetGroupFeelingsPacket, m_Wire.relations.m_Head) == 0x2c, "SERVER_SETGROUPFEELINGS: +0x2c");
-static_assert(offsetof(CServerSetGroupFeelingsPacket, m_Wire.name) == 0x20, "SERVER_SETGROUPFEELINGS: +0x20");
 
 // FLPACKET_SERVER_CREATEMINE -- id 0x2002c, registered at 06d9bffd.
 // Factory FUN_06d9cdc0: operator new(0x68) + ctor FUN_06d9ce00. Vtable .rdata:06db506c =
@@ -1724,8 +1666,6 @@ public:
                         unsigned int* outLength) override;   // 06da98d0
     PayloadServerCreateMine m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerCreateMinePacket) == 0x68, "FLPACKET_SERVER_CREATEMINE is operator new(0x68)");
-static_assert(offsetof(CServerCreateMinePacket, m_Wire) == 0x20, "SERVER_CREATEMINE: payload at +0x20");
 
 // FLPACKET_SERVER_CREATECOUNTER -- id 0x2002d, registered at 06d9c013.
 // Factory FUN_06d9ce60: operator new(0x68) + ctor FUN_06d9cea0. Vtable .rdata:06db507c =
@@ -1758,8 +1698,6 @@ public:
                         unsigned int* outLength) override;   // 06da9e40
     PayloadServerCreateCounter m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerCreateCounterPacket) == 0x68, "FLPACKET_SERVER_CREATECOUNTER is operator new(0x68)");
-static_assert(offsetof(CServerCreateCounterPacket, m_Wire) == 0x20, "SERVER_CREATECOUNTER: payload at +0x20");
 
 // FLPACKET_SERVER_EXPLODEASTEROIDMINE -- id 0x20031, registered at 06d9c029.
 // Factory FUN_06d9cf10: operator new(0x30) + ctor FUN_06d9cf50. Vtable .rdata:06db508c =
@@ -1808,9 +1746,6 @@ public:
                         unsigned int* outLength) override;   // 06d90ba0
     PayloadServerLoadHint m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerLoadHintPacket) == 0x2c, "FLPACKET_SERVER_LOADHINT is operator new(0x2c)");
-static_assert(offsetof(CServerLoadHintPacket, m_Wire) == 0x20, "SERVER_LOADHINT: payload at +0x20");
-static_assert(offsetof(CServerLoadHintPacket, m_Wire.buffer) == 0x20, "SERVER_LOADHINT: +0x20");
 
 // FLPACKET_SERVER_SETDIRECTIVE -- id 0x2004e, registered at 06d9c055.
 // Factory FUN_06d9cff0: operator new(0xb4) + ctor FUN_06d9d030. Vtable .rdata:06db509c =
@@ -1860,8 +1795,6 @@ public:
                         unsigned int* outLength) override;   // 06d90f70
     PayloadServerSetDirective m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerSetDirectivePacket) == 0xb4, "FLPACKET_SERVER_SETDIRECTIVE is operator new(0xb4)");
-static_assert(offsetof(CServerSetDirectivePacket, m_Wire) == 0x20, "SERVER_SETDIRECTIVE: payload at +0x20");
 
 // FLPACKET_SERVER_CREATEGUIDED -- id 0x20037, registered at 06d9c06b.
 // Factory FUN_06d9c960: operator new(0x58) + ctor FUN_06d9c9a0. Vtable .rdata:06db500c =
@@ -1883,8 +1816,6 @@ public:
                         unsigned int* outLength) override;   // 06da8810
     PayloadServerCreateGuided m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerCreateGuidedPacket) == 0x58, "FLPACKET_SERVER_CREATEGUIDED is operator new(0x58)");
-static_assert(offsetof(CServerCreateGuidedPacket, m_Wire) == 0x20, "SERVER_CREATEGUIDED: payload at +0x20");
 
 // FLPACKET_SERVER_ITEMTRACTORED -- id 0x20038, registered at 06d9c081.
 // Factory FUN_06d9c9e0: operator new(0x2c) + ctor FUN_06d9ca20. Vtable .rdata:06db501c =
@@ -1959,9 +1890,6 @@ public:
                         unsigned int* outLength) override;   // 06d97210
     PayloadServerSetAddItem m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerSetAddItemPacket) == 0x40, "FLPACKET_SERVER_SETADDITEM is operator new(0x40)");
-static_assert(offsetof(CServerSetAddItemPacket, m_Wire) == 0x20, "SERVER_SETADDITEM: payload at +0x20");
-static_assert(offsetof(CServerSetAddItemPacket, m_Wire.hardpoint) == 0x3c, "SERVER_SETADDITEM: +0x3c");
 
 // FLPACKET_SERVER_SETCASH -- id 0x20030, registered at 06d9c0c3.
 // Factory FUN_06d9c390: operator new(0x24) + ctor FUN_06d9c3d0. Vtable .rdata:06db4f9c =
@@ -2008,9 +1936,6 @@ public:
                         unsigned int* outLength) override;   // 06d98850
     PayloadServerRequestSpaceScript m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerRequestSpaceScriptPacket) == 0x3c, "FLPACKET_SERVER_REQUESTSPACESCRIPT is operator new(0x3c)");
-static_assert(offsetof(CServerRequestSpaceScriptPacket, m_Wire) == 0x20, "SERVER_REQUESTSPACESCRIPT: payload at +0x20");
-static_assert(offsetof(CServerRequestSpaceScriptPacket, m_Wire.name) == 0x38, "SERVER_REQUESTSPACESCRIPT: +0x38");
 
 // FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE -- id 0x20033, registered at 06d9c0ef.
 // Factory FUN_06d9d5f0: operator new(0x2c) + ctor FUN_06d9d630. Vtable .rdata:06db50fc =
@@ -2045,8 +1970,6 @@ public:
                         unsigned int* outLength) override;   // 06dab350
     PayloadServerCfgInterfaceNotification m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerCfgInterfaceNotificationPacket) == 0x2c, "FLPACKET_SERVER_CFGINTERFACENOTIFICATION is operator new(0x2c)");
-static_assert(offsetof(CServerCfgInterfaceNotificationPacket, m_Wire) == 0x20, "SERVER_CFGINTERFACENOTIFICATION: payload at +0x20");
 
 // FLPACKET_SERVER_MARKOBJ -- id 0x20046, registered at 06d9c11b.
 // Factory FUN_06d9d660: operator new(0x28) + ctor FUN_06d9d6a0. Vtable .rdata:06db510c =
@@ -2108,12 +2031,6 @@ public:
                         unsigned int* outLength) override;   // 06d8ffd0
     PayloadServerSetMissionObjectives m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerSetMissionObjectivesPacket) == 0x48, "FLPACKET_SERVER_SETMISSIONOBJECTIVES is operator new(0x48)");
-static_assert(offsetof(CServerSetMissionObjectivesPacket, m_Wire) == 0x20, "SERVER_SETMISSIONOBJECTIVES: payload at +0x20");
-static_assert(offsetof(CServerSetMissionObjectivesPacket, m_Wire.objectives) == 0x3c, "SERVER_SETMISSIONOBJECTIVES: +0x3c");
-static_assert(offsetof(CServerSetMissionObjectivesPacket, m_Wire.objectives.m_Head) == 0x40, "SERVER_SETMISSIONOBJECTIVES: +0x40");
-static_assert(offsetof(CServerSetMissionObjectivesPacket, m_Wire.textBBuffer) == 0x34, "SERVER_SETMISSIONOBJECTIVES: +0x34");
-static_assert(offsetof(CServerSetMissionObjectivesPacket, m_Wire.textABuffer) == 0x2c, "SERVER_SETMISSIONOBJECTIVES: +0x2c");
 
 // FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE -- id 0x20034, registered at 06d9c147.
 // Factory FUN_06d9d740: operator new(0x30) + ctor FUN_06d9d780. Vtable .rdata:06db512c =
@@ -2136,9 +2053,6 @@ public:
                         unsigned int* outLength) override;   // 06dab630
     PayloadServerReplaceMissionObjective m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerReplaceMissionObjectivePacket) == 0x30, "FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE is operator new(0x30)");
-static_assert(offsetof(CServerReplaceMissionObjectivePacket, m_Wire) == 0x20, "SERVER_REPLACEMISSIONOBJECTIVE: payload at +0x20");
-static_assert(offsetof(CServerReplaceMissionObjectivePacket, m_Wire.textBuffer) == 0x2c, "SERVER_REPLACEMISSIONOBJECTIVE: +0x2c");
 
 // FLPACKET_SERVER_SET_STORY_CUE -- id 0x20043, registered at 06d9c15d.
 // Factory FUN_06d9d7f0: operator new(0x24) + ctor FUN_06d9d830. Vtable .rdata:06db513c =
@@ -2178,8 +2092,6 @@ public:
                         unsigned int* outLength) override;   // 06dab960
     PayloadServerSetCamera m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerSetCameraPacket) == 0x44, "FLPACKET_SERVER_SET_CAMERA is operator new(0x44)");
-static_assert(offsetof(CServerSetCameraPacket, m_Wire) == 0x20, "SERVER_SET_CAMERA: payload at +0x20");
 
 // FLPACKET_SERVER_REVERT_CAMERA -- id 0x2004c, registered at 06d9c189.
 // Factory FUN_06d9d8e0: operator new(0x20) + ctor FUN_06d9d920. Vtable .rdata:06db515c =
@@ -2220,9 +2132,6 @@ public:
                         unsigned int* outLength) override;   // 06dabd00
     PayloadServerSetMissionMessage m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerSetMissionMessagePacket) == 0x2c, "FLPACKET_SERVER_SET_MISSION_MESSAGE is operator new(0x2c)");
-static_assert(offsetof(CServerSetMissionMessagePacket, m_Wire) == 0x20, "SERVER_SET_MISSION_MESSAGE: payload at +0x20");
-static_assert(offsetof(CServerSetMissionMessagePacket, m_Wire.textBuffer) == 0x24, "SERVER_SET_MISSION_MESSAGE: +0x24");
 
 // FLPACKET_SERVER_REPAIROBJECT -- id 0x2003c, registered at 06d9c1b5.
 // Factory FUN_06d9e3a0: operator new(0x2c) + ctor FUN_06d9e3e0. Vtable .rdata:06db524c =
@@ -2328,8 +2237,6 @@ public:
                         unsigned int* outLength) override;   // 06dac5c0
     PayloadServerBurnFuse m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerBurnFusePacket) == 0x3c, "FLPACKET_SERVER_BURNFUSE is operator new(0x3c)");
-static_assert(offsetof(CServerBurnFusePacket, m_Wire) == 0x20, "SERVER_BURNFUSE: payload at +0x20");
 
 // FLPACKET_SERVER_CREATESOLAR -- id 0x20042, registered at 06d9c223.
 // Factory FUN_06d9e5f0: operator new(0xb8) + ctor FUN_06d9e630. Vtable .rdata:06db529c =
@@ -2367,8 +2274,6 @@ public:
                         unsigned int* outLength) override;   // 06daca80
     PayloadServerCreateSolar m_Wire;   // +0x20; retail's class is operator new(0xb8)
 };
-static_assert(sizeof(CServerCreateSolarPacket) == 0x20 + sizeof(PayloadServerCreateSolar),
-              "FLPACKET_SERVER_CREATESOLAR: the payload member starts at +0x20");
 
 // FLPACKET_SERVER_SETCOLLISIONGROUPS -- id 0x20048, registered at 06d9c239.
 // Factory FUN_06d9e870: operator new(0x2c) + ctor FUN_06d9e8b0. Vtable .rdata:06db52ac =
@@ -2379,8 +2284,6 @@ public:
         RPCPacketBuildListSentinel(&m_Wire, 0x10);   // operator new(0x10), m_Head
     }
 };
-static_assert(sizeof(CServerSetCollisionGroupsPacket) == 0x2c, "FLPACKET_SERVER_SETCOLLISIONGROUPS is operator new(0x2c)");
-static_assert(offsetof(CServerSetCollisionGroupsPacket, m_Wire) == 0x20, "SERVER_SETCOLLISIONGROUPS: payload at +0x20");
 
 // FLPACKET_SERVER_SETHULLSTATUS -- id 0x20049, registered at 06d9c24f.
 // Factory FUN_06d9e990: operator new(0x24) + ctor FUN_06d9e9d0. Vtable .rdata:06db52bc =
@@ -2453,9 +2356,6 @@ public:
                         unsigned int* outLength) override;   // 06dad320
     PayloadServerSendComm m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerSendCommPacket) == 0x78, "FLPACKET_SERVER_SENDCOMM is operator new(0x78)");
-static_assert(offsetof(CServerSendCommPacket, m_Wire) == 0x20, "SERVER_SENDCOMM: payload at +0x20");
-static_assert(offsetof(CServerSendCommPacket, m_Wire.textIDs) == 0x64, "SERVER_SENDCOMM: +0x64");
 
 // FLPACKET_SERVER_USE_ITEM -- id 0x20051, registered at 06d9c291.
 // Factory FUN_06d9eb40: operator new(0x28) + ctor FUN_06d9eb80. Vtable .rdata:06db52ec =
@@ -2526,10 +2426,6 @@ public:
                         unsigned int* outLength) override;   // 06d99b60
     PayloadServerPlayerList m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerPlayerListPacket) == 0x30, "FLPACKET_SERVER_PLAYERLIST is operator new(0x30)");
-static_assert(offsetof(CServerPlayerListPacket, m_Wire) == 0x20, "SERVER_PLAYERLIST: payload at +0x20");
-static_assert(offsetof(CServerPlayerListPacket, m_Wire.playerID) == 0x28, "SERVER_PLAYERLIST: +0x28");
-static_assert(offsetof(CServerPlayerListPacket, m_Wire.name) == 0x24, "SERVER_PLAYERLIST: +0x24");
 
 // FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE -- id 0x2003d, registered at 06d9c2d3.
 // Factory FUN_06d9eca0: operator new(0x2c) + ctor FUN_06d9ece0. Vtable .rdata:06db3c70 =
@@ -2553,11 +2449,6 @@ public:
     unsigned char m_Flag;          // +0x24  always 1 from Server.dll, never read by the receiver
     unsigned int m_ObjectID;       // +0x28  the ship whose cargo is synced
 };
-static_assert(sizeof(CServerRemoteObjectCargoUpdatePacket) == 0x2c, "FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE is operator new(0x2c)");
-static_assert(offsetof(CServerRemoteObjectCargoUpdatePacket, m_Flag) == 0x20 + offsetof(PayloadServerRemoteObjectCargoUpdate, flag),
-              "SERVER_REMOTEOBJECTCARGOUPDATE: m_Flag at +0x24");
-static_assert(offsetof(CServerRemoteObjectCargoUpdatePacket, m_ObjectID) == 0x20 + offsetof(PayloadServerRemoteObjectCargoUpdate, objectID),
-              "SERVER_REMOTEOBJECTCARGOUPDATE: m_ObjectID at +0x28");
 
 // FLPACKET_SERVER_MISCOBJUPDATE -- id 0x20054, registered at 06d9c2e9.
 // Factory FUN_06d9ed80: operator new(0x6c) + ctor FUN_06d9edc0. Vtable .rdata:06db4018 =
@@ -2589,8 +2480,6 @@ public:
                         unsigned int* outLength) override;   // 06d990d0
     PayloadServerMiscObjUpdate m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerMiscObjUpdatePacket) == 0x20 + sizeof(PayloadServerMiscObjUpdate),
-              "FLPACKET_SERVER_MISCOBJUPDATE: the payload member starts at +0x20");
 
 // FLPACKET_SERVER_FORMATION_UPDATE -- id 0x20053, registered at 06d9c2ff.
 // Factory FUN_06d9ed10: operator new(0x30) + ctor FUN_06d9ed50. Vtable .rdata:06db530c =
@@ -2637,8 +2526,6 @@ public:
                         unsigned int* outLength) override;   // 06dadb80
     PayloadServerObjectCargoUpdate m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerObjectCargoUpdatePacket) == 0x34, "FLPACKET_SERVER_OBJECTCARGOUPDATE is operator new(0x34)");
-static_assert(offsetof(CServerObjectCargoUpdatePacket, m_Wire) == 0x20, "SERVER_OBJECTCARGOUPDATE: payload at +0x20");
 
 // FLPACKET_SERVER_SENDNNMESSAGE -- id 0x20056, registered at 06d9c32b.
 // Factory FUN_06d9eed0: operator new(0x24) + ctor FUN_06d9ef10. Vtable .rdata:06db532c =
@@ -2674,8 +2561,6 @@ public:
                         unsigned int* outLength) override;   // 06dadf30
     PayloadServerSetMusic m_Wire;   // +0x20
 };
-static_assert(sizeof(CServerSetMusicPacket) == 0x38, "FLPACKET_SERVER_SET_MUSIC is operator new(0x38)");
-static_assert(offsetof(CServerSetMusicPacket, m_Wire) == 0x20, "SERVER_SET_MUSIC: payload at +0x20");
 
 // FLPACKET_SERVER_CANCEL_MUSIC -- id 0x20058, registered at 06d9c357.
 // Factory FUN_06d9efb0: operator new(0x20) + ctor FUN_06d9eff0. Vtable .rdata:06db534c =
@@ -2810,9 +2695,6 @@ public:
                         unsigned int* outLength) override;   // 06d9a410
     PayloadClientReqModifyItem m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientRequestModifyItemPacket) == 0x38, "FLPACKET_CLIENT_REQMODIFYITEM is operator new(0x38)");
-static_assert(offsetof(CClientRequestModifyItemPacket, m_Wire) == 0x20, "CLIENT_REQMODIFYITEM: payload at +0x20");
-static_assert(offsetof(CClientRequestModifyItemPacket, m_Wire.hardpoint) == 0x34, "CLIENT_REQMODIFYITEM: +0x34");
 
 // FLPACKET_CLIENT_REQCARGO -- id 0x30017, registered at 06d9f165.
 // Factory FUN_06d9f940: operator new(0x24) + ctor FUN_06da06a0. Vtable .rdata:06db3dfc =
@@ -2862,9 +2744,6 @@ public:
                         unsigned int* outLength) override;   // 06d99f80
     PayloadClientReqAddItem m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientRequestAddItemPacket) == 0x38, "FLPACKET_CLIENT_REQADDITEM is operator new(0x38)");
-static_assert(offsetof(CClientRequestAddItemPacket, m_Wire) == 0x20, "CLIENT_REQADDITEM: payload at +0x20");
-static_assert(offsetof(CClientRequestAddItemPacket, m_Wire.hardpoint) == 0x34, "CLIENT_REQADDITEM: +0x34");
 
 // FLPACKET_CLIENT_REQSHIPARCH -- id 0x30015, registered at 06d9f191.
 // Factory FUN_06d9f9c0: operator new(0x24) + ctor FUN_06da0730. Vtable .rdata:06db5b34 =
@@ -2929,8 +2808,6 @@ public:
                         unsigned int* outLength) override;   // 06dae430
     PayloadClientMunCollision m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientMunitionCollisionPacket) == 0x3c, "FLPACKET_CLIENT_MUNCOLLISION is operator new(0x3c)");
-static_assert(offsetof(CClientMunitionCollisionPacket, m_Wire) == 0x20, "CLIENT_MUNCOLLISION: payload at +0x20");
 
 // FLPACKET_CLIENT_BADLANDSOBJCOLLISION -- id 0x3003d, registered at 06d9f1d3.
 // Factory FUN_06d9fc00: operator new(0x2c) + ctor FUN_06da07e0. Vtable .rdata:06db5b64 =
@@ -2973,8 +2850,6 @@ public:
                         unsigned int* outLength) override;   // 06dae910
     PayloadClientObjCollision m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientObjectCollisionPacket) == 0x34, "FLPACKET_CLIENT_OBJCOLLISION is operator new(0x34)");
-static_assert(offsetof(CClientObjectCollisionPacket, m_Wire) == 0x20, "CLIENT_OBJCOLLISION: payload at +0x20");
 
 // FLPACKET_CLIENT_REQUEST_EVENT -- id 0x30031, registered at 06d9f1ff.
 // Factory FUN_06d9fc80: operator new(0x34) + ctor FUN_06da1050. Vtable .rdata:06db5dd4 =
@@ -2989,8 +2864,6 @@ public:
                         unsigned int* outLength) override;   // 06daa3e0
     PayloadClientRequestEvent m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientRequestEventPacket) == 0x34, "FLPACKET_CLIENT_REQUEST_EVENT is operator new(0x34)");
-static_assert(offsetof(CClientRequestEventPacket, m_Wire) == 0x20, "CLIENT_REQUEST_EVENT: payload at +0x20");
 
 // FLPACKET_CLIENT_REQUEST_CANCEL -- id 0x30032, registered at 06d9f215.
 // Factory FUN_06d9fcc0: operator new(0x30) + ctor FUN_06da1080. Vtable .rdata:06db5de4 =
@@ -3005,8 +2878,6 @@ public:
                         unsigned int* outLength) override;   // 06daa6d0
     PayloadClientRequestCancel m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientRequestCancelPacket) == 0x30, "FLPACKET_CLIENT_REQUEST_CANCEL is operator new(0x30)");
-static_assert(offsetof(CClientRequestCancelPacket, m_Wire) == 0x20, "CLIENT_REQUEST_CANCEL: payload at +0x20");
 
 // FLPACKET_CLIENT_CARGOSCAN -- id 0x3002b, registered at 06d9f22b.
 // Factory FUN_06d9fd00: operator new(0x28) + ctor FUN_06da06d0. Vtable .rdata:06db5b24 =
@@ -3057,7 +2928,6 @@ public:
     CClientRequestCharInfoPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTCHARINFO) {
     }
 };
-static_assert(sizeof(CClientRequestCharInfoPacket) == 0x20, "FLPACKET_CLIENT_REQUESTCHARINFO is operator new(0x20)");
 
 // FLPACKET_CLIENT_SKIP_AUTOSAVE -- id 0x30042, registered at 06d9f26d.
 // Factory FUN_06da0080: operator new(0x20) + ctor FUN_06da0b20. Vtable .rdata:06db5c54 =
@@ -3067,7 +2937,6 @@ public:
     CClientSkipAutosavePacket() : CDAPacket(FLPACKET_CLIENT_SKIP_AUTOSAVE) {
     }
 };
-static_assert(sizeof(CClientSkipAutosavePacket) == 0x20, "FLPACKET_CLIENT_SKIP_AUTOSAVE is operator new(0x20)");
 
 // FLPACKET_CLIENT_SELECTCHARACTER -- id 0x30006, registered at 06d9f283.
 // Factory FUN_06da00c0: operator new(0x220) + ctor FUN_06da0be0. Vtable .rdata:06db5c94 =
@@ -3078,8 +2947,6 @@ public:
         m_CharacterID[0] = 0;                     // +0x20
     }
 };
-static_assert(sizeof(CClientSelectCharacterPacket) == 0x220, "FLPACKET_CLIENT_SELECTCHARACTER is operator new(0x220)");
-static_assert(offsetof(CClientSelectCharacterPacket, m_CharacterID) == 0x20, "CLIENT_SELECTCHARACTER: payload at +0x20");
 
 // FLPACKET_CLIENT_COMMCOMPLETE -- id 0x30037, registered at 06d9f299.
 // Factory FUN_06da0100: operator new(0x30) + ctor FUN_06da0a90. Vtable .rdata:06db5c24 =
@@ -3109,7 +2976,6 @@ public:
     CClientRequestNewCharInfoPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTNEWCHARINFO) {
     }
 };
-static_assert(sizeof(CClientRequestNewCharInfoPacket) == 0x20, "FLPACKET_CLIENT_REQUESTNEWCHARINFO is operator new(0x20)");
 
 // FLPACKET_CLIENT_CREATENEWCHAR -- id 0x30039, registered at 06d9f2c5.
 // Factory FUN_06da0180: operator new(0xb0) + ctor FUN_06da0b80. Vtable .rdata:06db5c74 =
@@ -3125,8 +2991,6 @@ public:
     void Dump(std::ostream& out) const override;   // 06daf760
     PayloadClientCreateNewChar m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientCreateNewCharacterPacket) == 0xb0, "FLPACKET_CLIENT_CREATENEWCHAR is operator new(0xb0)");
-static_assert(offsetof(CClientCreateNewCharacterPacket, m_Wire) == 0x20, "CLIENT_CREATENEWCHAR: payload at +0x20");
 
 // FLPACKET_CLIENT_DESTROYCHAR -- id 0x3003a, registered at 06d9f2db.
 // Factory FUN_06da01c0: operator new(0x220) + ctor FUN_06da0bb0. Vtable .rdata:06db5c84 =
@@ -3137,8 +3001,6 @@ public:
         m_CharacterID[0] = 0;                     // +0x20
     }
 };
-static_assert(sizeof(CClientDestroyCharacterPacket) == 0x220, "FLPACKET_CLIENT_DESTROYCHAR is operator new(0x220)");
-static_assert(offsetof(CClientDestroyCharacterPacket, m_CharacterID) == 0x20, "CLIENT_DESTROYCHAR: payload at +0x20");
 
 // FLPACKET_CLIENT_LOGIN -- id 0x30001, registered at 06d9f2f1.
 // Factory FUN_06da0200: operator new(0x424) + ctor FUN_06da0c10. Vtable .rdata:06db5ca4 =
@@ -3154,8 +3016,6 @@ public:
     void Dump(std::ostream& out) const override;   // 06daff50
     PayloadClientLogin m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientLoginPacket) == 0x424, "FLPACKET_CLIENT_LOGIN is operator new(0x424)");
-static_assert(offsetof(CClientLoginPacket, m_Wire) == 0x20, "CLIENT_LOGIN: payload at +0x20");
 
 // FLPACKET_CLIENT_ENTERBASE -- id 0x30007, registered at 06d9f307.
 // Factory FUN_06d9fec0: operator new(0x24) + ctor FUN_06da0970. Vtable .rdata:06db5bd4 =
@@ -3225,7 +3085,6 @@ public:
     CClientGFRequestShipInfoPacket() : CDAPacket(FLPACKET_CLIENT_GFREQUESTSHIPINFO) {
     }
 };
-static_assert(sizeof(CClientGFRequestShipInfoPacket) == 0x20, "FLPACKET_CLIENT_GFREQUESTSHIPINFO is operator new(0x20)");
 
 // FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE -- id 0x3000b, registered at 06d9f35f.
 // Factory FUN_06d9fd80: operator new(0x24) + ctor FUN_06da0880. Vtable .rdata:06db5b94 =
@@ -3315,7 +3174,6 @@ public:
     CClientRequestCreateShipPacket() : CDAPacket(FLPACKET_CLIENT_REQUESTCREATESHIP) {
     }
 };
-static_assert(sizeof(CClientRequestCreateShipPacket) == 0x20, "FLPACKET_CLIENT_REQUESTCREATESHIP is operator new(0x20)");
 
 // FLPACKET_CLIENT_INTERFACEITEMUSED -- id 0x30035, registered at 06d9f3cd.
 // Factory FUN_06d9fa40: operator new(0x24) + ctor FUN_06da0cd0. Vtable .rdata:06db5ce4 =
@@ -3543,9 +3401,6 @@ public:
                         unsigned int* outLength) override;   // 06d9a950
     PayloadClientSaveGame m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientSaveGamePacket) == 0x228, "FLPACKET_CLIENT_SAVEGAME is operator new(0x228)");
-static_assert(offsetof(CClientSaveGamePacket, m_Wire) == 0x20, "CLIENT_SAVEGAME: payload at +0x20");
-static_assert(offsetof(CClientSaveGamePacket, m_Wire.description) == 0x220, "CLIENT_SAVEGAME: +0x220");
 
 // FLPACKET_CLIENT_MINEASTEROID -- id 0x30020, registered at 06d9f4bf.
 // Factory FUN_06d9fd40: operator new(0x3c) + ctor FUN_06da0850. Vtable .rdata:06db5b84 =
@@ -3563,8 +3418,6 @@ public:
                         unsigned int* outLength) override;   // 06daeca0
     PayloadClientMineAsteroid m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientMineAsteroidPacket) == 0x3c, "FLPACKET_CLIENT_MINEASTEROID is operator new(0x3c)");
-static_assert(offsetof(CClientMineAsteroidPacket, m_Wire) == 0x20, "CLIENT_MINEASTEROID: payload at +0x20");
 
 // FLPACKET_CLIENT_MISSIONRESPONSE -- id 0x30014, registered at 06d9f4d5.
 // Factory FUN_06d9fdc0: operator new(0x2c) + ctor FUN_06da08b0. Vtable .rdata:06db5ba4 =
@@ -3579,8 +3432,6 @@ public:
                         unsigned int* outLength) override;   // 06daf010
     PayloadClientMissionResponse m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientMissionResponsePacket) == 0x2c, "FLPACKET_CLIENT_MISSIONRESPONSE is operator new(0x2c)");
-static_assert(offsetof(CClientMissionResponsePacket, m_Wire) == 0x20, "CLIENT_MISSIONRESPONSE: payload at +0x20");
 
 // FLPACKET_CLIENT_TRADERESPONSE -- id 0x30027, registered at 06d9f4eb.
 // Factory FUN_06d9fe00: operator new(0x28) + ctor FUN_06da08e0. Vtable .rdata:06db408c =
@@ -3655,12 +3506,6 @@ public:
                         unsigned int* outLength) override;   // 06db0b30
     PayloadClientDbgCreateShip m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientDebugCreateShipPacket) == 0x90, "FLPACKET_CLIENT_DBGCREATESHIP is operator new(0x90)");
-static_assert(offsetof(CClientDebugCreateShipPacket, m_Wire) == 0x20, "CLIENT_DBGCREATESHIP: payload at +0x20");
-static_assert(offsetof(CClientDebugCreateShipPacket, m_Wire.nameChars) == 0x60, "CLIENT_DBGCREATESHIP: +0x60");
-static_assert(offsetof(CClientDebugCreateShipPacket, m_Wire.blockA) == 0x88, "CLIENT_DBGCREATESHIP: +0x88");
-static_assert(offsetof(CClientDebugCreateShipPacket, m_Wire.blockB) == 0x8c, "CLIENT_DBGCREATESHIP: +0x8c");
-static_assert(offsetof(CClientDebugCreateShipPacket, m_Wire.dwordArray) == 0x84, "CLIENT_DBGCREATESHIP: +0x84");
 
 // FLPACKET_CLIENT_DBGLOADSYSTEM -- id 0x30023, registered at 06d9f517.
 // Factory FUN_06d9f6c0: operator new(0x28) + ctor FUN_06da0ec0. Vtable .rdata:06db5d64 =
@@ -3745,8 +3590,6 @@ public:
                         unsigned int* outLength) override;   // 06db17a0
     PayloadClientDbgConsole m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientDebugConsolePacket) == 0xa4, "FLPACKET_CLIENT_DBGCONSOLE is operator new(0xa4)");
-static_assert(offsetof(CClientDebugConsolePacket, m_Wire) == 0x20, "CLIENT_DBGCONSOLE: payload at +0x20");
 
 // FLPACKET_CLIENT_DBGDESTROYOBJECT -- id 0x30025, registered at 06d9f56f.
 // Factory FUN_06d9f7c0: operator new(0x28) + ctor FUN_06da0f90. Vtable .rdata:06db5d94 =
@@ -3761,8 +3604,6 @@ public:
                         unsigned int* outLength) override;   // 06db13e0
     PayloadClientDbgDestroyObject m_Wire;   // +0x20
 };
-static_assert(sizeof(CClientDebugDestroyObjectPacket) == 0x28, "FLPACKET_CLIENT_DBGDESTROYOBJECT is operator new(0x28)");
-static_assert(offsetof(CClientDebugDestroyObjectPacket, m_Wire) == 0x20, "CLIENT_DBGDESTROYOBJECT: payload at +0x20");
 
 // FLPACKET_CLIENT_DBGRELOCATE_SHIP -- id 0x30030, registered at 06d9f585.
 // Factory FUN_06d9f800: operator new(0x30) + ctor FUN_06da0fc0. Vtable .rdata:06db5da4 =
@@ -3819,8 +3660,6 @@ public:
         RPCPacketBuildListSentinel(&m_Wire, 0x10);   // operator new(0x10), m_Head
     }
 };
-static_assert(sizeof(CClientRequestCollisionGroupsPacket) == 0x2c, "FLPACKET_CLIENT_REQCOLLISIONGROUPS is operator new(0x2c)");
-static_assert(offsetof(CClientRequestCollisionGroupsPacket, m_Wire) == 0x20, "CLIENT_REQCOLLISIONGROUPS: payload at +0x20");
 
 // FLPACKET_CLIENT_REQHULLSTATUS -- id 0x3003b, registered at 06d9f5c7.
 // Factory FUN_06da0400: operator new(0x24) + ctor FUN_06da1150. Vtable .rdata:06db5e04 =

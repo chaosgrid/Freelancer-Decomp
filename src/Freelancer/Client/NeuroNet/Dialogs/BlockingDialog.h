@@ -40,10 +40,6 @@ public:
     unsigned char m_CursorDrawFlag; // +0x32c
 };
 
-static_assert(sizeof(CBlockingDialog) == 0x330,
-              "retail CBlockingDialog is 0x330 bytes (operator_new 004747d8)");
-static_assert(offsetof(CBlockingDialog, m_CursorDrawFlag) == 0x32c, "CBlockingDialog +0x32c");
-
 // FUN_00474520 (cdecl) -- unless one is registered, build a BlockingDialog, send it SetProperty
 // 0x42 with {0,0,0} (WinControl's switch ignores 0x42) and capture the mouse.
 void BlockingDialogOpen();

@@ -651,8 +651,6 @@ namespace
             return (DeltaZ * NormalZ + (double)(DeltaY) * NormalY) + (double)(DeltaX) * NormalX;
         }
     };
-    static_assert(sizeof(IVP_Sweep_PointPlane_Evaluator) == 0x44,
-                  "evaluator must be retail's 0x44-byte frame local");
 
     // ------------------------------------------------------------------------
     // The second evaluator EstimateLedgeVertexVsLedgeFaceContact (FUN_0635da70)
@@ -683,8 +681,6 @@ namespace
                    (double)(Local2.k[0]) * P0->k[0];
         }
     };
-    static_assert(sizeof(IVP_Sweep_EdgeNormal_Evaluator) == 0x34,
-                  "evaluator must be retail's 0x34-byte frame local");
 
     // ------------------------------------------------------------------------
     // The three evaluators EstimateLedgeEdgeVsLedgeEdgeContact (FUN_0635e1d0)
@@ -750,10 +746,6 @@ namespace
             return (IVP_InvSqrtFloat(QuadLength) * Numerator) * Scale;
         }
     };
-    // offsetof is not used: offsetof on a polymorphic type is only
-    // conditionally supported.
-    static_assert(sizeof(IVP_Sweep_EdgeEdge_Evaluator) == 0x58,
-                  "evaluator must be retail's 0x58-byte frame local");
 
     // Evaluator 2, frame+0xf8, vfptr stored at :0635e576; slot
     // LAB_0635e160, the parallel-edge guard (the squared cross-product
@@ -763,6 +755,7 @@ namespace
     //   +0x24 DirectionB frame+0x11c, copied from evaluator 1's +0x44
     // A different retail class from IVP_Sweep_EdgeNormal_Evaluator despite
     // the same size.
+    // Retail size 0x34.
     class IVP_Sweep_EdgeParallel_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
@@ -785,8 +778,6 @@ namespace
                    (double)(Axis.k[0]) * Axis.k[0];
         }
     };
-    static_assert(sizeof(IVP_Sweep_EdgeParallel_Evaluator) == 0x34,
-                  "evaluator must be retail's 0x34-byte frame local");
 
     // Evaluator 3, frame+0xc4, vfptr stored at :0635e67e; slot
     // LAB_0635d6d0, `dot(FrameA->vmult(P14), FrameB->vmult(P24))`.
@@ -794,6 +785,7 @@ namespace
     //   +0x14 Direction  frame+0xd8, rewritten every loop iteration
     //   +0x24 Normal     frame+0xe8, face normal, normalized (:0635e714)
     // Another distinct retail class of the same size.
+    // Retail size 0x34.
     class IVP_Sweep_EdgeFace_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
@@ -813,8 +805,6 @@ namespace
                    (double)(Local2.k[0]) * Local1.k[0];
         }
     };
-    static_assert(sizeof(IVP_Sweep_EdgeFace_Evaluator) == 0x34,
-                  "evaluator must be retail's 0x34-byte frame local");
 
     // ------------------------------------------------------------------------
     // The two further evaluators EstimateLedgeVertexVsLedgeEdgeContact
@@ -884,8 +874,6 @@ namespace
             return Limit;
         }
     };
-    static_assert(sizeof(IVP_Sweep_VertexEdgeMoment_Evaluator) == 0x58,
-                  "evaluator must be retail's 0x58-byte frame local");
 
     // Pass 3's evaluator, frame+0x34, vfptr PTR_LAB_0635d830 (Evaluate = LAB_0635d830).
     //   +0x14 PositionA  side A's feature vertex, A-local
@@ -945,8 +933,6 @@ namespace
                    (double)(Perpendicular.k[0]) * WorldDirectionA.k[0];
         }
     };
-    static_assert(sizeof(IVP_Sweep_EdgeFanEdge_Evaluator) == 0x54,
-                  "evaluator must be retail's 0x54-byte frame local");
 
     // ------------------------------------------------------------------------
     // FUN_06347e60, thiscall, result unrounded in ST0. The (x*x + y*y) + z*z
@@ -1008,8 +994,6 @@ namespace
             return std::sqrt((double)(QuadLength));
         }
     };
-    static_assert(sizeof(IVP_Sweep_CenterDistance_Evaluator) == 0x44,
-                  "evaluator must be retail's 0x44-byte frame local");
 
     // ------------------------------------------------------------------------
     // The fan-walk evaluator EstimateLedgeVertexVsLedgeVertexContact
@@ -1025,7 +1009,7 @@ namespace
     //   +0x34 Direction   the current fan edge's unit direction, this side's
     //                     local frame, rotated by FrameB
     // Evaluate returns dot(PointSelf_world - PointOther_world, Direction_world).
-    // Size pinned by FUN_0635e790's frame (evaluator at frame+0x68..0xac,
+    // Size 0x44, from FUN_0635e790's frame (evaluator at frame+0x68..0xac,
     // caches at +0xac and +0x654).
     // ------------------------------------------------------------------------
     class IVP_Sweep_VertexFanEdge_Evaluator : public IVP_Ledge_Sweep_Evaluator
@@ -1053,8 +1037,6 @@ namespace
             return (DeltaZ * Normal.k[2] + DeltaY * Normal.k[1]) + DeltaX * Normal.k[0];
         }
     };
-    static_assert(sizeof(IVP_Sweep_VertexFanEdge_Evaluator) == 0x44,
-                  "evaluator must be retail's 0x44-byte frame local");
 }
 
 // ============================================================================

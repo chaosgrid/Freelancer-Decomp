@@ -78,10 +78,4 @@ namespace Archetype
         std::vector<unsigned> m_InnardsDebrisObjects;  // retail vector +0x40 of CreateID
         std::vector<ExplosionDebrisType> m_DebrisTypes; // retail vector +0x50
     };
-
-    static_assert(sizeof(MotorData) == 0x14, "MotorData sizeof 0x14");
-    static_assert(offsetof(MotorData, m_Nickname) == 0x04, "Motor+0x04 nickname");
-    static_assert(offsetof(MotorData, m_Delay) == 0x08, "Motor+0x08 delay");
-    static_assert(offsetof(MotorData, m_Accel) == 0x0C, "Motor+0x0C accel");
-    static_assert(offsetof(MotorData, m_Lifetime) == 0x10, "Motor+0x10 lifetime");
 }

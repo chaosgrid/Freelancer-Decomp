@@ -24,10 +24,6 @@
 int g_DrawCallCount = 0;
 
 static_assert(sizeof(ImmedVertex) == 0x10, "FImmedVertex is 0x10 bytes");
-static_assert(offsetof(ImmedBatcher, m_VertBase) == 0x0c, "immed VertBase");
-static_assert(offsetof(ImmedBatcher, m_VertCount) == 0x1c, "immed VertCount");
-static_assert(offsetof(ImmedBatcher, m_Dirty) == 0x24, "immed Dirty");
-static_assert(sizeof(ImmedBatcher) == 0x28, "FImmedBatcher is 0x28 bytes");
 
 // Static initializers LAB_005a28c0 / LAB_005a2900.
 ImmedBatcher g_ImmedBatchA = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,

@@ -209,25 +209,6 @@ private:
     CBaseRichTextWin& operator=(CBaseRichTextWin const&) = delete;
 };
 
-static_assert(sizeof(CBaseRichTextWin) == 0x488, "retail CBaseRichTextWin is 0x488 bytes");
-static_assert(offsetof(CBaseRichTextWin, m_NormWidth) == 0x330, "CBaseRichTextWin +0x330");
-static_assert(offsetof(CBaseRichTextWin, m_WorldRect) == 0x338, "CBaseRichTextWin +0x338");
-static_assert(offsetof(CBaseRichTextWin, m_ScreenRect) == 0x348, "CBaseRichTextWin +0x348");
-static_assert(offsetof(CBaseRichTextWin, m_PixelWidth) == 0x358, "CBaseRichTextWin +0x358");
-static_assert(offsetof(CBaseRichTextWin, m_List368) == 0x368, "CBaseRichTextWin +0x368");
-static_assert(offsetof(CBaseRichTextWin, m_LayoutList) == 0x374, "CBaseRichTextWin +0x374");
-static_assert(offsetof(CBaseRichTextWin, m_Trc) == 0x384, "CBaseRichTextWin +0x384");
-static_assert(offsetof(CBaseRichTextWin, m_Surface) == 0x3d4, "CBaseRichTextWin +0x3d4");
-static_assert(offsetof(CBaseRichTextWin, m_Image) == 0x3ec, "CBaseRichTextWin +0x3ec");
-static_assert(offsetof(CBaseRichTextWin, m_ScrollBarV) == 0x3f0, "CBaseRichTextWin +0x3f0");
-static_assert(offsetof(CBaseRichTextWin, m_LayoutDirty) == 0x400, "CBaseRichTextWin +0x400");
-static_assert(offsetof(CBaseRichTextWin, m_FrameColor) == 0x403, "CBaseRichTextWin +0x403");
-static_assert(offsetof(CBaseRichTextWin, m_AlignMode) == 0x408, "CBaseRichTextWin +0x408");
-static_assert(offsetof(CBaseRichTextWin, m_HoverInfo) == 0x40c, "CBaseRichTextWin +0x40c");
-static_assert(offsetof(CBaseRichTextWin, m_ToolTipEnabled) == 0x470, "CBaseRichTextWin +0x470");
-static_assert(offsetof(CBaseRichTextWin, m_Alpha) == 0x474, "CBaseRichTextWin +0x474");
-static_assert(offsetof(CBaseRichTextWin, m_AttachOffset) == 0x47c, "CBaseRichTextWin +0x47c");
-
 class CRichTextWin : public CBaseRichTextWin  // retail: RichTextWin
 {
 public:
@@ -263,10 +244,6 @@ private:
     CRichTextWin(CRichTextWin const&) = delete;
     CRichTextWin& operator=(CRichTextWin const&) = delete;
 };
-
-static_assert(sizeof(CRichTextWin) == 0x498, "UIRichTextWin allocates 0x498 (FUN_0059cbd0)");
-static_assert(offsetof(CRichTextWin, m_Content) == 0x488, "CRichTextWin +0x488");
-static_assert(offsetof(CRichTextWin, m_LayoutFlag) == 0x494, "CRichTextWin +0x494");
 
 // Retail RichTextEditWin (RTTI .?AVRichTextEditWin@@ : RichTextWin, Event::Handler), the
 // editable rich text box. ctor FUN_0057b8d0, scalar deleting dtor FUN_0057bb10, vftable

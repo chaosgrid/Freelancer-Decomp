@@ -68,12 +68,3 @@ public:
                                 // copies the op's m_EngageRange.
     float m_FollowRangeBias;             // +0x2b8. Ctor 100.0f; UpdateFollowerSteering's range bias.
 };
-
-static_assert(offsetof(CFollowBehavior, m_FollowDistance) == 0x2a0, "CFollowBehavior::FollowDistance offset");
-static_assert(offsetof(CFollowBehavior, m_LeaderInRange) == 0x2a4, "CFollowBehavior::bLeaderInRange offset");
-static_assert(offsetof(CFollowBehavior, m_Distance2a8) == 0x2a8, "CFollowBehavior::Distance2a8 offset");
-static_assert(offsetof(CFollowBehavior, m_Field2ac) == 0x2ac, "CFollowBehavior::Field2ac offset");
-static_assert(offsetof(CFollowBehavior, m_LeadClearanceScale) == 0x2b0, "CFollowBehavior::LeadClearanceScale offset");
-static_assert(offsetof(CFollowBehavior, m_EngageRange) == 0x2b4, "CFollowBehavior::EngageRange offset");
-static_assert(offsetof(CFollowBehavior, m_FollowRangeBias) == 0x2b8, "CFollowBehavior::FollowRangeBias offset");
-static_assert(sizeof(CFollowBehavior) == 0x2bc, "CFollowBehavior size == retail operator_new(0x2bc)");

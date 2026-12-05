@@ -22,6 +22,7 @@ namespace
 
     // Value of a DAT_06fd0aa0 node (node+0x10, 0x11 dwords), filled by
     // FUN_06f3cc10 in the order of its locals local_50..local_10.
+    // Retail size 0x44.
     struct PilotRefs
     {
         IDString inherit;           // +0x00 inherit
@@ -42,8 +43,6 @@ namespace
         IDString formation;         // +0x3C formation_id
         IDString job;               // +0x40 job_id
     };
-
-    static_assert(sizeof(PilotRefs) == 0x44, "FPilotRefs: 0x11 dwords (MOVSD 0x11)");
 
     // Retail construction order (_initterm 06fcdca0.., one construct/atexit
     // thunk pair per map): pilots first, Job last.

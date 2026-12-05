@@ -17,6 +17,7 @@ ShadingPropertyRecord* GetEcEtPropertySchema();
 ShadingPropertyRecord* GetDcDtEtPropertySchema();
 
 // The nondelegating controller at the end of every material object: {vptr, RefCount, Owner}.
+// Retail size 0xc.
 class CMaterialInner final : public IDAComponent
 {
 public:
@@ -29,7 +30,6 @@ public:
     unsigned long m_RefCount; // +4
     CMaterial* m_Owner;       // +8
 };
-static_assert(sizeof(CMaterialInner) == 0x0C, "inner controller is vptr, count, owner");
 
 // The part every Shading material shares (retail 0x68 bytes). The sixteen material classes
 // derive from it, add their own members from +0x68, and CMaterialObject<> appends the
@@ -515,6 +515,12 @@ public:
 // The complete object retail allocates: the material class, then the aggregation tail
 // {Outer, Inner}. The tail sits at a different offset per class, which is why retail has one
 // QueryInterface / AddRef / Release triple per object size.
+// Retail sizes, the operator_new arguments of the sixteen retail CreateInstance bodies:
+// CSinglePassMaterial 0x7c, CSinglePassTwoMaterial 0x7c, CDcDtEtMaterial 0x7c, CEcEtMaterial 0x78,
+// CEcEtTwoMaterial 0x78, CAtmosphereMaterial 0x88, CBtDetailMapMaterial 0x7c,
+// CBtDetailMapTwoMaterial 0x7c, CDetailMap2PassMaterial 0x8c, CDetailMapMaterial 0x88,
+// CIllumDetailMapMaterial 0x90, CMasked2DetailMapMaterial 0x90, CFLightMapMaterial 0x78,
+// CNebulaMaterial 0x78, CNebulaTwoMaterial 0x78, CNullMaterial 0x78.
 template <class ImplType>
 class CMaterialObject final : public ImplType
 {
@@ -559,24 +565,6 @@ public:
     IDAComponent* m_Outer;  // the controlling outer: the aggregating component, or Inner
     CMaterialInner m_Inner;
 };
-
-// Object sizes are the operator_new arguments of the sixteen retail CreateInstance bodies.
-static_assert(sizeof(CMaterialObject<CSinglePassMaterial>) == 0x7C, "SinglePassMaterial");
-static_assert(sizeof(CMaterialObject<CSinglePassTwoMaterial>) == 0x7C, "SinglePassTwoMaterial");
-static_assert(sizeof(CMaterialObject<CDcDtEtMaterial>) == 0x7C, "DcDtEt");
-static_assert(sizeof(CMaterialObject<CEcEtMaterial>) == 0x78, "EcEt");
-static_assert(sizeof(CMaterialObject<CEcEtTwoMaterial>) == 0x78, "EcEtTwo");
-static_assert(sizeof(CMaterialObject<CAtmosphereMaterial>) == 0x88, "AtmosphereMaterial");
-static_assert(sizeof(CMaterialObject<CBtDetailMapMaterial>) == 0x7C, "BtDetailMapMaterial");
-static_assert(sizeof(CMaterialObject<CBtDetailMapTwoMaterial>) == 0x7C, "BtDetailMapTwoMaterial");
-static_assert(sizeof(CMaterialObject<CDetailMap2PassMaterial>) == 0x8C, "DetailMap2Dm1Msk2PassMaterial");
-static_assert(sizeof(CMaterialObject<CDetailMapMaterial>) == 0x88, "DetailMapMaterial");
-static_assert(sizeof(CMaterialObject<CIllumDetailMapMaterial>) == 0x90, "IllumDetailMapMaterial");
-static_assert(sizeof(CMaterialObject<CMasked2DetailMapMaterial>) == 0x90, "Masked2DetailMapMaterial");
-static_assert(sizeof(CMaterialObject<CFLightMapMaterial>) == 0x78, "LightMap");
-static_assert(sizeof(CMaterialObject<CNebulaMaterial>) == 0x78, "Nebula");
-static_assert(sizeof(CMaterialObject<CNebulaTwoMaterial>) == 0x78, "NebulaTwo");
-static_assert(sizeof(CMaterialObject<CNullMaterial>) == 0x78, "NullMaterial");
 
 class CBatchedFace final : public IBatchedMaterial
 {

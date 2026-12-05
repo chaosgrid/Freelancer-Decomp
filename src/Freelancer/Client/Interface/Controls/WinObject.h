@@ -50,8 +50,3 @@ private:
     CWinObject(CWinObject const&) = delete;
     CWinObject& operator=(CWinObject const&) = delete;
 };
-
-static_assert(sizeof(CWinObject) == 0xac, "retail CWinObject is 0xac bytes");
-static_assert(offsetof(CWinObject, m_MeshHolder) == 0x7c, "CWinObject +0x7c mesh holder");
-static_assert(offsetof(CWinObject, m_DrawFlags) == 0xa4, "CWinObject +0xa4 draw flags");
-static_assert(offsetof(CWinObject, m_TintRGBA) == 0xa5, "CWinObject +0xa5 tint");

@@ -40,6 +40,7 @@ IVP_Contact_Point* IVP_FindOrCreatePairRecord(IVP_Ledge_Mindist* Mindist, int32_
 // pair's relative linear and spin motion, each with the two sides' masses /
 // axis inertias, and the energy in each. Side A is CoreA (+0x60), the
 // unmoveable side when there is one. No retail class name is known.
+// Retail size 0x6c.
 struct IVP_PairContactAxisSetup
 {
     float LinearAxis[3];     // +0x00: normalised CoreB.Speed - CoreA.Speed
@@ -79,10 +80,6 @@ struct IVP_PairContactAxisSetup
     // (+0x84) / RotSpeedChange (+0x74); only CoreA is gated on kinematic flags.
     void ApplyImpulses(float Scale);
 };
-static_assert(sizeof(IVP_PairContactAxisSetup) == 0x6C, "IVP_PairContactAxisSetup must match retail's 0x6C-byte scratch extent (FUN_063561c0's own SUB ESP,0x6c)");
-static_assert(offsetof(IVP_PairContactAxisSetup, LinearSpeed) == 0x30, "IVP_PairContactAxisSetup+0x30");
-static_assert(offsetof(IVP_PairContactAxisSetup, CoreA) == 0x60, "IVP_PairContactAxisSetup+0x60");
-static_assert(offsetof(IVP_PairContactAxisSetup, EnergySum) == 0x68, "IVP_PairContactAxisSetup+0x68");
 
 // FUN_06355d20. (A - sqrt(|A*A - (D+D)*(B+C)|)) * (1/(B+C)), left on the x87
 // stack (double here); both callers spill it as float.

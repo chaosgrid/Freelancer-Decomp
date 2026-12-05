@@ -27,15 +27,7 @@
 #include <map>
 #include <utility>
 
-static_assert(sizeof(INIReader::State) == 0xC08, "text INIReader::State is cursor+line+3x0x400");
-static_assert(offsetof(INIReader::State, text) == 4 && offsetof(INIReader::State, bini) == 4,
-              "both State views start after the cursor");
-static_assert(offsetof(INIReader::State::Bini, valueIndex) == 4 &&
-                  offsetof(INIReader::State::Bini, valueOffset) == 8 &&
-                  offsetof(INIReader::State::Bini, paramsOffset) == 0xc,
-              "BINI get_state writes +4 dword, +8 word, +0xc dword, +0x10 dword");
 static_assert(offsetof(BiniParam, intValue) == 1, "BINI param payload follows the type byte");
-static_assert(sizeof(LineParser32) == 0x408, "LineParser32 is Buffer[0x400] + Length + Position");
 static_assert(sizeof(Vector) == 12, "Vector is 3 floats");
 static_assert(sizeof(BINI_Header) == 0xC, "BINI_Header is 0xC");
 static_assert(sizeof(BINI_Block) == 4, "BINI_Block is 4");

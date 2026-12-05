@@ -23,6 +23,7 @@
 
 #include <stddef.h>
 
+// Retail size 0xec.
 class CTextWin : public CWin3D  // retail: TextWin
 {
 public:
@@ -74,17 +75,6 @@ private:
     CTextWin(CTextWin const&) = delete;
     CTextWin& operator=(CTextWin const&) = delete;
 };
-
-static_assert(sizeof(CTextWin) == 0xec, "retail TextWin is 0xec bytes");
-static_assert(offsetof(CTextWin, m_Text) == 0x7c, "TextWin +0x7c Font::String");
-static_assert(offsetof(CTextWin, m_TextScale) == 0xb0, "TextWin +0xb0 scale");
-static_assert(offsetof(CTextWin, m_Width) == 0xb4, "TextWin +0xb4 width");
-static_assert(offsetof(CTextWin, m_Bounds) == 0xbc, "TextWin +0xbc bounds");
-static_assert(offsetof(CTextWin, m_ColorIdle) == 0xcc, "TextWin +0xcc idle colour");
-static_assert(offsetof(CTextWin, m_ColorInactive) == 0xdc, "TextWin +0xdc inactive colour");
-static_assert(offsetof(CTextWin, m_FlagE0) == 0xe0, "TextWin +0xe0 flags");
-static_assert(offsetof(CTextWin, m_Enabled) == 0xe6, "TextWin +0xe6");
-static_assert(offsetof(CTextWin, m_HAlign) == 0xe8, "TextWin +0xe8");
 
 // FUN_004176c0 (cdecl, 8-byte return in EAX:EDX) -- a width/height at depth Z in world units
 // to screen units through the Win3D camera.

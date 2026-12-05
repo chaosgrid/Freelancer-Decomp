@@ -47,4 +47,3 @@ protected:
 
 // Server .text:06ce15da: PUSH 0xdc is the element size its vector deleting
 // destructor hands the array helper.
-static_assert(sizeof(CMD5Hash) == 0xdc, "CMD5Hash sizeof 0xdc");

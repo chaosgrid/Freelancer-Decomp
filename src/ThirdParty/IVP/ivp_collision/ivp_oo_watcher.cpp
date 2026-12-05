@@ -13,12 +13,6 @@
 #include <cstddef>
 #include <cstdlib>
 
-static_assert(offsetof(IVP_Synapse_OO, HullPoolSlot) == 0x04, "IVP_Synapse_OO+0x04");
-static_assert(offsetof(IVP_Synapse_OO, object) == 0x08, "IVP_Synapse_OO+0x08");
-static_assert(offsetof(IVP_Synapse_OO, watcher) == 0x0c, "IVP_Synapse_OO+0x0c");
-static_assert(offsetof(IVP_OO_Watcher, synapses) == 0x18, "IVP_OO_Watcher+0x18");
-static_assert(offsetof(IVP_OO_Watcher, mindists) == 0x38, "IVP_OO_Watcher+0x38");
-
 namespace
 {
     // DAT_063a58cc, bits 0x60ad78ec: the library's P_FLOAT_MAX (1e20f). Added

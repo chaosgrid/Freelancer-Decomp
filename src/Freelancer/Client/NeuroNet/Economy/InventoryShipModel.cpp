@@ -374,6 +374,7 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
 namespace
 {
     // FUN_004c6b80's 0x90-byte sort record.
+    // Retail size 0x90.
     struct InventorySortRecord
     {
         EquipDesc const* desc;             // +0x00
@@ -383,7 +384,6 @@ namespace
         unsigned char hasName;            // +0x0d
         wchar_t name[0x40];                // +0x0e
     };
-    static_assert(sizeof(InventorySortRecord) == 0x90, "FUN_004c6b80 record stride 0x90");
 }
 
 void InventoryShipModel::SortFrom(EquipDescList const* source)

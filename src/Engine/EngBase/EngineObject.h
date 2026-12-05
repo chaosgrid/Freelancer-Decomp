@@ -15,6 +15,7 @@
 using ArchetypeName = NameKey;
 
 // Compound child value; its archetype handle is managed by the engine.
+// Retail size 0x48.
 struct ArchetypeChild
 {
     char name[0x40];
@@ -79,6 +80,7 @@ struct EngineInstance;
 typedef std::map<long, EngineInstance*> EngineInstanceMap;
 
 // Owns a lowercase name and the hardpoint's 0x48-byte payload.
+// Retail size 0x50.
 struct HardpointRecord
 {
     unsigned long crc;

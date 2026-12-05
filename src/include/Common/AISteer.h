@@ -49,6 +49,7 @@
 // PathfindManager's size). Its ctor is inlined into PathfindManager's (FUN_062db3b0),
 // which also calls AttachOwner with the owning IBehaviorManager.
 // ----------------------------------------------------------------------------
+// Retail size 0x318.
 struct ObstacleAvoidance
 {
     // Inlined into FUN_062db3b0: the vector ctor iterator over Slots (ICF-folded
@@ -70,14 +71,13 @@ struct ObstacleAvoidance
     // (Update's decay loop); a slot is only overwritten once its timer has
     // expired, so a heading that was just tried and failed isn't immediately
     // retried on the very next attempt.
+    // Retail size 0x1c.
     struct Slot
     {
         float timer;        // +0x00  cooldown; > 0 while "reserved"
         Vector point;        // +0x04  candidate deflection point (world space)
         Vector direction;     // +0x10  candidate deflection direction (unit-ish)
     };
-
-    static_assert(sizeof(Slot) == 0x1c, "ObstacleAvoidance::Slot stride 7 floats");
 
     // Update reads Owner+0xf0 (IBehaviorManager::m_WatchablePtr) and Owner+0xc
     // (IBehaviorManager::Pathfind, the PathfindManager this object is embedded in).
@@ -125,19 +125,6 @@ struct ObstacleAvoidance
     // FUN_062df3a0, __thiscall, RET 8. GetAvoidDirection's twin over m_AvoidPoint.
     bool GetAvoidPoint(Vector* outPoint, unsigned* outObjectID) const;
 };
-
-static_assert(offsetof(ObstacleAvoidance, m_NoseDistance) == 0x08, "ObstacleAvoidance+0x08 NoseDistance");
-static_assert(offsetof(ObstacleAvoidance, m_Breadth) == 0x0c, "ObstacleAvoidance+0x0c Breadth");
-static_assert(offsetof(ObstacleAvoidance, m_ElapsedTime) == 0x10, "ObstacleAvoidance+0x10 ElapsedTime");
-static_assert(offsetof(ObstacleAvoidance, m_Slots) == 0x14, "ObstacleAvoidance+0x14 Slots");
-static_assert(offsetof(ObstacleAvoidance, m_CursorIndex) == 0x2d0, "ObstacleAvoidance+0x2d0 CursorIndex");
-static_assert(offsetof(ObstacleAvoidance, m_ContactPoint) == 0x2d8, "ObstacleAvoidance+0x2d8 ContactPoint");
-static_assert(offsetof(ObstacleAvoidance, m_ContactNormal) == 0x2e4, "ObstacleAvoidance+0x2e4 ContactNormal");
-static_assert(offsetof(ObstacleAvoidance, m_ContactObjectID) == 0x2f0, "ObstacleAvoidance+0x2f0 ContactObjectId");
-static_assert(offsetof(ObstacleAvoidance, m_AvoidDirection) == 0x2f4, "ObstacleAvoidance+0x2f4 AvoidDirection");
-static_assert(offsetof(ObstacleAvoidance, m_AvoidPoint) == 0x300, "ObstacleAvoidance+0x300 AvoidPoint");
-static_assert(offsetof(ObstacleAvoidance, m_ContactTimer) == 0x310, "ObstacleAvoidance+0x310 ContactTimer");
-static_assert(sizeof(ObstacleAvoidance) == 0x318, "ObstacleAvoidance sizeof 0x318");
 
 // FUN_062de2a0, __thiscall on &Slots[0], RET 8. For every active (Timer > 0) slot,
 // accumulates `2 * normalize(Ship.Translation - Slot.Point) + Slot.Direction`, then

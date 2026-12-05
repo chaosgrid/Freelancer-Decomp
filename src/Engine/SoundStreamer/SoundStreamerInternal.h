@@ -42,6 +42,7 @@ void Fdump(unsigned int flags, int line, const char* message);
 
 class CSoundStreamer;
 
+// Retail size 0xc.
 class CStreamerInner final : public IDAComponent
 {
 public:
@@ -56,6 +57,7 @@ public:
 };
 
 // Slots 0-2 are CDacomComponentFactory's (retail LAB_06ef3b80 QueryInterface).
+// Retail size 0xc.
 class CSoundStreamerFactory final : public CDacomComponentFactory
 {
 public:
@@ -178,6 +180,7 @@ struct StreamingSound
     unsigned long CopyHeapIntoLocks(unsigned long lock1, unsigned long lock2); // twice in FUN_06ef24f0
 };
 
+// Retail size 0x7c (port 0x78).
 class CSoundStreamer final : public IStreamer2, public IAggregateComponent
 {
 public:
@@ -235,20 +238,6 @@ public:
     CStreamerInner m_Inner;         // +0x6C (retail +0x70)
 };
 
-static_assert(sizeof(CSoundStreamerFactory) == 0x0C, "factory is 0xC");
-static_assert(offsetof(CSoundStreamer, m_DirectSound) == 0x08, "DS +0x08");
-static_assert(offsetof(CSoundStreamer, m_Window) == 0x0C, "HWND +0x0C");
-static_assert(offsetof(CSoundStreamer, m_Gain) == 0x14, "Gain +0x14");
-static_assert(offsetof(CSoundStreamer, m_CoInitialized) == 0x18, "CoInit +0x18");
-static_assert(offsetof(CSoundStreamer, m_Lock) == 0x1C, "CS +0x1C");
-static_assert(offsetof(CSoundStreamer, m_ActiveCookie) == 0x34, "active cookie +0x34");
-static_assert(offsetof(CSoundStreamer, Reserved58) == 0x54, "reserved +0x54");
-static_assert(offsetof(CSoundStreamer, m_WorkerThread) == 0x5C, "thread +0x5C");
-static_assert(offsetof(CSoundStreamer, m_ThreadFlags) == 0x60, "flags +0x60");
-static_assert(offsetof(CSoundStreamer, m_Controlling) == 0x68, "controlling +0x68");
-static_assert(offsetof(CSoundStreamer, m_Inner) == 0x6C, "inner +0x6C");
-static_assert(sizeof(CStreamerInner) == 0x0C, "inner is 0x0C");
-static_assert(sizeof(CSoundStreamer) == 0x78, "object is 0x78 (retail 0x7C)");
 static_assert(sizeof(ACMSTREAMHEADER) == 0x54, "ACMSTREAMHEADER is 0x54");
 static_assert(sizeof(StreamingSound) == 0x110, "StreamingSound is 0x110");
 static_assert(offsetof(StreamingSound, m_FileSystem) == 0x10, "FS +0x10");

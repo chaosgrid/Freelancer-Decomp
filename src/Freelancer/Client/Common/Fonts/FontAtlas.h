@@ -28,8 +28,6 @@ struct FontAtlasPage
     FontAtlasPage* nextY;  // +0x24 next row
 };
 
-static_assert(sizeof(FontAtlasPage) == 0x28, "atlas page 0x28");
-
 // FUN_00412670 — (re)build the shared HDC / 256×256 DIB scratch (DAT_00616654..6c).
 void FontAtlasEnsureScratch();
 

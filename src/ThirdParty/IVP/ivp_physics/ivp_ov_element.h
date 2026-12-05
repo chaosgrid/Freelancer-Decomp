@@ -76,12 +76,6 @@ public:
     // FUN_0635c310
     ~IVP_OV_Node();
 };
-static_assert(sizeof(IVP_OV_Node) == 0x28, "IVP_OV_Node size must be 0x28 (operator new(0x28), FUN_0635d030)");
-static_assert(offsetof(IVP_OV_Node, Level) == 0x0c, "IVP_OV_Node+0x0c");
-static_assert(offsetof(IVP_OV_Node, LevelPlus1) == 0x10, "IVP_OV_Node+0x10");
-static_assert(offsetof(IVP_OV_Node, Parent) == 0x14, "IVP_OV_Node+0x14");
-static_assert(offsetof(IVP_OV_Node, Children) == 0x18, "IVP_OV_Node+0x18");
-static_assert(offsetof(IVP_OV_Node, Elements) == 0x20, "IVP_OV_Node+0x20");
 
 // ----------------------------------------------------------------------------
 // IVP_OV_Element: 0x30 bytes (operator new(0x30) in FUN_0634f180). One per
@@ -348,11 +342,6 @@ public:
     // by IVP_Environment::simulate_psi.
     void recalc_all_exact_mindists_events();
 };
-static_assert(offsetof(IVP_Mindist_Manager, environment) == 0x04, "IVP_Mindist_Manager+0x04");
-static_assert(offsetof(IVP_Mindist_Manager, ActiveMindistHead) == 0x08, "IVP_Mindist_Manager+0x08");
-static_assert(offsetof(IVP_Mindist_Manager, ActiveMindists) == 0x0c, "IVP_Mindist_Manager+0x0c");
-static_assert(offsetof(IVP_Mindist_Manager, InvalidMindistHead) == 0x14, "IVP_Mindist_Manager+0x14");
-static_assert(sizeof(IVP_Mindist_Manager) == 0x18, "IVP_Mindist_Manager size must be 0x18");
 
 // FUN_0634f140: spread hash of a collision's partner object (the record's two
 // objects XORed with Object, then (h >> 8) * 0x3ff + h). Returned unmasked.

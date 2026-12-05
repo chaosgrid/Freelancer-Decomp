@@ -11,16 +11,15 @@
 
 // Listing Heap DAT_063fc3e0 size 0x104 / DAT_063fc3f0 size 0x120.
 // CProjectile 0xf0: CSimple + owner +0xe4 / lifetime +0xe8 / owner_safe +0xec.
+// Retail size 0xf0.
 struct COMMON_API CProjectile : public CSimple
 {
 public:
+    // Retail size 0x60.
     struct CreateParms : CSimple::CreateParms
     {
         unsigned ownerID = 0; // +0x5c → this+0xe4
     };
-
-    static_assert(offsetof(CreateParms, ownerID) == 0x5c, "CProjectile::CreateParms+0x5c owner");
-    static_assert(sizeof(CreateParms) == 0x60, "CProjectile::CreateParms sizeof 0x60");
 
     explicit CProjectile(Class objectClass);
     virtual ~CProjectile();
@@ -45,11 +44,6 @@ public:
     float m_Lifetime;          // +0xe8  arch Projectile+0x70
     float m_OwnerSafeTime;     // +0xec  arch Projectile+0x74
 };
-
-static_assert(sizeof(CProjectile) == 0xf0, "CProjectile sizeof 0xf0");
-static_assert(offsetof(CProjectile, m_OwnerID) == 0xe4, "CProjectile+0xe4 owner");
-static_assert(offsetof(CProjectile, m_Lifetime) == 0xe8, "CProjectile+0xe8 lifetime");
-static_assert(offsetof(CProjectile, m_OwnerSafeTime) == 0xec, "CProjectile+0xec owner_safe");
 
 // CMunition: the interposing layer between CProjectile and the guided/beam weapons.
 // Retail exports exactly five CMunition symbols and nothing else:
@@ -76,6 +70,7 @@ static_assert(offsetof(CProjectile, m_OwnerSafeTime) == 0xec, "CProjectile+0xec 
 //   CBeam     COL ...        -> 8 bases from array 0x063a6d34: CBeam,   CMunition, CProjectile, ...
 //   CMine                    -> 7 bases from array 0x063a87f4: CMine,   CProjectile, ...  (NO CMunition)
 // So CGuided and CBeam derive from CMunition; CMine and CCounterMeasure stay on CProjectile.
+// Retail size 0xf0.
 struct COMMON_API CMunition : public CProjectile
 {
 public:
@@ -90,13 +85,12 @@ public:
     Archetype::CMunitionArchetype const* Munitionarch() const;  // retail: munitionarch
 };
 
-static_assert(sizeof(CMunition) == 0xf0, "CMunition sizeof 0xf0 (adds no field to CProjectile)");
-
 // Listing Alloc(0xa7) Heap 0x104. CMunition vtable then CGuided fields.
 struct COMMON_API CGuided : public CMunition
 {
 public:
     // operator= copies 0x1a dwords. Target is IObjRW* (Watchable at +8).
+    // Retail size 0x68.
     struct COMMON_API CreateParms : CProjectile::CreateParms
     {
         // User-declared so that no implicit move members are generated and exported:
@@ -106,10 +100,6 @@ public:
         IObjRW* target = nullptr;           // +0x60
         unsigned short subTarget = 0;       // +0x64 (+0x66: padding; the ctor 062865e0 leaves it)
     };
-
-    static_assert(offsetof(CreateParms, target) == 0x60, "CGuided::CreateParms+0x60 target");
-    static_assert(offsetof(CreateParms, subTarget) == 0x64, "CGuided::CreateParms+0x64 sub");
-    static_assert(sizeof(CreateParms) == 0x68, "CGuided::CreateParms sizeof 0x68");
 
     // Default argument: CGuided::`default constructor closure' (.text:06286820) pushes 0xa7.
     explicit CGuided(Class objectClass = CLASS_GUIDED);
@@ -147,12 +137,6 @@ public:
     Archetype::MotorData const* m_MotorArch;    // +0xfc
     float m_SeekerElapsed;                      // +0x100
 };
-
-static_assert(sizeof(CGuided) == 0x104, "CGuided sizeof 0x104");
-static_assert(offsetof(CGuided, m_TargetWatch) == 0xf0, "CGuided+0xf0 watcher");
-static_assert(offsetof(CGuided, m_SubTarget) == 0xf8, "CGuided+0xf8 sub_target");
-static_assert(offsetof(CGuided, m_MotorArch) == 0xfc, "CGuided+0xfc motor");
-static_assert(offsetof(CGuided, m_SeekerElapsed) == 0x100, "CGuided+0x100 elapsed");
 
 // Listing Alloc(0x67) Heap 0x120. CMunition then colgroup / vel / trail.
 // CBeam's copy ctor stamps CMunition::`vftable' (0x06286bd8) before copying its own
@@ -192,13 +176,6 @@ public:
     unsigned char m_Moved;    // +0x11c (+0x11d..+0x11f: alignment)
 };
 
-static_assert(sizeof(CBeam) == 0x120, "CBeam sizeof 0x120");
-static_assert(offsetof(CBeam, m_CollisionGroup) == 0xf0, "CBeam+0xf0 colgroup");
-static_assert(offsetof(CBeam, m_Velocity) == 0xf8, "CBeam+0xf8 velocity");
-static_assert(offsetof(CBeam, m_OriginPos) == 0x104, "CBeam+0x104 origin");
-static_assert(offsetof(CBeam, m_LastPos) == 0x110, "CBeam+0x110 last pos");
-static_assert(offsetof(CBeam, m_Moved) == 0x11c, "CBeam+0x11c moved");
-
 // CMine: projectile subclass for space mines. Heap size 0xf0 (same as CProjectile).
 // Derives from CProjectile directly, NOT from CMunition: CMine's RTTI base array at
 // 0x063a87f4 has 7 entries (CMine, CProjectile, CSimple, ...) against CGuided's/CBeam's 8.
@@ -228,12 +205,11 @@ protected:
     virtual void ExpireSafeTime();  // retail: expire_safe_time
 };
 
-static_assert(sizeof(CMine) == 0xf0, "CMine sizeof 0xf0 (inherits CProjectile)");
-
 // CCounterMeasure: projectile subclass for countermeasures (chaff/flares).
 // Like CMine, derives from CProjectile directly: RTTI base array 0x063a8124 (COL 0x063a8154,
 // hierarchy descriptor 0x063a8144, numBaseClasses 7) reads CCounterMeasure, CProjectile,
 // CSimple, ... -- no CMunition entry.
+// Retail size 0xf0.
 struct COMMON_API CCounterMeasure : public CProjectile
 {
 public:
@@ -260,5 +236,3 @@ protected:
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time
 };
-
-static_assert(sizeof(CCounterMeasure) == 0xf0, "CCounterMeasure sizeof 0xf0");

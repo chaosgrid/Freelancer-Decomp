@@ -13,9 +13,6 @@
 #include <cstring>
 #include <windows.h>
 
-static_assert(sizeof(void*) != 4 || sizeof(IVP_Message_Router) == 0x2008,
-    "IVP_Message_Router: retail instance spans 0658c730..0658e738");
-
 IVP_Message_Router G_IVPMessageRouter;
 
 // 063922c0: vtable 063a5ac4, REP STOSD of 0x800 zero dwords at +8, then

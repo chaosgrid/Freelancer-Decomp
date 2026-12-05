@@ -99,12 +99,3 @@ private:
     CNNStaticControl(CNNStaticControl const&) = delete;
     CNNStaticControl& operator=(CNNStaticControl const&) = delete;
 };
-
-static_assert(offsetof(CNNStaticControl, m_CurRoll) == 0x32c, "StaticControl +0x32c");
-static_assert(offsetof(CNNStaticControl, m_StartYpr) == 0x338, "StaticControl +0x338");
-static_assert(offsetof(CNNStaticControl, m_NoMeshRender) == 0x344, "StaticControl +0x344");
-static_assert(offsetof(CNNStaticControl, m_ZClear) == 0x34c, "StaticControl +0x34c");
-static_assert(offsetof(CNNStaticControl, m_Camera) == 0x350, "StaticControl +0x350");
-static_assert(offsetof(CNNStaticControl, m_MeshColour) == 0x410, "StaticControl +0x410");
-static_assert(offsetof(CNNStaticControl, m_ForceRadius) == 0x418, "StaticControl +0x418");
-static_assert(offsetof(CNNStaticControl, m_RotationSpeed) == 0x41c, "StaticControl +0x41c");

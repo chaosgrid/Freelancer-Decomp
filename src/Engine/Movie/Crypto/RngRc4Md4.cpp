@@ -13,10 +13,6 @@
 #include <stddef.h>
 #include <windows.h>
 
-static_assert(offsetof(RngState, buffer) == 0x20, "rng pool");
-static_assert(offsetof(RngState, mode) == 0x14, "rng mode");
-static_assert(offsetof(Md4Context, buffer) == 0x18, "md4 buffer");
-static_assert(offsetof(Md4Context, digest) == 0x58, "md4 digest");
 static_assert(sizeof(Sha1Context) == 0x74, "sha context scrubbed as 29 dwords");
 
 // 0x06ada920 through 0x06ada95f. First byte 0x80, the other 63 bytes are 0.

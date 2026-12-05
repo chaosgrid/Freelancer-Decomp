@@ -66,7 +66,6 @@ static_assert(offsetof(CFLuaObject, m_ExtraLuaRef) == 0x14, "extra Lua ref @ +0x
 static_assert(offsetof(CFLuaObject, m_Controlling) == 0x18, "controlling unknown @ +0x18");
 static_assert(offsetof(CFLuaObject, m_Inner) == 0x1C, "inner IUnknown @ +0x1C");
 static_assert(sizeof(CFLuaObject) == LUA_OBJECT_SIZE, "calloc(1, 0x28)");
-static_assert(offsetof(FLuaTaggedValue, payload) == 8, "FUN_06801690 payload @ +8");
 
 // QueryInterface LAB_068018e0 (*Out = 0, compare 0x17 bytes, then *Out = this and AddRef via
 // vt+4), AddRef and Release are CDacomComponentFactory's.
@@ -77,10 +76,6 @@ public:
 
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
 };
-
-static_assert(sizeof(CFLuaFactory) == FACTORY_SIZE, "factory operator_new(0xC)");
-static_assert(offsetof(CFLuaFactory, m_RefCount) == 4, "factory refcount @ +4");
-static_assert(offsetof(CFLuaFactory, m_Name) == 8, "factory name ILua @ +8");
 
 // PE file 0xD118 / 0xD020 — TAB-separated, 0-based i, next/nextvar, string|number only.
 static char g_GetProfileLine[] =

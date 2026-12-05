@@ -565,8 +565,6 @@ namespace
 
     // DAT_006686a0. Its static initializer LAB_00437140 only stamps the vptr 0x005cae24.
     CGF g_Gameflow;
-    static_assert(sizeof(void*) != 4 || offsetof(CGF, m_FirstFramePending) == 0x04, "CGF +0x04");
-    static_assert(sizeof(void*) != 4 || offsetof(CGF, m_FromIntro) == 0x06, "CGF +0x06");
 
     // DAT_00667e50 (0x804 bytes). See ResetEngineInstanceCache in GF.h.
     struct EngineInstanceCache

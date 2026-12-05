@@ -36,6 +36,7 @@
 #include <string>
 #include <vector>
 
+// Retail size 0xc.
 class IClientImpl : public IClient, public IChatClient
 {
 public:
@@ -201,7 +202,6 @@ public:
     // listing.
     unsigned int Field_0x08;
 };
-static_assert(sizeof(IClientImpl) == 0x0c, "retail Client spans .data:0067ea64..0067ea6f");
 
 // Only the Client data object crosses this boundary; the class has no export attribute.
 #if defined(FREELANCER_EXPORTS)

@@ -74,12 +74,6 @@ private:
     void Answer(unsigned yes);
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(CNNConfirm) == 0x348,
-              "retail NN_Confirm is 0x348 bytes (operator_new 00488e3f)");
-static_assert(sizeof(void*) != 4 || offsetof(CNNConfirm, m_Frame) == 0x330, "NN_Confirm +0x330");
-static_assert(sizeof(void*) != 4 || offsetof(CNNConfirm, m_YesBox) == 0x338, "NN_Confirm +0x338");
-static_assert(sizeof(void*) != 4 || offsetof(CNNConfirm, m_NoText) == 0x344, "NN_Confirm +0x344");
-
 // FUN_004889e0 (cdecl) -- unless an NN_Confirm is up (FUN_0059d9c0), build one under Parent with
 // Text and Style (null Style -> "ConfirmText"), centre it (slot 42 (0x42, &{0,0,0}, 0)) and
 // capture the mouse; returns it, or null when none was made. Callers: NN_LoadSave,

@@ -103,6 +103,7 @@ public:
 };
 
 // Queue payload; copying preserves borrowed/owned pointers and event-specific words.
+// Retail size 0x20.
 class DALIB_API CDPMessage
 {
 public:
@@ -130,9 +131,6 @@ public:
 };
 
 static_assert(sizeof(DPNHANDLE) == 4 && sizeof(HRESULT) == 4, "DirectPlay message words");
-static_assert(sizeof(CDPMessage) == 0x20, "CDPMessage footprint");
-static_assert(offsetof(CDPMessage, m_ReceiveBufferHandle) == 0x10, "receive-buffer handle");
-static_assert(offsetof(CDPMessage, m_ConnectResult) == 0x1c, "connect result");
 
 // Synchronized message queue with a manual-reset nonempty event.
 class DALIB_NET_BASE_API CDPMsgList

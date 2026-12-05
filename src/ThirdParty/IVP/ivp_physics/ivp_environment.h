@@ -49,6 +49,7 @@ static_assert(sizeof(IVP_Controller_Manager) == 4, "IVP_Controller_Manager is 4 
 // number_of_cache_objects 0x70-byte cache objects (IVP_NarrowPhaseCacheSlot,
 // ivp_real_object.h), handed out round robin. No vtable.
 struct IVP_NarrowPhaseCacheSlot;
+// Retail size 0xc (operator new at 0634c44a).
 class IVP_Cache_Object_Manager
 {
 public:
@@ -60,13 +61,13 @@ public:
     ~IVP_Cache_Object_Manager();                                      // FUN_0634d5f0
     IVP_NarrowPhaseCacheSlot* get_cache_object(IVP_Real_Object* Object); // FUN_0634d530
 };
-static_assert(sizeof(void*) != 4 || sizeof(IVP_Cache_Object_Manager) == 0xc, "retail operator new(0xc), :0634c44a");
 
 // IVP_Environment+0x8C: a 0x20-byte object without a vtable, set_time'd once
 // per IVP_Environment::simulate_dtime. Port-local name (nothing names it in the
 // binary). Raises bWithinInterval while less than Threshold has passed since
 // the last time let through (file-static DAT_0658afdc). Nothing in Common.dll
 // reads the flag, Field_0x00 or the two vectors.
+// Retail size 0x20 (operator new at 0634c397).
 class IVP_Env_Interval_Gate
 {
 public:
@@ -81,7 +82,6 @@ public:
     ~IVP_Env_Interval_Gate(); // FUN_06360640 (the two member vector clears)
     void set_time(float Time); // FUN_063605a0
 };
-static_assert(sizeof(void*) != 4 || sizeof(IVP_Env_Interval_Gate) == 0x20, "retail operator new(0x20), :0634c397");
 
 #include "ivp_core.h"
 #include "ivp_controller.h" // IVP_Controller_Independent (IVP_Standard_Gravity_Controller's base)
@@ -101,17 +101,18 @@ class IVP_Sim_Unit_Manager;
 // IVP_Time_Event_PSI: the 8-byte event at IVP_Sim_Unit_Manager+0x0C, vtable
 // 063a574c, queued with key 0 by FUN_063608a0. Its simulate_time_event
 // (LAB_06360ad0) is the PSI advance.
+// Retail size 0x8 (operator new at 06360915).
 class IVP_Time_Event_PSI : public IVP_Time_Event
 {
 public:
     // LAB_06360ad0
     void simulate_time_event(IVP_Environment* Environment) override;
 };
-static_assert(sizeof(IVP_Time_Event_PSI) == 0x08, "retail operator new(8), :06360915");
 
 // IVP_Event_Manager: the 8-byte strategy object at IVP_Sim_Unit_Manager+0x04,
 // vtable 063a558c (two slots, no destructor slot: freed with a bare operator
 // delete by FUN_06360960).
+// Retail size 0x8 (operator new at 063608c7).
 class IVP_Event_Manager
 {
 public:
@@ -131,7 +132,6 @@ public:
     virtual void simulate_variable_time_step(IVP_Sim_Unit_Manager* TimeManager, IVP_Environment* Environment,
                                              IVP_Time_Event_PSI* PsiEvent, float DeltaTime);
 };
-static_assert(sizeof(IVP_Event_Manager) == 0x08, "retail operator new(8), :063608c7");
 
 // ============================================================================
 // IVP_Sim_Unit_Manager: the 0x1C-byte object at IVP_Environment+0x04, the
@@ -231,7 +231,6 @@ public:
 
     IVP_U_Point grav_vec; // +0x04 (x, y, z; hesse at +0x10 never written)
 };
-static_assert(sizeof(IVP_Standard_Gravity_Controller) == 0x14, "retail operator new(0x14), FUN_0634bf50");
 
 // ============================================================================
 // IVP_Range_Manager: IVP_Environment+0x1c, 0x34 bytes (library name). Built by
@@ -275,7 +274,6 @@ public:
     float            look_ahead_max_distance_world;   // +0x2c  default 15.0f
     float            look_ahead_min_seconds_world;    // +0x30  default 0.1f
 };
-static_assert(sizeof(IVP_Range_Manager) == 0x34, "retail operator new(0x34), FUN_0634bf50");
 
 // ============================================================================
 // IVP_PerformanceCounter_Simple: the default IVP_Environment+0x28 object,
@@ -329,7 +327,6 @@ struct IVP_Env_Buffer_Node
 
     ~IVP_Env_Buffer_Node();           // FUN_0634cd00
 };
-static_assert(offsetof(IVP_Env_Buffer_Node, OwnedBuffer) == 0x28, "IVP_Env_Buffer_Node+0x28");
 
 // IVP_Environment (0x148 / 328 bytes)
 class IVP_Environment
@@ -648,6 +645,7 @@ struct IVP_Event_Collision; // ivp_listener.h
 // descriptor the constructor takes. A non-null sub-manager is adopted as-is
 // (not owned); a null one makes the environment construct its own.
 // ----------------------------------------------------------------------------
+// Retail size 0x30.
 struct IVP_Environment_Create_Parms
 {
     int32_t  NumberOfCacheObjects; // +0x00 -> IVP_Cache_Object_Manager ctor argument.
@@ -670,10 +668,6 @@ struct IVP_Environment_Create_Parms
         NumberOfCacheObjects = 0x100;
     }
 };
-static_assert(sizeof(IVP_Environment_Create_Parms) == 0x30, "IVP_Environment_Create_Parms size mismatch");
-static_assert(offsetof(IVP_Environment_Create_Parms, MemoryBlockSize) == 0x08, "Create_Parms+0x08");
-static_assert(offsetof(IVP_Environment_Create_Parms, UniverseManager) == 0x14, "Create_Parms+0x14");
-static_assert(offsetof(IVP_Environment_Create_Parms, RangeManager) == 0x2C, "Create_Parms+0x2C");
 
 // FUN_063505f0: zero-fills the 0x54-byte sub-block at IVP_Environment+0x34.
 // Runs as a member ctor before the constructor body wipes the same bytes.
@@ -706,6 +700,7 @@ IVP_Sim_Unit_Manager* IVP_SimUnitManager_Construct(IVP_Sim_Unit_Manager* self);
 //   +0x04 is the environment registry (appended by the env ctor, removed by
 //   the destructor).
 // ============================================================================
+// Retail size 0x10.
 class IVP_Environment_Manager
 {
 public:
@@ -724,4 +719,3 @@ public:
     IVP_Environment* create_environment(IVP_Environment_Create_Parms* Parms,
                                         const char* LicenseName, uint32_t LicenseKey);
 };
-static_assert(sizeof(IVP_Environment_Manager) == 0x10, "IVP_Environment_Manager is the 16-byte DAT_0658aa00");

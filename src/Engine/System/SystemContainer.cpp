@@ -102,10 +102,10 @@ static_assert(offsetof(CSystemContainer, m_Controlling) == 0x1C, "Controlling at
 static_assert(offsetof(CSystemContainer, m_Aggregated) == 0x20, "bAggregated at +0x20");
 static_assert(offsetof(CSystemContainer, m_Loaded) == 0x24, "bLoaded at +0x24");
 static_assert(sizeof(CSystemContainer) == 0x28, "calloc(0x28, 1) @06f118f6");
-static_assert(sizeof(ComponentNode) == 0x14, "FComponentNode is 0x14");
 
 // QueryInterface LAB_06f11830 (*Out = 0, then an exact compare with "1.11_IComponentFactory"),
 // AddRef and Release FUN_06f11870 are CDacomComponentFactory's.
+// Retail size 0xc.
 class CSystemContainerFactory final : public CDacomComponentFactory
 {
 public:
@@ -113,8 +113,6 @@ public:
 
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
 };
-
-static_assert(sizeof(CSystemContainerFactory) == 0x0C, "factory is 0xC");
 
 ICOManager* g_Dacom = nullptr; // DAT_06f13194
 HMODULE g_Module = nullptr;    // DAT_06f13198

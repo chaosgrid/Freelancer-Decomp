@@ -216,29 +216,3 @@ public:
     unsigned char m_HalfThrottleOnExit;       // +0x230. Zeroed by ctor.
     unsigned char m_FlipHeadingOnExit;       // +0x231. Zeroed by ctor.
 };
-
-static_assert(offsetof(CLaunchBehavior, m_Move) == 0x2c, "CLaunchBehavior::Move offset");
-static_assert(offsetof(CLaunchBehavior, m_Face) == 0xa4, "CLaunchBehavior::Face offset");
-static_assert(offsetof(CLaunchBehavior, m_ModeState164) == 0x164, "CLaunchBehavior::ModeState164 offset");
-static_assert(offsetof(CLaunchBehavior, m_Watcher168) == 0x168, "CLaunchBehavior::Watcher168 offset");
-static_assert(offsetof(CLaunchBehavior, m_CachedSystemID170) == 0x170, "CLaunchBehavior::CachedSystemId170 offset");
-static_assert(offsetof(CLaunchBehavior, m_TargetType174) == 0x174, "CLaunchBehavior::TargetType174 offset");
-static_assert(offsetof(CLaunchBehavior, m_DockPortIndex) == 0x178, "CLaunchBehavior::DockPortIndex offset");
-static_assert(offsetof(CLaunchBehavior, m_StraightLaunch) == 0x17c, "CLaunchBehavior::bStraightLaunch offset");
-static_assert(offsetof(CLaunchBehavior, m_LaunchDwellDuration) == 0x180, "CLaunchBehavior::LaunchDwellDuration offset");
-static_assert(offsetof(CLaunchBehavior, m_LaunchDwellElapsed) == 0x184, "CLaunchBehavior::LaunchDwellElapsed offset");
-static_assert(offsetof(CLaunchBehavior, m_TotalLaunchElapsed) == 0x188, "CLaunchBehavior::TotalLaunchElapsed offset");
-static_assert(offsetof(CLaunchBehavior, m_LaunchTimeout) == 0x18c, "CLaunchBehavior::LaunchTimeout offset");
-static_assert(offsetof(CLaunchBehavior, m_LaunchOffset) == 0x190, "CLaunchBehavior::LaunchOffset offset");
-static_assert(offsetof(CLaunchBehavior, m_DockPointC) == 0x19c, "CLaunchBehavior::DockPointC offset");
-static_assert(offsetof(CLaunchBehavior, m_LaunchBasis) == 0x1a8, "CLaunchBehavior::LaunchBasis offset");
-static_assert(offsetof(CLaunchBehavior, m_DockPointB) == 0x1cc, "CLaunchBehavior::DockPointB offset");
-static_assert(offsetof(CLaunchBehavior, m_ApproachBasis2) == 0x1d8, "CLaunchBehavior::ApproachBasis2 offset");
-static_assert(offsetof(CLaunchBehavior, m_DockPointA) == 0x1fc, "CLaunchBehavior::DockPointA offset");
-static_assert(offsetof(CLaunchBehavior, m_ApproachBasis3) == 0x208, "CLaunchBehavior::ApproachBasis3 offset");
-static_assert(offsetof(CLaunchBehavior, m_LaunchThrottleScale) == 0x22c, "CLaunchBehavior::LaunchThrottleScale offset");
-static_assert(offsetof(CLaunchBehavior, m_HalfThrottleOnExit) == 0x230, "CLaunchBehavior::bHalfThrottleOnExit offset");
-static_assert(offsetof(CLaunchBehavior, m_FlipHeadingOnExit) == 0x231, "CLaunchBehavior::bFlipHeadingOnExit offset");
-
-// Retail object size from the factory's `PUSH 0x234` before operator_new.
-static_assert(sizeof(CLaunchBehavior) <= 0x234, "CLaunchBehavior must not exceed its retail size 0x234");

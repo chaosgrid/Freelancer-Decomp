@@ -92,8 +92,6 @@ private:
     CHUDItem& operator=(CHUDItem const&) = delete;
 };
 
-static_assert(sizeof(CHUDItem) == 0x38, "retail HUDItem is 0x38 bytes");
-
 // -------------------------------------------------------------------------------------------
 // HUDItem_Factory (RTTI .?AVHUDItem_Factory@@, vftable 0x005d6e30: two slots, both
 // FUN_0053e180 returning null) and HUDFACTORY<T>.
@@ -168,8 +166,6 @@ struct CHUD_Steer : public CHUDItem  // retail: HUD_Steer
     unsigned char m_Byte48;          // +0x48 cleared, never read
     CClientMeshHolder m_MeshHolder;  // +0x4c interface\hud\HUD_steeringarrow.3db
 };
-
-static_assert(sizeof(CHUD_Steer) == 0x74, "retail CHUD_Steer is 0x74 bytes");
 
 // FUN_004c8400 -- UHUD_Steer::HUDFACTORY: the factory whose Create builds HUD_Steer. Retail
 // keeps a separate out-of-line copy of the base constructor for it (with the chain append

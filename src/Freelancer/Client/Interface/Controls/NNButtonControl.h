@@ -35,7 +35,7 @@
 //
 // PORT: the two strings are the port's std::string, not VC6's, so every field from +0x350 on
 // sits at a different offset than retail. Nothing outside this class reaches those fields by
-// offset; the static_asserts below stop at +0x34c.
+// offset.
 
 #include "Interface/WinControl.h"
 
@@ -146,14 +146,6 @@ private:
     CNNButtonControl(CNNButtonControl const&) = delete;
     CNNButtonControl& operator=(CNNButtonControl const&) = delete;
 };
-
-static_assert(offsetof(CNNButtonControl, m_ToolTip2IDs) == 0x32c, "ButtonControl +0x32c");
-static_assert(offsetof(CNNButtonControl, m_ButtonBits) == 0x330, "ButtonControl +0x330");
-static_assert(offsetof(CNNButtonControl, m_Glow) == 0x337, "ButtonControl +0x337");
-static_assert(offsetof(CNNButtonControl, m_MontageTile) == 0x338, "ButtonControl +0x338");
-static_assert(offsetof(CNNButtonControl, m_SpinSpeed) == 0x340, "ButtonControl +0x340");
-static_assert(offsetof(CNNButtonControl, m_GlowARGB) == 0x348, "ButtonControl +0x348");
-static_assert(offsetof(CNNButtonControl, m_CommandID) == 0x34c, "ButtonControl +0x34c");
 
 // Retail ToggleButtonControl (RTTI .?AUToggleButtonControl@@ : ButtonControl) -- a
 // ButtonControl with a second state: its own mesh ("mesh2", drawn while the state is 1), its

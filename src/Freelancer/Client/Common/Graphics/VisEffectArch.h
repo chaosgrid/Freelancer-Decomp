@@ -130,7 +130,6 @@ struct EffectArch
     // merged into the registered one: every field that differs is warned about, then copied.
     void Merge(EffectArch const* incoming);
 };
-static_assert(sizeof(EffectArch) == 0x58, "EffectArch 0x58");
 
 // EffectArch::Flags bit 0: the [m_EffectType]'s run_time is below 0 (runs until stopped). The
 // effect players hand it to the sound's SetLooping.

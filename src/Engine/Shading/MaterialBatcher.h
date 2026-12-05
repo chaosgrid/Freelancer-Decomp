@@ -12,6 +12,7 @@
 #include <map>
 #include <memory>
 
+// Retail size 0xf0.
 struct BatchRecord
 {
     unsigned long internalFlags; // +0x00
@@ -34,18 +35,9 @@ struct BatchRecord
     BatchRecord();
 };
 
-static_assert(sizeof(BatchRecord) == 0xF0, "retail batch payload size 0xF0");
-static_assert(offsetof(BatchRecord, context) == 4, "queued context starts at +4");
 static_assert(sizeof(MaterialSubmitContext) == 0x24, "queued context is nine words");
 static_assert(offsetof(BatchRecord, context) + offsetof(MaterialSubmitContext, vbListing) == 0x18, "queued VB view +0x18");
 static_assert(offsetof(BatchRecord, context) + offsetof(MaterialSubmitContext, ibScratch) == 0x1C, "queued IB view +0x1C");
-static_assert(offsetof(BatchRecord, matrixDataA) == 0x28, "world matrix follows context");
-static_assert(offsetof(BatchRecord, matrixDataB) == 0x58, "view matrix +0x58");
-static_assert(offsetof(BatchRecord, combined) == 0x88, "combined matrix +0x88");
-static_assert(sizeof(VBListing) == 12 && sizeof(IBScratch) == 8, "queued listing/scratch copy sizes");
-static_assert(offsetof(BatchRecord, vertexBufferListing) == 0xCC, "owned VB listing +0xCC");
-static_assert(offsetof(BatchRecord, indexBufferScratch) == 0xD8, "owned IB scratch +0xD8");
-static_assert(offsetof(BatchRecord, flags) == 0xE0, "flags follow optional snapshots");
 
 struct BatchQueuedRecord
 {

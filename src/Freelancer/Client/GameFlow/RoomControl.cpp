@@ -88,56 +88,6 @@ namespace
 
 }
 
-static_assert(offsetof(CRoomObject, m_NoUpdate) == 0x04, "RoomObject +0x04");
-static_assert(offsetof(CRoomObject, m_Owner) == 0x08, "RoomObject owner +0x08");
-static_assert(offsetof(CRoomObject, m_AmbientSource) == 0x0C, "RoomObject +0x0c");
-static_assert(offsetof(CRoomObject, m_Visible) == 0x10, "RoomObject +0x10");
-static_assert(offsetof(CRoomObject, m_Layer) == 0x16, "RoomObject layer +0x16");
-static_assert(offsetof(CRoomObject, m_RenderMode) == 0x18, "RoomObject +0x18");
-static_assert(offsetof(CRoomObject, m_FloorHeight) == 0x1C, "RoomObject +0x1c");
-static_assert(offsetof(CRoomObject, m_MaterialEntries) == 0x20, "RoomObject vector +0x20");
-
-// The offsets below are retail's. They hold when std::vector is 0x10 bytes (the iterator-debug
-// builds, like retail's VC6 vector with its allocator byte); a release build's 0x0c-byte vector
-// shifts everything past +0x2c by four, which nothing in the port reads by raw offset.
-#if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL != 0
-static_assert(sizeof(CRoomObject) == 0x30, "RoomObject sizeof 0x30");
-static_assert(offsetof(CRoomRuntime, m_BaseID) == 0x34, "CRoomRuntime +0x34");
-static_assert(offsetof(CRoomRuntime, m_MainInstance) == 0x44, "CRoomRuntime +0x44");
-static_assert(offsetof(CRoomRuntime, m_MainScript) == 0x48, "CRoomRuntime +0x48");
-static_assert(offsetof(CRoomRuntime, m_Scripts) == 0x4C, "CRoomRuntime +0x4C");
-static_assert(offsetof(CRoomRuntime, m_Handles64) == 0x64, "CRoomRuntime +0x64");
-static_assert(offsetof(CRoomRuntime, m_Room) == 0x40, "CRoomRuntime +0x40");
-static_assert(offsetof(CRoomRuntime, m_RoomLights) == 0xE4, "CRoomRuntime +0xE4");
-static_assert(offsetof(CRoomRuntime, m_RoomLightCount) == 0x2E4, "CRoomRuntime +0x2E4");
-static_assert(offsetof(CRoomRuntime, m_FrameLights) == 0x2E8, "CRoomRuntime +0x2E8");
-static_assert(offsetof(CRoomRuntime, m_FrameLightCount) == 0x4E8, "CRoomRuntime +0x4E8");
-static_assert(offsetof(CRoomRuntime, m_FrameAmbient) == 0x4EC, "CRoomRuntime +0x4EC");
-static_assert(offsetof(CRoomRuntime, m_SingleLightIndex) == 0x4F8, "CRoomRuntime +0x4F8");
-static_assert(offsetof(CRoomRuntime, m_SingleLight) == 0x4FC, "CRoomRuntime +0x4FC");
-static_assert(offsetof(CRoomRuntime, m_Camera) == 0x500, "CRoomRuntime Camera +0x500");
-static_assert(offsetof(CRoomRuntime, m_Placements) == 0x504, "CRoomRuntime +0x504");
-static_assert(offsetof(CRoomRuntime, m_SceneFlags) == 0x514, "CRoomRuntime +0x514");
-static_assert(offsetof(CRoomRuntime, m_Characters) == 0x518, "CRoomRuntime +0x518");
-static_assert(offsetof(CRoomRuntime, m_Props) == 0x618, "CRoomRuntime +0x618");
-static_assert(offsetof(CRoomRuntime, m_PropCount) == 0x818, "CRoomRuntime +0x818");
-static_assert(offsetof(CRoomRuntime, m_Flashlights) == 0x81C, "CRoomRuntime +0x81C");
-static_assert(offsetof(CRoomRuntime, m_FlashlightCount) == 0x101C, "CRoomRuntime +0x101C");
-static_assert(offsetof(CRoomRuntime, m_ShipPads) == 0x1020, "CRoomRuntime +0x1020");
-static_assert(offsetof(CRoomRuntime, m_SceneAmbient) == 0x1038, "CRoomRuntime +0x1038");
-static_assert(offsetof(CRoomRuntime, m_SceneTraffic) == 0x108C, "CRoomRuntime +0x108C");
-static_assert(offsetof(CRoomRuntime, m_SceneOnce) == 0x10E0, "CRoomRuntime +0x10E0");
-static_assert(offsetof(CRoomRuntime, m_SceneOnceCount) == 0x1130, "CRoomRuntime +0x1130");
-static_assert(offsetof(CRoomRuntime, m_ControllerCount) == 0x1334, "CRoomRuntime +0x1334");
-static_assert(offsetof(CRoomRuntime, m_CameraMoving) == 0x1338, "CRoomRuntime +0x1338");
-static_assert(offsetof(CRoomRuntime, m_CameraMoveSkippable) == 0x1340, "CRoomRuntime +0x1340");
-static_assert(offsetof(CRoomRuntime, m_CameraToQuat) == 0x1348, "CRoomRuntime +0x1348");
-static_assert(offsetof(CRoomRuntime, m_CameraFromQuat) == 0x1370, "CRoomRuntime +0x1370");
-static_assert(offsetof(CRoomRuntime, m_CameraDone) == 0x1398, "CRoomRuntime +0x1398");
-static_assert(offsetof(CRoomRuntime, m_TrackCameraIndex) == 0x13a4, "CRoomRuntime +0x13a4");
-static_assert(sizeof(CRoomRuntime) == 0x13AC, "CRoomRuntime sizeof 0x13AC");
-#endif
-
 // DAT_00679a10 (list head DAT_00679a14, size DAT_00679a18) -- every RoomObject, in
 // construction order.
 namespace

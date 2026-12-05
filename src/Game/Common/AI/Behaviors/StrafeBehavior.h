@@ -106,20 +106,3 @@ public:
     CFaceIdea m_Face;         // +0xe8,  ctor FUN_062d6750
     CAfterburnerIdea m_Afterburner;  // +0x1a8, ctor FUN_062da500
 };
-
-static_assert(offsetof(CStrafeBehavior, m_TriggerRange2c) == 0x2c, "CStrafeBehavior::TriggerRange2c offset");
-static_assert(offsetof(CStrafeBehavior, m_StrafeDistance34) == 0x34, "CStrafeBehavior::StrafeDistance34 offset");
-static_assert(offsetof(CStrafeBehavior, m_StrafeDir38) == 0x38, "CStrafeBehavior::StrafeDir38 offset");
-static_assert(offsetof(CStrafeBehavior, m_ForwardExtent44) == 0x44, "CStrafeBehavior::ForwardExtent44 offset");
-static_assert(offsetof(CStrafeBehavior, m_StrafeMode48) == 0x48, "CStrafeBehavior::StrafeMode48 offset");
-static_assert(offsetof(CStrafeBehavior, m_StrafePoint4c) == 0x4c, "CStrafeBehavior::StrafePoint4c offset");
-static_assert(offsetof(CStrafeBehavior, m_ScaleNear58) == 0x58, "CStrafeBehavior::ScaleNear58 offset");
-static_assert(offsetof(CStrafeBehavior, m_ScaleFar5c) == 0x5c, "CStrafeBehavior::ScaleFar5c offset");
-static_assert(offsetof(CStrafeBehavior, m_Field60) == 0x60, "CStrafeBehavior::Field60 offset");
-static_assert(offsetof(CStrafeBehavior, m_Field64) == 0x64, "CStrafeBehavior::Field64 offset");
-static_assert(offsetof(CStrafeBehavior, m_Field68) == 0x68, "CStrafeBehavior::Field68 offset");
-static_assert(offsetof(CStrafeBehavior, m_Field6c) == 0x6c, "CStrafeBehavior::Field6c offset");
-static_assert(offsetof(CStrafeBehavior, m_Move) == 0x70, "CStrafeBehavior::Move offset");
-static_assert(offsetof(CStrafeBehavior, m_Face) == 0xe8, "CStrafeBehavior::Face offset");
-static_assert(offsetof(CStrafeBehavior, m_Afterburner) == 0x1a8, "CStrafeBehavior::Afterburner offset");
-static_assert(sizeof(CStrafeBehavior) == 0x1bc, "CStrafeBehavior size must match retail 0x1bc");

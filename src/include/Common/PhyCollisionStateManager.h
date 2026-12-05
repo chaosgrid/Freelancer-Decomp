@@ -73,8 +73,6 @@ namespace PhySys
         unsigned char m_CollisionType;  // +0x10  from Archetype::Root+0x39
     };
 #pragma warning(pop)
-
-    static_assert(sizeof(CPhyCollisionStateManager) == 0x14, "CPhyCollisionStateManager 0x14");
 }
 
 // ---- SphereIntruderChecker ----

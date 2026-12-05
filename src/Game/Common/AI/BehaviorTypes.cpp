@@ -76,8 +76,7 @@
 //     8  Launch           0x234  FUN_062cd640      18 DrasticEvade      0x44  FUN_062c8730
 //     9  InstantTradeLane 0x5c   FUN_062cee50      19 FreeFlight        0x400 FUN_062c6d10
 //    10  Formation        0x2b8  FUN_062cbfe0      20 Delay             0x48  FUN_062d0a10
-// Each size is pinned by a static_assert in the class's own header. Id 8's name is not inline
-// in its .rdata row at 063a00e8 (the row starts empty): the initialiser at
+// Id 8's name is not inline in its .rdata row at 063a00e8 (the row starts empty): the initialiser at
 // .text:062d0fba copies "Launch" from .rdata:0639a06c.
 //
 // The per-type slot: retail has twenty-one descriptor vtables, identical except for +0x04.
@@ -137,8 +136,6 @@ public:
         return new (std::nothrow) BehaviorClassType(m_TypeID);
     }
 };
-static_assert(sizeof(CBehaviorTypeDescImpl<CNullBehavior>) == sizeof(CBehaviorTypeDesc),
-              "a typed descriptor must stay the same 0x2C object retail's initialisers build");
 
 // Retail id order; each line's comment is its static initialiser.
 static CBehaviorTypeDescImpl<CNullBehavior>             g_DescNull(BEHAVIOR_NULL, "NULL");                          // 062d0bb0

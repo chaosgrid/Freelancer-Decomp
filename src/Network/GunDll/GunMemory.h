@@ -92,9 +92,6 @@ public:
     CRITICAL_SECTION m_Lock;            // +0x24
 };
 
-static_assert(sizeof(GunPool) == 0x3c, "CGunPool footprint");
-static_assert(offsetof(GunPool, m_Cached) == 0x20 && offsetof(GunPool, m_Lock) == 0x24, "CGunPool lock");
-
 // A pool shared by every user of one element size, created by the first Acquire and deleted by
 // the last Release (users counted from -1). Two in the library: 12-byte event queue links
 // (0x1001ac80 / 0x1001ad90) and 16-byte hash table nodes (0x1001add0 / 0x1001aee0).

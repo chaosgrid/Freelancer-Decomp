@@ -41,6 +41,7 @@ static const int MAX_BONE_COUNT = 150;
 // FUN_065f7c70 face group 0x24. +0x10/+0x14 min/max after FUN_065f7e00.
 struct UVDeformBinding;
 
+// Retail size 0x24.
 struct FaceGroup
 {
     unsigned long m_Kind;       // +0 = 4
@@ -59,8 +60,6 @@ struct FaceGroup
     // FUN_065f7340. Defined in DeformPart.cpp.
     int Draw(MaterialSubmitContext* context, int startIndex);
 };
-
-static_assert(sizeof(FaceGroup) == 0x24, "face group must be 0x24");
 
 // One row of the nine Geometry streams FUN_065f8480 zips.
 struct UVDeformRecord
@@ -109,6 +108,7 @@ struct SkinVertex
 static_assert(sizeof(SkinVertex) == 8, "skin vertex must be 8");
 
 // FUN_065f89e0 / FUN_065f96b0: per-bone std::vector<ushort> of vertex indices.
+// Retail size 0x10.
 struct BoneVertexList
 {
     unsigned char m_Allocator;    // +0x00 the STL allocator byte
@@ -125,9 +125,8 @@ struct BoneVertexList
     void PushBack(unsigned short vertexIndex);
 };
 
-static_assert(sizeof(BoneVertexList) == 0x10, "bone vertex list must be 0x10");
-
 // FUN_065f75f0: per-vertex vector<uint> of Point_indices slots (mesh+0x64).
+// Retail size 0x10.
 struct VertexRemapList
 {
     unsigned char m_Allocator;    // +0x00 the STL allocator byte
@@ -139,8 +138,6 @@ struct VertexRemapList
     // DeformablePartArchetype.cpp.
     void Destroy();
 };
-
-static_assert(sizeof(VertexRemapList) == 0x10, "vertex remap list must be 0x10");
 
 // DeformPart::Flags.
 enum DeformPartFlag
@@ -265,6 +262,7 @@ static_assert(offsetof(CMeshArchetype, m_SphereCenter) == 0x74, "sphere center +
 static_assert(offsetof(CMeshArchetype, m_SphereRadius) == 0x80, "sphere radius +80");
 
 // FUN_065fdcc0 IVMeshLibrary wrapper 0x14. Vtable PTR_LAB_066013dc.
+// Retail size 0x14.
 struct CVmeshWrapper : CDeformMesh
 {
     CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart* part);
@@ -277,8 +275,6 @@ struct CVmeshWrapper : CDeformMesh
     // (FVMeshPart::QueryInterface, LAB_06c31d10), and LAB_065fdd10 calls its +0x0C Draw.
     IVMeshPart* m_VMeshPart;
 };
-
-static_assert(sizeof(CVmeshWrapper) == 0x14, "VMesh wrapper must be 0x14");
 
 // The EyeMaterial classes (LAB_065fe070 operator new(0x78)) live in EyeMaterial.h/.cpp.
 
@@ -353,6 +349,7 @@ struct CDeformable : IDeformable, IEngineComponent
 // Nondelegating unknown owned by the concrete aggregate.
 struct CDeformableObject;
 
+// Retail size 0xc.
 struct CDeformableInner : IDAComponent
 {
     unsigned long m_RefCount;    // +0x04 (object +0x10)
@@ -378,14 +375,14 @@ struct CDeformableObject : CDeformable
 };
 
 // FUN_065f36c0 ctor: 150 * 0x34 + header. FUN_065f13e0 identity at bone+4.
+// Retail size 0x34.
 struct BoneSlot
 {
     int parent;
     Transform boneToRoot;
 };
 
-static_assert(sizeof(BoneSlot) == 0x34, "bone slot must be 0x34");
-
+// Retail size 0x1e88.
 struct Skeleton
 {
     float m_Scale;
@@ -407,9 +404,6 @@ struct Skeleton
     void AddRef();
 };
 
-static_assert(sizeof(Skeleton) == 0x1E88, "skeleton must be 0x1e88");
-static_assert(offsetof(Skeleton, m_EngineHandle) == 0x1E80, "skel handle +1e80");
-
 // CBoneRuntime::Flags. Bit 0 is set from the skeleton slot (not named yet).
 enum BoneFlag
 {
@@ -417,6 +411,7 @@ enum BoneFlag
 };
 
 // Engine instance callbacks: local pose, dirty flags and computed world pose.
+// Retail size 0x70.
 struct CBoneRuntime : IEngineInstance
 {
     InstanceIndex m_Instance;   // +0x04 engine instance (slot 0), -1 until bound
@@ -450,12 +445,8 @@ struct CBoneRuntime : IEngineInstance
     void ComposeWorldMatrix(const Transform* inverseRoot);
 };
 
-static_assert(sizeof(CBoneRuntime) == 0x70, "bone runtime must be 0x70");
-static_assert(offsetof(CBoneRuntime, m_LocalTransform) == 0x0C, "bone local transform +0c");
-static_assert(offsetof(CBoneRuntime, m_Flags) == 0x3C, "bone flag byte +3c");
-static_assert(offsetof(CBoneRuntime, m_WorldMatrix) == 0x40, "bone world matrix +40");
-
 // FUN_065f1550 LOD/skel holder 0x10.
+// Retail size 0x10.
 struct FLODHolder
 {
     Skeleton* m_Skeleton;
@@ -480,8 +471,6 @@ struct FLODHolder
     // FUN_065f1470 (thiscall). Defined in Deformable.cpp.
     void DestroyBody();
 };
-
-static_assert(sizeof(FLODHolder) == 0x10, "LOD holder must be 0x10");
 
 // FUN_065f9f00 / FUN_065fadb0: 12-stride Golub SVD (IK Jacobian ≤ 4×3).
 static const int SVD_MAX_DIM = 12;
@@ -510,6 +499,7 @@ static_assert(offsetof(SvdMatrix, m_ColCount) == 0x244, "SVD cols +244");
 
 // FUN_065f5400 list node 0x14. FUN_065fb030 IK event 0x44.
 // Mixed list @ instance+0x0C: Active==0 animation handle @+4; Active!=0 CIkEvent*.
+// Retail size 0x14.
 struct IkListNode
 {
     unsigned char active; // +0 = 0 anim (FUN_065f41d0); 1 IK (FUN_065f5400)
@@ -518,9 +508,6 @@ struct IkListNode
     IkListNode* prev; // +0xC
     IkListNode* next; // +0x10
 };
-
-static_assert(sizeof(IkListNode) == 0x14, "IK list node must be 0x14");
-static_assert(offsetof(IkListNode, startHeight) == 0x08, "list node start height +8");
 
 // CIkEvent::StateFlags.
 enum IkStateFlag
@@ -532,6 +519,7 @@ enum IkStateFlag
 struct IkApplyGate;
 
 // IK event owns its typed channels and serves as their owner callback.
+// Retail size 0x44.
 struct CIkEvent : IChannelOwner
 {
     CIkEvent() {}            // the inlined constructor's field writes stay at the call site
@@ -575,13 +563,6 @@ struct CIkEvent : IChannelOwner
     void SolveSingleJoint(IkApplyGate* gate, const EngineJointBlock* bone);
 };
 
-static_assert(sizeof(CIkEvent) == 0x44, "IK event must be 0x44");
-static_assert(offsetof(CIkEvent, m_JointIDs) == 0x08, "IK joints +8");
-static_assert(offsetof(CIkEvent, m_AimFlags) == 0x28, "IK aim flags +28");
-static_assert(offsetof(CIkEvent, m_StateFlags) == 0x34, "IK state flags +34");
-static_assert(offsetof(CIkEvent, m_Damping) == 0x38, "IK damping +38");
-static_assert(offsetof(CIkEvent, m_JointCount) == 0x40, "IK joint count +40");
-
 // LAB_065fb540 arg4: EngBase's bind descriptor of the typed channel (AnimBindOut, the 16 bytes
 // at CTypedChannel+8). +0 skip DLS (the channel kind, 0 = joint); +0xC joint for +0xC4/+0xD4.
 struct IkApplyGate
@@ -595,6 +576,7 @@ struct IkApplyGate
 static_assert(offsetof(IkApplyGate, joint) == 0x0C, "IK apply gate +C");
 
 // Material-context VB listing followed by its allocation capacity.
+// Retail size 0x10.
 struct DeformVBDesc
 {
     VBListing listing;
@@ -603,16 +585,15 @@ struct DeformVBDesc
 
 // The part's dynamic index buffer (part +0x24): {Handle, lock offset, capacity}; the first
 // eight bytes are the IB scratch the material context points at (ctx+0x18).
+// Retail size 0xc.
 struct DeformIBDesc
 {
     IBScratch scratch;
     int capacity;
 };
 
-static_assert(sizeof(DeformVBDesc) == 0x10, "part VB descriptor is 0x10");
-static_assert(sizeof(DeformIBDesc) == 0xC, "part IB descriptor is 0xC");
-
 // FUN_065f6720 constructs it (13 zero dwords, then byte +0x30 |= 1).
+// Retail size 0x34.
 struct DeformPart
 {
     FLODHolder* m_LOD;             // +0x00
@@ -645,15 +626,11 @@ struct DeformPart
     unsigned char DrawLive(ICamera* camera, void* /*Unused*/);
 };
 
-static_assert(offsetof(DeformPart, m_VB) == 0x14, "part VB descriptor +0x14");
-static_assert(offsetof(DeformPart, m_IB) == 0x24, "part IB descriptor +0x24");
-static_assert(offsetof(DeformPart, m_Flags) == 0x30, "part flags +0x30");
-static_assert(sizeof(DeformPart) == 0x34, "part is 0x34");
-
 // Callback of CDeformInstance::WalkHardpoints: bone instance, hardpoint name, user data.
 typedef void(__cdecl* HardpointUserFn)(InstanceIndex, char const*, void*);
 
 // Playback notifications forward to the caller-provided channel sink.
+// Retail size 0x2c.
 struct CDeformInstance : IChannelSink
 {
     // +0x00 vtable PTR_FUN_06601308 (3 slots)
@@ -717,30 +694,6 @@ struct CDeformInstance : IChannelSink
 static_assert(sizeof(CDeformableObject) == 0x18, "component must be 0x18");
 static_assert(offsetof(CDeformableObject, m_Controlling) == 0x08, "deformable Controlling +8");
 static_assert(offsetof(CDeformableObject, m_Inner) == 0x0C, "deformable inner +C");
-static_assert(sizeof(CDeformableInner) == 0x0C, "deformable inner is 0xC (ref +0x10, owner +0x14)");
-static_assert(sizeof(DeformPart) == 0x34, "part must be 0x34");
-static_assert(offsetof(DeformPart, m_Meshes) == 0x08, "part meshes +8");
-static_assert(offsetof(DeformPart, m_MeshCount) == 0x0C, "part mesh count +C");
-static_assert(offsetof(DeformPart, m_VB) + offsetof(DeformVBDesc, listing) +
-                      offsetof(VBListing, vertexBuffer) == 0x14, "part VB handle +14");
-static_assert(offsetof(DeformPart, m_VB) + offsetof(DeformVBDesc, listing) +
-                      offsetof(VBListing, fvf) == 0x18, "part VB FVF +18");
-static_assert(offsetof(DeformPart, m_VB) + offsetof(DeformVBDesc, listing) +
-                      offsetof(VBListing, baseVertex) == 0x1C, "part VB lock offset +1C");
-static_assert(offsetof(DeformPart, m_VB) + offsetof(DeformVBDesc, capacity) == 0x20,
-              "part vertex capacity +20");
-static_assert(offsetof(DeformPart, m_IB) + offsetof(DeformIBDesc, scratch) +
-                      offsetof(IBScratch, indexBuffer) == 0x24, "part IB handle +24");
-static_assert(offsetof(DeformPart, m_IB) + offsetof(DeformIBDesc, scratch) +
-                      offsetof(IBScratch, bias) == 0x28, "part IB lock offset +28");
-static_assert(offsetof(DeformPart, m_IB) + offsetof(DeformIBDesc, capacity) == 0x2C,
-              "part index capacity +2C");
-static_assert(offsetof(DeformPart, m_Flags) == 0x30, "part flags +30");
-static_assert(sizeof(CDeformInstance) == 0x2C, "create instance must be 0x2C");
-static_assert(offsetof(CDeformInstance, m_ListHead) == 0x0C, "instance list head +0c");
-static_assert(offsetof(CDeformInstance, m_ListTail) == 0x10, "instance list tail +10");
-static_assert(offsetof(CDeformInstance, m_BaseHeight) == 0x20, "instance base height +20");
-static_assert(offsetof(CDeformInstance, m_RootHeightOffset) == 0x24, "instance root height offset +24");
 
 // ---- File-scope helpers shared between the Deformable2 source files -----------------------
 

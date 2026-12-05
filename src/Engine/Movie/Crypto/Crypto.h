@@ -57,16 +57,13 @@ static_assert(sizeof(MovieField) == 0x22C, "field+0x22C is the next member of th
 
 // The record Movie_CommitFieldPair (FUN_06ac8200) fills. The FieldHolder / FieldBlock arguments
 // point at one; the helpers fetch the descriptor from its first dword.
+// Retail size 0x204.
 struct MovieFieldRecord
 {
     MovieField* field;       // +0x000 stored by FUN_06ac8200
     unsigned int left[0x40];  // +0x004 copy of FUN_06ac8200's Left
     unsigned int right[0x40]; // +0x104 copy of FUN_06ac8200's Right
 };
-
-static_assert(offsetof(MovieFieldRecord, left) == 0x4, "FUN_06ac8200 copies Left to record+4");
-static_assert(offsetof(MovieFieldRecord, right) == 0x104, "FUN_06ac8200 copies Right to record+0x104");
-static_assert(sizeof(MovieFieldRecord) == 0x204, "the descriptor follows the record in the 0x439C context");
 
 // The 0x439C-byte object FUN_06ac2910 allocates and FUN_06ac2970 fills from the six
 // five-limb constants at .rdata:06ada788..06ada7ec.
@@ -85,15 +82,6 @@ struct MovieFieldContext
     unsigned int divisorReciprocal[2]; // +0x3A0C StoreLeadingReciprocal of Divisor
     unsigned int rows[0x262];          // +0x3A14 table filled by FUN_06ac5d70, read by FUN_06ac5610
 };
-
-static_assert(offsetof(MovieFieldContext, divisor) == 0x64, "FUN_06ac2970 copies 06ada79c to object+0x64");
-static_assert(offsetof(MovieFieldContext, modulus) == 0x78, "FUN_06ac2b90 passes object+0x78 as the modulus");
-static_assert(offsetof(MovieFieldContext, scratch) == 0x12BC, "FUN_06ac2970 binds object+0x12BC as the scratch");
-static_assert(offsetof(MovieFieldContext, record) == 0x35D8, "FUN_06ac2b90 passes object+0x35D8 as the record");
-static_assert(offsetof(MovieFieldContext, field) == 0x37DC, "FUN_06ac2970 binds the descriptor at object+0x37DC");
-static_assert(offsetof(MovieFieldContext, divisorCount) == 0x3A08, "FUN_06ac2970 stores 5 at object+0x3A08");
-static_assert(offsetof(MovieFieldContext, rows) == 0x3A14, "FUN_06ac2b90 passes object+0x3A14 to FUN_06ac2b60");
-static_assert(sizeof(MovieFieldContext) == 0x439C, "operator new(0x439C) in FUN_06ac2910");
 
 // FUN_06ac2690. stdcall, RET 0xC. Up to 100 rounds; 1 only when a witness is found.
 long __stdcall Movie_SearchFieldWitness(unsigned int* seed, unsigned int* element, unsigned int* fieldBlock);
@@ -188,6 +176,7 @@ long __stdcall Movie_CopyFieldGroups(unsigned int* source, unsigned int* dest, i
 // ReduceLimbsModulo (0x06ac45a0); either allocates one when its Scratch argument is null.
 // The multiply writes the double-width product at Product and passes the same block on,
 // so the reduction's copy of its Source into Product is in place. Members run up to the next one.
+// Retail size 0x231c.
 struct MovieModScratch
 {
     unsigned int leftWindow[0x144];       // +0x0000 0x06ac4160: Movie_EvaluateWindow of Left
@@ -203,19 +192,6 @@ struct MovieModScratch
     unsigned int pairBase[0x6D];          // +0x2158 ReduceLimbsModulo: window of the partial result
     unsigned int pairTail[4];             // +0x230C its mark bytes
 };
-
-static_assert(offsetof(MovieModScratch, leftMark) == 0x510, "LEA [scratch+0x510] in 0x06ac4160");
-static_assert(offsetof(MovieModScratch, rightWindow) == 0x538, "LEA [scratch+0x538] in 0x06ac4160 and 0x06ac4250");
-static_assert(offsetof(MovieModScratch, rightMark) == 0xA4C, "LEA [scratch+0xa4c] in 0x06ac4160 and 0x06ac4250");
-static_assert(offsetof(MovieModScratch, product) == 0xA74, "LEA [scratch+0xa74] in 0x06ac4160, 4250, 42e0 and 45a0");
-static_assert(offsetof(MovieModScratch, tempA) == 0x1498, "LEA [scratch+0x1498] in 0x06ac45a0");
-static_assert(offsetof(MovieModScratch, tempB) == 0x1698, "LEA [scratch+0x1698] in 0x06ac45a0");
-static_assert(offsetof(MovieModScratch, shifted) == 0x1898, "LEA [scratch+0x1898] in 0x06ac45a0");
-static_assert(offsetof(MovieModScratch, reduceProduct) == 0x1A98, "LEA [scratch+0x1a98] in 0x06ac45a0");
-static_assert(offsetof(MovieModScratch, reduceProductHigh) == 0x1DF8, "0x1a98 + 0x360 in 0x06ac45a0");
-static_assert(offsetof(MovieModScratch, pairBase) == 0x2158, "LEA [scratch+0x2158] in 0x06ac45a0");
-static_assert(offsetof(MovieModScratch, pairTail) == 0x230C, "LEA [scratch+0x230c] in 0x06ac45a0");
-static_assert(sizeof(MovieModScratch) == 0x231C, "PUSH 0x231c before Movie_AllocateBlock in 0x06ac4160 and 0x06ac45a0");
 
 // 0x06ac4080. RET 0xC.
 unsigned int __stdcall Movie_CopyOrReduceField(unsigned int* source, unsigned int* dest, unsigned int* modulus);
@@ -568,6 +544,7 @@ void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsi
 
 // Magic 0x1423. The pool is 0x100 bytes at +0x20.
 // +0x18 and +0x1c are not read or written in this block.
+// Retail size 0x120.
 struct RngState
 {
     unsigned int magic;

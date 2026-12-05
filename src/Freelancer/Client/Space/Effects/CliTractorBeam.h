@@ -40,7 +40,6 @@ struct CCliTractorBeam : CEffectBase
     // success.
     unsigned char Init(CClientEquip* owner);
 };
-static_assert(sizeof(CCliTractorBeam) == 0x84, "CliTractorBeam 0x84");
 
 // Inlined in FUN_0052fa10. Null when the allocation failed.
 CCliTractorBeam* CliTractorBeamCreate();

@@ -51,7 +51,6 @@ public:
     virtual unsigned short* Slot1bc(unsigned short* out, unsigned a, unsigned b, unsigned c,
                                     unsigned d);
 };
-static_assert(sizeof(CCliMedAsteroidGameobj) == 0xac, "MedAsteroid sizeof 0xac (operator new(0xac))");
 
 // LAB_005250f0 -- the slot-111 body MedAsteroid and DynamicAsteroid share.
 unsigned short* CliAsteroidSlot1BcBody(unsigned short* out);

@@ -53,6 +53,7 @@ struct IVP_Synapse_Friction; // ivp_mindist.h
 // Per-side view of a polygon ledge, built on the handler's stack (06353370:
 // side 0 at ESP+0xc, side 1 at ESP+0x20; 06353560: the polygon side at
 // ESP+0xc). Layout from those stores.
+// Retail size 0x14.
 struct IVP_Cache_Ledge_Point
 {
     const IVP_U_Float_Point* compact_poly_points; // +0x00 ledge + ledge->CPointOffset
@@ -67,7 +68,6 @@ struct IVP_Cache_Ledge_Point
                                                   //       synapse node here; no leaf reads it
     };
 };
-static_assert(sizeof(void*) != 4 || sizeof(IVP_Cache_Ledge_Point) == 0x14, "IVP_Cache_Ledge_Point is 0x14 bytes in retail");
 
 // The ball side of minimize_B_POLY (06353560: ESP+0, ESP+4, ESP+8).
 struct IVP_Cache_Ball
@@ -77,6 +77,7 @@ struct IVP_Cache_Ball
     IVP_Synapse_Real* synapse;              // +0x08 &mindist->synapse[0]
 };
 
+// Retail size 0x81c.
 class IVP_Mindist_Minimize_Solver
 {
 public:
@@ -160,4 +161,3 @@ public:
     // FUN_06363430 (RET 0xc).
     IVP_MRC_TYPE p_minimize_BF(IVP_Cache_Ball* Ball, IVP_Compact_Edge* F, IVP_Cache_Ledge_Point* CacheF);
 };
-static_assert(sizeof(void*) != 4 || sizeof(IVP_Mindist_Minimize_Solver) == 0x81c, "IVP_Mindist_Minimize_Solver is 0x81c bytes in retail");

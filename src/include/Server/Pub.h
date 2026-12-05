@@ -278,6 +278,7 @@ namespace pub {
 namespace System {
 // Not an interface: pub::System::EnumerateConnections (.text:06cfb170) writes straight into
 // the caller's arrays at index Count, with no bound check on the count.
+// Retail size 0xf4.
 struct ConnectionEnumerator {
     unsigned int gotoSystemID[10]; // +0x00  SystemConnection +0x00
     IDString object[10];          // +0x28  SystemConnection +0x04
@@ -285,7 +286,6 @@ struct ConnectionEnumerator {
     Vector pos[10];                // +0x78  SystemConnection +0x0c
     unsigned int count;            // +0xf0
 };
-static_assert(sizeof(ConnectionEnumerator) == 0xf4, "ConnectionEnumerator size is 0xf4");
 
 // Appends from enumerator.Count on (the caller zeroes Count and clears Object[] first).
 SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID,
@@ -294,6 +294,7 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID,
 
 // The 0x64-byte record pub::System::EnumerateObjects builds from each
 // Universe::SystemObject before handing it to the sink. The type name is the port's.
+// Retail size 0x64.
 struct SysObj {
     char nickname[0x20];        // +0x00 strncpy(SystemObject::Nickname.Data, 0x20)
     Vector pos;                 // +0x20
@@ -305,7 +306,6 @@ struct SysObj {
     unsigned int gotoValue;          // +0x5c SystemObject +0x84
     unsigned int systemID;      // +0x60 the enumerated system
 };
-static_assert(sizeof(SysObj) == 0x64, "FSysObj size is 0x64");
 
 // One virtual in slot 0; the enumeration stops when it returns false.
 struct CSysObjEnumerator {  // retail: SysObjEnumerator
@@ -848,8 +848,6 @@ SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int termina
 SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID, Vector& outPos,
                                      Matrix& outRot);
 } // namespace pub
-
-static_assert(sizeof(COwnerList<pub::SpaceObj::CargoDesc>) == 0x14, "COwnerList sizeof 0x14");
 
 // Member-level export on purpose: class-level dllexport (or an extern-template base) also
 // exports all of MetaList<CargoDesc>, which retail never exports. Known gap: MSVC

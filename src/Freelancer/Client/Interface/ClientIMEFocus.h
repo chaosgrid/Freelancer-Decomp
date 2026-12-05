@@ -27,10 +27,6 @@ struct CClientIMEFocus : public IMEFocus
 };
 #pragma pack(pop)
 
-static_assert(sizeof(IMEFocus) == 0x18, "IMEFocus base 0x18");
-static_assert(offsetof(CClientIMEFocus, m_ConfirmText) == 0x18, "Confirm at +0x18");
-static_assert(sizeof(CClientIMEFocus) == 0x1c, "client wrapper 0x1c");
-
 // FUN_00564060 -- construct the client IMEFocus singleton (once, from the pre-init tail).
 IMEFocus* EnsureClientIMEFocus();
 

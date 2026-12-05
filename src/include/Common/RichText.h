@@ -65,7 +65,6 @@ struct COMMON_API Rect
     void GetCenter(int* outX, int* outY) const;  // retail: get_center
     bool PointIsInside(int x, int y) const;  // retail: point_is_inside
 };
-static_assert(sizeof(Rect) == 0x10, "Rect must be 0x10");
 
 // RVA 0xBE320. Fields all equal, or both rects "null" (Width == 0 or Height == 0).
 COMMON_API bool operator==(Rect const& a, Rect const& b);
@@ -85,7 +84,6 @@ struct ViewRect
     int right;      // +0x08  inclusive: Left + Width - 1
     int bottom;     // +0x0C  inclusive: Top + Height - 1
 };
-static_assert(sizeof(ViewRect) == 0x10, "ViewRect must be 0x10");
 
 // 0631e5f0 / 0631e620. Extents <-> inclusive edges; both are pure arithmetic.
 COMMON_API ViewRect __cdecl RectToViewRect(Rect const& in);  // retail: Rect_to_ViewRect

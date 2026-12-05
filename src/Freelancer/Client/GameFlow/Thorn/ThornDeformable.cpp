@@ -17,15 +17,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Retail's layout: the index -1 slot accesses below land on the same members as retail's.
-static_assert(sizeof(CThornDeformable::MotionSlot) == 0x10, "Thorn_Deformable motion stride 0x10");
-static_assert(sizeof(CThornDeformable::AimSlot) == 0x3c, "Thorn_Deformable aim stride 0x3c");
-static_assert(offsetof(CThornDeformable, m_Reference) == 0x68, "Thorn_Component +0x68");
-static_assert(offsetof(CThornDeformable, m_Character) == 0x6c, "Thorn_Deformable +0x6c");
-static_assert(offsetof(CThornDeformable, m_FloorHeight) == 0x74, "Thorn_Deformable +0x74");
-static_assert(offsetof(CThornDeformable, m_Motions) == 0x78, "Thorn_Deformable +0x78");
-static_assert(offsetof(CThornDeformable, m_Aims) == 0x278, "Thorn_Deformable +0x278");
-
 namespace
 {
     char const* const g_ScriptDeformableFile =

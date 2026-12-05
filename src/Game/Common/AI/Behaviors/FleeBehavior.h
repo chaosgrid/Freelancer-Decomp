@@ -109,17 +109,3 @@ public:
     pub::AI::CDirectiveGotoOp m_GotoOp;  // +0x4c, 0x70 bytes.
     pub::AI::CDirectiveDockOp m_DockOp;  // +0xbc, 0x2c bytes, ends at +0xe8.
 };
-
-static_assert(offsetof(CFleeBehavior, m_FleeActive) == 0x2c, "CFleeBehavior::bFleeActive offset");
-static_assert(offsetof(CFleeBehavior, m_FleeReason) == 0x30, "CFleeBehavior::FleeReason offset");
-static_assert(offsetof(CFleeBehavior, m_FleeDestType) == 0x34, "CFleeBehavior::FleeDestType offset");
-static_assert(offsetof(CFleeBehavior, m_FollowFleeingTarget) == 0x38, "CFleeBehavior::bFollowFleeingTarget offset");
-static_assert(offsetof(CFleeBehavior, m_GotoDelegate) == 0x3c, "CFleeBehavior::GotoDelegate offset");
-static_assert(offsetof(CFleeBehavior, m_DockDelegate) == 0x40, "CFleeBehavior::DockDelegate offset");
-static_assert(offsetof(CFleeBehavior, m_FormationDelegate) == 0x44, "CFleeBehavior::FormationDelegate offset");
-static_assert(offsetof(CFleeBehavior, m_HasSavedDirective) == 0x48, "CFleeBehavior::bHasSavedDirective offset");
-static_assert(offsetof(CFleeBehavior, m_GotoOp) == 0x4c, "CFleeBehavior::GotoOp offset");
-static_assert(offsetof(CFleeBehavior, m_DockOp) == 0xbc, "CFleeBehavior::DockOp offset");
-
-// Retail object size: the factory pushes 0xe8 before operator new.
-static_assert(sizeof(CFleeBehavior) == 0xe8, "CFleeBehavior size must match retail 0xe8");

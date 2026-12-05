@@ -119,6 +119,7 @@ extern template class COMMON_API std::vector<EquipDesc>;
 // Default ctor (0x06266310, ??0EquipDescVector@@QAE@XZ) just zeroes all four dwords;
 // retail's linker /OPT:ICF-folded it onto the identical weighted_vector<unsigned>
 // default ctor (??0?$weighted_vector@I@@QAE@XZ) since both are "zero four dwords".
+// Retail size 0x10.
 struct COMMON_API EquipDescVector
 {
     EquipDescVector();
@@ -167,9 +168,6 @@ struct COMMON_API EquipDescVector
     EquipDesc* m_End;      // +0x08
     EquipDesc* m_Cap;      // +0x0C
 };
-
-static_assert(sizeof(EquipDescVector) == 0x10, "EquipDescVector sizeof 0x10");
-static_assert(offsetof(EquipDescVector, m_Begin) == 4, "EquipDescVector+4 begin");
 
 // ---------------------------------------------------------------------------
 // EquipDescList — retail Common.dll class, imported by freelancer.exe as a

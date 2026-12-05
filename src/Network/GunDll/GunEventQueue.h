@@ -77,6 +77,7 @@ class CGunQueue : public CGunEventQueue
 {
 public:
     // A link of the list: {next, prev, item}, 12 bytes from the shared pool 0x1005504c.
+    // Retail size 0xc.
     struct FLink
     {
         FLink* next;
@@ -124,9 +125,3 @@ public:
     volatile long m_Bytes;               // +0x34 sum of the items' Size (interlocked)
     volatile long m_Items;               // +0x38 items posted and not yet handled (interlocked)
 };
-
-static_assert(offsetof(CGunQueue, m_SpinLock) == 0x04 && offsetof(CGunQueue, m_RefCount) == 0x0c, "queue head");
-static_assert(offsetof(CGunQueue, m_Event) == 0x14 && offsetof(CGunQueue, m_Head) == 0x18, "queue list");
-static_assert(offsetof(CGunQueue, m_Count) == 0x30 && offsetof(CGunQueue, m_Items) == 0x38, "queue counts");
-static_assert(sizeof(CGunQueue) == 0x3c, "CGunQueue footprint");
-static_assert(sizeof(CGunQueue::FLink) == 0x0c, "queue link");

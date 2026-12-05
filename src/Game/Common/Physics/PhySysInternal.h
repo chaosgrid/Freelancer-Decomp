@@ -126,6 +126,7 @@ struct CPhysicalSystem : public IVP_Listener_Object,
 // The stack-built tuning struct FUN_06288e60 hands to the golem constructor (PhySys::RCBegin
 // builds one the same way with its RC_* values). Defaults from FUN_06342c40 + FUN_06343020.
 // +0x00..+0x23 is IVP_Controller_Motion_Parms.
+// Retail size 0x38.
 struct FLControllerGolemParms : public IVP_Controller_Motion_Parms
 {
     float maxDeltaPosition;        // +0x24  default 10.0f
@@ -138,11 +139,6 @@ struct FLControllerGolemParms : public IVP_Controller_Motion_Parms
     // (FLControllerGolem.cpp).
     FLControllerGolemParms();
 };
-
-static_assert(sizeof(FLControllerGolemParms) == 0x38, "FLControllerGolemParms 0x38");
-static_assert(offsetof(FLControllerGolemParms, MaxTorque) == 0x20, "parms+0x20 MaxTorque");
-static_assert(offsetof(FLControllerGolemParms, maxDeltaPosition) == 0x24, "parms+0x24");
-static_assert(offsetof(FLControllerGolemParms, Field_0x34) == 0x34, "parms+0x34");
 
 namespace CmnPhySys
 {

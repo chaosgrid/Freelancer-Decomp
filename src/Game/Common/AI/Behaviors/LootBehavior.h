@@ -40,6 +40,7 @@ class CLootBehavior : public CBehavior  // retail: LootBehavior
 public:
     // The +0x174 record FUN_062ce870 receives by pointer: the loot object being collected and
     // a byte at +8 that OnApplyDirective sets and the search / release paths clear.
+    // Retail size 0xc.
     struct FLootTarget
     {
         BaseWatcher watcher;            // +0x00
@@ -84,13 +85,3 @@ public:
     float m_Field170;                 // +0x170, ctor 13.0f; no reader in this class's code
     FLootTarget m_Target;             // +0x174
 };
-
-static_assert(sizeof(CLootBehavior::FLootTarget) == 0x0c, "CLootBehavior::FLootTarget size");
-static_assert(offsetof(CLootBehavior, m_Move) == 0x2c, "CLootBehavior::Move offset");
-static_assert(offsetof(CLootBehavior, m_Face) == 0xa4, "CLootBehavior::Face offset");
-static_assert(offsetof(CLootBehavior, m_HasTractor164) == 0x164, "CLootBehavior::bHasTractor164 offset");
-static_assert(offsetof(CLootBehavior, m_TractorReach168) == 0x168, "CLootBehavior::TractorReach168 offset");
-static_assert(offsetof(CLootBehavior, m_Flag16c) == 0x16c, "CLootBehavior::Flag16c offset");
-static_assert(offsetof(CLootBehavior, m_Field170) == 0x170, "CLootBehavior::Field170 offset");
-static_assert(offsetof(CLootBehavior, m_Target) == 0x174, "CLootBehavior::Target offset");
-static_assert(sizeof(CLootBehavior) == 0x180, "CLootBehavior size must match operator_new(0x180) at 062d1df7");

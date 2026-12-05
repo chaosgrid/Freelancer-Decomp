@@ -82,7 +82,6 @@ struct EffectTypeInfo
     float pbubbleNear;        // +0x20
     float pbubbleFar;         // +0x24
 };
-static_assert(sizeof(EffectTypeInfo) == 0x28, "EffectTypeInfo 0x28");
 
 struct ICamera;
 

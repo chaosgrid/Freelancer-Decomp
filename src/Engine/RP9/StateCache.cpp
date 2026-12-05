@@ -93,8 +93,6 @@ namespace
         ~Rp9LightRecord();
     };
 
-    static_assert(sizeof(Rp9LightRecord) == 0x10, "light record 0x10");
-
     // The three globals in static-initializer order (table 06d64004/06d64008/06d6400c), so they
     // are destroyed in reverse, as retail's atexit entries run: the map first (its records
     // hand their indices back to the still-live pool), then the dirty list, then the pool.

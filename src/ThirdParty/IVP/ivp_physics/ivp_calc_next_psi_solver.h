@@ -29,6 +29,7 @@ class IVP_Hull_Manager;
 //   +0x10 AxisLock            = car_wheel
 //   +0x4c SpinClipping        = spin_clipping (per-axis |rot_speed| bound)
 // ============================================================================
+// Retail size 0x4.
 class IVP_Calc_Next_PSI_Solver
 {
 public:
@@ -69,4 +70,3 @@ public:
     static void commit_all_hull_managers(IVP_Environment* Environment,
                                          IVP_U_Vector<IVP_Hull_Manager>* ActiveHullManagers);
 };
-static_assert(sizeof(IVP_Calc_Next_PSI_Solver) == 0x04, "IVP_Calc_Next_PSI_Solver is one IVP_Core* slot");

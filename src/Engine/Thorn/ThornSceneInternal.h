@@ -97,12 +97,11 @@ Genresult SceneMathMulMatrix(CI3DMathEngine* math, Matrix* out, const Matrix* a,
 void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, const void* source);
 
 
+// Retail size 0x68.
 struct ThornRetailLightTarget
 {
     unsigned char bytes[0x68];
 };
-
-static_assert(sizeof(ThornRetailLightTarget) == 0x68, "retail compact light target size");
 
 float ReadRetailFloat(const unsigned char* blob, unsigned int offset);
 

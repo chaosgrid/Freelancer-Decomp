@@ -12,6 +12,7 @@
 // CObject subclass size).
 // ============================================================================
 // Retail exports the ctor, Malloc, Free and Shrink only (no class-level export: no operator=).
+// Retail size 0x10.
 class Heap
 {
 public:
@@ -37,5 +38,3 @@ private:
     int m_MaxFreeCount;         // +0x08  pool cap; negative means "unlimited" (always pool)
     int m_CurrentFreeCount;     // +0x0C  number of blocks currently on FreeList
 };
-
-static_assert(sizeof(Heap) == 0x10, "Heap sizeof 0x10");

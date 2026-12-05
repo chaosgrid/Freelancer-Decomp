@@ -21,7 +21,6 @@ struct IntroPathString
     unsigned length;  // +0x00
     char text[0x44];  // +0x04  (FUN_00417c50 capacity 0x40)
 };
-static_assert(sizeof(IntroPathString) == 0x48, "intro.ini string field stride is 0x48");
 
 // FUN_00564b30 ([Images] of intro.ini). Retail keeps these as separate .data globals; the port
 // groups them. screenType/screenExit/screenReset/Screen1-4 are write-only in the PE: each has

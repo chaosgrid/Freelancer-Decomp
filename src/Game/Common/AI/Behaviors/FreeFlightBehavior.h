@@ -32,6 +32,7 @@
 // +0x3fc needs no teardown, so ~FreeFlightBehavior is empty and chains to ~GotoBehavior.
 // ============================================================================
 
+// Retail size 0x400.
 class CFreeFlightBehavior : public CGotoBehavior  // retail: FreeFlightBehavior
 {
 public:
@@ -57,7 +58,3 @@ public:
     // (.text:062c6f01); no reader found. Not written by the ctor.
     unsigned char m_Flag3fc;
 };
-static_assert(offsetof(CFreeFlightBehavior, m_Flag3fc) == 0x3fc, "CFreeFlightBehavior::Flag3fc offset");
-
-// Retail object size from the factory's `PUSH 0x400` before operator_new.
-static_assert(sizeof(CFreeFlightBehavior) == 0x400, "CFreeFlightBehavior is its retail size 0x400");

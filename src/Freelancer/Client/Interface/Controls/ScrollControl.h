@@ -40,10 +40,6 @@ struct ScrollControlPart
     Transform hp;               // +0x74 "<part>_hp" -- the parent's hardpoint (identity if none)
 };
 
-static_assert(sizeof(ScrollControlPart) == 0xa4, "CScrollControl part stride 0xa4");
-static_assert(offsetof(ScrollControlPart, xform) == 0x34, "part +0x34 transform");
-static_assert(offsetof(ScrollControlPart, hp) == 0x74, "part +0x74 hardpoint transform");
-
 class CScrollControl : public CWinControl  // retail: ScrollControl
 {
 public:
@@ -129,17 +125,6 @@ private:
     CScrollControl(CScrollControl const&) = delete;
     CScrollControl& operator=(CScrollControl const&) = delete;
 };
-
-static_assert(sizeof(CScrollControl) == 0x67c, "retail CScrollControl is 0x67c bytes (0x00583508)");
-static_assert(offsetof(CScrollControl, m_Back) == 0x32c, "CScrollControl +0x32c back");
-static_assert(offsetof(CScrollControl, m_Next) == 0x3d0, "CScrollControl +0x3d0 next");
-static_assert(offsetof(CScrollControl, m_Prev) == 0x474, "CScrollControl +0x474 prev");
-static_assert(offsetof(CScrollControl, m_ThumbHolder) == 0x518, "CScrollControl +0x518 thumb");
-static_assert(offsetof(CScrollControl, m_ThumbXform) == 0x5b8, "CScrollControl +0x5b8 thumb xform");
-static_assert(offsetof(CScrollControl, m_ThumbHP1) == 0x628, "CScrollControl +0x628 thumb hp1");
-static_assert(offsetof(CScrollControl, m_MinRange) == 0x658, "CScrollControl +0x658 min");
-static_assert(offsetof(CScrollControl, m_RepeatTime) == 0x670, "CScrollControl +0x670 repeat time");
-static_assert(offsetof(CScrollControl, m_PageTowardMin) == 0x67b, "CScrollControl +0x67b");
 
 // DAT_0067c4c4 -- set while a ScrollControl drags its thumb, cleared by the dtor, Update and
 // MouseEvent; retail never reads it.

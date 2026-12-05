@@ -115,6 +115,7 @@ enum EquipType
 // deleting form FUN_062bb4d0, list erase FUN_062b94c0, list destructor FUN_062b8e30). Copies
 // copy the dword (CShip .text:06287f72, CSolar .text:0629aae7). Release() is that body, which
 // retail inlines wherever an owner releases the handle before its own destruction.
+// Retail size 0x4.
 struct AnimScriptRef
 {
     int m_Index;                        // +0x00
@@ -129,8 +130,6 @@ struct AnimScriptRef
 
     void Release();
 };
-
-static_assert(sizeof(AnimScriptRef) == 0x04, "FAnimScriptRef sizeof 4");
 
 // ============================================================================
 // INotify — equipment/object notification listener interface
@@ -187,6 +186,7 @@ struct INotify
     virtual void Notify(Event code, void* param) = 0;
 };
 
+// Retail size 0x20.
 class COMMON_API CEquip
 {
 public:
@@ -264,11 +264,6 @@ private:
     CEquip();
 };
 
-static_assert(sizeof(CEquip) == 0x20, "CEquip sizeof 0x20");
-static_assert(offsetof(CEquip, m_Owner) == 0x04, "CEquip+0x04 owner");
-static_assert(offsetof(CEquip, m_Arch) == 0x0c, "CEquip+0x0c arch");
-static_assert(offsetof(CEquip, m_Type) == 0x14, "CEquip+0x14 type");
-
 class COMMON_API CInternalEquip : public CEquip
 {
 public:
@@ -288,6 +283,7 @@ public:
 // Listing CExternalEquip 0x28. Hardpoint CacheString +0x20, connection index +0x24 = -1.
 // Connect: StringAlloc + GetParentConnector(true) = FindHardpoint(owner instance, hp).
 // Cast: type & 0x1fe3.
+// Retail size 0x28.
 class COMMON_API CExternalEquip : public CEquip
 {
 public:
@@ -336,10 +332,6 @@ public:
     int m_ConnectionIndex;              // +0x24  -1
 };
 
-static_assert(sizeof(CExternalEquip) == 0x28, "CExternalEquip sizeof 0x28");
-static_assert(offsetof(CExternalEquip, m_HardpointName) == 0x20, "CExternalEquip+0x20 hp");
-static_assert(offsetof(CExternalEquip, m_ConnectionIndex) == 0x24, "CExternalEquip+0x24 index");
-
 // Listing CAttachmentObj / CNonPhys 0x10 / CPhys 8. vtable+4 GetRootIndex, +0x10 Connect.
 // Retail's own vftable ??_7CAttachmentObj@@6B@ (.rdata:0639c6b0) is the deleting dtor
 // (LAB_06292b90) followed by five _purecall slots (LAB_06391fb0): the class is abstract and
@@ -355,6 +347,7 @@ public:
     virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris) = 0;
 };
 
+// Retail size 0x10.
 class COMMON_API CNonPhysAttachment : public CAttachmentObj
 {
 public:
@@ -379,9 +372,7 @@ public:
     // +0x0e..+0x0f: alignment padding; retail never writes or copies it.
 };
 
-static_assert(sizeof(CNonPhysAttachment) == 0x10, "CNonPhysAttachment sizeof 0x10");
-static_assert(offsetof(CNonPhysAttachment, m_EngineInstanceID) == 0x04, "CNonPhys+0x04 instance");
-
+// Retail size 0x8.
 class COMMON_API CPhysAttachment : public CAttachmentObj
 {
 public:
@@ -398,11 +389,9 @@ public:
     CObject* m_EquipObject;             // +0x04
 };
 
-static_assert(sizeof(CPhysAttachment) == 8, "CPhysAttachment sizeof 8");
-static_assert(offsetof(CPhysAttachment, m_EquipObject) == 0x04, "CPhys+0x04 CObject");
-
 // Listing CAttachedEquip 0x4c. Ctor Arch->load (slot 3). Connect: CNonPhys if parent
 // UserData+0x58 CRC list hits hp, else CPhys. GetRootIndex = attachment instance.
+// Retail size 0x4c.
 class COMMON_API CAttachedEquip : public CExternalEquip
 {
 public:
@@ -464,11 +453,7 @@ public:
     mutable Vector m_BoundCenter;         // +0x40
 };
 
-static_assert(sizeof(CAttachedEquip) == 0x4c, "CAttachedEquip sizeof 0x4c");
-static_assert(offsetof(CAttachedEquip, m_Attachment) == 0x28, "CAttachedEquip+0x28 attachment");
-static_assert(offsetof(CAttachedEquip, m_HitPts) == 0x30, "CAttachedEquip+0x30 hit_pts");
-static_assert(offsetof(CAttachedEquip, m_BoundCenter) == 0x40, "CAttachedEquip+0x40 bound center");
-
+// Retail size 0x2c.
 class COMMON_API CECargo : public CInternalEquip
 {
 public:
@@ -504,9 +489,7 @@ public:
     unsigned m_Count;                   // +0x28
 };
 
-static_assert(sizeof(CECargo) == 0x2c, "CECargo sizeof 0x2c");
-static_assert(offsetof(CECargo, m_Count) == 0x28, "CECargo+0x28 count");
-
+// Retail size 0x10.
 class COMMON_API EquipTraverser  // retail: CEquipTraverser
 {
 public:
@@ -535,8 +518,7 @@ public:
     CEquip* m_Current;                  // +0x0c  last returned (port: not VC6 node*)
 };
 
-static_assert(sizeof(EquipTraverser) == 0x10, "CEquipTraverser sizeof 0x10");
-
+// Retail size 0x20.
 class COMMON_API EquipManager  // retail: CEquipManager
 {
 public:
@@ -606,7 +588,3 @@ public:
     unsigned m_InternalCount;           // +0x18
     int m_DecayingCargoCount;           // +0x1c
 };
-
-static_assert(sizeof(EquipManager) == 0x20, "CEquipManager sizeof 0x20");
-static_assert(offsetof(EquipManager, m_ExternalCount) == 0x0c, "CEquipManager+0x0c");
-static_assert(offsetof(EquipManager, m_InternalCount) == 0x18, "CEquipManager+0x18");

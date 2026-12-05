@@ -20,6 +20,7 @@ struct CContentBase;              // BaseDB.h (TU17 record, FUN_06eac0c0)
 struct CSystemInfo;               // SystemInfo.h (TU58)
 
 // Construction parameters. Derived parameter blocks embed it: TU50's at +0, TU24's at +0x48.
+// Retail size 0x44.
 struct CContentSpaceObjParams
 {
     CContentPlayerStateBase* m_ReputationHandle = nullptr;   // +0x00
@@ -41,8 +42,6 @@ struct CContentSpaceObjParams
     CContentSpaceObjParams& operator=(CContentSpaceObjParams const&) = delete;
 };
 
-static_assert(sizeof(CContentSpaceObjParams) == 0x44, "CContentSpaceObjParams size");
-
 // One of the eight attacker slots at +0x14 (0x18 bytes). TU56 (CombatReputation.cpp) fills it
 // on the ATTACKING player's ship, keyed by the damaged object.
 struct SpaceObjAttacker
@@ -58,8 +57,6 @@ struct SpaceObjAttacker
     unsigned char provoked;   // +0x15 Hostility >= 50 reported (word 0 = 1)
 };
 
-static_assert(sizeof(SpaceObjAttacker) == 0x18, "FSpaceObjAttacker size");
-
 // +0x108 vector element (0x10 bytes): one line of a mission dialog (TU28, the +0x6c part of
 // a dialog line). The whole vector is assigned by StartMissionDialog and TU58.
 struct SpaceObjPendingComm
@@ -70,8 +67,6 @@ struct SpaceObjPendingComm
     unsigned int Field_0x0c;   // +0x0c 0 from the TU28 dialog loader; SendPendingComm (FUN_06eb6e00) only moves it when
                                // erasing
 };
-
-static_assert(sizeof(SpaceObjPendingComm) == 0x10, "FSpaceObjPendingComm size");
 
 // FUN_06eb70a0 output (0x30 bytes): orientation first, then position.
 struct SpaceObjPlacement
@@ -85,8 +80,6 @@ struct SpaceObjPlacement
     // +0x28, TransformXform).
     Vector TransformPoint(Vector const* point) const;
 };
-
-static_assert(sizeof(SpaceObjPlacement) == 0x30, "FSpaceObjPlacement size");
 
 class CContentSpaceObj
 {

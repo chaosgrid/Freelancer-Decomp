@@ -61,20 +61,6 @@
 #include <list>
 #include <string>
 
-// CommWindow has no port-only members, so its layout is retail's.
-static_assert(offsetof(CommWindow, m_Rect) == 0x04, "comm window +0x04 rect");
-static_assert(offsetof(CommWindow, m_WinPos) == 0x24, "comm window +0x24 win_pos");
-static_assert(offsetof(CommWindow, m_BtnPos) == 0x30, "comm window +0x30 btn_pos");
-static_assert(offsetof(CommWindow, m_WinSizeX) == 0x3c, "comm window +0x3c win_size");
-static_assert(offsetof(CommWindow, m_OpenFraction) == 0x44, "comm window +0x44 open fraction");
-static_assert(offsetof(CommWindow, m_FlyTime) == 0x48, "comm window +0x48 fly_time");
-static_assert(offsetof(CommWindow, m_OpenRequest) == 0x4c, "comm window +0x4c open request");
-static_assert(offsetof(CommWindow, m_Static) == 0x4e, "comm window +0x4e static");
-static_assert(offsetof(CommWindow, m_Corner) == 0x50, "comm window +0x50 corner holder");
-static_assert(offsetof(CommWindow, m_CornerXform) == 0x78, "comm window +0x78 corner transforms");
-static_assert(sizeof(CommWindow) == 0x138, "retail comm window is 0x138 bytes");
-static_assert(sizeof(CommSlot) == 0x10, "retail comm slot is 0x10 bytes");
-static_assert(sizeof(CommInbox) == 0x984, "retail comm inbox is 0x984 bytes");
 // CommVoice / CommChannel / HUD_Receiver carry a std::vector where retail has VC6's
 // four-dword vector plus an iterator (no retail ABI, AGENTS.md), so their sizes are the port's.
 

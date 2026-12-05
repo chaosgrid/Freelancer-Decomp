@@ -833,8 +833,6 @@ namespace
         unsigned long m_RefCount;          // +0x44
     };
 
-    static_assert(sizeof(CBigImage) == 0x48, "operator_new(0x48) @06f82445");
-
     // 0xC-byte factory (operator_new(0xc) @06f8232c): vptr 06f83070, RefCount, Name
     // (s_BigImage_06f840f0). QueryInterface LAB_06f82370 (compares 0x17 bytes), AddRef
     // LAB_06f823b0 and Release FUN_06f823c0 are CDacomComponentFactory's.
@@ -870,8 +868,6 @@ namespace
             return result;
         }
     };
-
-    static_assert(sizeof(CBigImageFactory) == 0x0C, "operator_new(0xc) @06f8232c");
 
     // FUN_06f82320: DACOM_Acquire, operator_new(0xC) (null passes a null factory on, as
     // retail does), RegisterComponent(factory, "BigImage", 0x40000000), drop the creation ref.

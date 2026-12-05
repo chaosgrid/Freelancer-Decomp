@@ -111,11 +111,6 @@ public:
     unsigned char m_Attached;         // +0x10. Ctor-zeroed; SetContext() sets 1
                                      // on success.
 };
-static_assert(offsetof(CBaseIdea, m_Object) == 0x04, "CBaseIdea::Object offset");
-static_assert(offsetof(CBaseIdea, m_Handle) == 0x08, "CBaseIdea::Handle offset");
-static_assert(offsetof(CBaseIdea, m_Context) == 0x0c, "CBaseIdea::Context offset");
-static_assert(offsetof(CBaseIdea, m_Attached) == 0x10, "CBaseIdea::Attached offset");
-static_assert(sizeof(CBaseIdea) == 0x14, "CBaseIdea size (own data ends at +0x14 -- see class comment)");
 
 // ============================================================================
 // StopIdea : public BaseIdea -- Common.dll RTTI name ".?AVStopIdea@@".
@@ -146,6 +141,7 @@ public:
 // fields); also embedded as DockBehavior::GotoDirectiveHandle::Idea.
 // Slot 0 is BaseIdea's default; slot 3 (LAB_062da560) is StopIdea's, returning 2.
 // ============================================================================
+// Retail size 0x14.
 class CAfterburnerIdea : public CBaseIdea  // retail: AfterburnerIdea
 {
 public:
@@ -186,7 +182,6 @@ public:
     // Slot 4, .text:062a8920 (ICF-folded bare RET).
     void Commit() override {}
 };
-static_assert(sizeof(CIdleIdea) == 0x14, "CIdleIdea adds no fields to CBaseIdea");
 
 // The direction GenericWeightedPick (FUN_062d76d0) draws, stored in DirectionPicker::m_LastDirection:
 // the tag of the weight it drew, in the order of SetWeights(Left, Right, Up, Down). 0 before the

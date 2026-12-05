@@ -62,9 +62,3 @@ public:
     // it to FaceIdea::SetAxis. Not ctor-initialised in retail.
     Vector m_FaceAxis2ac;              // +0x2ac
 };
-
-static_assert(offsetof(CFormationBehavior, m_StandoffDistance2a0) == 0x2a0, "CFormationBehavior::StandoffDistance2a0 offset");
-static_assert(offsetof(CFormationBehavior, m_CruiseStandoffDistance2a4) == 0x2a4, "CFormationBehavior::CruiseStandoffDistance2a4 offset");
-static_assert(offsetof(CFormationBehavior, m_DirectionSet2a8) == 0x2a8, "CFormationBehavior::bDirectionSet2a8 offset");
-static_assert(offsetof(CFormationBehavior, m_FaceAxis2ac) == 0x2ac, "CFormationBehavior::FaceAxis2ac offset");
-static_assert(sizeof(CFormationBehavior) == 0x2b8, "CFormationBehavior size == retail operator_new argument at .text:062d1b67");

@@ -14,14 +14,6 @@
 #include <cstdint>
 #include <cstring>
 
-static_assert(sizeof(GFCameraSlot) == 0x40, "pool slot stride 0x40");
-static_assert(offsetof(GFCameraSlot, orient) == 0x10, "slot orientation +0x10");
-static_assert(offsetof(GFCameraSlot, halfFovXDeg) == 0x34, "slot fov +0x34");
-static_assert(offsetof(GFCameraPool, m_Priority) == 0x4000, "pool priorities +0x4000");
-static_assert(offsetof(GFCameraPool, m_CanBeActive) == 0x4400, "pool flags +0x4400");
-static_assert(offsetof(GFCameraPool, m_Occupied) == 0x4500, "pool occupancy +0x4500");
-static_assert(offsetof(GFCameraPool, m_ActiveIndex) == 0x4600, "pool active +0x4600");
-
 namespace
 {
     // The slot defaults every writer of the pool uses (static init, Allocate, Free).

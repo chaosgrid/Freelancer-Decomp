@@ -174,6 +174,7 @@ public:
     // only the first 0x14 bytes: cursor, block-rel, word value index, value-rel, params-rel
     // (.text:06310f0e..06310f64); the rest of the caller's State is left as it was, the two
     // bytes after the word index included.
+    // Retail size 0xc08.
     struct State
     {
         struct Text

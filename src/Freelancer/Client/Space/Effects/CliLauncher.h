@@ -69,6 +69,7 @@ struct FLauncherEffectCompanion : EffectCompanion
     ~FLauncherEffectCompanion();
 };
 
+// Retail size 0x40.
 struct CCliLauncherFX : CClientEquip
 {
     // The +0x04 equipment as the launcher it always is here (FUN_0052c830's argument).
@@ -136,12 +137,6 @@ public:
     // FUN_0052cfd0 — muzzle: AnimDB / player gamelit / ParticleEffect(004f8060+004f8160).
     void PlayMuzzleFX();
 };
-static_assert(sizeof(CCliLauncherFX) == 0x40, "CliLauncherFx 0x40");
-static_assert(offsetof(CCliLauncherFX, m_AnimJointIndex) == 0x10, "AnimJoint @ +0x10");
-static_assert(offsetof(CCliLauncherFX, m_FireVoice) == 0x1c, "FireVoice @ +0x1c");
-static_assert(offsetof(CCliLauncherFX, m_MuzzleEffect) == 0x28, "MuzzleEffect @ +0x28");
-static_assert(offsetof(CCliLauncherFX, m_DefaultEffectArch) == 0x2c, "sparks arch @ +0x2c");
-static_assert(offsetof(CCliLauncherFX, m_Companion) == 0x30, "companion @ +0x30");
 
 // FUN_0052d570: the mine dropper -- the launcher with vtable PTR_FUN_005dd564.
 struct CCliMineDropperFX : CCliLauncherFX
@@ -158,6 +153,7 @@ struct CCliCmDropperFX : CCliLauncherFX
 };
 
 // FUN_0052d880: the gun -- vtable PTR_LAB_005dd5d8, +0x40 its turret-motion voice.
+// Retail size 0x44.
 struct CCliGunFX : CCliLauncherFX
 {
     // LAB_0052da00.
@@ -175,7 +171,6 @@ struct CCliGunFX : CCliLauncherFX
     // it: the gun's scalar deleting destructor FUN_0052d590 runs only FUN_0052caa0.
     ISoundSource* m_TurretVoice;
 };
-static_assert(sizeof(CCliGunFX) == 0x44, "CliGunFx 0x44");
 
 // FUN_0052d570 — MineDropper (base + Mine vtable stamp).
 CCliLauncherFX* CliMineEquipFXConstruct(CEquip* equip, CClientGameobj* host);

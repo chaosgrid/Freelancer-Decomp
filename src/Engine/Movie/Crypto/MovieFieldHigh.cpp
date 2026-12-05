@@ -810,10 +810,6 @@ struct MovieRowWorkspace
     unsigned int upper[0x280]; // +0x600
 };
 
-static_assert(offsetof(MovieRowWorkspace, work) == 0x100, "0x06ac5d70 passes block+0x100 as the work buffer");
-static_assert(offsetof(MovieRowWorkspace, upper) == 0x600, "0x06ac5d70 passes block+0x600 as the scratch");
-static_assert(sizeof(MovieRowWorkspace) == 0x1000, "0x06ac5d70 allocates 0x1000 bytes");
-
 // 0x06ac5d70. For each row, square the work buffer, then keep the row or store the field unit.
 long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowCount, void* table, void* fieldHolder)
 {

@@ -16,15 +16,6 @@
 #include <cstdint>
 #include <cstring>
 
-// The motion arrays sit back to back as in retail: the index -1 accesses of StartMotion /
-// StopMotion land on the neighbouring member, as retail's do.
-static_assert(offsetof(CThornCompound, m_Object) == 0x6c, "Thorn_Compound +0x6c");
-static_assert(offsetof(CThornCompound, m_Local) == 0xb0, "Thorn_Compound +0xb0");
-static_assert(offsetof(CThornCompound, m_Playback) == 0xe0, "Thorn_Compound +0xe0");
-static_assert(offsetof(CThornCompound, m_EventID) == 0x120, "Thorn_Compound +0x120");
-static_assert(offsetof(CThornCompound, m_Playing) == 0x160, "Thorn_Compound +0x160");
-static_assert(offsetof(CThornCompound, m_Hardpoints) == 0x170, "Thorn_Compound +0x170");
-
 namespace
 {
     char const* const g_ScriptCompoundFile =

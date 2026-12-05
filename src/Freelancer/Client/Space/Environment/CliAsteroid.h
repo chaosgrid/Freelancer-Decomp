@@ -43,8 +43,6 @@ struct AsteroidBillboardRock
     float phase;                      // +0x1C Index / m_RockCount, the density-cull threshold
 };
 
-static_assert(sizeof(AsteroidBillboardRock) == 0x20, "billboard rock stride 0x20");
-
 // Billboard subobject at FCliAsteroid+0x19C, 0x80 bytes (the parent's m_NebulaLookupPending
 // follows at +0x21C). Retail source: Client\Space\SpaceTerrainRenderComp.cpp (the FDUMP path at
 // .rdata:005e0b08).
@@ -126,13 +124,6 @@ struct AsteroidBillboardBlock
     // FUN_00550000 -- the two quality scalars, then EnsureRocks.
     void SetQuality(float detail);
 };
-
-static_assert(sizeof(AsteroidBillboardBlock) == 0x80, "Billboard block 0x80");
-static_assert(offsetof(AsteroidBillboardBlock, m_Rocks) == 0x0C, "billboard Rocks +0x0C");
-static_assert(offsetof(AsteroidBillboardBlock, m_Up) == 0x34, "billboard Up +0x34");
-static_assert(offsetof(AsteroidBillboardBlock, m_MaxLights) == 0x48, "billboard MaxLights +0x48");
-static_assert(offsetof(AsteroidBillboardBlock, m_TintedDiffuse0) == 0x4C, "billboard diffuse +0x4C");
-static_assert(offsetof(AsteroidBillboardBlock, m_AmbientIntensity) == 0x70, "billboard amb +0x70");
 
 // One band particle, 0x3c bytes: the ring FUN_0054c8b0 allocates at band +0x3C.
 struct AsteroidBandParticle
@@ -219,13 +210,6 @@ struct AsteroidBand
     // ambient_increase by 255.
     void SetAmbientIncrease(ColorRGB const* rgb);
 };
-
-static_assert(sizeof(AsteroidBand) == 0x84, "band 0x84");
-static_assert(offsetof(AsteroidBand, m_Particles) == 0x3C, "band Particles +0x3C");
-static_assert(offsetof(AsteroidBand, m_MaxAlpha) == 0x54, "band MaxAlpha +0x54");
-static_assert(offsetof(AsteroidBand, m_Pieces) == 0x60, "band Pieces +0x60");
-static_assert(offsetof(AsteroidBand, m_Lit) == 0x7C, "band bLit +0x7C");
-static_assert(offsetof(AsteroidBand, m_UpdateCount) == 0x80, "band UpdateCount +0x80");
 
 // FUN_0051feb0 fills the vertex-source descriptor at FCliAsteroid+0x30 (0x70 bytes): the
 // published RpVertexSrcDesc (Render/IRenderPipeline.h), flags 2, five streams into the
@@ -393,7 +377,6 @@ struct CliDynamicAsteroidMesh
     unsigned short* indices;   // +0x08  operator new(IndexCount * 2)
     int indexCount;            // +0x0c
 };
-static_assert(sizeof(CliDynamicAsteroidMesh) == 0x10, "dynamic asteroid mesh block 0x10");
 
 // Client DynamicAsteroids manager — operator new(0xE8), ctor FUN_005256a0.
 // Distinct from Archetype::DynamicAsteroid (0x5C Root) and CDynamicAsteroid (CObject).

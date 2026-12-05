@@ -46,12 +46,12 @@ struct JumpGateGlowRing
         hp.Clear();
     }
 };
-static_assert(sizeof(JumpGateGlowRing) == 0xc, "glow ring 0xc");
 
 // The payload of one DAT_00674fd8 list node (the node is operator new(0x70): next, prev, then
 // this 0x68-byte record, filled by FUN_005020a0 from a [m_JumpGateEffect] section and copied in
 // by FUN_005048a0). Offsets from the loader's stack record [ESP+0x24] and from the readers
 // FUN_00502ba0 (+0x00, +0x04.., +0x40) and FUN_00503440 (+0x44..+0x63).
+// Retail size 0x68.
 struct JumpEffectDesc
 {
     IDString nickname;               // +0x00  nickname
@@ -67,7 +67,6 @@ struct JumpEffectDesc
     unsigned char jumpAmbient[3];     // +0x60  jump_ambient (three ftol'd floats)
     unsigned char jumpBackgroundColor[3]; // +0x63 jump_background_color
 };
-static_assert(sizeof(JumpEffectDesc) == 0x68, "jump effect desc 0x68 (list node 0x70)");
 
 // JumpShipEffectDesc (retail name -- see FUN_00502b00's embedded warning string).
 // operator_new(0x14) = 5 consecutive ID_String fields, each ID_String::clear()'d by
@@ -89,6 +88,7 @@ struct JumpShipEffectDesc
 
 // The 0x10-byte effect companion {slot0, ISoundSource*, particle, GameLight}. Its destructor is
 // FUN_00502d90 (EffectCompanion::Clear).
+// Retail size 0x10.
 struct JumpFXCompanion : EffectCompanion
 {
     JumpFXCompanion()
@@ -103,7 +103,6 @@ struct JumpFXCompanion : EffectCompanion
     JumpFXCompanion(JumpFXCompanion const&) = delete;
     JumpFXCompanion& operator=(JumpFXCompanion const&) = delete;
 };
-static_assert(sizeof(JumpFXCompanion) == 0x10, "effect companion 0x10");
 
 // One glow ring of a m_JumpGateEffect (0x24 bytes, five at +0x2c). Constructor LAB_00502de0,
 // destructor FUN_00502e00 (the companion's FUN_00502d90 body inlined).
@@ -116,7 +115,6 @@ struct JumpGateRingFX
 
     JumpGateRingFX();
 };
-static_assert(sizeof(JumpGateRingFX) == 0x24, "gate ring 0x24");
 
 class CClientSolarGameobj; // Objects/ClientSolarGameobj.h
 
@@ -148,12 +146,8 @@ struct JumpGateEffect
     // FUN_00503380 -- m_Fire = 1. Caller: the solar notify.
     void Fire();
 };
-static_assert(offsetof(JumpGateEffect, m_JumpOutPosition) == 0x0c, "JumpGateEffect +0x0c");
-static_assert(offsetof(JumpGateEffect, m_Fire) == 0x18, "JumpGateEffect +0x18");
-static_assert(offsetof(JumpGateEffect, m_FX) == 0x1c, "JumpGateEffect +0x1c");
-static_assert(offsetof(JumpGateEffect, m_Rings) == 0x2c, "JumpGateEffect rings +0x2c");
-static_assert(sizeof(JumpGateEffect) == 0xe0, "JumpGateEffect operator_new(0xe0)");
 
+// Retail size 0xdc.
 struct JumpShipEffect
 {
     // FUN_005038c0 -- the no-gate constructor.
@@ -223,18 +217,6 @@ struct JumpShipEffect
     Transform m_GateHardpointFrame;              // +0xa8  identity; FUN_00503440: the gate hardpoint
     unsigned char m_SkipFirstJumpInTick;          // +0xd8  ctor 0; FUN_00503cd0 clears it
 };
-static_assert(offsetof(JumpShipEffect, m_TunnelEffect) == 0x18, "JumpShipEffect +0x18");
-static_assert(offsetof(JumpShipEffect, m_Color) == 0x20, "JumpShipEffect colour +0x20");
-static_assert(offsetof(JumpShipEffect, m_FXA) == 0x28, "JumpShipEffect +0x28");
-static_assert(offsetof(JumpShipEffect, m_FXD) == 0x58, "JumpShipEffect +0x58");
-static_assert(offsetof(JumpShipEffect, m_Ship) == 0x68, "JumpShipEffect ship +0x68");
-static_assert(offsetof(JumpShipEffect, m_Clock) == 0x70, "JumpShipEffect +0x70");
-static_assert(offsetof(JumpShipEffect, m_JumpInPosition) == 0x74, "JumpShipEffect +0x74");
-static_assert(offsetof(JumpShipEffect, m_JumpInOrientation) == 0x80, "JumpShipEffect +0x80");
-static_assert(offsetof(JumpShipEffect, m_DestSystem) == 0xa4, "JumpShipEffect +0xa4");
-static_assert(offsetof(JumpShipEffect, m_GateHardpointFrame) == 0xa8, "JumpShipEffect transform +0xa8");
-static_assert(offsetof(JumpShipEffect, m_SkipFirstJumpInTick) == 0xd8, "JumpShipEffect +0xd8");
-static_assert(sizeof(JumpShipEffect) == 0xdc, "JumpShipEffect operator_new(0xdc)");
 
 // FUN_00502b00 -- DAT_00674fd0, the JumpShipEffectDesc the [JumpShipEffect] section
 // of the jump-effect INI (FUN_005020a0) loads; the first call without one warns

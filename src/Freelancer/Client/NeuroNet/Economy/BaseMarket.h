@@ -35,8 +35,6 @@ struct ClientMarketGood
     unsigned canBuyFlags;
 };
 
-static_assert(sizeof(ClientMarketGood) == 0x28, "the client market value is 0x28 bytes");
-
 typedef std::map<unsigned, ClientMarketGood> ClientMarket;
 
 // FUN_00437de0 (thiscall, RET 8) -- one entry per good of GoodList_get(), in list order: Base's

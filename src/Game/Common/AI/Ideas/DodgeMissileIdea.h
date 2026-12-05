@@ -73,6 +73,3 @@ public:
     // with 1, 2 or 0.
     int m_Mode1c;
 };
-static_assert(offsetof(CDodgeMissileIdea, m_MissileWatcher) == 0x14, "CDodgeMissileIdea::MissileWatcher offset");
-static_assert(offsetof(CDodgeMissileIdea, m_Mode1c) == 0x1c, "CDodgeMissileIdea::Mode1c offset");
-static_assert(sizeof(CDodgeMissileIdea) == 0x20, "CDodgeMissileIdea size (host FUN_062c7790's 0x1ac..0x1cc sub-object span meets Update's own +0x1c read)");

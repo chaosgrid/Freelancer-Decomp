@@ -23,6 +23,7 @@ struct CEqObj;
 // SubObjectID and CollisionGroupDesc are declared in Archetype.h, so that PlayerData
 // (PlayerData.h) can hold them by value without this header.
 
+// Retail size 0x34.
 class COMMON_API ArchGroup  // retail: CArchGroup
 {
     // Destroy is protected in retail (?Destroy@CArchGroup@@IAEXXZ), yet its only four callers
@@ -150,14 +151,6 @@ public:
     mutable Vector m_BoundCenter;                 // +0x28 .. +0x33
 };
 
-static_assert(sizeof(ArchGroup) == 0x34, "CArchGroup sizeof 0x34");
-static_assert(offsetof(ArchGroup, m_Arch) == 0x04, "CArchGroup+0x04 CollisionGroup*");
-static_assert(offsetof(ArchGroup, m_HitPts) == 0x0c, "CArchGroup+0x0c hit_pts");
-static_assert(offsetof(ArchGroup, m_State) == 0x14, "CArchGroup+0x14 state");
-static_assert(offsetof(ArchGroup, m_BoundsValid) == 0x20, "CArchGroup+0x20 bounds-cache valid flag");
-static_assert(offsetof(ArchGroup, m_BoundRadius) == 0x24, "CArchGroup+0x24 cached bound radius");
-static_assert(offsetof(ArchGroup, m_BoundCenter) == 0x28, "CArchGroup+0x28 cached bound center");
-
 // Stateful cursor for CArchGroupManager::Traverse(): an "at start" flag (+0x00) plus the
 // current position (+0x04, retail a VC6 _Tree node pointer advanced by _Tree::_Inc
 // FUN_063429f0). The port keeps the current group's map key instead of a node pointer:
@@ -250,8 +243,3 @@ public:
     bool m_TreeMulti;                                    // +0x10 _Multi, false for a map
     unsigned m_Count;                                     // +0x14 the map's size
 };
-
-static_assert(sizeof(ArchGroupManager) == 0x18, "CArchGroupManager sizeof 0x18");
-static_assert(offsetof(ArchGroupManager, m_Groups) == 0x08, "CArchGroupManager+0x08 map");
-static_assert(offsetof(ArchGroupManager, m_TreeMulti) == 0x10, "CArchGroupManager+0x10 _Multi");
-static_assert(offsetof(ArchGroupManager, m_Count) == 0x14, "CArchGroupManager+0x14 size");

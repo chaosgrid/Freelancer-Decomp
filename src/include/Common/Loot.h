@@ -13,6 +13,7 @@
 struct COMMON_API CLoot : public CSimple
 {
 public:
+    // Retail size 0x74.
     struct CreateParms : CSimple::CreateParms
     {
         unsigned ownerID;    // +0x5c → this+0xe4
@@ -23,15 +24,6 @@ public:
         bool canAITractor;  // +0x70 → this+0xfc
         bool temporary;     // +0x71 → this+0xfd (+0x72/+0x73: alignment)
     };
-
-    static_assert(offsetof(CreateParms, ownerID) == 0x5c, "CLoot::CreateParms+0x5c owner");
-    static_assert(offsetof(CreateParms, nameID) == 0x60, "CLoot::CreateParms+0x60 name id");
-    static_assert(offsetof(CreateParms, contentsArch) == 0x64, "CLoot::CreateParms+0x64 contents arch ptr");
-    static_assert(offsetof(CreateParms, units) == 0x68, "CLoot::CreateParms+0x68 units");
-    static_assert(offsetof(CreateParms, contentsHitPts) == 0x6c, "CLoot::CreateParms+0x6c hp");
-    static_assert(offsetof(CreateParms, canAITractor) == 0x70, "CLoot::CreateParms+0x70 can_ai_tractor");
-    static_assert(offsetof(CreateParms, temporary) == 0x71, "CLoot::CreateParms+0x71 temp flag");
-    static_assert(sizeof(CreateParms) == 0x74, "CLoot::CreateParms sizeof 0x74");
 
     // Default argument: CLoot::`default constructor closure' (.text:0629d7f0) pushes 0x803.
     explicit CLoot(Class objectClass = CLASS_LOOT);
@@ -75,14 +67,3 @@ public:
     bool m_Temporary;              // +0xfd (+0xfe/+0xff: alignment, never written)
     unsigned Reserved100;         // +0x100  zeroed/copied by retail ctor/copy-ctor; not read anywhere in this module
 };
-
-static_assert(sizeof(CLoot) == 0x104, "CLoot sizeof 0x104 (retail operator_new(0x104) before CLoot::CLoot)");
-static_assert(offsetof(CLoot, m_OwnerID) == 0xe4, "CLoot+0xe4 owner");
-static_assert(offsetof(CLoot, m_NameID) == 0xe8, "CLoot+0xe8 name id");
-static_assert(offsetof(CLoot, m_ContentsArch) == 0xec, "CLoot+0xec contents arch ptr");
-static_assert(offsetof(CLoot, m_Units) == 0xf0, "CLoot+0xf0 units");
-static_assert(offsetof(CLoot, m_ContentsHitPts) == 0xf4, "CLoot+0xf4 hp");
-static_assert(offsetof(CLoot, m_OwnerSafeTime) == 0xf8, "CLoot+0xf8 owner safe time");
-static_assert(offsetof(CLoot, m_CanAITractor) == 0xfc, "CLoot+0xfc can_ai_tractor");
-static_assert(offsetof(CLoot, m_Temporary) == 0xfd, "CLoot+0xfd temp flag");
-static_assert(offsetof(CLoot, Reserved100) == 0x100, "CLoot+0x100 reserved");

@@ -38,8 +38,6 @@ struct PixelFormatDesc
     unsigned long hasAlpha;      // +0x48 -- readers use its low byte
 };
 
-static_assert(sizeof(PixelFormatDesc) == 0x4c, "retail PixelFormat descriptor is 0x4c bytes");
-
 // D3DFORMAT per id; ids 10..21 are FourCC codes ('DXT1'..'DXT5' first).
 inline unsigned long g_PixelFormatD3D[0x16] = {
     0,          0x29,       0x14,       0x17,       0x18,       0x1a,

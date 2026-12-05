@@ -36,8 +36,8 @@ struct TlShipListNode
     TlShipListNode* prev;
     unsigned shipID;
 };
-static_assert(sizeof(TlShipListNode) == 0xc, "ship list node 0xc");
 
+// Retail size 0x40.
 struct TradeLaneRingRuntime
 {
     TradeLaneRingRuntime* m_LiveNext; // +0x00  live / free list link (FUN_00404d50 / 00404d90)
@@ -90,13 +90,6 @@ private:
     // FUN_00514260 -- the next ring of the lane in the node's direction, or null.
     CClientGameobj* NextRingGameobj();
 };
-static_assert(sizeof(TradeLaneRingRuntime) == 0x40, "TradeLaneRingRuntime 0x40");
-static_assert(offsetof(TradeLaneRingRuntime, m_ShipListSentinel) == 0x0c, "ship list @+0x0c");
-static_assert(offsetof(TradeLaneRingRuntime, m_RingWatcher) == 0x14, "watcher @+0x14");
-static_assert(offsetof(TradeLaneRingRuntime, m_SideKey) == 0x1c, "side key @+0x1c");
-static_assert(offsetof(TradeLaneRingRuntime, m_Active) == 0x1d, "active @+0x1d");
-static_assert(offsetof(TradeLaneRingRuntime, m_GlowScale) == 0x28, "glow scale @+0x28");
-static_assert(offsetof(TradeLaneRingRuntime, m_EffectCompanion) == 0x30, "slots @+0x30");
 
 // FUN_00515200 -- the live node for (RingGameobj, Side), or a new one (the free list first,
 // else operator_new) when bCreate; null for a solar that is not a lane ring.

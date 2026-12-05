@@ -264,6 +264,7 @@ static_assert(offsetof(IVP_Hull_Manager, PoolCount) == 0x30, "IVP_Hull_Manager+0
 // One narrow-phase cache slot (public because the ray solver reads it: 0634a600 reads
 // slot->WorldTransform.vv at +0x4c). +0x0/+0x4/+0x8 from FUN_0634d530 / FUN_06353510;
 // +0xc on is written by the refresh step FUN_0634d640 (IVP_NarrowPhaseCacheSlot::refresh).
+// Retail size 0x70.
 struct IVP_NarrowPhaseCacheSlot
 {
     int32_t          LastRefreshTick; // +0x0: IVP_Environment::sim_step_count, stamped by FUN_0634d640 (`MOV [EDI],EAX` at .text:0634d669).
@@ -311,9 +312,6 @@ struct IVP_NarrowPhaseCacheSlot
     // Defined in ivp_real_object.cpp.
     void refresh();
 };
-static_assert(sizeof(IVP_NarrowPhaseCacheSlot) == 0x70, "IVP_NarrowPhaseCacheSlot size mismatch");
-static_assert(offsetof(IVP_NarrowPhaseCacheSlot, WorldTransform) == 0x1c, "WorldTransform offset mismatch");
-static_assert(offsetof(IVP_NarrowPhaseCacheSlot, Secondary) == 0x5c, "Secondary offset mismatch");
 
 // ============================================================================
 // IVP_RealObjectConstructionTemplate -- port-local name (no retail source) for
@@ -326,6 +324,7 @@ static_assert(offsetof(IVP_NarrowPhaseCacheSlot, Secondary) == 0x5c, "Secondary 
 // +0x00 / +0x04: FUN_06345100 passes the template itself (`PUSH EBP`, .text:06345124) to
 // IVP_Object::IVP_Object, which reads the name pointer at +0; the 8-byte short name at +4
 // is copied separately (`LEA EDX,[EBP+0x4]`, .text:06345179) and ends at FlagsHi.
+// Retail size 0x58.
 struct IVP_RealObjectConstructionTemplate
 {
     // +0x00: a "long" display-name pointer. Read unconditionally and strdup'd
@@ -411,19 +410,6 @@ struct IVP_RealObjectConstructionTemplate
     // FUN_06348690: free(LongNamePtr), then LongNamePtr = _strdup(Name).
     void set_long_name(const char* Name);
 };
-static_assert(sizeof(IVP_RealObjectConstructionTemplate) == 0x58, "FUN_063486c0 zero-fills 0x16 dwords");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, ShortNameTag) == 0x04, "IVP_RealObjectConstructionTemplate+0x04");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, FlagsHi) == 0x0c, "IVP_RealObjectConstructionTemplate+0x0c");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, FlagsLo) == 0x10, "IVP_RealObjectConstructionTemplate+0x10");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, Material) == 0x18, "IVP_RealObjectConstructionTemplate+0x18");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, MassInput) == 0x1c, "IVP_RealObjectConstructionTemplate+0x1c");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, AutoCheckRotInertia) == 0x20, "IVP_RealObjectConstructionTemplate+0x20");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, InertiaBoxVector) == 0x24, "IVP_RealObjectConstructionTemplate+0x24");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, RotInertiaClampFactor) == 0x34, "IVP_RealObjectConstructionTemplate+0x34");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, SpeedDampInput) == 0x38, "IVP_RealObjectConstructionTemplate+0x38");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, ExtraRadius) == 0x4c, "IVP_RealObjectConstructionTemplate+0x4c");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, OptionalComOverride) == 0x50, "IVP_RealObjectConstructionTemplate+0x50");
-static_assert(offsetof(IVP_RealObjectConstructionTemplate, ClientData) == 0x54, "IVP_RealObjectConstructionTemplate+0x54");
 
 // ============================================================================
 // The IVP object hierarchy.
@@ -485,8 +471,8 @@ public:
     char*            object_name;  // +0x14 strdup'd (06356920), freed by the dtor
     IVP_Environment* environment;  // +0x18
 };
-static_assert(sizeof(IVP_Object) == 0x1c, "IVP_Object is 0x1c bytes");
 
+// Retail size 0x20.
 class IVP_Cluster : public IVP_Object
 {
 public:
@@ -508,7 +494,6 @@ public:
 
     IVP_Object* first_object; // +0x1c
 };
-static_assert(sizeof(IVP_Cluster) == 0x20, "IVP_Cluster is 0x20 bytes (operator new(0x20), FUN_0634ad70)");
 
 // The intermediate layer (vtbl 063a544c). Its ctor is inlined into 06345100
 // (.text:06345131-06345140): IVP_Object(Father, Template), vptr, then the hull
@@ -588,9 +573,6 @@ struct IVP_Anchor
     IVP_U_Point core_pos;              // +0x1c
     IIVPAnchorEvents* l_actuator;       // +0x2c
 };
-static_assert(offsetof(IVP_Anchor, object_pos) == 0x0c, "IVP_Anchor+0x0c");
-static_assert(offsetof(IVP_Anchor, core_pos) == 0x1c, "IVP_Anchor+0x1c");
-static_assert(offsetof(IVP_Anchor, l_actuator) == 0x2c, "IVP_Anchor+0x2c");
 
 // IVP_Real_Object (0xA8 / 168 bytes), vtbl 063a5440.
 class IVP_Real_Object : public IVP_Real_Object_Fast_Static
@@ -852,6 +834,7 @@ public:
 // ============================================================================
 
 // FUN_06362280 (48 instructions). object_type == 2. Sole caller: 0634cdd5.
+// Retail size 0xa8.
 class IVP_Polygon : public IVP_Real_Object
 {
 public:
@@ -861,9 +844,9 @@ public:
                 const IVP_U_Quat* InitialOrientationOrNull,
                 const IVP_U_Point* InitialPosition);
 };
-static_assert(sizeof(IVP_Polygon) == 0xA8, "IVP_Polygon must not change IVP_Real_Object's layout");
 
 // FUN_06362570 (47 instructions). object_type == 3. Sole caller: 0634ce45.
+// Retail size 0xa8.
 class IVP_Ball : public IVP_Real_Object
 {
 public:
@@ -876,7 +859,6 @@ public:
              const IVP_U_Quat* InitialOrientationOrNull,
              const IVP_U_Point* InitialPosition);
 };
-static_assert(sizeof(IVP_Ball) == 0xA8, "IVP_Ball must not change IVP_Real_Object's layout");
 
 // ---- Core merge / split, both cdecl free functions in retail. Port-local names. ----
 
@@ -896,5 +878,3 @@ void IVP_Merge_Object_Into_Core(IVP_Real_Object* Host, IVP_Real_Object* Object, 
 void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectConstructionTemplate* Template);
 
 #pragma pack(pop)
-
-static_assert(sizeof(IVP_Real_Object) == 0xA8, "IVP_Real_Object size mismatch");

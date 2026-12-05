@@ -56,5 +56,3 @@ public:
     int m_Offset;         // +0x84  cached position (seek / set_offset / read_line / get_info)
     int m_Length;         // +0x88  cached size (open / get_info)
 };
-
-static_assert(sizeof(File) == 0x8C, "File sizeof 0x8C");

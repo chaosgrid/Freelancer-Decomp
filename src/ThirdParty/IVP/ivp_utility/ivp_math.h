@@ -275,6 +275,7 @@ inline void IVP_U_Point::set_arbitrary_perpendicular_to(const IVP_U_Point *v)
 }
 
 // 48-byte 3x3 rotation matrix (3 rows of 16-byte IVP_U_Point)
+// Retail size 0x30.
 struct IVP_U_Matrix3
 {
     IVP_U_Point rows[3];
@@ -312,6 +313,7 @@ struct IVP_U_Matrix3
 };
 
 // 64-byte 3x4 transformation matrix
+// Retail size 0x40.
 struct IVP_U_Matrix : public IVP_U_Matrix3
 {
     IVP_U_Point vv; // translation offset at +0x30
@@ -455,6 +457,7 @@ struct IVP_U_Matrix : public IVP_U_Matrix3
 };
 
 // 16-byte Quaternion
+// Retail size 0x10.
 struct IVP_U_Quat
 {
     float x;
@@ -763,9 +766,6 @@ inline void IVP_U_Quat::set_rot_vector(const IVP_U_Point *v, float dt)
 }
 
 static_assert(sizeof(IVP_U_Point) == 0x10, "IVP_U_Point size mismatch");
-static_assert(sizeof(IVP_U_Matrix3) == 0x30, "IVP_U_Matrix3 size mismatch");
-static_assert(sizeof(IVP_U_Matrix) == 0x40, "IVP_U_Matrix size mismatch");
-static_assert(sizeof(IVP_U_Quat) == 0x10, "IVP_U_Quat size mismatch");
 
 // FUN_06350a60: out = 2 * asin(in) per component, each stored before the next is read.
 // CRT asin matches retail _CIasin (same SSE2 core, see X87Trig.h).

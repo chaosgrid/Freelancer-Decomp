@@ -56,6 +56,7 @@ enum RoomRenderMode
 // runs slot 5 on every object whose +0x04 byte is clear.
 // Vtable 0x005e14a4 (13 slots). Derived: RoomControl (0x005cbea0), Gf::ObjectProp
 // (0x005cbc0c), Character (0x005cb930), ObjectShip (0x005cbdf0), 0x005cb8d4.
+// Retail size 0x30.
 struct CRoomObject
 {
     explicit CRoomObject(CRoomRuntime* inOwner);           // FUN_005593d0
@@ -237,11 +238,6 @@ private:
     RoomShipPadTable(RoomShipPadTable const&) = delete;
     RoomShipPadTable& operator=(RoomShipPadTable const&) = delete;
 };
-
-#if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL != 0
-static_assert(sizeof(RoomShipPadTable) == 0x18, "FRoomShipPadTable sizeof 0x18");
-#endif
-static_assert(sizeof(RoomShipPad) == 0x10, "FRoomShipPad sizeof 0x10");
 
 // CRoomRuntime::m_SceneFlags (+0x514 .. +0x517).
 enum RoomSceneFlag

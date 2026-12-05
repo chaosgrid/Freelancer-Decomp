@@ -171,6 +171,9 @@ the original module the code comes from, or says that the file exists only in th
   may be anything (an integer or a pointer kept in a float slot, a field read from a file or a
   packet), use `BitCopy`, which is exact for every bit pattern.
 - Packet and file records keep integer-typed fields for float values that are only passed on.
+- Size and offset asserts (`static_assert` on `sizeof` and `offsetof`) exist for packet, file and
+  external-interface records and for records still handled as raw memory. Other records have
+  none.
 - Take care with three things when removing a cast: a pointer to a class with several base
   classes moves when it is converted, `const` must not be dropped, and reading a float's bits
   as an integer is not the same as converting its value.

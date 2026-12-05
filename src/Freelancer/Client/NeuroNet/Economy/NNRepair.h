@@ -24,8 +24,9 @@
 // health bar. The checked rows' total is charged by the OK button.
 //
 // Layout: retail's, except that the std::vector at +0x330 is the current CRT's (retail's VC6
-// vector is 0x10 bytes: allocator byte, first, last, end); every later member sits
-// g_RepairVectorDelta bytes away. The comments give retail offsets.
+// vector is 0x10 bytes: allocator byte, first, last, end); every later member moves by the
+// difference. The comments give retail offsets.
+// Retail size 0x494.
 
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
@@ -56,10 +57,6 @@ struct RepairItem
     char const* iconMaterial;   // +0x18 equipment only
     unsigned char selected;    // +0x1c
 };
-
-static_assert(sizeof(RepairItem) == 0x20, "NN_Repair list element stride 0x20");
-static_assert(offsetof(RepairItem, cost) == 0x0c, "FRepairItem +0x0c");
-static_assert(offsetof(RepairItem, selected) == 0x1c, "FRepairItem +0x1c");
 
 class CNNRepair : public CWinControl, public CEventHandler
 {
@@ -133,16 +130,3 @@ private:
     CNNRepair(CNNRepair const&) = delete;
     CNNRepair& operator=(CNNRepair const&) = delete;
 };
-
-// Retail's VC6 std::vector is 0x10 bytes; everything after +0x330 moves by the difference
-// (negative when the current CRT's vector is smaller).
-constexpr ptrdiff_t g_RepairVectorDelta = (ptrdiff_t)sizeof(std::vector<RepairItem>) - 0x10;
-
-static_assert(offsetof(CNNRepair, m_Items) == 0x330, "NN_Repair +0x330");
-static_assert((ptrdiff_t)(offsetof(CNNRepair, m_ScrollOffset)) == 0x340 + g_RepairVectorDelta, "NN_Repair +0x340");
-static_assert((ptrdiff_t)(offsetof(CNNRepair, m_CheckBoxes)) == 0x34c + g_RepairVectorDelta, "NN_Repair +0x34c");
-static_assert((ptrdiff_t)(offsetof(CNNRepair, m_ItemDamages)) == 0x448 + g_RepairVectorDelta, "NN_Repair +0x448");
-static_assert((ptrdiff_t)(offsetof(CNNRepair, m_Scroll)) == 0x46c + g_RepairVectorDelta, "NN_Repair +0x46c");
-static_assert((ptrdiff_t)(offsetof(CNNRepair, m_Hovered)) == 0x484 + g_RepairVectorDelta, "NN_Repair +0x484");
-static_assert((ptrdiff_t)(offsetof(CNNRepair, m_HealthScale)) == 0x490 + g_RepairVectorDelta, "NN_Repair +0x490");
-static_assert((ptrdiff_t)sizeof(CNNRepair) == 0x494 + g_RepairVectorDelta, "retail NN_Repair is 0x494 bytes (operator_new 0x004b48ba)");

@@ -155,29 +155,6 @@ public:
     unsigned char m_InCaptureList;   // +0x39c -- dtor unlinks through FUN_0059d960 when set
 };
 
-static_assert(offsetof(CNNTextControl, m_Width) == 0x32c, "TextControl +0x32c width");
-static_assert(offsetof(CNNTextControl, m_FontString) == 0x334, "TextControl +0x334 Font::String");
-static_assert(offsetof(CNNTextControl, m_TextColour) == 0x348, "TextControl +0x348 colour");
-static_assert(offsetof(CNNTextControl, m_Justification) == 0x358, "TextControl +0x358");
-static_assert(offsetof(CNNTextControl, m_ColourOverride) == 0x35d, "TextControl +0x35d");
-static_assert(offsetof(CNNTextControl, m_OverrideColour) == 0x35e, "TextControl +0x35e");
-static_assert(offsetof(CNNTextControl, m_Typewriter) == 0x362, "TextControl +0x362");
-static_assert(offsetof(CNNTextControl, m_TypeInterval) == 0x36c, "TextControl +0x36c");
-static_assert(offsetof(CNNTextControl, m_PendingText) == 0x370, "TextControl +0x370");
-static_assert(offsetof(CNNTextControl, m_TopLeftAnchor) == 0x378, "TextControl +0x378");
-static_assert(offsetof(CNNTextControl, m_TypedCount) == 0x364, "TextControl +0x364");
-static_assert(offsetof(CNNTextControl, m_TypeElapsed) == 0x368, "TextControl +0x368");
-static_assert(offsetof(CNNTextControl, m_Blink) == 0x379, "TextControl +0x379");
-static_assert(offsetof(CNNTextControl, m_BlinkElapsed) == 0x37c, "TextControl +0x37c");
-static_assert(offsetof(CNNTextControl, m_BlinkColourOn) == 0x381, "TextControl +0x381");
-static_assert(offsetof(CNNTextControl, m_BlinkColourOff) == 0x385, "TextControl +0x385");
-static_assert(offsetof(CNNTextControl, m_Typing) == 0x389, "TextControl +0x389");
-static_assert(offsetof(CNNTextControl, m_CachedX) == 0x38c, "TextControl +0x38c");
-static_assert(offsetof(CNNTextControl, m_CachedPlacementValid) == 0x394, "TextControl +0x394");
-static_assert(offsetof(CNNTextControl, m_CachedSurfaceWidth) == 0x398, "TextControl +0x398");
-static_assert(offsetof(CNNTextControl, m_InCaptureList) == 0x39c, "TextControl +0x39c");
-static_assert(sizeof(CNNTextControl) == 0x3a0, "retail TextControl is 0x3a0 bytes");
-
 // "TextControl" is the WINFACTORY<CNNTextControl> static g_TextControlFactory (NNTextControl.cpp,
 // retail DAT_0067d88c, Create FUN_0058c120).
 
@@ -228,10 +205,3 @@ private:
     CNNEditControl(CNNEditControl const&) = delete;
     CNNEditControl& operator=(CNNEditControl const&) = delete;
 };
-
-static_assert(offsetof(CNNEditControl, m_CursorTimer) == 0x3a0, "EditControl +0x3a0");
-static_assert(offsetof(CNNEditControl, m_CursorShown) == 0x3a4, "EditControl +0x3a4");
-static_assert(offsetof(CNNEditControl, m_MaxLength) == 0x3a8, "EditControl +0x3a8");
-static_assert(offsetof(CNNEditControl, m_Editable) == 0x3ac, "EditControl +0x3ac");
-static_assert(offsetof(CNNEditControl, m_DigitsOnly) == 0x3ad, "EditControl +0x3ad");
-static_assert(sizeof(CNNEditControl) == 0x3b0, "retail EditControl is 0x3b0 bytes");

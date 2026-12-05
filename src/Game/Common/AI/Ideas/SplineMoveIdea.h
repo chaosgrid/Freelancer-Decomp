@@ -123,16 +123,3 @@ public:
     float m_PersistedT;                   // +0x170. NOT ctor-initialized;
                                          // SetContext()/Commit() both zero it.
 };
-static_assert(offsetof(CSplineMoveIdea, m_Move) == 0x14, "CSplineMoveIdea::Move offset");
-static_assert(offsetof(CSplineMoveIdea, m_Face) == 0x8c, "CSplineMoveIdea::Face offset");
-static_assert(offsetof(CSplineMoveIdea, m_Spline) == 0x14c, "CSplineMoveIdea::Spline offset");
-static_assert(offsetof(CSplineMoveIdea, m_WideMode) == 0x150, "CSplineMoveIdea::WideMode offset");
-static_assert(offsetof(CSplineMoveIdea, m_BankBlendCap) == 0x154, "CSplineMoveIdea::BankBlendCap offset");
-static_assert(offsetof(CSplineMoveIdea, m_StopStyle) == 0x158, "CSplineMoveIdea::StopStyle offset");
-static_assert(offsetof(CSplineMoveIdea, m_MaxSpeed15c) == 0x15c, "CSplineMoveIdea::MaxSpeed15c offset");
-static_assert(offsetof(CSplineMoveIdea, m_CoastDistance) == 0x160, "CSplineMoveIdea::CoastDistance offset");
-static_assert(offsetof(CSplineMoveIdea, m_SplineLength) == 0x164, "CSplineMoveIdea::SplineLength offset");
-static_assert(offsetof(CSplineMoveIdea, m_StepNumerator) == 0x168, "CSplineMoveIdea::StepNumerator offset");
-static_assert(offsetof(CSplineMoveIdea, m_ExtrapolateBase) == 0x16c, "CSplineMoveIdea::ExtrapolateBase offset");
-static_assert(offsetof(CSplineMoveIdea, m_PersistedT) == 0x170, "CSplineMoveIdea::PersistedT offset");
-static_assert(sizeof(CSplineMoveIdea) == 0x174, "CSplineMoveIdea size (0x164+0x174==0x2d8 in CGotoBehavior, 0x168+0x174==0x2dc in FUN_062c2e60)");

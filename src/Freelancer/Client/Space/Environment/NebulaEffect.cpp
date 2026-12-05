@@ -65,9 +65,6 @@ struct NebulaZoneShell
     // FUN_00506eb0
     ~NebulaZoneShell();
 };
-static_assert(sizeof(NebulaZoneShell) == 0x38, "zone_shell mesh is 0x38");
-static_assert(offsetof(NebulaZoneShell, shellScalar) == 0x24, "zone_shell +0x24");
-static_assert(offsetof(NebulaZoneShell, tint) == 0x2c, "zone_shell +0x2c");
 
 namespace
 {

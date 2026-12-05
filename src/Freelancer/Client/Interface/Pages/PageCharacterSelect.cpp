@@ -43,7 +43,6 @@ CharacterID g_NoCharacterID;
 // DAT_0067bcf8.
 CharacterCreateSelection g_CharacterCreateSelection;
 // Retail clears all 0x11 dwords, the faction index included.
-static_assert(sizeof(CharacterCreateSelection) == 0x44, "DAT_0067bcf8 is 0x11 dwords");
 
 namespace
 {

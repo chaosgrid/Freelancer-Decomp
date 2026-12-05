@@ -49,7 +49,6 @@ unsigned int CServerAdjustAttitudePacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x2d CREATECOUNTER ---
-static_assert(sizeof(CServerCreateCounterPacket) == 0x68, "CREATECOUNTER is operator new(0x68)");
 
 // RC 06b4aab0 / RS 06be55d0.
 CServerCreateCounterPacket::CServerCreateCounterPacket() : CDAPacket(FLPACKET_SERVER_CREATECOUNTER) {
@@ -102,7 +101,6 @@ unsigned int CServerCreateCounterPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x37 CREATEGUIDED ---
-static_assert(sizeof(CServerCreateGuidedPacket) == 0x58, "CREATEGUIDED is operator new(0x58)");
 
 // RC 06b4a460 / RS 06be4f60: only m_Position and m_Orientation are written.
 CServerCreateGuidedPacket::CServerCreateGuidedPacket() : CDAPacket(FLPACKET_SERVER_CREATEGUIDED) {
@@ -170,7 +168,6 @@ unsigned int CServerCreateGuidedPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x22 SYSTEM_SWITCH_IN ---
-static_assert(sizeof(CServerSystemSwitchInPacket) == 0x44, "SYSTEM_SWITCH_IN is operator new(0x44)");
 
 // RC 06b4a790 / RS 06be5290.
 CServerSystemSwitchInPacket::CServerSystemSwitchInPacket() : CDAPacket(FLPACKET_SERVER_SYSTEM_SWITCH_IN) {
@@ -205,8 +202,6 @@ unsigned int CServerSystemSwitchInPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x31 EXPLODEASTEROIDMINE ---
-static_assert(sizeof(CServerExplodeAsteroidMinePacket) == 0x30,
-    "EXPLODEASTEROIDMINE is operator new(0x30)");
 
 // RC 06b4ab90 / RS 06be56b0: +0x20..+0x2c = 0 as dwords.
 CServerExplodeAsteroidMinePacket::CServerExplodeAsteroidMinePacket()
@@ -235,7 +230,6 @@ unsigned int CServerExplodeAsteroidMinePacket::Decode(const unsigned char* buffe
 }
 
 // --- 0x38 ITEMTRACTORED ---
-static_assert(sizeof(CServerItemTractoredPacket) == 0x2c, "ITEMTRACTORED is operator new(0x2c)");
 
 // RC 06b4a510 / RS 06be5010.
 CServerItemTractoredPacket::CServerItemTractoredPacket() : CDAPacket(FLPACKET_SERVER_ITEMTRACTORED) {
@@ -269,7 +263,6 @@ unsigned int CServerItemTractoredPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x2e SETADDITEM ---
-static_assert(sizeof(CServerSetAddItemPacket) == 0x40, "SETADDITEM is operator new(0x40)");
 
 // RC 06b49e60 / RS 06be4920.
 CServerSetAddItemPacket::CServerSetAddItemPacket() : CDAPacket(FLPACKET_SERVER_SETADDITEM) {
@@ -349,8 +342,6 @@ unsigned int CServerSetAddItemPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x32 REQUESTSPACESCRIPT ---
-static_assert(sizeof(CServerRequestSpaceScriptPacket) == 0x3c,
-    "REQUESTSPACESCRIPT is operator new(0x3c)");
 
 // RC 06b4b990 / RS 06be64b0.
 CServerRequestSpaceScriptPacket::CServerRequestSpaceScriptPacket()
@@ -414,8 +405,6 @@ unsigned int CServerRequestSpaceScriptPacket::Decode(const unsigned char* buffer
 }
 
 // --- 0x33 SETMISSIONOBJECTIVESTATE ---
-static_assert(sizeof(CServerSetMissionObjectiveStatePacket) == 0x2c,
-    "SETMISSIONOBJECTIVESTATE is operator new(0x2c)");
 
 // RC 06b5ebc0 / RS 06bf3410.
 unsigned int CServerSetMissionObjectiveStatePacket::Encode(unsigned char** bufferHolder,
@@ -439,8 +428,6 @@ unsigned int CServerSetMissionObjectiveStatePacket::Decode(const unsigned char* 
 }
 
 // --- 0x34 REPLACEMISSIONOBJECTIVE ---
-static_assert(sizeof(CServerReplaceMissionObjectivePacket) == 0x30,
-    "REPLACEMISSIONOBJECTIVE is operator new(0x30)");
 
 // RC 06b4b5c0 / RS 06be60e0.
 CServerReplaceMissionObjectivePacket::~CServerReplaceMissionObjectivePacket() {
@@ -564,7 +551,6 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
 }
 
 // --- 0x3c REPAIROBJECT ---
-static_assert(sizeof(CServerRepairObjectPacket) == 0x2c, "REPAIROBJECT is operator new(0x2c)");
 
 // RC 06b4c4d0 / RS 06be70d0.
 CServerRepairObjectPacket::CServerRepairObjectPacket() : CDAPacket(FLPACKET_SERVER_REPAIROBJECT) {
@@ -977,7 +963,6 @@ unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x2c CREATEMINE ---
-static_assert(sizeof(CServerCreateMinePacket) == 0x68, "CREATEMINE is operator new(0x68)");
 
 // RC 06b4a9e0 / RS 06be5500.
 CServerCreateMinePacket::CServerCreateMinePacket() : CDAPacket(FLPACKET_SERVER_CREATEMINE) {

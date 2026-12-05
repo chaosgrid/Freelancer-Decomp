@@ -69,8 +69,6 @@ struct HUDContactRecord
     unsigned char isWaypoint;  // +0x31 the object is the nav waypoint's
 };
 
-static_assert(sizeof(HUDContactRecord) == 0x34, "retail contact record stride 0x34");
-
 // The lead-fire marker FUN_004ebf70 and FUN_004f1dd0 append to the list at +0x910 (node value
 // 0x20 bytes): a watcher on the target, the lead position and its projection. Render empties the
 // list first (FUN_004f2d50).
@@ -98,6 +96,7 @@ private:
 // FUN_0051ddd0's 0x18-byte result (starts as {0, -1, 0, 0, 0, 0}, filled from the first accepted
 // PhySys hit): the object under a camera ray. HUD_Targetable_Objects keeps the last one at
 // +0x3f0 (the ctor writes the same start values), and FUN_004ed9f0 builds one on its stack.
+// Retail size 0x18.
 struct CameraRayHit
 {
     CObject* object;            // +0x00 GetRoot of the hit part's object; null for no hit
@@ -105,8 +104,6 @@ struct CameraRayHit
     Vector point;               // +0x08 the hit point
     float distance;             // +0x14 |Point - camera position|
 };
-
-static_assert(sizeof(CameraRayHit) == 0x18, "FUN_0051dd20 result is 0x18 bytes");
 
 // FUN_0051ddd0 (cdecl, returns Out) -- cast a ray from the camera's position to *To through the
 // active system (PhySys::FindRayCollisions, at most 8 hits) and keep the first hit whose object

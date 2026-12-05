@@ -299,6 +299,7 @@ inline void OwnerListDeleteData(T* data)
 // 062ed4d0, 062ed4f0, 062eed20, 062ed500, 062eecb0), Server.dll (CargoDesc:
 // 06ce3040, 06ce3060, 06ce5810, 06ce10d0, 06ce57a0) and freelancer.exe
 // (CargoDesc: 004c9770, 004c9790, 004ced60, 0041c1a0, 004cecf0).
+// Retail size 0x14.
 // ============================================================================
 template <typename T>
 class COwnerList : public CMetaList<T>  // retail: OwnerList

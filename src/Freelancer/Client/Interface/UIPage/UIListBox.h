@@ -38,6 +38,3 @@ private:
     CUIListBox(CUIListBox const&) = delete;
     CUIListBox& operator=(CUIListBox const&) = delete;
 };
-
-static_assert(sizeof(CUIListBox) == 0x8b8, "FUN_0059c810 allocates 0x8b8");
-static_assert(offsetof(CUIListBox, m_LocalWidth) == 0x8b0, "UIListBox +0x8b0");

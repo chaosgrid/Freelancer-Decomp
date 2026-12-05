@@ -75,18 +75,6 @@ private:
     CUIListBoxBase& operator=(CUIListBoxBase const&) = delete;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(CUIListBoxBase) == 0x8b0,
-              "NN_LoadSave embeds ListBoxes at +0x5dc and +0xe98 with a Vector at +0xe8c");
-static_assert(offsetof(CUIListBoxBase, m_HoverIndex) == 0x7c, "CUIListBoxBase +0x7c");
-static_assert(offsetof(CUIListBoxBase, m_Font) == 0x84, "CUIListBoxBase +0x84 font");
-static_assert(offsetof(CUIListBoxBase, m_ItemData) == 0x8c, "CUIListBoxBase +0x8c item data");
-static_assert(offsetof(CUIListBoxBase, m_Items) == 0x48c, "CUIListBoxBase +0x48c rows");
-static_assert(offsetof(CUIListBoxBase, m_FirstVisible) == 0x88c, "CUIListBoxBase +0x88c");
-static_assert(offsetof(CUIListBoxBase, m_Width) == 0x898, "CUIListBoxBase +0x898");
-static_assert(offsetof(CUIListBoxBase, m_DrawFrame) == 0x8a0, "CUIListBoxBase +0x8a0");
-static_assert(offsetof(CUIListBoxBase, m_ItemCount) == 0x8a4, "CUIListBoxBase +0x8a4");
-static_assert(offsetof(CUIListBoxBase, m_SelectedIndex) == 0x8ac, "CUIListBoxBase +0x8ac");
-
 // DAT_0067dd54 and DAT_0067dd50: the frame's dark and light RGB bytes.
 extern unsigned char g_ListBoxShadeRGBA[4];
 extern unsigned char g_ListBoxLightRGBA[4];

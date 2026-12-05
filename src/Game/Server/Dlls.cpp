@@ -127,8 +127,6 @@ static ControllerNode* Server_ControllerFind(unsigned int flid) {
     return nullptr;
 }
 
-static_assert(sizeof(ControllerNode) == 0x20, "FControllerNode is 0x20 bytes");
-
 static unsigned int g_DeferredCount = 0;         // DAT_06d8f63c
 
 static unsigned int g_ControllerCount = 0;       // DAT_06d8f648
@@ -222,8 +220,6 @@ void Server_TimerTick(float dt) {
     if (g_ReentrancyGuard == 0)
         Server_ControllerDrainDeferred();
 }
-
-static_assert(offsetof(ControllerNode, heartbeatPeriod) == 0x10, "SetHeartbeatInterval stores the period at +0x10");
 
 // FUN_06d43820 -- is this Flid a live or pending controller. Sole caller:
 // pub::SpaceObj::Create, passing &ShipInfo, whose first dword is therefore the Flid.

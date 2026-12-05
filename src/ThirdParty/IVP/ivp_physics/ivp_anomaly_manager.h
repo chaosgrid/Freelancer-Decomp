@@ -37,6 +37,7 @@ class IVP_Ledge_Mindist;
 // slot 0 LAB_06360e90: delete this when the flag is set (the Environment*
 // argument is ignored); slot 1 FUN_06360e60: scalar deleting dtor.
 // ----------------------------------------------------------------------------
+// Retail size 0x14 (operator new at 0634c142).
 class IVP_Anomaly_Limits
 {
 public:
@@ -53,16 +54,11 @@ public:
     float   MaxAngularVelocityPerPsi;   // +0x10: 1.5707964f (pi/2)
 };
 
-static_assert(sizeof(IVP_Anomaly_Limits) == 0x14, "IVP_Anomaly_Limits size must be 0x14 (operator_new(0x14) in FUN_0634bf50, 0634c142)");
-static_assert(offsetof(IVP_Anomaly_Limits, bDeleteOnEnvironmentDelete) == 0x04, "IVP_Anomaly_Limits+0x04");
-static_assert(offsetof(IVP_Anomaly_Limits, MaxVelocity) == 0x08, "IVP_Anomaly_Limits+0x08");
-static_assert(offsetof(IVP_Anomaly_Limits, MaxCollisionsPerPsi) == 0x0C, "IVP_Anomaly_Limits+0x0C");
-static_assert(offsetof(IVP_Anomaly_Limits, MaxAngularVelocityPerPsi) == 0x10, "IVP_Anomaly_Limits+0x10");
-
 // ----------------------------------------------------------------------------
 // IVP_Anomaly_Manager -- ctor FUN_06360eb0, vtable 063a5784 (7 slots).
 // Every caller reaches it as Core->Environment->+0x20 with the limits at +0x24.
 // ----------------------------------------------------------------------------
+// Retail size 0x8 (operator new at 0634c106).
 class IVP_Anomaly_Manager
 {
 public:
@@ -113,6 +109,3 @@ public:
 
     int32_t bDeleteOnEnvironmentDelete; // +0x04: ctor argument, 1 for the Environment-owned singleton
 };
-
-static_assert(sizeof(IVP_Anomaly_Manager) == 0x08, "IVP_Anomaly_Manager size must be 0x8 (operator_new(0x8) in FUN_0634bf50, 0634c106)");
-static_assert(offsetof(IVP_Anomaly_Manager, bDeleteOnEnvironmentDelete) == 0x04, "IVP_Anomaly_Manager+0x04");

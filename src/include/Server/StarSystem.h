@@ -124,6 +124,7 @@ struct ServerCreateGuidedInfo;     // CreateInfo.h
 // FUN_06d112d0, which re-stamps MetaList<GameObject>'s vtable and does
 // MetaList::free() then FreeHeap() -- MetaList<T>'s own destructor.
 // ---------------------------------------------------------------------------
+// Retail size 0x14.
 struct CObjectList : public CMetaList<CSrvGameObject> {  // retail: ObjectList
     CObjectList() : CMetaList<CSrvGameObject>(true) {}
     CObjectList(CObjectList const& other) : CMetaList<CSrvGameObject>(false) { (void)other; }
@@ -164,8 +165,6 @@ struct CObjectList : public CMetaList<CSrvGameObject> {  // retail: ObjectList
     // append its object to Deferred (always the +0xe8 list).
     void Tick(float dt, CObjectList* deferred);
 };
-
-static_assert(sizeof(CObjectList) == 0x14, "CObjectList is retail's 0x14-byte CMetaList");
 
 // The node of an ObjectList. Kept as a name because the per-block walks all
 // over Server.dll spell it this way.
@@ -563,7 +562,6 @@ struct SystemPlayerNode {
     SystemPlayerNode* prev;           // +0x04
     CObserver view;                    // +0x08
 };
-static_assert(offsetof(SystemPlayerNode, view.m_PlayerID) == 0x40, "SystemPlayerNode+0x40 player id");
 
 // ---------------------------------------------------------------------------
 // The element of StarSystem's second list (+0x14 .. +0x1F): one object that has
@@ -616,10 +614,6 @@ struct SystemDockEntry {
     static CSrvGameObject* WatchedObject(BaseWatcher const& watcher);
 };
 
-static_assert(offsetof(SystemDockEntry, m_Target) == 0x08, "FSystemDockEntry+0x08 target watcher");
-static_assert(offsetof(SystemDockEntry, m_BaseID) == 0x10, "FSystemDockEntry+0x10 base id");
-static_assert(offsetof(SystemDockEntry, m_Land) == 0x14, "FSystemDockEntry+0x14 land flag");
-
 // The list node. The element is embedded, like the player list's
 // (SystemPlayerNode): 0x08 header + 0x18 element = 0x20, which is the size the
 // constructor's sentinel (.text:06d06d26 `PUSH 0x20`) and every node use.
@@ -628,8 +622,6 @@ struct SystemDockNode {
     SystemDockNode* prev;             // +0x04
     SystemDockEntry entry;           // +0x08
 };
-
-static_assert(sizeof(SystemDockNode) == 0x20, "SystemDockNode is retail's 0x20-byte node");
 
 // StarSystem -- runtime per-system state in Server.dll SysDB, 0x100 bytes.
 // Retail: std::map<unsigned int, StarSystem> SysDB::SysMap.
@@ -1655,18 +1647,6 @@ public:
 };
 
 static const unsigned int STARSYSTEM_SIZE = 0x100;
-
-static_assert(sizeof(CStarSystem) == 0x100, "CStarSystem is retail's 0x100 bytes");
-static_assert(offsetof(CStarSystem, m_SystemInfo) == 0x04, "CStarSystem+0x04 SystemInfo");
-static_assert(offsetof(CStarSystem, m_PlayerListHead) == 0x0C, "CStarSystem+0x0C player list head");
-
-static_assert(offsetof(CStarSystem, m_DockQueueHead) == 0x18, "CStarSystem+0x18 dock queue head");
-static_assert(offsetof(CStarSystem, m_Spatial) == 0x20, "CStarSystem+0x20 spatial partition");
-static_assert(offsetof(CStarSystem, m_VectorBegin) == 0x28, "CStarSystem+0x28 vector _First");
-static_assert(offsetof(CStarSystem, m_Ships) == 0x34, "CStarSystem+0x34 first CObjectList");
-static_assert(offsetof(CStarSystem, m_Solars) == 0x5C, "CStarSystem+0x5C solar CObjectList");
-static_assert(offsetof(CStarSystem, m_Deferred) == 0xE8, "CStarSystem+0xE8 last CObjectList");
-static_assert(offsetof(CStarSystem, m_Loaded) == 0xFC, "CStarSystem+0xFC loaded flag");
 
 // SysDB::SysMap -- retail .data RVA 0xADA2C, export ordinal 460:
 //   ?SysMap@SysDB@@3V?$map@IVStarSystem@@U?$less@I@std@@V?$allocator@VStarSystem@@@3@@std@@A

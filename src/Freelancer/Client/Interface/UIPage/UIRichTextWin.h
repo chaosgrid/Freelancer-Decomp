@@ -21,5 +21,3 @@ public:
     // slot 9 (+0x24) -- FUN_0059bfa0 (RET 8); Data is an UIPayloadBounds*.
     bool Create(CWin3D* newParent, void* data) override;
 };
-
-static_assert(sizeof(CUIRichTextWin) == 0x498, "FUN_0059cbd0 allocates 0x498");

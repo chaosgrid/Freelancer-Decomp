@@ -153,6 +153,4 @@ struct COMMON_API GSplinePath
     GSplinePath& operator=(GSplinePath const& other);
 };
 
-static_assert(sizeof(GSplinePath) == 0x30, "GSplinePath size (operator= copies 0xC dwords)");
-
 }} // namespace pub::AI

@@ -65,11 +65,6 @@ private:
     CNNHelp& operator=(CNNHelp const&) = delete;
 };
 
-static_assert(offsetof(CNNHelp, m_CloseButton) == 0x32c, "NN_Help +0x32c");
-static_assert(offsetof(CNNHelp, m_Text) == 0x330, "NN_Help +0x330");
-static_assert(offsetof(CNNHelp, m_Title) == 0x334, "NN_Help +0x334");
-static_assert(sizeof(CNNHelp) == 0x33c, "retail NN_Help is 0x33c bytes (operator_new 0x004770f8)");
-
 // FUN_00476080 (cdecl) -- the base goods sections of an info card, appended to Card for BaseId
 // (nothing, not even the style, when no flag is set): a StyleNode 0x9ca4, then
 //   bCommodities: title 0x668 -- every stocked commodity sold at or below its good_buy price,

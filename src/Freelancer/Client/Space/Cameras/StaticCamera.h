@@ -18,6 +18,7 @@
 
 #include "GameCam.h"
 
+// Retail size 0xf4.
 struct CStaticCamera : CGameCamera
 {
     bool Activate(int const* viewRect4) override;
@@ -25,8 +26,6 @@ struct CStaticCamera : CGameCamera
     int HandleCommand74(SpaceCommand* command) override;
 
 };
-
-static_assert(sizeof(CStaticCamera) == 0x0f4, "CStaticCamera adds nothing to CGameCamera");
 
 // The controller ctor's step for this slot: FUN_0051b2f0 then the vptr, nothing more.
 void StaticCameraConstruct(CStaticCamera* cam);

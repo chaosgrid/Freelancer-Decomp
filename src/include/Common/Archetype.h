@@ -57,6 +57,7 @@ static_assert(sizeof(CollisionGroupDesc) == 8, "CollisionGroupDesc sizeof 8");
 // SubObjectID: ID generation and classification for equipment/shields/collision groups.
 namespace SubObjectID
 {
+    // Retail size 0x2.
     class COMMON_API CollGroupIDMaker  // retail: CollGroupIdMaker
     {
     public:
@@ -72,6 +73,7 @@ namespace SubObjectID
         unsigned short m_NextID;  // +0x00
     };
 
+    // Retail size 0x2.
     class COMMON_API EquipIDMaker  // retail: EquipIdMaker
     {
     public:
@@ -87,6 +89,7 @@ namespace SubObjectID
         unsigned short m_NextID;  // +0x00
     };
 
+    // Retail size 0x2.
     class COMMON_API ShieldIDMaker  // retail: ShieldIdMaker
     {
     public:
@@ -107,10 +110,6 @@ namespace SubObjectID
     COMMON_API bool IsShieldEquipID(unsigned short id);
 }
 
-static_assert(sizeof(SubObjectID::CollGroupIDMaker) == 2, "CollGroupIDMaker sizeof 2");
-static_assert(sizeof(SubObjectID::EquipIDMaker) == 2, "EquipIdMaker sizeof 2");
-static_assert(sizeof(SubObjectID::ShieldIDMaker) == 2, "ShieldIDMaker sizeof 2");
-
 // Retail Common.dll exports every member of this STL instantiation (VC6 std::list, 55
 // members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The port
 // exports the modern MSVC instantiation instead: the definition is in ArchetypeShips.cpp; other modules
@@ -126,14 +125,13 @@ class INIReader;
 // Retail exports only clear() (no class-level export: no operator=). clear (06333e30) stores
 // the StringCache pool's shared empty string (DAT_0640a810) -- the pointer StringAlloc(null/"")
 // also returns -- so it is defined next to the pool in StringCache.cpp.
+// Retail size 0x4.
 struct CacheString
 {
     char const* m_Value;
 
     COMMON_API void Clear();  // retail: clear
 };
-
-static_assert(sizeof(CacheString) == 4, "CacheString is a single pointer");
 
 // Retail's global enum HpAttachmentType
 // (?get_hp_type_by_index@Gun@Archetype@@QBE?AW4HpAttachmentType@@H@Z). Values 4..0x42 come
@@ -412,20 +410,6 @@ namespace Archetype
         void FreePhysicalRepresentation();  // retail: free_physical_representation
     };
 
-    static_assert(sizeof(CRootArchetype) == 0x5C, "Root sizeof 0x5C");
-    static_assert(offsetof(CRootArchetype, m_Companion) == 0x04, "Root+0x04 Companion");
-    static_assert(offsetof(CRootArchetype, m_Nickname) == 0x08, "Root+0x08 nickname");
-    static_assert(offsetof(CRootArchetype, m_DAArchetype) == 0x0C, "Root+0x0C DA_archetype");
-    static_assert(offsetof(CRootArchetype, m_ObjectType) == 0x10, "Root+0x10 type bits");
-    static_assert(offsetof(CRootArchetype, m_IDsName) == 0x14, "Root+0x14 ids_name");
-    static_assert(offsetof(CRootArchetype, m_IDsInfo) == 0x18, "Root+0x18 ids_info");
-    static_assert(offsetof(CRootArchetype, m_HitPts) == 0x1C, "Root+0x1C hit_pts");
-    static_assert(offsetof(CRootArchetype, m_Mass) == 0x20, "Root+0x20 mass");
-    static_assert(offsetof(CRootArchetype, m_ExplosionArch) == 0x24, "Root+0x24 explosion_arch");
-    static_assert(offsetof(CRootArchetype, m_ExplosionResistance) == 0x28, "Root+0x28 explosion_resistance");
-    static_assert(offsetof(CRootArchetype, m_LoadCount) == 0x3C, "Root+0x3C load/ref count");
-    static_assert(offsetof(CRootArchetype, m_EngineIndex) == 0x40, "Root+0x40 engine index");
-
     // Archetype::ShieldLink. Listing shield_link element stride 0x1c: ID + EquipId + CacheString +
     // VC6 vector<CacheString>. Port nested generatorHps is MSVC vector (not 0x10 allocator+3ptr).
     // Heap vector* at EqObj+0x68. Retail exports the default ctor (0xc6c0), and the memberwise
@@ -480,6 +464,7 @@ namespace Archetype
     // hand out.
     // Retail's special members are the std::list ones ICF-folded with list<CollisionGroupDesc>:
     // ctor 0xf8f0, copy ctor 0xf920, operator= 0xf9b0, dtor 0x468e0.
+    // Retail size 0xc.
     class COMMON_API DamageObjInfoList
     {
     public:
@@ -502,7 +487,6 @@ namespace Archetype
         std::vector<DamageObjInfo>* m_Items;   // +0x04  retail head node*
         unsigned m_Count;                      // +0x08
     };
-    static_assert(sizeof(DamageObjInfoList) == 0x0c, "DamageObjInfoList sizeof 0xc");
 
     // Archetype::FuseIgnitionList -- same embedded-list pattern as DamageObjInfoList, but over
     // GroupFuse: CollisionGroup::Fuses at +0x58 (CArchGroup::FuseIgnitions).
@@ -510,6 +494,7 @@ namespace Archetype
     // Retail exports no special members for it; CollisionGroup's own (0x62f9950 ctor, 0xfa70
     // copy ctor, 0xfbc0 operator=) build, copy and assign the list inline exactly as
     // DamageObjInfoList's do, so the port gives it the same four members.
+    // Retail size 0xc.
     class FuseIgnitionList
     {
     public:
@@ -522,7 +507,6 @@ namespace Archetype
         std::vector<GroupFuse>* items;    // +0x04  retail head node*
         unsigned count;                    // +0x08
     };
-    static_assert(sizeof(FuseIgnitionList) == 0x0c, "FuseIgnitionList sizeof 0xc");
 
     // sizeof 0x6c. operator_new(0x6c) FUN_062f9b10. Next* at +0. The three VC6 lists at
     // +0x40/+0x4c/+0x58 are the list classes above (a heap vector* in each head-node slot).

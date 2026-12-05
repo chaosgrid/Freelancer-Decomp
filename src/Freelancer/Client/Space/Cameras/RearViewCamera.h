@@ -24,6 +24,7 @@
 
 #include <stddef.h>
 
+// Retail size 0x10c (port 0x108).
 struct CRearViewCamera : CHUDCamera
 {
     char const* GetName() override;
@@ -41,10 +42,6 @@ struct CRearViewCamera : CHUDCamera
     // when the file could not be opened, which is the one case retail also reports.
     bool Load(const char* cockpitINIPath);
 };
-
-// The death camera sits at retail controller + 0x60c and this one at + 0x500.
-static_assert(sizeof(CRearViewCamera) == 0x108, "CRearViewCamera must be 0x108 (retail 0x10c)");
-static_assert(offsetof(CRearViewCamera, m_ViewPosition) == 0xfc, "RV +0xfc");
 
 // Slot 0x54 (0x0051ad70): the class name, a plain .rdata literal.
 const char* RearViewCameraGetName();

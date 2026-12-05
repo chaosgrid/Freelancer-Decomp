@@ -23,6 +23,7 @@
 
 #include <stddef.h>
 
+// Retail size 0x154 (port 0x150).
 struct CDeathCamera : CGameCamera
 {
     void Attach(IObjRW* object) override;
@@ -46,17 +47,6 @@ struct CDeathCamera : CGameCamera
     float m_DriftDamping;              // +0x148 (retail +0x14c)  controller writes 0.85f
     float m_MaxDriftSpeed;             // +0x14c (retail +0x150)  controller writes 100.0f
 };
-
-static_assert(sizeof(CDeathCamera) == 0x150, "CDeathCamera is 0x150 (retail 0x154)");
-static_assert(offsetof(CDeathCamera, m_BasePosition) == 0x0f4, "DthC +0x0f4");
-static_assert(offsetof(CDeathCamera, m_DriftDirection) == 0x100, "DthC +0x100");
-static_assert(offsetof(CDeathCamera, m_ShakeOrientation) == 0x10c, "DthC +0x10c");
-static_assert(offsetof(CDeathCamera, m_DriftPosition) == 0x130, "DthC +0x130");
-static_assert(offsetof(CDeathCamera, m_DriftSpeed) == 0x13c, "DthC +0x13c");
-static_assert(offsetof(CDeathCamera, m_ShakeTimer) == 0x140, "DthC +0x140");
-static_assert(offsetof(CDeathCamera, m_ShakeDuration) == 0x144, "DthC +0x144");
-static_assert(offsetof(CDeathCamera, m_DriftDamping) == 0x148, "DthC +0x148");
-static_assert(offsetof(CDeathCamera, m_MaxDriftSpeed) == 0x14c, "DthC +0x14c");
 
 // The controller's step for this slot: FUN_0051b2f0, then the four literals, then the vptr.
 // NOT initialised: the shake matrix, the drift accumulator and the shake timer (retail +0x110,

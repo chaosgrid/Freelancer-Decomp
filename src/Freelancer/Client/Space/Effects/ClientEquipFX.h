@@ -16,6 +16,7 @@ struct ClientCollisionRecord; // Objects/GameObj.h
 // destructor (FUN_00531ab0, body FUN_00531af0), 2 Update (FUN_00532000) -- which is what the
 // equipped object's update FUN_00534010 calls: slot 2 with Dt, and slot 1 with 1 when that
 // returns false. Every derived wrapper's own table keeps the same three slots.
+// Retail size 0x10.
 struct CClientEquip : INotify
 {
     CClientEquip();

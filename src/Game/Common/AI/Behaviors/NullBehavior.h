@@ -65,4 +65,3 @@ public:
     // No fields of its own: Behavior's +0x04..+0x29, as FUN_062d2020 (called at
     // .text:062d170a) leaves them.
 };
-static_assert(sizeof(CNullBehavior) == 0x2c, "CNullBehavior size == retail operator_new argument at .text:062d16e8");

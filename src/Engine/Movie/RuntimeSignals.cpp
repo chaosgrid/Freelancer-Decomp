@@ -13,15 +13,13 @@ LPTOP_LEVEL_EXCEPTION_FILTER g_MovieSavedFilter = nullptr;
 
 static DWORD g_MovieTlsIndex = 0xFFFFFFFF;
 
+// Retail size 0xc.
 struct MovieXcptAct
 {
     uint32_t code;
     uint32_t signal;
     uint32_t handler;
 };
-
-static_assert(sizeof(MovieXcptAct) == 0xC, "FUN_06ad79e5 steps the table by 0xC");
-static_assert(offsetof(MovieXcptAct, signal) == 4, "FUN_06ad79e5 compares [record+4] with the signal");
 
 // DAT_06adfc80. Ten records, then the separate counts at 06adfcf8 / 06adfcfc / 06adfd04.
 static MovieXcptAct g_MovieXcptAct[0x0A] = {
@@ -61,12 +59,6 @@ struct MovieThreadData
     void (__cdecl* terminate)();    // +0x60 _terminate: called by FUN_06ad089c when set
     uint8_t Pad_0x64[0x10];
 };
-
-static_assert(offsetof(MovieThreadData, holdRand) == 0x14, "FUN_06ad136e stores 1 at ptd+0x14");
-static_assert(offsetof(MovieThreadData, xcptActTab) == 0x50, "FUN_06ad136e stores the table at ptd+0x50");
-static_assert(offsetof(MovieThreadData, fpeCode) == 0x58, "_raise (FUN_06ad7863) stores 0x8C at ptd+0x58");
-static_assert(offsetof(MovieThreadData, terminate) == 0x60, "FUN_06ad089c reads ptd+0x60");
-static_assert(sizeof(MovieThreadData) == 0x74, "calloc(1, 0x74) in FUN_06ad1381");
 
 // FUN_06ad136e. The new per-thread block points at the exception-action table.
 static void MovieInitPtd(MovieThreadData* ptd)

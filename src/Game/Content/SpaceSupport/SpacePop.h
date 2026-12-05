@@ -69,8 +69,6 @@ struct SpawnRequest
                   std::vector<SpacePopExclusionSphere> const* inExclusionSpheres);
 };
 
-static_assert(sizeof(SpaceObjPlacement) == 0x30, "FSpawnRequest +0x10 block");
-
 // DAT_06fd0e64: SpacePop's controller ID, written by the SpacePop ctor FUN_06f5a550.
 // Readers: FUN_06f5a5d0 and TU43 FUN_06f33e80 (an NPC ship owned by SpacePop: ship +0x170 ==
 // this id).

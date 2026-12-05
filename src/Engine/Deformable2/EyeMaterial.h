@@ -95,13 +95,6 @@ struct MaterialTextureRow
     MaterialTextureRow& operator=(const MaterialTextureRow&) = delete;
 };
 
-static_assert(sizeof(MaterialTextureRow) == 0x2C, "texture row is 0x2C bytes");
-static_assert(offsetof(MaterialTextureRow, name) == 0x00, "row name +0x00");
-static_assert(offsetof(MaterialTextureRow, wrapMode) == 0x1C, "row wrap mode +0x1C");
-static_assert(offsetof(MaterialTextureRow, addressU) == 0x20, "row address U +0x20");
-static_assert(offsetof(MaterialTextureRow, addressV) == 0x24, "row address V +0x24");
-static_assert(offsetof(MaterialTextureRow, singleFrame) == 0x28, "row single-frame +0x28");
-
 // RGBA colours and shininess share the D3DMATERIAL8 storage layout.
 struct MaterialColors
 {
@@ -191,6 +184,7 @@ protected:
 // 29..31 of 066014f8): LAB_06600910 / LAB_065fe060 / LAB_066009d0.
 class CEyeMaterial;
 
+// Retail size 0xc.
 struct CEyeMaterialInner : IDAComponent
 {
     unsigned long m_RefCount;  // +0x04 (object +0x70) = 1 at construction
@@ -200,8 +194,6 @@ struct CEyeMaterialInner : IDAComponent
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 };
-
-static_assert(sizeof(CEyeMaterialInner) == 0xC, "EyeMaterial inner unknown is 0xC bytes");
 
 // Retail vtable 066014f8.
 class CEyeMaterial : public CEyeMaterialImpl

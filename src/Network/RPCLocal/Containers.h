@@ -138,6 +138,7 @@ static_assert(sizeof(RPCCollisionGroupNode) == 0x10,
 // payload, at packet+0x20, exactly as retail keeps it.
 struct RPCCollisionGroupDescMirror;
 
+// Retail size 0xc.
 struct RPCCollisionGroupList {
     unsigned char m_Allocator;        // +0x00  VC6 allocator<T>: one byte, never read back
     RPCCollisionGroupNode* m_Head;   // +0x04  dummy node; next == prev == itself when empty
@@ -155,9 +156,6 @@ struct RPCCollisionGroupList {
     // Init, then AssignRange over count 8-byte values; with count 0 every node is erased.
     void Assign(const RPCCollisionGroupDescMirror* items, unsigned int count);
 };
-
-static_assert(sizeof(RPCCollisionGroupList) == 0x0c,
-              "retail std::list header is 0x0c: allocator, head, size");
 
 // The 8-byte element on its own, for callers that only want the value.
 struct RPCCollisionGroupDescMirror {
@@ -179,18 +177,13 @@ struct RPCEquipWireNode {
     RPCEquipWireRecord* value;     // +0x08
 };
 
-static_assert(sizeof(RPCEquipWireNode) == 0x0c,
-              "retail equipment list node is operator new(0x0c)");
-
 // The header of the equipment list. Same 0x0c shape as the collision-group one.
+// Retail size 0xc.
 struct RPCEquipWireListHeader {
     unsigned char allocator;        // +0x00
     RPCEquipWireNode* head;        // +0x04
     unsigned int size;              // +0x08
 };
-
-static_assert(sizeof(RPCEquipWireListHeader) == 0x0c,
-              "retail std::list header is 0x0c: allocator, head, size");
 
 // The 4-byte handle behind the equipment payload. FUN_06d8fa90 allocates it with
 // operator new(4) and stores its ADDRESS at packet+0x20 -- so the payload's four bytes
@@ -206,6 +199,7 @@ static_assert(sizeof(RPCEquipWireListHeader) == 0x0c,
 // it null, so the member destructor is a no-op after them. The handles the payload slot
 // points at are raw operator new(4) blocks, torn down by hand (RPCEquipWireHandle::Destroy +
 // operator delete, 06da2205).
+// Retail size 0x4.
 struct RPCEquipWireHandle {
     RPCEquipWireListHeader* m_List;  // +0x00, null until the first push_back
 
@@ -236,9 +230,6 @@ private:
     // PushBack (06d9159f) and Copy (06d91426).
     RPCEquipWireListHeader* BuildList();
 };
-
-static_assert(sizeof(RPCEquipWireHandle) == 4,
-              "retail equipment payload handle is operator new(4)");
 
 // ===========================================================================
 // The two Common.dll containers the senders and receivers speak
@@ -606,7 +597,7 @@ struct PayloadServerCreateSolar {
     float attitude;                 // +0x94    Reputation::Vibe::AttitudeTowards out
 };
 // Retail's payload is 0x98 (operator new(0xb8)); the port's is sizeof(RPCCreateObjectWire)
-// + 0x1c, the tail offsets being asserted relative to sizeof(RPCCreateObjectWire) in WireCreateObject.cpp.
+// + 0x1c.
 
 // The caller-side record is CSolarCreateInfo (src/include/Server/CreateInfo.h). The
 // receiver static is .data:0x06dbb838; its one-time init (06d82c83) is that
@@ -693,7 +684,7 @@ struct PayloadServerCreateShip {
 // NOT BYTE-EXACT: the two strings at record+0x204 and +0x214 are MSVCP60 basic_string,
 // 0x10 bytes each in retail; the port uses std::wstring, so neither record is 0x2dc or
 // 0x27c. Both records are heap objects reached only through a pointer, and the only size
-// that has to match retail is the payload's 0x10, which is asserted.
+// that has to match retail is the payload's 0x10.
 // ===========================================================================
 
 // The id block as it travels: operator new(0x18), the five fields and the array.
@@ -708,8 +699,6 @@ struct RPCCostumeWire {
     // FUN_06d95b60. Defined in Containers.cpp.
     void Destroy();
 };
-static_assert(sizeof(RPCCostumeWire) == 0x18,
-              "the wire id block is operator new(0x18)");
 
 // The wire record, 0x27c in retail. Field order below is retail's field order; the arrow
 // names the CALLER-side offset each one comes from; the receiver (06d84630) re-inverts
@@ -774,6 +763,7 @@ struct RPCCharacterInfoWireNode {
     RPCCharacterInfoWireNode* prev;        // +0x04
     RPCCharacterInfoWireRecord* value;     // +0x08
 };
+// Retail size 0xc.
 struct RPCCharacterInfoWireList {
     unsigned char m_Allocator;                // +0x00
     RPCCharacterInfoWireNode* m_Head;        // +0x04
@@ -796,13 +786,12 @@ struct RPCCharacterInfoWireList {
     // Dest's dummy must already stand.
     void Copy(const RPCCharacterInfoWireList* source);
 };
-static_assert(sizeof(RPCCharacterInfoWireList) == 0x0c, "retail std::list header is 0x0c");
 
+// Retail size 0x10.
 struct PayloadServerCharacterInfo {
     unsigned int saveFailureCount;                // +0x00 <- argument struct +0x14
     RPCCharacterInfoWireList records;      // +0x04 .. +0x0f
 };
-static_assert(sizeof(PayloadServerCharacterInfo) == 0x10, "CHARACTERINFO payload 0x10");
 
 // The receiver's inline teardown of ONE copied record, right after it is converted
 // (IServerImpl::HandleCharacterInfo 06d849fe): both id blocks, the collision

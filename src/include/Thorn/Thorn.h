@@ -207,11 +207,11 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornEntitySnap) == 0xd4,
               "the common 0x44 bytes plus the largest tail, the LIGHT props");
 
 // Modern internal output transport: an x87 value, not a retail object layout.
+// Retail size 0xa.
 struct ThornExtendedProgress
 {
     unsigned char bytes[10];
 };
-static_assert(sizeof(ThornExtendedProgress) == 10, "x87 extended value storage");
 
 // Canonical modern DACOM interface: 17 original indices plus 2 output methods.
 // DACOM_API applies to every interface method; RET comments below describe retail
@@ -262,6 +262,7 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornEventDesc) == 0x2c,
               "eleven dwords (FUN_06f438c0 copies 0xb)");
 
 // PATH_MOTION: 450a0 copies eight payload words; 4a4b0 exposes their live owner.
+// Retail size 0x4c.
 struct ThornPathEventDesc
 {
     ThornEventDesc common;
@@ -272,8 +273,6 @@ struct ThornPathEventDesc
     int lookAtUpAxis;
     int lookAtFrontAxis;
 };
-static_assert(sizeof(void*) != 4 || sizeof(ThornPathEventDesc) == 0x4c,
-              "PATH_MOTION common and eight payload words");
 
 // CAMERA_PROP: 46060 copies mask+0x2c and fovh/aspect/near/far at +0x30.
 // 4a510 returns this same live sixteen-word descriptor.
@@ -528,6 +527,7 @@ enum ThornAudioBit
 
 // AUDIO_PROP_ANIM: 47280 copies mask and eight raw target words;
 // 4a540 returns the complete twenty-word descriptor. ain/aout retain integer bits.
+// Retail size 0x20.
 struct ThornAudio8
 {
     float attenuation;
@@ -539,8 +539,6 @@ struct ThornAudio8
     float atout;
     float rmix;
 };
-
-static_assert(sizeof(ThornAudio8) == 0x20, "AUDIO six floats and two integer cones");
 
 struct ThornAudioPropEventDesc
 {

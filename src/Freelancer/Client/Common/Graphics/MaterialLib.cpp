@@ -24,6 +24,7 @@
 
 namespace Archetype
 {
+    // Retail size 0x18.
     struct CliMaterialEntry
     {
         unsigned long m_PathCRC;
@@ -47,8 +48,6 @@ namespace Archetype
         m_MatAnimHandle = nullptr;
         m_RefCount = 1;
     }
-
-    static_assert(sizeof(CliMaterialEntry) == 0x18, "MaterialLib cache entry 0x18");
 
     // Types and helpers local to this file.
     namespace

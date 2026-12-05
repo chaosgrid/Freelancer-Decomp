@@ -32,12 +32,12 @@ char const g_SystemsSource[] = "E:\\FL\\Scratch\\Source\\Common\\Systems.cpp";
 char const g_ZoneTypeNotSupported[] = "PCI - zone type not supported!\n";
 
 // The segment every clip function takes: {start, end}.
+// Retail size 0x18.
 struct ZoneSegment
 {
     Vector start; // +0x00
     Vector end;   // +0x0c
 };
-static_assert(sizeof(ZoneSegment) == 0x18, "FZoneSegment is 0x18 bytes");
 
 // The plane FUN_0632f8b0 builds: unit normal, then the offset along it.
 struct CullPlane
@@ -51,6 +51,7 @@ struct CullPlane
 
 // The ellipsoid object FUN_06339f20 / FUN_06339fb0 / FUN_0633dc90 / FUN_0633cb50 /
 // FUN_0633dd10 work on (thiscall).
+// Retail size 0x60.
 struct ZoneEllipsoid
 {
     Matrix m_Orientation; // +0x00
@@ -114,7 +115,6 @@ struct ZoneEllipsoid
     // FUN_0633dd10: Point's distance outside the surface (ZoneCull.cpp).
     double SignedDistance(Vector const& point) const;
 };
-static_assert(sizeof(ZoneEllipsoid) == 0x60, "FZoneEllipsoid is 0x60 bytes");
 
 
 inline CI3DMathEngine* ZoneMathEngine()

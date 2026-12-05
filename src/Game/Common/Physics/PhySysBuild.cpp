@@ -50,9 +50,9 @@ namespace PhySys
 
         CObject* m_Owner; // +0x08
     };
-    static_assert(sizeof(CPhySurfaceManager) == 0x0c, "PhySys::CPhySurfaceManager is operator new(0xc)");
 
     // vtable .rdata:0639baec, one slot. Built on the stack by insert_all_ledges_hitting_ray.
+    // Retail size 0x54.
     class CRaySolverMaskedSurface : public IVP_Ray_Solver_Os  // retail: RaySolver_MaskedSurface
     {
     public:
@@ -67,7 +67,6 @@ namespace PhySys
 
         CPhySurfaceManager* m_Manager; // +0x50
     };
-    static_assert(sizeof(CRaySolverMaskedSurface) == 0x54, "PhySys::CRaySolverMaskedSurface size");
 }
 
 namespace

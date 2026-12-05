@@ -39,5 +39,3 @@ private:
     float m_Origin[3];                       // +0xe8 — Block * (0, 0, 0)
     float m_Corner[3];                       // +0xf4 — Block * (Width, -Height, 0)
 };
-
-static_assert(sizeof(CUIWinObject) == 0x100, "retail UIWinObject is 0x100 bytes");

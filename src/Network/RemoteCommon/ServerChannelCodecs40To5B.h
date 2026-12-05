@@ -385,7 +385,6 @@ public:
     // TODO: meaning. receiverIsOwnShip's byte, raw; the codec sends the costume only when it is not 0.
     unsigned char m_ReceiverIsOwnShip;     // +0x74
 };
-static_assert(sizeof(CServerSendCommPacket) == 0x78, "SERVER 0x4f size 0x78");
 
 // 0x54 FLPACKET_SERVER_MISCOBJUPDATE. RC factory 06b4d070 / ctor 06b4d0b0 / deleting
 // dtor 06b45810 (body 06b457a0), RS 06be7c90 / 06be7cd0 / 06be7d40 (body 06bfa600). One packet

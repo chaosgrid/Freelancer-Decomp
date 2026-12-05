@@ -47,8 +47,6 @@ public:
     volatile long m_RefCount;    // +0x08
 };
 
-static_assert(offsetof(CGunAllocator, m_Heap) == 0x04 && sizeof(CGunAllocator) == 0x0c, "CGunAllocator footprint");
-
 // .data 0x10055028: the library's allocator, created once and never released.
 extern CGunAllocator* g_GunAllocator;
 

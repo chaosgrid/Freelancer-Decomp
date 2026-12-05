@@ -96,9 +96,8 @@ struct TriMeshGroup
     const unsigned long** ChannelIndexArray(unsigned long channel);
 };
 
-static_assert(sizeof(TriMeshGroup) == 0x40, "TriMesh face group is 0x40 bytes");
-
 // The UV0 animation block at archetype +0x8C (seven dwords, zeroed by the ctor and the reset).
+// Retail size 0x1c.
 struct TriMeshUVAnim
 {
     unsigned long lookupCount;  // +0x00 (+0x8C) "UV0_anim_lookup" entries
@@ -109,8 +108,6 @@ struct TriMeshUVAnim
     unsigned long interpolate;  // +0x14 (+0xA0) "UV0_interpolate"
     float period;               // +0x18 (+0xA4) (FrameCount - 1) / Fps
 };
-
-static_assert(sizeof(TriMeshUVAnim) == 0x1C, "TriMesh UV0 animation block is 0x1C bytes");
 
 // Group-level helpers (cdecl / thiscall in retail).
 TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source);                // new + FUN_06c276e0

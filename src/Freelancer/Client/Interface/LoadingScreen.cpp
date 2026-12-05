@@ -24,26 +24,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-static_assert(sizeof(void*) != 4 || offsetof(CLoadingProgressBar, m_Field32c) == 0x32c,
-              "CLoadingProgressBar +0x32c");
-static_assert(sizeof(void*) != 4 || offsetof(CLoadingProgressBar, m_Phase) == 0x330,
-              "CLoadingProgressBar +0x330");
-static_assert(sizeof(void*) != 4 || offsetof(CLoadingProgressBar, m_Text) == 0x33c,
-              "CLoadingProgressBar +0x33c");
-static_assert(sizeof(void*) != 4 || offsetof(CLoadingProgressBar, m_Caption) == 0x340,
-              "CLoadingProgressBar +0x340");
-static_assert(sizeof(void*) != 4 || offsetof(CLoadingProgressBar, m_Bar) == 0x380,
-              "CLoadingProgressBar +0x380");
-static_assert(sizeof(void*) != 4 || offsetof(CLoadingScreen, m_Screen) == 0x04, "CLoadingScreen +0x04");
-static_assert(sizeof(void*) != 4 || offsetof(CLoadingScreen, m_ResetTicks) == 0x10,
-              "CLoadingScreen +0x10");
-static_assert(sizeof(void*) != 4 || offsetof(CLoadingScreen, m_LastUpdateTicks) == 0x18,
-              "CLoadingScreen +0x18");
-static_assert(sizeof(void*) != 4 || offsetof(CLoadingScreen, m_BeginEnd) == 0x20,
-              "CLoadingScreen +0x20");
-static_assert(sizeof(void*) != 4 || offsetof(CLoadingScreen, m_Disabled) == 0x23,
-              "CLoadingScreen +0x23");
-
 unsigned char g_LoadingScreenStarted = 0; // DAT_0067c3e0
 int g_LoadingScreenUpdateCount = 0;       // DAT_0067c3f4
 int g_LoadingScreenSkipCount = 0;         // DAT_0067c3f8

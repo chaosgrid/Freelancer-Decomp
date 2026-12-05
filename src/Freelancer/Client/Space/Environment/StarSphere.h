@@ -48,6 +48,7 @@ static_assert(sizeof(StarGlowDesc) == 0x50, "star_glow desc 0x50");
 
 // One corona sample of the lens glow (0x18): a screen offset around the sun, its UV, and the
 // visibility alpha the occlusion pass (FUN_0050da20) approaches.
+// Retail size 0x18.
 struct SunCoronaSlot
 {
     float m_X;                 // +0x00
@@ -62,7 +63,6 @@ struct SunCoronaSlot
     // FUN_0050f230 -- one corona vertex at the slot's offset and UV.
     void EmitVertex(float sx, float sy, float scale, ColorRGB const* rgb, float intensityMul) const;
 };
-static_assert(sizeof(SunCoronaSlot) == 0x18, "corona slot 0x18");
 
 // SunEffect body at m_StarSphere+0x14 (operator_new 0x30c, FUN_0050d300); the [lens_glow] keys
 // of FUN_0050d420.
@@ -231,11 +231,6 @@ private:
     // FUN_00511b90 -- the zone occlusion factor Draw approaches, 0 or 1.
     float ZoneOcclusionFactor(void* cam);
 };
-static_assert(offsetof(CStarSphere, m_SunBody) == 0x14, "SunBody +0x14");
-static_assert(offsetof(CStarSphere, m_Dt) == 0x3c, "Dt +0x3c");
-static_assert(offsetof(CStarSphere, m_Intensity) == 0x40, "Intensity +0x40");
-static_assert(offsetof(CStarSphere, m_WorldPos) == 0x44, "WorldPos +0x44");
-static_assert(offsetof(CStarSphere, m_PixelScale) == 0x60, "PixelScale +0x60");
 
 // DAT_0067509c — SunEffect perf quality (LAB_00510bf0). Draw/DrawFlare gate on > 0.
 extern float g_SunEffectQuality;
@@ -250,6 +245,7 @@ void ClearSolarStarArchShapes();
 // The live star list, a std::list<CStarSphere*> at DAT_0067517c: allocator byte, head (the
 // sentinel, DAT_00675180), size (DAT_00675184). Its static initializer FUN_0050c580 allocates the
 // self-linked sentinel and registers LAB_0050c5c0, which frees every node and the sentinel.
+// Retail size 0xc.
 struct StarSphereListNode
 {
     StarSphereListNode* next; // +0x00

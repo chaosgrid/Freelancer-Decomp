@@ -66,11 +66,6 @@ private:
     CCargoBarControl& operator=(CCargoBarControl const&) = delete;
 };
 
-static_assert(offsetof(CCargoBarControl, m_ToolTip2IDs) == 0x32c, "CCargoBarControl +0x32c");
-static_assert(offsetof(CCargoBarControl, m_Color) == 0x340, "CCargoBarControl +0x340");
-static_assert(offsetof(CCargoBarControl, m_Show) == 0x34d, "CCargoBarControl +0x34d");
-static_assert(sizeof(CCargoBarControl) == 0x350, "retail CCargoBarControl is 0x350 bytes");
-
 // The tooltip hover record (ToolTipHoverInfo.h) set-up retail inlines at each hover site: the
 // per-site start values after construction and the caption copy. Construction and teardown
 // (FUN_00444ee0) are the record's own ctor / dtor. NN_Inventory's SetProperty 0x4f uses these

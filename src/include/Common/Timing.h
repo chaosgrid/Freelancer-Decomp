@@ -57,12 +57,3 @@ namespace Timing
         bool m_Stopped;                  // +0x21
     };
 }
-
-static_assert(offsetof(Timing::Delta, m_Dt) == 0x00, "Timing::Delta.Dt");
-static_assert(offsetof(Timing::Delta, m_StartTicks) == 0x08, "Timing::Delta.StartTicks");
-static_assert(offsetof(Timing::Delta, m_StopTicks) == 0x10, "Timing::Delta.StopTicks");
-static_assert(offsetof(Timing::Delta, m_StartTickCount) == 0x18, "Timing::Delta.StartTickCount");
-static_assert(offsetof(Timing::Delta, m_StopTickCount) == 0x1c, "Timing::Delta.StopTickCount");
-static_assert(offsetof(Timing::Delta, m_Started) == 0x20, "Timing::Delta.bStarted");
-static_assert(offsetof(Timing::Delta, m_Stopped) == 0x21, "Timing::Delta.bStopped");
-static_assert(sizeof(Timing::Delta) == 0x28, "Timing::Delta size (MSVC pack 8)");

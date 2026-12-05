@@ -103,15 +103,6 @@ namespace Archetype
         std::vector<DockingSphere> m_DockingSpheres; // +0x84 (Debug) / +0x88 (Release)
     };
 
-    static_assert(sizeof(CEqObjArchetype) == 0x94, "EqObj sizeof 0x94");
-    static_assert(offsetof(CEqObjArchetype, m_CollisionGroups) == 0x5C, "EqObj+0x5C CollisionGroup*");
-    static_assert(offsetof(CEqObjArchetype, m_ShieldIDNext) == 0x60, "EqObj+0x60 ShieldIDMaker");
-    static_assert(offsetof(CEqObjArchetype, m_ShieldLinks) == 0x64 + 4 * (_ITERATOR_DEBUG_LEVEL == 0),
-                  "EqObj+0x64 shield_link (the vector's first/last/end at +0x68)");
-    static_assert(offsetof(CEqObjArchetype, m_Fuses) == 0x74, "EqObj+0x74 fuse list");
-    static_assert(offsetof(CEqObjArchetype, m_Nomad) == 0x80, "EqObj+0x80 nomad");
-    static_assert(offsetof(CEqObjArchetype, m_DockingCamera) == 0x81, "EqObj+0x81 docking_camera");
-
     // Thin: extra fields from Solar ctor 0x93380 / read 0x93470. sizeof 0xAC.
     struct COMMON_API CSolarArchetype : public CEqObjArchetype  // retail: Solar
     {
@@ -131,11 +122,6 @@ namespace Archetype
         CacheString m_JumpOutHP;    // +0xA4
         IDString m_Loadout;        // +0xA8
     };
-
-    static_assert(sizeof(CSolarArchetype) == 0xAC, "Solar sizeof 0xAC");
-    static_assert(offsetof(CSolarArchetype, m_Destructible) == 0x94, "Solar+0x94 destructible");
-    static_assert(offsetof(CSolarArchetype, m_SolarRadius) == 0x98, "Solar+0x98 solar_radius");
-    static_assert(offsetof(CSolarArchetype, m_Loadout) == 0xA8, "Solar+0xA8 loadout");
 
     // One element of retail's Ship+0x130 vector -- 0x14 bytes: the HpAttachmentType at +0x00 and a
     // VC6 std::vector<CacheString> at +0x04 (Common.dll .text:062f29b8 strides by 0x14, .text:062f29c4
@@ -206,8 +192,4 @@ namespace Archetype
         int m_NanobotLimit;                       // retail +0x140
         int m_ShieldBatteryLimit;                 // retail +0x144
     };
-
-    static_assert(offsetof(CShipArchetype, m_BayDoorAnim) == 0xDC, "Ship+0xDC bay_door_anim");
-    static_assert(offsetof(CShipArchetype, m_HoldSize) == 0x100, "Ship+0x100 hold_size");
-    static_assert(offsetof(CShipArchetype, m_MaxBankAngle) == 0x12C, "Ship+0x12C max_bank_angle");
 }

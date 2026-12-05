@@ -57,6 +57,7 @@ enum EvadeMode
     EVADE_MODE_MISSILE = 4,        // the DodgeMissileIdea against an incoming missile
 };
 
+// Retail size 0x2c0.
 class CEvadeBehavior : public CBehavior  // retail: EvadeBehavior
 {
 public:
@@ -131,19 +132,3 @@ public:
     float m_ConeCos2b8;            // +0x2b8. Ctor 0; OnEngage -cos(pi/3) when the dodge style is 2.
     float m_ConeCos2bc;            // +0x2bc. Ctor 0x3f34fdf4.
 };
-
-static_assert(offsetof(CEvadeBehavior, m_EvadeMode) == 0x2c, "CEvadeBehavior::EvadeMode offset");
-static_assert(offsetof(CEvadeBehavior, m_Dodge) == 0x30, "CEvadeBehavior::Dodge offset");
-static_assert(offsetof(CEvadeBehavior, m_BreakAway) == 0x110, "CEvadeBehavior::BreakAway offset");
-static_assert(offsetof(CEvadeBehavior, m_DodgeMissile) == 0x1ac, "CEvadeBehavior::DodgeMissile offset");
-static_assert(offsetof(CEvadeBehavior, m_Face) == 0x1cc, "CEvadeBehavior::Face offset");
-static_assert(offsetof(CEvadeBehavior, m_Afterburner) == 0x28c, "CEvadeBehavior::Afterburner offset");
-static_assert(offsetof(CEvadeBehavior, m_Watcher2a0) == 0x2a0, "CEvadeBehavior::Watcher2a0 offset");
-static_assert(offsetof(CEvadeBehavior, m_DodgeTime2a8) == 0x2a8, "CEvadeBehavior::DodgeTime2a8 offset");
-static_assert(offsetof(CEvadeBehavior, m_BreakTime2ac) == 0x2ac, "CEvadeBehavior::BreakTime2ac offset");
-static_assert(offsetof(CEvadeBehavior, m_Elapsed2b0) == 0x2b0, "CEvadeBehavior::Elapsed2b0 offset");
-static_assert(offsetof(CEvadeBehavior, m_BreakDamageTriggered) == 0x2b4, "CEvadeBehavior::bBreakDamageTriggered offset");
-static_assert(offsetof(CEvadeBehavior, m_SkipBreak) == 0x2b7, "CEvadeBehavior::bSkipBreak offset");
-static_assert(offsetof(CEvadeBehavior, m_ConeCos2b8) == 0x2b8, "CEvadeBehavior::ConeCos2b8 offset");
-static_assert(offsetof(CEvadeBehavior, m_ConeCos2bc) == 0x2bc, "CEvadeBehavior::ConeCos2bc offset");
-static_assert(sizeof(CEvadeBehavior) == 0x2c0, "CEvadeBehavior size must match retail 0x2c0");

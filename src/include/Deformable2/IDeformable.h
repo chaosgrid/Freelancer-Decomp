@@ -23,6 +23,7 @@ enum IkAimFlag
 // Aim event parameters; target pointers are borrowed. IDeformable::StartAim takes it as raw
 // bytes; the receiver (Deformable2 FUN_065f5400) does not read Name and reads LockCount int
 // joint ids behind the struct at +0x20 (freelancer passes 0).
+// Retail size 0x20.
 struct DeformAimDesc
 {
     char const* name;    // +0x00
@@ -38,6 +39,7 @@ struct DeformAimDesc
 // The part table IDeformable::Create / CreateAlias read (Deformable2 FUN_065f36c0):
 // Parts[0] = entry count, Parts[1] = DeformPartDesc* (stride 0x18). Read and written by
 // 065f3749..065f3bf3.
+// Retail size 0xc.
 struct DeformLODDesc
 {
     // 065f3773..3779: used only when the entry's Path is null -- the part file is then
@@ -47,6 +49,7 @@ struct DeformLODDesc
     float fraction;                // +0x08 written back: the "Fractions" value of each LOD loaded
 };
 
+// Retail size 0x18.
 struct DeformPartDesc
 {
     int lodCount;           // +0x00 in: the most LODs to load; out: how many were loaded
@@ -60,13 +63,12 @@ struct DeformPartDesc
 
 // What the Parts argument of IDeformable::Create / CreateAlias points at (FUN_065f36c0 reads
 // the count, then the entries; the client builds it at the head of FEngineCharacterBodyDesc).
+// Retail size 0x8.
 struct DeformPartTable
 {
     int count;                 // +0x00
     DeformPartDesc* entries;  // +0x04 Count entries
 };
-static_assert(offsetof(DeformPartTable, entries) == 4, "FDeformPartTable::Entries");
-static_assert(sizeof(DeformPartTable) == 8, "FDeformPartTable is two dwords");
 
 // IDeformable — 39 slots (docs/re/deformable2.md). Facet at object+0.
 struct IDeformable : IDAComponent

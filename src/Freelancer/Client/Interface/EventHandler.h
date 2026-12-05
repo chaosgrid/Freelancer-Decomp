@@ -225,6 +225,7 @@ enum UserCmd : unsigned
 // the id at +0; the poster fills the rest before posting. Readers reach it through
 // FUN_00576240 (HUDCommandRecord). Field meanings as the Win3D input handler FUN_0059d140 and
 // the key dispatcher FUN_0059dfd0 read them:
+// Retail size 0x1c.
 struct HUDCmdRecord
 {
     unsigned msgID;          // +0x00

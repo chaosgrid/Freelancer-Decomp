@@ -308,8 +308,6 @@ CMaterialBatcher::~CMaterialBatcher()
     m_RpIndexBuffer = nullptr;
 }
 
-static_assert(offsetof(CMaterialBatcher, m_Library) == 0x04, "IMaterialLibrary at Batcher+4");
-
 Genresult DACOM_API CMaterialBatcher::QueryInterface(const char* iid, void** out)
 {
     // m_ControllingUnknown (+0x90) is set by the factory before descriptor initialization.

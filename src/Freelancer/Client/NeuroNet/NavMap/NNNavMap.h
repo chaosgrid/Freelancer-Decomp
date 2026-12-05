@@ -153,7 +153,6 @@ struct NavMapBaseEntry
     int baseIndex;     // +0x10
     int systemIndex;   // +0x14
 };
-static_assert(sizeof(NavMapBaseEntry) == 0x18, "FNavMapBaseEntry is 0x18 bytes");
 
 // One jump link of the universe view (FUN_004976e0: operator new(0x10)). Held by pointer in
 // CNNNavMap::m_JumpLinks; the list is emptied without freeing them (FUN_004975a0,

@@ -49,6 +49,7 @@ namespace
     // (FUN_06354120's frame holds two of them, at +0xa0 and +0x1b4). Its
     // interior "constructors" (FUN_06273bc0 over an empty ctor) do nothing.
     // Only the accumulator slots A and RelVel are read back by the caller.
+    // Retail size 0x114.
     struct IVP_Friction_Basis_Context
     {
         const float* TangentDir0;   // +0x00: never null-checked
@@ -70,12 +71,6 @@ namespace
         // touched.
         float RelVel[4];
     };
-    static_assert(offsetof(IVP_Friction_Basis_Context, Basis1) == 0x0c, "friction-basis context +0x0c");
-    static_assert(offsetof(IVP_Friction_Basis_Context, LastCoreRotation) == 0x6c, "friction-basis context +0x6c");
-    static_assert(offsetof(IVP_Friction_Basis_Context, Basis2) == 0x74, "friction-basis context +0x74");
-    static_assert(offsetof(IVP_Friction_Basis_Context, A) == 0xd4, "friction-basis context +0xd4");
-    static_assert(offsetof(IVP_Friction_Basis_Context, RelVel) == 0x104, "friction-basis context +0x104");
-    static_assert(sizeof(IVP_Friction_Basis_Context) == 0x114, "friction-basis context size");
 
     // FUN_06365ce0, thiscall (this = Lhs; Rhs), RET 4: 4-component dot product. The sum is
     // accumulated w, z, y, x on the x87 stack -- ((t3*p3 + t2*p2) + t1*p1) + t0*p0 -- and

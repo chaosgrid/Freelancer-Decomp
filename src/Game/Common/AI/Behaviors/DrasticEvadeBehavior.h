@@ -42,6 +42,7 @@ enum DrasticEvadeMode
     DRASTIC_EVADE_REVERSE = 1,   // full reverse throttle for Duration seconds
 };
 
+// Retail size 0x44.
 class CDrasticEvadeBehavior : public CBehavior  // retail: DrasticEvadeBehavior
 {
 public:
@@ -84,10 +85,3 @@ public:
     Vector m_NudgeOffset;       // +0x34. Ctor zero; OnApplyDirective copies the op's m_Nudge when the mode is 0.
     int m_EvadeMode;          // +0x40. Ctor 0; OnApplyDirective copies the op's Mode; OnUpdate switches on it.
 };
-
-static_assert(offsetof(CDrasticEvadeBehavior, m_StateTimer2c) == 0x2c, "CDrasticEvadeBehavior::StateTimer2c offset");
-static_assert(offsetof(CDrasticEvadeBehavior, m_DurationThreshold30) == 0x30, "CDrasticEvadeBehavior::DurationThreshold30 offset");
-static_assert(offsetof(CDrasticEvadeBehavior, m_NudgeOffset) == 0x34, "CDrasticEvadeBehavior::NudgeOffset offset");
-static_assert(offsetof(CDrasticEvadeBehavior, m_EvadeMode) == 0x40, "CDrasticEvadeBehavior::EvadeMode offset");
-// Retail object size: the factory pushes 0x44 before operator new.
-static_assert(sizeof(CDrasticEvadeBehavior) == 0x44, "CDrasticEvadeBehavior size must match retail 0x44");

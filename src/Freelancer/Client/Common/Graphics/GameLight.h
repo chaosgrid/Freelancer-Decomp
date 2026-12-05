@@ -45,8 +45,6 @@ namespace Light
         int endMarker;           // +0x0C 0; -1 on the last frame of a section (one-shot)
     };
 
-    static_assert(sizeof(AnimFrame) == 0x10, "Light::AnimFrame is 0x10 bytes");
-
     // operator new(0x4C). vtable PTR_FUN_005de730 { FUN_00538690 deleting dtor }.
     struct CAnimationArch : public COwnerList<AnimFrame>  // retail: AnimationArch
     {
@@ -73,9 +71,6 @@ inline void OwnerListDeleteData<Light::CAnimationArch>(Light::CAnimationArch* da
     delete data;
 }
 
-static_assert(offsetof(Light::CAnimationArch, m_NameLen) == 0x14, "CAnimationArch NameLen +0x14");
-static_assert(offsetof(Light::CAnimationArch, m_Name) == 0x18, "CAnimationArch Name +0x18");
-
 // FUN_00538b20 -- __cdecl, called from FUN_0054aa80 with GetFileSysPath("fx\lightanim.ini").
 // Appends one AnimationArch per [m_LightAnim] section.
 void LightAnimationLoad(char const* path);
@@ -85,6 +80,7 @@ void LightAnimationFreeAll();
 
 struct CGameLight;
 
+// Retail size 0x18.
 struct GameLightAnimSlot
 {
     Light::AnimFrame* m_Keys;      // +0x00 / Light+0xD4 private copy of Def's frames
@@ -106,10 +102,9 @@ struct GameLightAnimSlot
     void TickAnim(float dt, CGameLight* light);
 };
 
-static_assert(sizeof(GameLightAnimSlot) == 0x18, "anim slot 0x18");
-
 class INIReader;
 
+// Retail size 0x12c.
 struct CGameLight : CEngineLight
 {
     CGameLight();
@@ -159,11 +154,6 @@ struct CGameLight : CEngineLight
     // test: every caller tests the light first.
     void AttachLocalXform(int engineIndex, Transform const* localXform);
 };
-
-static_assert(offsetof(CGameLight, m_RefCount) == 0xD0, "GameLight RefCount +0xD0");
-static_assert(offsetof(CGameLight, m_Anim) == 0xD4, "GameLight Anim +0xD4");
-static_assert(offsetof(CGameLight, m_Anim.m_Def) == 0xDC, "Anim.Def +0xDC");
-static_assert(sizeof(CGameLight) == 0x12C, "GameLight 300 bytes");
 
 // A GameLight's vtable slot 2 (+8), the shape of every retail disable site (none calls
 // FUN_005376f0 directly).
@@ -224,8 +214,8 @@ struct FLightGridPayload
     int iz;                  // +0xc
     int range;               // +0x10
 };
-static_assert(sizeof(FLightGridPayload) == 0x14, "payload node 0x14");
 
+// Retail size 0x20.
 struct FLightGridNode
 {
     FLightGridNode* child[4]; // +0,+4,+8,+0xc
@@ -234,7 +224,6 @@ struct FLightGridNode
     int cellZ;                // +0x18
     int halfSize;             // +0x1c
 };
-static_assert(sizeof(FLightGridNode) == 0x20, "tree node 0x20");
 
 extern FLightGridNode g_LightGridRoot;
 

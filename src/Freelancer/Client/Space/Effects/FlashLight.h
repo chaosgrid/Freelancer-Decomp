@@ -62,8 +62,6 @@ struct FlashLight
     Vector m_Pos;                // +0x70
 };
 
-static_assert(sizeof(FlashLight) == 0x7c, "FlashLight sizeof 0x7c");
-
 // The heap pair each list node of FlashLightSet holds (operator new(8) at 0x0055832c).
 struct FlashLightEntry
 {

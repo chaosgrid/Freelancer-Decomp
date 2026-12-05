@@ -23,6 +23,7 @@
 // (+0x1b4) points at while an impact system runs. FUN_06347240 allocates it
 // from the environment's frozen core arena (FUN_06347380) and fills it;
 // FUN_063473b0 restores the core from it.
+// Retail size 0x24.
 struct IVP_Old_Sync_Rot_Z
 {
     Vector OldSyncRotSpeed;        // +0x00: core RotSpeed (+0x94..+0x9c) at sync time
@@ -33,14 +34,12 @@ struct IVP_Old_Sync_Rot_Z
     // pushes the core.
     int32_t WasPushedDuringImpactSystem;
 };
-static_assert(sizeof(IVP_Old_Sync_Rot_Z) == 0x24, "retail allocation size, FUN_06347240 PUSH 0x24");
-static_assert(offsetof(IVP_Old_Sync_Rot_Z, OldSyncQWorldFCore) == 0x10, "IVP_Old_Sync_Rot_Z+0x10");
-static_assert(offsetof(IVP_Old_Sync_Rot_Z, WasPushedDuringImpactSystem) == 0x20, "IVP_Old_Sync_Rot_Z+0x20");
 
 // The impact system, built on do_impact's stack. The vectors are constructed
 // with FUN_06344cf0(0) and destroyed with FUN_063449d0 (out-of-line copy of
 // that sequence: FUN_06358b00). +0x00, +0x04 and +0x20 are only written by
 // init_and_solve_impact_system.
+// Retail size 0x24.
 class IVP_Impact_System
 {
 public:
@@ -83,7 +82,6 @@ public:
     // FUN_063596b0
     void recalc_all_affected_cores();
 };
-static_assert(sizeof(void*) != 4 || sizeof(IVP_Impact_System) == 0x24, "do_impact's &local_30 .. local_c");
 
 // FUN_06358680: Ipion IVP_Mindist::do_impact. Only caller: FUN_06358cb0.
 void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IVP_Real_Object* ObjB);

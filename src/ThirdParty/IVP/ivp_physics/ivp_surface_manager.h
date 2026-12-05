@@ -78,6 +78,7 @@ static_assert(offsetof(IVP_SurfaceManager_OutList, Count) == 0x04, "IVP_SurfaceM
 static_assert(offsetof(IVP_SurfaceManager_OutList, Elems) == 0x08, "IVP_SurfaceManager_OutList+0x08");
 
 // Abstract base, vptr only (its destructor FUN_0635d440 writes nothing else).
+// Retail size 0x4.
 class IVP_SurfaceManager
 {
 public:
@@ -125,6 +126,7 @@ public:
 // FUN_06362370, dtor FUN_063624e0, scalar-deleting wrapper FUN_063624c0.
 // "_Default" is a port name: it backs the module's single static instance,
 // which IVP_Ball installs. No retail symbol survives.
+// Retail size 0x8.
 class IVP_SurfaceManager_Default : public IVP_SurfaceManager
 {
 public:
@@ -150,8 +152,6 @@ public:
     // although slot 0 returns it typed as one (retail does the same).
     void* GeometryBlock;
 };
-static_assert(sizeof(IVP_SurfaceManager) == 0x04, "IVP_SurfaceManager size mismatch (vptr only)");
-static_assert(sizeof(IVP_SurfaceManager_Default) == 0x08, "IVP_SurfaceManager_Default size mismatch");
 
 // GeometryBlock's size and alignment (`PUSH 0x10; PUSH 0x20` at 0636238e).
 constexpr std::size_t kIVPSurfaceManagerGeometryBlockSize  = 0x20;

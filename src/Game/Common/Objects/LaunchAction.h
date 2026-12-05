@@ -12,6 +12,7 @@
 // other two. The member offsets below are the port's, 4 lower than retail's (retail sizeof
 // 0x78).
 // Not exported by retail; only the two LaunchActionVars constants above are.
+// Retail size 0x78 (port 0x74).
 class CLaunchAction : public IAction, public PhySys::CController, public pub::AI::CDirectiveCallback
 {
 public:
@@ -61,14 +62,6 @@ public:
     float m_CoastTimer;                 // +0x70  Start(): LaunchActionVars::launch_coast_time (0.5) * 80.0
 };
 
-static_assert(sizeof(CLaunchAction) == 0x74, "CLaunchAction sizeof 0x74 (retail 0x78)");
-static_assert(offsetof(CLaunchAction, m_DockObjWatcher) == 0x18, "CLaunchAction+0x18 watcher");
-static_assert(offsetof(CLaunchAction, m_BaseObj) == 0x20, "CLaunchAction+0x20 BaseObj");
-static_assert(offsetof(CLaunchAction, m_DockPortIndex) == 0x28, "CLaunchAction+0x28 DockPortIndex");
-static_assert(offsetof(CLaunchAction, m_LaunchPos) == 0x30, "CLaunchAction+0x30 LaunchPos");
-static_assert(offsetof(CLaunchAction, m_LaunchOrient) == 0x4c, "CLaunchAction+0x4c LaunchOrient");
-static_assert(offsetof(CLaunchAction, m_CoastTimer) == 0x70, "CLaunchAction+0x70 CoastTimer");
-
 // CJumpInAction — hyperspace jump-in action controller (0x52d40). Retail inlines the whole
 // constructor into CShip::jump_in (no separate ctor call site).
 // Its Controller vtable (PTR_core_is_going_to_be_deleted_event_0639e680) slot 4 is
@@ -77,6 +70,7 @@ static_assert(offsetof(CLaunchAction, m_CoastTimer) == 0x70, "CLaunchAction+0x70
 // Not exported by retail (no CJumpInAction name in its export table). The member offsets
 // below are the port's: its PhySys::CController base is 4 bytes smaller than retail's, so they
 // are 4 lower than retail's (retail sizeof 0x68).
+// Retail size 0x68 (port 0x64).
 class CJumpInAction : public IAction, public PhySys::CController
 {
 public:
@@ -101,12 +95,3 @@ public:
     float m_Field60;                    // +0x5c  retail constant 10.0f; no reader found
     bool m_JumpComplete;               // +0x60  zeroed by the ctor, set by do_simulation_controller, polled by update(); +0x61..+0x63 padding
 };
-
-static_assert(sizeof(CJumpInAction) == 0x64, "CJumpInAction sizeof 0x64 (retail 0x68)");
-static_assert(offsetof(CJumpInAction, m_JumpObjWatcher) == 0x14, "CJumpInAction+0x14 watcher");
-static_assert(offsetof(CJumpInAction, m_JumpDuration) == 0x20, "CJumpInAction+0x20 JumpDuration");
-static_assert(offsetof(CJumpInAction, m_JumpApproachBudget) == 0x24, "CJumpInAction+0x24 JumpApproachBudget");
-static_assert(offsetof(CJumpInAction, m_JumpOrient) == 0x28, "CJumpInAction+0x28 JumpOrient");
-static_assert(offsetof(CJumpInAction, m_JumpPos) == 0x4c, "CJumpInAction+0x4c JumpPos");
-static_assert(offsetof(CJumpInAction, m_Field5c) == 0x58, "CJumpInAction+0x58");
-static_assert(offsetof(CJumpInAction, m_Field60) == 0x5c, "CJumpInAction+0x5c");

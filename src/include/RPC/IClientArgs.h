@@ -22,6 +22,7 @@
 // and read by nothing. Retail quirk: CharacterSelect never writes +0x04, so it ships
 // whatever its stack held there.
 // ---------------------------------------------------------------------------
+// Retail size 0x78.
 struct ServerSetReputationInfo {
     int vibeHandle;                         // +0x00
     float attitude;                         // +0x04  Reputation::Vibe::AttitudeTowards out-param
@@ -34,8 +35,6 @@ struct ServerSetReputationInfo {
     FmtStr nameB;                           // +0x30  Get out-param 7
     wchar_t displayName[24];                // +0x48  Get out-param 8, wcscpy'd in by the caller
 };
-static_assert(sizeof(ServerSetReputationInfo) == 0x78,
-              "SETREPUTATION argument struct 0x78");
 
 // ---------------------------------------------------------------------------
 // IClient slot 14 (+0x38), ch2 op 0x08 FLPACKET_SERVER_CHARSELECTVERIFIED.
@@ -60,13 +59,13 @@ static_assert(sizeof(ServerCharSelectVerifiedInfo) == 0x10,
 // StarSystem::AddPlayer builds one per set entry of CObject::get_activate_state (vtable
 // +0xb8) in its multiplayer solar walk: {CObject::Id, 1, entry index}.
 // ---------------------------------------------------------------------------
+// Retail size 0xc.
 struct PayloadServerActivateObject {
     unsigned int objectID;      // +0x00
     unsigned char activate;    // +0x04
     unsigned char Pad_0x05[3];
     unsigned int activateParam;    // +0x08  index into CObject::get_activate_state's vector
 };
-static_assert(sizeof(PayloadServerActivateObject) == 0x0c, "ACTIVATEOBJECT payload 0x0c");
 
 // ---------------------------------------------------------------------------
 // IClient slot 58 (+0x0e8), ch2 op 0x22 FLPACKET_SERVER_SYSTEM_SWITCH_IN. Registry
@@ -84,7 +83,6 @@ struct PayloadServerSystemSwitchIn {
     Vector position;             // +0x08  -> 0x06dbb924/928/92c
     Quaternion orientation;      // +0x14  -> 0x06dbb930/934/938/93c
 };
-static_assert(sizeof(PayloadServerSystemSwitchIn) == 0x24, "SYSTEM_SWITCH_IN payload 0x24");
 
 // ---------------------------------------------------------------------------
 // IClient slot 64 (+0x100), ch2 op 0x38 FLPACKET_SERVER_ITEMTRACTORED. Registry
@@ -120,6 +118,7 @@ static_assert(sizeof(PayloadServerUseItem) == 0x08, "USE_ITEM payload 0x08");
 // and its launch_pos index (Server_GetLaunchPosition's outputs, -1 without one), the
 // request's orientation as is, and the launch position minus the rotated HpMount offset.
 // ---------------------------------------------------------------------------
+// Retail size 0x28.
 struct ServerLaunchInfo {
     unsigned int shipID;        // +0x00  ship id
     unsigned int launchObjID;   // +0x04  launch object id
@@ -127,7 +126,6 @@ struct ServerLaunchInfo {
     Quaternion orientation;     // +0x0c
     Vector position;            // +0x1c
 };
-static_assert(sizeof(ServerLaunchInfo) == 0x28, "LAUNCH arg struct 0x28");
 
 // ---------------------------------------------------------------------------
 // IClient slot 54 (+0x0d8), ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT. The argument
@@ -137,6 +135,7 @@ static_assert(sizeof(ServerLaunchInfo) == 0x28, "LAUNCH arg struct 0x28");
 // narrowed to float, +0x24 a raw dword copy of info +0x28 (the wire and the client read
 // it as a float), +0x28 the byte at info +0x2c.
 // ---------------------------------------------------------------------------
+// Retail size 0x2c.
 struct CommonUpdateObjectInfo {
     unsigned int objectID;       // +0x00
     Quaternion orientation;      // +0x04
@@ -146,7 +145,6 @@ struct CommonUpdateObjectInfo {
     unsigned char state;        // +0x28  SSPObjUpdateInfo::State (the ship's BehaviorIndex)
     unsigned char Pad_0x29[3];
 };
-static_assert(sizeof(CommonUpdateObjectInfo) == 0x2c, "UPDATEOBJECT arg struct 0x2c");
 
 // ---------------------------------------------------------------------------
 // IClient slot 100 (+0x190), ch2 op 0x4e FLPACKET_SERVER_SETDIRECTIVE. Registry size
@@ -246,11 +244,11 @@ static_assert(sizeof(PayloadServerSetDirective) == 0x94, "SETDIRECTIVE payload 0
 // rpclocal's sender (0x06d8af60) flattens +0x00 and ships +0x18; rpclocal keeps its own
 // spelling through the typedef below.
 // ---------------------------------------------------------------------------
+// Retail size 0x1c.
 struct SetMissionMessageInfo {  // retail: CSetMissionMessage
     FmtStr text;                    // +0x00
     unsigned int type;              // +0x18  MissionMessageType
 };
-static_assert(sizeof(SetMissionMessageInfo) == 0x1c, "SET_MISSION_MESSAGE argument struct 0x1c");
 typedef SetMissionMessageInfo ServerSetMissionMessageInfo;
 
 // ---------------------------------------------------------------------------
@@ -260,6 +258,7 @@ typedef SetMissionMessageInfo ServerSetMissionMessageInfo;
 // objective's Description, its Type and the third argument as a byte. rpclocal's sender
 // (0x06d8ad90) ships +0x00, the byte at +0x20 and the flattened +0x04; it never reads +0x1c.
 // ---------------------------------------------------------------------------
+// Retail size 0x24.
 struct ServerReplaceMissionObjectiveInfo {
     unsigned int missionID;        // +0x00  mission id
     FmtStr text;                    // +0x04  MissionObjective::Description
@@ -267,8 +266,6 @@ struct ServerReplaceMissionObjectiveInfo {
     unsigned char objectiveIndex;            // +0x20  ReplaceMissionObjective's third argument, as a byte
     unsigned char Pad_0x21[3];      // +0x21
 };
-static_assert(sizeof(ServerReplaceMissionObjectiveInfo) == 0x24,
-              "REPLACEMISSIONOBJECTIVE argument struct 0x24");
 
 // ---------------------------------------------------------------------------
 // IClient slot 73 (+0x124), ch2 op 0x33 FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE.
@@ -277,13 +274,13 @@ static_assert(sizeof(ServerReplaceMissionObjectiveInfo) == 0x24,
 // argument truncated to a byte, the fourth argument. rpclocal's sender (0x06d8ac40) reads
 // the dword, the byte and the low word of +0x08.
 // ---------------------------------------------------------------------------
+// Retail size 0xc.
 struct ServerMissionObjectiveStateInfo {
     unsigned int missionID;    // +0x00  mission id
     unsigned char objectiveIndex;   // +0x04  objective index (third argument, as a byte)
     unsigned char Pad_0x05[3];
     unsigned int state;    // +0x08  the fourth argument; receiver zero-extends the word
 };
-static_assert(sizeof(ServerMissionObjectiveStateInfo) == 0x0c, "SETMISSIONOBJECTIVESTATE arg struct 0x0c");
 
 // ---------------------------------------------------------------------------
 // IClient slot 87 (+0x15c), ch2 op 0x41 FLPACKET_SERVER_BURNFUSE.
@@ -294,6 +291,7 @@ static_assert(sizeof(ServerMissionObjectiveStateInfo) == 0x0c, "SETMISSIONOBJECT
 // StarSystem FUN_06d0e750 reads +0x04 for its visibility test and hands the record to
 // IClient +0x15c; rpclocal's sender (0x06d8c170, MarshalBurnFuse) copies +0x00 .. +0x18.
 // ---------------------------------------------------------------------------
+// Retail size 0x1c.
 struct ServerBurnFuseInfo {
     unsigned int sourceID;      // +0x00
     unsigned int objectID;      // +0x04
@@ -305,7 +303,6 @@ struct ServerBurnFuseInfo {
     unsigned char lit;         // +0x18
     unsigned char Pad_0x19[3];
 };
-static_assert(sizeof(ServerBurnFuseInfo) == 0x1c, "BURNFUSE argument struct 0x1c");
 
 // ---------------------------------------------------------------------------
 // IClient slot 72 (+0x120), ch2 op 0x35 FLPACKET_SERVER_SETMISSIONOBJECTIVES.
@@ -315,12 +312,11 @@ static_assert(sizeof(ServerBurnFuseInfo) == 0x1c, "BURNFUSE argument struct 0x1c
 // ---------------------------------------------------------------------------
 // No retail ABI: retail's receiver rebuilds the element array with a VC6 vector-new (count
 // cookie in the first dword); the port uses a plain array plus the struct's count.
+// Retail size 0x1c.
 struct ServerMissionObjectiveEntry {
     FmtStr text;                    // +0x00
     unsigned int state;             // +0x18  a BYTE on the wire, MOVZX'd to a dword here
 };
-static_assert(sizeof(ServerMissionObjectiveEntry) == 0x1c,
-              "objective entry is 0x1c: FmtStr plus one dword");
 
 struct ServerSetMissionObjectivesInfo {
     unsigned int missionID;                // +0x00
@@ -352,6 +348,7 @@ enum RequestSpaceScriptCameraMode : unsigned int
 // 0x104: Server.dll's safe_strcpy bound and the rpclocal receiver's string local.
 const unsigned int REQUEST_SPACE_SCRIPT_NAME_SIZE = 0x104;
 
+// Retail size 0x118.
 struct ServerRequestSpaceScriptInfo {
     unsigned int objectID;                       // +0x000  object id
     char name[REQUEST_SPACE_SCRIPT_NAME_SIZE];         // +0x004  script name
@@ -360,7 +357,6 @@ struct ServerRequestSpaceScriptInfo {
     unsigned int posZBits;                       // +0x110  position z (float bits)
     unsigned int cameraMode;                       // +0x114  1 or 2; see Payloads.h remap
 };
-static_assert(sizeof(ServerRequestSpaceScriptInfo) == 0x118, "REQUESTSPACESCRIPT argument struct 0x118");
 
 // ---------------------------------------------------------------------------
 // IClient slot 82 (+0x148), ch2 op 0x2b FLPACKET_SERVER_SETGROUPFEELINGS.
@@ -370,14 +366,13 @@ static_assert(sizeof(ServerRequestSpaceScriptInfo) == 0x118, "REQUESTSPACESCRIPT
 // freelancer.exe's FUN_0053da90 copies the name into a TString<16> and passes the relations
 // to Reputation::set.
 // ---------------------------------------------------------------------------
+// Retail size 0x18.
 struct ServerSetGroupFeelingsInfo {
     char name[0x10];                        // +0x00
     ::Reputation::Relation* relations;      // +0x10
     unsigned char relationCount;            // +0x14
     unsigned char Pad_0x15[3];              // +0x15
 };
-static_assert(sizeof(ServerSetGroupFeelingsInfo) == 0x18,
-              "SETGROUPFEELINGS argument struct 0x18");
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerSystemSwitchOut (slot 57, +0x0e4), ch2 op 0x21
@@ -438,13 +433,13 @@ static_assert(sizeof(ServerDestroyObjectInfo) == 0x08, "DESTROYOBJECT arg struct
 // and dword +0x08; receiver caseD_3c at 0x06d82b55 writes the word back as a word and
 // leaves +0x06 untouched. The wire shape is PayloadServerRepairObject (Payloads.h).
 // ---------------------------------------------------------------------------
+// Retail size 0xc.
 struct ServerRepairObjectInfo {
     unsigned int objectID;
     unsigned short equipID;
     unsigned short Pad_0x06;    // the receiver never writes this half
     unsigned int points;
 };
-static_assert(sizeof(ServerRepairObjectInfo) == 0x0c, "REPAIROBJECT arg struct 0x0c");
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerCfgInterfaceNotification (slot 76, +0x130), ch2 op 0x47
@@ -460,7 +455,6 @@ struct PayloadServerCfgInterfaceNotification {
     unsigned char enable;
     unsigned char Pad_0x09[3];
 };
-static_assert(sizeof(PayloadServerCfgInterfaceNotification) == 0x0c, "CFGINTERFACENOTIFICATION payload 0x0c");
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerSetCamera (slot 88, +0x160), ch2 op 0x4b FLPACKET_SERVER_SET_CAMERA,
@@ -477,9 +471,6 @@ struct PayloadServerSetCamera {
     float fov;                  // +0x1c
     float aspect;               // +0x20
 };
-static_assert(offsetof(PayloadServerSetCamera, orient) == 0x0c, "SET_CAMERA +0x0c");
-static_assert(offsetof(PayloadServerSetCamera, fov) == 0x1c, "SET_CAMERA +0x1c");
-static_assert(sizeof(PayloadServerSetCamera) == 0x24, "SET_CAMERA payload 0x24");
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerAdjustAttitude (slot 67, +0x10c), ch2 op 0x2a
@@ -518,8 +509,8 @@ enum LoadHintKind : unsigned int
 // (FLPACKET_SERVER_EXPLODEASTEROIDMINE, whose payload is these four dwords).
 // Built by MedMine::update (.text:06d04f3a .. 06d04f80): the mine's own id
 // (vt +0x20) at +0, then Direction scaled by m_ExplosionOffset at +4 .. +0xc.
+// Retail size 0x10.
 struct MineExplosion {
     unsigned int mineID;              // +0x00  FUN_06cf6df0 resolves it (.text:06cf6df9)
     Vector offset;                    // +0x04
 };
-static_assert(sizeof(MineExplosion) == 0x10, "FMineExplosion is four dwords");

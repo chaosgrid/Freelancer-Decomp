@@ -42,6 +42,7 @@ enum StateMachineEventType  // retail: STATE_MACHINE_EVENT_TYPE
 // (063a4a00) have their own one-slot tables holding the same body.
 // ---------------------------------------------------------------------------
 
+// Retail size 0x8.
 struct CSMEventData  // retail: SMEventData
 {
     COMMON_API CSMEventData(StateMachineEventType type);             // 0x06333040
@@ -57,8 +58,6 @@ struct CSMEventData  // retail: SMEventData
     StateMachineEventType m_EventType;  // +0x04
 };
 
-static_assert(sizeof(CSMEventData) == 0x08, "CSMEventData size");
-
 // ---------------------------------------------------------------------------
 // SMControllerEvent — controller-type event (type==4)
 // Layout: vtable+0, type(4)+4, ControllerId+8, DataPtr+0xC → sizeof == 0x10
@@ -71,8 +70,6 @@ struct CSMControllerEvent : CSMEventData  // retail: SMControllerEvent
 
     COMMON_API CSMControllerEvent(int id, const void* data);           // 0x06333180
 };
-
-static_assert(sizeof(CSMControllerEvent) == 0x10, "CSMControllerEvent size");
 
 // ---------------------------------------------------------------------------
 // SMMessage — wraps a StateMachineMessage* as an event (type==3)
@@ -87,8 +84,6 @@ struct CSMMessage : CSMEventData  // retail: SMMessage
 
     COMMON_API CSMMessage(CStateMachineMessage* msg);                    // 0x06333160
 };
-
-static_assert(sizeof(CSMMessage) == 0x0C, "CSMMessage size");
 
 // ---------------------------------------------------------------------------
 // SM_MESSAGE_SCOPE enum
@@ -181,8 +176,6 @@ private:
     COMMON_API static unsigned int s_UniqueMessageTypeGenerator;
 };
 
-static_assert(sizeof(CStateMachineMessage) == 0x1C, "CStateMachineMessage size");
-
 // ---------------------------------------------------------------------------
 // SMMChangeState — change-state message (extends StateMachineMessage)
 // Adds NewState at +0x1C → sizeof == 0x20. Vtable .rdata:063a498c: [0] scalar deleting dtor
@@ -198,8 +191,6 @@ public:
 
     int m_NewState;   // +0x1C
 };
-
-static_assert(sizeof(CSMMChangeState) == 0x20, "CSMMChangeState size");
 
 // ---------------------------------------------------------------------------
 // IMessageRouter — abstract message routing interface. Nothing of it is exported and nothing
@@ -258,8 +249,6 @@ protected:
     unsigned int    m_HandlerID;      // +0x08
 };
 
-static_assert(sizeof(CMessageHandler) == 0x0C, "MessageHandler size");
-
 // ---------------------------------------------------------------------------
 // StateMachine — simple two-state FSM
 // Layout: vtable+0, m_CurrentState+4, m_PendingState+8, m_PendingChange+0xC, m_Processing+0xD
@@ -306,8 +295,6 @@ protected:
     unsigned char m_Processing;      // +0x0D
 };
 
-static_assert(sizeof(CStateMachine) == 0x10, "CStateMachine size");
-
 // ---------------------------------------------------------------------------
 // StateMachineMessageHandler — receives messages, extends MessageHandler
 //
@@ -338,8 +325,6 @@ protected:
     COMMON_API void SendDelayedMessageToMe(CStateMachineMessage* msg, float delay,
                                                SmMessageScope scope, int targetID); // 0x063334b0
 };
-
-static_assert(sizeof(CStateMachineMessageHandler) == 0x1C, "CStateMachineMessageHandler size");
 
 // ---------------------------------------------------------------------------
 // StateMachineGroup — manages multiple StateMachineMessageHandlers

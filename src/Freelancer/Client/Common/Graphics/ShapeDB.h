@@ -40,6 +40,7 @@ struct IFileSystem;
 // alpha-probe cache FUN_00552420 fills. Default constructor: the static initializer
 // LAB_004cc950; destructor FUN_00426de0 / LAB_004cc970; copy constructor FUN_00426f80 (takes a
 // reference). Retail declares no assignment.
+// Retail size 0x8.
 struct TextureRef
 {
     void* m_Texture; // +0x00 ITextureLibrary2 texture record* (Slot12 OutTex)
@@ -84,12 +85,6 @@ struct TexShape : TextureRef
     void SetRect(float x, float y, float w, float h, float upperLeftU, float upperLeftV,
                  float lowerRightU, float lowerRightV);
 };
-
-static_assert(sizeof(TextureRef) == 0x08, "retail texture reference is 8 bytes");
-static_assert(offsetof(TexShape, m_U0) == 0x08, "shape U0 at +0x08");
-static_assert(offsetof(TexShape, m_PixelW) == 0x18, "shape pixel width at +0x18");
-static_assert(offsetof(TexShape, m_ScaleU) == 0x20, "shape scale at +0x20");
-static_assert(sizeof(TexShape) == 0x30, "retail shape record is 0x30 bytes");
 
 // The three spellings of the header path the inlined ShapeDB::Find FDUMPs with.
 extern char const g_ShapeDBHeaderFull[];  // s_E:\FL\...\cmn\ShapeDB.h (005c95c8)

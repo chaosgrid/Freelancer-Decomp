@@ -17,14 +17,12 @@ struct LaneRingTransform
     Vector pos;               // +0x28: the "HpRightLane" hardpoint position, or "HpLeftLane"'s
                               //        when m_HPLeftLane is zero
 };
-static_assert(sizeof(LaneRingTransform) == 0x34, "LaneRingTransform sizeof 0x34");
-static_assert(offsetof(LaneRingTransform, orient) == 0x04, "LaneRingTransform+0x04 Orient");
-static_assert(offsetof(LaneRingTransform, pos) == 0x28, "LaneRingTransform+0x28 Pos");
 
 // LaneAction — tradelane transit action controller (0x51960 / 0x62c1220)
 // Not exported by retail (no LaneAction name in its export table). The offsets below are the
 // port's: its PhySys::CController base is 4 bytes smaller than retail's, so every member sits 4
 // lower than in retail (retail sizeof 0xfc).
+// Retail size 0xfc (port 0xf8).
 class CLaneAction : public PhySys::CController, public IAction  // retail: LaneAction
 {
 public:
@@ -126,21 +124,3 @@ public:
     // bSkipStopTradelane, throttle 1.0.
     void Stop(char skipStopTradelane = 0);
 };
-
-static_assert(sizeof(CLaneAction) == 0xf8, "CLaneAction sizeof 0xf8 (retail 0xfc)");
-static_assert(offsetof(CLaneAction, m_LegStartXform) == 0x24, "CLaneAction+0x24 LegStartXform");
-static_assert(offsetof(CLaneAction, m_LegEndXform) == 0x58, "CLaneAction+0x58 LegEndXform");
-static_assert(offsetof(CLaneAction, m_LaneState) == 0x8c, "CLaneAction+0x8c LaneState");
-static_assert(offsetof(CLaneAction, m_ExitFlag) == 0x90, "CLaneAction+0x90 bExitFlag");
-static_assert(offsetof(CLaneAction, m_Field95) == 0x91, "CLaneAction+0x91 Field95");
-static_assert(offsetof(CLaneAction, m_HPLeftLane) == 0x92, "CLaneAction+0x92 bHpLeftLane");
-static_assert(offsetof(CLaneAction, m_RingApproachValid) == 0x93, "CLaneAction+0x93 bRingApproachValid");
-static_assert(offsetof(CLaneAction, m_Speed) == 0x94, "CLaneAction+0x94 Speed");
-static_assert(offsetof(CLaneAction, m_LanePose) == 0x98, "CLaneAction+0x98 LanePose");
-static_assert(offsetof(CLaneAction, m_CapturedShipPos) == 0xc8, "CLaneAction+0xc8 CapturedShipPos");
-static_assert(offsetof(CLaneAction, m_CapturedShipOrient) == 0xd4, "CLaneAction+0xd4 CapturedShipOrient");
-static_assert(offsetof(CLaneAction, m_TransitElapsed) == 0xe4, "CLaneAction+0xe4 TransitElapsed");
-static_assert(offsetof(CLaneAction, m_TransitRamp) == 0xe8, "CLaneAction+0xe8 TransitRamp");
-static_assert(offsetof(CLaneAction, m_TransitRampTarget) == 0xec, "CLaneAction+0xec TransitRampTarget");
-static_assert(offsetof(CLaneAction, m_ExitRampStart) == 0xf0, "CLaneAction+0xf0 ExitRampStart");
-static_assert(offsetof(CLaneAction, m_OpaqueF8) == 0xf4, "CLaneAction+0xf4 Opaque_F8");

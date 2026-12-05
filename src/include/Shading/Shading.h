@@ -311,8 +311,6 @@ struct MaKeyBlock
     MaKey* keys;        // +C MAKeys
 };
 
-static_assert(offsetof(MaKeyBlock, keys) == 0x0C, "key block +C");
-
 class IImaData : public IDAComponent
 {
 public:

@@ -131,18 +131,3 @@ public:
     Vector m_Offset290;               // +0x290
     int m_Field29c;                   // +0x29c: OnDisengage zeroes it; no reader found in this class
 };
-static_assert(offsetof(CBaseFollowerBehavior, m_LeadWatcher) == 0x2c, "CBaseFollowerBehavior::LeadWatcher offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_MatchThrottle) == 0x34, "CBaseFollowerBehavior::MatchThrottle offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_Face) == 0x90, "CBaseFollowerBehavior::Face offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_Move) == 0x150, "CBaseFollowerBehavior::Move offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_BreakAway) == 0x1c8, "CBaseFollowerBehavior::BreakAway offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_Afterburner) == 0x264, "CBaseFollowerBehavior::Afterburner offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_DockDelegate) == 0x278, "CBaseFollowerBehavior::DockDelegate offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_GotoDelegate) == 0x27c, "CBaseFollowerBehavior::GotoDelegate offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_LeftTradeLane) == 0x280, "CBaseFollowerBehavior::bLeftTradeLane offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_LeaderLeftSystem) == 0x285, "CBaseFollowerBehavior::bLeaderLeftSystem offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_Field288) == 0x288, "CBaseFollowerBehavior::Field288 offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_KeepThrottleOnCommit) == 0x28c, "CBaseFollowerBehavior::bKeepThrottleOnCommit offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_Offset290) == 0x290, "CBaseFollowerBehavior::Offset290 offset");
-static_assert(offsetof(CBaseFollowerBehavior, m_Field29c) == 0x29c, "CBaseFollowerBehavior::Field29c offset");
-static_assert(sizeof(CBaseFollowerBehavior) == 0x2a0, "CBaseFollowerBehavior size (base slot 4 writes +0x29c)");

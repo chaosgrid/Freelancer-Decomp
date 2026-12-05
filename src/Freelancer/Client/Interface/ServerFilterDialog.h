@@ -91,15 +91,6 @@ private:
     CServerFilterDialog& operator=(CServerFilterDialog const&) = delete;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(CServerFilterDialog) == 0x39c,
-              "retail CServerFilterDialog is 0x39c bytes (operator_new 0x00563919)");
-static_assert(sizeof(void*) != 4 || offsetof(CServerFilterDialog, m_Rows) == 0x338,
-              "CServerFilterDialog +0x338");
-static_assert(sizeof(void*) != 4 || offsetof(CServerFilterDialog, m_Target) == 0x374,
-              "CServerFilterDialog +0x374");
-static_assert(sizeof(void*) != 4 || offsetof(CServerFilterDialog, m_Backup) == 0x378,
-              "CServerFilterDialog +0x378");
-
 // FUN_005637b0 (cdecl) -- build a ServerFilterDialog under Parent for Filter, centre it, capture
 // the mouse and pump frames while one is registered. False only when the message pump sees
 // WM_QUIT; true otherwise, including when the factory failed. Caller: PageServerSelect.

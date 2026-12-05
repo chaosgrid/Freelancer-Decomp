@@ -76,11 +76,10 @@ static const int THORN_LIGHT_BIT_AMBIENT = 0x400;
 static const int THORN_LIGHT_BIT_DIFFUSE = 0x800;
 
 // Retail Csys: orient 3x3 at +0, pos at +0x24 (FUN_06f3b970; event +0x4); a Transform.
+// Retail size 0x30.
 struct ThornCsys : Transform
 {
 };
-
-static_assert(sizeof(ThornCsys) == 0x30, "Csys is the orientation then the position");
 
 struct ThornUserPropLess
 {

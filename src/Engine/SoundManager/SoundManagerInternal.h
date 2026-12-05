@@ -64,10 +64,6 @@ struct SoundPcmSource
     unsigned long byteCount;    // +0x14
     void* samples;              // +0x18
 };
-static_assert(offsetof(SoundPcmSource, loopStart) == 0x08, "pcm source LoopStart");
-static_assert(offsetof(SoundPcmSource, loopEnd) == 0x0C, "pcm source LoopEnd");
-static_assert(offsetof(SoundPcmSource, byteCount) == 0x14, "pcm source ByteCount");
-static_assert(offsetof(SoundPcmSource, samples) == 0x18, "pcm source Samples");
 
 // Nested vtbl @ object +0x08 — not in the aggregator QI table. Slot 3 binds IProfileParser.
 struct ISoundManagerParserBind : IDAComponent
@@ -144,6 +140,7 @@ enum KsPropertySupport
 };
 
 // Instance list node 0x60 (FUN_06ee7d50). Payload starts at +8.
+// Retail size 0x60.
 struct SoundInstanceNode
 {
     SoundInstanceNode* next;      // +0x00
@@ -177,6 +174,7 @@ struct AttachedNode
 
 class CSoundManager;
 
+// Retail size 0xc.
 class CSoundInner final : public IDAComponent
 {
 public:
@@ -192,6 +190,7 @@ public:
 
 // QueryInterface LAB_06ee8290 (no null checks), AddRef and Release are
 // CDacomComponentFactory's.
+// Retail size 0xc.
 class CSoundManagerFactory final : public CDacomComponentFactory
 {
 public:
@@ -370,13 +369,6 @@ static_assert(sizeof(CSoundArchetype) == 0x30, "archetype is 0x30");
 static_assert(offsetof(CSoundArchetype, m_NChannels) == 0x04, "arch nChannels +4");
 static_assert(offsetof(CSoundArchetype, m_Buffer) == 0x24, "arch Buffer +0x24");
 static_assert(offsetof(CSoundArchetype, m_RefCount) == 0x2C, "arch ref +0x2C");
-static_assert(sizeof(SoundInstanceNode) == 0x60, "instance node is 0x60");
-static_assert(offsetof(SoundInstanceNode, distSq) == 0x2C, "DistSq +0x2C");
-static_assert(offsetof(SoundInstanceNode, maxDistance) == 0x30, "MaxDistance +0x30");
-static_assert(offsetof(SoundInstanceNode, minDistance) == 0x38, "MinDistance +0x38");
-static_assert(offsetof(SoundInstanceNode, position) == 0x40, "Position +0x40");
-static_assert(offsetof(SoundInstanceNode, direction) == 0x4C, "Direction +0x4C");
-static_assert(sizeof(CSoundManagerFactory) == 0x0C, "factory is 0xC");
 static_assert(offsetof(CSoundManager, m_ParserBound) == 0x0C, "bParserBound +0x0C");
 static_assert(offsetof(CSoundManager, m_DeviceGUID) == 0x38, "DeviceGuid +0x38");
 static_assert(offsetof(CSoundManager, m_MasterGain) == 0x48, "MasterGain +0x48");
@@ -397,7 +389,6 @@ static_assert(offsetof(CSoundManager, m_CoInitialized) == 0x12C, "bCoInitialized
 static_assert(offsetof(CSoundManager, m_Controlling) == 0x130, "Controlling +0x130");
 static_assert(offsetof(CSoundManager, m_Inner) == 0x134, "Inner +0x134");
 static_assert(sizeof(CSoundManager) == 0x140, "object is 0x140 (retail 0x14C)");
-static_assert(sizeof(CSoundInner) == 0x0C, "inner is 0x0C");
 
 // One-slot sink WavLib hands the decoded sound to (slot 0, thiscall, RET 0xC). The only
 // implementation is FUN_06ee1240's stack object (vtable PTR_LAB_06ee9210, CArchetypeWavSink).

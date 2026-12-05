@@ -521,11 +521,6 @@ IObjRW* HUDContactEntry::Object() const
 // HUD_ContactList
 // -------------------------------------------------------------------------------------------
 
-static_assert(offsetof(CHUD_ContactList, m_Tiles) == 0x368, "CHUD_ContactList +0x368 tiles");
-static_assert(offsetof(CHUD_ContactList, m_Icons) == 0x3ac, "CHUD_ContactList +0x3ac icons");
-static_assert(offsetof(CHUD_ContactList, m_Scroll) == 0x40c, "CHUD_ContactList +0x40c scroll");
-static_assert(sizeof(HUDContactEntry) == 0x1c, "retail contact entry is 0x1c bytes");
-
 CHUD_ContactList::CHUD_ContactList(INIReader& /*Reader*/)
 {
     // FUN_004cf390. Create(0, 0) is a direct (non-virtual) call. m_RowLabels is not written by

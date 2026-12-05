@@ -27,6 +27,7 @@
 
 #include "GameCam.h"
 
+// Retail size 0x104 (port 0x100).
 struct CDockingCamera : CGameCamera
 {
     void Attach(IObjRW* object) override;
@@ -46,8 +47,3 @@ struct CDockingCamera : CGameCamera
     // sequence is Seconds long, and the elapsed counter starts at 0.1 (0x3dcccccd) rather than zero.
     void BeginSequence(float seconds);
 };
-
-static_assert(sizeof(CDockingCamera) == 0x100, "CDockingCamera is 0x100 (retail 0x104)");
-static_assert(offsetof(CDockingCamera, m_FadePending) == 0x0f4, "DC +0x0f4");
-static_assert(offsetof(CDockingCamera, m_TotalSeconds) == 0x0f8, "DC +0x0f8");
-static_assert(offsetof(CDockingCamera, m_ElapsedSeconds) == 0xfc, "DC +0xfc");

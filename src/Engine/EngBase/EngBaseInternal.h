@@ -198,6 +198,7 @@ struct CHardpointInner : IDAComponent
 };
 
 // Node 0x3C of a circular list with a sentinel.
+// Retail size 0x3c.
 struct EngineChildNode
 {
     EngineChildNode* m_Next;

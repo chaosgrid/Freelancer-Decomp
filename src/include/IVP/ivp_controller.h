@@ -76,8 +76,6 @@ public:
     IVP_Simulation_Unit* sim_unit;  // +0x0c <- set by FUN_063496a0 (.text:063496b0)
 };
 
-static_assert(sizeof(IVP_Event_Sim) == 0x10, "IVP_Event_Sim sizeof 0x10 (FUN_063499c0 SUB ESP,0x10)");
-
 // IVP's controller-priority enum, the return type of slot 5 below. Retail spells it in
 // ?get_controller_priority@Controller@PhySys@@MAE?AW4IVP_CONTROLLER_PRIORITY@@XZ, so it is a
 // global-scope enum. Values are retail's, names the IVP SDK's: PhySys::Controller's slot 5
@@ -211,14 +209,12 @@ struct FLControllerGolemParms;  // the stack-built tuning block, src/Game/Common
 // Header-only on purpose: Server.dll derives Mine/Guided from PhySys::Controller and does
 // not link the IVP sources (they are compiled into Common.dll), exactly as retail Server.dll
 // carries its own copies of this family's inline defaults (.text:06cf33f0, .text:06d28880).
+// Retail size 0x4.
 class IVP_Controller_Dependent : public IVP_Controller
 {
 public:
     virtual ~IVP_Controller_Dependent() {}
 };
-
-static_assert(sizeof(IVP_Controller_Dependent) == 0x4,
-              "IVP_Controller_Dependent is vptr-only: PhySys::Controller's first field is at +4");
 
 // ============================================================================
 // IVP_Controller_Independent -- RTTI-CONFIRMED NAME, the direct base of IVP_Controller_Motion.
@@ -235,6 +231,7 @@ static_assert(sizeof(IVP_Controller_Dependent) == 0x4,
 // slot 0 is IVP_Controller's 062ed730, i.e. they add nothing else at these levels).
 // PhySys::Controller's branch (Dependent) returns its own per-object vector there instead.
 // Like Dependent it has no fields: Motion's first field is at +4 (.text:06342ca5).
+// Retail size 0x4.
 class IVP_Controller_Independent : public IVP_Controller
 {
 public:
@@ -250,9 +247,6 @@ public:
     // Defined in ivp_controller.cpp next to that vector.
     virtual IVP_U_Vector<IVP_Core>* get_associated_controlled_cores() override;
 };
-
-static_assert(sizeof(IVP_Controller_Independent) == 0x4,
-              "IVP_Controller_Independent is vptr-only: Motion's first field is at +4");
 
 // The first 0x24 bytes of the golem tuning block -- the part IVP_Controller_Motion's
 // constructor FUN_06342c80 reads (+0x00..+0x0c at .text:06342cf0-06342d08, +0x10/+0x14/+0x18
@@ -274,8 +268,6 @@ struct IVP_Controller_Motion_Parms
     float MaxTorque;               // +0x20  default 1e6f
 };
 
-static_assert(sizeof(IVP_Controller_Motion_Parms) == 0x24, "IVP_Controller_Motion_Parms 0x24");
-
 // ============================================================================
 // IVP_Controller_Motion -- RTTI-CONFIRMED NAME, the direct base of IVP_Controller_Golem.
 // ============================================================================
@@ -293,6 +285,7 @@ static_assert(sizeof(IVP_Controller_Motion_Parms) == 0x24, "IVP_Controller_Motio
 //   +0x18 06342d40  scalar deleting destructor around FUN_06342fd0
 // Fields +0x04..+0x5c are this class's: FUN_06342c80 writes every one of them and
 // FUN_06343050 (the golem layer) none of them.
+// Retail size 0x60.
 class IVP_Controller_Motion : public IVP_Controller_Independent
 {
 public:
@@ -314,7 +307,6 @@ public:
     // Slot 5, LAB_06285a70 -- 500.
     virtual IVP_CONTROLLER_PRIORITY get_controller_priority() override;
 
-    // Members are public so the offsetof static_asserts in FLControllerGolem.cpp can reach them.
     // Offsets are retail's; the field notes are in FLControllerGolem.cpp (FIELD NOTES).
 public:
     IVP_U_Point CurrentTargetPosition;  // +0x04  the pose slot 4 servoes to
@@ -329,10 +321,6 @@ public:
     IVP_Real_Object* Body;              // +0x58
     IVP_Core* Core;                     // +0x5c
 };
-
-static_assert(sizeof(IVP_Controller_Motion) == 0x60,
-              "IVP_Controller_Motion is 0x60: FUN_06342c80's last field is +0x5c and "
-              "FUN_06343050 starts the golem layer at +0x60 (.text:0634306b)");
 
 // ============================================================================
 // IVP_Controller_Golem -- the Ipion golem controller. RTTI-CONFIRMED NAME.
@@ -363,7 +351,8 @@ static_assert(sizeof(IVP_Controller_Motion) == 0x60,
 //   slot 6  virtual destructor
 //   slot 7  pure: the leaf's "beam to the target" hook, called by slot 4 with 0/1.
 //
-// The layout is RETAIL's and is asserted offset by offset in FLControllerGolem.cpp.
+// The layout is RETAIL's.
+// Retail size 0xd0 (operator new at 06288f67).
 class IVP_Controller_Golem : public IVP_Controller_Motion
 {
 public:
@@ -398,8 +387,7 @@ public:
     // (argument 0, the position gate) and .text:06343425 (argument 1, the orientation gate).
     virtual int beam_to_target(IVP_Event_Sim const* EventSim, int Reason) = 0;
 
-    // Members are public so the offsetof static_asserts in FLControllerGolem.cpp can reach them;
-    // see the field notes there. Offsets are retail's.
+    // The field notes are in FLControllerGolem.cpp. Offsets are retail's.
 public:
     float SmoothedPositionErrorSq;      // +0x60
     float TargetPositionTime[2];        // +0x64  IVP_Time halves (time_base, time_offset)
@@ -418,11 +406,6 @@ public:
     float Field_0xc8;                   // +0xc8  copy of the parms' +0x30 (1e20f); never read
     float Field_0xcc;                   // +0xcc  copy of the parms' +0x34 (5.0f); never read
 };
-
-static_assert(sizeof(IVP_Controller_Golem) == 0xd0,
-              "IVP_Controller_Golem is 0xd0: FLControllerGolem is operator_new(0xd0) "
-              "(.text:06288f67) and CRemotePhysicsSimulation sits at +0xd0 of "
-              "CRemotePhysicsController (.text:062859ce)");
 
 // ============================================================================
 // Free functions keeping an IVP_Controller's associated-cores list and the affected

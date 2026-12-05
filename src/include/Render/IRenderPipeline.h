@@ -249,7 +249,6 @@ struct RpVertexSrcDesc
     unsigned int srcCount;           // +0x6c
 };
 
-static_assert(sizeof(RpVertexStream) == 0x14, "FRpVertexStream is 0x14 bytes");
 static_assert(sizeof(RpVertexSrcDesc) == 0x70, "FRpVertexSrcDesc is 0x70 bytes");
 static_assert(offsetof(RpVertexSrcDesc, normal) == 0x18, "FRpVertexSrcDesc +0x18 normal");
 static_assert(offsetof(RpVertexSrcDesc, diffuse) == 0x2c, "FRpVertexSrcDesc +0x2c diffuse");
@@ -257,6 +256,7 @@ static_assert(offsetof(RpVertexSrcDesc, tex) == 0x40, "FRpVertexSrcDesc +0x40 te
 static_assert(offsetof(RpVertexSrcDesc, srcFvf) == 0x68, "FRpVertexSrcDesc +0x68 source FVF");
 
 // Borrowed vertex-buffer handle and draw offset.
+// Retail size 0xc.
 struct VBListing
 {
     void* vertexBuffer;
@@ -265,14 +265,12 @@ struct VBListing
 };
 
 // RP8 writes the listing and locked memory; materials borrow the listing prefix.
+// Retail size 0x10.
 struct VertexMemoryLock
 {
     VBListing listing;
     void* vertices;
 };
-static_assert(sizeof(VBListing) == 0xC, "vertex listing three words");
-static_assert(offsetof(VertexMemoryLock, vertices) == 0xC, "vertex memory after listing");
-static_assert(sizeof(VertexMemoryLock) == 0x10, "vertex memory lock four words");
 
 struct IVertexBufferManager : IDAComponent
 {

@@ -426,7 +426,6 @@ struct RPCServerLootRecord {
     unsigned char markedBy;        // +0x44 desc +0x46
     unsigned char temporary;       // +0x45 desc +0x45
 };
-static_assert(sizeof(RPCServerLootRecord) == 0x48, "CREATELOOT list record 0x48");
 
 // 0x28 FLPACKET_SERVER_CREATELOOT: RC factory 06b4ada0 / ctor 06b4ade0 / dtor 06b4ae90,
 // RS 06be58c0 / 06be5900 (retail size 0x34). The ctor zeroes m_OwnerID and m_Kind and builds

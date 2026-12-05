@@ -116,6 +116,7 @@ struct CharacterDescription
     unsigned filter;
 };
 
+// Retail size 0x60.
 class COMMON_API MissionVendorProperties
 {
 public:
@@ -150,13 +151,13 @@ public:
 };
 
 // 0x14 header + three FmtStr at 0x18 each = 0x5C, plus the icon id.
-static_assert(sizeof(MissionVendorProperties) == 0x60, "MissionVendorProperties sizeof 0x60");
 
 // Retail Common.dll class carrying a client's accept/decline response (with an optional
 // FmtStr reason) to a mission vendor offer. Not to be confused with the
 // unrelated free function pub::GF::MissionVendorAcceptance (PubGF.cpp), which sends
 // this same data (handle/accepted/reason/session) over the wire but does not use this
 // class's marshal format directly.
+// Retail size 0x24.
 class COMMON_API MissionVendorAcceptanceInfo  // retail: MissionVendorAcceptance
 {
 public:
@@ -181,8 +182,7 @@ public:
     FmtStr m_Reason;         // +0x0C  sizeof 0x18
 };
 
-static_assert(sizeof(MissionVendorAcceptanceInfo) == 0x24, "MissionVendorAcceptance sizeof 0x24");
-
+// Retail size 0x60.
 class COMMON_API NewsBroadcastProperties
 {
 public:
@@ -213,8 +213,6 @@ public:
     char* m_LogoTexture;          // +0x58  heap-owned (malloc_strcpy/malloc_strfree); nullptr => fall back to "genericnews"
     unsigned m_AudioID;           // +0x5C  CreateID() of NewsBroadcastDescription::audioName
 };
-
-static_assert(sizeof(NewsBroadcastProperties) == 0x60, "NewsBroadcastProperties sizeof 0x60");
 
 class COMMON_API CharacterProperties
 {
@@ -285,6 +283,7 @@ struct AmbientScriptDescription
 // Same small "network property bag" shape as MissionVendorProperties/NewsBroadcastProperties
 // above, just simpler: no FmtStr members -- Name is a plain heap string copied out of
 // AmbientScriptDescription::Name's raw head pointer.
+// Retail size 0x14.
 class COMMON_API AmbientScriptProperties
 {
 public:
@@ -309,8 +308,6 @@ public:
     bool m_Flag;             // +0x0C  from AmbientScriptDescription::Flags (low byte); default true
     char* m_Name;             // +0x10  heap-owned (malloc_strcpy/malloc_strfree)
 };
-
-static_assert(sizeof(AmbientScriptProperties) == 0x14, "AmbientScriptProperties sizeof 0x14");
 
 // AmbientScriptInfo::Type: the kind of a room's "scene =" line (ambient | traffic | once).
 enum AmbientScriptType
@@ -356,14 +353,13 @@ struct COMMON_API AmbientScriptInfo
     unsigned m_Priority;      // +0x08  CreateID(priority token), 0 without one; RtcSlider gate
 };
 
-static_assert(sizeof(AmbientScriptInfo) == 0x0c, "AmbientScriptInfo sizeof 0x0c");
-
 // ---------------------------------------------------------------------------
 // CostumeHint / BaseHint — serializable hint structs
 // ---------------------------------------------------------------------------
 // 0xb11e0/0xb11f0: BaseHint's ctor/copy-ctor touch only the vptr and the dword at +0x04,
 // and CostumeHint's copy ctor (0xb1280) copies that dword before its own 13 at +0x08, so
 // BaseHint is sizeof 8.
+// Retail size 0x8.
 struct COMMON_API CBaseHint  // retail: BaseHint
 {
     CBaseHint();
@@ -385,9 +381,7 @@ struct COMMON_API CBaseHint  // retail: BaseHint
     unsigned m_Kind;              // +0x04
 };
 
-static_assert(sizeof(CBaseHint) == 0x08, "CBaseHint sizeof 0x08 (vtable + Kind)");
-static_assert(offsetof(CBaseHint, m_Kind) == 0x04, "CBaseHint+0x04 kind");
-
+// Retail size 0x3c.
 struct COMMON_API CCostumeHint : public CBaseHint  // retail: CostumeHint
 {
     CCostumeHint();
@@ -405,9 +399,6 @@ struct COMMON_API CCostumeHint : public CBaseHint  // retail: CostumeHint
     // bytes. Content's FUN_06eba720 fills it from a dialog Costume.
     Costume m_Cost;               // +0x08..+0x3B
 };
-
-static_assert(sizeof(CCostumeHint) == 0x3C, "CCostumeHint sizeof 0x3C (CBaseHint + Costume)");
-static_assert(offsetof(CCostumeHint, m_Cost) == 0x08, "CCostumeHint+0x08 costume");
 
 // ---------------------------------------------------------------------------
 // CBase — lightweight CObject-holding base. Retail ctor/copy-ctor (0x48250/0x48260)

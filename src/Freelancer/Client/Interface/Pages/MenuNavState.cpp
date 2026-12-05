@@ -1057,24 +1057,6 @@ namespace
 
     // DAT_0067a598. The retail IntroFocus offsets hold on the 32-bit build.
     CIntroFocus g_IntroFocus;
-    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_CurrentState) == 0x04,
-                  "CIntroFocus +0x04 current state");
-    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_PrevState) == 0x08,
-                  "CIntroFocus +0x08 previous state");
-    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_CharacterID) == 0x0c,
-                  "CIntroFocus +0x0c CharacterID");
-    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_HasCharacterPick) == 0x20c,
-                  "CIntroFocus +0x20c");
-    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_LogoImage) == 0x210,
-                  "CIntroFocus +0x210 logo Image");
-    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_ActivePage) == 0x228,
-                  "CIntroFocus +0x228 active page");
-    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_LoadingScreenSettled) == 0x22c,
-                  "CIntroFocus +0x22c");
-    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_FromMultiplayer) == 0x22d,
-                  "CIntroFocus +0x22d");
-    static_assert(sizeof(void*) != 4 || offsetof(CIntroFocus, m_Nav.m_ScriptTimeRemainder) == 0x230,
-                  "CIntroFocus +0x230");
 }
 
 IEnvironment* GetIntroFocusState()

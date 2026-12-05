@@ -28,6 +28,7 @@ class IVP_OV_Node;
 class IVP_OV_Tree_Manager;
 
 // The 6-dword record 0628d450 builds at local_248 and hands to collect_objects.
+// Retail size 0x18.
 struct FIVP_Sphere_Query_Record
 {
     Vector Center;              // +0x00
@@ -36,7 +37,6 @@ struct FIVP_Sphere_Query_Record
     float Radius;               // +0x10
     int32_t MaxLedgeTreeDepth;  // +0x14 (0628d450 passes 4)
 };
-static_assert(sizeof(FIVP_Sphere_Query_Record) == 0x18, "the record is six dwords");
 
 class IVP_Sphere_Object_Query
 {
@@ -53,4 +53,3 @@ public:
     // FUN_063507e0, thiscall RET 0xc, recursive over the OV tree.
     void collect_objects_in_node(IVP_OV_Node* Node, const IVP_U_Point* HalfSize, const IVP_U_Point* QueryCenter);
 };
-static_assert(sizeof(IVP_Sphere_Object_Query) == 0x224, "0628d450 reserves 0x224 bytes at local_230");

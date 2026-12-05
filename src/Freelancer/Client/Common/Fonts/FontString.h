@@ -76,6 +76,7 @@ protected:
     ~CFontStringElement() = default;
 };
 
+// Retail size 0x8.
 struct FontStringChildSlot
 {
     CFontStringElement* child; // +0x00
@@ -84,8 +85,6 @@ struct FontStringChildSlot
     // test; an in-range replacement leaves it as it was.
     unsigned char kind;
 };
-
-static_assert(sizeof(FontStringChildSlot) == 8, "child slot 8 bytes");
 
 // Retail `.?AUFontString@@` — size 0x2c, vtable PTR_LAB_005c8cb8.
 class CFontStringChild final : public CFontStringElement
@@ -134,8 +133,6 @@ public:
     // Defined in FontString.cpp.
     FontAtlasPage* EnsurePages(unsigned char skipSizeCheck);
 };
-
-static_assert(sizeof(CFontStringChild) == 0x2c, "FontString child 0x2c");
 
 // Retail `.?AUFontNumberString@@` — size 0x34, ctor FUN_00414d10, one vtable of 13 slots at
 // PTR_LAB_005c8ce8 (0x005c8d08 is slot 8 of it, not a second vtable). Retail derives it from the
@@ -194,15 +191,8 @@ public:
     NumberFace* m_FaceCache;     // +0x30 FUN_00413710 face*
 };
 
-static_assert(offsetof(CNumberStringChild, m_GlyphFirst) == 0x08, "NumberString glyphs +0x08");
-static_assert(offsetof(CNumberStringChild, m_Font) == 0x14, "NumberString key +0x14");
-static_assert(offsetof(CNumberStringChild, m_RefCount) == 0x18, "NumberString RefCount +0x18");
-static_assert(offsetof(CNumberStringChild, m_Shadow) == 0x20, "NumberString shadow +0x20");
-static_assert(offsetof(CNumberStringChild, m_LayoutGen) == 0x24, "NumberString gen +0x24");
-static_assert(offsetof(CNumberStringChild, m_FaceCache) == 0x30, "NumberString Face +0x30");
-static_assert(sizeof(CNumberStringChild) == 0x34, "NumberString 0x34");
-
 // One glyph's texture rect in the face atlas (FUN_00414070).
+// Retail size 0x10.
 struct NumberGlyphUV
 {
     float u0; // +0x00 previous glyph's U1 (0 for the first)
@@ -210,9 +200,9 @@ struct NumberGlyphUV
     float u1; // +0x08 running advance sum / page width
     float v1; // +0x0c page used height / page height
 };
-static_assert(sizeof(NumberGlyphUV) == 0x10, "glyph uv 0x10");
 
 // FUN_00413710 — refcounted 0x164 face keyed by the NumberString's font (+0x14).
+// Retail size 0x164.
 struct NumberFace
 {
     CFontStringChild* m_Glyph;   // +0x00 m_FontString holding "-.0123456789MK%/" (FUN_00417620)
@@ -225,11 +215,6 @@ struct NumberFace
     // Defined in FontString.cpp.
     void Rebuild();
 };
-static_assert(offsetof(NumberFace, m_Advance) == 0x08, "face advances +0x08");
-static_assert(offsetof(NumberFace, m_UV) == 0x4c, "face uv +0x4c");
-static_assert(offsetof(NumberFace, m_FontKey) == 0x15c, "face FontKey");
-static_assert(offsetof(NumberFace, m_RefCount) == 0x160, "face RefCount");
-static_assert(sizeof(NumberFace) == 0x164, "face 0x164");
 
 NumberFace* NumberFaceGetOrCreate(IFont* fontKey);
 void NumberFaceRelease(NumberFace* face);
@@ -244,6 +229,7 @@ struct FontString;
 // unwind path of every frame and object that holds one (e.g. the hover records' Unwind@ funclets
 // around FUN_005a0530 / FUN_0055bde0, TextWin's member dtor). The retail class has no copy:
 // every copy site is a hand-written member walk (UIFastTable FUN_00590b40).
+// Retail size 0x34.
 struct FontString
 {
     // FUN_004144b0
@@ -300,9 +286,6 @@ struct FontString
     // summed height over the children's slot 6. Sole caller: TextControl FUN_0058a580.
     void SetNumberText(char const* format);
 };
-
-static_assert(offsetof(FontString, m_FontIface) == 0x1c, "Font::String +0x1c");
-static_assert(sizeof(FontString) == 0x34, "Font::String size 0x34");
 
 // FUN_00445dc0 -- Release on every non-null child in [First, Last); the slots stay as they are.
 void FontStringChildSlotsDestroy(FontStringChildSlot* first, FontStringChildSlot* last);

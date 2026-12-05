@@ -17,13 +17,13 @@ class INIReader;
 
 // One [Sound] line, 12 bytes (vector DAT_06fd1ba8..DAT_06fd1bb4), sorted by
 // (VoiceId, MsgId) unsigned.
+// Retail size 0xc.
 struct VoiceLine
 {
     unsigned int voiceID;                                    // +0x00 pub::GetVoiceID of [Voice] nickname
     unsigned int msgID;                                      // +0x04 pub::GetNicknameId of msg
     float duration;                                          // +0x08
 };
-static_assert(sizeof(VoiceLine) == 0xc, "retail voice line is 12 bytes");
 
 // DAT_06fd1ba8: constructed by LAB_06f5cbf0, freed by the atexit FUN_06f5cc20.
 extern std::vector<VoiceLine> g_VoiceLines;

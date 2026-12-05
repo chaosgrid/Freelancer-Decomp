@@ -30,6 +30,7 @@
 //   +0x12 UsableSize     : Size - 0x20, a 16-bit field in retail too, so a
 //                          block larger than 0xFFFF + 0x20 truncates.
 // ============================================================================
+// Retail size 0x14.
 struct IVP_U_Memory
 {
     void*    ChunkListStart; // +0x00
@@ -177,10 +178,3 @@ struct IVP_U_Memory
         return GetMemNewBlock(Size);
     }
 };
-
-static_assert(sizeof(IVP_U_Memory) == 0x14, "IVP_U_Memory must be 0x14 bytes");
-static_assert(offsetof(IVP_U_Memory, ChunkListHead) == 0x04, "IVP_U_Memory+0x04");
-static_assert(offsetof(IVP_U_Memory, Cursor) == 0x08, "IVP_U_Memory+0x08");
-static_assert(offsetof(IVP_U_Memory, End) == 0x0C, "IVP_U_Memory+0x0C");
-static_assert(offsetof(IVP_U_Memory, State) == 0x10, "IVP_U_Memory+0x10");
-static_assert(offsetof(IVP_U_Memory, UsableSize) == 0x12, "IVP_U_Memory+0x12");

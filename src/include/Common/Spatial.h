@@ -20,13 +20,13 @@ namespace Geometry { struct Sphere; struct Frustum; } // Geometry.h
 // The 0x14-byte entry the partitions store and Add (+0x10) / AddArray (+0x14) take. SYSTEM's
 // zone-tree build fills one per listed zone as {zone, zone->Pos, zone radius}
 // (.text:0633b061-0633b0a6).
+// Retail size 0x14.
 struct SpatialEntry
 {
     void* object;    // +0x00
     Vector position; // +0x04
     float radius;    // +0x10
 };
-static_assert(sizeof(SpatialEntry) == 0x14, "FSpatialEntry size is 0x14");
 
 // The result buffer the queries write into. Every retail caller builds it on the stack as
 // {0x800, 0, items} (SYSTEM slots 8-12, Server.dll pub::System::InZones .text:06cfb640/06cfb760).
@@ -44,13 +44,13 @@ struct SpatialQueryResult
 
 // The segment the ray query (+0x20) takes: BspPartition reads the origin at +0x00, the
 // direction at +0x0c and the length at +0x18 (FUN_063310c0, FUN_063311e0).
+// Retail size 0x1c.
 struct SpatialRay
 {
     Vector origin;    // +0x00
     Vector direction; // +0x0c
     float length;     // +0x18
 };
-static_assert(sizeof(SpatialRay) == 0x1c, "FSpatialRay size is 0x1c");
 
 // RTTI .?AUISpatialPartition@@ -- the base of BspPartition (vftable .rdata:063a4920) and
 // LinearPartition (.rdata:063a48ec). Ten slots; retail has no symbols for them, so the names

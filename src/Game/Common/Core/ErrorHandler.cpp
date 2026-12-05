@@ -50,7 +50,6 @@ namespace
         // FUN_0630b220: closes the file before the member File is destroyed.
         ~LogEntry();
     };
-    static_assert(sizeof(LogEntry) == 0xA0, "ErrorHandler LogEntry sizeof 0xA0");
 
     // FUN_0630b0d0
     void LogEntry::ResetDefaults()

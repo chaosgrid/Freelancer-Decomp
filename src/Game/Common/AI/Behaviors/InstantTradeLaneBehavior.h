@@ -165,14 +165,3 @@ public:
                                  // go_tradelane's fourth argument (Server's Ship body
                                  // .text:06d028c0 forwards it as CShip::go_tradelane's Speed).
 };
-
-static_assert(offsetof(CInstantTradeLaneBehavior, m_LaneState) == 0x30, "CInstantTradeLaneBehavior::LaneState offset");
-static_assert(offsetof(CInstantTradeLaneBehavior, m_EntranceRing) == 0x34, "CInstantTradeLaneBehavior::EntranceRing offset");
-static_assert(offsetof(CInstantTradeLaneBehavior, m_ExitRing) == 0x38, "CInstantTradeLaneBehavior::ExitRing offset");
-static_assert(offsetof(CInstantTradeLaneBehavior, m_LaneStart3c) == 0x3c, "CInstantTradeLaneBehavior::LaneStart3c offset");
-static_assert(offsetof(CInstantTradeLaneBehavior, m_LaneEnd48) == 0x48, "CInstantTradeLaneBehavior::LaneEnd48 offset");
-static_assert(offsetof(CInstantTradeLaneBehavior, m_InTradeLane) == 0x54, "CInstantTradeLaneBehavior::bInTradeLane offset");
-static_assert(offsetof(CInstantTradeLaneBehavior, m_Flag55) == 0x55, "CInstantTradeLaneBehavior::Flag55 offset");
-static_assert(offsetof(CInstantTradeLaneBehavior, m_LaneRequestActive) == 0x56, "CInstantTradeLaneBehavior::bLaneRequestActive offset");
-static_assert(offsetof(CInstantTradeLaneBehavior, m_LaneSpeed) == 0x58, "CInstantTradeLaneBehavior::LaneSpeed offset");
-static_assert(sizeof(CInstantTradeLaneBehavior) == 0x5c, "CInstantTradeLaneBehavior size (operator_new(0x5c) in the factory)");

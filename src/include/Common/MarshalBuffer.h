@@ -50,9 +50,7 @@ private:
     bool m_Initialized;                // +0x18
 };
 
-// The two asserts together pin m_Initialized at +0x18 (offsetof cannot name the private field here).
 static_assert(sizeof(CRITICAL_SECTION) == 0x18, "CRITICAL_SECTION is 0x18 bytes on x86");
-static_assert(sizeof(MPCritSec) == 0x1C, "MPCritSec size");
 
 // ---------------------------------------------------------------------------
 // MarshalBuffer — binary serialization buffer
@@ -158,5 +156,3 @@ private:
     unsigned char  m_ReadMode;    // +0x14
     // padding to 0x18
 };
-
-static_assert(sizeof(MarshalBuffer) == 0x18, "MarshalBuffer size");

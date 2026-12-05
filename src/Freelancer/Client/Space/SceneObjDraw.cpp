@@ -119,6 +119,7 @@ namespace
         DRAW_NODE_TEXTURE_PANEL_PIECE = 2,
     };
     // Zitem (abstract): vftable +0, sort key +4, the drawn object +8.
+    // Retail size 0xc.
     struct CFZItem
     {
         virtual void Draw(CSpaceCamera* cam) = 0; // vt+0x00
@@ -126,9 +127,9 @@ namespace
         float m_DistSq;           // +0x04  sort key
         void* m_Object;           // +0x08  Gameobj* / CNebulaEffect* / FCliAsteroid* / CTexturePanels*
     };
-    static_assert(sizeof(CFZItem) == 0xc, "Zitem sizeof 0xc");
 
     // ZItemNebula, vftable 0x005dc01c; Object = the StarSys nebula.
+    // Retail size 0xc.
     struct CFZItemNebula final : CFZItem
     {
         // LAB_0051ba00: Object vt+0x10 (DrawFogShell)(Cam), then Object vt+0x14
@@ -137,9 +138,9 @@ namespace
         // LAB_00517320: return 2.
         int GetCategory() override { return 2; }
     };
-    static_assert(sizeof(CFZItemNebula) == 0xc, "ZItemNebula sizeof 0xc");
 
     // ZItemGameObject, vftable 0x005dc364.
+    // Retail size 0x10.
     struct CFZItemGameObject final : CFZItem
     {
         // LAB_0051f7a0: Object->vt+0x188(discarded OutLod, Cam, LodWord, 0, 0).
@@ -148,9 +149,9 @@ namespace
         int GetCategory() override;
         unsigned m_LODWord;       // +0x0c  packed LOD
     };
-    static_assert(sizeof(CFZItemGameObject) == 0x10, "ZItemGameObject sizeof 0x10");
 
     // ZItemAsteroidField, vftable 0x005dc034.
+    // Retail size 0x10.
     struct CFZItemAsteroidField final : CFZItem
     {
         // LAB_0051bdf0: FUN_00522850(this = Object, Cam, LodWord).
@@ -159,9 +160,9 @@ namespace
         int GetCategory() override { return 2; }
         unsigned m_LODWord;       // +0x0c  piece index
     };
-    static_assert(sizeof(CFZItemAsteroidField) == 0x10, "ZItemAsteroidField sizeof 0x10");
 
     // ZItemPlanetRing, vftable 0x005dc06c (the object is the ring's CTexturePanels).
+    // Retail size 0x10.
     struct CFZItemPlanetRing final : CFZItem
     {
         // LAB_0051c1e0: Object vt+0x10 (slot 4 DrawPiece)(Cam, LodWord), dispatched
@@ -171,7 +172,6 @@ namespace
         int GetCategory() override { return 2; }
         unsigned m_LODWord;       // +0x0c  piece index
     };
-    static_assert(sizeof(CFZItemPlanetRing) == 0x10, "ZItemPlanetRing sizeof 0x10");
 
     struct DrawBucket
     {

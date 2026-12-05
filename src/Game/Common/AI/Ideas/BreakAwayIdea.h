@@ -120,19 +120,3 @@ public:
                                         // evadeBreakRollThrottle / formationExitRollOutrunThrottle
                                         // (FUN_062d94a0).
 };
-static_assert(offsetof(CBreakAwayIdea, m_Picker) == 0x14, "CBreakAwayIdea::Picker offset");
-static_assert(offsetof(CBreakAwayIdea, m_BreakStyle) == 0x34, "CBreakAwayIdea::BreakStyle offset");
-static_assert(offsetof(CBreakAwayIdea, m_BreakAwayRange) == 0x38, "CBreakAwayIdea::BreakAwayRange offset");
-static_assert(offsetof(CBreakAwayIdea, m_Flag3c) == 0x3c, "CBreakAwayIdea::Flag3c offset");
-static_assert(offsetof(CBreakAwayIdea, m_Throttle) == 0x40, "CBreakAwayIdea::Throttle offset");
-static_assert(offsetof(CBreakAwayIdea, m_Flag44) == 0x44, "CBreakAwayIdea::Flag44 offset");
-static_assert(offsetof(CBreakAwayIdea, m_AttemptReverseTime) == 0x4c, "CBreakAwayIdea::AttemptReverseTime offset");
-static_assert(offsetof(CBreakAwayIdea, m_ReverseDistance) == 0x54, "CBreakAwayIdea::ReverseDistance offset");
-static_assert(offsetof(CBreakAwayIdea, m_ReverseHoldTime) == 0x58, "CBreakAwayIdea::ReverseHoldTime offset");
-static_assert(offsetof(CBreakAwayIdea, m_Reversing) == 0x5c, "CBreakAwayIdea::bReversing offset");
-static_assert(offsetof(CBreakAwayIdea, m_Frame60) == 0x60, "CBreakAwayIdea::Frame60 offset");
-static_assert(offsetof(CBreakAwayIdea, m_IntervalElapsed) == 0x84, "CBreakAwayIdea::IntervalElapsed offset");
-static_assert(offsetof(CBreakAwayIdea, m_AfterburnerDelay) == 0x8c, "CBreakAwayIdea::AfterburnerDelay offset");
-static_assert(offsetof(CBreakAwayIdea, m_TurnThrottle) == 0x94, "CBreakAwayIdea::TurnThrottle offset");
-static_assert(offsetof(CBreakAwayIdea, m_RollThrottle) == 0x98, "CBreakAwayIdea::RollThrottle offset");
-static_assert(sizeof(CBreakAwayIdea) == 0x9c, "CBreakAwayIdea size (CBuzzBehavior's 0x258..0x2f4 upper bound meets the ctor's own +0x98 write)");

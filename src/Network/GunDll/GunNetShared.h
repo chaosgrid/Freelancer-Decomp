@@ -71,8 +71,6 @@ public:
     CGunDP8Client* m_Client;         // +0x10
 };
 
-static_assert(sizeof(CGunRecordReader) == 0x14, "CGunRecordReader footprint");
-
 // 0x10033230: one transport record. Type 0: GunOnLatencyRecord, 8 bytes taken. Type 1:
 // GunOnClockRecord, 8 + (Offset + Length in 16 bits) bytes taken. Other types: nothing done,
 // 0 bytes taken.

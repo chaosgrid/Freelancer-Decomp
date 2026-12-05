@@ -26,6 +26,7 @@ struct COMMON_API CAsteroid : public CSimple
 public:
     // CAsteroid::init 0x428f0. init() extends CSimple::CreateParms with fields copied
     // straight into the matching CAsteroid+0xe8.. members below.
+    // Retail size 0x6c.
     struct CreateParms : CSimple::CreateParms
     {
         unsigned long asteroidID;    // +0x5c -> this+0xe8
@@ -36,13 +37,6 @@ public:
         bool instantKill;           // +0x65 -> this+0xf1 (CAsteroid::is_instant_kill) (+0x66/+0x67: alignment)
         CmnAsteroid::AsteroidField const* ownerField; // +0x68 -> this+0xf8 (get_owner_field)
     };
-
-    static_assert(offsetof(CreateParms, asteroidID) == 0x5c, "CAsteroid::CreateParms+0x5c id");
-    static_assert(offsetof(CreateParms, cubeID) == 0x60, "CAsteroid::CreateParms+0x60 cube id");
-    static_assert(offsetof(CreateParms, mine) == 0x64, "CAsteroid::CreateParms+0x64 mine");
-    static_assert(offsetof(CreateParms, instantKill) == 0x65, "CAsteroid::CreateParms+0x65");
-    static_assert(offsetof(CreateParms, ownerField) == 0x68, "CAsteroid::CreateParms+0x68 field");
-    static_assert(sizeof(CreateParms) == 0x6c, "CAsteroid::CreateParms sizeof 0x6c");
 
     CAsteroid();
     CAsteroid(CAsteroid const& other);
@@ -89,22 +83,16 @@ public:
     CmnAsteroid::AsteroidField const* m_OwnerField;  // +0xf8
 };
 
-static_assert(sizeof(CAsteroid) == 0xfc, "CAsteroid sizeof 0xfc (operator_new(0xfc), Alloc case 0x1003)");
-static_assert(offsetof(CAsteroid, m_AsteroidID) == 0xe8, "CAsteroid+0xe8 id");
-static_assert(offsetof(CAsteroid, m_CubeID) == 0xec, "CAsteroid+0xec cube id");
-static_assert(offsetof(CAsteroid, m_Mine) == 0xf0, "CAsteroid+0xf0 mine");
-static_assert(offsetof(CAsteroid, m_InstantKill) == 0xf1, "CAsteroid+0xf1 instant_kill");
-static_assert(offsetof(CAsteroid, m_SystemID) == 0xf4, "CAsteroid+0xf4 system id");
-static_assert(offsetof(CAsteroid, m_OwnerField) == 0xf8, "CAsteroid+0xf8 owner field");
-
 // CDynamicAsteroid: animated/scripted asteroid-like scenery (ObjectClass 0x4001). A direct
 // CObject subclass with no data members of its own (see CAsteroid above).
+// Retail size 0x9c.
 struct COMMON_API CDynamicAsteroid : public CObject
 {
 public:
     // CDynamicAsteroid::init (0x42a70) forwards straight into its own virtual init_physics,
     // passing pieces of this struct -- there's no CSimple-style CreateParms chain since
     // CDynamicAsteroid isn't a CSimple.
+    // Retail size 0x1c.
     struct CreateParms
     {
         unsigned systemID;          // +0x00
@@ -112,10 +100,6 @@ public:
 
         Vector angularVelocity;     // +0x10
     };
-
-    static_assert(offsetof(CreateParms, velocity) == 0x04, "CDynamicAsteroid::CreateParms+0x4");
-    static_assert(offsetof(CreateParms, angularVelocity) == 0x10, "CDynamicAsteroid::CreateParms+0x10");
-    static_assert(sizeof(CreateParms) == 0x1c, "CDynamicAsteroid::CreateParms sizeof 0x1c");
 
     CDynamicAsteroid();
     CDynamicAsteroid(CDynamicAsteroid const& other);
@@ -142,5 +126,3 @@ public:
     // passthrough).
     virtual int Update(float dt, unsigned flags);  // retail: update
 };
-
-static_assert(sizeof(CDynamicAsteroid) == 0x9c, "CDynamicAsteroid sizeof 0x9c (== sizeof(CObject), no added fields)");

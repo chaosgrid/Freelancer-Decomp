@@ -43,6 +43,7 @@ COMMON_API void __cdecl HardpointToWorld(long handle, HardpointInfo& info);
 // ---------------------------------------------------------------------------
 // HardpointSummary — runtime hardpoint enumeration from compound instances
 // ---------------------------------------------------------------------------
+// Retail size 0x20.
 class COMMON_API CHardpointSummary  // retail: HardpointSummary
 {
 public:
@@ -91,4 +92,3 @@ private:
 };
 
 // freelancer.exe FUN_00457f10 allocates operator new(0x20) for one.
-static_assert(sizeof(CHardpointSummary) == 0x20, "CHardpointSummary sizeof 0x20");

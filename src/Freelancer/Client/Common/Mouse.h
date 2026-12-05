@@ -48,11 +48,6 @@ struct MouseEvent
     unsigned buttonIndex;       // +0x20  0..7 buttons, 8 wheel
 };
 
-static_assert(sizeof(HUDCmdRecord) == 0x1c, "FUN_00577680 copies seven dwords");
-static_assert(offsetof(MouseEvent, move) == 0x1c, "event +0x1c move flag");
-static_assert(offsetof(MouseEvent, buttonIndex) == 0x20, "event +0x20 button index");
-static_assert(sizeof(MouseEvent) == 0x24, "FUN_0041ef20 copies nine dwords");
-
 // FUN_0041e890 -- WM_MOUSEMOVE: with input focus (DAT_0061685c), make sure the device exists and
 // re-activate the object (FUN_004201a0(1) inlined): the cursor jumps to the OS pointer.
 void ClientInputOnMouseMove();

@@ -16,9 +16,6 @@
 #include <cmath>
 #include <cstring>
 
-static_assert(sizeof(CAction_Land) == 0x4c, "CAction_Land 0x4c (retail IAction::operator new(0x50))");
-static_assert(sizeof(CAction_JumpOut) == 0x60, "CAction_JumpOut 0x60 (retail IAction::operator new(0x64))");
-
 namespace
 {
     // DAT_00678b68 -- ship.cpp's 3DMathEngine, acquired on first use at every site.

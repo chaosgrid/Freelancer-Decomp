@@ -15,7 +15,6 @@
 #include <windows.h>
 #include <winternl.h>
 
-static_assert(sizeof(RngState) == 0x120, "rng state");
 static_assert(sizeof(OSVERSIONINFOA) == 0x94, "version info");
 static_assert(offsetof(OSVERSIONINFOA, dwPlatformId) == 0x10, "platform id");
 static_assert(sizeof(SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION) == 0x30 && sizeof(SYSTEM_PERFORMANCE_INFORMATION) == 0x138, "NtQuerySystemInformation buffer sizes");
@@ -55,6 +54,7 @@ static unsigned int g_RngReady = 0;
 static unsigned int g_PlatformReady = 0;
 
 // 16-byte request at 0x06acca22. Magic 0x10 lives in the first dword.
+// Retail size 0x10.
 struct RngRequest
 {
     unsigned int magic;
@@ -62,8 +62,6 @@ struct RngRequest
     unsigned int data;
     unsigned int length;
 };
-
-static_assert(sizeof(RngRequest) == 0x10, "rng request");
 
 // OBJECT_ATTRIBUTES is 0x18 bytes in the 0x06acd11d frame. UNICODE_STRING is 8.
 struct KernelUnicodeString

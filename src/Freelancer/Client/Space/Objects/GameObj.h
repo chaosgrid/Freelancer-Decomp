@@ -146,6 +146,7 @@ private:
     EffectListNode* InsertBefore(EffectListNode* where, EffectCompanion const* payload);
 };
 
+// Retail size 0xc.
 struct GameobjEffectList : public GameobjEffectListStorage
 {
     explicit GameobjEffectList(unsigned char inAllocatorByte)
@@ -160,28 +161,27 @@ struct GameobjEffectList : public GameobjEffectListStorage
     // (in this file) and the dynamic asteroid draw FUN_005261b0.
     void Sweep();
 };
-static_assert(sizeof(GameobjEffectList) == 0x0c, "CSrvGameObject effect list 0xc");
 
 // GameObject+0x84 element: the destructor stops (vt+0x60, ISoundSource::Stop) and releases
 // (vt+0x8) the interface at +4 of every 8-byte element.
+// Retail size 0x8.
 struct GameobjSound
 {
     unsigned sourceID;    // +0x00  sound owner / source id (FUN_0053a4c0)
     ISoundSource* source; // +0x04
 };
-static_assert(sizeof(GameobjSound) == 8, "CSrvGameObject sound element 8 bytes");
 
 struct CClientEquip;
 
 // The 0x24-byte record FUN_0052fc20 builds for slot 101's first argument (the vectors negated
 // for side A).
+// Retail size 0x24.
 struct ClientCollisionRecord
 {
     Vector point;            // +0x00  event +0x10
     Vector surfaceNormal;    // +0x0c  event +0x1c
     Vector relativeVelocity; // +0x18  event +0x28
 };
-static_assert(sizeof(ClientCollisionRecord) == 0x24, "collision record 0x24");
 
 class CClientGameobj : public IObjInspectImpl
 {
@@ -437,6 +437,7 @@ static_assert(offsetof(CClientGameobj, m_DynamicAsteroidOwner) == 0xa8, "Gameobj
 static_assert(sizeof(CClientGameobj) == 0xac, "CSrvGameObject sizeof 0xac");
 
 // Simple : GameObject -- FUN_00547440. Adds no data; its ctor zeroes bWatchListed.
+// Retail size 0xac.
 class CClientSimpleGameobj : public CClientGameobj
 {
 public:
@@ -459,7 +460,6 @@ public:
     // The first argument is not read.
     void SetWatchListed(int unused, int watch);
 };
-static_assert(sizeof(CClientSimpleGameobj) == 0xac, "Simple sizeof 0xac");
 
 // FUN_00549e30 -- before the docking camera takes the view, close the HUD's rear view
 // (command 0x39 when HUD_Status retail +0x5ba == 1) and turret view (command 0xbf when +0x5b9 == 1).

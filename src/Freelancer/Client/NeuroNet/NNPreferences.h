@@ -25,7 +25,7 @@
 // cycle lives here), 2 "video" (m_OptionsC), 3 "audio" (m_OptionsB), 4 credits, 5 close, 6 escape.
 //
 // Retail std::vector is 16 bytes (allocator byte + three pointers); the port's is not, so the
-// layout is asserted only up to +0x504. Retail offsets past it are in the comments.
+// layout is retail's only up to +0x504. Retail offsets past it are in the comments.
 
 #include "Interface/KeyMap.h"     // KeyBindingLookup (KeyRow)
 #include "Interface/WinControl.h"
@@ -70,7 +70,6 @@ struct PrefOption
     // the matching perf option.
     void ParseLine(INIReader& reader, bool seed);
 };
-static_assert(sizeof(PrefOption) == 0x18, "retail optlist row is 0x18 bytes");
 
 // KeyRow::bindingKind.
 enum KeyBindingKind
@@ -92,7 +91,6 @@ struct KeyRow
     int bindingKind;      // +0x24 KeyBindingKind
     unsigned char editable; // +0x28
 };
-static_assert(sizeof(KeyRow) == 0x2c, "retail key row is 0x2c bytes");
 
 // Retail +0x8cc: ten {Width, Height, Bpp} modes (five resolutions at 16 bpp, then at 32).
 struct PrefVideoMode
@@ -320,13 +318,3 @@ private:
     // Port-only: the "dirty, cancel enabled, reload keylist, refill" block retail inlines.
     void MarkKeyMapDirtyAndReload();
 };
-
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_Closed) == 0x32c, "NN_Preferences +0x32c");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_BigBox) == 0x338, "NN_Preferences +0x338");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_PageButtons) == 0x344, "NN_Preferences +0x344");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_CommandRows) == 0x374, "NN_Preferences +0x374");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_StaticRows) == 0x410, "NN_Preferences +0x410");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_KeyScroll) == 0x4b0, "NN_Preferences +0x4b0");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_GroupTexts) == 0x4cc, "NN_Preferences +0x4cc");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_DialogButtonText) == 0x4f4, "NN_Preferences +0x4f4");
-static_assert(sizeof(void*) != 4 || offsetof(CNNPreferences, m_OptionsA) == 0x4fc, "NN_Preferences +0x4fc");

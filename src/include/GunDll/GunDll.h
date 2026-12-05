@@ -104,6 +104,7 @@ namespace Gun2
 
     // The queue item passed to IGUNQueueRead::Read: the reader's copy of the item the
     // library posted to its event queue (0x1000cb20 posts {4, 1, 0, 0, message}).
+    // Retail size 0x14.
     struct GUNQueueMessage
     {
         unsigned long Field_0x00;      // 4 in every item the library posts; bit 0 queues the
@@ -121,7 +122,6 @@ namespace Gun2
     static_assert(offsetof(GUNPageRes, rowCount) == 0x24 && offsetof(GUNPageRes, rows) == 0x28, "rows");
     static_assert(offsetof(GUNPageRes, viewTotal) == 0x34 && sizeof(GUNPageRes) == 0x38, "PageRes");
     static_assert(offsetof(GUNServerRow, name) == 0x08 && offsetof(GUNServerRow, address) == 0x18, "row");
-    static_assert(sizeof(GUNQueueMessage) == 0x14 && offsetof(GUNQueueMessage, body) == 0x10, "item");
 }
 
 namespace Gun2

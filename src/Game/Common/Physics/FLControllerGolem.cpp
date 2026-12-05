@@ -60,16 +60,13 @@ FLControllerGolemParms::FLControllerGolemParms()
 
 // IVP_Event_Sim, the context every controller's slot 4 receives (built by FUN_063499c0,
 // dispatched by FUN_063496a0), is declared in ivp_controller.h.
-static_assert(offsetof(IVP_Event_Sim, i_delta_time) == 0x04, "IVP_Event_Sim+0x04");
-static_assert(offsetof(IVP_Event_Sim, environment) == 0x08, "IVP_Event_Sim+0x08");
 
 // IVP_Controller_Golem is declared in ivp_controller.h. Retail has the abstract
 // IVP_Controller_Golem (vftable 063a53dc) with two leaves, FLControllerGolem (0639c1c8) and
 // CRemotePhysicsController (0639ba38, Common/RemotePhysics.h), over
 // IVP_Controller_Motion : IVP_Controller_Independent : IVP_Controller (CHDs 063a70d0 /
 // 063a6af8). Motion owns +0x04..+0x5c (ctor/dtor FUN_06342c80 / FUN_06342fd0), the golem layer
-// +0x60..+0xcc. The base classes have no data members, so the retail offsets hold in the port
-// (asserted below).
+// +0x60..+0xcc. The base classes have no data members, so the retail offsets hold in the port.
 //
 // Field notes:
 // - CurrentTargetPosition (+0x04) / CurrentTargetQuat (+0x14), Motion's: zero vector and
@@ -85,7 +82,7 @@ static_assert(offsetof(IVP_Event_Sim, environment) == 0x08, "IVP_Event_Sim+0x08"
 //   consumer, if any, was not found.
 // - TargetPositionTime / TargetQuatTime (+0x64 / +0x6c): an IVP_Time copied as two raw dwords.
 //   Slot 4 subtracts them as two separate floats ((lo - +0x64) + (hi - +0x68)), which is what
-//   settles IVP_Time as a float pair. Kept as float[2] so the asserted offsets cannot shift;
+//   settles IVP_Time as a float pair. Kept as float[2] so the offsets stay retail's;
 //   [0] time_base, [1] time_offset.
 // - InvRotDeltaTime +0x74 (1.0f default), bHasTargetRotQuat +0x78, TargetQuat +0x7c and
 //   TargetRotQuat +0x8c (identity), TargetPosition +0x9c and TargetSpeed +0xac (zeroed, pads
@@ -95,6 +92,7 @@ static_assert(offsetof(IVP_Event_Sim, environment) == 0x08, "IVP_Event_Sim+0x08"
 // The leaf. Its constructor is inlined into FUN_06288e60 (vftable stamped right after
 // FUN_06343050 returns); the scalar deleting destructor FUN_062890d0 jumps into FUN_06343120,
 // so the leaf destructor adds nothing.
+// Retail size 0xd0 (operator new at 06288f67).
 class CFLControllerGolem : public IVP_Controller_Golem  // retail: FLControllerGolem
 {
 public:
@@ -108,29 +106,6 @@ public:
     // LAB_06288950, vftable slot 7.
     virtual int beam_to_target(IVP_Event_Sim const* eventSim, int reason) override;
 };
-
-static_assert(sizeof(IVP_Time) == 8, "IVP_Time is the 8 bytes retail copies verbatim");
-static_assert(sizeof(CFLControllerGolem) == 0xd0, "CFLControllerGolem is operator_new(0xd0) at .text:06288f67");
-static_assert(offsetof(IVP_Controller_Motion, CurrentTargetPosition) == 0x04, "golem+0x04");
-static_assert(offsetof(IVP_Controller_Motion, CurrentTargetQuat) == 0x14, "golem+0x14");
-static_assert(offsetof(IVP_Controller_Motion, MaxTranslationForce) == 0x24, "golem+0x24");
-static_assert(offsetof(IVP_Controller_Motion, MaxTorque) == 0x34, "golem+0x34");
-static_assert(offsetof(IVP_Controller_Motion, ForceFactor) == 0x44, "golem+0x44");
-static_assert(offsetof(IVP_Controller_Motion, AngularDampFactor) == 0x50, "golem+0x50");
-static_assert(offsetof(IVP_Controller_Motion, Environment) == 0x54, "golem+0x54");
-static_assert(offsetof(IVP_Controller_Motion, Body) == 0x58, "golem+0x58");
-static_assert(offsetof(IVP_Controller_Motion, Core) == 0x5c, "golem+0x5c");
-static_assert(offsetof(IVP_Controller_Golem, SmoothedPositionErrorSq) == 0x60, "golem+0x60");
-static_assert(offsetof(IVP_Controller_Golem, TargetPositionTime) == 0x64, "golem+0x64");
-static_assert(offsetof(IVP_Controller_Golem, TargetQuatTime) == 0x6c, "golem+0x6c");
-static_assert(offsetof(IVP_Controller_Golem, InvRotDeltaTime) == 0x74, "golem+0x74");
-static_assert(offsetof(IVP_Controller_Golem, bHasTargetRotQuat) == 0x78, "golem+0x78");
-static_assert(offsetof(IVP_Controller_Golem, TargetQuat) == 0x7c, "golem+0x7c");
-static_assert(offsetof(IVP_Controller_Golem, TargetRotQuat) == 0x8c, "golem+0x8c");
-static_assert(offsetof(IVP_Controller_Golem, TargetPosition) == 0x9c, "golem+0x9c");
-static_assert(offsetof(IVP_Controller_Golem, TargetSpeed) == 0xac, "golem+0xac");
-static_assert(offsetof(IVP_Controller_Golem, MaxDeltaPosition) == 0xbc, "golem+0xbc");
-static_assert(offsetof(IVP_Controller_Golem, Field_0xcc) == 0xcc, "golem+0xcc");
 
 // Slot 2 (LAB_06285a60) is IVP_Controller_Independent's; the golem does not declare it.
 

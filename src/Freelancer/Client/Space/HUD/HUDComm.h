@@ -209,6 +209,7 @@ private:
     CommVoice& operator=(CommVoice const&) = delete;
 };
 
+// Retail size 0x138.
 class CommWindow
 {
 public:

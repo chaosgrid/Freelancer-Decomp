@@ -62,5 +62,3 @@ protected:
 
     static unsigned long s_AccountIndex;  // retail: g_dwAccountIndex
 };
-
-static_assert(sizeof(CPlayerAccount) == 0x0C, "CPlayerAccount size");

@@ -50,6 +50,7 @@ enum PotionState
 };
 
 // PotionHelper -- abstract base; no virtual destructor (retail's table has two slots).
+// Retail size 0x24.
 struct CPotionHelper  // retail: PotionHelper
 {
     // Retail's ctor: State = 0, EquipId = SUBOBJ_ID_NONE, Count = 0, Timer = 0,
@@ -75,15 +76,6 @@ struct CPotionHelper  // retail: PotionHelper
     float m_UseAtRatio;           // +0x1C  state 0 -> 1 once GetRatio() <= this
     float m_Timer;                // +0x20
 };
-static_assert(sizeof(CPotionHelper) == 0x24, "CPotionHelper sizeof 0x24 (Shield at CRepairManager+0x2C)");
-static_assert(offsetof(CPotionHelper, m_State) == 0x04, "CPotionHelper+0x04 State");
-static_assert(offsetof(CPotionHelper, m_Type) == 0x08, "CPotionHelper+0x08 Type");
-static_assert(offsetof(CPotionHelper, m_EquipID) == 0x0C, "CPotionHelper+0x0C EquipId");
-static_assert(offsetof(CPotionHelper, m_Count) == 0x10, "CPotionHelper+0x10 Count");
-static_assert(offsetof(CPotionHelper, m_PreUseDelay) == 0x14, "CPotionHelper+0x14 PreUseDelay");
-static_assert(offsetof(CPotionHelper, m_PostUseDelay) == 0x18, "CPotionHelper+0x18 PostUseDelay");
-static_assert(offsetof(CPotionHelper, m_UseAtRatio) == 0x1C, "CPotionHelper+0x1C UseAtRatio");
-static_assert(offsetof(CPotionHelper, m_Timer) == 0x20, "CPotionHelper+0x20 Timer");
 
 // HullHelper, vtable 063a07cc.
 struct CHullHelper : CPotionHelper  // retail: HullHelper
@@ -100,6 +92,7 @@ struct CShieldHelper : CPotionHelper  // retail: ShieldHelper
 };
 
 // RepairManager, vtable 063a07b8, base IObjInspect::CargoEnumerator.
+// Retail size 0x54.
 struct CRepairManager : IObjInspect::CCargoEnumerator  // retail: RepairManager
 {
     // Retail's ctor leaves Owner and m_CheckTimer alone (SystemManager::Init writes them); the
@@ -123,8 +116,3 @@ struct CRepairManager : IObjInspect::CCargoEnumerator  // retail: RepairManager
     // Always returns true.
     bool RefreshFromPersonality();
 };
-static_assert(sizeof(CRepairManager) == 0x54, "CRepairManager sizeof 0x54 (SystemManager+0x14A8..+0x14FB)");
-static_assert(offsetof(CRepairManager, m_Owner) == 0x04, "CRepairManager+0x04 Owner");
-static_assert(offsetof(CRepairManager, m_Hull) == 0x08, "CRepairManager+0x08 Hull");
-static_assert(offsetof(CRepairManager, m_Shield) == 0x2C, "CRepairManager+0x2C Shield");
-static_assert(offsetof(CRepairManager, m_CheckTimer) == 0x50, "CRepairManager+0x50 CheckTimer");

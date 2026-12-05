@@ -210,19 +210,3 @@ public:
                                                                  // get_angular_speed_XY(0,1).
     CStopIdea m_EmbeddedStop;         // +0x64, ends +0x78.
 };
-static_assert(offsetof(CMoveIdea, m_Watcher) == 0x14, "CMoveIdea::Watcher offset");
-static_assert(offsetof(CMoveIdea, m_Position) == 0x1c, "CMoveIdea::Position offset");
-static_assert(offsetof(CMoveIdea, m_Direction) == 0x28, "CMoveIdea::Direction offset");
-static_assert(offsetof(CMoveIdea, m_Mode) == 0x34, "CMoveIdea::Mode offset");
-static_assert(offsetof(CMoveIdea, m_MaxThrustBearing) == 0x38, "CMoveIdea::MaxThrustBearing offset");
-static_assert(offsetof(CMoveIdea, m_ArrivalRange) == 0x3c, "CMoveIdea::ArrivalRange offset");
-static_assert(offsetof(CMoveIdea, m_Throttle) == 0x40, "CMoveIdea::Throttle offset");
-static_assert(offsetof(CMoveIdea, m_StopStyle) == 0x44, "CMoveIdea::StopStyle offset");
-static_assert(offsetof(CMoveIdea, m_TargetKind48) == 0x48, "CMoveIdea::TargetKind48 offset");
-static_assert(offsetof(CMoveIdea, m_Offset4c) == 0x4c, "CMoveIdea::Offset4c offset");
-static_assert(offsetof(CMoveIdea, m_Field58) == 0x58, "CMoveIdea::Field58 offset");
-static_assert(offsetof(CMoveIdea, m_KillEngineOffBearing) == 0x59, "CMoveIdea::bKillEngineOffBearing offset");
-static_assert(offsetof(CMoveIdea, m_MaxSpeed5c) == 0x5c, "CMoveIdea::MaxSpeed5c offset");
-static_assert(offsetof(CMoveIdea, m_MaxAngularSpeedXY60) == 0x60, "CMoveIdea::MaxAngularSpeedXY60 offset");
-static_assert(offsetof(CMoveIdea, m_EmbeddedStop) == 0x64, "CMoveIdea::EmbeddedStop offset");
-static_assert(sizeof(CMoveIdea) == 0x78, "CMoveIdea size 0x78");

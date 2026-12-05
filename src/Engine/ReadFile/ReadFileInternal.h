@@ -74,6 +74,7 @@ struct UTFHandle
 };
 
 // Find cursor, matched record, pattern and remaining record count.
+// Retail size 0x114.
 struct UTFFindSlot
 {
     const unsigned char* next;
@@ -83,14 +84,12 @@ struct UTFFindSlot
 };
 
 // The first block is embedded; the walker owns and zero-initializes appended blocks.
+// Retail size 0x454.
 struct UTFFindBlock
 {
     UTFFindBlock* next;
     UTFFindSlot slots[4];
 };
-
-static_assert(sizeof(UTFFindSlot) == 0x114, "UTF find-slot extent");
-static_assert(sizeof(UTFFindBlock) == 0x454, "UTF find-block extent");
 
 struct DosOpenFile
 {

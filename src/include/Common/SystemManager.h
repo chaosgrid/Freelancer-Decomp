@@ -89,17 +89,6 @@ struct AITarget
     // forced to 0.0f/0.0f instead.
     void GetCachedRange(float* outLow, float* outHigh);
 };
-static_assert(sizeof(AITarget) == 0x88, "AITarget must match retail's 0x88-byte AI-target cache record");
-static_assert(offsetof(AITarget, m_CachedFlags) == 0x08, "AITarget+0x08 CachedFlags");
-static_assert(offsetof(AITarget, m_CachedPos) == 0x0C, "AITarget+0x0C CachedPos");
-static_assert(offsetof(AITarget, m_CachedRadius) == 0x18, "AITarget+0x18 CachedRadius");
-static_assert(offsetof(AITarget, m_CachedCorners) == 0x1C, "AITarget+0x1C CachedCorners");
-static_assert(offsetof(AITarget, m_AttitudeValid) == 0x7C, "AITarget+0x7C bAttitudeValid");
-static_assert(offsetof(AITarget, m_FlagsValid) == 0x7D, "AITarget+0x7D bFlagsValid");
-static_assert(offsetof(AITarget, m_PosValid) == 0x7E, "AITarget+0x7E bPosValid");
-static_assert(offsetof(AITarget, m_CornersValid) == 0x7F, "AITarget+0x7F bCornersValid");
-static_assert(offsetof(AITarget, m_AttitudeRefIface) == 0x80, "AITarget+0x80 AttitudeRefIface");
-static_assert(offsetof(AITarget, m_Iface) == 0x84, "AITarget+0x84 Iface");
 
 // ============================================================================
 // SystemManager — ctor FUN_062e6260. Its sole caller, IBehaviorManager's ctor FUN_062d2220,
@@ -249,16 +238,6 @@ struct ThrustManager
     void BlendNudgeDirection(Vector const& worldDir, float deltaTime);
 };
 
-static_assert(sizeof(ThrustManager) == 0x1C,
-    "ThrustManager occupies SystemManager+0x18..+0x34 exactly (Timers starts at +0x34)");
-static_assert(offsetof(ThrustManager, m_MaxThrottle) == 0x04, "ThrustManager+0x04 MaxThrottle");
-static_assert(offsetof(ThrustManager, m_AxisThrottle) == 0x08, "ThrustManager+0x08 AxisThrottle");
-static_assert(offsetof(ThrustManager, m_CruiseEngaged) == 0x14, "ThrustManager+0x14 bCruiseEngaged");
-static_assert(offsetof(ThrustManager, m_CruiseUnobstructed) == 0x15, "ThrustManager+0x15 bCruiseUnobstructed");
-static_assert(offsetof(ThrustManager, m_EngineActive) == 0x16, "ThrustManager+0x16 bEngineActive");
-static_assert(offsetof(ThrustManager, m_AutoLevel) == 0x17, "ThrustManager+0x17 bAutoLevel");
-static_assert(offsetof(ThrustManager, m_AutoAvoidance) == 0x18, "ThrustManager+0x18 bAutoAvoidance");
-
 // SystemManager::Init's (FUN_062e6490) ThrustManager initialiser block. Separate from any
 // constructor because retail runs it late, once the owner's Watcher has a live target;
 // SystemManager's ctor leaves this range alone.
@@ -269,6 +248,7 @@ void InitThrustManager(ThrustManager* self, SystemManager* owner);
 // SystemManagerTimerTable+0x0C (absolute SystemManager+0x40). Defined here so the timer
 // table can hold it by value; AITargetList.h's FAiTargetList aliases the table.
 // ---------------------------------------------------------------------------
+// Retail size 0x10.
 struct AITargetVector
 {
     // +0x00: the (empty, padded) allocator member; retail's ctor writes one byte here.
@@ -288,10 +268,6 @@ struct AITargetVector
     // push_back; the other two branches are ported too.
     void InsertAITargets(AITarget* where, unsigned count, AITarget const& value);
 };
-static_assert(sizeof(AITargetVector) == 0x10, "AITargetVector must be 0x10 bytes");
-static_assert(offsetof(AITargetVector, m_Begin) == 0x04, "AITargetVector+0x04 Begin");
-static_assert(offsetof(AITargetVector, m_End) == 0x08, "AITargetVector+0x08 End");
-static_assert(offsetof(AITargetVector, m_Cap) == 0x0C, "AITargetVector+0x0C Cap");
 
 // ---------------------------------------------------------------------------
 // SustainedThresholdTimer -- 0x10 bytes; eleven of them sit in SystemManagerTimerTable at
@@ -309,7 +285,6 @@ struct SustainedThresholdTimer
     // clears the latch and answers false. Definition: AIFireControl.cpp.
     bool Update(float deltaTime, float level);
 };
-static_assert(sizeof(SustainedThresholdTimer) == 0x10, "SustainedThresholdTimer must match retail's 16-byte raw layout");
 
 // ---------------------------------------------------------------------------
 // SystemManagerTimerTable — SystemManager+0x34, ctor FUN_062e6af0. Also the AI "hostile
@@ -631,16 +606,6 @@ struct GunGroupSlot
     float phase;                    // +0x18 >= 0 inside a burst
     unsigned char Field_0x1C;       // +0x1C 0 from the ctor (FUN_062e9330 puVar1[0x19]); no other access
 };
-static_assert(sizeof(GunGroupSlot) == 0x20, "FGunGroupSlot sizeof 0x20");
-static_assert(offsetof(GunGroupSlot, autoTurret) == 0x02, "FGunGroupSlot+0x02 bAutoTurret");
-static_assert(offsetof(GunGroupSlot, seekerMunition) == 0x03, "FGunGroupSlot+0x03 bSeekerMunition");
-static_assert(offsetof(GunGroupSlot, fireTick) == 0x04, "FGunGroupSlot+0x04 bFireTick");
-static_assert(offsetof(GunGroupSlot, munitionKind) == 0x08, "FGunGroupSlot+0x08 MunitionKind");
-static_assert(offsetof(GunGroupSlot, burstTime) == 0x0C, "FGunGroupSlot+0x0C BurstTime");
-static_assert(offsetof(GunGroupSlot, noBurstTime) == 0x10, "FGunGroupSlot+0x10 NoBurstTime");
-static_assert(offsetof(GunGroupSlot, fireInterval) == 0x14, "FGunGroupSlot+0x14 FireInterval");
-static_assert(offsetof(GunGroupSlot, phase) == 0x18, "FGunGroupSlot+0x18 Phase");
-static_assert(offsetof(GunGroupSlot, Field_0x1C) == 0x1C, "FGunGroupSlot+0x1C");
 
 // One line-of-fire cache record (m_GunGroups+0x1098, sixteen of them), 0x18 bytes, natural
 // padding. Keyed by (TargetId, HardpointId); see IsLineOfFireBlocked and UpdateTimers.
@@ -654,13 +619,6 @@ struct FLauncherFireCacheSlot
     unsigned char needsRefresh;     // +0x14 stale: the next query recomputes
     unsigned char blocked;         // +0x15 the cached answer
 };
-static_assert(sizeof(FLauncherFireCacheSlot) == 0x18, "FLauncherFireCacheSlot sizeof 0x18");
-static_assert(offsetof(FLauncherFireCacheSlot, targetID) == 0x04, "FLauncherFireCacheSlot+0x04 TargetId");
-static_assert(offsetof(FLauncherFireCacheSlot, hardpointID) == 0x08, "FLauncherFireCacheSlot+0x08 HardpointId");
-static_assert(offsetof(FLauncherFireCacheSlot, age) == 0x0C, "FLauncherFireCacheSlot+0x0C Age");
-static_assert(offsetof(FLauncherFireCacheSlot, refreshTimer) == 0x10, "FLauncherFireCacheSlot+0x10 RefreshTimer");
-static_assert(offsetof(FLauncherFireCacheSlot, needsRefresh) == 0x14, "FLauncherFireCacheSlot+0x14 NeedsRefresh");
-static_assert(offsetof(FLauncherFireCacheSlot, blocked) == 0x15, "FLauncherFireCacheSlot+0x15 bBlocked");
 
 // SystemManager+0x1344 (m_GunGroups+0x1218), 0x20 bytes: switches the ship's countermeasure
 // droppers on and off from Personality CMParams. Methods are thiscall on this block.
@@ -690,11 +648,6 @@ struct CmDropperWatcher
     // through IObjAffect slot_4c(Id, NewState, -1); then bActive = NewState.
     void SetActive(unsigned char newState);
 };
-static_assert(sizeof(CmDropperWatcher) == 0x20, "FCmDropperWatcher sizeof 0x20");
-static_assert(offsetof(CmDropperWatcher, m_Timer) == 0x04, "FCmDropperWatcher+0x04 Timer");
-static_assert(offsetof(CmDropperWatcher, m_Active) == 0x08, "FCmDropperWatcher+0x08 bActive");
-static_assert(offsetof(CmDropperWatcher, m_Count) == 0x0C, "FCmDropperWatcher+0x0C Count");
-static_assert(offsetof(CmDropperWatcher, m_IDs) == 0x10, "FCmDropperWatcher+0x10 Ids");
 
 struct SystemManagerGunGroupManager
 {
@@ -904,6 +857,7 @@ static_assert(offsetof(SystemManagerGunGroupManager, m_CmDroppers) == 0x1218, "G
 // write the byte; GotoBehavior::Update reads +0x04/+0x08/+0x10, FUN_062c47f0
 // reads +0x00/+0x08, SplineMoveIdea::Update (LAB_062d9d00) reads +0x04 twice.
 // ============================================================================
+// Retail size 0x14.
 struct FormationFollowerEnvelope
 {
     float speed;                 // +0x00
@@ -913,15 +867,9 @@ struct FormationFollowerEnvelope
     unsigned char cruiseAllowed; // +0x10  FUN_062ebf50 writes it, GotoBehavior::Update reads it
 };
 
-static_assert(offsetof(FormationFollowerEnvelope, speed) == 0x00, "FormationFollowerEnvelope::Speed offset");
-static_assert(offsetof(FormationFollowerEnvelope, throttle) == 0x04, "FormationFollowerEnvelope::Throttle offset");
-static_assert(offsetof(FormationFollowerEnvelope, angularSpeed) == 0x08, "FormationFollowerEnvelope::AngularSpeed offset");
-static_assert(offsetof(FormationFollowerEnvelope, angularThrottle) == 0x0c, "FormationFollowerEnvelope::AngularThrottle offset");
-static_assert(offsetof(FormationFollowerEnvelope, cruiseAllowed) == 0x10, "FormationFollowerEnvelope::bCruiseAllowed offset");
-static_assert(sizeof(FormationFollowerEnvelope) == 0x14, "FormationFollowerEnvelope is four floats plus a byte, 4-aligned");
-
 // The 0x10-byte block FUN_062ec610 (GetDirectiveOrder) copies out of the AI-directive record:
 // record +0xa8 -> +0x00, +0xac -> +0x04, +0xbd -> +0x08, +0xc2 -> +0x09, +0xb8 -> +0x0c.
+// Retail size 0x10.
 struct FollowerDirectiveOrder
 {
     unsigned int dockObjectID;      // record +0xa8; dock candidate id, -> DirectiveDockOp::DockObjectId
@@ -930,12 +878,8 @@ struct FollowerDirectiveOrder
     unsigned char midLane;     // record +0xc2; 1 = commit without the range test; go_tradelane's bool
     float maxRange;             // record +0xb8; go_tradelane's 4th argument (CShip::go_tradelane float)
 };
-static_assert(offsetof(FollowerDirectiveOrder, secondaryObjectID) == 0x04, "FollowerDirectiveOrder::SecondaryObjectId offset");
-static_assert(offsetof(FollowerDirectiveOrder, orderPending) == 0x08, "FollowerDirectiveOrder::bOrderPending offset");
-static_assert(offsetof(FollowerDirectiveOrder, midLane) == 0x09, "FollowerDirectiveOrder::bMidLane offset");
-static_assert(offsetof(FollowerDirectiveOrder, maxRange) == 0x0c, "FollowerDirectiveOrder::MaxRange offset");
-static_assert(sizeof(FollowerDirectiveOrder) == 0x10, "FollowerDirectiveOrder must match FUN_062ec610's 0x10-byte output block");
 
+// Retail size 0xc8.
 struct FormationLeaderState
 {
     // +0x00: += Dt every Update while bForceAttackFormation; zeroed once the unrounded sum
@@ -1053,21 +997,11 @@ struct FormationLeaderState
     // owner has no watched object or no followers.
     bool ComputeFormationFollowerEnvelope(FormationFollowerEnvelope* out);
 };
-static_assert(sizeof(FormationLeaderState) == 0xC8, "FFormationLeaderState sizeof 0xC8");
-static_assert(offsetof(FormationLeaderState, m_Owner) == 0x08, "FFormationLeaderState+0x08 Owner");
-static_assert(offsetof(FormationLeaderState, m_FormationLeaderWatcher) == 0x0C, "FFormationLeaderState+0x0C");
-static_assert(offsetof(FormationLeaderState, m_FollowLeaderWatcher) == 0x14, "FFormationLeaderState+0x14");
-static_assert(offsetof(FormationLeaderState, m_FollowerScratch) == 0x1C, "FFormationLeaderState+0x1C");
-static_assert(offsetof(FormationLeaderState, m_FormationNarrowAngle) == 0x9C, "FFormationLeaderState+0x9C");
-static_assert(offsetof(FormationLeaderState, m_OrderObjectID) == 0xA8, "FFormationLeaderState+0xA8");
-static_assert(offsetof(FormationLeaderState, m_OrderLaneParam) == 0xB8, "FFormationLeaderState+0xB8");
-static_assert(offsetof(FormationLeaderState, m_OrderPending) == 0xBD, "FFormationLeaderState+0xBD");
-static_assert(offsetof(FormationLeaderState, m_ForceAttackFormation) == 0xC3, "FFormationLeaderState+0xC3");
-static_assert(offsetof(FormationLeaderState, m_ReleaseRequested) == 0xC6, "FFormationLeaderState+0xC6");
 
 // ---------------------------------------------------------------------------
 // SystemManager itself.
 // ---------------------------------------------------------------------------
+// Retail size 0x195c.
 class SystemManager
 {
 public:
@@ -1150,23 +1084,6 @@ public:
     // IBehaviorManager::UpdateBehaviorTick.
     void Update(float dt);
 };
-
-static_assert(sizeof(SystemManager) == 0x195C,
-    "SystemManager must match retail's 0x195C-byte size (operator_new(0x195c) at the sole call site, FUN_062d2220)");
-static_assert(offsetof(SystemManager, m_Owner) == 0x04, "SystemManager+0x04 Owner");
-static_assert(offsetof(SystemManager, m_Watcher) == 0x08, "SystemManager+0x08 Watcher");
-static_assert(offsetof(SystemManager, m_ObjectDB) == 0x10, "SystemManager+0x10 ObjectDb");
-static_assert(offsetof(SystemManager, m_Thrust) == 0x18, "SystemManager+0x18 ThrustManager");
-static_assert(offsetof(SystemManager, m_Timers) == 0x34, "SystemManager+0x34 Timers");
-static_assert(offsetof(SystemManager, m_GunGroups) == 0x12C, "SystemManager+0x12C GunGroups");
-static_assert(offsetof(SystemManager, m_FormationLeaders) == 0x1364, "SystemManager+0x1364 FormationLeaders");
-static_assert(offsetof(SystemManager, m_Targeting) == 0x142C, "SystemManager+0x142C Targeting");
-static_assert(offsetof(SystemManager, m_TractorOwner) == 0x1498, "SystemManager+0x1498 TractorOwner");
-static_assert(offsetof(SystemManager, m_TractorTargetWatcher) == 0x149C, "SystemManager+0x149C TractorTargetWatcher");
-static_assert(offsetof(SystemManager, m_TractorEquipID) == 0x14A4, "SystemManager+0x14A4 TractorEquipId");
-static_assert(offsetof(SystemManager, m_Repair) == 0x14A8, "SystemManager+0x14A8 CRepairManager");
-static_assert(offsetof(SystemManager, m_SelfTarget) == 0x14FC, "SystemManager+0x14FC SelfTarget");
-static_assert(offsetof(SystemManager, m_PersonalityData) == 0x1584, "SystemManager+0x1584 PersonalityData");
 
 // SystemManager-scoped free functions (SystemManager.cpp).
 

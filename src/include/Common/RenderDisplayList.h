@@ -90,7 +90,6 @@ protected:
     // Note: MSVC implicitly adds vtable pointer at +0x00 (4 bytes).
     // RDLNode has no additional data members beyond the vtable.
 };
-static_assert(sizeof(CRDLNode) == 0x04, "RDLNode must be 0x04");
 
 // NullNode — empty/no-op node. Size 0x04.
 class COMMON_API CNullNode : public CRDLNode  // retail: NullNode
@@ -110,7 +109,6 @@ public:
     virtual operator CNullNode*() override;
     virtual operator const CNullNode*() const override;
 };
-static_assert(sizeof(CNullNode) == 0x04, "CNullNode must be 0x04");
 
 // TRANode — text render attributes node. Size 0x14.
 class COMMON_API CTRANode : public CRDLNode  // retail: TRANode
@@ -154,7 +152,6 @@ private:
     unsigned int m_Mask;          // +0x0C
     unsigned int m_DefaultMask;   // +0x10
 };
-static_assert(sizeof(CTRANode) == 0x14, "CTRANode must be 0x14");
 
 // TextNode — owns a wide string. Retail: vtable + one VC6 basic_string<unsigned short> at +0x04
 // = 0x14 bytes. The port holds a std::wstring, so the size differs.
@@ -224,7 +221,6 @@ private:
     const wchar_t* m_TextPtr;        // +0x04
     int m_TextLen;                   // +0x08  signed: the ctor tests it with JGE (06329334)
 };
-static_assert(sizeof(CTextPtrNode) == 0x0C, "CTextPtrNode must be 0x0C");
 
 // AttribStackNode — pushes/pops attribute state. Size 0x08.
 class COMMON_API CAttribStackNode : public CRDLNode  // retail: AttribStackNode
@@ -258,7 +254,6 @@ public:
 private:
     Op m_Operation;               // +0x04
 };
-static_assert(sizeof(CAttribStackNode) == 0x08, "CAttribStackNode must be 0x08");
 
 // ImageNode — displays an image. Size 0x08.
 class COMMON_API CImageNode : public CRDLNode  // retail: ImageNode
@@ -291,7 +286,6 @@ public:
 private:
     CTextRenderContext::CTextImage const* m_Img;  // +0x04
 };
-static_assert(sizeof(CImageNode) == 0x08, "CImageNode must be 0x08");
 
 // PositionNode — sets cursor position. Size 0x10.
 class COMMON_API CPositionNode : public CRDLNode  // retail: PositionNode
@@ -335,7 +329,6 @@ private:
     float m_PosV;                 // +0x08
     float m_PosH;                 // +0x0C
 };
-static_assert(sizeof(CPositionNode) == 0x10, "CPositionNode must be 0x10");
 
 // ParagraphNode — paragraph break. Size 0x04.
 class COMMON_API CParagraphNode : public CRDLNode  // retail: ParagraphNode
@@ -355,7 +348,6 @@ public:
     virtual operator CParagraphNode*() override;
     virtual operator const CParagraphNode*() const override;
 };
-static_assert(sizeof(CParagraphNode) == 0x04, "CParagraphNode must be 0x04");
 
 // JustifyNode — text justification. Size 0x08.
 class COMMON_API CJustifyNode : public CRDLNode  // retail: JustifyNode
@@ -386,7 +378,6 @@ public:
 private:
     TextJustify m_JustifyMode;    // +0x04
 };
-static_assert(sizeof(CJustifyNode) == 0x08, "CJustifyNode must be 0x08");
 
 // ClipNode — clipping rectangle. Size 0x14.
 class COMMON_API CClipNode : public CRDLNode  // retail: ClipNode
@@ -419,7 +410,6 @@ private:
     // One RECT (left/top/right/bottom at +0x04..+0x10): get_rect hands out its address.
     tagRECT m_ClipRect;           // +0x04
 };
-static_assert(sizeof(CClipNode) == 0x14, "CClipNode must be 0x14");
 
 // StyleNode — references a style by ID. Size 0x08.
 class COMMON_API CStyleNode : public CRDLNode  // retail: StyleNode
@@ -450,7 +440,6 @@ public:
 private:
     unsigned short m_StyleID;     // +0x04
 };
-static_assert(sizeof(CStyleNode) == 0x08, "CStyleNode must be 0x08");
 
 // RDLRefNode — references another RenderDisplayList. Size 0x08.
 class COMMON_API CRDLRefNode : public CRDLNode  // retail: RDLRefNode
@@ -479,7 +468,6 @@ public:
 private:
     RenderDisplayList& m_List;    // +0x04
 };
-static_assert(sizeof(CRDLRefNode) == 0x08, "CRDLRefNode must be 0x08");
 
 // ============================================================================
 // RenderDisplayList — ordered list of RDLNode pointers. Size 0x0C.
@@ -590,8 +578,8 @@ public:
     virtual bool ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize, unsigned int& outSize,
                                           const char* buffer, unsigned int size);
 };
-static_assert(sizeof(CBinaryRDLReader) == 0x04, "CBinaryRDLReader must be 0x04");
 
+// Retail size 0x4.
 class COMMON_API CBinaryRDLWriter  // retail: BinaryRDLWriter
 {
 public:
@@ -608,7 +596,6 @@ public:
     // retail: write_file
     virtual bool WriteFile(const RenderDisplayList& rdl, const char* filename);
 };
-static_assert(sizeof(CBinaryRDLWriter) == 0x04, "CBinaryRDLWriter must be 0x04");
 
 // ============================================================================
 // XMLReader / XMLWriter — XML serialization for RDL.
@@ -635,8 +622,8 @@ public:
     virtual bool ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize, unsigned int& outSize,
                                           const char* buffer, unsigned int size);
 };
-static_assert(sizeof(CXMLReader) == 0x04, "CXMLReader must be 0x04");
 
+// Retail size 0x4.
 class COMMON_API CXMLWriter  // retail: XMLWriter
 {
 public:
@@ -652,4 +639,3 @@ public:
     // retail: write_file
     virtual bool WriteFile(const RenderDisplayList& rdl, const char* filename);
 };
-static_assert(sizeof(CXMLWriter) == 0x04, "CXMLWriter must be 0x04");

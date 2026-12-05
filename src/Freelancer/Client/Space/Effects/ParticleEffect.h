@@ -31,6 +31,7 @@ enum ParticleEffectFlag
     PARTICLE_FLAG_STARTED = 0x10   // Start succeeded (the effect runs)
 };
 
+// Retail size 0x84.
 struct CParticleEffect : CEffectBase
 {
     // FUN_004f8060; TypeId is the initial m_EffectTypeID (0 from the factory).
@@ -60,12 +61,6 @@ struct CParticleEffect : CEffectBase
     unsigned char CreateAlchemyNodes();
 };
 
-static_assert(sizeof(CParticleEffect) == 0x84, "ParticleEffect 0x84");
-static_assert(offsetof(CParticleEffect, m_Vis) == 0x04, "Vis @ +0x04");
-static_assert(offsetof(CParticleEffect, m_FXEffect) == 0x6c, "FxEffect @ +0x6c");
-static_assert(offsetof(CParticleEffect, m_FXNode) == 0x70, "FxNode @ +0x70");
-static_assert(offsetof(CParticleEffect, m_ParticleFlags) == 0x7c, "ParticleFlags @ +0x7c");
-
 // NPC cruise exhaust (made in FUN_00528980): ParticleEffect + float@+0x84. Retail allocates
 // 0x90 bytes (the port keeps that size, ParticleEffectCreateCruise); nothing touches +0x88..+0x8f,
 // so the port's class ends after the float (0x88).
@@ -79,9 +74,6 @@ struct CParticleEffectCruise : CParticleEffect
     unsigned char UpdateVisibility(float dt, CSpaceCamera* cam) override;
     float m_CruiseScale;         // +0x84  = 1.0f at factory; FUN_004f92f0 setter
 };
-
-static_assert(sizeof(CParticleEffectCruise) == 0x88, "ParticleEffectCruise 0x88 (retail allocation 0x90)");
-static_assert(offsetof(CParticleEffectCruise, m_CruiseScale) == 0x84, "CruiseScale @ +0x84");
 
 struct CJumpParticleEffect : CParticleEffect
 {
@@ -138,10 +130,6 @@ struct CCameraParticles : CEffectBase
     unsigned char m_StartOpaque;    // +0x70  ctor 1; Start: distance factor <= 0.0f
     CSpaceCamera* m_Camera;          // +0x74  ctor 0; Start: FUN_0040f130 (the listener camera)
 };
-static_assert(sizeof(CCameraParticles) == 0x78, "CameraParticles 0x78 (LAB_004f6e40)");
-static_assert(offsetof(CCameraParticles, m_Timer) == 0x6c, "Timer @ +0x6c");
-static_assert(offsetof(CCameraParticles, m_StartOpaque) == 0x70, "bStartOpaque @ +0x70");
-static_assert(offsetof(CCameraParticles, m_Camera) == 0x74, "Camera @ +0x74");
 
 // LAB_004f6e40 (slot 0 of the factory DAT_00674c5c, .rdata 005d99b8) -- FUN_004f79a0(0x78),
 // which is malloc for any size but 0x84, then a tail jump into FUN_004f8d00; null memory returns

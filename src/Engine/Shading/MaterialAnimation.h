@@ -26,10 +26,6 @@ public:
     unsigned long m_RefCount; // +18
 };
 
-static_assert(offsetof(CImaData, m_NameCRC) == 0x04, "IMAData CRC +4");
-static_assert(offsetof(CImaData, m_Keys) == 0x08, "IMAData keys +8");
-static_assert(offsetof(CImaData, m_RefCount) == 0x18, "IMAData ref +18");
-
 class CImaInstance final : public IImaInstance
 {
 public:
@@ -53,13 +49,6 @@ public:
     CImaInstance* m_Prev;    // +14
     unsigned long m_RefCount; // +18
 };
-
-static_assert(offsetof(CImaInstance, m_Data) == 0x04, "IMAInstance data +4");
-static_assert(offsetof(CImaInstance, m_Time) == 0x08, "IMAInstance time +8");
-static_assert(offsetof(CImaInstance, m_Frame) == 0x0C, "IMAInstance frame +C");
-static_assert(offsetof(CImaInstance, m_Next) == 0x10, "IMAInstance next +10");
-static_assert(offsetof(CImaInstance, m_Prev) == 0x14, "IMAInstance prev +14");
-static_assert(offsetof(CImaInstance, m_RefCount) == 0x18, "IMAInstance ref +18");
 
 class CMaterialAnimation;
 

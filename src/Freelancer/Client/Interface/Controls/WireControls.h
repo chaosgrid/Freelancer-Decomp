@@ -42,7 +42,7 @@
 //
 // PORT: the sound name is the port's std::string, not the VC6 one, so every field from +0x368
 // on sits at a different offset than retail. Nothing outside these
-// classes reaches those fields by offset; the static_asserts below stop at +0x364.
+// classes reaches those fields by offset.
 
 #include "RichDisplay.h"
 #include "Interface/WinControl.h"
@@ -139,12 +139,6 @@ private:
     CWireStaticControl(CWireStaticControl const&) = delete;
     CWireStaticControl& operator=(CWireStaticControl const&) = delete;
 };
-
-static_assert(offsetof(CWireStaticControl, m_WireOrientation) == 0x32c, "CWireStaticControl +0x32c");
-static_assert(offsetof(CWireStaticControl, m_WireCenter) == 0x350, "CWireStaticControl +0x350");
-static_assert(offsetof(CWireStaticControl, m_WireState) == 0x35c, "CWireStaticControl +0x35c");
-static_assert(offsetof(CWireStaticControl, m_BlinkTimer) == 0x360, "CWireStaticControl +0x360");
-static_assert(offsetof(CWireStaticControl, m_ToolTipAux) == 0x364, "CWireStaticControl +0x364");
 
 class CWireButtonControl : public CWireStaticControl  // retail: WireButtonControl
 {

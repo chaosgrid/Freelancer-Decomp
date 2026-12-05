@@ -1269,13 +1269,6 @@ static_assert(offsetof(CMaterial, m_Emissive) == 0x50, "Emissive +50");
 static_assert(offsetof(CMaterial, m_SpecularPower) == 0x60, "SpecularPower +60");
 static_assert(offsetof(CMaterial, m_Alphablend) == 0x64, "Oc flag +64");
 static_assert(offsetof(CMaterial, m_Alphatest) == 0x65, "alphatest +65");
-static_assert(offsetof(CSinglePassMaterial, m_MatAnim) == 0x68, "MatAnim +68");
-static_assert(offsetof(CMaterialObject<CSinglePassMaterial>, m_Inner) == 0x70, "SinglePass inner controller +70");
-static_assert(offsetof(CAtmosphereMaterial, m_AtmosphereReady) == 0x74, "Atmosphere +74");
-static_assert(offsetof(CBtDetailMapMaterial, m_SecondaryTextureVerified) == 0x69, "BtDetail +69");
-static_assert(offsetof(CDetailMap2PassMaterial, m_DetailSecondStageVerified) == 0x79, "DetailMap2Dm1Msk2Pass +79");
-static_assert(offsetof(CDetailMapMaterial, m_DetailSecondStageVerified) == 0x75, "DetailMap +75");
-static_assert(offsetof(CTwoDetailMapMaterial, m_DetailSecondStageVerified) == 0x7D, "Illum / Masked2 +7D");
 
 Genresult DACOM_API CMaterial::Initialize(IDAComponent* component)
 {

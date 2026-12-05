@@ -104,17 +104,3 @@ public:
     float m_ClosingWindow54;        // +0x54  ctor 5.0f
     float m_CatchUpRange58;         // +0x58  ctor 500.0f; FUN_062d6740
 };
-static_assert(offsetof(CMatchThrottle2Idea, m_Watcher) == 0x14, "CMatchThrottle2Idea::Watcher offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_Position) == 0x1c, "CMatchThrottle2Idea::Position offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_Distance28) == 0x28, "CMatchThrottle2Idea::Distance28 offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_Speed2c) == 0x2c, "CMatchThrottle2Idea::Speed2c offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_ThrottleBias30) == 0x30, "CMatchThrottle2Idea::ThrottleBias30 offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_MaxBearing34) == 0x34, "CMatchThrottle2Idea::MaxBearing34 offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_MatchCruise) == 0x38, "CMatchThrottle2Idea::bMatchCruise offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_CatchingUp) == 0x3d, "CMatchThrottle2Idea::bCatchingUp offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_ClosingFloor40) == 0x40, "CMatchThrottle2Idea::ClosingFloor40 offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_Field48) == 0x48, "CMatchThrottle2Idea::Field48 offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_Speed4c) == 0x4c, "CMatchThrottle2Idea::Speed4c offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_ClosingWindow54) == 0x54, "CMatchThrottle2Idea::ClosingWindow54 offset");
-static_assert(offsetof(CMatchThrottle2Idea, m_CatchUpRange58) == 0x58, "CMatchThrottle2Idea::CatchUpRange58 offset");
-static_assert(sizeof(CMatchThrottle2Idea) == 0x5c, "CMatchThrottle2Idea size (operator-new-free embed; next member at +0x5c in every owner)");

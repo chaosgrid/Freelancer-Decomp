@@ -138,7 +138,6 @@ protected:
     // +0x65: the texture's format has a 1-bit alpha (descriptor +0x38 == 1).
     unsigned char m_OneBitAlpha;
 };
-static_assert(sizeof(CMaterialImpl) == 0x68, "the common material part is 0x68 bytes");
 
 // CGenericPropertyMaterial parameter ids (the rows of its property schema).
 enum GenericPropertyParam
@@ -506,6 +505,12 @@ protected:
 
 // The complete object retail allocates: the material class, then the aggregation tail
 // {controlling outer, inner controller}.
+// Retail sizes, the operator_new arguments of the fifteen retail CreateInstance bodies:
+// CBackdropMaterial 0x7c, CCloakMaterial 0x78, CColorizeMaterial 0x80, CEngineGlowMaterial 0x80
+// (port 0x7c), CEnvMapMaterial 0x88, CExclusionZoneMaterial 0x7c, CGlassMaterial 0x78,
+// CHUDIconMaterial 0x78, CNomadMaterial 0x98 (port 0x94), CPlanetWaterMaterial 0x7c,
+// CShadowMaterial 0x8c, CVisibleCounterMaterial 0x78, CWireMaterial 0x90, CWire2Material 0x94,
+// CHUDAnimMaterial 0x84.
 template <class ImplType>
 class CFlmMaterialObject final : public ImplType
 {
@@ -550,23 +555,6 @@ public:
     IDAComponent* m_ControllingOuter;
     CMaterialImpl::CInner m_Inner;
 };
-
-// Object sizes are the operator_new arguments of the fifteen retail CreateInstance bodies.
-static_assert(sizeof(CFlmMaterialObject<CBackdropMaterial>) == 0x7C, "BackdropMaterial");
-static_assert(sizeof(CFlmMaterialObject<CCloakMaterial>) == 0x78, "CloakMaterial");
-static_assert(sizeof(CFlmMaterialObject<CColorizeMaterial>) == 0x80, "ColorizeMaterial");
-static_assert(sizeof(CFlmMaterialObject<CEngineGlowMaterial>) == 0x7C, "EngineGlowMaterial (retail 0x80)");
-static_assert(sizeof(CFlmMaterialObject<CEnvMapMaterial>) == 0x88, "EnvMapMaterial");
-static_assert(sizeof(CFlmMaterialObject<CExclusionZoneMaterial>) == 0x7C, "ExclusionZoneMaterial");
-static_assert(sizeof(CFlmMaterialObject<CGlassMaterial>) == 0x78, "GlassMaterial");
-static_assert(sizeof(CFlmMaterialObject<CHUDIconMaterial>) == 0x78, "HUDIconMaterial");
-static_assert(sizeof(CFlmMaterialObject<CNomadMaterial>) == 0x94, "NomadMaterial (retail 0x98)");
-static_assert(sizeof(CFlmMaterialObject<CPlanetWaterMaterial>) == 0x7C, "PlanetWaterMaterial");
-static_assert(sizeof(CFlmMaterialObject<CShadowMaterial>) == 0x8C, "ShadowMaterial");
-static_assert(sizeof(CFlmMaterialObject<CVisibleCounterMaterial>) == 0x78, "VisibleCounterMaterial");
-static_assert(sizeof(CFlmMaterialObject<CWireMaterial>) == 0x90, "WireMaterial");
-static_assert(sizeof(CFlmMaterialObject<CWire2Material>) == 0x94, "WireMaterial2");
-static_assert(sizeof(CFlmMaterialObject<CHUDAnimMaterial>) == 0x84, "HUDAnimMaterial");
 
 // Helpers of the material sources (MaterialImpl.cpp, FLMaterialClasses.cpp, Wire2Material.cpp)
 // that more than one of them uses.

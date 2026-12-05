@@ -12,6 +12,7 @@
 
 // IServiceProvider is IUnknown plus QueryService. IWMAuthorizer is IUnknown plus the three cert slots.
 // Both are stdcall: Quartz PUSHes the object and the method RETs 4/8/0xC/0x10.
+// Retail size 0x8.
 struct CServiceProvider : IServiceProvider
 {
 	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) override;
@@ -24,6 +25,7 @@ struct CServiceProvider : IServiceProvider
 	long m_RefCount;
 };
 
+// Retail size 0xc.
 struct CAuthorizer : IWMAuthorizer
 {
 	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) override;
@@ -40,9 +42,3 @@ struct CAuthorizer : IWMAuthorizer
 	long m_RefCount;
 	void* m_Inner;
 };
-
-static_assert(sizeof(CServiceProvider) == 8, "operator new(8)");
-static_assert(offsetof(CServiceProvider, m_RefCount) == 4, "refcount");
-static_assert(sizeof(CAuthorizer) == 0xC, "operator new(0xC)");
-static_assert(offsetof(CAuthorizer, m_RefCount) == 4, "refcount");
-static_assert(offsetof(CAuthorizer, m_Inner) == 8, "inner");

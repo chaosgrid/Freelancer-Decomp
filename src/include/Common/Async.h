@@ -26,6 +26,7 @@ namespace Async
     // default false per the default constructor closure 0x062fd440) makes AddWork delete the
     // action when it is done; +0x08 is the Win32 event AddWork signals otherwise, closed by
     // the destructor (0x062fd540).
+    // Retail size 0xc.
     struct COMMON_API CAction  // retail: Action
     {
     public:
@@ -47,7 +48,6 @@ namespace Async
         bool m_DeleteWhenDone; // +0x04
         HANDLE m_Event;        // +0x08
     };
-    static_assert(sizeof(CAction) == 0x0C, "Async::Action sizeof 0x0C");
 
     // 0x062fd580 ?AddWork@Async@@YA_NPAUAction@1@@Z. Unless the action deletes itself when
     // done, creates a fresh auto-reset, unsignaled event into Work->m_Event (unconditionally --

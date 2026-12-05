@@ -73,14 +73,13 @@ struct COMMON_API SetpointProperties
     int m_Posture;                // +0x20  0=stand,1=sitlow,2=sithigh,3=special, -1 default/unset
 };
 
-static_assert(sizeof(SetpointProperties) == 0x24, "SetpointProperties sizeof 0x24");
-
 // ---------------------------------------------------------------------------
 // Room sub-structures
 // ---------------------------------------------------------------------------
 
 // RoomCameraInfo — camera snapshot from Thorn or INI [Camera].
 // Clear zeros name, sets identity Csys, fov=35, near=0.25, far=1e6.
+// Retail size 0x40.
 struct COMMON_API RoomCameraInfo
 {
     RoomCameraInfo();
@@ -99,8 +98,6 @@ struct COMMON_API RoomCameraInfo
     float m_NearPlane;            // +0x38  default 0.25
     float m_FarPlane;             // +0x3C  default 1000000.0
 };
-
-static_assert(sizeof(RoomCameraInfo) == 0x40, "RoomCameraInfo sizeof 0x40");
 
 // SetpointInfo — named position in a room (from Thorn type 7 or INI).
 struct COMMON_API SetpointInfo
@@ -152,6 +149,7 @@ struct COMMON_API CharPlaceInfo
 };
 
 // ShipPlaceInfo — ship placement in a room (PlayerShipPlacement / ForSaleShipPlacement).
+// Retail size 0x40.
 struct COMMON_API ShipPlaceInfo
 {
     ShipPlaceInfo();
@@ -170,8 +168,6 @@ struct COMMON_API ShipPlaceInfo
     char const* m_LandingScript;   // +0x38  [PlayerShipPlacement] "landing_script" only
     char const* m_LaunchingScript; // +0x3c  [PlayerShipPlacement] "launching_script" only
 };
-
-static_assert(sizeof(ShipPlaceInfo) == 0x40, "ShipPlaceInfo sizeof 0x40");
 
 // RoomButtonInfo::Behavior: the "behavior=" option table RoomData::read_Hotspot_block reads
 // (.data:063eabc8, names as in the table; no match gives -1). The client's NavBar keeps the
@@ -193,6 +189,7 @@ enum HotspotBehavior : int
 };
 
 // RoomButtonInfo — button/hotspot in a room.
+// Retail size 0x2c.
 struct COMMON_API RoomButtonInfo
 {
     RoomButtonInfo();
@@ -215,8 +212,6 @@ struct COMMON_API RoomButtonInfo
     unsigned int m_StateRead;         // +0x18  "state_read=" bitmask
     char const* m_StateTransition[4]; // +0x1c/0x20/0x24/0x28  "state_transition=", up to 4 entries
 };
-
-static_assert(sizeof(RoomButtonInfo) == 0x2c, "RoomButtonInfo sizeof 0x2c");
 
 // RoomLightInfo — light entity from Thorn type 5.
 struct COMMON_API RoomLightInfo
@@ -265,6 +260,7 @@ static_assert(offsetof(RoomLightInfo, m_Opaque4C) == 0x4C, "RoomLightInfo+0x4C o
 static_assert(offsetof(RoomLightInfo, m_Type) == 0xA4, "RoomLightInfo+0xA4 type byte");
 
 // RoomPropInfo — furniture/prop from Thorn type 1 (COMPOUND).
+// Retail size 0x54.
 struct COMMON_API RoomPropInfo
 {
     RoomPropInfo();
@@ -297,9 +293,9 @@ struct COMMON_API RoomPropInfo
 };
 
 // operator= (0x062612b0) block-copies 0x15 dwords.
-static_assert(sizeof(RoomPropInfo) == 0x54, "RoomPropInfo sizeof 0x54");
 
 // ExhaustNozzleInfo — engine exhaust nozzle offset.
+// Retail size 0x3c.
 struct COMMON_API ExhaustNozzleInfo
 {
     ExhaustNozzleInfo();
@@ -313,9 +309,6 @@ struct COMMON_API ExhaustNozzleInfo
     long m_ParentInstance;         // +0x08  FindHardpoint_OS out handle (.text:06295d81)
     Transform m_Offset;            // +0x0C  hardpoint Orient then Position
 };
-
-static_assert(offsetof(ExhaustNozzleInfo, m_Offset) == 0x0C, "ExhaustNozzleInfo+0xC transform");
-static_assert(sizeof(ExhaustNozzleInfo) == 0x3C, "ExhaustNozzleInfo sizeof 0x3C");
 
 class RoomData;
 

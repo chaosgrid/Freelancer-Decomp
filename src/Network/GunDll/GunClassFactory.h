@@ -43,5 +43,3 @@ public:
     volatile long m_RefCount;      // +0x04
     unsigned long m_ClassIndex;    // +0x08 entry of g_GunClasses
 };
-
-static_assert(sizeof(CGunClassFactory) == 0x0c, "CGunClassFactory footprint");

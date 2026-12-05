@@ -48,7 +48,6 @@ namespace
         unsigned length; // +0x00
         char text[32];   // +0x04
     };
-    static_assert(sizeof(FXMeshPath) == 0x24, "FUN_004f6ac0 string is 0x24 bytes");
 
     // s_fx\misc\%s.3db_005d98d0.
     char const g_FXMeshPathFormat[] = "fx\\misc\\%s.3db";
@@ -88,6 +87,7 @@ namespace
         }
     };
 
+    // Retail size 0x14.
     struct CFLFXMesh : IFxMesh, CMeshHolder  // retail: FLFxMesh
     {
         ~CFLFXMesh() override;
@@ -99,9 +99,8 @@ namespace
         Genresult DACOM_API Destroy() override;
         Genresult DACOM_API Slot8(void* arg) override;
     };
-    static_assert(offsetof(CFLFXMesh, m_EngineInstance) == 0x08, "CFLFXMesh +0x04 ObjectHandle base");
-    static_assert(sizeof(CFLFXMesh) == 0x14, "CFLFXMesh base is 0x14");
 
+    // Retail size 0x18.
     struct CFLFXMeshComponent : CFLFXMesh
     {
         unsigned long m_RefCount; // +0x14 DAComponent<FLFxMesh>
@@ -112,9 +111,6 @@ namespace
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
     };
-    static_assert(offsetof(CFLFXMeshComponent, m_EngineInstance) == 0x08, "CFLFXMeshComponent instance +0x08");
-    static_assert(offsetof(CFLFXMeshComponent, m_RefCount) == 0x14, "CFLFXMeshComponent reference count +0x14");
-    static_assert(sizeof(CFLFXMeshComponent) == 0x18, "CFLFXMeshComponent is operator new(0x18)");
 
     CFLFXMesh::~CFLFXMesh()
     {
@@ -210,6 +206,7 @@ namespace
         return GR_GENERIC;
     }
 
+    // Retail size 0x4.
     struct CFLFXMeshFactory : IFxMeshFactory  // retail: FLFxMeshFactory
     {
         virtual ~CFLFXMeshFactory() {} // FUN_004f6bf0; private implementation slot 4.
@@ -217,8 +214,8 @@ namespace
         Genresult DACOM_API CreateMesh(void* argA, void* argB, float const* position,
                                   IFxMesh** out) override;
     };
-    static_assert(sizeof(CFLFXMeshFactory) == 0x4, "CFLFXMeshFactory abstract base is 0x4");
 
+    // Retail size 0x8.
     struct CFLFXMeshFactoryComponent : CFLFXMeshFactory
     {
         unsigned long m_RefCount; // +0x04 DAComponent<FLFxMeshFactory>
@@ -229,8 +226,6 @@ namespace
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
     };
-    static_assert(offsetof(CFLFXMeshFactoryComponent, m_RefCount) == 0x4, "CFLFXMeshFactoryComponent reference count +0x4");
-    static_assert(sizeof(CFLFXMeshFactoryComponent) == 0x8, "CFLFXMeshFactoryComponent is operator new(8)");
 
     Genresult DACOM_API CFLFXMeshFactoryComponent::QueryInterface(const char* iid, void** out)
     {

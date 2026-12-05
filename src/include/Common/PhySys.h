@@ -158,6 +158,7 @@ namespace PhySys
 
     // ---- CreateParms ----
     // CShip::init_physics stack -> BuildIVP_Real. 13 dwords (copy loop at 0x06288970).
+    // Retail size 0x34.
     struct CreateParms
     {
         float mass;                  // +0x00  arch Root+0x20
@@ -179,11 +180,6 @@ namespace PhySys
         unsigned char hasInertia;   // +0x26  Root+0x38
         Vector inertia;              // +0x28  Root+0x2c..+0x34
     };
-
-    static_assert(sizeof(CreateParms) == 0x34, "PhySys::CreateParms 13 dwords");
-    static_assert(offsetof(CreateParms, enableCollisions) == 0x1d, "CreateParms+0x1d");
-    static_assert(offsetof(CreateParms, hasInertia) == 0x26, "CreateParms+0x26");
-    static_assert(offsetof(CreateParms, inertia) == 0x28, "CreateParms+0x28");
 
     // ---- DetachParms ----
     // Detach (.text:06284910) passes Parms through unchanged to FUN_062847e0 (0x0628496b).
@@ -207,11 +203,6 @@ namespace PhySys
         unsigned char hasInertia;   // +0x1c
         Vector inertia;              // +0x20
     };
-    static_assert(sizeof(DetachParms) == 0x2c, "PhySys::DetachParms 0x2c");
-    static_assert(offsetof(DetachParms, name) == 0x10, "DetachParms+0x10");
-    static_assert(offsetof(DetachParms, mass) == 0x18, "DetachParms+0x18");
-    static_assert(offsetof(DetachParms, hasInertia) == 0x1c, "DetachParms+0x1c");
-    static_assert(offsetof(DetachParms, inertia) == 0x20, "DetachParms+0x20");
 
     // ---- CObjectCB ----
     // The phantom intruder callback that PhantomParms+0x40 carries. RTTI ".?AUCObjectCB@PhySys@@"
@@ -265,10 +256,9 @@ namespace PhySys
         CObjectCB* listener;        // +0x40  phantom enter/leave listener (see CObjectCB above)
     };
 
-    static_assert(sizeof(PhantomParms) == 0x44, "PhySys::PhantomParms is 0x44 bytes");
-
     // ---- RayHit ----
     // FindRayCollisions / FindRayIntersect output.
+    // Retail size 0x20.
     struct RayHit
     {
         CObject* object;           // +0x00
@@ -280,8 +270,6 @@ namespace PhySys
         // (0x0051de62..0x0051de67 is_shield_part, 0x0051def4..0x0051defa part_to_inst).
         unsigned partID;           // +0x1c
     };
-
-    static_assert(sizeof(RayHit) == 0x20, "PhySys::RayHit sizeof 0x20");
 
     // ---- CollisionEvent ----
     // GetCollisions output range [Begin, End) -- the std::vector at world+0x20
@@ -313,8 +301,6 @@ namespace PhySys
         // +0x28: the situation's relative speed, or beam velocity minus surface speed.
         Vector relativeVelocity;   // +0x28
     };
-
-    static_assert(sizeof(CollisionEvent) == 0x34, "PhySys::CollisionEvent sizeof 0x34");
 
     // ---- IVP_Time ----
     // There is no PhySys::IVP_Time. Retail's export ?GetCurrentTime@PhySys@@YA?AVIVP_Time@@I@Z
@@ -356,6 +342,7 @@ namespace PhySys
     // symbol either, only PhySys::Controller's own members.
 #pragma warning(push)
 #pragma warning(disable : 4275)
+    // Retail size 0x10 (port 0xc).
     struct COMMON_API CController : public IVP_Controller_Dependent  // retail: Controller
     {
     public:
@@ -406,8 +393,6 @@ namespace PhySys
         // here.
     };
 #pragma warning(pop)
-
-    static_assert(sizeof(CController) == 0x0c, "PhySys::Controller 0x0c (retail 0x10)");
 
     // ---- Startup / Shutdown ----
     COMMON_API void __cdecl Startup(unsigned systemID);

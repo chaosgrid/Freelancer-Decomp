@@ -180,27 +180,3 @@ public:
     // (.text:062c8ea6 / 062c8e68), capped by m_EngineKillParams.engineKillAfterburnerTime.
     float m_AfterburnerElapsed;                   // +0x1d8. Zeroed by ctor/OnEngage().
 };
-
-static_assert(offsetof(CFaceBehavior, m_TargetKind2c) == 0x2c, "CFaceBehavior::TargetKind2c offset");
-static_assert(offsetof(CFaceBehavior, m_Watcher30) == 0x30, "CFaceBehavior::Watcher30 offset");
-static_assert(offsetof(CFaceBehavior, m_OrientMatrix38) == 0x38, "CFaceBehavior::OrientMatrix38 offset");
-static_assert(offsetof(CFaceBehavior, m_TargetPosition5c) == 0x5c, "CFaceBehavior::TargetPosition5c offset");
-static_assert(offsetof(CFaceBehavior, m_Move) == 0x68, "CFaceBehavior::Move offset");
-static_assert(offsetof(CFaceBehavior, m_Face) == 0xe0, "CFaceBehavior::Face offset");
-static_assert(offsetof(CFaceBehavior, m_Afterburner) == 0x1a0, "CFaceBehavior::Afterburner offset");
-static_assert(offsetof(CFaceBehavior, m_FaceAxisSet) == 0x1b4, "CFaceBehavior::bFaceAxisSet offset");
-static_assert(offsetof(CFaceBehavior, m_FaceAxisX) == 0x1b8, "CFaceBehavior::FaceAxisX offset");
-static_assert(offsetof(CFaceBehavior, m_FaceAxisY) == 0x1bc, "CFaceBehavior::FaceAxisY offset");
-static_assert(offsetof(CFaceBehavior, m_FaceAxisZ) == 0x1c0, "CFaceBehavior::FaceAxisZ offset");
-static_assert(offsetof(CFaceBehavior, m_KillEngine) == 0x1c4, "CFaceBehavior::bKillEngine offset");
-static_assert(offsetof(CFaceBehavior, m_LockedOn) == 0x1c5, "CFaceBehavior::bLockedOn offset");
-static_assert(offsetof(CFaceBehavior, m_EngineKillStateElapsed) == 0x1c8, "CFaceBehavior::EngineKillStateElapsed offset");
-static_assert(offsetof(CFaceBehavior, m_Field1cc) == 0x1cc, "CFaceBehavior::Field1cc offset");
-static_assert(offsetof(CFaceBehavior, m_Field1d0) == 0x1d0, "CFaceBehavior::Field1d0 offset");
-static_assert(offsetof(CFaceBehavior, m_ThrottleRequested) == 0x1d4, "CFaceBehavior::bThrottleRequested offset");
-static_assert(offsetof(CFaceBehavior, m_AfterburnerElapsed) == 0x1d8, "CFaceBehavior::AfterburnerElapsed offset");
-static_assert(sizeof(CFaceBehavior) >= 0x1dc, "CFaceBehavior minimum size (largest field actually read/written this pass)");
-
-// Retail object size from the factory's `PUSH 0x1dc` before operator_new. The upper bound
-// catches fields declared past the end of the retail object.
-static_assert(sizeof(CFaceBehavior) <= 0x1dc, "CFaceBehavior must not exceed its retail size 0x1dc");

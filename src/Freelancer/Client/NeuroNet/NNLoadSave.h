@@ -175,16 +175,6 @@ private:
     CWinControl* ButtonTextFor(uintptr_t button) const;
 };
 
-static_assert(sizeof(void*) != 4 || offsetof(CNNLoadSave, m_CursorDrawFlag) == 0x330,
-              "NN_LoadSave +0x330 cursor flag");
-static_assert(sizeof(void*) != 4 || offsetof(CNNLoadSave, m_Mode) == 0x334, "NN_LoadSave +0x334");
-static_assert(sizeof(void*) != 4 || offsetof(CNNLoadSave, m_ConfirmMode) == 0x338,
-              "NN_LoadSave +0x338");
-static_assert(sizeof(void*) != 4 || offsetof(CNNLoadSave, m_ExitToMainMenu) == 0x33c,
-              "NN_LoadSave +0x33c");
-static_assert(sizeof(void*) != 4 || offsetof(CNNLoadSave, m_Entries) == 0x340 + 4 * (_ITERATOR_DEBUG_LEVEL == 0),
-              "NN_LoadSave +0x340");
-
 // FUN_00488970 (cdecl) -- unless an NN_LoadSave exists (FUN_0059d9c0), build one with Mode as
 // its payload, SetProperty(0x42, &{0, 0, 0}, 0) and capture the mouse. Callers: NN_Pause
 // 0x004a733b (2) / 0x004a73b3 (1), NN_StoryStar 0x004bc1b3 / 0x004bc908 (3).

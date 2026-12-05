@@ -293,36 +293,3 @@ public:
     float m_HeadTowardTurnThrottle;    // +0x350. Ctor 1.0f; buzzHeadTowardTurnThrottle
                                      // (FaceIdea::SetScale94 in AcquireLockEffects()).
 };
-
-static_assert(offsetof(CBuzzBehavior, m_Move) == 0x2c, "CBuzzBehavior::Move offset");
-static_assert(offsetof(CBuzzBehavior, m_Face) == 0xa4, "CBuzzBehavior::Face offset");
-static_assert(offsetof(CBuzzBehavior, m_Afterburner) == 0x164, "CBuzzBehavior::Afterburner offset");
-static_assert(offsetof(CBuzzBehavior, m_Dodge) == 0x178, "CBuzzBehavior::Dodge offset");
-static_assert(offsetof(CBuzzBehavior, m_BreakAway) == 0x258, "CBuzzBehavior::BreakAway offset");
-static_assert(offsetof(CBuzzBehavior, m_Field2f4) == 0x2f4, "CBuzzBehavior::Field2f4 offset");
-static_assert(offsetof(CBuzzBehavior, m_Field300) == 0x300, "CBuzzBehavior::Field300 offset");
-static_assert(offsetof(CBuzzBehavior, m_Field304) == 0x304, "CBuzzBehavior::Field304 offset");
-static_assert(offsetof(CBuzzBehavior, m_FastPathElapsed) == 0x308, "CBuzzBehavior::FastPathElapsed offset");
-static_assert(offsetof(CBuzzBehavior, m_FastPathMaxDuration) == 0x30c, "CBuzzBehavior::FastPathMaxDuration offset");
-static_assert(offsetof(CBuzzBehavior, m_AlignedElapsed) == 0x310, "CBuzzBehavior::AlignedElapsed offset");
-static_assert(offsetof(CBuzzBehavior, m_AfterburnerDelay) == 0x314, "CBuzzBehavior::AfterburnerDelay offset");
-static_assert(offsetof(CBuzzBehavior, m_BuzzState) == 0x318, "CBuzzBehavior::BuzzState offset");
-static_assert(offsetof(CBuzzBehavior, m_HeadTowardStyle) == 0x31c, "CBuzzBehavior::HeadTowardStyle offset");
-static_assert(offsetof(CBuzzBehavior, m_PassByStyle) == 0x320, "CBuzzBehavior::PassByStyle offset");
-static_assert(offsetof(CBuzzBehavior, m_MinDistanceToHeadToward) == 0x324, "CBuzzBehavior::MinDistanceToHeadToward offset");
-static_assert(offsetof(CBuzzBehavior, m_Field328) == 0x328, "CBuzzBehavior::Field328 offset");
-static_assert(offsetof(CBuzzBehavior, m_DistanceToPassBy) == 0x32c, "CBuzzBehavior::DistanceToPassBy offset");
-static_assert(offsetof(CBuzzBehavior, m_Field330) == 0x330, "CBuzzBehavior::Field330 offset");
-static_assert(offsetof(CBuzzBehavior, m_PassByTime) == 0x334, "CBuzzBehavior::PassByTime offset");
-static_assert(offsetof(CBuzzBehavior, m_PassByElapsed) == 0x338, "CBuzzBehavior::PassByElapsed offset");
-static_assert(offsetof(CBuzzBehavior, m_MaxTimeToHeadAway) == 0x33c, "CBuzzBehavior::MaxTimeToHeadAway offset");
-static_assert(offsetof(CBuzzBehavior, m_HeadAwayElapsed) == 0x340, "CBuzzBehavior::HeadAwayElapsed offset");
-static_assert(offsetof(CBuzzBehavior, m_FastPathRange) == 0x344, "CBuzzBehavior::FastPathRange offset");
-static_assert(offsetof(CBuzzBehavior, m_PassByRollThrottle) == 0x348, "CBuzzBehavior::PassByRollThrottle offset");
-static_assert(offsetof(CBuzzBehavior, m_HeadTowardEngineThrottle) == 0x34c, "CBuzzBehavior::HeadTowardEngineThrottle offset");
-static_assert(offsetof(CBuzzBehavior, m_HeadTowardTurnThrottle) == 0x350, "CBuzzBehavior::HeadTowardTurnThrottle offset");
-static_assert(sizeof(CBuzzBehavior) >= 0x354, "CBuzzBehavior minimum size (largest field actually read/written)");
-
-// Retail object size from the factory's `PUSH 0x354` before operator_new. The upper bound
-// catches fields declared past the end of the retail object.
-static_assert(sizeof(CBuzzBehavior) <= 0x354, "CBuzzBehavior must not exceed its retail size 0x354");

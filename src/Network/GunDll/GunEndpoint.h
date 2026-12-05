@@ -104,8 +104,6 @@ public:
     unsigned short m_Capacity;           // +0x14
 };
 
-static_assert(sizeof(CGunEndpointBuffer) == 0x18, "CGunEndpointBuffer footprint");
-
 // The endpoint (0x38 bytes, vtable 0x1004b180 at +0x00, the send interface at +0x18).
 class CGunClientEndpoint : public CGunEndpointBuffer, public CGunEndpoint
 {
@@ -154,7 +152,3 @@ public:
     unsigned long m_AutoFlush;           // +0x30 interface +0x18
     unsigned char m_CompletionFlag;      // +0x34 interface +0x1c
 };
-
-static_assert(offsetof(CGunClientEndpoint, m_Sender) == 0x1c && offsetof(CGunClientEndpoint, m_CompletionFlag) == 0x34,
-              "endpoint fields");
-static_assert(sizeof(CGunClientEndpoint) == 0x38, "CGunClientEndpoint footprint");

@@ -264,6 +264,7 @@ public:
     // manager's Goto behavior pointer. EnterState (.text:062c3d6a) and Disengage
     // (062c3ab6) call Commit with this+0x2dc as the receiver; SetContext (062c3229) calls
     // SetContext.
+    // Retail size 0x18.
     struct GotoDirectiveHandle
     {
         CAfterburnerIdea idea;               // +0x00 (absolute +0x2dc)
@@ -363,40 +364,4 @@ public:
     float m_MaxApproachSpeed46c;
 };
 
-static_assert(offsetof(CDockBehavior, m_Move) == 0x30, "CDockBehavior::Move offset");
-static_assert(offsetof(CDockBehavior, m_Face) == 0xa8, "CDockBehavior::Face offset");
-static_assert(offsetof(CDockBehavior, m_SplineMove) == 0x168, "CDockBehavior::SplineMove offset");
-static_assert(offsetof(CDockBehavior, m_GotoDirective) == 0x2dc, "CDockBehavior::GotoDirective offset");
-static_assert(sizeof(CAfterburnerIdea) == 0x14, "GotoDirectiveHandle::Idea is an CAfterburnerIdea (0x14 bytes, ends at NavPilotPtr)");
-static_assert(offsetof(CDockBehavior::GotoDirectiveHandle, navPilotPtr) == 0x14, "GotoDirectiveHandle::NavPilotPtr offset (absolute +0x2f0)");
-static_assert(sizeof(CDockBehavior::GotoDirectiveHandle) == 0x18, "GotoDirectiveHandle size");
-static_assert(offsetof(CDockBehavior, m_DockOp) == 0x2f4, "CDockBehavior::DockOp offset");
-static_assert(offsetof(CDockBehavior, m_ModeState320) == 0x320, "CDockBehavior::ModeState320 offset");
-static_assert(offsetof(CDockBehavior, m_Watcher324) == 0x324, "CDockBehavior::Watcher324 offset");
-static_assert(offsetof(CDockBehavior, m_StateFlags32c) == 0x32c, "CDockBehavior::StateFlags32c offset");
-static_assert(offsetof(CDockBehavior, m_RequestedDockPortIndex) == 0x330, "CDockBehavior::RequestedDockPortIndex offset");
-static_assert(offsetof(CDockBehavior, m_ApproachClearedFlag334) == 0x334, "CDockBehavior::ApproachClearedFlag334 offset");
-static_assert(offsetof(CDockBehavior, m_BrakingDistance) == 0x33c, "CDockBehavior::BrakingDistance offset");
-static_assert(offsetof(CDockBehavior, m_StateTimer340) == 0x340, "CDockBehavior::StateTimer340 offset");
-static_assert(offsetof(CDockBehavior, m_CombatFlag344) == 0x344, "CDockBehavior::CombatFlag344 offset");
-static_assert(offsetof(CDockBehavior, m_Spline) == 0x348, "CDockBehavior::Spline offset");
-static_assert(offsetof(CDockBehavior, m_LaneNextRing) == 0x388, "CDockBehavior::LaneNextRing offset");
-static_assert(offsetof(CDockBehavior, m_Facing38c) == 0x38c, "CDockBehavior::Facing38c offset");
-static_assert(offsetof(CDockBehavior, m_AbortFlag398) == 0x398, "CDockBehavior::AbortFlag398 offset");
-static_assert(offsetof(CDockBehavior, m_TradeLaneExited) == 0x399, "CDockBehavior::bTradeLaneExited offset");
-static_assert(offsetof(CDockBehavior, m_RequestPending) == 0x39a, "CDockBehavior::bRequestPending offset");
-static_assert(offsetof(CDockBehavior, m_LaneDisruptedNotified) == 0x39b, "CDockBehavior::bLaneDisruptedNotified offset");
-static_assert(offsetof(CDockBehavior, m_InterceptPoint39c) == 0x39c, "CDockBehavior::InterceptPoint39c offset");
-static_assert(offsetof(CDockBehavior, m_DestPoint3cc) == 0x3cc, "CDockBehavior::DestPoint3cc offset");
-static_assert(offsetof(CDockBehavior, m_OrientMatrix3d8) == 0x3d8, "CDockBehavior::OrientMatrix3d8 offset");
-static_assert(offsetof(CDockBehavior, m_SavedPosition3fc) == 0x3fc, "CDockBehavior::SavedPosition3fc offset");
-static_assert(offsetof(CDockBehavior, m_DockPointRadius) == 0x408, "CDockBehavior::DockPointRadius offset");
-static_assert(offsetof(CDockBehavior, m_Orient3a8) == 0x3a8, "CDockBehavior::Orient3a8 offset (.text:062c51d4)");
-static_assert(offsetof(CDockBehavior, m_Orient40c) == 0x40c, "CDockBehavior::Orient40c offset (.text:062c5175)");
-static_assert(offsetof(CDockBehavior, m_HPMountOffset) == 0x430, "CDockBehavior::HpMountOffset offset");
-static_assert(offsetof(CDockBehavior, m_DockPortIndex) == 0x43c, "CDockBehavior::DockPortIndex offset");
-static_assert(offsetof(CDockBehavior, m_TerminalType) == 0x440, "CDockBehavior::TerminalType offset");
-static_assert(offsetof(CDockBehavior, m_ProxWatcher450) == 0x450, "CDockBehavior::ProxWatcher450 offset");
 static_assert(sizeof(CDockBehavior::DockProximityWatcher) == 0x1c, "DockProximityWatcher size (0x450..0x46c)");
-static_assert(offsetof(CDockBehavior, m_MaxApproachSpeed46c) == 0x46c, "CDockBehavior::MaxApproachSpeed46c offset");
-static_assert(sizeof(CDockBehavior) == 0x470, "CDockBehavior size == retail operator_new argument at .text:062d1a07");

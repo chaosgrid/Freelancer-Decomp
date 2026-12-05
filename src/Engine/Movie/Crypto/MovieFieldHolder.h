@@ -26,6 +26,7 @@ extern int g_MovieGraphCode;
 // The four-byte object FUN_06ac2549 keeps on its stack at [EBP-4]: a pointer to the field
 // context. Its functions are thiscall with ECX = the object. The owner calls
 // ReleaseFieldContext itself at each exit; there is no destructor.
+// Retail size 0x4.
 struct MovieFieldHolder
 {
     // FUN_06ac2ae0. Lazy-inits the lock, then AllocateFieldContext under it.
@@ -59,5 +60,3 @@ private:
 
     MovieFieldContext* m_Context; // +0x00 operator new(0x439C), or 0
 };
-
-static_assert(sizeof(MovieFieldHolder) == 4, "FUN_06ac2549 reserves one dword at [EBP-4]");

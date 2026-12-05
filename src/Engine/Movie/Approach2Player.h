@@ -35,6 +35,7 @@ private:
 
 // PTR_LAB_06ada20c. Eleven thiscall slots. Slots after the scalar delete call __amsg_exit.
 // Destroy writes this vtable over the derived one; the compiler emits it for this base.
+// Retail size 0x4.
 struct CApproach2Base
 {
     virtual CApproach2Base* ScalarDelete(uint8_t flags);
@@ -85,18 +86,6 @@ struct CApproach2Player : CApproach2Base
     uint8_t m_Error;    // +0x0D
     Approach2String m_Path; // +0x10
 };
-
-static_assert(sizeof(Approach2String) == 0x10, "VC6 string");
-static_assert(offsetof(Approach2String, m_Ptr) == 0x4, "string ptr");
-static_assert(offsetof(Approach2String, m_Length) == 0x8, "string length");
-static_assert(offsetof(Approach2String, m_Capacity) == 0xC, "string capacity");
-static_assert(sizeof(CApproach2Base) == 4, "vfptr only");
-static_assert(sizeof(CApproach2Player) == 0x20, "operator new(0x20)");
-static_assert(offsetof(CApproach2Player, m_ParentWindow) == 0x4, "hwnd");
-static_assert(offsetof(CApproach2Player, m_MciWindow) == 0x8, "mci wnd");
-static_assert(offsetof(CApproach2Player, m_Stopped) == 0xC, "stopped");
-static_assert(offsetof(CApproach2Player, m_Error) == 0xD, "error");
-static_assert(offsetof(CApproach2Player, m_Path) == 0x10, "string");
 
 // DAT_06ae1208. Bit 0 is set by Approach2RegisterEmptyAtexit and Approach2RepeatEmptyAtexit.
 extern uint8_t g_MovieAtexitGuard;

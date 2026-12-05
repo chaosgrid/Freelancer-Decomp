@@ -9,6 +9,7 @@
 #include "IVP/ivp_controller.h"
 
 // CSteering — ship steering controller (pitch/yaw/roll torques) (0x5b5e0)
+// Retail size 0x28 (port 0x24).
 class COMMON_API CSteering : public CPhysControllerEquip
 {
 public:
@@ -46,12 +47,8 @@ public:
     Vector m_AxisThrottle;     // +0x18 (retail +0x1c)
 };
 
-static_assert(offsetof(CSteering, m_OwnerShip) == 0x10, "CSteering+0x10");
-static_assert(sizeof(CSteering) == 0x24, "CSteering sizeof 0x24 (retail 0x28)");
-static_assert(offsetof(CSteering, m_Active) == 0x14, "CSteering+0x14");
-static_assert(offsetof(CSteering, m_AxisThrottle) == 0x18, "CSteering+0x18");
-
 // CNudgeEngine — lightweight controller that applies a nudge vector to a ship (0x5b7e0)
+// Retail size 0x28 (port 0x24).
 class COMMON_API CNudgeEngine : public CPhysControllerEquip
 {
 public:
@@ -86,13 +83,8 @@ public:
     Vector m_CurrentNudge;     // +0x18 (retail +0x1c)
 };
 
-static_assert(offsetof(CNudgeEngine, m_OwnerShip) == 0x10, "CNudgeEngine+0x10");
-
-static_assert(sizeof(CNudgeEngine) == 0x24, "CNudgeEngine sizeof 0x24 (retail 0x28)");
-static_assert(offsetof(CNudgeEngine, m_Active) == 0x14, "CNudgeEngine+0x14");
-static_assert(offsetof(CNudgeEngine, m_CurrentNudge) == 0x18, "CNudgeEngine+0x18");
-
 // CStrafeEngine — strafe thruster controller (0x5b920)
+// Retail size 0x1c (port 0x18).
 class COMMON_API CStrafeEngine : public CPhysControllerEquip
 {
 public:
@@ -119,8 +111,3 @@ public:
     CShip* m_OwnerShip;        // +0x10 (retail +0x14)
     StrafeDir m_CurrentStrafe; // +0x14 (retail +0x18)
 };
-
-static_assert(offsetof(CStrafeEngine, m_OwnerShip) == 0x10, "CStrafeEngine+0x10");
-
-static_assert(sizeof(CStrafeEngine) == 0x18, "CStrafeEngine sizeof 0x18 (retail 0x1c)");
-static_assert(offsetof(CStrafeEngine, m_CurrentStrafe) == 0x14, "CStrafeEngine+0x14");

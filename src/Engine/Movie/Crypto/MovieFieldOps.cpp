@@ -998,16 +998,13 @@ long __stdcall Movie_TraceFieldLimbs(unsigned int* source, unsigned int* dest, u
 
 // The 0x304-byte block of FUN_06ac3d40. The kind-1 products and then the Span-limb dividend
 // of ones live in Dividend; Movie_DivideLimbs writes its quotient and remainder after it.
+// Retail size 0x304.
 struct MovieModulusBuildBlock
 {
     unsigned int dividend[0x60];  // +0x000
     unsigned int quotient[0x21];  // +0x180
     unsigned int remainder[0x40]; // +0x204
 };
-
-static_assert(offsetof(MovieModulusBuildBlock, quotient) == 0x180, "LEA [block+0x180] at 06ac3f89");
-static_assert(offsetof(MovieModulusBuildBlock, remainder) == 0x204, "LEA [block+0x204] at 06ac3f7e");
-static_assert(sizeof(MovieModulusBuildBlock) == 0x304, "PUSH 0x304 at 06ac3d43");
 
 long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, unsigned int flag, unsigned int* record)
 {

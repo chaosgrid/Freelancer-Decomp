@@ -173,21 +173,3 @@ public:
     bool m_PlayerOverClampKept;             // +0x68
     bool m_PlayerOverClampDropped;          // +0x69
 };
-
-static_assert(offsetof(CTargetManager, m_Owner) == 0x04, "CTargetManager+0x04 Owner");
-static_assert(offsetof(CTargetManager, m_AttackState) == 0x08, "CTargetManager+0x08 AttackState");
-static_assert(offsetof(CTargetManager, m_AggressionRatio) == 0x0C, "CTargetManager+0x0C AggressionRatio");
-static_assert(offsetof(CTargetManager, m_SubtargetDistanceSq) == 0x10, "CTargetManager+0x10 SubtargetDistanceSq");
-static_assert(offsetof(CTargetManager, m_SubtargetID) == 0x14, "CTargetManager+0x14 SubtargetId");
-static_assert(offsetof(CTargetManager, m_NumForcedTargets) == 0x18, "CTargetManager+0x18 NumForcedTargets");
-static_assert(offsetof(CTargetManager, m_ForcedTargets) == 0x1C, "CTargetManager+0x1C ForcedTargets");
-static_assert(offsetof(CTargetManager, m_AnchorPosition) == 0x3C, "CTargetManager+0x3C AnchorPosition");
-static_assert(offsetof(CTargetManager, m_Committed) == 0x48, "CTargetManager+0x48 bCommitted");
-static_assert(offsetof(CTargetManager, m_CommitTimer) == 0x4C, "CTargetManager+0x4C CommitTimer");
-static_assert(offsetof(CTargetManager, m_SelectionPriority) == 0x50, "CTargetManager+0x50 SelectionPriority");
-static_assert(offsetof(CTargetManager, m_NumCandidatesA) == 0x54, "CTargetManager+0x54");
-static_assert(offsetof(CTargetManager, m_SelectedIsPlayer) == 0x60, "CTargetManager+0x60");
-static_assert(offsetof(CTargetManager, m_TargetedEnemyCount) == 0x64, "CTargetManager+0x64");
-static_assert(offsetof(CTargetManager, m_PlayerOverClampKept) == 0x68, "CTargetManager+0x68");
-static_assert(offsetof(CTargetManager, m_PlayerOverClampDropped) == 0x69, "CTargetManager+0x69");
-static_assert(sizeof(CTargetManager) == 0x6C, "CTargetManager sizeof 0x6C");

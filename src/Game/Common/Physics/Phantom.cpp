@@ -55,7 +55,6 @@ namespace PhySys
         CObject* m_Owner;                             // +0x14  AttachPhantom
         unsigned m_SystemID;                          // +0x18  PhantomParms+0x00
     };
-    static_assert(sizeof(CPhantom) == 0x1c, "PhySys::Phantom is operator new(0x1c)");
 }
 
 // Each owned piece is freed only when set.

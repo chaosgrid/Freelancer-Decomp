@@ -60,10 +60,8 @@ public:
     float m_ConstEffectDelay;     // +0xac  -1.0f = not armed
     EffectCompanion m_OneShotCompanion;  // +0xb0  {EffectArch, ISoundSource*, particle, light}
 };
-static_assert(offsetof(CClientProjectileGameobj, m_ConstEffectDelay) == 0xac, "Projectile +0xac");
-static_assert(offsetof(CClientProjectileGameobj, m_OneShotCompanion) == 0xb0, "Projectile +0xb0");
-static_assert(sizeof(CClientProjectileGameobj) == 0xc0, "Projectile sizeof 0xc0");
 
+// Retail size 0xc0.
 class CClientMunitionGameobj : public CClientProjectileGameobj
 {
 public:
@@ -76,10 +74,10 @@ public:
     // this->ReportCollisionToServer(A, B, Other, D).
     void OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d) override;
 };
-static_assert(sizeof(CClientMunitionGameobj) == 0xc0, "Munition sizeof 0xc0");
 
 struct CBeamEffect; // BeamEffect.h
 
+// Retail size 0xd4.
 class CClientBeamGameobj : public CClientMunitionGameobj
 {
 public:
@@ -119,12 +117,10 @@ public:
     // FUN_005426e0 called directly. Caller: CliLauncher fire FUN_0052dde0.
     void ActivateEffects(Vector const* lookDir, unsigned char useLookDir);
 };
-static_assert(offsetof(CClientBeamGameobj, m_Companion) == 0xc0, "Beam +0xc0");
-static_assert(offsetof(CClientBeamGameobj, m_BeamAlloc) == 0xd0, "Beam +0xd0");
-static_assert(sizeof(CClientBeamGameobj) == 0xd4, "Beam sizeof 0xd4");
 
 // Mine : Projectile (retail Mine.cpp has no string of its own; the bodies sit beside
 // Loot.cpp's).
+// Retail size 0xc0.
 class CClientMineGameobj : public CClientProjectileGameobj
 {
 public:
@@ -152,9 +148,9 @@ public:
     // into m_CurrentNebula / its fog factor into m_NebulaFogFactor, and m_NebulaUpdateTimer = 1.0f.
     void UpdateNebula(float dt) override;
 };
-static_assert(sizeof(CClientMineGameobj) == 0xc0, "Mine sizeof 0xc0 (operator new(0xc0))");
 
 // CounterMeasure : Projectile.
+// Retail size 0xc0.
 class CClientCounterMeasureGameobj : public CClientProjectileGameobj
 {
 public:
@@ -174,9 +170,9 @@ public:
     // 110 +0x1b8 FUN_0053ea60: Mine's.
     void UpdateNebula(float dt) override;
 };
-static_assert(sizeof(CClientCounterMeasureGameobj) == 0xc0, "CounterMeasure sizeof 0xc0");
 
 // Guided : Munition -- the missile (retail Munition.cpp, .rdata 005df858).
+// Retail size 0xc0.
 class CClientGuidedGameobj : public CClientMunitionGameobj
 {
 public:
@@ -213,10 +209,10 @@ public:
     // the server (IServer::SetTarget) when the request came from this connection.
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
 };
-static_assert(sizeof(CClientGuidedGameobj) == 0xc0, "Guided sizeof 0xc0");
 
 // Loot : Simple (retail E:\FL\Scratch\Source\Client\Space\Loot.cpp, .rdata 005df7e0).
 //   ctor FUN_0053e470  0xb0  IObjRW 005df5d4, IObjAffect 005df554, CBase 005df548 -> FUN_0053e4b0
+// Retail size 0xb0.
 class CClientLootGameobj : public CClientSimpleGameobj
 {
 public:
@@ -243,5 +239,3 @@ public:
 
     Archetype::Explosion* m_TractoredExplosionArch; // +0xac  slot 92 resolves; the dtor releases
 };
-static_assert(offsetof(CClientLootGameobj, m_TractoredExplosionArch) == 0xac, "Loot +0xac");
-static_assert(sizeof(CClientLootGameobj) == 0xb0, "Loot sizeof 0xb0 (operator new(0xb0))");

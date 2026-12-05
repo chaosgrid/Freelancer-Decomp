@@ -69,6 +69,7 @@ private:
 //                                      IVP defaults 0043d930 / 0053aaa0,
 //                                      LAB_005431c0 do_simulation_controller,
 //                                      LAB_005473f0 (SUB ECX,8 -> FUN_00543110)}
+// Retail size 0x60.
 struct CAction_JumpOut : public IAction, public PhySys::CController
 {
 public:

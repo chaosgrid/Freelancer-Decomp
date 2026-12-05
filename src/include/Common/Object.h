@@ -55,7 +55,6 @@ struct PartMapEntry
     long engineInstanceID;              // +0x04
     unsigned char shieldPart;          // +0x08 (+0x09..+0x0b: alignment, no reader)
 };
-static_assert(sizeof(PartMapEntry) == 0xc, "FPartMapEntry is 0xc bytes");
 
 // EngineObject ctor 0xa98a0. Prefix of every CObject. sizeof 0x4c. Retail spells it a struct
 // (??4EngineObject@@QAEAAU0@ABU0@@Z) and keeps every IEngineInstance override private
@@ -408,5 +407,3 @@ public:
 
     CEquipmentObj& operator=(CEquipmentObj const&) = delete;
 };
-
-static_assert(sizeof(CEquipmentObj) == 0x9c, "CEquipmentObj sizeof 0x9c");

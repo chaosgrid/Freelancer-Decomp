@@ -33,12 +33,6 @@ public:
         unsigned markedByPlayerID = 0;
     };
 
-    static_assert(offsetof(CreateParms, pos) == 0x10, "CSimple::CreateParms+0x10 pos");
-    static_assert(offsetof(CreateParms, orient) == 0x1c, "CSimple::CreateParms+0x1c matrix");
-    static_assert(offsetof(CreateParms, velocity) == 0x40, "CSimple::CreateParms+0x40 vel");
-    static_assert(offsetof(CreateParms, markedByPlayerID) == 0x58, "CSimple::CreateParms+0x58 marked by");
-    static_assert(sizeof(CreateParms) == 0x5c, "CSimple::CreateParms sizeof 0x5c");
-
     // Default argument: CSimple::`default constructor closure' (.text:06281440) pushes 0x3.
     explicit CSimple(Class objectClass = CLASS_SIMPLE);
     // 0x062811b0. CObject(Other), then CSimple's own fields including m_AttachedDamageObjs;

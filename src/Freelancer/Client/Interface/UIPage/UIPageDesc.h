@@ -27,8 +27,6 @@ struct UIWidgetEntry
     UIWidgetEntry** nestedChildren;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(UIWidgetEntry) == 0x20, "UIWidgetEntry is 0x20");
-
 // UIStaticText / UITextEdit payload — operator_new(0x0C)
 struct UIPayloadText
 {

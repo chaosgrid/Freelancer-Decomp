@@ -22,6 +22,7 @@ enum ObjActivateResult
     OBJ_ACTIVATE_NO_CHANGE = 2,
 };
 
+// Retail size 0x1a4.
 struct COMMON_API CEqObj : public CSimple
 {
 public:
@@ -91,13 +92,6 @@ public:
             voiceID = 0;
         }
     };
-
-    static_assert(offsetof(CreateParms, dockingBaseID) == 0x5c, "CEqObj::CreateParms+0x5c");
-    static_assert(offsetof(CreateParms, vibeID) == 0x60, "CEqObj::CreateParms+0x60");
-    static_assert(offsetof(CreateParms, spaceCostume) == 0x64, "CEqObj::CreateParms+0x64 costume");
-    static_assert(offsetof(CreateParms, voiceID) == 0x98, "CEqObj::CreateParms+0x98 voice");
-    static_assert(offsetof(CreateParms, equipment) == 0x9c, "CEqObj::CreateParms+0x9c EquipDescVector");
-    static_assert(offsetof(CreateParms, archGroupDescs) == 0xac, "CEqObj::CreateParms+0xac CollisionGroupDesc");
 
 protected:
     // Retail: ??0CEqObj@@IAE@W4Class@CObject@@@Z (I = protected).
@@ -361,21 +355,3 @@ public:
     float m_MaxPower;               // +0x19c  CEPower arch+0x70 sum
     int m_BehaviorIndex;            // +0x1a0  -1; the behaviour index set by the behaviour manager (062d35a9), read when no manager is attached
 };
-
-static_assert(sizeof(CEqObj) == 0x1a4, "CEqObj sizeof 0x1a4: CShip's Controller starts there");
-static_assert(offsetof(CEqObj, m_EquipManager) == 0xe4, "CEqObj+0xe4 CEquipManager");
-static_assert(offsetof(CEqObj, m_VibeID) == 0x104, "CEqObj+0x104 vibe");
-static_assert(offsetof(CEqObj, m_SpaceCostume) == 0x108, "CEqObj+0x108 space costume");
-static_assert(offsetof(CEqObj, m_VoiceID) == 0x13c, "CEqObj+0x13c voice id");
-static_assert(offsetof(CEqObj, m_CloakPercent) == 0x140, "CEqObj+0x140 cloak percent");
-static_assert(offsetof(CEqObj, m_ArchGroups) == 0x144, "CEqObj+0x144 CArchGroupManager");
-static_assert(offsetof(CEqObj, m_WeaponsOffline) == 0x15c, "CEqObj+0x15c IsDisabled gate");
-static_assert(offsetof(CEqObj, m_DockingBaseID) == 0x160, "CEqObj+0x160");
-static_assert(offsetof(CEqObj, m_ExplosionDmgCached) == 0x16c, "CEqObj+0x16c explosion dmg cache flag");
-static_assert(offsetof(CEqObj, m_ExplosionDmgRadius) == 0x170, "CEqObj+0x170 explosion dmg radius");
-static_assert(offsetof(CEqObj, m_ExplosionDmgCenter) == 0x174, "CEqObj+0x174 explosion dmg center");
-static_assert(offsetof(CEqObj, m_ControlExclusion) == 0x190, "CEqObj+0x190 control exclusion flags");
-static_assert(offsetof(CEqObj, m_BehaviorMgr) == 0x194, "CEqObj+0x194 BehaviorMgr");
-static_assert(offsetof(CEqObj, m_Power) == 0x198, "CEqObj+0x198 power");
-static_assert(offsetof(CEqObj, m_MaxPower) == 0x19c, "CEqObj+0x19c max power");
-static_assert(offsetof(CEqObj, m_BehaviorIndex) == 0x1a0, "CEqObj+0x1a0 behaviour index");

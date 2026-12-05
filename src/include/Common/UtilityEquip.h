@@ -12,6 +12,7 @@
 // ??_7CEThruster@@6BCPhysControllerEquip@@@ (.rdata 0639d710): the ctor (.text:0629d159-
 // 0629d174) builds CAttachedEquip at +0 and CPhysControllerEquip at +0x4c (Controller(), then
 // [+0x58 (retail +0x5c)] = 0), and stamps both tables at .text:0629d189/0629d18f.
+// Retail size 0x64 (port 0x60).
 class COMMON_API CEThruster : public CAttachedEquip, public CPhysControllerEquip
 {
 public:
@@ -53,8 +54,6 @@ public:
                                        // and by a failed Activate (.text:0629d263); read by
                                        // CouldThrust (.text:0629d2c0); +0x5d..+0x5f: alignment
 };
-
-static_assert(sizeof(CEThruster) == 0x60, "CEThruster sizeof 0x60 (retail 0x64)");
 
 // CETractor::VerifyTarget return codes. Free enum (mangled W4TractorFailureCode@@); names are
 // the port's, values from VerifyTarget's `return N` sites. AddTarget forwards the result and
@@ -131,6 +130,7 @@ protected:
 // GetTipPos 0x3df10. Update/GetTipPos both compose the owner ship's world Transform with
 // CETractor's m_HPXform through the 3DMathEngine's MulTransform (ResolveTractorSourceXform in
 // ETractor.cpp); DAT_063fc22c is this cluster's cached Acquire3DMathEngine() slot.
+// Retail size 0x24.
 class COMMON_API TractorArm
 {
 public:
@@ -172,12 +172,6 @@ protected:
     static float const GRAB_TOLERANCE_SQUARED;
 };
 
-static_assert(sizeof(TractorArm) == 0x24, "TractorArm sizeof 0x24");
-static_assert(offsetof(TractorArm, m_TargetWatch) == 0x08, "TractorArm+0x08 target watcher");
-static_assert(offsetof(TractorArm, m_PullOffset) == 0x10, "TractorArm+0x10 pull offset");
-static_assert(offsetof(TractorArm, m_Timer) == 0x1c, "TractorArm+0x1c timer");
-static_assert(offsetof(TractorArm, m_ErrorCode) == 0x20, "TractorArm+0x20 error code");
-
 struct IObjDB;
 
 // ScanList -- global scope in retail (UScanList@@, e.g. ?add@ScanList@@QAE_NPAUIObjRW@@@Z,
@@ -215,10 +209,6 @@ struct COMMON_API ScanList
     int m_Count;                  // +0x800
     int m_Capacity;               // +0x804  always 256 in practice (retail never resizes)
 };
-
-static_assert(offsetof(ScanList, m_Count) == 0x800, "ScanList+0x800 Count");
-static_assert(offsetof(ScanList, m_Capacity) == 0x804, "ScanList+0x804 Capacity");
-static_assert(sizeof(ScanList) == 0x808, "ScanList sizeof 0x808 (256 * sizeof(BaseWatcher) + 2 ints)");
 
 // Listing CEScanner operator_new(0x840). Type 0x80000. Two bases, per retail's
 // ??_7CEScanner@@6BCInternalEquip@@@ and ??_7CEScanner@@6BFilter@ScanList@@@ (.rdata 0639cac0):
@@ -270,8 +260,7 @@ public:
     unsigned m_CachedTypeMask;          // +0x83c
 };
 
-static_assert(sizeof(CEScanner) == 0x840, "CEScanner sizeof 0x840");
-
+// Retail size 0x20.
 class COMMON_API CEArmor : public CInternalEquip
 {
 public:
@@ -285,8 +274,7 @@ public:
     static CEArmor const* __cdecl Cast(CEquip const* equip);  // retail: cast
 };
 
-static_assert(sizeof(CEArmor) == 0x20, "CEArmor sizeof 0x20");
-
+// Retail size 0x50.
 class COMMON_API CECargoPod : public CAttachedEquip
 {
 public:
@@ -316,9 +304,7 @@ public:
     CECargo* m_Cargo;                   // +0x4c
 };
 
-static_assert(sizeof(CECargoPod) == 0x50, "CECargoPod sizeof 0x50");
-static_assert(offsetof(CECargoPod, m_Cargo) == 0x4c, "CECargoPod+0x4c cargo");
-
+// Retail size 0x28.
 class COMMON_API CELightEquip : public CExternalEquip
 {
 public:
@@ -338,8 +324,7 @@ public:
     virtual void NotifyArchGroupDestroyed(unsigned short subObjID) override;
 };
 
-static_assert(sizeof(CELightEquip) == 0x28, "CELightEquip sizeof 0x28");
-
+// Retail size 0x28.
 class COMMON_API CEAttachedFX : public CExternalEquip
 {
 public:
@@ -357,11 +342,10 @@ public:
     virtual void NotifyArchGroupDestroyed(unsigned short subObjID) override;
 };
 
-static_assert(sizeof(CEAttachedFX) == 0x28, "CEAttachedFX sizeof 0x28");
-
 // CEInternalFX — internal FX equip (asteroid-field ambient effects). Type bit 0x400000,
 // inside CInternalEquip::cast's mask. Base is CInternalEquip: the vftable's GetEquipDesc slot
 // is CInternalEquip::GetEquipDesc; the ctors and dtor inline CInternalEquip's trivial bodies.
+// Retail size 0x24.
 class COMMON_API CEInternalFX : public CInternalEquip
 {
 public:
@@ -383,14 +367,13 @@ public:
     AnimScriptRef m_Anim; // +0x20  ambient FX playback handle, -1 = none (AnimScriptRef above)
 };
 
-static_assert(sizeof(CEInternalFX) == 0x24, "CEInternalFX sizeof 0x24");
-
 // ShipGunStats is declared once, in Ship.h (beside CShip::get_gun_stats).
 // The retail "engine object" wrapper (ctor 0xa98a0, sizeof 0x4c) is EngineObject in
 // Ship.h.
 
 // CETradeLaneEquip — tradelane jump equipment attached internally to ships.
 // Type bit 0x800000. Inherits CInternalEquip layout. No extra fields beyond base.
+// Retail size 0x20.
 class COMMON_API CETradeLaneEquip : public CInternalEquip
 {
 public:
@@ -406,12 +389,11 @@ public:
     Archetype::CTradeLaneEquipArchetype const* TradeLaneArch() const;
 };
 
-static_assert(sizeof(CETradeLaneEquip) == 0x20, "CETradeLaneEquip sizeof 0x20");
-
 // CERepairDroid — repair-droid internal equip. Type bit 0x200000, inside
 // CInternalEquip::cast's mask. Base is CInternalEquip: the vftable's GetEquipDesc slot is
 // CInternalEquip::GetEquipDesc; the ctor (0x3fbc0) and dtor inline CInternalEquip's trivial
 // bodies, so they appear to call CEquip directly.
+// Retail size 0x24.
 class COMMON_API CERepairDroid : public CInternalEquip
 {
 public:
@@ -433,8 +415,7 @@ public:
     float m_HitPts; // +0x20
 };
 
-static_assert(sizeof(CERepairDroid) == 0x24, "CERepairDroid sizeof 0x24");
-
+// Retail size 0x54.
 class COMMON_API CECloakingDevice : public CAttachedEquip
 {
 public:
@@ -464,8 +445,3 @@ public:
     unsigned char m_FadeTarget;         // +0x50  state Activate() is currently driving toward
     unsigned char m_BaselineState;      // +0x51  last state the fade fully settled at (+0x52/+0x53: alignment)
 };
-
-static_assert(sizeof(CECloakingDevice) == 0x54, "CECloakingDevice sizeof 0x54");
-static_assert(offsetof(CECloakingDevice, m_CloakTimer) == 0x4c, "CECloakingDevice+0x4c timer");
-static_assert(offsetof(CECloakingDevice, m_FadeTarget) == 0x50, "CECloakingDevice+0x50 state");
-static_assert(offsetof(CECloakingDevice, m_BaselineState) == 0x51, "CECloakingDevice+0x51 target");

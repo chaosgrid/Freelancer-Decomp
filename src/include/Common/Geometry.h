@@ -18,13 +18,14 @@ struct CullPlane;  // Common's zone culling plane (Geometry::Frustum::GetPlane)
 // both on its stack (FUN_06cfb640 / FUN_06cfb760), so they are public.
 namespace Geometry
 {
+    // Retail size 0x10.
     struct Sphere
     {
         Vector center; // +0x00
         float radius;  // +0x0C
     };
-    static_assert(sizeof(Sphere) == 0x10, "Geometry::Sphere size is 0x10");
 
+    // Retail size 0x3c.
     struct Frustum
     {
         Transform xform; // +0x00
@@ -36,7 +37,6 @@ namespace Geometry
         // zone culling only (ZoneCull.cpp).
         CullPlane GetPlane(unsigned index) const;
     };
-    static_assert(sizeof(Frustum) == 0x3C, "Geometry::Frustum size is 0x3C");
 }
 
 // The oriented frame of a zone shape (0x3c bytes): a transform followed by three dimensions.

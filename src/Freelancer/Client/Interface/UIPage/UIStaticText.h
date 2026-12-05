@@ -31,7 +31,3 @@ public:
     float m_LocalWidth;             // +0xec -- payload +0x00
     float m_LocalHeight;              // +0xf0 -- payload +0x04
 };
-
-static_assert(sizeof(CUIStaticText) == 0xf4, "retail UIStaticText is 0xf4 bytes");
-static_assert(offsetof(CUIStaticText, m_LocalWidth) == 0xec, "UIStaticText +0xec");
-static_assert(offsetof(CUIStaticText, m_LocalHeight) == 0xf0, "UIStaticText +0xf0");

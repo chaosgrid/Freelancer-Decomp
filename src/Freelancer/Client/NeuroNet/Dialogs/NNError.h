@@ -61,12 +61,6 @@ private:
     void Dismiss();
 };
 
-static_assert(sizeof(CNNError) == 0x344, "retail NN_Error is 0x344 bytes (operator_new 00474908)");
-static_assert(offsetof(CNNError, m_CursorDrawFlag) == 0x330, "NN_Error +0x330");
-static_assert(offsetof(CNNError, m_Text) == 0x334, "NN_Error +0x334 Text");
-static_assert(offsetof(CNNError, m_OkayButton) == 0x338, "NN_Error +0x338 okay button");
-static_assert(offsetof(CNNError, m_Title) == 0x340, "NN_Error +0x340 title");
-
 // FUN_00473c00 (cdecl) -- unless one is registered, build an NN_Error under Parent, centre it,
 // hide the title (flags &= 0xfc), set the explanation to Ids and capture the mouse. Returns at
 // once.

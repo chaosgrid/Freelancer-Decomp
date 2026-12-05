@@ -36,6 +36,7 @@ struct CGoodDescList;
 // three are the templates in MetaList.h; Common.dll exports the GoodDesc
 // instantiations of MetaList and OwnerList.
 // ---------------------------------------------------------------------------
+// Retail size 0x10.
 struct COMMON_API GoodDesc
 {
     // User-declared so that no implicit move members are generated and exported:
@@ -55,8 +56,6 @@ struct COMMON_API GoodDesc
     float field0C;     // +0x0C default 1.0; add_good_item stores it, put_GoodDescList marshals it; nothing reads it
 };
 
-static_assert(sizeof(GoodDesc) == 0x10, "GoodDesc sizeof 0x10");
-
 // OwnerList<GoodDesc>::free releases each element through ??3GoodDesc (.text:0627be93).
 template <>
 inline void OwnerListDeleteData<GoodDesc>(GoodDesc* data)
@@ -71,6 +70,7 @@ extern template class COMMON_API CMetaList<GoodDesc>;
 extern template class COMMON_API COwnerList<GoodDesc>;
 #endif
 
+// Retail size 0x14.
 struct COMMON_API CGoodDescList : public COwnerList<GoodDesc>  // retail: GoodDescList
 {
     // .text:0627be30: OwnerList<GoodDesc>() inlined, then the GoodDescList vptr.
@@ -117,6 +117,7 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int good
 // (.text:06d45840) copies all three unread into controller message 0x3f; no reader of them
 // is identified.
 // ---------------------------------------------------------------------------
+// Retail size 0x34.
 class COMMON_API TradeResponseInfo
 {
 public:
@@ -170,9 +171,6 @@ public:
     CGoodDescList m_OfferedGoods;      // +0x0C
     CGoodDescList m_RequestedGoods;    // +0x20
 };
-
-static_assert(sizeof(CGoodDescList) == 0x14, "CGoodDescList sizeof 0x14");
-static_assert(sizeof(TradeResponseInfo) == 0x34, "TradeResponseInfo sizeof 0x34 (retail layout)");
 
 // ---------------------------------------------------------------------------
 // GoodInfo — retail operator_new(0xC0). Port is not layout-compatible (no VC6

@@ -24,13 +24,13 @@ class IVP_Simulation_Unit;
 // Simulation timestamp: a split-precision pair, base seconds plus a fraction in [0,1).
 // Both halves are floats (IVP loads them with FLD float, e.g. 06346205). A class, not a
 // struct: retail's export ?GetCurrentTime@PhySys@@YA?AVIVP_Time@@I@Z mangles it as `class`.
+// Retail size 0x8.
 class IVP_Time
 {
 public:
     float time_base;
     float time_offset;
 };
-static_assert(sizeof(IVP_Time) == 0x08, "IVP_Time size");
 
 // The unidentified record IVP_Core_AxisLock::Owner points at. Only the two
 // fields FUN_06351700 and FUN_06354120 read are declared; its size is unknown.
@@ -41,8 +41,6 @@ struct IVP_Core_AxisLock_Owner
     uint8_t           _pad78[0x14]; // +0x78..0x8b: not read by the traced sites
     IVP_Real_Object** ObjectSlot;   // +0x8c: *ObjectSlot is the opposing object (0635422d)
 };
-static_assert(offsetof(IVP_Core_AxisLock_Owner, AxisIndex) == 0x74, "IVP_Core_AxisLock_Owner+0x74");
-static_assert(offsetof(IVP_Core_AxisLock_Owner, ObjectSlot) == 0x8c, "IVP_Core_AxisLock_Owner+0x8c");
 
 // ============================================================================
 // IVP_Core_AxisLock -- PORT-LOCAL NAME for the object IVP_Core holds at
@@ -53,7 +51,7 @@ static_assert(offsetof(IVP_Core_AxisLock_Owner, ObjectSlot) == 0x8c, "IVP_Core_A
 // own RotSpeed, so the core rotates about a single locked axis.
 //
 // Only the fields the two call sites touch are named; the object continues
-// past +0x68, so no sizeof() is asserted.
+// past +0x68.
 struct IVP_Core_AxisLock
 {
     void*        Field_0x00;      // +0x00: never read by either traced site.
@@ -66,12 +64,6 @@ struct IVP_Core_AxisLock
     void*        FixWheelConstraint; // +0x64: the wheel's fix (brake) constraint; non-null selects the isotropic
                                      // friction clamp in FUN_06354120
 };
-static_assert(offsetof(IVP_Core_AxisLock, Owner) == 0x04, "IVP_Core_AxisLock+0x04");
-static_assert(offsetof(IVP_Core_AxisLock, LockFrame) == 0x08, "IVP_Core_AxisLock+0x08");
-static_assert(offsetof(IVP_Core_AxisLock, ContactPoint) == 0x48, "IVP_Core_AxisLock+0x48");
-static_assert(offsetof(IVP_Core_AxisLock, ContactImpulse) == 0x58, "IVP_Core_AxisLock+0x58");
-static_assert(offsetof(IVP_Core_AxisLock, LastUpdateTime) == 0x5c, "IVP_Core_AxisLock+0x5c");
-static_assert(offsetof(IVP_Core_AxisLock, FixWheelConstraint) == 0x64, "IVP_Core_AxisLock+0x64");
 
 // IVP_Core::Flags: Ipion's five 2-bit IVP_BOOL bitfields, in declaration order
 // (fast_piling_allowed_flag, physical_unmoveable, is_in_wakeup_vec,

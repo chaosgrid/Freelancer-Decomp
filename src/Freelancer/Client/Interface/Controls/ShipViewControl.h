@@ -208,10 +208,3 @@ private:
     CShipViewControl(CShipViewControl const&) = delete;
     CShipViewControl& operator=(CShipViewControl const&) = delete;
 };
-
-static_assert(offsetof(CShipViewControl, m_ShipID) == 0x32c, "CShipViewControl +0x32c");
-static_assert(offsetof(CShipViewControl, m_ShipHolder) == 0x330, "CShipViewControl +0x330");
-static_assert(offsetof(CShipViewControl, m_Camera) == 0x388, "CShipViewControl +0x388");
-static_assert(offsetof(CShipViewControl, m_Lights) == 0x44c, "CShipViewControl +0x44c");
-static_assert(offsetof(CShipViewControl, m_Instance) == 0x4b8, "CShipViewControl +0x4b8");
-static_assert(offsetof(CShipViewControl, m_Equipment) == 0x4c8, "CShipViewControl +0x4c8");

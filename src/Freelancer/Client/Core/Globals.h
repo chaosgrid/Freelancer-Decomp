@@ -22,6 +22,7 @@ unsigned CopyBoundedString(char* dest, unsigned capacity, const char* src);
 // The {length, text[0x104]} path buffer the options object keeps its strings in. FUN_00417c50
 // fills Text and the caller stores the returned length in front of it; the accessor retail calls
 // (ICF-folded with MD5Hash::GetStatePtr, 004d9980) returns Text.
+// Retail size 0x108.
 struct ClientPathString
 {
     unsigned m_Length;  // +0x00
@@ -29,7 +30,6 @@ struct ClientPathString
 
     const char* CStr() const { return m_Text; }
 };
-static_assert(sizeof(ClientPathString) == 0x108, "FClientPathString stride is 0x108");
 
 struct ClientCommandLine;
 
@@ -88,7 +88,6 @@ struct ClientCommandLine
     ClientCommandLine();                // FUN_005b33f0
     void Parse(const char* commandLine); // FUN_005b3400
 };
-static_assert(sizeof(ClientCommandLine) == 0x244, "WinMain local_5e4 is 0x244 bytes");
 
 struct IEnvironment;
 

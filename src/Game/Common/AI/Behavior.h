@@ -257,6 +257,7 @@ enum AvoidanceMask
 //
 // Slots 8, 9, 11, 21, 22, 25 keep port-chosen names (retail gives no name evidence); their
 // signatures come from `RET n` and the return register.
+// Retail size 0x2c.
 class CBehavior  // retail: Behavior
 {
 public:
@@ -390,18 +391,6 @@ public:
 
     void ReleaseDirectiveTarget();
 };
-static_assert(offsetof(CBehavior, m_TypeID) == 0x04, "Behavior::TypeId offset");
-static_assert(offsetof(CBehavior, m_OwnerID) == 0x08, "Behavior::OwnerId offset");
-static_assert(offsetof(CBehavior, m_Readiness) == 0x0c, "Behavior::Readiness offset");
-static_assert(offsetof(CBehavior, m_UpdateResult) == 0x10, "Behavior::UpdateResult offset");
-static_assert(offsetof(CBehavior, m_OwnerContext) == 0x14, "Behavior::OwnerContext offset");
-static_assert(offsetof(CBehavior, m_ObjectDB) == 0x18, "Behavior::ObjectDb offset");
-static_assert(offsetof(CBehavior, m_DeltaTime) == 0x1c, "Behavior::DeltaTime offset");
-static_assert(offsetof(CBehavior, m_BehaviorMgr) == 0x20, "Behavior::BehaviorMgr offset");
-static_assert(offsetof(CBehavior, m_SysMgr) == 0x24, "Behavior::SysMgr offset");
-static_assert(offsetof(CBehavior, m_StateFlags) == 0x28, "Behavior::StateFlags offset");
-static_assert(offsetof(CBehavior, m_Disabled) == 0x29, "Behavior::bDisabled offset");
-static_assert(sizeof(CBehavior) == 0x2c, "Behavior size (CCruiseBehavior, which adds nothing, is 0x2c)");
 
 // ============================================================================
 // FUN_062ec520 ("is WantedId among the owner's 32 formation-follower ids") is

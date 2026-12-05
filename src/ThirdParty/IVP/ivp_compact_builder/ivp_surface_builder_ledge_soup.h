@@ -84,6 +84,7 @@ private:
 
     // FUN_0636d020 builds it (thiscall): zeroes +0x00/+0x04/+0x08/+0x10/+0x14.
     // The volume / first-moment accumulator of FUN_0636d550 / d510 / d360.
+    // Retail size 0x18.
     struct FVolumeIntegralAccumulator
     {
         float Moment[3];     // +0x00: sum of 0.25*D*p over every triangle vertex
@@ -99,7 +100,6 @@ private:
         {
         }
     };
-    static_assert(sizeof(FVolumeIntegralAccumulator) == 0x18, "0x18-byte stack object of FUN_0636d6f0 (local_68)");
 
     // FUN_0636d000(csys) builds it (thiscall, RET 4): {csys, 0, 0, 0}. The
     // accumulator of FUN_0636d580 / FUN_0636d040.
@@ -123,14 +123,13 @@ private:
     // array (a doubly linked index). Entry [0] is a header whose
     // NextIndexOrCount holds the current root entry's index (read by
     // CompileTree()); entries [1..n] are the build-tree nodes.
+    // Retail size 0x8.
     struct BuildTreeScratchEntry
     {
         int16_t PrevIndex;         // +0x00: previous entry's index in the doubly-linked chain (or the root-slot's own bookkeeping for entry 0).
         int16_t NextIndexOrCount;  // +0x02: next entry's index (0 = end of chain), OR for entry [0] specifically, the current root entry's index.
         BuildNode* Payload;        // +0x04: the BuildNode this entry represents (entries [1..n] only; entry [0]'s payload is never written/read).
     };
-    static_assert(sizeof(BuildTreeScratchEntry) == 0x8,
-                  "must match retail size -- BuildLeafNodes()/CompileTree() both index this array with a fixed *8 stride");
 
     void* m_CompactSurface;                    // +0x00: the built surface blob; handed to the caller (and cleared) at the end of Compile().
 

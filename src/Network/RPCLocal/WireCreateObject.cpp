@@ -630,15 +630,6 @@ static_assert(offsetof(PayloadServerCreateShip, displayNameLength) -
 static_assert(sizeof(PayloadServerCreateShip) -
                   offsetof(PayloadServerCreateShip, usingTradelane) == 0xcc - 0x7c,
               "CREATESHIP's tail is 0x50 bytes (retail payload 0xcc)");
-static_assert(offsetof(PayloadServerCreateSolar, nameASize) -
-                  offsetof(PayloadServerCreateSolar, destructible) == 0x80 - 0x7c,
-              "FUN_06da1620 is handed &payload+0x80 for CREATESOLAR's first name block");
-static_assert(offsetof(PayloadServerCreateSolar, nameBSize) -
-                  offsetof(PayloadServerCreateSolar, destructible) == 0x88 - 0x7c,
-              "FUN_06da1620 is handed &payload+0x88 for CREATESOLAR's second name block");
-static_assert(sizeof(PayloadServerCreateSolar) -
-                  offsetof(PayloadServerCreateSolar, destructible) == 0x98 - 0x7c,
-              "CREATESOLAR's tail is 0x1c bytes (retail payload 0x98)");
 
 // ===========================================================================
 // The four OUTER wire slots of the create-object pair

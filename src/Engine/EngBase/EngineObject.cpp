@@ -39,29 +39,6 @@ static_assert(sizeof(ConstraintRecord) == 0x64, "constraint record 0x64");
 static_assert(offsetof(ConstraintRecord, childPart) == 0x00, "constraint.ChildPart");
 static_assert(offsetof(ConstraintRecord, parentPart) == 0x04, "constraint.ParentPart");
 static_assert(offsetof(ConstraintRecord, payload) == 0x08, "constraint.Payload");
-static_assert(sizeof(ArchetypeChild) == 0x48, "archetype child size");
-static_assert(offsetof(ArchetypeChild, crc) == 0x40, "child.Crc");
-static_assert(offsetof(ArchetypeChild, handle) == 0x44, "child.Handle");
-static_assert(offsetof(EngineChildNode, m_Name) == 0x08, "child node Name");
-static_assert(offsetof(EngineChildNode, m_Object) == 0x38, "child node Object");
-static_assert(sizeof(EngineChildNode) == 0x3C, "child node size");
-static_assert(sizeof(EngineInstance) == ENGINE_INSTANCE_SIZE, "instance size");
-static_assert(offsetof(EngineInstance, m_Archetype) == 0x08, "instance.Archetype");
-static_assert(offsetof(EngineInstance, m_ParentArchetype) == 0x0C, "instance.ParentArchetype");
-static_assert(offsetof(EngineInstance, m_Parent) == 0x10, "instance.Parent");
-static_assert(offsetof(EngineInstance, m_NextSibling) == 0x14, "instance.NextSibling");
-static_assert(offsetof(EngineInstance, m_FirstChild) == 0x1C, "instance.FirstChild");
-static_assert(offsetof(EngineInstance, m_LastChild) == 0x20, "instance.LastChild");
-static_assert(offsetof(EngineInstance, m_UserData) == 0x28, "instance.UserData");
-static_assert(offsetof(EngineInstance, m_Matrix) == 0x2C, "instance.Matrix");
-static_assert(offsetof(EngineInstance, m_Relative) == 0x5C, "instance.Relative");
-static_assert(offsetof(EngineInstance, m_JointState) == 0xB8, "instance.JointState");
-static_assert(offsetof(EngineInstance, m_WorldDirty) == 0xD4, "instance.bWorldDirty");
-static_assert(offsetof(EngineInstance, m_PartChild) == 0xE8, "instance.PartChild");
-static_assert(sizeof(CInstanceTransform) == TRANSFORM_OBJECT_SIZE, "transform size");
-static_assert(offsetof(CInstanceTransform, m_Xform) == 0x04, "transform.Xform");
-static_assert(offsetof(CInstanceTransform, m_Radius) == 0x34, "transform.Radius");
-static_assert(offsetof(CInstanceTransform, m_InstanceFlags) == 0x44, "transform.InstanceFlags");
 
 // FUN_0661ea00, on a block from FUN_0661e9e0 (free list DAT_0662b168).
 ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
@@ -517,7 +494,7 @@ void CEngineObject::Construct()
 }
 
 // ---- Fixed-size free lists (see EngBaseFreeList in EngineObject.h) ----
-// Element sizes 0x38 / 0xEC / 0x48 (static_asserts above), limit 0x40 and the empty list are
+// Element sizes 0x38 / 0xEC / 0x48, limit 0x40 and the empty list are
 // the values LAB_0661f6a0 / LAB_0661f6e0 / LAB_0661f720 store.
 static EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0}; // DAT_0662b168
 

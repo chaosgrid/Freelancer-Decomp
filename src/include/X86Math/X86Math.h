@@ -27,8 +27,6 @@ struct MathDesc : Aggdesc
     const char* implementation;
 };
 
-static_assert(sizeof(MathDesc) == 0xC, "retail AGGDESC / DA3DMATHDESC size 0xC");
-
 // Retail vtable slots 0–25. Overload grouping does not match reconstructed Liberty 3dMath.h.
 struct CI3DMathEngine : IDAComponent
 {

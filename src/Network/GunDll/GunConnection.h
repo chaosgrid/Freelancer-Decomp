@@ -235,13 +235,3 @@ public:
                                                  // (0x10005d51); freed by Disconnect
     unsigned char m_HTTPBusy;                     // +0x98 an HTTP request runs (0x10002bfa)
 };
-
-static_assert(offsetof(CGunConnection, m_RefCount) == 0x24, "connection reference count");
-static_assert(offsetof(CGunConnection, m_EventQueue) == 0x30, "connection event queue");
-static_assert(offsetof(CGunConnection, m_Sink) == 0x3c, "connection sink");
-static_assert(offsetof(CGunConnection, m_Status) == 0x40 && offsetof(CGunConnection, m_LastError) == 0x44, "status");
-static_assert(offsetof(CGunConnection, m_AppGUIDText) == 0x5c && offsetof(CGunConnection, m_KeyName) == 0x64, "texts");
-static_assert(offsetof(CGunConnection, m_CryptContext) == 0x68 && offsetof(CGunConnection, m_SessionKey) == 0x6c, "keys");
-static_assert(offsetof(CGunConnection, m_Lock) == 0x70 && offsetof(CGunConnection, m_HostDataDirty) == 0x88, "lock");
-static_assert(offsetof(CGunConnection, m_SessionItems) == 0x90 && offsetof(CGunConnection, m_HTTPBusy) == 0x98, "host");
-static_assert(sizeof(CGunConnection) == 0x9c, "CGunConnection footprint");

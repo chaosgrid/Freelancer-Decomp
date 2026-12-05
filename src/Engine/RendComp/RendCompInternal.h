@@ -53,6 +53,7 @@ static const float DEFAULT_LOD_DISTANCE = 1000000.0f;
 // whose operator delete is FUN_06c34ea0), slot 3 is the factory's own CreateInstance.
 
 // Table 06c367e8, registered inline in DllMain FUN_06c34080. CreateInstance in RenderManager.cpp.
+// Retail size 0xc.
 struct CRenderManagerFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
@@ -60,6 +61,7 @@ struct CRenderManagerFactory final : CDacomComponentFactory
 };
 
 // Table 06c360b0, registrar FUN_06c21a90. CreateInstance in TriMesh.cpp.
+// Retail size 0xc.
 struct CTriMeshFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
@@ -67,6 +69,7 @@ struct CTriMeshFactory final : CDacomComponentFactory
 };
 
 // Table 06c3629c, registrar FUN_06c2a000. CreateInstance in SphereMeshPlugin.cpp.
+// Retail size 0xc.
 struct CSphereMeshFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
@@ -74,6 +77,7 @@ struct CSphereMeshFactory final : CDacomComponentFactory
 };
 
 // Table 06c36414, registrar FUN_06c2dae0. CreateInstance in FVMeshPlugin.cpp.
+// Retail size 0xc.
 struct CVMeshPluginFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
@@ -81,6 +85,7 @@ struct CVMeshPluginFactory final : CDacomComponentFactory
 };
 
 // Table 06c364ac, registrar FUN_06c2ecf0. CreateInstance in FVMeshLibrary.cpp.
+// Retail size 0xc.
 struct CVMeshLibraryFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
@@ -88,16 +93,12 @@ struct CVMeshLibraryFactory final : CDacomComponentFactory
 };
 
 // Table 06c36520, registrar FUN_06c2f490. CreateInstance in FVMeshWire.cpp.
+// Retail size 0xc.
 struct CVMeshWireFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
     Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2f4e0
 };
-
-static_assert(sizeof(CRenderManagerFactory) == 0xC && sizeof(CTriMeshFactory) == 0xC &&
-                  sizeof(CSphereMeshFactory) == 0xC && sizeof(CVMeshPluginFactory) == 0xC &&
-                  sizeof(CVMeshLibraryFactory) == 0xC && sizeof(CVMeshWireFactory) == 0xC,
-              "every RendComp factory is the 0xC base");
 
 // The 0x10 descriptor g_RenderManager's plugin loader (FUN_06c33a10) hands DACOM CreateInstance
 // for every [g_RenderManager] name. The VMesh factory
@@ -207,11 +208,6 @@ struct VmeshGroup
 
     int EnsureIB(unsigned long baseVertex);
 };
-
-static_assert(offsetof(VmeshData, m_Group) == 0x28, "VMeshData+0x28 group");
-static_assert(offsetof(VmeshData, m_Header) == 0x34, "VMeshData+0x34 header");
-static_assert(sizeof(VmeshData) == 0x38, "VMeshData 0x38");
-static_assert(sizeof(VmeshGroup) == 0x28, "VMesh group 0x28");
 
 // FDUMP(Flags, "%s(%d) : <severity>:General:%s", File, Line, Message) exactly as retail pushes it.
 

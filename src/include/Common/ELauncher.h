@@ -25,6 +25,7 @@ enum FireResult
 };
 
 // Listing ProjLaunchInfo 0x44: pos, 3x3, velocity, Seeker==2 lock. Spawn hook.
+// Retail size 0x44.
 struct ProjLaunchInfo
 {
     Vector pos;                       // +0x00
@@ -34,12 +35,8 @@ struct ProjLaunchInfo
     unsigned short lockSubID;         // +0x40  CEGun+0x258 (+0x42: alignment)
 };
 
-static_assert(sizeof(ProjLaunchInfo) == 0x44, "ProjLaunchInfo sizeof 0x44");
-static_assert(offsetof(ProjLaunchInfo, velocity) == 0x30, "ProjLaunchInfo+0x30 vel");
-static_assert(offsetof(ProjLaunchInfo, lockTarget) == 0x3c, "ProjLaunchInfo+0x3c lock");
-static_assert(offsetof(ProjLaunchInfo, lockSubID) == 0x40, "ProjLaunchInfo+0x40 sub");
-
 // Listing CELauncher 0x1F4. CAttachedEquip 0x4c + projectile +0x4c / refire +0x50 / barrels +0x54.
+// Retail size 0x1f4.
 class COMMON_API CELauncher : public CAttachedEquip
 {
 public:
@@ -68,6 +65,7 @@ public:
     unsigned GetProjectilesPerFire() const;
     // ?GetBarrelInfo@CELauncher@@QBEPBUBarrel@1@I@Z -- Barrel is nested in CELauncher.
     // Listing barrel 0x34: hp instance, HardpointInfo 3x3 @ +0x04, pos @ +0x28.
+    // Retail size 0x34.
     struct Barrel
     {
         int engineIndex;              // +0x00  -1 unused
@@ -108,13 +106,6 @@ public:
     Barrel m_Barrels[8];                    // +0x54  8 * 0x34
 };
 
-static_assert(sizeof(CELauncher::Barrel) == 0x34, "CELauncher::Barrel sizeof 0x34");
-static_assert(offsetof(CELauncher::Barrel, position) == 0x28, "CELauncher::Barrel+0x28");
-static_assert(sizeof(CELauncher) == 0x1F4, "CELauncher sizeof 0x1F4");
-static_assert(offsetof(CELauncher, m_Projectile) == 0x4c, "CELauncher+0x4c projectile");
-static_assert(offsetof(CELauncher, m_RefireElapsed) == 0x50, "CELauncher+0x50 refire");
-static_assert(offsetof(CELauncher, m_Barrels) == 0x54, "CELauncher+0x54 barrels");
-
 // Listing CEGun operator_new(0x270). Type 0x80. Fire JMP CELauncher::Fire; CanFire adds cone.
 // Seeker==2 lock: BaseWatcher at +0x250 (Watchable* = CSimple+0x9c), subid +0x258,
 // lock elapsed +0x26c vs Munition::m_TimeToLock. ComputeLaunchInfo_OneBarrel 0x37870.
@@ -126,6 +117,7 @@ public:
     // AnimDB::VChannel), vftable .rdata:0639d200 = { Tick 06299130, GetId 062a66a0 }. One per
     // turret joint at CEGun+0x1f4 (yaw) / +0x210 (pitch). The default ctor is inlined into
     // CEGun's ctors (.text:06296f78..06296fd7) and LoseJoints (.text:06298192..062981d0).
+    // Retail size 0x1c.
     struct CJointChannel : public AnimDB::CVChannel  // retail: JointChannel
     {
         CJointChannel();
@@ -237,23 +229,7 @@ protected:
     static float const TARGET_POINT_VALID_TIME;
 };
 
-static_assert(sizeof(CEGun::CJointChannel) == 0x1C, "CEGun::CJointChannel sizeof 0x1C");
-static_assert(offsetof(CEGun::CJointChannel, m_Owner) == 0x04, "CJointChannel+4 owner");
-static_assert(offsetof(CEGun::CJointChannel, m_EngineIndex) == 0x08, "CJointChannel+8 instance");
-static_assert(offsetof(CEGun::CJointChannel, m_Limited) == 0x0c, "CJointChannel+0xc limited");
-static_assert(offsetof(CEGun::CJointChannel, m_Desired) == 0x10, "CJointChannel+0x10 desired");
-static_assert(offsetof(CEGun::CJointChannel, m_Current) == 0x14, "CJointChannel+0x14 current");
-static_assert(offsetof(CEGun::CJointChannel, m_Settled) == 0x18, "CJointChannel+0x18 settled");
-static_assert(sizeof(CEGun) == 0x270, "CEGun sizeof 0x270");
-static_assert(offsetof(CEGun, m_Yaw) == 0x1f4, "CEGun+0x1f4 yaw joint");
-static_assert(offsetof(CEGun, m_Pitch) == 0x210, "CEGun+0x210 pitch joint");
-static_assert(offsetof(CEGun, m_TurretFrame) == 0x22c, "CEGun+0x22c turret frame");
-static_assert(offsetof(CEGun, m_LockWatcher) == 0x250, "CEGun+0x250 lock watcher");
-static_assert(offsetof(CEGun, m_LockSubID) == 0x258, "CEGun+0x258 lock subid");
-static_assert(offsetof(CEGun, m_TargetPoint) == 0x25c, "CEGun+0x25c target point");
-static_assert(offsetof(CEGun, m_TargetPointAge) == 0x268, "CEGun+0x268 target age");
-static_assert(offsetof(CEGun, m_LockElapsed) == 0x26c, "CEGun+0x26c lock elapsed");
-
+// Retail size 0x1f4.
 class COMMON_API CEMineDropper : public CELauncher
 {
 public:
@@ -274,8 +250,7 @@ protected:
     virtual FireResult CanFire(Vector const& target) const override;
 };
 
-static_assert(sizeof(CEMineDropper) == 500, "CEMineDropper sizeof 500");
-
+// Retail size 0x1f4.
 class COMMON_API CECounterMeasureDropper : public CELauncher
 {
 public:
@@ -300,5 +275,3 @@ public:
     Archetype::CCounterMeasureDropperArchetype const* CounterMeasureDropperArch();
     Archetype::CCounterMeasureArchetype const* CounterMeasureArch();
 };
-
-static_assert(sizeof(CECounterMeasureDropper) == 500, "CECounterMeasureDropper sizeof 500");

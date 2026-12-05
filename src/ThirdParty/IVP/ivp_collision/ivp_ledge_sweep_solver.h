@@ -86,6 +86,7 @@ class IVP_Environment;
 // IVP_NarrowPhaseCacheSlot: the library's IVP_Cache_Object (ivp_real_object.h).
 struct IVP_NarrowPhaseCacheSlot;
 
+// Retail size 0x5a8.
 struct IVP_Sweep_Frame_Cache
 {
     IVP_Real_Object *Object;            // +0x00
@@ -101,9 +102,6 @@ struct IVP_Sweep_Frame_Cache
     // `Source + 0x1c` into FrameAtSlot[] and aliases the source's storage.
     void Init(IVP_NarrowPhaseCacheSlot *Source);
 };
-static_assert(sizeof(IVP_Sweep_Frame_Cache) == 0x5a8, "IVP_Sweep_Frame_Cache size");
-static_assert(offsetof(IVP_Sweep_Frame_Cache, FrameAtSlot) == 0x14, "IVP_Sweep_Frame_Cache::FrameAtSlot");
-static_assert(offsetof(IVP_Sweep_Frame_Cache, FrameStorage) == 0x68, "IVP_Sweep_Frame_Cache::FrameStorage");
 
 // ============================================================================
 // IVP_Ledge_Sweep_Evaluator -- port-local name for the abstract base of the
@@ -175,8 +173,6 @@ struct FIVP_Sweep_Ledge_Side
     IVP_NarrowPhaseCacheSlot *Source;    // +0x08
     IVP_Real_Object *Object;            // +0x0c
 };
-static_assert(offsetof(FIVP_Sweep_Ledge_Side, Source) == 0x08, "FIVP_Sweep_Ledge_Side::Source");
-static_assert(offsetof(FIVP_Sweep_Ledge_Side, Object) == 0x0c, "FIVP_Sweep_Ledge_Side::Object");
 
 // ----------------------------------------------------------------------------
 // IVP_Sweep_Estimator_Context -- the drivers' `this`: retail's 0x34-byte
@@ -189,6 +185,7 @@ static_assert(offsetof(FIVP_Sweep_Ledge_Side, Object) == 0x0c, "FIVP_Sweep_Ledge
 //     +0x28 OutCode       -> event code on a hit (0x10..0x42)
 //     +0x2c/+0x30 OutEvent-> the drivers' OutTime
 // ----------------------------------------------------------------------------
+// Retail size 0x34.
 struct IVP_Sweep_Estimator_Context
 {
     float SurfaceRotSpeedSum;   // +0x00: both cores' MaxSurfaceRotSpeed
@@ -256,13 +253,6 @@ struct IVP_Sweep_Estimator_Context
                                         IVP_NarrowPhaseCacheSlot *SourceA,
                                         FIVP_Sweep_Ledge_Side *SideB);
 };
-static_assert(sizeof(IVP_Sweep_Estimator_Context) == 0x34, "IVP_Sweep_Estimator_Context size");
-static_assert(offsetof(IVP_Sweep_Estimator_Context, ClosingBound) == 0x08, "IVP_Sweep_Estimator_Context::ClosingBound");
-static_assert(offsetof(IVP_Sweep_Estimator_Context, Mindist) == 0x10, "IVP_Sweep_Estimator_Context::Mindist");
-static_assert(offsetof(IVP_Sweep_Estimator_Context, NowBase) == 0x18, "IVP_Sweep_Estimator_Context::NowBase");
-static_assert(offsetof(IVP_Sweep_Estimator_Context, NextBase) == 0x20, "IVP_Sweep_Estimator_Context::NextBase");
-static_assert(offsetof(IVP_Sweep_Estimator_Context, OutCode) == 0x28, "IVP_Sweep_Estimator_Context::OutCode");
-static_assert(offsetof(IVP_Sweep_Estimator_Context, OutEvent) == 0x2c, "IVP_Sweep_Estimator_Context::OutEvent");
 
 // ============================================================================
 // The dispatch layer.

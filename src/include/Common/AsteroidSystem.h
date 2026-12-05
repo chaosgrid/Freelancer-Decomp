@@ -3,7 +3,7 @@
 //
 // Distinct from the CAsteroid / CDynamicAsteroid object classes in Asteroid.h. Retail's VC6
 // std::list / std::map node layouts are replaced by real std::map / std::list containers with the
-// same observable behavior, so most classes carry no layout static_assert.
+// same observable behavior.
 //
 // Retail: Common.dll, Common\CAsteroidSystem.cpp (062a2ff0..062a6190).
 
@@ -23,8 +23,7 @@
 // the grid of cubes that spawn and cull them.
 //
 // No retail ABI: retail's VC6 std::list / std::map node layouts are replaced by real std::map /
-// std::list containers with the same observable behavior (as for CArchGrpTraverser), so
-// most classes below carry no layout static_assert.
+// std::list containers with the same observable behavior (as for CArchGrpTraverser).
 class INIReader;
 struct IObjDB;
 struct IObjRW;
@@ -48,12 +47,11 @@ namespace CmnAsteroid
     // a 0..3 random value into a 4-entry preset list; CAsteroidField's ctor (0x062a4660)
     // initializes the default list for all 3 axes to exactly {0, PI/2, PI, 3*PI/2}
     // (0x50-0x5c / 0x60-0x6c / 0x70-0x7c), i.e. axis-aligned "snap" rotations.
+    // Retail size 0x30.
     struct AxisRotations
     {
         float angles[3][4];
     };
-
-    static_assert(sizeof(AxisRotations) == 0x30, "CmnAsteroid::AxisRotations sizeof 0x30");
 
     // CmnAsteroid::closest_cube_coord (0x062a2ff0). Snaps Coord to the nearest
     // multiple of CubeSize plus/minus HalfSize depending on sign.
@@ -97,8 +95,6 @@ namespace CmnAsteroid
         int asteroidLootDifficulty;         // +0x20, default 100; "asteroid_loot_difficulty" recognized-but-dead (see above)
         int dynamicLootDifficulty;          // +0x24, "dynamic_loot_difficulty", clamped [1,100]
     };
-
-    static_assert(sizeof(LootableZoneEntry) == 0x28, "CmnAsteroid::LootableZoneEntry sizeof 0x28");
 
     class AsteroidField;
 

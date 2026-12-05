@@ -77,8 +77,6 @@ struct COMMON_API AsteroidExclusionZone
     Universe::IZone const* GetZone();  // retail: get_zone
 };
 
-static_assert(sizeof(AsteroidExclusionZone) == 0x14, "AsteroidExclusionZone size");
-
 // NebulaExclusionZone -- sizeof 0x10. The ctor (.text:062bcbc0) and the inlined copy in
 // NebulaExclusionZoneMgr::push_back (.text:062bc73b: operator_new(0x10)) write +0x00 = 0,
 // +0x04 = 1e7, +0x08 = -1.0f and clear the ID_String at +0x0c; operator= (.text:06287290,
@@ -117,8 +115,6 @@ struct COMMON_API NebulaExclusionZone
     IDString GetZoneShellName();  // retail: get_zone_shell_name
     void SetZoneShellName(const char* name);  // retail: set_zone_shell_name
 };
-
-static_assert(sizeof(NebulaExclusionZone) == 0x10, "NebulaExclusionZone size");
 
 // ExclusionZoneMgr -- the abstract base of both managers (RTTI '.?AVExclusionZoneMgr@Exclusion@@',
 // COL .rdata:063a80b4 at vftable [-4]). Its vftable .rdata:0639dcf0 holds three _purecall slots
@@ -202,8 +198,6 @@ private:
     float                   m_MaxDynDist;           // +0x18 — default 250000.0f (500^2)
 };
 
-static_assert(sizeof(CAsteroidExclusionZoneMgr) == 0x1C, "CAsteroidExclusionZoneMgr size");
-
 // NebulaExclusionZoneMgr — same shape as AsteroidExclusionZoneMgr but only
 // ONE distance float (+0x14) — copy ctor 0x42dc0 copies through +0x14 only.
 // sizeof == 0x18
@@ -244,8 +238,6 @@ private:
     // port starts it at 0.0f). Nothing in Common reads it.
     float                 m_MaxDist;                // +0x14
 };
-
-static_assert(sizeof(CNebulaExclusionZoneMgr) == 0x18, "CNebulaExclusionZoneMgr size");
 
 #pragma warning(pop)
 

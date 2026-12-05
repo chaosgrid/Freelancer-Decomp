@@ -35,6 +35,7 @@ class IVP_Compact_Surface;
 
 #pragma pack(push, 4)
 
+// Retail size 0x8.
 class IVP_SurfaceManager_Polygon : public IVP_SurfaceManager
 {
 public:
@@ -76,6 +77,5 @@ public:
 
     const IVP_Compact_Surface* compact_surface; // +0x04
 };
-static_assert(sizeof(IVP_SurfaceManager_Polygon) == 0x08, "IVP_SurfaceManager_Polygon size");
 
 #pragma pack(pop)

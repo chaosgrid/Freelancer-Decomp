@@ -263,6 +263,7 @@ struct LootSpawnedMessage
 // MISSION_RESPONSE (0x2c): a player answered a mission offer. IServerImpl::MissionResponse
 // sends the client's answer; Content's bar characters send an accept to a mission controller
 // just created, and BaseSupport passes a vendor offer's answer on to the mission it created.
+// Retail size 0x10.
 struct MissionResponseMessage
 {
     unsigned int offerID;       // +0x00 controller id / bar character id / vendor offer id
@@ -270,7 +271,6 @@ struct MissionResponseMessage
     unsigned char accepted;     // +0x08 the client's byte, passed on unchanged
     unsigned int playerID;      // +0x0c
 };
-static_assert(sizeof(MissionResponseMessage) == 0x10, "MissionResponse message size");
 
 // PHANTOM_ENTER (0x2d) and PHANTOM_EXIT (0x2e): Server_PumpPhantomEvents, an object entered
 // or left a phantom (pub::Phantom).

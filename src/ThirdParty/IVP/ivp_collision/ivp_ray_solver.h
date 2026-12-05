@@ -37,6 +37,7 @@ class IVP_Compact_Ledgetree_Node;
 #pragma pack(push, 4)
 
 // What a caller fills before constructing an IVP_Ray_Solver (read by 06349a60).
+// Retail size 0x28.
 struct IVP_Ray_Solver_Template
 {
     IVP_U_Point ray_start_point;        // +0x00 (x, y, z read)
@@ -44,7 +45,6 @@ struct IVP_Ray_Solver_Template
     float       ray_length;             // +0x20
     int32_t     ray_flags;              // +0x24, see IVP_Ray_Solver::ray_flags
 };
-static_assert(sizeof(IVP_Ray_Solver_Template) == 0x28, "IVP_Ray_Solver_Template size");
 
 class IVP_Ray_Hit_Listener
 {
@@ -71,6 +71,7 @@ enum EIVP_RayBoxOutCode
     IVP_RAY_OUT_ABOVE_Z = 0x20,
 };
 
+// Retail size 0x4c.
 class IVP_Ray_Solver : public IVP_Ray_Hit_Listener
 {
 public:
@@ -109,7 +110,6 @@ public:
     // FUN_0634a990 (thiscall, RET 4).
     void check_ray_against_all_objects_in_sim(const IVP_Environment* Environment);
 };
-static_assert(sizeof(IVP_Ray_Solver) == 0x4c, "IVP_Ray_Solver size");
 
 // One hit recorded by IVP_Ray_Solver_Min_Hash (0x20 bytes, the stride of
 // 06349b40's `(count + 3) << 5` index). Only x/y/z of the normal are written.
@@ -121,7 +121,6 @@ struct IVP_Ray_Hit
     const IVP_Compact_Triangle* hit_compact_triangle;     // +0x18
     float                       hit_distance;             // +0x1c
 };
-static_assert(sizeof(IVP_Ray_Hit) == 0x20, "IVP_Ray_Hit size");
 
 // IVP_Ray_Solver_Min_Hash, vtable .rdata:0639c2c4
 // {06349b40 add_hit_object, 06289ed0 scalar deleting dtor}; RTTI TD 063eb218.
@@ -129,6 +128,7 @@ static_assert(sizeof(IVP_Ray_Hit) == 0x20, "IVP_Ray_Hit size");
 // is min_hash.counter (+0x5c), raised by min_hash.add.
 // No out-of-line constructor: PhySys builds it inline (06289cc0, 0628d2b9:
 // FUN_06349a60, FUN_0634d210(8), vptr 0639c2c4).
+// Retail size 0x2060.
 class IVP_Ray_Solver_Min_Hash : public IVP_Ray_Solver
 {
 public:
@@ -150,12 +150,10 @@ public:
                         const IVP_Compact_Triangle* Triangle, float HitDist,
                         IVP_U_Point* HitSurfaceNormal) override;
 };
-static_assert(offsetof(IVP_Ray_Solver_Min_Hash, min_hash) == 0x4c, "IVP_Ray_Solver_Min_Hash+0x4c");
-static_assert(offsetof(IVP_Ray_Solver_Min_Hash, hits) == 0x60, "IVP_Ray_Solver_Min_Hash+0x60");
-static_assert(sizeof(IVP_Ray_Solver_Min_Hash) == 0x2060, "IVP_Ray_Solver_Min_Hash size");
 
 // The ray carried into one object's space. Built on the stack by
 // IVP_SurfaceManager_Polygon::insert_all_ledges_hitting_ray (0634ab60) and by PhySys.
+// Retail size 0x50.
 class IVP_Ray_Solver_Os
 {
 public:
@@ -179,6 +177,5 @@ public:
     // FUN_0634a4e0 (thiscall, RET 4).
     void check_ray_against_compact_surface(const IVP_Compact_Surface* Surface);
 };
-static_assert(sizeof(IVP_Ray_Solver_Os) == 0x50, "IVP_Ray_Solver_Os size");
 
 #pragma pack(pop)

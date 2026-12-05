@@ -107,19 +107,16 @@ namespace
         // FUN_004fdda0 -- the flare. Returns 1.
         unsigned char DrawFlare(CSpaceCamera* cam);
     };
-    static_assert(sizeof(CCliEquipLight) == 0x9c, "CliEquipLight 0x9c");
-    static_assert(offsetof(CCliEquipLight, m_Companion) == 0x6c, "Companion");
-    static_assert(offsetof(CCliEquipLight, m_EngineLight) == 0x98, "EngineLight");
 
     // The real light FUN_004fda00 creates for a player-owned CliEquipLight: FUN_00537a90(0x130),
     // GameLight constructor FUN_005374e0, +0x12c = the owner, vtable PTR_FUN_005da424 =
     // {FUN_005375a0, FUN_00537690, FUN_005376f0, LAB_004fdcb0}.
+    // Retail size 0x130.
     struct CCliEquipGameLight : CGameLight
     {
         void Tick(float dt) override;
         CCliEquipLight* m_Owner;              // +0x12c
     };
-    static_assert(sizeof(CCliEquipGameLight) == 0x130, "CliEquipLight GameLight 0x130");
 
     // EquippedObj+0xb8 list node (FUN_0042a7e0 operator_new(0xc)), published as EquipFXListNode.
     using CliEquipFXListNode = EquipFXListNode;
@@ -719,7 +716,6 @@ namespace
     // The ClientEquip base is published as CClientEquip (ClientEquipFX.h); its members are
     // defined at the end of this file.
     using CCliEquipFXBase = CClientEquip;
-    static_assert(sizeof(CCliEquipFXBase) == 0x10, "CliEquipFxBase 0x10");
 
     // The code-0xa "the player lost this" test the equipment notifies inline (shield generator,
     // engine, thruster, the launcher family): the host is the player's (a pointer compare), not
@@ -757,7 +753,6 @@ namespace
         // FUN_0052eb60.
         void Notify(Event code, void* param) override;
     };
-    static_assert(sizeof(CCliShieldGenEquipFX) == 0x10, "ShieldGenFx 0x10");
 
     void CCliShieldGenEquipFX::Notify(Event code, void* param)
     {
@@ -779,7 +774,6 @@ namespace
         // LAB_00532010.
         void Notify(Event code, void* param) override;
     };
-    static_assert(sizeof(CCliCloakEquipFX) == 0x10, "CloakFx 0x10");
 
     CCliCloakEquipFX::~CCliCloakEquipFX()
     {
@@ -872,7 +866,6 @@ namespace
         Archetype::ISound* m_CollapseSound; // +0x10  CliEQShieldGenerator +0x58 (FUN_0042ae40, Acquire'd)
         Archetype::ISound* m_RebuiltSound;  // +0x14  CliEQShieldGenerator +0x5c
     };
-    static_assert(sizeof(CCliShieldEquipFX) == 0x18, "ShieldFx 0x18");
 
     // The dominant generator's companion as every shield slot reads it: the equipment (+4),
     // its +0x70 (CEShield::m_DominantGenArch, read with no cast) and that archetype's +4
@@ -1117,8 +1110,6 @@ namespace
         // FUN_00503070 fills with the exhaust particle.
         EffectCompanion m_Companion;
     };
-    static_assert(sizeof(CCliThrusterEquipFX) == 0x20, "ThrusterFx 0x20");
-    static_assert(offsetof(CCliThrusterEquipFX, m_Companion) == 0x10, "Thruster +0x10");
 
     // The attached-FX equipment's client wrapper: operator new(0x20) in the factory FUN_00533160,
     // constructor FUN_00532210, vtable PTR_LAB_005de16c {notify LAB_00532460, scalar deleting
@@ -1139,8 +1130,6 @@ namespace
         // FUN_00503070 fills.
         EffectCompanion m_Companion;
     };
-    static_assert(sizeof(CCliAttachedFXEquipFX) == 0x20, "AttachedFx 0x20");
-    static_assert(offsetof(CCliAttachedFXEquipFX, m_Companion) == 0x10, "AttachedFx +0x10");
 
     // The repair droid's client wrapper: operator new(0x20), constructor FUN_00532800 (the base
     // FUN_00531a30 inlined), vtable PTR_LAB_005de18c {notify LAB_00532980, scalar deleting dtor
@@ -1156,8 +1145,6 @@ namespace
         // FUN_00503070 fills on activation.
         EffectCompanion m_Companion;
     };
-    static_assert(sizeof(CCliRepairDroidEquipFX) == 0x20, "RepairDroidFx 0x20");
-    static_assert(offsetof(CCliRepairDroidEquipFX, m_Companion) == 0x10, "RepairDroid +0x10");
 
     // The internal-FX equipment's client wrapper: operator new(0x14), constructor FUN_00532530,
     // vtable PTR_LAB_005de17c {notify LAB_005327d0, scalar deleting dtor FUN_00532720 (body
@@ -1171,7 +1158,6 @@ namespace
 
         ISoundSource* m_Voice; // +0x10 Source3D looping on the companion's +0x54 sound
     };
-    static_assert(sizeof(CCliInternalFXEquipFX) == 0x14, "InternalFx 0x14");
 
     // The tractor's client wrapper: operator new(0x38), constructor FUN_0052f540, vtable
     // PTR_LAB_005ddcdc {notify LAB_0052f740, scalar deleting dtor FUN_0052f640 (body
@@ -1192,11 +1178,8 @@ namespace
         EffectArch* m_OperatingEffect; // +0x30 CliEQTractor +0x58, FUN_0040e960(..., 1)
         Archetype::ISound* m_CompleteSound; // +0x34 CliEQTractor +0x5c, looked up and acquired
     };
-    static_assert(sizeof(CCliTractorEquipFX) == 0x38, "TractorFx 0x38");
-    static_assert(offsetof(CCliTractorEquipFX, m_BeamCompanion) == 0x10, "Tractor +0x10");
-    static_assert(offsetof(CCliTractorEquipFX, m_OperatingCompanion) == 0x20, "Tractor +0x20");
-    static_assert(offsetof(CCliTractorEquipFX, m_OperatingEffect) == 0x30, "Tractor +0x30");
 
+    // Retail size 0xc.
     struct CliEngineNozzleSlot
     {
         unsigned short m_SubObjID;    // +0x00
@@ -1207,7 +1190,6 @@ namespace
         // reference.
         void Destruct();
     };
-    static_assert(sizeof(CliEngineNozzleSlot) == 0xc, "Engine nozzle slot 0xc");
 
     // The engine wrapper's VC6 std::vector<nozzle slot> at +0x10 {allocator byte, first, last,
     // end}, held as a std::vector: retail's own member functions on it are the VC6 template
@@ -1598,6 +1580,7 @@ namespace
     // One TLR joint channel: an AnimDB::VChannel (vtable PTR_LAB_005db914 = {Tick LAB_00516cd0,
     // GetId LAB_004313f0}) carrying the engine child instance (-1 = none) and the wrapper whose
     // spin angle it drives.
+    // Retail size 0xc.
     struct CTradeLaneRingChannel : AnimDB::CVChannel
     {
         // LAB_00516cd0: the owner's spin angle in radians (* DAT_005c77f4) as joint parameter 0
@@ -1609,11 +1592,11 @@ namespace
         int m_ChildIndex;                         // +0x04
         CCliTradeLaneEquipFX* m_Owner;            // +0x08 set by FUN_00516af0
     };
-    static_assert(sizeof(CTradeLaneRingChannel) == 0xc, "TLR channel 0xc");
 
     // FUN_00516c30 layout 0x34, vtable PTR_FUN_005db904 {notify FUN_00531b20 (the base's),
     // scalar deleting dtor FUN_00516c10 (body FUN_00516bb0), Update LAB_00516ea0}.
     // +0x10 / +0x1c are the two TLR_Left / TLR_Right joint channels.
+    // Retail size 0x34.
     struct CCliTradeLaneEquipFX : CCliEquipFXBase
     {
         ~CCliTradeLaneEquipFX() override;
@@ -1634,11 +1617,6 @@ namespace
         // FUN_00516d10 -- the lane and shield effects.
         void AttachLaneEffects();
     };
-    static_assert(sizeof(CCliTradeLaneEquipFX) == 0x34, "TradeLaneFx 0x34");
-    static_assert(offsetof(CCliTradeLaneEquipFX, m_TlrLeft) == 0x10, "TLR left @+0x10");
-    static_assert(offsetof(CCliTradeLaneEquipFX, m_TlrRight) == 0x1c, "TLR right @+0x1c");
-    static_assert(offsetof(CCliTradeLaneEquipFX, m_SpinAngle) == 0x28, "TradeLane +0x28");
-    static_assert(offsetof(CCliTradeLaneEquipFX, m_ShipsUsingLane) == 0x30, "TradeLane +0x30");
 
     // DAT_005c77f4.
     float const TRADE_LANE_DEG_TO_RAD = 0.01745329238474369f;

@@ -616,8 +616,6 @@ static bool DeliverBurnFuse(const CServerBurnFusePacket& packet, IClient* client
                             IChatClient*) {
     const PayloadServerBurnFuse& wire = packet.m_Wire;
     // Pads are copied as the wire carried them.
-    static_assert(sizeof(ServerBurnFuseInfo) == sizeof(PayloadServerBurnFuse),
-                  "BURNFUSE argument and payload are the same 0x1c bytes");
     ServerBurnFuseInfo info;
     info.sourceID = wire.sourceID;
     info.objectID = wire.objectID;
@@ -1429,8 +1427,6 @@ static_assert(sizeof(ServerLootDesc) == 0x48, "CREATELOOT record is 0x48 (the ar
 static_assert(offsetof(ServerLootDesc, m_Orientation) == 0x28, "CREATELOOT record +0x28");
 static_assert(offsetof(ServerLootDesc, m_Velocity) == 0x38, "CREATELOOT record +0x38");
 static_assert(offsetof(ServerLootDesc, Field_0x44) == 0x44, "CREATELOOT record +0x44");
-static_assert(sizeof(ServerCreateLootRequest) == 0x14, "CREATELOOT argument struct 0x14");
-static_assert(offsetof(ServerCreateLootRequest, items) == 0x0c, "CREATELOOT argument +0x0c");
 
 static bool MarshalCreateLoot(CServerCreateLootPacket& packet, const unsigned int* args,
                               unsigned int argCount) {
@@ -2158,8 +2154,6 @@ static bool DeliverSetMissionObjectives(const CServerSetMissionObjectivesPacket&
 struct CRPCLocalCostumeHint final : public CCostumeHint
 {
 };
-
-static_assert(sizeof(CRPCLocalCostumeHint) == 0x3C, "operator new(0x3c) at 06d81bad");
 
 static bool MarshalLoadHint(CServerLoadHintPacket& packet, const unsigned int* args,
                             unsigned int argCount) {

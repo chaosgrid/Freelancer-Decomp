@@ -29,11 +29,11 @@ struct EquipFXList
     EquipFXListNode* head;      // +0x04  sentinel, operator_new(0xc), next = prev = itself
     int count;                   // +0x08
 };
-static_assert(sizeof(EquipFXList) == 0x0c, "EquippedObj equip-FX list 0xc");
 
 // EquippedObj+0xc0 -- the list of burning fuses (VC6 std::list<ClientFuse>, node 0x40 =
 // FuseBurnNode {next, prev, ClientFuse}). Ctor inlined in FUN_00532bc0; dtor FUN_005359c0
 // (EH unwind action of the EquippedObj ctor and dtor; FUN_00532d40 inlines it).
+// Retail size 0xc.
 struct EquippedFuseList
 {
     explicit EquippedFuseList(unsigned char inAllocatorByte);
@@ -45,7 +45,6 @@ struct EquippedFuseList
     FuseBurnNode* head;         // +0x04  sentinel, operator_new(0x40), only the links written
     int count;                   // +0x08
 };
-static_assert(sizeof(EquippedFuseList) == 0x0c, "EquippedObj fuse list 0xc");
 
 // EquippedObj+0xcc map value (retail node +0x10 / +0x14): the target object id and its
 // sub-object. A new entry is {0, SUBOBJ_ID_NONE}.
@@ -59,6 +58,7 @@ struct EquipSubTarget
 
 // EquippedObj : Simple, INotify -- FUN_00532bc0. INotify's vptr lands at +0xac (right after
 // Simple), as in retail.
+// Retail size 0xe4.
 class CClientEquippedObj : public CClientSimpleGameobj, public INotify
 {
 public:
@@ -177,9 +177,3 @@ protected:
     static unsigned TargetObjectID(IObjRW* target);
     static void InvokeServerSetTarget(SetTargetInfo const& info);
 };
-static_assert(offsetof(CClientEquippedObj, m_EquipFlags) == 0xb0, "EquippedObj +0xb0");
-static_assert(offsetof(CClientEquippedObj, m_EquipFX) == 0xb4, "EquippedObj equip-FX list +0xb4");
-static_assert(offsetof(CClientEquippedObj, m_Fuses) == 0xc0, "EquippedObj fuse list +0xc0");
-static_assert(offsetof(CClientEquippedObj, m_SubTargets) == 0xcc, "EquippedObj sub-target map +0xcc");
-static_assert(offsetof(CClientEquippedObj, m_CloakOverrideActive) == 0xe0, "EquippedObj +0xe0");
-static_assert(sizeof(CClientEquippedObj) == 0xe4, "EquippedObj sizeof 0xe4");

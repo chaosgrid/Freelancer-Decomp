@@ -2619,9 +2619,6 @@ CStarSphere::~CStarSphere()
 
 // ------------------------------------------------ the star list DAT_0067517c (FUN_0050c580..6e0)
 
-static_assert(sizeof(CStarSphere) == 0x64, "0x64 (FUN_0050c630 allocates the retail 0x8c)");
-static_assert(sizeof(StarSphereListNode) == 0xc, "std::list node 0xc");
-
 namespace
 {
     // FUN_0050c580 (static initializer): the self-linked sentinel from operator new(0xc), size

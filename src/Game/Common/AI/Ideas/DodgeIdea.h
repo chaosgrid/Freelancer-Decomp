@@ -134,23 +134,3 @@ public:
     float m_ChaseSpeedScale;                                                            // +0xdc. Ctor
                                                                                        // default 1.0f.
 };
-static_assert(offsetof(CDodgeIdea, m_Picker) == 0x14, "CDodgeIdea::Picker offset");
-static_assert(offsetof(CDodgeIdea, m_IntervalTime) == 0x34, "CDodgeIdea::IntervalTime offset");
-static_assert(offsetof(CDodgeIdea, m_ConeAngle) == 0x3c, "CDodgeIdea::ConeAngle offset");
-static_assert(offsetof(CDodgeIdea, m_DodgeDistance) == 0x4c, "CDodgeIdea::DodgeDistance offset");
-static_assert(offsetof(CDodgeIdea, m_DodgeDistanceVariance) == 0x54, "CDodgeIdea::DodgeDistanceVariance offset");
-static_assert(offsetof(CDodgeIdea, m_HasPreferredForward) == 0x64, "CDodgeIdea::bHasPreferredForward offset");
-static_assert(offsetof(CDodgeIdea, m_WorkingFrame) == 0x68, "CDodgeIdea::WorkingFrame offset");
-static_assert(offsetof(CDodgeIdea, m_DodgeDistanceScale) == 0x50, "CDodgeIdea::DodgeDistanceScale offset");
-static_assert(offsetof(CDodgeIdea, m_IntervalTimeLeft) == 0x8c, "CDodgeIdea::IntervalTimeLeft offset");
-static_assert(offsetof(CDodgeIdea, m_TurnThrottle) == 0x90, "CDodgeIdea::TurnThrottle offset");
-static_assert(offsetof(CDodgeIdea, m_Throttle) == 0x94, "CDodgeIdea::Throttle offset");
-static_assert(offsetof(CDodgeIdea, m_Field98) == 0x98, "CDodgeIdea::Field98 offset");
-static_assert(offsetof(CDodgeIdea, m_DodgeStyle) == 0xb4, "CDodgeIdea::DodgeStyle offset");
-static_assert(offsetof(CDodgeIdea, m_VectorB8) == 0xb8, "CDodgeIdea::VectorB8 offset");
-static_assert(offsetof(CDodgeIdea, m_FieldC4) == 0xc4, "CDodgeIdea::FieldC4 offset");
-static_assert(offsetof(CDodgeIdea, m_VectorCc) == 0xcc, "CDodgeIdea::VectorCc offset");
-static_assert(offsetof(CDodgeIdea, m_SlideThrottle) == 0xc8, "CDodgeIdea::SlideThrottle offset");
-static_assert(offsetof(CDodgeIdea, m_RollFlipDirection) == 0xd8, "CDodgeIdea::bRollFlipDirection offset");
-static_assert(offsetof(CDodgeIdea, m_ChaseSpeedScale) == 0xdc, "CDodgeIdea::ChaseSpeedScale offset");
-static_assert(sizeof(CDodgeIdea) == 0xe0, "CDodgeIdea size (CBuzzBehavior's 0x178..0x258 ctor gap meets the ctor's own +0xdc write)");

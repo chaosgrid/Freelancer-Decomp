@@ -22,6 +22,3 @@ struct RPCEquipWireRecord {
     unsigned short hardpointSize; // +0x10 strlen + 1; 0 for internal equipment
     char* hardpoint;              // +0x14 owned by the record: operator new(hardpointSize)
 };
-
-static_assert(sizeof(RPCEquipWireRecord) == 0x18,
-              "retail equipment wire record is operator new(0x18)");

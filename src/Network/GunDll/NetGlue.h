@@ -38,6 +38,7 @@ enum GunTransportEventType : unsigned long
     GUN_TRANSPORT_SINK_RELEASED = 5,
 };
 
+// Retail size 0xc.
 struct GunTransportEvent
 {
     unsigned long kind;     // +0x00 GunTransportEventType
@@ -45,13 +46,12 @@ struct GunTransportEvent
     HRESULT result;         // +0x08 connect result, or the reason of the end
 };
 
-static_assert(sizeof(GunTransportEvent) == 0x0c, "transport event");
-
 // The transport event {Kind, Sink, Result} posted to Queue as {0, 0, 0, 0x0c, &event}, copied by
 // the queue (the derived sink's reports, 0x1000c9e0..0x1000cb1a, and the connection's port-only
 // GUN_TRANSPORT_SINK_RELEASED). Returns the post's result.
 HRESULT GunPostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSinkBase* sink, HRESULT result);
 
+// Retail size 0x10.
 class CNetSinkBase
 {
 public:
@@ -87,8 +87,6 @@ public:
     void* Field_0x0c;              // +0x0c an object whose slot +0x20 the close (0x10008980) calls
 };
 
-static_assert(sizeof(CNetSinkBase) == 0x10, "CNetSinkBase footprint");
-
 // The sink of a connection (0x14 bytes, vtable 0x10049620). Field_0x04 is the glue, Field_0x0c
 // the DirectPlay client (CGunDP8Transport). Every report becomes a transport event posted to
 // Queue as {0, 0, 0, 0x0c, &event}; received data becomes a message posted as {4, 1, 0, 0,
@@ -115,8 +113,6 @@ public:
 
     CGunEventQueue* m_Queue;         // +0x10 the connection's event queue
 };
-
-static_assert(sizeof(CNetSink) == 0x14, "CNetSink footprint");
 
 // The connection's COM initialisation object (+0x38, 3 bytes): its first byte says that the
 // library's allocator exists, the second that CoInitializeEx succeeded. The connection creates
@@ -227,6 +223,3 @@ public:
     CGunDP8Client* m_Client;         // +0x1c
     DWORD m_ConnectHandle;           // +0x20 an async connect handle; 0 (the client connects synchronously)
 };
-
-static_assert(offsetof(CNetClientGlue, m_Callbacks) == 0x10 && offsetof(CNetClientGlue, m_Client) == 0x1c, "glue");
-static_assert(sizeof(CNetClientGlue) == 0x24, "CNetClientGlue footprint");

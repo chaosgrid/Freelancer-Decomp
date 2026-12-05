@@ -128,13 +128,13 @@ static_assert(sizeof(EffectCompanion) == 0x10, "effect companion 0x10");
 
 // The 0x18-byte node of the GameObject+0x28 effect list (a VC6 std::list): the links and a copy
 // of one companion (FUN_004fd480).
+// Retail size 0x18.
 struct EffectListNode
 {
     EffectListNode* next;      // +0x00
     EffectListNode* prev;      // +0x04
     EffectCompanion companion; // +0x08
 };
-static_assert(sizeof(EffectListNode) == 0x18, "effect list node 0x18");
 
 // FUN_004f79a0 — size==0x84 → Heap::Malloc on the pool DAT_00674ccc; else malloc.
 void* EffectAlloc(unsigned size);

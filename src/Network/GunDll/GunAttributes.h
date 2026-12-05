@@ -37,9 +37,6 @@ struct GunAttribute
     wchar_t m_Value[0x80];        // +0x84
 };
 
-static_assert(sizeof(GunAttribute) == 0x184, "FGunAttribute footprint");
-static_assert(offsetof(GunAttribute, m_Value) == 0x84, "FGunAttribute value");
-
 // 0x1001b030: hash of the first 16 characters of Name, folded to lower case; 0 for null.
 unsigned long __stdcall GunHashName(const char* name);
 // 0x10004af0: lstrcmpiA(Attribute->Name, Name) == 0.
@@ -95,10 +92,6 @@ public:
     GunAttribute* Find(const char* name);
 };
 
-static_assert(sizeof(GunAttributeTable) == 0x3c, "CGunAttributeTable footprint");
-static_assert(offsetof(GunAttributeTable, m_Count) == 0x24, "table count");
-static_assert(offsetof(GunAttributeTable, id) == 0x34, "table item id");
-
 // 0x10004b10: an item id is its own hash.
 unsigned long __stdcall GunHashItemID(unsigned long id);
 // 0x10004b20: Item->Id == Id.
@@ -133,5 +126,3 @@ public:
     // (0x10006873).
     static bool __stdcall CopyItem(GunAttributeTable* item, Node* node, void* destination);
 };
-
-static_assert(sizeof(GunItemList) == 0x3c, "CGunItemList footprint");

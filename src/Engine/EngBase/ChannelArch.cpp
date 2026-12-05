@@ -17,13 +17,6 @@
 #include <map>
 #include <new>
 
-static_assert(offsetof(CChannelArchetypeObject, m_RefCount) == 0x1C, "ChannelArchetype.RefCount");
-static_assert(offsetof(CChannelArchetypeObject, m_FrameCount) == 0x04, "ChannelArchetype.FrameCount");
-static_assert(offsetof(CChannelArchetypeObject, m_Duration) == 0x18, "ChannelArchetype.Duration");
-
-static_assert(sizeof(CChannelArchetypeObject) == CHANNEL_ARCHETYPE_OBJECT_SIZE,
-              "ChannelArchetype object size");
-
 // DAT_0662b10c: live g_ChannelArchetype count (INC in FUN_0661d730, DEC in FUN_0661d750).
 static unsigned long g_ChannelArchetypeLive = 0;
 

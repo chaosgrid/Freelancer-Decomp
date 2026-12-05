@@ -73,7 +73,7 @@ One source file per part of the original, in the original's address order. The r
 | `NetGlue.*` | the network sink and the client glue between a connection and its DirectPlay client | `0x100080d0..0x1000846f`, `0x10008900..0x100089df`, `0x10008c00..0x10008dbf`, `0x1000c960..0x1000cb9f` |
 | `GunDP8Client.*`, `GunEndpoint.*`, `GunNetShared.*` | the DirectPlay 8 client, the send buffer, transport records, clock, event log | `0x1002f850..0x10031050`, `0x10033230..0x100340df`, `0x10034340..0x100343df` |
 
-The layouts the game reads (the message header, PageRes and its rows, the queue item) and the object's member offsets are checked with `static_assert`s.
+The layouts the game reads (the message header, PageRes and its rows) are checked with `static_assert`s.
 
 ## Scope
 

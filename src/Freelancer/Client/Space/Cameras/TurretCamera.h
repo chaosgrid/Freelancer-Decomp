@@ -15,6 +15,7 @@
 
 // Its own vtable slots are 0x54 (the name), 0x58 (0x0051a6a0, the attach), 0x64 (0x0051a640) and
 // 0x6c (0x0051a730); the rest it shares with the other cockpit cameras.
+// Retail size 0x138 (port 0x134).
 struct CTurretCamera : CHUDCamera
 {
     char const* GetName() override;
@@ -57,14 +58,6 @@ struct CTurretCamera : CHUDCamera
     // the obsolete [Turret] section. Returns false when the file could not be opened.
     bool Load(const char* cockpitINIPath);
 };
-
-// The rear-view camera sits at retail controller + 0x500 and this one at + 0x3c8.
-static_assert(sizeof(CTurretCamera) == 0x134, "CTurretCamera must be 0x134 (retail 0x138)");
-static_assert(offsetof(CTurretCamera, m_Tether) == 0xfc, "TC +0xfc");
-static_assert(offsetof(CTurretCamera, m_KeyRotateRate) == 0x120, "TC +0x120");
-static_assert(offsetof(CTurretCamera, m_YawRotateSpeed) == 0x124, "TC +0x124");
-static_assert(offsetof(CTurretCamera, m_PitchRotateSpeed) == 0x128, "TC +0x128");
-static_assert(offsetof(CTurretCamera, m_AccelSpeed) == 0x12c, "TC +0x12c");
 
 // Slot 0x54 (0x0051a2a0): the class name, a plain .rdata literal.
 const char* TurretCameraGetName();

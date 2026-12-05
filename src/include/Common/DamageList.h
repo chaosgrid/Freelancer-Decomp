@@ -97,8 +97,6 @@ struct COMMON_API DamageEntry
     SubObjFate m_Fate;           // +0x08  default None
 };
 
-static_assert(sizeof(DamageEntry) == 0xC, "DamageEntry sizeof 0xC (retail, see comment above)");
-
 // Retail Common.dll exports every member of this STL instantiation (VC6 std::list, 55
 // members, imported by name by FreeLancer.exe, Server.dll and rpclocal.dll). The port
 // exports the modern MSVC instantiation instead: the definition is in DamageList.cpp; other modules

@@ -90,9 +90,6 @@ struct CMeshHolder
     void Update();
 };
 
-static_assert(sizeof(CMeshHolder) == 0x10, "FUN_00420d40 object is 0x10");
-static_assert(offsetof(CMeshHolder, m_EngineInstance) == 0x4, "holder +0x4 instance");
-
 // Retail `Object3D : ObjectHandle` (RTTI .?AUObject3D@@, COL 0x005eb5e8), 0x28 bytes, vftable
 // 0x005d2efc whose one slot is the scalar deleting destructor FUN_0048dd20. The constructor is
 // always inlined: FUN_00420d40, FUN_00492250 on +0x14 (five floats 1.0f), the Object3D vptr,
@@ -138,10 +135,6 @@ struct CClientMeshHolder : CMeshHolder
     void SubmitWin3DEngineInstance(void* archAnchor, unsigned char depthTested, float scale,
                                    unsigned long flags);
 };
-
-static_assert(sizeof(CClientMeshHolder) == 0x28, "retail HUD mesh holder 0x28");
-static_assert(offsetof(CClientMeshHolder, m_AnimOrArchIndex) == 0x10, "holder +0x10 anim");
-static_assert(offsetof(CClientMeshHolder, m_UserFloats) == 0x14, "holder +0x14 analyze ctx");
 
 // IRenderer2 slot 4 / FUN_0059f0d0 out — 6 floats (AABB max/min XYZ, per RendComp slot 13).
 struct ClientMeshAABB

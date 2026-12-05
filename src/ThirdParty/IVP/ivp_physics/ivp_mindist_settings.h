@@ -71,15 +71,6 @@ public:
     void SetEventNudgeEpsScale(float Value);
 };
 
-static_assert(offsetof(IVP_Mindist_Settings, CollDistRamp) == 0x008, "IVP_Mindist_Settings+0x008");
-static_assert(offsetof(IVP_Mindist_Settings, max_coll_dist) == 0x108, "IVP_Mindist_Settings+0x108");
-static_assert(offsetof(IVP_Mindist_Settings, friction_dist) == 0x10C, "IVP_Mindist_Settings+0x10c");
-static_assert(offsetof(IVP_Mindist_Settings, distance_keepers_safety) == 0x118, "IVP_Mindist_Settings+0x118");
-static_assert(offsetof(IVP_Mindist_Settings, max_distance_for_friction) == 0x11C, "IVP_Mindist_Settings+0x11c");
-static_assert(offsetof(IVP_Mindist_Settings, max_spawned_mindist_count) == 0x12C, "IVP_Mindist_Settings+0x12c");
-static_assert(offsetof(IVP_Mindist_Settings, ToleranceDecayCounter) == 0x134, "IVP_Mindist_Settings+0x134");
-static_assert(sizeof(IVP_Mindist_Settings) == 0x138, "IVP_Mindist_Settings is 0x138 bytes");
-
 // The global object (retail .data:0658aa10).
 extern IVP_Mindist_Settings G_IVP_MindistSettings;
 

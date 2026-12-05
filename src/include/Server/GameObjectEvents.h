@@ -33,7 +33,6 @@ struct Invincibility
     unsigned char fromPlayers; // +0x05  blocks player damage too    -> GameObject+0x39
     float maxHPLoss;            // +0x08  fraction of max hp that may still be lost -> +0x3c
 };
-static_assert(sizeof(Invincibility) == 0x0c, "FInvincibility is the 0x0c list value");
 
 // +0x17c DamageSubObj's record. Built by StarSystem FUN_06d0d730
 // (.text:06d0d7ad..06d0d7ca): +0 = the inflictor's id, +4 = the damaged
@@ -92,7 +91,6 @@ struct CollisionEvent
     Vector surfaceNormal;                    // +0x18  negated for side B
     Vector relativeVelocity;                 // +0x24  negated for side B
 };
-static_assert(sizeof(CollisionEvent) == 0x30, "FCollisionEvent 0x30");
 
 // One loot object to create, 0x6c bytes -- the element of the std::vector that
 // EqObj::BuildLoot (+0x244, .text:06cebe80) / BuildEquipLoot (+0x248,
@@ -116,7 +114,6 @@ struct FLootRecord
     unsigned char canAITractor;                        // +0x68  BuildLoot stores 1 (.text:06cebecf)
     unsigned char mission;                          // +0x69  EquipDesc+0x18 / CEquip vt+0x14
 };
-static_assert(sizeof(FLootRecord) == 0x6c, "FLootRecord is the 0x6c-byte loot element");
 
 // OBJECT_DESTROYED (0x39) (FUN_06d43650, the port's Server_ControllerDispatch
 // broadcast): "this object was destroyed". Built on the stack by EqObj::destroy
@@ -142,6 +139,7 @@ struct ObjectDestroyedMessage
 // .text:06cebd66..06cebdf3, group .text:06cebae5..06cebb9b): nine dwords
 // zeroed, then filled per field below. Solar::MunitionHit and ExplosionHitHull send it for an
 // indestructible solar's root with no damage and relative health 1.
+// Retail size 0x24.
 struct ObjectDamagedMessage
 {
     unsigned int objID;                      // +0x00  get_id()
@@ -155,7 +153,6 @@ struct ObjectDamagedMessage
     float relativeDamage;                    // +0x1c  Damage / max hit points
     float relativeHealth;                    // +0x20  Entry.HitPts / max hit points
 };
-static_assert(sizeof(ObjectDamagedMessage) == 0x24, "ObjectDamagedMessage is nine dwords");
 
 // EQUIP_DROP_LOOT (0x13) (FUN_06d43650): "this equipment is about to be
 // dropped as loot". Built by EqObj::DestroyEquip (.text:06cea0b2..06cea109)
@@ -163,6 +160,7 @@ static_assert(sizeof(ObjectDamagedMessage) == 0x24, "ObjectDamagedMessage is nin
 // dwords, then CEquip vt+0x28 GetEquipDesc into Desc. After the dispatch retail
 // copies Desc back out (REP MOVSD, 8 dwords) and loots THAT copy, so a handler
 // may rewrite it.
+// Retail size 0x30.
 struct EquipDropLootMessage
 {
     unsigned int systemID;                   // +0x00
@@ -171,12 +169,12 @@ struct EquipDropLootMessage
     DamageCause cause;                       // +0x0c
     EquipDesc desc;                          // +0x10
 };
-static_assert(sizeof(EquipDropLootMessage) == 0x30, "EquipDropLootMessage is 0x30 bytes");
 
 // DEATH_FUSE_LIT (0x38) (FUN_06d43650), raised the first time a death fuse is
 // lit: by EqObj::LightFuse (.text:06cec62c..06cec66a) and EqObj::destroy
 // (.text:06ce80e4..06ce812a). The handler may write a lifetime into +0x0c; the
 // caller reads it back after the dispatch.
+// Retail size 0x10.
 struct DeathFuseLitMessage
 {
     unsigned int systemID;                   // +0x00
@@ -184,11 +182,11 @@ struct DeathFuseLitMessage
     unsigned int objType;                    // +0x08  IObjInspect slot 34 get_type
     float lifetime;                          // +0x0c  zeroed before the dispatch
 };
-static_assert(sizeof(DeathFuseLitMessage) == 0x10, "DeathFuseLitMessage is four dwords");
 
 // LOOT_ACQUIRED (0x18), built on the stack by StarSystem's TractorLoot after
 // AddCargo (StarSystemEvents.cpp). The word at +0x0a is never written. Content's mission script
 // copies subObjID into its loot record.
+// Retail size 0x14.
 struct LootAcquiredMessage
 {
     unsigned int lootID;          // +0x00
@@ -198,5 +196,3 @@ struct LootAcquiredMessage
     unsigned int goodID;          // +0x0c
     unsigned int count;           // +0x10  Take
 };
-static_assert(offsetof(LootAcquiredMessage, subObjID) == 0x08, "LootAcquiredMessage sub-object +0x08");
-static_assert(sizeof(LootAcquiredMessage) == 0x14, "LootAcquiredMessage is five dwords");

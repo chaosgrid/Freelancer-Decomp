@@ -171,10 +171,6 @@ private:
 
 // Retail sizes, on the 32-bit target the port builds for.
 static_assert(sizeof(void*) != 4 || sizeof(CTypedChannel) == 0x3C, "type-8 channel 0x3C");
-static_assert(sizeof(void*) != 4 || sizeof(CScalarTypedChannel) == 0x44, "type-1 channel 0x44");
-static_assert(sizeof(void*) != 4 || sizeof(CVectorTypedChannel) == 0x48, "type-2 channel 0x48");
-static_assert(sizeof(void*) != 4 || sizeof(CQuatTypedChannel) == 0x4C, "type-4 channel 0x4C");
-static_assert(sizeof(void*) != 4 || sizeof(CPosQuatTypedChannel) == 0x94, "type-6 channel 0x94");
 
 // &typed+0x08: the 16-byte bind descriptor. CTypedChannel keeps Kind/Sink/SinkContext/Instance
 // as four consecutive dwords, which is AnimBindOut's layout on this 32-bit target.

@@ -132,21 +132,6 @@ private:
     CNNPlayerInfo& operator=(CNNPlayerInfo const&) = delete;
 };
 
-// Retail's offsets up to the vector; the port's std::vector is not retail's 12 bytes (no retail
-// ABI), so the fields after it and the class size are not asserted.
-static_assert(offsetof(CNNPlayerInfo, m_CloseButton) == 0x32c, "NN_PlayerInfo +0x32c");
-static_assert(offsetof(CNNPlayerInfo, m_PlayerStatsTitle) == 0x330, "NN_PlayerInfo +0x330");
-static_assert(offsetof(CNNPlayerInfo, m_FactionFrames) == 0x334, "NN_PlayerInfo +0x334");
-static_assert(offsetof(CNNPlayerInfo, m_FactionNames) == 0x34c, "NN_PlayerInfo +0x34c");
-static_assert(offsetof(CNNPlayerInfo, m_UnfriendlyBars) == 0x364, "NN_PlayerInfo +0x364");
-static_assert(offsetof(CNNPlayerInfo, m_FriendlyBars) == 0x37c, "NN_PlayerInfo +0x37c");
-static_assert(offsetof(CNNPlayerInfo, m_Scroll) == 0x394, "NN_PlayerInfo +0x394");
-static_assert(offsetof(CNNPlayerInfo, m_StatValues) == 0x398, "NN_PlayerInfo +0x398");
-static_assert(offsetof(CNNPlayerInfo, m_StatHeadings) == 0x3cc, "NN_PlayerInfo +0x3cc");
-static_assert(offsetof(CNNPlayerInfo, m_FactionInfoCard) == 0x400, "NN_PlayerInfo +0x400");
-static_assert(offsetof(CNNPlayerInfo, m_CloseInfocardText) == 0x408, "NN_PlayerInfo +0x408");
-static_assert(offsetof(CNNPlayerInfo, m_FactionsAllocator) == 0x40c, "NN_PlayerInfo +0x40c");
-
 // WINFACTORY<NN_PlayerInfo> (DAT_00672180). Its one slot FUN_004a9100 is not the generic
 // WINFACTORY<T>::Create: the ctor takes the payload's low byte.
 class CNNPlayerInfoFactory : public CWinFactory

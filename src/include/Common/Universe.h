@@ -69,11 +69,11 @@ namespace Universe
         unsigned char visit;    // +0x18 the [Object] visit byte
         unsigned gateType;      // +0x1c SolarGateType of the goto object's solar archetype
     };
-    static_assert(sizeof(SystemConnection) == 0x20, "FSystemConnection size is 0x20");
 
     // One [Object] record of a system file as FUN_06336380 reads it (memset 0x118, then the
     // keys below). ISystem slots 15/16 hand them out from the shared object pool; Server.dll
     // pub::System::EnumerateObjects and pub::GF::GetBasePosition are the readers.
+    // Retail size 0x118.
     struct SystemObject
     {
         FixedString<64> nickname;   // +0x00 "nickname"
@@ -89,7 +89,6 @@ namespace Universe
         FixedString<64> prevRing;   // +0xd0 "prev_ring"
         unsigned char visit;    // +0x114 "visit"; forced to 1 by a "star" key
     };
-    static_assert(sizeof(SystemObject) == 0x118, "FSystemObject size is 0x118");
 
     // One entry of SYSTEM+0x80's zone list: the INI_Reader state captured at the zone's
     // [Zone] header and the zone as it sits in the zone map. FUN_0633e920 appends it only

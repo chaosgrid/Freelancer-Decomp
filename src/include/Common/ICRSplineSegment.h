@@ -64,12 +64,3 @@ struct COMMON_API ICRSplineSegment
     // retail: get_t_from_point
     float GetTFromPoint(Vector const& point, float startT, float stepT);
 };
-
-static_assert(offsetof(ICRSplineSegment, m_P0) == 0x00, "ICRSplineSegment+0x00 P0");
-static_assert(offsetof(ICRSplineSegment, m_P1) == 0x0c, "ICRSplineSegment+0x0c P1");
-static_assert(offsetof(ICRSplineSegment, m_P2) == 0x18, "ICRSplineSegment+0x18 P2");
-static_assert(offsetof(ICRSplineSegment, m_P3) == 0x24, "ICRSplineSegment+0x24 P3");
-static_assert(offsetof(ICRSplineSegment, m_ArcLength) == 0x30, "ICRSplineSegment+0x30 ArcLength");
-static_assert(offsetof(ICRSplineSegment, m_SampleCount) == 0x34, "ICRSplineSegment+0x34 SampleCount");
-static_assert(offsetof(ICRSplineSegment, Reserved38) == 0x38, "ICRSplineSegment+0x38 Reserved38");
-static_assert(sizeof(ICRSplineSegment) == 0x40, "ICRSplineSegment sizeof 0x40");

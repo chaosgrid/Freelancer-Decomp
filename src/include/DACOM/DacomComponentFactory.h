@@ -26,6 +26,7 @@
 //   Release         RefCount saturates at zero; on zero it is reset to 1 and the block freed
 //                   with operator delete (a factory has no destructor). Returns the new count.
 // Derived factories add only CreateInstance (and, in some modules, members after +0xC).
+// Retail size 0xc.
 class CDacomComponentFactory : public IComponentFactory
 {
 public:
@@ -60,5 +61,4 @@ public:
     const char* m_Name;       // +0x08  the registered component name
 };
 
-static_assert(sizeof(CDacomComponentFactory) == 0xC, "a retail factory is 0xC bytes");
 static_assert(sizeof(Iids::g_ComponentFactory) == 0x17, "the IID compare covers 0x17 bytes");

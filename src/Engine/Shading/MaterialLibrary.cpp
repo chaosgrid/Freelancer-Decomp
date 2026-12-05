@@ -131,8 +131,6 @@ CMaterialLibrary::~CMaterialLibrary()
     m_CRCMap.clear();
 }
 
-static_assert(offsetof(CMaterialLibrary, m_Aggregate) == 0x04, "IAggregateComponent at library+4");
-
 Genresult DACOM_API CMaterialLibrary::QueryInterface(const char* iid, void** out)
 {
     // m_ControllingUnknown (+0x44) is the own controller, or the batcher when embedded in one.

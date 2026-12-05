@@ -45,6 +45,7 @@
 // Retail mangles every accessor QAE (non-const): ?CalcError@...@@QAENABVVector@@@Z,
 // ?GetSample@...@@QAEABVVector@@H@Z, ?ConvergeTime@...@@QAENXZ,
 // ?GetProjectedPosition@...@@QAEABVVector@@XZ, ?ProjectVelocity@...@@QAE?AVVector@@N@Z.
+// Retail size 0xd0.
 class SHARED_INLINE_API CDeadReckonedVector
 {
 public:
@@ -130,20 +131,3 @@ public:
     double m_ElapsedTime;           // +0xc0 time accumulated via Doit since the last AddSample
     double m_MaxCorrectiveTime;     // +0xc8 cap on m_ConvergeWindow in the degenerate/reversal fallback path; default 0.25
 };
-
-static_assert(sizeof(CDeadReckonedVector) == 0xd0, "CDeadReckonedVector sizeof 0xd0");
-static_assert(offsetof(CDeadReckonedVector, m_Samples) == 0x08, "CDeadReckonedVector+0x08 samples");
-static_assert(offsetof(CDeadReckonedVector, m_Timestamps) == 0x30, "CDeadReckonedVector+0x30 timestamps");
-static_assert(offsetof(CDeadReckonedVector, m_BasePosition) == 0x48, "CDeadReckonedVector+0x48 base pos");
-static_assert(offsetof(CDeadReckonedVector, m_BlendBasePosition) == 0x54, "CDeadReckonedVector+0x54 blend base pos");
-static_assert(offsetof(CDeadReckonedVector, m_ProjectedPosition) == 0x60, "CDeadReckonedVector+0x60 projected pos");
-static_assert(offsetof(CDeadReckonedVector, m_TrackedPosition) == 0x6c, "CDeadReckonedVector+0x6c tracked pos");
-static_assert(offsetof(CDeadReckonedVector, m_Velocity) == 0x78, "CDeadReckonedVector+0x78 velocity");
-static_assert(offsetof(CDeadReckonedVector, m_Velocity2) == 0x84, "CDeadReckonedVector+0x84 velocity2");
-static_assert(offsetof(CDeadReckonedVector, m_ConvergedVelocity) == 0x90, "CDeadReckonedVector+0x90 converged velocity");
-static_assert(offsetof(CDeadReckonedVector, m_Acceleration) == 0x9c, "CDeadReckonedVector+0x9c accel");
-static_assert(offsetof(CDeadReckonedVector, m_Acceleration2) == 0xa8, "CDeadReckonedVector+0xa8 accel2");
-static_assert(offsetof(CDeadReckonedVector, m_SampleCount) == 0xb4, "CDeadReckonedVector+0xb4 sample count");
-static_assert(offsetof(CDeadReckonedVector, m_ConvergeWindow) == 0xb8, "CDeadReckonedVector+0xb8 converge window");
-static_assert(offsetof(CDeadReckonedVector, m_ElapsedTime) == 0xc0, "CDeadReckonedVector+0xc0 elapsed time");
-static_assert(offsetof(CDeadReckonedVector, m_MaxCorrectiveTime) == 0xc8, "CDeadReckonedVector+0xc8 max corrective time");

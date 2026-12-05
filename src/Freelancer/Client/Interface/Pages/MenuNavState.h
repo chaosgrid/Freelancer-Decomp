@@ -21,7 +21,7 @@
 //   FUN_005739c0 -- start the single-player session (Init and EnterState case 1, EnterMainMenu)
 //
 // MenuNavState is the object after its vftable pointer; each comment gives the retail offset
-// from the object start (MenuNavState.cpp static_asserts them through struct CIntroFocus).
+// from the object start.
 
 class CWinControl;
 struct CWin3D;

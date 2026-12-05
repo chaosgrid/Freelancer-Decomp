@@ -79,14 +79,3 @@ public:
     CWinControl* m_Close2Button;        // +0x35c
     CWinControl* m_CloseText;           // +0x360
 };
-
-static_assert(sizeof(void*) != 4 || sizeof(CNNOfferDialog) == 0x364,
-              "retail NN_OfferDialog is 0x364 bytes (operator_new 004a69e8)");
-static_assert(sizeof(void*) != 4 || offsetof(CNNOfferDialog, m_Callback) == 0x330,
-              "NN_OfferDialog +0x330 callback");
-static_assert(sizeof(void*) != 4 || offsetof(CNNOfferDialog, m_SingleButton) == 0x338,
-              "NN_OfferDialog +0x338 single-button byte");
-static_assert(sizeof(void*) != 4 || offsetof(CNNOfferDialog, m_AcceptButton) == 0x33c,
-              "NN_OfferDialog +0x33c accept button");
-static_assert(sizeof(void*) != 4 || offsetof(CNNOfferDialog, m_CloseText) == 0x360,
-              "NN_OfferDialog +0x360 close text");

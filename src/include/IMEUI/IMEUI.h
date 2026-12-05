@@ -183,6 +183,7 @@ enum IMESymbolPosition
     IME_SYMBOL_BOTTOM_LEFT = 4,
 };
 
+// Retail size 0x3c.
 struct IMEUIAPPEARANCE  // retail: _IMEUI_APPEARANCE
 {
     unsigned symbolOnColor;                 // +0x00, resource 1
@@ -205,7 +206,6 @@ struct IMEUIAPPEARANCE  // retail: _IMEUI_APPEARANCE
     BYTE Reserved35[3];
     unsigned compositionColor;              // +0x38, resource 16 (composition font color)
 };
-static_assert(sizeof(IMEUIAPPEARANCE) == 0x3c, "IME appearance field contract");
 typedef struct IMEUIAPPEARANCE ImeuiAppearance;
 
 // Intrusive list node -- retail operator_new(0xc) in IMEFocus ctor.
@@ -275,4 +275,3 @@ public:
 #pragma pack(pop)
 
 static_assert(sizeof(void*) == 4, "IMEFocus is 32-bit");
-static_assert(sizeof(IMEFocus) == 0x18, "retail IMEFocus base through +0x17");

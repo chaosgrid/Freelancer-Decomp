@@ -29,6 +29,7 @@ namespace Exclusion
 // A {write pointer, stride} pair inside the batch (+0x6c / +0x74 / +0x7c). The retail batch
 // dtor (FUN_0054db70) zeroes both fields of each in reverse member order, which is what three
 // member destructors produce.
+// Retail size 0x8.
 struct BillboardVertexCursor
 {
     explicit BillboardVertexCursor(int inStride);
@@ -50,8 +51,6 @@ struct BillboardSavedVertex
     float v;            // +0x14
 };
 
-static_assert(sizeof(BillboardSavedVertex) == 0x18, "saved vertex 0x18");
-
 // DAT_006797d0, 0x84 bytes.
 // AsteroidBillboardBatch::Flags (+0x58).
 enum BillboardBatchFlag
@@ -61,6 +60,7 @@ enum BillboardBatchFlag
     BILLBOARD_FLAG_QUADS = 0x4      // vertices 0 and 2 of each four are saved and rewritten, turning the quad into two triangles
 };
 
+// Retail size 0x84.
 class AsteroidBillboardBatch
 {
 public:

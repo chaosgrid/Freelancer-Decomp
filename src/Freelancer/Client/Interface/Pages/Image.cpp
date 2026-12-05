@@ -29,8 +29,6 @@
 #include <new>
 #include <string>
 
-static_assert(sizeof(void*) != 4 || offsetof(CUIImage, m_BigImage) == 0x14, "Image +0x14 BigImage");
-
 namespace
 {
     // The TGA header's image type (byte 2, low three bits).

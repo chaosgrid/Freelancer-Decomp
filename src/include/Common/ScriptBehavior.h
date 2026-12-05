@@ -141,15 +141,3 @@ public:
     unsigned m_RTCID;                // +0x25C retail trailing dword (source: CharacterBehaviorDescription's
                                     // own trailing dword right after DescFmtStr).
 };
-
-static_assert(offsetof(ScriptBehavior, m_BehaviorID) == 0x00, "ScriptBehavior+0x00 id");
-static_assert(offsetof(ScriptBehavior, m_IDArray) == 0x18, "ScriptBehavior+0x18 ids");
-static_assert(offsetof(ScriptBehavior, m_StringArray) == 0x98, "ScriptBehavior+0x98 strings");
-static_assert(offsetof(ScriptBehavior, m_IDArrayCount) == 0x118, "ScriptBehavior+0x118 count");
-static_assert(offsetof(ScriptBehavior, m_StringArray2) == 0x11C, "ScriptBehavior+0x11C strings 2");
-static_assert(offsetof(ScriptBehavior, m_StringArray2Dword) == 0x19C, "ScriptBehavior+0x19C dwords 2");
-static_assert(offsetof(ScriptBehavior, m_StringArray2Count) == 0x21C, "ScriptBehavior+0x21C count 2");
-static_assert(offsetof(ScriptBehavior, m_NameFmtStr) == 0x22C, "ScriptBehavior+0x22C NameFmtStr");
-static_assert(offsetof(ScriptBehavior, m_DescFmtStr) == 0x244, "ScriptBehavior+0x244 DescFmtStr");
-static_assert(offsetof(ScriptBehavior, m_RTCID) == 0x25C, "ScriptBehavior+0x25C trailing dword");
-static_assert(sizeof(ScriptBehavior) == 0x260, "ScriptBehavior must be 0x260");

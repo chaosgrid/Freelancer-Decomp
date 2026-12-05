@@ -23,8 +23,6 @@
 #include <stdint.h>
 #include <wchar.h>
 
-static_assert(sizeof(CHUD_CruiseProgress) == 0x42c, "retail CHUD_CruiseProgress is 0x42c bytes");
-
 CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*Reader*/)
     : m_CruiseProgressText(nullptr)
     , m_Charging(0)

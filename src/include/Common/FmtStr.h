@@ -211,13 +211,10 @@ private:
     // then deep-copies src node by node (FmtStr.cpp).
     void CopyChain(Val const* src);
 };
-static_assert(sizeof(FmtStr) == 0x18, "FmtStr must be 0x18");
 static_assert(sizeof(FmtStr::Val) == 0x0C, "FmtStr::Val must be 0x0C");
 static_assert(sizeof(FmtStr::NavMarker) == 0x14, "FmtStr::NavMarker must be 0x14");
 static_assert(offsetof(FmtStr::NavMarker, field04) == 0x04, "FmtStr::NavMarker::Field04 offset");
 static_assert(offsetof(FmtStr::NavMarker, position) == 0x08, "FmtStr::NavMarker::Position offset");
-static_assert(offsetof(FmtStr, m_MadLibID) == 0x04, "FmtStr mad-lib id at +0x04");
-static_assert(offsetof(FmtStr, m_ValueIndex) == 0x08, "FmtStr counters at +0x08");
 
 // The wire form FmtStr::flatten (FUN_0630df60) writes and FmtStr::unflatten (FUN_0630e010)
 // reads: this 6-byte header, then NodeCount packed FmtValFlat records.

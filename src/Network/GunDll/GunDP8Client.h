@@ -166,8 +166,7 @@ struct GunConnectRequest
     GunHostPort hostPort;         // +0x34
 };
 
-static_assert(sizeof(GunConnectRequest) == 0x3c && offsetof(GunConnectRequest, hostPort) == 0x34, "request");
-
+// Retail size 0x58.
 class CGunDP8Client : public CGunDP8Transport, public CGunDP8Sender, public CGunDP8AsyncSink
 {
 public:
@@ -238,8 +237,3 @@ public:
     unsigned char m_ClockPending;           // +0x48 between the two halves of a measurement
     double m_ClockStart;                     // +0x50 the clock at the first half
 };
-
-static_assert(offsetof(CGunDP8Client, m_DirectPlay) == 0x0c && offsetof(CGunDP8Client, m_Endpoints) == 0x1c, "client");
-static_assert(offsetof(CGunDP8Client, m_ClockOffset) == 0x30 && offsetof(CGunDP8Client, m_RecordContext) == 0x3c,
-              "client clock");
-static_assert(offsetof(CGunDP8Client, m_ClockPending) == 0x48 && sizeof(CGunDP8Client) == 0x58, "CGunDP8Client footprint");

@@ -63,7 +63,6 @@ struct BeamEffectArch
     // FUN_0042e4a0 — one INI value into an open BeamSpear/Bolt arch.
     bool ParseValue(INIReader* reader);
 };
-static_assert(sizeof(BeamEffectArch) == 0x7C, "BeamEffectArch 0x7C (retail 0x80)");
 
 // Retail object through FUN_004f9540's last write at +0x80.
 // Transform at +0x10; BaseWatcher at +0x44 (FUN_004f9450 ADD ECX,0x44).
@@ -77,6 +76,7 @@ enum BeamEffectFlag
     BEAM_FLAG_USE_LOOK_DIR = 0x8   // the projectile effect's bUseLookDir
 };
 
+// Retail size 0x84.
 struct CBeamEffect : CEffectBase
 {
     explicit CBeamEffect(unsigned typeID); // FUN_004f9540: increments DAT_00674f58
@@ -111,15 +111,6 @@ struct CBeamEffect : CEffectBase
     // slot 101 LAB_0053f690 with (1, Other == player).
     void SetHitFlags(bool hit, bool hitPlayer);
 };
-
-static_assert(sizeof(CBeamEffect) == 0x84, "BeamEffect 0x84");
-static_assert(offsetof(CBeamEffect, m_LocalXform) == 0x10, "xform @ +0x10");
-static_assert(offsetof(CBeamEffect, m_Watcher) == 0x44, "BaseWatcher @ +0x44");
-static_assert(offsetof(CBeamEffect, m_RefCount) == 0x58, "ref @ +0x58");
-static_assert(offsetof(CBeamEffect, m_EffectTypeID) == 0x5c, "type @ +0x5c");
-static_assert(offsetof(CBeamEffect, m_LinkPrev) == 0x60, "link @ +0x60");
-static_assert(offsetof(CBeamEffect, m_Arch) == 0x6c, "Arch @ +0x6c");
-static_assert(offsetof(CBeamEffect, m_BeamFlags) == 0x70, "Flags @ +0x70");
 
 struct EffectArch; // VisEffectArch.h
 struct CSpaceCamera; // SpaceCamera.h

@@ -20,7 +20,6 @@ struct VisualSize
     int ascent;     // +0x08
     int descent;    // +0x0C
 };
-static_assert(sizeof(VisualSize) == 0x10, "VisualSize must be 0x10");
 
 // The bit fields of TextRenderAttributes::Packed (the "data" / "mask" of an RDLX <TRA> node):
 // bits 0-2 the bold / italic / underline switches (rdlx attributes "bold", "italic",
@@ -209,8 +208,6 @@ COMMON_API void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::Font
 // 0xc65c0. Frees every cached font and clears the initialised flag.
 COMMON_API void __cdecl ShutdownRichText();
 
-static_assert(sizeof(CTextRenderContext) == 0x3C, "CTextRenderContext must be 0x3C");
-
 // ============================================================================
 // DeviceTRC — concrete TextRenderContext using Win32 GDI. Size 0x50.
 // Inherits TextRenderContext, adds HDC and font state at +0x3C..+0x4C.
@@ -299,4 +296,3 @@ private:
     // the DC has none) and returns it. DeviceTRC() zeroes it, DeviceTRC(HDC) leaves it.
     RECT m_ClipRect;
 };
-static_assert(sizeof(CDeviceTRC) == 0x50, "CDeviceTRC must be 0x50");

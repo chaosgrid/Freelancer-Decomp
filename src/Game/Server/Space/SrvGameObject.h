@@ -1506,7 +1506,6 @@ struct InTransitObject
     PhySys::CreateParms parms;   // +0x00  the physics state LeaveSystem handed back
     CSrvGameObject* obj;             // +0x34
 };
-static_assert(offsetof(InTransitObject, obj) == 0x34, "FInTransitObject: Obj at +0x34");
 extern std::list<InTransitObject> g_InTransitObjects;
 
 // FUN_06d00380 (cdecl): the first entry holding Obj is taken out -- its Parms

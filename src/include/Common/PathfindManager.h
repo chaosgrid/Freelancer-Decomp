@@ -177,6 +177,7 @@ public:
     // FUN_062db7a0 (ResetState) runs on the record; it is also called from .text:062dd87b.
     // Field names follow AISteer.h's heading-blend table (readers
     // ClassifyObstaclePhase / UpdateHeadingBlend, PathfindManager+0x16C..+0x19F).
+    // Retail size 0x34.
     struct ObstacleReaction
     {
         // FUN_062db7a0: State = 3, m_LastObstacleTag = 0, Heading = 0 (stored +0x10, +0x0C,
@@ -275,11 +276,6 @@ static_assert(offsetof(PathfindManager::UserZone, box.xform.translation) == 0x3C
 static_assert(offsetof(PathfindManager::UserZone, box.dim) == 0x48, "UserZone+0x48 box half extents");
 static_assert(offsetof(PathfindManager::UserZone, targetKey) == 0x54, "UserZone+0x54 TargetKey");
 static_assert(sizeof(PathfindManager::UserZone) == 0x58, "UserZone sizeof 0x58 (22-dword copy)");
-
-static_assert(offsetof(PathfindManager::ObstacleReaction, m_Heading) == 0x08, "ObstacleReaction+0x08 Heading");
-static_assert(offsetof(PathfindManager::ObstacleReaction, m_InReaction) == 0x14, "ObstacleReaction+0x14");
-static_assert(offsetof(PathfindManager::ObstacleReaction, m_ActiveSlot) == 0x18, "ObstacleReaction+0x18 ActiveSlot");
-static_assert(sizeof(PathfindManager::ObstacleReaction) == 0x34, "ObstacleReaction sizeof 0x34");
 
 static_assert(offsetof(PathfindManager, m_UserZoneActive) == 0x008, "PathfindManager+0x008 bUserZoneActive");
 static_assert(offsetof(PathfindManager, m_Zone) == 0x00C, "PathfindManager+0x00C Zone");

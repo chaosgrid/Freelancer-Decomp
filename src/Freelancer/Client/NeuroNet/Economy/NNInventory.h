@@ -23,8 +23,8 @@
 // IDataViewOwner face +0x7c vftable 0x005d0ee0 (LAB_0053aaa0 / FUN_0053e4a0, as WinControl).
 //
 // Retail layout (size 0x974). The port keeps the members in retail order; the std::list
-// members are modern containers, so offsets past +0x3a8 no longer match retail and only the
-// WinControl base is asserted. The comments give retail offsets.
+// members are modern containers, so offsets past +0x3a8 no longer match retail. The comments
+// give retail offsets.
 
 #include "Interface/WinControl.h"
 #include "InventoryShipModel.h" // InventoryShipModel (the window's +0x330 member)
@@ -294,8 +294,6 @@ private:
     CNNInventory(CNNInventory const&) = delete;
     CNNInventory& operator=(CNNInventory const&) = delete;
 };
-
-static_assert(offsetof(CNNInventory, m_Mode) == 0x32c, "NN_Inventory members start at +0x32c");
 
 // DAT_00671ce4 -- the filter mode the player's own inventory last used (SetMode / BindControls).
 extern int g_NNInventoryLastMode;

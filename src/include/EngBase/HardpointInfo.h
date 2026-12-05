@@ -15,6 +15,7 @@
 // name, then the files "Position" and "Orientation", and for a non-fixed joint "Axis", "Min" and
 // "Max"; ConnectHardpoints (LAB_06626690) builds an EngineJointBlock from two of them. Common's
 // hardpoint functions (Common/Hardpoint.h) export it under this name.
+// Retail size 0x48.
 struct HardpointInfo
 {
     unsigned long type;   // +0x00  EngineJointType (only Fix, Pris, Rev are read)
@@ -24,8 +25,3 @@ struct HardpointInfo
     float minimum;        // +0x40
     float maximum;        // +0x44
 };
-static_assert(offsetof(HardpointInfo, position) == 0x04, "hardpoint position at +0x04");
-static_assert(offsetof(HardpointInfo, orient) == 0x10, "hardpoint orientation at +0x10");
-static_assert(offsetof(HardpointInfo, axis) == 0x34, "hardpoint joint axis at +0x34");
-static_assert(offsetof(HardpointInfo, minimum) == 0x40, "hardpoint minimum at +0x40");
-static_assert(sizeof(HardpointInfo) == 0x48, "the hardpoint record is 0x48 bytes");

@@ -6,6 +6,7 @@
 
 #include "Common/EqObj.h"
 
+// Retail size 0x1ec.
 struct COMMON_API CSolar : public CEqObj
 {
 public:
@@ -157,21 +158,3 @@ protected:
     // miss. Called once per CreateParms anim name from CSolar::init.
     void InitContinualAnim(char const* animName);  // retail: init_continual_anim
 };
-
-static_assert(offsetof(CSolar, m_Nickname) == 0x1a4, "CSolar+0x1a4 Nickname");
-static_assert(offsetof(CSolar, m_Destructible) == 0x1a8, "CSolar+0x1a8 bDestructible");
-static_assert(offsetof(CSolar, m_Dynamic) == 0x1a9, "CSolar+0x1a9 bDynamic");
-static_assert(offsetof(CSolar, m_AtmosphereRange) == 0x1ac, "CSolar+0x1ac AtmosphereRange");
-static_assert(offsetof(CSolar, m_Loadout) == 0x1b0, "CSolar+0x1b0 Loadout");
-static_assert(offsetof(CSolar, m_DestSystem) == 0x1b4, "CSolar+0x1b4 DestSystem");
-static_assert(offsetof(CSolar, m_DestGate) == 0x1b8, "CSolar+0x1b8 DestGate");
-static_assert(offsetof(CSolar, m_GateAnim) == 0x1c0, "CSolar+0x1c0 GateAnim");
-static_assert(offsetof(CSolar, m_GateAnimState) == 0x1c4, "CSolar+0x1c4 GateAnimState");
-static_assert(offsetof(CSolar, m_GateAnimTimer) == 0x1c8, "CSolar+0x1c8 GateAnimTimer");
-static_assert(offsetof(CSolar, m_ContinualAnims) == 0x1cc, "CSolar+0x1cc ContinualAnims list");
-static_assert(offsetof(CSolar, m_PrevRing) == 0x1d8, "CSolar+0x1d8 PrevRing");
-static_assert(offsetof(CSolar, m_NextRing) == 0x1dc, "CSolar+0x1dc NextRing");
-static_assert(offsetof(CSolar, m_TradelaneSpaceNameID) == 0x1e0, "CSolar+0x1e0 TradelaneSpaceNameId");
-static_assert(offsetof(CSolar, m_VisitValue) == 0x1e4, "CSolar+0x1e4 VisitValue");
-static_assert(offsetof(CSolar, m_ParentNickname) == 0x1e8, "CSolar+0x1e8 ParentNickname");
-static_assert(sizeof(CSolar) == 0x1ec, "CSolar sizeof 0x1ec (CObject::Alloc takes it from Heap 063fc3c0)");

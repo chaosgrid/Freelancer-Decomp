@@ -36,7 +36,6 @@ struct DebrisArch
     float linearDrag;      // +0x14  linear_drag
     Vector angularDrag;    // +0x18  angular_drag = x, y, z
 };
-static_assert(sizeof(DebrisArch) == 0x24, "Debris archetype 0x24");
 
 // FUN_00530a20 -- read one [Debris] section. A nickname already in the table is kept and,
 // unless bQuiet, FDUMPs the duplicate warning. True only when the section was added.

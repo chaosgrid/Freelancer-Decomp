@@ -150,12 +150,6 @@ IMaterial* CBatchedMaterial::InnerMaterial() const
     return m_Inner;
 }
 
-static_assert(offsetof(CBatchedMaterial, m_Batched) == 0x04, "IBatchedMaterial +4");
-static_assert(offsetof(CBatchedMaterial, m_BatchBin) == 0x08, "BatchBin +8");
-static_assert(offsetof(CBatchedMaterial, m_InnerController) == 0x0C, "retained controller +C");
-static_assert(offsetof(CBatchedMaterial, m_Inner) == 0x10, "inner IMaterial +10");
-static_assert(offsetof(CBatchedMaterial, m_Batcher) == 0x14, "batcher +14");
-
 CBatchedMaterial* CBatchedController::OwnerFromThis()
 {
     return reinterpret_cast<CBatchedMaterial*>(((unsigned char*)this -

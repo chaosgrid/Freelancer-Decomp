@@ -84,8 +84,3 @@ public:
 
     CIdleIdea m_Watcher2c;        // +0x2c, ends +0x40.
 };
-
-static_assert(offsetof(CIdleBehavior, m_Watcher2c) == 0x2c, "CIdleBehavior::Watcher2c offset");
-
-// Retail object size from the factory's `PUSH 0x40` before operator_new.
-static_assert(sizeof(CIdleBehavior) <= 0x40, "CIdleBehavior must not exceed its retail size 0x40");

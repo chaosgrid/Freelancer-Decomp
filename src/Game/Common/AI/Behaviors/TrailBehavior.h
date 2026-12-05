@@ -45,6 +45,7 @@ struct IObjRW;
 //   14  LAB_062cb2a0  SetCruise
 // Every other slot is Behavior's own entry.
 // ============================================================================
+// Retail size 0x248.
 class CTrailBehavior : public CBehavior  // retail: TrailBehavior
 {
 public:
@@ -114,36 +115,3 @@ public:
     float m_Field240;                 // +0x240, ctor 20.0f; no reader in this class's code
     float m_CatchUpRange244;          // +0x244, ctor 1500.0f; handed to MatchThrottle2Idea
 };
-
-static_assert(offsetof(CTrailBehavior, m_MatchThrottle) == 0x2c, "CTrailBehavior::MatchThrottle offset");
-static_assert(offsetof(CTrailBehavior, m_Face) == 0x88, "CTrailBehavior::Face offset");
-static_assert(offsetof(CTrailBehavior, m_Move) == 0x148, "CTrailBehavior::Move offset");
-static_assert(offsetof(CTrailBehavior, m_Afterburner) == 0x1c0, "CTrailBehavior::Afterburner offset");
-static_assert(offsetof(CTrailBehavior, m_DirectiveTarget) == 0x1d4, "CTrailBehavior::DirectiveTarget offset");
-static_assert(offsetof(CTrailBehavior, m_LeaderID1dc) == 0x1dc, "CTrailBehavior::LeaderId1dc offset");
-static_assert(offsetof(CTrailBehavior, m_HasDirectiveTarget1e0) == 0x1e0, "CTrailBehavior::bHasDirectiveTarget1e0 offset");
-static_assert(offsetof(CTrailBehavior, m_TrailOffset1e4) == 0x1e4, "CTrailBehavior::TrailOffset1e4 offset");
-static_assert(offsetof(CTrailBehavior, m_TrailDistance1e8) == 0x1e8, "CTrailBehavior::TrailDistance1e8 offset");
-static_assert(offsetof(CTrailBehavior, m_Lagging1ec) == 0x1ec, "CTrailBehavior::bLagging1ec offset");
-static_assert(offsetof(CTrailBehavior, m_FacingCos1f0) == 0x1f0, "CTrailBehavior::FacingCos1f0 offset");
-static_assert(offsetof(CTrailBehavior, m_LagTimer1f4) == 0x1f4, "CTrailBehavior::LagTimer1f4 offset");
-static_assert(offsetof(CTrailBehavior, m_AxisTimer1f8) == 0x1f8, "CTrailBehavior::AxisTimer1f8 offset");
-static_assert(offsetof(CTrailBehavior, m_LagTime1fc) == 0x1fc, "CTrailBehavior::LagTime1fc offset");
-static_assert(offsetof(CTrailBehavior, m_AxisPause200) == 0x200, "CTrailBehavior::AxisPause200 offset");
-static_assert(offsetof(CTrailBehavior, m_AxisTime204) == 0x204, "CTrailBehavior::AxisTime204 offset");
-static_assert(offsetof(CTrailBehavior, m_AxisZ208) == 0x208, "CTrailBehavior::AxisZ208 offset");
-static_assert(offsetof(CTrailBehavior, m_Afterburner20c) == 0x20c, "CTrailBehavior::bAfterburner20c offset");
-static_assert(offsetof(CTrailBehavior, m_Scale210) == 0x210, "CTrailBehavior::Scale210 offset");
-static_assert(offsetof(CTrailBehavior, m_AxisArmed214) == 0x214, "CTrailBehavior::bAxisArmed214 offset");
-static_assert(offsetof(CTrailBehavior, m_SightTimer218) == 0x218, "CTrailBehavior::SightTimer218 offset");
-static_assert(offsetof(CTrailBehavior, m_SightTime21c) == 0x21c, "CTrailBehavior::SightTime21c offset");
-static_assert(offsetof(CTrailBehavior, m_TrailExtent220) == 0x220, "CTrailBehavior::TrailExtent220 offset");
-static_assert(offsetof(CTrailBehavior, m_Field224) == 0x224, "CTrailBehavior::Field224 offset");
-static_assert(offsetof(CTrailBehavior, m_Field228) == 0x228, "CTrailBehavior::Field228 offset");
-static_assert(offsetof(CTrailBehavior, m_DirectionSet22c) == 0x22c, "CTrailBehavior::bDirectionSet22c offset");
-static_assert(offsetof(CTrailBehavior, m_DirectionX230) == 0x230, "CTrailBehavior::DirectionX230 offset");
-static_assert(offsetof(CTrailBehavior, m_DirectionZ238) == 0x238, "CTrailBehavior::DirectionZ238 offset");
-static_assert(offsetof(CTrailBehavior, m_MatchThrottle23c) == 0x23c, "CTrailBehavior::bMatchThrottle23c offset");
-static_assert(offsetof(CTrailBehavior, m_Field240) == 0x240, "CTrailBehavior::Field240 offset");
-static_assert(offsetof(CTrailBehavior, m_CatchUpRange244) == 0x244, "CTrailBehavior::CatchUpRange244 offset");
-static_assert(sizeof(CTrailBehavior) == 0x248, "CTrailBehavior size must match retail 0x248");

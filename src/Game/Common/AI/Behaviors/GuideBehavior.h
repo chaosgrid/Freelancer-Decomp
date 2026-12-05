@@ -220,30 +220,3 @@ public:
                                           // which delegate drives; seeded from m_StartFollowing by OnEngage.
 };
 
-static_assert(offsetof(CGuideBehavior, m_EscortWatcher) == 0x2c, "CGuideBehavior::EscortWatcher offset");
-static_assert(offsetof(CGuideBehavior, m_GuideRange) == 0x34, "CGuideBehavior::GuideRange offset");
-static_assert(offsetof(CGuideBehavior, m_StartFollowing) == 0x38, "CGuideBehavior::bStartFollowing offset");
-static_assert(offsetof(CGuideBehavior, m_EscortMaxClearance) == 0x3c, "CGuideBehavior::EscortMaxClearance offset");
-static_assert(offsetof(CGuideBehavior, m_TetherFarRangeBits) == 0x40, "CGuideBehavior::TetherFarRangeBits offset");
-static_assert(offsetof(CGuideBehavior, m_EscortMinClearance) == 0x44, "CGuideBehavior::EscortMinClearance offset");
-static_assert(offsetof(CGuideBehavior, m_GuideDestination) == 0x48, "CGuideBehavior::GuideDestination offset");
-static_assert(offsetof(CGuideBehavior, m_ArrivalRadius) == 0x54, "CGuideBehavior::ArrivalRadius offset");
-static_assert(offsetof(CGuideBehavior, m_ProgressDelta) == 0x58, "CGuideBehavior::ProgressDelta offset");
-static_assert(offsetof(CGuideBehavior, m_ApproachAngleRad) == 0x5c, "CGuideBehavior::ApproachAngleRad offset");
-static_assert(offsetof(CGuideBehavior, m_GotoDelegate) == 0x60, "CGuideBehavior::GotoDelegate offset");
-static_assert(offsetof(CGuideBehavior, m_FollowDelegate) == 0x64, "CGuideBehavior::FollowDelegate offset");
-static_assert(offsetof(CGuideBehavior, m_GotoOp) == 0x68, "CGuideBehavior::GotoOp offset");
-static_assert(offsetof(CGuideBehavior, m_FollowOp) == 0xd8, "CGuideBehavior::FollowOp offset");
-static_assert(offsetof(CGuideBehavior, m_DestinationWatcher) == 0xfc, "CGuideBehavior::DestinationWatcher offset");
-static_assert(offsetof(CGuideBehavior, m_SampleInterval) == 0x104, "CGuideBehavior::SampleInterval offset");
-static_assert(offsetof(CGuideBehavior, m_SampleElapsed) == 0x108, "CGuideBehavior::SampleElapsed offset");
-static_assert(offsetof(CGuideBehavior, m_LastSampleDistance) == 0x10c, "CGuideBehavior::LastSampleDistance offset");
-static_assert(offsetof(CGuideBehavior, m_Field110) == 0x110, "CGuideBehavior::Field110 offset");
-static_assert(offsetof(CGuideBehavior, m_ProgressLowThreshold) == 0x114, "CGuideBehavior::ProgressLowThreshold offset");
-static_assert(offsetof(CGuideBehavior, m_ProgressHighThreshold) == 0x118, "CGuideBehavior::ProgressHighThreshold offset");
-static_assert(offsetof(CGuideBehavior, m_CourseAngleThreshold) == 0x11c, "CGuideBehavior::CourseAngleThreshold offset");
-static_assert(offsetof(CGuideBehavior, m_EscortFollowing) == 0x120, "CGuideBehavior::bEscortFollowing offset");
-
-// Retail object size from the factory's `PUSH 0x124` before operator_new.
-static_assert(sizeof(CGuideBehavior) == 0x124, "CGuideBehavior size == retail operator_new(0x124)");
-

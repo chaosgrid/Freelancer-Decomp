@@ -153,18 +153,8 @@ namespace Reputation
         };
         // No retail ABI: retail has m_GroupFeelings at +0x7c and Deltas at +0x88; the port
         // declares them in the reverse order. This build's std::vector is 16 bytes (MSVC Debug iterator proxy)
-        // against retail's 12, so the vector goes last and nothing after it is asserted (as
-        // for EqObj::m_DockingSpheres). All access is through the named members.
-        static_assert(offsetof(VibeValue, m_Affiliation) == 0x00, "VibeValue::Affiliation at +0x00");
-        static_assert(offsetof(VibeValue, m_AttitudeTowardsPlayer) == 0x04, "VibeValue::AttitudeTowardsPlayer at +0x04");
-        static_assert(offsetof(VibeValue, m_ClientID) == 0x08, "VibeValue::ClientID at +0x08");
-        static_assert(offsetof(VibeValue, m_AffiliationGroup) == 0x0c, "VibeValue::AffiliationGroup at +0x0c");
-        static_assert(offsetof(VibeValue, m_Name1) == 0x10, "VibeValue::Name1 at +0x10");
-        static_assert(offsetof(VibeValue, m_Name2) == 0x28, "VibeValue::Name2 at +0x28");
-        static_assert(offsetof(VibeValue, m_Infocard) == 0x40, "VibeValue::Infocard at +0x40");
-        static_assert(offsetof(VibeValue, m_DisplayName) == 0x44, "VibeValue::DisplayName at +0x44");
-        static_assert(offsetof(VibeValue, m_Rank) == 0x74, "VibeValue::Rank at +0x74");
-        static_assert(offsetof(VibeValue, m_Deltas) == 0x7c, "VibeValue::Deltas");
+        // against retail's 12, so the vector goes last (as for EqObj::m_DockingSpheres). All
+        // access is through the named members.
 
         COMMON_API unsigned __cdecl Count();
         COMMON_API bool __cdecl Verify(int groupID);

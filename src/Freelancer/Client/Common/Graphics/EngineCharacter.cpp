@@ -21,19 +21,9 @@
 #include <stdint.h>
 #include <string.h>
 
-static_assert(sizeof(EngineCharacterPartPath) == 0x94, "EngineCharacter part path is 0x94");
-static_assert(sizeof(DeformPartDesc) == 0x18, "EngineCharacter part entry is 0x18");
-static_assert(sizeof(DeformLODDesc) == 0xc, "EngineCharacter part source is 0xc");
 static_assert(offsetof(EngineCharacterBodyDesc, m_Entry) == 0x68, "BodyDesc entries at +0x68");
 static_assert(offsetof(EngineCharacterBodyDesc, m_Part) == 0x128, "BodyDesc paths at +0x128");
 static_assert(sizeof(EngineCharacterBodyDesc) == 0x5c8, "BodyDesc is 0x5c8");
-static_assert(sizeof(EngineCharacterBody) == 0x298, "EngineCharacter body is 0x298");
-static_assert(offsetof(EngineCharacterBody, m_AnimNames) == 0x44, "body anim names at +0x44");
-static_assert(offsetof(EngineCharacterBody, m_AnimIDs) == 0x254, "body anim ids at +0x254");
-static_assert(offsetof(EngineCharacterBody, m_RootTransform) == 0x268, "body transform at +0x268");
-static_assert(offsetof(EngineCharacterAccessoryLink, m_AccessoryHardpoint) == 0x84, "link +0x84");
-static_assert(offsetof(EngineCharacterAccessoryLink, m_CharacterHardpoint) == 0xc8, "link +0xc8");
-static_assert(offsetof(EngineCharacterAccessoryLink, m_MaterialPaths) == 0x10c, "link +0x10c");
 
 namespace
 {

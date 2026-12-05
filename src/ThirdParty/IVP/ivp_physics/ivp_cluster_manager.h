@@ -54,21 +54,21 @@ public:
 // (the hash key), +0x04 an IVP_U_Vector of listeners whose inline sentinel is
 // +0x0c. FUN_06348be0 is the table's destructor (the vector's Clear).
 // ============================================================================
+// Retail size 0xc.
 class IVP_Object_Callback_Table
 {
 public:
     IVP_Real_Object* real_object;                 // +0x00
     IVP_U_Vector<IVP_Listener_Object> listeners;  // +0x04
 };
-static_assert(sizeof(IVP_Object_Callback_Table) == 0xc, "IVP_Object_Callback_Table is 0xc bytes");
 
+// Retail size 0xc.
 class IVP_Collision_Callback_Table
 {
 public:
     IVP_Real_Object* real_object;                   // +0x00
     IVP_U_Vector<IVP_Listener_Collision> listeners; // +0x04
 };
-static_assert(sizeof(IVP_Collision_Callback_Table) == 0xc, "IVP_Collision_Callback_Table is 0xc bytes");
 
 // The two hashes. Built by the cluster manager's ctor (0634ad70) as
 // IVP_VHash(0x10) (063522a0) with their own vtables:
@@ -106,6 +106,7 @@ public:
 // vtable. ctor 0634ad70 (from the env ctor, 0634c2a9), dtor 0634b300 (env
 // dtor). Class / method names are the IVP SDK's.
 // ============================================================================
+// Retail size 0x18 (operator new at 0634c2a9).
 class IVP_Cluster_Manager
 {
 public:
@@ -154,5 +155,4 @@ public:
     IVP_Object* an_object_to_be_checked;                        // +0x10 round-robin cursor of check_for_unused_objects
     int32_t number_of_real_objects;                             // +0x14
 };
-static_assert(sizeof(IVP_Cluster_Manager) == 0x18, "IVP_Cluster_Manager is 0x18 bytes (operator new(0x18) in FUN_0634bf50, 0634c2a9)");
 

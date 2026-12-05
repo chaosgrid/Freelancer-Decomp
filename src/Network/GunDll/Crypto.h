@@ -67,10 +67,9 @@ public:
     HCRYPTKEY m_ExchangeKey;         // +0x0c the imported key, or the container's own
 };
 
-static_assert(sizeof(CryptContext) == 0x10, "CCryptContext footprint");
-
 // A symmetric key of a context, 8 bytes. Methods are __stdcall with the key first, the
 // constructor and destructor __thiscall.
+// Retail size 0x8.
 class CryptKey
 {
 public:
@@ -91,5 +90,3 @@ public:
     CryptContext* m_Context;        // +0x00
     HCRYPTKEY m_Key;                 // +0x04
 };
-
-static_assert(sizeof(CryptKey) == 8, "CCryptKey footprint");

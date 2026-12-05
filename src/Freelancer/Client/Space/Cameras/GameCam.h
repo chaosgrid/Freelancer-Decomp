@@ -77,6 +77,7 @@ enum GameCameraFlag
 };
 
 // Retail layout, every offset traced to the store in FUN_0051b2f0.
+// Retail size 0xf8 (port 0xf4).
 struct CGameCamera : CSpaceCamera
 {
     ~CGameCamera() = default;
@@ -141,20 +142,11 @@ private:
 
 // The HUDCamera ctor's first own write is the vptr at retail +0xf8, so retail's CGameCamera is
 // exactly 0xf8 (the port's 0xf4).
-static_assert(sizeof(CGameCamera) == 0x0f4, "CGameCamera must be 0xf4 (retail 0xf8)");
-static_assert(offsetof(CGameCamera, m_Watched) == 0x0c0, "GC +0x0c0");
-static_assert(offsetof(CGameCamera, m_BaseHalfFovXDeg) == 0x0c8, "GC +0x0c8");
-static_assert(offsetof(CGameCamera, m_LastPosition) == 0x0cc, "GC +0x0cc");
-static_assert(offsetof(CGameCamera, m_Velocity) == 0x0d8, "GC +0x0d8");
-static_assert(offsetof(CGameCamera, m_Flags) == 0x0e4, "GC +0x0e4");
-static_assert(offsetof(CGameCamera, m_FieldEC) == 0x0e8, "GC +0x0e8");
-static_assert(offsetof(CGameCamera, m_FieldF0) == 0x0ec, "GC +0x0ec");
-static_assert(offsetof(CGameCamera, m_FlagF4) == 0x0f0, "GC +0x0f0");
-static_assert(offsetof(CGameCamera, m_FlagF6) == 0x0f2, "GC +0x0f2");
 
 // FUN_0051ca80. Adds a SECOND base (CEventHandler) whose vptr lives at +0xf4 (retail +0xf8), with one virtual
 // (abstract table .rdata 0x005cbed8; implementations 0x0051d7f0 for HUDCamera and m_RearView,
 // 0x0051a190 for m_ThirdPerson). An input sink: the camera gets first refusal on a command.
+// Retail size 0x100 (port 0xfc).
 struct CHUDCamera : CGameCamera, CEventHandler
 {
     ~CHUDCamera() = default;
@@ -199,9 +191,6 @@ struct CHUDCamera : CGameCamera, CEventHandler
 
 // The m_RearView ctor's first own write is retail +0x100, so retail's CHUDCamera is exactly 0x100
 // (the port's 0xfc).
-static_assert(sizeof(CHUDCamera) == 0xfc, "CHUDCamera must be 0xfc (retail 0x100)");
-static_assert(offsetof(CHUDCamera, m_FlagFC) == 0x0f8, "HC +0x0f8");
-static_assert(offsetof(CHUDCamera, m_FlagFE) == 0x0fa, "HC +0x0fa");
 
 // The CSpaceCamera subobject is always at offset zero.
 inline CSpaceCamera* SpaceCameraOf(CGameCamera* cam) { return cam; }

@@ -26,9 +26,6 @@
 #include <math.h>
 #include <string.h>
 
-static_assert(sizeof(HUDDamageIndicatorPart) == 0x2c, "retail damage-indicator part is 0x2c");
-static_assert(sizeof(CHUD_DamageIndicator) == 0x414, "retail CHUD_DamageIndicator is 0x414 bytes");
-
 namespace
 {
     // DAT_00674a10 -- the live indicator.

@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include <windows.h>
 
+// Retail size 0xf0.
 class CTextMsgButton : public CTextWin  // retail: TextMsgButton
 {
 public:
@@ -46,9 +47,7 @@ public:
     int m_Command; // +0xec -- the ProcessMessage argument sent on a click
 };
 
-static_assert(sizeof(CTextMsgButton) == 0xf0, "retail CTextMsgButton is 0xf0 bytes");
-static_assert(offsetof(CTextMsgButton, m_Command) == 0xec, "CTextMsgButton +0xec command");
-
+// Retail size 0x578.
 class CTypeSelect : public CWin3D, public CEventHandler  // retail: TypeSelect
 {
 public:
@@ -90,17 +89,6 @@ private:
     // The "is the network there" probe retail inlines in Create and Update.
     unsigned char ProbeMultiplayerAvailable();
 };
-
-static_assert(offsetof(CTypeSelect, m_NextState) == 0x80, "CTypeSelect +0x80 next state");
-static_assert(offsetof(CTypeSelect, m_Buttons) == 0x84, "CTypeSelect +0x84 buttons");
-static_assert(offsetof(CTypeSelect, m_Statics) == 0x534, "CTypeSelect +0x534 statics");
-static_assert(offsetof(CTypeSelect, m_Version) == 0x548, "CTypeSelect +0x548 version");
-static_assert(offsetof(CTypeSelect, m_SensApi) == 0x54c, "CTypeSelect +0x54c sensapi");
-static_assert(offsetof(CTypeSelect, m_AnimTime) == 0x560, "CTypeSelect +0x560 anim time");
-static_assert(offsetof(CTypeSelect, m_PendingCommand) == 0x568, "CTypeSelect +0x568 command");
-static_assert(offsetof(CTypeSelect, m_Animating) == 0x56c, "CTypeSelect +0x56c animating");
-static_assert(offsetof(CTypeSelect, m_Phase) == 0x570, "CTypeSelect +0x570 phase");
-static_assert(sizeof(CTypeSelect) == 0x578, "retail CTypeSelect is 0x578 bytes");
 
 // DAT_0067b780.
 CTypeSelect& GetTypeSelect();

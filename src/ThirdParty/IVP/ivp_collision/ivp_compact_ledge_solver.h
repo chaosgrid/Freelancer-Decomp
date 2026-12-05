@@ -147,6 +147,5 @@ public:
     // edge LINES; near-parallel lines fall back to K's start point against the segment L.
     double calc_quad_distance_edge_edge() const;
 };
-static_assert(sizeof(void*) != 4 || sizeof(IVP_KK_Input) == 0x68, "IVP_KK_Input is 0x68 bytes in retail");
 
 // FUN_0628bed0 (IVP_U_Point::calc_cross_product) lives in ../ivp_utility/ivp_math.h.

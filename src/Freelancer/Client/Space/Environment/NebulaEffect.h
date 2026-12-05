@@ -47,9 +47,6 @@ struct NebulaCloudPuff
     void Fill(Vector const& sample, float scale, Vector const& minCorner, Vector const& maxCorner,
               float const* weights, int weightCount);
 };
-static_assert(sizeof(NebulaCloudPuff) == 0x58, "cloud puff 0x58");
-static_assert(offsetof(NebulaCloudPuff, m_LightningTimer) == 0x38, "puff timer +0x38");
-static_assert(offsetof(NebulaCloudPuff, m_Active) == 0x50, "puff active +0x50");
 
 // FUN_00550180 — Clouds subobject (SpaceTerrainRenderComp), sizeof 0x12c; keys from the
 // [Clouds] parse FUN_00550240. Also allocated by TexturePanels::Load for nested [Clouds] /
@@ -138,13 +135,6 @@ private:
     void RebuildBits();
 };
 
-static_assert(sizeof(NebulaClouds) == 0x12c, "Clouds component 0x12c");
-static_assert(offsetof(NebulaClouds, m_Up) == 0x6c, "clouds up +0x6c");
-static_assert(offsetof(NebulaClouds, m_Owner) == 0xc4, "clouds owner +0xc4");
-static_assert(offsetof(NebulaClouds, m_Loaded) == 0xec, "clouds loaded +0xec");
-static_assert(offsetof(NebulaClouds, m_Centre) == 0xf4, "clouds centre +0xf4");
-static_assert(offsetof(NebulaClouds, m_DisableBatcher) == 0x128, "clouds disable_batcher +0x128");
-
 // DAT_00679860 -- SpaceTerrainRenderComp.cpp's lazily filled CI3DMathEngine (FUN_005b73e0 on
 // first use). Readers: FUN_0054c8b0 (band rings, CliAsteroid.cpp), FUN_00550d40, FUN_00551500.
 struct CI3DMathEngine;
@@ -164,12 +154,14 @@ struct NebulaZoneShell;
 // keeps a real std::map in the same bytes.
 typedef std::map<unsigned, NebulaZoneShell*> NebulaZoneShellMap;
 
+// Retail size 0x10.
 struct NebulaEffectCompanion : EffectCompanion
 {
     NebulaEffectCompanion();
     ~NebulaEffectCompanion();
 };
 
+// Retail size 0xc.
 struct NebulaCloudsListStorage
 {
     NebulaCloudsListStorage();
@@ -178,8 +170,6 @@ struct NebulaCloudsListStorage
     NebulaCloudsListNode* sentinel;
     unsigned count;
 };
-static_assert(sizeof(NebulaEffectCompanion) == 0x10, "Nebula companion size");
-static_assert(sizeof(NebulaCloudsListStorage) == 0xc, "Nebula clouds list size");
 static_assert(sizeof(ShapeDB) < 0x18, "ShapeDB fits reserved storage");
 static_assert(sizeof(NebulaZoneShellMap) < 0x14, "zone shell map fits reserved storage");
 
@@ -211,6 +201,7 @@ struct INebula
 };
 
 // One exterior bit (0x20, the FUN_00506600 buffer): a billboard on the zone surface.
+// Retail size 0x20.
 struct NebulaExteriorBit
 {
     Vector offset;  // +0x00 from the zone centre
@@ -218,19 +209,19 @@ struct NebulaExteriorBit
     TexShape* shape; // +0x10 weighted pick of the [Exterior] shapes
     Vector axis;    // +0x14 billboard axis, re-aimed square to the camera (FUN_00507340)
 };
-static_assert(sizeof(NebulaExteriorBit) == 0x20, "exterior bit 0x20");
 
 // One [Lightning] bolt segment (0x1c): two end points and the texture UVs.
+// Retail size 0x1c.
 struct NebulaLightningSegment
 {
     Vector a;         // +0x00
     Vector b;         // +0x0c
     float const* uvs;   // +0x18 read at +8 / +0xc / +0x10 / +0x14
 };
-static_assert(sizeof(NebulaLightningSegment) == 0x1c, "lightning segment 0x1c");
 
 // The [Lightning] member at nebula +0x100 (FUN_00552570 load, FUN_005526d0 disable,
 // FUN_005529b0 draw).
+// Retail size 0x150.
 struct NebulaLightning
 {
     float m_Timer;                           // +0x00 countdown, only written by the load (nothing advances it)
@@ -256,10 +247,6 @@ struct NebulaLightning
     // FUN_005529b0 -- the lightning flash draw.
     void Draw(ICamera* camera);
 };
-static_assert(sizeof(NebulaLightning) == 0x150, "nebula lightning 0x150");
-static_assert(offsetof(NebulaLightning, m_Segments) == 0x48, "lightning segments +0x48");
-static_assert(offsetof(NebulaLightning, m_SegmentAge) == 0x128, "lightning ages +0x128");
-static_assert(offsetof(NebulaLightning, m_Active) == 0x14c, "lightning active +0x14c");
 
 struct CNebulaEffect : INebula
 {

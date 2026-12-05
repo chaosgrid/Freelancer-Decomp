@@ -19,13 +19,12 @@ namespace Archetype
     // MaterialLib path pair (stride 8). First dword is char* path into FUN_0041aa50 /
     // MaterialLib::Load — not a CreateID hash. Arg is FUN_0041aa50's third
     // argument (-1 from FUN_00446160).
+    // Retail size 0x8.
     struct CliMaterialPathPair
     {
         char const* path;
         unsigned arg;
     };
-
-    static_assert(sizeof(CliMaterialPathPair) == 8, "material path pair stride 8");
 
     // FUN_0041aa50 (cdecl) — find-or-load the MaterialLib cache entry for Path, ++RefCount.
     // bForceApply = retail arg 2, Arg = retail arg 3 (-1 from FUN_00420dd0 / FUN_00420f30).

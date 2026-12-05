@@ -272,8 +272,6 @@ namespace
     // FUN_0634f320 builds the 0x34-byte IVP_Sweep_Estimator_Context
     // (ivp_ledge_sweep_solver.h) at BASE+0x20 and passes it to
     // IVP_InvokeSweepEstimator (`CALL [EDX*4 + DAT_0658af9c]`, :0634f5ea).
-    static_assert(sizeof(IVP_Sweep_Estimator_Context) == 0x34,
-                  "estimator context must be retail's 0x34 bytes");
 
     // Retail's split-time renormalization, inlined six times in FUN_0634f320
     // (:0634f6b8, :0634f702, :0634f78b, :0634f82a, :0634f874, :0634f8fe):

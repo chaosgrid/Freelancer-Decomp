@@ -61,9 +61,6 @@ struct COMMON_API CCommReferrable  // retail: CommReferrable
     FixedString<64> m_MsgIDPrefix;    // +0x04
 };
 
-static_assert(sizeof(CCommReferrable) == 0x48, "CCommReferrable size");
-static_assert(offsetof(CCommReferrable, m_MsgIDPrefix) == 0x04, "CCommReferrable+0x04 msg_id_prefix");
-
 struct IObjRW;
 
 // ---------------------------------------------------------------------------

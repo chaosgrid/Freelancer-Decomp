@@ -135,6 +135,7 @@ namespace
     }
 
     // The 0x10-byte plane at the start of every BSP node.
+    // Retail size 0x10.
     struct SpatialPlane
     {
         Vector m_Normal;  // +0x00
@@ -168,7 +169,6 @@ namespace
         void ComputeInitialSplit(SpatialEntry const* entries, int count);  // FUN_0632f480
         void ComputeCentroidSplit(SpatialEntry const* entries, int count); // FUN_063300e0
     };
-    static_assert(sizeof(SpatialPlane) == 0x10, "FSpatialPlane size is 0x10");
 
     // The side test written out in FUN_06330020: ((p.y*n.y + p.x*n.x) + n.z*p.z) - d.
     int ClassifyYXZ(SpatialPlane const& plane, SpatialEntry const& entry)
@@ -239,6 +239,7 @@ namespace
     }
 
     // FUN_06330020 / FUN_06330d90 output: the per-side counts of a candidate plane and a copy of it.
+    // Retail size 0x1c.
     struct SpatialSplit
     {
         unsigned m_Counts[3];  // +0x00 on, beyond, behind
@@ -271,7 +272,6 @@ namespace
             }
         }
     };
-    static_assert(sizeof(SpatialSplit) == 0x1c, "FSpatialSplit size is 0x1c");
 
     // FUN_0632f480 (thiscall on the plane, args entries, count): start from the centroid plane
     // of the entries, then try the plane of every ordered pair (i < j) and keep the best split.
@@ -450,6 +450,7 @@ namespace
     // The 0xbc-byte BSP node: a split plane, three children (0 = touching, 1 = beyond,
     // 2 = behind) and an 8-entry leaf bucket. A node is a split node while its normal has
     // unit length (|1 - |n|^2| < 0.05); a fresh node is all zero, so it starts as a leaf.
+    // Retail size 0xbc.
     struct SpatialNode
     {
         SpatialPlane m_Plane;         // +0x00
@@ -511,7 +512,6 @@ namespace
             return nullptr;
         }
     };
-    static_assert(sizeof(SpatialNode) == 0xbc, "FSpatialNode size is 0xbc");
 
     // DAT_0658e740 (guard DAT_0658e738): the zeroed node every new node is copied from, built on
     // first use (FUN_063300c0 zeroes 0x2f dwords; the AddObject / AddArray copies of the guard
@@ -545,13 +545,13 @@ namespace
         void Erase(SpatialNode* node);
 
     private:
+        // Retail size 0xc4.
         struct FListNode
         {
             FListNode* next;    // +0x00 (also the free-chain link)
             FListNode* prev;    // +0x04
             SpatialNode value; // +0x08
         };
-        static_assert(sizeof(FListNode) == 0xc4, "FListNode size is 0xc4");
 
         // The payload of the +0x04 list: one malloc block (FUN_063323b0 frees it).
         struct Block

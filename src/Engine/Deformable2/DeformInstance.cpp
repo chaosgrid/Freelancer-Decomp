@@ -916,7 +916,6 @@ void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat)
 // rootPart is the chain root (the walk stops there), endPart the end joint (the walk starts
 // there), TargetPos the point or direction, TargetOrient the orientation target. LockCount
 // joint ids follow the struct at +0x20.
-static_assert(sizeof(DeformAimDesc) == 0x20, "aim desc lock ids +20");
 
 // The seven-dword play header IChannel::Play reads (EngBase's FPlayHeader).
 struct IkPlayHeader

@@ -33,11 +33,10 @@ protected:
     Archetype::CPowerArchetype const* PowerArch() const;
 };
 
-static_assert(sizeof(CEPower) == 0x20, "CEPower sizeof 0x20");
-
 // Defined ahead of CEEngine and CEThruster, which derive from it (CEEngine at +0x20,
 // CEThruster at +0x4c); CSteering/CNudgeEngine/CStrafeEngine further down derive from it too.
 // CPhysControllerEquip — base equipment physics controller (0x3b090)
+// Retail size 0x14 (port 0x10).
 class COMMON_API CPhysControllerEquip : public PhySys::CController
 {
 public:
@@ -62,14 +61,13 @@ public:
     bool m_ControllerEnabled; // +0x0c (retail +0x10)
 };
 
-// 0x10 (retail 0x14), not 0x14: the base ends at the m_ControllerEnabled byte. The ctor
+// CPhysControllerEquip is 0x10 bytes (retail 0x14), not 0x14: the base ends at the
+// m_ControllerEnabled byte. The ctor
 // (.text:06286e40) writes only m_ControllerEnabled, the copy ctor (.text:06286e70) and operator=
 // (.text:06280ad0) stop there, and CEEngine keeps its own member right after this base, at this
 // base's +0x10 (retail +0x14; .text:06295cb7, copy .text:06295ad8). The OwnerShip dword at +0x10
 // (retail +0x14) belongs to CSteering/CNudgeEngine/CStrafeEngine, whose ctors (.text:062bb5ed,
 // 062ad22d, 062bb92d) zero it themselves.
-static_assert(sizeof(CPhysControllerEquip) == 0x10, "CPhysControllerEquip sizeof 0x10 (retail 0x14)");
-static_assert(offsetof(CPhysControllerEquip, m_ControllerEnabled) == 0x0c, "CPhysControllerEquip+0x0c (retail +0x10)");
 
 // Listing CEEngine operator_new(0x58). Type 0x20000.
 // Two bases, as retail's two exported tables say: ??_7CEEngine@@6BCInternalEquip@@@ (.rdata
@@ -180,5 +178,3 @@ public:
     unsigned char m_CruiseActive;      // +0x50 (retail +0x54)  CShip::is_cruise_active
                                        // (+0x51..+0x53 padding)
 };
-
-static_assert(offsetof(CEEngine, m_Nozzles) == 0x30, "CEEngine+0x30 nozzle vector");

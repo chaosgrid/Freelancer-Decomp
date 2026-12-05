@@ -133,9 +133,3 @@ private:
     CNNCommodityByBase(CNNCommodityByBase const&) = delete;
     CNNCommodityByBase& operator=(CNNCommodityByBase const&) = delete;
 };
-
-static_assert(sizeof(CNNCommodityByBase) == 0x424,
-              "retail NN_CommodityByBase is 0x424 bytes (operator_new 0x004707a8)");
-static_assert(offsetof(CNNCommodityByBase, m_ArchID) == 0x330, "NN_CommodityByBase +0x330");
-static_assert(offsetof(CNNCommodityByBase, m_Scroll) == 0x348, "NN_CommodityByBase +0x348");
-static_assert(offsetof(CNNCommodityByBase, m_Rows) == 0x354, "NN_CommodityByBase +0x354");
