@@ -195,9 +195,9 @@ namespace AlchemyImpl
         }
         else
         {
-            m_PropertySet->m_ClassName.Assign(desc->interfaceName);
+            m_PropertySet->AssignNodeClassName(desc->interfaceName);
         }
-        BitCopy(m_Duration, m_PropertySet->m_LifeSpan); // a dword move, as retail
+        BitCopy(m_Duration, m_PropertySet->GetLifeSpan()); // a dword move, as retail
         return GR_OK;
     }
 
@@ -353,7 +353,7 @@ namespace AlchemyImpl
     void CGenericFXObjectBase::InitNodeFromArchetype(CGenericFXObjectBase* archetype)
     {
         // Retail copies the float's bits without an x87 load/store.
-        BitCopy(m_Duration, archetype->m_PropertySet->m_LifeSpan);
+        BitCopy(m_Duration, archetype->m_PropertySet->GetLifeSpan());
         if (m_PropertySet != nullptr)
         {
             m_PropertySet->Release();

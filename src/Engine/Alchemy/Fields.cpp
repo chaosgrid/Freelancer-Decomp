@@ -317,7 +317,7 @@ namespace AlchemyImpl
     {
         TickLifetime(dt);
         m_Gravity = (float)(
-            GravityProps()->m_GravityRamp->Eval(m_AppearanceOuterTime, m_Age) * dt);
+            GravityProps()->GetGravityRamp()->Eval(m_AppearanceOuterTime, m_Age) * dt);
         return GR_OK;
     }
 
@@ -404,8 +404,8 @@ namespace AlchemyImpl
     {
         TickLifetime(dt);
         CFXAirFieldPropertySet* const set = AirProps();
-        m_Approach = (float)set->m_ApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
-        m_Magnitude = (float)set->m_MagnitudeRamp->Eval(m_AppearanceOuterTime, m_Age);
+        m_Approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
+        m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Blend = dt * m_Approach * 4.0f;
         if (m_Blend > 1.0f)
             m_Blend = 1.0f;
@@ -507,13 +507,13 @@ namespace AlchemyImpl
     {
         TickLifetime(dt);
         CFXRadialFieldPropertySet* const set = RadialProps(); // node+0x9c
-        const double radius = set->m_RadiusRamp->Eval(m_AppearanceOuterTime, m_Age);
+        const double radius = set->GetRadiusRamp()->Eval(m_AppearanceOuterTime, m_Age);
         if (radius < 0.001)
             m_DistScale = (float)(1.0 / (double)0.001f);
         else
             m_DistScale = (float)(1.0 / radius);
-        m_Approach = (float)set->m_ApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
-        m_Magnitude = (float)set->m_MagnitudeRamp->Eval(m_AppearanceOuterTime, m_Age);
+        m_Approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
+        m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Blend = dt * m_Approach * 4.0f;
         if (m_Blend > 1.0f)
             m_Blend = 1.0f;
@@ -555,7 +555,7 @@ namespace AlchemyImpl
             dist = 1.0f;
         // The falloff ramp is not null-checked.
         const double scale =
-            RadialProps()->m_FalloffRamp->Eval(m_AppearanceOuterTime, dist) * -m_Magnitude;
+            RadialProps()->GetFalloffRamp()->Eval(m_AppearanceOuterTime, dist) * -m_Magnitude;
         // Tx stays in ST0; Ty and Tz are stored as float.
         const double targetX = (double)dx * scale;
         const float targetY = (float)((double)dy * scale);
@@ -623,10 +623,10 @@ namespace AlchemyImpl
     {
         TickLifetime(dt);
         CFXTurbulenceFieldPropertySet* const set = TurbulenceProps();
-        const double approach = set->m_ApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
+        const double approach = set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
         CFXTurbulenceFieldPropertySet* const magnitudeSet = TurbulenceProps();
         m_Approach = (float)approach;
-        m_Magnitude = (float)magnitudeSet->m_MagnitudeRamp->Eval(m_AppearanceOuterTime, m_Age);
+        m_Magnitude = (float)magnitudeSet->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
         const double blend = (double)dt * m_Approach * 4.0;
         m_Blend = (float)blend;
         if (blend > 1.0)
@@ -746,7 +746,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXCollideField::UpdateNode(float dt)
     {
         TickLifetime(dt);
-        m_Reflect = (float)CollideProps()->m_ReflectRamp->Eval(m_AppearanceOuterTime, m_Age);
+        m_Reflect = (float)CollideProps()->GetReflectRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_UpdateDt = dt;
         return GR_OK;
     }
@@ -919,7 +919,7 @@ namespace AlchemyImpl
     {
         m_UpdateDt = dt;
         TickLifetime(dt);
-        const double radius = DustProps()->m_RadiusRamp->Eval(m_AppearanceOuterTime, m_Age);
+        const double radius = DustProps()->GetRadiusRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Radius = (float)radius;
         m_RadiusSq = (float)(radius * radius);
         return GR_OK;

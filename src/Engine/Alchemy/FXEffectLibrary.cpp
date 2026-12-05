@@ -172,7 +172,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXEffectLibrary::SaveALE(IFileSystem* filesys)
     {
         ALEChunk chunk;
-        chunk.m_Filesys = filesys;
+        chunk.SetFilesys(filesys);
         chunk.CreateNode(g_ALENodeName);
         chunk.OpenNode(g_ALENodeName);
         chunk.OpenChunk(filesys, g_ALENodeName, 1);

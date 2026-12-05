@@ -50,6 +50,24 @@ namespace AlchemyImpl
     // (e.g. LAB_062328c0 on the perp descriptor).
     struct FXTextureWrapper
     {
+        FXTextureWrapper();                        // FUN_06244b20
+        void ReleaseHandle();                       // FUN_06244b50
+        void SetTexture(const NameKey* key);  // FUN_06244b80
+        void Resolve();                             // FUN_06244df0
+        void Advance(const float& dt);              // FUN_06244ef0
+        void LookupFrame(int frameIndex, float* out); // FUN_06244f30
+
+    public:
+        int GetHandle() const { return m_Handle; }
+        const float* GetFrame() const { return m_Frame; }
+        int GetFrameCount() const { return m_FrameCount; }
+        // Has the library write frame `frame` of the texture into m_Frame.
+        void FetchFrame(ITextureLibrary2* library, int frame)
+        {
+            library->GetFrame(m_Handle, frame, reinterpret_cast<unsigned long*>(m_Frame));
+        }
+
+    private:
         unsigned long m_TexCRC;     // +0x00
         int m_Handle;               // +0x04 ITextureLibrary +0x34 id, -1 = none
         // +0x08..+0x18: ITextureLibrary +0x70 GetFrame output -- the frame's texture
@@ -61,13 +79,6 @@ namespace AlchemyImpl
         // `+ 0xd4]` operand on an appearance is a vtable call). TODO: meaning unknown.
         unsigned long m_Flags; // +0x20: the "T<n>_flags" dword of the unreferenced loader LAB_06244bd0; zeroed by
                              // FUN_06244b20, never read
-
-        FXTextureWrapper();                        // FUN_06244b20
-        void ReleaseHandle();                       // FUN_06244b50
-        void SetTexture(const NameKey* key);  // FUN_06244b80
-        void Resolve();                             // FUN_06244df0
-        void Advance(const float& dt);              // FUN_06244ef0
-        void LookupFrame(int frameIndex, float* out); // FUN_06244f30
     };
 
     // One case of a billboard descriptor's bool setter (descriptor vt+0x20): the hash and
@@ -206,7 +217,7 @@ namespace AlchemyImpl
             return GR_OK;
         }
         // Outer +0x70 (beam LAB_0620def0, field LAB_0620e9f0): the factory name.
-        const char* DACOM_API GetFXFactoryName() override { return m_PropertySet->m_ClassName.m_Buffer; }
+        const char* DACOM_API GetFXFactoryName() override { return m_PropertySet->GetNodeClassName().m_Buffer; }
         // Outer +0x74 / +0x78 / +0x7C (FxNode LAB_062028b0 / LAB_062028d0 / FUN_062028f0):
         // tail jumps into the property set's outer +0x14 / +0x10 / +0xC (Node_Name hash,
         // buffer, assign). The name belongs to the shared set, so a clone renames its
@@ -416,7 +427,7 @@ namespace AlchemyImpl
         // [[this+0x80]+0x24]: the property set's Node_Transform IAnimatedTransform (the
         // set constructor's default FxAnimatedTransform, filled in place by FUN_062280a0
         // when the .ale has the property). No reference is added.
-        virtual IAnimatedTransform* FindNodeAnimatedTransform() const { return m_PropertySet->m_Transform; }
+        virtual IAnimatedTransform* FindNodeAnimatedTransform() const { return m_PropertySet->GetTransform(); }
 
     protected:
         // Node slot +0x48: create this class's property set. The base body is CFLBeamField's

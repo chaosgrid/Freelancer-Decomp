@@ -315,8 +315,8 @@ namespace AlchemyImpl
         // never null: assigned "" at construction). The only callee, freelancer.exe
         // FUN_004f6810, reads neither argument.
         CFXMeshAppearancePropertySet* const set = MeshProps();
-        void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->m_MeshID);
-        void* const meshNameArg = set->m_MeshName.m_Buffer;
+        void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->GetMeshID());
+        void* const meshNameArg = set->GetMeshName().m_Buffer;
         IFxMeshFactory* const factory = g_FXMeshFactory;
         if (factory->CreateMesh(meshIDArg, meshNameArg, worldSix, &mesh) != 0)
         {
@@ -329,13 +329,13 @@ namespace AlchemyImpl
         // animated transform at Age / Duration, into IFxMesh slot 3. The transform is always
         // present (built by FUN_06224710, filled in place by the .ale reader), so retail
         // tests only the byte.
-        if (set->m_UseParticleTransform != 0)
+        if (set->GetUseParticleTransform() != 0)
         {
             Transform anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                { 0.0f, 0.0f, 0.0f } };
             {
                 const float phase = age / duration;
-                set->m_ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
+                set->GetParticleTransform()->Evaluate(m_AppearanceOuterTime, phase, &anim);
             }
             const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                   { six[0], six[1], six[2] } };
@@ -467,13 +467,13 @@ namespace AlchemyImpl
             {
                 CI3DMathEngine* const math = Acquire3DMath();
                 CFXMeshAppearancePropertySet* const set = MeshProps();
-                if (set->m_UseParticleTransform != 0)
+                if (set->GetUseParticleTransform() != 0)
                 {
                     Transform anim = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                        { 0.0f, 0.0f, 0.0f } };
                     {
                         const float phase = item->age / item->duration;
-                        set->m_ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
+                        set->GetParticleTransform()->Evaluate(m_AppearanceOuterTime, phase, &anim);
                     }
                     const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                                           { item->pos.x, item->pos.y, item->pos.z } };

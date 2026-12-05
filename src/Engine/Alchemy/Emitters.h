@@ -57,6 +57,16 @@ namespace AlchemyImpl
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
+        INestedSingleRamp* GetFrequencyRamp() const { return m_FrequencyRamp; }
+        INestedSingleRamp* GetMaxParticlesRamp() const { return m_MaxParticlesRamp; }
+        INestedSingleRamp* GetInitLifeSpanRamp() const { return m_InitLifeSpanRamp; }
+        INestedSingleRamp* GetPressureRamp() const { return m_PressureRamp; }
+        INestedSingleRamp* GetEmitCountRamp() const { return m_EmitCountRamp; }
+        INestedSingleRamp* GetVelocityApproachRamp() const { return m_VelocityApproachRamp; }
+        unsigned long GetInitialParticles() const { return m_InitialParticles; }
+        INestedSingleRamp* GetLODCurveRamp() const { return m_LODCurveRamp; }
+
+    private:
         INestedSingleRamp* m_FrequencyRamp;       // +0x4c Emitter_Frequency 0x023C350C, 100
         INestedSingleRamp* m_MaxParticlesRamp;     // +0x50 Emitter_MaxParticles 0xF5042852, 10000
         INestedSingleRamp* m_InitLifeSpanRamp;     // +0x54 Emitter_InitLifeSpan 0x0A635880, 2
@@ -80,6 +90,12 @@ namespace AlchemyImpl
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
+        INestedSingleRamp* GetMinRadiusRamp() const { return m_MinRadiusRamp; }
+        INestedSingleRamp* GetMaxRadiusRamp() const { return m_MaxRadiusRamp; }
+        INestedSingleRamp* GetMinSpreadRamp() const { return m_MinSpreadRamp; }
+        INestedSingleRamp* GetMaxSpreadRamp() const { return m_MaxSpreadRamp; }
+
+    private:
         INestedSingleRamp* m_MinRadiusRamp; // +0x6c ConeEmitter_MinRadius 0x1C73D16B, 0
         INestedSingleRamp* m_MaxRadiusRamp; // +0x70 ConeEmitter_MaxRadius 0xF636F07F, 1
         INestedSingleRamp* m_MinSpreadRamp; // +0x74 ConeEmitter_MinSpread 0x100E7F55, 0 (deg)
@@ -99,6 +115,13 @@ namespace AlchemyImpl
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
+        INestedSingleRamp* GetWidthRamp() const { return m_WidthRamp; }
+        INestedSingleRamp* GetHeightRamp() const { return m_HeightRamp; }
+        INestedSingleRamp* GetDepthRamp() const { return m_DepthRamp; }
+        INestedSingleRamp* GetMinSpreadRamp() const { return m_MinSpreadRamp; }
+        INestedSingleRamp* GetMaxSpreadRamp() const { return m_MaxSpreadRamp; }
+
+    private:
         INestedSingleRamp* m_WidthRamp;     // +0x6c CubeEmitter_Width 0xFD22A11C, 5
         INestedSingleRamp* m_HeightRamp;    // +0x70 CubeEmitter_Height 0xEFB0F8CF, 5
         INestedSingleRamp* m_DepthRamp;     // +0x74 CubeEmitter_Depth 0x14B74EB2, 5
@@ -119,6 +142,10 @@ namespace AlchemyImpl
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
+        INestedSingleRamp* GetMinRadiusRamp() const { return m_MinRadiusRamp; }
+        INestedSingleRamp* GetMaxRadiusRamp() const { return m_MaxRadiusRamp; }
+
+    private:
         INestedSingleRamp* m_MinRadiusRamp; // +0x6c SphereEmitter_MinRadius 0xF231FF60, 0
         INestedSingleRamp* m_MaxRadiusRamp; // +0x70 SphereEmitter_MaxRadius 0x1874DE74, 1
     };

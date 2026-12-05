@@ -315,9 +315,14 @@ namespace AlchemyImpl
         // (allocator byte, begin, end, capacity end), held here as a std::vector.
         struct Track
         {
+            // The track is the curve's own key store; the curve's slots edit it directly.
+            friend class CFXAnimatedSingle;
+
+        private:
             unsigned long m_LoopType;
             std::vector<Key> m_Keys;
 
+        public:
             int InsertKey(const Key& key);                 // 06246780 (thiscall, RET 4)
             int SetKeyTime(int index, float newTime);      // 06246660 (thiscall, RET 8)
             void ComputeSlopes(unsigned long mode);        // 06246550 (thiscall, RET 4)

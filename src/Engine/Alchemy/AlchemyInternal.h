@@ -205,6 +205,12 @@ namespace AlchemyImpl
         Genresult DACOM_API SetPropName(unsigned long hash, const char* text) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
+    public:
+        const FXHashedName& GetLifeName() const { return m_LifeName; }
+        const FXHashedName& GetDeathName() const { return m_DeathName; }
+        unsigned long GetFlags() const { return m_Flags; }
+
+    private:
         FXHashedName m_LifeName;
         FXHashedName m_DeathName;
         unsigned long m_Flags;
@@ -229,6 +235,13 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropTransform(unsigned long hash, IAnimatedTransform** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
+    public:
+        unsigned long GetMeshID() const { return m_MeshID; }
+        const FXHashedName& GetMeshName() const { return m_MeshName; }
+        unsigned char GetUseParticleTransform() const { return m_UseParticleTransform; }
+        IAnimatedTransform* GetParticleTransform() const { return m_ParticleTransform; }
+
+    private:
         unsigned long m_MeshID;
         FXHashedName m_MeshName;
         unsigned char m_UseParticleTransform;
@@ -299,9 +312,14 @@ namespace AlchemyImpl
     // No QI: the caller supplies its live FileSystem interface.
     struct ALEChunk
     {
+    public:
+        void SetFilesys(IFileSystem* value) { m_Filesys = value; }
+
+    private:
         IFileSystem* m_Filesys;
         unsigned long m_Handle;
 
+    public:
         ALEChunk() : m_Filesys(nullptr), m_Handle(0xFFFFFFFF) {}
         ~ALEChunk() { CloseChunk(); }
 

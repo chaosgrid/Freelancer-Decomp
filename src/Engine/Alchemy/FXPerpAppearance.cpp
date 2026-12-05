@@ -73,30 +73,27 @@ namespace AlchemyImpl
     // Outer +0x14 -> FUN_06233040: the basic update body (CFXBasicAppearance::UpdateNode).
     Genresult DACOM_API CFXPerpAppearance::UpdateNode(float dt)
     {
-        g_PerpDrawContext.Field_0xA = 0;
-        g_PerpDrawContext.m_PrimCount = 0;
+        g_PerpDrawContext.ResetPrimCounters();
         m_Age = (float)((double)dt + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
         const NameKey key = {"???", m_Descriptor->m_TextureCRC};
         m_Texture.SetTexture(&key);
-        if (m_Texture.m_Handle == -1)
+        if (m_Texture.GetHandle() == -1)
             m_Texture.Resolve();
         if ((m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) != 0)
         {
             const float position = (float)ForwardAppearanceSingleEval(
                 m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, m_Age);
-            if (m_Texture.m_FrameCount != 1 && m_Texture.m_Handle != -1)
+            if (m_Texture.GetFrameCount() != 1 && m_Texture.GetHandle() != -1)
             {
-                const int handle = m_Texture.m_Handle;
-                const std::uint32_t span = m_Texture.m_FrameCount - 1u;
+                const std::uint32_t span = m_Texture.GetFrameCount() - 1u;
                 ITextureLibrary2* const library = g_TextureLibrary;
                 const std::int64_t frame = (std::int64_t)((double)span * position);
-                library->GetFrame(handle, (int)frame,
-                    reinterpret_cast<unsigned long*>(m_Texture.m_Frame));
+                m_Texture.FetchFrame(library, (int)frame);
             }
         }
-        else if (m_Texture.m_FrameCount != 1)
+        else if (m_Texture.GetFrameCount() != 1)
             m_Texture.Advance(dt);
         ApplyFieldsToPool(this, false);
         IntegratePool(this, &g_PoolPerp, dt);
@@ -227,7 +224,7 @@ namespace AlchemyImpl
         g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->m_BlendInfo[0]);
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->m_BlendInfo[1]);
 
-        void* const frameTexture = BitCast<void*>(m_Texture.m_Frame[0]);
+        void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[0]);
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
 
         ICamera* const camera = g_DrawCookie;
@@ -261,14 +258,14 @@ namespace AlchemyImpl
 
         ++g_DrawCounters[5];
         PooledParticle* particle = m_InstanceListHead;
-        const bool frameLookup = m_Texture.m_FrameCount != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
+        const bool frameLookup = m_Texture.GetFrameCount() != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
         const bool cameraFade = (m_Descriptor->m_Flags & APP_FLAG_VIEWING_ANGLE_FADE) != 0;
         Transform invNode;
         float inverseW;
         ComputeGeneralInverseTransform(m_NodeWorldXform,
                                        invNode, inverseW);
         float frameBlock[5];
-        std::memcpy(frameBlock, m_Texture.m_Frame, sizeof(frameBlock));
+        std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
         if ((m_Descriptor->m_Flags & APP_FLAG_FLIP_TEX_U) != 0)
         {
             std::uint32_t previous;
@@ -390,7 +387,7 @@ namespace AlchemyImpl
             {
                 const double framePosition = ForwardAppearanceSingleEval(
                     m_Descriptor->m_TexFrameRamp, m_AppearanceOuterTime, innerTime);
-                const std::int32_t frameCountMinusOne = (std::int32_t)(m_Texture.m_FrameCount - 1u);
+                const std::int32_t frameCountMinusOne = (std::int32_t)(m_Texture.GetFrameCount() - 1u);
                 const std::int64_t frameInteger = (std::int64_t)(framePosition * frameCountMinusOne);
                 const std::int32_t frame = (std::int32_t)frameInteger;
                 if (frame != lastFrame)
@@ -455,60 +452,60 @@ namespace AlchemyImpl
             const double v0 = frameBlock[2];
             const double u1 = frameBlock[3];
             unsigned short indexA;
-            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
-                indexA = (unsigned short)context.m_RequestedVerts;
+            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+                indexA = (unsigned short)context.GetRequestedVerts();
             else
             {
-                AlchemyVertex* const vertex = context.m_LockedVerts;
+                AlchemyVertex* const vertex = context.GetLockedVerts();
                 vertex->diffuse = diffuse;
                 vertex->x = (float)(differenceX + position.x);
                 vertex->y = (float)(differenceY + position.y);
                 vertex->z = (float)(differenceZ + position.z);
                 vertex->u = (float)u1;
                 vertex->v = (float)v0;
-                context.m_LockedVerts = vertex + 1;
-                indexA = context.m_VertCount;
-                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
+                context.SetLockedVerts(vertex + 1);
+                indexA = context.GetVertCount();
+                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
             }
             const double vertexBY = (double)position.y - sumY;
             const float vertexBZ = (float)((double)position.z - sumZ);
             unsigned short indexB;
-            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
-                indexB = (unsigned short)context.m_RequestedVerts;
+            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+                indexB = (unsigned short)context.GetRequestedVerts();
             else
             {
-                AlchemyVertex* const vertex = context.m_LockedVerts;
+                AlchemyVertex* const vertex = context.GetLockedVerts();
                 vertex->z = vertexBZ;
                 BitCopy(vertex->u, frameBlock[1]);
                 vertex->x = (float)((double)position.x - sumX);
                 vertex->diffuse = diffuse;
                 BitCopy(vertex->v, frameBlock[2]);
                 vertex->y = (float)vertexBY;
-                context.m_LockedVerts = vertex + 1;
-                indexB = context.m_VertCount;
-                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
+                context.SetLockedVerts(vertex + 1);
+                indexB = context.GetVertCount();
+                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
             }
             const double vertexCY = (double)sumY + position.y;
             const float vertexCZ = (float)((double)sumZ + position.z);
             unsigned short indexC;
-            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
-                indexC = (unsigned short)context.m_RequestedVerts;
+            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+                indexC = (unsigned short)context.GetRequestedVerts();
             else
             {
-                AlchemyVertex* const vertex = context.m_LockedVerts;
+                AlchemyVertex* const vertex = context.GetLockedVerts();
                 vertex->z = vertexCZ;
                 BitCopy(vertex->u, frameBlock[3]);
                 vertex->x = (float)((double)sumX + position.x);
                 vertex->diffuse = diffuse;
                 BitCopy(vertex->v, frameBlock[4]);
                 vertex->y = (float)vertexCY;
-                context.m_LockedVerts = vertex + 1;
-                indexC = context.m_VertCount;
-                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
+                context.SetLockedVerts(vertex + 1);
+                indexC = context.GetVertCount();
+                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
             }
             unsigned short indexD;
-            if ((long)context.m_VertCount > (long)context.m_RequestedVerts)
-                indexD = (unsigned short)context.m_RequestedVerts;
+            if ((long)context.GetVertCount() > (long)context.GetRequestedVerts())
+                indexD = (unsigned short)context.GetRequestedVerts();
             else
             {
                 AlchemyVertex vertex;
@@ -518,11 +515,11 @@ namespace AlchemyImpl
                 vertex.z = (float)((double)position.z - differenceZ);
                 vertex.y = (float)((double)position.y - differenceY);
                 vertex.x = (float)((double)position.x - differenceX);
-                AlchemyVertex* const out = context.m_LockedVerts;
+                AlchemyVertex* const out = context.GetLockedVerts();
                 *out = vertex;
-                context.m_LockedVerts = out + 1;
-                indexD = context.m_VertCount;
-                context.m_VertCount = (unsigned short)(context.m_VertCount + 1);
+                context.SetLockedVerts(out + 1);
+                indexD = context.GetVertCount();
+                context.SetVertCount((unsigned short)(context.GetVertCount() + 1));
             }
             StoreQuadIndices(context, indexA, indexB, indexC, indexD);
 

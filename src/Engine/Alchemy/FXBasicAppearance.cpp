@@ -147,28 +147,26 @@ namespace AlchemyImpl
     // their own draw counters, frame ramp and pool.
     Genresult DACOM_API CFXBasicAppearance::UpdateNode(float dt)
     {
-        g_BasicDrawContext.Field_0xA = 0;
-        g_BasicDrawContext.m_PrimCount = 0;
+        g_BasicDrawContext.ResetPrimCounters();
         m_Age = (float)((double)dt + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
         const NameKey key = {"???", m_Descriptor->m_TextureCRC};
         m_Texture.SetTexture(&key);
-        if (m_Texture.m_Handle == -1)
+        if (m_Texture.GetHandle() == -1)
             m_Texture.Resolve();
         if ((m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) != 0)
         {
             const float position = (float)ForwardAppearanceSingleEval(
                 m_Descriptor->m_FrameRamp, m_AppearanceOuterTime, m_Age);
-            if (m_Texture.m_FrameCount != 1 && m_Texture.m_Handle != -1)
+            if (m_Texture.GetFrameCount() != 1 && m_Texture.GetHandle() != -1)
             {
-                const std::uint32_t span = m_Texture.m_FrameCount - 1u;
+                const std::uint32_t span = m_Texture.GetFrameCount() - 1u;
                 const std::int64_t frame = (std::int64_t)((double)span * position);
-                g_TextureLibrary->GetFrame(m_Texture.m_Handle,
-                    (int)frame, reinterpret_cast<unsigned long*>(m_Texture.m_Frame));
+                m_Texture.FetchFrame(g_TextureLibrary, (int)frame);
             }
         }
-        else if (m_Texture.m_FrameCount != 1)
+        else if (m_Texture.GetFrameCount() != 1)
             m_Texture.Advance(dt);
         ApplyFieldsToPool(this, false);
         IntegratePool(this, &g_PoolBasic, dt);
@@ -290,7 +288,7 @@ namespace AlchemyImpl
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->m_BlendInfo[1]);
 
         // node+0xbc: the first dword of the frame block FUN_06244f30 fills (Texture_.Frame[0]).
-        void* const frameTexture = BitCast<void*>(m_Texture.m_Frame[0]);
+        void* const frameTexture = BitCast<void*>(m_Texture.GetFrame()[0]);
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
 
         const Transform identityXform = {
@@ -333,13 +331,13 @@ namespace AlchemyImpl
         const float scale = static_cast<float>(scaleValue);
         if (IsZeroBasicScale(scaleValue))
             return;
-        const bool frameLookup = m_Texture.m_FrameCount != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
+        const bool frameLookup = m_Texture.GetFrameCount() != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
         const bool streak = (m_Descriptor->m_Flags & APP_FLAG_MOTION_BLUR) != 0;
         ICamera* const camera = g_DrawCookie;
         Transform viewWorld;
         ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
         float frameBlock[5];
-        std::memcpy(frameBlock, m_Texture.m_Frame, sizeof(frameBlock));
+        std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
         FlipBasicAppearanceFrame(m_Descriptor->m_Flags, frameBlock);
         std::int32_t lastFrame = -1;
         for (; particle != nullptr; particle = particle->next)
@@ -373,7 +371,7 @@ namespace AlchemyImpl
             {
                 const double framePosition = ForwardAppearanceSingleEval(
                     m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
-                const std::uint32_t countBits = m_Texture.m_FrameCount - 1u;
+                const std::uint32_t countBits = m_Texture.GetFrameCount() - 1u;
                 std::int32_t signedCount;
                 signedCount = (int)countBits;
                 const std::int64_t frameInteger = static_cast<std::int64_t>(framePosition * signedCount);
@@ -447,11 +445,11 @@ namespace AlchemyImpl
                 if (corner == 0)
                     v = LoadAppearanceScalar(frameBlock[vIndex]);
                 const double u = LoadAppearanceScalar(frameBlock[uIndex]);
-                const long count = g_BasicDrawContext.m_VertCount;
-                indices[corner] = (unsigned short)g_BasicDrawContext.m_RequestedVerts;
-                if (count > (long)g_BasicDrawContext.m_RequestedVerts)
+                const long count = g_BasicDrawContext.GetVertCount();
+                indices[corner] = (unsigned short)g_BasicDrawContext.GetRequestedVerts();
+                if (count > (long)g_BasicDrawContext.GetRequestedVerts())
                     continue;
-                AlchemyVertex* const vertex = g_BasicDrawContext.m_LockedVerts;
+                AlchemyVertex* const vertex = g_BasicDrawContext.GetLockedVerts();
                 double x;
                 if (streak)
                     x = corner == 0 ? (static_cast<double>(bx) - ux) - px :
@@ -484,8 +482,8 @@ namespace AlchemyImpl
                 if (corner == 0)
                     vertex->v = static_cast<float>(v);
                 indices[corner] = (unsigned short)count;
-                g_BasicDrawContext.m_LockedVerts = vertex + 1;
-                ++g_BasicDrawContext.m_VertCount;
+                g_BasicDrawContext.SetLockedVerts(vertex + 1);
+                g_BasicDrawContext.StepVertCount();
             }
             StoreQuadIndices(g_BasicDrawContext, indices[0], indices[1], indices[2], indices[3]);
         }
@@ -498,7 +496,7 @@ namespace AlchemyImpl
     void CFXBasicAppearance::FillTriangleGeometry()
     {
         const PooledParticle* particle = m_InstanceListHead;
-        const bool frameLookup = m_Texture.m_FrameCount != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
+        const bool frameLookup = m_Texture.GetFrameCount() != 1 && (m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == 0;
         ICamera* const camera = g_DrawCookie;
         const Transform* const view = camera->GetViewTransform();
         Transform viewTemporary;
@@ -508,7 +506,7 @@ namespace AlchemyImpl
         Transform viewWorld;
         viewWorld = viewTemporary;
         float frameBlock[5];
-        std::memcpy(frameBlock, m_Texture.m_Frame, sizeof(frameBlock));
+        std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
         const CAppearanceRampDescriptor* const initialDescriptor = m_Descriptor;
         FlipBasicAppearanceFrame(initialDescriptor->m_Flags, frameBlock);
         float triU[3];
@@ -551,7 +549,7 @@ namespace AlchemyImpl
             {
                 const double framePosition = ForwardAppearanceSingleEval(
                     m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
-                const std::uint32_t countBits = m_Texture.m_FrameCount - 1u;
+                const std::uint32_t countBits = m_Texture.GetFrameCount() - 1u;
                 std::int32_t signedCount;
                 signedCount = (int)countBits;
                 const std::int64_t frameInteger = (std::int64_t)(framePosition * signedCount);
@@ -572,11 +570,11 @@ namespace AlchemyImpl
                 double thirdY = 0.0;
                 if (corner == 2)
                     thirdY = (double)trig[0] * alpha + c.y;
-                const long count = g_BasicDrawContext.m_VertCount;
-                indices[corner] = (unsigned short)g_BasicDrawContext.m_RequestedVerts;
-                if (count > (long)g_BasicDrawContext.m_RequestedVerts)
+                const long count = g_BasicDrawContext.GetVertCount();
+                indices[corner] = (unsigned short)g_BasicDrawContext.GetRequestedVerts();
+                if (count > (long)g_BasicDrawContext.GetRequestedVerts())
                     continue;
-                AlchemyVertex* const vertex = g_BasicDrawContext.m_LockedVerts;
+                AlchemyVertex* const vertex = g_BasicDrawContext.GetLockedVerts();
                 const double x = corner == 0 ? ((double)c.x + xa) - yb :
                     corner == 1 ? ((double)c.x - xa) - yb :
                                   (double)trig[1] * alpha + c.x;
@@ -593,8 +591,8 @@ namespace AlchemyImpl
                         ((double)c.y + ya) - xb);
                 vertex->z = (float)LoadAppearanceScalar(c.z);
                 indices[corner] = (unsigned short)count;
-                g_BasicDrawContext.m_LockedVerts = vertex + 1;
-                ++g_BasicDrawContext.m_VertCount;
+                g_BasicDrawContext.SetLockedVerts(vertex + 1);
+                g_BasicDrawContext.StepVertCount();
             }
             StoreTriangleIndices(g_BasicDrawContext, indices[0], indices[1], indices[2]);
         }

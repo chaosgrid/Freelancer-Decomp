@@ -332,11 +332,11 @@ namespace AlchemyImpl
 
         // Each stored as float.
         CFXEmitterPropertySet* const set = EmitterProps(); // node+0x9c
-        m_Pressure = (float)set->m_PressureRamp->Eval(m_AppearanceOuterTime, m_Age);
+        m_Pressure = (float)set->GetPressureRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_InitLifeSpan =
-            (float)set->m_InitLifeSpanRamp->Eval(m_AppearanceOuterTime, m_Age);
+            (float)set->GetInitLifeSpanRamp()->Eval(m_AppearanceOuterTime, m_Age);
         const float frequency =
-            (float)set->m_FrequencyRamp->Eval(m_AppearanceOuterTime, m_Age);
+            (float)set->GetFrequencyRamp()->Eval(m_AppearanceOuterTime, m_Age);
 
         // Elapsed is stored as float, but the product with the frequency uses the unrounded
         // difference; ftol truncates.
@@ -350,7 +350,7 @@ namespace AlchemyImpl
         {
             m_ResetEmitHistory = 0;
             emitCount =
-                (long)((unsigned long)emitCount + set->m_InitialParticles);
+                (long)((unsigned long)emitCount + set->GetInitialParticles());
             m_PrevNodePos = m_NodeWorldXform.translation;
         }
 
@@ -358,7 +358,7 @@ namespace AlchemyImpl
         // its count. No null check on the key object.
         {
             IDAComponent* keyObject = nullptr;
-            set->m_EmitCountRamp->GetKeyValue(0, &keyObject);
+            set->GetEmitCountRamp()->GetKeyValue(0, &keyObject);
             IFxAnimatedSingle* keys = static_cast<IFxAnimatedSingle*>(keyObject);
             const long keyCount = (long)keys->GetKeyCount();
             long keyIndex = 0;
@@ -385,7 +385,7 @@ namespace AlchemyImpl
         // LodCurve (+0x68) at (+0x8c, LodInput +0x90). m_EmitFraction (+0xec) gets the rounded
         // sum, the truncation uses the unrounded one.
         const double fractionExt =
-            set->m_LODCurveRamp->Eval(m_AppearanceOuterTime, m_LODInput) * emitCount + m_EmitFraction;
+            set->GetLODCurveRamp()->Eval(m_AppearanceOuterTime, m_LODInput) * emitCount + m_EmitFraction;
         m_EmitFraction = (float)fractionExt;
         long emitNow = (long)fractionExt;
         const float emitNowF = (float)emitNow;
@@ -423,7 +423,7 @@ namespace AlchemyImpl
             const float scaled[3] = { (float)(delta.x * negInvElapsed),
                                       (float)(delta.y * negInvElapsed),
                                       (float)(delta.z * negInvElapsed) };
-            const double approach = set->m_VelocityApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
+            const double approach = set->GetVelocityApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
             velocity[0] = (float)(scaled[0] * approach);
             velocity[1] = (float)(scaled[1] * approach);
             velocity[2] = (float)(scaled[2] * approach);
@@ -446,7 +446,7 @@ namespace AlchemyImpl
         // Room = MaxParticles minus the appearance's live count (outer +0xCC), in double; an
         // ordered room < N clamps N to ftol(room).
         const float maxParticles =
-            (float)set->m_MaxParticlesRamp->Eval(m_AppearanceOuterTime, m_Age);
+            (float)set->GetMaxParticlesRamp()->Eval(m_AppearanceOuterTime, m_Age);
         unsigned long liveCount = 0;
         appearance->GetLiveInstanceCount(&liveCount);
         const double room =
@@ -577,13 +577,13 @@ namespace AlchemyImpl
     {
         CFXConeEmitterPropertySet* const set = ConeProps();
         const float time = dt + m_Age;
-        m_MinRadius = (float)set->m_MinRadiusRamp->Eval(m_AppearanceOuterTime, time);
-        m_RadiusRange = (float)(set->m_MaxRadiusRamp->Eval(m_AppearanceOuterTime, time) -
+        m_MinRadius = (float)set->GetMinRadiusRamp()->Eval(m_AppearanceOuterTime, time);
+        m_RadiusRange = (float)(set->GetMaxRadiusRamp()->Eval(m_AppearanceOuterTime, time) -
                                           m_MinRadius);
-        m_MinSpreadRad = (float)(set->m_MinSpreadRamp->Eval(m_AppearanceOuterTime, time) *
+        m_MinSpreadRad = (float)(set->GetMinSpreadRamp()->Eval(m_AppearanceOuterTime, time) *
                                            DEG_TO_RAD);
         m_SpreadRangeRad = (float)(
-            set->m_MaxSpreadRamp->Eval(m_AppearanceOuterTime, time) * DEG_TO_RAD - m_MinSpreadRad);
+            set->GetMaxSpreadRamp()->Eval(m_AppearanceOuterTime, time) * DEG_TO_RAD - m_MinSpreadRad);
         return UpdateEmitter(dt);
     }
 
@@ -666,13 +666,13 @@ namespace AlchemyImpl
     {
         CFXCubeEmitterPropertySet* const set = CubeProps();
         const float time = dt + m_Age;
-        m_Width = (float)set->m_WidthRamp->Eval(m_AppearanceOuterTime, time);
-        m_Height = (float)set->m_HeightRamp->Eval(m_AppearanceOuterTime, time);
-        m_Depth = (float)set->m_DepthRamp->Eval(m_AppearanceOuterTime, time);
-        m_MinSpreadRad = (float)(set->m_MinSpreadRamp->Eval(m_AppearanceOuterTime, time) *
+        m_Width = (float)set->GetWidthRamp()->Eval(m_AppearanceOuterTime, time);
+        m_Height = (float)set->GetHeightRamp()->Eval(m_AppearanceOuterTime, time);
+        m_Depth = (float)set->GetDepthRamp()->Eval(m_AppearanceOuterTime, time);
+        m_MinSpreadRad = (float)(set->GetMinSpreadRamp()->Eval(m_AppearanceOuterTime, time) *
                                            DEG_TO_RAD);
         m_SpreadRangeRad = (float)(
-            set->m_MaxSpreadRamp->Eval(m_AppearanceOuterTime, time) * DEG_TO_RAD - m_MinSpreadRad);
+            set->GetMaxSpreadRamp()->Eval(m_AppearanceOuterTime, time) * DEG_TO_RAD - m_MinSpreadRad);
         return UpdateEmitter(dt);
     }
 
@@ -744,8 +744,8 @@ namespace AlchemyImpl
     {
         CFXSphereEmitterPropertySet* const set = SphereProps();
         const float time = dt + m_Age;
-        m_MinRadius = (float)set->m_MinRadiusRamp->Eval(m_AppearanceOuterTime, time);
-        m_RadiusRange = (float)(set->m_MaxRadiusRamp->Eval(m_AppearanceOuterTime, time) -
+        m_MinRadius = (float)set->GetMinRadiusRamp()->Eval(m_AppearanceOuterTime, time);
+        m_RadiusRange = (float)(set->GetMaxRadiusRamp()->Eval(m_AppearanceOuterTime, time) -
                                           m_MinRadius);
         return UpdateEmitter(dt);
     }

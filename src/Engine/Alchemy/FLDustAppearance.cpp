@@ -82,10 +82,7 @@ namespace AlchemyImpl
         // The initial retail FLD precedes both counter stores. A float is exact
         // in double; this native spill keeps the load and later float store apart.
         volatile double pendingDt = (double)dt;
-        volatile unsigned short& vertCounter = g_DustDrawContext.Field_0xA;
-        volatile unsigned short& indexCounter = g_DustDrawContext.m_PrimCount;
-        vertCounter = 0;
-        indexCounter = 0;
+        g_DustDrawContext.ResetPrimCounters();
         const double storedDt = pendingDt;
         StoreAlchemyFpuFloat(m_LastDt, storedDt);
         const double nextAge = (double)dt + m_Age;
@@ -97,7 +94,7 @@ namespace AlchemyImpl
         key.name = g_TexNameUnknown;
         key.crc = m_Descriptor->m_TextureCRC;
         m_Texture.SetTexture(&key);
-        if (m_Texture.m_Handle == -1)
+        if (m_Texture.GetHandle() == -1)
             m_Texture.Resolve();
         if ((m_Descriptor->m_Flags & APP_FLAG_USE_COMMON_TEX_FRAME) == APP_FLAG_USE_COMMON_TEX_FRAME)
         {
@@ -106,10 +103,10 @@ namespace AlchemyImpl
                 m_Descriptor->m_AxisOverrideRamp, m_AppearanceOuterTime, m_Age);
             float position;
             StoreAlchemyFpuFloat(position, positionValue);
-            const int frameCount = m_Texture.m_FrameCount;
+            const int frameCount = m_Texture.GetFrameCount();
             if (frameCount != 1)
             {
-                const int handle = m_Texture.m_Handle;
+                const int handle = m_Texture.GetHandle();
                 if (handle != -1)
                 {
                     const unsigned long span = (unsigned long)frameCount - 1;
@@ -118,12 +115,11 @@ namespace AlchemyImpl
                     ITextureLibrary2* const volatile& librarySlot = g_TextureLibrary;
                     ITextureLibrary2* const library = librarySlot;
                     const std::int64_t frame = ConvertAlchemyFpuInteger(wideSpan * position);
-                    library->GetFrame(handle, (int)frame,
-                                      reinterpret_cast<unsigned long*>(m_Texture.m_Frame));
+                    m_Texture.FetchFrame(library, (int)frame);
                 }
             }
         }
-        else if (m_Texture.m_FrameCount != 1)
+        else if (m_Texture.GetFrameCount() != 1)
         {
             m_Texture.Advance(dt);
         }
@@ -303,7 +299,7 @@ namespace AlchemyImpl
         if (g_DustDrawContext.Begin(4, vertCount, indexCount))
         {
             float frameBlock[5];
-            std::memcpy(frameBlock, m_Texture.m_Frame, sizeof(frameBlock));
+            std::memcpy(frameBlock, m_Texture.GetFrame(), sizeof(frameBlock));
             const unsigned long flags = m_Descriptor->m_Flags;
             if ((flags & APP_FLAG_FLIP_TEX_U) != 0)
             {
@@ -424,24 +420,24 @@ namespace AlchemyImpl
                         const unsigned long diffuse = color | ((unsigned long)alphaInteger << 24);
                         const double firstZ = (double)c.z - dz;
                         const double firstY = (double)c.y - dy;
-                        unsigned short i0 = (unsigned short)g_DustDrawContext.m_RequestedVerts;
-                        if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
+                        unsigned short i0 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
+                        if ((long)g_DustDrawContext.GetVertCount() <= (long)g_DustDrawContext.GetRequestedVerts())
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
+                            AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
                             StoreAlchemyFpuFloat(vert->x, (double)c.x - dx);
                             vert->diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, firstY);
                             StoreAlchemyFpuFloat(vert->z, firstZ);
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
-                            i0 = g_DustDrawContext.m_VertCount;
-                            ++g_DustDrawContext.m_VertCount;
-                            g_DustDrawContext.m_LockedVerts = vert + 1;
+                            i0 = g_DustDrawContext.GetVertCount();
+                            g_DustDrawContext.StepVertCount();
+                            g_DustDrawContext.SetLockedVerts(vert + 1);
                         }
-                        unsigned short i1 = (unsigned short)g_DustDrawContext.m_RequestedVerts;
-                        if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
+                        unsigned short i1 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
+                        if ((long)g_DustDrawContext.GetVertCount() <= (long)g_DustDrawContext.GetRequestedVerts())
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
+                            AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
                             StoreAlchemyFpuFloat(vert->x, (double)c.x + sideX);
                             const double secondY = (double)c.y + sideY;
                             vert->diffuse = diffuse;
@@ -449,14 +445,14 @@ namespace AlchemyImpl
                             StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c.z));
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u1));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
-                            i1 = g_DustDrawContext.m_VertCount;
-                            ++g_DustDrawContext.m_VertCount;
-                            g_DustDrawContext.m_LockedVerts = vert + 1;
+                            i1 = g_DustDrawContext.GetVertCount();
+                            g_DustDrawContext.StepVertCount();
+                            g_DustDrawContext.SetLockedVerts(vert + 1);
                         }
-                        unsigned short i2 = (unsigned short)g_DustDrawContext.m_RequestedVerts;
-                        if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
+                        unsigned short i2 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
+                        if ((long)g_DustDrawContext.GetVertCount() <= (long)g_DustDrawContext.GetRequestedVerts())
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
+                            AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
                             StoreAlchemyFpuFloat(vert->x, (double)c.x - sideX);
                             const double thirdY = (double)c.y - sideY;
                             vert->diffuse = diffuse;
@@ -464,26 +460,26 @@ namespace AlchemyImpl
                             StoreAlchemyFpuFloat(vert->z, LoadAppearanceScalar(c.z));
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v0));
-                            i2 = g_DustDrawContext.m_VertCount;
-                            g_DustDrawContext.m_LockedVerts = vert + 1;
-                            ++g_DustDrawContext.m_VertCount;
+                            i2 = g_DustDrawContext.GetVertCount();
+                            g_DustDrawContext.SetLockedVerts(vert + 1);
+                            g_DustDrawContext.StepVertCount();
                         }
                         const double lastY = (double)c.y + by;
                         float lastZ;
                         StoreAlchemyFpuFloat(lastZ, (double)c.z + bz);
-                        unsigned short i3 = (unsigned short)g_DustDrawContext.m_RequestedVerts;
-                        if ((long)g_DustDrawContext.m_VertCount <= (long)g_DustDrawContext.m_RequestedVerts)
+                        unsigned short i3 = (unsigned short)g_DustDrawContext.GetRequestedVerts();
+                        if ((long)g_DustDrawContext.GetVertCount() <= (long)g_DustDrawContext.GetRequestedVerts())
                         {
-                            AlchemyVertex* const vert = g_DustDrawContext.m_LockedVerts;
+                            AlchemyVertex* const vert = g_DustDrawContext.GetLockedVerts();
                             StoreAlchemyFpuFloat(vert->x, (double)c.x + bx);
                             vert->z = lastZ;
                             vert->diffuse = diffuse;
                             StoreAlchemyFpuFloat(vert->y, lastY);
                             StoreAlchemyFpuFloat(vert->u, LoadAppearanceScalar(u0));
                             StoreAlchemyFpuFloat(vert->v, LoadAppearanceScalar(v1));
-                            i3 = g_DustDrawContext.m_VertCount;
-                            ++g_DustDrawContext.m_VertCount;
-                            g_DustDrawContext.m_LockedVerts = vert + 1;
+                            i3 = g_DustDrawContext.GetVertCount();
+                            g_DustDrawContext.StepVertCount();
+                            g_DustDrawContext.SetLockedVerts(vert + 1);
                         }
                         StoreQuadIndices(g_DustDrawContext, i0, i1, i2, i3);
                     }
@@ -497,7 +493,7 @@ namespace AlchemyImpl
                 ++g_DrawCounters[1];
                 CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)m_Descriptor->m_BlendInfo[0]);
                 CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)m_Descriptor->m_BlendInfo[1]);
-                const unsigned long frameTexture = BitCast<unsigned long>(m_Texture.m_Frame[0]);
+                const unsigned long frameTexture = BitCast<unsigned long>(m_Texture.GetFrame()[0]);
                 CallRenderPipelineSetTexture(g_RenderPipeline, 0, (int)frameTexture);
                 Transform identity;
                 FillIdentity3X3(&identity.rotation);

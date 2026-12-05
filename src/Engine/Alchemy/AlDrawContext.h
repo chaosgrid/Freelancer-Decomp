@@ -43,6 +43,35 @@ namespace AlchemyImpl
 
     struct AlDrawContext
     {
+        // FUN_06240f50 (thiscall, RET 0xc).
+        bool Begin(unsigned long primitive, unsigned long verts, unsigned long indices);
+        // FUN_06241070 (thiscall).
+        unsigned long End();
+        // FUN_06241180 (thiscall).
+        Genresult Draw();
+        // FUN_06208aa0 (thiscall, RET 0x18).
+        unsigned short SubmitVertex(float x, float y, float z, unsigned long diffuse, float u, float v);
+        // FUN_06208b50 (thiscall, RET 0x10).
+        void SubmitQuadIndices(unsigned short i0, unsigned short i1, unsigned short i2, unsigned short i3);
+        // FUN_06208b00 (thiscall, RET 0xc).
+        void SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2);
+
+    public:
+        unsigned short GetVertCount() const { return m_VertCount; }
+        void SetVertCount(unsigned short value) { m_VertCount = value; }
+        // One more vertex written.
+        void StepVertCount() { ++m_VertCount; }
+        // Zeroes Field_0xA and the primitive counter, as each per-frame update does.
+        void ResetPrimCounters()
+        {
+            Field_0xA = 0;
+            m_PrimCount = 0;
+        }
+        AlchemyVertex* GetLockedVerts() const { return m_LockedVerts; }
+        void SetLockedVerts(AlchemyVertex* value) { m_LockedVerts = value; }
+        unsigned long GetRequestedVerts() const { return m_RequestedVerts; }
+
+    private:
         unsigned long m_Prim;          // +0x00
         unsigned short m_VertCount;    // +0x04
         unsigned short m_IndexCount;   // +0x06
@@ -56,19 +85,6 @@ namespace AlchemyImpl
         unsigned long m_RequestedIndices; // +0x1c
         unsigned int m_VBOffset;       // +0x20
         unsigned int m_IBOffset;       // +0x24
-
-        // FUN_06240f50 (thiscall, RET 0xc).
-        bool Begin(unsigned long primitive, unsigned long verts, unsigned long indices);
-        // FUN_06241070 (thiscall).
-        unsigned long End();
-        // FUN_06241180 (thiscall).
-        Genresult Draw();
-        // FUN_06208aa0 (thiscall, RET 0x18).
-        unsigned short SubmitVertex(float x, float y, float z, unsigned long diffuse, float u, float v);
-        // FUN_06208b50 (thiscall, RET 0x10).
-        void SubmitQuadIndices(unsigned short i0, unsigned short i1, unsigned short i2, unsigned short i3);
-        // FUN_06208b00 (thiscall, RET 0xc).
-        void SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2);
     };
 
     struct AlchemyVertex

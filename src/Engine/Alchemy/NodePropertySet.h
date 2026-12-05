@@ -206,7 +206,14 @@ namespace AlchemyImpl
         // emptied. Called by the set factories only (CreateInstance FUN_06240ad0).
         virtual Genresult Initialize(const Aggdesc* desc);
 
-        FXHashedName m_ClassName;       // +0x04: Node_ClassName 0xF54EF296 (read-only)
+        // Not GetClassName: <windows.h> defines that name as a macro.
+        const FXHashedName& GetNodeClassName() const { return m_ClassName; }
+        void AssignNodeClassName(const char* text) { m_ClassName.Assign(text); }
+        IAnimatedTransform* GetTransform() const { return m_Transform; }
+        float GetLifeSpan() const { return m_LifeSpan; }
+
+    private:
+        FXHashedName m_ClassName;      // +0x04: Node_ClassName 0xF54EF296 (read-only)
         IAnimatedTransform* m_Transform; // +0x24: Node_Transform 0xE13A59A1
         FXHashedName m_Name;            // +0x28: Node_Name 0xEFA8CE01 (hash +0x2c)
         float m_LifeSpan;                // +0x48: Node_LifeSpan 0xF27FDE7D, 3.0f

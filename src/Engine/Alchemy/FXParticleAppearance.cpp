@@ -394,7 +394,7 @@ namespace AlchemyImpl
         FillIdentity3X3(&m.rotation);
         m.translation = record->pos;
 
-        const unsigned long flags = ParticleProps()->m_Flags; // [[node+0xc0]+0xa0]
+        const unsigned long flags = ParticleProps()->GetFlags(); // [[node+0xc0]+0xa0]
         if ((flags & PARTICLE_FLAG_USE_DYNAMIC_ROTATION) != 0)
         {
             float n[3];
@@ -459,7 +459,7 @@ namespace AlchemyImpl
 
             Matrix rotation;
             // Retail reloads the class cache after the MulQuat callback.
-            if ((ParticleProps()->m_Flags & PARTICLE_FLAG_SMOOTH_ROTATION) != 0)
+            if ((ParticleProps()->GetFlags() & PARTICLE_FLAG_SMOOTH_ROTATION) != 0)
             {
                 // Speed >= 0.5 (or unordered) takes Speed * Dt.
                 if (speed < 0.5f)
@@ -528,7 +528,7 @@ namespace AlchemyImpl
             owner->EraseRecord(oldest);
         }
 
-        const FXHashedName& lifeNameString = ParticleProps()->m_LifeName;
+        const FXHashedName& lifeNameString = ParticleProps()->GetLifeName();
         if (lifeNameString.m_Length == 0)
             return GR_OK;
         const char* const lifeName = lifeNameString.m_Buffer;
@@ -638,7 +638,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXParticleAppearance::ComposeNodeTransform(void* unused,
                                                                    const Transform* parent)
     {
-        if (ParticleProps()->m_DeathName.m_Length != 0)
+        if (ParticleProps()->GetDeathName().m_Length != 0)
         {
             PooledParticle* record = m_InstanceListHead;
             while (record != nullptr)
@@ -650,7 +650,7 @@ namespace AlchemyImpl
                     IAlchemy* const alchemy = g_RuntimeAlchemy;
                     IFxEffectLibrary* const library =
                         g_RuntimeEffectLibrary;
-                    const unsigned long key = alchemy->HashNodeName(ParticleProps()->m_DeathName.m_Buffer);
+                    const unsigned long key = alchemy->HashNodeName(ParticleProps()->GetDeathName().m_Buffer);
                     if (library->CreateEffect(
                             static_cast<IGenericFx*>(this),
                             reinterpret_cast<void*>((std::uintptr_t)key),

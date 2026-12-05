@@ -48,7 +48,7 @@ namespace AlchemyImpl
     Genresult NodePrototypeRegistry::Save(IFileSystem* filesys)
     {
         ALEChunk chunk;
-        chunk.m_Filesys = filesys;
+        chunk.SetFilesys(filesys);
         chunk.CreateNode(g_NodeLibName);
         chunk.OpenNode(g_NodeLibName);
         chunk.OpenChunk(filesys, g_NodeLibName, 1);

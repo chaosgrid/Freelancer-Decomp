@@ -26,6 +26,9 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
+        INestedSingleRamp* GetGravityRamp() const { return m_GravityRamp; }
+
+    private:
         INestedSingleRamp* m_GravityRamp; // +0x4c GravityField_Gravity 0xE02B8BD4, 9.8
     };
 
@@ -38,6 +41,10 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
+        INestedSingleRamp* GetApproachRamp() const { return m_ApproachRamp; }
+        INestedSingleRamp* GetMagnitudeRamp() const { return m_MagnitudeRamp; }
+
+    private:
         INestedSingleRamp* m_ApproachRamp;  // +0x4c AirField_Approach 0x10423CEB, 1.0
         INestedSingleRamp* m_MagnitudeRamp; // +0x50 AirField_Magnitude 0xE5E3524C, 1.0
     };
@@ -53,6 +60,12 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
+        INestedSingleRamp* GetMagnitudeRamp() const { return m_MagnitudeRamp; }
+        INestedSingleRamp* GetApproachRamp() const { return m_ApproachRamp; }
+        INestedSingleRamp* GetRadiusRamp() const { return m_RadiusRamp; }
+        INestedSingleRamp* GetFalloffRamp() const { return m_FalloffRamp; }
+
+    private:
         INestedSingleRamp* m_MagnitudeRamp; // +0x4c RadialField_Magnitude 0x0064B3B9, 10
         INestedSingleRamp* m_ApproachRamp;  // +0x50 RadialField_Approach 0xF3CF5EA5, 0.3
         INestedSingleRamp* m_RadiusRamp;    // +0x54 RadialField_Radius 0xFF28F620, 50
@@ -68,6 +81,10 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
+        INestedSingleRamp* GetApproachRamp() const { return m_ApproachRamp; }
+        INestedSingleRamp* GetMagnitudeRamp() const { return m_MagnitudeRamp; }
+
+    private:
         INestedSingleRamp* m_ApproachRamp;  // +0x4c TurbulenceField_Approach 0x1B970B9A, 1
         INestedSingleRamp* m_MagnitudeRamp; // +0x50 TurbulenceField_Magnitude 0x1CEAC6D1, 10
     };
@@ -81,6 +98,9 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
+        INestedSingleRamp* GetReflectRamp() const { return m_ReflectRamp; }
+
+    private:
         INestedSingleRamp* m_ReflectRamp; // +0x4c CollideField_Reflectivity 0xF2468210, 0.7
         INestedSingleRamp* m_WidthRamp;   // +0x50 CollideField_Width 0x138BDB51, 10
         INestedSingleRamp* m_HeightRamp;  // +0x54 CollideField_Height 0x11336C98, 10
@@ -95,6 +115,9 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
+        INestedSingleRamp* GetRadiusRamp() const { return m_RadiusRamp; }
+
+    private:
         INestedSingleRamp* m_RadiusRamp; // +0x4c "SphereEmitter_MaxRadius" 0x1874DE74, 60.1
     };
 
@@ -108,7 +131,7 @@ namespace AlchemyImpl
 
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_GravityPropertySet->m_ClassName.m_Buffer;
+            return m_GravityPropertySet->GetNodeClassName().m_Buffer;
         }
 
         Genresult DACOM_API UpdateNode(float dt) override;
@@ -120,7 +143,7 @@ namespace AlchemyImpl
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override
         {
-            return m_GravityPropertySet->m_Transform;
+            return m_GravityPropertySet->GetTransform();
         }
         void CreatePropertySet() override;
 
@@ -145,7 +168,7 @@ namespace AlchemyImpl
 
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_AirPropertySet->m_ClassName.m_Buffer;
+            return m_AirPropertySet->GetNodeClassName().m_Buffer;
         }
 
         Genresult DACOM_API UpdateNode(float dt) override;
@@ -157,7 +180,7 @@ namespace AlchemyImpl
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override
         {
-            return m_AirPropertySet->m_Transform;
+            return m_AirPropertySet->GetTransform();
         }
         void CreatePropertySet() override;
 
@@ -196,7 +219,7 @@ namespace AlchemyImpl
 
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_RadialPropertySet->m_ClassName.m_Buffer;
+            return m_RadialPropertySet->GetNodeClassName().m_Buffer;
         }
 
         Genresult DACOM_API UpdateNode(float dt) override;
@@ -208,7 +231,7 @@ namespace AlchemyImpl
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override
         {
-            return m_RadialPropertySet->m_Transform;
+            return m_RadialPropertySet->GetTransform();
         }
         void CreatePropertySet() override;
 
@@ -239,7 +262,7 @@ namespace AlchemyImpl
 
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_TurbulencePropertySet->m_ClassName.m_Buffer;
+            return m_TurbulencePropertySet->GetNodeClassName().m_Buffer;
         }
 
         Genresult DACOM_API UpdateNode(float dt) override;
@@ -251,7 +274,7 @@ namespace AlchemyImpl
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override
         {
-            return m_TurbulencePropertySet->m_Transform;
+            return m_TurbulencePropertySet->GetTransform();
         }
         void CreatePropertySet() override;
 
@@ -286,7 +309,7 @@ namespace AlchemyImpl
         // 0621a7e0 reads the published set view, which can precede its owning swap.
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_CollidePropertySet->m_ClassName.m_Buffer;
+            return m_CollidePropertySet->GetNodeClassName().m_Buffer;
         }
 
         // Retail update LAB_0621a780 (outer +0x14): TickLifetime, node+0xa0 =
@@ -302,7 +325,7 @@ namespace AlchemyImpl
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override
         {
-            return m_CollidePropertySet->m_Transform;
+            return m_CollidePropertySet->GetTransform();
         }
         void CreatePropertySet() override;
 
@@ -360,7 +383,7 @@ namespace AlchemyImpl
         // 062137d0 reads the view published before the owning set swap.
         const char* DACOM_API GetFXFactoryName() override
         {
-            return m_DustPropertySet->m_ClassName.m_Buffer;
+            return m_DustPropertySet->GetNodeClassName().m_Buffer;
         }
 
         Genresult DACOM_API UpdateNode(float dt) override;
@@ -373,7 +396,7 @@ namespace AlchemyImpl
     protected:
         IAnimatedTransform* FindNodeAnimatedTransform() const override
         {
-            return m_DustPropertySet->m_Transform;
+            return m_DustPropertySet->GetTransform();
         }
         void CreatePropertySet() override;
 

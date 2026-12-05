@@ -92,8 +92,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLBeamAppearance::UpdateNode(float dt)
     {
         const double delta = LoadAppearanceScalar(dt);
-        g_BeamDrawContext.Field_0xA = 0;
-        g_BeamDrawContext.m_PrimCount = 0;
+        g_BeamDrawContext.ResetPrimCounters();
         m_Age = (float)(delta + m_Age);
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
@@ -101,7 +100,7 @@ namespace AlchemyImpl
         key.name = "???"; // DAT_06255804
         key.crc = m_Descriptor->m_TextureCRC;
         m_Texture.SetTexture(&key);
-        if (m_Texture.m_Handle == -1)
+        if (m_Texture.GetHandle() == -1)
             m_Texture.Resolve();
         ApplyFieldsToPool(this, false);
         IntegratePool(this, &g_PoolBeam, dt);
@@ -355,7 +354,7 @@ namespace AlchemyImpl
         }
         else
         {
-            texture = BitCast<unsigned long>(m_Texture.m_Frame[0]);
+            texture = BitCast<unsigned long>(m_Texture.GetFrame()[0]);
             fillMode = 3;
         }
         g_RenderPipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(texture));
@@ -476,38 +475,38 @@ namespace AlchemyImpl
         __declspec(noinline) unsigned short StoreBeamRawVertex(const float* pos,
             unsigned long diffuse, const float& u, const float& v)
         {
-            const long count = g_BeamDrawContext.m_VertCount;
-            if (count > (long)g_BeamDrawContext.m_RequestedVerts)
-                return (unsigned short)g_BeamDrawContext.m_RequestedVerts;
-            AlchemyVertex* const vertex = g_BeamDrawContext.m_LockedVerts;
+            const long count = g_BeamDrawContext.GetVertCount();
+            if (count > (long)g_BeamDrawContext.GetRequestedVerts())
+                return (unsigned short)g_BeamDrawContext.GetRequestedVerts();
+            AlchemyVertex* const vertex = g_BeamDrawContext.GetLockedVerts();
             BitCopy(vertex->x, pos[0]);
             BitCopy(vertex->y, pos[1]);
             BitCopy(vertex->z, pos[2]);
             vertex->diffuse = diffuse;
             BitCopy(vertex->u, u);
             BitCopy(vertex->v, v);
-            g_BeamDrawContext.m_LockedVerts = vertex + 1;
-            g_BeamDrawContext.m_VertCount = (unsigned short)(count + 1);
+            g_BeamDrawContext.SetLockedVerts(vertex + 1);
+            g_BeamDrawContext.SetVertCount((unsigned short)(count + 1));
             return (unsigned short)count;
         }
         __declspec(noinline) unsigned short StoreBeamConvertedVertex(const float* pos,
             unsigned long diffuse, const float& u, const float& v)
         {
-            const long count = g_BeamDrawContext.m_VertCount;
-            if (count > (long)g_BeamDrawContext.m_RequestedVerts)
-                return (unsigned short)g_BeamDrawContext.m_RequestedVerts;
+            const long count = g_BeamDrawContext.GetVertCount();
+            if (count > (long)g_BeamDrawContext.GetRequestedVerts())
+                return (unsigned short)g_BeamDrawContext.GetRequestedVerts();
             AlchemyVertex words;
             words.v = (float)LoadAppearanceScalar(v);
             words.u = (float)LoadAppearanceScalar(u);
             const double z = LoadAppearanceScalar(pos[2]);
-            AlchemyVertex* const vertex = g_BeamDrawContext.m_LockedVerts;
+            AlchemyVertex* const vertex = g_BeamDrawContext.GetLockedVerts();
             words.z = (float)z;
             words.y = (float)LoadAppearanceScalar(pos[1]);
             words.x = (float)LoadAppearanceScalar(pos[0]);
             words.diffuse = diffuse;
             *vertex = words;
-            g_BeamDrawContext.m_LockedVerts = vertex + 1;
-            g_BeamDrawContext.m_VertCount = (unsigned short)(count + 1);
+            g_BeamDrawContext.SetLockedVerts(vertex + 1);
+            g_BeamDrawContext.SetVertCount((unsigned short)(count + 1));
             return (unsigned short)count;
         }
         #pragma float_control(pop)
@@ -615,16 +614,16 @@ namespace AlchemyImpl
                 const float widthA = (float)LoadAppearanceScalar(halfWidth);
                 BeamScale(side, basisColumn, widthA);
                 BeamSubtract(vertexPos, tip, side);
-                newIdx[0] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[1], v);
+                newIdx[0] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.GetFrame()[1], v);
                 BeamAdd(vertexPos, tip, side);
-                newIdx[1] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[3], v);
+                newIdx[1] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.GetFrame()[3], v);
                 BeamBasis(basisColumn, &state.xform.rotation.e[0][0], 1);
                 const float widthB = (float)LoadAppearanceScalar(halfWidth);
                 BeamScale(side, basisColumn, widthB);
                 BeamSubtract(vertexPos, tip, side);
-                newIdx[2] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[1], v);
+                newIdx[2] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.GetFrame()[1], v);
                 BeamAdd(vertexPos, tip, side);
-                newIdx[3] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[3], v);
+                newIdx[3] = StoreBeamRawVertex(vertexPos, diffuse, state.node->m_Texture.GetFrame()[3], v);
 
                 if (state.idx[0] != 0xffff)
                     JoinRing(state, tip, diffuse, newIdx);
@@ -693,7 +692,7 @@ namespace AlchemyImpl
         const CFLBeamAppearance* const node = state.node;
         const long parity = node->m_RibbonParity ? 1 : 0;
         const float* const v = ((state.counter & 1) == parity)
-            ? &node->m_Texture.m_Frame[2] : &node->m_Texture.m_Frame[4];
+            ? &node->m_Texture.GetFrame()[2] : &node->m_Texture.GetFrame()[4];
         BitCopy(*outV, *v);
     }
     #pragma float_control(pop)
@@ -740,7 +739,7 @@ namespace AlchemyImpl
         float v;
         const CFLBeamAppearance* const node = state.node;
         const float* const vWord = ((state.counter & 1) == (node->m_RibbonParity ? 1 : 0))
-            ? &node->m_Texture.m_Frame[2] : &node->m_Texture.m_Frame[4];
+            ? &node->m_Texture.GetFrame()[2] : &node->m_Texture.GetFrame()[4];
         BitCopy(v, *vWord);
         const unsigned long diffuse = PackRingColor(rgba);
 
@@ -755,9 +754,9 @@ namespace AlchemyImpl
         const float widthA = (float)LoadAppearanceScalar(halfWidth);
         BeamScale(side, basisColumn, widthA);
         BeamSubtract(vertexPos, pos, side);
-        newIdx[0] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[1], v);
+        newIdx[0] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.GetFrame()[1], v);
         BeamAdd(vertexPos, pos, side);
-        newIdx[1] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[3], v);
+        newIdx[1] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.GetFrame()[3], v);
         // Unlike rail A, rail B multiplies the loaded X/Y/Z values before storing.
         const double bx = LoadAppearanceScalar(state.xform.rotation.e[0][1]);
         const double by = LoadAppearanceScalar(state.xform.rotation.e[1][1]);
@@ -766,9 +765,9 @@ namespace AlchemyImpl
         StoreAlchemyFpuFloat(side[1], by * halfWidth);
         StoreAlchemyFpuFloat(side[0], bx * halfWidth);
         BeamSubtract(vertexPos, pos, side);
-        newIdx[2] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[1], v);
+        newIdx[2] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.GetFrame()[1], v);
         BeamAdd(vertexPos, pos, side);
-        newIdx[3] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.m_Frame[3], v);
+        newIdx[3] = StoreBeamConvertedVertex(vertexPos, diffuse, state.node->m_Texture.GetFrame()[3], v);
 
         if (state.idx[0] != 0xffff)
             JoinRing(state, pos, diffuse, newIdx);
