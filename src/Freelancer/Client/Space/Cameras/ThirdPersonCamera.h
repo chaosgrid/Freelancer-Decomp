@@ -30,12 +30,6 @@
 
 class IBehaviorManager; // Common/IBehaviorManager.h
 
-enum ThirdPersonCameraSlot
-{
-    TP_CAM_SLOT_GET_NAME = 0x54,
-    TP_CAM_SLOT_ATTACH  = 0x58,
-    TP_CAM_SLOT_UPDATE  = 0x6c
-};
 
 // Field names below are the port's; the OFFSETS are retail's, each traced to the ctor
 // (0x00518600), the attach (0x00518af0) or the solver (FUN_00518f20).

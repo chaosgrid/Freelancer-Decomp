@@ -355,7 +355,6 @@ namespace AlchemyImpl
         Genresult DACOM_API GetAssociatedFieldAt(unsigned long index, IDAComponent** out) override;
         // Internal field-update loops borrow a vector entry directly in retail.
         unsigned long BorrowAssociatedFieldCount() const { return m_FieldCount; }
-        IDAComponent* BorrowAssociatedFieldAt(unsigned long index);
         // FUN_06226600: the shift-erase ApplyFieldsToPool uses when a field's +0x1C reports it
         // dead. Not part of IGenericFx.
         IDAComponent** EraseAssociatedField(IDAComponent** position);

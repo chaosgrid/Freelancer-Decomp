@@ -40,8 +40,6 @@ using CmnCobject::RotateWorldToObjectSpace;
 // Helpers local to this file.
 namespace
 {
-    const char g_CShipSource[] = "E:\\FL\\Scratch\\Source\\Common\\CShip.cpp";
-
     // 0x1ff0000: CInternalEquip's family (EQUIP_TYPE_CARGO..EQUIP_TYPE_ARMOR).
     const int INTERNAL_EQUIP_MASK = EQUIP_TYPE_CARGO | EQUIP_TYPE_ENGINE | EQUIP_TYPE_POWER |
                                    EQUIP_TYPE_SCANNER | EQUIP_TYPE_TRACTOR | EQUIP_TYPE_REPAIR_DROID |

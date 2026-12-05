@@ -10,11 +10,6 @@
 
 namespace Iids
 {
-    // The DACOM version stamp every id carries; dacom.dll strips it before it
-    // hashes a name (FCOManager::StripVersionPrefix).
-    static const char g_Prefix[] = "1.11_";
-    static const unsigned int PREFIX_LENGTH = 5;
-
     static const char g_AggregateComponent[] = "1.11_IAggregateComponent";
     static const char g_Alchemy[] = "1.11_IAlchemy";
     static const char g_AnimatedSingle[] = "1.11_IAnimatedSingle";

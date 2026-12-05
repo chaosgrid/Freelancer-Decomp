@@ -22,7 +22,6 @@ struct _D3DXIMAGE_INFO;
 
 // RP8-only names. IIDs are Iids::* (IIDs.h); IAggregateComponent is in DACOM.h.
 
-static const char g_Rp8ComponentName[] = "DirectX8";
 static const char g_Rp8DefaultSection[] = "RenderPipeline";
 // RP9.dll: the Direct3D 9 mirror of RP8 (same IIDs, same default section). See docs/re/rp9.md.
 static const char g_Rp9ComponentName[] = "DirectX9";

@@ -23,9 +23,6 @@ using CmnCobject::RotateWorldToObjectSpace;
 // Helpers local to this file.
 namespace
 {
-    const char g_CBeamSource[] = "E:\\FL\\Scratch\\Source\\Common\\CBeam.cpp";
-    const char g_CGuidedSource[] = "E:\\FL\\Scratch\\Source\\Common\\CGuided.cpp";
-
     // IEngine +0x7c, as CBeam::init_physics calls it: no test on the instance or the engine.
     void SetInstanceUserData(long instance, CBeam* beam)
     {

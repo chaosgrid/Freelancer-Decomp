@@ -1646,8 +1646,6 @@ public:
     void UpdateNearShips(float step);
 };
 
-static const unsigned int STARSYSTEM_SIZE = 0x100;
-
 // SysDB::SysMap -- retail .data RVA 0xADA2C, export ordinal 460:
 //   ?SysMap@SysDB@@3V?$map@IVStarSystem@@U?$less@I@std@@V?$allocator@VStarSystem@@@3@@std@@A
 // VC6 spelled the default allocator with the MAPPED type (allocator<StarSystem>).

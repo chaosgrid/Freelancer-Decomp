@@ -194,8 +194,6 @@ public:
     void Push(CDAPacket* packet);     // retail deque::push_back
     CDAPacket* Pop();                 // retail front() + pop_front()
     void DestroyAll();                  // one arm of FUN_06d857c0
-    unsigned int Num() const { return (unsigned int)m_Packets.size(); }
-    unsigned char GetMode() const { return m_Mode; }
 
 private:
     unsigned char m_Mode;                 // +0x00
@@ -226,7 +224,6 @@ public:
     ~RPCConnection();                  // retail FUN_06d857c0; `delete` adds the free after it
 
     unsigned int Start(unsigned int inMode);    // retail FUN_06d85b60
-    unsigned int GetMode() const { return m_Mode; }
 
     unsigned int PushServerBound(CDAPacket* packet);  // retail FUN_06d86150
     CDAPacket* PopServerBound();                      // retail FUN_06d86580

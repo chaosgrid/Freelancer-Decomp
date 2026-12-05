@@ -99,7 +99,6 @@ namespace AlchemyImpl
     extern IRPIndexBuffer* g_RpIndexBuffer;   // DAT_06257bc8
     extern IRPDraw* g_RpDraw;          // DAT_06257bcc
     extern void* g_VBHandle;                // DAT_0625791c
-    extern void* g_IBHandle;
     extern ICamera* g_DrawCookie;            // DAT_06257908
     extern unsigned long g_DrawCounters[9];       // DAT_062578e4
     extern unsigned char g_DrawFlagA;             // DAT_06255060

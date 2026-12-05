@@ -286,7 +286,6 @@ namespace
         void SetBackdropClip(unsigned char value) { m_BackdropClip = value; }
         unsigned char BackdropClip() const { return m_BackdropClip; }
         unsigned char OwnTransform() const { return m_OwnTransform; }
-        float* CameraTransform() { return m_CameraTransform; }
         float* ViewTransform() { return m_ViewTransform; }
         Vector* SidePlaneX() { return &m_SidePlaneX; }
         Vector* SidePlaneY() { return &m_SidePlaneY; }

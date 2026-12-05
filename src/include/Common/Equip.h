@@ -65,7 +65,6 @@ ThrustEquipType const THRUST_EQUIP_ENGINE = IObject::THRUST_EQUIP_ENGINE;
 ThrustEquipType const THRUST_EQUIP_THRUSTER = IObject::THRUST_EQUIP_THRUSTER;
 ThrustEquipType const THRUST_EQUIP_TRADELANE = IObject::THRUST_EQUIP_TRADELANE;
 ThrustEquipType const THRUST_EQUIP_CRUISE = IObject::THRUST_EQUIP_CRUISE;
-ThrustEquipType const THRUST_EQUIP_COUNT = IObject::THRUST_EQUIP_COUNT;
 
 // FORMATION_RTYPE (global, returned by CShip::add_formation_follower) is declared
 // once, in PubTypes.h.

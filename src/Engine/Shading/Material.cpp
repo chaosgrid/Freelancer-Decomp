@@ -1262,8 +1262,6 @@ namespace
 {
     CI3DMathEngine* g_MathEngine = nullptr;
 
-    const float ATMOSPHERE_ONE = 1.0f;
-    const float ATMOSPHERE_HALF = 0.5f;
     const unsigned long ATMOSPHERE_EPS_BITS = 0x33D6BF95;
 } // namespace
 

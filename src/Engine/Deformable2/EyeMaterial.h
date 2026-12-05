@@ -44,7 +44,7 @@ struct MaterialParamValue
 static_assert(sizeof(MaterialParamValue) == 0x14, "material parameter cell is 0x14 bytes");
 
 // One entry of a material's parameter table (0x4C bytes, the stride of IMaterial slots
-// 17/18/19 and MATERIAL_PARAM_DESC_SIZE).
+// 17/18/19).
 struct MaterialParamDesc
 {
     unsigned long m_Flags;      // +0x00 bit0 = skipped by Load/SaveProperties; 0x20000 / 0x40000

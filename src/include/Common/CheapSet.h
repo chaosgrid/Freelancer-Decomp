@@ -65,11 +65,6 @@ struct CheapSet
         return std::pair<Iterator, bool>(Find(value), true);
     }
 
-    Iterator Begin() { return m_Items.begin(); }
-    Iterator End() { return m_Items.end(); }
-    ConstIterator Begin() const { return m_Items.begin(); }
-    ConstIterator End() const { return m_Items.end(); }
-
     // Retail computes (end - begin) >> 2, or 0 while begin is null.
     int Num() const { return static_cast<int>(m_Items.size()); }
 

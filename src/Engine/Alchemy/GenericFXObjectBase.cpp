@@ -635,13 +635,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    IDAComponent* CGenericFXObjectBase::BorrowAssociatedFieldAt(unsigned long index)
-    {
-        if (index >= m_FieldCount || m_AssociatedFields == nullptr)
-            return nullptr;
-        return m_AssociatedFields[index];
-    }
-
     // FUN_06244430 (IFxAppearance +0xB0) is the vector erase with the address of its by-value
     // argument as the iterator: it shifts from the caller's stack towards the field array's end,
     // which it never meets. The port erases the slot that holds Field: each later slot moves down

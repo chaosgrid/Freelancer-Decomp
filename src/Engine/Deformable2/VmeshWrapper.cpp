@@ -25,8 +25,6 @@
 namespace
 {
     CI3DMathEngine* g_MathEngine = nullptr; // DAT_066033a8 FUN_06600de0
-    const int PART_DESC_STRIDE = 0x18;
-    const int MAX_LOD_COUNT = 8;
 } // namespace
 
 // Enumerate FileSystem children using the published ReadFile contract.

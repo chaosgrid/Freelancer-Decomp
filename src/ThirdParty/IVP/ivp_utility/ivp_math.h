@@ -280,9 +280,6 @@ struct IVP_U_Matrix3
 {
     IVP_U_Point rows[3];
 
-    IVP_U_Point *get_row(int index) { return &rows[index]; }
-    const IVP_U_Point *get_row(int index) const { return &rows[index]; }
-
     // FUN_06348580: out = M * in. Every read precedes the first store.
     void vmult(const IVP_U_Point *p_in, IVP_U_Point *p_out) const
     {

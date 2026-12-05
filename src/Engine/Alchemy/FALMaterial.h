@@ -87,8 +87,6 @@ namespace AlchemyImpl
     public:
         CFALMaterial() : m_Facet(this), m_RefCount(1) {}
 
-        CFALBatchedMaterialFacet* Facet() { return &m_Facet; }
-
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;

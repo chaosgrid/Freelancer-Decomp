@@ -28,13 +28,6 @@ void __cdecl MovieThrowStringTooLong()
     throw std::length_error("string too long");
 }
 
-// FUN_06acf876. Registers through FUN_06acf7f8; 0 on success, -1 on failure.
-int __cdecl MovieRegisterAtexit(void (__cdecl* callback)())
-{
-    void (__cdecl* stored)() = MovieOnexitRegister(callback);
-    return (stored != nullptr) - 1;
-}
-
 // LAB_06acf7ef. __amsg_exit(0x19); does not return.
 void __cdecl MovieAbortRuntime()
 {

@@ -87,9 +87,6 @@ struct CApproach2Player : CApproach2Base
     Approach2String m_Path; // +0x10
 };
 
-// DAT_06ae1208. Bit 0 is set by Approach2RegisterEmptyAtexit and Approach2RepeatEmptyAtexit.
-extern uint8_t g_MovieAtexitGuard;
-
 // stdcall WNDPROC of class MPMCIParent, RET 0x10.
 LRESULT __stdcall Approach2ParentWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 
@@ -98,9 +95,3 @@ void __cdecl Approach2RegisterParentClass();
 
 // Called from MediaPlayer::Shutdown when DAT_06ae0930 == 2. UnregisterClass MPMCIParent.
 void __cdecl Approach2UnregisterParentClass();
-
-// CRT initializer: guard bit 0, then atexit of the empty Movie_Nop.
-void __cdecl Approach2RegisterEmptyAtexit();
-
-// 0x06ac1a80. Second _initterm slot (06add008). Same body as Approach2RegisterEmptyAtexit.
-void __cdecl Approach2RepeatEmptyAtexit();

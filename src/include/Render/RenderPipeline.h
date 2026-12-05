@@ -14,56 +14,15 @@
 // Pipeline / library slot numbers from docs/re/render.md and docs/re/shading.md.
 // Call through the live vtable. Do not invent C++ method names for unnamed slots.
 
-static const int PIPELINE_QUERY_DEVICE_ABILITY = 8;     // +0x20
-static const int PIPELINE_SET_MODELVIEW = 31;          // +0x7C
-static const int PIPELINE_SET_PERSPECTIVE = 37;        // +0x94
-static const int PIPELINE_SET_MATERIAL = 43;           // +0xAC
-static const int PIPELINE_GET_MATERIAL = 44;           // +0xB0
-static const int PIPELINE_GET_RENDER_STATE = 61;        // +0xF4
-static const int PIPELINE_SET_RENDER_STATE = 60;        // +0xF0
-static const int PIPELINE_SET_TEXTURE_STAGE_STATE = 62;  // +0xF8
-static const int PIPELINE_GET_TEXTURE_STAGE_STATE = 63;  // +0xFC (EnvMap: unnamed counterpart to
-                                                       // SetTextureStageState +0xF8, used by
-                                                       // LAB_066F5AF0 to probe which of stage
-                                                       // 0/1 already carries TSS type 1 == 1
-                                                       // before picking the stage to apply the
-                                                       // dynamic envmap TSS pair at)
 static const int PIPELINE_SET_TEXTURE_STAGE_TRANSFORM = 64; // +0x100
-static const int PIPELINE_SET_TEXTURE_STAGE_TEXTURE = 66;   // +0x108
-static const int PIPELINE_VERIFY_STATE = 68;           // +0x110
-static const int PIPELINE_DRAW_PRIMITIVE_VB = 71;       // +0x11C
-static const int PIPELINE_DRAW_INDEXED_PRIMITIVE_VB = 72; // +0x120
-static const int VB_MGR_LOCK_VERTEX_MEMORY = 5;          // +0x14
-static const int VB_MGR_UNLOCK_VERTEX_MEMORY = 6;        // +0x18
-static const int VB_MGR_FILL_VERTEX_MEMORY = 8;          // +0x20 (IVertexBufferManager's own
-                                                       // slot 8, not the pipeline's: takes
-                                                       // (VbMgr, DestBase, Fvf, Mesh, Start, Count)
-                                                       // and walks the Mesh's vertex arrays into
-                                                       // the locked buffer; FlmFillMeshAndDraw)
 static const int ENGINE_GET_INSTANCE_TRANSFORM = 40;    // +0xA0
-static const int ENGINE_GET_INSTANCE_HANDLE = 25;       // +0x64
-static const int ENGINE_RELEASE_HANDLE = 15;           // +0x3C
 // IEngine::GetInstanceRelative (GetInstanceParent is slot 53).
 static const int ENGINE_GET_INSTANCE_RELATIVE = 49;     // +0xC4 (parent ? inst+0x5C : 0)
-static const int ENGINE_GET_ROOT = 55;                 // +0xDC (root via +0x10)
-static const int ENGINE_QUERY_INSTANCE = 30;           // +0x78 IEngine->QueryInstance(inst, iid,
-                                                       // &out); flmaterials Wire's Slot10 fetches
-                                                       // IVMeshWire/IMesh off G_FlmEngineOuter
 static const int RENDERER_GET_EXTENTS = 4;             // +0x10
 
-static const int MATERIAL_LIBRARY_FIND_OR_CREATE = 15; // +0x3C
-static const int MATERIAL_LIBRARY_SLOT18 = 18;       // +0x48
-static const int MATERIAL_LIBRARY_SLOT23 = 23;       // +0x5C
-static const int MATERIAL_LIBRARY_SLOT25 = 25;       // +0x64
-
-static const int MAT_ANIM_LIBRARY_SLOT5 = 5; // +0x14
-
-static const int BATCHED_SLOT6 = 6;  // +0x18
 static const int BATCHED_SLOT7 = 7;  // +0x1C (Shadow's Slot9, LAB_066fa530, calls it on the
                                       // QI'd IBatchedMaterial; Backdrop/Cloak use slot 6)
 static const int BATCHED_SLOT8 = 8;  // +0x20
-static const int BATCHED_SLOT17 = 17; // +0x44
-static const int BATCHED_SLOT18 = 18; // +0x48
 
 // Ordinary virtual calls on IRenderPipeline; the kPipeline* numbers above are the offset map,
 // the arity is IRenderPipeline.h's.

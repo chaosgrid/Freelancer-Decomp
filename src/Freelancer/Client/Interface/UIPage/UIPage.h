@@ -129,8 +129,6 @@ namespace UIPage
 
         bool OnEvent(unsigned msgID) override;
 
-        CPage* GetPage() const { return m_PageObject; }
-
     protected:
         UIPageData* m_PageData;   // +0x84
         CPage* m_PageObject;        // +0x88

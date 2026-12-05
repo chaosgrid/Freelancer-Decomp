@@ -79,43 +79,6 @@
 class CRPCEquipListPacket;
 
 // ===========================================================================
-// VC6 std::vector<T>::insert(_Last, 1, Value) on a retail-layout vector
-//
-// Inlined at 06da5945 (ch1 FIREWEAPON decode, T = unsigned short) and 06da7ced (ch1
-// TRACTOROBJECTS decode, T = unsigned int), and called out of line through COMMON.DLL's copy
-// (IAT .rdata:06db3114). Without room the new capacity is `Size + max(Size, 1)` (a null
-// _First counts as size 0), clamped at zero, with an untested allocation.
-// ===========================================================================
-template <typename T>
-void RPCRetailVectorAppend(RetailVector<T>& vector, T value) {
-    if ((unsigned int)(vector.m_Cap - vector.m_End) >= 1) {
-        *vector.m_End = value;
-        ++vector.m_End;
-        return;
-    }
-    const unsigned int size =
-        (vector.m_Begin != nullptr) ? (unsigned int)(vector.m_End - vector.m_Begin) : 0;
-    unsigned int growth = 1;
-    if (vector.m_Begin != nullptr && size > 1) {
-        growth = size;
-    }
-    int newCapacity = (int)(size + growth);
-    if (newCapacity < 0) {
-        newCapacity = 0;
-    }
-    T* block = static_cast<T*>(
-        ::operator new((unsigned int)newCapacity * (unsigned int)sizeof(T), std::nothrow));
-    for (unsigned int i = 0; i < size; ++i) {
-        block[i] = vector.m_Begin[i];
-    }
-    block[size] = value;
-    ::operator delete(vector.m_Begin);
-    vector.m_Cap = block + newCapacity;
-    vector.m_End = block + size + 1u;
-    vector.m_Begin = block;
-}
-
-// ===========================================================================
 // The retail std::list, laid out by hand
 // ===========================================================================
 

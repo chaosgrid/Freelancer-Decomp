@@ -114,8 +114,6 @@ static const unsigned long COLLECT_INCLUDE_START = 0x1;
 static const unsigned long COLLECT_INCLUDE_END = 0x2;
 static const float SHORT_TO_UNIT = 3.051851e-05f;
 static const unsigned long MIXER_TYPE_LEAF = 0;
-static const unsigned long MIXER_TYPE_BLEND = 1;
-static const unsigned long MIXER_TYPE_OVERLAY = 2;
 static const unsigned long MIXER_FLAG_KEEP = 0x1;
 static const unsigned long MIXER_FLAG_POSE = 0x2;
 static const unsigned long CHANNEL_PLAY_FLAG = 0x1;
@@ -125,8 +123,6 @@ static const unsigned long CHANNEL_HOLD_FLAG = 0x4;
 // FUN_06616c10: the first playback id IAnimation2::PlayScript hands out.
 static const unsigned long ANIM_FIRST_PLAYBACK_ID = 0xED;
 
-static const unsigned long ENGINE_INSTANCE_SIZE = 0xEC;
-static const unsigned long TRANSFORM_OBJECT_SIZE = 0x48;
 static const unsigned long INSTANCE_FLAG_OWNED_TRANSFORM = 2;
 
 static const unsigned long PRIORITY_ENGINE = 0x40000000;
@@ -140,10 +136,7 @@ static const unsigned long AGG_DESC_SIZE_CHANNEL_ARCHETYPE = 0x8;
 static const unsigned long AGG_DESC_SIZE_ANIMATION = 0x18;
 static const unsigned long AGG_DESC_SIZE_HARDPOINT = 0x18;
 
-static const unsigned long ENGINE_OBJECT_SIZE = 0x64;
 static const unsigned long ANIMATION_OBJECT_SIZE = 0x60;
-static const unsigned long HARDPOINT_OBJECT_SIZE = 0x44;
-static const unsigned long CHANNEL_ARCHETYPE_OBJECT_SIZE = 0x20;
 
 // One factory per component, each with its own four-slot table: slots 0-2 CDacomComponentFactory's
 // (in the animation factory's table 0662934c retail's 06627c00, 06627ef0, 0661a720), slot 3 the

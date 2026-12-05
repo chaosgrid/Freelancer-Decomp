@@ -43,11 +43,7 @@
 #include <string.h>
 #include <windows.h>            // GetKeyState
 
-#ifdef _MSC_VER
 #include <stdlib.h>          // _stricmp
-#else
-#define _stricmp strcasecmp
-#endif
 
 const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG = 35.0f;   // the literal 0x420c0000
 

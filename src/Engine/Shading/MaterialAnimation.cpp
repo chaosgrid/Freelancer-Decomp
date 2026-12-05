@@ -400,16 +400,6 @@ unsigned long DACOM_API CMaterialAnimation::Release()
     return controlling->Release();
 }
 
-CImaData* CMaterialAnimation::FindData(unsigned long crc) const
-{
-    for (size_t index = 0; index < m_CRCMap.size(); ++index)
-    {
-        if (m_CRCMap[index].crc == crc)
-            return m_CRCMap[index].data;
-    }
-    return nullptr;
-}
-
 void CMaterialAnimation::StoreData(unsigned long crc, CImaData* data)
 {
     size_t index = 0;

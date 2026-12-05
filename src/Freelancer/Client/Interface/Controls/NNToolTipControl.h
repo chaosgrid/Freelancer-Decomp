@@ -59,8 +59,6 @@ public:
     // half extents (+0x148) and live byte (+0x154) into Out; nothing else of Out is written.
     void ReadHover(ToolTipHoverInfo* out) const;
 
-    int HoverIDs() const { return m_Hover.m_IDs; }
-    unsigned char BHasText() const { return m_HasText; }
     unsigned char BFedThisFrame() const { return m_FedThisFrame; }
 
 private:

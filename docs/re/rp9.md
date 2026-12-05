@@ -6,7 +6,7 @@
 
 Build: `RP9.vcxproj` is part of the solution and builds `RP9.dll` into `bin\`, `bin_debug\` and `binasan\`. RP9 offers nothing that `rp8.dll` does not offer. The client has no code specific to Direct3D 9 and draws what it draws through the pipeline of the original.
 
-Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX9` in `[System]`. The name `DirectX8` is still declared in `src/include/Render/FactoryNames.h` for the component of the original, but no module in the tree registers it.
+Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX9` in `[System]`. No module in the tree registers the name `DirectX8` of the component of the original.
 
 ## Relation to rp8.dll
 

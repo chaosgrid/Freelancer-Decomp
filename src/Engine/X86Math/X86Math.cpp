@@ -40,7 +40,6 @@ namespace
         {
             unsigned int bits = (index | 0xFC00) << 14;
             unsigned int recipBits = 0;
-#if defined(_M_IX86)
             __asm
             {
                 fld dword ptr [bits]
@@ -48,16 +47,6 @@ namespace
                 fdivr qword ptr [one]
                 fstp dword ptr [recipBits]
             }
-#else
-            union
-            {
-                unsigned int AsBits;
-                float Value;
-            } Pun;
-            Pun.AsBits = Bits;
-            Pun.Value = static_cast<float>(1.0 / std::sqrt(static_cast<double>(Pun.Value)));
-            RecipBits = Pun.AsBits;
-#endif
             g_InvSqrtTable[index] = (unsigned char)((recipBits + 0x2000) >> 15);
         }
         // Index 0x200 is the mantissa-1.0 slot (X = 1.0, 4.0, ...): its computed byte wraps
@@ -248,7 +237,6 @@ namespace
         return 2;
     }
 
-#if defined(_M_IX86)
     // DAT_06f730fc — FLD of +0.0; FLDZ is the same value (ZZZ only).
     __declspec(naked) float FastDot::FastDotZZZ(const Vector* /*Vec*/)
     {
@@ -555,35 +543,6 @@ namespace
             ret 4
         }
     }
-#else
-    float FFastDot::FastDotZZZ(const Vector*) { return 0.0f; }
-    float FFastDot::FastDotZZO(const Vector* Vec) { return Vec->Z; }
-    float FFastDot::FastDotZZG(const Vector* Vec) { return Vec->Z * C; }
-    float FFastDot::FastDotZOZ(const Vector* Vec) { return Vec->Y; }
-    float FFastDot::FastDotZOO(const Vector* Vec) { return Vec->Z + Vec->Y; }
-    float FFastDot::FastDotZOG(const Vector* Vec) { return Vec->Z * C + Vec->Y; }
-    float FFastDot::FastDotZGZ(const Vector* Vec) { return Vec->Y * B; }
-    float FFastDot::FastDotZGO(const Vector* Vec) { return Vec->Y * B + Vec->Z; }
-    float FFastDot::FastDotZGG(const Vector* Vec) { return Vec->Z * C + Vec->Y * B; }
-    float FFastDot::FastDotOZZ(const Vector* Vec) { return Vec->X; }
-    float FFastDot::FastDotOZO(const Vector* Vec) { return Vec->Z + Vec->X; }
-    float FFastDot::FastDotOZG(const Vector* Vec) { return Vec->Z * C + Vec->X; }
-    float FFastDot::FastDotOOZ(const Vector* Vec) { return Vec->Y + Vec->X; }
-    float FFastDot::FastDotOOO(const Vector* Vec) { return Vec->Z + Vec->Y + Vec->X; }
-    float FFastDot::FastDotOOG(const Vector* Vec) { return Vec->Z * C + Vec->Y + Vec->X; }
-    float FFastDot::FastDotOGZ(const Vector* Vec) { return Vec->Y * B + Vec->X; }
-    float FFastDot::FastDotOGO(const Vector* Vec) { return Vec->Y * B + Vec->Z + Vec->X; }
-    float FFastDot::FastDotOGG(const Vector* Vec) { return Vec->Z * C + Vec->Y * B + Vec->X; }
-    float FFastDot::FastDotGZZ(const Vector* Vec) { return Vec->X * A; }
-    float FFastDot::FastDotGZO(const Vector* Vec) { return Vec->X * A + Vec->Z; }
-    float FFastDot::FastDotGZG(const Vector* Vec) { return Vec->Z * C + Vec->X * A; }
-    float FFastDot::FastDotGOZ(const Vector* Vec) { return Vec->X * A + Vec->Y; }
-    float FFastDot::FastDotGOO(const Vector* Vec) { return Vec->X * A + Vec->Z + Vec->Y; }
-    float FFastDot::FastDotGOG(const Vector* Vec) { return Vec->Z * C + Vec->X * A + Vec->Y; }
-    float FFastDot::FastDotGGZ(const Vector* Vec) { return Vec->Y * B + Vec->X * A; }
-    float FFastDot::FastDotGGO(const Vector* Vec) { return Vec->Y * B + Vec->X * A + Vec->Z; }
-    float FFastDot::FastDotGGG(const Vector* Vec) { return Vec->Z * C + Vec->Y * B + Vec->X * A; }
-#endif
 
     const FastDotKernel g_FastDotKernels[27] = {
         &FastDot::FastDotZZZ, &FastDot::FastDotZZO, &FastDot::FastDotZZG, &FastDot::FastDotZOZ,

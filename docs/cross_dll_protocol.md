@@ -24,7 +24,7 @@ The constant name is the IID without `1.11_` and without the leading `I`: `Objec
 
 Add a new IID only with the exact string that the original uses (in `.rdata`, or pushed before `QueryInterface`). The build does not catch a refused `QueryInterface` at run time.
 
-Factory registration names (`"VMeshLibrary"`, `"DirectX8"`) are a different set of strings. They are in `src/include/Render/FactoryNames.h` (`Render::Factory`).
+Factory registration names (`"VMeshLibrary"`, `"DirectX8"`) are a different set of strings. They are not collected in one header; `src/include/Render/FactoryNames.h` (`Render::Factory`) holds only ximage's `"BigImage"`.
 
 In comments an IID is written as a string.
 

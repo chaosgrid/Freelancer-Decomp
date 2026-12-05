@@ -73,16 +73,6 @@ bool CSrvShip::Find(unsigned int const& id)
     return FindOfClass(CObject::CLASS_SHIP, id);
 }
 
-CShip* CSrvShip::Cship() const
-{
-    CObject* obj = Cobj();
-    if (obj == nullptr)
-        return nullptr;
-    if (!IsObjectClass(obj, CObject::CLASS_SHIP))
-        return nullptr;
-    return static_cast<CShip*>(obj);
-}
-
 // FUN_06d010e0. CheckFuses is the EqObj body FUN_06ce7d00, called directly.
 void CSrvShip::SetEquipState(EquipState const& state)
 {

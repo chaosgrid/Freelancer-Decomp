@@ -913,8 +913,6 @@ public:
     // REQUEST_RETURNED) and Field_0x98 is re-armed for (0, 3).
     void RequestReturned(int requestType, int response, int arg3);
 
-    CShip* Cship() const;
-
     // Ship::AllocateEquipID -- retail FUN_06d01c30 (.text:06d01c30), a plain
     // non-virtual thiscall with no stack arguments. The name is retail's own:
     // the failure path FDUMPs "Ship::AllocateEquipID (): Playe..." from

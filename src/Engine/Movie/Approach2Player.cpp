@@ -26,8 +26,6 @@ static_assert((CS_OWNDC | CS_PARENTDC) == 0xA0, "WNDCLASSEXA style at 0x06ac1060
 static_assert((WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | MCIWNDF_NOOPEN | MCIWNDF_NOTIFYMODE | MCIWNDF_NOMENU | MCIWNDF_NOPLAYBAR) == 0x5200810A, "MCIWndCreateA style at 0x06ac1190");
 static_assert(MCIWNDM_OPENA == 0x499 && MCI_PLAY == 0x806 && MCI_STOP == 0x808 && MCI_CLOSE == 0x804, "MCI window messages");
 
-uint8_t g_MovieAtexitGuard;
-
 // Helpers local to this file.
 namespace
 {
@@ -488,28 +486,5 @@ void Approach2String::GrowInstall(uint8_t* block, uint32_t capacity)
     }
     m_Length = newLength;
     newPtr[newLength] = 0;
-}
-
-// 0x06ac1660. Set the atexit guard bit, then register the empty terminator.
-void __cdecl Approach2RegisterEmptyAtexit()
-{
-    uint8_t guard = g_MovieAtexitGuard;
-    if ((guard & 1) == 0)
-    {
-        g_MovieAtexitGuard = (uint8_t)(guard | 1u);
-    }
-    MovieRegisterAtexit(&Movie_Nop);
-}
-
-// 0x06ac1a80. Identical to 0x06ac1660: a set guard bit skips only the store;
-// both always register FUN_06ac1ce0 (Movie_Nop).
-void __cdecl Approach2RepeatEmptyAtexit()
-{
-    uint8_t guard = g_MovieAtexitGuard;
-    if ((guard & 1) == 0)
-    {
-        g_MovieAtexitGuard = (uint8_t)(guard | 1u);
-    }
-    MovieRegisterAtexit(&Movie_Nop);
 }
 

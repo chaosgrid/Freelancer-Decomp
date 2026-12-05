@@ -39,8 +39,6 @@ namespace AlchemyImpl
         {
         }
 
-        CFXRuntimeAggregate* Aggregate() { return &m_Aggregate; }
-
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;

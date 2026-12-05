@@ -194,11 +194,7 @@ namespace LogStream
     void __cdecl LogEvent(const char* name, float value, unsigned long flags);
 }
 
-#ifdef DACOM_EXPORTS
-#define DACOM_LINK __declspec(dllexport)
-#else
 #define DACOM_LINK __declspec(dllimport)
-#endif
 
 extern "C"
 {

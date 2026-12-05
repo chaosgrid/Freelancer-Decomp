@@ -15,14 +15,5 @@ class CFLServerCntrItem : public CRichEditCntrItem
 public:
 	CFLServerCntrItem(REOBJECT* preo = NULL, CFLServerDoc* container = NULL);
 
-	CFLServerDoc* GetDocument()
-	{
-		return (CFLServerDoc*)CRichEditCntrItem::GetDocument();
-	}
-	CFLServerView* GetActiveView()
-	{
-		return (CFLServerView*)CRichEditCntrItem::GetActiveView();
-	}
-
 	virtual ~CFLServerCntrItem();
 };

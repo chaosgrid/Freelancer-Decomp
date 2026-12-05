@@ -31,7 +31,6 @@ static const int THORN_PLAYBACK_LOOP = 7;
 // The entity / event type constants, ThornLightProps, ThornMotionPathDesc and
 // ThornEntitySnap are in src/include/Thorn/Thorn.h (through ThornInternal.h).
 
-static const int THORN_TARGET_ROOT = 0;
 static const int THORN_TARGET_HARDPOINT = 1;
 static const int THORN_TARGET_PART = 2;
 
@@ -732,7 +731,6 @@ public:
     void SetDuration(int ms) { m_DurationMs = ms; }
     int ClockMs() const { return m_ClockMs; }
     int PlaybackState() const { return m_PlaybackState; }
-    unsigned char LoopFlag() const { return m_Loop; }
     // LAB_06f39430: stores the raw byte at +0x30, not normalized to 0/1.
     void SetLoop(unsigned char value) { m_Loop = value; }
 

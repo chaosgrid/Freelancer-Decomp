@@ -566,11 +566,6 @@ namespace Archetype
         , m_Nomad(false)
         , m_DockingCamera(true)
     {
-#if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
-        memset(ShieldLinksPad, 0, sizeof(ShieldLinksPad));
-        memset(DockingSpheresPad, 0, sizeof(DockingSpheresPad));
-#endif
-
         m_Fuses = new std::vector<GroupFuse>();
     }
 
@@ -587,10 +582,6 @@ namespace Archetype
         , m_Nomad(false)
         , m_DockingCamera(true)
     {
-#if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
-        memset(ShieldLinksPad, 0, sizeof(ShieldLinksPad));
-        memset(DockingSpheresPad, 0, sizeof(DockingSpheresPad));
-#endif
         operator=(other);
     }
 

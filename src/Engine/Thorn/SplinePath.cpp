@@ -35,9 +35,6 @@
 // Helpers local to this file.
 namespace
 {
-    const int MATH_MUL_QUAT_SLOT = 0x18 / 4;
-    const int MATH_SLERP_SLOT = 0x58 / 4;
-    const int MATH_QUAT_TO_MATRIX_SLOT = 0x54 / 4;
     const int CR_SAMPLES = 16;              // inner +0x8
     const float CR_STEP = 0.0625f;          // inner +0xC = 0x3d800000
     const int SAMPLES_PER_SEGMENT = CR_SAMPLES + 1;
@@ -1229,11 +1226,6 @@ namespace
         }
 
         float* SegmentTable(int seg)
-        {
-            return m_CoreStorage->sampleRows[seg].data();
-        }
-
-        const float* SegmentTable(int seg) const
         {
             return m_CoreStorage->sampleRows[seg].data();
         }

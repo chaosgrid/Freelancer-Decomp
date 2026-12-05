@@ -286,14 +286,6 @@ namespace
         ScreenQuadBatchEntry& operator=(ScreenQuadBatchEntry const&) = delete;
     };
 
-    // FUN_004032a0 -- FUN_00403200's body on the container at this + 4 (the map node's value).
-    void DestroyBatchContainerEmbedded(
-        std::pair<unsigned long const, ScreenQuadBatchEntry>* owner)
-    {
-        ScreenQuadBatchContainer* pool = &owner->second.container;
-        pool->Destroy();
-    }
-
     // DAT_00616478 -- std::map<material-list key, container> (head DAT_0061647c, size
     // DAT_00616488). Static init LAB_00402c10 / atexit LAB_00402c40.
     std::map<unsigned long, ScreenQuadBatchEntry> g_BatchMap;

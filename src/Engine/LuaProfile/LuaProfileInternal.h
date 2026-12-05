@@ -11,7 +11,6 @@
 #include "LuaProfile/LuaProfile.h"
 
 static const unsigned long AGG_DESC_SIZE = 0x14;
-static const unsigned long FACTORY_SIZE = 0xC;
 static const unsigned int REGISTER_PRIORITY = 0x40000000;
 
 static const char g_ComponentName[] = "ILua";

@@ -86,7 +86,6 @@ namespace
         DSSPEAKER_5POINT1,                          // 9
         7,                                          // 10 DSSPEAKER_7POINT1
     };
-    const unsigned long SPEAKER_COUNT = sizeof(g_SpeakerTable) / sizeof(g_SpeakerTable[0]);
 
     // Retail calls through the DACOM FDUMP import unconditionally; dacom initialises it
     // statically to DefaultFdump.

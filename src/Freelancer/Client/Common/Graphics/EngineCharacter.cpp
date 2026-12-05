@@ -30,9 +30,6 @@ namespace
 {
     char const g_EngineCharacterH[] = "cmn\\EngineCharacter.h";
 
-    // The MSVCP60 empty string every "CStr or empty" read falls back to.
-    char const g_Empty[] = "";
-
     // std::string::CStr() of a VC6 string reads its +4 pointer and falls back to the shared
     // empty string when it is null.
     char const* CStrOrEmpty(std::string const& text)

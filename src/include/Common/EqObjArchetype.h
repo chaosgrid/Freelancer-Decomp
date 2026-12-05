@@ -55,10 +55,7 @@ namespace Archetype
         // byte and zero the three pointers, the dtor frees the elements). Same treatment as
         // m_DockingSpheres below: the vector object stands in place, its first word where
         // retail's allocator word is.
-#if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
-        unsigned char ShieldLinksPad[4];            // +0x62 (iterator debug level 0 only)
-#endif
-        std::vector<ShieldLink> m_ShieldLinks;      // +0x64 (+0x68 at iterator debug level 0)
+        std::vector<ShieldLink> m_ShieldLinks;      // +0x64
         // +0x74 fuse list. Retail is a VC6 std::list<GroupFuse> (allocator byte +0x74, head
         // +0x78 holding a 0x14-byte sentinel, size +0x7c; the ctors store the byte, allocate the
         // sentinel and zero the size, the dtor erases through +0x74), filled by EqObj::read's
@@ -92,15 +89,7 @@ namespace Archetype
             std::string animName;
             unsigned type;
         };
-#if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
-        // Release: a modern std::vector is three pointers (0xC), so this dword stands where
-        // retail's VC6 allocator word is (+0x84) and the vector's first/last/end land on
-        // retail's +0x88/+0x8c/+0x90. With iterator debugging the vector carries its own
-        // proxy pointer in that dword and is 0x10 itself. Either way EqObj ends at 0x94 and
-        // the Solar / Ship offsets below hold in every configuration.
-        unsigned char DockingSpheresPad[4];         // +0x84 (Release only)
-#endif
-        std::vector<DockingSphere> m_DockingSpheres; // +0x84 (Debug) / +0x88 (Release)
+        std::vector<DockingSphere> m_DockingSpheres; // +0x84
     };
 
     // Thin: extra fields from Solar ctor 0x93380 / read 0x93470. sizeof 0xAC.

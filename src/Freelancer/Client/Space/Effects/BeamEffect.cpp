@@ -36,7 +36,6 @@ void* g_BeamEffectTexture = nullptr;
 // Helpers local to this file.
 namespace
 {
-    constexpr float ZERO = 0.0f;
     constexpr float HALF = 0.5f;
     constexpr float ONE = 1.0f;
     constexpr float UV_CORE = 0.75f;     // 0x3f400000

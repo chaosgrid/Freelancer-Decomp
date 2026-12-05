@@ -42,7 +42,6 @@
 #include <cstring>
 #include <new>
 
-constexpr int PIPELINE_STATE_VIEWSPACE = Render::PIPELINE_STATE_VIEWSPACE_LIGHTS;
 constexpr float PI = 3.14159274f; // 0x40490fdb
 constexpr float TINY_FADE = 1.0e-7f; // 0x33d6bf95 — Load clamp for zero fades
 constexpr float HALF = 0.5f;       // DAT_00613458

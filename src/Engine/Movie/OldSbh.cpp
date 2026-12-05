@@ -1,4 +1,4 @@
-// The runtime's V5 small-block heap (__old_sbh_*): pages, descriptors, and its in-place resize.
+// The runtime's V5 small-block heap (__old_sbh_*): pages and descriptors.
 //
 // Retail: movie.dll, the statically linked C runtime.
 
@@ -538,57 +538,4 @@ uint8_t* MovieOldSbhAlloc(unsigned int classValue)
     *(uint32_t*)(page + 4) = *(uint32_t*)(page + 4) - classValue;
     *(uint8_t**)page = page + classValue + 8;
     return page + 0x100;
-}
-
-// FUN_06ad51fc. Shrink or grow an old-heap block inside its page. 0 means allocate a new one.
-int MovieOldSbhResize(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header, unsigned int classValue)
-{
-    unsigned int have = *header;
-    uint32_t* pair = desc->pageInfo + (((page - desc->region) >> 12) * 2);
-    if (classValue < have)
-    {
-        *header = (uint8_t)classValue;
-        pair[0] = pair[0] + (have - classValue);
-        pair[1] = 0xF1;
-        return 1;
-    }
-    if (classValue <= have)
-    {
-        return 0;
-    }
-    uint8_t* end = header + classValue;
-    if (page + 0xF8 < end)
-    {
-        return 0;
-    }
-    uint8_t* scan = header + have;
-    while (scan < end && *scan == 0)
-    {
-        scan = scan + 1;
-    }
-    if (scan != end)
-    {
-        return 0;
-    }
-    *header = (uint8_t)classValue;
-    if (header <= *(uint8_t**)page && *(uint8_t**)page < end)
-    {
-        if (end < page + 0xF8)
-        {
-            int gap = 0;
-            *(uint8_t**)page = end;
-            while (end[gap] == 0)
-            {
-                gap = gap + 1;
-            }
-            *(uint32_t*)(page + 4) = (uint32_t)gap;
-        }
-        else
-        {
-            *(uint32_t*)(page + 4) = 0;
-            *(uint8_t**)page = page + 8;
-        }
-    }
-    pair[0] = pair[0] + (have - classValue);
-    return 1;
 }

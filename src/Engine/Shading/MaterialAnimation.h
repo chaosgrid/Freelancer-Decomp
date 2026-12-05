@@ -105,6 +105,5 @@ public:
     CMaterialAnimationController m_Controller; // retail non-delegating unknown @ +0x20
     std::vector<CRCAnimSlot> m_CRCMap;
 
-    CImaData* FindData(unsigned long crc) const;
     void StoreData(unsigned long crc, CImaData* data);
 };

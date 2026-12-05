@@ -61,7 +61,6 @@ namespace AlchemyImpl
     IRPIndexBuffer* g_RpIndexBuffer = nullptr;   // DAT_06257bc8
     IRPDraw* g_RpDraw = nullptr;          // DAT_06257bcc
     void* g_VBHandle = nullptr;                // DAT_0625791c
-    void* g_IBHandle = nullptr;
     // The camera given as IAlchemy::DrawNodes's first argument, stored before the node walk.
     // The draw code reads its position and view transform, e.g. in the dust fade and the
     // rect appearance's camera-facing axis.

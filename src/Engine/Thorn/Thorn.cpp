@@ -47,7 +47,7 @@ namespace
         KIND_SPLINE_ORIENT,
     };
 
-    // QueryInterface (an exact compare of FACTORY_IID_COMPARE_BYTES = 0x17 bytes), AddRef and
+    // QueryInterface (an exact compare of 0x17 bytes, "1.11_IComponentFactory" + NUL), AddRef and
     // Release are CDacomComponentFactory's.
     class CThornFactory final : public CDacomComponentFactory
     {

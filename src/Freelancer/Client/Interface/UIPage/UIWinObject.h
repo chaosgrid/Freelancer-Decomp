@@ -29,8 +29,6 @@ public:
     // slot 13 (+0x34) — 0x0059ab50.
     void Draw() override;
 
-    CClientMeshHolder const& Mesh() const { return m_MeshHolder; }
-
 private:
     float m_Width;                           // +0xac — payload +0x00
     float m_Height;                          // +0xb0 — payload +0x04

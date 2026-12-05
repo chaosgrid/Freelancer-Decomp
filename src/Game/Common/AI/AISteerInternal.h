@@ -41,7 +41,6 @@ namespace CmnAiSteer
     inline Vector Sub(Vector const& a, Vector const& b) { return Vector{ a.x - b.x, a.y - b.y, a.z - b.z }; }
     inline Vector Add(Vector const& a, Vector const& b) { return Vector{ a.x + b.x, a.y + b.y, a.z + b.z }; }
     inline Vector Scale(Vector const& a, float s) { return Vector{ a.x * s, a.y * s, a.z * s }; }
-    inline float LenSq(Vector const& a) { return a.x * a.x + a.y * a.y + a.z * a.z; }
 
     // FUN_062c47a0 as retail computes it: (A.z*B.z + A.y*B.y) + A.x*B.x on the x87
     // stack, returned in ST0 unrounded.

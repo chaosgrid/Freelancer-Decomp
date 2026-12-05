@@ -44,9 +44,6 @@ namespace AlchemyImpl
         Genresult CreateByHash(unsigned long hash, IDAComponent** out);
         void Clear();
         void Destroy();
-        unsigned long Count() const { return m_Count; }
-        const unsigned long* CountAddress() const { return &m_Count; }
-        IDAComponent* First() const { return m_Head; }
 
     private:
         IDAComponent* UnlinkPrototype(IDAComponent* node);

@@ -108,8 +108,6 @@ public:
     // FUN_00594580.
     UIPageData* GetPageData() { return &m_Data; }
 
-    unsigned GetEntryCount() const { return (unsigned)m_EntryList.size(); }
-
 private:
     // FUN_00594540 -- delete every tracked block and erase it from the set.
     void ClearAllocations();

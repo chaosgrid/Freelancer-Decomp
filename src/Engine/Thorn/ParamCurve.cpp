@@ -165,12 +165,6 @@ namespace
     // Tangent bits of a step key (all ones), tested by Hermite1D.
     const unsigned int STEP_TANGENT_BITS = 0xFFFFFFFF;
 
-    union IntFloat
-    {
-        int asInt;
-        float asFloat;
-    };
-
     const float SCALAR_ONE = 1.0f;
     const float SCALAR_HALF_FLOAT = 0.5f;
     const float SCALAR_THREE = 3.0f;

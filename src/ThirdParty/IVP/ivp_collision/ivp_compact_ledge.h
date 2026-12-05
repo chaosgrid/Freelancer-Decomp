@@ -24,9 +24,6 @@ struct alignas(16) IVP_U_Float_Point
     float Y;
     float Z;
     float HesseVal; // or padding
-
-    const float* AsArray() const { return &X; }
-    float* AsArray() { return &X; }
 };
 
 // 16-byte lookup tables matching retail Common.dll DAT_063ee4e0 and DAT_063ee4f0
@@ -57,11 +54,6 @@ public:
     inline bool IsPiercing() const
     {
         return (Data & kPiercingFlag) != 0;
-    }
-
-    inline uint32_t GetEdgeIndex() const
-    {
-        return (((reinterpret_cast<uintptr_t>(this)) & 0x0C) >> 2) - 1; // 0, 1, or 2
     }
 
     // --- Mesh Traversal Methods ---
@@ -173,11 +165,6 @@ public:
         return &CEdge[Index];
     }
 
-    inline IVP_Compact_Edge* GetEdge(int32_t Index)
-    {
-        return &CEdge[Index];
-    }
-
     inline const IVP_Compact_Ledge* GetCompactLedge() const;
     inline IVP_Compact_Ledge* GetCompactLedge();
 };
@@ -255,11 +242,6 @@ public:
     }
 
     inline const IVP_U_Float_Point* GetPoint(const IVP_Compact_Edge* Edge) const
-    {
-        return GetPointArray() + Edge->GetStartPointIndex();
-    }
-
-    inline IVP_U_Float_Point* GetPoint(const IVP_Compact_Edge* Edge)
     {
         return GetPointArray() + Edge->GetStartPointIndex();
     }

@@ -560,7 +560,6 @@ namespace
 
         Vector* ScenePos() { return &m_Scene.ForwardCsys().translation; }
         Matrix* SceneOrient() { return &m_Scene.ForwardCsys().rotation; }
-        ThornScene& Scene() { return m_Scene; }
 
         void RebuildSceneCsys()
         {

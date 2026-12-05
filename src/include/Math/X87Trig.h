@@ -42,10 +42,6 @@
 // Out-of-range operands (|x| >= 2^63) behave as the instruction does: FSIN / FCOS / FPTAN set
 // C2 and leave the operand unchanged; retail has no fallback either.
 
-#if !defined(_M_IX86)
-#error "X87Trig.h: inline x87 assembly requires 32-bit x86"
-#endif
-
 // FLD; FSIN; FSTP qword.
 inline double X87Sin(double angle)
 {

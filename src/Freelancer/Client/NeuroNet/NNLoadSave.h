@@ -135,9 +135,6 @@ public:
     unsigned char m_ExitToMainMenu;             // +0x33c
     unsigned char m_SaveAllowed;                // +0x33d
     unsigned char m_ListRefreshed;              // +0x33e
-#if _ITERATOR_DEBUG_LEVEL == 0
-    unsigned char EntriesPad[4];                // +0x33f (iterator debug level 0 only)
-#endif
     // Retail's VC6 std::vector object (allocator byte +0x340, first/last/end +0x344..+0x34f);
     // +0x33f is the alignment gap in front of it.
     std::vector<NNLoadSaveEntry> m_Entries;     // +0x340

@@ -283,38 +283,3 @@ namespace
 #pragma section(".CRT$XIC", long, read)
 extern "C" __declspec(allocate(".CRT$XIC")) int (__cdecl* g_MovieOnexitCrtInit)() = MovieInitOnexitTable;
 #pragma comment(linker, "/include:_g_MovieOnexitCrtInit")
-
-// FUN_06acf7f8. Lock 0xD around the table update.
-void (__cdecl* MovieOnexitRegister(void (__cdecl* callback)()))()
-{
-    MovieLockOnexit();
-    unsigned int have = MovieMsize(g_MovieOnexitBegin);
-    unsigned int used = (unsigned int)((unsigned char*)g_MovieOnexitEnd - (unsigned char*)g_MovieOnexitBegin);
-    unsigned int need = used + 4;
-    void (__cdecl** slot)() = g_MovieOnexitEnd;
-    void (__cdecl* result)() = callback;
-    if (have < need)
-    {
-        unsigned int newBytes = MovieMsize(g_MovieOnexitBegin) + 0x10;
-        void (__cdecl** grown)() = (void (__cdecl**)())MovieHeapRealloc(g_MovieOnexitBegin, newBytes);
-        if (grown == nullptr)
-        {
-            result = nullptr;
-        }
-        else
-        {
-            int delta = (int)((unsigned char*)g_MovieOnexitEnd - (unsigned char*)g_MovieOnexitBegin);
-            g_MovieOnexitBegin = grown;
-            slot = (void (__cdecl**)())((unsigned char*)grown + (((unsigned int)delta >> 2) * 4));
-            g_MovieOnexitEnd = slot;
-        }
-    }
-    if (result != nullptr)
-    {
-        *slot = callback;
-        g_MovieOnexitEnd = slot + 1;
-        result = callback;
-    }
-    MovieUnlockOnexit();
-    return result;
-}

@@ -18,7 +18,6 @@
 static const char* const g_NameScriptEngine = "IScriptEngine";
 
 static const unsigned long THORN_REGISTER_PRIORITY = 0x40000000;
-static const unsigned long FACTORY_IID_COMPARE_BYTES = 0x17; // "1.11_IComponentFactory" + NUL
 static const unsigned long AGG_DESC_SIZE_THORN = 0x14;
 
 // Retail COM aggregation shape shared by the CV_CRSplinePath object

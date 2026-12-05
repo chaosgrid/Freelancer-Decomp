@@ -47,7 +47,6 @@ int MovieSbhInit(unsigned int threshold);
 void* MovieSbhAlloc(unsigned int size);
 MovieSbhGroup* MovieSbhFind(void* block);
 void MovieSbhFree(MovieSbhGroup* group, void* block);
-int MovieSbhResize(MovieSbhGroup* group, void* block, unsigned int size);
 
 // OldSbh.cpp
 extern MovieOldSbhDesc g_MovieOldSbhFirst;
@@ -56,7 +55,6 @@ MovieOldSbhDesc* MovieOldSbhInit();
 uint8_t* MovieOldSbhFind(void* block, MovieOldSbhDesc** outDesc, uint8_t** outPage);
 void MovieOldSbhFree(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header);
 uint8_t* MovieOldSbhAlloc(unsigned int classValue);
-int MovieOldSbhResize(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header, unsigned int classValue);
 
 // Heap.cpp
 extern HANDLE g_MovieCrtHeap;
@@ -65,14 +63,11 @@ void MovieHeapShutdown();
 void* MovieCrtCalloc(unsigned int count, unsigned int size);
 void* MovieNhMalloc(unsigned int size, int nhFlag);
 void MovieHeapFree(void* block);
-unsigned int MovieMsize(void* block);
-void* MovieHeapRealloc(void* block, unsigned int size);
 
 // RuntimeExit.cpp
 void MovieRuntimeError(unsigned int code);
 void MovieExit(int code);
 void MovieAmsgExit(int runtimeError);
-void (__cdecl* MovieOnexitRegister(void (__cdecl* callback)()))();
 
 // RuntimeSignals.cpp
 extern LPTOP_LEVEL_EXCEPTION_FILTER g_MovieSavedFilter;

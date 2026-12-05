@@ -37,7 +37,7 @@ Packet slot `+0x0c` (`Dump(std::ostream&)`): 12 of the 162 types have a body, th
 
 - **Blob decoders** of three different shapes are not unified: `LAB_06d978f0` / `LAB_06d97730` allocate unconditionally, `LAB_06da62d0` / `LAB_06da5bc0` reuse the buffer, `LAB_06db10e0` skips a zero counter. `LAB_06da5bc0` writes a NUL at `Buffer[Size]` into the reused buffer too (`06da5ca1`, a 1-byte overflow).
 - **Equipment decoder** (`FUN_06da2480`) leaks on a short buffer (`LAB_06da26dd`), calls `operator new(HardpointSize)` with zero without a check (`06da265c`) and silently loses an element when `operator new(0x18)` fails (`06da2510`).
-- **Hardpoint vector growth.** Vectors grow one element at a time by the retail policy `Size + max(Size,1)` (`RPCRetailVectorAppend`, `Containers.h`; `06da5682`, `06da5945..06da5a1f`).
+- **Hardpoint vector growth.** Vectors grow one element at a time by the retail policy `Size + max(Size,1)` (`06da5682`, `06da5945..06da5a1f`).
 
 ### 1.7 Bytes retail never writes
 

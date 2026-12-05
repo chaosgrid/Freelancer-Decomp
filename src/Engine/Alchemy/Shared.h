@@ -36,8 +36,6 @@ namespace AlchemyImpl
     extern const char g_ImpFXNodeCppPath[];
     extern const char g_FdumpErrorFmt[];
     extern const char g_FdumpWarningFmt[];
-    constexpr unsigned long ASSOC_EMITTER_APPEARANCE = 1;
-    constexpr unsigned long ASSOC_APPEARANCE_FIELD = 2;
 
 
     // ---- Shared globals -------------------------------------------------

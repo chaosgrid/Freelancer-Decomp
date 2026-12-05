@@ -36,8 +36,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    const char g_CObjectSource[] = "E:\\FL\\Scratch\\Source\\Common\\CObject.cpp";
-
     // Per-class instance lists (FUN_062ae690 / FUN_062af9b0).
     // Not the Vibe map DAT_064018c8 (CleanUpDatabases / FreeDynamic).
     enum ClassList

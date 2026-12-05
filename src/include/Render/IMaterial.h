@@ -46,7 +46,7 @@ struct IMaterial : IDAComponent
     virtual Genresult DACOM_API GetPassCount(int* out) = 0;
     virtual Genresult DACOM_API GetRenderFlags(unsigned long* out) = 0;
     virtual Genresult DACOM_API GetParameterCount(unsigned long* outCount) = 0;
-    // OutDesc receives one MATERIAL_PARAM_DESC_SIZE-byte property descriptor.
+    // OutDesc receives one 0x4C-byte property descriptor.
     virtual Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) = 0;
     virtual Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) = 0;
     virtual Genresult DACOM_API SetParameterValue(unsigned long index, void* value) = 0;
@@ -99,7 +99,6 @@ enum MaterialRenderFlag
     MATERIAL_RENDER_BATCHED = 0x10,    // added by FBatchedMaterial around the inner material's flags
 };
 
-static const unsigned long MATERIAL_PARAM_DESC_SIZE = 0x4C;
 // Material properties retain their contiguous 17-float storage.
 static_assert(sizeof(D3DMATERIAL8) == 17 * sizeof(float), "material render block size");
 
