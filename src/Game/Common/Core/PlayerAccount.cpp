@@ -32,8 +32,18 @@ namespace
         return str + strlen(str) - 4;
     }
 
+    bool IsAllZero(const unsigned char* data, unsigned long size)
+    {
+        for (unsigned long index = 0; index < size; ++index)
+        {
+            if (data[index] != 0)
+                return false;
+        }
+        return true;
+    }
+
     // FUN_06306720: seeds Hash with the machine's DigitalProductId (Windows 9x key first,
-    // then the NT key; a UuidCreate fallback when neither has one) and the user name
+    // then the NT key; a UuidCreate fallback when neither has a usable one) and the user name
     // (timeGetTime as text when GetUserNameA fails). Always returns true.
     bool SeedMachineHash(CMD5Hash& hash)
     {
@@ -64,6 +74,11 @@ namespace
                 gotProductID = true;
             RegCloseKey(keyNT);
         }
+        // Wine sets DigitalProductId to zero bytes only. Such a value identifies no machine:
+        // every Wine installation with the same user name would get the same account and the
+        // same server signature. It counts as missing. The original uses it as it is.
+        if (gotProductID && IsAllZero(productID, productIDSize))
+            gotProductID = false;
         if (!gotProductID)
         {
             UuidCreate(reinterpret_cast<UUID*>(productID));
