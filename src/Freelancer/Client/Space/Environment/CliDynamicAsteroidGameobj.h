@@ -62,7 +62,7 @@ public:
     unsigned char m_Placed;   // +0xad  inside the placement sphere since the last placement
     float m_Alpha;             // +0xb0  the update's fade, the draw's material alpha
     IDString m_Nickname;      // +0xb4  slot 90: the archetype's nickname
-    void* m_Companion[4];      // +0xb8  effect companion {arch, ISoundSource*, particle, light}
+    EffectCompanion m_Companion; // +0xb8  effect companion {arch, ISoundSource*, particle, light}
 };
 static_assert(offsetof(CCliDynamicAsteroidGameobj, m_Active) == 0xac, "DynamicAsteroid +0xac");
 static_assert(offsetof(CCliDynamicAsteroidGameobj, m_Alpha) == 0xb0, "DynamicAsteroid +0xb0");

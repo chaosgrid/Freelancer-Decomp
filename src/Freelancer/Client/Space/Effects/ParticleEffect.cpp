@@ -774,11 +774,10 @@ CJumpCliEffectFactory const CLI_EFFECT_FACTORY_JUMP;
 CCameraCliEffectFactory const CLI_EFFECT_FACTORY_CAMERA_PARTICLES;
 CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
 
-unsigned char CreateEffectCompanionAlive(void* companionLocal)
+unsigned char CreateEffectCompanionAlive(EffectCompanion const* companion)
 {
     // FUN_00503330 — this = &{arch, sound, particle, light}. No test of `this`; every caller
     // passes an embedded companion's address.
-    EffectCompanion const* const companion = static_cast<EffectCompanion const*>(companionLocal);
     CEffectBase* particle = companion->m_Effect;
     if (particle != nullptr && (particle->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
         return 1;
@@ -872,15 +871,13 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
         }
     }
 
-    unsigned char localCompanionBytes[0x10];
-    EffectCompanion* const localCompanion = reinterpret_cast<EffectCompanion*>(localCompanionBytes);
-    std::memset(localCompanionBytes, 0, sizeof(localCompanionBytes));
-    localCompanion->m_EffectArch = effectArch;
-    localCompanion->m_Sound = sound;
-    localCompanion->m_Effect = particle;
-    localCompanion->m_Light = light;
+    EffectCompanion localCompanion;
+    localCompanion.m_EffectArch = effectArch;
+    localCompanion.m_Sound = sound;
+    localCompanion.m_Effect = particle;
+    localCompanion.m_Light = light;
 
-    if (CreateEffectCompanionAlive(localCompanion) == 0)
+    if (CreateEffectCompanionAlive(&localCompanion) == 0)
     {
         if (particle != nullptr)
             particle->Release();
@@ -908,7 +905,7 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     }
 
     if (listOwner != nullptr)
-        listOwner->m_EffectList.Insert(localCompanion);
+        listOwner->m_EffectList.Insert(&localCompanion);
 
     if (particle != nullptr)
         particle->Release();
@@ -1020,15 +1017,13 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
         }
     }
 
-    unsigned char localCompanionBytes[0x10];
-    EffectCompanion* const localCompanion = reinterpret_cast<EffectCompanion*>(localCompanionBytes);
-    std::memset(localCompanionBytes, 0, sizeof(localCompanionBytes));
-    localCompanion->m_EffectArch = effectArch;
-    localCompanion->m_Sound = sound;
-    localCompanion->m_Effect = particle;
-    localCompanion->m_Light = light;
+    EffectCompanion localCompanion;
+    localCompanion.m_EffectArch = effectArch;
+    localCompanion.m_Sound = sound;
+    localCompanion.m_Effect = particle;
+    localCompanion.m_Light = light;
 
-    if (CreateEffectCompanionAlive(localCompanion) == 0)
+    if (CreateEffectCompanionAlive(&localCompanion) == 0)
     {
         if (particle != nullptr)
             particle->Release();

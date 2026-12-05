@@ -1421,9 +1421,6 @@
     <ClInclude Include="Client\Space\HUD\HUD_Status.h">
       <Filter>Space\HUD</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\HUD\HUDStatusInternal.h">
-      <Filter>Space\HUD</Filter>
-    </ClInclude>
     <ClInclude Include="Client\Common\Mouse.h">
       <Filter>Common</Filter>
     </ClInclude>

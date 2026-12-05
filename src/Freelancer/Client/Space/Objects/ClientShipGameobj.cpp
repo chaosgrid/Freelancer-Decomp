@@ -97,10 +97,10 @@ CClientShipGameobj::CClientShipGameobj()
     m_BayCloseCount = 0;
     m_PendingRequestCB = nullptr;
     m_ThrusterSound = nullptr;
-    m_AtmosphereBurnCompanion[0] = nullptr;
-    m_AtmosphereBurnCompanion[1] = nullptr;
-    m_AtmosphereBurnCompanion[2] = nullptr;
-    m_AtmosphereBurnCompanion[3] = nullptr;
+    m_AtmosphereBurnCompanion.m_EffectArch = nullptr;
+    m_AtmosphereBurnCompanion.m_Sound = nullptr;
+    m_AtmosphereBurnCompanion.m_Effect = nullptr;
+    m_AtmosphereBurnCompanion.m_Light = nullptr;
     m_PilotMeshArch = nullptr;
     m_PilotMeshHolder.Construct();                                         // FUN_00420d40
     m_PilotTransform.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -113,9 +113,9 @@ CClientShipGameobj::CClientShipGameobj()
     m_TradeLaneRing = 0;
     int companionSlot = 0;
     for (companionSlot = 0; companionSlot < 4; ++companionSlot)
-        m_TradeLaneShipCompanion[companionSlot] = nullptr;
+        m_TradeLaneShipCompanion.m_Slot[companionSlot] = nullptr;
     for (companionSlot = 0; companionSlot < 4; ++companionSlot)
-        m_TradeLaneTunnelCompanion[companionSlot] = nullptr;
+        m_TradeLaneTunnelCompanion.m_Slot[companionSlot] = nullptr;
     m_TradeLaneFlags = 0;
     // Retail clears bits 0..1 and then stores 0; its store is a dword that also covers the
     // three padding bytes behind the flags.
@@ -179,10 +179,10 @@ CClientShipGameobj::~CClientShipGameobj()
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->Disconnect(static_cast<INotify*>(this));
     }
     // The +0x160 member's destructor (FUN_00544710, inlined): +0x174 first, then +0x164.
-    reinterpret_cast<EffectCompanion*>(m_TradeLaneTunnelCompanion)->Clear();
-    reinterpret_cast<EffectCompanion*>(m_TradeLaneShipCompanion)->Clear();
+    m_TradeLaneTunnelCompanion.Clear();
+    m_TradeLaneShipCompanion.Clear();
     // (FUN_00420d10 on +0x108 only restores the holder's vptr.)
-    reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion)->Clear();
+    m_AtmosphereBurnCompanion.Clear();
 }
 
 namespace
@@ -214,32 +214,30 @@ namespace
     // FUN_00544230 (createeffect.h; thiscall on the effect factory DAT_00674c60, which it does
     // not read) -- start whatever the companion holds with Arch, drop what will not start, and
     // report whether anything is still alive.
-    bool CreateEffectStart(void* companion16, EffectArch* arch)
+    bool CreateEffectStart(EffectCompanion* companion, EffectArch* arch)
     {
-        void** const companion = static_cast<void**>(companion16);
-
-        CParticleEffect* const particle = static_cast<CParticleEffect*>(companion[2]);
+        CParticleEffect* const particle = static_cast<CParticleEffect*>(companion->m_Effect);
         if (particle != nullptr && particle->CParticleEffect::Start(arch) == 0)
         {
             particle->Release();
-            companion[2] = nullptr;
+            companion->m_Effect = nullptr;
         }
 
         // No sound archetype or a refusal releases the source.
-        ISoundSource* const sound = static_cast<ISoundSource*>(companion[1]);
+        ISoundSource* const sound = companion->m_Sound;
         if (sound != nullptr)
         {
             sound->SetLooping((unsigned char)(arch->m_Flags & 1));
             if (arch->m_SndEffect == nullptr || sound->Start(arch->m_SndEffect, 0) == 0)
             {
                 sound->Release();
-                companion[1] = nullptr;
+                companion->m_Sound = nullptr;
             }
         }
 
         // Failure warns and releases; otherwise a named animation is attached -- the lookup
         // result is not null-tested.
-        CGameLight* const light = static_cast<CGameLight*>(companion[3]);
+        CGameLight* const light = companion->m_Light;
         if (light != nullptr)
         {
             light->SetType(LIGHT_POINT, true);
@@ -252,7 +250,7 @@ namespace
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: couldnt open light",
                       g_CreateEffectSourceFile, 0xce, name.GetString());
                 light->Release();
-                companion[3] = nullptr;
+                companion->m_Light = nullptr;
             }
             else if (arch->m_LgtEffectLen != 0)
             {
@@ -263,13 +261,13 @@ namespace
 
         // Alive: a particle without the deactivated bit, an active sound, or a light with no
         // animation keys.
-        CParticleEffect* const liveParticle = static_cast<CParticleEffect*>(companion[2]);
+        CParticleEffect* const liveParticle = static_cast<CParticleEffect*>(companion->m_Effect);
         if (liveParticle != nullptr && (liveParticle->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
             return true;
-        ISoundSource* const liveSound = static_cast<ISoundSource*>(companion[1]);
+        ISoundSource* const liveSound = companion->m_Sound;
         if (liveSound != nullptr && liveSound->IsActive() != 0)
             return true;
-        CGameLight* const liveLight = static_cast<CGameLight*>(companion[3]);
+        CGameLight* const liveLight = companion->m_Light;
         if (liveLight != nullptr && liveLight->m_Anim.m_Keys == nullptr)
             return true;
         return false;
@@ -791,12 +789,12 @@ void CClientShipGameobj::Update(float dt)
     CSolar* const atmosphere = ship->GetAtmosphereSolar();
 
     // The FUN_00503330 alive test, inlined here.
-    if (CreateEffectCompanionAlive(m_AtmosphereBurnCompanion) != 0)
+    if (CreateEffectCompanionAlive(&m_AtmosphereBurnCompanion) != 0)
     {
         // It leaves the effect list once the ship stops colliding, leaves the atmosphere or is
         // landing (+0x18c bit 3).
         if (!collides || atmosphere == nullptr || (m_ShipFlags & SHIP_FLAG_LANDING) != 0)
-            m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion));
+            m_EffectList.Remove(&m_AtmosphereBurnCompanion);
     }
     else if (collides && atmosphere != nullptr && (m_ShipFlags & SHIP_FLAG_LANDING) == 0)
     {
@@ -812,7 +810,7 @@ void CClientShipGameobj::Update(float dt)
         int const index = (int)GetIndex();
         if (!burnEffect.IsEmpty())
             CliCreateEffectOneShot(FindEffectArch(&burnEffect.m_ID), this, index, &local,
-                                   reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion));
+                                   &m_AtmosphereBurnCompanion);
 
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
@@ -1049,8 +1047,8 @@ void CClientShipGameobj::OnMunitionHit(ClientCollisionRecord const* a, void cons
 void CClientShipGameobj::Explode(Vector const* pos)
 {
     // LAB_00545d80. Retail inlines the companion's stop and release here.
-    CliEffectCompanionArmStop(reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion));
-    reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion)->Clear();
+    CliEffectCompanionArmStop(&m_AtmosphereBurnCompanion);
+    m_AtmosphereBurnCompanion.Clear();
     CClientEquippedObj::Explode(pos);
 }
 
@@ -1465,7 +1463,7 @@ int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sou
         info.objectID = GetID();
         info.itemID = equipID;
         info.count = (unsigned int)count;
-        LocalServer()->JettisonCargo(GetPlayerConnectionID(), info);
+        GetLocalServerInterface()->JettisonCargo(GetPlayerConnectionID(), info);
         return 0;
     }
 
@@ -1521,7 +1519,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool arg2, int sourceClient)
     info.objectID = GetID();
     info.disruptCruise = (unsigned char)arg2;
     info.activate = engage;
-    LocalServer()->ActivateCruise(GetPlayerConnectionID(), info);
+    GetLocalServerInterface()->ActivateCruise(GetPlayerConnectionID(), info);
     return 0;
 }
 
@@ -1571,7 +1569,7 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
     ActivateThrustersInfo info;
     info.objectID = GetID();
     info.activate = activate;
-    LocalServer()->ActivateThrusters(GetPlayerConnectionID(), info);
+    GetLocalServerInterface()->ActivateThrusters(GetPlayerConnectionID(), info);
     return 0;
 }
 
@@ -1583,7 +1581,7 @@ int CClientShipGameobj::RequestEvent(int requestType, unsigned const* targetID,
     unsigned const second = *secondID;
     unsigned const target = *targetID;
     unsigned const selfID = GetID();
-    LocalServer()->RequestEvent(requestType, selfID, target, second,
+    GetLocalServerInterface()->RequestEvent(requestType, selfID, target, second,
                                 (unsigned long)flag, GetPlayerConnectionID());
     return 0;
 }
@@ -1594,7 +1592,7 @@ int CClientShipGameobj::RequestCancel(int requestType, unsigned const* targetID,
     m_PendingRequestCB = nullptr;
     unsigned const target = *targetID;
     unsigned const selfID = GetID();
-    LocalServer()->RequestCancel(requestType, selfID, target, (unsigned long)arg3,
+    GetLocalServerInterface()->RequestCancel(requestType, selfID, target, (unsigned long)arg3,
                                  GetPlayerConnectionID());
     return 0;
 }
@@ -1618,7 +1616,7 @@ int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect
     info.tradelaneRing1 = entranceRing->GetID();
     info.tradelaneRing2 = exitRing->GetID();
     info.midLane = fastExit;
-    LocalServer()->GoTradelane(GetPlayerConnectionID(), info);
+    GetLocalServerInterface()->GoTradelane(GetPlayerConnectionID(), info);
 
     // FUN_00515890's result is not used.
     CClientGameobj* const entranceGo = ClientObjDB_FindObject(entranceRing->GetID(), (int)ClientGameobjKind::SOLAR);
@@ -1654,7 +1652,7 @@ int CClientShipGameobj::StopTradelane()
     unsigned const exitID = ship->GetTradelaneExitRing();
     unsigned const entranceID = ship->GetTradelaneEntranceRing();
     unsigned const selfID = GetID();
-    LocalServer()->StopTradelane(GetPlayerConnectionID(), selfID, entranceID, exitID);
+    GetLocalServerInterface()->StopTradelane(GetPlayerConnectionID(), selfID, entranceID, exitID);
 
     TradeLaneShipStop(this); // FUN_00515e20
     return 0;
@@ -1757,7 +1755,7 @@ int CClientShipGameobj::LaunchComplete(unsigned baseObjID)
 {
     // LAB_005471f0: IServer::LaunchComplete.
     unsigned const selfID = GetID();
-    LocalServer()->LaunchComplete(baseObjID, selfID);
+    GetLocalServerInterface()->LaunchComplete(baseObjID, selfID);
     return 0;
 }
 
@@ -1765,7 +1763,7 @@ int CClientShipGameobj::JumpInComplete(unsigned systemID)
 {
     // LAB_00547220: IServer::JumpInComplete.
     unsigned const selfID = GetID();
-    LocalServer()->JumpInComplete(systemID, selfID);
+    GetLocalServerInterface()->JumpInComplete(systemID, selfID);
     return 0;
 }
 

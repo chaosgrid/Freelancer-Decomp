@@ -364,13 +364,7 @@ bool SpaceSendCommand(SpaceCommand* command)
     // The camera's watched object, when it is a ship (m_ManagerKind 1), gets the record through
     // its slot 115 (+0x1cc; the ship's FUN_00544d70 over EquippedObj's FUN_00534460), result
     // ignored. SpaceCommand here is CliEquipFirePacket on the object side.
-    CGameCamera* const gameCamera = camera;
-    unsigned char* const held = const_cast<unsigned char*>(
-        reinterpret_cast<unsigned char const*>(gameCamera->m_Watched.Target()));
-    if (held == nullptr)
-        return true;
-
-    CClientGameobj* const object = reinterpret_cast<CClientGameobj*>(held - 8);
+    CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(camera->m_Watched));
     // m_ManagerKind 1 is the ship bucket: the object is an CClientShipGameobj, whose
     // slot 115 is CClientEquippedObj::HandleEquipMsg (overridden by the ship).
     if (object != nullptr && object->m_ManagerKind == ClientGameobjKind::SHIP)

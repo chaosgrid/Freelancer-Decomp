@@ -29,17 +29,11 @@ namespace
     // The elapsed counter is seeded with a tenth of a second, not with zero.
     const float DOCKING_ELAPSED_SEED = 0.1f;
 
-    // The watcher holds the Watchable, eight bytes into the IObjRW.
-    const int WATCHABLE_OFFSET = 8;
-
     // FUN_0054baf0: the player's ship as an IObjRW, or null -- the Watched pointer of the
     // BaseWatcher at .data 0x00679744, minus eight.
     IObjRW* GetPlayerShipObjRW()
     {
-        CWatchable* const watched = GetPlayerShipWatcher();
-        if (watched == nullptr)
-            return nullptr;
-        return reinterpret_cast<IObjRW*>(reinterpret_cast<unsigned char*>(watched) - WATCHABLE_OFFSET);
+        return ObjRwFromWatchable(GetPlayerShipWatcher());
     }
 
     // Vtable PTR_LAB_005dc2d4: the GameCamera table with slot 0x60 = FUN_0044fd00 (the shared

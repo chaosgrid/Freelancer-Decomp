@@ -1,70 +1,28 @@
 // The game object of equipped things (CClientEquippedObj: fuse and equipment effect lists,
-// damage, explosion and tractor handling) and the solar game object (CClientSolarGameobj).
+// damage, explosion and tractor handling). The solar game object derived from it is in
+// ClientSolarGameobj.cpp.
 //
-// The classes are declared in Objects/EquippedObj.h and ClientSolarGameobj.h; the base
-// class is in GameObj.cpp.
+// The class is declared in Objects/EquippedObj.h; the base class is in GameObj.cpp.
 //
 // Retail: freelancer.exe, Client\Space\EquippedObj.cpp.
 
-#include "EquippedObj.h"
-#include "Common/EShield.h"
-#include "Common/Loot.h"
-#include "Common/Solar.h"
-#include "ClientSolarGameobj.h"
-
-#include "GameObjInternal.h"
-
-#include "DALib/DALib.h"
-#include "Space/Effects/CliLauncher.h"   // GameobjEffectListStorage::Clear / CliEquipFirePacket / fire-host ports
-#include "Common/CliArch.h"       // Archetype::CliShipBayDoorSound (CliShip +0x54 / +0x58, retail +0x58 / +0x5c)
-#include "Debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
-#include "Space/Effects/ClientEquipFX.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
-#include "Space/Effects/Action_Explode.h"    // Action_Explode (FUN_005361e0)
-#include "Space/Effects/ClientFuse.h"         // FuseBurnNode
-#include "ClientObjDB.h"        // GetClientObjDB (DAT_00678a2c)
-#include "Common/Csys.h"         // Transform (the launch camera's Csys)
-#include "Common/FLIDMaker.h"           // CreateID
-#include "Common/INIReader.h"          // INI_Reader (Solar ReadINI, FUN_005485c0)
-#include "Common/NewCharDB.h"
-#include "Server/Pub.h"
-#include "Server/SpaceObjInfo.h"      // DestroyType
-#include "Common/CmnMisc.h"         // SinglePlayer, GetFileSysPath (Common exports)
-#include "DACOM/DACOM.h"               // FDUMP
-#include "Common/PhySys.h"       // Collision::CalcCollisionDamage
-#include "Space/Effects/EffectTypes.h"    // EffectTypeWithinPerf (FUN_004fd570)
-#include "EngBase/EngBase.h"
-#include "Common/Graphics/FadeToBlack.h"       // SetFadeImmediate (FUN_00412070)
-#include "Common/Graphics/EngineLight.h"        // m_EngineLight setters (FUN_00544230)
-#include "Core/GameOptions.h"        // GetGameOption (FUN_005792b0)
-#include "Common/Audio/ClientSoundArch.h"     // LookupClientSoundArch (FUN_0042ae40), Source3D factory
-#include "NeuroNet/NNMessaging.h"        // NNVoiceEnqueue (FUN_00489e80)
-#include "NeuroNet/NNModal.h"            // g_NNScreenUp (DAT_0067dcc8), NNArrivalTextShow (FUN_0045b310)
-#include "Interface/EventHandler.h" // HUDPostCommand (FUN_005763b0)
-#include "Space/HUD/HUD_DamageIndicator.h" // GetHUDDamageIndicator (DAT_00674a10), FUN_004d6d40 / 004d6cd0
-#include "Space/HUD/HUD_Status.h"     // GetHUDStatus (DAT_00674aa0)
-#include "Space/Effects/JumpEffect.h"         // JumpShipEffect (Ship +0x188, dtor FUN_00503a80)
-#include "Space/Effects/GateTunnel.h"         // CGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
-#include "Common/Graphics/PartCache.h"          // CopyTransform12 (FUN_00406880)
-#include "Render/IFLAppearance.h" // FUN_005462d0 / 00546380 / 00546400
-#include "Space/HUD/HUD_Waypoint.h"        // GetHUDWaypoint (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
-#include "Common/Mouse.h"       // GetClientMouseCursorDrawFlag (FUN_0041dd90)
-#include "Interface/Controls/UIPulse.h"         // g_NNPaletteViolet (DAT_00679b80)
-#include "Interface/Win3DEngineSubmit.h" // FUN_00433f40 / FUN_00434630 (Solar waypoint marker)
-#include "Space/ActionLand.h"  // Action_Land (FUN_00542b70)
-#include "Space/Effects/ParticleEffect.h"     // CParticleEffect, CParticleEffect::Kill / Release
-#include "Space/PlayerBehavior.h"     // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"        // GetPlayerCharacterID (DAT_00673378), GetPlayerConnectionID
-#include "RendComp/RendComp.h"     // IRenderer2 (Guided slot 112's extents / centre)
-#include "Network/ServerConnect.h"      // GetLocalServerInterface (DAT_0067ecd0)
-#include "SoundManager/SoundManager.h"        // ISoundSource
-#include "Space/Cameras/SpaceCamera.h"        // SetDockingCameraTransform / RequestSpaceCameraMode
-#include "Space/SceneObjDraw.h" // SetAppearanceInstanceValue (FUN_00533880), FUN_00533930
-#include "Space/SpaceApp.h"         // SetPendingLandBase (FUN_00548ef0)
-#include "Space/Environment/StarSphere.h"         // CStarSphere (Solar +0xe4)
-#include "Space/Environment/StarSys.h"            // StarSysSuppressPlayerCollisions, GetAttitudeClass
-#include "Space/Environment/TexturePanels.h"      // TexturePanelsCreate / Load (Solar "ring", FUN_005485c0)
-#include "Space/Effects/TradeLaneRingRuntime.h"        // TradeLaneShipGoHandler (the LAB_00546e90 tail)
-#include "Common/Graphics/VisEffectArch.h"     // FindEffectArch / EffectArch::AddRef / EffectArch::Release
+#include "EquippedObj.h"  // CClientEquippedObj, EquipFXList, EquippedFuseList, EquipSubTarget
+#include "Common/EShield.h"  // CEShield
+#include "Common/Loot.h"  // CLoot
+#include "Server/IServer.h"  // IServer (GetLocalServerInterface()->), SPUseItem, TractorObjectsInfo
+#include "Space/Effects/CliLauncher.h"  // CliShipFireWeapons, CliShipActivateEquip, CliEquippedObjSetGunTarget (and CEGun through it)
+#include "Debris.h"  // CClientDebrisGameobj, DebrisArch, FindDebrisArch, GetDefaultDebrisArch, CreateDebrisGameobjForObject
+#include "Space/Effects/ClientEquipFX.h"  // CClientEquip, EquipFXListNode, CliShieldEquipFXCollisionHit / MunitionHit, RemoveAppearanceInstanceValue
+#include "Space/Effects/Action_Explode.h"  // CAction_Explode
+#include "Space/Effects/ClientFuse.h"  // CClientFuse, ClientFuseDB, FuseBurnNode
+#include "ClientObjDB.h"  // ClientObjDB_FindObject
+#include "Common/FLIDMaker.h"  // IDString
+#include "Common/CmnMisc.h"  // SinglePlayer, SUBOBJ_ID_NONE / _POWER / _ROOT
+#include "EngBase/EngBase.h"  // AsOpaqueDword
+#include "Space/PlayerSpawn.h"  // GetPlayerConnectionID, IsPlayerShipID
+#include "Network/ServerConnect.h"  // GetLocalServerInterface
+#include "Space/Cameras/SpaceCamera.h"  // CSpaceCamera
+#include "Space/SceneObjDraw.h"  // SetAppearanceInstanceValue, GetAppearanceOverrideMaterial
 
 #include <cmath>
 #include <cstdio>
@@ -646,7 +604,7 @@ int CClientEquippedObj::ScanCargo(IObjRW* scanned, EquipDescVector& outCargo) co
         // The scanned id is read first.
         unsigned const scannedID = scanned->GetID();
         unsigned const selfID = GetID();
-        LocalServer()->SPScanCargo(selfID, scannedID, GetPlayerConnectionID());
+        GetLocalServerInterface()->SPScanCargo(selfID, scannedID, GetPlayerConnectionID());
     }
     return result;
 }
@@ -720,7 +678,7 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
     info.Pad_0x06 = 0;
     for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
         info.targetIDs.push_back((*it)->GetID());
-    LocalServer()->TractorObjects(GetPlayerConnectionID(), info);
+    GetLocalServerInterface()->TractorObjects(GetPlayerConnectionID(), info);
     return 0;
 }
 
@@ -752,7 +710,7 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
     info.tractorEquipID = *equipID;
     info.Pad_0x06 = 0;
     info.targetIDs.push_back(target->GetID());
-    LocalServer()->TractorObjects(GetPlayerConnectionID(), info);
+    GetLocalServerInterface()->TractorObjects(GetPlayerConnectionID(), info);
     return 0;
 }
 
@@ -826,7 +784,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
     info.objectID = GetID();
     info.itemID = equipID;
     info.count = (unsigned short)useCount;
-    LocalServer()->SPRequestUseItem(info, GetPlayerConnectionID());
+    GetLocalServerInterface()->SPRequestUseItem(info, GetPlayerConnectionID());
     return 0;
 }
 

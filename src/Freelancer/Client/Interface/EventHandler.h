@@ -292,8 +292,7 @@ bool SpaceSendCommand(SpaceCommand* command);
 // The base has a single pure virtual, the event callback OnEvent(MsgId); the registry calls it
 // and stops at the first handler that returns true. The destructor is not virtual. The face
 // sits wherever the derived class puts it (TypeSelect +0x7c, MasterWin +0x80); the registry
-// stores the face's address, so AsHUDCmdHandler() is `this` of the face (a member call on
-// the base: the conversion has no null test).
+// stores the face's address, the derived object's `this` converted to the base.
 
 // The registry is DAT_0067c3a4. The base vftable 0x005cbed8 has a single slot (_purecall): the
 // event callback, thiscall RET 4, which FUN_00576410 calls as vt[0](MsgId) and stops at the
@@ -305,11 +304,6 @@ class CEventHandler
 public:
     // slot 0 -- handle MsgId; true consumes it.
     virtual bool OnEvent(unsigned msgID) = 0;
-
-    CEventHandler* AsHUDCmdHandler()
-    {
-        return this;
-    }
 
     // FUN_005760d0 (thiscall, RET 4) -- add (MsgId, this) to the registry.
     void RegisterEvent(unsigned msgID);

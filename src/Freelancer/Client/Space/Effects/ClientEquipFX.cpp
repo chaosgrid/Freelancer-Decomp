@@ -231,7 +231,7 @@ namespace
 
         // +0x10 the 0x10-byte effect companion {arch, ISoundSource*, effect, CGameLight*}; only
         // the effect slot is ever filled here (the CliEquipLight).
-        void* m_Companion[4];
+        EffectCompanion m_Companion;
     };
 
     static_assert(sizeof(CCliLightEquipFX) == 0x20, "CliLightEquipFx 0x20");
@@ -558,10 +558,10 @@ namespace
                 ExplosionArchAddRef(m_SeparationExplosion);
         }
 
-        m_Companion[0] = nullptr;
-        m_Companion[1] = nullptr;
-        m_Companion[2] = nullptr;
-        m_Companion[3] = nullptr;
+        m_Companion.m_EffectArch = nullptr;
+        m_Companion.m_Sound = nullptr;
+        m_Companion.m_Effect = nullptr;
+        m_Companion.m_Light = nullptr;
 
         // An equipment already on lights at once.
         if (m_Equip->IsActive())
@@ -571,7 +571,7 @@ namespace
     CCliLightEquipFX::~CCliLightEquipFX()
     {
         // FUN_005323c0. The node the host's effect list holds keeps its own references.
-        reinterpret_cast<EffectCompanion*>(m_Companion)->Clear();
+        m_Companion.Clear();
         // The inlined base destructor is ~CClientEquip.
     }
 
@@ -582,14 +582,14 @@ namespace
         {
             // The light leaves the host's effect list while anything of it still runs -- a live
             // effect, an active sound or a light without anim keys.
-            CEffectBase const* const effect = static_cast<CEffectBase const*>(m_Companion[2]);
-            ISoundSource* const sound = static_cast<ISoundSource*>(m_Companion[1]);
-            CGameLight const* const light = static_cast<CGameLight const*>(m_Companion[3]);
+            CEffectBase const* const effect = m_Companion.m_Effect;
+            ISoundSource* const sound = m_Companion.m_Sound;
+            CGameLight const* const light = m_Companion.m_Light;
             if ((effect != nullptr && (effect->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0) ||
                 (sound != nullptr && sound->IsActive() != 0) ||
                 (light != nullptr && light->m_Anim.m_Keys == nullptr))
             {
-                m_Host->m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(m_Companion));
+                m_Host->m_EffectList.Remove(&m_Companion);
             }
             return;
         }
@@ -597,13 +597,13 @@ namespace
         if (code == EQUIP_ACTIVATING)
         {
             // Nothing while any of the same three still runs, otherwise a fresh light.
-            CEffectBase const* const effect = static_cast<CEffectBase const*>(m_Companion[2]);
+            CEffectBase const* const effect = m_Companion.m_Effect;
             if (effect != nullptr && (effect->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
                 return;
-            ISoundSource* const sound = static_cast<ISoundSource*>(m_Companion[1]);
+            ISoundSource* const sound = m_Companion.m_Sound;
             if (sound != nullptr && sound->IsActive() != 0)
                 return;
-            CGameLight const* const light = static_cast<CGameLight const*>(m_Companion[3]);
+            CGameLight const* const light = m_Companion.m_Light;
             if (light != nullptr && light->m_Anim.m_Keys == nullptr)
                 return;
             Activate();
@@ -612,7 +612,7 @@ namespace
 
         if (code == EQUIP_DESTROYING)
         {
-            m_Host->m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(m_Companion));
+            m_Host->m_EffectList.Remove(&m_Companion);
             m_Equip->NotifyDisconnecting(this);
             m_Equip = nullptr;
         }
@@ -653,20 +653,20 @@ namespace
         {
             // A local companion {0, 0, light, 0} (its copy takes a reference), assigned into
             // +0x10 (the old contents released), then the local destroyed.
-            void* const local4[4] = {nullptr, nullptr, light, nullptr};
+            EffectCompanion const local = {nullptr, nullptr, light, nullptr};
             if (light != nullptr)
                 light->AddRef();
-            reinterpret_cast<EffectCompanion*>(m_Companion)->Clear();
-            m_Companion[0] = local4[0];
-            m_Companion[2] = local4[2];
+            m_Companion.Clear();
+            m_Companion.m_EffectArch = local.m_EffectArch;
+            m_Companion.m_Effect = local.m_Effect;
             if (light != nullptr)
                 light->AddRef();
-            m_Companion[1] = local4[1];
-            m_Companion[3] = local4[3];
+            m_Companion.m_Sound = local.m_Sound;
+            m_Companion.m_Light = local.m_Light;
             if (light != nullptr)
                 light->Release();
 
-            m_Host->m_EffectList.Insert(m_Companion);
+            m_Host->m_EffectList.Insert(&m_Companion);
         }
 
         // The allocation's own reference goes.

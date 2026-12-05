@@ -49,7 +49,7 @@ CNNError::~CNNError()
     // FUN_00472520.
     g_ModalCaptureCount = g_ModalCaptureCount - 1;
     Win3DSetKeyFocus(nullptr);
-    HUDPopInputFocus(AsHUDCmdHandler());
+    HUDPopInputFocus(this);
     PopClientTimingPause();
 }
 
@@ -104,7 +104,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     m_DrawSubLayer = 6;
     m_CursorDrawFlag = NNModalPauseGame();
     Win3DSetKeyFocus(this);
-    HUDPushInputFocus(AsHUDCmdHandler());
+    HUDPushInputFocus(this);
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_ENTER);
 

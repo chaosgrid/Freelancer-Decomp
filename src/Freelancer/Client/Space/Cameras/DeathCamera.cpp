@@ -47,8 +47,6 @@ namespace
     // The CEqObj type mask the attach slot tests. Both bits must be set.
     const unsigned EQ_OBJ_SHIP_TYPE_MASK = CObject::CLASS_SHIP;
 
-    const int WATCHABLE_OFFSET = 8;
-
     // An angle uniformly in [-Amplitude, +Amplitude], spelled `frac * (hi - lo) + lo` with
     // lo = -hi held as a float. The angle itself is never stored: it stays on the x87 stack for
     // FCOS / FSIN.
@@ -120,18 +118,14 @@ void CDeathCamera::Attach(IObjRW* object)
         this->m_Watched.Set(target);
 
     // With nothing watched, everything is zeroed and the drift points along -X. Retail tests the
-    // stored pointer AND the pointer minus eight (inlined Watchable::get()).
-    unsigned char* const watched =
-        const_cast<unsigned char*>(
-            reinterpret_cast<const unsigned char*>(this->m_Watched.Target()));
-    if (watched == nullptr || (watched - WATCHABLE_OFFSET) == nullptr)
+    // stored pointer and the pointer minus eight (inlined Watchable::get()).
+    IObjRW* const watchee = WatchedObject(this->m_Watched);
+    if (watchee == nullptr)
     {
         m_BasePosition = {0.0f, 0.0f, 0.0f};
         m_DriftDirection = {DEATH_FALLBACK_DIRECTION_X, 0.0f, 0.0f};
         return;
     }
-
-    IObjRW* const watchee = reinterpret_cast<IObjRW*>(watched - WATCHABLE_OFFSET);
 
     // A live SHIP gets a lower speed cap: the IObjRW's CObject, its class
     // masked with 0x503, and a non-null CShip::AtmosphereSolar (read before the class test).

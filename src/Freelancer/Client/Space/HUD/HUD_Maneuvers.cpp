@@ -152,11 +152,6 @@ namespace
     {
         return HUDShipOfObjRw(player);
     }
-
-    IObjRW* WatchedObjRw(BaseWatcher const& watcher)
-    {
-        return WatchedObject(watcher);
-    }
 }
 
 bool HUDNamedValue::Lookup(char const* name, int* outValue, unsigned count) const
@@ -933,10 +928,10 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
         // formation request (IObjAffect slot 23) and return at once.
         IObjRW* const target = ship->GetTarget();
         m_FormationTarget.Set(target != nullptr ? static_cast<CWatchable const*>(target) : nullptr);
-        if (m_FormationTarget.Target() == nullptr || WatchedObjRw(m_FormationTarget) == nullptr)
+        if (m_FormationTarget.Target() == nullptr || WatchedObject(m_FormationTarget) == nullptr)
             return true;
         IObjRW* leader = nullptr;
-        WatchedObjRw(m_FormationTarget)->GetFormationLeader(leader);
+        WatchedObject(m_FormationTarget)->GetFormationLeader(leader);
         if (leader != nullptr)
             m_FormationTarget.Set(static_cast<CWatchable const*>(leader));
         m_FormationState = 1;
@@ -945,8 +940,8 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
             IDirectiveInfo const undock = MakeDirectiveInfo(0, behaviorID);
             behavior->SetCurrentDirective(undock, nullptr);
         }
-        unsigned const targetID = WatchedObjRw(m_FormationTarget)->GetID();
-        IObjRW* const self = WatchedObjRw(CHUDItem::m_Target);
+        unsigned const targetID = WatchedObject(m_FormationTarget)->GetID();
+        IObjRW* const self = WatchedObject(CHUDItem::m_Target);
         static_cast<IObjAffect*>(self)->RequestEvent(REQUEST_EVENT_FORMATION, &targetID, &FORMATION_REQUEST_SECOND_ID, 0,
                                                 static_cast<IObjAffect::CRequestCB*>(this));
         return true;
@@ -982,7 +977,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
         return result;
 
     SetManeuverInfo maneuver;
-    maneuver.shipFrom = WatchedObjRw(CHUDItem::m_Target)->GetID();
+    maneuver.shipFrom = WatchedObject(CHUDItem::m_Target)->GetID();
     maneuver.objectID = target->GetID();
     maneuver.flag = (unsigned)behaviorID;
     g_Server->SetManeuver(GetPlayerConnectionID(), maneuver);

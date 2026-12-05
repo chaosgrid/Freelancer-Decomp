@@ -24,9 +24,6 @@
 
 namespace
 {
-    // A BaseWatcher stores a Watchable*, which is the IObjRW plus eight.
-    const int WATCHABLE_OFFSET = 8;
-
     // .data:00673564. Retail keeps the clamped throttle here rather than on any object, and
     // FUN_004c7a00 both refreshes and returns it.
     float g_PlayerThrottle = 0.0f;
@@ -101,11 +98,7 @@ namespace
 IObjRW* GetPlayerObjRW()
 {
     // FUN_0054baf0. A null watchable yields a null object rather than the address -8.
-    void* const watched = GetPlayerShipWatcher();
-    if (watched == nullptr)
-        return nullptr;
-
-    return reinterpret_cast<IObjRW*>(static_cast<unsigned char*>(watched) - WATCHABLE_OFFSET);
+    return ObjRwFromWatchable(GetPlayerShipWatcher());
 }
 
 void ResetPlayerBehaviorDirection()

@@ -31,10 +31,6 @@ namespace
     static const char g_SpaceCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\space.cpp";
     static const int NO_COCKPIT_WARNING_LINE = 0x5d5;
 
-    // Same `- 8` as everywhere else: the watcher holds the Watchable, eight bytes into the
-    // IObjRW.
-    const int WATCHABLE_OFFSET = 8;
-
     // Empty (instance -1); nothing in this file binds a mesh to it.
     static CCockpitMeshHolder g_CockpitMeshHolder;
 
@@ -66,11 +62,7 @@ namespace
 bool InitPlayerCockpitSlice()
 {
     // The player's IObjRW -- the watcher at DAT_00679744 minus eight, or null.
-    CWatchable* const watched = GetPlayerShipWatcher();
-    IObjRW* const objRW =
-        (watched != nullptr)
-            ? reinterpret_cast<IObjRW*>(reinterpret_cast<unsigned char*>(watched) - WATCHABLE_OFFSET)
-            : nullptr;
+    IObjRW* const objRW = ObjRwFromWatchable(GetPlayerShipWatcher());
 
     // Retail tests only the first character -- the path pointer itself is never null-tested.
     Archetype::CRootArchetype* const arch = ShipArchetypeOf(objRW);

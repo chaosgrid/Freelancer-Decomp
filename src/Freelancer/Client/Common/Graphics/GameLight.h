@@ -224,6 +224,8 @@ struct FLightGridPayload
     int iz;                  // +0xc
     int range;               // +0x10
 };
+static_assert(sizeof(FLightGridPayload) == 0x14, "payload node 0x14");
+
 struct FLightGridNode
 {
     FLightGridNode* child[4]; // +0,+4,+8,+0xc
@@ -232,6 +234,7 @@ struct FLightGridNode
     int cellZ;                // +0x18
     int halfSize;             // +0x1c
 };
+static_assert(sizeof(FLightGridNode) == 0x20, "tree node 0x20");
 
 extern FLightGridNode g_LightGridRoot;
 

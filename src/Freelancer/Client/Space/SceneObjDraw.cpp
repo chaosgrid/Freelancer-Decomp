@@ -226,9 +226,6 @@ namespace
     // DAT_00679868/69/6a — lerped ambient when the object's nebula supplies RGB.
     unsigned char g_AmbientLerpRGB[3] = {0, 0, 0};
 
-    static_assert(sizeof(FLightGridPayload) == 0x14, "payload node 0x14");
-    static_assert(sizeof(FLightGridNode) == 0x20, "tree node 0x20");
-
     bool CameraHasWatchedObject(CSpaceCamera* cam)
     {
         // FUN_0051b250's head: the watcher at +0xc0 set, and the object it yields (watcher - 8)

@@ -97,11 +97,6 @@ namespace
     float const ROW_Y = -0.37f;
     float const ROW_LOWERED_Y = -0.4f;
 
-    IObjRW* WatchedObjRw(BaseWatcher const& watcher)
-    {
-        return WatchedObject(watcher);
-    }
-
     // The inlined chain retail spells out at every use: IObjRW + 0xc (the IObjInspectImpl CBase),
     // then +4 (CBase::Object); null anywhere along it -> null.
     CObject* CObjectOfObjRw(IObjRW* rw)
@@ -601,9 +596,7 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     // clone is deleted.
     {
         CStyleNode style(TEXT_STYLE_NOTICE);
-        CRDLNode* const clone = style.Clone();
-        RdlAppendNode(m_StyleList, clone->Clone());
-        delete clone;
+        RdlAppendClone(m_StyleList, style);
     }
     if (LoadIDsIntoRdl(IDS_TRADE_REQUEST_SENT_TO, m_StyleList))
     {
@@ -678,12 +671,12 @@ void CHUDTarget::HideExpandedControls(bool hideFlag)
 void CHUDTarget::DrawViewObject()
 {
     // FUN_004e3c90 -- the target view, drawn by CHUDTargetBase::Draw right after m_ViewPanel.
-    IObjRW* const view = WatchedObjRw(m_ViewObject);
+    IObjRW* const view = WatchedObject(m_ViewObject);
     if (view == nullptr)
     {
         return;
     }
-    if (WatchedObjRw(CHUDItem::m_Target) == nullptr)
+    if (WatchedObject(CHUDItem::m_Target) == nullptr)
     {
         return;
     }
@@ -704,7 +697,7 @@ void CHUDTarget::DrawViewObject()
     // A CSimple (class & 3) is drawn -- as a wire sphere when m_TypeBits & 7, else as
     // its coloured part cache -- and the scan sweep over it; anything else draws nothing.
     CSimple* simple = nullptr;
-    CObject* const object = CObjectOfObjRw(WatchedObjRw(m_ViewObject));
+    CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
     {
         simple = static_cast<CSimple*>(object);
@@ -736,14 +729,14 @@ void CHUDTarget::DrawViewObject()
             Win3DColor4Ubv(colour);
             Vector center;
             float const radius = simple->GetPhysicalRadiusR(center);
-            IObjRW* const viewed = WatchedObjRw(m_ViewObject);
+            IObjRW* const viewed = WatchedObject(m_ViewObject);
             Win3DDrawWireSphere(&m_ViewCamera, &viewed->GetTransform(), radius, 0x10, 0x10);
         }
         else
         {
             // The part cache (FUN_00406510) in the object's transform (slot 4).
             ColourViewParts();
-            IObjRW* const viewed = WatchedObjRw(m_ViewObject);
+            IObjRW* const viewed = WatchedObject(m_ViewObject);
             m_PartCache.Draw(AsCamera(&m_ViewCamera),
                            &viewed->GetTransform());
         }
@@ -769,7 +762,7 @@ void CHUDTarget::DrawViewObject()
     Vector where;
     if (!eqObj->GetSubObjCenterOfMass(m_SubTargetFlash.m_SubID, where))
     {
-        where = WatchedObjRw(m_ViewObject)->GetPosition();
+        where = WatchedObject(m_ViewObject)->GetPosition();
     }
     Vector screen;
     if ((unsigned char)AsCamera(&m_ViewCamera)->ProjectVec(&screen, &where) == 0)
@@ -791,7 +784,7 @@ void CHUDTarget::UpdateLabels()
     m_ShipName->SetProperty(TEXT_PROP_SET_IDS, 1, 0);
     m_SubtargetName->SetProperty(TEXT_PROP_SET_IDS, 1, 0);
 
-    CObject* const object = CObjectOfObjRw(WatchedObjRw(m_ViewObject));
+    CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
     {
         return;
@@ -954,7 +947,7 @@ void CHUDTarget::OnViewObjectChanged()
         scanner->ProcessMessage(WIN_MSG_HIDE, 0, 0);
     }
 
-    IObjRW* const view = WatchedObjRw(m_ViewObject);
+    IObjRW* const view = WatchedObject(m_ViewObject);
     if (view != nullptr)
     {
         CWin3D* const help = Win3DFindByName("NN_Help");
@@ -965,11 +958,11 @@ void CHUDTarget::OnViewObjectChanged()
         }
 
         // Both label colours from the reputation colour.
-        if (WatchedObjRw(CHUDItem::m_Target) != nullptr && WatchedObjRw(m_ViewObject) != nullptr &&
+        if (WatchedObject(CHUDItem::m_Target) != nullptr && WatchedObject(m_ViewObject) != nullptr &&
             m_ShipName != nullptr && m_SubtargetName != nullptr)
         {
             unsigned long colour = 0;
-            HUDReputationColor(&colour, WatchedObjRw(CHUDItem::m_Target), WatchedObjRw(m_ViewObject));
+            HUDReputationColor(&colour, WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
             m_ShipName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
             m_SubtargetName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
         }
@@ -1003,10 +996,10 @@ void CHUDTarget::OnViewObjectChanged()
 
         m_ClearPlayerTarget = 0;
         IObjRW* const player = GetPlayerObjRW();
-        if (WatchedObjRw(m_ViewObject) != nullptr && player != nullptr)
+        if (WatchedObject(m_ViewObject) != nullptr && player != nullptr)
         {
             // The view's attitude towards the player.
-            if (GetAttitudeClass(player, WatchedObjRw(m_ViewObject)) == -1)
+            if (GetAttitudeClass(player, WatchedObject(m_ViewObject)) == -1)
             {
                 m_ClearPlayerTarget = 1;
             }
@@ -1037,7 +1030,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
             ToggleExpanded();
             return 1;
         }
-        IObjRW* const view = WatchedObjRw(m_ViewObject);
+        IObjRW* const view = WatchedObject(m_ViewObject);
         if (view != nullptr)
         {
             if (a == reinterpret_cast<uintptr_t>(m_NextButton) ||
@@ -1060,7 +1053,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 if (GetPlayerObjRW() == nullptr)
                     return 1;
 
-                CObject* const object = CObjectOfObjRw(WatchedObjRw(m_ViewObject));
+                CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
                 if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
                     static_cast<CSimple*>(object)->m_OwnerPlayer != 0)
                 {
@@ -1131,7 +1124,7 @@ void CHUDTarget::Update()
     // Keep the player's target valid, then drop a target that is cloaked (a ship with +0x140
     // >= 1.0) or -- unless the gameobj byte +0xa8 is set -- more than 10 km away.
     IObjRW* const synced = SyncPlayerTarget();
-    if (synced != nullptr && WatchedObjRw(CHUDItem::m_Target) != nullptr)
+    if (synced != nullptr && WatchedObject(CHUDItem::m_Target) != nullptr)
     {
         CClientGameobj* const gameobj = ClientObjDB_FindObject(synced->GetID(), 1);
         if (gameobj != nullptr)
@@ -1147,7 +1140,7 @@ void CHUDTarget::Update()
             else if (GameobjByteA8(gameobj) == 0)
             {
                 Vector const& from = gameobj->GetPosition();
-                Vector const& to = WatchedObjRw(CHUDItem::m_Target)->GetPosition();
+                Vector const& to = WatchedObject(CHUDItem::m_Target)->GetPosition();
                 float const dx = to.x - from.x;
                 float const dy = to.y - from.y;
                 float const dz = to.z - from.z;
@@ -1159,7 +1152,7 @@ void CHUDTarget::Update()
             }
             if (clear)
             {
-                ClearTargetOf(WatchedObjRw(CHUDItem::m_Target));
+                ClearTargetOf(WatchedObject(CHUDItem::m_Target));
             }
         }
     }
@@ -1243,7 +1236,7 @@ void CHUDTarget::Update()
     // The player ship's current target becomes the view object.
     CShip* playerShip = nullptr;
     {
-        CObject* const targetObject = CObjectOfObjRw(WatchedObjRw(CHUDItem::m_Target));
+        CObject* const targetObject = CObjectOfObjRw(WatchedObject(CHUDItem::m_Target));
         if (targetObject != nullptr && IsObjectClass(targetObject, CObject::CLASS_SHIP))
         {
             playerShip = static_cast<CShip*>(targetObject);
@@ -1253,7 +1246,7 @@ void CHUDTarget::Update()
                 m_Mode = TARGET_PANEL_CONTACT_LIST;
             }
             SetViewObject(current);
-            m_HadViewObject = (WatchedObjRw(m_ViewObject) != nullptr) ? 1 : 0;
+            m_HadViewObject = (WatchedObject(m_ViewObject) != nullptr) ? 1 : 0;
         }
     }
 
@@ -1266,7 +1259,7 @@ void CHUDTarget::Update()
 
     // The target was lost while flagged unfriendly -- post 0x26 (next target) and play UI
     // sound 0x23 when that found one.
-    if (WatchedObjRw(m_ViewObject) == nullptr && m_ClearPlayerTarget != 0)
+    if (WatchedObject(m_ViewObject) == nullptr && m_ClearPlayerTarget != 0)
     {
         m_ClearPlayerTarget = 0;
         HUDPostCommand(USER_CLOSEST_ENEMY, 0);
@@ -1314,7 +1307,7 @@ void CHUDTarget::Update()
 
     CHUDTargetBase::Update();
 
-    if (playerShip != nullptr && WatchedObjRw(m_ViewObject) != nullptr)
+    if (playerShip != nullptr && WatchedObject(m_ViewObject) != nullptr)
     {
         unsigned short const sub = playerShip->GetSubTarget();
         bool const changed = sub != m_SubTargetFlash.m_SubID;
@@ -1345,7 +1338,7 @@ bool CHUDTarget::MouseEvent(Win3DMouseEvent const* event)
         return true;
 
     NNToolTipHideGlobal();
-    IObjRW* const view = WatchedObjRw(m_ViewObject);
+    IObjRW* const view = WatchedObject(m_ViewObject);
     if (m_SubTargetID == SUBOBJ_ID_NONE || event->action != WIN3D_MOUSE_PRESS || view == nullptr)
         return true;
 
@@ -1544,7 +1537,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     {
         // The result is not read. Retail (0x004e2aa5) uses the ship without a test (null when
         // the panel watches no object or not a ship); the port then does nothing.
-        CShip* const ship = HUDShipOfObjRw(WatchedObjRw(CHUDItem::m_Target));
+        CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
         if (ship == nullptr)
             return true;
         playerShip->RequestTractor(ship->GetTarget());
@@ -1623,7 +1616,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     case USER_GROUP_INVITE:
     {
         // Retail (0x004e2c6d) uses the ship without a test; the port then sends no invite.
-        CShip* const ship = HUDShipOfObjRw(WatchedObjRw(CHUDItem::m_Target));
+        CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
         if (ship == nullptr)
             return true;
         IObjRW* const shipTarget = ship->GetTarget();
@@ -1648,7 +1641,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         {
             return true;
         }
-        CObject* const viewObjectPtr = CObjectOfObjRw(WatchedObjRw(m_ViewObject));
+        CObject* const viewObjectPtr = CObjectOfObjRw(WatchedObject(m_ViewObject));
         if (viewObjectPtr == nullptr || !IsObjectClass(viewObjectPtr, CObject::CLASS_SIMPLE))
         {
             return true;
@@ -1677,9 +1670,9 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     }
 
     case USER_CLEAR_TARGET:
-        if (WatchedObjRw(CHUDItem::m_Target) != nullptr)
+        if (WatchedObject(CHUDItem::m_Target) != nullptr)
         {
-            ClearTargetOf(WatchedObjRw(CHUDItem::m_Target));
+            ClearTargetOf(WatchedObject(CHUDItem::m_Target));
         }
         m_ClearPlayerTarget = 0;
         return false;
@@ -1769,27 +1762,27 @@ void CHUDTarget::UpdateButtons(bool full)
     }
     m_LabelRefreshTimer = m_LabelRefreshTimer - ONE;
 
-    if (m_Expanded != 0 && WatchedObjRw(m_ViewObject) != nullptr && full)
+    if (m_Expanded != 0 && WatchedObject(m_ViewObject) != nullptr && full)
     {
-        if (WatchedObjRw(CHUDItem::m_Target) != nullptr && WatchedObjRw(m_ViewObject) != nullptr &&
+        if (WatchedObject(CHUDItem::m_Target) != nullptr && WatchedObject(m_ViewObject) != nullptr &&
             m_ShipName != nullptr && m_SubtargetName != nullptr)
         {
             unsigned long colour = 0;
-            HUDReputationColor(&colour, WatchedObjRw(CHUDItem::m_Target), WatchedObjRw(m_ViewObject));
+            HUDReputationColor(&colour, WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
             m_ShipName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
             m_SubtargetName->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
         }
         UpdateLabels();
     }
 
-    CObject* const viewCObject = CObjectOfObjRw(WatchedObjRw(m_ViewObject));
+    CObject* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
     CShip* const viewShip =
         (viewCObject != nullptr && IsObjectClass(viewCObject, CObject::CLASS_SHIP)) ? static_cast<CShip*>(viewCObject)
                                                                 : nullptr;
 
     // The sub-target arrows: a view with live sub-targets, and a ship only with type bit
     // 0x200000.
-    bool subTargets = WatchedObjRw(m_ViewObject) != nullptr && m_SubTargetCount > 0;
+    bool subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
     if (viewShip != nullptr && (viewShip->m_TypeBits & OBJ_CAPITAL) == 0)
     {
         subTargets = false;
@@ -1818,7 +1811,7 @@ void CHUDTarget::UpdateButtons(bool full)
         if (m_Expanded != 0 && !CButtonMover::IsActive())
         {
             m_RankText->ShowAndActivate();
-            m_Rank = (float)WatchedObjRw(m_ViewObject)->GetToughness();
+            m_Rank = (float)WatchedObject(m_ViewObject)->GetToughness();
             // Out of range keeps the rank shown.
             if (m_Rank < 0.0f || m_Rank > RANK_MAX)
             {
@@ -1843,13 +1836,13 @@ RankDone:
     {
         // A loot-like view (class 0x803) takes the tractor button, anything else in
         // cargo scanner range the scan button.
-        CObject* const lootObject = CObjectOfObjRw(WatchedObjRw(m_ViewObject));
+        CObject* const lootObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
         bool const loot = lootObject != nullptr && IsObjectClass(lootObject, CObject::CLASS_LOOT);
         float distance = SCAN_DEFAULT_DISTANCE;
         IObjRW* const player = GetPlayerObjRW();
         if (!loot && viewShip != nullptr && player != nullptr)
         {
-            distance = PositionDistance(WatchedObjRw(m_ViewObject)->GetPosition(),
+            distance = PositionDistance(WatchedObject(m_ViewObject)->GetPosition(),
                                         player->GetPosition());
         }
 
@@ -1913,7 +1906,7 @@ RankDone:
 void CHUDTarget::UpdateTradeButton()
 {
     // FUN_004e27e0.
-    CObject* const viewCObject = CObjectOfObjRw(WatchedObjRw(m_ViewObject));
+    CObject* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
     CSimple* const viewShip = (viewCObject != nullptr && IsObjectClass(viewCObject, CObject::CLASS_SHIP))
                                   ? static_cast<CSimple*>(viewCObject)
                                   : nullptr;
@@ -1922,7 +1915,7 @@ void CHUDTarget::UpdateTradeButton()
     bool withdraw = true;
     if (viewShip != nullptr && player != nullptr)
     {
-        distance = PositionDistance(WatchedObjRw(m_ViewObject)->GetPosition(),
+        distance = PositionDistance(WatchedObject(m_ViewObject)->GetPosition(),
                                     player->GetPosition());
         // Within range (or NaN) keeps the request.
         withdraw = distance > TRADE_RANGE;
@@ -1948,7 +1941,7 @@ void CHUDTarget::UpdateTradeButton()
 IObjRW* CHUDTarget::SyncPlayerTarget()
 {
     // FUN_004e3bd0 (this = the HUDItem face).
-    IObjRW* const playerRw = WatchedObjRw(CHUDItem::m_Target);
+    IObjRW* const playerRw = WatchedObject(CHUDItem::m_Target);
     if (playerRw == nullptr)
     {
         return nullptr;
@@ -1959,7 +1952,7 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
     if (ship == nullptr)
         return nullptr;
     ship->VerifyTarget();
-    IObjRW* const view = WatchedObjRw(m_ViewObject);
+    IObjRW* const view = WatchedObject(m_ViewObject);
     if (view != nullptr)
     {
         // The view's client object gone, or its gameobj slot +0x158 (byte +0x44 bit 0) set:
@@ -1967,7 +1960,7 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
         CClientGameobj* const gameobj = ClientObjDB_FindObject(view->GetID(), 0);
         if (gameobj == nullptr || GameobjFlag44(gameobj))
         {
-            ClearTargetOf(WatchedObjRw(CHUDItem::m_Target));
+            ClearTargetOf(WatchedObject(CHUDItem::m_Target));
         }
     }
     return ship->GetTarget();
@@ -1981,7 +1974,7 @@ void CHUDTarget::SelectNextSubTarget()
         m_SubTargetCount = RebuildSubTargets(&m_SubTargets);
         m_SubTargetCursor = 0;
     }
-    if (m_SubTargetCount <= 0 || WatchedObjRw(m_ViewObject) == nullptr)
+    if (m_SubTargetCount <= 0 || WatchedObject(m_ViewObject) == nullptr)
     {
         return;
     }
@@ -2011,7 +2004,7 @@ void CHUDTarget::SelectNextSubTarget()
     SpaceCommand command = {};
     command.postedFlag = 1;
     command.id = USER_SET_TARGET;
-    command.objectID = WatchedObjRw(m_ViewObject)->GetID();
+    command.objectID = WatchedObject(m_ViewObject)->GetID();
     command.subObjectID = key;
     SpaceSendCommand(&command);
 }
@@ -2024,7 +2017,7 @@ void CHUDTarget::SelectPreviousSubTarget()
         m_SubTargetCount = RebuildSubTargets(&m_SubTargets);
         m_SubTargetCursor = 0;
     }
-    if (m_SubTargetCount <= 0 || WatchedObjRw(m_ViewObject) == nullptr)
+    if (m_SubTargetCount <= 0 || WatchedObject(m_ViewObject) == nullptr)
     {
         return;
     }
@@ -2054,7 +2047,7 @@ void CHUDTarget::SelectPreviousSubTarget()
     SpaceCommand command = {};
     command.postedFlag = 1;
     command.id = USER_SET_TARGET;
-    command.objectID = WatchedObjRw(m_ViewObject)->GetID();
+    command.objectID = WatchedObject(m_ViewObject)->GetID();
     command.subObjectID = key;
     SpaceSendCommand(&command);
 }
@@ -2063,7 +2056,7 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
 {
     // FUN_004e4dd0; retail inlines CArchGroup::GetID.
     map->clear();
-    CObject* const object = CObjectOfObjRw(WatchedObjRw(m_ViewObject));
+    CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ))
     {
         CEqObj* const eqObj = static_cast<CEqObj*>(object);
@@ -2098,7 +2091,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     {
         return;
     }
-    CObject* const object = CObjectOfObjRw(WatchedObjRw(m_ViewObject));
+    CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
     {
         return;
@@ -2145,7 +2138,7 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
     }
     char const* const name = m_HardpointNames[(size_t)index].c_str();
 
-    IObjRW* const view = WatchedObjRw(m_ViewObject);
+    IObjRW* const view = WatchedObject(m_ViewObject);
     long instance = -1;
     HardpointInfo info;
     if (!FindHardpointOS(view->GetIndex(), name, instance, info))

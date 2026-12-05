@@ -77,11 +77,6 @@ namespace
             table += 2;
         } while (state != 0);
     }
-
-    IServer* LocalServer()
-    {
-        return GetLocalServerInterface();
-    }
 }
 
 // ===========================================================================
@@ -92,10 +87,10 @@ CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner
     : CClientGameobj(ClientGameobjKind::DYNAMIC_ASTEROID)
 {
     SetOwner(owner);
-    m_Companion[0] = nullptr;
-    m_Companion[1] = nullptr;
-    m_Companion[2] = nullptr;
-    m_Companion[3] = nullptr;
+    m_Companion.m_EffectArch = nullptr;
+    m_Companion.m_Sound = nullptr;
+    m_Companion.m_Effect = nullptr;
+    m_Companion.m_Light = nullptr;
     m_Active = 0;
     m_Placed = 0;
     m_Object = nullptr;
@@ -106,22 +101,22 @@ CCliDynamicAsteroidGameobj::~CCliDynamicAsteroidGameobj()
 {
     // Retail's this is the CBase sub-object, so +0xb4 / +0xb0 / +0xb8 / +0xac there are the
     // gameobj's +0xc0 / +0xbc / +0xc4 / +0xb8.
-    if (m_Companion[2] != nullptr)
+    if (m_Companion.m_Effect != nullptr)
     {
-        static_cast<CParticleEffect*>(m_Companion[2])->Release();
-        m_Companion[2] = nullptr;
+        static_cast<CParticleEffect*>(m_Companion.m_Effect)->Release();
+        m_Companion.m_Effect = nullptr;
     }
-    if (m_Companion[1] != nullptr)
+    if (m_Companion.m_Sound != nullptr)
     {
-        static_cast<ISoundSource*>(m_Companion[1])->Release();
-        m_Companion[1] = nullptr;
+        m_Companion.m_Sound->Release();
+        m_Companion.m_Sound = nullptr;
     }
-    if (m_Companion[3] != nullptr)
+    if (m_Companion.m_Light != nullptr)
     {
-        static_cast<CGameLight*>(m_Companion[3])->Release();
-        m_Companion[3] = nullptr;
+        m_Companion.m_Light->Release();
+        m_Companion.m_Light = nullptr;
     }
-    m_Companion[0] = nullptr;
+    m_Companion.m_EffectArch = nullptr;
 }
 
 int CCliDynamicAsteroidGameobj::GetType(Uint& outType) const
@@ -195,7 +190,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* a, voi
     // get_position runs before StarSysGetActiveSystemID, as retail.
     Vector const& pos = GetPosition();
     unsigned const systemID = StarSysGetActiveSystemID();
-    LocalServer()->MineAsteroid(systemID, pos, loot->dynamicLootContainerID.m_ID,
+    GetLocalServerInterface()->MineAsteroid(systemID, pos, loot->dynamicLootContainerID.m_ID,
                                 loot->dynamicLootCommodityID.m_ID, quantity,
                                 GetPlayerConnectionID());
 }
@@ -205,7 +200,7 @@ void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
     m_Active = 0;
     if (m_Object != nullptr)
         PhySys::SetCollisionState(m_Object, false);
-    m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(m_Companion));
+    m_EffectList.Remove(&m_Companion);
     Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
     Vector const copy = *where;
 
@@ -282,8 +277,8 @@ void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
     // Retail calls GetAngularVelocityOS once more and drops the result.
     (void)PhySys::GetAngularVelocityOS(m_Object);
 
-    if (m_Companion[2] != nullptr)
-        static_cast<CParticleEffect*>(m_Companion[2])->SetIntensity(0.0f);
+    if (m_Companion.m_Effect != nullptr)
+        static_cast<CParticleEffect*>(m_Companion.m_Effect)->SetIntensity(0.0f);
 }
 
 CliDynamicAsteroid* CCliDynamicAsteroidGameobj::GetOwner() const
@@ -678,7 +673,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         place.z = placeRadius * unit.z + centre.z;
 
         go = m_SlotPtrs[index];
-        go->m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(go->m_Companion));
+        go->m_EffectList.Remove(&go->m_Companion);
         if (m_SlotPtrs[index]->GetObject() != nullptr)
             PhySys::SetCollisionState(m_SlotPtrs[index]->GetObject(), false);
         m_SlotPtrs[index]->Place(&place, m_MaxVelocity, m_MaxAngularVelocity);
@@ -689,9 +684,9 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         // and is dropped.
         go = m_SlotPtrs[index];
         Archetype::CDynamicAsteroidArchetype* const arch = this->m_Arch;
-        CParticleEffect* const particle = static_cast<CParticleEffect*>(go->m_Companion[2]);
-        ISoundSource* const sound = static_cast<ISoundSource*>(go->m_Companion[1]);
-        CGameLight* const light = static_cast<CGameLight*>(go->m_Companion[3]);
+        CParticleEffect* const particle = static_cast<CParticleEffect*>(go->m_Companion.m_Effect);
+        ISoundSource* const sound = go->m_Companion.m_Sound;
+        CGameLight* const light = go->m_Companion.m_Light;
         bool live = false;
         if (particle != nullptr && (particle->m_EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
             live = true;
@@ -703,7 +698,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CliAsteroidSourceFile, 0x87c,
                   "dynamic asteroid effect already created");
-            go->m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(go->m_Companion));
+            go->m_EffectList.Remove(&go->m_Companion);
         }
 
         // The archetype companion's particle_effect as a one-shot on the gameobj (DAT_00674c60)
@@ -718,7 +713,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
             if (!effectID->IsEmpty())
             {
                 CliCreateEffectOneShot(FindEffectArch(&effectID->m_ID), go, engineIndex, &frame,
-                                       reinterpret_cast<EffectCompanion*>(go->m_Companion));
+                                       &go->m_Companion);
             }
         }
 
@@ -847,9 +842,9 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, Cli
                                      (unsigned int)m_Mesh->indexCount, 0);
 
         // The particle's intensity follows the alpha.
-        if (m_SlotPtrs[index]->m_Companion[2] != nullptr)
+        if (m_SlotPtrs[index]->m_Companion.m_Effect != nullptr)
         {
-            static_cast<CParticleEffect*>(m_SlotPtrs[index]->m_Companion[2])
+            static_cast<CParticleEffect*>(m_SlotPtrs[index]->m_Companion.m_Effect)
                 ->SetIntensity(materialBlock[3]);
         }
         m_SlotPtrs[index]->m_EffectList.Sweep();

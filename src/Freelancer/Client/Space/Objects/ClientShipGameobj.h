@@ -176,7 +176,7 @@ public:
     ISoundSource* m_ThrusterSound;          // +0xf0  the dtor stops (vt+0x60) and releases (vt+8) it
     // +0xf4 .. +0x103 -- a 0x10 effect companion (arch, sound, particle, light): the dtor
     // releases +0xfc (FUN_004f7a90), +0xf8 (vt+8), +0x100 (FUN_00537ad0), then zeroes +0xf4.
-    void* m_AtmosphereBurnCompanion[4];
+    EffectCompanion m_AtmosphereBurnCompanion;
     Archetype::CRootArchetype* m_PilotMeshArch;      // +0x104 the dtor releases it
     CMeshHolder m_PilotMeshHolder;           // +0x108 FUN_00420d40 (the dtor runs FUN_00420f70)
     Transform m_PilotTransform;             // +0x118 identity orientation, zero position
@@ -193,11 +193,11 @@ public:
     // (+0x164 / +0x174). (The Ship dtor runs with ESI = this + 0xc, so its "+0x17c" is the
     // +0x188 object below.)
     TradeLaneRingRuntime* m_TradeLaneRing; // +0x160 the ring node the ship is on (TradeLaneRingRuntime.cpp)
-    void* m_TradeLaneShipCompanion[4];              // +0x164 companion (arch, sound, particle, light)
-    void* m_TradeLaneTunnelCompanion[4];              // +0x174 companion
+    EffectCompanion m_TradeLaneShipCompanion;   // +0x164 companion (arch, sound, particle, light)
+    EffectCompanion m_TradeLaneTunnelCompanion; // +0x174 companion
     union
     {
-        unsigned m_TradeLaneFlags;              // +0x184 the ctor and TlShipClearFlags clear the dword
+        unsigned m_TradeLaneFlags;              // +0x184 the ctor and the trade lane code clear the dword
         struct
         {
             unsigned char m_TradeLaneShipFlags;    // +0x184 TradeLaneShipFlag

@@ -316,7 +316,7 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* a,
     info.hitPosY = BitCast<unsigned>(hitPos->y);
     info.hitPosZ = BitCast<unsigned>(hitPos->z);
     // IServer slot 53, no null test.
-    LocalServer()->SPMunitionCollision(info, GetPlayerConnectionID());
+    GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
 
 unsigned CClientBeamGameobj::GetTypeBits() const
@@ -559,7 +559,7 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     info.hitPosX = BitCast<unsigned>(hitPos->x);
     info.hitPosY = BitCast<unsigned>(hitPos->y);
     info.hitPosZ = BitCast<unsigned>(hitPos->z);
-    LocalServer()->SPMunitionCollision(info, GetPlayerConnectionID());
+    GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
 
 void CClientGuidedGameobj::Explode(Vector const* pos)
@@ -690,7 +690,7 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
     info.targetObjectID = (target != nullptr) ? target->GetID() : 0;
     info.targetSubObjID = subTarget;
     info.Pad_0x0e = 0;
-    LocalServer()->SetTarget(GetPlayerConnectionID(), info);
+    GetLocalServerInterface()->SetTarget(GetPlayerConnectionID(), info);
     return 0;
 }
 
@@ -815,16 +815,6 @@ namespace
     // (FUN_005154f0) and frees the head; a static std::list does both.
     std::list<BaseWatcher> g_GameobjWatchList;
 
-    // The IObjRW a list watcher points at: its Watchable sub-object sits at IObjRW+8, and a
-    // watcher with nothing behind it compares as null.
-    IObjRW const* WatchedGameobj(BaseWatcher const& watcher)
-    {
-        CWatchable const* const target = watcher.Target();
-        if (target == nullptr)
-            return nullptr;
-        return reinterpret_cast<IObjRW const*>(reinterpret_cast<unsigned char const*>(target) - 8);
-    }
-
     // FUN_0045aa10(out, first, last, &Obj): the first node from first up to last whose
     // watched object equals Obj. Retail builds a temporary BaseWatcher on Obj for every node
     // and compares the two targets minus eight; comparing against Obj itself is the same test.
@@ -833,7 +823,7 @@ namespace
         std::list<BaseWatcher>::iterator it = g_GameobjWatchList.begin();
         for (; it != g_GameobjWatchList.end(); ++it)
         {
-            if (WatchedGameobj(*it) == obj)
+            if (WatchedObject(*it) == obj)
                 break;
         }
         return it;

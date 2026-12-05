@@ -5,7 +5,7 @@
 
 #include "PageServerSelect.h"
 
-#include "NeuroNet/Chat/ChatInit.h"         // ChatAppendRdlCopy (the FUN_0046c800 / FUN_005754b0 clone loop)
+#include "NeuroNet/Chat/ChatInit.h"         // TEXT_STYLE_* (the text style ids)
 #include "Network/ConnectFlow.h"      // ConnectToServer (FUN_005a8770)
 #include "DACOM/DACOM.h"             // FDUMP
 #include "Common/Fonts/FontImp.h"          // FindMenuFontImp (FUN_004177b0)

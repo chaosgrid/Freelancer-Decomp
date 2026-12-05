@@ -1016,12 +1016,9 @@ void CRichTextWin::CreateWithText(CWin3D* newParent, wchar_t const* text, float 
     m_NormWidth = width;
     m_NormHeight = height;
     CTextNode empty;
-    CRDLNode* const clone = empty.Clone();
-    RdlAppendNode(m_Content, clone->Clone());
-    delete clone;
-    // The tail cell's node (sentinel[1][2]) gets the text.
-    void** const sentinel = reinterpret_cast<void**>(m_Content.m_NodeList);
-    CRDLNode* const back = static_cast<CRDLNode*>(static_cast<void**>(sentinel[1])[2]);
+    RdlAppendClone(m_Content, empty);
+    // The tail cell's node (the sentinel's prev) gets the text.
+    CRDLNode* const back = m_Content.m_NodeList->prev->node;
     static_cast<CTextNode*>(back)->SetText(text, -1);
 }
 
@@ -1053,9 +1050,7 @@ void CRichTextWin::AppendNode(CRDLNode const& node)
 {
     // FUN_0057b470 (RET 4): the clone is cloned again into the new element, the first clone
     // deleted.
-    CRDLNode* const temp = node.Clone();
-    RdlAppendNode(m_Content, temp->Clone());
-    delete temp;
+    RdlAppendClone(m_Content, node);
     m_LayoutDirty = 1;
     m_SurfaceDirty = 1;
 }
@@ -1165,7 +1160,7 @@ void CRichTextEditWin::Draw()
     // The caret only while shown, holding the input focus and in its visible blink phase.
     if (!HasFlag(WIN3D_VISIBLE))
         return;
-    if (HUDGetInputFocus() != AsHUDCmdHandler())
+    if (HUDGetInputFocus() != this)
         return;
     if (m_CaretVisible == 0)
         return;
@@ -1552,7 +1547,7 @@ void CRichTextEditWin::SetEditable(bool newEditable)
     if (m_Editable == value)
         return;
     m_Editable = value;
-    if (HUDGetInputFocus() != AsHUDCmdHandler())
+    if (HUDGetInputFocus() != this)
         return;
     if (m_Editable != 0)
         UnregisterEvent(USER_CANCEL);
@@ -1637,7 +1632,7 @@ void CRichTextEditWin::Activate()
 {
     // FUN_0057c750.
     ShowAndActivate();
-    HUDPushInputFocus(AsHUDCmdHandler());
+    HUDPushInputFocus(this);
     RegisterEvent(USER_KEY);
     RegisterEvent(USER_CHAR);
     if (m_Editable != 0)
@@ -1660,7 +1655,7 @@ void CRichTextEditWin::Deactivate(bool hide)
     UnregisterEvent(USER_KEY);
     UnregisterEvent(USER_CHAR);
     UnregisterEvent(USER_CANCEL);
-    HUDPopInputFocus(AsHUDCmdHandler());
+    HUDPopInputFocus(this);
     if (hide)
         HideAndDeactivate();
     if (m_IMEEnabled != 0)

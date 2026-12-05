@@ -151,7 +151,7 @@ static_assert(offsetof(CCameraParticles, m_Camera) == 0x74, "Camera @ +0x74");
 CEffectBase* CameraParticlesCreate();
 
 // FUN_00503330 — companion alive? (particle m_EffectFlags bit1 clear / sound / light).
-unsigned char CreateEffectCompanionAlive(void* companionLocal);
+unsigned char CreateEffectCompanionAlive(EffectCompanion const* companion);
 
 // FUN_00503070 — createeffect one-shot (particle, sound and light). A non-null ListOwner gets
 // the companion inserted into its effect list (FUN_004fcea0 on ListOwner+0x28).

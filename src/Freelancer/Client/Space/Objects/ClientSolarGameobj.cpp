@@ -7,64 +7,34 @@
 //
 // Retail: freelancer.exe, Client\space\solar.cpp.
 
-#include "ClientSolarGameobj.h"
-#include "EquippedObj.h"
-#include "Common/EShield.h"
-#include "Common/Loot.h"
-#include "Common/Solar.h"
-#include "GameObjInternal.h"
-#include "DALib/DALib.h"
-#include "Space/Effects/CliLauncher.h"   // GameobjEffectListStorage::Clear / CliEquipFirePacket / fire-host ports
-#include "Common/CliArch.h"       // Archetype::CliShipBayDoorSound (CliShip +0x54 / +0x58, retail +0x58 / +0x5c)
-#include "Debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
-#include "Space/Effects/ClientEquipFX.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
-#include "Space/Effects/Action_Explode.h"    // Action_Explode (FUN_005361e0)
-#include "Space/Effects/ClientFuse.h"         // FuseBurnNode
-#include "ClientObjDB.h"        // GetClientObjDB (DAT_00678a2c)
-#include "Common/Csys.h"         // Transform (the launch camera's Csys)
-#include "Common/FLIDMaker.h"           // CreateID
-#include "Common/INIReader.h"          // INI_Reader (Solar ReadINI, FUN_005485c0)
-#include "Common/NewCharDB.h"
-#include "Server/Pub.h"
-#include "Server/SpaceObjInfo.h"      // DestroyType
-#include "Common/CmnMisc.h"         // SinglePlayer, GetFileSysPath (Common exports)
-#include "DACOM/DACOM.h"               // FDUMP
-#include "Common/PhySys.h"       // Collision::CalcCollisionDamage
-#include "Space/Effects/EffectTypes.h"    // EffectTypeWithinPerf (FUN_004fd570)
-#include "EngBase/EngBase.h"
-#include "Common/Graphics/FadeToBlack.h"       // SetFadeImmediate (FUN_00412070)
-#include "Common/Graphics/EngineLight.h"        // m_EngineLight setters (FUN_00544230)
-#include "Core/GameOptions.h"        // GetGameOption (FUN_005792b0)
-#include "Common/Audio/ClientSoundArch.h"     // LookupClientSoundArch (FUN_0042ae40), Source3D factory
-#include "NeuroNet/NNMessaging.h"        // NNVoiceEnqueue (FUN_00489e80)
-#include "NeuroNet/NNModal.h"            // g_NNScreenUp (DAT_0067dcc8), NNArrivalTextShow (FUN_0045b310)
-#include "Interface/EventHandler.h" // HUDPostCommand (FUN_005763b0)
-#include "Space/HUD/HUD_DamageIndicator.h" // GetHUDDamageIndicator (DAT_00674a10), FUN_004d6d40 / 004d6cd0
-#include "Space/HUD/HUD_Status.h"     // GetHUDStatus (DAT_00674aa0)
-#include "Space/Effects/JumpEffect.h"         // JumpShipEffect (Ship +0x188, dtor FUN_00503a80)
-#include "Space/Effects/GateTunnel.h"         // CGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
-#include "Common/Graphics/PartCache.h"          // CopyTransform12 (FUN_00406880)
-#include "Render/IFLAppearance.h" // FUN_005462d0 / 00546380 / 00546400
-#include "Space/HUD/HUD_Waypoint.h"        // GetHUDWaypoint (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
-#include "Common/Mouse.h"       // GetClientMouseCursorDrawFlag (FUN_0041dd90)
-#include "Interface/Controls/UIPulse.h"         // g_NNPaletteViolet (DAT_00679b80)
-#include "Interface/Win3DEngineSubmit.h" // FUN_00433f40 / FUN_00434630 (Solar waypoint marker)
-#include "Space/ActionLand.h"  // Action_Land (FUN_00542b70)
-#include "Space/Effects/ParticleEffect.h"     // CParticleEffect, CParticleEffect::Kill / Release
-#include "Space/PlayerBehavior.h"     // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"        // GetPlayerCharacterID (DAT_00673378), GetPlayerConnectionID
-#include "RendComp/RendComp.h"     // IRenderer2 (Guided slot 112's extents / centre)
-#include "Network/ServerConnect.h"      // GetLocalServerInterface (DAT_0067ecd0)
-#include "SoundManager/SoundManager.h"        // ISoundSource
-#include "Space/Cameras/SpaceCamera.h"        // SetDockingCameraTransform / RequestSpaceCameraMode
-#include "Space/SceneObjDraw.h" // SetAppearanceInstanceValue (FUN_00533880), FUN_00533930
-#include "Space/SpaceApp.h"         // SetPendingLandBase (FUN_00548ef0)
-#include "Space/Environment/StarSphere.h"         // CStarSphere (Solar +0xe4)
-#include "Space/Environment/StarSys.h"            // StarSysSuppressPlayerCollisions, GetAttitudeClass
-#include "Space/Environment/TexturePanels.h"      // TexturePanelsCreate / Load (Solar "ring", FUN_005485c0)
-#include "Space/Effects/TradeLaneRingRuntime.h"        // TradeLaneShipGoHandler (the LAB_00546e90 tail)
-#include "Common/Graphics/VisEffectArch.h"     // FindEffectArch / EffectArch::AddRef / EffectArch::Release
-#include "CreateEffect.h"
+#include "ClientSolarGameobj.h"  // CClientSolarGameobj, ClientGameobjCreateSolar
+#include "EquippedObj.h"  // CClientEquippedObj
+#include "Common/Solar.h"  // CSolar
+#include "GameObjInternal.h"  // CreateOpenConnect, FindAndConnect
+#include "DALib/DALib.h"  // DALib::g_Data, DALib::g_Engine
+#include "Common/CliArch.h"  // Archetype::CliSolarDoorSound
+#include "Common/Fuse.h"  // std::vector<unsigned short> (Common.dll's instance, extern template)
+#include "ClientObjDB.h"  // GetClientObjDB
+#include "Common/Csys.h"  // Acquire3DMathEngine
+#include "Common/FLIDMaker.h"  // CreateID, IDString
+#include "Common/INIReader.h"  // INIReader
+#include "Common/CmnMisc.h"  // SinglePlayer, GetFileSysPath
+#include "EngBase/EngBase.h"  // IEngine (DALib::g_Engine->GetInstanceExtent)
+#include "Core/GameOptions.h"  // GetGameOption, GAME_OPT_PLANETS, GAME_OPT_SUN
+#include "Common/Audio/ClientSoundArch.h"  // LookupClientSoundArch
+#include "Space/Effects/JumpEffect.h"  // JumpGateEffect
+#include "Space/HUD/HUD_Waypoint.h"  // CHUD_Waypoint, GetHUDWaypoint
+#include "Common/Mouse.h"  // GetClientMouseCursorDrawFlag
+#include "Interface/Controls/UIPulse.h"  // g_NNPaletteViolet
+#include "Interface/Win3DEngineSubmit.h"  // SubmitWin3DMaterialEngineInstance, SubmitWin3DTintedEngineInstanceWrapped
+#include "Space/PlayerBehavior.h"  // GetPlayerObjRW
+#include "Space/Cameras/SpaceCamera.h"  // CSpaceCamera
+#include "Space/Environment/StarSphere.h"  // StarSphereCreateListed
+#include "Space/Environment/StarSys.h"  // StarSysFindNebula
+#include "Space/Environment/TexturePanels.h"  // TexturePanelsCreate (and CNebulaEffect through it)
+#include "Space/Effects/TradeLaneRingRuntime.h"  // TradeLaneSolarLaneSwitch
+#include "Common/Graphics/VisEffectArch.h"  // EffectArch
+#include "CreateEffect.h"  // CreateEffectOnGameobj, ScopedEffectArch
 
 #include <cmath>
 #include <cstdio>

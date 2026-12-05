@@ -180,9 +180,7 @@ void CNNOfferDialog::Open(int type, FmtStr const* text, bool inSingleButton,
     RenderDisplayList body;
     {
         CStyleNode const style(TEXT_STYLE_BODY);
-        CRDLNode* const temp = style.Clone();
-        RdlAppendNode(body, temp->Clone());
-        delete temp;
+        RdlAppendClone(body, style);
     }
     AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
                           body, false);

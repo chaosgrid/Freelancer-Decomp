@@ -59,7 +59,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
-#include "HUDStatusInternal.h"
+#include "HUD_Status.h"
 
 
 // ---------------------------------------------------------------------------------------------
@@ -235,7 +235,7 @@ bool CHUD_Core::OnEvent(unsigned msgID)
         return false;
     }
 
-    CHUD_Status* const status = g_HUDStatus;
+    CHUD_Status* const status = GetHUDStatus();
     CHUDTargetBase* target = g_HUDTargetPanel;
     unsigned char const statusOpen = status->m_Expanded;
     if (statusOpen == 0 && target->m_Expanded == 0)

@@ -108,6 +108,16 @@ void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass,
     ObjectCast<CEqObj>(self->m_Object, objectClass)->Connect(static_cast<INotify*>(self));
 }
 
+bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id)
+{
+    // The reference overload ?Find@CObject@@SAPAU1@ABIW4Class@1@@Z, as the exe imports.
+    self->m_Object = CObject::Find(id, objectClass);
+    self->Advise(true);
+    ObjectCast<CEqObj>(self->m_Object, objectClass)
+        ->Connect(static_cast<INotify*>(self));
+    return self->m_Object != nullptr;
+}
+
 namespace
 {
     // DAT_00613e60 (.data, 3; read only by FUN_00539f90): how many m_HitEffects slots it scans.
@@ -621,7 +631,7 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, voi
     info.Pad_0x0e = 0;
     info.damageBits = BitCast<unsigned>(damage);
     // IServer slot 55 (+0xdc), no null test.
-    LocalServer()->SPObjCollision(info, GetPlayerConnectionID());
+    GetLocalServerInterface()->SPObjCollision(info, GetPlayerConnectionID());
 }
 
 void CClientGameobj::Explode(Vector const* pos)

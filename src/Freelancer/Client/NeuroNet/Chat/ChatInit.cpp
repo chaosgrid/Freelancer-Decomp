@@ -131,15 +131,11 @@ void ChatRegisterTextStyles()
         TextRenderAttributes attrs;
         attrs.packed = 0xe0c38708;
         CTRANode tra(attrs, 0xffffffff, 0);
-        CRDLNode* const traClone = tra.Clone();
-        RdlAppendNode(style, traClone->Clone());
-        delete traClone;
+        RdlAppendClone(style, tra);
     }
     {
         CJustifyNode justify((TextJustify)1);
-        CRDLNode* const justifyClone = justify.Clone();
-        RdlAppendNode(style, justifyClone->Clone());
-        delete justifyClone;
+        RdlAppendClone(style, justify);
     }
     StyleCollection::SetStyle(TEXT_STYLE_LIST, style);
 }

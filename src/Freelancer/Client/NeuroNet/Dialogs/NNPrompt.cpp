@@ -104,9 +104,7 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         // deleted), onto the +0x4fc fixed-style list.
         {
             CStyleNode const style(TEXT_STYLE_BODY);
-            CRDLNode* const temp = style.Clone();
-            RdlAppendNode(m_PromptEdit->m_FixedStyle, temp->Clone());
-            delete temp;
+            RdlAppendClone(m_PromptEdit->m_FixedStyle, style);
         }
 
         // The +0x4dc prefix list.
@@ -114,16 +112,12 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
 
         {
             CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
-            CRDLNode* const temp = justify.Clone();
-            RdlAppendNode(m_PromptEdit->m_Prefix, temp->Clone());
-            delete temp;
+            RdlAppendClone(m_PromptEdit->m_Prefix, justify);
         }
 
         {
             CTextPtrNode const space(g_PromptEditSeed, -1);
-            CRDLNode* const temp = space.Clone();
-            RdlAppendNode(m_PromptEdit->m_Prefix, temp->Clone());
-            delete temp;
+            RdlAppendClone(m_PromptEdit->m_Prefix, space);
         }
 
         m_PromptEdit->RebuildDisplay();        // FUN_0057d330

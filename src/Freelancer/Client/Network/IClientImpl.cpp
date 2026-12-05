@@ -54,11 +54,6 @@ namespace
     // DAT_0067e770 -- player id -> name (static initialiser LAB_005a6270). Only slots 110 / 111
     // touch it; nothing reads it.
     std::map<unsigned, std::wstring> g_PlayerListNames;
-
-    IServer* LocalServer()
-    {
-        return GetLocalServerInterface();
-    }
 }
 
 // Retail .text:005b0840 (the static initializer of .data:Client).
@@ -343,7 +338,7 @@ void IClientImpl::SendServerGFCompleteNewsBroadcastList(unsigned int /*ClientId*
 // LAB_00437b30: tail call into the server interface's slot 59 (MissionSaveB, vt+0xec).
 void IClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long missionID)
 {
-    LocalServer()->MissionSaveB(clientID, missionID);
+    GetLocalServerInterface()->MissionSaveB(clientID, missionID);
 }
 
 // ---------------------------------------------------------------------------------------------

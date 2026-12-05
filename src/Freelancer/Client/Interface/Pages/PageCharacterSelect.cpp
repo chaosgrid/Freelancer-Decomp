@@ -5,7 +5,7 @@
 
 #include "PageCharacterSelect.h"
 
-#include "NeuroNet/Chat/ChatInit.h"         // ChatAppendRdlCopy, ChatGetServerMotd*, ChatGetShip/SystemName
+#include "NeuroNet/Chat/ChatInit.h"         // ChatGetServerMotdRdl / Version, ChatGetShipArchName, ChatGetSystemName, ChatResetForConnect
 #include "Network/ConnectFlow.h"      // ConnectToServer (FUN_005a8770)
 #include "Common/ClientMath.h"                 // ScaleVec3 (FUN_00411d60)
 #include "Core/Globals.h"           // g_Display (DAT_00679d04)

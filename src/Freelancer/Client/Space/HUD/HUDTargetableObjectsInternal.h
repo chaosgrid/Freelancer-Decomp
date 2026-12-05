@@ -5,6 +5,11 @@
 
 #pragma once
 
+class CClientGameobj;
+struct CObject;
+struct HUDContactRecord;
+struct IObjRW;
+
 // The inlined `+0xc (the CBase face) -> +4 (CBase::Object)` chain on an IObjRW / gameobj.
 CObject* CObjectOfObjRW(IObjRW* objRW);
 

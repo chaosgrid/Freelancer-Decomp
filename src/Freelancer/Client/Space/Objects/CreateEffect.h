@@ -5,6 +5,11 @@
 
 #pragma once
 
+#include "Common/Graphics/VisEffectArch.h"  // EffectArch (a member by value)
+
+class CClientGameobj;
+class Transform;
+
 // EffectArch's constructor / destructor (FUN_0040e250 / FUN_0040e2a0), used for the stack
 // archetypes the notify handlers build, live with the registry in VisEffectArch.cpp.
 // The stack archetype is EH state 0 of those frames, so its destructor also runs on the

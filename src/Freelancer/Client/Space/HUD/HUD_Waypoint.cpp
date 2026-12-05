@@ -63,11 +63,6 @@ namespace
         NNVoiceEnqueue(voiceID, 0);
     }
 
-    IObjRW* WatchedObjRw(BaseWatcher const& watcher)
-    {
-        return WatchedObject(watcher);
-    }
-
     // The client gameobj behind a watched IObjRW (retail calls its extension slots straight
     // through the IObjRW vftable).
     CClientGameobj* AsGameobj(IObjRW* obj)
@@ -79,7 +74,7 @@ namespace
     // (MarkForRemoval) with 1, then the watcher dropped.
     void ReleaseWaypointObject(BaseWatcher& watcher)
     {
-        IObjRW* const obj = WatchedObjRw(watcher);
+        IObjRW* const obj = WatchedObject(watcher);
         if (obj == nullptr)
             return;
         AsGameobj(obj)->MarkForRemoval(true);
@@ -195,7 +190,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
         return;
     m_Scale = 1.0f;
 
-    if (WatchedObjRw(m_Waypoint) != nullptr && m_Active != 0)
+    if (WatchedObject(m_Waypoint) != nullptr && m_Active != 0)
     {
         // The player must still target the waypoint Solar.
         IObjRW* target = nullptr;
@@ -204,7 +199,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
         {
             m_Active = 0;
         }
-        else if (target->GetID() != WatchedObjRw(m_Waypoint)->GetID())
+        else if (target->GetID() != WatchedObject(m_Waypoint)->GetID())
         {
             m_Active = 0;
         }
@@ -229,7 +224,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                 // A best-path record in the player's system lies within 4 m (squared 16) of the
                 // waypoint Solar.
                 int const count = BestPathGetWaypointCount();
-                Vector const waypointPos = WatchedObjRw(m_Waypoint)->GetPosition();
+                Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
                 for (int i = 0; i < count; ++i)
                 {
                     BestPathWaypoint* const record = BestPathGetWaypoint(i);
@@ -319,7 +314,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     }
 
     // Spin the waypoint Solar about its Y axis.
-    if (WatchedObjRw(m_Waypoint) == nullptr)
+    if (WatchedObject(m_Waypoint) == nullptr)
         return;
     // The sum stays unrounded for the radians; the cosine takes the unrounded angle, the sine
     // the angle rounded to float.
@@ -335,7 +330,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     HUDMatrixRotateRows01(&rotation, 0.0f);
 
     // Into the CObject's orientation when it is a CSimple.
-    IObjRW* const obj = WatchedObjRw(m_Waypoint);
+    IObjRW* const obj = WatchedObject(m_Waypoint);
     if (obj == nullptr)
         return;
     CObject* const object = static_cast<CBase*>(static_cast<IObjInspectImpl*>(obj))->m_Object;
@@ -352,7 +347,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     //
     // The same entry, and its Solar strictly within 2 m on every axis -- just target it again.
     // dx stays unrounded, dy / dz are rounded to float.
-    IObjRW* const current = WatchedObjRw(m_Waypoint);
+    IObjRW* const current = WatchedObject(m_Waypoint);
     if (current != nullptr && (unsigned char)newUser == m_User && newIndex == m_Index &&
         newID == m_ID)
     {
@@ -364,7 +359,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
             fabs(static_cast<double>(dz)) < SAME_SPOT_AXIS)
         {
             m_Active = 1;
-            SendTargetCommand(WatchedObjRw(m_Waypoint)->GetID());
+            SendTargetCommand(WatchedObject(m_Waypoint)->GetID());
             return;
         }
     }
@@ -452,7 +447,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
-        Vector const& waypointPos = WatchedObjRw(m_Waypoint)->GetPosition();
+        Vector const& waypointPos = WatchedObject(m_Waypoint)->GetPosition();
         if (DistanceXFirst(player->GetPosition(), waypointPos) <= SCALE_FULL_DISTANCE)
             m_Reached = 1;
     }
@@ -461,7 +456,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
 bool CHUD_Waypoint::GetWaypointEntry(unsigned char* outUser, int* outIndex)
 {
     // FUN_004f42a0.
-    if (WatchedObjRw(m_Waypoint) == nullptr || m_Active == 0)
+    if (WatchedObject(m_Waypoint) == nullptr || m_Active == 0)
         return false;
     *outUser = m_User;
     *outIndex = m_Index;
@@ -471,9 +466,9 @@ bool CHUD_Waypoint::GetWaypointEntry(unsigned char* outUser, int* outIndex)
 bool CHUD_Waypoint::IsWaypointAt(Vector const* pos)
 {
     // FUN_004f4b90: SetWaypoint's same-spot test.
-    if (WatchedObjRw(m_Waypoint) == nullptr || m_Active == 0)
+    if (WatchedObject(m_Waypoint) == nullptr || m_Active == 0)
         return false;
-    Vector const waypointPos = WatchedObjRw(m_Waypoint)->GetPosition();
+    Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
     double const dx = (double)waypointPos.x - (double)pos->x;
     float const dy = waypointPos.y - pos->y;
     float const dz = waypointPos.z - pos->z;
@@ -495,7 +490,7 @@ float CHUD_Waypoint::GetScale() const
 IObjRW* CHUD_Waypoint::GetWaypointObject() const
 {
     // FUN_004f4cb0.
-    return WatchedObjRw(m_Waypoint);
+    return WatchedObject(m_Waypoint);
 }
 
 bool CHUD_Waypoint::IsActive() const
@@ -512,7 +507,7 @@ void HUDWaypointOnPlayerWaypointsCleared()
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
-    if (WatchedObjRw(g_HUDWaypoint->m_Waypoint) == nullptr)
+    if (WatchedObject(g_HUDWaypoint->m_Waypoint) == nullptr)
         return;
     if (g_HUDWaypoint->m_Active == 0)
         return;

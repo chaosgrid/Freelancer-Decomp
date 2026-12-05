@@ -60,17 +60,17 @@
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
-#include "HUDStatusInternal.h"
 
 
 namespace
 {
     // DAT_00674a9c -- HUD_Status.cpp's 3DMathEngine (FUN_005b73e0 on first use).
     CI3DMathEngine* g_HUDStatusMath = nullptr;
-}
 
-// DAT_00674aa0.
-CHUD_Status* g_HUDStatus = nullptr;
+    // DAT_00674aa0 -- the one HUD_Status, set by its ctor and cleared by its dtor; others read
+    // it through GetHUDStatus.
+    CHUD_Status* g_HUDStatus = nullptr;
+}
 
 
 CHUD_Status* GetHUDStatus()

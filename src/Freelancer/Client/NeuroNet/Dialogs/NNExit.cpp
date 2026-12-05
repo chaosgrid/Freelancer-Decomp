@@ -42,7 +42,7 @@ CNNExit::CNNExit()
 CNNExit::~CNNExit()
 {
     // FUN_00471790.
-    HUDPopInputFocus(AsHUDCmdHandler());
+    HUDPopInputFocus(this);
 }
 
 bool CNNExit::Create(CWin3D* newParent, void* data)
@@ -108,7 +108,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     m_DrawLayer = 0x6e;
     m_DrawSubLayer = 6;
     m_CursorDrawFlag = NNModalPauseGame();
-    HUDPushInputFocus(AsHUDCmdHandler());
+    HUDPushInputFocus(this);
     RegisterEvent(USER_YES);
     RegisterEvent(USER_NO);
     RegisterEvent(USER_CANCEL);

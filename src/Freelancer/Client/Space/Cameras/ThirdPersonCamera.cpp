@@ -39,9 +39,6 @@ namespace
 
     const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
-    // A BaseWatcher holds the Watchable eight bytes into the client object.
-    const int WATCHABLE_OFFSET = 8;
-
     // FUN_00518f20's constants.
     const float  MIN_DELTA_TIME = 9.999999747378752e-06f;   // .rdata 0x005d7e84
     const float  SLACK_ACCEL_SCALE = 0.019999999552965164f; // .rdata 0x005d1fe4
@@ -195,12 +192,7 @@ bool CThirdPersonCamera::OnEvent(unsigned msgID)
 
     m_CameraLevelEnabled = (m_CameraLevelEnabled == 0) ? 1 : 0;
 
-    const unsigned char* const held =
-        reinterpret_cast<const unsigned char*>(m_Watched.Target());
-    IObjRW* const target =
-        (held != nullptr)
-            ? reinterpret_cast<IObjRW*>(const_cast<unsigned char*>(held - WATCHABLE_OFFSET))
-            : nullptr;
+    IObjRW* const target = WatchedObject(m_Watched);
     IBehaviorManager* const manager = GetBehaviorManager(target);
     if (manager != nullptr)
         manager->UpdateLevelCamera(m_CameraLevelEnabled != 0);
@@ -293,8 +285,7 @@ void CThirdPersonCamera::Construct()
 bool CThirdPersonCamera::Activate(int const* viewRect4)
 {
     // FUN_00518ad0: event 0x3f registered on the face at retail +0xf8, then HUDCamera's activate.
-    CEventHandler* const face = AsHUDCmdHandler();
-    face->RegisterEvent(USER_TOGGLE_LEVEL_CAMERA);
+    RegisterEvent(USER_TOGGLE_LEVEL_CAMERA);
     return CHUDCamera::Activate(viewRect4);
 }
 
@@ -308,9 +299,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     m_ExtraOffsetY = 0.0f;
     m_ExtraOffsetZ = 0.0f;
 
-    const unsigned char* const held =
-        reinterpret_cast<const unsigned char*>(m_Watched.Target());
-    if (held != nullptr && held - WATCHABLE_OFFSET != nullptr)
+    if (WatchedObject(m_Watched) != nullptr)
     {
         // With a client ship, the camera block (+0x64, retail +0x68) of its archetype's companion (Root +
         // 0x04).
@@ -379,9 +368,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
     }
 
     // Retail tests the watcher again.
-    const unsigned char* const heldAgain =
-        reinterpret_cast<const unsigned char*>(m_Watched.Target());
-    if (heldAgain == nullptr || heldAgain - WATCHABLE_OFFSET == nullptr)
+    if (WatchedObject(m_Watched) == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_CockpitCpp, 0x3c9,
               "no object linked to third person camera");
@@ -613,13 +600,11 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
             // In jump states 2 or 3 (+0x158; the object is tested but not its class), an up
             // other than exactly (0, 1, 0) -- NaN included -- is replaced by it and pushed to the
             // manager.
-            const unsigned char* const held =
-                reinterpret_cast<const unsigned char*>(m_Watched.Target());
-            if (held != nullptr && held - WATCHABLE_OFFSET != nullptr)
+            IObjRW* const object = WatchedObject(m_Watched);
+            if (object != nullptr)
             {
                 CClientShipGameobj* const shipGo = static_cast<CClientShipGameobj*>(
-                    dynamic_cast<CClientGameobj*>(reinterpret_cast<IObjInspect*>(
-                        const_cast<unsigned char*>(held - WATCHABLE_OFFSET))));
+                    dynamic_cast<CClientGameobj*>(static_cast<IObjInspect*>(object)));
                 const int state = shipGo->m_JumpState;
                 if ((state == JUMP_STATE_JUMP_OUT_TUNNEL || state == JUMP_STATE_JUMP_IN_TUNNEL) &&
                     (levelUp.x != 0.0f || levelUp.y != 1.0f || levelUp.z != 0.0f))

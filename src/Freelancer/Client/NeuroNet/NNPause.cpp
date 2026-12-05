@@ -61,7 +61,7 @@ CNNPause::CNNPause()
 CNNPause::~CNNPause()
 {
     // FUN_004a6b20.
-    HUDPopInputFocus(AsHUDCmdHandler());
+    HUDPopInputFocus(this);
 }
 
 bool CNNPause::Create(CWin3D* newParent, void* data)
@@ -202,7 +202,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     m_DrawSubLayer = 6;
     // FUN_004a7670's body, inlined in retail.
     m_CursorDrawFlag = NNModalPauseGame();
-    HUDPushInputFocus(AsHUDCmdHandler()); // FUN_00577b40
+    HUDPushInputFocus(this); // FUN_00577b40
     RegisterEvent(USER_ENTER);
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_PAUSE);

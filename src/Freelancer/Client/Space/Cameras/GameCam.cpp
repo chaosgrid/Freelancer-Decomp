@@ -248,19 +248,12 @@ bool CHUDCamera::IsFinished()
 {
     // 0x005172f0. Both a null watcher and one holding exactly 8 (an IObjRW at address 0)
     // report "empty".
-    const unsigned char* const raw =
-        reinterpret_cast<const unsigned char*>(m_Watched.Target());
-    if (raw == nullptr)
-        return true;
-    return (raw - WATCHABLE_OFFSET) == nullptr;
+    return WatchedObject(m_Watched) == nullptr;
 }
 
 IObjRW* GameCameraGetTarget(const CGameCamera* cam)
 {
-    if (cam->m_Watched.Target() == nullptr)
-        return nullptr;
-    return reinterpret_cast<IObjRW*>(const_cast<unsigned char*>(
-        reinterpret_cast<const unsigned char*>(cam->m_Watched.Target())) - WATCHABLE_OFFSET);
+    return WatchedObject(cam->m_Watched);
 }
 
 CEqObj* GameCameraShipOf(IObjRW* object)
@@ -313,14 +306,9 @@ void CHUDCamera::Attach(IObjRW* object)
     // The HUD is retargeted to the IObjRW when it is a client ship (m_ManagerKind == ClientGameobjKind::Ship), otherwise
     // null. `watched - 8 == 0` also reads as null.
     IObjRW* hudTarget = nullptr;
-    const unsigned char* const held = reinterpret_cast<const unsigned char*>(watched.Target());
-    if (held != nullptr)
-    {
-        IObjRW* const object8 =
-            reinterpret_cast<IObjRW*>(const_cast<unsigned char*>(held - WATCHABLE_OFFSET));
-        if (object8 != nullptr && static_cast<CClientGameobj*>(object8)->m_ManagerKind == ClientGameobjKind::SHIP)
-            hudTarget = object8;
-    }
+    IObjRW* const held = WatchedObject(watched);
+    if (held != nullptr && static_cast<CClientGameobj*>(held)->m_ManagerKind == ClientGameobjKind::SHIP)
+        hudTarget = held;
     HUDElementListSetTarget(hudTarget);
 }
 
@@ -340,9 +328,8 @@ bool CHUDCamera::Activate(int const* viewRect4)
     // The nine ids in this order, each registered on the face at retail +0xf8.
     static const unsigned COCKPIT_EVENTS[9] = {USER_RADIO, USER_X_ROTATE, USER_X_UNROTATE, USER_Y_ROTATE, USER_Y_UNROTATE,
                                                USER_Z_ROTATE, USER_Z_UNROTATE, USER_FIRE_WEAPONS, USER_TURN_SHIP};
-    CEventHandler* const face = AsHUDCmdHandler();
     for (unsigned index = 0; index < 9; ++index)
-        face->RegisterEvent(COCKPIT_EVENTS[index]);
+        RegisterEvent(COCKPIT_EVENTS[index]);
 
     return CGameCamera::Activate(viewRect4);
 }
@@ -364,9 +351,7 @@ void CHUDCamera::DerivedDeactivate()
 void CHUDCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
     // FUN_0051daa0. A watched object (and not the degenerate 8).
-    const unsigned char* const held =
-        reinterpret_cast<const unsigned char*>(m_Watched.Target());
-    if (held == nullptr || held - WATCHABLE_OFFSET == nullptr)
+    if (WatchedObject(m_Watched) == nullptr)
         return;
 
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
@@ -437,15 +422,9 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     // The watched client object when it is a ship (+0x1c == 1), else null -- which retail then
     // dereferences, as the port does.
     CClientGameobj* ship = nullptr;
-    const unsigned char* const held =
-        reinterpret_cast<const unsigned char*>(m_Watched.Target());
-    if (held != nullptr)
-    {
-        CClientGameobj* const object = reinterpret_cast<CClientGameobj*>(
-            const_cast<unsigned char*>(held - WATCHABLE_OFFSET));
-        if (object != nullptr && object->m_ManagerKind == ClientGameobjKind::SHIP)
-            ship = object;
-    }
+    CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(m_Watched));
+    if (object != nullptr && object->m_ManagerKind == ClientGameobjKind::SHIP)
+        ship = object;
 
     // Retail calls the object's slot 0x1cc, which for a ship is FUN_00544d70 (vtable 0x005dfd6c,
     // built by FUN_00543380). No retail ABI: the port calls it directly, since the port's
@@ -801,10 +780,7 @@ void CHUDCamera::Update(float deltaSeconds)
         // With a target, steering is scaled by how far the nose is off it:
         // s = 1.5 * (1 - dot^exp), clamped to [0.1, 1], dot = target direction . nose (minus the
         // third orientation column). The ramp is NOT applied on this path.
-        unsigned char* const held = const_cast<unsigned char*>(
-            reinterpret_cast<const unsigned char*>(m_Watched.Target()));
-        IObjRW* const object =
-            reinterpret_cast<IObjRW*>((held != nullptr) ? held - WATCHABLE_OFFSET : nullptr);
+        IObjRW* const object = WatchedObject(m_Watched);
         IObjRW* target = nullptr;
         object->GetTarget(target);
         if (target != nullptr)

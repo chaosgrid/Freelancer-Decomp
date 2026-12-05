@@ -28,9 +28,6 @@
 
 namespace
 {
-    // A watcher holds the Watchable subobject, eight bytes into the IObjRW.
-    const int WATCHABLE_OFFSET = 8;
-
     // The name literal at .rdata 0x005dc1e4, returned by slot 0x54.
     const char g_ScriptCameraClassName[] = "ScriptCamera";
 
@@ -88,17 +85,6 @@ namespace
     {
         MatrixSetIdentity(orientation9);
         position3->x = 0.0f; position3->y = 0.0f; position3->z = 0.0f;
-    }
-
-    // The stored Watchable pointer minus eight (retail's inlined `Watchable::get()`).
-    IObjRW* WatchedObjectOf(const BaseWatcher& watcher)
-    {
-        if (watcher.Target() == nullptr)
-            return nullptr;
-        return reinterpret_cast<IObjRW*>(
-            const_cast<unsigned char*>(
-                reinterpret_cast<const unsigned char*>(watcher.Target())) -
-            WATCHABLE_OFFSET);
     }
 
     // The shared head of the setup (0x0051e3b0) and the deactivate (0x0051e660): hand both
@@ -233,7 +219,7 @@ Genresult DACOM_API CScriptCamObjectTransform::SetOrientation(const Matrix* /*Or
 Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
 {
     // LAB_0051e250.
-    IObjRW* const object = WatchedObjectOf(m_Watched);
+    IObjRW* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
         // Cached in the sink's SECOND position field.
@@ -253,7 +239,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
 Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrientation9)
 {
     // LAB_0051e2e0.
-    IObjRW* const object = WatchedObjectOf(m_Watched);
+    IObjRW* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
         // get_transform (slot 3, folded with get_orientation); nine floats cached.
@@ -344,16 +330,9 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const float* t
     // An already-loaded script is torn down first, so this doubles as the reset.
     TearDownScript(this);
 
-    // The object sink watches the new object (same short-circuit as CGameCamera::Attach).
-    // The Watchable subobject sits WATCHABLE_OFFSET bytes into the IObjRW; the offset is added
-    // by hand because `static_cast<Watchable const*>(Object)` changes how this function is
-    // inlined into IClientImpl::SendServerRequestSpaceScript (a larger frame), which the
-    // retail code does not have.
-    CWatchable const* const target =
-        (object != nullptr)
-            ? reinterpret_cast<CWatchable const*>(reinterpret_cast<unsigned char*>(object) +
-                                                 WATCHABLE_OFFSET)
-            : nullptr;
+    // The object sink watches the new object's Watchable (null for none; same short-circuit as
+    // CGameCamera::Attach).
+    CWatchable const* const target = object;
 
     if (target != m_ObjectTransform->m_Watched.Target())
         m_ObjectTransform->m_Watched.Set(target);

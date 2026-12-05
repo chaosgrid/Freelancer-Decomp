@@ -669,7 +669,7 @@ void CGameLight::operator delete(void* memory)
 // DAT_00678980..9c -- the grid's root node (the layout is in GameLight.h).
 FLightGridNode g_LightGridRoot = {};
 
-// Helpers local to this file.
+// Variables and helpers local to this file.
 namespace
 {
     // DAT_00675578 — 256×0x14 payload pool; free head DAT_00676978.
