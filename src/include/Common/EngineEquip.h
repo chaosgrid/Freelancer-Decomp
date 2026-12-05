@@ -62,6 +62,16 @@ public:
     bool m_ControllerEnabled;
 };
 
+// State of an engine's cruise drive. INotify::ENGINE_CRUISE_STATE_CHANGED carries a pointer to
+// the new state.
+enum CruiseState : int
+{
+    CRUISE_STATE_OFF = 0,        // disengaged
+    CRUISE_STATE_DISRUPTED = 1,  // disengaged at once; charging is blocked for g_CruiseDisruptTime
+    CRUISE_STATE_CHARGING = 2,   // engaged, the charge is running
+    CRUISE_STATE_CHARGED = 3,    // engaged and charged
+};
+
 // Engine equipment. It is an internal equipment item and a physics controller that applies the
 // engine's thrust to the ship each physics step. EnableController, DisableController and
 // IsControllerEnabled override the virtual functions of both bases, so calls through either base
@@ -99,8 +109,8 @@ public:
     // equipment is inactive or cruise is already in the requested state. Both directions set the
     // ship throttle to 1. An instant engage completes the charge at once; a normal engage starts
     // the charge and seeds the thrust ramp. An instant disengage starts the disruption timer.
-    // Each change wakes the controller and sends ENGINE_CRUISE_STATE_CHANGED with an int code:
-    // 0 off, 1 disrupted, 2 charging, 3 charged. A normal engage during a disruption sends none.
+    // Each change wakes the controller and sends ENGINE_CRUISE_STATE_CHANGED with the new
+    // CruiseState. A normal engage during a disruption sends none.
     bool EngageCruise(bool engage, bool instant);
     // Registers the controller for the owner if the equipment is active; otherwise returns false.
     virtual bool EnableController() override;

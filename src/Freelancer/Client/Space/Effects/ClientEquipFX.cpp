@@ -1226,6 +1226,21 @@ namespace
         std::vector<CliEngineNozzleSlot> m_Slots; // retail +0x04 first, +0x08 last, +0x0c end
     };
 
+    // Slots of CCliEngineEquipFX::m_SoundEmitters, in the order of g_EngineSoundCue.
+    enum EngineSound
+    {
+        ENGINE_SOUND_RUMBLE = 0,
+        ENGINE_SOUND_CHARACTER_START,
+        ENGINE_SOUND_CHARACTER_LOOP,
+        ENGINE_SOUND_KILL,
+        ENGINE_SOUND_CRUISE_START,
+        ENGINE_SOUND_CRUISE_LOOP,
+        ENGINE_SOUND_CRUISE_STOP,
+        ENGINE_SOUND_CRUISE_DISRUPT,
+        ENGINE_SOUND_CRUISE_BACKFIRE,
+        ENGINE_SOUND_COUNT,
+    };
+
     // The engine's client wrapper, FUN_00527b80, vtable PTR_LAB_005dd134 (slot 2 LAB_00528020).
     struct CCliEngineEquipFX : CCliEquipFXBase
     {
@@ -1246,8 +1261,8 @@ namespace
         float m_CruiseTime;                 // +0x28 seconds the cruise loop has played
         float m_AttenMod;                   // +0x2c the character loop's attenuation offset
         float m_CruiseSpeed;                // +0x30
-        int m_CruiseState;                  // +0x34 0..3, set by FUN_00528560 (notify 0xe)
-        ISoundSource* m_SoundEmitters[9];   // +0x38 … +0x58  FUN_00528f90
+        CruiseState m_CruiseState;          // the state last received from the engine
+        ISoundSource* m_SoundEmitters[ENGINE_SOUND_COUNT];   // one per EngineSound, null when the cue is missing
         EffectArch* m_TrailEffect;         // +0x5c companion+0xa8
 
     private:
@@ -1263,7 +1278,7 @@ namespace
         // FUN_005288a0 -- notify 0xb passes 0, 0xc passes 1.
         void SetActiveSounds(unsigned char deactivating);
         // FUN_00528560 -- notify 0xe, the new cruise state.
-        void SetCruiseState(int state);
+        void SetCruiseState(CruiseState state);
         // FUN_005296d0 -- notify 0xd: every emitter re-seated on the nozzles that are left.
         void RepositionSounds();
     };
@@ -1272,7 +1287,7 @@ namespace
     // reaches this wrapper by offset.
 
     // Companion sound cue CreateIDs (CCliEngineArchetype::ReadUnknown).
-    IDString Archetype::CCliEngineArchetype::* const g_EngineSoundCue[9] = {
+    IDString Archetype::CCliEngineArchetype::* const g_EngineSoundCue[ENGINE_SOUND_COUNT] = {
         &Archetype::CCliEngineArchetype::m_RumbleSound,         // rumble_sound
         &Archetype::CCliEngineArchetype::m_CharacterStartSound, // character_start_sound
         &Archetype::CCliEngineArchetype::m_CharacterLoopSound,  // character_loop_sound
@@ -1283,7 +1298,7 @@ namespace
         &Archetype::CCliEngineArchetype::m_CruiseDisruptSound,  // cruise_disrupt_sound
         &Archetype::CCliEngineArchetype::m_CruiseBackfireSound, // cruise_backfire_sound
     };
-    unsigned char const g_EngineSoundLoop[9] = {1, 0, 1, 0, 0, 1, 0, 0, 0};
+    unsigned char const g_EngineSoundLoop[ENGINE_SOUND_COUNT] = {1, 0, 1, 0, 0, 1, 0, 0, 0};
 
     // DAT_006753f8 -- FUN_00528d70's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_EngineNozzleMath = nullptr;
@@ -1384,7 +1399,7 @@ namespace
     {
         // FUN_005295d0: +0x38..+0x58 in order, each when set: Stop (+0x60), Release (+8),
         // clear (every slot is also cleared on the null path).
-        for (int index = 0; index < 9; ++index)
+        for (int index = 0; index < ENGINE_SOUND_COUNT; ++index)
         {
             ISoundSource* src = m_SoundEmitters[index];
             if (src == nullptr)
@@ -1425,8 +1440,8 @@ namespace
         // Per cue, in slot order: a found archetype gets an emitter (FUN_00527a70); the slot
         // takes the emitter or null. Every emitter but engine_kill, cruise_disrupt and
         // cruise_backfire gets the cone; the host's index is read per emitter.
-        static unsigned char const ENGINE_SOUND_CONE[9] = {1, 1, 1, 0, 1, 1, 1, 0, 0};
-        for (int index = 0; index < 9; ++index)
+        static unsigned char const ENGINE_SOUND_CONE[ENGINE_SOUND_COUNT] = {1, 1, 1, 0, 1, 1, 1, 0, 0};
+        for (int index = 0; index < ENGINE_SOUND_COUNT; ++index)
         {
             IDString const* const cue = &(comp->*g_EngineSoundCue[index]);
             ISoundSource* emitter = nullptr;
@@ -1453,16 +1468,16 @@ namespace
         // and character loop.
         if (static_cast<CEEngine*>(m_Equip)->m_CruiseActive != 0)
         {
-            if (m_SoundEmitters[5] != nullptr)
-                CliEngineStartEmitter(m_SoundEmitters[5]);
+            if (m_SoundEmitters[ENGINE_SOUND_CRUISE_LOOP] != nullptr)
+                CliEngineStartEmitter(m_SoundEmitters[ENGINE_SOUND_CRUISE_LOOP]);
             return;
         }
-        if (m_SoundEmitters[0] != nullptr)
-            CliEngineStartEmitter(m_SoundEmitters[0]);
-        if (m_SoundEmitters[1] != nullptr)
-            CliEngineStartEmitter(m_SoundEmitters[1]);
-        if (m_SoundEmitters[2] != nullptr)
-            CliEngineStartEmitter(m_SoundEmitters[2]);
+        if (m_SoundEmitters[ENGINE_SOUND_RUMBLE] != nullptr)
+            CliEngineStartEmitter(m_SoundEmitters[ENGINE_SOUND_RUMBLE]);
+        if (m_SoundEmitters[ENGINE_SOUND_CHARACTER_START] != nullptr)
+            CliEngineStartEmitter(m_SoundEmitters[ENGINE_SOUND_CHARACTER_START]);
+        if (m_SoundEmitters[ENGINE_SOUND_CHARACTER_LOOP] != nullptr)
+            CliEngineStartEmitter(m_SoundEmitters[ENGINE_SOUND_CHARACTER_LOOP]);
     }
 
     // FUN_005299b0 as FUN_00528980 uses it: insert(end, 1, an empty slot) on the nozzle vector,
@@ -2240,8 +2255,8 @@ namespace
         wrapper->m_CruiseTime = 0.0f;
         wrapper->m_AttenMod = 0.0f;
         wrapper->m_CruiseSpeed = 0.0f;
-        wrapper->m_CruiseState = 0;
-        for (int i = 0; i < 9; ++i)
+        wrapper->m_CruiseState = CRUISE_STATE_OFF;
+        for (int i = 0; i < ENGINE_SOUND_COUNT; ++i)
             wrapper->m_SoundEmitters[i] = nullptr;
         wrapper->m_TrailEffect = nullptr;
 
@@ -2437,88 +2452,88 @@ namespace
         if (deactivating != 0)
         {
             // Stop rumble, character loop and character start.
-            if (snd[0] != nullptr)
-                snd[0]->Stop();
-            if (snd[2] != nullptr)
-                snd[2]->Stop();
-            if (snd[1] != nullptr)
-                snd[1]->Stop();
+            if (snd[ENGINE_SOUND_RUMBLE] != nullptr)
+                snd[ENGINE_SOUND_RUMBLE]->Stop();
+            if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr)
+                snd[ENGINE_SOUND_CHARACTER_LOOP]->Stop();
+            if (snd[ENGINE_SOUND_CHARACTER_START] != nullptr)
+                snd[ENGINE_SOUND_CHARACTER_START]->Stop();
             // A cruise stop sound still playing ends here; otherwise the kill sound restarts.
-            if (snd[6] != nullptr && snd[6]->IsActive())
+            if (snd[ENGINE_SOUND_CRUISE_STOP] != nullptr && snd[ENGINE_SOUND_CRUISE_STOP]->IsActive())
                 return;
-            if (snd[3] == nullptr)
+            if (snd[ENGINE_SOUND_KILL] == nullptr)
                 return;
-            CliEngineRestartEmitter(snd[3]);
+            CliEngineRestartEmitter(snd[ENGINE_SOUND_KILL]);
             return;
         }
         // Stop the kill sound, start rumble and character loop (no IsActive test), restart
         // the character start sound.
-        if (snd[3] != nullptr)
-            snd[3]->Stop();
-        if (snd[0] != nullptr)
-            CliEngineStartEmitter(snd[0]);
-        if (snd[2] != nullptr)
-            CliEngineStartEmitter(snd[2]);
-        if (snd[1] == nullptr)
+        if (snd[ENGINE_SOUND_KILL] != nullptr)
+            snd[ENGINE_SOUND_KILL]->Stop();
+        if (snd[ENGINE_SOUND_RUMBLE] != nullptr)
+            CliEngineStartEmitter(snd[ENGINE_SOUND_RUMBLE]);
+        if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr)
+            CliEngineStartEmitter(snd[ENGINE_SOUND_CHARACTER_LOOP]);
+        if (snd[ENGINE_SOUND_CHARACTER_START] == nullptr)
             return;
-        CliEngineRestartEmitter(snd[1]);
+        CliEngineRestartEmitter(snd[ENGINE_SOUND_CHARACTER_START]);
     }
 
     // FUN_00528560: notify 0xe, the new cruise state. The old one is +0x34.
-    void CCliEngineEquipFX::SetCruiseState(int state)
+    void CCliEngineEquipFX::SetCruiseState(CruiseState state)
     {
         ISoundSource** const snd = m_SoundEmitters;
-        // Above 3 (unsigned) takes the common tail.
-        switch ((unsigned)state)
+        // A value outside the enum takes the common tail.
+        switch (state)
         {
-        case 0:
+        case CRUISE_STATE_OFF:
         {
-            // Only from state 3 or 2; anything else is the common tail.
-            int const old = m_CruiseState;
-            if (old != 3 && old != 2)
+            // Only from charged or charging; anything else is the common tail.
+            CruiseState const old = m_CruiseState;
+            if (old != CRUISE_STATE_CHARGED && old != CRUISE_STATE_CHARGING)
                 break;
-            if (old == 3)
+            if (old == CRUISE_STATE_CHARGED)
             {
                 // Cruise stop restarted, cruise loop stopped.
-                if (snd[6] != nullptr)
-                    CliEngineRestartEmitter(snd[6]);
-                if (snd[5] != nullptr)
-                    snd[5]->Stop();
+                if (snd[ENGINE_SOUND_CRUISE_STOP] != nullptr)
+                    CliEngineRestartEmitter(snd[ENGINE_SOUND_CRUISE_STOP]);
+                if (snd[ENGINE_SOUND_CRUISE_LOOP] != nullptr)
+                    snd[ENGINE_SOUND_CRUISE_LOOP]->Stop();
             }
             else
             {
-                if (snd[4] != nullptr)
-                    snd[4]->Stop();
+                if (snd[ENGINE_SOUND_CRUISE_START] != nullptr)
+                    snd[ENGINE_SOUND_CRUISE_START]->Stop();
             }
             // Rumble and character loop started when idle.
-            if (snd[0] != nullptr && !snd[0]->IsActive())
-                CliEngineStartEmitter(snd[0]);
-            if (snd[2] != nullptr && !snd[2]->IsActive())
-                CliEngineStartEmitter(snd[2]);
+            if (snd[ENGINE_SOUND_RUMBLE] != nullptr && !snd[ENGINE_SOUND_RUMBLE]->IsActive())
+                CliEngineStartEmitter(snd[ENGINE_SOUND_RUMBLE]);
+            if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr && !snd[ENGINE_SOUND_CHARACTER_LOOP]->IsActive())
+                CliEngineStartEmitter(snd[ENGINE_SOUND_CHARACTER_LOOP]);
             break;
         }
-        case 1:
+        case CRUISE_STATE_DISRUPTED:
         {
-            if (m_CruiseState == 3)
+            if (m_CruiseState == CRUISE_STATE_CHARGED)
             {
                 // Cruise loop stopped, disrupt restarted.
-                if (snd[5] != nullptr)
-                    snd[5]->Stop();
-                if (snd[7] != nullptr)
-                    CliEngineRestartEmitter(snd[7]);
+                if (snd[ENGINE_SOUND_CRUISE_LOOP] != nullptr)
+                    snd[ENGINE_SOUND_CRUISE_LOOP]->Stop();
+                if (snd[ENGINE_SOUND_CRUISE_DISRUPT] != nullptr)
+                    CliEngineRestartEmitter(snd[ENGINE_SOUND_CRUISE_DISRUPT]);
             }
             else
             {
                 // Cruise start stopped, backfire restarted.
-                if (snd[4] != nullptr)
-                    snd[4]->Stop();
-                if (snd[8] != nullptr)
-                    CliEngineRestartEmitter(snd[8]);
+                if (snd[ENGINE_SOUND_CRUISE_START] != nullptr)
+                    snd[ENGINE_SOUND_CRUISE_START]->Stop();
+                if (snd[ENGINE_SOUND_CRUISE_BACKFIRE] != nullptr)
+                    CliEngineRestartEmitter(snd[ENGINE_SOUND_CRUISE_BACKFIRE]);
             }
-            if (snd[0] != nullptr && !snd[0]->IsActive())
-                CliEngineStartEmitter(snd[0]);
-            if (snd[2] != nullptr && !snd[2]->IsActive())
-                CliEngineStartEmitter(snd[2]);
+            if (snd[ENGINE_SOUND_RUMBLE] != nullptr && !snd[ENGINE_SOUND_RUMBLE]->IsActive())
+                CliEngineStartEmitter(snd[ENGINE_SOUND_RUMBLE]);
+            if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr && !snd[ENGINE_SOUND_CHARACTER_LOOP]->IsActive())
+                CliEngineStartEmitter(snd[ENGINE_SOUND_CHARACTER_LOOP]);
             // With a backfire effect, one one-shot per nozzle whose hardpoint resolves (one
             // frame shared by the loop), no companion. The nozzle vector is read without a
             // class test.
@@ -2540,32 +2555,32 @@ namespace
             }
             break;
         }
-        case 2:
+        case CRUISE_STATE_CHARGING:
             // Stop rumble, character start, character loop and kill; restart cruise start.
-            if (snd[0] != nullptr)
-                snd[0]->Stop();
-            if (snd[1] != nullptr)
-                snd[1]->Stop();
-            if (snd[2] != nullptr)
-                snd[2]->Stop();
-            if (snd[3] != nullptr)
-                snd[3]->Stop();
-            if (snd[4] != nullptr)
-                CliEngineRestartEmitter(snd[4]);
+            if (snd[ENGINE_SOUND_RUMBLE] != nullptr)
+                snd[ENGINE_SOUND_RUMBLE]->Stop();
+            if (snd[ENGINE_SOUND_CHARACTER_START] != nullptr)
+                snd[ENGINE_SOUND_CHARACTER_START]->Stop();
+            if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr)
+                snd[ENGINE_SOUND_CHARACTER_LOOP]->Stop();
+            if (snd[ENGINE_SOUND_KILL] != nullptr)
+                snd[ENGINE_SOUND_KILL]->Stop();
+            if (snd[ENGINE_SOUND_CRUISE_START] != nullptr)
+                CliEngineRestartEmitter(snd[ENGINE_SOUND_CRUISE_START]);
             break;
-        case 3:
-            // The same four stops, the cruise loop started with no IsActive test -- and only the
-            // state is stored: this arm returns without the +0x28 reset.
-            if (snd[0] != nullptr)
-                snd[0]->Stop();
-            if (snd[1] != nullptr)
-                snd[1]->Stop();
-            if (snd[2] != nullptr)
-                snd[2]->Stop();
-            if (snd[3] != nullptr)
-                snd[3]->Stop();
-            if (snd[5] != nullptr)
-                CliEngineStartEmitter(snd[5]);
+        case CRUISE_STATE_CHARGED:
+            // The same four stops, the cruise loop started with no IsActive test. Only the state
+            // is stored: this arm returns without resetting m_CruiseTime.
+            if (snd[ENGINE_SOUND_RUMBLE] != nullptr)
+                snd[ENGINE_SOUND_RUMBLE]->Stop();
+            if (snd[ENGINE_SOUND_CHARACTER_START] != nullptr)
+                snd[ENGINE_SOUND_CHARACTER_START]->Stop();
+            if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr)
+                snd[ENGINE_SOUND_CHARACTER_LOOP]->Stop();
+            if (snd[ENGINE_SOUND_KILL] != nullptr)
+                snd[ENGINE_SOUND_KILL]->Stop();
+            if (snd[ENGINE_SOUND_CRUISE_LOOP] != nullptr)
+                CliEngineStartEmitter(snd[ENGINE_SOUND_CRUISE_LOOP]);
             m_CruiseState = state;
             return;
         default:
@@ -2593,7 +2608,7 @@ namespace
         TransformSetIdentity(pose);
         pose.translation = avg;
         // The host's index is read per emitter.
-        for (int index = 0; index < 9; ++index)
+        for (int index = 0; index < ENGINE_SOUND_COUNT; ++index)
         {
             ISoundSource* const emitter = m_SoundEmitters[index];
             if (emitter != nullptr)
@@ -2673,7 +2688,7 @@ namespace
             break;
         }
         case ENGINE_CRUISE_STATE_CHANGED:
-            SetCruiseState(*static_cast<int const*>(param));
+            SetCruiseState(*static_cast<CruiseState const*>(param));
             break;
         default:
             break;
@@ -2829,9 +2844,9 @@ namespace
         if (!m_Equip->IsActive())
             return;
         CEEngine const* const engine = static_cast<CEEngine const*>(m_Equip);
-        ISoundSource* const rumble = m_SoundEmitters[0];         // +0x38 rumble_sound
-        ISoundSource* const characterLoop = m_SoundEmitters[2];  // +0x40 character_loop_sound
-        ISoundSource* const cruiseLoop = m_SoundEmitters[5];     // +0x4c cruise_loop_sound
+        ISoundSource* const rumble = m_SoundEmitters[ENGINE_SOUND_RUMBLE];
+        ISoundSource* const characterLoop = m_SoundEmitters[ENGINE_SOUND_CHARACTER_LOOP];
+        ISoundSource* const cruiseLoop = m_SoundEmitters[ENGINE_SOUND_CRUISE_LOOP];
 
         if (engine->m_CruiseActive == 0)
         {

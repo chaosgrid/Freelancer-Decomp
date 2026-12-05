@@ -161,12 +161,8 @@ struct INotify
         EQUIP_ACTIVATING           = 0xb,  // CEquip::Activate(true) on a 0->1 edge: Param = nullptr
         EQUIP_DEACTIVATING         = 0xc,  // CEquip::Activate(false) on a 1->0 edge: Param = nullptr
         ARCH_GROUP_DESTROYED        = 0xd,  // CEEngine::NotifyArchGroupDestroyed (06296120): nozzle arch group destroyed; Param = SubObjId
-        ENGINE_CRUISE_STATE_CHANGED  = 0xe,  // CEEngine::Update charge-threshold edge (Param =
-                                           // &int, 2 while spooling up / 3 once fully charged)
-                                           // and CEEngine::EngageCruise engage/disengage edges
-                                           // (Param = &int, 0 normal disengage / 1 instant
-                                           // disengage / 2 charge-already-elapsed instant-engage
-                                           // / 3 zero-charge-time instant-engage)
+        ENGINE_CRUISE_STATE_CHANGED  = 0xe,  // CEEngine::Update and CEEngine::EngageCruise, on
+                                           // each change of the cruise state; Param = &CruiseState
         NOT_ENOUGH_POWER            = 0xf,  // CEThruster::Update (0629d384): power pool cannot cover thrust draw; Param = nullptr
         SHIELD_GENERATOR_SET_CHANGED = 0x10, // CEShield::RemGen: dominant generator archetype changed; Param = nullptr
         SHIELD_OFFLINE_STATE_CHANGED = 0x11, // CEShield Activate/Update/SetHitPoints/RemGen: Param = &(offline flag)

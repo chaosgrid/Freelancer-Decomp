@@ -203,23 +203,23 @@ bool CEEngine::Update(float dt, unsigned flags)
                 m_CruiseChargeTimeElapsed = (float)(next);
                 if (prev < 0.0f)
                 {
-                    // Leaving the disrupted state: 2 (charging), or 3 when the archetype's charge
-                    // time is not positive.
+                    // Leaving the disrupted state: charging, or charged when the archetype's
+                    // charge time is not positive.
                     if (next >= 0.0)
                     {
-                        int code = 2;
+                        CruiseState code = CRUISE_STATE_CHARGING;
                         if (!(engineArch->m_CruiseChargeTime > 0.0f))
-                            code = 3;
+                            code = CRUISE_STATE_CHARGED;
                         Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
                     }
                 }
                 else
                 {
-                    // Crossing the charge time: 3 (charged).
+                    // Crossing the charge time.
                     if (prev < engineArch->m_CruiseChargeTime &&
                         next >= (double)(engineArch->m_CruiseChargeTime))
                     {
-                        int code = 3;
+                        CruiseState code = CRUISE_STATE_CHARGED;
                         Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
                     }
                 }
@@ -263,7 +263,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
         if (instant)
         {
             m_CruiseChargeTimeElapsed = engineArch->m_CruiseChargeTime;
-            int code = 3;
+            CruiseState code = CRUISE_STATE_CHARGED;
             Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
             Wakeup();
             return m_CruiseActive != 0;
@@ -275,10 +275,10 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
         m_CruiseRampElapsed = (float)(
             (double)(EngineEquipConsts::g_CruiseAccelTime) * thrust / drag);
         // A disrupted (negative) or NaN timer gets no notification, only the wakeup. A timer at
-        // 0 or above gets 2 (charging), also when the archetype's charge time is 0.
+        // 0 or above reports charging, also when the archetype's charge time is 0.
         if (m_CruiseChargeTimeElapsed >= 0.0f)
         {
-            int code = 2;
+            CruiseState code = CRUISE_STATE_CHARGING;
             Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
         }
         Wakeup();
@@ -287,17 +287,17 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
 
     // The original also sets the throttle to 1 when cruise disengages.
     OwnerShipOrNull(m_Owner)->SetThrottle(1.0f);
-    int code;
+    CruiseState code;
     if (instant)
     {
         m_CruiseChargeTimeElapsed = -EngineEquipConsts::g_CruiseDisruptTime;
-        code = 1;
+        code = CRUISE_STATE_DISRUPTED;
     }
     else
     {
         if (m_CruiseChargeTimeElapsed > 0.0f)
             m_CruiseChargeTimeElapsed = 0.0f;
-        code = 0;
+        code = CRUISE_STATE_OFF;
     }
     Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
     m_CruiseRampElapsed = 0.0f;
