@@ -534,11 +534,10 @@ namespace
     // transform.
     void CCliEquipGameLight::Tick(float dt)
     {
-        CCliEquipGameLight* const self = this;
-        self->CGameLight::Tick(dt);
+        CGameLight::Tick(dt);
         Transform world;
-        self->m_Owner->GetWorldTransform(&world);
-        self->SetTransform(&world.rotation.e[0][0], &world.translation);
+        m_Owner->GetWorldTransform(&world);
+        SetTransform(&world.rotation.e[0][0], &world.translation);
     }
 
     CCliLightEquipFX::CCliLightEquipFX(CEquip* equipParam, CClientGameobj* hostParam)
@@ -1550,7 +1549,7 @@ namespace
             {
                 CParticleEffect* const effect = ParticleEffectCreate();
                 effect->Attach(m_Host, part, local);
-                if (effect->CParticleEffect::Start(trailArch) != 0)
+                if (effect->Start(trailArch) != 0)
                     CliEngineAssignParticleRef(slot->m_TrailFX, effect);
                 effect->Release();
             }
@@ -1571,7 +1570,7 @@ namespace
                 continue;
 
             cruise->Attach(m_Host, part, local);
-            if (cruise->CParticleEffect::Start(cruiseArch) != 0)
+            if (cruise->Start(cruiseArch) != 0)
                 CliEngineAssignParticleRef(slot->m_CruiseFX, cruise);
             cruise->Release();
         }

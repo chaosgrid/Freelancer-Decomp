@@ -671,7 +671,7 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
         }
         Vector target = command->targetPos;
         int const playerID = (int)GetPlayerConnectionID();
-        CClientEquippedObj::FireWeapons(ids, count, &target, playerID);
+        FireWeapons(ids, count, &target, playerID);
         return 1;
     }
 
@@ -693,15 +693,15 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     switch (sub)
     {
     case ACTIVATE_SUB_OP_DEACTIVATE:
-        CClientEquippedObj::ToggleItem(&hpID, false, playerID);
+        ToggleItem(&hpID, false, playerID);
         return 0;
     case ACTIVATE_SUB_OP_ACTIVATE:
-        CClientEquippedObj::ToggleItem(&hpID, true, playerID);
+        ToggleItem(&hpID, true, playerID);
         return 0;
     case ACTIVATE_SUB_OP_TOGGLE:
     {
         bool const active = equip->IsActive();
-        CClientEquippedObj::ToggleItem(&hpID, !active, playerID);
+        ToggleItem(&hpID, !active, playerID);
         return 0;
     }
     case ACTIVATE_SUB_OP_EXCLUSIVE:
@@ -715,11 +715,11 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
             if (walk == equip)
             {
                 if (!walk->IsActive())
-                    CClientEquippedObj::ToggleItem(&walkID, true, playerID);
+                    ToggleItem(&walkID, true, playerID);
             }
             else if (walk->IsActive())
             {
-                CClientEquippedObj::ToggleItem(&walkID, false, playerID);
+                ToggleItem(&walkID, false, playerID);
             }
             walk = ship->m_EquipManager.Traverse(trav);
         }
@@ -737,7 +737,7 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
             if (cur != want)
             {
                 unsigned short walkID = walk->m_ID;
-                CClientEquippedObj::ToggleItem(&walkID, want, playerID);
+                ToggleItem(&walkID, want, playerID);
             }
             walk = ship->m_EquipManager.Traverse(trav);
         }

@@ -937,5 +937,5 @@ void CThirdPersonCamera::Deactivate()
 
 void CThirdPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
-    SpaceCameraRenderSlot78(this, layerFlags, param2);
+    DrawSceneAndHUD(layerFlags, param2);
 }

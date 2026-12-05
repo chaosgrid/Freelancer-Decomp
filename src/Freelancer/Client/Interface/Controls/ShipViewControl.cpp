@@ -324,7 +324,7 @@ CShipViewControl::CShipViewControl()
         direction.z = -(z * inverse);
         light->SetDirection(&direction);
         light->SetColorBytes(colors[index]);
-        light->CEngineLight::Enable();
+        light->Enable();
     }
     m_Byte55c = 0;
 }

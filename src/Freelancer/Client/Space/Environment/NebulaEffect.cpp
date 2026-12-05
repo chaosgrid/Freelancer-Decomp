@@ -282,7 +282,7 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
     light->SetColorBytes(rgba);
     // Not lit -> GameLight vt+4 (enable).
     if ((light->m_Flags & LIGHT_FLAG_ENABLED) == 0)
-        static_cast<CGameLight*>(light)->CGameLight::Enable();
+        light->Enable();
 }
 
 // FUN_00504e60's clouds-list insert (node FUN_0042a7e0, value FUN_005999b0): push_back
@@ -717,7 +717,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             light->SetRangeRaw(500000.0f);
             // Success turns it straight off again when its flag bit 3 is set (FUN_005097c0's
             // flicker enables it).
-            if (!light->CGameLight::Enable())
+            if (!light->Enable())
             {
                 light->Release();
                 // Retail passes the double 500000.0 to a "%d".

@@ -225,13 +225,12 @@ void CFirstPersonCamera::Attach(IObjRW* object)
 void CFirstPersonCamera::Update(float deltaSeconds)
 {
     // LAB_00517ba0 (slot 0x6c).
-    CHUDCamera* const hud = this;
-    CSpaceCamera* const space = SpaceCameraOf(hud);
+    CSpaceCamera* const space = SpaceCameraOf(this);
 
     // Only with a watched client ship.
-    if (GameCameraWatchedShip(hud) != nullptr)
+    if (GameCameraWatchedShip(this) != nullptr)
     {
-        IObjRW* const object = GameCameraGetTarget(hud);
+        IObjRW* const object = GameCameraGetTarget(this);
 
         // The ship's rotation is read through this reference for the rest of the function.
         Transform const& shipXform = object->GetTransform();
@@ -392,7 +391,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
             FirstPersonMathEngine()->MulMatrix(final, offsettedCopy, rollMatrix);
         }
 
-        hud->ApplyShake(&final);
+        ApplyShake(&final);
 
         space->m_World = final;
         space->m_WorldPos = m_EyePosition;
@@ -400,25 +399,24 @@ void CFirstPersonCamera::Update(float deltaSeconds)
     }
 
     // HUDCamera's update, then the attach flag drops.
-    hud->CHUDCamera::Update(deltaSeconds);
+    CHUDCamera::Update(deltaSeconds);
     m_JustAttached = 0;
 }
 
 void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
     // LAB_00518420 (slot 0x78).
-    CHUDCamera* const hud = this;
-    CSpaceCamera* const space = SpaceCameraOf(hud);
+    CSpaceCamera* const space = SpaceCameraOf(this);
 
     // The watcher at +0xc0 set, and the object (watcher - 8) non-null.
     const unsigned char* const held =
-        reinterpret_cast<const unsigned char*>(hud->m_Watched.Target());
+        reinterpret_cast<const unsigned char*>(m_Watched.Target());
     if (held == nullptr)
         return;
     if (held - 8 == nullptr)
         return;
 
-    hud->CGameCamera::DrawScene(layerFlags, param2);
+    CGameCamera::DrawScene(layerFlags, param2);
 
     // The "cockpit" perf option's applied value (no null test), read once for both compares.
     const float applied = FindPerfOption("cockpit")->applied;
@@ -473,8 +471,8 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
         space->SetNearFar(savedNear, savedFar);
     }
 
-    // HUDCamera's slot 0x78 body, called directly.
-    hud->CHUDCamera::DrawScene(layerFlags, param2);
+    // HUDCamera's slot 0x78 body.
+    CHUDCamera::DrawScene(layerFlags, param2);
 
     space->EnvFXEndCockpitPass();
 }

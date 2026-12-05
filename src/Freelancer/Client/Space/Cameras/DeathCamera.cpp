@@ -98,7 +98,7 @@ namespace
 void DeathCameraConstruct(CDeathCamera* cam)
 {
     // Inlined into the controller ctor on retail ESI + 0x60c (0x00549364): no null test in retail.
-    cam->CGameCamera::Construct();
+    cam->Construct();
 
     // Four floats and nothing else; the header says what stays uninitialised.
     cam->m_DriftSpeed = DEATH_DRIFT_SPEED;
@@ -180,7 +180,7 @@ void CDeathCamera::Update(float deltaSeconds)
 {
     // No null test on `this`. Retail asks its own slot 0x60 first; a finished camera does
     // nothing, not even copy its orientation out.
-    if (CDeathCamera::IsFinished())
+    if (IsFinished())
         return;
 
     // The timer runs down and is clamped at zero, which keeps the equality test above

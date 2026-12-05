@@ -427,7 +427,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
             if (this->m_Companion.m_Effect != nullptr)
             {
                 CBeamEffect* const startBeam = static_cast<CBeamEffect*>(this->m_Companion.m_Effect);
-                if (startBeam->CBeamEffect::Start(effectArch) != 0)
+                if (startBeam->Start(effectArch) != 0)
                 {
                     float const speed = OwnerVelocityLength(ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM));
                     m_BeamAlloc->SetProgressFromSpeed(speed);

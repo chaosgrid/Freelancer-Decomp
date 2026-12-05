@@ -756,9 +756,9 @@ void __cdecl LoadFactionProps(INIReader* reader)
                 if (it == props.m_ScanForCargo.end())
                     props.m_ScanForCargo.insert(props.m_ScanForCargo.end(), cargo);
             }
-            else if (props.CCommReferrable::ReadCommINIData(*reader))
+            else if (props.ReadCommINIData(*reader))
             {
-                // msg_id_prefix, a direct (non-virtual) import call.
+                // msg_id_prefix.
             }
             else if (reader->IsValue("mc_costume"))
             {

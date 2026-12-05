@@ -860,7 +860,7 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
                                       effectArch->m_LgtColorB};
         light->SetColorBytesAlt(rgb);
         light->SetRadius(effectArch->m_LgtRadius);
-        if (!light->CGameLight::Enable())
+        if (!light->Enable())
         {
             light->Release();
             light = nullptr;
@@ -1006,7 +1006,7 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
                                       effectArch->m_LgtColorB};
         light->SetColorBytesAlt(rgb);
         light->SetRadius(effectArch->m_LgtRadius);
-        if (!light->CGameLight::Enable())
+        if (!light->Enable())
         {
             light->Release();
             light = nullptr;

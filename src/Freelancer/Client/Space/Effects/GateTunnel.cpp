@@ -372,7 +372,7 @@ void CGateTunnel::EnterState1()
     m_Light->SetDirection(&m_LightDirection);
 
     // A refused enable releases it; an accepted light is switched off again until Draw needs it.
-    if (!m_Light->CGameLight::Enable())
+    if (!m_Light->Enable())
     {
         m_Light->Release();
         m_Light = nullptr;
@@ -689,7 +689,7 @@ void CGateTunnel::Draw(CSpaceCamera* camera)
 
     // A light that is off is switched on for the draw.
     if (m_Light != nullptr && (m_Light->m_Flags & LIGHT_FLAG_ENABLED) == 0)
-        m_Light->CGameLight::Enable();
+        m_Light->Enable();
 
     Win3DApplyCamera(AsCamera(camera));
     Win3DDisable(WIN3D_CULL_FACE);

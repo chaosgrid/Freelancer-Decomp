@@ -50,13 +50,12 @@ const char* RearViewCameraGetName()
 void CRearViewCamera::Update(float deltaSeconds)
 {
     // LAB_0051b0d0 (slot 0x6c).
-    CHUDCamera* const hud = this;
-    CSpaceCamera* const space = SpaceCameraOf(hud);
+    CSpaceCamera* const space = SpaceCameraOf(this);
 
     // Only with a watched client ship (CObject mask 0x503); HUDCamera's update runs either way.
-    if (GameCameraWatchedShip(hud) != nullptr)
+    if (GameCameraWatchedShip(this) != nullptr)
     {
-        IObjRW* const object = GameCameraGetTarget(hud);
+        IObjRW* const object = GameCameraGetTarget(this);
 
         Matrix orientation;
         orientation = object->GetTransform().rotation;
@@ -74,7 +73,7 @@ void CRearViewCamera::Update(float deltaSeconds)
                 (float)(x * sinValue + cosValue * (double)orientation.e[row][2]);
         }
 
-        hud->ApplyShake(&orientation);
+        ApplyShake(&orientation);
 
         // The view position (retail +0x100) through the shaken orientation, using Cockpit.cpp's shared
         // math engine cache DAT_00675220.
@@ -96,7 +95,7 @@ void CRearViewCamera::Update(float deltaSeconds)
         space->m_ViewDirty = 1;
     }
 
-    hud->CHUDCamera::Update(deltaSeconds);
+    CHUDCamera::Update(deltaSeconds);
 }
 
 bool CRearViewCamera::Load(const char* cockpitINIPath)
@@ -155,5 +154,5 @@ void CRearViewCamera::Deactivate()
 
 void CRearViewCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
-    SpaceCameraRenderSlot78(this, layerFlags, param2);
+    DrawSceneAndHUD(layerFlags, param2);
 }

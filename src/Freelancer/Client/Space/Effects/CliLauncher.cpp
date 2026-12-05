@@ -380,7 +380,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     {
         CParticleEffect* const prior = m_MuzzleEffect;
         prior->CleanupAlchemy();
-        prior->CParticleEffect::Kill();
+        prior->Kill();
         prior->Release();
         m_MuzzleEffect = nullptr;
     }
@@ -401,7 +401,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     barrelXform.translation = barrel->position;
     effect->Attach(m_Host, barrel->engineIndex, &barrelXform);
 
-    if (effect->CParticleEffect::Start(effectArch) == 0)
+    if (effect->Start(effectArch) == 0)
     {
         effect->Release();
         m_MuzzleEffect = nullptr;

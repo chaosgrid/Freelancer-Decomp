@@ -187,6 +187,13 @@ struct CHUDCamera : CGameCamera, CEventHandler
     // 3x3 orientation (rows 0/2, then rows 0/1) by angles in [-amp, amp). Called by the m_FirstPerson
     // and m_RearView updates.
     void ApplyShake(Matrix* orientation);
+
+protected:
+    // FUN_0051b250 (SceneObjDraw.cpp): with a watched object, the scene through
+    // CGameCamera::DrawScene, a depth clear when the HUD option is on, then the HUD through
+    // CHUDCamera::DrawScene. The in-space frame passes LayerFlags=0xffff, Param2=0. It is the
+    // draw slot of the rear-view, third-person and turret cameras.
+    void DrawSceneAndHUD(unsigned layerFlags, unsigned param2);
 };
 
 // The m_RearView ctor's first own write is retail +0x100, so retail's CHUDCamera is exactly 0x100

@@ -219,7 +219,7 @@ namespace
     bool CreateEffectStart(EffectCompanion* companion, EffectArch* arch)
     {
         CParticleEffect* const particle = static_cast<CParticleEffect*>(companion->m_Effect);
-        if (particle != nullptr && particle->CParticleEffect::Start(arch) == 0)
+        if (particle != nullptr && particle->Start(arch) == 0)
         {
             particle->Release();
             companion->m_Effect = nullptr;
@@ -245,7 +245,7 @@ namespace
             light->SetType(LIGHT_POINT, true);
             light->SetColorBytesAlt(&arch->m_LgtColorR);
             light->SetRadius(arch->m_LgtRadius);
-            if (!light->CGameLight::Enable())
+            if (!light->Enable())
             {
                 IDString name;
                 name.m_ID = arch->m_NicknameID;
@@ -602,8 +602,7 @@ void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTar
     static_cast<IObjAffect*>(this)->SetTarget(target, subTarget,
                                                (int)GetPlayerConnectionID());
 
-    // The CShip is narrowed again on each pass and used with no null test. FUN_005351d0 is a
-    // direct (non-virtual) call.
+    // The CShip is narrowed again on each pass and used with no null test.
     EquipTraverser walk(EQUIP_TYPE_GUN);
     for (;;)
     {
@@ -612,8 +611,8 @@ void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTar
         if (gun == nullptr)
             break;
         unsigned short const gunID = gun->m_ID;
-        CClientEquippedObj::SetGunTarget(&gunID, target, subTarget,
-                                    (int)GetPlayerConnectionID());
+        SetGunTarget(&gunID, target, subTarget,
+                     (int)GetPlayerConnectionID());
     }
 }
 
@@ -1299,7 +1298,7 @@ void CClientEquippedObj::ShipLeadAimFire()
     aim.y = static_cast<float>(static_cast<double>(dirY) + pos.y);
     aim.x = static_cast<float>(static_cast<double>(dirX) + pos.x);
     int const playerID = (int)GetPlayerConnectionID();
-    CClientEquippedObj::FireWeapons(nullptr, 0, &aim, playerID);
+    FireWeapons(nullptr, 0, &aim, playerID);
 }
 
 unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* command)
@@ -1310,6 +1309,7 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
 
     SpaceCommand local = *command;
     ShipPreprocessEquipUpdate(&local);
+    // Qualified: the plain call would reach CClientShipGameobj::HandleEquipMsg, which calls this.
     unsigned char const handled = CClientEquippedObj::HandleEquipMsg(&local);
     if (handled != 0)
         return 1;
@@ -1326,8 +1326,8 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
             int const playerID = (int)GetPlayerConnectionID();
 
             // Host+4 vt+0x48 = LAB_005468e0 (CShip set_target + net): the ship gameobj's own
-            // SetTarget, called directly.
-            static_cast<CClientShipGameobj*>(this)->CClientShipGameobj::SetTarget(targetRw, subID, playerID);
+            // SetTarget.
+            SetTarget(targetRw, subID, playerID);
 
             // Every gun gets the target too; each pass re-narrows the object (class & 0x503)
             // and walks its manager with no test of the result.
@@ -1340,7 +1340,7 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
                 if (equip == nullptr)
                     break;
                 unsigned short hpID = equip->m_ID;
-                CClientEquippedObj::SetGunTarget(&hpID, targetRw, subID, playerID);
+                SetGunTarget(&hpID, targetRw, subID, playerID);
             }
         }
     }

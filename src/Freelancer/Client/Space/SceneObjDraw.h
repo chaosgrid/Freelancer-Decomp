@@ -12,7 +12,6 @@
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 
 struct CSpaceCamera;
-struct CHUDCamera;
 struct ICamera;
 struct CNebulaEffect;
 struct CEngineLight; // Common/Graphics/EngineLight.h
@@ -57,11 +56,6 @@ enum SceneLayer
 // FUN_00537f40 — nearby light collect from the XZ light grid (max 4 typical).
 int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
                              unsigned char flag);
-
-// FUN_0051b250(LayerFlags, Param2): watcher gate → CGameCamera::DrawScene → depth clear → HUD.
-// The in-space frame passes LayerFlags=0xffff, Param2=0. It is the draw slot of the first-person,
-// rear-view, third-person and turret cameras (CHUDCamera subclasses).
-void SpaceCameraRenderSlot78(CHUDCamera* cam, unsigned layerFlags, unsigned param2);
 
 // FUN_00410130 -- default draw range / far clip: DAT_006164d0 = 20000, DAT_006164d4 = 21000.
 // Caller: the system INI load FUN_00553740 (before the file opens).

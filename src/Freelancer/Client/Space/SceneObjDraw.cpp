@@ -1985,20 +1985,20 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     cam->m_Cut = 0;
 }
 
-void SpaceCameraRenderSlot78(CHUDCamera* cam, unsigned layerFlags, unsigned param2)
+void CHUDCamera::DrawSceneAndHUD(unsigned layerFlags, unsigned param2)
 {
     // FUN_0051b250. In-space frame: 0xffff, 0.
-    if (!CameraHasWatchedObject(cam))
+    if (!CameraHasWatchedObject(this))
         return;
 
-    cam->CGameCamera::DrawScene(layerFlags, param2);
+    CGameCamera::DrawScene(layerFlags, param2);
 
     if (GetGameOption(GAME_OPT_HUD) != 0)
         ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
 
     // A direct (non-virtual) call of FUN_0051daa0 -- HUDCamera's slot 0x78 body, which reads
     // only GameCamera fields. Its two stack arguments are never read.
-    cam->CHUDCamera::DrawScene(layerFlags, param2);
+    CHUDCamera::DrawScene(layerFlags, param2);
 }
 
 void CSpaceCamera::EnvFXBeginCockpitPass()

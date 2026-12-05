@@ -166,7 +166,7 @@ namespace
                 record.m_NicknameID = CreateID(text);
                 record.m_Nickname = StringAlloc(text, false);
             }
-            else if (record.CCommReferrable::ReadCommINIData(reader))
+            else if (record.ReadCommINIData(reader))
             {
                 // msg_id_prefix -> CommReferrable::m_MsgIDPrefix.
             }
@@ -243,7 +243,7 @@ namespace
         // A system without msg_id_prefix is an error unless it is one of the listed
         // story/tutorial systems (exact, case-sensitive match). "St03" is listed twice in
         // retail.
-        if (record.CCommReferrable::GetMsgIDPrefix().length != 0)
+        if (record.GetMsgIDPrefix().length != 0)
             return;
 
         static char const* const SYSTEMS_WITHOUT_PREFIX[] = {

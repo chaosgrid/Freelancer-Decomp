@@ -921,7 +921,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                     Reputation::Vibe::SetAttitudeTowardsPlayer(typed->m_Object.vibeGroupID, typed->m_Attitude);
                 }
                 client->SendServerCreateSolar(1, createSolarInfo);
-                createSolarInfo.CEqObjCreateInfo::Clear();
+                createSolarInfo.Clear();
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SET_STORY_CUE): // caseD_43 06bd2631: the cue id by address

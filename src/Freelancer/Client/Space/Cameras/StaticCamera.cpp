@@ -27,7 +27,7 @@ void StaticCameraConstruct(CStaticCamera* cam)
 {
     // The controller calls the CGameCamera ctor directly and swaps the vptr; no ctor of its own,
     // so the class has no fields. No null test (the caller passes retail SpaceApp + 0x9a4).
-    cam->CGameCamera::Construct();
+    cam->Construct();
 }
 
 bool CStaticCamera::Activate(int const* viewRect4)

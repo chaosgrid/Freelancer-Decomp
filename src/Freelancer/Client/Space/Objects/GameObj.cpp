@@ -219,7 +219,7 @@ CClientGameobj::~CClientGameobj()
         CParticleEffect* const effect = m_HitEffects[index];
         if (effect == nullptr)
             continue;
-        effect->CParticleEffect::Kill(); // vt+4 (LAB_004f84d0, shared by both particle vtables)
+        effect->Kill(); // vt+4 (LAB_004f84d0, shared by both particle vtables)
         m_HitEffects[index]->Release();
         m_HitEffects[index] = nullptr;
     }
@@ -758,7 +758,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
         // No null test on the allocation.
         CParticleEffect* const effect = ParticleEffectCreate();
 // FUN_004f8160 — vtable[0] start(EffectArch*).
-        if (effect->CParticleEffect::Start(effectArch) == 0)
+        if (effect->Start(effectArch) == 0)
         {
             effect->Release();
         }
@@ -788,7 +788,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
             if (m_HitEffects[chosen] != nullptr)
             {
                 m_HitEffects[chosen]->CleanupAlchemy();
-                m_HitEffects[chosen]->CParticleEffect::Kill();
+                m_HitEffects[chosen]->Kill();
                 m_HitEffects[chosen]->Release();
                 m_HitEffects[chosen] = nullptr;
             }

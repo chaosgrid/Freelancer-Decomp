@@ -1593,7 +1593,7 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     unsigned char const lightColour[3] = {0x80, 0x80, 0x80};
     newLight->SetColorBytesAlt(lightColour); // FUN_004115b0
     newLight->SetRadius(1.0e9f);             // FUN_00411300
-    if (newLight->CEngineLight::Enable())
+    if (newLight->Enable())
     {
         m_Light = newLight;
     }

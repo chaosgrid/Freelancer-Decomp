@@ -146,7 +146,7 @@ public:
     IObjRW* PickNextTarget(int connectionID);
     // FUN_00544b90 -- the player's target: IObjAffect set_target with the player's connection,
     // then every gun (CEquipTraverser(0x80)) re-aimed at it through FUN_005351d0
-    // (CClientEquippedObj::slot_44, called directly). Callers: HUD_Target events 0x24 / 0x25 /
+    // (CClientEquippedObj::slot_44). Callers: HUD_Target events 0x24 / 0x25 /
     // 0x26.
     void SetTargetWithGuns(IObjRW* target, unsigned short subTarget);
     // FUN_00544c30 -- the tractor: false without a tractor (FindFirst(0x100000)); with a Target

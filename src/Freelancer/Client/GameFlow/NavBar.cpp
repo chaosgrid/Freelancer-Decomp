@@ -1991,7 +1991,7 @@ void NavBarOpenDealer(int index)
         return;
     // FUN_0059da10("NN_Dealer"), the result unused.
     Win3DFindByName("NN_Dealer");
-    bar->CButtonMover::Finish();
+    bar->Finish();
     bar->ToggleDealerTabs(true);
     bar->m_ReturnToDesk = 1;
     NNInventoryOpenShipDealer(index, nullptr, nullptr); // FUN_00477bf0
@@ -2007,7 +2007,7 @@ void NavBarOpenButton(unsigned type)
     if (bar->m_RepairRedirect != 0)
         return;
     if (bar->CButtonMover::IsActive())
-        bar->CButtonMover::Finish();
+        bar->Finish();
     std::list<NavBarButton>::iterator it;
     for (it = bar->m_Buttons.begin(); it != bar->m_Buttons.end(); ++it)
     {

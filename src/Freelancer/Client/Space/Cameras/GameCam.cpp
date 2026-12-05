@@ -34,7 +34,6 @@
 #include "Space/PlayerBehavior.h"    // ToggleMouseFlightLock, SetPlayerBehaviorDirectionGated
 #include "Space/PlayerSpawn.h"       // GetPlayerConnectionID (DAT_00673344)
 #include "Space/Letterbox.h"
-#include "Space/SceneObjDraw.h" // SpaceCameraRenderSlot78 (FUN_0051b250)
 #include "Common/Graphics/OpenGL.h"    // Win3DSetViewport (FUN_00422610), Win3DSetPipelineClearColor
 #include "Interface/Win3D.h"          // Win3DBroadcast (FUN_0059df40)
 
@@ -343,6 +342,7 @@ void CHUDCamera::DerivedDeactivate()
 {
     // FUN_0051b0b0: every command registration of the face at retail +0xf8 goes, then FUN_0051cb70.
     UnregisterAllEvents();
+    // Qualified: the plain call would reach the derived camera's Deactivate, which calls this.
     CHUDCamera::Deactivate();
 }
 
@@ -667,15 +667,15 @@ void CHUDCamera::Update(float deltaSeconds)
     {
         Win3DBroadcast(WIN_MSG_CONFIRM_ANSWER, 0, 0);
 
-        // The watched object's IObjAffect slot 0x34 (FireWeapons, FUN_00534870), called directly.
+        // The watched object's IObjAffect slot 0x34 (FireWeapons, FUN_00534870).
         CClientEquippedObj* const firing = static_cast<CClientEquippedObj*>(WatchedObject(m_Watched));
 
         if (g_HUDFireChanged != 0)
         {
             // The first frame after the key changed fires with no hardpoint list at all.
             g_HUDFireChanged = 0;
-            firing->CClientEquippedObj::FireWeapons(nullptr, 0, &aim,
-                                                    (int)GetPlayerConnectionID());   // DAT_00673344
+            firing->FireWeapons(nullptr, 0, &aim,
+                                (int)GetPlayerConnectionID());   // DAT_00673344
         }
         else if (ship != nullptr)
         {
@@ -695,8 +695,8 @@ void CHUDCamera::Update(float deltaSeconds)
                 gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
             }
             if (count != 0)
-                firing->CClientEquippedObj::FireWeapons(hardpointIDs, count, &aim,
-                                                        (int)GetPlayerConnectionID());
+                firing->FireWeapons(hardpointIDs, count, &aim,
+                                    (int)GetPlayerConnectionID());
         }
     }
 
