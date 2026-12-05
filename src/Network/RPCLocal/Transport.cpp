@@ -654,7 +654,6 @@ RPCConnection::RPCConnection()
     , m_ClientBoundWrite(nullptr)
     , m_Mode(0)
     , m_Started(false) {
-    // +0x18..+0x2f (m_Lock) is left as raw heap, as FUN_06d88280 leaves it.
 }
 
 // FUN_06d85b60. IServerImpl::Connect passes 1; the body tests bit 0 then bit 1.
@@ -687,7 +686,6 @@ unsigned int RPCConnection::Start(unsigned int inMode) {
         return START_BAD_MODE;
     }
 
-    InitializeCriticalSection(&m_Lock);
     m_Started = true;
     m_Mode = inMode;
     return START_OK;
@@ -704,11 +702,10 @@ void RPCConnection::DestroyQueue(PacketQueue* queue) {
     delete queue;
 }
 
-// FUN_06d857c0, run by IServerImpl::Shutdown before the free: DeleteCriticalSection first
-// and unconditionally, then the queues in the order +0x0c, +0x04, +0x08, +0x00. It touches
-// no other field.
+// FUN_06d857c0, run by IServerImpl::Shutdown before the free: the queues in the order +0x0c,
+// +0x04, +0x08, +0x00 (retail deletes its unused CRITICAL_SECTION first). It touches no other
+// field.
 RPCConnection::~RPCConnection() {
-    DeleteCriticalSection(&m_Lock);
     DestroyQueue(m_ClientBoundWrite);
     DestroyQueue(m_ServerBoundWrite);
     DestroyQueue(m_ClientBoundRead);

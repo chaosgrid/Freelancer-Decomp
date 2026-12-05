@@ -287,7 +287,7 @@ int RPCRegisterClientPackets(CPacketFactory* packetFactory);   // retail FUN_06d
 //   +0x0c  PacketQueue*  client-bound write queue   (FUN_06d85e00 tries it first, then +0x08)
 //   +0x10  unsigned int   the Start() mode
 //   +0x14  bool           started
-//   +0x18  CRITICAL_SECTION (0x18 bytes, completing the 0x30)
+//   +0x18  CRITICAL_SECTION (0x18 bytes, completing the 0x30); the port has no such member
 //
 // Four queues in two read/write pairs. FUN_06d85b60 (Start) allocates +0x00 and +0x08 for
 // mode 1, all four for mode 2; returns 3 when already started, 1 for a bad mode, 2 when an
@@ -300,7 +300,9 @@ int RPCRegisterClientPackets(CPacketFactory* packetFactory);   // retail FUN_06d
 // block (FUN_06d8cb70), so CDAPacket+0x08 is never touched by the queue.
 //
 // The port uses std::deque<CDAPacket*>. Retail's push/pop take no lock, and neither do
-// ours; the CRITICAL_SECTION is only ever initialised (Start) and deleted (FUN_06d857c0).
+// ours. Retail initialises the CRITICAL_SECTION on Start's success path and deletes it in
+// FUN_06d857c0 (also when Start never ran); nothing enters it, and the module does not import
+// EnterCriticalSection. The port leaves the section out.
 // ===========================================================================
 class PacketQueue {
 public:
@@ -357,11 +359,6 @@ private:
     PacketQueue* m_ClientBoundWrite;     // +0x0c  null in mode 1
     unsigned int  m_Mode;                 // +0x10
     bool          m_Started;             // +0x14
-    // +0x18. Initialised only on Start's success path, deleted unconditionally by the
-    // destructor, never entered. Retail defect, reproduced: a connection destroyed without
-    // a successful Start deletes an uninitialised section (in practice only Shutdown
-    // destroys it, after Connect started it).
-    CRITICAL_SECTION m_Lock;
 };
 
 // ===========================================================================

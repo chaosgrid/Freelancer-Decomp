@@ -80,7 +80,9 @@ struct CRemoteServerImpl final : IServerImpl
     void DecodeReceivedPackets(const unsigned char* data, unsigned int size);
 
     CRemoteServerConnection* m_Connection = nullptr;
-    CRITICAL_SECTION m_CriticalSection;
+    // Retail has a CRITICAL_SECTION here that Startup initialises on every path (06bd99fd) and
+    // Shutdown deletes (06bd9aa9). Nothing enters it, in this module or in freelancer.exe, so
+    // the port has no such member.
     // Written where retail writes them (+0x28 at 06bd98c6 and 06bd9c70, +0x2c at 06bd9b49);
     // nothing in this module reads either.
     bool m_Connected = false;
@@ -125,8 +127,6 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
             }
         }
     }
-    // Retail sets the lock up on every path (06bd99fd), also when the client module is missing.
-    InitializeCriticalSection(&m_CriticalSection);
     return result;
 }
 
@@ -143,7 +143,6 @@ void CRemoteServerImpl::Shutdown()
     if (m_PacketFactory != nullptr) {
         m_PacketFactory->Release();
     }
-    DeleteCriticalSection(&m_CriticalSection);
     UnloadClientModule();
 }
 
