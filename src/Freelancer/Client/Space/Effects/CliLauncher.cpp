@@ -55,9 +55,6 @@
 #include <new>
 #include <vector>
 
-// The command record reaches the object side as CliEquipFirePacket (FUN_00534460).
-static_assert(sizeof(CliEquipFirePacket) == sizeof(SpaceCommand), "two views of one record");
-
 namespace
 {
     // Each retail translation unit keeps its own lazily filled CI3DMathEngine cache.
@@ -939,40 +936,40 @@ unsigned CliShipFireWeapons(IObjAffect* adjustorThis, unsigned short const* hard
 }
 
 // FUN_00534460 -- ported as CClientEquippedObj::HandleEquipMsg (CliLauncher.cpp), which reads
-unsigned char CClientEquippedObj::HandleEquipMsg(CliEquipFirePacket const* packet)
+unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
 {
-    // FUN_00534460. Neither `this` nor the packet is tested at entry.
-    if (packet->op == USER_USE_ITEM)
+    // FUN_00534460. Neither `this` nor the command is tested at entry.
+    if (command->id == USER_USE_ITEM)
     {
         // The whole +0x10 dword is tested; the id pushed is its low word.
-        unsigned short hp = packet->hardpointID;
+        unsigned short hp = command->equipID;
         unsigned short const* ids = nullptr;
         unsigned count = 0;
-        if (packet->hardpointID != 0 || packet->hardpointIDHigh != 0)
+        if (command->equipID != 0 || command->equipIDHigh != 0)
         {
             ids = &hp;
             count = 1;
         }
-        Vector target = packet->targetPos;
+        Vector target = command->targetPos;
         int const playerID = (int)GetPlayerConnectionID();
         CliShipFireWeapons(static_cast<IObjAffect*>(this), ids, count, &target, playerID);
         return 1;
     }
 
-    if (packet->op != USER_ACTIVATE_ITEM)
+    if (command->id != USER_ACTIVATE_ITEM)
         return 0;
 
     // ActivateEquip arm, cases 0..4 (all return 0). FindByID is called with no test of the
     // class & 0x103 narrowing's result.
     CEqObj* ship = ResolveEqObjFromHost(this);
 
-    CEquip* equip = ship->m_EquipManager.FindByID(packet->hardpointID);
+    CEquip* equip = ship->m_EquipManager.FindByID(command->equipID);
     if (equip == nullptr || equip->IsDestroyed())
         return 0;
 
     int const playerID = (int)GetPlayerConnectionID();
     unsigned short hpID = equip->m_ID;
-    int const sub = packet->activateSubOp;
+    int const sub = command->activateSubOp;
 
     switch (sub)
     {

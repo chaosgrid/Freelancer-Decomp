@@ -7,7 +7,6 @@
 
 #include "Common/Fonts/FontString.h"        // FontString (+0x28 m_LayoutGen, +0x30 m_MultiLine)
 #include "Common/Fonts/IDsStrings.h"        // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "NeuroNet/NNModal.h"           // NNFloatBits
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Win3D.h"
@@ -57,22 +56,22 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     wchar_t const* const question = payload->text;
 
     // FUN_00423b30: the frame position, component-wise sum.
-    float const base[3] = {NNFloatBits(0xbc9374bc), 0.0f, -1.0f};
-    float const delta[3] = {NNFloatBits(0x3ca3d70a), NNFloatBits(0x3c75c28f), 0.0f};
+    float const base[3] = {-0.018f, 0.0f, -1.0f};
+    float const delta[3] = {0.02f, 0.015f, 0.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector const framePosition = {base[0] + delta[0], base[1] + delta[1], base[2] + delta[2]};
     m_Frame = CreateStaticControl("Confirm_deleteBox", g_ConfirmFrameMesh, &framePosition, nullptr,
                                 &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
 
-    float const ROW_OFFSET_Y = NNFloatBits(0x3d4ccccd);  // DAT_005cb88c 0.05
-    float const TEXT_OFFSET_X = NNFloatBits(0x3ccccccd); // DAT_005d15b4 0.025
-    float const YES_OFFSET_X = NNFloatBits(0x3dae147b);  // DAT_005d1f84 0.085
-    float const NO_OFFSET_X = NNFloatBits(0x3e051eb8);   // DAT_005d0434 0.13
+    float const ROW_OFFSET_Y = 0.05f;   // DAT_005cb88c
+    float const TEXT_OFFSET_X = 0.025f; // DAT_005d15b4
+    float const YES_OFFSET_X = 0.085f;  // DAT_005d1f84
+    float const NO_OFFSET_X = 0.13f;    // DAT_005d0434
 
     Vector const textPosition = {base[0] + TEXT_OFFSET_X, base[1] + ROW_OFFSET_Y, base[2]};
     m_Text = CreateTextControl("Confirm_delTxt", payload->style, &textPosition, nullptr,
-                             NNFloatBits(0x3ecccccd), NNFloatBits(0x3df5c28f), 1.0f, IDS_ACCEPT, 1, 0,
+                             0.4f, 0.12f, 1.0f, IDS_ACCEPT, 1, 0,
                              0);
 
     // The text's Font::String goes multi-line (re-laid out) unless it already is. No null test
@@ -85,7 +84,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     }
     m_Text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(question), 0);
 
-    Vector const buttonExtents = {NNFloatBits(0x3db851ec), NNFloatBits(0x3cac0831), 0.0f};
+    Vector const buttonExtents = {0.09f, 0.021f, 0.0f};
     Vector const yesPosition = {base[0] - YES_OFFSET_X, base[1] - ROW_OFFSET_Y, base[2]};
     m_YesBox = CreateWireButtonControl("Confirm_delBtnYes", nullptr, &yesPosition, &buttonExtents, 0,
                                      0, 0, 0, 0);
@@ -96,10 +95,10 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
 
     // The captions on the boxes' positions.
     m_YesText = CreateTextControl("Confirm_delBtnYesText", "ButtonText", &yesPosition, nullptr,
-                                NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f), 1.0f, IDS_YES, 1,
+                                0.27f, 0.03f, 1.0f, IDS_YES, 1,
                                 0, 0);
     m_NoText = CreateTextControl("Confirm_delBtnNoText", "ButtonText", &noPosition, nullptr,
-                               NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f), 1.0f, IDS_NO, 1, 0,
+                               0.27f, 0.03f, 1.0f, IDS_NO, 1, 0,
                                0);
 
     m_DrawLayer = 0x6e;

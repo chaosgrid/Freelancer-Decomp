@@ -54,10 +54,10 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
     CreateStaticControl("ExitFrame", g_ExitFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
                         0, 1, 0, 0, 0, &zero);
 
-    Vector textPosition = {0.0f, NNFloatBits(0x3d71a9fc), -1.0f};
+    Vector textPosition = {0.0f, 0.059f, -1.0f};
     m_ExitText = CreateTextControl("ExitText", "Normal", &textPosition, nullptr,
-                                 NNFloatBits(0x3eb851ec), NNFloatBits(0x3cf5c28f),
-                                 NNFloatBits(0x3fa00000), IDS_MP_PLEASE_WAIT, 1, 0, 0);
+                                 0.36f, 0.03f,
+                                 1.25f, IDS_MP_PLEASE_WAIT, 1, 0, 0);
 
     // The text's Font::String (+0x334) goes multi-line (re-laid out via +0x28 = 0). No null test
     // on the text.

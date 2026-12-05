@@ -287,7 +287,7 @@ CNNInventory::~CNNInventory()
         NavBarShowDealerTab(); // FUN_00442850
     }
 
-    Vector const panelOrigin = {0.0f, NNFloatBits(0x3d9ba5e3), NNFloatBits(0xbfa4dd2f)};
+    Vector const panelOrigin = {0.0f, 0.076f, -1.288f};
     NNMainButtonSetPanelOrigin(USER_INVENTORY, &panelOrigin);
 }
 
@@ -3769,8 +3769,8 @@ void NNInventoryOpenDealer(int tradeMode, NNInventoryResultFn resultFn, void* re
     }
 
     // {-0.64, 0.33, -1.288}.
-    Vector const panelOrigin = {NNFloatBits(0xbf23d70a), NNFloatBits(0x3ea8f5c3),
-                                NNFloatBits(0xbfa4dd2f)};
+    Vector const panelOrigin = {-0.64f, 0.33f,
+                                -1.288f};
     NNMainButtonSetPanelOrigin(USER_INVENTORY, &panelOrigin);
     // FUN_0045dcb0 on DAT_0066d3f0 (not null-tested).
     g_NNMainButton->SetInfoCardLayout();

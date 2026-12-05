@@ -783,13 +783,7 @@ void CHUD_Status::ToggleLauncher(unsigned short subID)
 
     // UI sound slot 0x17, then the toggle record (id 0x19) through FUN_0054bcb0.
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_WEAPON_SELECT);
-    SpaceCommand command;
-    memset(&command, 0, sizeof(command));
-    command.postedFlag = 1;
-    command.id = USER_ACTIVATE_ITEM;
-    command.subObjectID = 2;
-    command.objectID = subID;
-    SpaceSendCommand(&command);
+    SpaceSendActivateItem(subID, ACTIVATE_SUB_OP_TOGGLE);
 
     // The ship of the HUDItem target, used without a null test.
     CShip* const ship = HUDShipOfObjRw(WatchedObject(m_Target));

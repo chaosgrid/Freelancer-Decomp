@@ -20,7 +20,7 @@
 #include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0)
 #include "GameFlow/NavBar.h"                // NavBarOpenButton (FUN_00442200), NavBarRefreshRepairTab (FUN_004427e0)
 #include "NeuroNet/NNMessaging.h"           // NNVoiceEnqueue (FUN_00489e80)
-#include "NeuroNet/NNModal.h"               // NNFloatBits
+#include "NeuroNet/NNModal.h"               // NNMainButtonOnModalOpen
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/TextScratch.h"        // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
 #include "Interface/Controls/NNTextControl.h"        // CNNTextControl::GetFontString (Font::String +0x334)
@@ -140,13 +140,13 @@ void CNNDealer::CreateControls()
 
     // "m_PlayerTitle"; the result is not kept.
     {
-        Vector const titlePosition = {NNFloatBits(0x3f870a3e), -0.039f, 0.0f}; // 1.055
+        Vector const titlePosition = {1.0550001f, -0.039f, 0.0f}; // one ulp above 1.055f
         CreateTextControl("PlayerTitle", "PageHeader", &titlePosition, nullptr, 0.394f, 0.03f,
                           1.65f, IDS_DEALER, 1, 0, 0); // FUN_005a0e30
     }
 
     // The price column's x.
-    float const priceX = priceColumn + NNFloatBits(0x3f908313); // DAT_005d1cec, 1.129 (not 1.129f)
+    float const priceX = priceColumn + 1.1290001f; // DAT_005d1cec, one ulp above 1.129f
 
     // The five item rows. Names count from 1, the row offset from 0.
     char name[0x100];
@@ -410,12 +410,12 @@ void CNNDealer::CreateControls()
                                                1, 1, 1, 0x50, 0, 0, &zeroVector); // FUN_005a0db0
     }
     {
-        Vector const namePosition = {0.691f, NNFloatBits(0xbe21cac0), 0.0f}; // -0.158
+        Vector const namePosition = {0.691f, -0.15799999f, 0.0f}; // one ulp above -0.158f
         m_TransferItemName = CreateTextControl("TransferItemName", "ItemName", &namePosition, nullptr,
                                              0.27f, 0.04f, 1.5f, 0, 0, 0, 0);
     }
     {
-        Vector const quantityPosition = {NNFloatBits(0x3f1be76c), -0.188f, 0.0f}; // 0.609
+        Vector const quantityPosition = {0.60899997f, -0.188f, 0.0f}; // one ulp below 0.609f
         m_TransferItemQuantity = CreateTextControl("TransferItemQuantity", "ItemName",
                                                  &quantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0,
                                                  0, IDS_TIP_QUANTITY, 0); // +0x9d0
@@ -423,7 +423,7 @@ void CNNDealer::CreateControls()
     {
         // A horizontal cargo bar with the empty mesh path DAT_005c865c and the
         // colour DAT_00679bac for both states, then property 0x19 (0x10000, 0).
-        Vector const damagePosition = {0.502f, NNFloatBits(0xbe4ac084), 0.001f}; // -0.198
+        Vector const damagePosition = {0.502f, -0.19800001f, 0.001f}; // one ulp below -0.198f
         Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
         m_TransferItemDamage = CreateCargoBarControl("TransferItemDamage", "", &damagePosition,
                                                    nullptr, &damageHalfExtents, 1, IDS_TIP_ITEM_HEALTH,
@@ -433,7 +433,7 @@ void CNNDealer::CreateControls()
     }
     {
         // x = the price column + 0.728 (the float at 0x005d1b40).
-        Vector const pricePosition = {priceColumn + NNFloatBits(0x3f3a5e36), -0.192f, 0.0f};
+        Vector const pricePosition = {priceColumn + 0.72800004f, -0.192f, 0.0f};
         m_TransferItemPrice = CreateTextControl("TransferItemPrice", "ItemName", &pricePosition,
                                               nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE, 2, IDS_UNIT_SELL_PRICE, 0);
     }
@@ -448,7 +448,7 @@ void CNNDealer::CreateControls()
     }
 
     // The quantity panel's rows; the ship dealer's sit higher.
-    float promptY = NNFloatBits(0xbe851eb8); // DAT_005d1b10, -0.26
+    float promptY = -0.26f; // DAT_005d1b10
     float totalY = -0.461f;                  // [ESP+0x28]
     float textY = -0.359f;                   // [ESP+0x24]
     float sliderY = -0.28f;                  // [ESP+0x3c]
@@ -456,7 +456,7 @@ void CNNDealer::CreateControls()
     if (m_TradeMode == TRADE_MODE_SHIP)
     {
         totalY = -0.424f;
-        promptY = NNFloatBits(0xbe7ced91); // DAT_005d1b0c, -0.247
+        promptY = -0.247f; // DAT_005d1b0c
         textY = -0.337f;
         sliderY = -0.263f;
         priceY = -0.382f;

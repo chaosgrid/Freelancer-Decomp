@@ -16,7 +16,7 @@
 #include "Common/Fonts/FontImp.h"               // FindMenuFontImp (FUN_004177b0)
 #include "Core/GameOptions.h"           // GetGameOption, Test/SetGameSessionFlags
 #include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Interface/EventHandler.h"   // HUDPostCommand, SpaceSendCommand, SpaceCommand
+#include "Interface/EventHandler.h"   // HUDPostCommand, RegisterEvent, USER_* ids
 #include "HUD_Core.h"        // g_HUDTargetPanel (DAT_00674b04)
 #include "Common/Fonts/IDsRdl.h"                // RdlAppendNode, LoadIDsIntoRdl, RdlRemoveLastParagraph
 #include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
@@ -1343,12 +1343,7 @@ bool CHUDTarget::MouseEvent(Win3DMouseEvent const* event)
         return true;
 
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_SUBTARGET);
-    SpaceCommand command = {};
-    command.postedFlag = 1;
-    command.id = USER_SET_TARGET;
-    command.objectID = view->GetID();
-    command.subObjectID = m_SubTargetID;
-    SpaceSendCommand(&command);
+    SpaceSendSetTarget(view->GetID(), m_SubTargetID);
     return true;
 }
 
@@ -2001,12 +1996,7 @@ void CHUDTarget::SelectNextSubTarget()
     {
         return;
     }
-    SpaceCommand command = {};
-    command.postedFlag = 1;
-    command.id = USER_SET_TARGET;
-    command.objectID = WatchedObject(m_ViewObject)->GetID();
-    command.subObjectID = key;
-    SpaceSendCommand(&command);
+    SpaceSendSetTarget(WatchedObject(m_ViewObject)->GetID(), key);
 }
 
 void CHUDTarget::SelectPreviousSubTarget()
@@ -2044,12 +2034,7 @@ void CHUDTarget::SelectPreviousSubTarget()
     {
         return;
     }
-    SpaceCommand command = {};
-    command.postedFlag = 1;
-    command.id = USER_SET_TARGET;
-    command.objectID = WatchedObject(m_ViewObject)->GetID();
-    command.subObjectID = key;
-    SpaceSendCommand(&command);
+    SpaceSendSetTarget(WatchedObject(m_ViewObject)->GetID(), key);
 }
 
 int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)

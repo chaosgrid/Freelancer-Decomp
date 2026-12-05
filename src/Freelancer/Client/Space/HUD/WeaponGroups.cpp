@@ -7,7 +7,6 @@
 
 #include "WeaponGroups.h"
 
-#include "Interface/EventHandler.h" // SpaceCommand, SpaceSendCommand (FUN_0054bcb0)
 #include "HUD.h"     // USER_ACTIVATE_ITEM
 #include "Network/LoginMgr.h"            // g_Server (DAT_0067ecd0)
 #include "Space/PlayerSpawn.h"         // GetPlayerConnectionID (DAT_00673344)
@@ -18,6 +17,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
+#include "Space/Cameras/SpaceCamera.h" // SpaceSendActivateItem (FUN_0054bcb0)
 
 #include <cstdio>
 #include <cstring>
@@ -27,18 +27,6 @@ WeaponGroups g_WeaponGroups;
 
 namespace
 {
-    // The toggle record (command 0x19), through FUN_0054bcb0.
-    void SendToggleCommand(unsigned short equipID)
-    {
-        SpaceCommand command;
-        memset(&command, 0, sizeof(command));
-        command.postedFlag = 1;
-        command.id = USER_ACTIVATE_ITEM;
-        command.objectID = equipID;
-        command.subObjectID = 2;
-        SpaceSendCommand(&command);
-    }
-
     // SendToServer's line buffer (004f5c20: 0x1f0 bytes at esp+0x28).
     const size_t WEAPON_GROUP_LINE_SIZE = 0x1f0;
 
@@ -241,7 +229,7 @@ void WeaponGroups::Activate(int id)
             static_cast<CExternalEquip*>(equip)->GetParentHPName();
             if (equip->IsActive())
             {
-                SendToggleCommand(equip->m_ID);
+                SpaceSendActivateItem(equip->m_ID, ACTIVATE_SUB_OP_TOGGLE);
             }
             equip = eqObj->m_EquipManager.Traverse(walk);
         }
@@ -267,7 +255,7 @@ void WeaponGroups::Activate(int id)
         }
         if (wasActive != inGroup)
         {
-            SendToggleCommand(equip->m_ID);
+            SpaceSendActivateItem(equip->m_ID, ACTIVATE_SUB_OP_TOGGLE);
 
             // The watched ship, not tested for null before use; a launcher that is active now
             // and is a gun is aimed at the ship's target (IObjAffect slot 17).

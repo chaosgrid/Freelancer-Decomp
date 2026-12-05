@@ -17,7 +17,7 @@
 #include "Common/Audio/ClientSoundArch.h"       // BindClientBackgroundMusic (FUN_00428ba0)
 #include "Interface/UISounds.h"          // PlayUISoundSlot / PlayUISoundSlotFlag1 / StopUISoundSlot
 #include "Interface/Controls/NNButtonControl.h"
-#include "NNModal.h"              // g_NNScreenUp (DAT_0067dcc8), NNModalResumeGame, NNFloatBits
+#include "NNModal.h"              // g_NNScreenUp (DAT_0067dcc8), NNModalResumeGame
 #include "Interface/Controls/CargoBarControl.h"
 #include "Common/Fonts/FontString.h"           // FontString::Construct (FUN_004144b0)
 #include "Interface/Controls/NNRolloverControl.h"           // NNRolloverShowIDsAtGlobal / NNRolloverShowHoverAtGlobal
@@ -586,13 +586,13 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 0;
         if (source == m_OverwriteButton)
         {
-            KeyRowKey const& capKey = m_CaptureAlt != 0 ? m_CaptureRow.alt : m_CaptureRow.primary;
+            KeyBindingLookup const& capKey = m_CaptureAlt != 0 ? m_CaptureRow.alt : m_CaptureRow.primary;
             if (m_Conflict != 0)
             {
                 std::vector<KeyRow> const group = GetCurGroupRows();
                 std::vector<KeyRow> const category = GetCategoryRows(m_ConflictCategory);
                 KeyRow const& row = category[m_ConflictRow];
-                KeyRowKey const& rowKey = m_ConflictAlt != 0 ? row.alt : row.primary;
+                KeyBindingLookup const& rowKey = m_ConflictAlt != 0 ? row.alt : row.primary;
                 UpdateKeyCmdBinding(m_CaptureRow.commandID, rowKey.virtualKey, rowKey.modifiers,
                                     capKey.virtualKey, capKey.modifiers);
                 UpdateKeyCmdBinding(m_ConflictCommand, 0, 0, rowKey.virtualKey, rowKey.modifiers);
@@ -905,7 +905,7 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
 
     if (m_ConflictRow < 0)
     {
-        KeyRowKey const& capKey = m_CaptureAlt != 0 ? m_CaptureRow.alt : m_CaptureRow.primary;
+        KeyBindingLookup const& capKey = m_CaptureAlt != 0 ? m_CaptureRow.alt : m_CaptureRow.primary;
         UpdateKeyCmdBinding(m_CaptureRow.commandID, vk, mods, capKey.virtualKey, capKey.modifiers);
         MarkKeyMapDirtyAndReload();
         m_KeyCapture = 0;
@@ -929,12 +929,8 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
     }
     wchar_t name[0x100];
     name[0] = 0;
-    KeyBindingLookup lookup;
-    KeyRowKey const& key = m_ConflictAlt != 0 ? row.alt : row.primary;
-    lookup.nicknameID = key.nicknameID;
-    lookup.virtualKey = key.virtualKey;
-    lookup.modifiers = key.modifiers;
-    KeyMapFormatBindingName(&lookup, name, 0x100);
+    KeyBindingLookup const& key = m_ConflictAlt != 0 ? row.alt : row.primary;
+    KeyMapFormatBindingName(&key, name, 0x100);
     m_DialogText[0]->SetText(name);
     SetTextIDs(m_DialogText[1], IDS_IS_ALREADY_MAPPED_TO);
     SetTextIDs(m_DialogText[2], (unsigned)row.nameIDs);
@@ -1570,17 +1566,13 @@ void CNNPreferences::AddKeyRow(int commandID, int category)
         lookup.modifiers = 0;
         if (KeyMapFindPrimaryBinding(id, &lookup))
         {
-            row.primary.nicknameID = lookup.nicknameID;
-            row.primary.virtualKey = lookup.virtualKey;
-            row.primary.modifiers = lookup.modifiers;
+            row.primary = lookup;
             KeyBindingLookup altLookup;
             altLookup.nicknameID = 0;
             altLookup.virtualKey = 0;
             altLookup.modifiers = 0;
             bool const alt = KeyMapFindAltBinding(id, &altLookup);
-            row.alt.nicknameID = altLookup.nicknameID;
-            row.alt.virtualKey = altLookup.virtualKey;
-            row.alt.modifiers = altLookup.modifiers;
+            row.alt = altLookup;
             row.bindingKind = alt ? KEY_BINDING_PRIMARY_AND_ALT : KEY_BINDING_PRIMARY_ONLY;
         }
         else
@@ -1647,27 +1639,17 @@ void CNNPreferences::FillKeyRows(int first)
             keyText->m_TextColour = g_NNPaletteGrey;
             altText->m_TextColour = g_NNPaletteGrey;
         }
-        KeyBindingLookup lookup;
         if (row.bindingKind == KEY_BINDING_PRIMARY_ONLY)
         {
-            lookup.nicknameID = row.primary.nicknameID;
-            lookup.virtualKey = row.primary.virtualKey;
-            lookup.modifiers = row.primary.modifiers;
-            KeyMapFormatBindingName(&lookup, name, 0x100);
+            KeyMapFormatBindingName(&row.primary, name, 0x100);
             keyText->SetText(name);
             altText->SetText(row.editable != 0 ? L"" : name); // 0x005c8ce0 is L""
         }
         else if (row.bindingKind == KEY_BINDING_PRIMARY_AND_ALT)
         {
-            lookup.nicknameID = row.primary.nicknameID;
-            lookup.virtualKey = row.primary.virtualKey;
-            lookup.modifiers = row.primary.modifiers;
-            KeyMapFormatBindingName(&lookup, name, 0x100);
+            KeyMapFormatBindingName(&row.primary, name, 0x100);
             keyText->SetText(name);
-            lookup.nicknameID = row.alt.nicknameID;
-            lookup.virtualKey = row.alt.virtualKey;
-            lookup.modifiers = row.alt.modifiers;
-            KeyMapFormatBindingName(&lookup, name, 0x100);
+            KeyMapFormatBindingName(&row.alt, name, 0x100);
             altText->SetText(name);
         }
         else
@@ -2567,10 +2549,10 @@ void CNNPreferences::RefreshRows(int id)
     if (m_SeedMode == 0)
     {
         // Row 0's slider and caption back to their defaults (the preset row changes them below).
-        m_OptScroll[0]->SetSize(NNFloatBits(0x3e75c28f), NNFloatBits(0x3c656042));
+        m_OptScroll[0]->SetSize(0.24f, 0.014f);
         SetPosition3(m_OptScroll[0], 0.0f, 0.0f, 0.0f);
         m_OptText[0]->SetFontByName("SubHeader");
-        m_OptText[0]->SetWidth(NNFloatBits(0x3e5c28f6));
+        m_OptText[0]->SetWidth(0.215f);
     }
 
     PrefOption row = BlankOption();
@@ -2684,7 +2666,7 @@ void CNNPreferences::RefreshRows(int id)
         case 0x536:
         {
             // The video mode cycle moves to this row.
-            float const y = static_cast<float>(static_cast<double>(-index) * static_cast<double>(NNFloatBits(0x3d0f5c29)));
+            float const y = static_cast<float>(static_cast<double>(-index) * static_cast<double>(0.035f));
             SetPosition3(m_VideoModeCycle, 0.0f, y, 0.0f);
             float const y2 = y + y;
             SetPosition3(m_VideoBox, 0.0f, y2, 0.0f);
@@ -2794,8 +2776,8 @@ void CNNPreferences::RefreshRows(int id)
         case 0x767:
         {
             // The graphics preset row gets a longer slider and a larger caption.
-            m_OptScroll[index]->SetSize(NNFloatBits(0x3eb4bc6a), NNFloatBits(0x3c9374bc));
-            SetPosition3(m_OptScroll[index], NNFloatBits(0xbde147ae), 0.0f, 0.0f);
+            m_OptScroll[index]->SetSize(0.353f, 0.018f);
+            SetPosition3(m_OptScroll[index], -0.11f, 0.0f, 0.0f);
             if (m_ApplyingPreset == 0)
             {
                 PerfOption* const general = FindPerfOption("general_graphics");
@@ -2803,7 +2785,7 @@ void CNNPreferences::RefreshRows(int id)
                     0x38, (uintptr_t)static_cast<int>(static_cast<double>(general->applied) * 100.0), 0);
             }
             m_OptScroll[index]->ShowAndActivate();
-            m_OptText[index]->SetWidth(NNFloatBits(0x3e3d70a4));
+            m_OptText[index]->SetWidth(0.185f);
             m_OptText[index]->SetFontByName("PageHeader");
             break;
         }
@@ -2867,13 +2849,13 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         Vector const planePosition = {0.0f, 0.0f, -1.0f};
         CreateStaticControl("Options_BlackPlane", "Interface\\NeuroNet\\MISC_bigblackplane.3db",
                             &planePosition, nullptr, &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
-        Vector const boxPosition = {0.0f, NNFloatBits(0xbd99999a), -1.0f};
+        Vector const boxPosition = {0.0f, -0.075f, -1.0f};
         CreateStaticControl("OptionsBox", "Interface\\NeuroNet\\Inventory\\FRONT_options_box2.cmp",
                             &boxPosition, nullptr, &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
     }
     else
     {
-        Vector const boxPosition = {NNFloatBits(0x3e19999a), NNFloatBits(0xbd50e560), -1.0f};
+        Vector const boxPosition = {0.15f, -0.051f, -1.0f};
         m_BigBox = CreateStaticControl("big box",
                                      "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box2.cmp",
                                      &boxPosition, nullptr, &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
@@ -2893,44 +2875,44 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     }
 
     // The in-game close box and the title height.
-    Vector titlePosition = {NNFloatBits(0xbdb851ec), 0.0f, 0.0f};
+    Vector titlePosition = {-0.09f, 0.0f, 0.0f};
     if (m_InGame != 0)
     {
-        Vector const closePosition = {NNFloatBits(0x3edc28f6), NNFloatBits(0x3e6c8b44), 0.0f};
-        Vector const closeExtents = {NNFloatBits(0x3ca3d70a), NNFloatBits(0x3ca3d70a), 0.0f};
+        Vector const closePosition = {0.43f, 0.231f, 0.0f};
+        Vector const closeExtents = {0.02f, 0.02f, 0.0f};
         m_CloseButton = CreateButtonControl("PreferencesCloseButton",
                                           "Interface\\NeuroNet\\Inventory\\X.3db", nullptr,
                                           "ui_select_item", nullptr, &closePosition, nullptr,
                                           &closeExtents, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
-        titlePosition.y = NNFloatBits(0x3e7ced91);
+        titlePosition.y = 0.247f;
     }
     else
     {
-        titlePosition.y = NNFloatBits(0x3e8ed917);
+        titlePosition.y = 0.279f;
     }
 
     // 0.481 x 0.06, scale 1.75.
     m_Title = CreateTextControl("Screen Title", "PageHeader", &titlePosition, nullptr,
-                              NNFloatBits(0x3ef645a2), NNFloatBits(0x3d75c28f), NNFloatBits(0x3fe00000),
+                              0.481f, 0.06f, 1.75f,
                               IDS_OPTIONS, 1, 0, 1);
     m_Title->m_TextColour = g_NNPaletteCyan;
 
     // The page column's origin and step.
-    float columnX = NNFloatBits(0xbe99999a);
-    float columnY = NNFloatBits(0x3e51eb85);
-    float step = NNFloatBits(0x3d9db22d);
+    float columnX = -0.3f;
+    float columnY = 0.205f;
+    float step = 0.077f;
     if (m_InGame == 0)
     {
-        columnX = NNFloatBits(0xbea8f5c3);
-        columnY = NNFloatBits(0x3e570a3d);
-        step = NNFloatBits(0x3dae147b);
+        columnX = -0.33f;
+        columnY = 0.21f;
+        step = 0.085f;
     }
 
     // The page buttons, half extents {0.13, 0.026, 0}. The step multiples are stored floats;
     // the credits row keeps Step * 4.0f in the x87 register.
     char const BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
-    Vector const buttonExtents = {NNFloatBits(0x3e051eb8), NNFloatBits(0x3cd4fdf4), 0.0f};
-    Vector const keymapExtents = {NNFloatBits(0x3e051eb8), NNFloatBits(0x3ccccccd), 0.0f};
+    Vector const buttonExtents = {0.13f, 0.026f, 0.0f};
+    Vector const keymapExtents = {0.13f, 0.025f, 0.0f};
     float const step2 = static_cast<float>(static_cast<double>(step) + static_cast<double>(step));
     float const step3 = static_cast<float>(static_cast<double>(step) * 3.0);
     float const step6 = static_cast<float>(static_cast<double>(step) * 6.0);
@@ -2976,9 +2958,9 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         double const textBase = static_cast<double>(columnY) + 0.015;
         Vector position = {static_cast<float>(static_cast<double>(columnX) - 0.13),
                            static_cast<float>(textBase), 0.0f};
-        float const textWidth = NNFloatBits(0x3e841893);
-        float const textHeight = NNFloatBits(0x3cf5c28f);
-        float const textScale = NNFloatBits(0x3fa00000);
+        float const textWidth = 0.258f;
+        float const textHeight = 0.03f;
+        float const textScale = 1.25f;
 
         m_PageTexts[1] = CreateTextControl("InterfaceText", "ButtonText", &position, nullptr, textWidth,
                                          textHeight, textScale, IDS_GENERAL, 1, 0, 1);
@@ -3017,40 +2999,40 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     }
 
     // The option rows' origin, optlist.ini, and the scroll origin (RowY + 0.007f).
-    float rowY = NNFloatBits(0x3e47ae14);
+    float rowY = 0.195f;
     if (m_InGame == 0)
-        rowY = NNFloatBits(0x3e51eb85);
+        rowY = 0.205f;
     LoadOptList(g_OptListPath);
     float const scrollRowY = static_cast<float>(static_cast<double>(rowY) +
-                                                static_cast<double>(NNFloatBits(0x3be56042)));
+                                                static_cast<double>(0.007f));
 
     // Fourteen option rows. F = float(i * 0.035f), TY = float(RowY - F).
     char name[0x100];
     for (int index = 0; index < 14; ++index)
     {
         float const offset = static_cast<float>(static_cast<double>(index) *
-                                                static_cast<double>(NNFloatBits(0x3d0f5c29)));
+                                                static_cast<double>(0.035f));
         float const rowTextY = static_cast<float>(static_cast<double>(rowY) -
                                                   static_cast<double>(offset));
 
         // {-0.03, TY, 0}, 0.215 x 0.03, scale 1.43.
         sprintf(name, "opt_titleText %d", index);
-        Vector const titleRow = {NNFloatBits(0xbcf5c28f), rowTextY, 0.0f};
-        m_OptTitleText[index] = CreateTextControl(name, "PageHeader", &titleRow, nullptr, NNFloatBits(0x3e5c28f6),
-                                                NNFloatBits(0x3cf5c28f), NNFloatBits(0x3fb70a3d), 0, 0, 0, 0);
+        Vector const titleRow = {-0.03f, rowTextY, 0.0f};
+        m_OptTitleText[index] = CreateTextControl(name, "PageHeader", &titleRow, nullptr, 0.215f,
+                                                0.03f, 1.43f, 0, 0, 0, 0);
 
         // {0, TY, 0}, scale 1.0.
         sprintf(name, "opt_text %d", index);
         Vector const textRow = {0.0f, rowTextY, 0.0f};
-        m_OptText[index] = CreateTextControl(name, "SubHeader", &textRow, nullptr, NNFloatBits(0x3e5c28f6),
-                                           NNFloatBits(0x3cf5c28f), 1.0f, 0, 0, 0, 0);
+        m_OptText[index] = CreateTextControl(name, "SubHeader", &textRow, nullptr, 0.215f,
+                                           0.03f, 1.0f, 0, 0, 0, 0);
         m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
         m_OptText[index]->m_HoverPulse = 0;
 
         // {0.415, TY, 0}, half extents {0.015, 0.015, 0}; +0x370 = DAT_00679b94.
         sprintf(name, "opt_toggle %d", index);
-        Vector const togglePosition = {NNFloatBits(0x3ed47ae1), rowTextY, 0.0f};
-        Vector const toggleExtents = {NNFloatBits(0x3c75c28f), NNFloatBits(0x3c75c28f), 0.0f};
+        Vector const togglePosition = {0.415f, rowTextY, 0.0f};
+        Vector const toggleExtents = {0.015f, 0.015f, 0.0f};
         m_OptToggle[index] = CreateToggleButtonControl(
             name, "Interface\\NeuroNet\\Inventory\\check.3db",
             "Interface\\NeuroNet\\Inventory\\repairblackbox.3db", "ui_shipview_select", nullptr,
@@ -3061,46 +3043,46 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         // {0.28, TY - 0.003f, 0}, 0.22 x 0.03, scale 0.9.
         sprintf(name, "opt_toggleText %d", index);
         float const toggleTextY = static_cast<float>(static_cast<double>(rowTextY) -
-                                                     static_cast<double>(NNFloatBits(0x3b449ba6)));
-        Vector const toggleTextRow = {NNFloatBits(0x3e8f5c29), toggleTextY, 0.0f};
-        m_OptToggleText[index] = CreateTextControl(name, "SubHeader", &toggleTextRow, nullptr, NNFloatBits(0x3e6147ae),
-                                                 NNFloatBits(0x3cf5c28f), NNFloatBits(0x3f666666), 0, 2, 0, 0);
+                                                     static_cast<double>(0.003f));
+        Vector const toggleTextRow = {0.28f, toggleTextY, 0.0f};
+        m_OptToggleText[index] = CreateTextControl(name, "SubHeader", &toggleTextRow, nullptr, 0.22f,
+                                                 0.03f, 0.9f, 0, 2, 0, 0);
 
         // {0.19, float(ScrollRowY - F), -1}, 0.24 x 0.014.
         sprintf(name, "opt_scroll %d", index);
         Vector const scrollPosition = {
-            NNFloatBits(0x3e428f5c),
+            0.19f,
             static_cast<float>(static_cast<double>(scrollRowY) - static_cast<double>(offset)),
             -1.0f};
-        m_OptScroll[index] = CreateUIScroll(name, &scrollPosition, NNFloatBits(0x3e75c28f),
-                                          NNFloatBits(0x3c656042), 0, 100, 1, 1);
+        m_OptScroll[index] = CreateUIScroll(name, &scrollPosition, 0.24f,
+                                          0.014f, 0, 100, 1, 1);
         m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 0, 100);
         m_OptScroll[index]->SetStepMode(true);
         m_OptScroll[index]->SetPageField(1.0f);
 
         // {0.133, TY, 0}, 0.11 x 0.02, scale 0.8.
         sprintf(name, "opt_smallText %d", index);
-        Vector const smallRow = {NNFloatBits(0x3e083127), rowTextY, 0.0f};
-        m_SmallText[index] = CreateTextControl(name, "HudSmall", &smallRow, nullptr, NNFloatBits(0x3de147ae),
-                                             NNFloatBits(0x3ca3d70a), NNFloatBits(0x3f4ccccd), 0, 2, 0, 0);
+        Vector const smallRow = {0.133f, rowTextY, 0.0f};
+        m_SmallText[index] = CreateTextControl(name, "HudSmall", &smallRow, nullptr, 0.11f,
+                                             0.02f, 0.8f, 0, 2, 0, 0);
 
         // {0.26, TY + 0.017f, 0} (left) and {0.359, same, 0} (right).
         sprintf(name, "opt_scrollTextLeft %d", index);
         float const scrollTextY = static_cast<float>(static_cast<double>(rowTextY) +
-                                                     static_cast<double>(NNFloatBits(0x3c8b4396)));
-        Vector const leftRow = {NNFloatBits(0x3e851eb8), scrollTextY, 0.0f};
-        m_ScrollTextLeft[index] = CreateTextControl(name, "ToolTip", &leftRow, nullptr, NNFloatBits(0x3de147ae),
-                                                  NNFloatBits(0x3ca3d70a), NNFloatBits(0x3f4ccccd), 0, 0, 0, 0);
+                                                     static_cast<double>(0.017f));
+        Vector const leftRow = {0.26f, scrollTextY, 0.0f};
+        m_ScrollTextLeft[index] = CreateTextControl(name, "ToolTip", &leftRow, nullptr, 0.11f,
+                                                  0.02f, 0.8f, 0, 0, 0, 0);
 
         sprintf(name, "opt_scrollTextRight %d", index);
-        Vector const rightRow = {NNFloatBits(0x3eb7ced9), scrollTextY, 0.0f};
-        m_ScrollTextRight[index] = CreateTextControl(name, "ToolTip", &rightRow, nullptr, NNFloatBits(0x3de147ae),
-                                                   NNFloatBits(0x3ca3d70a), NNFloatBits(0x3f4ccccd), 0, 2, 0, 0);
+        Vector const rightRow = {0.359f, scrollTextY, 0.0f};
+        m_ScrollTextRight[index] = CreateTextControl(name, "ToolTip", &rightRow, nullptr, 0.11f,
+                                                   0.02f, 0.8f, 0, 2, 0, 0);
 
         // {0.32, TY, 0}, half extents {0.09, 0.011, 0}; +0x378 = DAT_00679b94, +0x35d |= 1.
         sprintf(name, "opt_smallBtn %d", index);
-        Vector const smallButtonRow = {NNFloatBits(0x3ea3d70a), rowTextY, 0.0f};
-        Vector const smallButtonExtents = {NNFloatBits(0x3db851ec), NNFloatBits(0x3c343958), 0.0f};
+        Vector const smallButtonRow = {0.32f, rowTextY, 0.0f};
+        Vector const smallButtonExtents = {0.09f, 0.011f, 0.0f};
         m_SmallButton[index] = CreateWireButtonControl(
             name, "ui_select_item", &smallButtonRow, &smallButtonExtents, 0, 0, 0, 0, 0);
         memcpy(m_SmallButton[index]->m_Colour, &g_NNPaletteGrey, sizeof(g_NNPaletteGrey));
@@ -3108,57 +3090,57 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
 
         // {0.32, TY - 0.003f, 0}, 0.18 x 0.03, scale 0.9.
         sprintf(name, "opt_smallBtnText %d", index);
-        Vector const smallButtonTextRow = {NNFloatBits(0x3ea3d70a), toggleTextY, 0.0f};
+        Vector const smallButtonTextRow = {0.32f, toggleTextY, 0.0f};
         m_SmallButtonText[index] = CreateTextControl(name, "ItemName", &smallButtonTextRow, nullptr,
-                                                   NNFloatBits(0x3e3851ec), NNFloatBits(0x3cf5c28f),
-                                                   NNFloatBits(0x3f666666), 0, 1, 0, 0);
+                                                   0.18f, 0.03f,
+                                                   0.9f, 0, 1, 0, 0);
     }
 
     // {0.31, 0.31, -1}, half extents {0.53, 0.0295, 0}.
     {
-        Vector const barPosition = {NNFloatBits(0x3e9eb852), NNFloatBits(0x3e9eb852), -1.0f};
-        Vector const barExtents = {NNFloatBits(0x3f07ae14), NNFloatBits(0x3cf1a9fc), 0.0f};
+        Vector const barPosition = {0.31f, 0.31f, -1.0f};
+        Vector const barExtents = {0.53f, 0.0295f, 0.0f};
         m_StaticBar = CreateWireStaticControl("opt_static_bar", &barPosition, &barExtents, 0, 0, 0, 1);
     }
 
     // Cancel / set defaults boxes and captions.
     {
-        Vector const wireExtents = {NNFloatBits(0x3d8f5c29), NNFloatBits(0x3c75c28f), 0.0f};
-        Vector const cancelPosition = {NNFloatBits(0x3e9a1cac), NNFloatBits(0xbe970a3d), 0.0f};
+        Vector const wireExtents = {0.07f, 0.015f, 0.0f};
+        Vector const cancelPosition = {0.301f, -0.295f, 0.0f};
         m_CancelButton = CreateWireButtonControl(
             "opt_cancel_btn", "ui_select_item", &cancelPosition, &wireExtents, 0, 0, 0, 0, 0);
-        Vector const defaultsPosition = {NNFloatBits(0xbc75c28f), NNFloatBits(0xbe970a3d), 0.0f};
+        Vector const defaultsPosition = {-0.015f, -0.295f, 0.0f};
         m_DefaultsButton = CreateWireButtonControl(
             "opt_set_defaults_btn", "ui_select_item", &defaultsPosition, &wireExtents, 0, 0, 0, 0, 0);
         memcpy(m_CancelButton->m_Colour, &g_NNPaletteGrey, sizeof(g_NNPaletteGrey));
         memcpy(m_DefaultsButton->m_Colour, &g_NNPaletteGrey, sizeof(g_NNPaletteGrey));
 
-        Vector const cancelTextPosition = {NNFloatBits(0x3e9a1cac), NNFloatBits(0xbe981062), 0.0f};
+        Vector const cancelTextPosition = {0.301f, -0.297f, 0.0f};
         m_CancelText = CreateTextControl("opt_cancel_txt", "ItemName", &cancelTextPosition, nullptr,
-                                       NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f), 1.0f, IDS_DIALOG_CANCEL, 1, 0,
+                                       0.27f, 0.03f, 1.0f, IDS_DIALOG_CANCEL, 1, 0,
                                        0);
-        Vector const defaultsTextPosition = {NNFloatBits(0xbc75c28f), NNFloatBits(0xbe981062),
+        Vector const defaultsTextPosition = {-0.015f, -0.297f,
                                              0.0f};
         m_DefaultsText = CreateTextControl("opt_set_defaults_txt", "ItemName", &defaultsTextPosition, nullptr,
-                                         NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f), 1.0f, IDS_DEFAULT, 1, 0,
+                                         0.27f, 0.03f, 1.0f, IDS_DEFAULT, 1, 0,
                                          0);
     }
 
     // The video mode cycle, its two frames and caption.
     {
-        Vector const cyclePosition = {NNFloatBits(0x3ed47ae1), NNFloatBits(0x3e604189), -1.0f};
-        m_VideoModeCycle = CreateUICycle("video_mode_cycle", &cyclePosition, NNFloatBits(0x3c449ba6),
-                                       NNFloatBits(0x3ccccccd), 0, 0, 0, 0);
-        Vector const boxPosition = {NNFloatBits(0x3f1a9fbe), NNFloatBits(0x3ed2f1aa), -1.0f};
-        Vector const boxExtents = {NNFloatBits(0x3e6147ae), NNFloatBits(0x3ccccccd), 0.0f};
+        Vector const cyclePosition = {0.415f, 0.219f, -1.0f};
+        m_VideoModeCycle = CreateUICycle("video_mode_cycle", &cyclePosition, 0.012f,
+                                       0.025f, 0, 0, 0, 0);
+        Vector const boxPosition = {0.604f, 0.412f, -1.0f};
+        Vector const boxExtents = {0.22f, 0.025f, 0.0f};
         m_VideoBox = CreateWireStaticControl("video_mode_box", &boxPosition, &boxExtents, 0, 0, 0, 0xf);
-        Vector const box2Position = {NNFloatBits(0x3f578d50), NNFloatBits(0x3ed2f1aa), -1.0f};
-        Vector const box2Extents = {NNFloatBits(0x3c54fdf4), NNFloatBits(0x3ccccccd), 0.0f};
+        Vector const box2Position = {0.842f, 0.412f, -1.0f};
+        Vector const box2Extents = {0.013f, 0.025f, 0.0f};
         m_VideoBox2 = CreateWireStaticControl("video_mode_box2", &box2Position, &box2Extents, 0, 0, 0, 0xf);
-        Vector const textPosition = {NNFloatBits(0x3e9a1cac), NNFloatBits(0x3e4ed917), 0.0f};
+        Vector const textPosition = {0.301f, 0.202f, 0.0f};
         m_VideoModeText = CreateTextControl("video_mode_text", "ItemName", &textPosition, nullptr,
-                                          NNFloatBits(0x3e604189), NNFloatBits(0x3cf5c28f),
-                                          NNFloatBits(0x3f666666), 0, 1, 0, 0);
+                                          0.219f, 0.03f,
+                                          0.9f, 0, 1, 0, 0);
         m_VideoModeCycle->SetStepMode(true);
         m_VideoModeCycle->SetPageField(1.0f);
         m_VideoModeText->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
@@ -3175,9 +3157,9 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
 
     // {0.415, 0.135, -1}, 0.015 x 0.39.
     {
-        Vector const scrollPosition = {NNFloatBits(0x3ed47ae1), NNFloatBits(0x3e0a3d71), -1.0f};
-        m_KeyScroll = CreateUIScroll("keymap_scroll", &scrollPosition, NNFloatBits(0x3c75c28f),
-                                   NNFloatBits(0x3ec7ae14), 0,
+        Vector const scrollPosition = {0.415f, 0.135f, -1.0f};
+        m_KeyScroll = CreateUIScroll("keymap_scroll", &scrollPosition, 0.015f,
+                                   0.39f, 0,
                                    (int)m_KeyGroups[0].size(), 0xd, 0);
     }
 
@@ -3186,9 +3168,9 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     {
         sprintf(name, "IGroup_Btn_Row%d", group);
         Vector const tabPosition = {
-            static_cast<float>(static_cast<double>(group) * 0.175 - 0.03), NNFloatBits(0x3e428f5c),
+            static_cast<float>(static_cast<double>(group) * 0.175 - 0.03), 0.19f,
             0.0f};
-        Vector const tabExtents = {NNFloatBits(0x3d8f5c29), NNFloatBits(0x3c75c28f), 0.0f};
+        Vector const tabExtents = {0.07f, 0.015f, 0.0f};
         m_GroupButtons[group] = CreateWireButtonControl(
             name, "ui_select_item", &tabPosition, &tabExtents, 0, 0, 0, 0, 0xf);
         m_GroupButtons[group]->m_WireState =
@@ -3197,16 +3179,16 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
 
     // The tab captions, 0.125 x 0.0295, scale 0.9.
     {
-        float const tabTextWidth = NNFloatBits(0x3e000000);
-        float const tabTextHeight = NNFloatBits(0x3cf1a9fc);
-        float const tabTextScale = NNFloatBits(0x3f666666);
-        Vector position = {NNFloatBits(0xbce56042), NNFloatBits(0x3e400000), 0.0f};
+        float const tabTextWidth = 0.125f;
+        float const tabTextHeight = 0.0295f;
+        float const tabTextScale = 0.9f;
+        Vector position = {-0.028f, 0.1875f, 0.0f};
         m_GroupTexts[0] = CreateTextControl("IGroup_Txt_Row1", "ItemName", &position, nullptr, tabTextWidth,
                                           tabTextHeight, tabTextScale, IDS_SHIP_CONTROLS, 1, 0, 0);
-        position.x = NNFloatBits(0x3e178d50);
+        position.x = 0.148f;
         m_GroupTexts[1] = CreateTextControl("IGroup_Txt_Row2", "ItemName", &position, nullptr, tabTextWidth,
                                           tabTextHeight, tabTextScale, IDS_USER_INTERFACE, 1, 0, 0);
-        position.x = NNFloatBits(0x3ea5e354);
+        position.x = 0.324f;
         m_GroupTexts[2] = CreateTextControl("IGroup_Txt_Row3", "ItemName", &position, nullptr, tabTextWidth,
                                           tabTextHeight, tabTextScale, IDS_MULTIPLAYER, 1, 0, 0);
         for (int group = 0; group < 3; ++group)
@@ -3218,59 +3200,59 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     for (int row = 0; row < 13; ++row)
     {
         float const buttonY = static_cast<float>(0.1745 - static_cast<double>(row - 1) * 0.059);
-        Vector const rowExtents = {NNFloatBits(0x3e19999a), NNFloatBits(0x3cf1a9fc), 0.0f};
+        Vector const rowExtents = {0.15f, 0.0295f, 0.0f};
 
         // {0.34, BY, -1}, half extents {0.15, 0.0295, 0}.
         sprintf(name, "IBtn_Row%d", row);
-        Vector const buttonPosition = {NNFloatBits(0x3eae147b), buttonY, -1.0f};
+        Vector const buttonPosition = {0.34f, buttonY, -1.0f};
         m_KeyBtnRows[row] = CreateWireButtonControl(
             name, "ui_select_item", &buttonPosition, &rowExtents, 0, 0, 0, 0, 0xa);
         m_KeyBtnRows[row]->m_WireState = (unsigned char)(m_KeyBtnRows[row]->m_WireState & ~WIRE_PULSE_WHILE_HOVERED);
 
         // {0.64, BY, -1}.
         sprintf(name, "IBtn_alt_Row%d", row);
-        Vector const altPosition = {NNFloatBits(0x3f23d70a), buttonY, -1.0f};
+        Vector const altPosition = {0.64f, buttonY, -1.0f};
         m_KeyAltBtnRows[row] = CreateWireButtonControl(
             name, "ui_select_item", &altPosition, &rowExtents, 0, 0, 0, 0, 0);
         m_KeyAltBtnRows[row]->m_EdgeMask = 0;
 
         double const captionOffset = (static_cast<double>(row) + 0.5) *
-                                     static_cast<double>(NNFloatBits(0x3cf1a9fc));
+                                     static_cast<double>(0.0295f);
 
         // {-0.014, float(double(0.128f) - offset), 0}, 0.196 x 0.03, scale 1.1.
         sprintf(name, "ICommand_Row%d", row);
         Vector const commandPosition = {
-            NNFloatBits(0xbc656042),
-            static_cast<float>(static_cast<double>(NNFloatBits(0x3e03126f)) - captionOffset),
+            -0.014f,
+            static_cast<float>(static_cast<double>(0.128f) - captionOffset),
             0.0f};
-        m_CommandRows[row] = CreateTextControl(name, "ItemName", &commandPosition, nullptr, NNFloatBits(0x3e48b439),
-                                             NNFloatBits(0x3cf5c28f), NNFloatBits(0x3f8ccccd), 0, 0, 0, 0);
+        m_CommandRows[row] = CreateTextControl(name, "ItemName", &commandPosition, nullptr, 0.196f,
+                                             0.03f, 1.1f, 0, 0, 0, 0);
         m_CommandRows[row]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
         m_CommandRows[row]->m_HoverPulse = 0;
 
         // {0.17 / 0.316, float(double(0.133f) - offset), 0}, 0.145 x 0.017, scale 1.1.
-        float const keyY = static_cast<float>(static_cast<double>(NNFloatBits(0x3e083127)) -
+        float const keyY = static_cast<float>(static_cast<double>(0.133f) -
                                               captionOffset);
         sprintf(name, "IKey_Row%d", row);
-        Vector const keyPosition = {NNFloatBits(0x3e2e147b), keyY, 0.0f};
-        m_KeyRows[row] = CreateTextControl(name, "ItemName", &keyPosition, nullptr, NNFloatBits(0x3e147ae1),
-                                         NNFloatBits(0x3c8b4396), NNFloatBits(0x3f8ccccd), 0, 1, 0, 0);
+        Vector const keyPosition = {0.17f, keyY, 0.0f};
+        m_KeyRows[row] = CreateTextControl(name, "ItemName", &keyPosition, nullptr, 0.145f,
+                                         0.017f, 1.1f, 0, 1, 0, 0);
         sprintf(name, "IKey_alt_Row%d", row);
-        Vector const keyAltPosition = {NNFloatBits(0x3ea1cac1), keyY, 0.0f};
-        m_KeyAltRows[row] = CreateTextControl(name, "ItemName", &keyAltPosition, nullptr, NNFloatBits(0x3e147ae1),
-                                            NNFloatBits(0x3c8b4396), NNFloatBits(0x3f8ccccd), 0, 1, 0, 0);
+        Vector const keyAltPosition = {0.316f, keyY, 0.0f};
+        m_KeyAltRows[row] = CreateTextControl(name, "ItemName", &keyAltPosition, nullptr, 0.145f,
+                                            0.017f, 1.1f, 0, 1, 0, 0);
         m_KeyRows[row]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
         m_KeyAltRows[row]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
     }
 
     // The two column headers.
     {
-        Vector position = {NNFloatBits(0x3e2e147b), NNFloatBits(0x3e1cac08), 0.0f};
-        m_KeyColumn1 = CreateTextControl("keymap_col1", "ItemName", &position, nullptr, NNFloatBits(0x3e147ae1),
-                                       NNFloatBits(0x3c8b4396), NNFloatBits(0x3f8ccccd), IDS_PRIMARY, 1, 0, 0);
-        position.x = NNFloatBits(0x3ea1cac1);
-        m_KeyColumn2 = CreateTextControl("keymap_col2", "ItemName", &position, nullptr, NNFloatBits(0x3e147ae1),
-                                       NNFloatBits(0x3c8b4396), NNFloatBits(0x3f8ccccd), IDS_SECONDARY, 1, 0, 0);
+        Vector position = {0.17f, 0.153f, 0.0f};
+        m_KeyColumn1 = CreateTextControl("keymap_col1", "ItemName", &position, nullptr, 0.145f,
+                                       0.017f, 1.1f, IDS_PRIMARY, 1, 0, 0);
+        position.x = 0.316f;
+        m_KeyColumn2 = CreateTextControl("keymap_col2", "ItemName", &position, nullptr, 0.145f,
+                                       0.017f, 1.1f, IDS_SECONDARY, 1, 0, 0);
     }
 
     // Fourteen row separators at {0.287, BY, -1}, half extents {0.53, 0.0295, 0}.
@@ -3278,9 +3260,9 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     {
         sprintf(name, "Istatics_Row%d", row);
         Vector const staticPosition = {
-            NNFloatBits(0x3e92f1aa),
+            0.287f,
             static_cast<float>(0.1745 - static_cast<double>(row - 1) * 0.059), -1.0f};
-        Vector const staticExtents = {NNFloatBits(0x3f07ae14), NNFloatBits(0x3cf1a9fc), 0.0f};
+        Vector const staticExtents = {0.53f, 0.0295f, 0.0f};
         m_StaticRows[row] = CreateWireStaticControl(name, &staticPosition, &staticExtents, 0, 0, 0, 1);
     }
 
@@ -3292,8 +3274,8 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     // then ids 0x6003f..0x60048 loaded into one local list.
     RenderDisplayList credits;
     {
-        Vector const creditsOffset = {NNFloatBits(0xbde76c8b), NNFloatBits(0x3e54fdf4), -1.0f};
-        m_CreditsText = CreateRichTextWin("CreditsMessageText", 0.5f, NNFloatBits(0x3ee147ae),
+        Vector const creditsOffset = {-0.113f, 0.208f, -1.0f};
+        m_CreditsText = CreateRichTextWin("CreditsMessageText", 0.5f, 0.44f,
                                         &creditsOffset, false);
         m_CreditsText->ClearContent();
         m_CreditsSpeed = 20.0;
@@ -3328,25 +3310,25 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
 
     // The dialog's three lines, 0.27 x 0.03, scale 1.5.
     {
-        float const dialogWidth = NNFloatBits(0x3e8a3d71);
-        float const dialogHeight = NNFloatBits(0x3cf5c28f);
-        float const dialogScale = NNFloatBits(0x3fc00000);
-        Vector position = {NNFloatBits(0xbc343958), NNFloatBits(0x3da3d70a), 0.0f};
+        float const dialogWidth = 0.27f;
+        float const dialogHeight = 0.03f;
+        float const dialogScale = 1.5f;
+        Vector position = {-0.011f, 0.08f, 0.0f};
         m_DialogText[0] = CreateTextControl("SetKeyFrameText1", "ConfirmText", &position, nullptr, dialogWidth,
                                           dialogHeight, dialogScale, IDS_PRESS_NEW_KEY_FOR, 1, 0, 0);
-        position.y = NNFloatBits(0x3d23d70a);
+        position.y = 0.04f;
         m_DialogText[1] = CreateTextControl("SetKeyFrameText2", "ConfirmText", &position, nullptr, dialogWidth,
                                           dialogHeight, dialogScale, 0, 1, 0, 0);
-        position.y = NNFloatBits(0xbbc49ba6);
+        position.y = -0.006f;
         m_DialogText[2] = CreateTextControl("SetKeyFrameText3", "ConfirmText", &position, nullptr, dialogWidth,
                                           dialogHeight, dialogScale, 0, 1, 0, 0);
     }
 
     // Overwrite / cancel boxes and captions.
     {
-        Vector const dialogExtents = {NNFloatBits(0x3dcccccd), NNFloatBits(0x3cac0831), 0.0f};
-        Vector const leftPosition = {NNFloatBits(0xbde56042), NNFloatBits(0xbd8f5c29), 0.0f};
-        Vector const rightPosition = {NNFloatBits(0x3de56042), NNFloatBits(0xbd8f5c29), 0.0f};
+        Vector const dialogExtents = {0.1f, 0.021f, 0.0f};
+        Vector const leftPosition = {-0.112f, -0.07f, 0.0f};
+        Vector const rightPosition = {0.112f, -0.07f, 0.0f};
         m_OverwriteButton = CreateWireButtonControl(
             "SetKeyOverwriteBtn", "ui_select_item", &leftPosition, &dialogExtents, 0, 0, 0, 0, 0);
         m_DialogCancelButton = CreateWireButtonControl(
@@ -3354,11 +3336,11 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
         m_DialogCancelButton->m_WireState2 =
             (unsigned char)(m_DialogCancelButton->m_WireState2 | WIRE2_FLUSH_BATCHERS);
         m_DialogButtonText[0] = CreateTextControl("keymap_keyBtnText1", "ButtonText", &leftPosition, nullptr,
-                                                NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f),
-                                                NNFloatBits(0x3fc00000), IDS_CONTINUE, 1, 0, 0);
+                                                0.27f, 0.03f,
+                                                1.5f, IDS_CONTINUE, 1, 0, 0);
         m_DialogButtonText[1] = CreateTextControl("keymap_keyBtnText2", "ButtonText", &rightPosition, nullptr,
-                                                NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f),
-                                                NNFloatBits(0x3fc00000), IDS_DIALOG_CANCEL, 1, 0, 0);
+                                                0.27f, 0.03f,
+                                                1.5f, IDS_DIALOG_CANCEL, 1, 0, 0);
     }
 
     m_DialogText[0]->HideAndDeactivate();

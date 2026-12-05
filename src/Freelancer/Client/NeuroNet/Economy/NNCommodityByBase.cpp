@@ -15,7 +15,7 @@
 #include "Common/Mouse.h"          // GetClientSoftwareCursor, GetClientMouseCursorDrawFlag
 #include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0)
 #include "GameFlow/NavBar.h"                // NavBarHasServiceWindow (FUN_00442720), NavBarIsAnimating (FUN_00442790)
-#include "NeuroNet/NNModal.h"               // NNFloatBits, NNMainButtonHasActivePanel, g_NNScreenUp
+#include "NeuroNet/NNModal.h"               // NNMainButtonHasActivePanel, g_NNScreenUp
 #include "NeuroNet/NavMap/NNNavMap.h"              // NavMapRequestFocus (FUN_004a2aa0)
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -60,16 +60,16 @@ namespace
 
     // The column layout Create pushes as immediates: each column's x (shared by its title and
     // its 13 line texts), the title row's y, and the texts' widths, height and font scale.
-    float const CBB_PRICE_X = NNFloatBits(0xbec7ae14);      // -0.39
-    float const CBB_BUY_SELL_X = NNFloatBits(0xbe8b4396);    // -0.272
-    float const CBB_BASE_X = NNFloatBits(0xbdcac083);       // -0.099
-    float const CBB_SYSTEM_X = NNFloatBits(0x3e343958);     // 0.176
-    float const CBB_TITLE_Y = NNFloatBits(0x3e428f5c);      // 0.19
-    float const CBB_PRICE_WIDTH = NNFloatBits(0x3dcccccd);  // 0.1 (the buy / sell column too)
-    float const CBB_BASE_WIDTH = NNFloatBits(0x3e851eb8);   // 0.26
-    float const CBB_SYSTEM_WIDTH = NNFloatBits(0x3e4ccccd); // 0.2
-    float const CBB_TEXT_HEIGHT = NNFloatBits(0x3cf5c28f);  // 0.03
-    float const CBB_FONT_SCALE = NNFloatBits(0x3ff33333);   // 1.9
+    float const CBB_PRICE_X = -0.39f;
+    float const CBB_BUY_SELL_X = -0.272f;
+    float const CBB_BASE_X = -0.099f;
+    float const CBB_SYSTEM_X = 0.176f;
+    float const CBB_TITLE_Y = 0.19f;
+    float const CBB_PRICE_WIDTH = 0.1f; // the buy / sell column too
+    float const CBB_BASE_WIDTH = 0.26f;
+    float const CBB_SYSTEM_WIDTH = 0.2f;
+    float const CBB_TEXT_HEIGHT = 0.03f;
+    float const CBB_FONT_SCALE = 1.9f;
 
     // FUN_0046fc90 -- true when the window may not stay open: docked with a base-service window
     // or a moving NavBar, in space without a player ship, a "NeuroNetMissionMessage",
@@ -375,10 +375,10 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
     SetMesh(g_CommodityByBaseMesh, 0);
     WinControlHalfExtentsFromMesh(&m_HalfExtents, &m_MeshHolder);
 
-    Vector const titlePosition = {NNFloatBits(0xbed58106), NNFloatBits(0x3e841893), 0.0f};
+    Vector const titlePosition = {-0.417f, 0.258f, 0.0f};
     CWinControl* const title = CreateTextControl(
-        "CommodityByBaseTitle", "PageHeader", &titlePosition, nullptr, NNFloatBits(0x3f5645a2),
-        NNFloatBits(0x3d75c28f), NNFloatBits(0x3fc00000), 0, 1, 0, 1);
+        "CommodityByBaseTitle", "PageHeader", &titlePosition, nullptr, 0.837f,
+        0.06f, 1.5f, 0, 1, 0, 1);
 
     // ids 0x3d5, then " - " and the equipment's name when the archetype is equipment.
     GetIDsStringWWithRawFallback(IDS_TRADE_ROUTE_INFORMATION, g_NNTextScratchB, g_NNTextScratchCapacity);
@@ -399,8 +399,8 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
     title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
 
     {
-        Vector const position = {NNFloatBits(0x3ecd4fdf), NNFloatBits(0x3e72b021), 0.0f};
-        Vector const extents = {NNFloatBits(0x3c9374bc), NNFloatBits(0x3c9374bc), 0.0f};
+        Vector const position = {0.401f, 0.237f, 0.0f};
+        Vector const extents = {0.018f, 0.018f, 0.0f};
         m_CloseButton = CreateButtonControl("CommodityByBaseCloseButton", g_CommodityByBaseCloseMesh,
                                           nullptr, "ui_select_item", nullptr, &position, nullptr,
                                           &extents, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
@@ -438,8 +438,8 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
 
     // 13 lines. Retail computes Y on x87 with one rounding at the store; the product and the
     // difference are exact in double, so the port's one rounding gives the same float.
-    float const lineTop = NNFloatBits(0x3e1cac08);   // DAT_005d0118 0.153
-    float const lineStep = NNFloatBits(0x3cf5c28f);  // DAT_005d011c 0.03
+    float const lineTop = 0.153f; // DAT_005d0118
+    float const lineStep = 0.03f; // DAT_005d011c
     for (int line = 0; line < 13; ++line)
     {
         float const y = (float)((double)lineTop -
@@ -478,10 +478,10 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
     }
 
     {
-        Vector const position = {NNFloatBits(0x3ec83127), NNFloatBits(0x3e6d9168),
-                                 NNFloatBits(0xbfa4dd2f)};
-        m_Scroll = CreateUIScroll("CommodityByBaseScroll", &position, NNFloatBits(0x3c9ba5e3),
-                                NNFloatBits(0x3ecfdf3b), 0, 5, 3, 0);
+        Vector const position = {0.391f, 0.232f,
+                                 -1.288f};
+        m_Scroll = CreateUIScroll("CommodityByBaseScroll", &position, 0.019f,
+                                0.406f, 0, 5, 3, 0);
     }
 
     BuildCommodityByBaseRows(m_ArchID);
@@ -493,7 +493,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
     RefreshRows();
 
     RegisterEvent(USER_CANCEL);
-    SetOffset(0.0f, NNFloatBits(0x3d9ba5e3), NNFloatBits(0xbfa4dd2f));
+    SetOffset(0.0f, 0.076f, -1.288f);
     SetPosition(&m_Position);
 
     // FUN_004b5060 with the window's current parent and no data, not Create's arguments.

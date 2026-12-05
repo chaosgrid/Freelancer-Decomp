@@ -1,5 +1,5 @@
 // The HUD command and event dispatch: Event::Handler registration, posting and dispatching
-// commands, the input focus stack, and routing a command through the in-flight camera.
+// commands and the input focus stack.
 //
 // The ids and declarations are in EventHandler.h.
 //
@@ -8,9 +8,6 @@
 
 #include "EventHandler.h"
 
-#include "Space/Objects/ClientShipGameobj.h"
-#include "Space/Cameras/SpaceCamera.h"
-#include "Space/Cameras/GameCam.h"
 
 #include <algorithm>
 #include <list>
@@ -331,46 +328,3 @@ HUDCmdRecord* HUDCommandRecord()
     return &g_HUDCmdRecord;
 }
 
-bool SpaceSendCommand(SpaceCommand* command)
-{
-    // FUN_0054bcb0. DAT_00678ba0 is the "controller exists" byte.
-    if (!IsSpaceCameraControllerReady())
-        return false;
-
-    // DAT_00679738 is re-read before every use, as retail does.
-    CGameCamera* camera = GetActiveSpaceCamera();
-    if (camera != nullptr)
-    {
-        // Slot 0x70; the result is ignored, but a record whose id it cleared to 0 is consumed.
-        camera->HandleCommand70(command);
-        if (command->id == 0)
-            return true;
-
-        // Slot 0x74; non-zero consumes the record.
-        camera = GetActiveSpaceCamera();
-        if (camera->HandleCommand74(command) != 0)
-            return true;
-
-        camera = GetActiveSpaceCamera();
-    }
-
-    // Ids up to 0xe stop here, unconsumed.
-    if (command->id <= (int)USER_EVENTS)
-        return false;
-
-    if (camera == nullptr)
-        return true;
-
-    // The camera's watched object, when it is a ship (m_ManagerKind 1), gets the record through
-    // its slot 115 (+0x1cc; the ship's FUN_00544d70 over EquippedObj's FUN_00534460), result
-    // ignored. SpaceCommand here is CliEquipFirePacket on the object side.
-    CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(camera->m_Watched));
-    // m_ManagerKind 1 is the ship bucket: the object is an CClientShipGameobj, whose
-    // slot 115 is CClientEquippedObj::HandleEquipMsg (overridden by the ship).
-    if (object != nullptr && object->m_ManagerKind == ClientGameobjKind::SHIP)
-        static_cast<CClientShipGameobj*>(object)->HandleEquipMsg(
-            reinterpret_cast<CliEquipFirePacket const*>(command));
-
-    // Every path past the id test answers true.
-    return true;
-}

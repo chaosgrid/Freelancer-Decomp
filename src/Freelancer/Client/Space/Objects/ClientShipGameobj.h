@@ -69,7 +69,7 @@ public:
     bool LightFuse(unsigned sourceID, IDString const* fuseID, unsigned short subObjID, float atT,
                  float lifetime) override;
     // 115 +0x1cc FUN_00544d70. Port: CClientEquippedObj::ShipHandleEquipUpdate (ClientShipGameobj.cpp).
-    unsigned char HandleEquipMsg(CliEquipFirePacket const* packet) override;
+    unsigned char HandleEquipMsg(SpaceCommand const* command) override;
     // 116 +0x1d0 LAB_00545cc0: empty.
     virtual void PlayFireFailedSound();
 

@@ -100,10 +100,10 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
     (void)newParent;
 
     // (-0.45f, 0.24f, 0), 0.95f x 0.06f, 1.4f.
-    Vector const captionPosition = {NNFloatBits(0xbee66666), NNFloatBits(0x3e75c28f), 0.0f};
+    Vector const captionPosition = {-0.45f, 0.24f, 0.0f};
     m_Caption = CreateTextControl(
-        "ArrivalText", "PageHeader", &captionPosition, nullptr, NNFloatBits(0x3f733333),
-        NNFloatBits(0x3d75c28f), NNFloatBits(0x3fb33333), 0, 0, 0, 1);
+        "ArrivalText", "PageHeader", &captionPosition, nullptr, 0.95f,
+        0.06f, 1.4f, 0, 0, 0, 1);
 
     // The colour override; no null test on the control.
     m_Caption->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPalettePaleGreen), 1);

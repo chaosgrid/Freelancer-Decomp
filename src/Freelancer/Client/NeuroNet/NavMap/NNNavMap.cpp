@@ -12,7 +12,6 @@
 #include "Interface/EventHandler.h"    // HUDPostCommand (FUN_005763b0)
 #include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Network/LoginMgr.h"               // g_Server (DAT_0067ecd0)
-#include "NeuroNet/NNModal.h"                // NNFloatBits
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"         // CNNTextControl (+0x334 Font::String)
 #include "Interface/Controls/TextScratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
@@ -732,7 +731,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
     }
     {
         float const x = NAV_MAP_PANEL_BASE_B - 0.686f;
-        Vector const position1 = {x, NNFloatBits(0x3e808313), 0.0f}; // 0.251 (listing bits)
+        Vector const position1 = {x, 0.25100002f, 0.0f}; // one ulp above 0.251f
         m_ObjectiveText[0] = CreateTextControl("NavMapMissionObjectiveText1", "NewsMission",
                                              &position1, nullptr, 0.285f, 0.03f, 1.4f, 0, 0, 0, 1);
         m_ObjectiveText[0]->SetProperty(0x22, 0, 5);
@@ -742,7 +741,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
                                              &position2, nullptr, 0.285f, 0.03f, 1.4f, 0, 0, 0, 1);
         m_ObjectiveText[1]->SetProperty(0x22, 0, 5);
         SetObjectiveTextMultiLine(m_ObjectiveText[1]);
-        Vector const position3 = {x, NNFloatBits(0xbc9ba5e4), 0.0f}; // -0.019 (DAT bits)
+        Vector const position3 = {x, -0.019000001f, 0.0f}; // one ulp below -0.019f
         m_ObjectiveText[2] = CreateTextControl("NavMapMissionObjectiveText3", "NewsMission",
                                              &position3, nullptr, 0.285f, 0.03f, 1.4f, 0, 0, 0, 1);
         m_ObjectiveText[2]->SetProperty(0x22, 0, 5);
@@ -1147,7 +1146,7 @@ void CNNNavMap::BuildUniverseItems()
         Vector const* const pos = system->GetPos();
         float const posX = pos->x;
         float const posY = pos->y;
-        float const scaleK = NNFloatBits(0x3d888889); // DAT_005d3d30, 1/15
+        float const scaleK = 0.06666667f; // DAT_005d3d30, 1/15
         float const scaledY = posY * scaleK;
         float const x =
             (float)((double)posX * scaleK * 200000.0f - 100000.0f);

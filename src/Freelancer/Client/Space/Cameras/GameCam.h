@@ -32,7 +32,7 @@
 
 #include <stddef.h>
 
-struct SpaceCommand; // Interface/EventHandler.h
+struct SpaceCommand; // SpaceCamera.h
 
 // Extra vtable slots the GameCamera layer adds past the base's twenty, with the retail
 // addresses of the implementations each concrete class installs.

@@ -13,7 +13,6 @@
 #include "Common/Fonts/IDsRdl.h"            // LoadIDsIntoRdl (FUN_0057da40), RdlAppendNode
 #include "Common/Mouse.h"      // MouseSetCursor (FUN_0041dde0)
 #include "Network/LoginMgr.h"          // g_Server (DAT_0067ecd0)
-#include "NeuroNet/NNModal.h"           // NNFloatBits
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Win3D.h"
 #include "Interface/Win3DRenderables.h"  // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
@@ -74,14 +73,14 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
 
     // (0, 0, -1.7), NN_Error's frame mesh and argument list.
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector framePosition = {0.0f, 0.0f, NNFloatBits(0xbfd9999a)};
+    Vector framePosition = {0.0f, 0.0f, -1.7f};
     CreateStaticControl("PromptFrame", g_PromptFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1,
                         1, 0, 1, 0, 0, 0, &zero);
 
     // 0.7 x 0.15 at {-0.35, 0.12, -1}.
-    Vector textOffset = {NNFloatBits(0xbeb33333), NNFloatBits(0x3df5c28f), -1.0f};
-    m_PromptText = CreateRichTextWin("PromptText", NNFloatBits(0x3f333333),
-                                   NNFloatBits(0x3e19999a), &textOffset, true);
+    Vector textOffset = {-0.35f, 0.12f, -1.0f};
+    m_PromptText = CreateRichTextWin("PromptText", 0.7f,
+                                   0.15f, &textOffset, true);
 
     if (m_Mode == 0)
         m_PromptEdit = static_cast<CRichTextEditWin*>(
@@ -92,8 +91,8 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     if (m_PromptEdit != nullptr)
     {
         // Offset {-0.3, -0.015, -1}.
-        m_PromptEdit->SetNormSize(NNFloatBits(0x3f19999a), NNFloatBits(0x3cf5c28f));
-        Vector editOffset = {NNFloatBits(0xbe99999a), NNFloatBits(0xbc75c28f), -1.0f};
+        m_PromptEdit->SetNormSize(0.6f, 0.03f);
+        Vector editOffset = {-0.3f, -0.015f, -1.0f};
         m_PromptEdit->SetAttachOffset(&editOffset);
         m_PromptEdit->SetDrawFrame(false);
         m_PromptEdit->SetPasswordMode(true);   // FUN_0057be00(1)
@@ -131,23 +130,23 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     int const noToolTip = payload->noToolTipIDs;
 
     // The boxes (FUN_005a1950), half extents {0.05, 0.017, 0}.
-    Vector const buttonExtents = {NNFloatBits(0x3d4ccccd), NNFloatBits(0x3c8b4396), 0.0f};
+    Vector const buttonExtents = {0.05f, 0.017f, 0.0f};
     if (m_Mode == 0)
     {
-        Vector okPosition = {0.0f, NNFloatBits(0xbd851eb8), -1.0f};
+        Vector okPosition = {0.0f, -0.065f, -1.0f};
         m_PromptYes = CreateRichTextWireButtonControl(
             "PromptOk", "ui_select_item", &okPosition, &buttonExtents, 0, 0, yesToolTip, IDS_OK, 0,
             0);
     }
     else if (m_Mode == 1 || m_Mode == 2)
     {
-        Vector yesPosition = {NNFloatBits(0xbd8f5c29), NNFloatBits(0xbd851eb8), -1.0f};
+        Vector yesPosition = {-0.07f, -0.065f, -1.0f};
         unsigned const yesCaption = (m_Mode == 1) ? 0x4dcu : 0u;
         m_PromptYes = CreateRichTextWireButtonControl(
             "PromptYes", "ui_select_item", &yesPosition, &buttonExtents, 0, 0, yesToolTip,
             yesCaption, 0, 0);
 
-        Vector noPosition = {NNFloatBits(0x3d8f5c29), NNFloatBits(0xbd851eb8), -1.0f};
+        Vector noPosition = {0.07f, -0.065f, -1.0f};
         unsigned const noCaption = (m_Mode == 1) ? 0x4ddu : 0u;
         m_PromptNo = CreateRichTextWireButtonControl(
             "PromptNo", "ui_select_item", &noPosition, &buttonExtents, 0, 0, noToolTip, noCaption,
@@ -155,8 +154,8 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     }
 
     // (0.345, 0.105, -1), half extents (0.02, 0.02, 0).
-    Vector exitPosition = {NNFloatBits(0x3eb0a3d7), NNFloatBits(0x3dd70a3d), -1.0f};
-    Vector exitExtents = {NNFloatBits(0x3ca3d70a), NNFloatBits(0x3ca3d70a), 0.0f};
+    Vector exitPosition = {0.345f, 0.105f, -1.0f};
+    Vector exitExtents = {0.02f, 0.02f, 0.0f};
     m_PromptExit = CreateButtonControl("PromptExit", g_PromptExitMesh, nullptr, "ui_select_item",
                                      nullptr, &exitPosition, nullptr, &exitExtents, 0, 0, 0, 0, 0,
                                      0, 0);

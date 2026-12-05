@@ -13,7 +13,7 @@
 #include "Space/Objects/ClientSolarGameobj.h" // CClientSolarGameobj (FUN_005475b0)
 #include "Space/Objects/ClientObjDB.h"           // ClientObjDB_RegisterGameobj (FUN_00540c30)
 #include "Core/GameOptions.h"           // GetGameOption (FUN_005792b0)
-#include "Interface/EventHandler.h"   // SpaceCommand, SpaceSendCommand (FUN_0054bcb0)
+#include "Interface/EventHandler.h"   // USER_PICK_DISTANCE
 #include "Common/Mouse.h"          // GetClientMouseCursorDrawFlag (FUN_0041dd90)
 #include "NeuroNet/NNMessaging.h"           // NNVoiceEnqueue (FUN_00489e80)
 #include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
@@ -29,6 +29,7 @@
 #include "Common/Universe.h"        // Archetype::GetSolarID
 
 #include "DACOM/DACOM.h"                  // FDUMP
+#include "Space/Cameras/SpaceCamera.h" // SpaceSendSetTarget (FUN_0054bcb0)
 
 #include <math.h>
 #include <stdio.h>
@@ -79,17 +80,6 @@ namespace
             return;
         AsGameobj(obj)->MarkForRemoval(true);
         watcher.Set(nullptr);
-    }
-
-    // Command 0x1c (target) on object ObjectId, through FUN_0054bcb0.
-    void SendTargetCommand(unsigned objectID)
-    {
-        SpaceCommand command = {};
-        command.id = USER_SET_TARGET;
-        command.objectID = objectID;
-        command.subObjectID = SUBOBJ_ID_NONE;
-        command.postedFlag = 1;
-        SpaceSendCommand(&command);
     }
 
     // Retail's summation order: sqrt(dz*dz + dy*dy + dx*dx).
@@ -359,7 +349,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
             fabs(static_cast<double>(dz)) < SAME_SPOT_AXIS)
         {
             m_Active = 1;
-            SendTargetCommand(WatchedObject(m_Waypoint)->GetID());
+            SpaceSendSetTarget(WatchedObject(m_Waypoint)->GetID(), SUBOBJ_ID_NONE);
             return;
         }
     }
@@ -436,7 +426,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     arch->Release();
     solarCObject->EnableCollisionsR(false);
 
-    SendTargetCommand(solar->GetID());
+    SpaceSendSetTarget(solar->GetID(), SUBOBJ_ID_NONE);
 
     // Watch it; live, not reached yet.
     m_Waypoint.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(solar)));
@@ -568,7 +558,7 @@ void HUDWaypointSelectBestPath(int pointIndex)
     IObjRW* const obj = record->ResolveObject();
     if (obj != nullptr)
     {
-        SendTargetCommand(obj->GetID());
+        SpaceSendSetTarget(obj->GetID(), SUBOBJ_ID_NONE);
         return;
     }
 
@@ -590,7 +580,7 @@ void HUDWaypointSelectPlayerWaypoint(int index)
     // A waypoint on an object -- target it.
     if (record->objectID != 0)
     {
-        SendTargetCommand(record->objectID);
+        SpaceSendSetTarget(record->objectID, SUBOBJ_ID_NONE);
         return;
     }
 

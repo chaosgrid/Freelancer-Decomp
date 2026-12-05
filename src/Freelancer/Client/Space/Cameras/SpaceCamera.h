@@ -6,6 +6,9 @@
 #pragma once
 
 #include "Common/CmnMisc.h"
+#include "Math/Math3D.h" // Vector (SpaceCommand::targetPos)
+
+#include <cstddef>
 
 struct CSpaceCamera;
 struct CGameCamera;
@@ -205,6 +208,69 @@ void RaiseActiveSpaceCameraCut();
 // DAT_00678ba0 (SpaceApp + 0x08), the "controller exists" byte FUN_0054bcb0 (SpaceSendCommand)
 // tests first. Writes: 1 by the space init (0x0054ab8e), 0 by the space teardown (0x0054af8d).
 bool IsSpaceCameraControllerReady();
+
+// SpaceCommand::activateSubOp of the activate-item command (FUN_00534460).
+enum ActivateSubOp
+{
+    ACTIVATE_SUB_OP_DEACTIVATE = 0, // the equipment off
+    ACTIVATE_SUB_OP_ACTIVATE = 1,   // on
+    ACTIVATE_SUB_OP_TOGGLE = 2,
+    ACTIVATE_SUB_OP_EXCLUSIVE = 3,  // on, and every other of the same type off (next / previous item)
+    ACTIVATE_SUB_OP_SYNC_TYPE = 4   // every equipment of the type takes this one's active state
+};
+
+// The command record FUN_0054bcb0 routes and the watched ship reads (FUN_00534460 /
+// FUN_00544d70 / FUN_00544e70). HUD_Button's click (LAB_004c9430) zeroes it, sets postedFlag = 1
+// and the id; the other posters fill the target or equipment fields as well. Retail's record is
+// 0x28 bytes (ten dwords, zeroed and copied whole). Apart from the zeroing, its +0x04..+0x0f and
+// +0x24/+0x25 are written only by the raw-input posters (LAB_0054a0e0, 0054a210, 0054a2e0,
+// 0054a450), which this tree does not have, and read only by the test at 00544eb4, which is
+// always false. The port leaves both blocks out (0x1c bytes). Retail offsets are given in
+// brackets.
+struct SpaceCommand
+{
+    int id;                        // +0x00 the USER_* id; 0 ends routing after the camera's first look
+    union
+    {
+        unsigned objectID;         // +0x04 (retail +0x10) USER_SET_TARGET: the target's object id
+        struct
+        {
+            unsigned short equipID;     // +0x04 (retail +0x10) USER_USE_ITEM / USER_ACTIVATE_ITEM:
+                                        //       the equipment id; 0 with equipIDHigh 0: none
+            unsigned short equipIDHigh; // +0x06 (retail +0x12) the dword's high word: tested with
+                                        //       equipID, zeroed when it is set
+        };
+    };
+    union
+    {
+        unsigned subObjectID;      // +0x08 (retail +0x14) USER_SET_TARGET: the target's sub-object id
+        int activateSubOp;         // +0x08 (retail +0x14) USER_ACTIVATE_ITEM: an ActivateSubOp;
+                                   //       FUN_00544e70 rewrites it to 3
+    };
+    Vector targetPos;              // +0x0c (retail +0x18) USER_USE_ITEM's fire target
+    unsigned char postedFlag;      // +0x18 (retail +0x26) 1 at every poster; never read
+};
+static_assert(offsetof(SpaceCommand, equipID) == 0x04, "command equipID @ +0x04");
+static_assert(offsetof(SpaceCommand, objectID) == 0x04, "command objectID @ +0x04");
+static_assert(offsetof(SpaceCommand, activateSubOp) == 0x08, "command activateSubOp @ +0x08");
+static_assert(offsetof(SpaceCommand, targetPos) == 0x0c, "command targetPos @ +0x0c");
+static_assert(sizeof(SpaceCommand) == 0x1c, "command record is 0x1c bytes (retail 0x28)");
+
+// FUN_0054bcb0 -- route a command through the in-flight camera
+// controller. False when no controller exists (DAT_00678ba0); otherwise the active camera
+// (DAT_00679738) sees it through its slot 0x70, a record whose id is then 0 is consumed, slot
+// 0x74 may consume it, and ids above 0xe go on to the watched client ship's slot 0x1cc. True
+// whenever the controller exists and the id is above 0xe or a camera consumed it.
+bool SpaceSendCommand(SpaceCommand* command);
+
+// USER_SET_TARGET through SpaceSendCommand: a zeroed record with the target's object and
+// sub-object ids and postedFlag 1. Retail writes it out at each poster (FUN_004ceeb0,
+// FUN_004e4ba0, FUN_004f42e0, the nav map's select).
+bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID);
+
+// USER_ACTIVATE_ITEM through SpaceSendCommand: a zeroed record with the equipment id, the
+// sub-operation and postedFlag 1 (written out in retail's FUN_004db930 and FUN_004f5920).
+bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp);
 
 // FUN_0054bd40 -- DAT_00678ba3, in-flight controller 0x00678b98 + 0x0b, raised at the
 // head of the space init (0x0054ab68) and dropped on each of its exits (0x0054abf2, 0x0054ac09,

@@ -22,6 +22,7 @@
 #include "Space/SpaceApp.h"       // g_SpaceApp (DAT_00678b98)
 #include "Space/PlayerSpawn.h"
 #include "Space/Objects/GameObj.h" // CloseRearAndTurretViewsForDocking (FUN_00549e30)
+#include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj::HandleEquipMsg (SpaceSendCommand)
 #include "Network/ServerConnect.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/Mouse.h"
@@ -543,6 +544,69 @@ bool IsSpaceCameraControllerReady()
     // DAT_00678ba0 = SpaceApp + 0x08 (read at 0x0054bcb0); written only by the space init
     // (0x0054ab8e) and teardown (0x0054af8d), both in SpaceApp.cpp.
     return g_SpaceApp.m_CameraReady != 0;
+}
+
+bool SpaceSendCommand(SpaceCommand* command)
+{
+    // FUN_0054bcb0. DAT_00678ba0 is the "controller exists" byte.
+    if (!IsSpaceCameraControllerReady())
+        return false;
+
+    // DAT_00679738 is re-read before every use, as retail does.
+    CGameCamera* camera = GetActiveSpaceCamera();
+    if (camera != nullptr)
+    {
+        // Slot 0x70; the result is ignored, but a record whose id it cleared to 0 is consumed.
+        camera->HandleCommand70(command);
+        if (command->id == 0)
+            return true;
+
+        // Slot 0x74; non-zero consumes the record.
+        camera = GetActiveSpaceCamera();
+        if (camera->HandleCommand74(command) != 0)
+            return true;
+
+        camera = GetActiveSpaceCamera();
+    }
+
+    // Ids up to 0xe stop here, unconsumed.
+    if (command->id <= (int)USER_EVENTS)
+        return false;
+
+    if (camera == nullptr)
+        return true;
+
+    // The camera's watched object, when it is a ship (m_ManagerKind 1), gets the record through
+    // its slot 115 (+0x1cc; the ship's FUN_00544d70 over EquippedObj's FUN_00534460), result
+    // ignored.
+    CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(camera->m_Watched));
+    // m_ManagerKind 1 is the ship bucket: the object is an CClientShipGameobj, whose
+    // slot 115 is CClientEquippedObj::HandleEquipMsg (overridden by the ship).
+    if (object != nullptr && object->m_ManagerKind == ClientGameobjKind::SHIP)
+        static_cast<CClientShipGameobj*>(object)->HandleEquipMsg(command);
+
+    // Every path past the id test answers true.
+    return true;
+}
+
+bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID)
+{
+    SpaceCommand command = {};
+    command.id = USER_SET_TARGET;
+    command.objectID = objectID;
+    command.subObjectID = subObjectID;
+    command.postedFlag = 1;
+    return SpaceSendCommand(&command);
+}
+
+bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp)
+{
+    SpaceCommand command = {};
+    command.id = USER_ACTIVATE_ITEM;
+    command.equipID = equipID;
+    command.activateSubOp = subOp;
+    command.postedFlag = 1;
+    return SpaceSendCommand(&command);
 }
 
 bool IsSpaceInitInProgress()

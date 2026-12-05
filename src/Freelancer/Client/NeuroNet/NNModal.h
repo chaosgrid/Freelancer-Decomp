@@ -98,8 +98,8 @@ bool NNMainButtonHasActivePanel();
 // in space it goes to the mouse-flight hook FUN_004c80f0; docked, NN_MainButton handles it.
 void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam);
 
-// The dialogs' Create bodies push their layout floats as raw immediates (e.g. PUSH 0x3cf5c28f);
-// this turns such an immediate back into the float it encodes, bit for bit.
+// A dword kept in a float slot, bit for bit: NavBar.cpp's room-button offset table carries four
+// of retail's pointer dwords past its last row (DAT_00610c50 + 4 .. + 0x10).
 inline float NNFloatBits(unsigned bits)
 {
     union

@@ -60,13 +60,13 @@ bool CNNError::Create(CWin3D* newParent, void* data)
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    Vector framePosition = {0.0f, 0.0f, NNFloatBits(0xbfd9999a)};
+    Vector framePosition = {0.0f, 0.0f, -1.7f};
     CreateStaticControl("Frame", g_ErrorFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1, 0,
                         1, 0, 0, 0, &zero);
 
     Vector textPosition = {0.0f, 0.0f, -1.0f};
-    m_Text = CreateTextControl("Text", "SubHeader", &textPosition, nullptr, NNFloatBits(0x3f07ae14),
-                             NNFloatBits(0x3e08b439), NNFloatBits(0x3fa00000), 0, 1, 0, 0);
+    m_Text = CreateTextControl("Text", "SubHeader", &textPosition, nullptr, 0.53f,
+                             0.1335f, 1.25f, 0, 1, 0, 0);
     // Text's Font::String goes multi-line (re-laid out) unless it already is. No null test.
     FontString* const textFont = m_Text->GetFontString();
     if (textFont->m_MultiLine != 1)
@@ -75,20 +75,20 @@ bool CNNError::Create(CWin3D* newParent, void* data)
         textFont->m_LayoutGen = 0;
     }
 
-    Vector buttonPosition = {NNFloatBits(0xbc449ba6), NNFloatBits(0xbd99999a), -1.0f};
-    Vector buttonExtents = {NNFloatBits(0x3e083127), NNFloatBits(0x3cd4fdf4), 0.0f};
+    Vector buttonPosition = {-0.012f, -0.075f, -1.0f};
+    Vector buttonExtents = {0.133f, 0.026f, 0.0f};
     m_OkayButton = CreateWireButtonControl("ErrorOkayButton", "ui_select_item", &buttonPosition,
                                          &buttonExtents, 0, 0, 0, 0, 0);
 
-    Vector okayPosition = {NNFloatBits(0xbcbc6a7f), NNFloatBits(0xbdb851ec), -1.0f};
+    Vector okayPosition = {-0.023f, -0.09f, -1.0f};
     m_OkayText = CreateTextControl("ErrorOkayText", "ButtonText", &okayPosition, nullptr,
-                                 NNFloatBits(0x3e21cac1), NNFloatBits(0x3d75c28f),
-                                 NNFloatBits(0x3fa00000), IDS_OK, 1, 0, 0);
+                                 0.158f, 0.06f,
+                                 1.25f, IDS_OK, 1, 0, 0);
 
-    Vector titlePosition = {NNFloatBits(0xbe6c8b44), NNFloatBits(0x3def9db2), -1.0f};
+    Vector titlePosition = {-0.231f, 0.117f, -1.0f};
     m_Title = CreateTextControl("ErrorDialogTitle", "PageHeader", &titlePosition, nullptr,
-                              NNFloatBits(0x3ee66666), NNFloatBits(0x3d75c28f),
-                              NNFloatBits(0x3f99999a), IDS_NEURAL_NET_PROPERTIES, 1, 0, 1);
+                              0.45f, 0.06f,
+                              1.2f, IDS_NEURAL_NET_PROPERTIES, 1, 0, 1);
     // The same Font::String poke on the title.
     FontString* const titleFont = m_Title->GetFontString();
     if (titleFont->m_MultiLine != 1)

@@ -20,7 +20,7 @@
 #include "Core/FrameTimer.h"              // GetClientFrameTimeCapped, ShouldSkipLocalServerTick
 #include "Core/Widescreen.h"   // port-only (widescreen)
 #include "HUDComm.h"                // HUDCommIsWatchedObjectID (FUN_004cc880)
-#include "Interface/EventHandler.h"    // SpaceCommand, SpaceSendCommand (FUN_0054bcb0)
+#include "Interface/EventHandler.h"    // RegisterEvent, USER_NEXT_TARGET / USER_PREV_TARGET
 #include "HUD_Core.h"         // g_HUDTargetPanel (DAT_00674b04)
 #include "HUDTarget.h"              // CHUDTarget, HUDReputationColor, HUDIsUnvisitedSolar ...
 #include "HUD_Waypoint.h"            // GetHUDWaypoint (DAT_00674bc8), HudWaypointSelect*
@@ -283,17 +283,6 @@ namespace
         unsigned type = 0;
         gameobj->GetType(type);
         return (type & OBJ_TRADELANE_RING) == 0;
-    }
-
-    // The zeroed command record, id 0x1c "select target", sent through FUN_0054bcb0.
-    void SendSelectTarget(unsigned objectID)
-    {
-        SpaceCommand command = {};
-        command.id = USER_SET_TARGET;
-        command.objectID = objectID;
-        command.subObjectID = SUBOBJ_ID_NONE;
-        command.postedFlag = 1;
-        SpaceSendCommand(&command);
     }
 
     // The cursor ray Draw builds for the hover test: the cursor pixel (DAT_00616840 / 44) onto
@@ -851,7 +840,7 @@ void CHUD_ContactList::SelectEntry(int index)
     {
         return;
     }
-    SendSelectTarget(entry.m_ID);
+    SpaceSendSetTarget(entry.m_ID, SUBOBJ_ID_NONE); // FUN_0054bcb0
 }
 
 bool CHUD_ContactList::OnEvent(unsigned msgID)

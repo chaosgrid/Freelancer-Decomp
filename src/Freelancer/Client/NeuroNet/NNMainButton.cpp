@@ -15,7 +15,7 @@
 #include "Interface/UISounds.h"        // PlayOrRewindUISoundSlot (FUN_005645c0)
 #include "GameFlow/NavBar.h"             // NavBarCloseService (FUN_004424f0)
 #include "NNMessaging.h"        // NNVoiceTick (FUN_00489e00)
-#include "NNModal.h"            // g_NNMainButton, g_NNScreenUp, NNFloatBits
+#include "NNModal.h"            // g_NNMainButton, g_NNScreenUp
 #include "NeuroNet/NavMap/NNNavMap.h"           // NavMapPostPendingOpen (FUN_004a2a80)
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -118,8 +118,8 @@ namespace
                                 char const* meshPath, float x, int toolTipIDs, int commandID,
                                 CWinControl** outButton, CWinControl** outRoot)
     {
-        Vector const position = {x, NNFloatBits(0x3eeb020c), NNFloatBits(0xbfa00000)};
-        Vector const halfExtents = {NNFloatBits(0x3c9374bc), NNFloatBits(0x3c9374bc), 0.0f};
+        Vector const position = {x, 0.459f, -1.25f};
+        Vector const halfExtents = {0.018f, 0.018f, 0.0f};
 
         CWinControl* const button =
             bar->CreateButtonControl(name, meshPath, nullptr, "ui_select_item", nullptr, &position,
@@ -136,11 +136,11 @@ namespace
         root->SetProperty(BUTTON_PROP_SPIN, 1, 0);
     }
 
-    void NNSetVector(Vector* out, unsigned xBits, unsigned yBits, unsigned zBits)
+    void NNSetVector(Vector* out, float x, float y, float z)
     {
-        out->x = NNFloatBits(xBits);
-        out->y = NNFloatBits(yBits);
-        out->z = NNFloatBits(zBits);
+        out->x = x;
+        out->y = y;
+        out->z = z;
     }
 }
 
@@ -178,16 +178,16 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
     Vector const zero338 = {0.0f, 0.0f, 0.0f};
     if (SinglePlayer())
     {
-        Vector const position = {NNFloatBits(0x3ece5604), NNFloatBits(0x3ebb645a),
-                                 NNFloatBits(0xbf800000)};
+        Vector const position = {0.403f, 0.366f,
+                                 -1.0f};
         m_Background = CreateStaticControl("NNBackground", "Interface\\HUD\\HUD_nnbox5.cmp",
                                          &position, nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
                                          &zero338);
     }
     else
     {
-        Vector const position = {NNFloatBits(0x3eb95810), NNFloatBits(0x3ebb645a),
-                                 NNFloatBits(0xbf800000)};
+        Vector const position = {0.362f, 0.366f,
+                                 -1.0f};
         m_Background = CreateStaticControl("NNBackground", "Interface\\HUD\\HUD_nnbox7.cmp",
                                          &position, nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
                                          &zero338);
@@ -195,33 +195,33 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
 
     // The five common pairs: y 0.459, z -1.25, half size 0.018.
     NNMainButtonCreatePair(this, "NNNavmapButton", "NNNavmapButtonRoot",
-                           "interface\\NeuroNet\\icons\\NN_Map.3db", NNFloatBits(0x3ee978d6),
+                           "interface\\NeuroNet\\icons\\NN_Map.3db", 0.45600003f,
                            IDS_TIP_NAV_MAP_MISSION_LOG, USER_NAV_MAP, &m_NavmapButton, &m_NavmapRoot);
     NNMainButtonCreatePair(this, "NNInventoryButton", "NNInventoryButtonRoot",
                            "interface\\NeuroNet\\icons\\NN_Inventory.3db",
-                           NNFloatBits(0x3f010625), IDS_TIP_INVENTORY, USER_INVENTORY, &m_InventoryButton,
+                           0.504f, IDS_TIP_INVENTORY, USER_INVENTORY, &m_InventoryButton,
                            &m_InventoryRoot);
     NNMainButtonCreatePair(this, "NNMissionLogButton", "NNMissionLogButtonRoot",
                            "interface\\NeuroNet\\icons\\NN_storystar.3db",
-                           NNFloatBits(0x3ed0e561), IDS_TIP_NEURAL_NET_LOG, USER_STORY_STAR, &m_MissionLogButton,
+                           0.40800002f, IDS_TIP_NEURAL_NET_LOG, USER_STORY_STAR, &m_MissionLogButton,
                            &m_MissionLogRoot);
     NNMainButtonCreatePair(this, "NNPlayerInfoButton", "NNPlayerInfoButtonRoot",
                            "interface\\NeuroNet\\icons\\NN_PlayerStatus.3db",
-                           NNFloatBits(0x3f0d4fe0), IDS_TIP_NN_PLAYER_STATUS, USER_PLAYER_STATS, &m_PlayerInfoButton,
+                           0.55200005f, IDS_TIP_NN_PLAYER_STATUS, USER_PLAYER_STATS, &m_PlayerInfoButton,
                            &m_PlayerInfoRoot);
     NNMainButtonCreatePair(this, "NNHelpButton", "NNHelpButtonRoot",
-                           "interface\\NeuroNet\\icons\\NN_info.3db", NNFloatBits(0x3f19999a),
+                           "interface\\NeuroNet\\icons\\NN_info.3db", 0.6f,
                            IDS_TIP_CURRENT_INFORMATION, USER_HELP, &m_HelpButton, &m_HelpRoot);
 
     // Multiplayer adds chat and group.
     if (!SinglePlayer())
     {
         NNMainButtonCreatePair(this, "NNChatButton", "NNChatButtonRoot",
-                               "interface\\NeuroNet\\icons\\NN_Chat.3db", NNFloatBits(0x3eb851ec),
+                               "interface\\NeuroNet\\icons\\NN_Chat.3db", 0.36f,
                                IDS_TIP_CHAT, USER_CHAT_WINDOW, &m_ChatButton, &m_ChatRoot);
         NNMainButtonCreatePair(this, "NNGroupButton", "NNGroupButtonRoot",
                                "interface\\NeuroNet\\icons\\NN_request.3db",
-                               NNFloatBits(0x3e9fbe78), IDS_TIP_ATTENTION_REQUIRED, USER_GROUP_WINDOW, &m_GroupButton, &m_GroupRoot);
+                               0.31200004f, IDS_TIP_ATTENTION_REQUIRED, USER_GROUP_WINDOW, &m_GroupButton, &m_GroupRoot);
     }
     else
     {
@@ -256,37 +256,37 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
     m_Roots[6] = m_GroupRoot;
 
     // Where each button slides to when its panel opens.
-    NNSetVector(&m_OpenTarget[0], 0x00000000, 0x3d75c28f, 0xbfa00000); // (0, 0.06, -1.25)
-    NNSetVector(&m_OpenTarget[1], 0x00000000, 0x3d8f5c29, 0xbfa00000); // (0, 0.07, -1.25)
-    NNSetVector(&m_OpenTarget[2], 0x00000000, 0x3d8f5c29, 0xbfa00000);
-    NNSetVector(&m_OpenTarget[3], 0x00000000, 0x3da3d70a, 0xbfa00000); // (0, 0.08, -1.25)
-    NNSetVector(&m_OpenTarget[4], 0x00000000, 0x3da3d70a, 0xbfa00000);
-    NNSetVector(&m_OpenTarget[5], 0x00000000, 0x3d6147ae, 0xbf800000); // (0, 0.055, -1)
-    NNSetVector(&m_OpenTarget[6], 0x00000000, 0x3d4ccccd, 0xbf800000); // (0, 0.05, -1)
+    NNSetVector(&m_OpenTarget[0], 0.0f, 0.06f, -1.25f);
+    NNSetVector(&m_OpenTarget[1], 0.0f, 0.07f, -1.25f);
+    NNSetVector(&m_OpenTarget[2], 0.0f, 0.07f, -1.25f);
+    NNSetVector(&m_OpenTarget[3], 0.0f, 0.08f, -1.25f);
+    NNSetVector(&m_OpenTarget[4], 0.0f, 0.08f, -1.25f);
+    NNSetVector(&m_OpenTarget[5], 0.0f, 0.055f, -1.0f);
+    NNSetVector(&m_OpenTarget[6], 0.0f, 0.05f, -1.0f);
     // Where the open button sits while its panel shows (FUN_0045c7a0 overrides them).
-    NNSetVector(&m_PanelOrigin[0], 0xbf1eb852, 0x3e99999a, 0xbfa00000); // (-0.62, 0.3, -1.25)
-    NNSetVector(&m_PanelOrigin[1], 0x00000000, 0x3d9ba5e3, 0xbfa4dd2f); // (0, 0.076, -1.288)
-    NNSetVector(&m_PanelOrigin[2], 0x00000000, 0x3d9ba5e3, 0xbfa4dd2f);
-    NNSetVector(&m_PanelOrigin[3], 0x00000000, 0x3d9ba5e3, 0xbfa4dd2f);
-    NNSetVector(&m_PanelOrigin[4], 0x00000000, 0x3d9ba5e3, 0xbfa4dd2f);
-    NNSetVector(&m_PanelOrigin[5], 0x00000000, 0x00000000, 0xbf800000); // (0, 0, -1)
-    NNSetVector(&m_PanelOrigin[6], 0x00000000, 0x00000000, 0xbf800000);
+    NNSetVector(&m_PanelOrigin[0], -0.62f, 0.3f, -1.25f);
+    NNSetVector(&m_PanelOrigin[1], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_PanelOrigin[2], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_PanelOrigin[3], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_PanelOrigin[4], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_PanelOrigin[5], 0.0f, 0.0f, -1.0f);
+    NNSetVector(&m_PanelOrigin[6], 0.0f, 0.0f, -1.0f);
     // "m_ScaledBackground" positions.
-    NNSetVector(&m_BackgroundPosition[0], 0x00000000, 0x3d8f5c29, 0xbfbc28f6); // (0, 0.07, -1.47)
-    NNSetVector(&m_BackgroundPosition[1], 0x00000000, 0x3d9ba5e3, 0xbfa4dd2f); // (0, 0.076, -1.288)
-    NNSetVector(&m_BackgroundPosition[2], 0x00000000, 0x3d9ba5e3, 0xbfa4dd2f);
-    NNSetVector(&m_BackgroundPosition[3], 0x00000000, 0x3d9ba5e3, 0xbfa4dd2f);
-    NNSetVector(&m_BackgroundPosition[4], 0x00000000, 0x3d9ba5e3, 0xbfa4dd2f);
-    NNSetVector(&m_BackgroundPosition[5], 0x00000000, 0x3d6147ae, 0xbf800000); // (0, 0.055, -1)
-    NNSetVector(&m_BackgroundPosition[6], 0x00000000, 0x3d4ccccd, 0xbf800000); // (0, 0.05, -1)
+    NNSetVector(&m_BackgroundPosition[0], 0.0f, 0.07f, -1.47f);
+    NNSetVector(&m_BackgroundPosition[1], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_BackgroundPosition[2], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_BackgroundPosition[3], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_BackgroundPosition[4], 0.0f, 0.076f, -1.288f);
+    NNSetVector(&m_BackgroundPosition[5], 0.0f, 0.055f, -1.0f);
+    NNSetVector(&m_BackgroundPosition[6], 0.0f, 0.05f, -1.0f);
     // The background's collapsed scale per slot.
-    m_PanelScale[0] = NNFloatBits(0x3da3d70a); // 0.08
-    m_PanelScale[1] = NNFloatBits(0x3d4ccccd); // 0.05
-    m_PanelScale[2] = NNFloatBits(0x3d4ccccd);
-    m_PanelScale[3] = NNFloatBits(0x3d4ccccd);
-    m_PanelScale[4] = NNFloatBits(0x3d4ccccd);
-    m_PanelScale[5] = NNFloatBits(0x3da3d70a);
-    m_PanelScale[6] = NNFloatBits(0x3da3d70a);
+    m_PanelScale[0] = 0.08f;
+    m_PanelScale[1] = 0.05f;
+    m_PanelScale[2] = 0.05f;
+    m_PanelScale[3] = 0.05f;
+    m_PanelScale[4] = 0.05f;
+    m_PanelScale[5] = 0.08f;
+    m_PanelScale[6] = 0.08f;
 
     return CWin3D::Create(newParent, data); // FUN_004b5060
 }
@@ -493,10 +493,10 @@ void CNNMainButton::OnMoveFinished()
         // The opening button arrived: grow the background from the slot's collapsed scale
         // (0.05 in the info-card layout) to 1.
         int const slot = NNPanelSlot(m_OpenPanelID);
-        float scale = m_InfoCardLayout != 0 ? NNFloatBits(0x3d4ccccd) : m_PanelScale[slot];
+        float scale = m_InfoCardLayout != 0 ? 0.05f : m_PanelScale[slot];
         MakeScaledBackground(scale);
         CButtonScaler::Start(ANIM_SECONDS);
-        scale = m_InfoCardLayout != 0 ? NNFloatBits(0x3d4ccccd) : m_PanelScale[slot];
+        scale = m_InfoCardLayout != 0 ? 0.05f : m_PanelScale[slot];
         CButtonScaler::AddButton(m_ScaledBackground, scale, 1.0f);
         return;
     }
@@ -653,8 +653,8 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     if (m_InfoCardLayout != 0)
     {
         target.x = 0.0f;
-        target.y = NNFloatBits(0xbd99999a);
-        target.z = NNFloatBits(0xbfa00000);
+        target.y = -0.075f;
+        target.z = -1.25f;
     }
     else
     {
@@ -703,8 +703,8 @@ void CNNMainButton::ClosePanel()
     if (m_InfoCardLayout != 0)
     {
         m_ClosingStart.x = 0.0f;
-        m_ClosingStart.y = NNFloatBits(0xbd99999a);
-        m_ClosingStart.z = NNFloatBits(0xbfa00000);
+        m_ClosingStart.y = -0.075f;
+        m_ClosingStart.z = -1.25f;
     }
     else
     {
@@ -722,7 +722,7 @@ void CNNMainButton::ClosePanel()
     MakeScaledBackground(1.0f);
     int const closingSlot = NNPanelSlot(m_ClosingPanelID);
     CButtonScaler::Start(ANIM_SECONDS);
-    float const scale = m_InfoCardLayout != 0 ? NNFloatBits(0x3d4ccccd) : m_PanelScale[closingSlot];
+    float const scale = m_InfoCardLayout != 0 ? 0.05f : m_PanelScale[closingSlot];
     CButtonScaler::AddButton(m_ScaledBackground, 1.0f, scale);
 
     m_OpenButton = nullptr;
@@ -744,7 +744,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
     Vector const zero338 = {0.0f, 0.0f, 0.0f};
     if (m_InfoCardLayout != 0)
     {
-        Vector const position = {0.0f, NNFloatBits(0xbdb020c5), NNFloatBits(0xbfa4dd2f)};
+        Vector const position = {0.0f, -0.086f, -1.288f};
         m_ScaledBackground = CreateStaticControl(
             "ScaledBackground", "Interface\\NeuroNet\\Inventory\\INV_biginforcard_center.cmp",
             &position, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero338);

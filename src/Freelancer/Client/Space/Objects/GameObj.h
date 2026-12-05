@@ -26,7 +26,7 @@
 #include <list>
 #include <map>
 
-struct CliEquipFirePacket; // CliLauncher.h
+struct SpaceCommand;       // Space/Cameras/SpaceCamera.h
 struct EffectArch;         // VisEffectArch.h
 struct CParticleEffect;
 struct JumpGateEffect;     // Effects/JumpEffect.h

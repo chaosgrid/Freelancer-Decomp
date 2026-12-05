@@ -238,7 +238,7 @@ void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID)
         return;
 
     // {0, 0.076, -1.288}.
-    Vector const position = {0.0f, NNFloatBits(0x3d9ba5e3), NNFloatBits(0xbfa4dd2f)};
+    Vector const position = {0.0f, 0.076f, -1.288f};
     window->SetPosition(&position);
 
     window->SetProperty(INV_SCANNER_PROP_SET_CARGO, reinterpret_cast<uintptr_t>(cargo), shipArchID);

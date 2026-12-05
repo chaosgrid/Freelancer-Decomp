@@ -61,16 +61,16 @@ namespace
     CI3DMathEngine* g_NavBarMath = nullptr;
 
     // DAT_005cb4d0 (0x3e99999a) -- every slide and scale; DAT_005cb4d4 -- the layout delay.
-    float const ANIM_SECONDS = NNFloatBits(0x3e99999a);
-    float const LAYOUT_DELAY = NNFloatBits(0x3e800000);
+    float const ANIM_SECONDS = 0.3f;
+    float const LAYOUT_DELAY = 0.25f;
 
     // LAB_0043d5a0 / LAB_0043d5b0 / LAB_0043d5c0 -- three float statics of this translation unit
     // (DAT_00668824 = DAT_00668820 = [0x005cb4c4] -0.6, DAT_0066881c = [0x005cb4c8] 0.6). Each
     // has one XREF, its initializer's write; nothing reads them (the same trio as NN_Repair's and
     // NN_MissionVendor's).
-    float g_NavBarStatic668824 = NNFloatBits(0xbf19999a);
-    float g_NavBarStatic668820 = NNFloatBits(0xbf19999a);
-    float g_NavBarStatic66881C = NNFloatBits(0x3f19999a);
+    float g_NavBarStatic668824 = -0.6f;
+    float g_NavBarStatic668820 = -0.6f;
+    float g_NavBarStatic66881C = 0.6f;
 
     // The launch checks' voice messages, CreateID'd at load (LAB_0043d5d0 / LAB_0043d5f0 /
     // LAB_0043d610).
@@ -81,10 +81,10 @@ namespace
 
     // Where an opened service tab slides to (LAB_0043d630 / LAB_0043d650 / LAB_0043d670 /
     // LAB_0043d690).
-    Vector const NAV_BAR_REPAIR_TARGET = {0.0f, NNFloatBits(0xbeb33333), 0.0f};  // DAT_00668804 (0xc)
-    Vector const NAV_BAR_SHIP_TARGET = {0.0f, NNFloatBits(0xbeb33333), 0.0f};    // DAT_006687f8 (7)
-    Vector const NAV_BAR_NEWS_TARGET = {0.0f, NNFloatBits(0xbecccccd), 0.0f};    // DAT_006687ec (2)
-    Vector const NAV_BAR_MISSION_TARGET = {0.0f, NNFloatBits(0xbecccccd), 0.0f}; // DAT_006687e0 (3)
+    Vector const NAV_BAR_REPAIR_TARGET = {0.0f, -0.35f, 0.0f};  // DAT_00668804 (0xc)
+    Vector const NAV_BAR_SHIP_TARGET = {0.0f, -0.35f, 0.0f};    // DAT_006687f8 (7)
+    Vector const NAV_BAR_NEWS_TARGET = {0.0f, -0.4f, 0.0f};    // DAT_006687ec (2)
+    Vector const NAV_BAR_MISSION_TARGET = {0.0f, -0.4f, 0.0f}; // DAT_006687e0 (3)
 
     // DAT_00610bf0 -- the maneuver tab mesh for 1..3 service tabs.
     char const* const g_TabMeshes[3] = {"Interface\\Baseside\\CITY_maneuvertab1.cmp",
@@ -94,8 +94,8 @@ namespace
     // DAT_00610c10 -- the tabs' x offsets for 1..3 tabs: DAT_0066882c (.bss, never written),
     // DAT_00610bfc, DAT_00610c04.
     float g_NavBarTabOffset1[1] = {0.0f};
-    float const g_TabOffset2[2] = {NNFloatBits(0xbc9374bc), NNFloatBits(0x3c9374bc)};
-    float const g_TabOffset3[3] = {NNFloatBits(0xbd178d50), 0.0f, NNFloatBits(0x3d178d50)};
+    float const g_TabOffset2[2] = {-0.018f, 0.018f};
+    float const g_TabOffset3[3] = {-0.037f, 0.0f, 0.037f};
     float const* const g_TabOffsets[3] = {g_NavBarTabOffset1, g_TabOffset2, g_TabOffset3};
 
     // DAT_00610c1c -- the room buttons' x offsets for 2, 3, 4 and 5 buttons, one
@@ -104,12 +104,12 @@ namespace
     // reads on past row 5 into the pointer table DAT_00610c50 (+4..+0x10): those four dwords
     // are kept here with retail's bits (a ninth button reads index 17, 0x00610c60).
     float const g_RowOffsetData[18] = {
-        NNFloatBits(0x3d051eb8), NNFloatBits(0xbd051eb8),                          // 2
-        NNFloatBits(0x3d851eb8), 0.0f, NNFloatBits(0xbd851eb8),                    // 3
-        NNFloatBits(0x3dc7ae14), NNFloatBits(0x3d051eb8), NNFloatBits(0xbd051eb8),
-        NNFloatBits(0xbdc7ae14),                                                   // 4
-        NNFloatBits(0x3e051eb8), NNFloatBits(0x3d851eb8), 0.0f, NNFloatBits(0xbd851eb8),
-        NNFloatBits(0xbe051eb8),                                                   // 5
+        0.0325f, -0.0325f,                          // 2
+        0.065f, 0.0f, -0.065f,                    // 3
+        0.0975f, 0.0325f, -0.0325f,
+        -0.0975f,                                                   // 4
+        0.13f, 0.065f, 0.0f, -0.065f,
+        -0.13f,                                                   // 5
         NNFloatBits(0x00668830), NNFloatBits(0x00610c1c), NNFloatBits(0x00610c24),
         NNFloatBits(0x00610c30)};                                                  // past row 5
     // DAT_00668830 -- row 1 (.bss, never written).
@@ -221,19 +221,19 @@ namespace
         if (!engine)
         {
             NNVoiceEnqueue(NAV_BAR_VOICE_NO_ENGINE, 0);
-            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_ENGINE, NNFloatBits(0x41000000));
+            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_ENGINE, 8.0f);
             return false;
         }
         if (!power)
         {
             NNVoiceEnqueue(NAV_BAR_VOICE_NO_POWER, 0);
-            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_POWER_PLANT, NNFloatBits(0x41000000));
+            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_POWER_PLANT, 8.0f);
             return false;
         }
         if (!scanner)
         {
             NNVoiceEnqueue(NAV_BAR_VOICE_NO_SCANNER, 0);
-            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_SCANNER, NNFloatBits(0x41000000));
+            NNRolloverShowIDsGlobal(IDS_ERR_LAUNCH_NEEDS_SCANNER, 8.0f);
             return false;
         }
         return true;
@@ -314,12 +314,12 @@ bool CNavBar::Create(CWin3D* newParent, void* data)
     // LAB_0043dc40. "m_ManeuverFrame" at (0, 0.176, -0.5).
     Vector const halfExtents = {0.0f, 0.0f, 0.0f};
     Vector const zero338 = {0.0f, 0.0f, 0.0f};
-    Vector const framePosition = {0.0f, NNFloatBits(0x3e343958), NNFloatBits(0xbf000000)};
+    Vector const framePosition = {0.0f, 0.176f, -0.5f};
     m_ManeuverFrame = CreateStaticControl("ManeuverFrame", "Interface\\HUD\\HUD_maneuverbox6.cmp",
                                         &framePosition, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1,
                                         0, 0, 0, &zero338);
     // "m_ManeuverTab" at (0, 0.283, -1.0), hidden (property 1).
-    Vector const tabPosition = {0.0f, NNFloatBits(0x3e90624e), NNFloatBits(0xbf800000)};
+    Vector const tabPosition = {0.0f, 0.282f, -1.0f};
     m_ManeuverTab = CreateStaticControl("ManeuverTab", "Interface\\Baseside\\CITY_maneuvertab3.cmp",
                                       &tabPosition, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0,
                                       0, 0, &zero338);
@@ -478,7 +478,7 @@ void CNavBar::LayoutTabs(bool animate)
             selected = &button;
             if (first)
             {
-                step = NNFloatBits(0xbc23d70a);
+                step = -0.01f;
                 firstSelected = true;
                 break;
             }
@@ -487,7 +487,7 @@ void CNavBar::LayoutTabs(bool animate)
         first = false;
     }
     if (!firstSelected && last == selected)
-        step = NNFloatBits(0x3c23d70a);
+        step = 0.01f;
     if (selected == nullptr)
         return;
 
@@ -510,7 +510,7 @@ void CNavBar::LayoutTabs(bool animate)
 
     // The tab mesh and its offset (x, 0.295, -1.0).
     m_ManeuverTab->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(g_TabMeshes[tabIndex]), 0);
-    Vector const tabPosition = {base.x, NNFloatBits(0x3e970a3d), NNFloatBits(0xbf800000)};
+    Vector const tabPosition = {base.x, 0.295f, -1.0f};
     m_ManeuverTab->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&tabPosition), 0);
 
     float const* offset = g_TabOffsets[tabIndex];
@@ -534,7 +534,7 @@ void CNavBar::LayoutTabs(bool animate)
             {
                 button.control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&base), 0);
                 end.x = *offset + base.x;
-                end.y = base.y - NNFloatBits(0x3d851eb8);
+                end.y = base.y - 0.065f;
                 end.z = base.z;
                 ++offset;
                 CButtonMover::AddButton(button.control, &base, &end);
@@ -542,7 +542,7 @@ void CNavBar::LayoutTabs(bool animate)
             else
             {
                 end.x = *offset + base.x;
-                end.y = base.y - NNFloatBits(0x3d851eb8);
+                end.y = base.y - 0.065f;
                 end.z = base.z;
                 ++offset;
                 button.control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&end), 0);
@@ -580,7 +580,7 @@ void CNavBar::LayoutRoomButtons()
     {
         if (it->roomSwitch == 0)
             continue;
-        Vector const position = {*offset, NNFloatBits(0x3be56042), 0.0f};
+        Vector const position = {*offset, 0.007f, 0.0f};
         it->control->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&position), 0);
         ++offset;
     }
@@ -1248,9 +1248,9 @@ float CNavBar::ServiceScale(unsigned type)
     case HOTSPOT_NEWS_VENDOR:
     case HOTSPOT_MISSION_VENDOR:
     case HOTSPOT_REPAIR:
-        return NNFloatBits(0x3da3d70a);
+        return 0.08f;
     case HOTSPOT_START_SHIP_DEALER:
-        return NNFloatBits(0x3d4ccccd);
+        return 0.05f;
     default:
         return 1.0f;
     }
@@ -1263,14 +1263,14 @@ void CNavBar::MakeServiceBackground(unsigned type, float scale)
     {
     case HOTSPOT_REPAIR:
     {
-        Vector const position = {0.0f, 0.0f, NNFloatBits(0xbf8ccccd)};
+        Vector const position = {0.0f, 0.0f, -1.1f};
         MakeScaledBackground(scale, "Interface\\NeuroNet\\Inventory\\repair_bakgrnd.cmp",
                              &position);
         return;
     }
     case HOTSPOT_START_SHIP_DEALER:
     {
-        Vector const position = {0.0f, NNFloatBits(0xbdb020c5), NNFloatBits(0xbfa4dd2f)};
+        Vector const position = {0.0f, -0.086f, -1.288f};
         MakeScaledBackground(scale, "Interface\\NeuroNet\\Inventory\\INV_biginforcard_center.cmp",
                              &position);
         return;
@@ -1278,7 +1278,7 @@ void CNavBar::MakeServiceBackground(unsigned type, float scale)
     case HOTSPOT_NEWS_VENDOR:
     case HOTSPOT_MISSION_VENDOR:
     {
-        Vector const position = {0.0f, NNFloatBits(0xbdcccccd), NNFloatBits(0xbfbfbe77)};
+        Vector const position = {0.0f, -0.1f, -1.498f};
         MakeScaledBackground(scale, "Interface\\NeuroNet\\NewsVendor\\NEWS_background.cmp",
                              &position);
         return;
@@ -1363,7 +1363,7 @@ void CNavBar::OnScaleFinished()
             CWin3D* const repair = WinFactoryCreate("NN_Repair", "NN_Repair", nullptr, nullptr);
             if (repair == nullptr)
                 return;
-            float const position[3] = {0.0f, 0.0f, NNFloatBits(0xbf8ccccd)};
+            float const position[3] = {0.0f, 0.0f, -1.1f};
             static_cast<CWinControl*>(repair)->SetProperty(
                 0x42, reinterpret_cast<uintptr_t>(position), 0);
             return;

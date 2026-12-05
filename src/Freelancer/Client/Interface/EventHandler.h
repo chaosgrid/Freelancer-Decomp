@@ -1,12 +1,11 @@
 // The KeyMap command ids (UserCmd), the Event::Handler command receiver, the HUD command post
-// and dispatch functions, the input focus stack and the in-flight command record.
+// and dispatch functions and the input focus stack.
 //
 // Retail: freelancer.exe, Client\Interface\KeyMap.cpp (HUD / KeyCmd message post and handler
 // tree).
 
 #pragma once
 
-#include "Math/Math3D.h" // Vector (SpaceCommand::targetPos)
 
 // Event::Handler is the single canonical command receiver.
 class CEventHandler;
@@ -261,30 +260,6 @@ void HUDPopInputFocus(CEventHandler* handler);
 
 // FUN_00577d50 — the active Mode-1 filter (DAT_0067c3ac).
 CEventHandler* HUDGetInputFocus();
-
-// The command record FUN_0054bcb0 routes. HUD_Button's click (LAB_004c9430) zeroes it, sets
-// postedFlag = 1 and the id; the other posters fill the target fields as well. Retail's record is
-// 0x28 bytes (ten dwords, zeroed and copied whole). Apart from the zeroing, its +0x04..+0x0f and
-// +0x24/+0x25 are written only by the raw-input posters (LAB_0054a0e0, 0054a210, 0054a2e0,
-// 0054a450), which this tree does not have, and read only by the test at 00544eb4, which is
-// always false. The port leaves both blocks out (0x1c bytes). Retail offsets are given in
-// brackets.
-struct SpaceCommand
-{
-    int id;                        // +0x00 -- 0 ends routing after the camera's first look
-    unsigned objectID;             // +0x04 (retail +0x10)
-    unsigned subObjectID;          // +0x08 (retail +0x14)
-    Vector targetPos;              // +0x0c (retail +0x18) USER_USE_ITEM's target (CliEquipFirePacket::targetPos)
-    unsigned char postedFlag;      // +0x18 (retail +0x26) -- 1 at every poster; never read
-};
-static_assert(sizeof(SpaceCommand) == 0x1c, "command record is 0x1c bytes (retail 0x28)");
-
-// FUN_0054bcb0 -- route a command through the in-flight camera
-// controller. False when no controller exists (DAT_00678ba0); otherwise the active camera
-// (DAT_00679738) sees it through its slot 0x70, a record whose id is then 0 is consumed, slot
-// 0x74 may consume it, and ids above 0xe go on to the watched client ship's slot 0x1cc. True
-// whenever the controller exists and the id is above 0xe or a camera consumed it.
-bool SpaceSendCommand(SpaceCommand* command);
 
 // CEventHandler (retail Event::Handler), the base a class inherits to receive KeyMap command ids
 // through the command registry above.

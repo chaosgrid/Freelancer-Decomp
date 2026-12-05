@@ -42,7 +42,7 @@
 #include "Core/FrameTimer.h"
 #include "Core/Widescreen.h"   // port-only (widescreen)
 #include "HUDComm.h"         // HUDCommIsWatchedObjectID (FUN_004cc880)
-#include "Interface/EventHandler.h" // HUDCommandRecord, SpaceCommand, SpaceSendCommand
+#include "Interface/EventHandler.h" // HUDCommandRecord, RegisterEvent
 #include "HUD_Core.h"  // HUDSampleShieldHitPoints (FUN_004d4b50)
 #include "HUDTarget.h"       // g_HUDObjectsMath, HUDIsMousePickBlocked
 #include "HUD_Waypoint.h"     // HUDWaypointSelectPlayerWaypoint / HUDWaypointSelectBestPath
@@ -428,13 +428,7 @@ bool CHUDTargetableObjects::OnEvent(unsigned msgID)
     m_PickPending = 0;
     if (m_PickID == 0)
         return false;
-    SpaceCommand command;
-    std::memset(&command, 0, sizeof(command));
-    command.id = USER_SET_TARGET;
-    command.objectID = m_PickID;
-    command.subObjectID = m_PickSubObjID;
-    command.postedFlag = 1;
-    SpaceSendCommand(&command);   // FUN_0054bcb0
+    SpaceSendSetTarget(m_PickID, m_PickSubObjID);   // FUN_0054bcb0
     return true;
 }
 

@@ -122,7 +122,7 @@ public:
     virtual bool IsDeathFuseBurning();
     // 115 +0x1cc FUN_00534460: the equipment message -- 0x18 fire, 0x19 activate.
     // Port: CClientEquippedObj::HandleEquipMsg (CliLauncher.cpp).
-    virtual unsigned char HandleEquipMsg(CliEquipFirePacket const* packet);
+    virtual unsigned char HandleEquipMsg(SpaceCommand const* command);
 
     // FUN_00533d10: a part that came off becomes a Debris gameobj (its [Debris] record by
     // DebrisType, the default with a warning when there is none), the part's effects move to it
@@ -158,14 +158,14 @@ public:
     unsigned char m_CloakOverrideActive;          // +0xe0
 
     // FUN_00544e70 — preprocess: op 0x1a/0x1b → 0x19 + next launcher hardpoint (subop 3).
-    void ShipPreprocessEquipUpdate(CliEquipFirePacket* packet);
+    void ShipPreprocessEquipUpdate(SpaceCommand* command);
 
     // FUN_00544880 — lead-aim → Host+4 vt+0x34 (CliShipFireWeapons).
     void ShipLeadAimFire();
 
     // FUN_00544d70 — CShip equip-update: gate + copy + preprocess + CClientEquippedObj::HandleEquipMsg.
     // 0x1c → FindByID + Host+4 vt+0x48 (LAB_005468e0) + FUN_005351d0 walk; 0xbb → LeadAimFire.
-    unsigned char ShipHandleEquipUpdate(CliEquipFirePacket const* packet);
+    unsigned char ShipHandleEquipUpdate(SpaceCommand const* command);
 };
 static_assert(offsetof(CClientEquippedObj, m_EquipFlags) == 0xb0, "EquippedObj +0xb0");
 static_assert(offsetof(CClientEquippedObj, m_EquipFX) == 0xb4, "EquippedObj equip-FX list +0xb4");

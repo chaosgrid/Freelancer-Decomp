@@ -27,7 +27,7 @@
 #include "NeuroNet/NNArrivalText.h"      // CNNArrivalText::IsCaptionVisible (FUN_0045b2c0)
 #include "NeuroNet/NNLoadSave.h"         // OpenNNLoadSave (FUN_00488970)
 #include "NeuroNet/NNMainButton.h"       // NN_MainButton, g_NNKeepPanelOpen (DAT_0066d359)
-#include "NeuroNet/NNModal.h"             // g_NNMainButton, g_NNScreenUp, NNFloatBits, ...
+#include "NeuroNet/NNModal.h"             // g_NNMainButton, g_NNScreenUp, ...
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/TextScratch.h"      // g_NNTextScratchA / B (DAT_0066dc60 / DAT_0066fc60)
 #include "Interface/Controls/UIPulse.h"          // g_NNPaletteCyan
@@ -848,10 +848,10 @@ CMissionObjectiveWindow::~CMissionObjectiveWindow()
 bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
 {
     // FUN_004bb270 (RET 8).
-    Vector const position = {NNFloatBits(0xbf041893), NNFloatBits(0x3e83126f), 0.0f};
+    Vector const position = {-0.516f, 0.256f, 0.0f};
     m_Text = CreateTextControl(
-        "MissionObjectiveText", "MissionObjective", &position, nullptr, NNFloatBits(0x3f82f1aa),
-        NNFloatBits(0x3cf5c28f), 2.0f, 0, 1, 0, 1);
+        "MissionObjectiveText", "MissionObjective", &position, nullptr, 1.023f,
+        0.03f, 2.0f, 0, 1, 0, 1);
 
     // No null test.
     FontString* const font = m_Text->GetFontString();
@@ -914,7 +914,7 @@ void CMissionObjectiveWindow::Update()
     // The frame time, capped at 0.05f (compared as a double), doubled while fading in.
     double step = GetClientFrameTimeCapped();
     if (step > 0.05)
-        step = (double)NNFloatBits(0x3d4ccccd); // DAT_005cb88c 0.05f
+        step = (double)0.05f; // DAT_005cb88c
     if (m_FadingIn != 0)
         step = step + step;
     m_Elapsed = (float)(step + (double)m_Elapsed);
@@ -1076,8 +1076,8 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     // on DAT_0066d3f0) the game pauses instead.
     if (!g_NNMainButton->GetForceMissionLog())
     {
-        Vector const closePosition = {NNFloatBits(0x3ecf5c29), NNFloatBits(0x3e74bc6a), 0.0f};
-        Vector const closeExtents = {NNFloatBits(0x3c9374bc), NNFloatBits(0x3c9374bc), 0.0f};
+        Vector const closePosition = {0.405f, 0.239f, 0.0f};
+        Vector const closeExtents = {0.018f, 0.018f, 0.0f};
         m_CloseButton = CreateButtonControl("StoryStarCloseButton", g_StoryStarCloseMesh, nullptr,
                                           g_SelectSound, nullptr, &closePosition, nullptr,
                                           &closeExtents, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
@@ -1090,18 +1090,18 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     }
 
     bool const singlePlayer = SinglePlayer();
-    Vector const titlePosition = {NNFloatBits(0xbed70a3d), NNFloatBits(0x3e808312), 0.0f};
+    Vector const titlePosition = {-0.42f, 0.251f, 0.0f};
     CreateTextControl("StoryStarTitle", "PageHeader", &titlePosition, nullptr,
-                      NNFloatBits(0x3f59db23), NNFloatBits(0x3cf5c28f), 2.0f,
+                      0.851f, 0.03f, 2.0f,
                       singlePlayer ? 0x610u : 0x62fu, 1, 0, 1);
 
     // The history text, shorter when the log is forced in multiplayer (room for three button
     // rows).
-    float historyHeight = NNFloatBits(0x3ebc6a7f);
+    float historyHeight = 0.368f;
     if (g_NNMainButton->GetForceMissionLog() && !SinglePlayer())
-        historyHeight = NNFloatBits(0x3e9e353f);
-    Vector const historyOffset = {NNFloatBits(0xbec7ae14), NNFloatBits(0x3e4ccccd), 0.0f};
-    m_HistoryText = CreateRichTextWin("StoryStarHistoryText", NNFloatBits(0x3f451eb8),
+        historyHeight = 0.309f;
+    Vector const historyOffset = {-0.39f, 0.2f, 0.0f};
+    m_HistoryText = CreateRichTextWin("StoryStarHistoryText", 0.77f,
                                     historyHeight, &historyOffset, true);
     m_MissionScrollY = 0;
     m_LogScrollY = 0;
@@ -1111,64 +1111,64 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     {
         // The player died: DAT_0066d359 = 1 and the choice buttons.
         g_NNKeepPanelOpen = 1;
-        Vector const extents = {NNFloatBits(0x3e083127), NNFloatBits(0x3cd4fdf4), 0.0f};
+        Vector const extents = {0.133f, 0.026f, 0.0f};
         if (SinglePlayer())
         {
-            Vector const autosavePosition = {NNFloatBits(0xbe8e5604), NNFloatBits(0xbe570a3d), 0.0f};
+            Vector const autosavePosition = {-0.278f, -0.21f, 0.0f};
             m_LoadAutosaveButton = CreateWireButtonControl("LoadAutosaveButton", g_SelectSound,
                                                          &autosavePosition, &extents, 0, 0, IDS_TIP_LOAD_THE_AUTOSAVE_GAME,
                                                          0, 0);
-            Vector const savegamePosition = {NNFloatBits(0x3e8c49ba), NNFloatBits(0xbe570a3d), 0.0f};
+            Vector const savegamePosition = {0.274f, -0.21f, 0.0f};
             m_LoadSavegameButton = CreateWireButtonControl("LoadSavegameButton", g_SelectSound,
                                                          &savegamePosition, &extents, 0, 0, IDS_TIP_LOAD_PREVIOUSLY_SAVED_GAME,
                                                          0, 0);
         }
-        Vector const mainMenuPosition = {NNFloatBits(0xba83126f), NNFloatBits(0xbe570a3d), 0.0f};
+        Vector const mainMenuPosition = {-0.001f, -0.21f, 0.0f};
         m_MainMenuButton = CreateWireButtonControl("MainMenuButton", g_SelectSound, &mainMenuPosition,
                                                  &extents, 0, 0, IDS_TIP_GO_MAIN_MENU, 0, 0);
         if (!SinglePlayer())
         {
-            Vector const respawnPosition = {NNFloatBits(0xbe8e5604), NNFloatBits(0xbe178d50), 0.0f};
+            Vector const respawnPosition = {-0.278f, -0.148f, 0.0f};
             m_RespawnButton = CreateWireButtonControl("RespawnButtonButton", g_SelectSound,
                                                     &respawnPosition, &extents, 0, 0, IDS_TIP_RESPAWN_AT_PREVIOUS_BASE, 0, 0);
-            Vector const newPlayerPosition = {NNFloatBits(0xba83126f), NNFloatBits(0xbe178d50), 0.0f};
+            Vector const newPlayerPosition = {-0.001f, -0.148f, 0.0f};
             m_NewPlayerButton = CreateWireButtonControl("NewPlayerButtonButton", g_SelectSound,
                                                       &newPlayerPosition, &extents, 0, 0, IDS_TIP_SELECT_A_NEW_PLAYER, 0,
                                                       0);
-            Vector const newServerPosition = {NNFloatBits(0x3e8c49ba), NNFloatBits(0xbe178d50), 0.0f};
+            Vector const newServerPosition = {0.274f, -0.148f, 0.0f};
             m_NewServerButton = CreateWireButtonControl("NewServerButtonButton", g_SelectSound,
                                                       &newServerPosition, &extents, 0, 0, IDS_TIP_SELECT_A_NEW_SERVER, 0,
                                                       0);
         }
 
-        float const textWidth = NNFloatBits(0x3e8624dd);
-        float const textHeight = NNFloatBits(0x3cf5c28f);
-        float const textArg6 = NNFloatBits(0x3ff33333);
+        float const textWidth = 0.262f;
+        float const textHeight = 0.03f;
+        float const textArg6 = 1.9f;
         if (SinglePlayer())
         {
-            Vector const autosaveTextPosition = {NNFloatBits(0xbed16873), NNFloatBits(0xbe428f5c), 0.0f};
+            Vector const autosaveTextPosition = {-0.409f, -0.19f, 0.0f};
             m_LoadAutosaveText = CreateTextControl("LoadAutosaveText", g_ButtonTextStyle,
                                                  &autosaveTextPosition, nullptr, textWidth,
                                                  textHeight, textArg6, IDS_LOAD_AUTOSAVE, 1, 0, 1);
-            Vector const savegameTextPosition = {NNFloatBits(0x3e126e98), NNFloatBits(0xbe428f5c), 0.0f};
+            Vector const savegameTextPosition = {0.143f, -0.19f, 0.0f};
             m_LoadSavegameText = CreateTextControl("LoadSavegameText", g_ButtonTextStyle,
                                                  &savegameTextPosition, nullptr, textWidth,
                                                  textHeight, textArg6, IDS_STORY_STAR_LOAD_GAME, 1, 0, 1);
         }
-        Vector const mainMenuTextPosition = {NNFloatBits(0xbe051eb8), NNFloatBits(0xbe428f5c), 0.0f};
+        Vector const mainMenuTextPosition = {-0.13f, -0.19f, 0.0f};
         m_MainMenuText = CreateTextControl("MainMenuText", g_ButtonTextStyle, &mainMenuTextPosition,
                                          nullptr, textWidth, textHeight, textArg6, IDS_MAIN_MENU, 1, 0, 1);
         if (!SinglePlayer())
         {
-            Vector const respawnTextPosition = {NNFloatBits(0xbed16873), NNFloatBits(0xbe03126f), 0.0f};
+            Vector const respawnTextPosition = {-0.409f, -0.128f, 0.0f};
             m_RespawnText = CreateTextControl("RespawnTextText", g_ButtonTextStyle,
                                             &respawnTextPosition, nullptr, textWidth, textHeight,
                                             textArg6, IDS_RESPAWN, 1, 0, 1);
-            Vector const newPlayerTextPosition = {NNFloatBits(0xbe051eb8), NNFloatBits(0xbe03126f), 0.0f};
+            Vector const newPlayerTextPosition = {-0.13f, -0.128f, 0.0f};
             m_NewPlayerText = CreateTextControl("NewPlayerTextText", g_ButtonTextStyle,
                                               &newPlayerTextPosition, nullptr, textWidth,
                                               textHeight, textArg6, IDS_NEW_PLAYER, 1, 0, 1);
-            Vector const newServerTextPosition = {NNFloatBits(0x3e126e98), NNFloatBits(0xbe03126f), 0.0f};
+            Vector const newServerTextPosition = {0.143f, -0.128f, 0.0f};
             m_NewServerText = CreateTextControl("NewServerTextText", g_ButtonTextStyle,
                                               &newServerTextPosition, nullptr, textWidth,
                                               textHeight, textArg6, IDS_NEW_SERVER, 1, 0, 1);
@@ -1177,20 +1177,20 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     else if (SinglePlayer())
     {
         // Single player: the Mission / Log toggles.
-        Vector const extents = {NNFloatBits(0x3e083127), NNFloatBits(0x3cd4fdf4), 0.0f};
-        Vector const missionPosition = {NNFloatBits(0xbe4fdf3b), NNFloatBits(0xbe570a3d), 0.0f};
+        Vector const extents = {0.133f, 0.026f, 0.0f};
+        Vector const missionPosition = {-0.203f, -0.21f, 0.0f};
         m_MissionButton = CreateWireButtonControl("MissionButton", g_SelectSound, &missionPosition,
                                                 &extents, 0, 0, IDS_TIP_VIEW_MISSION_INFORMATION, 0, 0);
-        Vector const missionTextPosition = {NNFloatBits(0xbeab020c), NNFloatBits(0xbe408312), 0.0f};
+        Vector const missionTextPosition = {-0.334f, -0.188f, 0.0f};
         m_MissionText = CreateTextControl("MissionText", g_ButtonTextStyle, &missionTextPosition,
-                                        nullptr, NNFloatBits(0x3e883127), NNFloatBits(0x3cf5c28f),
+                                        nullptr, 0.266f, 0.03f,
                                         2.0f, IDS_STORY_STAR_MISSION, 1, 0, 1);
-        Vector const logPosition = {NNFloatBits(0x3e4dd2f2), NNFloatBits(0xbe570a3d), 0.0f};
+        Vector const logPosition = {0.201f, -0.21f, 0.0f};
         m_LogButton = CreateWireButtonControl("LogButton", g_SelectSound, &logPosition, &extents, 0, 0,
                                             IDS_TIP_VIEW_PERSONAL_LOG, 0, 0);
-        Vector const logTextPosition = {NNFloatBits(0x3d8b4396), NNFloatBits(0xbe408312), 0.0f};
+        Vector const logTextPosition = {0.068f, -0.188f, 0.0f};
         m_LogText = CreateTextControl("LogText", g_ButtonTextStyle, &logTextPosition, nullptr,
-                                    NNFloatBits(0x3e89374c), NNFloatBits(0x3cf5c28f), 2.0f, IDS_LOG,
+                                    0.268f, 0.03f, 2.0f, IDS_LOG,
                                     1, 0, 1);
     }
 
@@ -1545,14 +1545,14 @@ CMissionLogMoveToNNWindow::~CMissionLogMoveToNNWindow()
 bool CMissionLogMoveToNNWindow::Create(CWin3D* newParent, void* data)
 {
     // FUN_004bcd30 (RET 8).
-    Vector const start = {0.0f, NNFloatBits(0x3e947ae1), NNFloatBits(0xbfa00000)};
+    Vector const start = {0.0f, 0.29f, -1.25f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
     m_Icon = CreateButtonControl("DummyMissionLog", g_StoryStarIconMesh, nullptr, nullptr, nullptr,
                                &start, nullptr, &zero, 0, 0, 0, 0, 0, 0, 0);
 
     // Over 0.3 s from the middle to the mission-log button.
-    Vector const end = {NNFloatBits(0x3ed0e561), NNFloatBits(0x3eeb020c), NNFloatBits(0xbfa00000)};
-    CButtonMover::Start(NNFloatBits(0x3e99999a));
+    Vector const end = {0.40800002f, 0.459f, -1.25f};
+    CButtonMover::Start(0.3f);
     AddButton(m_Icon, &start, &end);
 
     SetOffset(0.0f, 0.0f, 0.0f);
@@ -1580,14 +1580,14 @@ CMissionLogMoveFromNNWindow::CMissionLogMoveFromNNWindow()
 bool CMissionLogMoveFromNNWindow::Create(CWin3D* newParent, void* data)
 {
     // FUN_004bceb0 (RET 8). The icon starts at the button.
-    Vector const start = {NNFloatBits(0x3ed0e561), NNFloatBits(0x3eeb020c), NNFloatBits(0xbfa00000)};
+    Vector const start = {0.40800002f, 0.459f, -1.25f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
     m_Icon = CreateButtonControl("DummyMissionLog", g_StoryStarIconMesh, nullptr, nullptr, nullptr,
                                &start, nullptr, &zero, 0, 0, 0, 0, 0, 0, 0);
 
     // Over 0.2 s back to the middle.
-    Vector const end = {0.0f, NNFloatBits(0x3e947ae1), NNFloatBits(0xbfa00000)};
-    CButtonMover::Start(NNFloatBits(0x3e4ccccd));
+    Vector const end = {0.0f, 0.29f, -1.25f};
+    CButtonMover::Start(0.2f);
     AddButton(m_Icon, &start, &end);
 
     SetOffset(0.0f, 0.0f, 0.0f);

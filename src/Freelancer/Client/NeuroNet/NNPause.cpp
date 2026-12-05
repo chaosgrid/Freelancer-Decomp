@@ -18,7 +18,7 @@
 #include "GameFlow/NavBar.h"               // NavBarCloseService (FUN_004424f0)
 #include "NeuroNet/Dialogs/NNConfirm.h"            // NNConfirmOpen (FUN_004889e0)
 #include "Core/Player.h"                     // IsPlayerDockedRetail (FUN_004c4810)
-#include "NNModal.h"              // g_NNScreenUp, NNMainButtonOnModalOpen, NNFloatBits
+#include "NNModal.h"              // g_NNScreenUp, NNMainButtonOnModalOpen
 #include "Interface/Controls/NNRolloverControl.h"           // NNRolloverHideGlobal (FUN_004b65a0)
 #include "Interface/Controls/NNTextControl.h"
 #include "Space/PlayerBehavior.h"       // GetPlayerObjRW (FUN_0054baf0)
@@ -82,15 +82,15 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
                         0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
 
     // {0, 0.009, -1}
-    Vector const framePosition = {0.0f, NNFloatBits(0x3c1374c0), -1.0f};
+    Vector const framePosition = {0.0f, 0.009000003f, -1.0f};
     CreateStaticControl("PauseFrame", g_PauseFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
                         0, 1, 0, 0, 0, &zero);
 
     // {-1.49e-8 (0xb2800000), 0.22, -1}, 0.35 x 0.03, 2.7.
-    Vector const titlePosition = {NNFloatBits(0xb2800000), NNFloatBits(0x3e6147af), -1.0f};
+    Vector const titlePosition = {-0.000000014901161f, 0.22000001f, -1.0f};
     m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr,
-                              NNFloatBits(0x3eb33333), NNFloatBits(0x3cf5c28f),
-                              NNFloatBits(0x402ccccd), 0, 1, 0, 0);
+                              0.35f, 0.03f,
+                              2.7f, 0, 1, 0, 0);
 
     // The button actions; the first is always 1 (resume). FUN_004568a0 (CanSkipAll) is asked
     // before the docked byte is tested (0x004a6ce2).
@@ -126,12 +126,12 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     m_ButtonAction[0] = PAUSE_ACTION_RESUME;
 
     // Row origin / step: 0.149 / 0.0825, or 0.128375 / 0.09625 for four rows.
-    float rowOrigin = NNFloatBits(0x3e189375);
-    float rowStep = NNFloatBits(0x3da8f5c3);
+    float rowOrigin = 0.149f;
+    float rowStep = 0.0825f;
     if (count == 4)
     {
-        rowOrigin = NNFloatBits(0x3e0374bd);
-        rowStep = NNFloatBits(0x3dc51eb9);
+        rowOrigin = 0.12837501f;
+        rowStep = 0.096250005f;
     }
 
     // Y = origin - i * step, kept in the x87 registers and stored once as float.
@@ -145,7 +145,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         // Half extents {0.175, 0.028, 0}.
         sprintf(name, "PauseButtonBox%d", index);
         Vector const boxPosition = {0.0f, rowY, -1.0f};
-        Vector const boxExtents = {NNFloatBits(0x3e333333), NNFloatBits(0x3ce56042), 0.0f};
+        Vector const boxExtents = {0.175f, 0.028f, 0.0f};
         m_ButtonBox[index] = CreateWireButtonControl(name, nullptr, &boxPosition, &boxExtents, 0, 0, 0,
                                                    0, 0);
         // The last box flushes the line batchers after its Draw (+0x35d |= 1, no null test).
@@ -158,11 +158,11 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         // The 0.005 is DAT_005d3e44.
         sprintf(name, "PauseButtonText%d", index);
         float const textY = (float)((double)rowY +
-                                               (double)NNFloatBits(0x3ba3d70a));
-        Vector const textPosition = {NNFloatBits(0x32300000), textY, -1.0f};
+                                               (double)0.005f);
+        Vector const textPosition = {0.000000010244548f, textY, -1.0f};
         m_ButtonText[index] = CreateTextControl(name, "ButtonText", &textPosition, nullptr,
-                                              NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f),
-                                              NNFloatBits(0x3fc00000), 0, 1, 0, 0);
+                                              0.27f, 0.03f,
+                                              1.5f, 0, 1, 0, 0);
     }
 
     for (int index = count; index < 5; ++index)

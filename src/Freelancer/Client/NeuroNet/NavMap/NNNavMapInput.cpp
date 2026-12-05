@@ -9,7 +9,6 @@
 #include "Core/Player.h"  // GetPlayerStarSystemIDRetail, GetPlayerVisitFlagsRetail
 #include "NeuroNet/Economy/NNCommodityByBase.h"       // IsCommodityByBaseListedName (FUN_004a2310)
 #include "GameFlow/GF.h"                // RequestMissionBriefingContinue (FUN_0043d580)
-#include "Interface/EventHandler.h"    // SpaceCommand, SpaceSendCommand (FUN_0054bcb0)
 #include "Space/HUD/HUD_Waypoint.h"            // HUDWaypointSelectPlayerWaypoint / BestPath
 #include "Common/Fonts/IDsRdl.h"                 // AppendTextMaybeXMLRdl (FUN_0057e2c0), LoadIDsIntoRdl
 #include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
@@ -35,6 +34,7 @@
 #include "Server/IServer.h"       // IServer
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"                   // FDUMP
+#include "Space/Cameras/SpaceCamera.h" // SpaceSendSetTarget (FUN_0054bcb0)
 
 #include <stdint.h>
 #include <string.h>
@@ -421,13 +421,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 HUDWaypointSelectBestPath(0); // FUN_004cef30
             return 1;
         }
-        SpaceCommand command;
-        memset(&command, 0, sizeof(command));
-        command.id = USER_SET_TARGET;
-        command.objectID = item->id;
-        command.subObjectID = SUBOBJ_ID_NONE;
-        command.postedFlag = 1;
-        SpaceSendCommand(&command); // FUN_0054bcb0
+        SpaceSendSetTarget(item->id, SUBOBJ_ID_NONE); // FUN_0054bcb0
         return 1;
     }
     if (a == reinterpret_cast<uintptr_t>(m_JumpGateButton))

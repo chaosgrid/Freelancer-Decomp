@@ -15,7 +15,7 @@
 #include "Interface/Controls/NNButtonControl.h"     // CNNButtonControl::SetMontageMode (FUN_0055bfc0)
 #include "NeuroNet/Dialogs/NNConfirm.h"            // NNConfirmOpen (FUN_004889e0)
 #include "NeuroNet/Dialogs/NNError.h"              // NNErrorOpen (FUN_00473c00)
-#include "NNModal.h"              // NNModalPauseGame / NNModalResumeGame, NNFloatBits
+#include "NNModal.h"              // NNModalPauseGame / NNModalResumeGame
 #include "Interface/Controls/NNTextControl.h"       // CNNTextControl (+0x381 / +0x385)
 #include "Interface/Controls/UIPulse.h"           // g_HUDChromeColorRGBA (DAT_00679bb4), g_NNPaletteAmber
 #include "Space/PlayerSpawn.h"          // GetPlayerConnectionID (DAT_00673344)
@@ -107,42 +107,42 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_Mode = *static_cast<int const*>(data);
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    float const zFar = NNFloatBits(0xbf866666); // -1.05
+    float const zFar = -1.05f;
 
     Vector const planePosition = {0.0f, 0.0f, -1.0f};
     CreateStaticControl("LoadSave_BlackPlane", g_BlackPlaneMesh, &planePosition, nullptr, &zero, 0, 0,
                         0, 1, 1, 0, 1, 0, 0, 0, &zero); // FUN_005a0db0
 
     // {0.14, 0, -1.05}
-    Vector const framePosition = {NNFloatBits(0x3e0f5c29), 0.0f, zFar};
+    Vector const framePosition = {0.14f, 0.0f, zFar};
     CreateStaticControl("LoadSave_Frame", g_FrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
                         0, 1, 0, 0, 0, &zero);
 
     // {0.145, 0.25, -1.05}, 0.27 x 0.03 (FUN_005a0e30).
-    Vector const titlePosition = {NNFloatBits(0x3e147ae1), NNFloatBits(0x3e800000), zFar};
+    Vector const titlePosition = {0.145f, 0.25f, zFar};
     m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr,
-                              NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f), 1.0f, 0, 1, 0, 0);
+                              0.27f, 0.03f, 1.0f, 0, 1, 0, 0);
     m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x586, 0);
 
     // The five buttons (FUN_005a0c90). Save and Load share {-0.33, 0.27, -1.05}; Delete, Main
     // Menu and Resume step down by 0.0916 / 0.1832 / 0.2748 (one float subtraction each). Half
     // extents {0.089, 0.021, 0}.
-    float const buttonX = NNFloatBits(0xbea8f5c2);
-    float const buttonY = NNFloatBits(0x3e8a3d71);
-    Vector const buttonHalf = {NNFloatBits(0x3db645a2), NNFloatBits(0x3cac0831), 0.0f};
+    float const buttonX = -0.32999998f;
+    float const buttonY = 0.27f;
+    Vector const buttonHalf = {0.089f, 0.021f, 0.0f};
     Vector const savePosition = {buttonX, buttonY, zFar};
     m_Buttons[0] = CreateButtonControl("LoadSave_SaveGame", g_ButtonMesh, nullptr, nullptr, nullptr,
                                      &savePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_SAVE_GAME_TYPED_DESCRIPTION, 0, 0);
     m_Buttons[1] = CreateButtonControl("LoadSave_LoadGame", g_ButtonMesh, nullptr, nullptr, nullptr,
                                      &savePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_LOAD_THE_SELECTED_SAVEGAME, 0, 0);
-    Vector const deletePosition = {buttonX, buttonY - NNFloatBits(0x3dbb98c8), zFar};
+    Vector const deletePosition = {buttonX, buttonY - 0.0916f, zFar};
     m_Buttons[2] = CreateButtonControl("LoadSave_Delete", g_ButtonMesh, nullptr, nullptr, nullptr,
                                      &deletePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_DELETE_THE_SELECTED_SAVEGAME, 0, 0);
-    Vector const mainMenuPosition = {buttonX, buttonY - NNFloatBits(0x3e3b98c8), zFar};
+    Vector const mainMenuPosition = {buttonX, buttonY - 0.1832f, zFar};
     m_Buttons[3] = CreateButtonControl("LoadSave_MainMenu", g_ButtonMesh, nullptr, nullptr, nullptr,
                                      &mainMenuPosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_RETURN_MAIN_MENU, 0,
                                      0);
-    Vector const resumePosition = {buttonX, buttonY - NNFloatBits(0x3e8cb296), zFar};
+    Vector const resumePosition = {buttonX, buttonY - 0.2748f, zFar};
     m_Buttons[4] = CreateButtonControl("LoadSave_ResumeGame", g_ButtonMesh, nullptr, nullptr, nullptr,
                                      &resumePosition, nullptr, &buttonHalf, 0, 0, 1, 0, IDS_TIP_RETURN_TO_GAME, 0, 0);
 
@@ -152,25 +152,25 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     // The captions (FUN_005a0e30): Y = the button row's Y + 0.0018 (Save, Load), - 0.0898,
     // - 0.1814, - 0.273.
-    Vector const saveTextPosition = {buttonX, buttonY + NNFloatBits(0x3aebedfa), zFar};
+    Vector const saveTextPosition = {buttonX, buttonY + 0.0018f, zFar};
     m_ButtonTexts[0] = CreateTextControl("LoadSave_SaveGameText", "ButtonText", &saveTextPosition,
-                                       nullptr, NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f),
+                                       nullptr, 0.27f, 0.03f,
                                        1.0f, 0, 1, 0, 0);
     m_ButtonTexts[1] = CreateTextControl("LoadSave_LoadGameText", "ButtonText", &saveTextPosition,
-                                       nullptr, NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f),
+                                       nullptr, 0.27f, 0.03f,
                                        1.0f, 0, 1, 0, 0);
-    Vector const deleteTextPosition = {buttonX, buttonY - NNFloatBits(0x3db7e910), zFar};
+    Vector const deleteTextPosition = {buttonX, buttonY - 0.0898f, zFar};
     m_ButtonTexts[2] = CreateTextControl("LoadSave_DeleteText", "ButtonText", &deleteTextPosition,
-                                       nullptr, NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f),
+                                       nullptr, 0.27f, 0.03f,
                                        1.0f, 0, 1, 0, 0);
-    Vector const mainMenuTextPosition = {buttonX, buttonY - NNFloatBits(0x3e39c0ec), zFar};
+    Vector const mainMenuTextPosition = {buttonX, buttonY - 0.1814f, zFar};
     m_ButtonTexts[3] = CreateTextControl("LoadSave_MainMenuText", "ButtonText",
-                                       &mainMenuTextPosition, nullptr, NNFloatBits(0x3e8a3d71),
-                                       NNFloatBits(0x3cf5c28f), 1.0f, 0, 1, 0, 0);
-    Vector const resumeTextPosition = {buttonX, buttonY - NNFloatBits(0x3e8bc6a8), zFar};
+                                       &mainMenuTextPosition, nullptr, 0.27f,
+                                       0.03f, 1.0f, 0, 1, 0, 0);
+    Vector const resumeTextPosition = {buttonX, buttonY - 0.273f, zFar};
     m_ButtonTexts[4] = CreateTextControl("LoadSave_ResumeGameText", "ButtonText",
-                                       &resumeTextPosition, nullptr, NNFloatBits(0x3e8a3d71),
-                                       NNFloatBits(0x3cf5c28f), 1.0f, 0, 1, 0, 0);
+                                       &resumeTextPosition, nullptr, 0.27f,
+                                       0.03f, 1.0f, 0, 1, 0, 0);
 
     for (int index = 0; index < 5; ++index)
         m_ButtonTexts[index]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)(0x587 + index), 0);
@@ -186,16 +186,16 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     }
 
     // {-0.33, -0.2, -1.05}
-    Vector const infoFramePosition = {buttonX, NNFloatBits(0xbe4ccccd), zFar};
+    Vector const infoFramePosition = {buttonX, -0.2f, zFar};
     CreateStaticControl("LoadSave_InfoFrame", g_InfoFrameMesh, &infoFramePosition, nullptr, &zero, 0,
                         0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
 
     // The info texts, from {-0.32, -0.125, -1.05} down by 0, 0.02, 0.0425, 0.0625, 0.085, 0.105,
     // 0.1275, 0.1475; created title, data, title, data...
-    float const infoX = NNFloatBits(0xbea3d70a);
-    float const infoY = NNFloatBits(0xbe000000);
-    float const infoWidth = NNFloatBits(0x3e800000);
-    float const infoHeight = NNFloatBits(0x3ca3d70a);
+    float const infoX = -0.32f;
+    float const infoY = -0.125f;
+    float const infoWidth = 0.25f;
+    float const infoHeight = 0.02f;
     char const* const infoTitleNames[4] = {"LoadSave_InfoLocationTitle",
                                            "LoadSave_InfoCreditsTitle", "LoadSave_InfoRankTitle",
                                            "LoadSave_InfoShipTitle"};
@@ -206,25 +206,25 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         Vector const locationTitlePosition = {infoX, infoY, zFar};
         m_InfoTitles[0] = CreateTextControl(infoTitleNames[0], "Normal", &locationTitlePosition,
                                           nullptr, infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
-        Vector const locationDataPosition = {infoX, infoY - NNFloatBits(0x3ca3d70a), zFar};
+        Vector const locationDataPosition = {infoX, infoY - 0.02f, zFar};
         m_InfoValues[0] = CreateTextControl(infoDataNames[0], "Normal", &locationDataPosition,
                                           nullptr, infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
-        Vector const creditsTitlePosition = {infoX, infoY - NNFloatBits(0x3d2e147b), zFar};
+        Vector const creditsTitlePosition = {infoX, infoY - 0.0425f, zFar};
         m_InfoTitles[1] = CreateTextControl(infoTitleNames[1], "Normal", &creditsTitlePosition,
                                           nullptr, infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
-        Vector const creditsDataPosition = {infoX, infoY - NNFloatBits(0x3d800000), zFar};
+        Vector const creditsDataPosition = {infoX, infoY - 0.0625f, zFar};
         m_InfoValues[1] = CreateTextControl(infoDataNames[1], "Normal", &creditsDataPosition,
                                           nullptr, infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
-        Vector const rankTitlePosition = {infoX, infoY - NNFloatBits(0x3dae147b), zFar};
+        Vector const rankTitlePosition = {infoX, infoY - 0.085f, zFar};
         m_InfoTitles[2] = CreateTextControl(infoTitleNames[2], "Normal", &rankTitlePosition, nullptr,
                                           infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
-        Vector const rankDataPosition = {infoX, infoY - NNFloatBits(0x3dd70a3e), zFar};
+        Vector const rankDataPosition = {infoX, infoY - 0.105000004f, zFar};
         m_InfoValues[2] = CreateTextControl(infoDataNames[2], "Normal", &rankDataPosition, nullptr,
                                           infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
-        Vector const shipTitlePosition = {infoX, infoY - NNFloatBits(0x3e028f5c), zFar};
+        Vector const shipTitlePosition = {infoX, infoY - 0.1275f, zFar};
         m_InfoTitles[3] = CreateTextControl(infoTitleNames[3], "Normal", &shipTitlePosition, nullptr,
                                           infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
-        Vector const shipDataPosition = {infoX, infoY - NNFloatBits(0x3e170a3e), zFar};
+        Vector const shipDataPosition = {infoX, infoY - 0.14750001f, zFar};
         m_InfoValues[3] = CreateTextControl(infoDataNames[3], "Normal", &shipDataPosition, nullptr,
                                           infoWidth, infoHeight, 1.0f, 0, 0, 0, 0);
     }
@@ -241,9 +241,9 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_VisibleRows = m_Mode == NN_LOAD_SAVE_MODE_SAVE ? 0x10 : 0x14;
     float const listHeight = (float)(0.032538 * (double)m_VisibleRows);
     float const listTextScale = (float)(0.01773 / (double)m_VisibleRows);
-    float listY = NNFloatBits(0x3de147ae);
+    float listY = 0.11f;
     if (m_Mode != NN_LOAD_SAVE_MODE_SAVE)
-        listY = NNFloatBits(0x3e570a3d);
+        listY = 0.21f;
 
     // Width 0.4, offset {-0.142, Y, -1.05}.
     m_NameList.Create(this, nullptr);
@@ -251,9 +251,9 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_NameList.m_VisibleRows = m_VisibleRows;
     m_NameList.m_DrawFrame = 0;
     m_NameList.m_DrawRowRules = 1;
-    m_NameList.m_Width = NNFloatBits(0x3ecccccd);
+    m_NameList.m_Width = 0.4f;
     m_NameList.m_TextScale = listTextScale;
-    m_NameListOffset[0] = NNFloatBits(0xbe116873);
+    m_NameListOffset[0] = -0.142f;
     m_NameListOffset[1] = listY;
     m_NameListOffset[2] = zFar;
 
@@ -262,37 +262,37 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_TimeList.m_Height = listHeight;
     m_TimeList.m_DrawFrame = 0;
     m_TimeList.m_DrawRowRules = 1;
-    m_TimeList.m_Width = NNFloatBits(0x3e0f5c2a);
+    m_TimeList.m_Width = 0.14000002f;
     m_TimeList.m_VisibleRows = m_VisibleRows;
     m_TimeList.m_TextScale = listTextScale;
-    m_TimeListOffset[0] = NNFloatBits(0x3e841894);
+    m_TimeListOffset[0] = 0.25800002f;
     m_TimeListOffset[1] = listY;
     m_TimeListOffset[2] = zFar;
 
     if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
     {
         // FUN_005a1900; the edit is not null-tested.
-        float const descripX = NNFloatBits(0x3e000000);
-        float const descripY = NNFloatBits(0x3e21cac1);
-        Vector const editPosition = {descripX - NNFloatBits(0x3e851eb8),
-                                     descripY + NNFloatBits(0x3c75c28f), zFar};
-        m_DescripEdit = CreateUITextEdit("LoadSave_Edit2", &editPosition, NNFloatBits(0x3f051eb8),
-                                       NNFloatBits(0x3cf5c28f), const_cast<wchar_t*>(g_EmptyText));
+        float const descripX = 0.125f;
+        float const descripY = 0.158f;
+        Vector const editPosition = {descripX - 0.26f,
+                                     descripY + 0.015f, zFar};
+        m_DescripEdit = CreateUITextEdit("LoadSave_Edit2", &editPosition, 0.52f,
+                                       0.03f, const_cast<wchar_t*>(g_EmptyText));
         m_DescripEdit->SetMaxLength(0x1e);
         m_DescripEdit->Activate();
 
         Vector const descripPosition = {descripX, descripY, zFar};
-        Vector const descripHalf = {NNFloatBits(0x3e8a3d71), NNFloatBits(0x3ced9168), 0.0f};
+        Vector const descripHalf = {0.27f, 0.029f, 0.0f};
         m_DescripButton = CreateButtonControl("LoadSave_DescripButton", g_DescripButtonMesh, nullptr,
                                             nullptr, nullptr, &descripPosition, nullptr,
                                             &descripHalf, 0, 0, 1, 0, IDS_TIP_SPECIFIES_DESCRIPTION_SAVEGAME, 0, 0);
         m_DescripButton->SetMontageMode(1);
         m_DescripButton->SetProperty(BUTTON_PROP_NO_MESH_RENDER, 1, 0);
 
-        Vector const descripTextPosition = {NNFloatBits(0xbc1374bc), NNFloatBits(0x3e50e560),
+        Vector const descripTextPosition = {-0.009f, 0.204f,
                                             zFar};
         m_DescripText = CreateTextControl("LoadSave_DescripText", "ListText", &descripTextPosition,
-                                        nullptr, NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f),
+                                        nullptr, 0.27f, 0.03f,
                                         1.0f, 0, 0, 0, 0);
         m_DescripText->SetProperty(TEXT_PROP_SET_IDS, 0x592, 0);
     }
@@ -304,20 +304,20 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     }
 
     // FUN_005a17e0; Y / H 0.107 / 0.37 in save mode, else 0.21 / 0.465.
-    float scrollY = NNFloatBits(0x3e570a3d);
-    float scrollHeight = NNFloatBits(0x3eee147b);
+    float scrollY = 0.21f;
+    float scrollHeight = 0.465f;
     if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
     {
-        scrollY = NNFloatBits(0x3ddb22d1);
-        scrollHeight = NNFloatBits(0x3ebd70a4);
+        scrollY = 0.107f;
+        scrollHeight = 0.37f;
     }
-    Vector const scrollPosition = {NNFloatBits(0x3ecfdf3c), scrollY, zFar};
-    m_Scroll = CreateUIScroll("LoadSave_Scroll", &scrollPosition, NNFloatBits(0x3ca3d70a),
+    Vector const scrollPosition = {0.40600002f, scrollY, zFar};
+    m_Scroll = CreateUIScroll("LoadSave_Scroll", &scrollPosition, 0.02f,
                             scrollHeight, 0, 100, m_VisibleRows, 0);
 
     // {0.415, 0.26, -1.05}
-    Vector const closePosition = {NNFloatBits(0x3ed47ae2), NNFloatBits(0x3e851eb8), zFar};
-    Vector const closeHalf = {NNFloatBits(0x3ca3d70a), NNFloatBits(0x3ca3d70a), 0.0f};
+    Vector const closePosition = {0.41500002f, 0.26f, zFar};
+    Vector const closeHalf = {0.02f, 0.02f, 0.0f};
     m_CloseButton = CreateButtonControl("LoadSave_Close", g_CloseMesh, nullptr, nullptr, nullptr,
                                       &closePosition, nullptr, &closeHalf, 0, 1, 0, 0, IDS_TIP_CLOSE, 0, 0);
     m_CloseButton->SetMontageMode(1);

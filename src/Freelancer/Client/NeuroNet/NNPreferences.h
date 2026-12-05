@@ -27,6 +27,7 @@
 // Retail std::vector is 16 bytes (allocator byte + three pointers); the port's is not, so the
 // layout is asserted only up to +0x504. Retail offsets past it are in the comments.
 
+#include "Interface/KeyMap.h"     // KeyBindingLookup (KeyRow)
 #include "Interface/WinControl.h"
 
 #include <stddef.h>
@@ -80,17 +81,11 @@ enum KeyBindingKind
     KEY_BINDING_NO_PRIMARY = 3       // only the alternate is bound
 };
 
-// One key map row (0x2c bytes) -- two KeyBindingLookup-shaped triples and the command data.
-struct KeyRowKey
-{
-    unsigned nicknameID; // +0x00
-    int virtualKey;      // +0x04
-    unsigned modifiers;  // +0x08
-};
+// One key map row (0x2c bytes) -- the primary and the alternate binding and the command data.
 struct KeyRow
 {
-    KeyRowKey primary;   // +0x00
-    KeyRowKey alt;       // +0x0c
+    KeyBindingLookup primary; // +0x00
+    KeyBindingLookup alt;     // +0x0c
     int nameIDs;          // +0x18
     int infoIDs;          // +0x1c
     unsigned commandID;   // +0x20

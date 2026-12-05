@@ -8,7 +8,7 @@
 #include "Common/Fonts/IDsRdl.h"         // RdlAppendNode, AppendTextMaybeXMLRdl (FUN_0057e2c0)
 #include "NeuroNet/Missions/KnowledgeMap.h"   // KnowledgeMapRevealFmtStr (FUN_00459950)
 #include "Common/MiscUtil.h"
-#include "NeuroNet/NNModal.h"        // g_NNScreenUp (DAT_0067dcc8), NNFloatBits
+#include "NeuroNet/NNModal.h"        // g_NNScreenUp (DAT_0067dcc8)
 #include "Interface/Controls/TextScratch.h" // g_NNTextScratchB (DAT_0066fc60), g_NNTextScratchCapacity
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Win3D.h"
@@ -71,59 +71,59 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
                         0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
 
     // {-0.418, 0.253, 0}, 0.839 x 0.06, 1.2.
-    Vector const titlePosition = {NNFloatBits(0xbed60419), NNFloatBits(0x3e818937), 0.0f};
+    Vector const titlePosition = {-0.418f, 0.253f, 0.0f};
     m_Title = CreateTextControl("OfferDialogTitle", "PageHeader", &titlePosition, nullptr,
-                              NNFloatBits(0x3f56c8b4), NNFloatBits(0x3d75c28f),
-                              NNFloatBits(0x3f99999a), IDS_NEURAL_NET_PROPERTIES, 1, 0, 1);
+                              0.839f, 0.06f,
+                              1.2f, IDS_NEURAL_NET_PROPERTIES, 1, 0, 1);
 
     // 0.785 x 0.34 at {-0.4, 0.181, 0}.
-    Vector const textOffset = {NNFloatBits(0xbecccccd), NNFloatBits(0x3e395810), 0.0f};
-    m_OfferText = CreateRichTextWin("OfferDialogOfferText", NNFloatBits(0x3f48f5c3),
-                                  NNFloatBits(0x3eae147b), &textOffset, true);
+    Vector const textOffset = {-0.4f, 0.181f, 0.0f};
+    m_OfferText = CreateRichTextWin("OfferDialogOfferText", 0.785f,
+                                  0.34f, &textOffset, true);
 
     // {-0.142, -0.21, 0}, half extents {0.09, 0.026, 0}.
-    Vector const buttonExtents = {NNFloatBits(0x3db851ec), NNFloatBits(0x3cd4fdf4), 0.0f};
-    Vector const acceptPosition = {NNFloatBits(0xbe116873), NNFloatBits(0xbe570a3d), 0.0f};
+    Vector const buttonExtents = {0.09f, 0.026f, 0.0f};
+    Vector const acceptPosition = {-0.142f, -0.21f, 0.0f};
     m_AcceptButton = CreateWireButtonControl("OfferDialogAcceptButton", g_OfferDialogSelectSound,
                                            &acceptPosition, &buttonExtents, 0, 0, IDS_TIP_OFFER_ACCEPT, 0, 0);
 
     // {0.397, 0.231, 0}, half extents {0.018, 0.018, 0}.
-    Vector const closePosition = {NNFloatBits(0x3ecb4396), NNFloatBits(0x3e6c8b44), 0.0f};
-    Vector const closeExtents = {NNFloatBits(0x3c9374bc), NNFloatBits(0x3c9374bc), 0.0f};
+    Vector const closePosition = {0.397f, 0.231f, 0.0f};
+    Vector const closeExtents = {0.018f, 0.018f, 0.0f};
     m_CloseButton = CreateButtonControl("OfferDialogCloseButton", g_OfferDialogCloseMesh, nullptr,
                                       g_OfferDialogSelectSound, nullptr, &closePosition, nullptr,
                                       &closeExtents, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
 
     // {0.13, -0.21, 0}
-    Vector const declinePosition = {NNFloatBits(0x3e051eb8), NNFloatBits(0xbe570a3d), 0.0f};
+    Vector const declinePosition = {0.13f, -0.21f, 0.0f};
     m_DeclineButton = CreateWireButtonControl("OfferDialogDeclineButton", g_OfferDialogSelectSound,
                                             &declinePosition, &buttonExtents, 0, 0, IDS_TIP_OFFER_DECLINE, 0, 0);
 
     // {-0.23, -0.188, 0}, 0.172 x 0.06, 1.5.
-    Vector const acceptTextPosition = {NNFloatBits(0xbe6b851f), NNFloatBits(0xbe408312), 0.0f};
+    Vector const acceptTextPosition = {-0.23f, -0.188f, 0.0f};
     m_AcceptText = CreateTextControl("OfferDialogAcceptText", "ButtonText", &acceptTextPosition,
-                                   nullptr, NNFloatBits(0x3e3020c5), NNFloatBits(0x3d75c28f),
-                                   NNFloatBits(0x3fc00000), IDS_ACCEPT, 1, 0, 1);
+                                   nullptr, 0.172f, 0.06f,
+                                   1.5f, IDS_ACCEPT, 1, 0, 1);
 
     // {0.041, -0.188, 0}, 0.177 x 0.06.
-    Vector const declineTextPosition = {NNFloatBits(0x3d27ef9e), NNFloatBits(0xbe408312),
+    Vector const declineTextPosition = {0.041f, -0.188f,
                                         0.0f};
     m_DeclineText = CreateTextControl("OfferDialogDeclineText", "ButtonText", &declineTextPosition,
-                                    nullptr, NNFloatBits(0x3e353f7d), NNFloatBits(0x3d75c28f),
-                                    NNFloatBits(0x3fc00000), IDS_DECLINE, 1, 0, 1);
+                                    nullptr, 0.177f, 0.06f,
+                                    1.5f, IDS_DECLINE, 1, 0, 1);
 
-    Vector const close2Position = {0.0f, NNFloatBits(0xbe570a3d), 0.0f};
+    Vector const close2Position = {0.0f, -0.21f, 0.0f};
     m_Close2Button = CreateWireButtonControl("OfferDialogClose2Button", g_OfferDialogSelectSound,
                                            &close2Position, &buttonExtents, 0, 0, IDS_TIP_CLOSE_THE_WINDOW, 0, 0);
 
     // {-0.09, -0.19, 0}, 0.179 x 0.06.
-    Vector const closeTextPosition = {NNFloatBits(0xbdb851ec), NNFloatBits(0xbe428f5c), 0.0f};
+    Vector const closeTextPosition = {-0.09f, -0.19f, 0.0f};
     m_CloseText = CreateTextControl("OfferDialogCloseText", "ButtonText", &closeTextPosition,
-                                  nullptr, NNFloatBits(0x3e374bc7), NNFloatBits(0x3d75c28f),
-                                  NNFloatBits(0x3fc00000), IDS_CLOSE, 1, 0, 1);
+                                  nullptr, 0.179f, 0.06f,
+                                  1.5f, IDS_CLOSE, 1, 0, 1);
 
     // {0, 0, -1.288}
-    Vector const windowPosition = {0.0f, 0.0f, NNFloatBits(0xbfa4dd2f)};
+    Vector const windowPosition = {0.0f, 0.0f, -1.288f};
     SetPosition(&windowPosition);
 
     RegisterEvent(USER_CANCEL);
@@ -224,7 +224,7 @@ void CNNOfferDialog::Open(int type, FmtStr const* text, bool inSingleButton,
 
     Vector acceptOld;
     m_AcceptButton->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&acceptOld), 0);
-    Vector const acceptNew = {0.0f, NNFloatBits(0xbe570a3d), 0.0f};
+    Vector const acceptNew = {0.0f, -0.21f, 0.0f};
     m_AcceptButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&acceptNew), 0);
     float const deltaZ = acceptNew.z - acceptOld.z;
     float const deltaY = acceptNew.y - acceptOld.y;

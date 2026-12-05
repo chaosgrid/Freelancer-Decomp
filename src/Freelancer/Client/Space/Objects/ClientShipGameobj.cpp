@@ -14,7 +14,7 @@
 #include "GameObjInternal.h"
 
 #include "DALib/DALib.h"
-#include "Space/Effects/CliLauncher.h"   // GameobjEffectListStorage::Clear / CliEquipFirePacket / fire-host ports
+#include "Space/Effects/CliLauncher.h"   // GameobjEffectListStorage::Clear / fire-host ports
 #include "Common/CliArch.h"       // Archetype::CliShipBayDoorSound (CliShip +0x54 / +0x58, retail +0x58 / +0x5c)
 #include "Debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
 #include "Space/Effects/ClientEquipFX.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
@@ -60,7 +60,7 @@
 #include "RendComp/RendComp.h"     // IRenderer2 (Guided slot 112's extents / centre)
 #include "Network/ServerConnect.h"      // GetLocalServerInterface (DAT_0067ecd0)
 #include "SoundManager/SoundManager.h"        // ISoundSource
-#include "Space/Cameras/SpaceCamera.h"        // SetDockingCameraTransform / RequestSpaceCameraMode
+#include "Space/Cameras/SpaceCamera.h"        // SetDockingCameraTransform / RequestSpaceCameraMode, SpaceCommand, ActivateSubOp
 #include "Space/SceneObjDraw.h" // CClientGameobj::PickLOD (FUN_00539820)
 #include "Space/SpaceApp.h"         // SetPendingLandBase (FUN_00548ef0)
 #include "Space/Environment/StarSphere.h"         // CStarSphere (Solar +0xe4)
@@ -1167,16 +1167,16 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
     return lit;
 }
 
-unsigned char CClientShipGameobj::HandleEquipMsg(CliEquipFirePacket const* packet)
+unsigned char CClientShipGameobj::HandleEquipMsg(SpaceCommand const* command)
 {
     // FUN_00544d70 -- ported as CClientEquippedObj::ShipHandleEquipUpdate (below).
-    return ShipHandleEquipUpdate(packet);
+    return ShipHandleEquipUpdate(command);
 }
 
-void CClientEquippedObj::ShipPreprocessEquipUpdate(CliEquipFirePacket* packet)
+void CClientEquippedObj::ShipPreprocessEquipUpdate(SpaceCommand* command)
 {
     // FUN_00544e70. Ops 0x1a / 0x1b -> 0x19 + the next launcher. `this`, its +0xc face and the
-    // object are tested; the packet is not. Retail's Op == 1 test (byte +0x25 AND 0x700 ==
+    // object are tested; the command is not. Retail's Op == 1 test (byte +0x25 AND 0x700 ==
     // 0x200) can never be true, so it is not ported.
     if (this == nullptr)
         return;
@@ -1192,9 +1192,9 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(CliEquipFirePacket* packet)
     constexpr int LAUNCHER_MASK = EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN | EQUIP_TYPE_SHIELD |
                                   EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD | EQUIP_TYPE_CLOAK;
 
-    if (packet->op == USER_NEXT_ITEM)
+    if (command->id == USER_NEXT_ITEM)
     {
-        packet->op = USER_ACTIVATE_ITEM;
+        command->id = USER_ACTIVATE_ITEM;
         EquipTraverser trav(LAUNCHER_MASK);
         EquipManager* mgr = &ship->m_EquipManager;
         CEquip* first = mgr->Traverse(trav);
@@ -1212,16 +1212,16 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(CliEquipFirePacket* packet)
         if (next != nullptr && next != first)
             hp = next->m_ID;
         // +0x14 = 3, the id zero-extended into the +0x10 dword.
-        packet->activateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
-        packet->hardpointID = hp;
-        packet->hardpointIDHigh = 0;
+        command->activateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
+        command->equipID = hp;
+        command->equipIDHigh = 0;
         return;
     }
 
-    if (packet->op != USER_PREV_ITEM)
+    if (command->id != USER_PREV_ITEM)
         return;
 
-    packet->op = USER_ACTIVATE_ITEM;
+    command->id = USER_ACTIVATE_ITEM;
     EquipTraverser trav(LAUNCHER_MASK);
     EquipManager* mgr = &ship->m_EquipManager;
     CEquip* first = mgr->ReverseTraverse(trav);
@@ -1239,9 +1239,9 @@ void CClientEquippedObj::ShipPreprocessEquipUpdate(CliEquipFirePacket* packet)
     if (next != nullptr && next != first)
         hp = next->m_ID;
     // +0x14 = 3, the id zero-extended into the +0x10 dword.
-    packet->activateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
-    packet->hardpointID = hp;
-    packet->hardpointIDHigh = 0;
+    command->activateSubOp = ACTIVATE_SUB_OP_EXCLUSIVE;
+    command->equipID = hp;
+    command->equipIDHigh = 0;
 }
 
 void CClientEquippedObj::ShipLeadAimFire()
@@ -1298,23 +1298,23 @@ void CClientEquippedObj::ShipLeadAimFire()
     CliShipFireWeapons(static_cast<IObjAffect*>(this), nullptr, 0, &aim, playerID);
 }
 
-unsigned char CClientEquippedObj::ShipHandleEquipUpdate(CliEquipFirePacket const* packet)
+unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* command)
 {
-    // FUN_00544d70. Neither `this` nor the packet is tested.
+    // FUN_00544d70. Neither `this` nor the command is tested.
     if (ShouldSkipLocalServerTick())
         return 1;
 
-    CliEquipFirePacket local = *packet;
+    SpaceCommand local = *command;
     ShipPreprocessEquipUpdate(&local);
     unsigned char const handled = CClientEquippedObj::HandleEquipMsg(&local);
     if (handled != 0)
         return 1;
 
-    if (local.op == USER_SET_TARGET)
+    if (local.id == USER_SET_TARGET)
     {
         // +0x14 = sub id.
         unsigned const targetID = local.objectID;
-        unsigned short const subID = (unsigned short)local.activateSubOp;
+        unsigned short const subID = (unsigned short)local.subObjectID;
         CClientGameobj* targetGo = ClientObjDB_FindObject(targetID, 0);
         if (targetGo != nullptr)
         {
@@ -1339,7 +1339,7 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(CliEquipFirePacket const
             }
         }
     }
-    else if (local.op == USER_FIRE_FORWARD)
+    else if (local.id == USER_FIRE_FORWARD)
     {
         ShipLeadAimFire();
     }

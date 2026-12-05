@@ -172,7 +172,7 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
     }
 
     // Eight seconds.
-    NNRolloverShowHoverGlobal(&record, NNFloatBits(0x41000000));
+    NNRolloverShowHoverGlobal(&record, 8.0f);
     NNVoiceEnqueue(NN_VOICE_CLICK_ON_CHARACTERS_ID, 0);
 }
 

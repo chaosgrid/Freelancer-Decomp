@@ -9,7 +9,7 @@
 #include "Common/Geometry.h"       // Geometry::Sphere
 
 #include "Core/Player.h" // Get/SetPlayerVisitFlagsRetail, GetPlayerStarSystemIDRetail
-#include "Space/Effects/CliLauncher.h"  // CliEquipFirePacket, CClientEquippedObj::ShipHandleEquipUpdate (FUN_00544d70)
+#include "Space/Effects/CliLauncher.h"  // CClientEquippedObj::ShipHandleEquipUpdate (FUN_00544d70)
 #include "Common/Solar.h"
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj, CClientGameobj::m_ManagerKind (+0x1c)
 #include "Space/Objects/ClientObjDB.h"       // GetClientObjDB, ClientObjDB_GetKindHead (FUN_00540fc0)
@@ -373,14 +373,14 @@ bool CHUDCamera::OnEvent(unsigned msgID)
 
     // A zeroed stack record (retail 0x28 bytes), postedFlag = 1. Only event 0x5c stores its id into
     // +0x00, which is what the send test below reads.
-    CliEquipFirePacket record;
+    SpaceCommand record;
     memset(&record, 0, sizeof(record));
     record.postedFlag = 1;
 
     switch (msgID)
     {
     case USER_RADIO:
-        record.op = (int)msgID;
+        record.id = (int)msgID;
         break;
     case USER_X_ROTATE:
         g_HUDKeySteerPosX = (HUDCommandRecord()->keyDown != 0) ? 1.0f : 0.0f;
@@ -416,7 +416,7 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     }
 
     // Nothing to send unless +0x00 was stored (event 0x5c only).
-    if (record.op == 0)
+    if (record.id == 0)
         return false;
 
     // The watched client object when it is a ship (+0x1c == 1), else null -- which retail then

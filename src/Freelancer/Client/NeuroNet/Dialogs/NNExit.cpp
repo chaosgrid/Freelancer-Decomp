@@ -67,37 +67,37 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     CreateStaticControl("ExitFrame", g_ExitFrameMesh, &framePosition, nullptr, &zero, 0, 0, 0, 1, 1,
                         0, 1, 0, 0, 0, &zero);
 
-    Vector textFramePosition = {0.0f, NNFloatBits(0x3cf5c288), -1.0f};
+    Vector textFramePosition = {0.0f, 0.029999986f, -1.0f};
     CreateStaticControl("ExitTextFrame", g_ExitTextFrameMesh, &textFramePosition, nullptr, &zero, 0,
                         0, 1, 0, 1, 0, 1, 0, 0, 0, &zero);
 
-    Vector textPosition = {0.0f, NNFloatBits(0x3d0b4394), -1.0f};
+    Vector textPosition = {0.0f, 0.033999994f, -1.0f};
     m_ExitText = CreateTextControl("ExitText", "PageHeader", &textPosition, nullptr,
-                                 NNFloatBits(0x3eb851ec), NNFloatBits(0x3cf5c28f),
-                                 NNFloatBits(0x3fc00000), 0, 1, 0, 0);
+                                 0.36f, 0.03f,
+                                 1.5f, 0, 1, 0, 0);
 
     // Two buttons side by side. The row coordinate i * step - origin is rounded to float; the
     // box and the caption add their offsets to it as the X component.
-    float const ROW_STEP = NNFloatBits(0x3e4ccccd);     // DAT_005d043c 0.2
-    float const ROW_ORIGIN = NNFloatBits(0x3e6b851e);   // DAT_005d0438 0.23
-    float const BOX_OFFSET = NNFloatBits(0x3e051eb8);   // DAT_005d0434 0.13
-    float const CAPTION_OFFSET = NNFloatBits(0x3e051eb9); // DAT_005d041c
+    float const ROW_STEP = 0.2f;              // DAT_005d043c
+    float const ROW_ORIGIN = 0.22999999f;     // DAT_005d0438, one ulp below 0.23f
+    float const BOX_OFFSET = 0.13f;           // DAT_005d0434
+    float const CAPTION_OFFSET = 0.13000001f; // DAT_005d041c
     for (int index = 0; index < 2; ++index)
     {
         float const row = (float)index * ROW_STEP - ROW_ORIGIN;
         char name[0x100];
 
         sprintf(name, "ExitButtonBox%d", index);
-        Vector boxPosition = {row + BOX_OFFSET, NNFloatBits(0xbd99999a), -1.0f};
-        Vector boxExtents = {NNFloatBits(0x3db645a2), NNFloatBits(0x3cac0831), 0.0f};
+        Vector boxPosition = {row + BOX_OFFSET, -0.075f, -1.0f};
+        Vector boxExtents = {0.089f, 0.021f, 0.0f};
         m_ButtonBox[index] = CreateWireButtonControl(name, "ui_select_item", &boxPosition,
                                                    &boxExtents, 0, 0, 0, 0, 0);
 
         sprintf(name, "ExitButtonText%d", index);
-        Vector captionPosition = {row + CAPTION_OFFSET, NNFloatBits(0xbd916873), -1.0f};
+        Vector captionPosition = {row + CAPTION_OFFSET, -0.071f, -1.0f};
         m_ButtonText[index] = CreateTextControl(name, "ButtonText", &captionPosition, nullptr,
-                                              NNFloatBits(0x3e8a3d71), NNFloatBits(0x3cf5c28f),
-                                              NNFloatBits(0x3fc00000), 0, 1, 0, 0);
+                                              0.27f, 0.03f,
+                                              1.5f, 0, 1, 0, 0);
     }
 
     // No null test on the three captions.

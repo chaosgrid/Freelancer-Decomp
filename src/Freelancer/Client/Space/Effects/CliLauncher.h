@@ -186,47 +186,6 @@ CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host);
 
 class CClientEquippedObj; // Objects/EquippedObj.h
 
-// CliEquipFirePacket::activateSubOp for the activate-item command (FUN_00534460).
-enum ActivateSubOp
-{
-    ACTIVATE_SUB_OP_DEACTIVATE = 0, // the hardpoint's equipment off
-    ACTIVATE_SUB_OP_ACTIVATE = 1,   // on
-    ACTIVATE_SUB_OP_TOGGLE = 2,
-    ACTIVATE_SUB_OP_EXCLUSIVE = 3,  // on, and every other of the same type off (next / previous item)
-    ACTIVATE_SUB_OP_SYNC_TYPE = 4    // every equipment of the type takes this one's active state
-};
-
-// Client equip-update record, the object side of SpaceCommand (the same record, cast) —
-// FUN_00534460 / FUN_00544d70 / FUN_00544e70. Retail's is ten dwords. Apart from the zeroing,
-// its +0x04..+0x0f and +0x24/+0x25 are written only by the raw-input posters, which this tree
-// does not have, and read only by the test at 00544eb4, which is always false; the port leaves
-// both blocks out. Retail offsets are given in brackets.
-struct CliEquipFirePacket
-{
-    int op;                      // +0x00  the command record's USER_* id (SpaceCommand::Id): use
-                                 //        item / activate / next|prev item -> activate / set
-                                 //        target / fire forward
-    union
-    {
-        struct
-        {
-            unsigned short hardpointID;  // +0x04 (retail +0x10)  0 → null ids / count 0
-            unsigned short hardpointIDHigh; // +0x06 (retail +0x12)  the dword's high word: tested
-                                         //        with hardpointID, zeroed when it is set
-        };
-        unsigned objectID;       // +0x04 (retail +0x10)  USER_SET_TARGET: the target's object
-                                 //        id (SpaceCommand::ObjectId)
-    };
-    int activateSubOp;         // +0x08 (retail +0x14)  0x19 cases 0..4; rewritten by FUN_00544e70 to 3
-    Vector targetPos;            // +0x0c (retail +0x18)  USER_USE_ITEM's fire target (FUN_00534460)
-    unsigned char postedFlag;    // +0x18 (retail +0x26)  1 at every poster (SpaceCommand::postedFlag); never read
-};
-static_assert(offsetof(CliEquipFirePacket, hardpointID) == 0x04, "fire pkt hp @ +0x04");
-static_assert(offsetof(CliEquipFirePacket, objectID) == 0x04, "fire pkt object id @ +0x04");
-static_assert(offsetof(CliEquipFirePacket, activateSubOp) == 0x08, "activate sub @ +0x08");
-static_assert(offsetof(CliEquipFirePacket, targetPos) == 0x0c, "fire pkt tgt @ +0x0c");
-static_assert(sizeof(CliEquipFirePacket) == 0x1c, "fire pkt 0x1c (retail 0x28, 10 dwords)");
-
 // The inline stop sequence that precedes a companion clear (FUN_004fcef0, FUN_005139d0,
 // FUN_005137c0, FUN_00503a80): particle ArmDeath, sound SetPose(-1, identity) and Stop, light
 // FUN_005379b0 then disable.

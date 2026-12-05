@@ -256,7 +256,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
         sprintf(controlName,"PlayerInfoFactionName%d", row);
         {
             Vector const position = {
-                NNFloatBits(0xbe666667),                        
+                -0.22500001f,                        
                 (float)((double)rowYf + (double)0.16f),
                 0.0f}; // DAT_005d4938
             m_FactionNames[row] = CreateTextControl(controlName,"ItemName", &position, nullptr, 0.358f,
@@ -284,7 +284,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 
         sprintf(controlName,"PlayerInfofriendlyBar%d", row);
         {
-            Vector const position = {NNFloatBits(0xbe2e7d57), barY, 0.0f}; // -0.1704 + 1 ulp
+            Vector const position = {-0.17040001f, barY, 0.0f}; // one ulp below -0.1704f
             m_FriendlyBars[row] = CreateStaticControl(controlName,g_FriendlyBarMesh, &position, nullptr,
                                                     &half, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, &zero);
         }
