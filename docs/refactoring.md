@@ -2,10 +2,10 @@
 
 Rules for changing the code without changing what the game does.
 
-The source was rebuilt from the original game, function by function. Most functions carry a
-comment with the address of the original function they were rebuilt from, written as
-`FUN_0049aa30` or `.text:065c3730`. That address is what lets anyone check a function against
-the original, so it stays with the function through every rename and move.
+The source was rebuilt from the original game, function by function. A function rebuilt from the
+original carries that function's address in the comment above its definition, written as
+`// Retail: 0x065c3730`. That address is what lets anyone check a function against the
+original, so it stays with the function through every rename and move.
 
 ## The basic rule
 
@@ -42,8 +42,7 @@ the original's, or the previous build's, instruction for instruction.
 - A member whose purpose is not known keeps a placeholder name made from its offset, such as
   `Field_0x10`, with a comment saying what writes it and whether anything reads it.
 - Rename everywhere in one change: the declaration, the definition and every use.
-- Keep the original address in the comment on the declaration. A renamed virtual function also
-  keeps its slot offset in the comment.
+- Keep the original address in the comment above the definition (see [Comments](#comments)).
 - A name that is looked up as text at run time stays as it is: a function found with
   `GetProcAddress`, a name bound to a script, an ini key, a registry value.
 
@@ -147,15 +146,34 @@ Outside the convention:
 
 ## Comments
 
-Keep comments short. Say what the reader cannot see from the code itself:
+A comment says what the code does, or why it looks odd: behaviour of the original kept on
+purpose, a type or an order chosen for exact floating-point results, a difference from the
+original, a known bug that is kept or fixed. Keep comments short, in plain present tense, one
+idea per sentence. Say what the reader cannot see from the code itself:
 
 - who owns an object and how long it lives,
-- units, and whether a number counts bytes or elements,
-- why an unusual order matters,
-- what the original does at this place, with the address, where that explains the code.
+- units and ranges, and whether a number counts bytes or elements,
+- conditions, side effects, and why an unusual order matters,
+- what the original does at this place, where that explains the code.
+
+Comments describe the code as it is. A comment that only repeats the declaration or the code is
+left out. These do not belong in a comment: history and dates, how a fact was found or proved,
+addresses of single instructions or data, member offsets, sizes of classes, virtual table slots,
+instruction text, and compiler mechanics such as adjustor thunks or folded functions. Offsets and
+sizes are written only on packet and file records and on records still handled as raw memory,
+the records that have size or offset asserts (see [Types and casts](#types-and-casts)).
+
+- A header says what a class is for, what a function does where its name does not say it, and
+  what a member holds. It contains no addresses.
+- In a source file, the comment block directly above a function gives a short description where
+  the body is not obvious. Its last line is the address of the original function, as
+  `// Retail: 0x06295fa0`: the full virtual address, eight lower-case hex digits. A function
+  with no counterpart in the original has no address line.
+- Comments inside a body explain a step, an order or a kept behaviour of the original. They
+  contain no addresses.
 
 A long explanation goes into the comment above the function or into the module's page under
-`docs/re/`. Comments describe the code as it is. They contain no history and no dates.
+`docs/re/`.
 
 Every source file starts with a short comment that says what the file holds. Its last line names
 the original module the code comes from, or says that the file exists only in this project.

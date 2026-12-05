@@ -36,12 +36,13 @@
 
 using namespace CmnCequip;
 
+// Retail: 0x06295c40
 CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineArchetype const* archObj,
                    bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_ENGINE, ownerObj, equipID, archObj, missionFlag)
     , CPhysControllerEquip()
 {
-    // FUN_06295c40. Deviation: retail leaves m_Opaque48 (retail +0x48) unwritten; the port zeroes it.
+    // The original leaves m_Opaque48 unset; the port zeroes it.
     m_LastWakeThrottle = 0.0f;
     memset(m_Opaque48, 0, sizeof(m_Opaque48));
     m_CruiseRampElapsed = 0.0f;
@@ -49,8 +50,8 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     m_CruiseActive = 0;
 
     // One ExhaustNozzleInfo per resolving "HpEngine0<N>" hardpoint, N = 1..m_NumExhaustNozzles.
-    // The scratch name and handle are reset once, before the loop; the owner's archetype is
-    // read with no null test.
+    // The scratch name and handle are reset once, before the loop. The owner's archetype is
+    // not tested for null.
     CacheString hpName;
     hpName.Clear();
     long hpHandle = -1;
@@ -65,7 +66,6 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
 
         unsigned short subObjID = ownerObj->InstToSubobjID(hpHandle);
 
-        // FUN_06296640 (vector insert), then the new element is filled in place.
         m_Nozzles.insert(m_Nozzles.end(), 1, ExhaustNozzleInfo());
         ExhaustNozzleInfo& newRecord = m_Nozzles.back();
         newRecord.m_SubObjID = subObjID;
@@ -75,14 +75,14 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
         newRecord.m_Offset.translation = info.position;
     }
 
-    // CEquip::Activate, not CEEngine::Activate.
+    // The original calls the base Activate here and enables or disables the controller itself.
     if (CEquip::Activate(true))
         EnableController();
     else
         DisableController();
 }
 
-// RVA 0x35a40: the bases' copies and the VC6 vector copy (exact-fit) inlined.
+// Retail: 0x06295a40
 CEEngine::CEEngine(CEEngine const& other)
     : CInternalEquip(other)
     , CPhysControllerEquip(other)
@@ -95,13 +95,15 @@ CEEngine::CEEngine(CEEngine const& other)
     m_CruiseActive = other.m_CruiseActive;
 }
 
+// Calls Destroy. The CPhysControllerEquip destructor then disables the controller if it is
+// enabled.
+// Retail: 0x06295e40
 CEEngine::~CEEngine()
 {
-    // FUN_06295e40: Destroy(), then the member and base destructors (~CPhysControllerEquip
-    // disables the controller when enabled).
     Destroy();
 }
 
+// Retail: 0x06296620
 CEEngine* __cdecl CEEngine::Cast(CEquip* equip)
 {
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_ENGINE)
@@ -109,21 +111,23 @@ CEEngine* __cdecl CEEngine::Cast(CEquip* equip)
     return static_cast<CEEngine*>(equip);
 }
 
+// The original has one body for both overloads.
+// Retail: 0x06296620
 CEEngine const* __cdecl CEEngine::Cast(CEquip const* equip)
 {
-    // Retail folds the const overload onto the same body as the non-const one.
     return Cast(const_cast<CEquip*>(equip));
 }
 
+// Retail: 0x06296600
 void __cdecl CEEngine::BuildNozzleHPName(int index, CacheString& out)
 {
-    // FUN_06296600 -> FUN_06295e00 (vsprintf into a 0x100-byte buffer).
     char scratch[0x100];
     sprintf(scratch, "HpEngine0%d", index);
     out.m_Value = StringAlloc(scratch, false);
 }
 
-// RVA 0x35ee0: with no nozzles left the engine works only when indestructible.
+// With no nozzles left, the engine works only if its archetype is indestructible.
+// Retail: 0x06295ee0
 bool CEEngine::IsFunctioning() const
 {
     bool hasNozzleOrIndestructible;
@@ -140,7 +144,8 @@ bool CEEngine::IsFunctioning() const
            hasNozzleOrIndestructible;
 }
 
-// RVA 0x35f60
+// The original disengages cruise before it deactivates.
+// Retail: 0x06295f60
 bool CEEngine::Activate(bool on)
 {
     if (!on)
@@ -156,7 +161,7 @@ bool CEEngine::Activate(bool on)
     return false;
 }
 
-// FUN_062961a0
+// Retail: 0x062961a0
 bool CEEngine::EnableController()
 {
     if (!IsActive())
@@ -164,7 +169,7 @@ bool CEEngine::EnableController()
     return ControlObject(m_Owner);
 }
 
-// FUN_062961c0 (this-adjusting thunk).
+// Retail: 0x062961c0
 bool CEEngine::DisableController()
 {
     return CPhysControllerEquip::DisableController();
@@ -173,18 +178,19 @@ bool CEEngine::DisableController()
 // Helpers local to this file.
 namespace
 {
-    // The ship cast retail inlines before every CShip call in this file; callers use the result
-    // without a null test.
+    // Casts the owner to CShip. The original repeats this cast before every CShip call in this
+    // file. Callers do not test the result for null.
     CShip* OwnerShipOrNull(CEqObj* owner)
     {
         return ObjectCast<CShip>(owner, CObject::CLASS_SHIP);
     }
 } // namespace
 
+// The sums of the timer and dt are compared unrounded, as in the original. A NaN timer takes the
+// not-less branches.
+// Retail: 0x06295fa0
 bool CEEngine::Update(float dt, unsigned flags)
 {
-    // FUN_06295fa0. The compares below use the unrounded sums (x87); NaN takes the
-    // not-less branches.
     if (IsFunctioning())
     {
         Archetype::CEngineArchetype const* const engineArch = static_cast<Archetype::CEngineArchetype const*>(m_Arch);
@@ -197,7 +203,8 @@ bool CEEngine::Update(float dt, unsigned flags)
                 m_CruiseChargeTimeElapsed = (float)(next);
                 if (prev < 0.0f)
                 {
-                    // Leaving the disrupted state: 2 (charging), or 3 for an instant charge.
+                    // Leaving the disrupted state: 2 (charging), or 3 when the archetype's charge
+                    // time is not positive.
                     if (next >= 0.0)
                     {
                         int code = 2;
@@ -242,9 +249,9 @@ bool CEEngine::Update(float dt, unsigned flags)
     return CEquip::Update(dt, flags);
 }
 
+// Retail: 0x06296250
 bool CEEngine::EngageCruise(bool engage, bool instant)
 {
-    // FUN_06296250
     if (!IsActive() || (bool)(m_CruiseActive) == engage)
         return m_CruiseActive != 0;
     m_CruiseActive = engage;
@@ -261,13 +268,14 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
             Wakeup();
             return m_CruiseActive != 0;
         }
-        // Kept on the x87 stack until the store.
+        // drag stays in double precision; only the quotient is rounded, at the store.
         float const thrust = engineArch->m_ThrustMultiplier;
         double const drag = (double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
                             EngineEquipConsts::g_CruisingSpeed;
         m_CruiseRampElapsed = (float)(
             (double)(EngineEquipConsts::g_CruiseAccelTime) * thrust / drag);
-        // A disrupted (negative) or NaN timer only wakes; no charge-time test.
+        // A disrupted (negative) or NaN timer gets no notification, only the wakeup. A timer at
+        // 0 or above gets 2 (charging), also when the archetype's charge time is 0.
         if (m_CruiseChargeTimeElapsed >= 0.0f)
         {
             int code = 2;
@@ -277,7 +285,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
         return m_CruiseActive != 0;
     }
 
-    // Retail quirk: disengaging also sets the throttle to 1.0.
+    // The original also sets the throttle to 1 when cruise disengages.
     OwnerShipOrNull(m_Owner)->SetThrottle(1.0f);
     int code;
     if (instant)
@@ -297,7 +305,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
     return m_CruiseActive != 0;
 }
 
-// RVA 0x36120: one Notify per removed nozzle.
+// Retail: 0x06296120
 void CEEngine::NotifyArchGroupDestroyed(unsigned short subObjID)
 {
     std::vector<ExhaustNozzleInfo>::iterator it = m_Nozzles.begin();
@@ -315,7 +323,7 @@ void CEEngine::NotifyArchGroupDestroyed(unsigned short subObjID)
     }
 }
 
-// RVA 0x361e0
+// Retail: 0x062961e0
 float CEEngine::GetLinearDrag() const
 {
     Archetype::CEquipmentArchetype* equipmentArch = m_Arch;
@@ -323,15 +331,16 @@ float CEEngine::GetLinearDrag() const
     return engineArch->m_LinearDrag;
 }
 
-// FUN_062963e0. The sum stays unrounded in ST0 (CShip::get_linear_drag adds onto it), hence
-// double.
+// Retail: 0x062963e0
 double CEEngine::GetCruiseDrag() const
 {
     Archetype::CEngineArchetype const* const engineArch = static_cast<Archetype::CEngineArchetype const*>(m_Arch);
     return (double)(engineArch->m_LinearDrag) + EngineEquipConsts::g_CruiseDrag;
 }
 
-// FUN_062961f0. The products stay on the x87 stack until the float return.
+// The products stay in double precision until the float return, which matches the original's
+// rounding.
+// Retail: 0x062961f0
 float CEEngine::GetThrust(float throttle) const
 {
     Archetype::CEngineArchetype const* const engineArch = static_cast<Archetype::CEngineArchetype const*>(m_Arch);
@@ -341,7 +350,7 @@ float CEEngine::GetThrust(float throttle) const
     return (float)(result * engineArch->m_ThrustMultiplier);
 }
 
-// FUN_06296220. The fallback is the constant 0.0 (a pre-staged stack slot), not the throttle.
+// Retail: 0x06296220
 float CEEngine::GetPowerDraw(float throttle) const
 {
     if (!IsFunctioning())
@@ -355,14 +364,14 @@ float CEEngine::GetPowerDraw(float throttle) const
     return absThrottle * engineArch->m_PowerDrawFactor;
 }
 
-// FUN_062963f0; no null test of the ship.
+// Retail: 0x062963f0
 float CEEngine::GetCruiseThrust(float linearDrag) const
 {
     return (float)((double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
                               EngineEquipConsts::g_CruisingSpeed * linearDrag);
 }
 
-// RVA 0x36420
+// Retail: 0x06296420
 float CEEngine::GetCruisePowerDraw() const
 {
     Archetype::CEquipmentArchetype* equipmentArch = m_Arch;
@@ -370,25 +379,25 @@ float CEEngine::GetCruisePowerDraw() const
     return engineArch->m_CruisePowerUsage;
 }
 
+// Retail: 0x06295a10
 bool CEEngine::IsCruiseEngaged() const
 {
-    // RVA 0x35a10
     return m_CruiseActive != 0;
 }
 
+// Retail: 0x062961d0
 bool CEEngine::IsControllerEnabled() const
 {
-    // FUN_062961d0: the CPhysControllerEquip base's flag.
     return m_ControllerEnabled;
 }
 
+// Retail: 0x0629ba30
 float CEEngine::GetCruiseChargeTimeElapsed() const
 {
-    // RVA 0x3ba30
     return m_CruiseChargeTimeElapsed;
 }
 
-// RVA 0x35a20
+// Retail: 0x06295a20
 float CEEngine::GetCruiseChargeTime() const
 {
     Archetype::CEquipmentArchetype* equipmentArch = m_Arch;
@@ -396,11 +405,15 @@ float CEEngine::GetCruiseChargeTime() const
     return engineArch->m_CruiseChargeTime;
 }
 
+// Picks the thrust force and the power rate by the cruise state: throttle thrust when cruise is
+// off or still charging, the ramped cruise thrust once it is charged. The power rate is the
+// archetype's cruise power usage whenever cruise is engaged, the GetPowerDraw rate otherwise.
+// Without enough power for the step, nothing is stored or pushed. The ship is not tested for
+// null. The products stay in double precision until each float store, which matches the
+// original's rounding.
+// Retail: 0x06296430
 void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // FUN_06296430 (CoreList is never read; retail's `this` is the CPhysControllerEquip
-    // subobject). No null test of the ship. Without enough power for the step nothing is
-    // stored or pushed. Products stay on the x87 stack until each float store.
     (void)coreList;
     if (!IsFunctioning())
         return;
@@ -422,7 +435,7 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
         }
         else
         {
-            // Charged: m_CruiseRampElapsed (retail +0x4c) advances. The sum is stored but compared and
+            // Charged: the ramp time advances. The sum is stored rounded but compared and
             // divided unrounded.
             float ramp = 1.0f;
             double const accel = (double)(m_CruiseRampElapsed) + dt;
@@ -438,7 +451,7 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     }
     else
     {
-        // GetPowerDraw inlined, unrounded.
+        // The GetPowerDraw rate, kept unrounded.
         float const throttle = ship->GetThrottle();
         powerRate = 0.0;
         if (IsFunctioning())
@@ -463,6 +476,7 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     Push(dir, -(force * dt));
 }
 
+// Retail: 0x0629fb90
 Archetype::CEngineArchetype const* CEEngine::EngineArch() const
 {
     return static_cast<Archetype::CEngineArchetype const*>(m_Arch);

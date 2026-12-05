@@ -43,6 +43,7 @@ CEPower::CEPower(CEqObj* ownerObj, unsigned short equipID, Archetype::CPowerArch
     CEquip::Activate(true);
 }
 
+// Retail: 0x06294a90
 CEPower::CEPower(CEPower const& other)
     : CInternalEquip(other)
 {
@@ -123,6 +124,7 @@ CEPower const* __cdecl CEPower::Cast(CEquip const* equip)
     return Cast(const_cast<CEquip*>(equip));
 }
 
+// Retail: 0x0629fb90
 Archetype::CPowerArchetype const* CEPower::PowerArch() const
 {
     return static_cast<Archetype::CPowerArchetype const*>(m_Arch);
