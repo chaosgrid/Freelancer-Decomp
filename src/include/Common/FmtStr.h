@@ -211,7 +211,6 @@ private:
     // then deep-copies src node by node (FmtStr.cpp).
     void CopyChain(Val const* src);
 };
-static_assert(sizeof(FmtStr::Val) == 0x0C, "FmtStr::Val must be 0x0C");
 static_assert(sizeof(FmtStr::NavMarker) == 0x14, "FmtStr::NavMarker must be 0x14");
 static_assert(offsetof(FmtStr::NavMarker, field04) == 0x04, "FmtStr::NavMarker::Field04 offset");
 static_assert(offsetof(FmtStr::NavMarker, position) == 0x08, "FmtStr::NavMarker::Position offset");

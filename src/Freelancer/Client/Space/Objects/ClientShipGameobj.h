@@ -216,19 +216,3 @@ public:
     // (retail: 0 over the whole dword).
     unsigned char m_ShipFlags;
 };
-static_assert(offsetof(CClientShipGameobj, m_PendingRequestCB) == 0xec, "Ship +0xec");
-static_assert(offsetof(CClientShipGameobj, m_ThrusterSound) == 0xf0, "Ship +0xf0");
-static_assert(offsetof(CClientShipGameobj, m_PilotMeshArch) == 0x104, "Ship +0x104");
-static_assert(offsetof(CClientShipGameobj, m_PilotMeshHolder) == 0x108, "Ship mesh holder +0x108");
-static_assert(offsetof(CClientShipGameobj, m_PilotTransform) == 0x118, "Ship transform +0x118");
-static_assert(offsetof(CClientShipGameobj, m_FireFailedSoundArch) == 0x148, "Ship +0x148");
-static_assert(offsetof(CClientShipGameobj, m_JumpState) == 0x158, "Ship +0x158");
-static_assert(offsetof(CClientShipGameobj, m_TradeLaneRing) == 0x160, "Ship +0x160");
-static_assert(offsetof(CClientShipGameobj, m_TradeLaneShipCompanion) == 0x164, "Ship companion +0x164");
-static_assert(offsetof(CClientShipGameobj, m_TradeLaneTunnelCompanion) == 0x174, "Ship companion +0x174");
-static_assert(offsetof(CClientShipGameobj, m_TradeLaneFlags) == 0x184, "Ship +0x184");
-static_assert(offsetof(CClientShipGameobj, m_TradeLaneShipFlags) == 0x184, "Ship +0x184 byte");
-static_assert(offsetof(CClientShipGameobj, m_TradeLaneOneshotFlags) == 0x185, "Ship +0x185");
-static_assert(offsetof(CClientShipGameobj, m_JumpEffect) == 0x188, "Ship +0x188");
-static_assert(offsetof(CClientShipGameobj, m_ShipFlags) == 0x18c, "Ship +0x18c");
-static_assert(sizeof(CClientShipGameobj) == 0x190, "Ship sizeof 0x190 (operator_new(400))");

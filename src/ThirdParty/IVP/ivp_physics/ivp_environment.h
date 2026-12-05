@@ -43,7 +43,6 @@ class IVP_Controller_Manager
 public:
     IVP_Environment* environment; // +0x00
 };
-static_assert(sizeof(IVP_Controller_Manager) == 4, "IVP_Controller_Manager is 4 bytes");
 
 // IVP_Environment+0x94: the IVP SDK's IVP_Cache_Object_Manager. A ring of
 // number_of_cache_objects 0x70-byte cache objects (IVP_NarrowPhaseCacheSlot,

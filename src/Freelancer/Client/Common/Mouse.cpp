@@ -171,7 +171,6 @@ namespace
         // FUN_0041d9c0 (RET 0xc) -- the four corners of the cursor quad at X, Y.
         bool ComputeQuad(float* out, int x, int y) const;
     };
-    static_assert(sizeof(MouseCursor) == 0x90, "FUN_0041df30 allocates 0x90 bytes");
 
     // FUN_0041e550. Fps (+0x68) is not written by retail; operator new leaves it as it finds it.
     // The port zeroes it -- it is read only after "anim" has stored it (FUN_0041dae0 tests

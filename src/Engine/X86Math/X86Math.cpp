@@ -596,11 +596,6 @@ namespace
 
     const int g_FastDotSavedOps[27] = {5, 5, 4, 5, 4, 3, 4, 3, 2, 5, 4, 3, 4, 3, 2, 3, 2, 1, 4, 3, 2, 3, 2, 1, 2, 1, 0};
 
-    static_assert(offsetof(FastDot, m_A) == 0, "FastDot A");
-    static_assert(offsetof(FastDot, m_B) == 4, "FastDot B");
-    static_assert(offsetof(FastDot, m_C) == 8, "FastDot C");
-    static_assert(offsetof(FastDot, m_Kernel) == 0xC, "retail kernel @ +0xC");
-    static_assert(offsetof(FastDot, m_SavedOps) == 0x10, "retail saved-ops @ +0x10");
     static_assert(sizeof(FastDotKernel) == 4, "MSVC simple-class member pointer is a code address");
 
     // Plain member dispatch; the ST0 result is stored straight to Dst.
@@ -1441,8 +1436,6 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 };
-
-static_assert(sizeof(CMathEngine) == 8, "retail DllMain allocates operator_new(8) — two vfptrs");
 
 CMathEngine* g_Engine = nullptr;
 

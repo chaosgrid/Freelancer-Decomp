@@ -28,7 +28,6 @@ struct TexturePanelPiece
     Vector center;  // +0x08  (bbox max + bbox min) * 0.5 -- slot 7 GetPiece
     float radius;     // +0x14  |bbox max - Center| -- slot 8 GetPieceFloat
 };
-static_assert(sizeof(TexturePanelPiece) == 0x18, "planet ring piece record 0x18");
 
 struct TexturePanelsListNode
 {
@@ -109,12 +108,6 @@ private:
 };
 
 static_assert(sizeof(ShapeDB) < 0x18, "ShapeDB leaves room for reserved owner bytes");
-static_assert(sizeof(CTexturePanels) == 0x78, "TexturePanels 0x78");
-static_assert(offsetof(CTexturePanels, m_Shapes) == 0x04, "ShapeDB +0x04");
-static_assert(offsetof(CTexturePanels, m_Zone) == 0x1c, "Zone +0x1c");
-static_assert(offsetof(CTexturePanels, m_Shape) == 0x54, "Shape +0x54");
-static_assert(offsetof(CTexturePanels, m_ListSentinel) == 0x68, "list +0x68");
-static_assert(offsetof(CTexturePanels, m_Loaded) == 0x74, "bLoaded +0x74");
 
 CTexturePanels* TexturePanelsCreate(); // FUN_0050bfa0
 

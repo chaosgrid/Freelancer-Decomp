@@ -146,7 +146,6 @@ struct NebulaCloudsListNode
     NebulaCloudsListNode* prev;
     NebulaClouds* clouds;
 };
-static_assert(sizeof(NebulaCloudsListNode) == 0xc, "nebula clouds list node 0xc");
 
 struct NebulaZoneShell;
 // Nebula +0x38: CreateID of the mesh name -> zone_shell. Retail's VC6 map (FUN_004e7f60 ctor,

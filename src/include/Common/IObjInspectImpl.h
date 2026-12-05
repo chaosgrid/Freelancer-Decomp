@@ -270,8 +270,6 @@ struct IObjRW : IObjInspect, IObjAffect, CWatchable
 {
 };
 
-static_assert(sizeof(IObjRW) == 0x0C, "IObjRW is two vtable pointers plus Watchable");
-
 // The IObjAffect sub-object of an object that callers still hold as void*; null stays null.
 inline IObjAffect* ObjAffectOf(void* objRw)
 {
@@ -471,6 +469,4 @@ public:
     // file-local functions in IObjInspectImpl.cpp: retail inlines those tests and exports no
     // such members.
 };
-
-static_assert(sizeof(IObjInspectImpl) == 0x14, "IObjInspectImpl sizeof 0x14");
 

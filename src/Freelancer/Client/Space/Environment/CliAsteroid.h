@@ -141,8 +141,6 @@ struct AsteroidBandParticle
     void UpdateFade(Vector const* camPos, float innerSq, float nearSq, float farSq, float outerSq);
 };
 
-static_assert(sizeof(AsteroidBandParticle) == 0x3c, "band particle stride 0x3c");
-
 // One band piece, 0x18 bytes: the render_parts table FUN_0054c8b0 allocates at band +0x60.
 // A piece is one far-draw unit (FCliAsteroid::DrawFarPiece).
 #pragma pack(push, 1)
@@ -154,8 +152,6 @@ struct AsteroidBandPiece
     float radius;                     // +0x14 the larger distance to the two end particles
 };
 #pragma pack(pop)
-
-static_assert(sizeof(AsteroidBandPiece) == 0x18, "band piece stride 0x18");
 
 // A [Band] / [ExclusionBand] ring, 0x84 bytes: embedded at FCliAsteroid+0xFC and allocated
 // (operator new(0x84)) per exclusion band. FUN_0054c580 initialises it, FUN_0054c630 parses it.

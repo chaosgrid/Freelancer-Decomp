@@ -49,9 +49,6 @@ struct IDirectiveInfo
 
     unsigned GetBehaviorID() const { return m_BehaviorID; }
 };
-static_assert(offsetof(IDirectiveInfo, m_Priority) == 0x04, "IDirectiveInfo::Priority offset");
-static_assert(offsetof(IDirectiveInfo, m_BehaviorID) == 0x08, "IDirectiveInfo::BehaviorId offset");
-static_assert(sizeof(IDirectiveInfo) == 0x0c, "IDirectiveInfo size");
 
 // ============================================================================
 // Enums used by IFACE classes

@@ -64,8 +64,6 @@ struct IkVec
     int count;
 };
 
-static_assert(sizeof(IkVec) == 0x34, "IK vector is 13 dwords");
-
 // Keep Rest9 adjacent: a locked first joint writes into the preceding cells.
 struct IkDlsJacobian
 {

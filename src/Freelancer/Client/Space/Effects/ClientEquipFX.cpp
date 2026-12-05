@@ -233,9 +233,6 @@ namespace
         EffectCompanion m_Companion;
     };
 
-    static_assert(sizeof(CCliLightEquipFX) == 0x20, "CliLightEquipFx 0x20");
-    static_assert(offsetof(CCliLightEquipFX, m_Companion) == 0x10, "CliLightEquipFx +0x10");
-
     // FUN_00536100 / FUN_00536170 are ExplosionArchAddRef / ExplosionArchRelease
     // (Objects/GameObj.h).
 

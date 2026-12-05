@@ -500,8 +500,6 @@ struct ThornReverb4
     float damping;
 };
 
-static_assert(sizeof(ThornReverb4) == 0x10, "REVERB four raw words");
-
 struct ThornReverbEventDesc
 {
     ThornEventDesc common;

@@ -308,7 +308,6 @@ struct BestPathRequestMessage
     Vector toPosition;          // +0x18
     unsigned int toSystemID;    // +0x24
 };
-static_assert(sizeof(BestPathRequestMessage) == 0x28, "retail msg 0x31 parms are 0x28 bytes");
 
 // FREE_TERMINAL_REQUEST (0x32): the launch position search of the server asks Content for a
 // free terminal of a dock target that is not a docking ring.

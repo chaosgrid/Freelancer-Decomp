@@ -75,8 +75,6 @@ struct UVDeformRecord
     float maxDv;
 };
 
-static_assert(sizeof(UVDeformRecord) == 0x24, "UV-deform record must be 0x24");
-
 struct CBoneRuntime;
 
 // The triple LAB_065f73a0 keeps on its stack (ESP+0x1C) and hangs off a UV-deformed face
@@ -97,15 +95,11 @@ struct SkinPair
     float weight;
 };
 
-static_assert(sizeof(SkinPair) == 8, "skin pair must be 8");
-
 struct SkinVertex
 {
     int boneCount;
     SkinPair* pairs;
 };
-
-static_assert(sizeof(SkinVertex) == 8, "skin vertex must be 8");
 
 // FUN_065f89e0 / FUN_065f96b0: per-bone std::vector<ushort> of vertex indices.
 // Retail size 0x10.

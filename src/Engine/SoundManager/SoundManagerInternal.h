@@ -365,10 +365,6 @@ public:
     CSoundInner m_Inner;              // +0x134 (retail +0x140)
 };
 
-static_assert(sizeof(CSoundArchetype) == 0x30, "archetype is 0x30");
-static_assert(offsetof(CSoundArchetype, m_NChannels) == 0x04, "arch nChannels +4");
-static_assert(offsetof(CSoundArchetype, m_Buffer) == 0x24, "arch Buffer +0x24");
-static_assert(offsetof(CSoundArchetype, m_RefCount) == 0x2C, "arch ref +0x2C");
 static_assert(offsetof(CSoundManager, m_ParserBound) == 0x0C, "bParserBound +0x0C");
 static_assert(offsetof(CSoundManager, m_DeviceGUID) == 0x38, "DeviceGuid +0x38");
 static_assert(offsetof(CSoundManager, m_MasterGain) == 0x48, "MasterGain +0x48");

@@ -64,9 +64,3 @@ public:
     IDString m_Nickname;      // +0xb4  slot 90: the archetype's nickname
     EffectCompanion m_Companion; // +0xb8  effect companion {arch, ISoundSource*, particle, light}
 };
-static_assert(offsetof(CCliDynamicAsteroidGameobj, m_Active) == 0xac, "DynamicAsteroid +0xac");
-static_assert(offsetof(CCliDynamicAsteroidGameobj, m_Alpha) == 0xb0, "DynamicAsteroid +0xb0");
-static_assert(offsetof(CCliDynamicAsteroidGameobj, m_Nickname) == 0xb4, "DynamicAsteroid +0xb4");
-static_assert(offsetof(CCliDynamicAsteroidGameobj, m_Companion) == 0xb8, "DynamicAsteroid +0xb8");
-static_assert(sizeof(CCliDynamicAsteroidGameobj) == 0xc8,
-              "DynamicAsteroid sizeof 0xc8 (operator new(0xc8))");

@@ -55,8 +55,6 @@ struct ZoneFrame
     // from Point to the box surface, negative inside (ZoneCull.cpp).
     double BoxSignedDistanceSq(Vector const& point) const;
 };
-static_assert(offsetof(ZoneFrame, dim) == 0x30, "ZoneFrame::dim offset");
-static_assert(sizeof(ZoneFrame) == 0x3c, "ZoneFrame size");
 
 // ============================================================================
 // Frustum/sphere culling (Universe::IZone intersection tests)

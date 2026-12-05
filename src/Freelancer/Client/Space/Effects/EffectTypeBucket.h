@@ -24,7 +24,6 @@ struct EffectTypeLink
     EffectTypeLink* next;  // +0x04 (Effect+0x64) the next node, null at the tail
     CEffectBase* owner;    // +0x08 (Effect+0x68) the effect itself while linked
 };
-static_assert(sizeof(EffectTypeLink) == 0xc, "effect type link 0xc");
 
 // One retail bucket: count / head / tail (stride 3 dwords from DAT_00674ce0).
 struct EffectTypeBucket

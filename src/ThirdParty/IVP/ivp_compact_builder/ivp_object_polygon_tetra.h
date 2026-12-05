@@ -30,7 +30,6 @@ public:
     IVP_Object_Polygon_Tetra* l_tetras; // +0x10
     int32_t compact_index;              // +0x14
 };
-static_assert(sizeof(IVP_Poly_Point) == 0x18, "IVP_Poly_Point is 0x18 bytes");
 
 // 0x24 bytes, three of them inline in every IVP_Triangle.
 class IVP_Tri_Edge

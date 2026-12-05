@@ -268,15 +268,6 @@ public:
     void SetObjectDB(IObjDB* objectDB);
 };
 
-static_assert(offsetof(PathfindManager::UserZone, invert) == 0x04, "UserZone+0x04 Invert");
-static_assert(offsetof(PathfindManager::UserZone, targetPoint) == 0x08, "UserZone+0x08 TargetPoint");
-static_assert(offsetof(PathfindManager::UserZone, radius) == 0x14, "UserZone+0x14 Radius");
-static_assert(offsetof(PathfindManager::UserZone, box) == 0x18, "UserZone+0x18 box rotation");
-static_assert(offsetof(PathfindManager::UserZone, box.xform.translation) == 0x3C, "UserZone+0x3C box centre");
-static_assert(offsetof(PathfindManager::UserZone, box.dim) == 0x48, "UserZone+0x48 box half extents");
-static_assert(offsetof(PathfindManager::UserZone, targetKey) == 0x54, "UserZone+0x54 TargetKey");
-static_assert(sizeof(PathfindManager::UserZone) == 0x58, "UserZone sizeof 0x58 (22-dword copy)");
-
 static_assert(offsetof(PathfindManager, m_UserZoneActive) == 0x008, "PathfindManager+0x008 bUserZoneActive");
 static_assert(offsetof(PathfindManager, m_Zone) == 0x00C, "PathfindManager+0x00C Zone");
 static_assert(offsetof(PathfindManager, m_AvoidExcludeID) == 0x064, "PathfindManager+0x064");

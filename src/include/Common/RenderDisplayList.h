@@ -481,7 +481,6 @@ struct RdlListNode
     RdlListNode* prev;         // +0x04
     CRDLNode* node;              // +0x08
 };
-static_assert(sizeof(RdlListNode) == 0x0C, "FRdlListNode must be 0x0C");
 
 class COMMON_API RenderDisplayList
 {

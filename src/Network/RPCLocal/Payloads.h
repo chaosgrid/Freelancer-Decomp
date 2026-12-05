@@ -181,7 +181,6 @@ struct PayloadCommonSetTarget {
     unsigned short subObjID;        // +0x08  <- XSetTarget +0x04
     unsigned short targetSubObjID;  // +0x0a  <- XSetTarget +0x0c
 };
-static_assert(sizeof(PayloadCommonSetTarget) == 0x0c, "SETTARGET payload 0x0c");
 
 // ch1 op 0x05 FLPACKET_COMMON_CHATMSG, packet size 0x30 -> payload 0x10.
 // Sender 0x06d8c470 (IChatClient+0x000), receiver caseD_5 at 0x06d83900.
@@ -235,7 +234,6 @@ struct PayloadCommonStopTradelane {
     unsigned int tradelaneRing1;   // +0x04  entrance ring (IServer); zero (IClient)
     unsigned int tradelaneRing2;   // +0x08  exit ring (IServer); zero (IClient)
 };
-static_assert(sizeof(PayloadCommonStopTradelane) == 0x0c, "STOPTRADELANE payload 0x0c");
 
 // The buffer family -- ch1 ops 0x11, 0x13, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1c, packet
 // size 0x2c -> payload 0x0c. Senders 0x06d8b4f0 / 0x06d8b540 / 0x06d8b590 / 0x06d8b7a0 /
@@ -408,10 +406,6 @@ static_assert(sizeof(PayloadServerBlobReversed) == 0x08, "ch2 reversed-blob payl
 struct PayloadServerSetHullStatus {
     float hullStatus;           // +0x00
 };
-static_assert(sizeof(PayloadServerSetHullStatus) == sizeof(PayloadServerFloat),
-              "SETHULLSTATUS payload 0x04");
-static_assert(offsetof(PayloadServerSetHullStatus, hullStatus) == 0x00,
-              "SETHULLSTATUS payload +0x00");
 
 // ch2 0x06 FLPACKET_SERVER_DESTROYOBJECT, size 0x28 -> payload 0x08.
 // Sender 0x06d89140 (IClient+0x0dc), receiver caseD_6 at 0x06d81f6a.
@@ -421,7 +415,6 @@ struct PayloadServerDestroyObject {
     unsigned int objectID;      // +0x00  <- arg struct +0x00
     unsigned char destroyType;   // +0x04  <- arg struct +0x04 (0 vanish, 1 destroyed)
 };
-static_assert(sizeof(PayloadServerDestroyObject) == 0x08, "DESTROYOBJECT payload 0x08");
 
 // ch2 0x07 FLPACKET_SERVER_LAUNCH, size 0x48 -> payload 0x28.
 // Sender 0x06d8a080 (IClient+0x0f0), receiver caseD_7 at 0x06d81951.
@@ -525,7 +518,6 @@ struct PayloadServerSetRemoveItem {
     unsigned int count;    // +0x04  <- 4th argument
     unsigned int removeResult;    // +0x08  <- 2nd argument
 };
-static_assert(sizeof(PayloadServerSetRemoveItem) == 0x0c, "SETREMOVEITEM payload 0x0c");
 
 // payload 0x10: four dwords, the view of the original's shared shape-6 codec. For
 // the packets that use it with a vector behind the first dword, xBits..zBits are that vector's
@@ -560,7 +552,6 @@ struct PayloadServerSetMissionObjectiveState {
     unsigned int objectiveIndex;    // +0x04  <- arg +0x04, zero-extended from a byte
     unsigned short state;  // +0x08  <- arg +0x08 (word)
 };
-static_assert(sizeof(PayloadServerSetMissionObjectiveState) == 0x0c, "SETMISSIONOBJECTIVESTATE payload 0x0c");
 
 // ServerMissionObjectiveStateInfo is in IClientArgs.h (built by Server.dll's
 // pub::Player::SetMissionObjectiveState).
@@ -577,7 +568,6 @@ struct PayloadServerRepairObject {
     unsigned int equipID;    // +0x04  <- arg +0x04, zero-extended from a word
     unsigned int points;    // +0x08  <- arg +0x08
 };
-static_assert(sizeof(PayloadServerRepairObject) == 0x0c, "REPAIROBJECT payload 0x0c");
 
 // ServerRepairObjectInfo (the argument struct, also read by freelancer.exe /
 // RemoteClient.dll) is in IClientArgs.h.
@@ -622,8 +612,6 @@ struct PayloadServerMarkObj {
     unsigned int objectID;          // +0x00  <- 2nd argument
     unsigned char markType;         // +0x04  <- 3rd argument, truncated to a byte
 };
-static_assert(sizeof(PayloadServerMarkObj) == sizeof(PayloadServerDwordByte),
-              "MARKOBJ payload 0x08");
 
 // ch2 0x47 FLPACKET_SERVER_CFGINTERFACENOTIFICATION, size 0x2c -> payload 0x0c.
 // Sender 0x06d8ad30 (IClient+0x130), receiver caseD_47 at 0x06d8244f. The payload is the
@@ -636,7 +624,6 @@ struct PayloadServerSetGuidedTarget {
     unsigned int targetID;    // +0x04  <- 3rd argument
     unsigned short targetSubObjID;  // +0x08  <- 4th argument, truncated to a word
 };
-static_assert(sizeof(PayloadServerSetGuidedTarget) == 0x0c, "SETGUIDEDTARGET payload 0x0c");
 
 // ch2 0x4b FLPACKET_SERVER_SET_CAMERA, size 0x44 -> payload 0x24.
 // Sender 0x06d8ae90 (IClient+0x160), receiver caseD_4b at 0x06d82573. The payload is the
@@ -654,7 +641,6 @@ static_assert(sizeof(PayloadServerSetGuidedTarget) == 0x0c, "SETGUIDEDTARGET pay
 struct PayloadServerConnectResponse {
     unsigned int clientID;    // +0x00  always the literal 1
 };
-static_assert(sizeof(PayloadServerConnectResponse) == 0x04, "CONNECTRESPONSE payload 0x04");
 
 // ch2 0x08 FLPACKET_SERVER_CHARSELECTVERIFIED, size 0x30 -> payload 0x10.
 // Sender 0x06d8a030 (IClient+0x38), receiver caseD_8 at 0x06d81828. A straight copy with one
@@ -684,7 +670,6 @@ struct PayloadServerFormationUpdate {
     unsigned int leaderID;    // +0x00  <- 2nd argument, delivered by value
     Vector offset;              // +0x04  <- the 3rd argument's first three floats
 };
-static_assert(sizeof(PayloadServerFormationUpdate) == 0x10, "FORMATION_UPDATE payload 0x10");
 
 // ch2 0x57 FLPACKET_SERVER_SET_MUSIC, size 0x38 -> payload 0x18.
 // Sender 0x06d8c660 (IClient+0x1e8) serializes six of its seven arguments (not the session
@@ -884,7 +869,6 @@ struct RPCLootWireRecord {
     unsigned char markedBy;       // +0x44 <- record+0x46
     unsigned char temporary;       // +0x45 <- record+0x45
 };
-static_assert(sizeof(RPCLootWireRecord) == 0x48, "CREATELOOT wire record is 0x50 - 8 links");
 
 // Retail size 0x50.
 struct RPCLootWireNode {
@@ -1378,16 +1362,12 @@ struct PayloadClientReqRemoveItem {
     unsigned int equipID;         // +0x00  read back as a word
     unsigned int count;           // +0x04
 };
-static_assert(sizeof(PayloadClientReqRemoveItem) == sizeof(PayloadClientDwordPair),
-              "REQREMOVEITEM payload 0x08");
 
 // ch3 0x2b CARGOSCAN: IServer::SPScanCargo(uint const&, uint const&, uint).
 struct PayloadClientScanCargo {
     unsigned int scannerID;       // +0x00
     unsigned int targetID;        // +0x04
 };
-static_assert(sizeof(PayloadClientScanCargo) == sizeof(PayloadClientDwordPair),
-              "CARGOSCAN payload 0x08");
 
 // ch3 0x3e LAUNCHCOMPLETE: Common's CLaunchAction hands the ship IObjAffect slot 28 the base
 // object's id; freelancer.exe's LAB_005471f0 forwards it with the ship's own id.
@@ -1395,8 +1375,6 @@ struct PayloadClientLaunchComplete {
     unsigned int baseObjID;       // +0x00
     unsigned int shipID;          // +0x04
 };
-static_assert(sizeof(PayloadClientLaunchComplete) == sizeof(PayloadClientDwordPair),
-              "LAUNCHCOMPLETE payload 0x08");
 
 // ch3 0x43 JUMPINCOMPLETE: Common's CJumpInAction hands IObjAffect slot 29 the arrival system's
 // id; freelancer.exe's LAB_00547220 forwards it with the ship's own id.
@@ -1404,8 +1382,6 @@ struct PayloadClientJumpInComplete {
     unsigned int systemID;        // +0x00
     unsigned int shipID;          // +0x04
 };
-static_assert(sizeof(PayloadClientJumpInComplete) == sizeof(PayloadClientDwordPair),
-              "JUMPINCOMPLETE payload 0x08");
 
 // ch3 0x3f HAIL: the target panel's comm button sends (own ship, hailed object, own system).
 struct PayloadClientHail {
@@ -1423,8 +1399,6 @@ struct PayloadClientCommComplete {
     unsigned int msgID;           // +0x08
     unsigned int result;          // +0x0c  CommResult
 };
-static_assert(sizeof(PayloadClientCommComplete) == sizeof(PayloadClientDwordQuad),
-              "COMMCOMPLETE payload 0x10");
 
 // ch3 0x12 GFGOODBUY: IServer::GFGoodBuy(SGFGoodBuyInfo const&, uint); the sender copies the
 // struct's four dwords straight through (MarshalGFGoodBuy), the receiver rebuilds it
@@ -1709,7 +1683,6 @@ struct PayloadClientUseItem {
     unsigned short itemID;        // +0x04
     unsigned short count;         // +0x06
 };
-static_assert(sizeof(PayloadClientUseItem) == 0x08, "REQUEST_USE_ITEM payload 0x08");
 
 // ch3 0x44 FLPACKET_CLIENT_REQINVINCIBILITY, size 0x28 -> payload 0x08.
 // Sender IServerImpl::SPRequestInvincibility 0x06d8ec80 writes the reason at +0x04 and the

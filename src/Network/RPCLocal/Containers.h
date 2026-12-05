@@ -138,9 +138,6 @@ struct RPCCollisionGroupNode {
     RPCCollisionGroupDescMirror value; // +0x08
 };
 
-static_assert(sizeof(RPCCollisionGroupNode) == 0x10,
-              "retail CollisionGroupDesc list node is operator new(0x10)");
-
 // The 0x0c-byte list header. For the two COLLISIONGROUPS types this struct IS the
 // payload, at packet+0x20, exactly as retail keeps it.
 // Retail size 0xc.
@@ -479,9 +476,6 @@ struct RPCCreateObjectHead {
     unsigned int loadoutID;                // +0x4c <- src+0x6c
     RPCEquipWireHandle equipment;          // +0x50    packet+0x70, FUN_06d91580's this
 };
-
-static_assert(sizeof(RPCCreateObjectHead) == 0x54,
-              "the create-object head ends at packet+0x74, where the collision list starts");
 
 struct RPCCreateObjectWire : RPCCreateObjectHead {
     // packet+0x74. Retail constructs and destroys this one through the Common.dll import

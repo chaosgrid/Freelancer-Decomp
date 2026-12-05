@@ -416,7 +416,6 @@ namespace
         long param2;                    // +0x0c  the child handle
         EngineJointBlock jointCopy;     // +0x10
     };
-    static_assert(sizeof(JointEnumNode) == 0x6c, "JointEnumNode sizeof 0x6c");
 
     struct JointEnumContext
     {

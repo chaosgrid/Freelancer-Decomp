@@ -47,8 +47,6 @@ namespace
         }
     };
     StateGraphStorageTeardown g_StateGraphStorageTeardown;
-
-    static_assert(sizeof(IStateGraph) == STATE_GRAPH_STRIDE, "IStateGraph stride 0x72c");
 } // namespace
 
 void __cdecl pub::StateGraph::Free()

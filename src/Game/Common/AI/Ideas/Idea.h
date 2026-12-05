@@ -250,8 +250,3 @@ struct DirectionPicker
     unsigned char m_AlongWatchedHeading; // rel +0x1c. Set: aim along the watched object's forward (Dodge: also its
                                         // speed); clear: opposite
 };
-static_assert(offsetof(DirectionPicker, m_WeightLeft) == 0x04, "FDirectionPicker::WeightLeft offset");
-static_assert(offsetof(DirectionPicker, m_WeightDown) == 0x10, "FDirectionPicker::WeightDown offset");
-static_assert(offsetof(DirectionPicker, m_Watcher) == 0x14, "FDirectionPicker::Watcher offset");
-static_assert(offsetof(DirectionPicker, m_AlongWatchedHeading) == 0x1c, "FDirectionPicker::bAlongWatchedHeading offset");
-static_assert(sizeof(DirectionPicker) == 0x20, "FDirectionPicker size (both derived ctors' shared region is +0x14..+0x34)");

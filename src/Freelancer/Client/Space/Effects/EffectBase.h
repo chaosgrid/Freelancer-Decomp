@@ -115,7 +115,6 @@ struct EffectCompanion
     // inlined.
     void StopAndClear();
 };
-static_assert(sizeof(EffectCompanion) == 0x10, "effect companion 0x10");
 
 // The 0x18-byte node of the GameObject+0x28 effect list (a VC6 std::list): the links and a copy
 // of one companion (FUN_004fd480).

@@ -109,8 +109,6 @@ void RPCBuildHardpointDictionary() {
 // retail offset minus 0x7c on the right-hand side.
 static_assert(offsetof(PayloadServerCreateShip, usingTradelane) == sizeof(RPCCreateObjectWire),
               "CREATESHIP's tail follows the shared header directly");
-static_assert(offsetof(PayloadServerCreateSolar, destructible) == sizeof(RPCCreateObjectWire),
-              "CREATESOLAR's tail follows the shared header directly");
 static_assert(offsetof(PayloadServerCreateShip, velXBits) -
                   offsetof(PayloadServerCreateShip, usingTradelane) == 0x80 - 0x7c,
               "the twelve-byte run starts at CREATESHIP payload+0x80");

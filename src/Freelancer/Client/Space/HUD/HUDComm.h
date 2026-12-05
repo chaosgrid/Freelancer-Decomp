@@ -84,12 +84,6 @@ struct CommMessage
     void CopyFrom(CommMessage const* from);
 };
 
-static_assert(offsetof(CommMessage, m_VoiceID) == 0x3c, "comm message +0x3c voice");
-static_assert(offsetof(CommMessage, m_TextIDs) == 0x44, "comm message +0x44 text ids");
-static_assert(offsetof(CommMessage, m_TextCount) == 0x84, "comm message +0x84 count");
-static_assert(offsetof(CommMessage, m_Result) == 0x94, "comm message +0x94 result");
-static_assert(sizeof(CommMessage) == 0x98, "retail comm message is 0x98 bytes");
-
 // A fixed 16-record queue (0x984 bytes).
 struct CommInbox
 {

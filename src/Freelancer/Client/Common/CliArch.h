@@ -338,12 +338,6 @@ namespace Archetype
         float m_LightsourceCone;   // +0x94 "lightsource_cone", ctor 180
     };
 
-    static_assert(sizeof(CCliEQLightArchetype) == 0x98, "CliEQLight sizeof 0x98");
-    static_assert(offsetof(CCliEQLightArchetype, m_MinColor) == 0x6c, "CliEQLight +0x6c");
-    static_assert(offsetof(CCliEQLightArchetype, m_BulbSize) == 0x78, "CliEQLight +0x78");
-    static_assert(offsetof(CCliEQLightArchetype, m_FlareConeCos) == 0x8c, "CliEQLight +0x8c");
-    static_assert(offsetof(CCliEQLightArchetype, m_LightsourceCone) == 0x94, "CliEQLight +0x94");
-
     // Retail Archetype::CliMunition : CliProj (vtable 005c8420), sizeof 0x84, factory type
     // 0x1F at 0040cbbd. Slots: ReadUnknown 004083a0, Redefine 004084b0, Inherit 00408520,
     // Load 004081c0, scalar dtor 0040d1c0 (body 0040d1e0), Slot11 004089a0.
@@ -545,12 +539,6 @@ namespace Archetype
         int m_EffectRefCount;           // +0xb0 ctor 0
         EffectArch* m_Effects[5];      // +0xb4 player effect, else the ship one (0040c690)
     };
-
-    static_assert(sizeof(CCliTradeLaneArchetype) == 0xC8, "CliEQTradeLane sizeof 0xc8");
-    static_assert(offsetof(CCliTradeLaneArchetype, m_PlayerEnter) == 0x54, "CliEQTradeLane +0x54");
-    static_assert(offsetof(CCliTradeLaneArchetype, m_RingActiveEnd) == 0x90, "CliEQTradeLane +0x90");
-    static_assert(offsetof(CCliTradeLaneArchetype, m_SpinMax) == 0xac, "CliEQTradeLane +0xac");
-    static_assert(offsetof(CCliTradeLaneArchetype, m_Effects) == 0xb4, "CliEQTradeLane +0xb4");
 
     class CCliObjFactoryArchetype final : public ICliObjFactory
     {

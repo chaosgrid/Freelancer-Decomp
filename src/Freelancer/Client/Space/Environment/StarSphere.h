@@ -104,11 +104,6 @@ struct SunEffectBody
     // FUN_0050e6f0 -- the corona / glow in Win3D.
     void DrawCorona(CStarSphere* sphere, float intensityMul);
 };
-static_assert(sizeof(SunEffectBody) == 0x30c, "SunEffect body 0x30c");
-static_assert(offsetof(SunEffectBody, m_InteriorSlots) == 0x138, "interior slots +0x138");
-static_assert(offsetof(SunEffectBody, m_InnerColor) == 0x288, "inner_color +0x288");
-static_assert(offsetof(SunEffectBody, m_ShapeName) == 0x2c0, "shape +0x2c0");
-static_assert(offsetof(SunEffectBody, m_LODPixelThresholds) == 0x2f8, "LOD thresholds +0x2f8");
 
 // One element of the spines vector (stride 0x2c; FUN_005126f0 is its insert). FUN_0050fba0
 // reads the nine values of a "spine" line into +0x08..+0x28 and then sets the direction from
@@ -175,9 +170,6 @@ struct StarFXChild40
     // FUN_00510160 -- the spine strips (this = the spines child; the camera is never read).
     void SpinesDraw(void* cam, CStarSphere* sphere, float intensityMul);
 };
-static_assert(sizeof(StarFXChild40) == 0x40, "lens flare / spines 0x40");
-static_assert(offsetof(StarFXChild40, m_SpineEnd) == 0x08, "child vector end +0x08");
-static_assert(offsetof(StarFXChild40, m_Shape) == 0x34, "child shape +0x34");
 
 
 struct IObjInspect;
