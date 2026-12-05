@@ -68,3 +68,19 @@ bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl);
 // still prints readable text when a resource DLL is missing or stripped. Returns true when the
 // localised resource was used.
 bool LoadIDsTextIntoRdl(unsigned int ids, RenderDisplayList& rdl, const wchar_t* debugText);
+
+// The label loads of the intro pages, which retail spells inline at each site: the list emptied
+// (FUN_0046c860 over begin..end), then the IDS text loaded (FUN_0057da40).
+void LoadIDs(RenderDisplayList& rdl, unsigned ids);
+
+// The same, the trailing paragraph cut when the load worked (FUN_0057eb40).
+void LoadIDsCut(RenderDisplayList& rdl, unsigned ids);
+
+// The same behind a StyleNode.
+void LoadStyledIDs(RenderDisplayList& rdl, unsigned short style, unsigned ids);
+
+// FUN_00571220 (among PageServerSelect's code) -- TextRenderAttributes' bit fields: +0x00
+// bit 0 = A, bit 1 = B, bit 2 = C & 1, bits 3..7 = D; the low 24 bits of the dword at +0x01 =
+// Rgb (the struct's fifth byte is kept). The port's attribute bundle is the first dword.
+TextRenderAttributes PackTextAttributes(unsigned char a, unsigned char b, unsigned char c,
+                                        unsigned char d, unsigned long rgb);

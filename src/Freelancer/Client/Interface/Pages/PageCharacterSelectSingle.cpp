@@ -8,9 +8,9 @@
 
 #include "Common/Fonts/FontString.h"       // HUDWideText, HUDWideText::Assign (FUN_00413df0)
 #include "Core/FrameTimer.h"        // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Common/Fonts/IDsRdl.h"           // AppendTextAsRdl (FUN_0057db50), AppendTextMaybeXMLRdl (FUN_0057e2c0)
+#include "Common/Fonts/IDsRdl.h"           // AppendTextAsRdl (FUN_0057db50), AppendTextMaybeXMLRdl (FUN_0057e2c0), LoadIDs
 #include "Common/Fonts/IDsStrings.h"       // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "IntroPageUtil.h"
+#include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
 #include "Interface/LoadingScreen.h"    // LoadingScreenSetClear / LoadingScreenStart (FUN_00579280 / 290)
 #include "Network/LoginMgr.h"         // g_LoginMgr (DAT_0067e7b8)
 #include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
@@ -36,8 +36,6 @@
 #include <wchar.h>             // swprintf, wcslen
 #include <string>
 #include <vector>
-
-using namespace IntroPageUtil;
 
 namespace
 {
@@ -216,8 +214,10 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
 
     RegisterEvent(USER_CANCEL);
 
-    m_CharScroll->SetArrowColors(ChromeColor(), ChromeColor());
-    m_CharScroll->SetBarColors(ChromeColor(), ChromeColor());
+    unsigned long const* const chromeColor =
+        reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA); // DAT_00679bb4
+    m_CharScroll->SetArrowColors(chromeColor, chromeColor);
+    m_CharScroll->SetBarColors(chromeColor, chromeColor);
     m_CharScroll->SetPage(20.0f);
     m_CharScroll->SetStep(1.0f);
 

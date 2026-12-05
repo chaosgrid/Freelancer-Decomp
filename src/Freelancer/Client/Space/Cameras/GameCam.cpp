@@ -54,9 +54,6 @@ const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG = 35.0f;   // the literal 0x420c0
 
 namespace
 {
-    // Retail keeps the object as its Watchable subobject, which sits 8 bytes into IObjRW.
-    const int WATCHABLE_OFFSET = 8;
-
     // .rdata 0x005dbfe8, the source path FUN_0051b4b0 / FUN_0051b500 hand FUN_00422610.
     const char g_GamecamCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp";
 
@@ -668,18 +665,15 @@ void CHUDCamera::Update(float deltaSeconds)
     {
         Win3DBroadcast(WIN_MSG_CONFIRM_ANSWER, 0, 0);
 
-        // The watched object's +4 is the adjustor whose slot 0x34 fires (FUN_00534870), called
-        // directly here as in CliLauncher.cpp.
-        unsigned char* const held = const_cast<unsigned char*>(
-            reinterpret_cast<const unsigned char*>(m_Watched.Target()));
-        unsigned char* const object = (held != nullptr) ? held - WATCHABLE_OFFSET : nullptr;
+        // The watched object's IObjAffect slot 0x34 (FireWeapons, FUN_00534870), called directly.
+        CClientEquippedObj* const firing = static_cast<CClientEquippedObj*>(WatchedObject(m_Watched));
 
         if (g_HUDFireChanged != 0)
         {
             // The first frame after the key changed fires with no hardpoint list at all.
             g_HUDFireChanged = 0;
-            CliShipFireWeapons(reinterpret_cast<IObjAffect*>(object + 4), nullptr, 0, &aim,
-                               (int)GetPlayerConnectionID());   // DAT_00673344
+            firing->CClientEquippedObj::FireWeapons(nullptr, 0, &aim,
+                                                    (int)GetPlayerConnectionID());   // DAT_00673344
         }
         else if (ship != nullptr)
         {
@@ -699,8 +693,8 @@ void CHUDCamera::Update(float deltaSeconds)
                 gun = CEGun::Cast(ship->m_EquipManager.Traverse(walk));
             }
             if (count != 0)
-                CliShipFireWeapons(reinterpret_cast<IObjAffect*>(object + 4), hardpointIDs, count, &aim,
-                                   (int)GetPlayerConnectionID());
+                firing->CClientEquippedObj::FireWeapons(hardpointIDs, count, &aim,
+                                                        (int)GetPlayerConnectionID());
         }
     }
 

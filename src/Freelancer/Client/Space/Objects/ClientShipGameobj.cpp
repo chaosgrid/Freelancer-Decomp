@@ -1295,7 +1295,7 @@ void CClientEquippedObj::ShipLeadAimFire()
     aim.y = static_cast<float>(static_cast<double>(dirY) + pos.y);
     aim.x = static_cast<float>(static_cast<double>(dirX) + pos.x);
     int const playerID = (int)GetPlayerConnectionID();
-    CliShipFireWeapons(static_cast<IObjAffect*>(this), nullptr, 0, &aim, playerID);
+    CClientEquippedObj::FireWeapons(nullptr, 0, &aim, playerID);
 }
 
 unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* command)
@@ -1321,8 +1321,9 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
             IObjRW* targetRw = static_cast<IObjRW*>(targetGo);
             int const playerID = (int)GetPlayerConnectionID();
 
-            // Host+4 vt+0x48 = LAB_005468e0 (CShip set_target + net).
-            CliShipSetTarget(static_cast<IObjAffect*>(this), targetRw, subID, playerID);
+            // Host+4 vt+0x48 = LAB_005468e0 (CShip set_target + net): the ship gameobj's own
+            // SetTarget, called directly.
+            static_cast<CClientShipGameobj*>(this)->CClientShipGameobj::SetTarget(targetRw, subID, playerID);
 
             // Every gun gets the target too; each pass re-narrows the object (class & 0x503)
             // and walks its manager with no test of the result.
@@ -1335,7 +1336,7 @@ unsigned char CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* comm
                 if (equip == nullptr)
                     break;
                 unsigned short hpID = equip->m_ID;
-                CliEquippedObjSetGunTarget(static_cast<IObjAffect*>(this), &hpID, targetRw, subID, playerID);
+                CClientEquippedObj::SetGunTarget(&hpID, targetRw, subID, playerID);
             }
         }
     }
@@ -1484,8 +1485,50 @@ int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sou
 
 int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
-    // LAB_005468e0 -- ported as CliShipSetTarget (CliLauncher.cpp).
-    return CliShipSetTarget(this, target, subTarget, sourceClient);
+    // LAB_005468e0 (on the IObjAffect sub-object). Nothing is null-tested except the CShip
+    // narrowing's own chain, whose result is used untested.
+    int const localID = (int)GetPlayerConnectionID(); // FUN_0054bb00
+    unsigned char local = 0;
+    if (sourceClient == -1 || sourceClient == localID)
+        local = 1;
+
+    CEqObj* eqObj = ResolveEqObjFromHost(this);
+    CShip* ship = nullptr;
+    if (eqObj != nullptr &&
+        IsObjectClass(eqObj, CObject::CLASS_SHIP))
+        ship = static_cast<CShip*>(eqObj);
+
+    unsigned short effectiveSub = subTarget;
+    if (local != 0)
+    {
+        if (target != nullptr)
+            HUDPostCommand(0xcc, 0);
+        IObjRW* current = ship->GetTarget();
+        if (current != target)
+            effectiveSub = SUBOBJ_ID_NONE;
+    }
+
+    if (SinglePlayer() && local == 0)
+        return 0;
+
+    // get_sub_target is only asked when the target is unchanged.
+    if (ship->GetTarget() == target && ship->GetSubTarget() == effectiveSub)
+        return 0;
+
+    ship->SetTarget(target);
+    ship->SetSubTarget(effectiveSub);
+
+    if (local == 0)
+        return 0;
+
+    SetTargetInfo info;
+    std::memset(&info, 0, sizeof(info));
+    info.objectID = HostObjectID(this);
+    info.subObjID = SUBOBJ_ID_NONE;
+    info.targetObjectID = TargetObjectID(target);
+    info.targetSubObjID = effectiveSub;
+    InvokeServerSetTarget(info);
+    return 0;
 }
 
 int CClientShipGameobj::ToggleCruise(bool engage, bool arg2, int sourceClient)

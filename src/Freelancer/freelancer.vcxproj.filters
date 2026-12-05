@@ -825,9 +825,6 @@
     <ClCompile Include="Client\Interface\ServerFilterDialog.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\Pages\IntroPageUtil.cpp">
-      <Filter>Interface\Pages</Filter>
-    </ClCompile>
     <ClCompile Include="Client\Interface\Pages\PageCharacterCreate.cpp">
       <Filter>Interface\Pages</Filter>
     </ClCompile>
@@ -1450,9 +1447,6 @@
     </ClInclude>
     <ClInclude Include="Client\Interface\ServerFilterDialog.h">
       <Filter>Interface</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\Interface\Pages\IntroPageUtil.h">
-      <Filter>Interface\Pages</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\Pages\PageCharacterCreate.h">
       <Filter>Interface\Pages</Filter>

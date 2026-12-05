@@ -7,7 +7,6 @@
 
 #include "Core/FrameTimer.h"       // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Interface/UISounds.h"     // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot
-#include "IntroPageUtil.h" // LoadStyledIDs
 #include "NeuroNet/Dialogs/NNError.h"         // NNErrorRunModal (FUN_00473cb0)
 #include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
 #include "Interface/Controls/ToolTipHoverInfo.h"    // ToolTipHoverInfo
@@ -20,7 +19,7 @@
 
 #include "Common/PlayerAccount.h"       // CPlayerAccount
 #include "Resources/StringIDs.h"
-#include "Common/Fonts/IDsRdl.h"           // RdlAppendClone
+#include "Common/Fonts/IDsRdl.h"           // RdlAppendClone, LoadStyledIDs
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -38,8 +37,6 @@ namespace
     // seventeen characters and the terminator.
     wchar_t const g_AccountIDChars[] = L"0123456789-ABCDEF";
 }
-
-using namespace IntroPageUtil;
 
 CPageAccountSelect::CPageAccountSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())

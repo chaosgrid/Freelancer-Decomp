@@ -10,8 +10,8 @@
 #include "Common/ClientMath.h"                 // ScaleVec3 (FUN_00411d60)
 #include "Core/Globals.h"           // g_Display (DAT_00679d04)
 #include "Core/FrameTimer.h"        // GetClientFrameTimeCapped
-#include "Common/Fonts/IDsRdl.h"           // AppendTextAsRdl, LoadIDsIntoRdl, RdlClear, RdlRemoveLastParagraph
-#include "IntroPageUtil.h"
+#include "Common/Fonts/IDsRdl.h"           // AppendTextAsRdl, LoadIDs, LoadIDsCut, PackTextAttributes, ...
+#include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
 #include "Interface/LoadingScreen.h"    // LoadingScreenSetClear / LoadingScreenStart (FUN_00579280 / 290)
 #include "Network/LoginMgr.h"         // g_LoginMgr (DAT_0067e7b8)
 #include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
@@ -36,8 +36,6 @@
 #include <sstream>
 #include <string>
 #include <vector>
-
-using namespace IntroPageUtil;
 
 // DAT_0067bd40.
 CharacterID g_NoCharacterID;
@@ -341,7 +339,9 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     LoadIDsCut(m_MotdHeader, IDS_SERVER_NEWS);
     LoadIDsCut(m_DetailsRestricted, IDS_OTHER_INFORMATION);
 
-    m_CharacterTable->SetFrameColor(ChromeColor());
+    unsigned long const* const chromeColor =
+        reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA); // DAT_00679bb4
+    m_CharacterTable->SetFrameColor(chromeColor);
     m_CharacterTable->SetGrabDistance(0.00400000019f);
     m_CharacterTable->SetResizable(false, true);
     m_CharacterTable->SetLayoutFlag(true);
@@ -350,13 +350,13 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_CharacterTable->SetRowHighlights(false);
 
     // Range and page convert the row count as an unsigned dword.
-    m_CharacterScroll->SetArrowColors(ChromeColor(), ChromeColor());
-    m_CharacterScroll->SetBarColors(ChromeColor(), ChromeColor());
+    m_CharacterScroll->SetArrowColors(chromeColor, chromeColor);
+    m_CharacterScroll->SetBarColors(chromeColor, chromeColor);
     m_CharacterScroll->SetRange(
         0.0f,
-        (float)(unsigned)(EdgeCount(m_CharacterTable->m_RowEdges) - 1));
+        (float)(unsigned)(m_CharacterTable->m_RowEdges.size() - 1));
     m_CharacterScroll->SetPage(
-        (float)(unsigned)(EdgeCount(m_CharacterTable->m_RowEdges) - 1));
+        (float)(unsigned)(m_CharacterTable->m_RowEdges.size() - 1));
     m_CharacterScroll->SetStep(1.0f);
     m_CharacterScroll->SetValue(0.0f);
     m_ServerDetails->SetAutoScrollbar(true);
@@ -546,7 +546,7 @@ void CPageCharacterSelect::RebuildTable()
 
     // The scroll bar is shown only when the roster does not fit.
     int const characterCount = (int)g_LoginMgr.m_Characters.Count();
-    unsigned const rowCount = (unsigned)EdgeCount(m_CharacterTable->m_RowEdges);
+    unsigned const rowCount = (unsigned)m_CharacterTable->m_RowEdges.size();
     m_CharacterScroll->SetRange(0.0f, (float)characterCount);
     int const visibleRows = (int)rowCount - 1;
     m_CharacterScroll->SetPage((float)visibleRows);
@@ -829,7 +829,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         m_CharacterTable->ClearSelection();
 
         int const characterCount = (int)g_LoginMgr.m_Characters.Count();
-        unsigned const rowCount = (unsigned)EdgeCount(m_CharacterTable->m_RowEdges);
+        unsigned const rowCount = (unsigned)m_CharacterTable->m_RowEdges.size();
         m_CharacterScroll->SetRange(0.0f, (float)characterCount);
         int const visibleRows = (int)rowCount - 1;
         m_CharacterScroll->SetPage((float)visibleRows);
@@ -1004,7 +1004,7 @@ void CPageCharacterSelect::Update()
             m_Title->ShowAndActivate();
             m_CharacterTable->ShowAndActivate();
             int const count = (int)g_LoginMgr.m_Characters.Count();
-            if (count > EdgeCount(m_CharacterTable->m_RowEdges) - 1)
+            if (count > (int)m_CharacterTable->m_RowEdges.size() - 1)
                 m_CharacterScroll->ShowAndActivate();
             else
                 m_CharacterScroll->HideAndDeactivate();

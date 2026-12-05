@@ -12,6 +12,8 @@
 
 #include <map>
 
+struct SetTargetInfo;  // Server/IServerTypes.h
+
 // EquippedObj+0xb4 -- the list of equipment-effect wrappers (VC6 std::list<ClientEquip*>, node
 // 0xc {next, prev, wrapper}). Ctor inlined in FUN_00532bc0; dtor is the shared list destructor
 // FUN_004a2d30 (EH unwind action of the EquippedObj ctor and dtor; FUN_00532d40 inlines it).
@@ -121,7 +123,6 @@ public:
     // spent (Fuse::IsSpent).
     virtual bool IsDeathFuseBurning();
     // 115 +0x1cc FUN_00534460: the equipment message -- 0x18 fire, 0x19 activate.
-    // Port: CClientEquippedObj::HandleEquipMsg (CliLauncher.cpp).
     virtual unsigned char HandleEquipMsg(SpaceCommand const* command);
 
     // FUN_00533d10: a part that came off becomes a Debris gameobj (its [Debris] record by
@@ -160,12 +161,21 @@ public:
     // FUN_00544e70 — preprocess: op 0x1a/0x1b → 0x19 + next launcher hardpoint (subop 3).
     void ShipPreprocessEquipUpdate(SpaceCommand* command);
 
-    // FUN_00544880 — lead-aim → Host+4 vt+0x34 (CliShipFireWeapons).
+    // FUN_00544880 — lead-aim → Host+4 vt+0x34 (FireWeapons).
     void ShipLeadAimFire();
 
     // FUN_00544d70 — CShip equip-update: gate + copy + preprocess + CClientEquippedObj::HandleEquipMsg.
     // 0x1c → FindByID + Host+4 vt+0x48 (LAB_005468e0) + FUN_005351d0 walk; 0xbb → LeadAimFire.
     unsigned char ShipHandleEquipUpdate(SpaceCommand const* command);
+
+protected:
+    // The set-target helpers SetGunTarget and CClientShipGameobj::SetTarget share: Host's object
+    // as a CEqObj (null for none), Host's IObjInspect get_id, Target's id (0 for none), and
+    // IServer::SetTarget (DAT_0067ecd0 vt+0x10) for the player's connection.
+    static CEqObj* ResolveEqObjFromHost(CClientEquippedObj* host);
+    static unsigned HostObjectID(CClientEquippedObj* host);
+    static unsigned TargetObjectID(IObjRW* target);
+    static void InvokeServerSetTarget(SetTargetInfo const& info);
 };
 static_assert(offsetof(CClientEquippedObj, m_EquipFlags) == 0xb0, "EquippedObj +0xb0");
 static_assert(offsetof(CClientEquippedObj, m_EquipFX) == 0xb4, "EquippedObj equip-FX list +0xb4");

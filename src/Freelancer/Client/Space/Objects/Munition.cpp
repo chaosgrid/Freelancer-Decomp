@@ -63,6 +63,7 @@
 #include "Space/Environment/TexturePanels.h"      // TexturePanelsCreate / Load (Solar "ring", FUN_005485c0)
 #include "Space/Effects/TradeLaneRingRuntime.h"        // TradeLaneShipGoHandler (the LAB_00546e90 tail)
 #include "Common/Graphics/VisEffectArch.h"     // FindEffectArch / EffectArch::AddRef / EffectArch::Release
+#include "Common/Graphics/GameLight.h"         // CGameLight::AttachLocalXform (ActivateEffects)
 
 #include <cmath>
 #include <cstdio>
@@ -323,6 +324,126 @@ unsigned CClientBeamGameobj::GetTypeBits() const
 {
     // LAB_0052e130
     return OBJ_BULLET;
+}
+
+// Helpers local to this file.
+namespace
+{
+    // Each retail translation unit keeps its own lazily filled CI3DMathEngine cache.
+    // CClientBeamGameobj::ActivateEffects reads IClientS.cpp's, DAT_00678a28 (no other reference).
+    CI3DMathEngine* g_BeamActivateMath = nullptr; // DAT_00678a28
+
+    void MatrixStore9(Matrix* dst, float a0, float a1, float a2, float a3, float a4, float a5,
+                      float a6, float a7, float a8)
+    {
+        dst->e[0][0] = a0;
+        dst->e[0][1] = a1;
+        dst->e[0][2] = a2;
+        dst->e[1][0] = a3;
+        dst->e[1][1] = a4;
+        dst->e[1][2] = a5;
+        dst->e[2][0] = a6;
+        dst->e[2][1] = a7;
+        dst->e[2][2] = a8;
+    }
+
+    void CopyOwnerOrientation(Matrix* out, CObject* ownerObj)
+    {
+        *out = ownerObj->m_Orientation;
+    }
+
+    float OwnerVelocityLength(CObject* ownerObj)
+    {
+        // Retail: vtable+0x54 GetVelocity.
+        Vector vel = ownerObj->GetVelocity();
+        return sqrtf(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
+    }
+} // namespace
+
+void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char useLookDir)
+{
+    // FUN_0053f340 (on the Beam gameobj). The class & 7 object's archetype companion (no null
+    // test on the object); a null companion goes straight to Projectile's slot 92.
+    Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->m_Archetype->m_Companion;
+    if (companion != nullptr)
+    {
+        Transform localXform;
+        if (useLookDir == 0)
+        {
+            MatrixSetIdentity(localXform.rotation);
+        }
+        else
+        {
+            // transpose(CBeam orientation, class & 0x67, no null test) x LookMatrix(*LookDir).
+            Matrix const look = LookMatrix(*lookDir);
+            Matrix ownerOri;
+            CopyOwnerOrientation(&ownerOri, ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM));
+            Matrix ownerT;
+            MatrixStore9(&ownerT, ownerOri.e[0][0], ownerOri.e[1][0], ownerOri.e[2][0],
+                         ownerOri.e[0][1], ownerOri.e[1][1], ownerOri.e[2][1], ownerOri.e[0][2],
+                         ownerOri.e[1][2], ownerOri.e[2][2]);
+            Matrix const lookM = look;
+            if (g_BeamActivateMath == nullptr)
+                g_BeamActivateMath = Acquire3DMathEngine();
+            Matrix combined;
+            g_BeamActivateMath->MulMatrix(combined, ownerT, lookM);
+            localXform.rotation = combined;
+        }
+        localXform.translation = {0.0f, 0.0f, 0.0f};
+
+        // The companion's +0x58 const_effect; empty -> slot 92 only.
+        IDString const* const constEffect = Archetype::CliProjConstEffect(companion);
+        if (!constEffect->IsEmpty())
+        {
+            // No null test on the found arch.
+            EffectArch* const effectArch = FindEffectArch(&constEffect->m_ID);
+            if (effectArch->m_VisBeam != nullptr && effectArch->m_VisBeam->m_Nickname[0] != '\0')
+            {
+                void* const mem = EffectAlloc(0x84);
+                CBeamEffect* beam = nullptr;
+                if (mem != nullptr)
+                    beam = ::new (mem) CBeamEffect(0);
+                m_BeamAlloc = beam;
+                // m_BeamFlags bit 3 = bUseLookDir; no null test on the allocation.
+                beam->m_BeamFlags = (unsigned char)(
+                    (((useLookDir << 3) ^ beam->m_BeamFlags) & BEAM_FLAG_USE_LOOK_DIR) ^ beam->m_BeamFlags);
+                this->m_Companion.m_Effect = m_BeamAlloc;
+                m_BeamAlloc->AddRef();
+            }
+
+            int const engineIndex = (int)GetIndex();
+            CBeamEffect* const liveBeam = static_cast<CBeamEffect*>(this->m_Companion.m_Effect);
+            if (liveBeam != nullptr)
+                liveBeam->Attach(this, engineIndex, &localXform);
+            ISoundSource* const sound = this->m_Companion.m_Sound;
+            if (sound != nullptr)
+                sound->SetPose(engineIndex, &localXform);
+            if (this->m_Companion.m_Light != nullptr)
+                this->m_Companion.m_Light->AttachLocalXform(engineIndex, &localXform);
+
+            // Start the beam; on success its progress from the CBeam's speed (class & 0x67, no
+            // null test); on failure release it and clear Companion.Effect.
+            if (this->m_Companion.m_Effect != nullptr)
+            {
+                CBeamEffect* const startBeam = static_cast<CBeamEffect*>(this->m_Companion.m_Effect);
+                if (startBeam->CBeamEffect::Start(effectArch) != 0)
+                {
+                    float const speed = OwnerVelocityLength(ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM));
+                    m_BeamAlloc->SetProgressFromSpeed(speed);
+                }
+                else
+                {
+                    startBeam->Release();
+                    this->m_Companion.m_Effect = nullptr;
+                }
+            }
+
+            m_EffectList.Insert(&this->m_Companion);
+        }
+    }
+
+    // Projectile's slot 92 FUN_005426e0, called directly.
+    CClientProjectileGameobj::PostCreateInit();
 }
 
 // ===========================================================================

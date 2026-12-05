@@ -265,7 +265,6 @@
     <ClInclude Include="Client\Core\RegKeyStack.h" />
     <ClInclude Include="Client\Interface\Pages\PageServerSelect.h" />
     <ClInclude Include="Client\Interface\ServerFilterDialog.h" />
-    <ClInclude Include="Client\Interface\Pages\IntroPageUtil.h" />
     <ClInclude Include="Client\Interface\Pages\PageCharacterCreate.h" />
     <ClInclude Include="Client\Interface\Pages\PageCharacterSelect.h" />
     <ClInclude Include="Client\Interface\Pages\PageCharacterSelectSingle.h" />
@@ -568,7 +567,6 @@
     <ClCompile Include="Client\Core\RegKeyStack.cpp" />
     <ClCompile Include="Client\Interface\Pages\PageServerSelect.cpp" />
     <ClCompile Include="Client\Interface\ServerFilterDialog.cpp" />
-    <ClCompile Include="Client\Interface\Pages\IntroPageUtil.cpp" />
     <ClCompile Include="Client\Interface\Pages\PageCharacterCreate.cpp" />
     <ClCompile Include="Client\Interface\Pages\PageCharacterSelect.cpp" />
     <ClCompile Include="Client\Interface\Pages\PageCharacterSelectSingle.cpp" />

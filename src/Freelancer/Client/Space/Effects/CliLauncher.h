@@ -196,25 +196,3 @@ void CliEffectListCopyPayload(EffectCompanion* dst, EffectCompanion const* src);
 
 // The fire hooks FUN_0052d410 / FUN_0052d280 / FUN_0052d510 / FUN_0052dd00 / FUN_0052dd40 are
 // the CCliLauncherFX / CCliGunFX virtuals TryFire / FireBarrelAim / FireDirect above.
-
-// FUN_00534870 — the EquippedObj IObjAffect slot 13 (+0x34) fire dispatcher; AdjustorThis is
-// the host's IObjAffect sub-object (Host+4). Local shots take the wrappers' slot 3 / 4 and send
-// IServer::FireWeapon, another player's take slot 5 (multiplayer: sub-target re-aim and the
-// target-relative point turned into world space); then shared one-shot sounds play once.
-// Returns 0.
-unsigned CliShipFireWeapons(IObjAffect* adjustorThis, unsigned short const* hardpointIDs,
-                            unsigned hardpointCount, Vector const* targetPos, int playerID);
-
-// LAB_00535330 — EquippedObj adjustor vt+0x4c ActivateEquip(id*, bOn, playerId). Returns 0 on
-// every path.
-int CliShipActivateEquip(IObjAffect* adjustorThis, unsigned short const* hardpointID,
-                         unsigned char on, int playerID);
-
-// LAB_005468e0 — CShip IObjAffect vt+0x48 set_target(target, sub, player).
-// AdjustorThis = Host+4.
-int CliShipSetTarget(IObjAffect* adjustorThis, IObjRW* target, unsigned short subID, int playerID);
-
-// FUN_005351d0 — EquippedObj IObjAffect vt+0x44 (hp*, target, sub, player).
-// AdjustorThis = Host+4.
-int CliEquippedObjSetGunTarget(IObjAffect* adjustorThis, unsigned short const* hardpointID,
-                               IObjRW* target, unsigned short subID, int playerID);

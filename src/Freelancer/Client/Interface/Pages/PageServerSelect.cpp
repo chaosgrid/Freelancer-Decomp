@@ -11,10 +11,9 @@
 #include "Common/Fonts/FontImp.h"          // FindMenuFontImp (FUN_004177b0)
 #include "Core/Globals.h"           // g_Client (DAT_0067ecb8), g_Display
 #include "Core/FrameTimer.h"        // GetClientFrameTimeCapped
-#include "Common/Fonts/IDsRdl.h"           // LoadIDsIntoRdl, RdlAppendNode, RdlClear, RdlRemoveLastParagraph
+#include "Common/Fonts/IDsRdl.h"           // LoadIDs, LoadIDsCut, LoadStyledIDs, PackTextAttributes, RdlAppendNode, ...
 #include "Common/Fonts/IDsStrings.h"       // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/Mouse.h"     // MouseSetCursor (FUN_0041dde0)
-#include "IntroPageUtil.h"   // the inline RDL / Win3D idioms shared with PageCharacterSelect
 #include "Interface/LoadingScreen.h"    // LoadingScreenStart (FUN_00579290)
 #include "Network/LoginMgr.h"         // g_LoginMgr (DAT_0067e7b8), g_InternetServerList
 #include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot
@@ -255,8 +254,6 @@ namespace
 
 }
 
-using namespace IntroPageUtil;
-
 // ---------------------------------------------------------------------------------------------
 // ServerRowData
 
@@ -494,7 +491,9 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
             tip->m_IDsAlt = g_ColumnHeaderTipIDs[column];
     }
 
-    m_ServerTable->SetFrameColor(ChromeColor());
+    unsigned long const* const chromeColor =
+        reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA); // DAT_00679bb4
+    m_ServerTable->SetFrameColor(chromeColor);
     m_ServerTable->SetGrabDistance(0.00400000019f);
     m_ServerTable->SetResizable(false, true);
     m_ServerTable->SetLayoutFlag(true);
@@ -504,12 +503,12 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_ServerTable->SetCellMargins(2, 2);
 
     // Range and page convert the row count as an unsigned dword.
-    m_ServerScroll->SetArrowColors(ChromeColor(), ChromeColor());
-    m_ServerScroll->SetBarColors(ChromeColor(), ChromeColor());
+    m_ServerScroll->SetArrowColors(chromeColor, chromeColor);
+    m_ServerScroll->SetBarColors(chromeColor, chromeColor);
     m_ServerScroll->SetRange(
-        0.0f, (float)(unsigned)(EdgeCount(m_ServerTable->m_RowEdges) - 1));
+        0.0f, (float)(unsigned)(m_ServerTable->m_RowEdges.size() - 1));
     m_ServerScroll->SetPage(
-        (float)(unsigned)(EdgeCount(m_ServerTable->m_RowEdges) - 1));
+        (float)(unsigned)(m_ServerTable->m_RowEdges.size() - 1));
     m_ServerScroll->SetStep(1.0f);
     m_ServerScroll->SetValue(0.0f);
     m_ServerScroll->HideAndDeactivate();
@@ -572,7 +571,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SubTitle->AppendContent(g_InternetServerList != 0 ? m_SubTitleInternet : m_SubTitleLan);
     m_Refresh->m_Interactive = 1;
 
-    int const rowCount = EdgeCount(m_ServerTable->m_RowEdges);
+    int const rowCount = (int)m_ServerTable->m_RowEdges.size();
     for (int row = 1; row < rowCount; ++row)
     {
         for (unsigned column = 0; column < m_ServerTable->m_ColEdges.size(); ++column)
@@ -751,7 +750,7 @@ void CPageServerSelect::RebuildTable()
 
     // The bar is shown (unless leaving) only when the list does not fit.
     int const serverCount = (int)servers.size();
-    int const rowCount = EdgeCount(m_ServerTable->m_RowEdges);
+    int const rowCount = (int)m_ServerTable->m_RowEdges.size();
     m_ServerScroll->SetRange(0.0f, (float)serverCount);
     int const visibleRows = rowCount - 1;
     m_ServerScroll->SetPage((float)visibleRows);
@@ -918,7 +917,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
             // "Refresh": only before the first list request (CLoginMgr +0x23c).
             if (g_LoginMgr.m_ServerListPage != 0)
                 return false;
-            int const rowCount = EdgeCount(m_ServerTable->m_RowEdges);
+            int const rowCount = (int)m_ServerTable->m_RowEdges.size();
             for (int row = 1; row < rowCount; ++row)
             {
                 ClearRow((unsigned)row);

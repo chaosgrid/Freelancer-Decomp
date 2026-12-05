@@ -324,3 +324,37 @@ bool LoadIDsTextIntoRdl(unsigned int ids, RenderDisplayList& rdl, const wchar_t*
     }
     return false;
 }
+
+void LoadIDs(RenderDisplayList& rdl, unsigned ids)
+{
+    RdlClear(rdl);
+    LoadIDsIntoRdl(ids, rdl);
+}
+
+void LoadIDsCut(RenderDisplayList& rdl, unsigned ids)
+{
+    RdlClear(rdl);
+    if (LoadIDsIntoRdl(ids, rdl))
+        RdlRemoveLastParagraph(rdl);
+}
+
+void LoadStyledIDs(RenderDisplayList& rdl, unsigned short style, unsigned ids)
+{
+    RdlClear(rdl);
+    {
+        CStyleNode const node(style);
+        RdlAppendClone(rdl, node);
+    }
+    if (LoadIDsIntoRdl(ids, rdl))
+        RdlRemoveLastParagraph(rdl);
+}
+
+TextRenderAttributes PackTextAttributes(unsigned char a, unsigned char b, unsigned char c,
+                                        unsigned char d, unsigned long rgb)
+{
+    unsigned char const flags = (unsigned char)(
+        (a & 1u) | ((b & 1u) << 1) | ((c & 1u) << 2) | ((d << 3) & 0xf8u));
+    TextRenderAttributes attrs;
+    attrs.packed = (unsigned long)flags | ((rgb & 0xffffff) << 8);
+    return attrs;
+}

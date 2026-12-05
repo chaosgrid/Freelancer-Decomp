@@ -45,7 +45,7 @@ The factory chooses the class by the `CEquip` type mask (`EEquipType`):
 | InternalFX | `0x400000` | `FCliInternalFxEquipFx` | `0x14` |
 | TradeLane | `0x800000` | `FCliTradeLaneEquipFx` | `0x34` |
 
-The weapon family (`FCliLauncherFx`, 0x40, the common base of mines, countermeasures and guns) has its own slots 3–5: `TryFire`, `FireBarrelAim` and `FireDirect`. Their only external caller is the firing dispatcher `CliShipFireWeapons`, which then plays the common "single" sounds once. The gun is `0x44`. At `+0x40` it holds the turret voice, which no destructor frees.
+The weapon family (`FCliLauncherFx`, 0x40, the common base of mines, countermeasures and guns) has its own slots 3–5: `TryFire`, `FireBarrelAim` and `FireDirect`. Their only external caller is the firing dispatcher `FClientEquippedObj::FireWeapons`, which then plays the common "single" sounds once. The gun is `0x44`. At `+0x40` it holds the turret voice, which no destructor frees.
 
 Besides weapons, the shield wrapper (`FCliShieldEquipFx`, `0x18`) is the only one with slots of its own: recharge, removal on collapse (the `collapse` and `rebuilt` sounds of the generator), collision, and munition hit. The hit slots of the object send a hit on the shield subobject (`SubObjectID::IsShieldEquipID`, type `0x100`) to it.
 
@@ -57,7 +57,7 @@ Equipment lights enter the common effects hierarchy (`FEffectBase`), go through 
 
 ## Firing chain
 
-1. `CliShipFireWeapons` (the dispatcher; it walks the same `+0xb8` list).
+1. `FClientEquippedObj::FireWeapons` (the dispatcher; it walks the same `+0xb8` list).
 2. `TryFire` or `FireDirect` of the socket.
 3. `FCliLauncherFx::FireProjectiles`.
 4. The client projectile game object (`FClientMunitionGameobj`, `FClientBeamGameobj` or `FClientProjectileGameobj`).

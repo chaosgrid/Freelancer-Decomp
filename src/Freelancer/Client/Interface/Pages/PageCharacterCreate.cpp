@@ -9,7 +9,7 @@
 #include "Common/Graphics/EngineCharacter.h"     // EngineCharacterBody
 #include "Core/FrameTimer.h"           // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Common/Fonts/IDsRdl.h"              // RdlClear, LoadIDsIntoRdl (FUN_0057da40), RdlRemoveLastParagraph
-#include "IntroPageUtil.h"
+#include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
 #include "Network/LoginMgr.h"            // g_LoginMgr (DAT_0067e7b8)
 #include "Interface/UISounds.h"         // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
 #include "NeuroNet/Dialogs/NNError.h"             // NNErrorRunModal (FUN_00473cb0)
@@ -39,8 +39,6 @@
 #include <sstream>
 #include <string>
 #include <vector>
-
-using namespace IntroPageUtil;
 
 namespace
 {
@@ -247,7 +245,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     }
 
     m_CharacterName->SetDrawFrame(true);
-    m_CharacterName->SetFrameColor(ChromeColor());
+    m_CharacterName->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
     m_CharacterName->SetAlignMode(RICH_ALIGN_MIDDLE);
     m_CharacterName->SetLayoutFlag(false);
 

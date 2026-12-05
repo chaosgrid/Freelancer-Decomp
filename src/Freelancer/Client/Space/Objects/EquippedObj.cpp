@@ -7,10 +7,17 @@
 // Retail: freelancer.exe, Client\Space\EquippedObj.cpp.
 
 #include "EquippedObj.h"  // CClientEquippedObj, EquipFXList, EquippedFuseList, EquipSubTarget
+
+// Before anything that could instantiate std::vector<unsigned short>: Common.dll exports that
+// instantiation (extern template in Fuse.h); FireWeapons' shot-id vector must import it, not
+// define its members here (LNK2005 against Common.lib otherwise).
+#include "Common/Fuse.h"
+
 #include "Common/EShield.h"  // CEShield
 #include "Common/Loot.h"  // CLoot
 #include "Server/IServer.h"  // IServer (GetLocalServerInterface()->), SPUseItem, TractorObjectsInfo
-#include "Space/Effects/CliLauncher.h"  // CliShipFireWeapons, CliShipActivateEquip, CliEquippedObjSetGunTarget (and CEGun through it)
+#include "Space/Effects/CliLauncher.h"  // CCliLauncherFX (FireWeapons) and CEGun through it
+#include "Interface/EventHandler.h"  // USER_USE_ITEM, USER_ACTIVATE_ITEM (HandleEquipMsg)
 #include "Debris.h"  // CClientDebrisGameobj, DebrisArch, FindDebrisArch, GetDefaultDebrisArch, CreateDebrisGameobjForObject
 #include "Space/Effects/ClientEquipFX.h"  // CClientEquip, EquipFXListNode, CliShieldEquipFXCollisionHit / MunitionHit, RemoveAppearanceInstanceValue
 #include "Space/Effects/Action_Explode.h"  // CAction_Explode
@@ -609,13 +616,342 @@ int CClientEquippedObj::ScanCargo(IObjRW* scanned, EquipDescVector& outCargo) co
     return result;
 }
 
-int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned count,
-                                Vector const* targetPos, int sourceClient)
+CEqObj* CClientEquippedObj::ResolveEqObjFromHost(CClientEquippedObj* host)
 {
-    // FUN_00534870 -- ported as CliShipFireWeapons (CliLauncher.cpp), which takes the
-    // IObjAffect sub-object (this + 4) as retail's adjustor this.
-    return (int)CliShipFireWeapons(this, equipIDs, count,
-                                               targetPos, sourceClient);
+    if (host == nullptr || host->m_Object == nullptr)
+        return nullptr;
+    CObject* obj = host->m_Object;
+    if (!IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
+        return nullptr;
+    return static_cast<CEqObj*>(obj);
+}
+
+unsigned CClientEquippedObj::HostObjectID(CClientEquippedObj* host)
+{
+    // The host's IObjInspect get_id, nothing else.
+    IObjInspect* inspect = host;
+    return inspect->GetID();
+}
+
+unsigned CClientEquippedObj::TargetObjectID(IObjRW* target)
+{
+    if (target == nullptr)
+        return 0;
+    return target->GetID();
+}
+
+void CClientEquippedObj::InvokeServerSetTarget(SetTargetInfo const& info)
+{
+    // DAT_0067ecd0 vt+0x10 -- IServer::SetTarget(DAT_00673344, &info), no tests.
+    GetLocalServerInterface()->SetTarget(GetPlayerConnectionID(), info);
+}
+
+// Helpers local to this file.
+namespace
+{
+    // DAT_00675540 -- FireWeapons' 3DMathEngine, acquired on first use.
+    CI3DMathEngine* g_FireLeadMath = nullptr;
+} // namespace
+
+unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
+{
+    // FUN_00534460. Neither `this` nor the command is tested at entry.
+    if (command->id == USER_USE_ITEM)
+    {
+        // The whole +0x10 dword is tested; the id pushed is its low word.
+        unsigned short hp = command->equipID;
+        unsigned short const* ids = nullptr;
+        unsigned count = 0;
+        if (command->equipID != 0 || command->equipIDHigh != 0)
+        {
+            ids = &hp;
+            count = 1;
+        }
+        Vector target = command->targetPos;
+        int const playerID = (int)GetPlayerConnectionID();
+        CClientEquippedObj::FireWeapons(ids, count, &target, playerID);
+        return 1;
+    }
+
+    if (command->id != USER_ACTIVATE_ITEM)
+        return 0;
+
+    // ActivateEquip arm, cases 0..4 (all return 0). FindByID is called with no test of the
+    // class & 0x103 narrowing's result.
+    CEqObj* ship = ResolveEqObjFromHost(this);
+
+    CEquip* equip = ship->m_EquipManager.FindByID(command->equipID);
+    if (equip == nullptr || equip->IsDestroyed())
+        return 0;
+
+    int const playerID = (int)GetPlayerConnectionID();
+    unsigned short hpID = equip->m_ID;
+    int const sub = command->activateSubOp;
+
+    switch (sub)
+    {
+    case ACTIVATE_SUB_OP_DEACTIVATE:
+        CClientEquippedObj::ToggleItem(&hpID, false, playerID);
+        return 0;
+    case ACTIVATE_SUB_OP_ACTIVATE:
+        CClientEquippedObj::ToggleItem(&hpID, true, playerID);
+        return 0;
+    case ACTIVATE_SUB_OP_TOGGLE:
+    {
+        bool const active = equip->IsActive();
+        CClientEquippedObj::ToggleItem(&hpID, !active, playerID);
+        return 0;
+    }
+    case ACTIVATE_SUB_OP_EXCLUSIVE:
+    {
+        // Mute group: activate this, deactivate others of same Type mask.
+        EquipTraverser trav((int)equip->m_Type);
+        CEquip* walk = ship->m_EquipManager.Traverse(trav);
+        while (walk != nullptr)
+        {
+            unsigned short walkID = walk->m_ID;
+            if (walk == equip)
+            {
+                if (!walk->IsActive())
+                    CClientEquippedObj::ToggleItem(&walkID, true, playerID);
+            }
+            else if (walk->IsActive())
+            {
+                CClientEquippedObj::ToggleItem(&walkID, false, playerID);
+            }
+            walk = ship->m_EquipManager.Traverse(trav);
+        }
+        return 0;
+    }
+    case ACTIVATE_SUB_OP_SYNC_TYPE:
+    {
+        // Sync all of Type to this equip's IsActive state.
+        bool const want = equip->IsActive();
+        EquipTraverser trav((int)equip->m_Type);
+        CEquip* walk = ship->m_EquipManager.Traverse(trav);
+        while (walk != nullptr)
+        {
+            bool const cur = walk->IsActive();
+            if (cur != want)
+            {
+                unsigned short walkID = walk->m_ID;
+                CClientEquippedObj::ToggleItem(&walkID, want, playerID);
+            }
+            walk = ship->m_EquipManager.Traverse(trav);
+        }
+        return 0;
+    }
+    default:
+        return 0;
+    }
+}
+
+int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned count,
+                                    Vector const* targetPos, int sourceClient)
+{
+    // FUN_00534870 (on the IObjAffect sub-object). Every launcher that fired is remembered (at most ten, retail's
+    // stack array at +0x84); afterwards the ones sharing a one-shot sound play it once together.
+    EquipFXListNode* const head = static_cast<EquipFXListNode*>(m_EquipFX.head);
+    // Retail's inlined CEqObj cast of the host object (class & 0x103); a null result would
+    // fault at +0xe4 in CEquipManager::FindByID, and an equipped object's object always is one.
+    CEqObj* const ship = static_cast<CEqObj*>(m_Object);
+
+    CCliLauncherFX* fired[10];
+    unsigned firedCount = 0;
+
+    if (sourceClient == -1 || sourceClient == (int)GetPlayerConnectionID())
+    {
+        // The shot record (id 0, target FLT_MAX x3, empty vector), the host id, the target when
+        // one is given; the ids that fire go straight into the record's own vector.
+        FireWeaponInfo info;
+        info.objectID = GetID();
+        if (targetPos != nullptr)
+            info.targetPos = *targetPos;
+
+        if (count != 0)
+        {
+            // Each requested id -> its CEquip -> the equip-FX wrapper holding it (+0xb8 list); a
+            // launcher with a target and no force_gun_ori takes slot 3 and, when it fires, adds
+            // the id to the record; otherwise slot 4. No IsActive test on this path.
+            for (unsigned i = 0; i < count; ++i)
+            {
+                CEquip* const equip = ship->m_EquipManager.FindByID(equipIDs[i]);
+                EquipFXListNode* node = head->next;
+                while (node != head && node->wrapper->m_Equip != equip)
+                    node = node->next;
+                if (node == head)
+                    continue;
+                CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->wrapper);
+                if (launcher == nullptr || launcher->m_Equip == nullptr)
+                    continue;
+                CELauncher* const launch = CELauncher::Cast(launcher->m_Equip);
+                // Retail reads the cast's result untested (005349b7, 005349cb) and calls slot 3 /
+                // 4 on any wrapper; a FIREWEAPON from the server takes this branch while the
+                // connection id is 0. The port fires launchers only.
+                if (launch == nullptr)
+                    continue;
+                unsigned char firedFlag = 0;
+                if (targetPos != nullptr &&
+                    !static_cast<Archetype::CProjectileArchetype const*>(launch->m_Projectile)->m_ForceGunOri)
+                {
+                    firedFlag = launcher->TryFire(targetPos);
+                    if (firedFlag != 0)
+                        info.hardpoints.insert(info.hardpoints.end(), 1u, equipIDs[i]);
+                }
+                else
+                {
+                    firedFlag = launcher->FireBarrelAim();
+                }
+                if (firedFlag != 0 && firedCount < 10)
+                {
+                    fired[firedCount] = launcher;
+                    firedCount = firedCount + 1;
+                }
+            }
+        }
+        else
+        {
+            // No ids: every wrapper whose equipment is an active launcher, the same slot 3 /
+            // slot 4 choice, the launcher's own id recorded.
+            for (EquipFXListNode* node = head->next; node != head; node = node->next)
+            {
+                CELauncher* const launch = CELauncher::Cast(node->wrapper->m_Equip);
+                if (launch == nullptr || !launch->IsActive())
+                    continue;
+                CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->wrapper);
+                unsigned char firedFlag = 0;
+                if (targetPos != nullptr &&
+                    !static_cast<Archetype::CProjectileArchetype const*>(launch->m_Projectile)->m_ForceGunOri)
+                {
+                    firedFlag = launcher->TryFire(targetPos);
+                    if (firedFlag != 0)
+                        info.hardpoints.insert(info.hardpoints.end(), 1u, launch->GetID());
+                }
+                else
+                {
+                    firedFlag = launcher->FireBarrelAim();
+                }
+                if (firedFlag != 0 && firedCount < 10)
+                {
+                    fired[firedCount] = launcher;
+                    firedCount = firedCount + 1;
+                }
+            }
+        }
+
+        // A non-empty record goes to the server.
+        if (!info.hardpoints.empty())
+        {
+            GetLocalServerInterface()
+                ->FireWeapon(GetPlayerConnectionID(), info);
+        }
+    }
+    else
+    {
+        // Another player's shot. The target is copied without a test; each id's wrapper takes
+        // slot 5.
+        Vector aim = *targetPos;
+        bool leadAimed = false;
+        for (unsigned i = 0; i < count; ++i)
+        {
+            CEquip* const equip = ship->m_EquipManager.FindByID(equipIDs[i]);
+            EquipFXListNode* node = head->next;
+            while (node != head && node->wrapper->m_Equip != equip)
+                node = node->next;
+            if (node == head)
+                continue;
+            CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->wrapper);
+            if (launcher == nullptr || launcher->m_Equip == nullptr)
+                continue;
+            // Retail calls slot 5 (FireDirect) on the wrapper of whatever equipment the id names
+            // (00534c9c..00534cd1); the port fires launchers only.
+            if (CELauncher::Cast(launcher->m_Equip) == nullptr)
+                continue;
+            if (SinglePlayer())
+            {
+                // The lead-aimed point once there is one, else the target as sent.
+                launcher->FireDirect(leadAimed ? &aim : targetPos);
+            }
+            else
+            {
+                // FUN_005357f0: re-aim at the target the host's sub-target map holds.
+                static_cast<CClientEquippedObj*>(launcher->m_Host)
+                    ->ApplySubTarget(launcher->m_Equip->GetID());
+                if (leadAimed)
+                {
+                    launcher->FireDirect(&aim);
+                }
+                else
+                {
+                    // An unguided gun turns the sent point into world space through its
+                    // target's transform (math engine DAT_00675540); every later launcher
+                    // reuses it.
+                    CEGun* const gun = CEGun::Cast(launcher->m_Equip);
+                    if (gun != nullptr && gun->MunitionArch()->m_Seeker == 0)
+                    {
+                        CSimple* target = nullptr;
+                        unsigned short targetSubObj = 0;
+                        gun->GetTarget(target, targetSubObj);
+                        if (target != nullptr)
+                        {
+                            Transform targetXform;
+                            targetXform = target->GetTransform();
+                            if (g_FireLeadMath == nullptr)
+                                g_FireLeadMath = Acquire3DMathEngine();
+                            Vector world;
+                            g_FireLeadMath->TransformXform(
+                                world, targetXform, *targetPos);
+                            aim = world;
+                        }
+                        leadAimed = true;
+                        launcher->FireDirect(&aim);
+                    }
+                    else
+                    {
+                        launcher->FireDirect(targetPos);
+                    }
+                }
+            }
+            if (firedCount < 10)
+            {
+                fired[firedCount] = launcher;
+                firedCount = firedCount + 1;
+            }
+        }
+    }
+
+    // Every remembered launcher, in order, gathers the later ones that share its one-shot
+    // sound: projectiles-per-fire and barrel-0 positions add up and they drop out; the summed
+    // position times 1.0 (DAT_005c75dc) / the summed count is where the sound plays once.
+    for (unsigned i = 0; i < firedCount; ++i)
+    {
+        CCliLauncherFX* const launcher = fired[i];
+        if (launcher == nullptr)
+            continue;
+        CELauncher* const launch = launcher->LaunchEquip();
+        int shotCount = (int)launch->GetProjectilesPerFire();
+        Vector pos = launch->GetBarrelPosWS(0);
+        IDString const soundID = launcher->OneShotSoundID();
+        for (unsigned j = i + 1; j < firedCount; ++j)
+        {
+            CCliLauncherFX* const other = fired[j];
+            if (other == nullptr || other->OneShotSoundID().m_ID != soundID.m_ID)
+                continue;
+            CELauncher* const otherLaunch = other->LaunchEquip();
+            shotCount = shotCount + (int)otherLaunch->GetProjectilesPerFire();
+            Vector const otherPos = otherLaunch->GetBarrelPosWS(0);
+            fired[j] = nullptr;
+            pos.x = pos.x + otherPos.x;
+            pos.y = pos.y + otherPos.y;
+            pos.z = pos.z + otherPos.z;
+        }
+        double const scale = 1.0 / (double)shotCount;
+        pos.x = (float)(pos.x * scale);
+        pos.y = (float)(pos.y * scale);
+        pos.z = (float)(pos.z * scale);
+        launcher->PlayFireSound(&pos, shotCount);
+    }
+    return 0;
 }
 
 namespace
@@ -715,18 +1051,100 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW* tar
 }
 
 int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* target,
-                                unsigned short subTarget, int sourceClient)
+                                     unsigned short subTarget, int sourceClient)
 {
-    // FUN_005351d0 -- ported as CliEquippedObjSetGunTarget (CliLauncher.cpp).
-    return CliEquippedObjSetGunTarget(this, equipID, target, subTarget,
-                                      sourceClient);
+    // FUN_005351d0 (on the IObjAffect sub-object). Neither `this` nor the hardpoint pointer is
+    // tested; FindByID runs on the class & 0x103 narrowing's result untested.
+    int const localID = (int)GetPlayerConnectionID(); // FUN_0054bb00
+    unsigned char local = 0;
+    if (sourceClient == -1 || sourceClient == localID)
+        local = 1;
+
+    if (SinglePlayer() && local == 0)
+        return 0;
+
+    CObject* const obj0 = m_Object;
+    CEqObj* const eqObj = ObjectCast<CEqObj>(obj0, CObject::CLASS_EQ_OBJ);
+
+    CEquip* equip = eqObj->m_EquipManager.FindByID(*equipID);
+    if (equip == nullptr || equip->IsDestroyed())
+        return (int)0xfffffffe;
+
+    CEGun* gun = CEGun::Cast(equip);
+    if (gun == nullptr)
+        return (int)0xfffffffd;
+
+    CSimple* targetSimple = nullptr;
+    if (target != nullptr)
+    {
+        CObject const* obj = target->Cobject();
+        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
+            targetSimple = const_cast<CSimple*>(static_cast<CSimple const*>(obj));
+    }
+
+    bool const changed = gun->SetTarget(targetSimple, subTarget);
+    if (!changed || local == 0)
+        return 0;
+
+    SetTargetInfo info;
+    std::memset(&info, 0, sizeof(info));
+    info.objectID = HostObjectID(this);
+    info.subObjID = *equipID;
+    info.targetObjectID = TargetObjectID(target);
+    info.targetSubObjID = subTarget;
+    InvokeServerSetTarget(info);
+    return 0;
 }
 
 int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
 {
-    // LAB_00535330 -- ported as CliShipActivateEquip (CliLauncher.cpp); 0 on every path.
-    return CliShipActivateEquip(this, equipID,
-                                (unsigned char)activate, sourceClient);
+    // LAB_00535330 (on the IObjAffect sub-object). Every path returns 0.
+    unsigned char local = 1;
+    if (sourceClient != -1)
+        local = ((unsigned)sourceClient == GetPlayerConnectionID()) ? 1 : 0;
+    // In single player only local requests go on.
+    if (SinglePlayer() && local == 0)
+        return 0;
+
+    // The object narrowed by 0x103, null when the narrow fails -- read through below with no
+    // test, as retail does.
+    CObject* const obj = m_Object;
+    CEqObj* const eqObj = ObjectCast<CEqObj>(obj, CObject::CLASS_EQ_OBJ);
+
+    CEquip* const equip = eqObj->m_EquipManager.FindByID(*equipID);
+    if (equip == nullptr || equip->IsDestroyed())
+        return 0;
+
+    // Switching an engine off is refused while the ship strafes or has a thruster on (the
+    // object narrowed by 0x503, no null test).
+    if (!activate && equip->m_Type == (unsigned)EQUIP_TYPE_ENGINE)
+    {
+        CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
+        if (ship->GetStrafeDir() != 0)
+            return 0;
+        if (ship->AnyThrustersOn())
+            return 0;
+    }
+
+    // A byte compare.
+    bool const active = equip->IsActive();
+    if (active == activate)
+        return 0;
+    equip->Activate(activate);
+
+    // A local request goes to the server (no null test). Retail never writes +7; the port
+    // zeroes it.
+    if (local == 0)
+        return 0;
+
+    ActivateEquipInfo info;
+    info.objectID = GetID();
+    info.equipID = *equipID;
+    info.activate = activate;
+    info.Pad_0x07 = 0;
+    GetLocalServerInterface()->ActivateEquip(GetPlayerConnectionID(),
+                                             info);
+    return 0;
 }
 
 int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
