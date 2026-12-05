@@ -604,7 +604,7 @@ bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
 // FUN_065f89e0 tail: a counted array of Holder+8 (the bound bone count) vertex lists.
 void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs)
 {
-    const int boneCount = holder->m_BindCursor;
+    const int boneCount = holder->GetBindCursor();
     const unsigned char allocatorByte = (unsigned char)((uintptr_t)fs);
     unsigned char* block = new unsigned char[(size_t)boneCount * sizeof(BoneVertexList) + sizeof(int)];
     *(int*)block = boneCount;
@@ -649,8 +649,8 @@ bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
         return false;
     if (!LoadUVDeformTables(fs))
         return false;
-    BindUVBoneIDsToFaceGroups(this);
-    BuildVertexRemap(this);
+    BindUVBoneIDsToFaceGroups();
+    BuildVertexRemap();
     BuildBoneVertexLists(holder, fs);
 
     m_FaceFlagCount = m_VertexCount;

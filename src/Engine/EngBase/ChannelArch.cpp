@@ -630,7 +630,7 @@ Genresult DACOM_API CChannelArchetypeFactory::CreateInstance(Aggdesc* desc, void
     }
     new (object) CChannelArchetypeObject();
     object->InnerCtor();
-    object->m_RefCount = 1;
+    object->SetRefCount(1);
     const int hookResult = EngBaseAggregationHook(desc);
     if (hookResult != 0)
     {

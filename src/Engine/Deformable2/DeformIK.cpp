@@ -111,12 +111,9 @@ namespace
     // FUN_065f9d70, FUN_065faef0 and FUN_065fafc0 rewrite the others.
     void IkDlsSetup(IkDlsFrame* frame)
     {
-        frame->block.j.m_RowCount = frame->taskDim;
-        frame->block.j.m_ColCount = frame->dof;
-        frame->jt.m_RowCount = frame->dof;
-        frame->jt.m_ColCount = frame->taskDim;
-        frame->jtJ.m_RowCount = frame->taskDim + frame->dof;
-        frame->jtJ.m_ColCount = frame->dof;
+        frame->block.j.SetSize(frame->taskDim, frame->dof);
+        frame->jt.SetSize(frame->dof, frame->taskDim);
+        frame->jtJ.SetSize(frame->taskDim + frame->dof, frame->dof);
         frame->delta.count = frame->dof;
         frame->achieved.count = frame->taskDim;
         frame->counter = 1;
@@ -572,44 +569,44 @@ namespace
 {
     const char* const g_FdumpFileMat =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\Mat.h";
-
-    void SvdScaleColumns(const SvdMatrix* v, const float* w, SvdMatrix* out)
-    {
-        out->m_RowCount = v->m_RowCount;
-        out->m_ColCount = v->m_ColCount;
-        const int rows = v->m_RowCount;
-        const int cols = v->m_ColCount;
-        for (int row = 0; row < rows; ++row)
-        {
-            for (int col = 0; col < cols; ++col)
-                out->m_Cell[row][col] = w[col] * v->m_Cell[row][col];
-        }
-    }
-
-    void SvdMulABt(const SvdMatrix* left, const SvdMatrix* right, SvdMatrix* out)
-    {
-        out->m_RowCount = left->m_RowCount;
-        out->m_ColCount = right->m_RowCount;
-        const int rows = left->m_RowCount;
-        // Retail quirk: Out.n = Right.m, but the loop bound is Right.n (+0x244).
-        const int outCols = right->m_ColCount;
-        const int inner = left->m_ColCount;
-        // The cell is accumulated in place, so each step rounds to float once (the product never
-        // does on its own).
-        for (int row = 0; row < rows; ++row)
-        {
-            for (int col = 0; col < outCols; ++col)
-            {
-                float sum = 0.0f;
-                for (int k = 0; k < inner; ++k)
-                    sum = (float)((double)right->m_Cell[col][k] *
-                                                 (double)left->m_Cell[row][k] +
-                                             (double)sum);
-                out->m_Cell[row][col] = sum;
-            }
-        }
-    }
 } // namespace
+
+void SvdMatrix::ScaleColumns(const float* w, SvdMatrix* out) const
+{
+    out->m_RowCount = m_RowCount;
+    out->m_ColCount = m_ColCount;
+    const int rows = m_RowCount;
+    const int cols = m_ColCount;
+    for (int row = 0; row < rows; ++row)
+    {
+        for (int col = 0; col < cols; ++col)
+            out->m_Cell[row][col] = w[col] * m_Cell[row][col];
+    }
+}
+
+void SvdMatrix::MulABt(const SvdMatrix* right, SvdMatrix* out) const
+{
+    out->m_RowCount = m_RowCount;
+    out->m_ColCount = right->m_RowCount;
+    const int rows = m_RowCount;
+    // Retail quirk: Out.n = Right.m, but the loop bound is Right.n (+0x244).
+    const int outCols = right->m_ColCount;
+    const int inner = m_ColCount;
+    // The cell is accumulated in place, so each step rounds to float once (the product never
+    // does on its own).
+    for (int row = 0; row < rows; ++row)
+    {
+        for (int col = 0; col < outCols; ++col)
+        {
+            float sum = 0.0f;
+            for (int k = 0; k < inner; ++k)
+                sum = (float)((double)right->m_Cell[col][k] *
+                                             (double)m_Cell[row][k] +
+                                         (double)sum);
+            out->m_Cell[row][col] = sum;
+        }
+    }
+}
 
 // FUN_065fadb0 (thiscall on the source matrix: Out).
 void SvdMatrix::PseudoInverse(SvdMatrix* out)
@@ -646,8 +643,8 @@ void SvdMatrix::PseudoInverse(SvdMatrix* out)
     SvdMatrix scaled;
     scaled.m_RowCount = v.m_RowCount;
     scaled.m_ColCount = v.m_ColCount;
-    SvdScaleColumns(&v, w, &scaled);
-    SvdMulABt(&scaled, &work, out);
+    v.ScaleColumns(w, &scaled);
+    scaled.MulABt(&work, out);
 }
 
 // Constants local to this file.
@@ -1180,7 +1177,7 @@ namespace
         int joint = 0;
         while (joint < jointIters)
         {
-            if (event->m_LockBytes[joint] == 0)
+            if (event->GetLockBytes()[joint] == 0)
             {
                 const Matrix* parent = &g_IkNewRot[joint];
                 Matrix parentT;
@@ -1199,7 +1196,7 @@ namespace
                 IkCopy9(&local, &product);
                 Quaternion q;
                 IkMathMatrixToQuat(&q, &local);
-                IkCopy4(&event->m_Quats[joint], &q);
+                IkCopy4(&event->GetQuats()[joint], &q);
             }
             joint += 1;
         }
@@ -1208,10 +1205,10 @@ namespace
     // The entry reads of the chain's start: IEngine +0x90 (position) and +0x98 (orientation).
     void IkDlsReadStart(CIkEvent* event)
     {
-        const Vector* startPos = g_Engine->GetInstancePosition(event->m_StartJoint);
+        const Vector* startPos = g_Engine->GetInstancePosition(event->GetStartJoint());
         IkCopy3(&g_IkNewPos[0], startPos);
         IkCopy3(&g_IkCurPos[0], startPos);
-        IkCopy9(&g_IkNewRot[0], g_Engine->GetInstanceOrientation(event->m_StartJoint));
+        IkCopy9(&g_IkNewRot[0], g_Engine->GetInstanceOrientation(event->GetStartJoint()));
         IkCopy9(&g_IkCurRot[0], &g_IkNewRot[0]);
     }
 
@@ -1228,65 +1225,71 @@ namespace
         return std::sqrt((y * y + z * z) + x * x) > 0.01;
     }
 
-    void SvdMulAB(const SvdMatrix* left, const SvdMatrix* right, SvdMatrix* out)
-    {
-        out->m_RowCount = left->m_RowCount;
-        out->m_ColCount = right->m_ColCount;
-        const int rows = left->m_RowCount;
-        const int cols = right->m_ColCount;
-        const int inner = left->m_ColCount;
-        for (int row = 0; row < rows; ++row)
-        {
-            for (int col = 0; col < cols; ++col)
-            {
-                // Each step rounds to float once.
-                float sum = 0.0f;
-                for (int k = 0; k < inner; ++k)
-                    sum = (float)((double)left->m_Cell[row][k] *
-                                                 (double)right->m_Cell[k][col] +
-                                             (double)sum);
-                out->m_Cell[row][col] = sum;
-            }
-        }
-    }
+} // namespace
 
-    void SvdMulVec(const SvdMatrix* left, const IkVec* vec, IkVec* out)
+void SvdMatrix::MulAB(const SvdMatrix* right, SvdMatrix* out) const
+{
+    out->m_RowCount = m_RowCount;
+    out->m_ColCount = right->m_ColCount;
+    const int rows = m_RowCount;
+    const int cols = right->m_ColCount;
+    const int inner = m_ColCount;
+    for (int row = 0; row < rows; ++row)
     {
-        const int rows = left->m_RowCount;
-        const int cols = left->m_ColCount;
-        // Retail stores the integer m bits, not float(m).
-        out->count = rows;
-        for (int row = 0; row < rows; ++row)
+        for (int col = 0; col < cols; ++col)
         {
             // Each step rounds to float once.
             float sum = 0.0f;
-            for (int col = 0; col < cols; ++col)
-                sum = (float)((double)vec->cell[col] *
-                                             (double)left->m_Cell[row][col] +
+            for (int k = 0; k < inner; ++k)
+                sum = (float)((double)m_Cell[row][k] *
+                                             (double)right->m_Cell[k][col] +
                                          (double)sum);
-            out->cell[row] = sum;
+            out->m_Cell[row][col] = sum;
         }
     }
+}
 
-    // The damping: Lam2 = float(Damping * Damping); every diagonal cell of JtJ becomes
-    // float(Lam2 + cell).
-    void IkDlsDamp(SvdMatrix* jtJ, float damp)
+void SvdMatrix::MulVec(const IkVec* vec, IkVec* out) const
+{
+    const int rows = m_RowCount;
+    const int cols = m_ColCount;
+    // Retail stores the integer m bits, not float(m).
+    out->count = rows;
+    for (int row = 0; row < rows; ++row)
     {
-        const float lam2 = (float)((double)damp * (double)damp);
-        int row = 0;
-        while (row < jtJ->m_RowCount)
-        {
-            int col = 0;
-            while (col < jtJ->m_ColCount)
-            {
-                if (row == col)
-                    jtJ->m_Cell[row][col] = (float)((double)lam2 +
-                                                             (double)jtJ->m_Cell[row][col]);
-                col += 1;
-            }
-            row += 1;
-        }
+        // Each step rounds to float once.
+        float sum = 0.0f;
+        for (int col = 0; col < cols; ++col)
+            sum = (float)((double)vec->cell[col] *
+                                         (double)m_Cell[row][col] +
+                                     (double)sum);
+        out->cell[row] = sum;
     }
+}
+
+// The damping: Lam2 = float(Damping * Damping); every diagonal cell becomes
+// float(Lam2 + cell).
+void SvdMatrix::Damp(float damp)
+{
+    const float lam2 = (float)((double)damp * (double)damp);
+    int row = 0;
+    while (row < m_RowCount)
+    {
+        int col = 0;
+        while (col < m_ColCount)
+        {
+            if (row == col)
+                m_Cell[row][col] = (float)((double)lam2 +
+                                                         (double)m_Cell[row][col]);
+            col += 1;
+        }
+        row += 1;
+    }
+}
+
+// Helpers local to this file.
+namespace
+{
 
     // The rest pull, run when m_AimFlags bit 7 is clear.
     void IkDlsFillRestPull(CIkEvent* event, int jointIters, Matrix* rest9, float* pull)
@@ -1295,10 +1298,10 @@ namespace
         int joint = 0;
         while (joint < jointIters)
         {
-            if (event->m_LockBytes[joint] == 0)
+            if (event->GetLockBytes()[joint] == 0)
             {
                 Matrix product;
-                IkMathMulMatrix(&product, &g_IkCurRot[joint], &event->m_BindMats[joint]);
+                IkMathMulMatrix(&product, &g_IkCurRot[joint], &event->GetBindMats()[joint]);
                 IkCopy9(rest9, &product);
                 Quaternion curQ;
                 IkMathMatrixToQuat(&curQ, &g_IkCurRot[joint + 1]);
@@ -1329,8 +1332,8 @@ namespace
         int joint = 0;
         while (joint < jointIters)
         {
-            const EngineJointBlock* bone = g_Engine->GetInstanceRelative(event->m_JointIDs[joint]);
-            if (event->m_LockBytes[joint] == 0)
+            const EngineJointBlock* bone = g_Engine->GetInstanceRelative(event->GetJointIDs()[joint]);
+            if (event->GetLockBytes()[joint] == 0)
             {
                 *held3 = {cursor[-2], cursor[-1], cursor[0]};
                 cursor += 3;
@@ -1377,13 +1380,12 @@ namespace
     bool IkDlsRound(IkDlsFrame* frame, CIkEvent* event)
     {
         frame->block.j.Transpose(&frame->jt);
-        SvdMulAB(&frame->jt, &frame->block.j, &frame->jtJ);
-        IkDlsDamp(&frame->jtJ, event->m_Damping);
-        frame->pinv.m_RowCount = frame->jtJ.m_ColCount;
-        frame->pinv.m_ColCount = frame->jtJ.m_RowCount;
+        frame->jt.MulAB(&frame->block.j, &frame->jtJ);
+        frame->jtJ.Damp(event->GetDamping());
+        frame->pinv.SetSize(frame->jtJ.GetColCount(), frame->jtJ.GetRowCount());
         frame->jtJ.PseudoInverse(&frame->pinv);
 
-        const bool pull = ((event->m_AimFlags >> 7) & 1) == 0;
+        const bool pull = ((event->GetAimFlags() >> 7) & 1) == 0;
         frame->pull.count = frame->dof;
         if (pull)
             IkDlsFillRestPull(event, frame->jointIters, &frame->block.rest9, frame->pull.cell);
@@ -1424,10 +1426,10 @@ namespace
             }
 
             frame->jtE.count = frame->error.count;
-            SvdMulVec(&frame->jt, &frame->error, &frame->jtE);
+            frame->jt.MulVec(&frame->error, &frame->jtE);
             if (pull)
             {
-                const float gain = (float)((double)event->m_Damping * 0.25);
+                const float gain = (float)((double)event->GetDamping() * 0.25);
                 int index = 0;
                 while (index < frame->jtE.count)
                 {
@@ -1437,7 +1439,7 @@ namespace
                     index += 1;
                 }
             }
-            SvdMulVec(&frame->pinv, &frame->jtE, &frame->delta);
+            frame->pinv.MulVec(&frame->jtE, &frame->delta);
 
             Vector oldEnd;
             IkCopy3(&oldEnd, end);

@@ -1274,8 +1274,7 @@ namespace
 CEyeMaterial::CEyeMaterial()
     : m_Controlling(nullptr)
 {
-    m_Inner.m_RefCount = 1;
-    m_Inner.m_Owner = this;
+    m_Inner.Init(this);
 }
 
 Genresult DACOM_API CEyeMaterial::QueryInterface(const char* iid, void** out)
@@ -1327,9 +1326,9 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
         return GR_OK;
     const CBoneRuntime* const bone = binding->bone;
     const Transform* const boneLocal =
-        &bone->m_LocalTransform;
+        &bone->GetLocalTransform();
     Vector axis = {boneLocal->rotation.e[0][2], boneLocal->rotation.e[1][2], boneLocal->rotation.e[2][2]};
-    const InstanceIndex parent = g_Engine->GetInstanceParent(bone->m_Instance);
+    const InstanceIndex parent = g_Engine->GetInstanceParent(bone->GetInstance());
     if (parent != INVALID_INSTANCE_INDEX)
     {
         const Matrix* const orientation = g_Engine->GetInstanceOrientation(parent);
@@ -1476,11 +1475,7 @@ Genresult DACOM_API CEyeMaterialFactory::CreateInstance(Aggdesc* desc, void** ou
         return GR_OUT_OF_MEMORY;
     }
     IDAComponent* const outer = aggregate->outer;
-    object->m_Controlling = outer;
-    if (outer != nullptr)
-        *aggregate->innerOut = &object->m_Inner;
-    else
-        object->m_Controlling = &object->m_Inner;
+    object->AttachController(outer, aggregate->innerOut);
 
     const Genresult result = object->InitializeFromDescriptor(desc); // +0x58
     if (result == GR_OK)

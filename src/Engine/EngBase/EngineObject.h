@@ -134,6 +134,7 @@ struct CInstanceTransform : IEngineInstance
 // Part record @ +0xE8 (FUN_06622860). 3x4 identity @ +0x2C.
 struct EngineInstance
 {
+private:
     unsigned long m_Flags;
     IEngineInstance* m_Callbacks;      // +0x04: owned CInstanceTransform (flag 2) or a caller's
     ArchetypeHandle* m_Archetype;
@@ -153,6 +154,37 @@ struct EngineInstance
     float m_Extent;
     Vector m_ExtentVec;
     ArchetypeChild* m_PartChild;
+
+    // FUN_06625560. Defined in EngineObject.cpp.
+    unsigned long ApplyJointToLocal(unsigned char force);
+    // Defined in EngineObject.cpp.
+    void InitInstanceMatrix();
+
+public:
+    unsigned long GetFlags() const { return m_Flags; }
+    IEngineInstance* GetCallbacks() const { return m_Callbacks; }
+    ArchetypeHandle* GetArchetype() const { return m_Archetype; }
+    ArchetypeHandle* GetParentArchetype() const { return m_ParentArchetype; }
+    EngineInstance* GetParent() const { return m_Parent; }
+    EngineInstance* GetNextSibling() const { return m_NextSibling; }
+    EngineInstance* GetFirstChild() const { return m_FirstChild; }
+    unsigned long GetChildCount() const { return m_ChildCount; }
+    void* GetUserData() const { return m_UserData; }
+    const EngineJointBlock& GetRelative() const { return m_Relative; }
+    const float* GetJointState() const { return m_JointState; }
+    ArchetypeChild* GetPartChild() const { return m_PartChild; }
+    void SetFlags(unsigned long value) { m_Flags = value; }
+    void SetCallbacks(IEngineInstance* value) { m_Callbacks = value; }
+    void SetParentArchetype(ArchetypeHandle* value) { m_ParentArchetype = value; }
+    void SetUserData(void* value) { m_UserData = value; }
+    void SetWorldDirty(unsigned char value) { m_WorldDirty = value; }
+    void SetPartChild(ArchetypeChild* value) { m_PartChild = value; }
+    // IEngine::GetInstanceRelative hands the block out for writing.
+    EngineJointBlock& GetMutableRelative() { return m_Relative; }
+
+    // Count joint-state floats from Values, starting at float First. Defined in EngineObject.cpp.
+    void StoreJointState(unsigned long first, const float* values, unsigned long count);
+    void SetFirstJointState(float value) { m_JointState[0] = value; }
 
     // FUN_0661ed40. Defined in EngineObject.cpp.
     void TransformExtra(float* outExtent, Vector* outVec);
@@ -182,6 +214,7 @@ struct EngineInstance
 // Engine component lists, archetype map and root-instance cache.
 struct CEngineObject : IEngine
 {
+private:
     IDAComponent* m_SearchPath;                       // retail +0x04
     unsigned long m_InstanceLookupCount;              // retail +0x08
     unsigned long m_InstanceCacheHits;                // retail +0x0C
@@ -195,6 +228,11 @@ struct CEngineObject : IEngine
     EngineChildNode* m_EngineComponentList;          // retail +0x58 (list +0x54)
     unsigned long m_EngineComponentCount;             // retail +0x5C
     unsigned long m_RefCount;                         // retail +0x60
+
+    struct LayoutCheck;
+
+public:
+    void SetRefCount(unsigned long value) { m_RefCount = value; }
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;

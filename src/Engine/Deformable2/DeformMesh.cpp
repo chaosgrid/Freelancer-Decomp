@@ -50,7 +50,7 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
     CMeshArchetype* mesh = new CMeshArchetype(name);
     if (mesh->LoadTables(holder, meshFs))
     {
-        mesh->m_Skinned = skinned;
+        mesh->SetSkinned(skinned);
         result = mesh;
     }
     else

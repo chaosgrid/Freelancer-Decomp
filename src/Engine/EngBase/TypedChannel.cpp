@@ -68,14 +68,14 @@ namespace
 unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
 {
     CTypedChannel::BindHeader(header);
-    if (m_BindOut.kind != BIND_KIND_OBJECT)
+    if (GetBindOut().kind != BIND_KIND_OBJECT)
     {
         MatrixSetIdentity(m_Orientation);
         m_Delta = {0.0f, 0.0f, 0.0f};
         return 0;
     }
     const Transform* block = header->transform;
-    EngineInstance* instance = m_BindOut.instance;
+    EngineInstance* instance = GetBindOut().instance;
     if (header->startTime == 0.0f || (header->loopFlags & 0x40) != 0)
     {
         if (block != nullptr)
@@ -93,13 +93,13 @@ unsigned long CPosQuatTypedChannel::BindHeader(const PlayHeader* header)
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
     float alpha = 0.0f;
-    m_Archetype->Sample(m_Time, &keyA, &keyB, &alpha);
+    GetArchetype()->Sample(GetTime(), &keyA, &keyB, &alpha);
     float pose[7];
     Interpolate(pose, (const float*)keyA,
                                            (const float*)keyB,
                                            (double)alpha);
     const PosQuatSample* const sample = reinterpret_cast<const PosQuatSample*>(pose);
-    const double factor = (double)(m_TranslationScale) * (double)(m_Scale);
+    const double factor = (double)(GetTranslationScale()) * (double)(GetScale());
     Vector pos;
     pos.x = (float)((double)(sample->pos.x) * factor);
     pos.y = (float)((double)(sample->pos.y) * factor);
@@ -260,7 +260,7 @@ unsigned long CScalarTypedChannel::InterpolatePose(float* out, const float* a, c
     else
         sum = (right - left) * alpha + left;
     out[0] = (float)sum;
-    out[0] = m_Scale * out[0];
+    out[0] = GetScale() * out[0];
 
     return (unsigned long)((size_t)out);
 }
@@ -276,11 +276,11 @@ unsigned long CQuatTypedChannel::InterpolatePose(float* out, const float* left, 
     out[1] = result.x;
     out[2] = result.y;
     out[3] = result.z;
-    const unsigned long scaleBits = BitCast<unsigned long>(m_Scale);
+    const unsigned long scaleBits = GetScaleBits();
     if (scaleBits == 0x3F800000)
         return (unsigned long)((size_t)out);
     result = {1.0f, 0.0f, 0.0f, 0.0f};
-    MathQuatSlerp(math, &leftCopy, &result, reinterpret_cast<const Quaternion*>(out), m_Scale);
+    MathQuatSlerp(math, &leftCopy, &result, reinterpret_cast<const Quaternion*>(out), GetScale());
     out[0] = leftCopy.w;
     out[1] = leftCopy.x;
     out[2] = leftCopy.y;
@@ -303,7 +303,7 @@ unsigned long CVectorTypedChannel::InterpolatePose(float* out, const float* a, c
     out[0] = out0;
     out[1] = out1;
     out[2] = out2;
-    const double factor = (double)(m_TranslationScale) * (double)(m_Scale);
+    const double factor = (double)(GetTranslationScale()) * (double)(GetScale());
     out[0] = (float)(factor * (double)(out[0]));
     out[1] = (float)(factor * (double)(out[1]));
     out[2] = (float)(factor * (double)(out[2]));
@@ -605,9 +605,9 @@ unsigned long CTypedChannel::Tick(float dt)
                     (double)dt);
                 // Retail reads +0x78 / +0x84 straight off the object, whatever its class.
                 CPosQuatTypedChannel* pose = static_cast<CPosQuatTypedChannel*>(this);
-                frame.translation = pose->m_AppliedPos;
+                frame.translation = pose->GetAppliedPos();
                 CI3DMathEngine* math = Acquire3DMathEngine();
-                math->QuaternionToMatrix(rebuilt, pose->m_AppliedQuat);
+                math->QuaternionToMatrix(rebuilt, pose->GetAppliedQuat());
                 frame.rotation = rebuilt;
                 IChannelSink* sink = static_cast<IChannelSink*>(m_BindOut.sink);
                 if (sink != nullptr)
@@ -678,12 +678,12 @@ unsigned long CTypedChannel::Tick(float dt)
 // LAB_0661caf0, the type-6 table's slot 8 (+0x20, .rdata:06629110).
 unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
 {
-    if (m_BindOut.kind != BIND_KIND_OBJECT)
+    if (GetBindOut().kind != BIND_KIND_OBJECT)
         return 0;
     const float* keyA = nullptr;
     const float* keyB = nullptr;
     float alpha = 0.0f;
-    m_Archetype->Sample(m_Time, (const unsigned char**)(&keyA),
+    GetArchetype()->Sample(GetTime(), (const unsigned char**)(&keyA),
                             (const unsigned char**)(&keyB), &alpha);
     const double d0 = (double)(keyB[0]) - (double)(keyA[0]);
     const double d1 = (double)(keyB[1]) - (double)(keyA[1]);
@@ -692,10 +692,10 @@ unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
     const float p0 = v0 + keyA[0];
     const float p1 = (float)(d1 * (double)alpha + (double)(keyA[1]));
     const double p2 = (double)d2 * (double)alpha + (double)(keyA[2]);
-    const float p0Scaled = p0 * m_Scale;
-    const float p1Scaled = p1 * m_Scale;
-    const double p2Scaled = p2 * (double)(m_Scale);
-    Vector pos = {p0Scaled * m_TranslationScale, p1Scaled * m_TranslationScale, (float)(p2Scaled * (double)(m_TranslationScale))};
+    const float p0Scaled = p0 * GetScale();
+    const float p1Scaled = p1 * GetScale();
+    const double p2Scaled = p2 * (double)(GetScale());
+    Vector pos = {p0Scaled * GetTranslationScale(), p1Scaled * GetTranslationScale(), (float)(p2Scaled * (double)(GetTranslationScale()))};
     Vector xformed;
     Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, pos);
     m_Delta.x = target->x - xformed.x;
@@ -726,14 +726,14 @@ unsigned long CPosQuatTypedChannel::InterpolatePose(float* out, const float* lef
 unsigned long CPosQuatTypedChannel::Interpolate(float* out, const float* left, const float* right, double alpha)
 {
     InterpolatePose(out, left, right, alpha);
-    const unsigned long scaleBits = BitCast<unsigned long>(m_Scale);
+    const unsigned long scaleBits = GetScaleBits();
     if (scaleBits == 0x3F800000)
         return scaleBits;
     PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
     CI3DMathEngine* math = Acquire3DMathEngine();
     const Quaternion identity = { 1.0f, 0.0f, 0.0f, 0.0f };
     Quaternion slerped;
-    MathQuatSlerp(math, &slerped, &identity, &outPose->quat, m_Scale);
+    MathQuatSlerp(math, &slerped, &identity, &outPose->quat, GetScale());
     outPose->quat = slerped;
     return BitCast<unsigned long>(slerped.z);
 }
@@ -744,10 +744,10 @@ unsigned long CPosQuatTypedChannel::Apply(const float* left, const float* right,
     float local[7];
     Interpolate(local, left, right, alpha);
     const PosQuatSample* const sample = reinterpret_cast<const PosQuatSample*>(local);
-    const unsigned long kind = this->m_BindOut.kind;
+    const unsigned long kind = this->GetBindOut().kind;
     if (kind == BIND_KIND_OBJECT)
     {
-        const double factor = (double)(m_TranslationScale) * (double)(m_Scale);
+        const double factor = (double)(GetTranslationScale()) * (double)(GetScale());
         Vector pos;
         pos.x = (float)((double)(sample->pos.x) * factor);
         pos.y = (float)((double)(sample->pos.y) * factor);
@@ -845,7 +845,7 @@ unsigned long CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
     m_Delta.x += add->x;
     m_Delta.y += add->y;
     m_Delta.z += add->z;
-    if ((m_PlayFlags & CHANNEL_PLAY_FLAG) != 0)
+    if ((GetPlayFlags() & CHANNEL_PLAY_FLAG) != 0)
         ApplyFromArchetype();
     return (unsigned long)((size_t)add);
 }
@@ -862,15 +862,15 @@ unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampl
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
     float alpha = 0.0f;
-    if ((m_PlayFlags & CHANNEL_BLEND_FLAG) != 0)
+    if ((GetPlayFlags() & CHANNEL_BLEND_FLAG) != 0)
     {
-        const unsigned char last = (double)(m_Rate) < 0.0 ? 0 : 1;
-        m_Archetype->GetFrame(last, &keyA);
+        const unsigned char last = (double)(GetRate()) < 0.0 ? 0 : 1;
+        GetArchetype()->GetFrame(last, &keyA);
         alpha = 0.0f;
         keyB = keyA;
     }
     else
-        m_Archetype->Sample(m_Time, &keyA, &keyB, &alpha);
+        GetArchetype()->Sample(GetTime(), &keyA, &keyB, &alpha);
     float pose[7];
     Interpolate(pose, (const float*)keyA,
                                            (const float*)keyB,
@@ -888,14 +888,14 @@ unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampl
 void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const float** keyB, float* alpha,
                                        Vector* xformed)
 {
-    m_Archetype->Sample(time, (const unsigned char**)keyA, (const unsigned char**)keyB, alpha);
+    GetArchetype()->Sample(time, (const unsigned char**)keyA, (const unsigned char**)keyB, alpha);
     const float* a = *keyA;
     const float* b = *keyB;
     Vector v = {(b[0] - a[0]) * *alpha, (b[1] - a[1]) * *alpha, (b[2] - a[2]) * *alpha};
     v.x = v.x + a[0];
     v.y = v.y + a[1];
     v.z = v.z + a[2];
-    const double factor = (double)(m_Scale) * (double)(m_TranslationScale);
+    const double factor = (double)(GetScale()) * (double)(GetTranslationScale());
     v.x = (float)((double)(v.x) * factor);
     v.y = (float)((double)(v.y) * factor);
     v.z = (float)((double)(v.z) * factor);
@@ -905,14 +905,14 @@ void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const flo
 // LAB_0661c320, the type-6 table's slot 0x34.
 unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
 {
-    const float shifted = (double)(m_Rate) < 0.0
-                              ? (float)((double)(m_Time) - (double)dt)
-                              : (float)((double)(m_Time) + (double)dt);
+    const float shifted = (double)(GetRate()) < 0.0
+                              ? (float)((double)(GetTime()) - (double)dt)
+                              : (float)((double)(GetTime()) + (double)dt);
     const float* keyA = nullptr;
     const float* keyB = nullptr;
     float alpha = 0.0f;
     Vector xformed;
-    SampleXform(m_Time, &keyA, &keyB, &alpha, &xformed);
+    SampleXform(GetTime(), &keyA, &keyB, &alpha, &xformed);
     Vector now;
     now.x = xformed.x + m_Delta.x;
     now.y = xformed.y + m_Delta.y;
@@ -933,24 +933,24 @@ unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
 void CPosQuatTypedChannel::ScaledFrame(unsigned char last, Vector* out)
 {
     const float* frame = nullptr;
-    m_Archetype->GetFrame(last, (const unsigned char**)(&frame));
-    Vector scaled = {m_Scale * frame[0], m_Scale * frame[1], m_Scale * frame[2]};
-    out->x = scaled.x * m_TranslationScale;
-    out->y = scaled.y * m_TranslationScale;
-    out->z = scaled.z * m_TranslationScale;
+    GetArchetype()->GetFrame(last, (const unsigned char**)(&frame));
+    Vector scaled = {GetScale() * frame[0], GetScale() * frame[1], GetScale() * frame[2]};
+    out->x = scaled.x * GetTranslationScale();
+    out->y = scaled.y * GetTranslationScale();
+    out->z = scaled.z * GetTranslationScale();
 }
 
 // LAB_0661bd30, the type-6 table's slot 0x38.
 unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
 {
-    const float ratedDt = dt * m_Rate;
+    const float ratedDt = dt * GetRate();
     float duration = 0.0f;
-    m_Archetype->GetDuration(&duration);
+    GetArchetype()->GetDuration(&duration);
     Vector step = {0.0f, 0.0f, 0.0f};
-    const unsigned char reverse = (double)(m_Rate) < 0.0 ? 1 : 0;
+    const unsigned char reverse = (double)(GetRate()) < 0.0 ? 1 : 0;
     const double sampleTimeWide = reverse != 0
-                                      ? (double)(m_Time) - (double)ratedDt
-                                      : (double)(m_Time) + (double)ratedDt;
+                                      ? (double)(GetTime()) - (double)ratedDt
+                                      : (double)(GetTime()) + (double)ratedDt;
     const float sampleTime = (float)sampleTimeWide;
     unsigned char crossed = 0;
     if (reverse != 0)
@@ -961,7 +961,7 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
     const float* keyA = nullptr;
     const float* keyB = nullptr;
     float alpha = 0.0f;
-    m_Archetype->Sample(m_Time, (const unsigned char**)(&keyA),
+    GetArchetype()->Sample(GetTime(), (const unsigned char**)(&keyA),
                             (const unsigned char**)(&keyB), &alpha);
     Vector lerp = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
     lerp.x = lerp.x * alpha;
@@ -970,13 +970,13 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
     lerp.x = keyA[0] + lerp.x;
     lerp.y = keyA[1] + lerp.y;
     lerp.z = keyA[2] + lerp.z;
-    const double factor = (double)(m_Scale) * (double)(m_TranslationScale);
+    const double factor = (double)(GetScale()) * (double)(GetTranslationScale());
     Vector now;
     now.x = (float)((double)(lerp.x) * factor);
     now.y = (float)((double)(lerp.y) * factor);
     now.z = (float)((double)(lerp.z) * factor);
 
-    if (crossed != 0 && (m_LoopFlags & LOOP_FLAG_LOOP) != 0)
+    if (crossed != 0 && (GetLoopFlags() & LOOP_FLAG_LOOP) != 0)
     {
         Vector endA;
         ScaledFrame(reverse != 0 ? 0 : 1, &endA);
@@ -986,7 +986,7 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
         Vector endB;
         ScaledFrame(reverse, &endB);
         const float leftover = reverse != 0 ? duration - sampleTime : sampleTime - duration;
-        m_Archetype->Sample(leftover, (const unsigned char**)(&keyA),
+        GetArchetype()->Sample(leftover, (const unsigned char**)(&keyA),
                                 (const unsigned char**)(&keyB), &alpha);
         lerp = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
         lerp.x = lerp.x * alpha;
@@ -1003,7 +1003,7 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
         step.y = step.y + wrapped.y;
         step.z = step.z + wrapped.z;
     }
-    else if (m_Archetype->Sample(sampleTime, (const unsigned char**)(&keyA),
+    else if (GetArchetype()->Sample(sampleTime, (const unsigned char**)(&keyA),
                                      (const unsigned char**)(&keyB), &alpha) == 0)
     {
         Vector diff = {keyB[0] - keyA[0], keyB[1] - keyA[1], keyB[2] - keyA[2]};
@@ -1030,19 +1030,19 @@ unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
 // LAB_0661cc40, the type-6 table's slot 9 (+0x24, .rdata:06629114).
 unsigned long CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
 {
-    if (m_BindOut.kind != BIND_KIND_OBJECT)
+    if (GetBindOut().kind != BIND_KIND_OBJECT)
         return 0;
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
     float alpha = 0.0f;
-    m_Archetype->Sample(m_Time, &keyA, &keyB, &alpha);
+    GetArchetype()->Sample(GetTime(), &keyA, &keyB, &alpha);
     float pose[7];
     Interpolate(pose, (const float*)keyA,
                                            (const float*)keyB,
                                            (double)alpha);
     Vector pos = {pose[0], pose[1], pose[2]};
     Quaternion quat = {pose[3], pose[4], pose[5], pose[6]};
-    EngineInstance* instance = m_BindOut.instance;
+    EngineInstance* instance = GetBindOut().instance;
     const Matrix* instanceOrient = g_AnimEngine->GetInstanceOrientation((InstanceIndex)instance);
     Matrix transposed;                                         // FUN_0661caa0
     transposed.e[0][0] = instanceOrient->e[0][0];

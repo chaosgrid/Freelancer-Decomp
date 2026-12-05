@@ -150,9 +150,11 @@ struct ICamera;
 
 struct CDeformMesh
 {
+private:
     int m_RefCount;           // +0x04
     unsigned long m_NameCRC;  // +0x08
 
+public:
     explicit CDeformMesh(const char* name);
     virtual int GetIndexCount();                                              // 0 +0x00
     virtual int GetVertexCapacity();                                          // 1 +0x04
@@ -184,6 +186,7 @@ struct CMeshArchetype : CDeformMesh
     unsigned char GetBoundSphere(float* outRadius, Vector* outCenter) override;
     unsigned char Draw(ICamera* camera, DeformPart* part) override;
 
+private:
     unsigned long m_ParseTag;     // +0x0C FVF (0x112 after UTF)
     int m_PointIndexCount;        // +0x10
     unsigned long* m_PointIndices;         // +0x14
@@ -220,6 +223,16 @@ struct CMeshArchetype : CDeformMesh
     Vector m_SphereCenter;        // +0x74
     float m_SphereRadius;         // +0x80
 
+    struct LayoutCheck;
+
+public:
+    void SetSkinned(unsigned char value) { m_Skinned = value; }
+
+    // Defined in DeformPart.cpp.
+    void BuildVertexRemap();
+    // Defined in DeformPart.cpp.
+    void BindUVBoneIDsToFaceGroups();
+
     // FUN_065f90c0. Defined in DeformablePartArchetype.cpp.
     void FillStreamDesc(RpVertexSrcDesc* out);
 
@@ -241,19 +254,22 @@ struct CMeshArchetype : CDeformMesh
 };
 
 static_assert(sizeof(CMeshArchetype) == 0x84, "mesh archetype must be 0x84");
-static_assert(offsetof(CMeshArchetype, m_ExtraVertexCount) == 0x20, "never-written field +20");
-static_assert(offsetof(CMeshArchetype, m_SkinPairs) == 0x2C, "skin pairs +2C");
-static_assert(offsetof(CMeshArchetype, m_SkinTable) == 0x30, "skin table +30");
-static_assert(offsetof(CMeshArchetype, m_BoneVerts) == 0x34, "bone vertex lists +34");
-static_assert(offsetof(CMeshArchetype, m_FaceFlags) == 0x38, "face flags +38");
-static_assert(offsetof(CMeshArchetype, m_FaceFlagCount) == 0x3C, "face flag count +3C");
-static_assert(offsetof(CMeshArchetype, m_UVCount) == 0x4C, "UV0 count +4C");
-static_assert(offsetof(CMeshArchetype, m_UVIndices) == 0x54, "UV0_indices +54");
-static_assert(offsetof(CMeshArchetype, m_UVDeformCount) == 0x58, "UV-deform count +58");
-static_assert(offsetof(CMeshArchetype, m_RemapStart) == 0x64, "vertex remap +64");
-static_assert(offsetof(CMeshArchetype, m_SphereReady) == 0x71, "sphere cache flag +71");
-static_assert(offsetof(CMeshArchetype, m_SphereCenter) == 0x74, "sphere center +74");
-static_assert(offsetof(CMeshArchetype, m_SphereRadius) == 0x80, "sphere radius +80");
+struct CMeshArchetype::LayoutCheck
+{
+    static_assert(offsetof(CMeshArchetype, m_ExtraVertexCount) == 0x20, "never-written field +20");
+    static_assert(offsetof(CMeshArchetype, m_SkinPairs) == 0x2C, "skin pairs +2C");
+    static_assert(offsetof(CMeshArchetype, m_SkinTable) == 0x30, "skin table +30");
+    static_assert(offsetof(CMeshArchetype, m_BoneVerts) == 0x34, "bone vertex lists +34");
+    static_assert(offsetof(CMeshArchetype, m_FaceFlags) == 0x38, "face flags +38");
+    static_assert(offsetof(CMeshArchetype, m_FaceFlagCount) == 0x3C, "face flag count +3C");
+    static_assert(offsetof(CMeshArchetype, m_UVCount) == 0x4C, "UV0 count +4C");
+    static_assert(offsetof(CMeshArchetype, m_UVIndices) == 0x54, "UV0_indices +54");
+    static_assert(offsetof(CMeshArchetype, m_UVDeformCount) == 0x58, "UV-deform count +58");
+    static_assert(offsetof(CMeshArchetype, m_RemapStart) == 0x64, "vertex remap +64");
+    static_assert(offsetof(CMeshArchetype, m_SphereReady) == 0x71, "sphere cache flag +71");
+    static_assert(offsetof(CMeshArchetype, m_SphereCenter) == 0x74, "sphere center +74");
+    static_assert(offsetof(CMeshArchetype, m_SphereRadius) == 0x80, "sphere radius +80");
+};
 
 // FUN_065fdcc0 IVMeshLibrary wrapper 0x14. Vtable PTR_LAB_066013dc.
 // Retail size 0x14.
@@ -263,6 +279,7 @@ struct CVmeshWrapper : CDeformMesh
     ~CVmeshWrapper() override;
     unsigned char Draw(ICamera* camera, DeformPart* part) override;
 
+private:
     ArchetypeIndex m_EngineHandle; // +0x0C IEngine +0x30 archetype handle
     // +0x10 AddRef'd in the ctor: what IEngine +0x48 answers for "1.11_IVMeshLibrary" on the
     // archetype -- RendComp's VMesh part answers that IID with its IVMeshPart face
@@ -346,8 +363,17 @@ struct CDeformableObject;
 // Retail size 0xc.
 struct CDeformableInner : IDAComponent
 {
+private:
     unsigned long m_RefCount;    // +0x04 (object +0x10)
     CDeformableObject* m_Owner;  // +0x08 (object +0x14)
+
+public:
+    // The live inner unknown: one reference, pointing at its object.
+    void Init(CDeformableObject* owner)
+    {
+        m_RefCount = 1;
+        m_Owner = owner;
+    }
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
@@ -357,9 +383,15 @@ struct CDeformableInner : IDAComponent
 // Component FUN_065f22f0: operator_new(0x18). IDeformable @ +0, IEngineComponent @ +4.
 struct CDeformableObject : CDeformable
 {
+private:
     IDAComponent* m_Controlling; // +0x08 descriptor outer or the inner unknown
     CDeformableInner m_Inner;  // +0x0C
 
+    // The factory wires the inner unknown and the controlling unknown.
+    friend struct CDeformableComponentFactory;
+    struct LayoutCheck;
+
+public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
@@ -408,12 +440,23 @@ enum BoneFlag
 // Retail size 0x70.
 struct CBoneRuntime : IEngineInstance
 {
+private:
     InstanceIndex m_Instance;   // +0x04 engine instance (slot 0), -1 until bound
     BoneSlot* m_Source;        // +0x08 &Skeleton->Bones[i]
     Transform m_LocalTransform; // +0x0C rotation followed by position
     unsigned char m_Flags;
     unsigned char m_FlagPadding[3];
     Transform m_WorldMatrix;    // +0x40
+
+public:
+    InstanceIndex GetInstance() const { return m_Instance; }
+    const Transform& GetLocalTransform() const { return m_LocalTransform; }
+    unsigned char GetFlags() const { return m_Flags; }
+    const Transform& GetWorldMatrix() const { return m_WorldMatrix; }
+    void SetInstance(InstanceIndex value) { m_Instance = value; }
+    void SetSource(BoneSlot* value) { m_Source = value; }
+    void SetFlags(unsigned char value) { m_Flags = value; }
+    void ResetWorldMatrix() { TransformSetIdentity(m_WorldMatrix); }
 
     // The per-slot body of the FUN_065f1550 construct loop.
     CBoneRuntime();
@@ -443,10 +486,25 @@ struct CBoneRuntime : IEngineInstance
 // Retail size 0x10.
 struct FLODHolder
 {
+private:
     Skeleton* m_Skeleton;
     CBoneRuntime* m_BoneSlots;
     int m_BindCursor;              // +8 FUN_065f14f0 walk (also slot count after bind)
     int m_RefCount;
+
+public:
+    Skeleton* GetSkeleton() const { return m_Skeleton; }
+    CBoneRuntime* GetBoneSlots() const { return m_BoneSlots; }
+    int GetBindCursor() const { return m_BindCursor; }
+
+    // The empty holder with one reference.
+    void Init()
+    {
+        m_Skeleton = nullptr;
+        m_BoneSlots = nullptr;
+        m_BindCursor = 0;
+        m_RefCount = 1;
+    }
 
     unsigned char AttachSkeleton(Skeleton* skel); // FUN_065f1550
 
@@ -473,9 +531,28 @@ static const int IK_MAX_JOINTS = 4;
 
 struct SvdMatrix
 {
+private:
     float m_Cell[SVD_MAX_DIM][SVD_MAX_DIM]; // +0x00 stride 0xC
     int m_RowCount;       // +0x240 this+0x240
     int m_ColCount;       // +0x244 this+0x244
+
+    struct LayoutCheck;
+
+public:
+    int GetRowCount() const { return m_RowCount; }
+    int GetColCount() const { return m_ColCount; }
+    void SetSize(int rows, int cols)
+    {
+        m_RowCount = rows;
+        m_ColCount = cols;
+    }
+
+    // Matrix products and updates (DeformIK.cpp).
+    void ScaleColumns(const float* w, SvdMatrix* out) const;
+    void MulABt(const SvdMatrix* right, SvdMatrix* out) const;
+    void MulAB(const SvdMatrix* right, SvdMatrix* out) const;
+    void MulVec(const struct IkVec* vec, struct IkVec* out) const;
+    void Damp(float damp);
 
     // FUN_065f9f00. Defined in DeformIK.cpp.
     unsigned char SvdCmp(float* a, float* w, float* v);
@@ -488,8 +565,11 @@ struct SvdMatrix
 };
 
 static_assert(sizeof(SvdMatrix) == 0x248, "SVD matrix must be 0x248");
-static_assert(offsetof(SvdMatrix, m_RowCount) == 0x240, "SVD rows +240");
-static_assert(offsetof(SvdMatrix, m_ColCount) == 0x244, "SVD cols +244");
+struct SvdMatrix::LayoutCheck
+{
+    static_assert(offsetof(SvdMatrix, m_RowCount) == 0x240, "SVD rows +240");
+    static_assert(offsetof(SvdMatrix, m_ColCount) == 0x244, "SVD cols +244");
+};
 
 // FUN_065f5400 list node 0x14. FUN_065fb030 IK event 0x44.
 // Mixed list @ instance+0x0C: Active==0 animation handle @+4; Active!=0 CIkEvent*.
@@ -525,6 +605,7 @@ struct CIkEvent : IChannelOwner
     int DACOM_API Apply(float* sampled, unsigned long channelKey, void* bindDesc,
                         float time) override;
 
+private:
     IkListNode* m_Owner;      // +0x04
     int* m_JointIDs;           // +0x08
     Matrix* m_BindMats;        // +0x0C count * 0x24
@@ -543,6 +624,19 @@ struct CIkEvent : IChannelOwner
     float m_Damping;           // +0x38 desc+0x18, the DLS damping factor
     int m_ApplyTick;           // +0x3C Apply calls this round; solves on 0, wraps at JointCount
     int m_JointCount;          // +0x40 FUN_065fb030
+
+    // CDeformInstance::AllocAimEvent holds the event's inlined constructor and fills it;
+    // StopAimNode and SweepExpiredList drive its stopped flag.
+    friend struct CDeformInstance;
+
+public:
+    int* GetJointIDs() const { return m_JointIDs; }
+    Matrix* GetBindMats() const { return m_BindMats; }
+    int GetStartJoint() const { return m_StartJoint; }
+    Quaternion* GetQuats() const { return m_Quats; }
+    unsigned long GetAimFlags() const { return m_AimFlags; }
+    unsigned char* GetLockBytes() const { return m_LockBytes; }
+    float GetDamping() const { return m_Damping; }
 
     // FUN_065fc000. Defined in DeformIK.cpp.
     void SolveDls();
@@ -590,6 +684,7 @@ struct DeformIBDesc
 // Retail size 0x34.
 struct DeformPart
 {
+private:
     FLODHolder* m_LOD;             // +0x00
     CDeformMesh* m_Current;        // +0x04
     CDeformMesh** m_Meshes;        // +0x08 counted body (FUN_065f67f0)
@@ -600,6 +695,14 @@ struct DeformPart
     // Bit 0: the LOD changed (FUN_065f6930) -- rebuild both buffers; bit 1: the skin is
     // stale (FUN_065f69c0). FUN_065f69d0 clears both after a draw.
     unsigned char m_Flags;         // +0x30 = 1
+
+public:
+    FLODHolder* GetLOD() const { return m_LOD; }
+    CDeformMesh* GetCurrent() const { return m_Current; }
+    int GetLODIndex() const { return m_LODIndex; }
+    // The material context carries the buffers for the material to fill.
+    DeformVBDesc& GetMutableVB() { return m_VB; }
+    DeformIBDesc& GetMutableIB() { return m_IB; }
 
     unsigned char BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count); // FUN_065f67f0
     void Reset(); // FUN_065f6760
@@ -627,6 +730,7 @@ typedef void(__cdecl* HardpointUserFn)(InstanceIndex, char const*, void*);
 // Retail size 0x2c.
 struct CDeformInstance : IChannelSink
 {
+private:
     // +0x00 vtable PTR_FUN_06601308 (3 slots)
     int m_PartCount;           // +0x04
     DeformPart* m_PartArray;  // +0x08 counted array body (header at -4)
@@ -638,6 +742,22 @@ struct CDeformInstance : IChannelSink
     float m_BaseHeight;           // +0x20 SetHeight (FUN_065f50b0); added to the pose Y
     float m_RootHeightOffset;     // +0x24 FUN_065f4de0: root bone Y (bone+0x34) - m_BaseHeight
     float m_RateCookie;        // +0x28 DAT_0660314c / rand phase
+
+    // List primitives (DeformInstance.cpp).
+    void UnlinkListNode(IkListNode* node);
+    void LinkListNode(IkListNode* node);
+    void DeleteListNode(IkListNode* node);
+
+public:
+    int GetPartCount() const { return m_PartCount; }
+    DeformPart* GetPartArray() const { return m_PartArray; }
+    IkListNode* GetListHead() const { return m_ListHead; }
+    int GetListCount() const { return m_ListCount; }
+    float GetBaseHeight() const { return m_BaseHeight; }
+    float GetRootHeightOffset() const { return m_RootHeightOffset; }
+    float GetRateCookie() const { return m_RateCookie; }
+    void SetBaseHeight(float value) { m_BaseHeight = value; }
+    void SetRateCookie(float value) { m_RateCookie = value; }
 
     void DACOM_API OnKeys(unsigned long channelKey, void* context,
                           ChannelKeyBatch* batch) override;                 // FUN_065f5210
@@ -686,8 +806,11 @@ struct CDeformInstance : IChannelSink
 };
 
 static_assert(sizeof(CDeformableObject) == 0x18, "component must be 0x18");
-static_assert(offsetof(CDeformableObject, m_Controlling) == 0x08, "deformable Controlling +8");
-static_assert(offsetof(CDeformableObject, m_Inner) == 0x0C, "deformable inner +C");
+struct CDeformableObject::LayoutCheck
+{
+    static_assert(offsetof(CDeformableObject, m_Controlling) == 0x08, "deformable Controlling +8");
+    static_assert(offsetof(CDeformableObject, m_Inner) == 0x0C, "deformable inner +C");
+};
 
 // ---- File-scope helpers shared between the Deformable2 source files -----------------------
 
@@ -709,10 +832,6 @@ int FsFindFirst(IFileSystem* fs, const char* pattern, WIN32_FIND_DATAA* findData
 int FsFindNext(IFileSystem* fs, int finder, WIN32_FIND_DATAA* findData);
 void FsFindClose(IFileSystem* fs, int finder);
 CI3DMathEngine* AcquireMathEngine();
-
-// DeformPart.cpp
-void BuildVertexRemap(CMeshArchetype* arch);
-void BindUVBoneIDsToFaceGroups(CMeshArchetype* arch);
 
 // DeformMesh.cpp
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,

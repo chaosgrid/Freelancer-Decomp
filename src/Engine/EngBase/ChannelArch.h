@@ -12,6 +12,7 @@
 // g_ChannelArchetype, operator_new(0x20). LAB_0661d8d0 loads a 0xC-byte Header plus a Frames blob.
 struct CChannelArchetypeObject : IChannelArchetype
 {
+private:
     unsigned long m_FrameCount;
     float m_SampleRate;
     unsigned long m_Flags;
@@ -19,6 +20,9 @@ struct CChannelArchetypeObject : IChannelArchetype
     unsigned long m_Stride;
     float m_Duration;
     unsigned long m_RefCount;
+
+public:
+    void SetRefCount(unsigned long value) { m_RefCount = value; }
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;

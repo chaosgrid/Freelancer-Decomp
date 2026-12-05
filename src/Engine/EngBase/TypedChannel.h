@@ -33,7 +33,8 @@ struct CTypedChannel
     virtual unsigned long UpdateDeltaRate(float dt);
     virtual unsigned long Step(Vector* out, float dt);
 
-    IChannelOwner* m_Owner;                            // +0x04
+private:
+    IChannelOwner* m_Owner;                           // +0x04
     AnimBindOut m_BindOut;                             // +0x08 kind, sink, sink context, instance (-1 unbound)
     void* m_Bind;                                      // +0x18
     float m_Time;                                      // +0x1C
@@ -50,6 +51,37 @@ struct CTypedChannel
     // Retail +0x38, a byte: bit 0 is set from FUN_0661ad90's result by IChannel::Play, tested by
     // IChannel::StopGraph and the standalone pass of LAB_066157f0, cleared by FUN_06611f90.
     unsigned char m_PlayState;                         // +0x38
+
+public:
+    const AnimBindOut& GetBindOut() const { return m_BindOut; }
+    float GetTime() const { return m_Time; }
+    unsigned long GetLoopFlags() const { return m_LoopFlags; }
+    struct CChannelArchetypeObject* GetArchetype() const { return m_Archetype; }
+    float GetRate() const { return m_Rate; }
+    float GetScale() const { return m_Scale; }
+    float GetTranslationScale() const { return m_TranslationScale; }
+    unsigned long GetPlayFlags() const { return m_PlayFlags; }
+    unsigned char GetPlayState() const { return m_PlayState; }
+
+    // Scale holds any dword a caller stores, bit for bit.
+    unsigned long GetScaleBits() const { return BitCast<unsigned long>(m_Scale); }
+    void SetScaleBits(unsigned long bits) { BitCopy(m_Scale, bits); }
+    void SetPlayFlagBits(unsigned long flags) { m_PlayFlags |= flags; }
+    void ClearPlayFlagBits(unsigned long flags) { m_PlayFlags &= ~flags; }
+    // Bit 0 of PlayState takes bit 0 of Bound; the other bits stay.
+    void StorePlayingBit(unsigned long bound)
+    {
+        m_PlayState = (unsigned char)(((m_PlayState ^ (unsigned char)bound) & 1) ^ m_PlayState);
+    }
+    void StopPlaying() { m_PlayState &= ~PLAY_STATE_PLAYING; }
+    void ReleaseArchetype()
+    {
+        if (m_Archetype != nullptr)
+        {
+            m_Archetype->Release();
+            m_Archetype = nullptr;
+        }
+    }
 
     // Typed-channel members the mixer drives (TypedChannel.cpp).
     void ApplyFromArchetype();
@@ -96,6 +128,7 @@ struct CScalarTypedChannel : CTypedChannel
     unsigned long BindMap(unsigned long* map, void* bind) override;                           // FUN_0661b830
     float* GetSampled() override;                                                             // LAB_066121a0
 
+private:
     float m_Sampled[1];                                // +0x3C
     // Retail +0x40: 0xFFFFFFFF at construction, the bound instance's joint type (IEngine+0xC4
     // result [0]) after slot 7 FUN_0661b830, tested `== 2` by the slot 3 wrap-lerp LAB_0661b8a0.
@@ -114,6 +147,7 @@ struct CVectorTypedChannel : CTypedChannel
     unsigned long CopySampled(float* out) override;                                           // LAB_066121d0
     float* GetSampled() override;                                                             // LAB_066121a0
 
+private:
     Vector m_Sampled;                                  // +0x3C
 };
 
@@ -129,6 +163,7 @@ struct CQuatTypedChannel : CTypedChannel
     unsigned long CopySampled(float* out) override;                                           // LAB_066121b0
     float* GetSampled() override;                                                             // LAB_066121a0
 
+private:
     Quaternion m_Sampled;                              // +0x3C
 };
 
@@ -152,7 +187,11 @@ struct CPosQuatTypedChannel : CTypedChannel
     unsigned long UpdateDeltaRate(float dt) override;
     unsigned long Step(Vector* out, float dt) override;
 
-    Matrix m_Orientation;                              // +0x3C
+    const Vector& GetAppliedPos() const { return m_AppliedPos; }
+    const Quaternion& GetAppliedQuat() const { return m_AppliedQuat; }
+
+private:
+    Matrix m_Orientation;                             // +0x3C
     Vector m_Delta;                                    // +0x60
     Vector m_StepDelta;                                // +0x6C (LAB_0661c320)
     Vector m_AppliedPos;                               // +0x78

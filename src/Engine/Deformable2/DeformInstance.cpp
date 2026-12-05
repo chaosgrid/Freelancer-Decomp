@@ -188,10 +188,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
         else
         {
             FLODHolder* holder = new FLODHolder;
-            holder->m_Skeleton = nullptr;
-            holder->m_BoneSlots = nullptr;
-            holder->m_BindCursor = 0;
-            holder->m_RefCount = 1;
+            holder->Init();
             if (!holder->AttachSkeleton(skel))
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", g_FdumpFileDeformableObject, 0xB8,
@@ -316,15 +313,15 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
     partIndex = 0;
     while (partIndex < m_PartCount)
     {
-        FLODHolder* lod = m_PartArray[partIndex].m_LOD;
+        FLODHolder* lod = m_PartArray[partIndex].GetLOD();
         int bone = 1;
-        while (bone < lod->m_BindCursor)
+        while (bone < lod->GetBindCursor())
         {
-            CBoneRuntime* slot = &lod->m_BoneSlots[bone];
-            if (g_Engine->GetInstanceParent(slot->m_Instance) == INVALID_INSTANCE_INDEX)
+            CBoneRuntime* slot = &lod->GetBoneSlots()[bone];
+            if (g_Engine->GetInstanceParent(slot->GetInstance()) == INVALID_INSTANCE_INDEX)
             {
-                g_Engine->DestroyInstance(slot->m_Instance);
-                slot->m_Instance = INVALID_INSTANCE_INDEX;
+                g_Engine->DestroyInstance(slot->GetInstance());
+                slot->SetInstance(INVALID_INSTANCE_INDEX);
             }
             bone += 1;
         }
@@ -339,22 +336,18 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
     return true;
 }
 
-// Helpers local to this file.
-namespace
+void CDeformInstance::UnlinkListNode(IkListNode* node)
 {
-    void UnlinkListNode(CDeformInstance* instance, IkListNode* node)
-    {
-        if (node->prev == nullptr)
-            instance->m_ListHead = node->next;
-        else
-            node->prev->next = node->next;
-        if (node->next == nullptr)
-            instance->m_ListTail = node->prev;
-        else
-            node->next->prev = node->prev;
-        instance->m_ListCount -= 1;
-    }
-} // namespace
+    if (node->prev == nullptr)
+        m_ListHead = node->next;
+    else
+        node->prev->next = node->next;
+    if (node->next == nullptr)
+        m_ListTail = node->prev;
+    else
+        node->next->prev = node->prev;
+    m_ListCount -= 1;
+}
 
 // FUN_065f3ed0 (thiscall on the instance).
 void CDeformInstance::Teardown()
@@ -378,13 +371,13 @@ void CDeformInstance::Teardown()
     while (m_ListCount != 0)
     {
         IkListNode* head = m_ListHead;
-        UnlinkListNode(this, head);
+        UnlinkListNode(head);
         delete head;
     }
 
     if (m_PartArray != nullptr)
     {
-        InstanceIndex root = m_PartArray[0].m_LOD->m_BoneSlots[0].m_Instance;
+        InstanceIndex root = m_PartArray[0].GetLOD()->GetBoneSlots()[0].GetInstance();
         if (root != INVALID_INSTANCE_INDEX)
             g_Engine->DestroyInstance(root);
         int* header = (int*)m_PartArray - 1;
@@ -403,9 +396,9 @@ void CDeformInstance::Teardown()
 // The root-bone read retail inlines at several sites; m_PartArray (+8) is the only test.
 InstanceIndex FirstBoneInstance(CDeformInstance* instance)
 {
-    if (instance->m_PartArray == nullptr)
+    if (instance->GetPartArray() == nullptr)
         return INVALID_INSTANCE_INDEX;
-    return instance->m_PartArray[0].m_LOD->m_BoneSlots[0].m_Instance;
+    return instance->GetPartArray()[0].GetLOD()->GetBoneSlots()[0].GetInstance();
 }
 
 
@@ -462,22 +455,18 @@ void CDeformInstance::DrawParts(void* /*Unused*/, ICamera* camera, int* outLOD, 
 }
 
 
-// Helpers local to this file.
-namespace
+void CDeformInstance::LinkListNode(IkListNode* node)
 {
-    void LinkListNode(CDeformInstance* instance, IkListNode* node)
-    {
-        IkListNode* oldTail = instance->m_ListTail;
-        instance->m_ListTail = node;
-        if (oldTail == nullptr)
-            instance->m_ListHead = node;
-        else
-            oldTail->next = node;
-        node->prev = oldTail;
-        node->next = nullptr;
-        instance->m_ListCount += 1;
-    }
-} // namespace
+    IkListNode* oldTail = m_ListTail;
+    m_ListTail = node;
+    if (oldTail == nullptr)
+        m_ListHead = node;
+    else
+        oldTail->next = node;
+    node->prev = oldTail;
+    node->next = nullptr;
+    m_ListCount += 1;
+}
 
 // FUN_065f41d0 (thiscall on the instance, nine stack arguments).
 int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, void* argE,
@@ -487,7 +476,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     int boneHandle = -1;
     if (m_PartArray != nullptr)
         boneHandle = (int)(
-            (ptrdiff_t)(m_PartArray[0].m_LOD->m_BoneSlots[0].m_Instance));
+            (ptrdiff_t)(m_PartArray[0].GetLOD()->GetBoneSlots()[0].GetInstance()));
     void* script = scriptOrNull;
     if (script == nullptr)
         script = m_DefaultScript;
@@ -497,9 +486,9 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     if (handle == -1)
         return -1;
 
-    CBoneRuntime* bone = m_PartArray[0].m_LOD->m_BoneSlots;
+    CBoneRuntime* bone = m_PartArray[0].GetLOD()->GetBoneSlots();
     const Vector* bonePos =
-        &bone->m_LocalTransform.translation;
+        &bone->GetLocalTransform().translation;
     Vector vec = {0.0f, 0.0f, 0.0f};
     const float argCFloat = FloatFromOpaqueDword(argC);
     if (argCFloat > 0.0f)
@@ -538,7 +527,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     if (twist < 0.0f)
     {
         float row[3];
-        WriteVec3(row, bone->m_LocalTransform.rotation.e[0][2], bone->m_LocalTransform.rotation.e[1][2], bone->m_LocalTransform.rotation.e[2][2]);
+        WriteVec3(row, bone->GetLocalTransform().rotation.e[0][2], bone->GetLocalTransform().rotation.e[1][2], bone->GetLocalTransform().rotation.e[2][2]);
         const float angle = (float)(
             std::atan2((double)row[0], (double)row[2]));
         WriteVec3(upAxis, 0.0f, 1.0f, 0.0f);
@@ -570,7 +559,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
 
     IkListNode* node = new IkListNode;
     node->active = 0;
-    LinkListNode(this, node);
+    LinkListNode(node);
     node->event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)handle));
     node->startHeight = y;
     return handle;
@@ -722,7 +711,7 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
         index -= 1;
     }
 
-    const float* const bonePos = &m_PartArray[0].m_LOD->m_BoneSlots[0].m_LocalTransform.translation.x;
+    const float* const bonePos = &m_PartArray[0].GetLOD()->GetBoneSlots()[0].GetLocalTransform().translation.x;
     const float diffZ = (float)((double)startPos[2] - bonePos[2]);
     Vector delta;
     delta.x = (float)((double)startPos[0] - bonePos[0] -
@@ -760,15 +749,15 @@ namespace
         g_Animation->DestroyScript(node->event);
         node->event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
     }
-
-    // The payload teardown, then the inlined unlink and operator delete.
-    void DeleteListNode(CDeformInstance* instance, IkListNode* node)
-    {
-        DestroyNodePayload(node);
-        UnlinkListNode(instance, node);
-        delete node;
-    }
 } // namespace
+
+// The payload teardown, then the inlined unlink and operator delete.
+void CDeformInstance::DeleteListNode(IkListNode* node)
+{
+    DestroyNodePayload(node);
+    UnlinkListNode(node);
+    delete node;
+}
 
 // FUN_065f4c80. No test of the instance.
 void CDeformInstance::DestroyAllList()
@@ -777,7 +766,7 @@ void CDeformInstance::DestroyAllList()
     while (node != nullptr)
     {
         IkListNode* next = node->next;
-        DeleteListNode(this, node);
+        DeleteListNode(node);
         node = next;
     }
 }
@@ -792,7 +781,7 @@ void CDeformInstance::DestroyListByHandle(int handle)
         const int stored = (int)((ptrdiff_t)node->event);
         if (stored == handle)
         {
-            DeleteListNode(this, node);
+            DeleteListNode(node);
             return;
         }
         node = next;
@@ -818,12 +807,12 @@ void CDeformInstance::SweepExpiredList()
         else if (g_Animation->FilterObjects(node->event) != 0)
             drop = true;
         if (drop)
-            DeleteListNode(this, node);
+            DeleteListNode(node);
         node = next;
     }
     if (m_ListCount == 0)
     {
-        m_RootHeightOffset = m_PartArray[0].m_LOD->m_BoneSlots[0].m_LocalTransform.translation.y - m_BaseHeight;
+        m_RootHeightOffset = m_PartArray[0].GetLOD()->GetBoneSlots()[0].GetLocalTransform().translation.y - m_BaseHeight;
     }
 }
 
@@ -966,7 +955,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
     const DeformAimDesc* const aim = reinterpret_cast<const DeformAimDesc*>(desc);
     int bindB = -1;
     if (m_PartArray != nullptr)
-        bindB = (int)((ptrdiff_t)(m_PartArray[0].m_LOD->m_BoneSlots[0].m_Instance));
+        bindB = (int)((ptrdiff_t)(m_PartArray[0].GetLOD()->GetBoneSlots()[0].GetInstance()));
 
     std::vector<int> chain;
     unsigned char sphereAxis = 0;
@@ -1022,7 +1011,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
     std::memset(node, 0, sizeof(IkListNode));
     node->active = 0;
     node->event = reinterpret_cast<CIkEvent*>(((ptrdiff_t)-1));
-    LinkListNode(this, node);
+    LinkListNode(node);
     node->active = 1;
 
     // operator new 0x44 (not cleared), then the inlined constructor (vtable 06601340).
@@ -1168,17 +1157,17 @@ unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* user
     int partIndex = 0;
     while (partIndex < m_PartCount)
     {
-        FLODHolder* lod = m_PartArray[partIndex].m_LOD;
+        FLODHolder* lod = m_PartArray[partIndex].GetLOD();
         int bone = 0;
-        while (bone < lod->m_BindCursor)
+        while (bone < lod->GetBindCursor())
         {
             HardpointWalkCtx ctx;
             ctx.userFn = userFn;
             ctx.userData = userData;
-            ctx.boneInst = lod->m_BoneSlots[bone].m_Instance;
+            ctx.boneInst = lod->GetBoneSlots()[bone].GetInstance();
             hardpoint->EnumerateHardpoints(
                 &HardpointWalkThunk,
-                (ptrdiff_t)(lod->m_Skeleton->m_Bones[bone].parent),
+                (ptrdiff_t)(lod->GetSkeleton()->m_Bones[bone].parent),
                 &ctx);
             bone += 1;
         }

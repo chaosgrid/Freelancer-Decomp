@@ -306,7 +306,7 @@ void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
         unsigned long type = 0;
         cursor->m_Channel->GetFlags(&type);
         CTypedChannel* typed = NewTypedChannelWithArchetype(type, cursor->m_Channel);
-        typed->m_PlayState &= ~PLAY_STATE_PLAYING;
+        typed->StopPlaying();
         *slot = typed;
         ++slot;
         ++cursor;
@@ -505,11 +505,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
             CTypedChannel* typed = *cursor;
             if (typed != nullptr)
             {
-                if (typed->m_Archetype != nullptr)
-                {
-                    typed->m_Archetype->Release();
-                    typed->m_Archetype = nullptr;
-                }
+                typed->ReleaseArchetype();
                 ::operator delete(typed); // Nonvirtual base: archetype released above, trivial tails.
             }
             cursor = this->m_Typed.erase(cursor);
@@ -526,9 +522,9 @@ namespace
                                   unsigned long result)
     {
         unsigned long index = 0;
-        while (index < playback->m_Typed.size())
+        while (index < playback->GetTyped().size())
         {
-            if ((playback->m_Typed[index]->TryBindIfTimeValid(header) & 0xFF) == 0)
+            if ((playback->GetTyped()[index]->TryBindIfTimeValid(header) & 0xFF) == 0)
                 result = 0xFFFFFFFF;                                 // no break
             index += 1;
         }
@@ -541,15 +537,15 @@ namespace
         unsigned long result = 0;
         float first = -1.0f;
         unsigned long index = 0;
-        while (index < playback->m_Typed.size())
+        while (index < playback->GetTyped().size())
         {
-            CTypedChannel* typed = playback->m_Typed[index];
+            CTypedChannel* typed = playback->GetTyped()[index];
             if (first < 0.0f)
-                typed->m_Archetype->GetDuration(&first);
+                typed->GetArchetype()->GetDuration(&first);
             else
             {
                 float duration = 0.0f;
-                typed->m_Archetype->GetDuration(&duration);
+                typed->GetArchetype()->GetDuration(&duration);
                 if (!(first == duration))
                     result = 1;
             }
@@ -590,11 +586,11 @@ unsigned long AnimPlayback::EvalStoredTyped()
     const float start = -2.0f;
     PlayHeader header;
     header.startTime = start;
-    header.loopFlags = longest->m_LoopFlags & 0xFE;
-    header.rate = longest->m_Rate;
+    header.loopFlags = longest->GetLoopFlags() & 0xFE;
+    header.rate = longest->GetRate();
     header.blendDuration = 0.0f;
-    BitCopy(header.scale, longest->m_Scale); // may hold a SetUser dword
-    header.translationScale = longest->m_TranslationScale;
+    BitCopy(header.scale, longest->GetScaleBits()); // may hold a SetUser dword
+    header.translationScale = longest->GetTranslationScale();
     header.transform = nullptr;
     return PlaybackBindAll(this, &header, 0);
 }
@@ -606,7 +602,7 @@ void AnimPlayback::StopTyped()
     while (index < this->m_Typed.size())
     {
         CTypedChannel* typed = this->m_Typed[index];
-        typed->m_PlayState &= ~PLAY_STATE_PLAYING;
+        typed->StopPlaying();
         typed->ApplyFromArchetype();
         index += 1;
     }
@@ -665,7 +661,7 @@ void AnimPlayback::SetTypedTime(float time)
 // FUN_066129f0: the longest channel's current time (+0x1C), despite the caller's name.
 float AnimPlayback::StoredDuration()
 {
-    return m_LongestTyped->m_Time;
+    return m_LongestTyped->GetTime();
 }
 
 unsigned long RegisterAnimHandle(unsigned long key)
@@ -712,11 +708,7 @@ void AnimPlayback::FreeTyped()
         CTypedChannel* typed = *cursor;
         if (typed != nullptr)
         {
-            if (typed->m_Archetype != nullptr)
-            {
-                typed->m_Archetype->Release();
-                typed->m_Archetype = nullptr;
-            }
+            typed->ReleaseArchetype();
             ::operator delete(typed); // Nonvirtual base: archetype released above, trivial tails.
         }
         ++cursor;

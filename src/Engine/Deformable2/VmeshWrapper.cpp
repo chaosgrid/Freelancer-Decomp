@@ -111,31 +111,31 @@ namespace
 // LAB_065fdd10, the VMesh wrapper's slot 5 (Camera, Part).
 unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
 {
-    FLODHolder* const holder = part->m_LOD;
+    FLODHolder* const holder = part->GetLOD();
     const Transform* const view = camera->GetViewTransform();
     int haveView = 1;
     g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &haveView);
     if (m_VMeshPart == nullptr)
         return 1;
-    if (g_VmeshPaletteSkinning != 0 && holder->m_BindCursor > 0)
+    if (g_VmeshPaletteSkinning != 0 && holder->GetBindCursor() > 0)
     {
         int worldIndex = 1;
         do
         {
-            CBoneRuntime* const bone = &holder->m_BoneSlots[worldIndex - 1];
+            CBoneRuntime* const bone = &holder->GetBoneSlots()[worldIndex - 1];
             if (haveView != 0)
             {
                 Transform composed;
                 AcquireMathEngine()->MulTransform(composed,
                                                   *view,
-                                                  bone->m_WorldMatrix); // +0x1C
+                                                  bone->GetWorldMatrix()); // +0x1C
                 Transform copy = composed; // FUN_065fdf80, a 0x30-byte copy
                 g_Pipeline->SetWorldN(worldIndex, &copy);
             }
             else
-                g_Pipeline->SetWorldN(worldIndex, &bone->m_WorldMatrix);
+                g_Pipeline->SetWorldN(worldIndex, &bone->GetWorldMatrix());
             worldIndex += 1;
-        } while (worldIndex - 1 < holder->m_BindCursor);
+        } while (worldIndex - 1 < holder->GetBindCursor());
     }
 
     SavedRenderState softwareVertexProcessing(g_Pipeline, D3DRS_SOFTWAREVERTEXPROCESSING);
@@ -145,6 +145,6 @@ unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
     SavedRenderState vertexBlend(g_Pipeline, D3DRS_VERTEXBLEND);
     g_Pipeline->SetRenderState(D3DRS_VERTEXBLEND,
                               g_VmeshPaletteSkinning != 0 ? D3DVBF_3WEIGHTS : D3DVBF_DISABLE);
-    m_VMeshPart->Draw(camera, holder->m_BoneSlots[0].m_Instance, 0, nullptr, nullptr);
+    m_VMeshPart->Draw(camera, holder->GetBoneSlots()[0].GetInstance(), 0, nullptr, nullptr);
     return 1;
 }

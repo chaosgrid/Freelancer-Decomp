@@ -172,8 +172,17 @@ struct CEngineObject;
 
 struct CAnimationInner : IDAComponent
 {
+private:
     unsigned long m_RefCount;      // +0x04
     CAnimationObject* m_Object;    // +0x08
+
+public:
+    // The live inner unknown: one reference, pointing at its object.
+    void Init(CAnimationObject* object)
+    {
+        m_RefCount = 1;
+        m_Object = object;
+    }
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;  // LAB_0661a880
     unsigned long DACOM_API AddRef() override;                                 // LAB_06627ef0
@@ -182,8 +191,17 @@ struct CAnimationInner : IDAComponent
 
 struct CHardpointInner : IDAComponent
 {
+private:
     unsigned long m_RefCount;      // +0x04
     CHardpointObject* m_Object;    // +0x08
+
+public:
+    // The live inner unknown: one reference, pointing at its object.
+    void Init(CHardpointObject* object)
+    {
+        m_RefCount = 1;
+        m_Object = object;
+    }
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;  // LAB_06627e30
     unsigned long DACOM_API AddRef() override;                                 // LAB_06627ef0

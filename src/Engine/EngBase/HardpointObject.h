@@ -12,6 +12,7 @@
 // Hardpoint and g_EngineComponent facets share a cache and nondelegating inner unknown.
 struct CHardpointObject : IHardpoint, IEngineComponent
 {
+private:
     unsigned long m_LookupCount;
     unsigned long m_CacheHits;
     HardpointMap m_Archetypes;
@@ -23,6 +24,10 @@ struct CHardpointObject : IHardpoint, IEngineComponent
     IDAComponent* m_Controller;    // desc +8 (the aggregating outer) or &Inner
     CHardpointInner m_Inner;
 
+    // The factory constructs the object and wires its inner unknown and controller.
+    friend struct CHardpointFactory;
+
+public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override; // FUN_06627f40 (+0x00)
     unsigned long DACOM_API AddRef() override;                                // FUN_06627f50 (+0x04)
     unsigned long DACOM_API Release() override;                               // FUN_06627f60 (+0x08)

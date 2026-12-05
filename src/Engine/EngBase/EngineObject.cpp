@@ -28,7 +28,6 @@ namespace
     void EraseChildNodes(EngineChildNode* first, EngineChildNode* last, unsigned long* count);
     void DestroyChildNodeValue(EngineChildNode* node);
     unsigned long JointUTFRecordSize(unsigned long type);
-    unsigned long ApplyJointToLocal(EngineInstance* instance, unsigned char force);
     void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
     void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
     void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const float* jointState);
@@ -38,7 +37,10 @@ namespace
 
 // CEngineObject holds a real std::map (the instance-root map), so only the facet offset is
 // asserted; the retail byte layout is documented on the struct.
-static_assert(offsetof(CEngineObject, m_SearchPath) == 0x04, "Engine.SearchPath");
+struct CEngineObject::LayoutCheck
+{
+    static_assert(offsetof(CEngineObject, m_SearchPath) == 0x04, "Engine.SearchPath");
+};
 static_assert(sizeof(ConstraintRecord) == 0x64, "constraint record 0x64");
 static_assert(offsetof(ConstraintRecord, childPart) == 0x00, "constraint.ChildPart");
 static_assert(offsetof(ConstraintRecord, parentPart) == 0x04, "constraint.ParentPart");
@@ -109,11 +111,12 @@ namespace
         *dest = g_IdentityMatrix;
     }
 
-    void InitInstanceMatrix(EngineInstance* instance)
-    {
-        InitIdentity3X4(&instance->m_Matrix);
-    }
 } // namespace
+
+void EngineInstance::InitInstanceMatrix()
+{
+    InitIdentity3X4(&m_Matrix);
+}
 
 // FUN_0661eb80.
 EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
@@ -124,7 +127,7 @@ EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
     m_WorldDirty = 1;
     m_JointState[3] = 1.0f;
     m_Relative.type = 0xFFFFFFFF;
-    InitInstanceMatrix(this);
+    InitInstanceMatrix();
     return this;
 }
 
@@ -321,13 +324,13 @@ namespace
     // The transform's vtable +0x34 with the instance; its AL decides the FUN_0661f210 recursion.
     unsigned char MarkInstanceWorldDirty(EngineInstance* instance)
     {
-        return (unsigned char)instance->m_Callbacks->JointChanged((long)instance);
+        return (unsigned char)instance->GetCallbacks()->JointChanged((long)instance);
     }
 
     // FUN_0661f210. No tests.
     void EngineWalkDirtyChildren(EngineInstance* instance)
     {
-        for (EngineInstance* child = instance->m_FirstChild; child != nullptr; child = child->m_NextSibling)
+        for (EngineInstance* child = instance->GetFirstChild(); child != nullptr; child = child->GetNextSibling())
         {
             if (MarkInstanceWorldDirty(child) != 0)
                 EngineWalkDirtyChildren(child);
@@ -343,7 +346,7 @@ unsigned char EngineInstance::ComposeWorld()
 {
     if (m_Parent == nullptr)
         return 0;
-    const unsigned long applied = ApplyJointToLocal(this, 0);
+    const unsigned long applied = ApplyJointToLocal(0);
     const Transform& parentWorld = m_Parent->m_Callbacks->GetTransform((long)m_Parent);
     if (g_ComposeMath == nullptr)
         g_ComposeMath = Create3DMathEngine();
@@ -1417,7 +1420,7 @@ EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngi
     EngineChildNode* sentinel = m_EngineComponentList;
     for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
         AsEngineComponent(node->m_Object)->CreateInstance((InstanceIndex)instance, (ArchetypeIndex)handle);
-    instance->m_Callbacks->CreateInstance((long)instance);
+    instance->GetCallbacks()->CreateInstance((long)instance);
     return instance;
 }
 
@@ -1433,7 +1436,7 @@ InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex inHandle, I
         EngineInstance* root = CreateInstanceTree(handle, transform);
         if (root == g_InvalidInstance)
             return (InstanceIndex)root;
-        root->m_Callbacks->CreateInstance((long)root);
+        root->GetCallbacks()->CreateInstance((long)root);
         return (InstanceIndex)root;
     }
     return (InstanceIndex)CreateLeafInstance(handle, transform);
@@ -1442,21 +1445,21 @@ InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex inHandle, I
 // FUN_06621710, in retail order.
 void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
 {
-    while (instance->m_FirstChild != nullptr)
-        DestroyInstanceBody(instance->m_FirstChild);
-    instance->m_Callbacks->DestroyInstance((long)instance);
-    if (instance->m_Parent != nullptr)
-        instance->m_Parent->UnlinkChild(instance);
+    while (instance->GetFirstChild() != nullptr)
+        DestroyInstanceBody(instance->GetFirstChild());
+    instance->GetCallbacks()->DestroyInstance((long)instance);
+    if (instance->GetParent() != nullptr)
+        instance->GetParent()->UnlinkChild(instance);
     EngineChildNode* sentinel = m_EngineComponentList;
     for (EngineChildNode* node = sentinel->m_Next; node != sentinel; node = node->m_Next)
         AsEngineComponent(node->m_Object)->DestroyInstance((InstanceIndex)instance);
-    if ((instance->m_Flags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0 && instance->m_Callbacks != nullptr)
-        static_cast<CInstanceTransform*>(instance->m_Callbacks)->Free(); // flag 2: ours
-    instance->m_Callbacks = nullptr;
+    if ((instance->GetFlags() & INSTANCE_FLAG_OWNED_TRANSFORM) != 0 && instance->GetCallbacks() != nullptr)
+        static_cast<CInstanceTransform*>(instance->GetCallbacks())->Free(); // flag 2: ours
+    instance->SetCallbacks(nullptr);
     EraseRootInstance(instance);
-    ReleaseHandle((ArchetypeIndex)instance->m_Archetype);
-    if (instance->m_ParentArchetype != nullptr)
-        ReleaseHandle((ArchetypeIndex)instance->m_ParentArchetype);
+    ReleaseHandle((ArchetypeIndex)instance->GetArchetype());
+    if (instance->GetParentArchetype() != nullptr)
+        ReleaseHandle((ArchetypeIndex)instance->GetParentArchetype());
     g_InstancePool.Free(instance);
 }
 
@@ -1493,8 +1496,8 @@ ArchetypeIndex DACOM_API CEngineObject::GetInstanceArchetype(InstanceIndex inIns
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (instance == g_InvalidInstance || instance == nullptr)
         return (ArchetypeIndex)g_InvalidArchetype;
-    AddRefHandle((ArchetypeIndex)instance->m_Archetype);
-    return (ArchetypeIndex)instance->m_Archetype;
+    AddRefHandle((ArchetypeIndex)instance->GetArchetype());
+    return (ArchetypeIndex)instance->GetArchetype();
 }
 
 // Helpers local to this file.
@@ -1522,17 +1525,17 @@ Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex inInstance
     IEngineInstance* newTransform = transform;
     if (instance == g_InvalidInstance || instance == nullptr)
         return GR_OK;
-    const unsigned long oldFlags = instance->m_Flags;
-    IEngineInstance* old = instance->m_Callbacks;
+    const unsigned long oldFlags = instance->GetFlags();
+    IEngineInstance* old = instance->GetCallbacks();
     IEngineInstance* attached = newTransform;
     if (attached == nullptr)
     {
-        instance->m_Flags = oldFlags | INSTANCE_FLAG_OWNED_TRANSFORM;
+        instance->SetFlags(oldFlags | INSTANCE_FLAG_OWNED_TRANSFORM);
         attached = AllocInstanceTransform();
     }
     else
     {
-        instance->m_Flags = oldFlags & ~INSTANCE_FLAG_OWNED_TRANSFORM;
+        instance->SetFlags(oldFlags & ~INSTANCE_FLAG_OWNED_TRANSFORM);
     }
 
     if (attached == old)
@@ -1546,7 +1549,7 @@ Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex inInstance
     }
     if ((oldFlags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0 && old != nullptr)
         static_cast<CInstanceTransform*>(old)->Free(); // flag 2: ours
-    instance->m_Callbacks = attached;
+    instance->SetCallbacks(attached);
     return GR_OK;
 }
 
@@ -1558,7 +1561,7 @@ Genresult DACOM_API CEngineObject::GetInstanceTransformObject(InstanceIndex inIn
     IEngineInstance** out = static_cast<IEngineInstance**>(inOut);
     *out = nullptr;
     if (instance != g_InvalidInstance)
-        *out = instance->m_Callbacks;
+        *out = instance->GetCallbacks();
     return GR_OK;
 }
 
@@ -1586,7 +1589,7 @@ Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex inInstance,
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (instance != g_InvalidInstance && instance != nullptr)
-        instance->m_UserData = value;
+        instance->SetUserData(value);
     return GR_OK;
 }
 
@@ -1596,7 +1599,7 @@ void* DACOM_API CEngineObject::GetInstanceUserData(InstanceIndex inInstance)
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (instance == g_InvalidInstance || instance == nullptr)
         return nullptr;
-    return instance->m_UserData;
+    return instance->GetUserData();
 }
 
 // LAB_06621a80 (IEngine +0x84): FUN_0661ece0. Retail leaves the callee's EAX; the port
@@ -1647,7 +1650,7 @@ void DACOM_API CEngineObject::SetInstancePosition(InstanceIndex inInstance, cons
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
         return;
-    instance->m_Callbacks->SetPosition((long)instance, *position);
+    instance->GetCallbacks()->SetPosition((long)instance, *position);
 }
 
 // LAB_06621b40 (IEngine +0x90) -> transform +0x10; fallback [DAT_0662b124].
@@ -1656,7 +1659,7 @@ const Vector* DACOM_API CEngineObject::GetInstancePosition(InstanceIndex inInsta
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
         return &g_IdentityMatrix.translation;
-    return &instance->m_Callbacks->GetPosition((long)instance);
+    return &instance->GetCallbacks()->GetPosition((long)instance);
 }
 
 // LAB_06621b70 (IEngine +0x94) -> transform +0x14.
@@ -1665,7 +1668,7 @@ void DACOM_API CEngineObject::SetInstanceOrientation(InstanceIndex inInstance, c
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
         return;
-    instance->m_Callbacks->SetOrientation((long)instance, *rows);
+    instance->GetCallbacks()->SetOrientation((long)instance, *rows);
 }
 
 // LAB_06621ba0 (IEngine +0x98) -> transform +0x18; fallback [DAT_0662b110].
@@ -1674,7 +1677,7 @@ const Matrix* DACOM_API CEngineObject::GetInstanceOrientation(InstanceIndex inIn
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
         return &g_IdentityMatrix.rotation;
-    return &instance->m_Callbacks->GetOrientation((long)instance);
+    return &instance->GetCallbacks()->GetOrientation((long)instance);
 }
 
 // LAB_06621bd0 (IEngine +0x9C) -> transform +0x1C.
@@ -1683,7 +1686,7 @@ void DACOM_API CEngineObject::SetInstanceMatrix(InstanceIndex inInstance, const 
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
         return;
-    instance->m_Callbacks->SetTransform((long)instance, *xform);
+    instance->GetCallbacks()->SetTransform((long)instance, *xform);
 }
 
 // LAB_06621c00 (IEngine +0xA0) -> transform +0x20; fallback DAT_0662b128 itself.
@@ -1692,7 +1695,7 @@ const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex inI
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
         return &g_IdentityMatrix;
-    return &instance->m_Callbacks->GetTransform((long)instance);
+    return &instance->GetCallbacks()->GetTransform((long)instance);
 }
 
 // LAB_06621c30 (IEngine +0xA8 and +0xB0, one function in both slots): return [DAT_0662b124] --
@@ -1717,7 +1720,7 @@ void DACOM_API CEngineObject::SetTransformUser(InstanceIndex inInstance, unsigne
     void* user = (void*)inUser;
     if (!IsValidInstance(instance))
         return;
-    instance->m_Callbacks->SetInstanceFlags((long)instance, (unsigned long)user);
+    instance->GetCallbacks()->SetInstanceFlags((long)instance, (unsigned long)user);
 }
 
 // LAB_06621c70 (IEngine +0xB8) -> transform +0x30.
@@ -1726,7 +1729,7 @@ unsigned long DACOM_API CEngineObject::GetTransformUser(InstanceIndex inInstance
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
         return 0;
-    return instance->m_Callbacks->GetInstanceFlags((long)instance);
+    return instance->GetCallbacks()->GetInstanceFlags((long)instance);
 }
 
 // LAB_06621ca0: the {iid, offset} table at 06629608, then each aggregated component.
@@ -1765,14 +1768,14 @@ void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long f
         FanoutUpdateInstance(instance, arg);
     if ((flags & 1) == 1)
         return;
-    EngineInstance* child = instance->m_FirstChild;
+    EngineInstance* child = instance->GetFirstChild();
     while (child != nullptr)
     {
         // FUN_06621ea0 always composes each child; flag 8 only gates the ancestor pass in
         // FUN_06621e60.
         child->ComposeWorld();
         UpdateInstanceTree(child, flags, arg);
-        child = child->m_NextSibling;
+        child = child->GetNextSibling();
     }
 }
 
@@ -1806,9 +1809,9 @@ namespace
     // FUN_06621f20.
     void EngineComposeAncestors(EngineInstance* instance)
     {
-        if (instance == nullptr || instance->m_Parent == nullptr)
+        if (instance == nullptr || instance->GetParent() == nullptr)
             return;
-        EngineComposeAncestors(instance->m_Parent);
+        EngineComposeAncestors(instance->GetParent());
         instance->ComposeWorld();
     }
 } // namespace
@@ -1831,7 +1834,7 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
                                         parent, child));
         return 0;
     }
-    if (child->m_Parent != nullptr)
+    if (child->GetParent() != nullptr)
     {
         char message[0x2000];
         FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x746,
@@ -1841,10 +1844,10 @@ unsigned long DACOM_API CEngineObject::CreateJoint(InstanceIndex inParent, Insta
                                         parent, child));
         return 0;
     }
-    if ((long)(child->m_ChildCount) > 0)
+    if ((long)(child->GetChildCount()) > 0)
         EraseRootInstance(child);
     parent->ConnectChild(child, payload);
-    if (parent->m_ChildCount == 1 && parent->m_Parent == nullptr)
+    if (parent->GetChildCount() == 1 && parent->GetParent() == nullptr)
         InsertRootInstance(parent);
     UpdateInstance((InstanceIndex)child, 0, nullptr);
     return 1;
@@ -1865,7 +1868,7 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
                                         parent, child));
         return 0;
     }
-    if (child->m_Parent == nullptr)
+    if (child->GetParent() == nullptr)
     {
         char message[0x2000];
         FdumpAt(FDUMP_WARNING, g_FdumpFileEngine, 0x769,
@@ -1875,11 +1878,11 @@ unsigned long DACOM_API CEngineObject::DestroyJoint(InstanceIndex inParent, Inst
                                         parent, child));
         return 0;
     }
-    EngineInstance* oldParent = child->m_Parent;
+    EngineInstance* oldParent = child->GetParent();
     oldParent->UnlinkChild(child);
-    if (oldParent->m_ChildCount == 0 && oldParent->m_Parent == nullptr)
+    if (oldParent->GetChildCount() == 0 && oldParent->GetParent() == nullptr)
         EraseRootInstance(oldParent);
-    if ((long)(child->m_ChildCount) > 0)
+    if ((long)(child->GetChildCount()) > 0)
         InsertRootInstance(child);
     return 1;
 }
@@ -2009,8 +2012,8 @@ InstanceIndex DACOM_API CEngineObject::GetInstanceRoot(InstanceIndex inInstance)
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (!IsValidInstance(instance))
         return (InstanceIndex)g_InvalidInstance;
-    while (instance->m_Parent != nullptr)
-        instance = instance->m_Parent;
+    while (instance->GetParent() != nullptr)
+        instance = instance->GetParent();
     return (InstanceIndex)instance;
 }
 
@@ -2018,9 +2021,9 @@ InstanceIndex DACOM_API CEngineObject::GetInstanceRoot(InstanceIndex inInstance)
 InstanceIndex DACOM_API CEngineObject::GetInstanceParent(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (!IsValidInstance(instance) || instance->m_Parent == nullptr)
+    if (!IsValidInstance(instance) || instance->GetParent() == nullptr)
         return (InstanceIndex)g_InvalidInstance;
-    return (InstanceIndex)instance->m_Parent;
+    return (InstanceIndex)instance->GetParent();
 }
 
 // LAB_066224d0 (IEngine+0xD8): first child / next sibling / parent-walk.
@@ -2033,16 +2036,16 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex inFrom, 
     if (root == nullptr)
         return (InstanceIndex)g_InvalidInstance;
     if (node == nullptr)
-        return (InstanceIndex)(root->m_FirstChild != nullptr ? root->m_FirstChild : g_InvalidInstance);
+        return (InstanceIndex)(root->GetFirstChild() != nullptr ? root->GetFirstChild() : g_InvalidInstance);
     if ((flags & 1) != 0)
-        return (InstanceIndex)(node->m_NextSibling != nullptr ? node->m_NextSibling : g_InvalidInstance);
-    if (node->m_FirstChild != nullptr)
-        return (InstanceIndex)node->m_FirstChild;
+        return (InstanceIndex)(node->GetNextSibling() != nullptr ? node->GetNextSibling() : g_InvalidInstance);
+    if (node->GetFirstChild() != nullptr)
+        return (InstanceIndex)node->GetFirstChild();
     while (node != nullptr)
     {
-        if (node->m_NextSibling != nullptr)
-            return (InstanceIndex)node->m_NextSibling;
-        node = node->m_Parent;
+        if (node->GetNextSibling() != nullptr)
+            return (InstanceIndex)node->GetNextSibling();
+        node = node->GetParent();
         if (node == root)
             break;
     }
@@ -2056,15 +2059,15 @@ NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex in
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
     if (out == nullptr)
         return nullptr;
-    if (!IsValidInstance(instance) || instance->m_ParentArchetype == nullptr)
+    if (!IsValidInstance(instance) || instance->GetParentArchetype() == nullptr)
     {
         out->name = nullptr;
         out->crc = DACOM_CRC::GetCRC32(nullptr);
         return out;
     }
-    out->name = (char*)(instance->m_PartChild);
-    if (instance->m_PartChild != nullptr)
-        out->crc = instance->m_PartChild->crc;
+    out->name = (char*)(instance->GetPartChild());
+    if (instance->GetPartChild() != nullptr)
+        out->crc = instance->GetPartChild()->crc;
     else
         out->crc = DACOM_CRC::GetCRC32(nullptr);
     return out;
@@ -2074,9 +2077,9 @@ NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex in
 EngineJointBlock* DACOM_API CEngineObject::GetInstanceRelative(InstanceIndex inInstance)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (!IsValidInstance(instance) || instance->m_Parent == nullptr)
+    if (!IsValidInstance(instance) || instance->GetParent() == nullptr)
         return nullptr;
-    return &instance->m_Relative;
+    return &instance->GetMutableRelative();
 }
 
 // Helpers local to this file.
@@ -2095,42 +2098,47 @@ namespace
     }
 } // namespace
 
+void EngineInstance::StoreJointState(unsigned long first, const float* values, unsigned long count)
+{
+    CopyJointFloats(m_JointState + first, values, count);
+}
+
 // LAB_066225b0 (IEngine+0xCC): get stored joint state. No solver.
 unsigned long DACOM_API CEngineObject::GetJointParams(InstanceIndex inInstance, unsigned long index, float* out)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (!IsValidInstance(instance) || instance->m_Parent == nullptr || out == nullptr)
+    if (!IsValidInstance(instance) || instance->GetParent() == nullptr || out == nullptr)
         return 0;
     if (index != 0)
     {
-        CopyJointFloats(out, instance->m_JointState, 7);
+        CopyJointFloats(out, instance->GetJointState(), 7);
         return 1;
     }
 
-    const unsigned long type = instance->m_Relative.type;
+    const unsigned long type = instance->GetRelative().type;
     if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
     {
-        CopyJointFloats(out, instance->m_JointState, 1);
+        CopyJointFloats(out, instance->GetJointState(), 1);
         return 1;
     }
     if (type == JOINT_TYPE_CYL)
     {
-        CopyJointFloats(out, instance->m_JointState, 2);
+        CopyJointFloats(out, instance->GetJointState(), 2);
         return 1;
     }
     if (type == JOINT_TYPE_SPHERE)
     {
-        CopyJointFloats(out, instance->m_JointState + 3, 4);
+        CopyJointFloats(out, instance->GetJointState() + 3, 4);
         return 1;
     }
     if (type == JOINT_TYPE_TRANS)
     {
-        CopyJointFloats(out, instance->m_JointState, 3);
+        CopyJointFloats(out, instance->GetJointState(), 3);
         return 1;
     }
     if (type == JOINT_TYPE_LOOSE)
     {
-        CopyJointFloats(out, instance->m_JointState, 7);
+        CopyJointFloats(out, instance->GetJointState(), 7);
         return 1;
     }
     return 1;
@@ -2141,48 +2149,48 @@ unsigned long DACOM_API CEngineObject::SetJointParams(InstanceIndex inInstance, 
                                                       const float* values)
 {
     EngineInstance* instance = reinterpret_cast<EngineInstance*>(inInstance);
-    if (!IsValidInstance(instance) || instance->m_Parent == nullptr || values == nullptr)
+    if (!IsValidInstance(instance) || instance->GetParent() == nullptr || values == nullptr)
         return 0;
     if (index != 0)
     {
         // All 7 floats (the Loose case); only the Index == 0 path sets +0xD4.
-        CopyJointFloats(instance->m_JointState, values, 7);
+        instance->StoreJointState(0, values, 7);
         return 1;
     }
 
-    instance->m_WorldDirty = 1;
-    const unsigned long type = instance->m_Relative.type;
+    instance->SetWorldDirty(1);
+    const unsigned long type = instance->GetRelative().type;
     if (type == JOINT_TYPE_PRIS || type == JOINT_TYPE_REV)
     {
         const float input = values[0];
-        const float minLimit = instance->m_Relative.minimum;
-        const float maxLimit = instance->m_Relative.maximum;
+        const float minLimit = instance->GetRelative().minimum;
+        const float maxLimit = instance->GetRelative().maximum;
         if (minLimit > input)
-            instance->m_JointState[0] = minLimit;
+            instance->SetFirstJointState(minLimit);
         else if (maxLimit < input)
-            instance->m_JointState[0] = maxLimit;
+            instance->SetFirstJointState(maxLimit);
         else
-            instance->m_JointState[0] = input;
+            instance->SetFirstJointState(input);
         return 1;
     }
     if (type == JOINT_TYPE_CYL)
     {
-        CopyJointFloats(instance->m_JointState, values, 2);
+        instance->StoreJointState(0, values, 2);
         return 1;
     }
     if (type == JOINT_TYPE_SPHERE)
     {
-        CopyJointFloats(instance->m_JointState + 3, values, 4);
+        instance->StoreJointState(3, values, 4);
         return 1;
     }
     if (type == JOINT_TYPE_TRANS)
     {
-        CopyJointFloats(instance->m_JointState, values, 3);
+        instance->StoreJointState(0, values, 3);
         return 1;
     }
     if (type == JOINT_TYPE_LOOSE)
     {
-        CopyJointFloats(instance->m_JointState, values, 7);
+        instance->StoreJointState(0, values, 7);
         return 1;
     }
     return 1;
@@ -2208,8 +2216,8 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
             reinterpret_cast<EngineInstance*>(CreateInstance((ArchetypeIndex)child->handle, childTransform));
         if (childInst != g_InvalidInstance)
         {
-            childInst->m_ParentArchetype = handle; // +0xC
-            childInst->m_PartChild = child;        // +0xE8
+            childInst->SetParentArchetype(handle); // +0xC
+            childInst->SetPartChild(child);        // +0xE8
             // Overwrites an existing entry with the same CRC, as operator[] does.
             parts[child->crc] = childInst;
             AddRefHandle((ArchetypeIndex)handle);
@@ -2272,8 +2280,8 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
     if (root != nullptr)
     {
         // Climb to the top of the last connected parent's tree.
-        while (root->m_Parent != nullptr)
-            root = root->m_Parent;
+        while (root->GetParent() != nullptr)
+            root = root->GetParent();
     }
     else
     {
@@ -2360,7 +2368,7 @@ Genresult DACOM_API CEngineFactory::CreateInstance(Aggdesc* desc, void** out)
         return GR_OUT_OF_MEMORY;
     }
     object->Construct();
-    object->m_RefCount = 1;
+    object->SetRefCount(1);
     const Genresult hook = EngBaseAggregationHook(desc);
     if (hook != 0)
     {
@@ -2446,37 +2454,6 @@ namespace
         AddVec3(&dest->translation, jointState, &rel->childPos);
     }
 
-    // FUN_06625560 (thiscall on inst+0x5C); only caller FUN_0661f250.
-    unsigned long ApplyJointToLocal(EngineInstance* instance, unsigned char force)
-    {
-        if (instance->m_WorldDirty == 0 && force == 0)
-            return 0;
-        instance->m_WorldDirty = 0;
-        const unsigned long type = instance->m_Relative.type;
-        if (type == 0xFFFFFFFF)
-            return 0;
-
-        Transform* dest = &instance->m_Matrix;
-        const EngineJointBlock* rel = &instance->m_Relative;
-        const float* state = instance->m_JointState;
-        if (type == JOINT_TYPE_FIX)
-            ApplyFixJoint(dest, rel);
-        else if (type == JOINT_TYPE_PRIS)
-            ApplyPrisJoint(dest, rel, state);
-        else if (type == JOINT_TYPE_REV)
-            ApplyRevJoint(dest, rel, state);
-        else if (type == JOINT_TYPE_CYL)
-            ApplyCylJoint(dest, rel, state);
-        else if (type == JOINT_TYPE_SPHERE)
-            ApplySphereJoint(dest, rel, state);
-        else if (type == JOINT_TYPE_TRANS)
-            ApplyTransJoint(dest, rel, state);
-        else if (type == JOINT_TYPE_LOOSE)
-            ApplyLooseJoint(dest, rel, state);
-        else
-            return 0;
-        return 1;
-    }
 
 
     // FUN_06625560: this = inst+0x5C, dest = inst+0x2C. Jump table PTR_LAB_0662aa84.
@@ -2603,7 +2580,39 @@ namespace
     }
 } // namespace
 
-// FUN_06625bd0: an element's first dword is the next link. The memory is not cleared.
+// FUN_06625560 (thiscall on inst+0x5C); only caller FUN_0661f250.
+unsigned long EngineInstance::ApplyJointToLocal(unsigned char force)
+{
+    if (m_WorldDirty == 0 && force == 0)
+        return 0;
+    m_WorldDirty = 0;
+    const unsigned long type = m_Relative.type;
+    if (type == 0xFFFFFFFF)
+        return 0;
+
+    Transform* dest = &m_Matrix;
+    const EngineJointBlock* rel = &m_Relative;
+    const float* state = m_JointState;
+    if (type == JOINT_TYPE_FIX)
+        ApplyFixJoint(dest, rel);
+    else if (type == JOINT_TYPE_PRIS)
+        ApplyPrisJoint(dest, rel, state);
+    else if (type == JOINT_TYPE_REV)
+        ApplyRevJoint(dest, rel, state);
+    else if (type == JOINT_TYPE_CYL)
+        ApplyCylJoint(dest, rel, state);
+    else if (type == JOINT_TYPE_SPHERE)
+        ApplySphereJoint(dest, rel, state);
+    else if (type == JOINT_TYPE_TRANS)
+        ApplyTransJoint(dest, rel, state);
+    else if (type == JOINT_TYPE_LOOSE)
+        ApplyLooseJoint(dest, rel, state);
+    else
+        return 0;
+    return 1;
+}
+
+// FUN_06625bd0:an element's first dword is the next link. The memory is not cleared.
 void* EngBaseFreeList::Alloc()
 {
     void* element = m_FreeHead;

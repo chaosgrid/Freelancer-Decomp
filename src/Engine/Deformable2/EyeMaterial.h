@@ -163,6 +163,7 @@ public:
     unsigned long __thiscall GetParameterTable(void** outBase) override;      // LAB_06600b80
     void* __thiscall GetParameterAddress(unsigned long index) override;       // FUN_06600ba0
 
+protected:
     IRenderPipeline* m_Pipeline;          // +0x04
     ITextureLibrary2* m_TextureLib;         // +0x08
     IVertexBufferManager* m_VertexBufferMgr; // +0x0C
@@ -174,7 +175,6 @@ public:
     unsigned char m_Translucent;           // +0x64 GetRenderFlags: 0xA : 8
     unsigned char m_OneBitAlpha;           // +0x65 texture format has 1 alpha bit
 
-protected:
     // The tail of LAB_065ff250 and, inlined a second time, of FUN_065ff550 behind the "Oc" key.
     // Returns the value Setup leaves in EAX.
     Genresult UpdateTranslucency();
@@ -187,8 +187,17 @@ class CEyeMaterial;
 // Retail size 0xc.
 struct CEyeMaterialInner : IDAComponent
 {
+private:
     unsigned long m_RefCount;  // +0x04 (object +0x70) = 1 at construction
     CEyeMaterial* m_Owner;     // +0x08 (object +0x74)
+
+public:
+    // The live inner unknown: one reference, pointing at its object.
+    void Init(CEyeMaterial* owner)
+    {
+        m_RefCount = 1;
+        m_Owner = owner;
+    }
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
@@ -214,23 +223,41 @@ public:
     unsigned long DACOM_API InnerAddRef() override;
     unsigned long DACOM_API InnerRelease() override;
 
+private:
     IDAComponent* m_Controlling;  // +0x68 desc+8, or &Inner when that is null
     CEyeMaterialInner m_Inner;    // +0x6C
+
+    struct LayoutCheck;
+
+public:
+    // The aggregate wiring: an outer controls the object and receives the inner unknown;
+    // without one the inner unknown controls it.
+    void AttachController(IDAComponent* outer, IDAComponent** innerOut)
+    {
+        m_Controlling = outer;
+        if (outer != nullptr)
+            *innerOut = &m_Inner;
+        else
+            m_Controlling = &m_Inner;
+    }
 };
 
 static_assert(sizeof(CEyeMaterial) == 0x78, "EyeMaterial is operator new(0x78)");
-static_assert(offsetof(CEyeMaterial, m_Pipeline) == 0x04, "EyeMaterial pipeline +0x04");
-static_assert(offsetof(CEyeMaterial, m_TextureLib) == 0x08, "EyeMaterial texture library +0x08");
-static_assert(offsetof(CEyeMaterial, m_VertexBufferMgr) == 0x0C, "EyeMaterial VB manager +0x0C");
-static_assert(offsetof(CEyeMaterial, m_Draw) == 0x10, "EyeMaterial IRPDraw +0x10");
-static_assert(offsetof(CEyeMaterial, m_Name) == 0x14, "EyeMaterial name +0x14");
-static_assert(offsetof(CEyeMaterial, m_TextureRows) == 0x18, "EyeMaterial texture rows +0x18");
-static_assert(offsetof(CEyeMaterial, m_TextureRowCount) == 0x1C, "EyeMaterial row count +0x1C");
-static_assert(offsetof(CEyeMaterial, m_Colors) == 0x20, "EyeMaterial D3DMATERIAL8 +0x20");
-static_assert(offsetof(CEyeMaterial, m_Translucent) == 0x64, "EyeMaterial translucent +0x64");
-static_assert(offsetof(CEyeMaterial, m_OneBitAlpha) == 0x65, "EyeMaterial 1-bit alpha +0x65");
-static_assert(offsetof(CEyeMaterial, m_Controlling) == 0x68, "EyeMaterial controlling +0x68");
-static_assert(offsetof(CEyeMaterial, m_Inner) == 0x6C, "EyeMaterial inner +0x6C");
+struct CEyeMaterial::LayoutCheck
+{
+    static_assert(offsetof(CEyeMaterial, m_Pipeline) == 0x04, "EyeMaterial pipeline +0x04");
+    static_assert(offsetof(CEyeMaterial, m_TextureLib) == 0x08, "EyeMaterial texture library +0x08");
+    static_assert(offsetof(CEyeMaterial, m_VertexBufferMgr) == 0x0C, "EyeMaterial VB manager +0x0C");
+    static_assert(offsetof(CEyeMaterial, m_Draw) == 0x10, "EyeMaterial IRPDraw +0x10");
+    static_assert(offsetof(CEyeMaterial, m_Name) == 0x14, "EyeMaterial name +0x14");
+    static_assert(offsetof(CEyeMaterial, m_TextureRows) == 0x18, "EyeMaterial texture rows +0x18");
+    static_assert(offsetof(CEyeMaterial, m_TextureRowCount) == 0x1C, "EyeMaterial row count +0x1C");
+    static_assert(offsetof(CEyeMaterial, m_Colors) == 0x20, "EyeMaterial D3DMATERIAL8 +0x20");
+    static_assert(offsetof(CEyeMaterial, m_Translucent) == 0x64, "EyeMaterial translucent +0x64");
+    static_assert(offsetof(CEyeMaterial, m_OneBitAlpha) == 0x65, "EyeMaterial 1-bit alpha +0x65");
+    static_assert(offsetof(CEyeMaterial, m_Controlling) == 0x68, "EyeMaterial controlling +0x68");
+    static_assert(offsetof(CEyeMaterial, m_Inner) == 0x6C, "EyeMaterial inner +0x6C");
+};
 
 bool RegisterEyeMaterialFactory();
 // FUN_065fdfb0: registers the factory, then maps "^eye*" materials to it.

@@ -131,7 +131,7 @@ unsigned char DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
         return ok;
 
     CI3DMathEngine* math = AcquireMathEngine();
-    Transform* boneAtC = &m_LOD->m_BoneSlots[0].m_LocalTransform;
+    const Transform* boneAtC = &m_LOD->GetBoneSlots()[0].GetLocalTransform();
     Vector transformed;
     math->TransformXform(transformed,
                          *boneAtC,
@@ -290,7 +290,7 @@ namespace
 unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force)
 {
     const Transform* const root =
-        &holder->m_BoneSlots[0].m_LocalTransform;
+        &holder->GetBoneSlots()[0].GetLocalTransform();
     Vector rootPos;
     MathTransformVec3(&rootPos, &root->rotation, &root->translation);
     Transform inverseRoot;
@@ -300,20 +300,20 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
     m_SkinnedVertexCount = 0;
     m_SkinnedBoneCount = 0;
     int boneIndex = 0;
-    while (boneIndex < holder->m_BindCursor)
+    while (boneIndex < holder->GetBindCursor())
     {
-        CBoneRuntime* const bone = &holder->m_BoneSlots[boneIndex];
+        CBoneRuntime* const bone = &holder->GetBoneSlots()[boneIndex];
         const BoneVertexList* const list = &m_BoneVerts[boneIndex];
-        const unsigned char boneFlags = bone->m_Flags;
+        const unsigned char boneFlags = bone->GetFlags();
         if ((boneFlags & BONE_FLAG_POSE_CHANGED) != 0 || force != 0)
         {
-            bone->m_Flags = (unsigned char)(boneFlags & (unsigned char)~BONE_FLAG_POSE_CHANGED);
+            bone->SetFlags((unsigned char)(boneFlags & (unsigned char)~BONE_FLAG_POSE_CHANGED));
             if (list->m_Start != nullptr && (list->m_Finish - list->m_Start) != 0)
             {
                 m_SkinnedBoneCount += 1;
                 if (m_Skinned == 0)
                 {
-                    TransformSetIdentity(bone->m_WorldMatrix); // the rotation through FUN_065f1660
+                    bone->ResetWorldMatrix(); // the rotation through FUN_065f1660
                 }
                 else
                 {
@@ -373,7 +373,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
             const SkinPair* const pairs = skinVertex->pairs;
             const float* const source =
                 (const float*)(positions + (size_t)vertex * 0x18);
-            const Transform* const first = &holder->m_BoneSlots[pairs[0].boneID].m_WorldMatrix;
+            const Transform* const first = &holder->GetBoneSlots()[pairs[0].boneID].GetWorldMatrix();
             float out[6];
             const int count = skinVertex->boneCount;
             if (count == 1)
@@ -386,13 +386,13 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
                 Transform blend;
                 ScaleBoneMatrix(&blend, first, pairs[0].weight);
                 if (count == 4)
-                    AccumulateBoneMatrix(&blend, &holder->m_BoneSlots[pairs[3].boneID].m_WorldMatrix,
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[3].boneID].GetWorldMatrix(),
                                          pairs[3].weight);
                 if (count == 4 || count == 3)
-                    AccumulateBoneMatrix(&blend, &holder->m_BoneSlots[pairs[2].boneID].m_WorldMatrix,
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[2].boneID].GetWorldMatrix(),
                                          pairs[2].weight);
                 if (count == 4 || count == 3 || count == 2)
-                    AccumulateBoneMatrix(&blend, &holder->m_BoneSlots[pairs[1].boneID].m_WorldMatrix,
+                    AccumulateBoneMatrix(&blend, &holder->GetBoneSlots()[pairs[1].boneID].GetWorldMatrix(),
                                          pairs[1].weight);
                 TransformPoint(out, &blend, source);
                 TransformDirection(out + 3, &blend, source + 3);
@@ -520,9 +520,9 @@ int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
 // LAB_065f73a0, the DFM mesh's slot 5 (Camera, Part).
 unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
 {
-    CBoneRuntime* const boneSlots = part->m_LOD->m_BoneSlots;
+    CBoneRuntime* const boneSlots = part->GetLOD()->GetBoneSlots();
     const Transform* const root =
-        &boneSlots[0].m_LocalTransform;
+        &boneSlots[0].GetLocalTransform();
     const Transform* const view = camera->GetViewTransform();
     int haveView = 1;
     g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &haveView);
@@ -543,13 +543,13 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
     }
 
     MaterialSubmitContext context;
-    context.inst = boneSlots[0].m_Instance;
+    context.inst = boneSlots[0].GetInstance();
     context.world = root;
     context.view = view;
     context.sourceVertices = nullptr;
     context.indices = nullptr;
-    context.vbListing = &part->m_VB.listing;
-    context.ibScratch = &part->m_IB.scratch;
+    context.vbListing = &part->GetMutableVB().listing;
+    context.ibScratch = &part->GetMutableIB().scratch;
     // Retail leaves +0x1C as stack garbage; the port cannot reproduce that and stores 0.
     context.replacedMaterial = nullptr;
     context.materialContext = nullptr;
@@ -567,7 +567,7 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
         {
             UVDeformRecord* const record = &m_UVDeform[group->m_UVBoneIndex];
             binding.record = record;
-            binding.bone = &part->m_LOD->m_BoneSlots[record->boneID];
+            binding.bone = &part->GetLOD()->GetBoneSlots()[record->boneID];
             group->m_UVBinding = &binding;
         }
         group->Draw(&context, (int)start);
@@ -580,11 +580,11 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
 
 // FUN_065f7590: a face group whose material's ClassName (slot 20) is "EyeMaterial"
 // (.data:06602790) gets m_UVBoneIndex (+0x20) = 0. Retail returns AL = 1.
-void BindUVBoneIDsToFaceGroups(CMeshArchetype* arch)
+void CMeshArchetype::BindUVBoneIDsToFaceGroups()
 {
-    for (int index = 0; index < arch->m_FaceGroupCount; ++index)
+    for (int index = 0; index < m_FaceGroupCount; ++index)
     {
-        FaceGroup* group = &arch->m_FaceGroups[index];
+        FaceGroup* group = &m_FaceGroups[index];
         if (group->m_Material == nullptr)
             continue;
         const char* name = group->m_Material->ClassName();
@@ -630,23 +630,23 @@ namespace
 } // namespace
 
 // FUN_065f75f0: remap[PointIndices[i]].push(i). vector<uint> @ mesh+0x64.
-void BuildVertexRemap(CMeshArchetype* arch)
+void CMeshArchetype::BuildVertexRemap()
 {
-    if (arch->m_VertexCount == 0)
+    if (m_VertexCount == 0)
         return;
 
-    const size_t vertexCount = (size_t)((unsigned int)arch->m_VertexCount);
+    const size_t vertexCount = (size_t)((unsigned int)m_VertexCount);
     VertexRemapList* lists = new VertexRemapList[vertexCount]();
-    arch->m_RemapStart = lists;
-    arch->m_RemapFinish = lists + vertexCount;
-    arch->m_RemapCapacity = arch->m_RemapFinish;
+    m_RemapStart = lists;
+    m_RemapFinish = lists + vertexCount;
+    m_RemapCapacity = m_RemapFinish;
 
-    const unsigned long* indices = arch->m_PointIndices;
-    const unsigned int count = (unsigned int)arch->m_PointIndexCount;
+    const unsigned long* indices = m_PointIndices;
+    const unsigned int count = (unsigned int)m_PointIndexCount;
     for (unsigned int index = 0; index < count; ++index)
     {
         const unsigned int vertex = indices[index];
-        if (vertex < (unsigned int)arch->m_VertexCount)
+        if (vertex < (unsigned int)m_VertexCount)
             RemapListPush(&lists[vertex], index);
     }
 }

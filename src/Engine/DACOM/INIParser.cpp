@@ -261,12 +261,15 @@ namespace
             }
         }
 
+        const char* GetText() const { return m_Text; }
+        int GetLength() const { return m_Length; }
+
+    private:
         // Retail +0x10. A word longer than 0x400 chars runs past it into Length, exactly as
         // the retail loop (no bound) does.
         char m_Text[0x400];
         int m_Length;
 
-    private:
         // Retail FUN_065b1ca0.
         void Reset()
         {
@@ -454,7 +457,7 @@ namespace
                     out[used] = '\0';
                     return token;
                 }
-                if (used + lexer.m_Length + 1 >= maxLength - 1)
+                if (used + lexer.GetLength() + 1 >= maxLength - 1)
                 {
                     out[used] = '\0';
                     return INI_TOKEN_OVERFLOW;
@@ -464,9 +467,9 @@ namespace
                     out[used] = ' ';
                     ++used;
                 }
-                std::strcpy(out + used, lexer.m_Text);
+                std::strcpy(out + used, lexer.GetText());
                 first = false;
-                used += lexer.m_Length;
+                used += lexer.GetLength();
                 token = lexer.Next();
                 if (token == INI_TOKEN_OVERFLOW)
                 {
@@ -524,7 +527,7 @@ namespace
                 {
                 case INI_TOKEN_WORD:
                 {
-                    std::strcpy(first, lexer.m_Text);
+                    std::strcpy(first, lexer.GetText());
                     const int tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, 0x400, tail);
                     if (tailResult == INI_TOKEN_EQUALS)
                     {
@@ -552,16 +555,16 @@ namespace
                 {
                     if (lexer.Next() != INI_TOKEN_WORD)
                         return false;
-                    _splitpath(lexer.m_Text, drive, directory, fileName, extension);
+                    _splitpath(lexer.GetText(), drive, directory, fileName, extension);
                     if (drive[0] == '\0' && directory[0] != '\\')
                     {
                         // Relative include: next to the file being parsed.
                         _splitpath(sourceName, drive, directory, fileName, extension);
-                        sprintf(line, "%s%s%s", drive, directory, lexer.m_Text);
+                        sprintf(line, "%s%s%s", drive, directory, lexer.GetText());
                     }
                     else
                     {
-                        std::strcpy(line, lexer.m_Text);
+                        std::strcpy(line, lexer.GetText());
                     }
                     ParseFile(line); // result ignored
                     lexer.Advance();
@@ -739,6 +742,18 @@ namespace
         // Retail FUN_065b4420: post-construction init, always 0.
         Genresult Initialize(Aggdesc* /*Desc*/) { return GR_OK; }
 
+        // The aggregate wiring: without an outer the inner unknown is the outer; with one, the
+        // outer receives the inner unknown.
+        void AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
+        {
+            m_Outer = outer;
+            if (outer == nullptr)
+                m_Outer = &m_Inner;
+            else
+                *innerOut = static_cast<IDAComponent*>(&m_Inner);
+        }
+
+    private:
         INIDatabase m_Database;     // +0x08
         IDAComponent* m_Outer;       // +0x18
         CProfileParserInner m_Inner; // +0x1c
@@ -818,11 +833,7 @@ Genresult DACOM_API CProfileParserFactory::CreateInstance(Aggdesc* desc, void** 
         return GR_OUT_OF_MEMORY;
     }
     IDAComponent* outerIn = aggregate->outer;
-    object->m_Outer = outerIn;
-    if (outerIn == nullptr)
-        object->m_Outer = &object->m_Inner;
-    else
-        *aggregate->innerOut = static_cast<IDAComponent*>(&object->m_Inner);
+    object->AttachOuter(outerIn, aggregate->innerOut);
 
     const Genresult result = object->Initialize(desc);
     if (result != GR_OK)
