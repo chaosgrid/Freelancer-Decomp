@@ -4,7 +4,7 @@ An archetype is a game-data record (ship, solar, equipment, asteroid, explosion)
 
 This page describes the file formats, the rules for inserting into the databases, and the interface to the client "companions" (`ICliObj`) that crosses the boundary between `Common.dll` and `freelancer.exe`.
 
-Code: `src/include/Common/Archetype.h`, `src/include/Common/ICliObjFactory.h`, `src/Common/Archetypes/Archetype*.cpp` and `ArchetypeLoader.cpp` in the same directory. The client side is described in [freelancer_cliobj.md](freelancer_cliobj.md).
+Code: `src/include/Common/Archetype.h`, `src/include/Common/ICliObjFactory.h`, `src/Game/Common/Archetypes/Archetype*.cpp` and `ArchetypeLoader.cpp` in the same directory. The client side is described in [freelancer_cliobj.md](freelancer_cliobj.md).
 
 ## Classes
 
@@ -113,4 +113,4 @@ The companion is copied or inherited together with the record. `Root::operator=`
 
 - The `operator=` of the leaf classes copies the donor on `inherit =`. These are `EqObj`, `Ship`, `Solar` and the `Equipment` family (`AttachedFXEquip`, `Launcher`, `Munition`, and others). The common `Root::operator=` does not do it.
 - The stores for `fuse`, `docking_sphere`, `shield_link`, `CollisionGroup` and the map of physical parts are modern containers, often by pointer in the slot of an old VC6 list. They are not VC6 structures.
-- Addresses in the original and quirks of single functions are in the comments in `src/Common/Archetypes`. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+- Addresses in the original and quirks of single functions are in the comments in `src/Game/Common/Archetypes`. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

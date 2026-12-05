@@ -59,7 +59,7 @@ DATA\       the game data from your own copy of Freelancer (not in the repositor
 docs\       this documentation
 ```
 
-The list server library `gundll.dll` is rebuilt in `src\gundll`; every configuration builds it into its own output folder, and the
+The list server library `gundll.dll` is rebuilt in `src\Network\GunDll`; every configuration builds it into its own output folder, and the
 Release build also copies it to `EXE\`, the folder the path `..\exe\gundll.dll` names for a game
 started from one of the output folders. `EBUEula.dll`
 (the licence dialog) is taken unchanged from the original game because it is a third-party part

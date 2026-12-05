@@ -365,7 +365,7 @@ public:
 // Retail Server.dll exports ordinals 485-487, zero-initialised .data words
 // (06d8f608 / 06d8f60c / 06d8f604) that nothing inside Server.dll ever writes: a
 // host installs them. IServerImpl::SubmitChat calls them, cdecl, with the decoded
-// chat text and a player or system id -- see src/Server/FLChatServer.cpp.
+// chat text and a player or system id -- see src/Game/Server/FLChatServer.cpp.
 // FLServer.exe's chat dialogs install them (universe: .text:00418249..0041825a).
 // Retail mangles the text as `unsigned short*` (VC6 wchar); the port uses wchar_t.
 // retail: g_pPrivateChatHook

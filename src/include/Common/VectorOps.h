@@ -76,7 +76,7 @@ inline double Distance3(Vector const* a, Vector const* b)
 
 // OrientedBox: the 15-float box (Center, the three axes as columns of the owning rotation,
 // HalfExtent) RayOrientedBoxIntersect (FUN_062dfd80) takes and FUN_062e04c0 (OBBIntersect,
-// file-local in src/Common/AI/AIRaycast.cpp) tests pairwise.
+// file-local in src/Game/Common/AI/AIRaycast.cpp) tests pairwise.
 struct OrientedBox
 {
     Vector center;

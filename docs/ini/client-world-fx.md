@@ -96,7 +96,7 @@ Which layers are drawn follows the star-sphere detail setting ([StarSys.cpp:716]
 
 ### 1.7 `[LightSource]`
 
-Each `[LightSource]` section creates one game light, feeds every key to the light parser below and then enables the light ([StarSys.cpp:408](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L408), `FGameLight::Load` [GameLight.cpp:638](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L638)). Key names here are compared with a case-insensitive string compare; an unrecognised key is ignored without a message. Positional numbers are read with `atof` on the comma-separated value text (`ValueNum`, [INIReader.cpp:318](../../src/Common/INI/INIReader.cpp#L318)), so hexadecimal and base-N forms that `get_value_float` accepts are **not** understood here.
+Each `[LightSource]` section creates one game light, feeds every key to the light parser below and then enables the light ([StarSys.cpp:408](../../src/Freelancer/Client/Space/Environment/StarSys.cpp#L408), `FGameLight::Load` [GameLight.cpp:638](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp#L638)). Key names here are compared with a case-insensitive string compare; an unrecognised key is ignored without a message. Positional numbers are read with `atof` on the comma-separated value text (`ValueNum`, [INIReader.cpp:318](../../src/Game/Common/INI/INIReader.cpp#L318)), so hexadecimal and base-N forms that `get_value_float` accepts are **not** understood here.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -261,7 +261,7 @@ outer_color = 1, 0.5, 0.2
 
 ## 3. Asteroid field files (`[Asteroids] file =`)
 
-Loaded by `FCliAsteroid::LoadFieldIni` ([CliAsteroid.cpp:815](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L815)). The same file is read in full by several other readers: the server reads `[Field]` (`cube_size`, `fill_dist`, `empty_cube_frequency`) itself ([server.md](server.md)), and Common's `CAsteroidField::load` ([AsteroidField.cpp:73](../../src/Common/Objects/AsteroidField.cpp#L73)) reads `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` from the same open file after the client sections (see [archetypes-and-equipment.md](archetypes-and-equipment.md) and [server.md](server.md)). The `[DynamicAsteroids]` section is described in 3.5.
+Loaded by `FCliAsteroid::LoadFieldIni` ([CliAsteroid.cpp:815](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp#L815)). The same file is read in full by several other readers: the server reads `[Field]` (`cube_size`, `fill_dist`, `empty_cube_frequency`) itself ([server.md](server.md)), and Common's `CAsteroidField::load` ([AsteroidField.cpp:73](../../src/Game/Common/Objects/AsteroidField.cpp#L73)) reads `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` from the same open file after the client sections (see [archetypes-and-equipment.md](archetypes-and-equipment.md) and [server.md](server.md)). The `[DynamicAsteroids]` section is described in 3.5.
 
 Behaviour:
 

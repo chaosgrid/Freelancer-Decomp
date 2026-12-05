@@ -2,7 +2,7 @@
 //
 // Declared once here. freelancer.exe links the import library and calls SetApproach, Startup,
 // PlayMovie, UpdateMovie, StopMovie and Shutdown directly; FreeMovie is exported but not called
-// by the executable. movie.dll's own state variables are in src/Movie/MediaPlayer.h.
+// by the executable. movie.dll's own state variables are in src/Engine/Movie/MediaPlayer.h.
 //
 // Retail: movie.dll, namespace MediaPlayer.
 

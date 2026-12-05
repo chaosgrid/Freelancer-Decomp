@@ -7,7 +7,7 @@ This page lists the quirks that the port reproduces. It is not a list of deviati
 Conventions:
 
 - Addresses without a module name are in `rpclocal.dll` of the original.
-- The port code is in `src/RPCLocal/`. The codec comments (`Wire*.cpp`, `Containers.cpp`, `Transport.cpp`, `PayloadChannel*.cpp`) carry the addresses too.
+- The port code is in `src/Network/RPCLocal/`. The codec comments (`Wire*.cpp`, `Containers.cpp`, `Transport.cpp`, `PayloadChannel*.cpp`) carry the addresses too.
 - Channel 1 is `FLPACKET_COMMON_*` (both directions), channel 2 is `FLPACKET_SERVER_*` (server to client), and channel 3 is `FLPACKET_CLIENT_*` (client to server).
 - "ch2 `0x29`" is the packet `0x20029`.
 
@@ -59,21 +59,21 @@ Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation
 
 **Retail, IServerImpl direction.** Seven types (`0x06d8e000` 0x13, `06d8e080` 0x16, `06d8e100` 0x18, `06d8e1c0` 0x17, `06d8e240` 0x19, `06d8e2c0` 0x1c, `06d8e340` 0x1a) copy via `operator_new` + `REP MOVS` and set the flag; only `SET_WEAPON_GROUP` (`06d8dfb0`) borrows the pointer. The packet layouts differ too: `IServerImpl::PopUpDialog` (`06d8e180`) writes one dword at `packet+0x30`; `SPObjUpdate` (`06d8dc30`) reads a 0x30-byte `SSPObjUpdateInfo` with a `double` at `+0x20` (narrowed to float); `SubmitChat` (`06d8ecd0`) writes the target id at `+0x00`, the length at `+0x08`, a copy of the body from `+0x0c`.
 
-**Port.** The flag is `ownsBuffer` (`src/RPCLocal/Payloads.h`, `PayloadCommonBuffer`), the packet destructors free the block, and `RPCCopyIntoPacketBlock` (`PayloadChannel1.cpp`) copies; `0x11` is `MarshalBufferCommon(..., false, 0)` (the dangling-pointer window is reproduced); the server side is `MarshalServerBoundBufferCopy` (`IServerImpl.cpp`).
+**Port.** The flag is `ownsBuffer` (`src/Network/RPCLocal/Payloads.h`, `PayloadCommonBuffer`), the packet destructors free the block, and `RPCCopyIntoPacketBlock` (`PayloadChannel1.cpp`) copies; `0x11` is `MarshalBufferCommon(..., false, 0)` (the dangling-pointer window is reproduced); the server side is `MarshalServerBoundBufferCopy` (`IServerImpl.cpp`).
 
 ### 2.4 `0x12 PLAYER_TRADE`
 
 - The `IsMPServer` test is inverted between the encoder (`06da70ad JNZ`) and the decoder (`06da74ac JZ`) — the bounds check and the reported length differ (`CRPCMarshalStream::Reserve`, `PutDwordUncounted`, `GetDwordUncounted`).
 - The decoder's sub-type `0x40` branch returns code `0x16` instead of `0x17` (`06da7541/52`).
 - A sub-type with several bits sends only the header and the sub-type byte (jump table `06da73b0` / `06da7818`).
-- The packet factory writes `0xffffffff` at `packet+0x34` (`06d9bafa`): `src/RPCLocal/PacketRegistry.cpp`, per-type classes. (Ch3 `0x22 DBGCREATESHIP` writes `0x3f800000` at `packet+0x4c`, `06da0e46`, see section 4.)
+- The packet factory writes `0xffffffff` at `packet+0x34` (`06d9bafa`): `src/Network/RPCLocal/PacketRegistry.cpp`, per-type classes. (Ch3 `0x22 DBGCREATESHIP` writes `0x3f800000` at `packet+0x4c`, `06da0e46`, see section 4.)
 - Sub-type `0x80` does not transmit the session id (`StopTradeRequest` receives `payload+0x08`).
 - Sub-type `0x10` leaves `Health = 1.0f` (no `set_status`, `06d83842` / `06d8baa0`).
-- Sub-type `0x40` (accept trade) in the decoders of the two remote modules: after the accept byte, the decoder stores the packet's target (`packet+0x28`) into the received buffer at the cursor instead of reading it (`remoteserver.dll` `06c004ab`, `remoteclient.dll` `06b691bb`). The target keeps its constructor value 0, and four bytes of the received message are overwritten. The port's receivers pass that 0 on as the target of the accept in the client process (`src/RemoteServer/ServerPacketReceivers.cpp`) and do not read the target in the server process (`src/RemoteClient/FLServerPacketHandler.cpp`). Port: `CPlayerTradePacket::Decode` (`src/RemoteCommon/CommonPacketCodecs.cpp`) makes the same store in the client process. On the server, where retail's store lands past the counted end of the message, the port only advances the cursor ([network_hardening.md](../network_hardening.md), PLAYER_TRADE on the server).
+- Sub-type `0x40` (accept trade) in the decoders of the two remote modules: after the accept byte, the decoder stores the packet's target (`packet+0x28`) into the received buffer at the cursor instead of reading it (`remoteserver.dll` `06c004ab`, `remoteclient.dll` `06b691bb`). The target keeps its constructor value 0, and four bytes of the received message are overwritten. The port's receivers pass that 0 on as the target of the accept in the client process (`src/Network/RemoteServer/ServerPacketReceivers.cpp`) and do not read the target in the server process (`src/Network/RemoteClient/FLServerPacketHandler.cpp`). Port: `CPlayerTradePacket::Decode` (`src/Network/RemoteCommon/CommonPacketCodecs.cpp`) makes the same store in the client process. On the server, where retail's store lands past the counted end of the message, the port only advances the cursor ([network_hardening.md](../network_hardening.md), PLAYER_TRADE on the server).
 
 ### 2.5 `0x1b POP_UP_DIALOG`
 
-`LAB_06da5de0`: the length of the second block is written as `sizeB` (`06da5ede`), but `sizeA` bytes are copied from `bufferB` (`06da5ee8`, `06da5f14`/`06da5f19`, `06da5f29`); the decoder `LAB_06da5fe0` reads `sizeB` back. The stream desynchronises when the sizes differ. Port: `src/RPCLocal/WireChannel1.cpp` (`CCommonPopUpDialogPacket::Encode`), the same bytes as retail.
+`LAB_06da5de0`: the length of the second block is written as `sizeB` (`06da5ede`), but `sizeA` bytes are copied from `bufferB` (`06da5ee8`, `06da5f14`/`06da5f19`, `06da5f29`); the decoder `LAB_06da5fe0` reads `sizeB` back. The stream desynchronises when the sizes differ. Port: `src/Network/RPCLocal/WireChannel1.cpp` (`CCommonPopUpDialogPacket::Encode`), the same bytes as retail.
 
 ## 3. Channel 2 (`FLPACKET_SERVER_*`, server to client)
 
@@ -94,7 +94,7 @@ ch2 `0x02 LOGINRESPONSE`, `0x06 DESTROYOBJECT`, `0x0a ACTIVATEOBJECT`, `0x21 SYS
 ### 3.4 `0x28 CREATELOOT`: the swap of `record+0x2c` / `record+0x30`
 
 **Retail.** The sender `0x06d8aae0` and the receiver `caseD_28` (`0x06d811c8`) convert a 0x48-byte record to the 0x46-byte wire form and back; 16 of the 18 transfers are mutually inverse, two are not: sender `06d8abe3` (`record+0x30` → `wire+0x38`) and `06d8abea` (`record+0x2c` → `wire+0x3c`), receiver `06d812c7` (`wire+0x38` → `record+0x2c`) and `06d812cd` (`wire+0x3c` → `record+0x30`) — the fields are swapped over the round trip. The list counter is truncated to a byte (`06d811e9 MOVZX ESI,AL`), the walk uses a byte index over the whole list (`06d81267..06d812ea`). The packet sends two extra vectors only in single player (`06d92b7f`, `06d92ff1`).
-**Port.** `src/RPCLocal/Payloads.h` (the "RETAIL TRANSPOSITION" comment) and `PayloadChannel2.cpp` repeat both the swap and the walk.
+**Port.** `src/Network/RPCLocal/Payloads.h` (the "RETAIL TRANSPOSITION" comment) and `PayloadChannel2.cpp` repeat both the swap and the walk.
 
 ### 3.5 `0x29 SETREPUTATION`
 
@@ -136,7 +136,7 @@ The string decoder takes `wcslen` of a copy with a terminator (`06d992d2`) — a
 - **`0x01 LOGIN`**: delivered from `.data:0x06dbba38` (a static in `PayloadChannel3.cpp`); a real MSVCRT `_wcslwr` over the packet (`06dafc1d`, `WireChannel3.cpp:89`).
 - **`0x05 REQUESTCHARINFO`** does not transmit the `bool` (the receiver pushes the literal 0).
 - **`0x0a GFREQUESTSHIPINFO`** is registered, but retail has no sender.
-- **`0x22 DBGCREATESHIP`**: ch3 `0x22` writes `0x3f800000` at `packet+0x4c` (`06da0e46`); `src/RPCLocal/PacketRegistry.cpp`, per-type classes.
+- **`0x22 DBGCREATESHIP`**: ch3 `0x22` writes `0x3f800000` at `packet+0x4c` (`06da0e46`); `src/Network/RPCLocal/PacketRegistry.cpp`, per-type classes.
 - **`0x27 TRADERESPONSE`** does not round-trip: the common encoder `LAB_06da9110` sends the address of `Buffer`, the decoder allocates `Size` bytes and overwrites the pointer with the second dword (`06d9a6d3..06d9a702`).
 - **`0x31 REQUEST_EVENT` / `0x32 REQUEST_CANCEL`** narrow `int` and `unsigned long` to a byte.
 - **`0x39 CREATENEWCHAR`**: delivered from `.data:0x06dbbb10` (a static in `PayloadChannel3.cpp`). `FUN_06da1580` with a zero length does not store the advanced buffer pointer (`06da1612` is skipped by the jump `06da1614`) — the port leaves `m_MarshalPtr` untouched (`Transport.cpp`, `GetWideString`; `WireChannel3.cpp:518`); `wcscpy` into the name without a clamp under the retail null test (`06daf621`, `WireChannel3.cpp:521-527`).

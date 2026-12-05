@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="DebugASan|Win32">
+      <Configuration>DebugASan</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{E8B4C102-6D7A-4E91-A5C3-B0F1D2849E17}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>Content</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugASan|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <TargetName>Content</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <Link>
+      <ModuleDefinitionFile>Content.def</ModuleDefinitionFile>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalDependencies>Server.lib;Common.lib;dacom.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</MultiProcessorCompilation>
+    </ClCompile>
+    <ClCompile>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='DebugASan|Win32'">true</MultiProcessorCompilation>
+    </ClCompile>
+    <ClCompile>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</MultiProcessorCompilation>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Server\Server.vcxproj">
+      <Project>{B1C2D3E4-F5A6-7890-BCDE-F12345678901}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Common\Common.vcxproj">
+      <Project>{C0A4E8B1-2D5F-4A17-9C36-E8B0D1F2A405}</Project>
+    </ProjectReference>
+    <!-- The import libraries of these projects are linked above; the references make MSBuild
+         build them first. -->
+    <ProjectReference Include="..\..\Engine\DACOM\dacom.vcxproj">
+      <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\include\Content\Content.h" />
+    <ClInclude Include="Core\ContentInternal.h" />
+    <ClInclude Include="Core\ContentMessageRouter.h" />
+    <ClInclude Include="Core\ContentPlayerState.h" />
+    <ClInclude Include="SpaceSupport\GateLocks.h" />
+    <ClInclude Include="Core\ContentRef.h" />
+    <ClInclude Include="Bases\BaseDB.h" />
+    <ClInclude Include="Bases\BarCharacters.h" />
+    <ClInclude Include="Bases\BaseSupport.h" />
+    <ClInclude Include="Bases\BasePop.h" />
+    <ClInclude Include="Bases\GenericScripts.h" />
+    <ClInclude Include="Comms\Voices.h" />
+    <ClInclude Include="Bases\LootProps.h" />
+    <ClInclude Include="Bases\MissionVendorOffers.h" />
+    <ClInclude Include="Core\ContentStageNames.h" />
+    <ClInclude Include="Core\GameTables.h" />
+    <ClInclude Include="Core\StaticIDs.h" />
+    <ClInclude Include="Core\DefaultID.h" />
+    <ClInclude Include="RandomMissions\RandomMissionDB.h" />
+    <ClInclude Include="RandomMissions\RandomMissionLoot.h" />
+    <ClInclude Include="Encounters\RandomEncounters.h" />
+    <ClInclude Include="RandomMissions\RandomMissionRuntime.h" />
+    <ClInclude Include="RandomMissions\RandomMissionEvents.h" />
+    <ClInclude Include="RandomMissions\RandomMissionMachine.h" />
+    <ClInclude Include="RandomMissions\RandomMissionGen.h" />
+    <ClInclude Include="Encounters\Formations.h" />
+    <ClInclude Include="SpaceSupport\SpacePop.h" />
+    <ClInclude Include="Universe\SystemInfo.h" />
+    <ClInclude Include="Encounters\ZonePopulation.h" />
+    <ClInclude Include="Universe\SystemZoneEnumerator.h" />
+    <ClInclude Include="Universe\TradeLane.h" />
+    <ClInclude Include="Encounters\PatrolPath.h" />
+    <ClInclude Include="Encounters\EncounterParameters.h" />
+    <ClInclude Include="Guides\Guides.h" />
+    <ClInclude Include="NPCs\PilotPersonalities.h" />
+    <ClInclude Include="NPCs\NpcArchetypes.h" />
+    <ClInclude Include="NPCs\ContentSpaceObj.h" />
+    <ClInclude Include="NPCs\ContentShipBase.h" />
+    <ClInclude Include="Missions\ObjListDirective.h" />
+    <ClInclude Include="NPCs\SolarNpc.h" />
+    <ClInclude Include="NPCs\ContentNpcShip.h" />
+    <ClInclude Include="SpaceSupport\NpcShipEventList.h" />
+    <ClInclude Include="Missions\MissionObject.h" />
+    <ClInclude Include="Missions\MissionObjective.h" />
+    <ClInclude Include="Missions\MissionNNPath.h" />
+    <ClInclude Include="Missions\MissionScript.h" />
+    <ClInclude Include="Missions\MissionCnd.h" />
+    <ClInclude Include="Missions\MissionAct.h" />
+    <ClInclude Include="Missions\MissionNag.h" />
+    <ClInclude Include="Universe\SystemConnections.h" />
+    <ClInclude Include="SpaceSupport\TradelaneRequests.h" />
+    <ClInclude Include="NPCs\FactionProps.h" />
+    <ClInclude Include="SpaceSupport\DockQueues.h" />
+    <ClInclude Include="SpaceSupport\ShipFormations.h" />
+    <ClInclude Include="SpaceSupport\DockLaunchQueue.h" />
+    <ClInclude Include="NPCs\Cargo.h" />
+    <ClInclude Include="Missions\MissionObjList.h" />
+    <ClInclude Include="Core\Sort.h" />
+    <ClInclude Include="Core\IDLists.h" />
+    <ClInclude Include="Core\RandomIndex.h" />
+    <ClInclude Include="Comms\Gcs.h" />
+    <ClInclude Include="Comms\GcsInternal.h" />
+    <ClInclude Include="SpaceSupport\SpacePaths.h" />
+    <ClInclude Include="NPCs\NpcNames.h" />
+    <ClInclude Include="Guides\GuidesInternal.h" />
+    <ClInclude Include="Bases\RTCScripts.h" />
+    <ClInclude Include="Missions\MissionDialogs.h" />
+    <ClInclude Include="NPCs\CombatReputation.h" />
+    <ClInclude Include="SpaceSupport\SpaceSupport.h" />
+    <ClInclude Include="SpaceSupport\SpawnPlacement.h" />
+    <ClInclude Include="RandomMissions\RandomMission.h" />
+    <ClInclude Include="RandomMissions\RandomMissionObject.h" />
+    <ClInclude Include="RandomMissions\RandomMissionOffer.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Core\Content.cpp" />
+    <ClCompile Include="Core\DataPath.cpp" />
+    <ClCompile Include="Core\Developer.cpp" />
+    <ClCompile Include="Core\ContentMessageRouter.cpp" />
+    <ClCompile Include="Core\ContentPlayerStateLoad.cpp" />
+    <ClCompile Include="Core\GameSupport.cpp" />
+    <ClCompile Include="Core\GameTables.cpp" />
+    <ClCompile Include="SpaceSupport\SpaceSupport.cpp" />
+    <ClCompile Include="SpaceSupport\GateLocks.cpp" />
+    <ClCompile Include="Bases\BaseSupport.cpp" />
+    <ClCompile Include="Bases\BasePop.cpp" />
+    <ClCompile Include="Bases\GenericScripts.cpp" />
+    <ClCompile Include="Comms\Voices.cpp" />
+    <ClCompile Include="Core\ContentPlayerState.cpp" />
+    <ClCompile Include="Bases\BaseDB.cpp" />
+    <ClCompile Include="Bases\BarCharacters.cpp" />
+    <ClCompile Include="Bases\BaseNpcRecords.cpp" />
+    <ClCompile Include="Bases\LootProps.cpp" />
+    <ClCompile Include="Bases\MissionVendorOffers.cpp" />
+    <ClCompile Include="SpaceSupport\SpacePop.cpp" />
+    <ClCompile Include="Missions\Story.cpp" />
+    <ClCompile Include="Missions\StoryLauncher.cpp" />
+    <ClCompile Include="Missions\StoryMissions.cpp" />
+    <ClCompile Include="Missions\MissionObject.cpp" />
+    <ClCompile Include="Missions\MissionPlayer.cpp" />
+    <ClCompile Include="Missions\MissionObjectSpawn.cpp" />
+    <ClCompile Include="Missions\MissionObjectLoad.cpp" />
+    <ClCompile Include="Missions\MissionNNPath.cpp" />
+    <ClCompile Include="Missions\MissionObjective.cpp" />
+    <ClCompile Include="Missions\MissionScript.cpp" />
+    <ClCompile Include="Missions\MissionCnd.cpp" />
+    <ClCompile Include="Missions\MissionAct.cpp" />
+    <ClCompile Include="Missions\MissionNag.cpp" />
+    <ClCompile Include="Core\ContentStageNames.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionDB.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionObject.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionLoot.cpp" />
+    <ClCompile Include="Encounters\RandomEncounters.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionRuntime.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionTriggers.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionMachine.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionVignette.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionGen.cpp" />
+    <ClCompile Include="Encounters\Formations.cpp" />
+    <ClCompile Include="Encounters\ZonePopulation.cpp" />
+    <ClCompile Include="Universe\SystemInfo.cpp" />
+    <ClCompile Include="Universe\SystemInfoTradeLanes.cpp" />
+    <ClCompile Include="Universe\SystemZoneEnumerator.cpp" />
+    <ClCompile Include="Encounters\PatrolPath.cpp" />
+    <ClCompile Include="Encounters\EncounterParameters.cpp" />
+    <ClCompile Include="Guides\Guides.cpp" />
+    <ClCompile Include="NPCs\PilotPersonalities.cpp" />
+    <ClCompile Include="NPCs\NpcArchetypes.cpp" />
+    <ClCompile Include="NPCs\ContentSpaceObj.cpp" />
+    <ClCompile Include="NPCs\ContentShipBase.cpp" />
+    <ClCompile Include="NPCs\SolarNpc.cpp" />
+    <ClCompile Include="NPCs\ContentNpcShip.cpp" />
+    <ClCompile Include="Universe\SystemConnections.cpp" />
+    <ClCompile Include="SpaceSupport\TradelaneRequests.cpp" />
+    <ClCompile Include="NPCs\CombatReputation.cpp" />
+    <ClCompile Include="RandomMissions\DestroyMission.cpp" />
+    <ClCompile Include="RandomMissions\RandomMission.cpp" />
+    <ClCompile Include="NPCs\FactionProps.cpp" />
+    <ClCompile Include="SpaceSupport\DockQueues.cpp" />
+    <ClCompile Include="SpaceSupport\ShipFormations.cpp" />
+    <ClCompile Include="SpaceSupport\DockLaunchQueue.cpp" />
+    <ClCompile Include="NPCs\Cargo.cpp" />
+    <ClCompile Include="Missions\MissionObjList.cpp" />
+    <ClCompile Include="Comms\Gcs.cpp" />
+    <ClCompile Include="Comms\GcsLines.cpp" />
+    <ClCompile Include="Comms\GcsConversations.cpp" />
+    <ClCompile Include="SpaceSupport\SpacePaths.cpp" />
+    <ClCompile Include="SpaceSupport\NpcShipEventList.cpp" />
+    <ClCompile Include="NPCs\NpcNames.cpp" />
+    <ClCompile Include="Guides\GotoGuides.cpp" />
+    <ClCompile Include="Bases\RTCScripts.cpp" />
+    <ClCompile Include="Missions\MissionDialogs.cpp" />
+    <ClCompile Include="Missions\MissionObjectSave.cpp" />
+    <ClCompile Include="SpaceSupport\SpawnPlacement.cpp" />
+    <ClCompile Include="Guides\PatrolGuides.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Content.def" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

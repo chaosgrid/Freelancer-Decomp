@@ -4,7 +4,7 @@
 
 This page is meant for anyone who works on rooms, intros, `IScriptEngine` or the `.thn` format. The format itself is described in [thorn_thn_format.md](thorn_thn_format.md).
 
-The sources are in `src/Thorn/`. The public interfaces are `src/include/Thorn/Thorn.h` and `Controls.h`. The addresses in the original and the exact arithmetic of each function are in the comments at the function. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The rules for interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
+The sources are in `src/Engine/Thorn/`. The public interfaces are `src/include/Thorn/Thorn.h` and `Controls.h`. The addresses in the original and the exact arithmetic of each function are in the comments at the function. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md). The rules for interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
 
 | Part | Files |
 |------|-------|
@@ -31,13 +31,13 @@ The engine and spline factories support a controlling outer object and a separat
 
 Who uses it:
 
-- `Common` creates `IScriptEngine` through DACOM and gives it the file system (`src/Common/Bases/ThornScript.cpp`).
-- `RoomData` (`src/Common/Bases/RoomData.cpp`) takes descriptors and properties from the engine to build a room, and then releases the engine.
+- `Common` creates `IScriptEngine` through DACOM and gives it the file system (`src/Game/Common/Bases/ThornScript.cpp`).
+- `RoomData` (`src/Game/Common/Bases/RoomData.cpp`) takes descriptors and properties from the engine to build a room, and then releases the engine.
 - The client script object (`src/Freelancer/Client/GameFlow/Thorn/Script.cpp`, `ScriptSpawn.cpp`) holds the engine, creates external objects from descriptors, binds them to entities and passes the time.
 
 ## Lua 3.2 and loading
 
-`src/Thorn/lua32/` contains Lua 3.2.2 (origin and local patches in `ORIGIN.txt`, licence in `COPYRIGHT`). `_VERSION` is `"Lua 3.2"`, and the bytecode format version is `0x32`. Replacing it with Lua 4 or 5 would change both the API and the format.
+`src/Engine/Thorn/lua32/` contains Lua 3.2.2 (origin and local patches in `ORIGIN.txt`, licence in `COPYRIGHT`). `_VERSION` is `"Lua 3.2"`, and the bytecode format version is `0x32`. Replacing it with Lua 4 or 5 would change both the API and the format.
 
 The base library, math and I/O are available to scripts. The string library is not, except that it is part of the build for the I/O helper functions.
 

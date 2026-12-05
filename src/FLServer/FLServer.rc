@@ -1,6 +1,6 @@
 // FLServer.exe's own .rsrc: icon 128 and VERSIONINFO only
 // (EXE\Disasm\DecompiledResources\FLServer.rc). Every dialog, menu, toolbar, accelerator
-// and string the application uses lives in ServerResources.dll (src\Resources\serverresources),
+// and string the application uses lives in ServerResources.dll (src\Game\Resources\serverresources),
 // which InitInstance loads and installs as the MFC resource handle.
 #include <windows.h>
 

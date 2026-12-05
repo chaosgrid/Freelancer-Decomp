@@ -376,7 +376,7 @@ SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID);
 
 // FUN_06d18ea0 (Server.dll internal, cdecl): format, wrap as StyleNode(Style) +
 // TextNode(text) rich text, encode into the chat command buffer and send it to Target from
-// the console id. Defined in src/Server/FLChatServer.cpp.
+// the console id. Defined in src/Game/Server/FLChatServer.cpp.
 void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
                                    const wchar_t* fmt, ...);
 
@@ -390,7 +390,7 @@ namespace CmnAsteroid {
 
 namespace SrvAsteroid {
     // One server-side record per CmnAsteroid::CAsteroidField: retail's 0x20-byte
-    // "field entry" (operator new(0x20)). Defined in src/Server/Space/SrvAsteroid.cpp.
+    // "field entry" (operator new(0x20)). Defined in src/Game/Server/Space/SrvAsteroid.cpp.
     struct SrvAsteroidField;
 
     // Retail layout (.text:06d03710) in member order; the port does not reproduce the

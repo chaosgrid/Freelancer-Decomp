@@ -39,7 +39,7 @@
 // The port mirrors this with a class-level SHARED_INLINE_API (dllexport in Common, Server
 // and the exe): the eight shared members are inline below, so each module emits its own
 // copy and vftable; the seven Common-only members have their only bodies in
-// src/Common/Physics/RemotePhysics.cpp and the other modules bind to Common.lib's import
+// src/Game/Common/Physics/RemotePhysics.cpp and the other modules bind to Common.lib's import
 // thunks. Do not give those seven bodies to Server.dll or the exe: duplicate bodies drift.
 //
 // Size 0x2E8 (stride pushed by the vector deleting dtor at .text:0628417a): the trailing
@@ -243,7 +243,7 @@ static_assert(sizeof(CRemotePhysicsSimulation) == 0x2E8, "CRemotePhysicsSimulati
 //
 // Not exported by retail. Server.dll only names it in an __RTDynamicCast (FUN_06d4ccd0)
 // and then reads the simulation base's sample count and latest sample through the inline
-// accessors. Defined in src/Common/Physics/RemotePhysics.cpp.
+// accessors. Defined in src/Game/Common/Physics/RemotePhysics.cpp.
 // ============================================================================
 class CRemotePhysicsController : public IVP_Controller_Golem, public CRemotePhysicsSimulation
 {

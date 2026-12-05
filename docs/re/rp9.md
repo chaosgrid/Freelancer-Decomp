@@ -10,7 +10,7 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 
 ## Relation to rp8.dll
 
-- `rp8.dll` is the reference. RP9 behaves like `rp8.dll`. The functions in `src/RP9/RP9.cpp` and in the files beside it (`StateCache.cpp`: the state caches and the light manager; `Texture.cpp`: the texture slots, texture stages and texture loading; `VertexConvert.cpp`: the vertex conversions; `Buffers.cpp`: the vertex and index buffers) follow the order of the module of the original within each file. Each has a `// RP8: <class>::<name>` line that names the function of the original that it mirrors. `Mgsdb.*` is the port of its database of hardware quirks.
+- `rp8.dll` is the reference. RP9 behaves like `rp8.dll`. The functions in `src/Engine/RP9/RP9.cpp` and in the files beside it (`StateCache.cpp`: the state caches and the light manager; `Texture.cpp`: the texture slots, texture stages and texture loading; `VertexConvert.cpp`: the vertex conversions; `Buffers.cpp`: the vertex and index buffers) follow the order of the module of the original within each file. Each has a `// RP8: <class>::<name>` line that names the function of the original that it mirrors. `Mgsdb.*` is the port of its database of hardware quirks.
 - On this page "RP8" means `rp8.dll` of the original.
 - Comments with `rp8.dll` addresses refer to the D3D8 module of the original. They do not claim that the D3D9 calls are the same as in the original.
 - Places where D3D9 cannot reproduce `rp8.dll` exactly are marked `// RP9-GAP:` (list below).
@@ -20,7 +20,7 @@ Runtime selection: `bin/DACOM.INI` lists `RP9.dll` in `[Libraries]` and `DirectX
 
 - RP9 is built with the Windows SDK only. No DirectX SDK is needed. `RP9.vcxproj` links `d3d9.lib`, `windowscodecs.lib`, `ddraw.lib`, `ole32.lib` and `version.lib`.
 - `RP_DIRECT3D9` (defined in `RP9.vcxproj`) selects the D3D9 branch of `SDK/D3D8Min.h`: `<d3d9.h>` instead of `d3d8.h`, `D3DLIGHT8 = D3DLIGHT9`, `D3DMATERIAL8 = D3DMATERIAL9` (identical layouts, checked by static_assert). `d3d8types.h` and `d3d9types.h` cannot be in one translation unit.
-- `src/RP9/Image.*` replaces the D3DX functions that `rp8.dll` links statically: `Rp9LoadSurfaceFromMemory`, `Rp9LoadSurfaceFromSurface`, `Rp9GetImageInfoFromMemory`, `Rp9LoadSurfaceFromFileInMemory`, `Rp9CreateTextureFromFileInMemory`, `Rp9CreateCubeTextureFromFileInMemory` and `Rp9SaveSurfaceToFileA`. They decode DDS, TGA and BMP themselves and use Windows Imaging Component for the other formats. No D3DX runtime DLL is needed next to the exe.
+- `src/Engine/RP9/Image.*` replaces the D3DX functions that `rp8.dll` links statically: `Rp9LoadSurfaceFromMemory`, `Rp9LoadSurfaceFromSurface`, `Rp9GetImageInfoFromMemory`, `Rp9LoadSurfaceFromFileInMemory`, `Rp9CreateTextureFromFileInMemory`, `Rp9CreateCubeTextureFromFileInMemory` and `Rp9SaveSurfaceToFileA`. They decode DDS, TGA and BMP themselves and use Windows Imaging Component for the other formats. No D3DX runtime DLL is needed next to the exe.
 - The error text for an HRESULT comes from `Rp9HrToString` (`Image.cpp`).
 
 ## The object and the data it hands out

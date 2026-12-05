@@ -28,7 +28,7 @@
 // The channel/opcode pair and the FLPACKET_* name in each comment below come from the
 // retail packet registry FUN_06d960a0(packetFactory, channel << 16 | opcode,
 // "FLPACKET_...", factory); "size" is that packet class's operator new() size.
-// See src/RPCLocal/PacketRegistry.cpp for the whole registry (protocol: docs/re/rpclocal.md).
+// See src/Network/RPCLocal/PacketRegistry.cpp for the whole registry (protocol: docs/re/rpclocal.md).
 //
 // NAMES. Retail never decorated the IClient member names (rpclocal exports only the ctor,
 // operator= and vftable), so every name here is the port's, built by one rule:
@@ -64,7 +64,7 @@
 //   * byte blocks: `const unsigned char* data, unsigned int size` when the sender copies
 //     or borrows them; `unsigned char* data` when the packet TAKES the caller's
 //     operator-new block over and frees it in its destructor (ch1 0x13/0x17/0x19/0x1a/0x1c,
-//     see PayloadCommonBuffer in src/RPCLocal/Payloads.h).
+//     see PayloadCommonBuffer in src/Network/RPCLocal/Payloads.h).
 #pragma once
 
 #include <list>
@@ -134,7 +134,7 @@ struct ServerRepairObjectInfo;             // slot 84
 // So the macro is dllexport in those modules (and RemoteClient) and plain everywhere else
 // (Common.dll reaches this header through StarSystem.h / BaseDB.h). Never
 // dllimport: each module defines its own copies of the special members
-// (src/RPCLocal/LocalClientProxy.cpp, src/Server/IServerImpl.cpp,
+// (src/Network/RPCLocal/LocalClientProxy.cpp, src/Game/Server/IServerImpl.cpp,
 // src/Freelancer/Client/Core/ClientExports.cpp). The vftable is exported from the TU whose
 // constructor stamps it.
 //

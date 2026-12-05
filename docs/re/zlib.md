@@ -2,7 +2,7 @@
 
 `zlib.dll` is a third-party compression library (zlib and MiniZip). It is not a DACOM component. In the original, only `DALib.dll` uses it, to compress DirectPlay network packets.
 
-This page explains why the port uses zlib 1.3.1 with a special ABI, and what must not be changed in `src/zlib/`. The port is `src/zlib/` and builds `bin\zlib.dll`. The zlib and MiniZip sources are in `src/zlib/vendor/`.
+This page explains why the port uses zlib 1.3.1 with a special ABI, and what must not be changed in `src/ThirdParty/zlib/`. The port is `src/ThirdParty/zlib/` and builds `bin\zlib.dll`. The zlib and MiniZip sources are in `src/ThirdParty/zlib/vendor/`.
 
 ## The DLL of the original
 
@@ -26,7 +26,7 @@ The port does not rewrite inflate and deflate. It uses a compatible C implementa
 
 - zlib 1.3.1 and MiniZip from the same archive. The bit stream is compatible with 1.1.4. `z_stream` is still 56 bytes on Win32. `inflateInit_` accepts `"1.1.4"`.
 - It is built with `ZLIB_WINAPI` (`ZEXPORT` = `WINAPI`) and without `ZLIB_DLL`, so that `__declspec(dllexport)` does not conflict with the `.def`.
-- `src/zlib/zlib.def` sets the undecorated names and the exact ordinals. `zlibVersion` is exported as an alias of `FreelancerZlibVersion` (`src/zlib/ZlibVersion.c`), which returns `"1.1.4"`.
+- `src/ThirdParty/zlib/zlib.def` sets the undecorated names and the exact ordinals. `zlibVersion` is exported as an alias of `FreelancerZlibVersion` (`src/ThirdParty/zlib/ZlibVersion.c`), which returns `"1.1.4"`.
 - Known differences: the code is zlib 1.3.1 while `zlibVersion` and the version resource in `zlib.rc` report the original's `1.1.4` (see [third_party.md](../third_party.md)). `gzFile` is the opaque 1.3.1 pointer and not `FILE*`. MiniZip uses Zip64 types internally, but the exported 32-bit structures keep the layout of 2002.
 
-`DALib` of the port (`src/DALib/DPNetCodec.cpp`) is built with `ZLIB_WINAPI`, includes `vendor/zlib.h` and links against `zlib.lib`. The DLL is not loaded through `[Libraries]`. It is loaded only as a PE dependency of `DALib`. Do not put it on the search path of applications that expect a cdecl `zlib1.dll`.
+`DALib` of the port (`src/Engine/DALib/DPNetCodec.cpp`) is built with `ZLIB_WINAPI`, includes `vendor/zlib.h` and links against `zlib.lib`. The DLL is not loaded through `[Libraries]`. It is loaded only as a PE dependency of `DALib`. Do not put it on the search path of applications that expect a cdecl `zlib1.dll`.

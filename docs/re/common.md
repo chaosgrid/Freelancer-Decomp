@@ -2,7 +2,7 @@
 
 `Common.dll` is the shared runtime of the client and the server. It contains identifiers, INI reading, loading of all game tables (archetypes, goods, universe, reputation, costumes, rooms), the object model of ships and equipment, a wrapper over the physics, and the AI interface shared with Server and Content.
 
-This page describes the architecture and the data formats. It is meant for anyone who edits the module. Facts about single functions, and the address of every function in the original, are in the comments at the functions in `src/Common`. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
+This page describes the architecture and the data formats. It is meant for anyone who edits the module. Facts about single functions, and the address of every function in the original, are in the comments at the functions in `src/Game/Common`. Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
 Related pages: [common_archetype.md](common_archetype.md) (archetypes and client companions), [common_physys.md](common_physys.md) (physics), [cross_dll_protocol.md](../cross_dll_protocol.md). The `IBehaviorManager` and `IObjInspect` interfaces are declared in `src/include/Common/IBehaviorManager.h` and `IObjInspect.h` (both reached through `IObjInspectImpl.h`).
 
@@ -10,15 +10,15 @@ Related pages: [common_archetype.md](common_archetype.md) (archetypes and client
 
 - Common is not a DACOM component. It does not call `RegisterComponent`, and it is not in `[Libraries]` of `bin/DACOM.INI`. `freelancer.exe`, `Server.dll`, `Content.dll`, `rpclocal.dll`, `RemoteClient.dll` and `FLServer.exe` link `Common.lib` through an ordinary import. The original exports about 3860 names, and the exe uses about 830 of them.
 - Free functions are `__cdecl` and class methods are `__thiscall`. DACOM `__stdcall` is not used here.
-- The public interface is in flat headers `src/include/Common/<Subsystem>.h` (`COMMON_API`). Declarations that are shared only between several translation units of one subsystem are in `<Subsystem>Internal.h`, next to those files in the subdirectory of `src/Common/`.
+- The public interface is in flat headers `src/include/Common/<Subsystem>.h` (`COMMON_API`). Declarations that are shared only between several translation units of one subsystem are in `<Subsystem>Internal.h`, next to those files in the subdirectory of `src/Game/Common/`.
 - The port does not reproduce the VC6 STL layouts or the heap of the original. Containers are modern. Field offsets are kept wherever other modules read them, and `static_assert` checks them. Offsets that lie after a container are correct only with the `std::` size in Debug and with `_ITERATOR_DEBUG_LEVEL=1` in Release (see `src/Directory.Build.targets`).
 - `DllMain` initialises nothing (`DisableThreadLibraryCalls`). The real startup is the calls `Async::Startup`, `Timing::init`, `DataConfig::startup` and `PhySys::Startup` from the exe or Server.
 
 ## Source layout
 
-There is one translation unit per class of the original, or a small group that the original keeps in one `.cpp`. The files are grouped in subdirectories of `src/Common/`: `Core`, `Ini`, `Text`, `Archetypes`, `Bases`, `Universe`, `Reputation`, `Objects`, `Equipment`, `Physics` and `AI` (with `AI/Behaviors` and `AI/Ideas`). The table below names files without the subdirectory.
+There is one translation unit per class of the original, or a small group that the original keeps in one `.cpp`. The files are grouped in subdirectories of `src/Game/Common/`: `Core`, `Ini`, `Text`, `Archetypes`, `Bases`, `Universe`, `Reputation`, `Objects`, `Equipment`, `Physics` and `AI` (with `AI/Behaviors` and `AI/Ideas`). The table below names files without the subdirectory.
 
-| Subsystem | `src/Common/` files |
+| Subsystem | `src/Game/Common/` files |
 |---|---|
 | Time, async, heap, errors | `Timing`, `Async`, `Heap`, `ErrorHandler`, `Constants` (`ReadConstants`), `CmnMisc` (paths, `SinglePlayer`, math, `DllMain`), `CallDacomStricmp`, `MsvcrtAtof` |
 | IDs and INI | `FLIDMaker`, `INIReader`, `File`, `TextFile` (`FileMap`, `LineParser32`, `TextFile32`), `StringCache`, `FmtStr` |
@@ -26,7 +26,7 @@ There is one translation unit per class of the original, or a small group that t
 | Archetypes | `Archetype`, `ArchetypeShips/Equipment/Weapons/Misc`, `PhyArch` |
 | Objects | `Object`, `EngineObject`, `Simple`, `EqObj`, `Ship`, `Solar`, `Loot`, `Mine`, `Projectile`, `AttachmentObj`, `ArchGroupManager`, `Asteroid*`, `Hierarchy` (instance hierarchy and `HardpointSummary`) |
 | Equipment | `Equip` (`CEquip`, manager, traversal) and one file per class: `E*.cpp`, `AttachedEquip`, `TractorArm`, `Steering`, `LaneAction`, `LaunchAction`, `DamageList`, `SubObjectID` |
-| Physics | `PhySys*`, `Collision`, `PhysicalSystem`, `PhyController`, `PhyCollisionStateManager`, `AnimDB`, `Csys`, `Spatial`, `ICRSplineSegment`, `FLControllerGolem`, `Phantom`, `SphereIntruderChecker`; IVP is in `src/IVP/` |
+| Physics | `PhySys*`, `Collision`, `PhysicalSystem`, `PhyController`, `PhyCollisionStateManager`, `AnimDB`, `Csys`, `Spatial`, `ICRSplineSegment`, `FLControllerGolem`, `Phantom`, `SphereIntruderChecker`; IVP is in `src/ThirdParty/IVP/` |
 | AI and the `pub::` interface | `Behavior*`, `IBehaviorManager`, `*Behavior.cpp`, `ProximityWatcher`, `*Idea.cpp`, `AI*`, `AITargetList` (also the `FAiTarget` record), `SystemManagerFormationLeader`, `ObstacleAvoidance`, `ThrustManager`, `SystemManager*`, `TargetManager`, `RepairManager`, `PathfindManager`, `AISteer`, `Personality` and `DirectiveOps` (the `pub::AI` structures and operations), `IObjInspectImpl`, `ActionDB` |
 | Text and RDL | `Rect`, `TextRenderContext`, `RDLNodes`, `RenderDisplayList`, `XMLReader`, `BinaryRDLReader` |
 | Network-related | `MarshalBuffer`, `StateMachine`, `Watchable` (`Watchable`, `BaseWatcher`, `CommReferrable`), `MPCritSec`, `PlayerAccount`, `ExclusionZoneMgr`, `DeadReckonedVector`, `RemotePhysics`, `PlayerTradeOffer` |
@@ -72,7 +72,7 @@ DataConfig ignores the other keys (`fonts`, `sounds`, `voices`, `effects`, `HUD`
 - Section and key names are compared case-insensitively.
 - The parameters of a value are a comma-separated list (`get_value_string(i)`). `is_value_empty(i)` checks for an empty parameter.
 - The pointer from `get_value_string` is valid only until the next `read_value()`. Loaders must copy strings at once. Costumes and rooms failed because of this.
-- The original writes into several 0x100-byte buffers without bounds. The port keeps whole strings and truncates only beyond large limits (see the comments on the buffers in `src/Common/INI/INIReader.cpp`).
+- The original writes into several 0x100-byte buffers without bounds. The port keeps whole strings and truncates only beyond large limits (see the comments on the buffers in `src/Game/Common/INI/INIReader.cpp`).
 - The field layout of `INI_Reader` is that of the original: the text half at `+0`, the BINI half at `+0x1428`, the format flag at `+0x1564`. The sizes differ.
 
 ## File system and paths
@@ -175,9 +175,9 @@ Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and oth
 
 ## Parsing and matrix helpers
 
-- **`ParseGUID`** (`0631b9c3..0631bb64`, `src/Common/Core/CmnMisc.cpp`) parses the text form of a GUID. It returns NULL when the result equals the null GUID. At `0631b9c3` and `0631bb4d` the original compares the result with 16 zero bytes (`DAT_06401750`, `CMPSD.REPE`, then `SETZ`/`DEC`/`AND`), and the port does the same (`kNullGuidText`). Data1 is kept at `[S+0x18]`, Data2 at `[S+0x14]`, Data4 at `[S+0xc..0x13]` and the pair buffer at `[S+8]`. The `strcpy` of the rest of the string into the stack buffer at `[S+0x1c]` (`0631b9e7`) is not ported. See the safety fix in [deviations.md](../deviations.md).
-- **`ValueNum`** (`0631bee0`) converts with `MsvcrtAtof` (`src/Common/Core/MsvcrtAtof.cpp`), a decimal emulation of MSVCRT `atof`. `"0x10"` gives 0, as in the original.
-- **`RotateMatrix`** (`src/Common/Physics/Csys.cpp`, `06303fe0`) goes through the math engine.
+- **`ParseGUID`** (`0631b9c3..0631bb64`, `src/Game/Common/Core/CmnMisc.cpp`) parses the text form of a GUID. It returns NULL when the result equals the null GUID. At `0631b9c3` and `0631bb4d` the original compares the result with 16 zero bytes (`DAT_06401750`, `CMPSD.REPE`, then `SETZ`/`DEC`/`AND`), and the port does the same (`kNullGuidText`). Data1 is kept at `[S+0x18]`, Data2 at `[S+0x14]`, Data4 at `[S+0xc..0x13]` and the pair buffer at `[S+8]`. The `strcpy` of the rest of the string into the stack buffer at `[S+0x1c]` (`0631b9e7`) is not ported. See the safety fix in [deviations.md](../deviations.md).
+- **`ValueNum`** (`0631bee0`) converts with `MsvcrtAtof` (`src/Game/Common/Core/MsvcrtAtof.cpp`), a decimal emulation of MSVCRT `atof`. `"0x10"` gives 0, as in the original.
+- **`RotateMatrix`** (`src/Game/Common/Physics/Csys.cpp`, `06303fe0`) goes through the math engine.
 
 ## Objects and equipment
 
@@ -220,5 +220,5 @@ Common has no transport. The transport is in `rpclocal`, `RemoteClient` and `Ser
 
 ## Known gaps
 
-- Physics: IVP is ported in `src/IVP`. No part of it is marked as unported in the sources (see [common_physys.md](common_physys.md)).
+- Physics: IVP is ported in `src/ThirdParty/IVP`. No part of it is marked as unported in the sources (see [common_physys.md](common_physys.md)).
 - The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).

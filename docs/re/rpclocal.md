@@ -6,7 +6,7 @@ This page is meant for anyone who adds or edits a packet, a dispatcher or an `IC
 
 Where things are:
 
-- The registry of all packet types: `src/RPCLocal/PacketRegistry.cpp`.
+- The registry of all packet types: `src/Network/RPCLocal/PacketRegistry.cpp`.
 - Payload layouts: `Payloads.h`, `PayloadChannel1.cpp`, `PayloadChannel2.cpp` and `PayloadChannel3.cpp`.
 - Codec serializers: `Wire*.cpp`.
 - Containers: `Containers.{h,cpp}`.
@@ -58,7 +58,7 @@ The table from opcode to `IClient` or `IServer` slot is not stored separately. I
 - **Queues.** `CDAConnection` (`CRPCConnection`, `Transport.h`) holds pointer queues (`CPacketQueue`). `Connect` creates it and starts it in single-buffered mode (a server-bound and a client-bound queue). `PushToServer` without a connection drops the packet without a message.
 - **Queued packets.** Every packet is queued by pointer, as in the original, `SET_WEAPON_GROUP` (0x11) included. The packet carries its payload in the layout of its type in the original (`RPCPayloadCodec` in `Payloads.h`: payload size, `marshal` and `deliver`). Packets that own their blocks free them in their destructor. These are the "buffer family" of channel 1, `POP_UP_DIALOG` and the lists. Where the original stores the caller's pointer in the payload, the port does the same.
 - **Containers.** `Containers.cpp` serializes lists (equipment, collision groups, names, missions, and others). The packet owns the nodes, the records and the strings.
-  - rpclocal links `Common.lib` (`src/RPCLocal/rpclocal.vcxproj:55`) and works with the real Common types. The `rpclocal.dll` of the original imports 417 symbols from COMMON.DLL by name (`.rdata:06db3004`, `06db3070..06db308c`, `06db30d8`, `06db30ac`), among them `EquipDesc::is_internal`, `make_internal`, `set_hardpoint`, `set_*` and `StringAlloc`.
+  - rpclocal links `Common.lib` (`src/Network/RPCLocal/rpclocal.vcxproj:55`) and works with the real Common types. The `rpclocal.dll` of the original imports 417 symbols from COMMON.DLL by name (`.rdata:06db3004`, `06db3070..06db308c`, `06db30d8`, `06db30ac`), among them `EquipDesc::is_internal`, `make_internal`, `set_hardpoint`, `set_*` and `StringAlloc`.
   - ch2 `SETEQUIPMENT`, `SETCARGO` and `REMOTEOBJECTCARGOUPDATE` use `EquipDescVector` (`RPCEquipHandleFromVector` and `RPCEquipVectorFromHandle`, `Containers.cpp`). Equipment is interned through the real `EquipDesc` and `StringAlloc`.
   - ch3 `REQEQUIPMENT` and `REQCARGO` use `EquipDescList`. `REQCOLLISIONGROUPS` uses `std::list<CollisionGroupDesc>`. `DAMAGEOBJECT` holds the Common `DamageList` (`Payloads.h`). `MISCOBJUPDATE` holds `std::wstring` and `std::vector<unsigned int>` (`IClient.h`: `SendServerMiscObjUpdateMotd`, `SendServerMiscObjUpdateFormation`).
   - The `FRpc*Mirror` structures (`RPCCollisionGroupDescMirror`; nodes 0x0c, 0x10 and 0x14; a 4-byte handle) are wire layouts. They do not replace Common types. The 0x18 equipment record `RPCEquipWireRecord` is declared once for rpclocal and the remote DLLs, in `src/include/RPC/EquipWireRecord.h`.

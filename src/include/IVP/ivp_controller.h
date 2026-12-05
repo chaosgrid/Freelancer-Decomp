@@ -2,7 +2,7 @@
 // IVP_Controller_Dependent, IVP_Controller_Independent, IVP_Controller_Motion,
 // IVP_Controller_Golem) that the game's physics controllers derive from.
 //
-// Public header (src/IVP/ivp_physics/ivp_controller.h only includes it): Common.dll exports
+// Public header (src/ThirdParty/IVP/ivp_physics/ivp_controller.h only includes it): Common.dll exports
 // classes built on these bases (CRemotePhysicsController, PhySys::Controller, the engine
 // controllers) and Server.dll dynamic_casts CObject::GolemController, so the hierarchy is a
 // cross-DLL contract. The RTTI table is below the includes.
@@ -11,14 +11,14 @@
 
 #pragma once
 
-// Public header (src/IVP/ivp_physics/ivp_controller.h only includes it): Common exports classes built on these
+// Public header (src/ThirdParty/IVP/ivp_physics/ivp_controller.h only includes it): Common exports classes built on these
 // bases (CRemotePhysicsController : IVP_Controller_Golem, PhySys::Controller, the engine
 // controllers) and Server.dll dynamic_casts CObject::GolemController (IVP_Controller*) at
 // .text:06d4d672, so the hierarchy is a cross-DLL contract.
 
-#include "../../IVP/ivp_utility/ivp_u_vector.h"
-#include "../../IVP/ivp_utility/ivp_math.h"  // IVP_U_Point / IVP_U_Quat members of IVP_Controller_Motion
-#include "../../IVP/ivp_physics/ivp_core.h"  // IVP_Time, passed BY VALUE to IVP_Controller slot 3
+#include "../../ThirdParty/IVP/ivp_utility/ivp_u_vector.h"
+#include "../../ThirdParty/IVP/ivp_utility/ivp_math.h"  // IVP_U_Point / IVP_U_Quat members of IVP_Controller_Motion
+#include "../../ThirdParty/IVP/ivp_physics/ivp_core.h"  // IVP_Time, passed BY VALUE to IVP_Controller slot 3
 
 // The third-party Ipion "IVP_Controller" family, as far as retail Common.dll / Server.dll
 // carry it. RTTI (Class Hierarchy Descriptors, read from EXE\Common.dll bytes):
@@ -183,7 +183,7 @@ public:
 
 class IVP_Real_Object;
 class Vector;
-struct FLControllerGolemParms;  // the stack-built tuning block, src/Common/Physics/FLControllerGolem.cpp
+struct FLControllerGolemParms;  // the stack-built tuning block, src/Game/Common/Physics/FLControllerGolem.cpp
 
 // ============================================================================
 // IVP_Controller_Dependent -- RTTI-CONFIRMED NAME, the direct base of PhySys::Controller.
@@ -260,7 +260,7 @@ static_assert(sizeof(IVP_Controller_Independent) == 0x4,
 // read). PORT-LOCAL NAME: retail's type name is not in any binary. The split mirrors retail's
 // own construction of the block: FUN_06343020 (the whole 0x38-byte block) first calls
 // FUN_06342c40, which zero-fills exactly these nine dwords and sets their defaults, then adds
-// its own five (.text:06343028-06343041). FLControllerGolemParms (src/Common/Physics/FLControllerGolem.cpp)
+// its own five (.text:06343028-06343041). FLControllerGolemParms (src/Game/Common/Physics/FLControllerGolem.cpp)
 // derives from this.
 struct IVP_Controller_Motion_Parms
 {
@@ -342,7 +342,7 @@ static_assert(sizeof(IVP_Controller_Motion) == 0x60,
 // IVP_Controller_Golem (063eaeb8), IVP_Controller_Motion (063eae94),
 // IVP_Controller_Independent (063eae68), the IVP_Controller root (063eacf0) and, with
 // mdisp 0xd0, CRemotePhysicsSimulation (063eae40). FLControllerGolem (the leaf at
-// .rdata:0639c1c8, src/Common/Physics/FLControllerGolem.cpp) is the other class built on it.
+// .rdata:0639c1c8, src/Game/Common/Physics/FLControllerGolem.cpp) is the other class built on it.
 //
 // Retail's own tables and code for this class, all shared by both leaves:
 //   vftable .rdata:063a53dc, stamped by FUN_06343050 (.text:06343063) and by the

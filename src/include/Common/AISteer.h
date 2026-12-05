@@ -3,9 +3,9 @@
 // tests, the intercept, clearance and heading-cone predicates on an AITarget and the
 // steering-frame builders are private to Common (AI/AISteerInternal.h).
 //
-// The idea classes (BaseIdea and its subclasses) are in src/Common/AI/Ideas/; SystemManager,
+// The idea classes (BaseIdea and its subclasses) are in src/Game/Common/AI/Ideas/; SystemManager,
 // ThrustManager, AITarget and the timer table are in SystemManager.h. The definitions are
-// spread over src/Common/AI/ (the list is in the comment below the includes).
+// spread over src/Game/Common/AI/ (the list is in the comment below the includes).
 //
 // Retail: Common.dll (062d6000..062ee000).
 
@@ -27,10 +27,10 @@
 // capsule tests, the intercept / clearance / heading-cone predicates on an AITarget,
 // the steering-frame builders (BuildOrientationBasis, ComputeBankedSteeringFrame,
 // TurnHelper) and GenericWeightedPick. The idea classes themselves (BaseIdea and its
-// eleven subclasses) are in src/Common/AI/Ideas/; SystemManager, its ThrustManager, AITarget
+// eleven subclasses) are in src/Game/Common/AI/Ideas/; SystemManager, its ThrustManager, AITarget
 // and the timer table are in SystemManager.h.
 //
-// Definitions (src/Common/AI/): SystemManagerTimerTable.cpp (ObstacleAvoidance, obstacle
+// Definitions (src/Game/Common/AI/): SystemManagerTimerTable.cpp (ObstacleAvoidance, obstacle
 // candidates / heading blend, SystemManagerTimerTable::FindClosestObstacleToAvoid), ICRSplineSegment.cpp
 // (ICRSplineSegment), AIIntercept.cpp (intercept / clearance / heading cones /
 // GetIfacePositionOrZero), SystemManagerTimerTable.cpp (SustainedThresholdTimer, weapon fire

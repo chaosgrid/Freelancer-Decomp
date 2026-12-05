@@ -4,7 +4,7 @@ The story missions of the campaign (`Mission_01a` … `Mission_13`, `GenericMiss
 
 This page describes the script format and the structure of the engine (TU21 and TU38 in [content.md](content.md)). The arguments of each opcode are in [missions-conditions.md](../ini/missions-conditions.md) and [missions-actions.md](../ini/missions-actions.md).
 
-Code: `src/Content/Missions/MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionNag.*`, `MissionObject.*`, `MissionObjectLoad.cpp`, `MissionObjectSpawn.cpp`, `MissionPlayer.cpp`, `MissionNNPath.*`, `MissionObjective.*`, `MissionObjectSave.cpp`, `MissionDialogs.*` and `src/Content/Bases/RTCScripts.*`.
+Code: `src/Game/Content/Missions/MissionScript.*`, `MissionCnd.*`, `MissionAct.*`, `MissionNag.*`, `MissionObject.*`, `MissionObjectLoad.cpp`, `MissionObjectSpawn.cpp`, `MissionPlayer.cpp`, `MissionNNPath.*`, `MissionObjective.*`, `MissionObjectSave.cpp`, `MissionDialogs.*` and `src/Game/Content/Bases/RTCScripts.*`.
 
 ## Mission controller
 

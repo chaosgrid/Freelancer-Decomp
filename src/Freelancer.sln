@@ -4,71 +4,71 @@ VisualStudioVersion = 18.0.11101.1
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "freelancer", "Freelancer\freelancer.vcxproj", "{7E2C0A19-8B3C-4D4E-9516-A7B8C9D0E1F2}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "dacom", "DACOM\dacom.vcxproj", "{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "dacom", "Engine\DACOM\dacom.vcxproj", "{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "DALib", "DALib\DALib.vcxproj", "{9A4B2C31-0D5E-4F60-B728-C9DAE1F20415}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "DALib", "Engine\DALib\DALib.vcxproj", "{9A4B2C31-0D5E-4F60-B728-C9DAE1F20415}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Common", "Common\Common.vcxproj", "{C0A4E8B1-2D5F-4A17-9C36-E8B0D1F2A405}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Common", "Game\Common\Common.vcxproj", "{C0A4E8B1-2D5F-4A17-9C36-E8B0D1F2A405}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EngBase", "EngBase\EngBase.vcxproj", "{B4E8A017-3C5D-4F21-9A86-E7D1C0B4A592}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EngBase", "Engine\EngBase\EngBase.vcxproj", "{B4E8A017-3C5D-4F21-9A86-E7D1C0B4A592}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReadFile", "ReadFile\ReadFile.vcxproj", "{B7E4D12A-6F90-4C3B-9E1A-8D5C2A4B6E70}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReadFile", "Engine\ReadFile\ReadFile.vcxproj", "{B7E4D12A-6F90-4C3B-9E1A-8D5C2A4B6E70}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "alchemy", "Alchemy\alchemy.vcxproj", "{B7E4D91A-3C5F-4A82-9E16-F2C8D0A1B405}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "alchemy", "Engine\Alchemy\alchemy.vcxproj", "{B7E4D91A-3C5F-4A82-9E16-F2C8D0A1B405}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Deformable2", "Deformable2\Deformable2.vcxproj", "{B7D4E2A1-5C38-4F91-8E26-A9B0C1D2E3F4}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Deformable2", "Engine\Deformable2\Deformable2.vcxproj", "{B7D4E2A1-5C38-4F91-8E26-A9B0C1D2E3F4}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "x86math", "X86Math\x86math.vcxproj", "{C4D8E201-7A3B-4F91-9E56-2B8C0D1A4E77}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "x86math", "Engine\X86Math\x86math.vcxproj", "{C4D8E201-7A3B-4F91-9E56-2B8C0D1A4E77}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "luaprofile", "LuaProfile\luaprofile.vcxproj", "{A9C4E210-8B5D-4F17-9E42-D1A0B3C5E618}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "luaprofile", "Engine\LuaProfile\luaprofile.vcxproj", "{A9C4E210-8B5D-4F17-9E42-D1A0B3C5E618}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "system", "System\system.vcxproj", "{C4E8D291-7B3A-4F15-9E6C-2A8B4D5F1023}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "system", "Engine\System\system.vcxproj", "{C4E8D291-7B3A-4F15-9E6C-2A8B4D5F1023}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "rpclocal", "RPCLocal\rpclocal.vcxproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "rpclocal", "Network\RPCLocal\rpclocal.vcxproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "zlib", "zlib\zlib.vcxproj", "{B7E4F810-2A6C-4D91-9E53-C1D4A8B0F617}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "zlib", "ThirdParty\zlib\zlib.vcxproj", "{B7E4F810-2A6C-4D91-9E53-C1D4A8B0F617}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qhull", "qhull\qhull.vcxproj", "{D4A8B2C6-3E71-4F82-B1A5-6C9D0E2F4183}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qhull", "ThirdParty\qhull\qhull.vcxproj", "{D4A8B2C6-3E71-4F82-B1A5-6C9D0E2F4183}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Content", "Content\Content.vcxproj", "{E8B4C102-6D7A-4E91-A5C3-B0F1D2849E17}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Content", "Game\Content\Content.vcxproj", "{E8B4C102-6D7A-4E91-A5C3-B0F1D2849E17}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Thorn", "Thorn\Thorn.vcxproj", "{A8C31E47-6D2B-4F90-9E14-B7C5A0D3E618}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Thorn", "Engine\Thorn\Thorn.vcxproj", "{A8C31E47-6D2B-4F90-9E14-B7C5A0D3E618}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SoundManager", "SoundManager\SoundManager.vcxproj", "{C8D1E4A0-2B7F-4C91-9E35-A6B0D1C2E814}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SoundManager", "Engine\SoundManager\SoundManager.vcxproj", "{C8D1E4A0-2B7F-4C91-9E35-A6B0D1C2E814}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SoundStreamer", "SoundStreamer\SoundStreamer.vcxproj", "{C8D1E4A1-2B7F-4C91-9E35-A6B0D1C2E815}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SoundStreamer", "Engine\SoundStreamer\SoundStreamer.vcxproj", "{C8D1E4A1-2B7F-4C91-9E35-A6B0D1C2E815}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RP9", "RP9\RP9.vcxproj", "{2E2460CC-3158-46C3-A5F3-445D2D6C6401}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RP9", "Engine\RP9\RP9.vcxproj", "{2E2460CC-3158-46C3-A5F3-445D2D6C6401}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RendComp", "RendComp\RendComp.vcxproj", "{7C9E4A12-8B3D-4F61-9E20-C5D8A1B4F307}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RendComp", "Engine\RendComp\RendComp.vcxproj", "{7C9E4A12-8B3D-4F61-9E20-C5D8A1B4F307}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Shading", "Shading\Shading.vcxproj", "{C4E81B30-7A2D-4F11-9C55-A1B2C3D4E5F6}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Shading", "Engine\Shading\Shading.vcxproj", "{C4E81B30-7A2D-4F11-9C55-A1B2C3D4E5F6}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "flmaterials", "FLMaterials\flmaterials.vcxproj", "{C4E8A1B2-7D3F-4A90-9B1C-5E6F0A2D8C17}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "flmaterials", "Engine\FLMaterials\flmaterials.vcxproj", "{C4E8A1B2-7D3F-4A90-9B1C-5E6F0A2D8C17}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ximage", "XImage\ximage.vcxproj", "{F1A82C14-6E4B-4D91-A703-B8C5D0E2F405}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ximage", "Engine\XImage\ximage.vcxproj", "{F1A82C14-6E4B-4D91-A703-B8C5D0E2F405}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "resources", "Resources\resources\resources.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000007}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "resources", "Game\Resources\resources\resources.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000007}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "InfoCards", "Resources\InfoCards\InfoCards.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000001}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "InfoCards", "Game\Resources\InfoCards\InfoCards.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000001}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MiscText", "Resources\MiscText\MiscText.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000002}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MiscText", "Game\Resources\MiscText\MiscText.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000002}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "NameResources", "Resources\NameResources\NameResources.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000003}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "NameResources", "Game\Resources\NameResources\NameResources.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000003}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EquipResources", "Resources\EquipResources\EquipResources.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000004}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EquipResources", "Game\Resources\EquipResources\EquipResources.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000004}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OfferBribeResources", "Resources\OfferBribeResources\OfferBribeResources.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000005}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OfferBribeResources", "Game\Resources\OfferBribeResources\OfferBribeResources.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000005}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MiscTextInfo2", "Resources\MiscTextInfo2\MiscTextInfo2.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000006}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MiscTextInfo2", "Game\Resources\MiscTextInfo2\MiscTextInfo2.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000006}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "serverresources", "Resources\serverresources\serverresources.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000008}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "serverresources", "Game\Resources\serverresources\serverresources.vcxproj", "{E1A10001-5E50-4A01-9C01-000000000008}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "movie", "Movie\movie.vcxproj", "{ABEDC862-E944-9257-C6D9-CF679785D867}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "movie", "Engine\Movie\movie.vcxproj", "{ABEDC862-E944-9257-C6D9-CF679785D867}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Server", "Server\Server.vcxproj", "{B1C2D3E4-F5A6-7890-BCDE-F12345678901}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Server", "Game\Server\Server.vcxproj", "{B1C2D3E4-F5A6-7890-BCDE-F12345678901}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "imeui", "IMEUI\imeui.vcxproj", "{D3E4F5A6-B7C8-4D90-8E12-3F4A5B6C7D8E}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "imeui", "Engine\IMEUI\imeui.vcxproj", "{D3E4F5A6-B7C8-4D90-8E12-3F4A5B6C7D8E}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ResourceDLLs", "ResourceDLLs", "{68384183-2181-FAF7-79D5-3AD2102823D9}"
 EndProject
@@ -76,13 +76,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "DLLs", "DLLs", "{A95BA376-B
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Lib", "Lib", "{3A8DF596-E814-FECC-DD4B-D8EF8AAC1A0D}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RemoteClient", "RemoteClient\RemoteClient.vcxproj", "{C1111111-2222-3333-4444-555555555555}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RemoteClient", "Network\RemoteClient\RemoteClient.vcxproj", "{C1111111-2222-3333-4444-555555555555}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RemoteServer", "RemoteServer\RemoteServer.vcxproj", "{0B9A089A-5127-2C6A-4051-21826893A6A0}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RemoteServer", "Network\RemoteServer\RemoteServer.vcxproj", "{0B9A089A-5127-2C6A-4051-21826893A6A0}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FLServer", "FLServer\FLServer.vcxproj", "{A3C49D2C-9E49-4C76-88CE-579F7126E6FF}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "gundll", "GunDll\gundll.vcxproj", "{78F8BE56-0C29-44D5-9697-50AB56F17003}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "gundll", "Network\GunDll\gundll.vcxproj", "{78F8BE56-0C29-44D5-9697-50AB56F17003}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "listserver", "ListServer\listserver.vcxproj", "{C7397326-6E81-433E-A851-2E8CC901A2D2}"
 EndProject

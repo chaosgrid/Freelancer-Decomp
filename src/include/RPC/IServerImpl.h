@@ -190,7 +190,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer {
 //   g_Server (ordinal 113) -- the IServerImpl above; GetServerInterface (0x06d8f1c0) is
 //          MOV EAX,.data:Server / RET, GetChatServerInterface (0x06d8f1d0) returns
 //          .data:0x06dbbd2c == Server + 4.
-//   g_Client (ordinal 108) -- rpclocal's IClient proxy (src/RPCLocal/LocalClientProxy.cpp);
+//   g_Client (ordinal 108) -- rpclocal's IClient proxy (src/Network/RPCLocal/LocalClientProxy.cpp);
 //          its concrete class is private to that file, so it is declared there, not here.
 // ===========================================================================
 // RemoteServer defines its concrete network subclass in its owning translation unit.

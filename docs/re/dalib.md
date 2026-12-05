@@ -1,6 +1,6 @@
 # DALib
 
-DALib links DACOM components together and gives shared access to the engine, sound, renderer and file system interfaces. The public declarations are in `src/include/DALib/DALib.h`, `Net.h` and `MD5Hash.h`. The implementations are in `src/DALib/`.
+DALib links DACOM components together and gives shared access to the engine, sound, renderer and file system interfaces. The public declarations are in `src/include/DALib/DALib.h`, `Net.h` and `MD5Hash.h`. The implementations are in `src/Engine/DALib/`.
 
 Initialization obtains interfaces through SystemContainer, then sets up sound, the engine and the effects library. Global references are released in a fixed order. The result of the last Release is kept between calls, so that remaining references can be checked. Exported type names and static members are kept. Interfaces use the shared component headers. The open-data descriptor keeps its own size.
 
@@ -19,6 +19,6 @@ On the server, `CDPClientProxy::Send` queues a copy of each message. `SendMsgs` 
 
 ## GUN wrapper and MD5
 
-`CGunWrapper` (`src/DALib/GunWrapper.cpp`) is the game's side of the list server library `gundll.dll`. It loads the library from the path it is given, obtains the class factory with `DllGetClassObject`, creates the connection (`IGunConnection`), calls `Initialize` and `Connect`, and in status 2 asks for `IGunHost` and `IGunBrowser`. `Update` reconnects in status 3 and 4, with a pause of 10 s only after a `Connect` that fails at once; it has no time-out. Its `Read` ignores every message. The references are released on a worker thread with its own `CoInitialize`, and `Shutdown` waits for those threads. The interfaces, with the names of the original where they are known, are declared in `src/include/GunDll/GunDll.h`, which `Net.h` includes. The library itself is in `src/gundll`; see [gundll.md](gundll.md).
+`CGunWrapper` (`src/Engine/DALib/GunWrapper.cpp`) is the game's side of the list server library `gundll.dll`. It loads the library from the path it is given, obtains the class factory with `DllGetClassObject`, creates the connection (`IGunConnection`), calls `Initialize` and `Connect`, and in status 2 asks for `IGunHost` and `IGunBrowser`. `Update` reconnects in status 3 and 4, with a pause of 10 s only after a `Connect` that fails at once; it has no time-out. Its `Read` ignores every message. The references are released on a worker thread with its own `CoInitialize`, and `Shutdown` waits for those threads. The interfaces, with the names of the original where they are known, are declared in `src/include/GunDll/GunDll.h`, which `Net.h` includes. The library itself is in `src/Network/GunDll`; see [gundll.md](gundll.md).
 
 CMD5Hash (retail: MD5Hash) is exported as a class. The special members and accessors that the header defines keep the exports for the consumer modules. DALib provides the remaining bodies.

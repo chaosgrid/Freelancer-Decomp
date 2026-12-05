@@ -1,6 +1,6 @@
 # listserver.exe: a list server for the game
 
-`listserver.exe` is a list server for Freelancer. Dedicated servers (`FLServer.exe`) register with it, and game clients fetch the Internet server list from it. It speaks the protocol of the list server library `gundll.dll` described in [list_server_protocol.md](re/list_server_protocol.md) and works with the original `gundll.dll` and with the rebuilt one in `src\gundll`, so unmodified original games can use it as well. It is a console program built from `src\listserver` into the configuration's output folder (`bin\`, `bin_debug\`, `binasan\`). The game itself does not need it.
+`listserver.exe` is a list server for Freelancer. Dedicated servers (`FLServer.exe`) register with it, and game clients fetch the Internet server list from it. It speaks the protocol of the list server library `gundll.dll` described in [list_server_protocol.md](re/list_server_protocol.md) and works with the original `gundll.dll` and with the rebuilt one in `src\Network\GunDll`, so unmodified original games can use it as well. It is a console program built from `src\listserver` into the configuration's output folder (`bin\`, `bin_debug\`, `binasan\`). The game itself does not need it.
 
 ## Running it
 

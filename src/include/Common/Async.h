@@ -1,7 +1,7 @@
 // Async: Common.dll's work-item interface; the work runs synchronously on the calling thread.
 //
 // No worker pool exists in retail either. Async::Action is the work item, AddWork runs it once and
-// deletes it when it asks to be. Defined in src/Common/Core/Async.cpp.
+// deletes it when it asks to be. Defined in src/Game/Common/Core/Async.cpp.
 //
 // Retail: Common.dll, namespace Async.
 

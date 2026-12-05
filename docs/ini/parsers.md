@@ -8,14 +8,14 @@ The project never calls the Win32 profile API (`GetPrivateProfileString` and fri
 
 | Parser | Used for | Implemented in |
 |---|---|---|
-| `INI_Reader` (text and BINI) | `freelancer.ini`, every file listed in its `[Data]` section, every file found by name inside another INI, `InitialWorld.ini`, `.fl` save and template files (text only) | [INIReader.cpp](../../src/Common/INI/INIReader.cpp), [TextFile.cpp](../../src/Common/INI/TextFile.cpp), declared in [INIReader.h](../../src/include/Common/INIReader.h) |
-| DACOM `IProfileParser` | `DACOM.INI` (client) and `DACOMsrv.ini` (server), plus the engine modules that query it for their own sections (see [engine-dacom.md](engine-dacom.md)) | `FIniLexer` / `FIniDatabase` in [INIParser.cpp](../../src/DACOM/INIParser.cpp) |
+| `INI_Reader` (text and BINI) | `freelancer.ini`, every file listed in its `[Data]` section, every file found by name inside another INI, `InitialWorld.ini`, `.fl` save and template files (text only) | [INIReader.cpp](../../src/Game/Common/INI/INIReader.cpp), [TextFile.cpp](../../src/Game/Common/INI/TextFile.cpp), declared in [INIReader.h](../../src/include/Common/INIReader.h) |
+| DACOM `IProfileParser` | `DACOM.INI` (client) and `DACOMsrv.ini` (server), plus the engine modules that query it for their own sections (see [engine-dacom.md](engine-dacom.md)) | `FIniLexer` / `FIniDatabase` in [INIParser.cpp](../../src/Engine/DACOM/INIParser.cpp) |
 
 Modules that never read INI files at all: ximage, x86math, ReadFile, RemoteClient, RemoteServer, RemoteCommon, rpclocal, Editor, Thorn, IVP, qhull, zlib, SoundStreamer, flmaterials, imeui, movie (no `INI_Reader` or `IProfileParser` use in their sources).
 
 Two more INI-shaped inputs are *not* read by either parser:
 
-* `flconfigdatabase.txt` (hardware-quirk list of the render pipeline, path from `[RenderPipeline] MGSDB` in `DACOM.INI`) has its own private parser in [Mgsdb.cpp](../../src/RP9/Mgsdb.cpp) and its own syntax.
+* `flconfigdatabase.txt` (hardware-quirk list of the render pipeline, path from `[RenderPipeline] MGSDB` in `DACOM.INI`) has its own private parser in [Mgsdb.cpp](../../src/Engine/RP9/Mgsdb.cpp) and its own syntax.
 * Output-only files: the client writes `PerfOptions.ini`, the server writes `.fl` saves, and Content generates three path tables (see [data-driven-files.md](data-driven-files.md) and [saves-and-initial-world.md](saves-and-initial-world.md)).
 
 ## `INI_Reader`
@@ -119,7 +119,7 @@ The DACOM component manager owns a built-in INI database. It is loaded exactly o
 | Errors | Malformed input does not produce messages. A line that begins with `=` or `]`, or an over-long phrase, hits a `__debugbreak()` as in retail. A `key = value` line before the first `[section]` dereferences a null section and crashes, as in retail. |
 | Value types | The parser only stores text. Each module converts values itself. Typical copies of the helper accept `true`/`yes` and `false`/`no`, treat text containing `x` as hexadecimal, and otherwise use `atoi`; see [engine-dacom.md](engine-dacom.md) for what each module accepts. |
 
-Loading order of the configuration file (`DALib::Startup(hwnd, iniPath)`, see [DALib.cpp](../../src/DALib/DALib.cpp)):
+Loading order of the configuration file (`DALib::Startup(hwnd, iniPath)`, see [DALib.cpp](../../src/Engine/DALib/DALib.cpp)):
 
 1. An explicit path wins: the client passes none, the server passes `DACOMsrv.ini`.
 2. Otherwise `DACOM.INI` in the current working directory if it is readable.
@@ -135,12 +135,12 @@ If loading fails, start-up stops with "ERROR: creating DACOM with INI file". Aft
 | Data path | `[Freelancer] data path` of `freelancer.ini` (client default `..\Data`, the server key is spelled `Data path`; keys are case-insensitive). `DALib::OpenData(path)` creates the *Data file system*, a DACOM file system rooted at that directory. The string is used as given (a trailing `\` is ensured); a relative value is therefore interpreted by the operating system against the working directory of the process. |
 | `GetFileSysPath(out, rel, fs)` | If `rel` is absolute (starts with `\`, or has `:` as its second character) it is copied unchanged. Otherwise `rel` is joined to the root of `fs`; `fs == nullptr` means the Data file system. This is how every file named in `[Data]` is found. |
 | `GetFullFilename(rel)` | Same join against the Data file system, then expanded to a full path. Used by the shape/texture-panel loaders. |
-| `OpenContentDataIni(rel, reader)` | Content module helper: root of the Data file system + `rel`, then `INI_Reader::open(path, false)`. Used by the mission and AI loaders (38 call sites in `src/Content`). |
+| `OpenContentDataIni(rel, reader)` | Content module helper: root of the Data file system + `rel`, then `INI_Reader::open(path, false)`. Used by the mission and AI loaders (38 call sites in `src/Game/Content`). |
 | Universe-relative files | `Universe::Startup` creates a second file system rooted at the directory of `universe.ini`; system files named by `[System] file` are joined to that root (`Systems\<Sys>\<Sys>.ini`). Other references (base files, room files, asteroid fields ...) are written relative to the Data root. See [systems-and-bases.md](systems-and-bases.md) and [data-driven-files.md](data-driven-files.md). |
 | User data | Saves live under `<My Documents>\My Games\Freelancer` (`GetUserDataPath`), local per-user data under the local application-data folder (`GetUserLocalDataPath`). |
 | Beside the executable | Some files are read from the directory of the running executable rather than from Data: the new-character templates (`NewCharacter.fl`, `MPNewCharacter.fl`, `NewPlayer.fl`) and `flconfigdatabase.txt`. |
 
-Relevant sources: [CmnMisc.cpp](../../src/Common/Core/CmnMisc.cpp), [DataPath.cpp](../../src/Content/Core/DataPath.cpp), [DALib.cpp](../../src/DALib/DALib.cpp), [Config.cpp](../../src/Freelancer/Client/Core/Config.cpp), [ServerControl.cpp](../../src/FLServer/ServerControl.cpp).
+Relevant sources: [CmnMisc.cpp](../../src/Game/Common/Core/CmnMisc.cpp), [DataPath.cpp](../../src/Game/Content/Core/DataPath.cpp), [DALib.cpp](../../src/Engine/DALib/DALib.cpp), [Config.cpp](../../src/Freelancer/Client/Core/Config.cpp), [ServerControl.cpp](../../src/FLServer/ServerControl.cpp).
 
 ## Conventions used in the other pages
 

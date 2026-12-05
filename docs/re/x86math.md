@@ -2,7 +2,7 @@
 
 `x86math.dll` is a small DACOM module with fast 3D operations (matrices, transforms, quaternions, `InvSqrt`). EngBase, Common, RP9, RendComp, Shading, Thorn, alchemy, Deformable2, flmaterials, Content and Server use it.
 
-This page explains how to obtain the object, which types it has, and which numeric properties the port must keep. The port is `src/X86Math/`. The public ABI is [src/include/X86Math/X86Math.h](../../src/include/X86Math/X86Math.h) (`CI3DMathEngine`, `MathDesc`, and the inlines `Create3DMathEngine` and `MathEngineCached` that the other modules call). The types `Vector`, `Matrix`, `Transform` and `Quaternion` are in [src/include/Math/Math3D.h](../../src/include/Math/Math3D.h). The slots are described in the comments at the functions in `src/X86Math/X86Math.cpp`. The rules for calling interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
+This page explains how to obtain the object, which types it has, and which numeric properties the port must keep. The port is `src/Engine/X86Math/`. The public ABI is [src/include/X86Math/X86Math.h](../../src/include/X86Math/X86Math.h) (`CI3DMathEngine`, `MathDesc`, and the inlines `Create3DMathEngine` and `MathEngineCached` that the other modules call). The types `Vector`, `Matrix`, `Transform` and `Quaternion` are in [src/include/Math/Math3D.h](../../src/include/Math/Math3D.h). The slots are described in the comments at the functions in `src/Engine/X86Math/X86Math.cpp`. The rules for calling interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
 
 ## How to obtain the object
 

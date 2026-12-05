@@ -333,7 +333,7 @@ static_assert(sizeof(SetManeuverInfo) == 0xc, "SetManeuverInfo sizeof 0xc");
 // ---------------------------------------------------------------------------
 // CDAPacket — the RPC packet base, 0x20 bytes, defined in src/include/RPC/Packet.h. The
 // IServer / IClient interfaces only pass pointers to it. Registry:
-// src/RPCLocal/PacketRegistry.cpp (protocol: docs/re/rpclocal.md).
+// src/Network/RPCLocal/PacketRegistry.cpp (protocol: docs/re/rpclocal.md).
 // A class in retail (`PAV` in ?PushToServer@IServerImpl@@UAEXPAVCDAPacket@@@Z).
 // ---------------------------------------------------------------------------
 class CDAPacket;
@@ -348,7 +348,7 @@ struct EquipDesc;
 //   ctor 0x1030 (writes Buffer[0] = 0), is_valid 0x1040 (Buffer[0] != 0), invalidate 0x1050,
 //   operator= 0xce720 (strcpy), operator< / == / != 0xce740 / 0xce760 / 0xce780 (stricmp).
 // Server.dll imports operator= by name, so all seven are COMMON_API and defined out of line
-// in src/Common/Core/FLIDMaker.cpp.
+// in src/Game/Common/Core/FLIDMaker.cpp.
 struct CharacterID {  // retail: CHARACTER_ID
     char m_Buffer[0x200];
 

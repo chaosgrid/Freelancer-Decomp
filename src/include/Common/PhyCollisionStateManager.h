@@ -24,7 +24,7 @@ struct CObject;
 //   ?mindist_entered_volume@PhyCollisionStateManager@PhySys@@UAEXPAVIVP_Controller_Phantom@@PAVIVP_Mindist_Base@@@Z
 //   ?get_other_object@PhyCollisionStateManager@PhySys@@IAEPAVIVP_Real_Object@@PAVIVP_Mindist_Base@@@Z
 // IVP_Controller_Phantom comes from IVP/ivp_phantom.h and IVP_Real_Object from PhySys.h; only the
-// name of IVP_Mindist_Base is needed here (src/IVP/ivp_collision/ivp_mindist.h defines it).
+// name of IVP_Mindist_Base is needed here (src/ThirdParty/IVP/ivp_collision/ivp_mindist.h defines it).
 class IVP_Mindist_Base;
 
 namespace PhySys

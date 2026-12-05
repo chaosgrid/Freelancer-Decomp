@@ -1,7 +1,7 @@
 // The IVP object hierarchy of Common.dll: IVP_Object, IVP_Real_Object, IVP_Polygon and IVP_Ball
 // from the Ipion physics library.
 //
-// Public header (src/IVP/ivp_physics/ivp_real_object.h only includes it): Server.dll reads
+// Public header (src/ThirdParty/IVP/ivp_physics/ivp_real_object.h only includes it): Server.dll reads
 // IVP_Real_Object fields directly (client_data, controller_phantom, core) and the client's
 // collision filter reads client_data, so the layout is a cross-DLL contract.
 //
@@ -10,27 +10,27 @@
 #pragma once
 
 // Common.dll's IVP object hierarchy (IVP_Object .. IVP_Real_Object, IVP_Polygon, IVP_Ball).
-// Public header (src/IVP/ivp_physics/ivp_real_object.h only includes it): Server.dll reads IVP_Real_Object
+// Public header (src/ThirdParty/IVP/ivp_physics/ivp_real_object.h only includes it): Server.dll reads IVP_Real_Object
 // fields directly (StarSystem_MpCollisionFilter 06d06c30: client_data +0xa4, controller_phantom
 // +0x1c; the mine push 06cf3c03: core +0x98), and the client's collision filter LAB_005544e0
 // reads client_data, so the layout is a cross-DLL contract.
 
 #include <cstdint>
-#include "../../IVP/ivp_utility/ivp_math.h"
-#include "../../IVP/ivp_physics/ivp_core.h"
+#include "../../ThirdParty/IVP/ivp_utility/ivp_math.h"
+#include "../../ThirdParty/IVP/ivp_physics/ivp_core.h"
 // Full include: IVP_Ball's constructor stores the default IVP_SurfaceManager instance's
 // address.
-#include "../../IVP/ivp_physics/ivp_surface_manager.h"
+#include "../../ThirdParty/IVP/ivp_physics/ivp_surface_manager.h"
 
 // Forward declarations
 class IVP_Environment;
 class IVP_Core;
 class IVP_Material;
-class IVP_OV_Element; // src/IVP/ivp_physics/ivp_ov_element.h -- IVP_Real_Object::ov_element (+0x90).
-// src/IVP/ivp_physics/ivp_mindist.h -- the node type IVP_Real_Object::
+class IVP_OV_Element; // src/ThirdParty/IVP/ivp_physics/ivp_ov_element.h -- IVP_Real_Object::ov_element (+0x90).
+// src/ThirdParty/IVP/ivp_physics/ivp_mindist.h -- the node type IVP_Real_Object::
 // synapse_list_head (+0x20) heads. Only a pointer is needed here.
 class IVP_Synapse_Real;
-struct IVP_Synapse_Friction; // src/IVP/ivp_physics/ivp_mindist.h -- IVP_Real_Object::mindist_list (+0x28).
+struct IVP_Synapse_Friction; // src/ThirdParty/IVP/ivp_physics/ivp_mindist.h -- IVP_Real_Object::mindist_list (+0x28).
 class IVP_Controller_Phantom; // IVP/ivp_phantom.h
 class IVP_Template_Phantom;   // IVP/ivp_phantom.h
 
@@ -60,7 +60,7 @@ class IVP_Template_Phantom;   // IVP/ivp_phantom.h
 // matching IVP_Hull_Manager's +0x20-relative map (hull+0x24 -> pool+0x04, ...).
 //
 // Member names keep the `Pool...` spelling that IVP_Hull_Manager and
-// src/Common/Physics/FLControllerGolem.cpp use.
+// src/Game/Common/Physics/FLControllerGolem.cpp use.
 // ============================================================================
 class IVP_Priority_Pool
 {
@@ -626,7 +626,7 @@ public:
     //   * FUN_0635c090 (the destructor) unlinks it from the
     //     owner's hull manager pool (:0635c0c8) and from the OV tree
     //     (:0635c0e8, FUN_0635d2e0 on Environment->+0x14).
-    // See src/IVP/ivp_physics/ivp_ov_element.h for the full class.
+    // See src/ThirdParty/IVP/ivp_physics/ivp_ov_element.h for the full class.
     IVP_OV_Element*     ov_element;       // +0x90
     // +0x94: the library's extra_radius: a shell added around the surface.
     // Template->ExtraRadius, plus the radius for an IVP_Ball (FUN_06362570

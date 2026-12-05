@@ -6,7 +6,7 @@
 // (`MOV ECX,[EBP+0x8]` / CALL FUN_06be1750), whose body is the same as rpclocal's
 // FUN_06d96300 (null out -> 4, (channel << 16 | opcode) map lookup, miss -> 0x19,
 // else the factory's answer). Nothing here is exported: each module links its own member
-// bodies (src/RPCLocal/Transport.cpp; src/RemoteCommon/PacketFactory.cpp in each remote
+// bodies (src/Network/RPCLocal/Transport.cpp; src/Network/RemoteCommon/PacketFactory.cpp in each remote
 // DLL).
 //
 // Ground truth: docs/re/rpclocal.md, EXE/Disasm/rpclocal.dll.txt.
@@ -336,7 +336,7 @@ public:
 //     [+0x04] = 1 ; [+0x08] = 0 ; [+0x10] = 0 ; [+0x1c] = 0 ; [+0x0c] = m_PacketID
 // and leaves +0x14 / +0x18 alone.
 //
-// The 162 concrete classes derive from this one -- see src/RPCLocal/PacketRegistry.cpp. The
+// The 162 concrete classes derive from this one -- see src/Network/RPCLocal/PacketRegistry.cpp. The
 // payload is theirs and starts at +0x20.
 //
 // src/include/Server/IServerTypes.h declares the class without its body for the users of the
@@ -360,7 +360,7 @@ public:
                                 unsigned int* outLength);
     // +0x0c dump/trace slot taking a std::ostream& (the twelve real bodies stream into
     // it). The other 150 types share one no-op body, ICF-folded onto
-    // IServerImpl::GetServerStats; see src/RPCLocal/PacketDump.cpp.
+    // IServerImpl::GetServerStats; see src/Network/RPCLocal/PacketDump.cpp.
     virtual void Dump(std::ostream& out) const;
 
     unsigned int GetChannel() const { return m_PacketID >> 16; }
@@ -507,7 +507,7 @@ protected:
 public:
     // --- layout of the original's CDAPacket (m_UsageCount +0x04 is CRPCRefObject's) ---
     // +0x08 -- every retail packet constructor zeroes it, but the connection queues (VC6
-    // std::deque<CDAPacket*>, CPacketQueue in src/RPCLocal/Transport.h) do not use it.
+    // std::deque<CDAPacket*>, CPacketQueue in src/Network/RPCLocal/Transport.h) do not use it.
     // TODO: no reader of this field has been found anywhere in rpclocal; semantics unknown.
     CDAPacket* Field_0x08;    // +0x08  zeroed by every packet ctor; no reader in rpclocal, RemoteClient or
                                 // RemoteServer
@@ -542,7 +542,7 @@ const int PACKET_FACTORY_OK = 0;
 const int PACKET_FACTORY_NO_MEMORY = 5;
 
 // The factory every packet class registers, one instantiation per class: rpclocal's
-// registrators (src/RPCLocal/PacketRegistry.cpp) and RemoteCommon's take its address.
+// registrators (src/Network/RPCLocal/PacketRegistry.cpp) and RemoteCommon's take its address.
 template<typename T>
 inline int RPCPacketFactory(CDAPacket** outPacket) {
     *outPacket = nullptr;
@@ -576,7 +576,7 @@ const unsigned int PACKET_NO_MEMORY = 5;
 // The table is a std::map keyed on the packet id, at factory+0x08. The mapped value is
 // a pointer to a 0x14-byte record: the factory at +0x00 and a MSVCP60 std::string name at
 // +0x04. No size and no counter: the counters live in g_RPCPacketStats
-// (src/RPCLocal/Transport.h).
+// (src/Network/RPCLocal/Transport.h).
 // ===========================================================================
 struct PacketTypeInfo {
     PacketFactoryFn factory;    // +0x00

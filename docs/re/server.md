@@ -13,13 +13,13 @@ Slots, argument layouts and addresses in the original are in the `src/include/` 
 
 | Module | Sources | Role |
 |--------|---------|------|
-| `Server.dll` | `src/Server/` | Game logic: players, ships, bases, missions, `pub::*` for Content |
-| `rpclocal.dll` | `src/RPCLocal/` | SP local transport: the `IServer` proxy for the client and the `IClient` proxy for the server, packets in queues |
-| `RemoteServer.dll` | `src/RemoteServer/` | Loaded by the **client**: `IServer` over DirectPlay (from the client's point of view, the "remote server") |
-| `RemoteClient.dll` | `src/RemoteClient/` | Loaded by the **server**: `IClient`/`IChatClient` over DirectPlay (remote clients) |
+| `Server.dll` | `src/Game/Server/` | Game logic: players, ships, bases, missions, `pub::*` for Content |
+| `rpclocal.dll` | `src/Network/RPCLocal/` | SP local transport: the `IServer` proxy for the client and the `IClient` proxy for the server, packets in queues |
+| `RemoteServer.dll` | `src/Network/RemoteServer/` | Loaded by the **client**: `IServer` over DirectPlay (from the client's point of view, the "remote server") |
+| `RemoteClient.dll` | `src/Network/RemoteClient/` | Loaded by the **server**: `IClient`/`IChatClient` over DirectPlay (remote clients) |
 | `FLServer.exe` | `src/FLServer/` | MFC shell of the dedicated server |
 
-The DLL names can mislead: `RemoteServer` is on the client side and `RemoteClient` is on the server side. In the original both are built from one code base (`Network\FLServerPacketHandler.cpp`) with complementary sets of `#define`s. The port has a source directory for each. The shared codecs are in `src/RemoteCommon/` and are compiled into both DLLs as separate units, with one version of each decoder for both. Where the two original copies differ, the port takes the copy of the DLL that decodes the packet, and the allocation tests of `RemoteClient`'s copies everywhere. Neither is a DACOM component (they are not registered in `COManager`). Both are ordinary DLLs with exports.
+The DLL names can mislead: `RemoteServer` is on the client side and `RemoteClient` is on the server side. In the original both are built from one code base (`Network\FLServerPacketHandler.cpp`) with complementary sets of `#define`s. The port has a source directory for each. The shared codecs are in `src/Network/RemoteCommon/` and are compiled into both DLLs as separate units, with one version of each decoder for both. Where the two original copies differ, the port takes the copy of the DLL that decodes the packet, and the allocation tests of `RemoteClient`'s copies everywhere. Neither is a DACOM component (they are not registered in `COManager`). Both are ordinary DLLs with exports.
 
 ## Server.dll
 
@@ -110,7 +110,7 @@ Rules for network packets:
 
 ## FLServer.exe
 
-FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the port) with one document-oriented window. The window shows a console (`CFLServerView`) or a summary form (`CFLSummaryForm`), switched by `SwitchView`. `InitInstance` loads `ServerResources.dll` (`src/Resources/serverresources`) as the resource handle. All menus and dialogs come from there.
+FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the port) with one document-oriented window. The window shows a console (`CFLServerView`) or a summary form (`CFLSummaryForm`), switched by `SwitchView`. `InitInstance` loads `ServerResources.dll` (`src/Game/Resources/serverresources`) as the resource handle. All menus and dialogs come from there.
 
 - **Exports.** The original exports 71 names. Seventy are its own copies of members of classes from shared headers (`CAccount`, `PlayerDB`, `IServerImpl`, `CDPServer`, `CGunWrapper`, `CDeadReckonedVector`, …). They are byte-for-byte identical to the copies in the DLLs that own the classes. The 71st is `ServerLogf`. The port provides the same exports through `src/FLServer/FLServer.def`: 70 forwarders to the exports of the owner DLLs (ordinals as in the original) and one of its own.
 - **Threads.**
@@ -128,17 +128,17 @@ FLServer.exe is an MFC application (dynamic MFC 14, multibyte, in the port) with
 
 ## The character save file (`FUN_06d4ccd0`)
 
-`PlayerData::serialize_to_file` (`FUN_06d4ccd0` in the original, `.text:06d4ccd0..06d4ea4f`, `RET 0xc`: `FileName`, `Description`, `DescripStrId`; port `src/Server/CharacterFile.cpp`) writes the character file. The file format and the other files are described in [saves-and-initial-world.md](../ini/saves-and-initial-world.md).
+`PlayerData::serialize_to_file` (`FUN_06d4ccd0` in the original, `.text:06d4ccd0..06d4ea4f`, `RET 0xc`: `FileName`, `Description`, `DescripStrId`; port `src/Game/Server/CharacterFile.cpp`) writes the character file. The file format and the other files are described in [saves-and-initial-world.md](../ini/saves-and-initial-world.md).
 
 - The file is `key = value` text (`fprintf` through `.rdata:s_%s_=_%s_06d6b578`). The magic is `"FLS1"` (`.rdata:06d6b30c`), followed by the XOR-encoded text.
 - The function does not write when the cheat check fired.
-- The position and orientation of the player's ship (`.text:06d4d635..06d4d6aa`) come from `IObjInspect` slot 0 in single player. Otherwise they come from `cobject()` (only for `(ObjectClass & 0x503) == 0x503`), then `__RTDynamicCast` to `CRemotePhysicsController` (`.text:06d4d672`). The port uses `dynamic_cast<CRemotePhysicsController*>` in `src/Server/CharacterFile.cpp` (line ~1084). When the cast fails, the locals are not written (the original zeroes them at `.text:06d4d427..06d4d43d`).
+- The position and orientation of the player's ship (`.text:06d4d635..06d4d6aa`) come from `IObjInspect` slot 0 in single player. Otherwise they come from `cobject()` (only for `(ObjectClass & 0x503) == 0x503`), then `__RTDynamicCast` to `CRemotePhysicsController` (`.text:06d4d672`). The port uses `dynamic_cast<CRemotePhysicsController*>` in `src/Game/Server/CharacterFile.cpp` (line ~1084). When the cast fails, the locals are not written (the original zeroes them at `.text:06d4d427..06d4d43d`).
 - `FUN_06d4ccd0` does not create the account directory. When `fopen` fails, it logs an FDUMP (`PlayerDB.cpp` `0xad4`) and returns `AL = 0` (`.text:06d4cf96..06d4cfb1`). Four calls of `COMMON.DLL::BuildDirectory` in `PlayerDB` create the directory (`.text:06d511b6`, `06d51944`, `06d524da`, `06d53ee0`). The port has no `_mkdir`.
 
 ## Known limits
 
 - `IServer` has exactly 92 slots (`+0x000..+0x16c`). The 93rd slot, `PushToServer` (`+0x170`), belongs to each `IServerImpl` and not to the interface. Argument layouts (`XFireWeaponInfo`, `SSPObjUpdateInfo`, …) and signatures are in `Pub.h`, `IServerTypes.h` and `IServer.h`.
 - Where a `pub::SpaceObj` or `pub::Player` function differs from the original on purpose, the difference is described in [deviations.md](../deviations.md). Defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps in [retail_bugs_kept.md](../retail_bugs_kept.md).
-- All 162 packet types have their payload layout in `src/RPCLocal/PayloadChannel*.cpp` (see [rpclocal.md](rpclocal.md)).
+- All 162 packet types have their payload layout in `src/Network/RPCLocal/PayloadChannel*.cpp` (see [rpclocal.md](rpclocal.md)).
 - For each type, the SERVER-channel network paths need a check of sender, codec and receiver. A class in the registry does not prove that the type matches the original.
 - The game logic of `IServer` stays in `Server.dll`. Loading `RemoteServer.dll` or the local single-player transport does not replace it.

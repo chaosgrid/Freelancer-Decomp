@@ -2,7 +2,7 @@
 
 `dacom.dll` is the root of the whole architecture. It contains the component manager `COManager` (`ICOManager`), the factory registry, the library loader driven by `DACOM.INI`, the built-in INI parser (`IProfileParser`) and the emergency output `FDUMP`. This page is meant for anyone who changes module loading or INI parsing.
 
-The port is `src/DACOM/`:
+The port is `src/Engine/DACOM/`:
 
 - `DACOM.cpp`: the manager, the library loader, the CRC and `DllMain`.
 - `INIParser.cpp`: the built-in INI parser and its factories.
@@ -13,7 +13,7 @@ The public ABI is `src/include/DACOM/DACOM.h`. Addresses and slots of single fun
 
 ## Conventions
 
-- The exports `DACOM_Acquire`, `DACOM_GetDllVersion` and `DACOM_GetVersion` are `__cdecl`. Interface methods are `__stdcall` with `this` on the stack. There are 15 exports in total (including `DACOM_CRC::*`, `LogStream::*`, the `FDUMP` data and `stricmp`). `src/DACOM/dacom.def` lists all of them.
+- The exports `DACOM_Acquire`, `DACOM_GetDllVersion` and `DACOM_GetVersion` are `__cdecl`. Interface methods are `__stdcall` with `this` on the stack. There are 15 exports in total (including `DACOM_CRC::*`, `LogStream::*`, the `FDUMP` data and `stricmp`). `src/Engine/DACOM/dacom.def` lists all of them.
 - IIDs are strings such as `"1.11_ICOManager"` and `"1.11_IProfileParser"`. In code they are `Iids::` names from `src/include/DACOM/IIDs.h`.
 - `AddRef` and `Release` of `COManager` always return 1. It is a singleton that lives as long as the process.
 

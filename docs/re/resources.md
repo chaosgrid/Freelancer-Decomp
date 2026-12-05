@@ -1,12 +1,12 @@
 # PE resources (string / HTML / VERSIONINFO)
 
-The client texts (IDS, infocard HTML, versions) are stored in resource DLLs that contain no code. The port rebuilds them from dumps of the original DLLs. This page explains where the sources come from, how the encoding is handled, and what counts as a resource project in the solution. The implementation is in `src/Resources/` (`import_decompiled_rc.py`, `ResourceDll.props`).
+The client texts (IDS, infocard HTML, versions) are stored in resource DLLs that contain no code. The port rebuilds them from dumps of the original DLLs. This page explains where the sources come from, how the encoding is handled, and what counts as a resource project in the solution. The implementation is in `src/Game/Resources/` (`import_decompiled_rc.py`, `ResourceDll.props`).
 
 The client IDS are in separate resource DLLs. `WinMain` calls `LoadLibrary("resources.dll")`, then `[Resources]` in `freelancer.ini` lists the others (`LoadClientIniData`, `DataConfigProgress.cpp`). The lookup uses `FindResourceExA(RT_STRING / RT_HTML)`.
 
 ## Where the files come from
 
-The resource scripts under `src/Resources/<module>/` were imported once from a Resource Hacker dump of the DLLs of the original (`<module>.rc` plus sidecar HTML, ICO and BMP files). The VERSIONINFO blocks were converted to the `rc.exe` form, and the sidecars were copied. The import script is no longer in the repository. The scripts are maintained as source.
+The resource scripts under `src/Game/Resources/<module>/` were imported once from a Resource Hacker dump of the DLLs of the original (`<module>.rc` plus sidecar HTML, ICO and BMP files). The VERSIONINFO blocks were converted to the `rc.exe` form, and the sidecars were copied. The import script is no longer in the repository. The scripts are maintained as source.
 
 ## Encoding
 
@@ -22,7 +22,7 @@ The exported data also differ from the PE files of the original in wording, XML 
 
 The solution is flat. Folders in Visual Studio are created by hand. Do not name a folder `Resources`, because Visual Studio confuses it with the `resources` project.
 
-- **Resource DLLs** (`src/Resources/`, `/NOENTRY`) build into `bin\`: `resources`, `InfoCards`, `MiscText`, `NameResources`, `EquipResources`, `OfferBribeResources`, `MiscTextInfo2`, `serverresources`.
+- **Resource DLLs** (`src/Game/Resources/`, `/NOENTRY`) build into `bin\`: `resources`, `InfoCards`, `MiscText`, `NameResources`, `EquipResources`, `OfferBribeResources`, `MiscTextInfo2`, `serverresources`.
 - **Code:** the DLLs, `Common.lib` and the exe. Code modules that had a dump have their own `.rc` (VERSIONINFO). Common also has a debug MENU and DIALOGEX, and its VERSIONINFO is removed so that it does not duplicate the one of the exe.
 - **freelancer** is the client exe. `src/Freelancer/Resources/freelancer.rc` holds ICON 103 and VERSIONINFO.
 

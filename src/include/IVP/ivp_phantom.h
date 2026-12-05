@@ -14,9 +14,9 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "../../IVP/ivp_utility/ivp_u_vector.h"
-#include "../../IVP/ivp_utility/ivp_u_set_active.h"
-#include "../../IVP/ivp_utility/ivp_vhash.h"
+#include "../../ThirdParty/IVP/ivp_utility/ivp_u_vector.h"
+#include "../../ThirdParty/IVP/ivp_utility/ivp_u_set_active.h"
+#include "../../ThirdParty/IVP/ivp_utility/ivp_vhash.h"
 
 // ============================================================================
 // IVP phantoms: IVP_Template_Phantom, IVP_Listener_Phantom and
@@ -91,7 +91,7 @@ public:
 // ----------------------------------------------------------------------------
 // IVP_Controller_Phantom: 0x44 bytes, no vtable (operator new(0x44) at
 // 06345f41; destroyed with FUN_063442c0 + operator delete at 06345ece /
-// 06345f33 / 06345337). Defined in src/IVP/ivp_physics/ivp_phantom.cpp.
+// 06345f33 / 06345337). Defined in src/ThirdParty/IVP/ivp_physics/ivp_phantom.cpp.
 // ----------------------------------------------------------------------------
 class IVP_Controller_Phantom
 {

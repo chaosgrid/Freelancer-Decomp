@@ -21,7 +21,7 @@
 //
 // NAME. The C++ name is the RTTI name, Thorn_Scene, with the C prefix. It is an exe-only class
 // (its RTTI and vtable live in freelancer.exe) and must not be confused with thorn.dll's own
-// scene, ThornScene (src/Thorn/ThornScene.h) -- nothing crosses between the two.
+// scene, ThornScene (src/Engine/Thorn/ThornScene.h) -- nothing crosses between the two.
 
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "ThornComponent.h"

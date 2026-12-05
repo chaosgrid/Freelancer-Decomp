@@ -2,13 +2,13 @@
 
 `luaprofile.dll` is a DACOM plugin with an embedded Lua 3.2. It registers a single component, `"ILua"`. In the original it takes no part in the game: it is not in `[Libraries]`, no module of the original creates `"ILua"`, and INI loading goes through the built-in parser of dacom.
 
-This page helps to tell this module apart from `IProfileParser` and from the Lua in Thorn. The port is `src/LuaProfile/` (with a separate private Lua VM in `src/LuaProfile/lua32/`). The public ABI is `src/include/LuaProfile/LuaProfile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `FSectionEnumCallback`). Addresses in the original are in the comments at the functions in `src/LuaProfile/LuaProfile.cpp`.
+This page helps to tell this module apart from `IProfileParser` and from the Lua in Thorn. The port is `src/Engine/LuaProfile/` (with a separate private Lua VM in `src/Engine/LuaProfile/lua32/`). The public ABI is `src/include/LuaProfile/LuaProfile.h` (`IProfileParser`, `ILua`, `FLuaTaggedValue`, `FSectionEnumCallback`). Addresses in the original are in the comments at the functions in `src/Engine/LuaProfile/LuaProfile.cpp`.
 
 ## Role and boundaries
 
 - `DllMain` registers the `"ILua"` factory (priority `0x40000000`) and nothing else. There are no PE exports. The string `"ILua"` exists only in `luaprofile.dll` itself (across all PE files and INI files of the original). Nobody calls `CreateInstance("ILua")`. The port's `bin/DACOM.INI` does not load the library either.
 - `IProfileParser` is provided by the built-in parser of dacom (`ProfileParser2`, aggregated into `COManager`), see [dacom.md](dacom.md). `CreateInstance` selects a factory by the CRC of the name, so `"ILua"` is reachable only under its own name. The factories `"ProfileParser"` and `"ProfileParser2"` (priority `0x80000000`) are separate dacom components.
-- This VM is not Thorn. `src/Thorn/lua32/` is a different copy of Lua 3.2. It is also not a shared `lua_State`: every `ILua` instance creates its own `lua_State` (`lua_setstate(0)` and `lua_open`). A shared public header must not expose internals (`kRegisterPriority` conflicts with a constant in Shading).
+- This VM is not Thorn. `src/Engine/Thorn/lua32/` is a different copy of Lua 3.2. It is also not a shared `lua_State`: every `ILua` instance creates its own `lua_State` (`lua_setstate(0)` and `lua_open`). A shared public header must not expose internals (`kRegisterPriority` conflicts with a constant in Shading).
 
 ## Object creation
 

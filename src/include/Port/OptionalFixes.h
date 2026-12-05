@@ -56,7 +56,7 @@
 // wanted crate in scanner range, nearest first, where retail leaves a part of them floating
 // whenever an unwanted crate (also a mission's tractor-proof loot) comes first in the list; the
 // player loses more dropped loot to NPCs, and more NPCs break off to tractor after a fight.
-// Code: src/Common/AI/Behaviors/LootBehavior.cpp, LootBehavior::AcquireLootTarget.
+// Code: src/Game/Common/AI/Behaviors/LootBehavior.cpp, LootBehavior::AcquireLootTarget.
 #ifndef FL_FIX_NPC_LOOT_SCAN
 #define FL_FIX_NPC_LOOT_SCAN FL_OPTIONAL_FIXES_DEFAULT
 #endif
@@ -80,7 +80,7 @@
 // (whether a stock player turret has an unlimited joint was not checked). Slightly less
 // incoming fire from freighter, battleship and dreadnought turrets when the player circles
 // behind them.
-// Code: src/Common/Equipment/EGun.cpp, JointAbsDelta.
+// Code: src/Game/Common/Equipment/EGun.cpp, JointAbsDelta.
 #ifndef FL_FIX_TURRET_ALIGNED_TEST
 #define FL_FIX_TURRET_ALIGNED_TEST FL_OPTIONAL_FIXES_DEFAULT
 #endif
@@ -98,7 +98,7 @@
 // battleships). From about 1% to 80% throttle each puff starts white and turns orange as it ages,
 // whatever the throttle; with the fix every puff has one colour set by the throttle, orange at
 // 0%, pale peach at half throttle, white from 81%. Other stock effects have one outer key and
-// look the same. Code: src/Alchemy/Ramp.cpp, FRampColorRamp::EvalPacked.
+// look the same. Code: src/Engine/Alchemy/Ramp.cpp, FRampColorRamp::EvalPacked.
 #ifndef FL_FIX_FX_COLOR_RAMP_WEIGHT
 #define FL_FIX_FX_COLOR_RAMP_WEIGHT FL_OPTIONAL_FIXES_DEFAULT
 #endif
@@ -113,7 +113,7 @@
 // and battleship) have a first key at the default and a second key that moves the emitter 10 m
 // along its Z axis with the throttle. Retail keeps the emitter at the nozzle; with the fix it
 // shifts from 0 m at idle by about 1.3 m at 25%, 4.3 m at 50% and 9.7 m at full throttle, so
-// the smoke starts a little behind the ship at speed. Code: src/Alchemy/Ramp.cpp,
+// the smoke starts a little behind the ship at speed. Code: src/Engine/Alchemy/Ramp.cpp,
 // FFxAnimatedTransform::UpdateChannelFlags.
 #ifndef FL_FIX_FX_ANIMATED_TRANSFORM_KEYS
 #define FL_FIX_FX_ANIMATED_TRANSFORM_KEYS FL_OPTIONAL_FIXES_DEFAULT
@@ -137,7 +137,7 @@
 // entry now in the dropped player's slot (the candidate that slid in, or the dropped player
 // himself when he was the last entry). The fix does not apply the minimum test to a dropped
 // player. With the stock constants (minimum and maximum both 2) the two cannot differ.
-// Code: src/Common/AI/TargetManager.cpp, TargetManager::SelectAttackCandidate.
+// Code: src/Game/Common/AI/TargetManager.cpp, TargetManager::SelectAttackCandidate.
 #ifndef FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
 #define FL_FIX_NPC_ATTACK_CANDIDATE_SKIP FL_OPTIONAL_FIXES_DEFAULT
 #endif

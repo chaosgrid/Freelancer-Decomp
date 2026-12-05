@@ -4,7 +4,7 @@
 //
 // AITarget is the 0x88-byte AI-target cache record; one is embedded in SystemManager at +0x14FC
 // for the ship itself. The steering helpers are in AISteer.h and the ideas in
-// src/Common/AI/Ideas/.
+// src/Game/Common/AI/Ideas/.
 //
 // Retail: Common.dll, class SystemManager.
 

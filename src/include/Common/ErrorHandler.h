@@ -4,7 +4,7 @@
 // A channel is a real file or one of the virtual "$Text" / "$Window" sinks. activate() installs
 // the subsystem as the process-wide DACOM.h FDUMP hook and can seed channels from the "log = Name"
 // lines of an ini file's [Error] section; deactivate() tears everything down and restores the
-// previous FDUMP hook. Defined in src/Common/Core/ErrorHandler.cpp.
+// previous FDUMP hook. Defined in src/Game/Common/Core/ErrorHandler.cpp.
 //
 // Retail: Common.dll, namespace ErrorHandler.
 

@@ -3,7 +3,7 @@
 //
 // startup takes the ini path, the client-companion factory (null on the server) and a progress
 // callback (ProgressCB) that freelancer.exe implements; shutdown releases the tables. Defined in
-// src/Common/Core/DataConfig.cpp.
+// src/Game/Common/Core/DataConfig.cpp.
 //
 // Retail: Common.dll, namespace DataConfig.
 

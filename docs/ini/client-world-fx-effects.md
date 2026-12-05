@@ -270,14 +270,14 @@ File layout: a `[fuse]` section starts a fuse; every following section up to the
 
 ### 5.1 `[fuse]` and keys common to all actions
 
-These are implemented in Common ([Fuse.cpp:255](../../src/Common/Archetypes/Fuse.cpp#L255), [:173](../../src/Common/Archetypes/Fuse.cpp#L173)) and shared with the server; see [world-data.md](world-data.md).
+These are implemented in Common ([Fuse.cpp:255](../../src/Game/Common/Archetypes/Fuse.cpp#L255), [:173](../../src/Game/Common/Archetypes/Fuse.cpp#L173)) and shared with the server; see [world-data.md](world-data.md).
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `name` (`[fuse]`) | id (`str`) | empty | Fuse nickname (key of the database). | [Fuse.cpp:265](../../src/Common/Archetypes/Fuse.cpp#L265) |
-| `lifetime` (`[fuse]`) | float | -1 | Duration in seconds; the burn progress advances by `dt / lifetime`. Not validated. | [Fuse.cpp:267](../../src/Common/Archetypes/Fuse.cpp#L267) |
-| `death_fuse` (`[fuse]`) | bool | false | The fuse is a death fuse. | [Fuse.cpp:269](../../src/Common/Archetypes/Fuse.cpp#L269) |
-| `at_t` (every action) | float, optional second float | 0 | Trigger time. With a second value the time is a random choice in the range `[first, second]`. Handled before the action's own keys. | [Fuse.cpp:177](../../src/Common/Archetypes/Fuse.cpp#L177) |
+| `name` (`[fuse]`) | id (`str`) | empty | Fuse nickname (key of the database). | [Fuse.cpp:265](../../src/Game/Common/Archetypes/Fuse.cpp#L265) |
+| `lifetime` (`[fuse]`) | float | -1 | Duration in seconds; the burn progress advances by `dt / lifetime`. Not validated. | [Fuse.cpp:267](../../src/Game/Common/Archetypes/Fuse.cpp#L267) |
+| `death_fuse` (`[fuse]`) | bool | false | The fuse is a death fuse. | [Fuse.cpp:269](../../src/Game/Common/Archetypes/Fuse.cpp#L269) |
+| `at_t` (every action) | float, optional second float | 0 | Trigger time. With a second value the time is a random choice in the range `[first, second]`. Handled before the action's own keys. | [Fuse.cpp:177](../../src/Game/Common/Archetypes/Fuse.cpp#L177) |
 
 ### 5.2 `[start_explosion]`
 

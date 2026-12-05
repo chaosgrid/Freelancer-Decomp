@@ -579,19 +579,19 @@
     <Image Include="Resources\ICON103_1.ico" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\DACOM\dacom.vcxproj">
+    <ProjectReference Include="..\Engine\DACOM\dacom.vcxproj">
       <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\DALib\DALib.vcxproj">
+    <ProjectReference Include="..\Engine\DALib\DALib.vcxproj">
       <Project>{9A4B2C31-0D5E-4F60-B728-C9DAE1F20415}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\Common\Common.vcxproj">
+    <ProjectReference Include="..\Game\Common\Common.vcxproj">
       <Project>{C0A4E8B1-2D5F-4A17-9C36-E8B0D1F2A405}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\IMEUI\imeui.vcxproj">
+    <ProjectReference Include="..\Engine\IMEUI\imeui.vcxproj">
       <Project>{D3E4F5A6-B7C8-4D90-8E12-3F4A5B6C7D8E}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\Movie\movie.vcxproj">
+    <ProjectReference Include="..\Engine\Movie\movie.vcxproj">
       <Project>{ABEDC862-E944-9257-C6D9-CF679785D867}</Project>
     </ProjectReference>
   </ItemGroup>

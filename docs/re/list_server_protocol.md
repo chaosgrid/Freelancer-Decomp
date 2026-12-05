@@ -52,7 +52,7 @@ Type codes are `0xSDKK`: S the service (1 connection, 7 hosting and browsing), D
 | `0x7104` | `Page` | client to server | `Cx`, `Vid`, `PageNo`, `Num`, `Str` | client |
 | `0x7204` | `PageRes` | server to client | `Cx`, `HR`, `Cnt`, `Vid`, `VIdx`, `VTotal`; `<Row/>` per row | client |
 
-The local events ConnectEv (`0x1300`), DisconnectEv (`0x1301`) and ConnectFailedEv (`0x1302`) never travel. The full table of element names (184 entries) is `g_GunMessageNames` in `src/include/GunDll/Protocol.h`; the fields of every class are in `src/GunDll/GunMessageTable.h`. An element the client does not know is dropped (`0xC112000E`); a known element of another service reaches the game's reader, which ignores it. Neither affects the connection.
+The local events ConnectEv (`0x1300`), DisconnectEv (`0x1301`) and ConnectFailedEv (`0x1302`) never travel. The full table of element names (184 entries) is `g_GunMessageNames` in `src/include/GunDll/Protocol.h`; the fields of every class are in `src/Network/GunDll/GunMessageTable.h`. An element the client does not know is dropped (`0xC112000E`); a known element of another service reaches the game's reader, which ignores it. Neither affects the connection.
 
 The game never sends the other browsing requests `ViewList` (`0x7102`), `HdrRow` (`0x7103`) or `RowPg` (`0x7105`), nor any account, friends or chat request.
 

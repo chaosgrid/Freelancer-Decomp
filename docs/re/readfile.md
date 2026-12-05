@@ -7,7 +7,7 @@
 
 Almost all reading of `DATA` goes through it, starting with `DALib::OpenData`.
 
-This page describes how the objects are created and the formats. The behaviour of single functions is in the comments at the functions in `src/ReadFile/`. The port is `src/ReadFile/`. The public ABI is [src/include/ReadFile/ReadFile.h](../../src/include/ReadFile/ReadFile.h) (`IFileSystem`, `ISearchPath`, `IDataBuffer`, `FFileSystemDesc`). The rules for interfaces are in [cross_dll_protocol.md](../cross_dll_protocol.md). The binary has no official names for many `IFileSystem` slots. Unnamed slots stay `SlotNN`.
+This page describes how the objects are created and the formats. The behaviour of single functions is in the comments at the functions in `src/Engine/ReadFile/`. The port is `src/Engine/ReadFile/`. The public ABI is [src/include/ReadFile/ReadFile.h](../../src/include/ReadFile/ReadFile.h) (`IFileSystem`, `ISearchPath`, `IDataBuffer`, `FFileSystemDesc`). The rules for interfaces are in [cross_dll_protocol.md](../cross_dll_protocol.md). The binary has no official names for many `IFileSystem` slots. Unnamed slots stay `SlotNN`.
 
 ## Registration
 
@@ -78,5 +78,5 @@ The offsets must be smaller than the file size, and the file size must be greate
 
 - Containers are `std::map` and `std::vector` instead of VC6 trees. MEM uses `FMemDataBuffer` composition instead of multiple-inheritance adaptors.
 - The UTF allocator of the `0x0C` walker is not reproduced exactly. The installed data has no `0x0C` format.
-- Some paths reproduce undefined behaviour of the original in a fixed way: dangling tokens of closed files, unbounded copies onto the stack, and sign extension in `isalpha`. The comments at those functions in `src/ReadFile/` list them.
+- Some paths reproduce undefined behaviour of the original in a fixed way: dangling tokens of closed files, unbounded copies onto the stack, and sign extension in `isalpha`. The comments at those functions in `src/Engine/ReadFile/` list them.
 - Changing the calling convention of an interface breaks the ABI for every caller. A partial rebuild (`Shading`, `freelancer` and `ReadFile` built at different times) once produced a crash into a null vtable slot. It looked like a missing slot.

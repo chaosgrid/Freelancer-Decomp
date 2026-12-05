@@ -319,7 +319,7 @@ namespace PhySys
     // ---- IVP_Time ----
     // There is no PhySys::IVP_Time. Retail's export ?GetCurrentTime@PhySys@@YA?AVIVP_Time@@I@Z
     // returns the GLOBAL class IVP_Time, IVP's split-precision stamp {float time_base; float
-    // time_offset;} (src/IVP/ivp_physics/ivp_core.h, forward-declared above). The float-pair
+    // time_offset;} (src/ThirdParty/IVP/ivp_physics/ivp_core.h, forward-declared above). The float-pair
     // layout is proven by FLControllerGolem's integrator (.text:06343170-06343185: FLD
     // [env+0xf8]; FSUB [this+0x64]; FADD [env+0xfc]; FSUB [this+0x68]) and by the golem storing
     // the pair at +0x64. GetCurrentTime itself (.text:06289aa7-06289ac4) copies the two dwords.
@@ -570,6 +570,6 @@ namespace Collision
 // physics body (PhySys::Detach) and returns it. Otherwise the instance is a sub-part of the owner:
 // DetachInstanceInPlace erases the m_PartMap entries below it and destroys the instance,
 // DetachInstance splits it off into a new object (FUN_0628a0c0, PhySys_SplitInstance).
-// Bodies: src/Common/Physics/PhySysBuild.cpp (end of file).
+// Bodies: src/Game/Common/Physics/PhySysBuild.cpp (end of file).
 void __cdecl DetachInstanceInPlace(long instanceID);
 CObject* __cdecl DetachInstance(long instanceID, PhySys::DetachParms const& parms);

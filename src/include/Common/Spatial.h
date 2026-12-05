@@ -2,7 +2,7 @@
 // behind them, BspPartition ("BSP") and LinearPartition ("Linear").
 //
 // The system's zone tree is built from SpatialEntry records. Implemented in
-// src/Common/Physics/Spatial.cpp.
+// src/Game/Common/Physics/Spatial.cpp.
 //
 // Retail: Common.dll.
 
@@ -13,7 +13,7 @@
 
 // Common.dll spatial partitions: NewSpatial / FreeSpatial and the two concrete partitions
 // behind them, BspPartition ("BSP") and LinearPartition ("Linear"). The implementation is
-// src/Common/Physics/Spatial.cpp.
+// src/Game/Common/Physics/Spatial.cpp.
 
 namespace Geometry { struct Sphere; struct Frustum; } // Geometry.h
 

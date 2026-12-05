@@ -431,7 +431,7 @@ public:
     void DamageObject(unsigned int objID, DamageList* primaryRecord, DamageList* deferredRecord);
 
     // FUN_06cf53e0 (.text:06cf53e0, `RET 0x8` -- ONE stack argument, a `double`).
-    // The per-frame observer update (src/Server/Space/Observer.cpp). The argument is one
+    // The per-frame observer update (src/Game/Server/Space/Observer.cpp). The argument is one
     // double, not two dwords.
     //
     // Everything below the top-level `if (SinglePlayer()) return;`
@@ -1611,7 +1611,7 @@ public:
     void CollectCreatedOwners(unsigned int playerID, std::set<unsigned int>* owners);
 
     // FUN_06d0b800 (.text:06d0b800, `RET 0x8`) -- "this object has just taken
-    // damage". In src/Server/Space/StarSystemObjects.cpp.
+    // damage". In src/Game/Server/Space/StarSystemObjects.cpp.
     //
     // Retail's three callers (.text:06ceb4bf, .text:06ceef18, .text:06cf28bb) all
     // reach it as a thiscall on a StarSystem with (IObjRW*, DamageList*). It does
@@ -1698,12 +1698,12 @@ void SysDB_Shutdown();
 // Server.dll does not name it; FLServer.exe does: its Server Configuration dialog
 // (.text:00406b70 -> FServerControl .text:00402390) fills info +0x210 from the
 // "Allow Players to Harm Other Players" checkbox, and the three readers drop
-// player-on-player damage while it is 0. Defined in src/Server/IServerImpl.cpp.
+// player-on-player damage while it is 0. Defined in src/Game/Server/IServerImpl.cpp.
 extern unsigned char g_AllowPvp;
 
 // The one-entry cache of FUN_06d006c0 (the object lookup by id; see
 // SrvGameObject.h, Server_LookupGameObject). Retail's storage, defined in
-// src/Server/Space/ObjectLookup.cpp. Readers and writers: FUN_06d006c0 (Server_FindObject),
+// src/Game/Server/Space/ObjectLookup.cpp. Readers and writers: FUN_06d006c0 (Server_FindObject),
 // FUN_06d005d0 (Server_LookupCacheForget), FUN_06d00380 / FUN_06d00410
 // (Server_TakeInTransit / Server_DestroyInTransit), all in ObjectLookup.cpp,
 // and FUN_06cffff0 (Server_CleanupPhysics, ObjectLookup.cpp).

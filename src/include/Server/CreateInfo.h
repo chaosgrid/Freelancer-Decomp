@@ -80,7 +80,7 @@ struct CShip;        // Ship.h
 // the lazily-acquired CI3DMathEngine singleton at .data:DAT_06d8da08 (acquire through
 // FUN_06d5ff70 when null, then slot +0x50 MatrixToQuaternion); every builder repeats
 // the preamble inline.
-// Server.dll-only; defined in src/Server/CreateInfo.cpp.
+// Server.dll-only; defined in src/Game/Server/CreateInfo.cpp.
 // ---------------------------------------------------------------------------
 void Server_MatrixToQuat(Quaternion& out, Matrix const& in);
 
@@ -106,7 +106,7 @@ void Server_QuatToMatrix(Matrix& out, Quaternion const& in);
 // ---------------------------------------------------------------------------
 struct CI3DMathEngine;
 // The module's one lazily created engine (a deviation: retail has one per source file); defined
-// in src/Server/CreateInfo.cpp.
+// in src/Game/Server/CreateInfo.cpp.
 CI3DMathEngine* Server_MathEngine();
 
 // ===========================================================================

@@ -4,7 +4,7 @@
 
 The library is one in-process COM object that connects over DirectPlay 8 to a list server and exchanges XML text messages with it. The service it was written for also has accounts, friends lists, chat rooms and other parts; Freelancer uses only the connection, the host registration and the server list.
 
-The port is `src/GunDll/`. The interfaces as callers see them are in `src/include/GunDll/GunDll.h`, the type codes, element and attribute names and result codes in `src/include/GunDll/Protocol.h`. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. The built file is `gundll.dll` in the output folder of its configuration; the Release build also copies it to the repository's `EXE\` folder, which is what the path names for a game started from an output folder. The copy's target folder is the build property `FlGunDllGameDir`. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
+The port is `src/Network/GunDll/`. The interfaces as callers see them are in `src/include/GunDll/GunDll.h`, the type codes, element and attribute names and result codes in `src/include/GunDll/Protocol.h`. Both programs load the library by the path `..\exe\gundll.dll`, relative to the folder they run in. The built file is `gundll.dll` in the output folder of its configuration; the Release build also copies it to the repository's `EXE\` folder, which is what the path names for a game started from an output folder. The copy's target folder is the build property `FlGunDllGameDir`. The wire protocol is specified in [list_server_protocol.md](list_server_protocol.md).
 
 ## The original file
 
@@ -16,7 +16,7 @@ The port is `src/GunDll/`. The interfaces as callers see them are in `src/includ
 
 ## How the game uses it
 
-The game uses three interfaces: it creates the object as `IGunConnection` through the class factory, and asks for `IGunHost` and `IGunBrowser` with `QueryInterface` once the status is 2 (connected). DALib's `CGunWrapper` (`src/DALib/GunWrapper.cpp`) does this for both programs. DALib, `FLServer.exe` and `freelancer.exe` contain the ids of these three interfaces and of the class only.
+The game uses three interfaces: it creates the object as `IGunConnection` through the class factory, and asks for `IGunHost` and `IGunBrowser` with `QueryInterface` once the status is 2 (connected). DALib's `CGunWrapper` (`src/Engine/DALib/GunWrapper.cpp`) does this for both programs. DALib, `FLServer.exe` and `freelancer.exe` contain the ids of these three interfaces and of the class only.
 
 `IGunConnection` methods: `Initialize(AppGuid, GameVersion, Locale, KeyName)`, `Connect(Host, Port)`, `Disconnect`, `GetStatus` (0 before the first `Connect`, 1 connecting, 2 connected, 3 disconnected, 4 failed), `GetLastError` (the failure result in status 4) and `DispatchQueue(Reader)`.
 

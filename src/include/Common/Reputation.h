@@ -120,7 +120,7 @@ namespace Reputation
             // auto-affiliation pass FUN_0631fdd0 and SetAffiliation's MP-notify path; the
             // attitude blend FUN_0631ff70 reads its +0x20 (feelings map), null = "no base
             // relation". Opaque because the record type is private to Common
-            // (CmnReputation::FGroup, src/Common/Reputation/ReputationInternal.h).
+            // (CmnReputation::FGroup, src/Game/Common/Reputation/ReputationInternal.h).
             void const* m_AffiliationGroup;          // +0x0c
             FmtStr m_Name1;                          // +0x10
             FmtStr m_Name2;                           // +0x28

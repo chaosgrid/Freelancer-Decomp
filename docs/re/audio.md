@@ -2,7 +2,7 @@
 
 Sound in Freelancer is two DACOM plugins on top of DirectSound and MSACM32. `SoundManager.dll` plays short sounds (effects, spatial sources, EAX). `SoundStreamer.dll` streams music and voice-over (WAV and MP3 through ACM).
 
-This page is meant for anyone who changes the audio code or connects the sound subsystems of the client. The sources are in `src/SoundManager/` and `src/SoundStreamer/`. The public interfaces are `src/include/SoundManager/SoundManager.h` and `src/include/SoundStreamer/SoundStreamer.h`. Slots and addresses are in the comments of those headers and of the `.cpp` files (`SoundManager.cpp`, `WavLib.cpp`, `SoundStreamer.cpp`). The differences from the original are in [deviations.md](../deviations.md).
+This page is meant for anyone who changes the audio code or connects the sound subsystems of the client. The sources are in `src/Engine/SoundManager/` and `src/Engine/SoundStreamer/`. The public interfaces are `src/include/SoundManager/SoundManager.h` and `src/include/SoundStreamer/SoundStreamer.h`. Slots and addresses are in the comments of those headers and of the `.cpp` files (`SoundManager.cpp`, `WavLib.cpp`, `SoundStreamer.cpp`). The differences from the original are in [deviations.md](../deviations.md).
 
 The original uses neither Miles nor `mss32`, and it has no separate wrapper over `dsound.dll`. Both DLLs create `CLSID_DirectSound` through `CoCreateInstance`. The video intro (`movie.dll`, DirectShow) is not part of this stack.
 
@@ -27,7 +27,7 @@ The object (`0x14C` bytes) provides these interfaces:
 - `ISoundManagerStatus` (4 slots; the client does not use it).
 - A nested sub-object at `+0x08` that queries `IProfileParser` when first used and caches it.
 
-Sound archetypes are separate `ISoundArchetype` objects (`0x30` bytes). The manager creates them from WAV (uncompressed PCM, or ACM through WavLib, `src/SoundManager/WavLib.cpp`). The DACOM factory does not create them.
+Sound archetypes are separate `ISoundArchetype` objects (`0x30` bytes). The manager creates them from WAV (uncompressed PCM, or ACM through WavLib, `src/Engine/SoundManager/WavLib.cpp`). The DACOM factory does not create them.
 
 The built-in parser of DACOM reads these INI sections. If the INI is missing, `StartupDevice` does not stop. The keys are skipped.
 
@@ -88,4 +88,4 @@ The catalogs of sounds and voice-over are listed in `freelancer.ini` (`[Startup]
 - The archetype storage in SoundManager is a linear array. The original uses a `std::map`. The difference is not visible through the interface.
 - The client moves the listener through `SetOrientationFromMatrix`, `SetListenerPosition` and `SetListenerVelocity`, then calls `MixerTick(nullptr)`, as the original does. `ISoundListenerPose` (camera pose, velocity, coefficients) has no implementation in the port or in the original (`ClientSoundArch.cpp`, `SoundManager.h`).
 - If the manager did not start, the Streamer creates its own DirectSound, as in the original. Two DirectSound objects then exist on one window.
-- The remaining per-function facts are in the comments in `src/SoundManager/SoundManager.cpp`, `src/SoundManager/WavLib.cpp`, `src/SoundStreamer/SoundStreamer.cpp` and `src/SoundStreamer/StreamingSound.cpp`, and in the SoundManager and SoundStreamer entries of [deviations.md](../deviations.md).
+- The remaining per-function facts are in the comments in `src/Engine/SoundManager/SoundManager.cpp`, `src/Engine/SoundManager/WavLib.cpp`, `src/Engine/SoundStreamer/SoundStreamer.cpp` and `src/Engine/SoundStreamer/StreamingSound.cpp`, and in the SoundManager and SoundStreamer entries of [deviations.md](../deviations.md).

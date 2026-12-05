@@ -2,9 +2,9 @@
 
 This page covers the two DLLs that together provide materials to the client: `Shading.dll` (texture and material libraries, the batcher, material animation, base material types) and `flmaterials.dll` (the Freelancer game materials and the `FLAppearance` component). It explains where a material comes from, what the `IMaterial` interface looks like, and where the data is. For the layout of the whole stack and the pipeline, see [render.md](render.md).
 
-Facts about single functions, slots and addresses in the original are in the comments at the functions in `src/Shading` and `src/flmaterials`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
+Facts about single functions, slots and addresses in the original are in the comments at the functions in `src/Engine/Shading` and `src/Engine/FLMaterials`. The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md), the defects of the original that the port corrects are in [retail_bugs_fixed.md](../retail_bugs_fixed.md), and those it keeps are in [retail_bugs_kept.md](../retail_bugs_kept.md).
 
-Sources: `src/Shading/` and `src/FLMaterials/`. The public interfaces are `src/include/Render/IMaterial.h`, `IBatchedMaterial.h`, `IFLAppearance.h`, `Shading.h` and `FactoryNames.h`. `Deformable2.dll` implements its own `EyeMaterial` of the same interface (`src/Deformable2/EyeMaterial.*`).
+Sources: `src/Engine/Shading/` and `src/Engine/FLMaterials/`. The public interfaces are `src/include/Render/IMaterial.h`, `IBatchedMaterial.h`, `IFLAppearance.h`, `Shading.h` and `FactoryNames.h`. `Deformable2.dll` implements its own `EyeMaterial` of the same interface (`src/Engine/Deformable2/EyeMaterial.*`).
 
 ## Model: fixed-function pipeline
 
@@ -65,7 +65,7 @@ The conventions were determined from the calling side, because `RET n` alone doe
 - Slots 16, 17, 18 and 19 are the parameter count, the descriptor, and reading and writing a value by index. Slot 27 returns the table and the record count, 25 is the range check, 26 writes a value into a table record, and 28 returns a field address.
 - The parameter loader reads typed UTF leaves (`Dc`, `Ac`, `Dt_name`, `Dt_flags`, `Opacity`, `Texture Name`, `NomadTexture Name`, and others) through `IFileSystem::OpenByDesc`, `Read` and `CloseFile`. `SaveProperties` writes them back.
 
-**The common bind prefix** in the DcDt, LightMap, Nebula and Atmosphere family is: `SetMaterial(this+0x20)`, `COLORVERTEX` when vertex colors are present, binding of the stage-0 texture, `TEXCOORDINDEX`, and U/V addressing from the texture block. After that, each family sets its own RS/TSS (blend mode, `LIGHTING`, a second stage for detail maps). The tables of concrete values are in the `Bind` bodies of the material classes (`src/Shading/Material.cpp`, `src/FLMaterials/FLMaterialClasses.cpp`, `src/FLMaterials/Wire2Material.cpp`).
+**The common bind prefix** in the DcDt, LightMap, Nebula and Atmosphere family is: `SetMaterial(this+0x20)`, `COLORVERTEX` when vertex colors are present, binding of the stage-0 texture, `TEXCOORDINDEX`, and U/V addressing from the texture block. After that, each family sets its own RS/TSS (blend mode, `LIGHTING`, a second stage for detail maps). The tables of concrete values are in the `Bind` bodies of the material classes (`src/Engine/Shading/Material.cpp`, `src/Engine/FLMaterials/FLMaterialClasses.cpp`, `src/Engine/FLMaterials/Wire2Material.cpp`).
 
 ## TextureLibrary
 
@@ -104,5 +104,5 @@ The shadow texture is `efxshadow` from `DATA/FX/efx.txm`.
 
 ## Known limits
 
-- Every material family has its parameter table (`GetParameterTable`, slots 16-19 and 25-28) in `src/Shading/Material.cpp` and `src/FLMaterials/FLMaterialsInternal.h`. The RS/TSS values of each family have not been compared with a real render.
+- Every material family has its parameter table (`GetParameterTable`, slots 16-19 and 25-28) in `src/Engine/Shading/Material.cpp` and `src/Engine/FLMaterials/FLMaterialsInternal.h`. The RS/TSS values of each family have not been compared with a real render.
 - The component-factory base that this module shares with other modules is `FDacomComponentFactory` in `src/include/DACOM/DacomComponentFactory.h`.

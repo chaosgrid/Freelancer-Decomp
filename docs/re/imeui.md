@@ -2,7 +2,7 @@
 
 `imeui.dll` is the IME (Input Method Editor) user-interface layer for CJK and multilingual text in the game. It provides the caret, the input buffer, the composition, reading and candidate windows, colours, fonts and the input-focus manager, on top of Windows IMM32 and TSF. This page is meant for anyone who changes input fields (chat, menu fields) or the handling of IME messages.
 
-The port is in `src/IMEUI/`. The public classes are in `src/include/IMEUI/IMEUI.h`. Whole classes are exported through `IMEUI_API`, so no `.def` is needed. Function addresses and notes on single functions are in the comments in `src/IMEUI/`.
+The port is in `src/Engine/IMEUI/`. The public classes are in `src/include/IMEUI/IMEUI.h`. Whole classes are exported through `IMEUI_API`, so no `.def` is needed. Function addresses and notes on single functions are in the comments in `src/Engine/IMEUI/`.
 
 The original exports 85 names: constructors, destructors, assignment operators, vftables and class methods. The port is compared with them by class, method and number of arguments, without VC6 decoration or ordinals.
 

@@ -46,7 +46,7 @@ docs\         documentation
 ```
 
 `EBUEula.dll` is taken unchanged from the original game. It is a third-party part and was not
-rebuilt. The multiplayer server list library `gundll.dll` is rebuilt in `src\gundll`;
+rebuilt. The multiplayer server list library `gundll.dll` is rebuilt in `src\Network\GunDll`;
 the build writes it into `bin\`, and the Release build also copies it to `EXE\`, where a game
 started from `bin\` looks for it (`..\exe\gundll.dll`). Everything else the game loads is built from `src\`.
 `src\listserver` builds `listserver.exe`, a list server that dedicated servers and clients can use
@@ -65,7 +65,7 @@ The game is meant to behave like the original. Where it does not, that is writte
 
 The source code of Freelancer Decomp is released into the public domain under
 [The Unlicense](LICENSE). This does not cover third-party code and files in the repository:
-the libraries under `src\zlib\vendor` and `src\qhull\vendor` keep their own licenses, and the
+the libraries under `src\ThirdParty\zlib\vendor` and `src\ThirdParty\qhull\vendor` keep their own licenses, and the
 files taken from the original game (`EBUEula.dll` and `EULA.RTF`) and the game data remain the property
 of their owners.
 

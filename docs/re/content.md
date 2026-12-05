@@ -2,7 +2,7 @@
 
 `Content.dll` contains the game logic on top of `Server.dll`: story missions and scripts, random missions, space and base population, NPC radio chatter (GCS), pilot behaviour, base data (`mbases.ini`) and player state. It is not a DACOM component. It is a set of Server "controllers".
 
-This page is meant for anyone who edits `src/Content`. Facts about single functions, and their addresses in the original, are in the comments at the functions in `src/Content` (module `Content.dll`, image base `0x06ea0000`).
+This page is meant for anyone who edits `src/Game/Content`. Facts about single functions, and their addresses in the original, are in the comments at the functions in `src/Game/Content` (module `Content.dll`, image base `0x06ea0000`).
 
 Mission script formats: [content_mission_script.md](content_mission_script.md) (state machine, `[Trigger]`) and [missions-conditions.md](../ini/missions-conditions.md) / [missions-actions.md](../ini/missions-actions.md) (arguments of `Cnd_*` and `Act_*`).
 
@@ -26,7 +26,7 @@ Mission script formats: [content_mission_script.md](content_mission_script.md) (
 | `BasePop` | both | LOWEST | none | Base populator (room NPCs) |
 | `StoryLauncher` | SP only | BELOW_NORMAL | none | Reads `missions\specific_npc.ini`; on message `7` creates `Story` |
 | `Story` | SP | (created by code, NORMAL) | 5.0 s | Campaign: `[StoryInfo]`, chapter number, launches `Mission_*` |
-| `Mission_01a`, `Mission_01b`, `Mission_02` … `Mission_13` | SP | — | set by the constructor (0.033 s for `01a`) | Story missions: in the original each has its own class, constructor and object size (0x440 for 01a, 0x330 for 01b, 0x32C for the rest); in the port `Mission_02` … `Mission_12` are one class, `CChapterMission`, built from a row of `STORY_CHAPTER_ROWS` ([StoryMissions.cpp](../../src/Content/Missions/StoryMissions.cpp)) |
+| `Mission_01a`, `Mission_01b`, `Mission_02` … `Mission_13` | SP | — | set by the constructor (0.033 s for `01a`) | Story missions: in the original each has its own class, constructor and object size (0x440 for 01a, 0x330 for 01b, 0x32C for the rest); in the port `Mission_02` … `Mission_12` are one class, `CChapterMission`, built from a row of `STORY_CHAPTER_ROWS` ([StoryMissions.cpp](../../src/Game/Content/Missions/StoryMissions.cpp)) |
 | `GenericMission` | SP | — | — | Story mission from an arbitrary INI (path is `CreateParms+0xC`) |
 | `DestroyMission` | both | — | 1.0 s | Random "destroy" mission (offer at a base; 0x29C bytes) |
 
@@ -126,9 +126,9 @@ A factory builds directives by type: `Idle`, `Delay`, `Goto`, `Trail`, `Follow`,
 
 In the original, Content is built from 65 `.obj` files. Their boundaries follow the shared header of static IDs (`CreateID("any")`, `"house_fighters"`, and so on). They became the "TU" numbers in the source comments. The tail `06fa9000`–`06fb2221` is CRT code, `__ehhandler`s and EH funclets. Each of those belongs to its parent function.
 
-The port's files are in the subdirectories `Core`, `Missions`, `RandomMissions`, `Encounters`, `NPCs`, `Bases`, `SpaceSupport`, `Comms`, `Guides` and `Universe` of `src/Content/`. The table names files without the subdirectory.
+The port's files are in the subdirectories `Core`, `Missions`, `RandomMissions`, `Encounters`, `NPCs`, `Bases`, `SpaceSupport`, `Comms`, `Guides` and `Universe` of `src/Game/Content/`. The table names files without the subdirectory.
 
-| TU | Addresses | Subsystem | `src/Content/` |
+| TU | Addresses | Subsystem | `src/Game/Content/` |
 |---|---|---|---|
 | 0–14 | `06ea1000`–`06ea5c10` | `GenericMission`, `Mission_01a` … `Mission_13` | `StoryMissions.cpp`, `StaticIDs.h` |
 | 15, 16 | `06ea5c10`–`06ea7750` | `Story`, `StoryLauncher` | `Story.cpp`, `StoryLauncher.cpp` |

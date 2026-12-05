@@ -3,7 +3,7 @@
 //
 // The offsets in the comments are retail's. PlayerDB, the account classes and the save-game entry
 // points are in PlayerDB.h; the character-file loader is
-// src/Server/CharacterFile.cpp.
+// src/Game/Server/CharacterFile.cpp.
 //
 // Retail: Server.dll, class PlayerData.
 
@@ -44,7 +44,7 @@ enum CheatReason {
 // Retail keeps one player table in Server.dll: the exported `PlayerDB Players`
 // (.data:06d90260, ordinal 352) whose first member is a pointer to the heap array that
 // PlayerDB::init (0x06d510c0) allocates (count dword, then maxPlayers*0x418 bytes). The
-// port's single store lives in PlayerDB (src/Server/PlayerDB.cpp); `PlayerSlot`
+// port's single store lives in PlayerDB (src/Game/Server/PlayerDB.cpp); `PlayerSlot`
 // below is a compatibility alias.
 //
 // Offsets in the comments are retail PlayerData offsets in the two bases Server.dll uses:
@@ -136,7 +136,7 @@ public:
     };
 
     // FUN_06d494f0 -- the element constructor PlayerDB::init runs over every slot.
-    // Defined in src/Server/PlayerData.cpp.
+    // Defined in src/Game/Server/PlayerData.cpp.
     PlayerData();
     // FUN_06d50e90 -- the element destructor PlayerDB::free runs. Its first act is the
     // slot teardown FUN_06d49230 (teardown); the member destructors follow.
@@ -694,7 +694,7 @@ struct PlayerData::LayoutCheck {
 #endif
 
 // Port-only Server.dll-internal forwarder onto the single `Players` object (retail call
-// sites inline `Players.operator[]`). Defined in src/Server/PlayerDB.cpp.
+// sites inline `Players.operator[]`). Defined in src/Game/Server/PlayerDB.cpp.
 PlayerSlot* __cdecl PlayerDB_GetPlayer(unsigned int sessionID);
 
 unsigned int __cdecl PlayerDB_GetMaxPlayers();

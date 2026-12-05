@@ -1,0 +1,492 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="DebugASan|Win32">
+      <Configuration>DebugASan</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{C0A4E8B1-2D5F-4A17-9C36-E8B0D1F2A405}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>Common</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='DebugASan|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <TargetName>Common</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\..\ThirdParty\IVP;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>COMMON_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4251;4275;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <!-- /sdl makes the compiler give every dllexport class an exported
+           __autoclassinit2 member. Retail Common.dll exports none, and the
+           module exports exactly the names retail exports. -->
+      <SDLCheck>false</SDLCheck>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='DebugASan|Win32'">true</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\include\Common\Exports.h" />
+    <ClInclude Include="..\..\include\Common\PlayerTradeOffer.h" />
+    <ClInclude Include="..\..\include\Common\Timing.h" />
+    <ClInclude Include="..\..\include\Common\Async.h" />
+    <ClInclude Include="..\..\include\Common\ErrorHandler.h" />
+    <ClInclude Include="..\..\include\Common\DataConfig.h" />
+    <ClInclude Include="Core\GeometryInternal.h" />
+    <ClInclude Include="Objects\ObjectInternal.h" />
+    <ClInclude Include="Equipment\EquipInternal.h" />
+    <ClInclude Include="Archetypes\GoodsInternal.h" />
+    <ClInclude Include="Archetypes\ArchetypeInternal.h" />
+    <ClInclude Include="Text\TextInternal.h" />
+    <ClInclude Include="AI\AISteerInternal.h" />
+    <ClInclude Include="Reputation\ReputationInternal.h" />
+    <ClInclude Include="Universe\UniverseInternal.h" />
+    <ClInclude Include="Physics\PhySysInternal.h" />
+    <ClInclude Include="..\..\include\Common\FLIDMaker.h" />
+    <ClInclude Include="..\..\include\Common\INIReader.h" />
+    <ClInclude Include="..\..\include\Common\VectorOps.h" />
+    <ClInclude Include="..\..\include\Common\StringCache.h" />
+    <ClInclude Include="..\..\include\Common\Archetype.h" />
+    <ClInclude Include="..\..\include\Common\EqObjArchetype.h" />
+    <ClInclude Include="..\..\include\Common\EquipmentArchetype.h" />
+    <ClInclude Include="..\..\include\Common\AsteroidArchetype.h" />
+    <ClInclude Include="..\..\include\Common\Explosion.h" />
+    <ClInclude Include="..\..\include\Common\Universe.h" />
+    <ClInclude Include="..\..\include\Common\Spatial.h" />
+    <ClInclude Include="Universe\Zone.h" />
+    <ClInclude Include="Universe\ZoneInternal.h" />
+    <ClInclude Include="..\..\include\Common\ThornScript.h" />
+    <ClInclude Include="..\..\include\Common\Hardpoint.h" />
+    <ClInclude Include="..\..\include\Common\StrafeDir.h" />
+    <ClInclude Include="..\..\include\Port\OptionalFixes.h" />
+    <ClInclude Include="..\..\include\Common\RoomData.h" />
+    <ClInclude Include="..\..\include\Common\BaseProperties.h" />
+    <ClInclude Include="..\..\include\Common\EquipDesc.h" />
+    <ClInclude Include="..\..\include\Common\WeightedVector.h" />
+    <ClInclude Include="..\..\include\Common\GoodList.h" />
+    <ClInclude Include="..\..\include\Common\MetaList.h" />
+    <ClInclude Include="..\..\include\Common\BaseData.h" />
+    <ClInclude Include="..\..\include\Common\Loadout.h" />
+    <ClInclude Include="..\..\include\Common\Constants.h" />
+    <ClInclude Include="..\..\include\Common\Reputation.h" />
+    <ClInclude Include="..\..\include\Common\FixedString.h" />
+    <ClInclude Include="..\..\include\Common\Costume.h" />
+    <ClInclude Include="..\..\include\Common\Fuse.h" />
+    <ClInclude Include="..\..\include\Common\PetalInterfaceDatabase.h" />
+    <ClInclude Include="..\..\include\Common\WeaponModDB.h" />
+    <ClInclude Include="..\..\include\Common\NewCharDB.h" />
+    <ClInclude Include="..\..\include\Common\RTCSlider.h" />
+    <ClInclude Include="..\..\include\Common\PubStateGraph.h" />
+    <ClInclude Include="..\..\include\Common\ICliObjFactory.h" />
+    <ClInclude Include="..\..\include\Common\Csys.h" />
+    <ClInclude Include="..\..\include\Common\PhySys.h" />
+    <ClInclude Include="..\..\include\Common\PhyCollisionStateManager.h" />
+    <ClInclude Include="..\..\include\Common\RemotePhysics.h" />
+    <ClInclude Include="..\..\include\Common\Object.h" />
+    <ClInclude Include="..\..\include\Common\IObjDB.h" />
+    <ClInclude Include="..\..\include\Common\Simple.h" />
+    <ClInclude Include="..\..\include\Common\Projectile.h" />
+    <ClInclude Include="..\..\include\Common\Loot.h" />
+    <ClInclude Include="..\..\include\Common\Asteroid.h" />
+    <ClInclude Include="..\..\include\Common\EqObj.h" />
+    <ClInclude Include="..\..\include\Common\Ship.h" />
+    <ClInclude Include="..\..\include\Common\Solar.h" />
+    <ClInclude Include="..\..\include\Common\DeadReckonedVector.h" />
+    <ClInclude Include="..\..\include\Common\ArchGroupManager.h" />
+    <ClInclude Include="..\..\include\Common\Hierarchy.h" />
+    <ClInclude Include="..\..\include\Common\AnimDB.h" />
+    <ClInclude Include="..\..\include\Common\CheapSet.h" />
+    <ClInclude Include="..\..\include\Common\AsteroidSystem.h" />
+    <ClInclude Include="..\..\include\Common\PhyArch.h" />
+    <ClInclude Include="..\..\include\Common\Equip.h" />
+    <ClInclude Include="..\..\include\Common\EngineEquip.h" />
+    <ClInclude Include="..\..\include\Common\ELauncher.h" />
+    <ClInclude Include="..\..\include\Common\EShield.h" />
+    <ClInclude Include="..\..\include\Common\UtilityEquip.h" />
+    <ClInclude Include="..\..\include\Common\Steering.h" />
+    <ClInclude Include="..\..\include\Common\ActionDB.h" />
+    <ClInclude Include="Objects\LaneAction.h" />
+    <ClInclude Include="Objects\LaunchAction.h" />
+    <ClInclude Include="..\..\include\Common\RichText.h" />
+    <ClInclude Include="..\..\include\Common\FmtStr.h" />
+    <ClInclude Include="..\..\include\Common\TextRenderContext.h" />
+    <ClInclude Include="..\..\include\Common\RenderDisplayList.h" />
+    <ClInclude Include="..\..\include\Common\Watchable.h" />
+    <ClInclude Include="..\..\include\Common\MarshalBuffer.h" />
+    <ClInclude Include="..\..\include\Common\StateMachine.h" />
+    <ClInclude Include="..\..\include\Common\PlayerAccount.h" />
+    <ClInclude Include="..\..\include\Common\ExclusionZoneMgr.h" />
+    <ClInclude Include="..\..\include\Common\IObjInspectImpl.h" />
+    <ClInclude Include="..\..\include\Common\IObjInspect.h" />
+    <ClInclude Include="..\..\include\Common\TargetManager.h" />
+    <ClInclude Include="..\..\include\Common\IBehaviorManager.h" />
+    <ClInclude Include="..\..\include\Common\ScriptBehavior.h" />
+    <ClInclude Include="..\..\include\Common\SystemManager.h" />
+    <ClInclude Include="..\..\include\Common\PathfindManager.h" />
+    <ClInclude Include="..\..\include\Common\RepairManager.h" />
+    <ClInclude Include="..\..\include\Common\PubAI.h" />
+    <ClInclude Include="..\..\include\Common\PubTypes.h" />
+    <ClInclude Include="..\..\include\Common\Personality.h" />
+    <ClInclude Include="..\..\include\Common\DirectiveOps.h" />
+    <ClInclude Include="..\..\include\Common\AISteer.h" />
+    <ClInclude Include="..\..\include\Common\ICRSplineSegment.h" />
+    <ClInclude Include="AI\AITargetList.h" />
+    <ClInclude Include="AI\Ideas\Idea.h" />
+    <ClInclude Include="AI\Ideas\MoveIdea.h" />
+    <ClInclude Include="AI\Ideas\MatchThrottle2Idea.h" />
+    <ClInclude Include="AI\Ideas\FaceIdea.h" />
+    <ClInclude Include="AI\Ideas\SplineMoveIdea.h" />
+    <ClInclude Include="AI\Ideas\DodgeIdea.h" />
+    <ClInclude Include="AI\Ideas\BreakAwayIdea.h" />
+    <ClInclude Include="AI\Ideas\DodgeMissileIdea.h" />
+    <ClInclude Include="..\..\include\Common\CmnMisc.h" />
+    <ClInclude Include="..\..\include\Common\Geometry.h" />
+    <ClInclude Include="..\..\include\Common\File.h" />
+    <ClInclude Include="..\..\include\Common\Heap.h" />
+    <ClInclude Include="..\..\include\Common\DamageList.h" />
+    <ClInclude Include="..\..\include\Render\ICamera.h" />
+    <ClInclude Include="AI\Behavior.h" />
+    <ClInclude Include="AI\Behaviors\BaseFollowerBehavior.h" />
+    <ClInclude Include="AI\Behaviors\FormationBehavior.h" />
+    <ClInclude Include="AI\Behaviors\DockBehavior.h" />
+    <ClInclude Include="AI\Behaviors\BuzzBehavior.h" />
+    <ClInclude Include="AI\Behaviors\InstantTradeLaneBehavior.h" />
+    <ClInclude Include="AI\Behaviors\IdleBehavior.h" />
+    <ClInclude Include="AI\Behaviors\FollowBehavior.h" />
+    <ClInclude Include="AI\Behaviors\DrasticEvadeBehavior.h" />
+    <ClInclude Include="AI\Behaviors\EvadeBehavior.h" />
+    <ClInclude Include="AI\Behaviors\TrailBehavior.h" />
+    <ClInclude Include="AI\Behaviors\LaunchBehavior.h" />
+    <ClInclude Include="AI\Behaviors\CruiseBehavior.h" />
+    <ClInclude Include="AI\Behaviors\LootBehavior.h" />
+    <ClInclude Include="AI\Behaviors\NullBehavior.h" />
+    <ClInclude Include="AI\Behaviors\StrafeBehavior.h" />
+    <ClInclude Include="AI\Behaviors\DelayBehavior.h" />
+    <ClInclude Include="AI\Behaviors\FleeBehavior.h" />
+    <ClInclude Include="AI\Behaviors\ProximityWatcher.h" />
+    <ClInclude Include="AI\Behaviors\GotoBehavior.h" />
+    <ClInclude Include="AI\Behaviors\FreeFlightBehavior.h" />
+    <ClInclude Include="AI\Behaviors\FaceBehavior.h" />
+    <ClInclude Include="AI\Behaviors\GuideBehavior.h" />
+    <ClInclude Include="AI\Behaviors\LargeShipBehavior.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Equipment\TractorArm.cpp" />
+    <ClCompile Include="Bases\FlashLightSetInfo.cpp" />
+    <ClCompile Include="Core\PlayerTradeOffer.cpp" />
+    <ClCompile Include="Core\Timing.cpp" />
+    <ClCompile Include="Core\Async.cpp" />
+    <ClCompile Include="Core\ErrorHandler.cpp" />
+    <ClCompile Include="Core\DataConfig.cpp" />
+    <ClCompile Include="Archetypes\ArchetypeLoader.cpp" />
+    <ClCompile Include="AI\TargetManager.cpp" />
+    <ClCompile Include="AI\PathfindManager.cpp" />
+    <ClCompile Include="AI\SystemManagerTimerTable.cpp" />
+    <ClCompile Include="AI\SystemManagerFormationLeader.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_vhash.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_hash.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_malloc.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_u_bigvector.cpp" />
+    <ClCompile Include="Physics\Csys.cpp" />
+    <ClCompile Include="Physics\Collision.cpp" />
+    <ClCompile Include="Physics\PhySys.cpp" />
+    <ClCompile Include="Physics\PhyController.cpp" />
+    <ClCompile Include="Physics\PhyCollisionStateManager.cpp" />
+    <ClCompile Include="Physics\PhysicalSystem.cpp" />
+    <ClCompile Include="Physics\FLControllerGolem.cpp" />
+    <ClCompile Include="Physics\PhySysBuild.cpp" />
+    <ClCompile Include="Physics\PhySysQuery.cpp" />
+    <ClCompile Include="Physics\Phantom.cpp" />
+    <ClCompile Include="Physics\RemotePhysics.cpp" />
+    <ClCompile Include="Physics\SphereIntruderChecker.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_core.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_real_object.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_hull_manager.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_phantom.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_ov_element.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_sphere_query.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_impact_solver.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_impact.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_environment.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_simulation_unit.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_controller.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_material.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_contact_point.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_great_matrix.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_mindist_settings.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_friction_solver.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_active_value.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_listener.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_calc_next_psi_solver.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_cluster_manager.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_mindist.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_mindist_manager.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_complex_mindist.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_contact_frame.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_listmanager_topology.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_ledge_sweep_solver.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_ray_solver.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_compact_ledge_solver.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_mindist_minimize.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_oo_watcher.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_mindist_create.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_physics\ivp_surman_polygon.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_random.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_min_hash.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_message_router.cpp" />
+    <ClCompile Include="Objects\Object.cpp" />
+    <ClCompile Include="Objects\EngineObject.cpp" />
+    <ClCompile Include="Objects\Simple.cpp" />
+    <ClCompile Include="Objects\Projectile.cpp" />
+    <ClCompile Include="Objects\ArchGroupManager.cpp" />
+    <ClCompile Include="Objects\EqObj.cpp" />
+    <ClCompile Include="Objects\Ship.cpp" />
+    <ClCompile Include="Objects\Solar.cpp" />
+    <ClCompile Include="Objects\Mine.cpp" />
+    <ClCompile Include="Objects\Loot.cpp" />
+    <ClCompile Include="Objects\Asteroid.cpp" />
+    <ClCompile Include="Physics\DeadReckonedVector.cpp" />
+    <ClCompile Include="Equipment\SubObjectID.cpp" />
+    <ClCompile Include="Objects\Hierarchy.cpp" />
+    <ClCompile Include="Objects\AsteroidSystem.cpp" />
+    <ClCompile Include="Objects\AsteroidField.cpp" />
+    <ClCompile Include="Physics\PhyArch.cpp" />
+    <ClCompile Include="Reputation\SolarReps.cpp" />
+    <ClCompile Include="Equipment\Equip.cpp" />
+    <ClCompile Include="Equipment\AttachmentObj.cpp" />
+    <ClCompile Include="Equipment\AttachedEquip.cpp" />
+    <ClCompile Include="Equipment\ECargo.cpp" />
+    <ClCompile Include="Equipment\EPower.cpp" />
+    <ClCompile Include="Equipment\EEngine.cpp" />
+    <ClCompile Include="Equipment\EGun.cpp" />
+    <ClCompile Include="Equipment\ELauncher.cpp" />
+    <ClCompile Include="Equipment\EShield.cpp" />
+    <ClCompile Include="Equipment\EThruster.cpp" />
+    <ClCompile Include="Equipment\ETractor.cpp" />
+    <ClCompile Include="Equipment\EScanner.cpp" />
+    <ClCompile Include="Equipment\ESmallEquip.cpp" />
+    <ClCompile Include="Equipment\EDroppers.cpp" />
+    <ClCompile Include="Equipment\EFX.cpp" />
+    <ClCompile Include="Equipment\ECloakingDevice.cpp" />
+    <ClCompile Include="Equipment\Steering.cpp" />
+    <ClCompile Include="Objects\LaneAction.cpp" />
+    <ClCompile Include="Objects\LaunchAction.cpp" />
+    <ClCompile Include="Core\FLIDMaker.cpp" />
+    <ClCompile Include="Text\StringCache.cpp" />
+    <ClCompile Include="INI\TextFile.cpp" />
+    <ClCompile Include="INI\INIReader.cpp" />
+    <ClCompile Include="Core\CallDacomStricmp.cpp" />
+    <ClCompile Include="Core\MsvcrtAtof.cpp" />
+    <ClCompile Include="Archetypes\Archetype.cpp" />
+    <ClCompile Include="Archetypes\ArchetypeShips.cpp" />
+    <ClCompile Include="Archetypes\ArchetypeEquipment.cpp" />
+    <ClCompile Include="Archetypes\ArchetypeWeapons.cpp" />
+    <ClCompile Include="Archetypes\ArchetypeMisc.cpp" />
+    <ClCompile Include="Universe\Universe.cpp" />
+    <ClCompile Include="Universe\UniverseSystem.cpp" />
+    <ClCompile Include="Universe\UniverseBase.cpp" />
+    <ClCompile Include="Physics\Spatial.cpp" />
+    <ClCompile Include="Universe\Zone.cpp" />
+    <ClCompile Include="Universe\ZoneCull.cpp" />
+    <ClCompile Include="Equipment\EquipDesc.cpp" />
+    <ClCompile Include="Core\Constants.cpp" />
+    <ClCompile Include="Archetypes\Loadout.cpp" />
+    <ClCompile Include="Archetypes\GoodList.cpp" />
+    <ClCompile Include="Bases\BaseData.cpp" />
+    <ClCompile Include="Bases\RoomData.cpp" />
+    <ClCompile Include="Bases\ThornScript.cpp" />
+    <ClCompile Include="Bases\RoomInfo.cpp" />
+    <ClCompile Include="Bases\BaseProperties.cpp" />
+    <ClCompile Include="Reputation\CostumeDescriptions.cpp" />
+    <ClCompile Include="Reputation\Reputation.cpp" />
+    <ClCompile Include="Reputation\Vibe.cpp" />
+    <ClCompile Include="Archetypes\Fuse.cpp" />
+    <ClCompile Include="Archetypes\PetalInterfaceDatabase.cpp" />
+    <ClCompile Include="Archetypes\WeaponModDB.cpp" />
+    <ClCompile Include="Archetypes\NewCharDB.cpp" />
+    <ClCompile Include="Core\RTCSlider.cpp" />
+    <ClCompile Include="AI\PubStateGraph.cpp" />
+    <ClCompile Include="Text\Rect.cpp" />
+    <ClCompile Include="Text\FmtStr.cpp" />
+    <ClCompile Include="Text\TextRenderContext.cpp" />
+    <ClCompile Include="Text\RDLNodes.cpp" />
+    <ClCompile Include="Text\RenderDisplayList.cpp" />
+    <ClCompile Include="Text\XMLReader.cpp" />
+    <ClCompile Include="Text\BinaryRDLReader.cpp" />
+    <ClCompile Include="Core\Watchable.cpp" />
+    <ClCompile Include="Core\MPCritSec.cpp" />
+    <ClCompile Include="Core\MarshalBuffer.cpp" />
+    <ClCompile Include="Core\StateMachine.cpp" />
+    <ClCompile Include="Core\PlayerAccount.cpp" />
+    <ClCompile Include="Universe\ExclusionZoneMgr.cpp" />
+    <ClCompile Include="Objects\IObjInspectImpl.cpp" />
+    <ClCompile Include="AI\IBehaviorManager.cpp" />
+    <ClCompile Include="Bases\ScriptBehavior.cpp" />
+    <ClCompile Include="AI\BehaviorTypes.cpp" />
+    <ClCompile Include="Objects\ActionDB.cpp" />
+    <ClCompile Include="AI\Personality.cpp" />
+    <ClCompile Include="AI\DirectiveOps.cpp" />
+    <ClCompile Include="AI\AISteer.cpp" />
+    <ClCompile Include="AI\ObstacleAvoidance.cpp" />
+    <ClCompile Include="AI\ICRSplineSegment.cpp" />
+    <ClCompile Include="AI\AIIntercept.cpp" />
+    <ClCompile Include="AI\AIFireControl.cpp" />
+    <ClCompile Include="AI\AIRaycast.cpp" />
+    <ClCompile Include="AI\AITargetList.cpp" />
+    <ClCompile Include="AI\Ideas\Idea.cpp" />
+    <ClCompile Include="AI\Ideas\MoveIdea.cpp" />
+    <ClCompile Include="AI\Ideas\MatchThrottle2Idea.cpp" />
+    <ClCompile Include="AI\Ideas\FaceIdea.cpp" />
+    <ClCompile Include="AI\Ideas\SplineMoveIdea.cpp" />
+    <ClCompile Include="AI\Ideas\DodgeIdea.cpp" />
+    <ClCompile Include="AI\Ideas\BreakAwayIdea.cpp" />
+    <ClCompile Include="AI\Ideas\DodgeMissileIdea.cpp" />
+    <ClCompile Include="AI\SystemManager.cpp" />
+    <ClCompile Include="AI\SystemManagerGunGroups.cpp" />
+    <ClCompile Include="AI\RepairManager.cpp" />
+    <ClCompile Include="AI\ThrustManager.cpp" />
+    <ClCompile Include="Core\CmnMisc.cpp" />
+    <ClCompile Include="INI\File.cpp" />
+    <ClCompile Include="Core\Heap.cpp" />
+    <ClCompile Include="Equipment\DamageList.cpp" />
+    <ClCompile Include="AI\Behavior.cpp" />
+    <ClCompile Include="AI\Behaviors\BaseFollowerBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\FormationBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\DockBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\BuzzBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\InstantTradeLaneBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\IdleBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\FollowBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\DrasticEvadeBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\EvadeBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\TrailBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\LaunchBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\CruiseBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\LootBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\NullBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\StrafeBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\DelayBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\FleeBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\ProximityWatcher.cpp" />
+    <ClCompile Include="AI\Behaviors\GotoBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\FreeFlightBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\FaceBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\GuideBehavior.cpp" />
+    <ClCompile Include="AI\Behaviors\LargeShipBehavior.cpp" />
+    <ClCompile Include="Objects\AnimDB.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_pointsoup.cpp">
+      <AdditionalIncludeDirectories>..\..\ThirdParty\qhull\vendor;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_ledge_soup.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_compact_ledge.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_template_polygon.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_object_polygon_tetra.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_compact_ledge_gen.cpp" />
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_polygon_convex.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_pointsoup.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_ledge_soup.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_point_hash.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_builder_math.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_template_polygon.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_object_polygon_tetra.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_compact_ledge_gen.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_polygon_convex.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_hash.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_vhash.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_crc32.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_malloc.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_core_trap.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_signed_byte.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_u_bigvector.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_random.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_min_hash.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_message_router.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_great_matrix.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_mindist_settings.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_friction_solver.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_listener.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_calc_next_psi_solver.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_cluster_manager.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_surman_polygon.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_u_set_active.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_ray_solver.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_compact_surface.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_compact_ledge_solver.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_oo_watcher.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_mindist_create.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_mindist_minimize.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_collision.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_ledge_sweep_solver.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_listmanager_topology.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_sphere_query.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_compact_ledge.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_active_value.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_anomaly_manager.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_controller.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_core.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_environment.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_impact.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_material.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_mindist.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_mindist_internal.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_ov_element.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_real_object.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_real_object_internal.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_simulation_unit.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_surface_manager.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_time_event.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_math.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_u_memory.h" />
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_u_vector.h" />
+    <ClInclude Include="..\..\include\DACOM\CallDacomStricmp.h" />
+    <ClInclude Include="Core\MsvcrtAtof.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Engine\DACOM\dacom.vcxproj">
+      <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Engine\DALib\DALib.vcxproj">
+      <Project>{9A4B2C31-0D5E-4F60-B728-C9DAE1F20415}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ThirdParty\qhull\qhull.vcxproj">
+      <Project>{D4A8B2C6-3E71-4F82-B1A5-6C9D0E2F4183}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Common.rc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

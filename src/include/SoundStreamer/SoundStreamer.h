@@ -2,7 +2,7 @@
 // descriptor.
 //
 // DALib holds the live streamer and drives the device through it; what is private to the port
-// stays in src/SoundStreamer/SoundStreamerInternal.h. See docs/re/audio.md.
+// stays in src/Engine/SoundStreamer/SoundStreamerInternal.h. See docs/re/audio.md.
 //
 // Retail: soundstreamer.dll.
 
@@ -13,7 +13,7 @@
 
 // soundstreamer.dll public ABI. Source: EXE/Disasm/soundstreamer.dll,
 // docs/re/audio.md. DALib holds the live streamer and drives the device through it;
-// everything private to the port stays in src/SoundStreamer/SoundStreamerInternal.h.
+// everything private to the port stays in src/Engine/SoundStreamer/SoundStreamerInternal.h.
 
 struct StreamerInitDesc
 {
