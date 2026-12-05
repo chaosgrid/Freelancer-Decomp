@@ -634,14 +634,13 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
     query[2] = 0;
     query[3] = 0xFFFFFFFF;
 
-    std::vector<const unsigned char*> relatives;
+    std::vector<const EngineJointBlock*> relatives;
     std::vector<Quaternion> chainQuats;
     InstanceIndex cursor = joint;
     while (cursor != stop)
     {
         const InstanceIndex parent = g_Engine->GetInstanceParent(cursor);
-        relatives.push_back(
-            (const unsigned char*)(g_Engine->GetInstanceRelative(cursor)));
+        relatives.push_back(g_Engine->GetInstanceRelative(cursor));
         query[3] = (unsigned long)((ptrdiff_t)cursor);
         const unsigned long channel = g_Animation->FindObject(play, query);
         IChannelArchetype* archetype = nullptr;
@@ -695,8 +694,7 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
     {
         Matrix step;
         AcquireMathEngine()->QuaternionToMatrix(step, chainQuats[index]);
-        const EngineJointBlock* const relative =
-            reinterpret_cast<const EngineJointBlock*>(relatives[index]);
+        const EngineJointBlock* const relative = relatives[index];
         Matrix mul;
         AcquireMathEngine()->MulMatrix(mul, running, step);
         AcquireMathEngine()->MulMatrix(rot, mul,
@@ -1041,11 +1039,11 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
     if (count > 0)
         std::memcpy(event->m_JointIDs, &jointIDs[0], count4);
     event->m_Channels = (void**)new unsigned char[count4];
-    event->m_Quats = reinterpret_cast<Quaternion*>(new unsigned char[(size_t)count * 0x10]);
+    event->m_Quats = new Quaternion[count];
     event->m_AimFlags = aim->flags;
     event->m_StartJoint = aim->rootPart;
     event->m_EndJoint = aim->endPart;
-    event->m_BindMats = reinterpret_cast<Matrix*>(new unsigned char[(size_t)count * 0x24]);
+    event->m_BindMats = new Matrix[count];
     event->m_LockBytes = new unsigned char[(size_t)count];
     std::memset(event->m_LockBytes, 0, (size_t)count);
     event->m_Damping = aim->damping;

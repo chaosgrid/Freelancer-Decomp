@@ -23,7 +23,6 @@
 // Constants local to this file.
 namespace
 {
-    const unsigned long AGG_DESC_SIZE = 0x14;
     const unsigned long REGISTER_PRIORITY = 0x40000000;
     const int LOAD_COMPONENTS_LINE = 0x123;
 
@@ -285,7 +284,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                     continue;
 
                 AggDesc14 desc;
-                desc.size = AGG_DESC_SIZE;
+                desc.size = sizeof(AggDesc14);
                 desc.interfaceName = nullptr;
                 desc.outer = nullptr;
                 desc.innerOut = nullptr;
@@ -320,7 +319,7 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                     *token = '\0';
 
                 const char* status = nullptr;
-                if (g_Dacom->CreateInstance(reinterpret_cast<Aggdesc*>(&desc),
+                if (g_Dacom->CreateInstance(&desc,
                                            reinterpret_cast<void**>(&node->object)) != GR_OK)
                 {
                     status = g_StatusFailed;
@@ -373,7 +372,7 @@ Genresult DACOM_API CSystemContainer::AddComponent(Aggdesc* desc)
     if (desc == nullptr)
         return GR_INVALID_PARMS;
 
-    AggDesc14* systemDesc = reinterpret_cast<AggDesc14*>(desc);
+    AggDesc14* systemDesc = static_cast<AggDesc14*>(desc);
     IDAComponent* savedOuter = systemDesc->outer;
     IDAComponent** savedInnerOut = systemDesc->innerOut;
 
@@ -476,8 +475,8 @@ CSystemContainerFactory::CSystemContainerFactory() : CDacomComponentFactory(g_Co
 // LAB_06f118a0.
 Genresult DACOM_API CSystemContainerFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
-    AggDesc14* systemDesc = reinterpret_cast<AggDesc14*>(desc);
-    if (systemDesc->size != AGG_DESC_SIZE || strcmp(systemDesc->interfaceName, m_Name) != 0)
+    AggDesc14* systemDesc = static_cast<AggDesc14*>(desc);
+    if (systemDesc->size != sizeof(AggDesc14) || strcmp(systemDesc->interfaceName, m_Name) != 0)
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

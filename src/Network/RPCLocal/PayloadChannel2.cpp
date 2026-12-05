@@ -1063,11 +1063,13 @@ bool DeliverConnectResponse(const CServerConnectResponsePacket& packet,
 bool MarshalCharSelectVerified(CServerCharSelectVerifiedPacket& packet,
                                const unsigned int* args, unsigned int argCount) {
     // payload+0x04 is left alone, as retail leaves it.
-    const unsigned int* source = reinterpret_cast<const unsigned int*>(args[1]);
+    const ServerCharSelectVerifiedInfo* source =
+        reinterpret_cast<const ServerCharSelectVerifiedInfo*>(args[1]);
     PayloadServerCharSelectVerified* wire = &packet.m_Wire;
-    wire->vibeHandle = source[0];
-    wire->serverTimeLo = source[2];
-    wire->serverTimeHi = source[3];
+    wire->vibeHandle = (unsigned int)source->vibeHandle;
+    const unsigned long long timeBits = BitCast<unsigned long long>(source->serverTime);
+    wire->serverTimeLo = (unsigned int)timeBits;
+    wire->serverTimeHi = (unsigned int)(timeBits >> 32);
     return true;
 }
 
@@ -1078,9 +1080,9 @@ bool DeliverCharSelectVerified(const CServerCharSelectVerifiedPacket& packet,
     ServerCharSelectVerifiedInfo info;
     info.vibeHandle = (int)wire.vibeHandle;
     info.Unused_0x04 = 0;
-    unsigned char* const timeBytes = reinterpret_cast<unsigned char*>(&info.serverTime);
-    std::memcpy(timeBytes, &wire.serverTimeLo, sizeof(unsigned int));
-    std::memcpy(timeBytes + sizeof(unsigned int), &wire.serverTimeHi, sizeof(unsigned int));
+    const unsigned long long timeBits =
+        ((unsigned long long)wire.serverTimeHi << 32) | wire.serverTimeLo;
+    BitCopy(info.serverTime, timeBits);
     client->SendServerCharSelectVerified(1, info);
     return true;
 }
@@ -1630,8 +1632,6 @@ namespace
                              const unsigned int* args, unsigned int argCount) {
         const ServerCreateGuidedInfo* source =
             reinterpret_cast<const ServerCreateGuidedInfo*>(args[1]);
-        // The first eight dwords (ObjId, Position, Orientation) are copied as plain dwords.
-        const unsigned int* head = reinterpret_cast<const unsigned int*>(source);
         PayloadServerCreateGuided wire;
         wire.ownerPlayer = source->ownerPlayer;
         wire.archetypeNickname = source->archetypeNickname;
@@ -1641,14 +1641,15 @@ namespace
         wire.targetID = source->targetID;
         wire.targetSubObjID = source->targetSubObjID;         // a word
         wire.Pad_0x16 = 0;
-        wire.objID = head[0];                        // ObjId
-        wire.posXBits = head[1];                        // Position
-        wire.posYBits = head[2];
-        wire.posZBits = head[3];
-        wire.orientWBits = head[4];                        // Orientation
-        wire.orientXBits = head[5];
-        wire.orientYBits = head[6];
-        wire.orientZBits = head[7];
+        // Position and orientation are copied as plain dwords.
+        wire.objID = source->objID;
+        BitCopy(wire.posXBits, source->position.x);
+        BitCopy(wire.posYBits, source->position.y);
+        BitCopy(wire.posZBits, source->position.z);
+        BitCopy(wire.orientWBits, source->orientation.w);
+        BitCopy(wire.orientXBits, source->orientation.x);
+        BitCopy(wire.orientYBits, source->orientation.y);
+        BitCopy(wire.orientZBits, source->orientation.z);
         return RPCPayloadWrite(packet.m_Wire, wire);
     }
 
@@ -1657,15 +1658,14 @@ namespace
         const PayloadServerCreateGuided& wire = packet.m_Wire;
         // Deviation: retail never writes +0x26 / +0x36 of its stack local; the port zeroes them.
         ServerCreateGuidedInfo info;
-        unsigned int* head = reinterpret_cast<unsigned int*>(&info);
-        head[0] = wire.objID;                        // ObjId
-        head[1] = wire.posXBits;                        // Position
-        head[2] = wire.posYBits;
-        head[3] = wire.posZBits;
-        head[4] = wire.orientWBits;                        // Orientation
-        head[5] = wire.orientXBits;
-        head[6] = wire.orientYBits;
-        head[7] = wire.orientZBits;
+        info.objID = wire.objID;
+        BitCopy(info.position.x, wire.posXBits);
+        BitCopy(info.position.y, wire.posYBits);
+        BitCopy(info.position.z, wire.posZBits);
+        BitCopy(info.orientation.w, wire.orientWBits);
+        BitCopy(info.orientation.x, wire.orientXBits);
+        BitCopy(info.orientation.y, wire.orientYBits);
+        BitCopy(info.orientation.z, wire.orientZBits);
         info.targetID = wire.targetID;
         info.targetSubObjID = wire.targetSubObjID;
         info.Pad26 = 0;

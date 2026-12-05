@@ -758,12 +758,14 @@ unsigned long DACOM_API CSoundArchetype::Release()
 
 Genresult DACOM_API CSoundArchetype::GetFormat(void* out)
 {
-    // LAB_06ee1530: two dwords from +4. No null check. Retail's EAX is left holding [this+8];
-    // callers ignore the result.
-    memcpy(out, &m_NChannels, 8);
-    unsigned long packed = 0;
-    memcpy(&packed, &m_NSamplesPerSec, 4);
-    return (Genresult)packed;
+    // LAB_06ee1530: the four format words. No null check. Retail's EAX is left holding the
+    // sample rate and block align as one dword; callers ignore the result.
+    unsigned short* format = static_cast<unsigned short*>(out);
+    format[0] = m_NChannels;
+    format[1] = m_BytesPerSample;
+    format[2] = m_NSamplesPerSec;
+    format[3] = m_NBlockAlign;
+    return (Genresult)((unsigned long)m_NSamplesPerSec | ((unsigned long)m_NBlockAlign << 16));
 }
 
 Genresult DACOM_API CSoundArchetype::GetSamples(void* /*Out*/)
@@ -841,7 +843,10 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
         m_Buffer = nullptr;
     }
     m_Flags = inFlags;
-    memcpy(&m_NChannels, fmt8, 8);
+    m_NChannels = fmt8[0];
+    m_BytesPerSample = fmt8[1];
+    m_NSamplesPerSec = fmt8[2];
+    m_NBlockAlign = fmt8[3];
     m_LoopStart = inLoopStart;
     m_LoopEnd = inLoopEnd;
     // Unsigned divisions with no zero guards, as retail.

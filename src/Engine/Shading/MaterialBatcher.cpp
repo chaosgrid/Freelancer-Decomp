@@ -105,8 +105,10 @@ RpVertexSrcDesc* CMaterialBatcher::CloneVertexSource(const RpVertexSrcDesc& sour
 }
 
 BatchRecord::BatchRecord()
+    : internalFlags(0), context(), matrixDataA(), matrixDataB(), combined(), primType(0), start(0),
+      count(0), ibStart(0), indexSpan(0), vertexBufferListing(), indexBufferScratch(), flags(0),
+      recordTag(nullptr), recordTagContext(nullptr), sortDepth(nullptr)
 {
-    std::memset(this, 0, sizeof(*this));
     context.world = &matrixDataA;
     context.view = &matrixDataB;
 }

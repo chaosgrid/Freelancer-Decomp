@@ -7,6 +7,7 @@
 #include "Deformable2Internal.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
+#include "Port/BitCast.h"
 #include "Port/MsvcrtCompat.h"
 
 #include <cstddef>
@@ -439,16 +440,15 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
     const unsigned long* weights = (const unsigned long*)weightNode.m_View;
 
     const unsigned int pairCount = (unsigned int)(idNode.m_Size >> 2);
-    m_SkinPairs = reinterpret_cast<SkinPair*>(new unsigned char[(size_t)pairCount * 8]);
+    m_SkinPairs = new SkinPair[pairCount];
     for (unsigned int index = 0; index < pairCount; ++index)
     {
-        unsigned long* pair = (unsigned long*)(&m_SkinPairs[index]);
-        pair[0] = boneIDs[index];
-        pair[1] = weights[index];
+        m_SkinPairs[index].boneID = (int)boneIDs[index];
+        BitCopy(m_SkinPairs[index].weight, weights[index]);
     }
 
     SkinPair* cursor = m_SkinPairs;
-    m_SkinTable = reinterpret_cast<SkinVertex*>(new unsigned char[(size_t)(unsigned int)this->m_VertexCount * 8]);
+    m_SkinTable = new SkinVertex[(unsigned int)this->m_VertexCount];
     for (unsigned int index = 0; index < (unsigned int)this->m_VertexCount; ++index)
     {
         const unsigned long influence = boneCounts[index];
@@ -572,12 +572,19 @@ bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
     m_UVDeformCount = (int)(boneIDNode.m_Size >> 2);
     if (m_UVDeformCount != 0)
     {
-        m_UVDeform = reinterpret_cast<UVDeformRecord*>(new unsigned char[(size_t)(unsigned int)m_UVDeformCount * 0x24]);
+        m_UVDeform = new UVDeformRecord[(unsigned int)m_UVDeformCount];
         for (unsigned int index = 0; index < (unsigned int)m_UVDeformCount; ++index)
         {
-            unsigned long* row = (unsigned long*)(&m_UVDeform[index]);
-            for (int column = 0; column < 9; ++column)
-                row[column] = columns[column][index];
+            UVDeformRecord& record = m_UVDeform[index];
+            record.boneID = (int)columns[0][index];
+            record.vertexCount = (int)columns[1][index];
+            BitCopy(record.planeDistance, columns[2][index]);
+            BitCopy(record.boneXToU, columns[3][index]);
+            BitCopy(record.boneYToV, columns[4][index]);
+            BitCopy(record.minDu, columns[5][index]);
+            BitCopy(record.maxDu, columns[6][index]);
+            BitCopy(record.minDv, columns[7][index]);
+            BitCopy(record.maxDv, columns[8][index]);
         }
     }
 
@@ -657,7 +664,34 @@ bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
 CMeshArchetype::CMeshArchetype(const char* name)
     : CDeformMesh(name)
 {
-    std::memset(&m_ParseTag, 0, sizeof(CMeshArchetype) - offsetof(CMeshArchetype, m_ParseTag));
+    m_ParseTag = 0;
+    m_PointIndexCount = 0;
+    m_PointIndices = nullptr;
+    m_FaceGroupCount = 0;
+    m_FaceGroups = nullptr;
+    m_ExtraVertexCount = 0;
+    m_VertexCount = 0;
+    m_Vertices = nullptr;
+    m_SkinPairs = nullptr;
+    m_SkinTable = nullptr;
+    m_BoneVerts = nullptr;
+    m_FaceFlags = nullptr;
+    m_FaceFlagCount = 0;
+    m_SkinnedVertexCount = 0;
+    m_SkinnedBoneCount = 0;
+    m_EyeUVTransformCount = 0;
+    m_UVCount = 0;
+    m_UVData = nullptr;
+    m_UVIndices = nullptr;
+    m_UVDeformCount = 0;
+    m_UVDeform = nullptr;
+    m_RemapStart = nullptr;
+    m_RemapFinish = nullptr;
+    m_RemapCapacity = nullptr;
+    m_Skinned = 0;
+    m_SphereReady = 0;
+    m_SphereCenter = {0.0f, 0.0f, 0.0f};
+    m_SphereRadius = 0.0f;
     m_RemapAllocator = (unsigned char)((uintptr_t)name);
 }
 
@@ -701,11 +735,11 @@ CMeshArchetype::~CMeshArchetype()
 
     delete[] (unsigned char*)m_PointIndices;
     delete[] (unsigned char*)m_Vertices;
-    delete[] (unsigned char*)m_SkinPairs;
-    delete[] (unsigned char*)m_SkinTable;
+    delete[] m_SkinPairs;
+    delete[] m_SkinTable;
     delete[] (unsigned char*)m_UVIndices;
     delete[] (unsigned char*)m_UVData;
-    delete[] (unsigned char*)m_UVDeform;
+    delete[] m_UVDeform;
 
     if (m_BoneVerts != nullptr)
     {
@@ -728,7 +762,7 @@ CMeshArchetype::~CMeshArchetype()
         remapCursor->Destroy();
         remapCursor += 1;
     }
-    delete[] (unsigned char*)m_RemapStart;
+    delete[] m_RemapStart;
     m_RemapStart = nullptr;
     m_RemapFinish = nullptr;
     m_RemapCapacity = nullptr;

@@ -421,7 +421,7 @@ void Rp9TransformCache::Commit(IDirect3DDevice9* device, D3DTRANSFORMSTATETYPE t
         return;
     m_ApplyMarker = 0;
     m_Committed = 1;
-    const HRESULT hr = device->SetTransform(type, reinterpret_cast<const D3DMATRIX*>(m_Values));
+    const HRESULT hr = device->SetTransform(type, &m_Matrix);
     m_Committed = hr >= 0 ? 1 : 0;
 }
 
@@ -476,79 +476,79 @@ void Rp9StreamCache::SelectIndices(Rp9IB* buffer, unsigned int inBaseVertex)
 // RP8: FRp8TransformCache::StoreAffine
 void Rp9TransformCache::StoreAffine(const Transform* xform)
 {
-    m_Values[0] = xform->rotation.e[0][0];
-    m_Values[4] = xform->rotation.e[0][1];
-    m_Values[8] = xform->rotation.e[0][2];
-    m_Values[1] = xform->rotation.e[1][0];
-    m_Values[5] = xform->rotation.e[1][1];
-    m_Values[9] = xform->rotation.e[1][2];
-    m_Values[2] = xform->rotation.e[2][0];
-    m_Values[6] = xform->rotation.e[2][1];
-    m_Values[10] = xform->rotation.e[2][2];
-    m_Values[12] = xform->translation.x;
-    m_Values[13] = xform->translation.y;
-    m_Values[14] = xform->translation.z;
-    m_Values[3] = 0.0f;
-    m_Values[7] = 0.0f;
-    m_Values[11] = 0.0f;
-    m_Values[15] = 1.0f;
+    m_Matrix._11 = xform->rotation.e[0][0];
+    m_Matrix._21 = xform->rotation.e[0][1];
+    m_Matrix._31 = xform->rotation.e[0][2];
+    m_Matrix._12 = xform->rotation.e[1][0];
+    m_Matrix._22 = xform->rotation.e[1][1];
+    m_Matrix._32 = xform->rotation.e[1][2];
+    m_Matrix._13 = xform->rotation.e[2][0];
+    m_Matrix._23 = xform->rotation.e[2][1];
+    m_Matrix._33 = xform->rotation.e[2][2];
+    m_Matrix._41 = xform->translation.x;
+    m_Matrix._42 = xform->translation.y;
+    m_Matrix._43 = xform->translation.z;
+    m_Matrix._14 = 0.0f;
+    m_Matrix._24 = 0.0f;
+    m_Matrix._34 = 0.0f;
+    m_Matrix._44 = 1.0f;
     m_Committed = 0;
 }
 
 // RP8: FRp8TransformCache::LoadAffine
 void Rp9TransformCache::LoadAffine(Transform* out) const
 {
-    out->rotation.e[0][0] = m_Values[0];
-    out->rotation.e[0][1] = m_Values[4];
-    out->rotation.e[0][2] = m_Values[8];
-    out->rotation.e[1][0] = m_Values[1];
-    out->rotation.e[1][1] = m_Values[5];
-    out->rotation.e[1][2] = m_Values[9];
-    out->rotation.e[2][0] = m_Values[2];
-    out->rotation.e[2][1] = m_Values[6];
-    out->rotation.e[2][2] = m_Values[10];
-    out->translation = {m_Values[12], m_Values[13], m_Values[14]};
+    out->rotation.e[0][0] = m_Matrix._11;
+    out->rotation.e[0][1] = m_Matrix._21;
+    out->rotation.e[0][2] = m_Matrix._31;
+    out->rotation.e[1][0] = m_Matrix._12;
+    out->rotation.e[1][1] = m_Matrix._22;
+    out->rotation.e[1][2] = m_Matrix._32;
+    out->rotation.e[2][0] = m_Matrix._13;
+    out->rotation.e[2][1] = m_Matrix._23;
+    out->rotation.e[2][2] = m_Matrix._33;
+    out->translation = {m_Matrix._41, m_Matrix._42, m_Matrix._43};
 }
 
 // RP8: FRp8TransformCache::StoreTransposed
 void Rp9TransformCache::StoreTransposed(const float* m16)
 {
-    m_Values[0] = m16[0];
-    m_Values[4] = m16[1];
-    m_Values[8] = m16[2];
-    m_Values[12] = m16[3];
-    m_Values[1] = m16[4];
-    m_Values[5] = m16[5];
-    m_Values[9] = m16[6];
-    m_Values[13] = m16[7];
-    m_Values[2] = m16[8];
-    m_Values[6] = m16[9];
-    m_Values[10] = m16[10];
-    m_Values[14] = m16[11];
-    m_Values[3] = m16[12];
-    m_Values[7] = m16[13];
-    m_Values[11] = m16[14];
-    m_Values[15] = m16[15];
+    m_Matrix._11 = m16[0];
+    m_Matrix._21 = m16[1];
+    m_Matrix._31 = m16[2];
+    m_Matrix._41 = m16[3];
+    m_Matrix._12 = m16[4];
+    m_Matrix._22 = m16[5];
+    m_Matrix._32 = m16[6];
+    m_Matrix._42 = m16[7];
+    m_Matrix._13 = m16[8];
+    m_Matrix._23 = m16[9];
+    m_Matrix._33 = m16[10];
+    m_Matrix._43 = m16[11];
+    m_Matrix._14 = m16[12];
+    m_Matrix._24 = m16[13];
+    m_Matrix._34 = m16[14];
+    m_Matrix._44 = m16[15];
     m_Committed = 0;
 }
 
 // RP8: FRp8TransformCache::LoadTransposed
 void Rp9TransformCache::LoadTransposed(float* out16) const
 {
-    out16[0] = m_Values[0];
-    out16[1] = m_Values[4];
-    out16[2] = m_Values[8];
-    out16[3] = m_Values[12];
-    out16[4] = m_Values[1];
-    out16[5] = m_Values[5];
-    out16[6] = m_Values[9];
-    out16[7] = m_Values[13];
-    out16[8] = m_Values[2];
-    out16[9] = m_Values[6];
-    out16[10] = m_Values[10];
-    out16[11] = m_Values[14];
-    out16[12] = m_Values[3];
-    out16[13] = m_Values[7];
-    out16[14] = m_Values[11];
-    out16[15] = m_Values[15];
+    out16[0] = m_Matrix._11;
+    out16[1] = m_Matrix._21;
+    out16[2] = m_Matrix._31;
+    out16[3] = m_Matrix._41;
+    out16[4] = m_Matrix._12;
+    out16[5] = m_Matrix._22;
+    out16[6] = m_Matrix._32;
+    out16[7] = m_Matrix._42;
+    out16[8] = m_Matrix._13;
+    out16[9] = m_Matrix._23;
+    out16[10] = m_Matrix._33;
+    out16[11] = m_Matrix._43;
+    out16[12] = m_Matrix._14;
+    out16[13] = m_Matrix._24;
+    out16[14] = m_Matrix._34;
+    out16[15] = m_Matrix._44;
 }

@@ -119,7 +119,7 @@ void __stdcall GunParseIPv4W(const wchar_t* text, unsigned char* out)
 
 // 0x100333f0. The host name is read into 0x80 bytes; the port's read reuses the size and type
 // variables the first read filled in.
-HRESULT __stdcall GunAddressToHostPort(IDirectPlay8Address* address, unsigned char* out)
+HRESULT __stdcall GunAddressToHostPort(IDirectPlay8Address* address, GunHostPort* out)
 {
     wchar_t hostName[0x40];
     DWORD size = sizeof(hostName);
@@ -129,10 +129,10 @@ HRESULT __stdcall GunAddressToHostPort(IDirectPlay8Address* address, unsigned ch
     HRESULT result = address->GetComponentByName(L"hostname", hostName, &size, &type);
     if (result < 0)
         return result;
-    GunParseIPv4W(hostName, out);
+    GunParseIPv4W(hostName, out->address);
     result = address->GetComponentByName(L"port", &port, &portSize, &type);
     if (result >= 0)
-        *reinterpret_cast<unsigned short*>(out + 4) = (unsigned short)port;
+        out->port = (unsigned short)port;
     return result;
 }
 

@@ -1111,9 +1111,9 @@ CIkEvent::~CIkEvent()
     m_JointIDs = nullptr;
     delete[] (unsigned char*)m_Channels;
     m_Channels = nullptr;
-    delete[] (unsigned char*)m_Quats;
+    delete[] m_Quats;
     m_Quats = nullptr;
-    delete[] (unsigned char*)m_BindMats;
+    delete[] m_BindMats;
     m_BindMats = nullptr;
     delete[] m_LockBytes;
     m_LockBytes = nullptr;
@@ -1252,21 +1252,21 @@ namespace
         }
     }
 
-    void SvdMulVec(const SvdMatrix* left, const float* vec, float* out)
+    void SvdMulVec(const SvdMatrix* left, const IkVec* vec, IkVec* out)
     {
         const int rows = left->m_RowCount;
         const int cols = left->m_ColCount;
         // Retail stores the integer m bits, not float(m).
-        *(int*)(out + 12) = rows;
+        out->count = rows;
         for (int row = 0; row < rows; ++row)
         {
             // Each step rounds to float once.
             float sum = 0.0f;
             for (int col = 0; col < cols; ++col)
-                sum = (float)((double)vec[col] *
+                sum = (float)((double)vec->cell[col] *
                                              (double)left->m_Cell[row][col] +
                                          (double)sum);
-            out[row] = sum;
+            out->cell[row] = sum;
         }
     }
 
@@ -1426,7 +1426,7 @@ namespace
             }
 
             frame->jtE.count = frame->error.count;
-            SvdMulVec(&frame->jt, frame->error.cell, frame->jtE.cell);
+            SvdMulVec(&frame->jt, &frame->error, &frame->jtE);
             if (pull)
             {
                 const float gain = (float)((double)event->m_Damping * 0.25);
@@ -1439,7 +1439,7 @@ namespace
                     index += 1;
                 }
             }
-            SvdMulVec(&frame->pinv, frame->jtE.cell, frame->delta.cell);
+            SvdMulVec(&frame->pinv, &frame->jtE, &frame->delta);
 
             Vector oldEnd;
             IkCopy3(&oldEnd, end);

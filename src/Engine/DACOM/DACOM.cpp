@@ -264,7 +264,7 @@ namespace
         desc.interfaceName = "ProfileParser2";
         desc.outer = static_cast<ICOManager*>(this);
         desc.innerOut = &m_ParserInner;
-        factory->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), reinterpret_cast<void**>(&m_Parser));
+        factory->CreateInstance(&desc, reinterpret_cast<void**>(&m_Parser));
         factory->Release();
     }
 

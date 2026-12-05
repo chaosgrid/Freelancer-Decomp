@@ -209,7 +209,7 @@ struct Rp9TransformCache
     void StoreTransposed(const float* matrix);
     void LoadTransposed(float* matrix) const;
 
-    float m_Values[16];
+    D3DMATRIX m_Matrix;
     unsigned char m_Committed;
     unsigned char m_ApplyMarker; // combined apply sets this; device submission clears it
     unsigned char Reserved[2];
@@ -579,9 +579,9 @@ public:
     char m_MgsdbPath[0x80];
     unsigned long m_DisplayPfIndex; // +0x230 display pfenum, the adapter format of format checks
     unsigned long m_BbPfIndex;
-    // {mode index, ?, width, height, colour bits, z bits, stencil bits, interval, buffer count,
-    // byte flags (+0x24 swap-is-flip-or-copy, +0x25 fullscreen)}.
-    int m_ModeBlob[10];
+    // The mode the buffers were created with; format holds the colour bits, swapExtra whether the
+    // swap effect is flip or copy.
+    Rp9Mode m_Mode;
     HWND m_Hwnd;
     int m_WindowX;
     int m_WindowY;

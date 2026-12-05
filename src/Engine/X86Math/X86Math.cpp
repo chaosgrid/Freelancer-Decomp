@@ -97,33 +97,33 @@ namespace
             mov eax, sourceVector
             mov edx, resultVector
             fld dword ptr [ecx + 8]
-            fmul dword ptr [eax + 8]
+            fmul dword ptr [eax]Vector.z
             fld dword ptr [ecx + 4]
-            fmul dword ptr [eax + 4]
+            fmul dword ptr [eax]Vector.y
             faddp st(1), st(0)
             fld dword ptr [ecx]
-            fmul dword ptr [eax]
+            fmul dword ptr [eax]Vector.x
             faddp st(1), st(0)
-            fstp dword ptr [edx]
+            fstp dword ptr [edx]Vector.x
             fld dword ptr [ecx + 014h]
-            fmul dword ptr [eax + 8]
+            fmul dword ptr [eax]Vector.z
             fld dword ptr [ecx + 0ch]
-            fmul dword ptr [eax]
+            fmul dword ptr [eax]Vector.x
             faddp st(1), st(0)
             fld dword ptr [ecx + 010h]
-            fmul dword ptr [eax + 4]
+            fmul dword ptr [eax]Vector.y
             faddp st(1), st(0)
-            fstp dword ptr [edx + 4]
+            fstp dword ptr [edx]Vector.y
             fld dword ptr [ecx + 020h]
-            fmul dword ptr [eax + 8]
+            fmul dword ptr [eax]Vector.z
             fld dword ptr [ecx + 018h]
-            fmul dword ptr [eax]
+            fmul dword ptr [eax]Vector.x
             faddp st(1), st(0)
             fld dword ptr [ecx + 01ch]
-            fmul dword ptr [eax + 4]
+            fmul dword ptr [eax]Vector.y
             xor eax, eax
             faddp st(1), st(0)
-            fstp dword ptr [edx + 8]
+            fstp dword ptr [edx]Vector.z
         }
     }
 
@@ -140,33 +140,33 @@ namespace
             mov eax, sourceVector
             mov edx, resultVector
             fld dword ptr [ecx + 018h]
-            fmul dword ptr [eax + 8]
+            fmul dword ptr [eax]Vector.z
             fld dword ptr [ecx + 0ch]
-            fmul dword ptr [eax + 4]
+            fmul dword ptr [eax]Vector.y
             faddp st(1), st(0)
             fld dword ptr [ecx]
-            fmul dword ptr [eax]
+            fmul dword ptr [eax]Vector.x
             faddp st(1), st(0)
-            fstp dword ptr [edx]
+            fstp dword ptr [edx]Vector.x
             fld dword ptr [ecx + 01ch]
-            fmul dword ptr [eax + 8]
+            fmul dword ptr [eax]Vector.z
             fld dword ptr [ecx + 4]
-            fmul dword ptr [eax]
+            fmul dword ptr [eax]Vector.x
             faddp st(1), st(0)
             fld dword ptr [ecx + 010h]
-            fmul dword ptr [eax + 4]
+            fmul dword ptr [eax]Vector.y
             faddp st(1), st(0)
-            fstp dword ptr [edx + 4]
+            fstp dword ptr [edx]Vector.y
             fld dword ptr [ecx + 020h]
-            fmul dword ptr [eax + 8]
+            fmul dword ptr [eax]Vector.z
             fld dword ptr [ecx + 8]
-            fmul dword ptr [eax]
+            fmul dword ptr [eax]Vector.x
             faddp st(1), st(0)
             fld dword ptr [ecx + 014h]
-            fmul dword ptr [eax + 4]
+            fmul dword ptr [eax]Vector.y
             xor eax, eax
             faddp st(1), st(0)
-            fstp dword ptr [edx + 8]
+            fstp dword ptr [edx]Vector.z
         }
     }
 
@@ -263,7 +263,7 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
+            fld dword ptr [eax]Vector.z
             ret 4
         }
     }
@@ -272,8 +272,8 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fmul dword ptr [ecx + 8]
+            fld dword ptr [eax]Vector.z
+            fmul dword ptr [ecx]FastDot.m_C
             ret 4
         }
     }
@@ -282,7 +282,7 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 4]
+            fld dword ptr [eax]Vector.y
             ret 4
         }
     }
@@ -291,8 +291,8 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fadd dword ptr [eax + 4]
+            fld dword ptr [eax]Vector.z
+            fadd dword ptr [eax]Vector.y
             ret 4
         }
     }
@@ -301,9 +301,9 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fmul dword ptr [ecx + 8]
-            fadd dword ptr [eax + 4]
+            fld dword ptr [eax]Vector.z
+            fmul dword ptr [ecx]FastDot.m_C
+            fadd dword ptr [eax]Vector.y
             ret 4
         }
     }
@@ -312,8 +312,8 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 4]
+            fld dword ptr [eax]Vector.y
+            fmul dword ptr [ecx]FastDot.m_B
             ret 4
         }
     }
@@ -322,9 +322,9 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 4]
-            fadd dword ptr [eax + 8]
+            fld dword ptr [eax]Vector.y
+            fmul dword ptr [ecx]FastDot.m_B
+            fadd dword ptr [eax]Vector.z
             ret 4
         }
     }
@@ -333,10 +333,10 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fmul dword ptr [ecx + 8]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 4]
+            fld dword ptr [eax]Vector.z
+            fmul dword ptr [ecx]FastDot.m_C
+            fld dword ptr [eax]Vector.y
+            fmul dword ptr [ecx]FastDot.m_B
             faddp st(1), st
             ret 4
         }
@@ -346,7 +346,7 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]
+            fld dword ptr [eax]Vector.x
             ret 4
         }
     }
@@ -355,8 +355,8 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fadd dword ptr [eax]
+            fld dword ptr [eax]Vector.z
+            fadd dword ptr [eax]Vector.x
             ret 4
         }
     }
@@ -365,9 +365,9 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fmul dword ptr [ecx + 8]
-            fadd dword ptr [eax]
+            fld dword ptr [eax]Vector.z
+            fmul dword ptr [ecx]FastDot.m_C
+            fadd dword ptr [eax]Vector.x
             ret 4
         }
     }
@@ -376,8 +376,8 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 4]
-            fadd dword ptr [eax]
+            fld dword ptr [eax]Vector.y
+            fadd dword ptr [eax]Vector.x
             ret 4
         }
     }
@@ -386,9 +386,9 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fadd dword ptr [eax + 4]
-            fadd dword ptr [eax]
+            fld dword ptr [eax]Vector.z
+            fadd dword ptr [eax]Vector.y
+            fadd dword ptr [eax]Vector.x
             ret 4
         }
     }
@@ -397,10 +397,10 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fmul dword ptr [ecx + 8]
-            fadd dword ptr [eax + 4]
-            fadd dword ptr [eax]
+            fld dword ptr [eax]Vector.z
+            fmul dword ptr [ecx]FastDot.m_C
+            fadd dword ptr [eax]Vector.y
+            fadd dword ptr [eax]Vector.x
             ret 4
         }
     }
@@ -409,9 +409,9 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 4]
-            fadd dword ptr [eax]
+            fld dword ptr [eax]Vector.y
+            fmul dword ptr [ecx]FastDot.m_B
+            fadd dword ptr [eax]Vector.x
             ret 4
         }
     }
@@ -420,10 +420,10 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 4]
-            fadd dword ptr [eax + 8]
-            fadd dword ptr [eax]
+            fld dword ptr [eax]Vector.y
+            fmul dword ptr [ecx]FastDot.m_B
+            fadd dword ptr [eax]Vector.z
+            fadd dword ptr [eax]Vector.x
             ret 4
         }
     }
@@ -432,12 +432,12 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fmul dword ptr [ecx + 8]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 4]
+            fld dword ptr [eax]Vector.z
+            fmul dword ptr [ecx]FastDot.m_C
+            fld dword ptr [eax]Vector.y
+            fmul dword ptr [ecx]FastDot.m_B
             faddp st(1), st
-            fadd dword ptr [eax]
+            fadd dword ptr [eax]Vector.x
             ret 4
         }
     }
@@ -446,8 +446,8 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]
-            fmul dword ptr [ecx]
+            fld dword ptr [eax]Vector.x
+            fmul dword ptr [ecx]FastDot.m_A
             ret 4
         }
     }
@@ -456,9 +456,9 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]
-            fmul dword ptr [ecx]
-            fadd dword ptr [eax + 8]
+            fld dword ptr [eax]Vector.x
+            fmul dword ptr [ecx]FastDot.m_A
+            fadd dword ptr [eax]Vector.z
             ret 4
         }
     }
@@ -467,10 +467,10 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fmul dword ptr [ecx + 8]
-            fld dword ptr [eax]
-            fmul dword ptr [ecx]
+            fld dword ptr [eax]Vector.z
+            fmul dword ptr [ecx]FastDot.m_C
+            fld dword ptr [eax]Vector.x
+            fmul dword ptr [ecx]FastDot.m_A
             faddp st(1), st
             ret 4
         }
@@ -480,9 +480,9 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]
-            fmul dword ptr [ecx]
-            fadd dword ptr [eax + 4]
+            fld dword ptr [eax]Vector.x
+            fmul dword ptr [ecx]FastDot.m_A
+            fadd dword ptr [eax]Vector.y
             ret 4
         }
     }
@@ -491,10 +491,10 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]
-            fmul dword ptr [ecx]
-            fadd dword ptr [eax + 8]
-            fadd dword ptr [eax + 4]
+            fld dword ptr [eax]Vector.x
+            fmul dword ptr [ecx]FastDot.m_A
+            fadd dword ptr [eax]Vector.z
+            fadd dword ptr [eax]Vector.y
             ret 4
         }
     }
@@ -503,12 +503,12 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fmul dword ptr [ecx + 8]
-            fld dword ptr [eax]
-            fmul dword ptr [ecx]
+            fld dword ptr [eax]Vector.z
+            fmul dword ptr [ecx]FastDot.m_C
+            fld dword ptr [eax]Vector.x
+            fmul dword ptr [ecx]FastDot.m_A
             faddp st(1), st
-            fadd dword ptr [eax + 4]
+            fadd dword ptr [eax]Vector.y
             ret 4
         }
     }
@@ -517,10 +517,10 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 4]
-            fld dword ptr [eax]
-            fmul dword ptr [ecx]
+            fld dword ptr [eax]Vector.y
+            fmul dword ptr [ecx]FastDot.m_B
+            fld dword ptr [eax]Vector.x
+            fmul dword ptr [ecx]FastDot.m_A
             faddp st(1), st
             ret 4
         }
@@ -530,12 +530,12 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 4]
-            fld dword ptr [eax]
-            fmul dword ptr [ecx]
+            fld dword ptr [eax]Vector.y
+            fmul dword ptr [ecx]FastDot.m_B
+            fld dword ptr [eax]Vector.x
+            fmul dword ptr [ecx]FastDot.m_A
             faddp st(1), st
-            fadd dword ptr [eax + 8]
+            fadd dword ptr [eax]Vector.z
             ret 4
         }
     }
@@ -544,13 +544,13 @@ namespace
         __asm
         {
             mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax + 8]
-            fmul dword ptr [ecx + 8]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 4]
+            fld dword ptr [eax]Vector.z
+            fmul dword ptr [ecx]FastDot.m_C
+            fld dword ptr [eax]Vector.y
+            fmul dword ptr [ecx]FastDot.m_B
             faddp st(1), st
-            fld dword ptr [eax]
-            fmul dword ptr [ecx]
+            fld dword ptr [eax]Vector.x
+            fmul dword ptr [ecx]FastDot.m_A
             faddp st(1), st
             ret 4
         }
@@ -709,7 +709,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             return GR_INVALID_PARMS;
         *instance = nullptr;
 
-        MathDesc* info = reinterpret_cast<MathDesc*>(desc);
+        MathDesc* info = static_cast<MathDesc*>(desc);
         if (info == nullptr || info->interfaceName == nullptr)
             return GR_INVALID_PARMS;
 
@@ -806,15 +806,15 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             faddp st(1), st(0)
             fstp dword ptr [edx + 8]
             fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 028h]
-            fld dword ptr [ecx + 02ch]
+            fmul dword ptr [ecx]Transform.translation.y
+            fld dword ptr [ecx]Transform.translation.z
             fmul dword ptr [eax + 8]
             faddp st(1), st(0)
-            fld dword ptr [ecx + 024h]
+            fld dword ptr [ecx]Transform.translation.x
             fmul dword ptr [eax]
             faddp st(1), st(0)
-            fadd dword ptr [eax + 024h]
-            fstp dword ptr [edx + 024h]
+            fadd dword ptr [eax]Transform.translation.x
+            fstp dword ptr [edx]Transform.translation.x
             fld dword ptr [eax + 010h]
             fmul dword ptr [ecx + 0ch]
             fld dword ptr [eax + 0ch]
@@ -842,16 +842,16 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             fmul dword ptr [ecx + 8]
             faddp st(1), st(0)
             fstp dword ptr [edx + 014h]
-            fld dword ptr [ecx + 02ch]
+            fld dword ptr [ecx]Transform.translation.z
             fmul dword ptr [eax + 014h]
-            fld dword ptr [ecx + 028h]
+            fld dword ptr [ecx]Transform.translation.y
             fmul dword ptr [eax + 010h]
             faddp st(1), st(0)
-            fld dword ptr [ecx + 024h]
+            fld dword ptr [ecx]Transform.translation.x
             fmul dword ptr [eax + 0ch]
             faddp st(1), st(0)
-            fadd dword ptr [eax + 028h]
-            fstp dword ptr [edx + 028h]
+            fadd dword ptr [eax]Transform.translation.y
+            fstp dword ptr [edx]Transform.translation.y
             fld dword ptr [eax + 01ch]
             fmul dword ptr [ecx + 0ch]
             fld dword ptr [eax + 020h]
@@ -880,16 +880,16 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             faddp st(1), st(0)
             fstp dword ptr [edx + 020h]
             fld dword ptr [eax + 020h]
-            fmul dword ptr [ecx + 02ch]
+            fmul dword ptr [ecx]Transform.translation.z
             fld dword ptr [eax + 01ch]
-            fmul dword ptr [ecx + 028h]
+            fmul dword ptr [ecx]Transform.translation.y
             faddp st(1), st(0)
-            fld dword ptr [ecx + 024h]
+            fld dword ptr [ecx]Transform.translation.x
             fmul dword ptr [eax + 018h]
             faddp st(1), st(0)
-            fadd dword ptr [eax + 02ch]
+            fadd dword ptr [eax]Transform.translation.z
             xor eax, eax
-            fstp dword ptr [edx + 02ch]
+            fstp dword ptr [edx]Transform.translation.z
         }
         return GR_OK;
     }
@@ -973,35 +973,35 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             mov ecx, sourceVector
             mov edx, resultVector
             fld dword ptr [eax + 8]
-            fmul dword ptr [ecx + 8]
+            fmul dword ptr [ecx]Vector.z
             fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 4]
+            fmul dword ptr [ecx]Vector.y
             faddp st(1), st(0)
             fld dword ptr [eax]
-            fmul dword ptr [ecx]
+            fmul dword ptr [ecx]Vector.x
             faddp st(1), st(0)
-            fadd dword ptr [eax + 24h]
-            fstp dword ptr [edx]
+            fadd dword ptr [eax]Transform.translation.x
+            fstp dword ptr [edx]Vector.x
             fld dword ptr [eax + 14h]
-            fmul dword ptr [ecx + 8]
+            fmul dword ptr [ecx]Vector.z
             fld dword ptr [eax + 0ch]
-            fmul dword ptr [ecx]
+            fmul dword ptr [ecx]Vector.x
             faddp st(1), st(0)
             fld dword ptr [eax + 10h]
-            fmul dword ptr [ecx + 4]
+            fmul dword ptr [ecx]Vector.y
             faddp st(1), st(0)
-            fadd dword ptr [eax + 28h]
-            fstp dword ptr [edx + 4]
+            fadd dword ptr [eax]Transform.translation.y
+            fstp dword ptr [edx]Vector.y
             fld dword ptr [eax + 20h]
-            fmul dword ptr [ecx + 8]
+            fmul dword ptr [ecx]Vector.z
             fld dword ptr [eax + 18h]
-            fmul dword ptr [ecx]
+            fmul dword ptr [ecx]Vector.x
             faddp st(1), st(0)
             fld dword ptr [eax + 1ch]
-            fmul dword ptr [ecx + 4]
+            fmul dword ptr [ecx]Vector.y
             faddp st(1), st(0)
-            fadd dword ptr [eax + 2ch]
-            fstp dword ptr [edx + 8]
+            fadd dword ptr [eax]Transform.translation.z
+            fstp dword ptr [edx]Vector.z
         }
         return GR_OK;
     }
@@ -1104,20 +1104,20 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             fsqrt
             fld half
             fmul st(0), st(1)
-            fstp dword ptr [edi]
+            fstp dword ptr [edi]Quaternion.w
             fdivr half
             fld dword ptr [ecx + 1ch]
             fsub dword ptr [ecx + 14h]
             fmul st(0), st(1)
-            fstp dword ptr [edi + 4]
+            fstp dword ptr [edi]Quaternion.x
             fld dword ptr [ecx + 8]
             fsub dword ptr [ecx + 18h]
             fmul st(0), st(1)
-            fstp dword ptr [edi + 8]
+            fstp dword ptr [edi]Quaternion.y
             fld dword ptr [ecx + 0ch]
             fsub dword ptr [ecx + 4]
             fmul st(0), st(1)
-            fstp dword ptr [edi + 0ch]
+            fstp dword ptr [edi]Quaternion.z
             fstp st(0)
             jmp MatrixQuatDone
         MatrixQuatNotPositive:
@@ -1154,7 +1154,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             fsqrt
             fld half
             fmul st(0), st(1)
-            fstp dword ptr [edi + edx * 4 + 4]
+            fstp dword ptr [edi + edx * 4]Quaternion.x
             fdivr half
             lea ebx, [esi + esi * 2]
             add ebx, eax
@@ -1163,7 +1163,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             add ebx, esi
             fsub dword ptr [ecx + ebx * 4]
             fmul st(0), st(1)
-            fstp dword ptr [edi]
+            fstp dword ptr [edi]Quaternion.w
             lea ebx, [edx + edx * 2]
             add ebx, eax
             fld dword ptr [ecx + ebx * 4]
@@ -1171,7 +1171,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             add ebx, edx
             fadd dword ptr [ecx + ebx * 4]
             fmul st(0), st(1)
-            fstp dword ptr [edi + eax * 4 + 4]
+            fstp dword ptr [edi + eax * 4]Quaternion.x
             lea ebx, [edx + edx * 2]
             add ebx, esi
             fld dword ptr [ecx + ebx * 4]
@@ -1179,7 +1179,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             add ebx, edx
             fadd dword ptr [ecx + ebx * 4]
             fmul st(0), st(1)
-            fstp dword ptr [edi + esi * 4 + 4]
+            fstp dword ptr [edi + esi * 4]Quaternion.x
             fstp st(0)
         MatrixQuatDone:
         }
@@ -1198,10 +1198,10 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         {
             mov eax, quat
             lea edx, scratch
-            fld dword ptr [eax + 0ch]
-            fld dword ptr [eax + 8]
-            fld dword ptr [eax + 4]
-            fld dword ptr [eax]
+            fld dword ptr [eax]Quaternion.z
+            fld dword ptr [eax]Quaternion.y
+            fld dword ptr [eax]Quaternion.x
+            fld dword ptr [eax]Quaternion.w
             fld st(0)
             fmul st(0), st(1)
             fld st(2)
@@ -1219,35 +1219,35 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             fstp st(0)
             fstp st(0)
             fld st(0)
-            fmul dword ptr [eax + 4]
+            fmul dword ptr [eax]Quaternion.x
             fld st(1)
-            fmul dword ptr [eax + 8]
+            fmul dword ptr [eax]Quaternion.y
             fstp dword ptr [edx]
             fxch st(1)
-            fmul dword ptr [eax + 0ch]
+            fmul dword ptr [eax]Quaternion.z
             fstp zs
             fld st(0)
-            fmul dword ptr [eax]
+            fmul dword ptr [eax]Quaternion.w
             fstp dword ptr [edx + 0ch]
             fld dword ptr [edx]
-            fmul dword ptr [eax]
+            fmul dword ptr [eax]Quaternion.w
             fstp dword ptr [edx + 8]
             fld zs
-            fmul dword ptr [eax]
+            fmul dword ptr [eax]Quaternion.w
             fstp dword ptr [edx + 4]
-            fmul dword ptr [eax + 4]
+            fmul dword ptr [eax]Quaternion.x
             fld dword ptr [edx]
-            fmul dword ptr [eax + 4]
+            fmul dword ptr [eax]Quaternion.x
             fld zs
-            fmul dword ptr [eax + 4]
+            fmul dword ptr [eax]Quaternion.x
             fld dword ptr [edx]
-            fmul dword ptr [eax + 8]
+            fmul dword ptr [eax]Quaternion.y
             fstp dword ptr [edx + 10h]
             fld zs
-            fmul dword ptr [eax + 8]
+            fmul dword ptr [eax]Quaternion.y
             fstp dword ptr [edx]
             fld zs
-            fmul dword ptr [eax + 0ch]
+            fmul dword ptr [eax]Quaternion.z
             fld dword ptr [edx + 10h]
             // Every quaternion input read precedes the first output write.
             mov eax, dst
@@ -1297,16 +1297,16 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             lea esi, t
             mov ecx, a
             mov edx, b
-            fld dword ptr [ecx + 8]
-            fmul dword ptr [edx + 8]
-            fld dword ptr [ecx + 4]
-            fmul dword ptr [edx + 4]
+            fld dword ptr [ecx]Quaternion.y
+            fmul dword ptr [edx]Quaternion.y
+            fld dword ptr [ecx]Quaternion.x
+            fmul dword ptr [edx]Quaternion.x
             faddp st(1), st(0)
-            fld dword ptr [edx + 0ch]
-            fmul dword ptr [ecx + 0ch]
+            fld dword ptr [edx]Quaternion.z
+            fmul dword ptr [ecx]Quaternion.z
             faddp st(1), st(0)
-            fld dword ptr [ecx]
-            fmul dword ptr [edx]
+            fld dword ptr [ecx]Quaternion.w
+            fmul dword ptr [edx]Quaternion.w
             faddp st(1), st(0)
             fcomp zero
             fnstsw ax
@@ -1315,52 +1315,52 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             // Less=01h (odd parity) falls through. Nonnegative=00h and
             // unordered=05h (even parity) take the forward branch.
             jp QuatForwardHemisphere
-            fld dword ptr [ecx]
-            fadd dword ptr [edx]
+            fld dword ptr [ecx]Quaternion.w
+            fadd dword ptr [edx]Quaternion.w
             fmul dword ptr [esi]
-            fsubr dword ptr [ecx]
-            fstp dword ptr [eax]
-            fld dword ptr [ecx + 4]
-            fadd dword ptr [edx + 4]
+            fsubr dword ptr [ecx]Quaternion.w
+            fstp dword ptr [eax]Quaternion.w
+            fld dword ptr [ecx]Quaternion.x
+            fadd dword ptr [edx]Quaternion.x
             fmul dword ptr [esi]
-            fsubr dword ptr [ecx + 4]
-            fstp dword ptr [eax + 4]
-            fld dword ptr [ecx + 8]
-            fadd dword ptr [edx + 8]
+            fsubr dword ptr [ecx]Quaternion.x
+            fstp dword ptr [eax]Quaternion.x
+            fld dword ptr [ecx]Quaternion.y
+            fadd dword ptr [edx]Quaternion.y
             fmul dword ptr [esi]
-            fsubr dword ptr [ecx + 8]
-            fstp dword ptr [eax + 8]
-            fld dword ptr [edx + 0ch]
-            fadd dword ptr [ecx + 0ch]
+            fsubr dword ptr [ecx]Quaternion.y
+            fstp dword ptr [eax]Quaternion.y
+            fld dword ptr [edx]Quaternion.z
+            fadd dword ptr [ecx]Quaternion.z
             fmul dword ptr [esi]
-            fsubr dword ptr [ecx + 0ch]
+            fsubr dword ptr [ecx]Quaternion.z
             jmp QuatNormalize
         QuatForwardHemisphere:
-            fld dword ptr [edx]
-            fsub dword ptr [ecx]
+            fld dword ptr [edx]Quaternion.w
+            fsub dword ptr [ecx]Quaternion.w
             fmul dword ptr [esi]
-            fadd dword ptr [ecx]
-            fstp dword ptr [eax]
-            fld dword ptr [edx + 4]
-            fsub dword ptr [ecx + 4]
+            fadd dword ptr [ecx]Quaternion.w
+            fstp dword ptr [eax]Quaternion.w
+            fld dword ptr [edx]Quaternion.x
+            fsub dword ptr [ecx]Quaternion.x
             fmul dword ptr [esi]
-            fadd dword ptr [ecx + 4]
-            fstp dword ptr [eax + 4]
-            fld dword ptr [edx + 8]
-            fsub dword ptr [ecx + 8]
+            fadd dword ptr [ecx]Quaternion.x
+            fstp dword ptr [eax]Quaternion.x
+            fld dword ptr [edx]Quaternion.y
+            fsub dword ptr [ecx]Quaternion.y
             fmul dword ptr [esi]
-            fadd dword ptr [ecx + 8]
-            fstp dword ptr [eax + 8]
-            fld dword ptr [edx + 0ch]
-            fsub dword ptr [ecx + 0ch]
+            fadd dword ptr [ecx]Quaternion.y
+            fstp dword ptr [eax]Quaternion.y
+            fld dword ptr [edx]Quaternion.z
+            fsub dword ptr [ecx]Quaternion.z
             fmul dword ptr [esi]
-            fadd dword ptr [ecx + 0ch]
+            fadd dword ptr [ecx]Quaternion.z
         QuatNormalize:
-            fstp dword ptr [eax + 0ch]
-            fld dword ptr [eax + 0ch]
-            fld dword ptr [eax + 8]
-            fld dword ptr [eax + 4]
-            fld dword ptr [eax]
+            fstp dword ptr [eax]Quaternion.z
+            fld dword ptr [eax]Quaternion.z
+            fld dword ptr [eax]Quaternion.y
+            fld dword ptr [eax]Quaternion.x
+            fld dword ptr [eax]Quaternion.w
             fld st(0)
             fmul st(0), st(1)
             fld st(2)
@@ -1379,16 +1379,16 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
             fstp st(0)
             fdivr one
             fld st(0)
-            fmul dword ptr [eax]
-            fstp dword ptr [eax]
+            fmul dword ptr [eax]Quaternion.w
+            fstp dword ptr [eax]Quaternion.w
             fld st(0)
-            fmul dword ptr [eax + 4]
-            fstp dword ptr [eax + 4]
+            fmul dword ptr [eax]Quaternion.x
+            fstp dword ptr [eax]Quaternion.x
             fld st(0)
-            fmul dword ptr [eax + 8]
-            fstp dword ptr [eax + 8]
-            fmul dword ptr [eax + 0ch]
-            fstp dword ptr [eax + 0ch]
+            fmul dword ptr [eax]Quaternion.y
+            fstp dword ptr [eax]Quaternion.y
+            fmul dword ptr [eax]Quaternion.z
+            fstp dword ptr [eax]Quaternion.z
         }
         return GR_OK;
     }
@@ -1452,9 +1452,9 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
         return TRUE;
 
     DisableThreadLibraryCalls(module);
-    // FUN_06f71090: operator new(8); on null the engine stays null, attach still
-    // succeeds and the InvSqrt table is not built.
-    void* memory = ::operator new(8, std::nothrow);
+    // On a failed allocation the engine stays null, attach still succeeds and the InvSqrt
+    // table is not built.
+    void* memory = ::operator new(sizeof(CMathEngine), std::nothrow);
     if (memory == nullptr)
     {
         g_Engine = nullptr;

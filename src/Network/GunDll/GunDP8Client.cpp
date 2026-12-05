@@ -289,7 +289,7 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
         {
             DPNMSG_ENUM_HOSTS_RESPONSE* const response = reinterpret_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(item->body);
             GunHostPort host;
-            result = GunAddressToHostPort(response->pAddressSender, host.address);
+            result = GunAddressToHostPort(response->pAddressSender, &host);
             CGunRecordReader* reader = nullptr;
             if (response->dwResponseDataSize > 0)
                 reader = new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(response->pvResponseData),

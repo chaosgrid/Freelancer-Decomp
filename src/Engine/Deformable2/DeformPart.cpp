@@ -34,7 +34,7 @@ namespace
 // FUN_065f6720. No test.
 void DeformPart::Construct()
 {
-    std::memset(this, 0, sizeof(DeformPart));
+    *this = DeformPart();
     m_Flags = 1;
 }
 
@@ -636,9 +636,7 @@ void BuildVertexRemap(CMeshArchetype* arch)
         return;
 
     const size_t vertexCount = (size_t)((unsigned int)arch->m_VertexCount);
-    VertexRemapList* lists =
-        reinterpret_cast<VertexRemapList*>(new unsigned char[vertexCount * sizeof(VertexRemapList)]);
-    std::memset(lists, 0, vertexCount * sizeof(VertexRemapList));
+    VertexRemapList* lists = new VertexRemapList[vertexCount]();
     arch->m_RemapStart = lists;
     arch->m_RemapFinish = lists + vertexCount;
     arch->m_RemapCapacity = arch->m_RemapFinish;

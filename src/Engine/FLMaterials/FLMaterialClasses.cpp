@@ -393,13 +393,13 @@ namespace
 
     void NomadInverseLight(const Transform* world, const Transform* view, Vector* outLight)
     {
-        float combined[12];
-        NomadComposeViewWorld(world, view, reinterpret_cast<Transform*>(combined));
+        Transform combined;
+        NomadComposeViewWorld(world, view, &combined);
         // Retail re-reads the cache after MulTransform, independently of its helper.
         if (g_NomadMath == nullptr)
             g_NomadMath = Create3DMathEngine(); // FUN_067006d0
         const Vector minusZ = {0.0f, 0.0f, -1.0f};
-        g_NomadMath->InverseRotate(*outLight, *reinterpret_cast<const Transform*>(combined), minusZ);
+        g_NomadMath->InverseRotate(*outLight, combined, minusZ);
     }
 
     // LAB_066f95b0 / FUN_066f95c0. The two default texture cursors start with stride 8.
@@ -532,8 +532,7 @@ namespace
         if (context == nullptr)
             return defaultValue;
 
-        const int instanceID =
-            (int)((intptr_t)(*(void**)(context)));
+        const int instanceID = (int)context->inst;
         int rootID = instanceID;
         if (g_FlmEngineOuter != nullptr)
         {

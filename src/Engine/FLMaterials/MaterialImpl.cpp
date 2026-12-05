@@ -448,19 +448,19 @@ void FlmMaterialParamDesc::Reset()
 
 // FUN_066f1fc0 (thiscall): the typed load result is committed through Slot26 only
 // after successful I/O. Type6/default cases still commit their zero value.
-bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, unsigned char* entry,
+bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingPropertyRecord* entry,
                                           unsigned long index)
 {
     FlmScopedTypedValue value;
-    const unsigned long type = *(const unsigned long*)(entry + 0x10);
+    const unsigned long type = entry->current.m_Type;
     value.words[0] = type;
     if (type == MATERIAL_PARAM_ADDRESS_MODE)
     {
-        const char* path = *(const char* const*)(entry + 4);
+        const char* path = entry->name;
         unsigned long rawValue;
         if (FlmReadPackedWord(fileSystem, path, &rawValue) < 0)
             return false;
-        const unsigned long flags = *(const unsigned long*)entry;
+        const unsigned long flags = entry->flags;
         const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
         value.words[1] = FlmUnpackTwoBitField(rawValue, fieldIndex);
         StoreParameterValue(index, entry, value.words);
@@ -468,7 +468,7 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, unsigned char
     }
     if (type >= MATERIAL_PARAM_INTEGER && type <= MATERIAL_PARAM_WRAP_MODE && type != MATERIAL_PARAM_COMPONENT)
     {
-        const char* path = *(const char* const*)(entry + 4);
+        const char* path = entry->name;
         FileSystemDesc desc;
         desc.Init(path, "FileSystem");
         IFileSystem* fs = fileSystem;
@@ -507,11 +507,11 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, unsigned char
 }
 
 // FUN_066f24a0 (thiscall).
-bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const unsigned char* entry,
+bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
                                               unsigned long index)
 {
     FlmScopedTypedValue value;
-    const unsigned long type = *(const unsigned long*)(entry + 0x10);
+    const unsigned long type = entry->current.m_Type;
     value.words[0] = type;
     const unsigned long* raw = (const unsigned long*)(GetParameterAddress(index));
     if (raw == nullptr)
@@ -535,7 +535,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const uns
     default:
         break;
     }
-    const char* path = *(const char* const*)(entry + 4);
+    const char* path = entry->name;
     if (type == MATERIAL_PARAM_COMPONENT || type == 0 || type > MATERIAL_PARAM_ADDRESS_MODE)
         return true;
     if (type == MATERIAL_PARAM_WRAP_MODE)
@@ -551,18 +551,18 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const uns
         }
         packed ^= (packed ^ (value.words[1] << 4)) & 0xf0ul;
         // 066f28cb / 066f2924 reread the path after filesystem callbacks.
-        const char* writePath = *(const char* const*)(entry + 4);
+        const char* writePath = entry->name;
         return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
     }
     if (type == MATERIAL_PARAM_ADDRESS_MODE)
     {
         unsigned long packed = 0;
         FlmReadPackedWord(fileSystem, path, &packed);
-        const unsigned long flags = *(const unsigned long*)(entry);
+        const unsigned long flags = entry->flags;
         const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
         FlmPackTwoBitField(&packed, value.words[1], fieldIndex);
         // 066f28cb / 066f2924 reread the path after filesystem callbacks.
-        const char* writePath = *(const char* const*)(entry + 4);
+        const char* writePath = entry->name;
         return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
     }
     const void* buffer = value.words + 1;
@@ -731,12 +731,11 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
 
     void* paramBase = nullptr;
     const unsigned long paramCount = GetParameterTable(&paramBase);
-    unsigned char* descriptors = (unsigned char*)(paramBase);
+    ShadingPropertyRecord* descriptors = static_cast<ShadingPropertyRecord*>(paramBase);
     m_TextureVerifyCount = 0;
     for (unsigned long index = 0; index < paramCount; ++index)
     {
-        const unsigned char* entry = descriptors + index * FLM_PARAM_DESC_SIZE;
-        if (*(const unsigned long*)(entry + 0x10) == 7)
+        if (descriptors[index].current.m_Type == 7)
             ++m_TextureVerifyCount;
     }
     if (m_TextureVerifyCount != 0)
@@ -759,9 +758,8 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     }
     for (unsigned long index = 0; index < paramCount; ++index)
     {
-        unsigned char* entry = descriptors +
-                               index * FLM_PARAM_DESC_SIZE;
-        StoreParameterValue(index, entry, entry + 0x10);
+        ShadingPropertyRecord* entry = &descriptors[index];
+        StoreParameterValue(index, entry, &entry->current);
     }
 
     return GR_OK;
@@ -775,16 +773,16 @@ Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
     const unsigned long count = GetParameterTable(&base);
     for (unsigned long index = 0; index < count; ++index)
     {
-        unsigned char* entry = (unsigned char*)(base) + index * FLM_PARAM_DESC_SIZE;
-        if ((*entry & 1) != 0)
+        ShadingPropertyRecord* entry = static_cast<ShadingPropertyRecord*>(base) + index;
+        if ((entry->flags & 1) != 0)
             continue;
         if (LoadDeclaredParameter(fileSystem, entry, index) ||
-            (*(const unsigned long*)(entry) & 4) == 0)
+            (entry->flags & 4) == 0)
             continue;
 
         const char* instance = m_InstanceName != nullptr ? m_InstanceName : "(Unnamed)";
         const char* classObject = ClassName();
-        const char* description = *(const char* const*)(entry + 8);
+        const char* description = entry->description;
         char message[0x2000];
         FormatFdumpText(message, "Unable to load parameter '%s' for '%s' (%s)\n",
                   description, instance, classObject);
@@ -803,15 +801,15 @@ Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
     Genresult result = GR_OK;
     for (unsigned long index = 0; index < count; ++index)
     {
-        unsigned char* entry = (unsigned char*)(base) + index * FLM_PARAM_DESC_SIZE;
-        if ((*entry & 1) != 0)
+        const ShadingPropertyRecord* entry = static_cast<const ShadingPropertyRecord*>(base) + index;
+        if ((entry->flags & 1) != 0)
             continue;
         if (SaveParameterToFileSystem(fileSystem, entry, index))
             continue;
 
         const char* instance = m_InstanceName != nullptr ? m_InstanceName : "(Unnamed)";
         const char* classObject = ClassName();
-        const char* description = *(const char* const*)(entry + 8);
+        const char* description = entry->description;
         char message[0x2000];
         FormatFdumpText(message, "Unable to save parameter '%s' for '%s' (%s)\n",
                   description, instance, classObject);

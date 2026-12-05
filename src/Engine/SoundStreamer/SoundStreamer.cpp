@@ -173,7 +173,7 @@ Genresult DACOM_API CSoundStreamerFactory::CreateInstance(Aggdesc* desc, void** 
 {
     // LAB_06ef3bf0. No null checks on Desc, its name or Instance.
     *instance = nullptr;
-    AggDesc14* streamDesc = reinterpret_cast<AggDesc14*>(desc);
+    AggDesc14* streamDesc = static_cast<AggDesc14*>(desc);
     if (streamDesc->size != AGG_DESC_SIZE || strcmp(streamDesc->interfaceName, m_Name) != 0)
         return GR_INTERFACE_UNSUPPORTED;
 

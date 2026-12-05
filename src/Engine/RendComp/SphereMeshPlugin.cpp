@@ -72,7 +72,7 @@ public:
         {
             for (unsigned long index = 0; index < m_Sides; ++index)
                 std::free(m_MaterialNames[index]);
-            delete[] (const unsigned char*)m_MaterialNames;
+            delete[] m_MaterialNames;
             m_MaterialNames = nullptr;
         }
         for (unsigned long index = 0; index < m_Sides; ++index)
@@ -83,7 +83,7 @@ public:
                 m_Materials[index] = nullptr;
             }
         }
-        delete[] (const unsigned char*)m_Materials;
+        delete[] m_Materials;
         m_Materials = nullptr;
         m_Sides = 0;
         return 0;
@@ -145,10 +145,8 @@ public:
 
         if (m_Sides != 0)
         {
-            m_Materials = reinterpret_cast<IMaterial**>(new unsigned char[m_Sides * 4]);
-            std::memset(m_Materials, 0, m_Sides * 4);
-            m_MaterialNames = (char**)new unsigned char[m_Sides * 4];
-            std::memset(m_MaterialNames, 0, m_Sides * 4);
+            m_Materials = new IMaterial*[m_Sides]();
+            m_MaterialNames = new char*[m_Sides]();
 
             char buffer[0x80];
             for (unsigned long index = 0; index < m_Sides; ++index)

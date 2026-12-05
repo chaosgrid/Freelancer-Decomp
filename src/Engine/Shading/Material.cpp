@@ -3174,7 +3174,13 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
         }
     }
     if (std::strcmp(record->name, "Dc") == 0)
-        std::memcpy(m_Ambient, &m_DiffuseR, 4 * sizeof(float));
+    {
+        // Copied as stored: the colour may come straight from a material file.
+        BitCopy(m_Ambient[0], m_DiffuseR);
+        BitCopy(m_Ambient[1], m_DiffuseG);
+        BitCopy(m_Ambient[2], m_DiffuseB);
+        BitCopy(m_Ambient[3], m_Opacity);
+    }
     else if (std::strcmp(record->name, "Oc") == 0)
         ApplyOcFlag();
     return GR_OK;

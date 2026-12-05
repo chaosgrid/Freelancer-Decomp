@@ -102,8 +102,9 @@ public:
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry, void* value) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // 066f2ad0
     // FUN_066f1fc0 / FUN_066f24a0: one declared parameter loaded from / saved to the file system.
-    bool LoadDeclaredParameter(IFileSystem* fileSystem, unsigned char* entry, unsigned long index);
-    bool SaveParameterToFileSystem(IFileSystem* fileSystem, const unsigned char* entry, unsigned long index);
+    bool LoadDeclaredParameter(IFileSystem* fileSystem, ShadingPropertyRecord* entry, unsigned long index);
+    bool SaveParameterToFileSystem(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
+                                   unsigned long index);
     unsigned long __thiscall GetParameterTable(void** outBase) override;           // FUN_066F2CD0
     void* __thiscall GetParameterAddress(unsigned long index) override;            // 066fad90
 

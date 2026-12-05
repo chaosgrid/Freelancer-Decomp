@@ -586,7 +586,7 @@ Genresult DACOM_API CFLuaFactory::CreateInstance(Aggdesc* desc, void** instance)
     }
 
     // Zero-filled storage, as retail.
-    void* memory = calloc(LUA_OBJECT_SIZE, 1);
+    void* memory = calloc(sizeof(CFLuaObject), 1);
     if (memory == nullptr)
     {
         *instance = nullptr;

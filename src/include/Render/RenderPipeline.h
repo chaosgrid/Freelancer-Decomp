@@ -73,9 +73,9 @@ inline Genresult PipelineQueryDeviceAbility(IRenderPipeline* pipeline, unsigned 
     return pipeline->QueryDeviceAbility((unsigned int)index, out);
 }
 
-inline Genresult PipelineSetModelview(IRenderPipeline* pipeline, const float* matrix12)
+inline Genresult PipelineSetModelview(IRenderPipeline* pipeline, const Transform* modelview)
 {
-    return pipeline->SetModelview((const Transform*)matrix12);
+    return pipeline->SetModelview(modelview);
 }
 
 inline Genresult PipelineDrawPrimitiveVB(IRenderPipeline* pipeline, unsigned long prim, void* vb,

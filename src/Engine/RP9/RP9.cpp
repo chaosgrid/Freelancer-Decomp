@@ -720,7 +720,7 @@ CDirectX9::CDirectX9()
     m_DisplayPfIndex = PfIndex(0);
     m_BbPfIndex = PfIndex(0);
     memset(m_MgsdbPath, 0, sizeof(m_MgsdbPath));
-    memset(m_ModeBlob, 0, sizeof(m_ModeBlob));
+    m_Mode = Rp9Mode();
     // The pipeline-state slots of ids 0..0xD = {0, 0, 0} (RP8 also starts BltNotFlip_,
     // Field3F4_ and Field3F8_ -- slot 0xD -- at 0; its calloc zeroes the rest).
     memset(m_PipelineStates, 0, sizeof(m_PipelineStates));
@@ -1725,8 +1725,8 @@ void CDirectX9::MulZFlip12(Transform* out, const Transform* in)
 // RP8: FDirectX8::ApplyIdentityTransforms
 void CDirectX9::ApplyIdentityTransforms()
 {
-    const float identity12[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
-                                  0.0f, 0.0f, 0.0f};
+    const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+                                  {0.0f, 0.0f, 0.0f}};
     // RP8 kOffViewspaceLights 0x3A8 = pipeline-state 7 (VIEWSPACE_LIGHTS) value.
     const bool viewspaceLightsOff =
         m_PipelineStates[Render::PIPELINE_STATE_VIEWSPACE_LIGHTS].value == 0;
@@ -1747,11 +1747,11 @@ void CDirectX9::ApplyIdentityTransforms()
         if (steps[index].flip)
         {
             Transform flipped;
-            MulZFlip12(&flipped, reinterpret_cast<const Transform*>(identity12));
+            MulZFlip12(&flipped, &identity12);
             block.StoreAffine(&flipped);
         }
         else
-            block.StoreAffine(reinterpret_cast<const Transform*>(identity12));
+            block.StoreAffine(&identity12);
         block.m_Committed = 0;
         block.Commit(m_Device, steps[index].type);
         block.m_ApplyMarker = 1;
@@ -1766,8 +1766,8 @@ void CDirectX9::ApplyDeviceViewport()
     m_ViewportRectValid = 0;
     m_ViewportCache.X = 0;
     m_ViewportCache.Y = 0;
-    m_ViewportCache.Width = (DWORD)(m_ModeBlob[2]);
-    m_ViewportCache.Height = (DWORD)(m_ModeBlob[3]);
+    m_ViewportCache.Width = (DWORD)(m_Mode.width);
+    m_ViewportCache.Height = (DWORD)(m_Mode.height);
     HRESULT hr = m_Device->SetViewport(&m_ViewportCache);
     if (hr >= 0)
         m_ViewportRectValid = 0;
@@ -1799,8 +1799,8 @@ void CDirectX9::ApplyDefaultRenderStates()
 // RP8: FDirectX8::ApplyDefaultTextureStages
 void CDirectX9::ApplyDefaultTextureStages()
 {
-    const float identity12[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
-                                  0.0f, 0.0f, 0.0f};
+    const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+                                  {0.0f, 0.0f, 0.0f}};
     const unsigned long stages = StageCount();
     for (unsigned long stage = 0; stage <= stages; ++stage)
     {
@@ -1815,7 +1815,7 @@ void CDirectX9::ApplyDefaultTextureStages()
         }
 
         Rp9TransformCache& textureTransform = m_DeviceStates.m_TextureTransforms[stage];
-        textureTransform.StoreAffine(reinterpret_cast<const Transform*>(identity12));
+        textureTransform.StoreAffine(&identity12);
         textureTransform.Commit(m_Device,
                            (D3DTRANSFORMSTATETYPE)(D3DTS_TEXTURE0 + stage));
         textureTransform.m_ApplyMarker = 1;
@@ -2531,25 +2531,24 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, int* mode, int* outMode)
     m_DisplayPfIndex = displayPf;
     m_BbPfIndex = PfIndex((unsigned int)(present.BackBufferFormat));
     m_Hwnd = hwnd;
-    m_ModeBlob[0] = modeIndex;
-    m_ModeBlob[2] = (int)(present.BackBufferWidth);
-    m_ModeBlob[3] = (int)(present.BackBufferHeight);
-    m_ModeBlob[4] = (int)(RetailPfBppBits(m_BbPfIndex));
-    m_ModeBlob[5] = DepthFormatZBits(present.AutoDepthStencilFormat);
-    m_ModeBlob[6] = DepthFormatStencilBits(present.AutoDepthStencilFormat);
-    m_ModeBlob[7] = desc->interval;
-    m_ModeBlob[8] = (int)(present.BackBufferCount + 1);
-    unsigned char* const modeFlags = (unsigned char*)(&m_ModeBlob[9]);
+    m_Mode.modeIndex = modeIndex;
+    m_Mode.width = (int)(present.BackBufferWidth);
+    m_Mode.height = (int)(present.BackBufferHeight);
+    m_Mode.format = (int)(RetailPfBppBits(m_BbPfIndex));
+    m_Mode.wantedZ = DepthFormatZBits(present.AutoDepthStencilFormat);
+    m_Mode.wantedStencil = DepthFormatStencilBits(present.AutoDepthStencilFormat);
+    m_Mode.interval = desc->interval;
+    m_Mode.bufferCount = (int)(present.BackBufferCount + 1);
     // RP8 tests bit 1 of its D3D8 swap effect (FLIP 2 / COPY 3 set it, COPY_VSYNC 4 does not);
     // the D3D8 value is the one tested here too.
-    modeFlags[0] = (swapEffect & 2) != 0 ? 1 : 0;
-    modeFlags[1] = present.Windowed == 0 ? 1 : 0;
+    m_Mode.swapExtra = (swapEffect & 2) != 0 ? 1 : 0;
+    m_Mode.fullscreen = present.Windowed == 0 ? 1 : 0;
     // D3D9 only: the depth width the D3DRS_ZBIAS conversion scales by; set before the default
     // render states (ZBIAS among them) are applied below.
-    m_RenderStates.m_DepthBiasZBits = m_ModeBlob[5];
-    // Out mode (if given) = the 10 dwords at +0x238.
+    m_RenderStates.m_DepthBiasZBits = m_Mode.wantedZ;
+    // Out mode (if given) = the 10 dwords of the mode.
     if (outMode != nullptr)
-        memcpy(outMode, m_ModeBlob, sizeof(m_ModeBlob));
+        memcpy(outMode, &m_Mode, sizeof(m_Mode));
     ApplyPostDeviceHelpers();
     return (Genresult)(hr);
 }
@@ -2627,8 +2626,8 @@ Genresult DACOM_API CDirectX9::SwapBuffers()
     HWND presentHwnd = m_Hwnd;
     if (m_WindowOverride != nullptr)
     {
-        unsigned int srcW = (unsigned int)(m_ModeBlob[2]);
-        unsigned int srcH = (unsigned int)(m_ModeBlob[3]);
+        unsigned int srcW = (unsigned int)(m_Mode.width);
+        unsigned int srcH = (unsigned int)(m_Mode.height);
         if ((unsigned int)(m_WindowW) < srcW)
             srcW = (unsigned int)(m_WindowW);
         if ((unsigned int)(m_WindowH) < srcH)
@@ -2649,7 +2648,8 @@ Genresult DACOM_API CDirectX9::SwapBuffers()
     {
         hr = m_Device->TestCooperativeLevel();
         if (hr == D3DERR_DEVICELOST)
-            hr = (HRESULT)(CreateBuffers(m_Hwnd, m_ModeBlob, nullptr));
+            // IRenderPipeline::CreateBuffers takes the mode as its ten dwords.
+    hr = (HRESULT)(CreateBuffers(m_Hwnd, reinterpret_cast<int*>(&m_Mode), nullptr));
     }
     return (Genresult)(hr);
 }
@@ -2728,7 +2728,7 @@ Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, void* outM
     if (ready != GR_OK)
         return ready;
     *(unsigned long*)(outAdapter) = m_AdapterIndex;
-    memcpy(outMode, m_ModeBlob, sizeof(m_ModeBlob));
+    memcpy(outMode, &m_Mode, sizeof(m_Mode));
     return (Genresult)(m_AdapterIndex);
 }
 
@@ -2773,8 +2773,8 @@ Genresult DACOM_API CDirectX9::LockBuffer(void* out)
     RECT area = {};
     const RECT* srcRects = nullptr;
     unsigned int rectCount = 0;
-    int width = m_ModeBlob[2];
-    int height = m_ModeBlob[3];
+    int width = m_Mode.width;
+    int height = m_Mode.height;
     if (m_WindowOverride != nullptr)
     {
         if ((unsigned int)(m_WindowW) < (unsigned int)(width))
@@ -3026,7 +3026,7 @@ Genresult DACOM_API CDirectX9::GetWindow(HWND* outHwnd, int* outLeft, int* outRi
     if (m_WindowOverride == nullptr)
     {
         *outHwnd = m_Hwnd;
-        SetRect(&rect, 0, 0, m_ModeBlob[2], m_ModeBlob[3]);
+        SetRect(&rect, 0, 0, m_Mode.width, m_Mode.height);
     }
     else
     {
@@ -3123,17 +3123,17 @@ Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
     if (m_Transforms.view.m_ApplyMarker != 0)
         return GR_OK;
 
-    const float identity12[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
-                                  0.0f, 0.0f, 0.0f};
+    const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
+                                  {0.0f, 0.0f, 0.0f}};
     if (viewspaceLightsOff)
     {
         Transform flipped;
-        MulZFlip12(&flipped, reinterpret_cast<const Transform*>(identity12));
+        MulZFlip12(&flipped, &identity12);
         m_Transforms.view.StoreAffine(&flipped);
     }
     else
     {
-        m_Transforms.view.StoreAffine(reinterpret_cast<const Transform*>(identity12));
+        m_Transforms.view.StoreAffine(&identity12);
     }
     m_Transforms.view.m_ApplyMarker = 1;
     return GR_OK;
@@ -3291,19 +3291,18 @@ Genresult DACOM_API CDirectX9::SetOrtho(float left, float right, float bottom, f
     if (ready != GR_OK)
         return ready;
     // Keep differences as double until the individual float stores.
-    float matrix[16];
-    memset(matrix, 0, sizeof(matrix));
+    D3DMATRIX matrix = {};
     const double width = (double)right - (double)left;
     const double height = (double)top - (double)bottom;
     const double depth = (double)farPlane - (double)nearPlane;
-    matrix[0] = (float)(2.0 / width);
-    matrix[5] = (float)(2.0 / height);
-    matrix[10] = (float)(2.0 / depth);
-    matrix[12] = (float)(-((double)right + (double)left) / width);
-    matrix[13] = (float)(-((double)bottom + (double)top) / height);
-    matrix[14] = (float)(-(double)nearPlane / depth);
-    matrix[15] = 1.0f;
-    memcpy(m_Transforms.projection.m_Values, matrix, sizeof(matrix));
+    matrix._11 = (float)(2.0 / width);
+    matrix._22 = (float)(2.0 / height);
+    matrix._33 = (float)(2.0 / depth);
+    matrix._41 = (float)(-((double)right + (double)left) / width);
+    matrix._42 = (float)(-((double)bottom + (double)top) / height);
+    matrix._43 = (float)(-(double)nearPlane / depth);
+    matrix._44 = 1.0f;
+    m_Transforms.projection.m_Matrix = matrix;
     m_Transforms.projection.m_Committed = 0;
     return GR_OK;
 }
@@ -3330,15 +3329,14 @@ Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float 
     const float invDepth =
         (float)(1.0 / ((double)farPlane - (double)nearPlane));
     // Into PROJECTION +0x2284, dirty; the constant-0 commit is not sent.
-    float matrix[16];
-    memset(matrix, 0, sizeof(matrix));
-    matrix[0] = (float)((double)cot / (double)aspect);
-    matrix[5] = cot;
-    matrix[10] = (float)((double)farPlane * (double)invDepth);
-    matrix[11] = 1.0f;
-    matrix[14] = (float)(-(double)farPlane * (double)nearPlane *
+    D3DMATRIX matrix = {};
+    matrix._11 = (float)((double)cot / (double)aspect);
+    matrix._22 = cot;
+    matrix._33 = (float)((double)farPlane * (double)invDepth);
+    matrix._34 = 1.0f;
+    matrix._43 = (float)(-(double)farPlane * (double)nearPlane *
                                     (double)invDepth);
-    memcpy(m_Transforms.projection.m_Values, matrix, sizeof(matrix));
+    m_Transforms.projection.m_Matrix = matrix;
     m_Transforms.projection.m_Committed = 0;
     return GR_OK;
 }
@@ -3703,26 +3701,25 @@ Genresult DACOM_API CDirectX9::SetWorldN(int worldIndex, const Transform* m12)
         return ready;
     // FUN_06d0af55: unpack into the global DAT_06d70500 (a function-static here) and send at
     // once. The matrix pointer is not tested.
-    static float scratch[16];
-    scratch[0] = m12->rotation.e[0][0];
-    scratch[4] = m12->rotation.e[0][1];
-    scratch[8] = m12->rotation.e[0][2];
-    scratch[1] = m12->rotation.e[1][0];
-    scratch[5] = m12->rotation.e[1][1];
-    scratch[9] = m12->rotation.e[1][2];
-    scratch[2] = m12->rotation.e[2][0];
-    scratch[6] = m12->rotation.e[2][1];
-    scratch[10] = m12->rotation.e[2][2];
-    scratch[12] = m12->translation.x;
-    scratch[13] = m12->translation.y;
-    scratch[14] = m12->translation.z;
-    scratch[3] = 0.0f;
-    scratch[7] = 0.0f;
-    scratch[11] = 0.0f;
-    scratch[15] = 1.0f;
+    static D3DMATRIX scratch;
+    scratch._11 = m12->rotation.e[0][0];
+    scratch._21 = m12->rotation.e[0][1];
+    scratch._31 = m12->rotation.e[0][2];
+    scratch._12 = m12->rotation.e[1][0];
+    scratch._22 = m12->rotation.e[1][1];
+    scratch._32 = m12->rotation.e[1][2];
+    scratch._13 = m12->rotation.e[2][0];
+    scratch._23 = m12->rotation.e[2][1];
+    scratch._33 = m12->rotation.e[2][2];
+    scratch._41 = m12->translation.x;
+    scratch._42 = m12->translation.y;
+    scratch._43 = m12->translation.z;
+    scratch._14 = 0.0f;
+    scratch._24 = 0.0f;
+    scratch._34 = 0.0f;
+    scratch._44 = 1.0f;
     const HRESULT hr = m_Device->SetTransform(
-        (D3DTRANSFORMSTATETYPE)((unsigned long)worldIndex + D3DTS_WORLDMATRIX(0)),
-        reinterpret_cast<D3DMATRIX*>(scratch));
+        (D3DTRANSFORMSTATETYPE)((unsigned long)worldIndex + D3DTS_WORLDMATRIX(0)), &scratch);
     return (Genresult)hr;
 }
 

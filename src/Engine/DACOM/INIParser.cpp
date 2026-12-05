@@ -805,7 +805,7 @@ namespace
 // name, +8 the controlling outer unknown, +0xC the inner-unknown output.
 Genresult DACOM_API CProfileParserFactory::CreateInstance(Aggdesc* desc, void** instance)
 {
-    AggDesc14* aggregate = reinterpret_cast<AggDesc14*>(desc);
+    AggDesc14* aggregate = static_cast<AggDesc14*>(desc);
     if (aggregate->size != sizeof(AggDesc14) || std::strcmp(aggregate->interfaceName, m_Name) != 0)
     {
         *instance = nullptr;

@@ -461,7 +461,7 @@ void RPCHandleServerPacket(unsigned int clientID, CDAPacket* packet, IClient* cl
                 request.Pad11[1] = 0;
                 request.Pad11[2] = 0;
                 ServerLootDesc* items = static_cast<ServerLootDesc*>(
-                    ::operator new((unsigned int)count * 0x48, std::nothrow));
+                    ::operator new((unsigned int)count * sizeof(ServerLootDesc), std::nothrow));
                 if (items != nullptr) {
                     for (unsigned int index = 0; index < count; ++index) {
                         ServerLootDesc& desc = items[index];

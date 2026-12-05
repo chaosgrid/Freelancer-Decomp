@@ -725,18 +725,17 @@ Genresult DACOM_API CDirectX9::PrintScreen(void* parentFileSystem, const char* f
     // screen coordinates: SetRect from the mode size (+0x240/+0x244) with Hwnd_, or from
     // WindowX/Y/W/H with m_WindowOverride when that is set; then GetClientRect overwrites it and
     // MapWindowPoints(hwnd, 0, rect, 2) maps it. Fullscreen passes no rect.
-    // (RP8 byte [+0x25D] = the fullscreen byte of m_ModeBlob[9]; +0x240/+0x244 = m_ModeBlob[2]/[3].)
+    // (The fullscreen byte is m_Mode.fullscreen; the mode size is m_Mode.width/height.)
     RECT clientRect;
     RECT* sourceRect = nullptr;
-    const unsigned char* modeFlags = (const unsigned char*)(&m_ModeBlob[9]);
-    if (modeFlags[1] == 0)
+    if (m_Mode.fullscreen == 0)
     {
         sourceRect = &clientRect;
         HWND window = nullptr;
         if (m_WindowOverride == nullptr)
         {
             window = m_Hwnd;
-            SetRect(&clientRect, 0, 0, m_ModeBlob[2], m_ModeBlob[3]);
+            SetRect(&clientRect, 0, 0, m_Mode.width, m_Mode.height);
         }
         else
         {

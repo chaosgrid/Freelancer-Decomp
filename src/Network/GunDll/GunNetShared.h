@@ -20,6 +20,7 @@ class CGunAllocator;
 class CGunDP8Client;
 class CGunEventQueue;
 class CGunEndpoint;
+struct GunHostPort;
 
 // The context a record handler gets (the client's +0x3c): Kind 0 for the client, 2 for the peer
 // transport.
@@ -176,6 +177,6 @@ void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* fi
 
 // 0x100333f0: the IPv4 bytes and the port of a DirectPlay address ("hostname" in dotted form,
 // "port"), into Out[0..3] and the word at Out + 4.
-HRESULT __stdcall GunAddressToHostPort(struct IDirectPlay8Address* address, unsigned char* out);
+HRESULT __stdcall GunAddressToHostPort(struct IDirectPlay8Address* address, GunHostPort* out);
 // 0x100332f0: "%d.%d.%d.%d" read with swscanf into four bytes (0 for missing parts).
 void __stdcall GunParseIPv4W(const wchar_t* text, unsigned char* out);

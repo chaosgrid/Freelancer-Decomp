@@ -199,8 +199,7 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
     if (handle != 0 || (m_Access & READFILE_GENERIC_WRITE) == 0)
         return 0;
     if (positionOverride != nullptr)
-        std::memcpy(&m_MappedPos, static_cast<const char*>(positionOverride) + 8,
-                    sizeof(m_MappedPos));
+        m_MappedPos = static_cast<const OVERLAPPED*>(positionOverride)->Offset;
     unsigned long toWrite = size;
     const unsigned long end = m_MappedPos + size;
     if (end > m_AllocSize)

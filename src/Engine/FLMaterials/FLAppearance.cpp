@@ -980,7 +980,7 @@ namespace
             return (Genresult)-1;
 
         PipelineApplyRsTable(appearance->m_Pipeline, g_ShadowDrawRs);
-        PipelineSetModelview(appearance->m_Pipeline, (const float*)(static_cast<ICamera*>(a))->GetViewTransform());
+        PipelineSetModelview(appearance->m_Pipeline, static_cast<ICamera*>(a)->GetViewTransform());
         ShadowRenderStateScope depthFunction(appearance->m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
         ShadowRenderStateScope cullMode(appearance->m_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
         ShadowRenderStateScope depthBias(appearance->m_Pipeline, D3DRS_ZBIAS, 4);

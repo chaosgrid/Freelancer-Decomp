@@ -251,16 +251,16 @@ CBoneRuntime::CBoneRuntime()
     m_Flags = 0;
     std::memset(m_FlagPadding, 0, sizeof(m_FlagPadding));
     TransformSetIdentity(m_WorldMatrix); // the rotation through FUN_065f1660
+    // Retail leaves the local transform as operator new left it; the port zeroes it.
+    m_LocalTransform = Transform();
 }
 
 // Helpers local to this file.
 namespace
 {
-    // The FUN_065f1550 construct loop body for one slot. The memset stands in for the operator
-    // new garbage in the fields retail leaves unwritten (+0x0C..+0x3B). No test of the slot.
+    // The FUN_065f1550 construct loop body for one slot. No test of the slot.
     void InitBoneRuntimeSlot(CBoneRuntime* slot)
     {
-        std::memset((void*)slot, 0, sizeof(CBoneRuntime));
         new (slot) CBoneRuntime();
     }
 

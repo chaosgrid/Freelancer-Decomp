@@ -118,7 +118,7 @@ namespace
 // FUN_0661eb80.
 EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
 {
-    std::memset(this, 0, sizeof(EngineInstance));
+    *this = EngineInstance();
     m_Archetype = handle;
     m_Extent = -1.0f;
     m_WorldDirty = 1;

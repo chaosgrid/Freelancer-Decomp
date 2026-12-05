@@ -225,7 +225,7 @@ int CTriMeshArch::PrivatizeCursorGroup()
 int CTriMeshArch::ShareGroupVertices(bool all)
 {
     const size_t size = (m_Groups.data() == nullptr) ? 0 : m_Groups.size();
-    TriMeshGroup** shared = reinterpret_cast<TriMeshGroup**>(new unsigned char[size * 4]);
+    TriMeshGroup** shared = new TriMeshGroup*[size];
     int sharedCount = 0;
     for (size_t index = 0; index < m_Groups.size(); ++index)
     {
@@ -248,7 +248,7 @@ int CTriMeshArch::ShareGroupVertices(bool all)
             m_Vertices = compacted;
         }
     }
-    delete[] (const unsigned char*)shared;
+    delete[] shared;
     return 0;
 }
 

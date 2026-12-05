@@ -313,29 +313,25 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex inInst
     IEngine* engine = this->m_Engine;
     ArchetypeIndex handleB = (ArchetypeIndex)g_InvalidArchetype;
     unsigned long status = 1;
-    unsigned char dataA[0x48];
-    unsigned char dataB[0x48];
+    HardpointInfo hardpointA;
+    HardpointInfo hardpointB;
 
     ArchetypeIndex handleA = engine->GetInstanceArchetype((InstanceIndex)instA);
-    if (handleA != (ArchetypeIndex)g_InvalidArchetype && GetHardpoint(handleA, nameA, dataA) != 0)
+    if (handleA != (ArchetypeIndex)g_InvalidArchetype && GetHardpoint(handleA, nameA, &hardpointA) != 0)
     {
         status = 2;
         handleB = engine->GetInstanceArchetype((InstanceIndex)instB);
-        if (handleB != (ArchetypeIndex)g_InvalidArchetype && GetHardpoint(handleB, nameB, dataB) != 0)
+        if (handleB != (ArchetypeIndex)g_InvalidArchetype && GetHardpoint(handleB, nameB, &hardpointB) != 0)
         {
-            unsigned long payload[ENGINE_JOINT_PAYLOAD_DWORDS];
-            std::memset(payload, 0, sizeof(payload));
+            EngineJointBlock block = {};
             status = 3;
-            const HardpointInfo* const hardpointA = reinterpret_cast<const HardpointInfo*>(dataA);
-            const HardpointInfo* const hardpointB = reinterpret_cast<const HardpointInfo*>(dataB);
-            const unsigned long typeB = hardpointB->type;
-            EngineJointBlock* const block = reinterpret_cast<EngineJointBlock*>(payload);
-            block->type = typeB;
-            const Vector* posA = &hardpointA->position;
-            const Vector* posB = &hardpointB->position;
-            const Matrix* orientA = &hardpointA->orient;
-            const Matrix* orientB = &hardpointB->orient;
-            const Vector* axisB = &hardpointB->axis;
+            const unsigned long typeB = hardpointB.type;
+            block.type = typeB;
+            const Vector* posA = &hardpointA.position;
+            const Vector* posB = &hardpointB.position;
+            const Matrix* orientA = &hardpointA.orient;
+            const Matrix* orientB = &hardpointB.orient;
+            const Vector* axisB = &hardpointB.axis;
 
             if (typeB == JOINT_TYPE_FIX)
             {
@@ -346,27 +342,29 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex inInst
                 Vector outVec;
                 Acquire3DMathEngine()->MulMatrix(outMat, *orientA, transposed);
                 Acquire3DMathEngine()->TransformMatrix(outVec, outMat, *posB);
-                block->childPos.x = posA->x - outVec.x;
-                block->childPos.y = posA->y - outVec.y;
-                block->childPos.z = posA->z - outVec.z;
-                block->orient = outMat;
+                block.childPos.x = posA->x - outVec.x;
+                block.childPos.y = posA->y - outVec.y;
+                block.childPos.z = posA->z - outVec.z;
+                block.orient = outMat;
             }
             else if (typeB == JOINT_TYPE_PRIS || typeB == JOINT_TYPE_REV)
             {
-                block->parentPos = *posA;
-                block->childPos = *posB;
+                block.parentPos = *posA;
+                block.childPos = *posB;
                 Matrix outMat;
                 Vector axisXformed;
                 Acquire3DMathEngine()->MulMatrix(outMat, *orientA, *orientB);
                 Acquire3DMathEngine()->TransformMatrix(axisXformed, outMat, *axisB);
-                block->orient = outMat;
-                block->axis = axisXformed;
+                block.orient = outMat;
+                block.axis = axisXformed;
                 // File values passed on to CreateJoint: copied as stored.
-                BitCopy(block->minimum, hardpointB->minimum);
-                BitCopy(block->maximum, hardpointB->maximum);
+                BitCopy(block.minimum, hardpointB.minimum);
+                BitCopy(block.maximum, hardpointB.maximum);
             }
 
-            if (engine->CreateJoint((InstanceIndex)instA, (InstanceIndex)instB, payload) != 0)
+            // IEngine::CreateJoint takes the joint block as its payload words.
+            if (engine->CreateJoint((InstanceIndex)instA, (InstanceIndex)instB,
+                                    reinterpret_cast<const unsigned long*>(&block)) != 0)
                 status = 0;
         }
     }
